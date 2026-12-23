@@ -1893,6 +1893,7 @@
     "branchesOff": "Відгалужується від <branch>{{branch}}</branch>, якщо це той самий репозиторій.",
     "uploading": "Завантаження…",
     "create": "Створити",
+    "startOver": "Почати спочатку",
     "workflow": "Воркфлоу"
   },
   "notes": {

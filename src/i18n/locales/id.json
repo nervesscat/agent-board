@@ -1746,6 +1746,7 @@
     "branchesOff": "Bercabang dari <branch>{{branch}}</branch> bila di repo yang sama.",
     "uploading": "Mengunggah…",
     "create": "Buat",
+    "startOver": "Mulai dari awal",
     "workflow": "Alur kerja"
   },
   "notes": {

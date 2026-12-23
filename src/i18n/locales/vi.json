@@ -1746,6 +1746,7 @@
     "branchesOff": "Tách từ <branch>{{branch}}</branch> khi cùng repo.",
     "uploading": "Đang tải lên…",
     "create": "Tạo",
+    "startOver": "Làm lại từ đầu",
     "workflow": "Quy trình"
   },
   "notes": {

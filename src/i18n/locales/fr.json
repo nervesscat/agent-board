@@ -1795,6 +1795,7 @@
     "branchesOff": "Part de <branch>{{branch}}</branch> quand c’est le même dépôt.",
     "uploading": "Envoi en cours…",
     "create": "Créer",
+    "startOver": "Recommencer",
     "workflow": "Workflow"
   },
   "notes": {

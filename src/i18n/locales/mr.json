@@ -1795,6 +1795,7 @@
     "branchesOff": "त्याच रेपोत असेल तर <branch>{{branch}}</branch> वरून branch निघते.",
     "uploading": "अपलोड होत आहे…",
     "create": "तयार करा",
+    "startOver": "नव्याने सुरू करा",
     "workflow": "वर्कफ्लो"
   },
   "notes": {

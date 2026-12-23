@@ -1893,6 +1893,7 @@
     "branchesOff": "Odgałęzia się od <branch>{{branch}}</branch>, gdy jest w tym samym repozytorium.",
     "uploading": "Przesyłanie…",
     "create": "Utwórz",
+    "startOver": "Zacznij od nowa",
     "workflow": "Przepływ pracy"
   },
   "notes": {

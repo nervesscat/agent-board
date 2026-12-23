@@ -1746,6 +1746,7 @@
     "branchesOff": "在同一仓库时，从 <branch>{{branch}}</branch> 分出分支。",
     "uploading": "上传中…",
     "create": "创建",
+    "startOver": "重新开始",
     "workflow": "工作流"
   },
   "notes": {

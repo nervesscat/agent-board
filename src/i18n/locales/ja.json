@@ -1746,6 +1746,7 @@
     "branchesOff": "同じリポジトリなら、<branch>{{branch}}</branch> から分岐します。",
     "uploading": "アップロード中…",
     "create": "作成",
+    "startOver": "最初からやり直す",
     "workflow": "ワークフロー"
   },
   "notes": {

@@ -1795,6 +1795,7 @@
     "branchesOff": "Sai de <branch>{{branch}}</branch> quando está no mesmo repositório.",
     "uploading": "Enviando…",
     "create": "Criar",
+    "startOver": "Começar de novo",
     "workflow": "Workflow"
   },
   "notes": {

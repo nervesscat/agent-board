@@ -1795,6 +1795,7 @@
     "branchesOff": "उसी रेपो में हो तो <branch>{{branch}}</branch> से branch बनती है।",
     "uploading": "अपलोड हो रहा है…",
     "create": "बनाएँ",
+    "startOver": "नए सिरे से शुरू करें",
     "workflow": "Workflow"
   },
   "notes": {

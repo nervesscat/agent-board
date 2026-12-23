@@ -1795,6 +1795,7 @@
     "branchesOff": "Parte da <branch>{{branch}}</branch> quando è nello stesso repository.",
     "uploading": "Caricamento…",
     "create": "Crea",
+    "startOver": "Ricomincia",
     "workflow": "Workflow"
   },
   "notes": {

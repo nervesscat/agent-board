@@ -1893,6 +1893,7 @@
     "branchesOff": "Ответвляется от <branch>{{branch}}</branch>, если в том же репозитории.",
     "uploading": "Загрузка…",
     "create": "Создать",
+    "startOver": "Начать заново",
     "workflow": "Процесс"
   },
   "notes": {

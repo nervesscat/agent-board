@@ -1795,6 +1795,7 @@
     "branchesOff": "Zweigt von <branch>{{branch}}</branch> ab, wenn im selben Repo.",
     "uploading": "Lade hoch…",
     "create": "Erstellen",
+    "startOver": "Neu beginnen",
     "workflow": "Workflow"
   },
   "notes": {

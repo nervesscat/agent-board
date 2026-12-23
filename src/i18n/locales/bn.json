@@ -1795,6 +1795,7 @@
     "branchesOff": "একই repo-তে হলে <branch>{{branch}}</branch> থেকে branch হয়।",
     "uploading": "আপলোড হচ্ছে…",
     "create": "তৈরি করুন",
+    "startOver": "নতুন করে শুরু করুন",
     "workflow": "ওয়ার্কফ্লো"
   },
   "notes": {

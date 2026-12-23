@@ -1746,6 +1746,7 @@
     "branchesOff": "같은 저장소에 있으면 <branch>{{branch}}</branch>에서 분기해요.",
     "uploading": "업로드 중…",
     "create": "만들기",
+    "startOver": "처음부터 다시",
     "workflow": "워크플로"
   },
   "notes": {

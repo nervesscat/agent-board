@@ -1795,6 +1795,7 @@
     "branchesOff": "அதே repo-வில் இருந்தால் <branch>{{branch}}</branch>-இலிருந்து branch ஆகும்.",
     "uploading": "பதிவேற்றுகிறது…",
     "create": "உருவாக்கு",
+    "startOver": "புதிதாகத் தொடங்கு",
     "workflow": "பணிப்பாய்வு"
   },
   "notes": {

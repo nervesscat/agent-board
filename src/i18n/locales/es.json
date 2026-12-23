@@ -1795,6 +1795,7 @@
     "branchesOff": "Sale de <branch>{{branch}}</branch> cuando está en el mismo repositorio.",
     "uploading": "Subiendo…",
     "create": "Crear",
+    "startOver": "Empezar de nuevo",
     "workflow": "Flujo de trabajo"
   },
   "notes": {

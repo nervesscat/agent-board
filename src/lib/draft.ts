@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-import { forget, recallText, remember } from '#/lib/remembered'
+import { forget, recallJson, recallText, remember, rememberJson } from '#/lib/remembered'
 
 /**
  * Text being written for one place (the next post of a ticket, a reply to a post, the note of an answer), kept in
@@ -19,4 +19,45 @@ export function useDraft(place: string): [string, (text: string) => void] {
     else forget(key)
   }
   return [shown.text, write]
+}
+
+/**
+ * The fields of a form in a window, kept in this browser while they are filled in, like useDraft's text, until
+ * the form is sent (`clear`). Read as the window opens, so two buttons that open the same form show the same
+ * one; `kept` says that it opened on what was written before. `written`: whether there is anything in them to
+ * keep, a choice alone is not. `read` makes the fields of what is stored, which an older form may have written.
+ */
+export function useDraftFields<T extends object>(
+  place: string,
+  open: boolean,
+  form: { empty: T; written: (fields: T) => boolean; read: (stored: Record<string, unknown>) => T },
+) {
+  const { empty, written } = form
+  const key = `draft.${place}`
+  const [fields, setFields] = useState(empty)
+  const [kept, setKept] = useState(false)
+  const [openFor, setOpenFor] = useState<string | null>(null)
+  if (openFor !== (open ? key : null)) {
+    setOpenFor(open ? key : null)
+    if (open) {
+      const stored = recallJson(key, (raw) =>
+        typeof raw === 'object' && raw !== null ? form.read(raw as Record<string, unknown>) : undefined,
+      )
+      // With none stored, what this window still holds was sent, or started over, from another one.
+      setFields(stored ?? (written(fields) ? empty : fields))
+      setKept(stored !== undefined)
+    }
+  }
+  useEffect(() => {
+    if (openFor !== key) return
+    if (written(fields)) rememberJson(key, fields)
+    else forget(key)
+  }, [openFor, key, fields, written])
+  const set = useCallback((change: Partial<T>) => setFields((now) => ({ ...now, ...change })), [])
+  const clear = useCallback(() => {
+    forget(key)
+    setFields(empty)
+    setKept(false)
+  }, [key, empty])
+  return { fields, set, clear, kept }
 }

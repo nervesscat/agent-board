@@ -1795,6 +1795,7 @@
     "branchesOff": "Branches off <branch>{{branch}}</branch> when it is in the same repo.",
     "uploading": "Uploading…",
     "create": "Create",
+    "startOver": "Start over",
     "workflow": "Workflow"
   },
   "notes": {
