@@ -252,3 +252,64 @@ describe('the lanes of a repo moved to another project', () => {
     expect(features.getTicket(lane.id)).toMatchObject({ projectId: from, parentId: null })
   })
 })
+
+describe('a ticket moved with its repo, in a stage the project it moves to lacks', () => {
+  it('lands in the first stage of its kind there, and keeps a stage the project has with the same key and kind', async () => {
+    const { db, schema } = await import('#/db')
+    const projectsMod = await import('./projects')
+    const stagesMod = await import('./stages')
+    const from = projectsMod.createProject({ name: 'stage map from' }, 'enrique').id
+    const to = projectsMod.createProject({ name: 'stage map to' }, 'enrique').id
+    const qa = stagesMod.createStage(from, { name: 'QA', kind: 'active' }, 'enrique')
+    const api = db
+      .insert(schema.repos)
+      .values({ projectId: from, name: 'api', repoPath: '/r/stage-map-api', baseBranch: 'main' })
+      .returning()
+      .get()
+    const inQa = features.createTicket(from, { title: 'in QA', repoId: api.id, status: qa.key }, 'enrique')
+    const inReview = features.createTicket(
+      from,
+      { title: 'in review', repoId: api.id, status: 'review' },
+      'enrique',
+    )
+
+    await repos.updateRepo(api.id, { projectId: to }, 'enrique')
+
+    const toStages = stagesMod.listStages(to)
+    expect(toStages.map((s) => s.key)).toContain(features.getTicket(inQa.id).status)
+    expect(features.getTicket(inQa.id)).toMatchObject({ projectId: to, status: 'in_progress' })
+    expect(features.getTicket(inReview.id)).toMatchObject({ projectId: to, status: 'review' })
+  })
+})
+
+describe('an approved ticket moved to a project with no approved stage', () => {
+  it('lands in a stage that is not approved, and the approval is taken back', async () => {
+    const { db, schema } = await import('#/db')
+    const projectsMod = await import('./projects')
+    const stagesMod = await import('./stages')
+    const from = projectsMod.createProject({ name: 'approved map from' }, 'enrique').id
+    const to = projectsMod.createProject({ name: 'approved map to' }, 'enrique').id
+    const api = db
+      .insert(schema.repos)
+      .values({ projectId: from, name: 'api', repoPath: '/r/approved-map-api', baseBranch: 'main' })
+      .returning()
+      .get()
+    const t = features.createTicket(
+      from,
+      { title: 'approved', repoId: api.id, status: 'approved' },
+      'enrique',
+    )
+    db.update(schema.tickets)
+      .set({ approvedAt: new Date().toISOString(), approvedBy: 'enrique' })
+      .where(eq(schema.tickets.id, t.id))
+      .run()
+    const approved = stagesMod.listStages(to).find((s) => s.kind === 'approved')!
+    stagesMod.deleteStage(to, approved.id, { moveTo: 'done' }, 'enrique')
+
+    await repos.updateRepo(api.id, { projectId: to }, 'enrique')
+
+    const moved = features.getTicket(t.id)
+    expect(moved).toMatchObject({ projectId: to, approvedAt: null, approvedBy: '' })
+    expect(stagesMod.listStages(to).find((s) => s.key === moved.status)?.kind).not.toBe('approved')
+  })
+})

@@ -12,6 +12,7 @@ import { HttpError, notFound } from './http'
 import { forgetPreview } from './managedPreview'
 import { createProject, getProject } from './projects'
 import { seedRepo } from './runConfig'
+import { listStages } from './stages'
 import { relinkMergeTime } from './prs'
 import { forgetRepoRuns, stopRunsFor } from './runs'
 import { escapeMarkdown } from '#/lib/markdownPlain'
@@ -419,6 +420,8 @@ export async function updateRepo(
   const firstBefore = listRepos(before.projectId)[0]?.id
   // A move in: a repo that sorts first in the destination takes its repo-less tickets.
   const firstIntoBefore = moved ? listRepos(patch.projectId!)[0]?.id : undefined
+  // A project's stages are written when they are first read: the destination's are read before its tickets move in.
+  if (moved) listStages(patch.projectId!)
   // A ticket's repos are all of its project: what the move splits apart leaves the ticket, and its
   // runs for that ticket stop once the rows are gone.
   const left: { ticketId: number; repoId: number }[] = []
@@ -453,11 +456,36 @@ export async function updateRepo(
       }
       const to = { projectId: patch.projectId! }
       tx.update(schema.prs).set(to).where(eq(schema.prs.repoId, id)).run()
-      // On the other project's board they arrive unplaced in their columns.
-      tx.update(schema.tickets)
-        .set({ ...to, rank: null })
+      // On the other project's board they arrive unplaced in their columns, in a stage that project has: the one with
+      // their key and kind, else its first stage of their kind (its last open stage when it has none of that kind).
+      const stagesOf = (projectId: number) =>
+        tx
+          .select({ key: schema.stages.key, kind: schema.stages.kind })
+          .from(schema.stages)
+          .where(eq(schema.stages.projectId, projectId))
+          .orderBy(asc(schema.stages.position))
+          .all()
+      const fromStages = stagesOf(before.projectId)
+      const toStages = stagesOf(patch.projectId!)
+      const lastOpen = toStages.filter((s) => s.kind === 'open').at(-1) ?? toStages[0]!
+      for (const t of tx
+        .select({ id: schema.tickets.id, status: schema.tickets.status })
+        .from(schema.tickets)
         .where(eq(schema.tickets.repoId, id))
-        .run()
+        .all()) {
+        const kind = fromStages.find((s) => s.key === t.status)?.kind
+        const stage =
+          toStages.find((s) => s.key === t.status && s.kind === kind) ??
+          toStages.find((s) => s.kind === kind) ??
+          lastOpen
+        // Out of an approved stage the approval is taken back, as a move out of one takes it back.
+        const unapprove =
+          kind === 'approved' && stage.kind !== 'approved' ? { approvedAt: null, approvedBy: '' } : {}
+        tx.update(schema.tickets)
+          .set({ ...to, ...unapprove, status: stage.key, rank: null })
+          .where(eq(schema.tickets.id, t.id))
+          .run()
+      }
       tx.update(schema.reviewResults).set(to).where(eq(schema.reviewResults.repoId, id)).run()
       // A ticket's own rows carry its project too (the project-wide reads filter on it), and that project's
       // delete cascades to them: they move with the ticket.
