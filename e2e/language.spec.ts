@@ -259,6 +259,24 @@ test('a language whose file cannot be fetched changes nothing, and says so', asy
   await expect(html(page)).toHaveAttribute('lang', 'de')
 })
 
+test.describe('a browser in German whose file cannot be fetched', () => {
+  test.use({ locale: 'de-DE' })
+  test('gets the page in English, and it works', async ({ page }) => {
+    await page.route('**/assets/de-*.js', (route) => route.abort())
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+    await expect(html(page)).toHaveAttribute('lang', 'en')
+    await picker(page, 'Language').click()
+    await expect(page.getByRole('option')).toHaveCount(20)
+    await page.keyboard.press('Escape')
+    // The next visit, with the file there, is in German again.
+    await page.unroute('**/assets/de-*.js')
+    await page.reload()
+    await expect(html(page)).toHaveAttribute('lang', 'de')
+    await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible()
+  })
+})
+
 test.describe('long translations keep the phone layout', () => {
   for (const [locale, language] of [
     ['ru-RU', 'ru'],
