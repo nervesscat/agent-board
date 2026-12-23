@@ -1609,6 +1609,14 @@
     "cycle": "周期 {{cycle}}",
     "unverified": "未验证"
   },
+  "runFacts": {
+    "unknown": "未知",
+    "requested": "已请求",
+    "requestedAbout": "关于“已请求”",
+    "requestedInfo": "启动程序或代理指定了模型、强度或 CLI，看板尚未从 CLI 自身的运行记录中读取。",
+    "ranOn": "使用",
+    "runOn": "使用"
+  },
   "projectAgents": {
     "title": "团队",
     "text": "智能体所担任的角色。把 ticket 指派给某个角色，即为它保留。",
@@ -1701,6 +1709,7 @@
   "projectSwitcher": {
     "project": "项目",
     "select": "选择项目",
+    "all": "所有项目",
     "projects": "项目",
     "repos_other": "{{count}}个仓库",
     "tickets_other": "{{count}}个 ticket",
@@ -1902,6 +1911,7 @@
   },
   "projectNav": {
     "homeText": "一览所有项目：什么在等你、什么在进行、今天完成了什么、接下来是什么。",
+    "homeProjectText": "此项目中等待您处理的事项、进行中的工作、今天完成的工作以及接下来要做的事。",
     "overviewText": "什么需要你、什么在推进、接下来是什么。",
     "page": "项目页面",
     "toggle": {
@@ -2499,6 +2509,33 @@
       "all": "全部",
       "blocked": "已阻塞",
       "review": "待评审"
+    },
+    "filters": {
+      "filterButton": "筛选 ticket",
+      "panelTitle": "筛选",
+      "search": "搜索 ticket",
+      "clearSearch": "清除搜索",
+      "stage": "阶段",
+      "tag": "标签",
+      "assignee": "负责人",
+      "complexity": "复杂度",
+      "repo": "代码库",
+      "updated": "更新时间",
+      "anyTime": "任何时间",
+      "last24h": "最近 24 小时",
+      "last7d": "最近 7 天",
+      "last30d": "最近 30 天",
+      "customRange": "自定义范围",
+      "from": "从",
+      "to": "到",
+      "searchTags": "搜索标签",
+      "searchPeople": "搜索负责人",
+      "searchRepos": "搜索代码库",
+      "noOptions": "没有匹配项",
+      "noMatch": "没有 ticket 符合这些筛选条件。",
+      "reset": "重置筛选",
+      "removeFilter": "移除筛选：{{field}} {{value}}",
+      "showing_other": "显示 {{total}} 个中的 {{shown}} 个 ticket"
     },
     "stat": {
       "tickets_other": "ticket",

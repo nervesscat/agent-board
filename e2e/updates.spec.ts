@@ -689,7 +689,8 @@ test('a board that cannot answer its updates route shows no card and takes no fo
   await page.goto('/')
   await expect(card(page)).toHaveCount(0)
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY')
-  await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible()
+  // The top bar's own link: a project named "Settings ..." on Home is a link too, so the name is exact.
+  await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible()
 })
 
 test('the artwork slot follows the theme, and the light file is the dark page’s fallback', async ({

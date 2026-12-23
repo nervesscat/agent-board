@@ -9,7 +9,9 @@ import { LEASE_TTL_MINUTES } from '#/lib/constants'
 import { RESUME_PRESETS, resumeCommandName } from '#/lib/resume'
 import {
   assemble,
+  TEMPLATE_CLI,
   chooseModelEffort,
+  modelPassed,
   commandLine,
   isTemplateId,
   templateList,
@@ -28,7 +30,7 @@ import { listRepos, ticketRepo } from './repos'
 import { worktreeEnv } from './runs'
 import { lookupSession, savedSessionAge } from './resumeSession'
 import { approvalPatch, firstOfKind, kindOf, listStages, movePatch, projectWorkStage } from './stages'
-import { BOARD_MOVE, noteStageMove } from './workTimeline'
+import { BOARD_MOVE, heartbeat, noteStageMove } from './workTimeline'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -695,6 +697,7 @@ export function startResume(s: Start): schema.TicketResume {
       template: template ?? '',
       model: picked?.model ?? '',
       effort: picked?.effort ?? '',
+      cli: template ? TEMPLATE_CLI[template] : '',
       choice: picked?.choice ?? '',
       session: session ?? '',
       reason: session ? `resumed session ${session}` : freshNote,
@@ -752,6 +755,25 @@ export function startResume(s: Start): schema.TicketResume {
       s.postId ?? null,
       `Continuing: the board started ${row.command}${picked ? ` (${picked.model}${launch?.effortPassed ? `, ${picked.effort} effort` : ''})` : ''}${path.basename(cwd) ? ` in ${path.basename(cwd)}` : ''}.`,
     )
+    // The run's facts, as the board started it: its beat for the agent carries them, so the agent's spans take them
+    // without the agent passing any (what the launch asked for is requested; the CLI's record replaces it when read).
+    // A record of the facts, never a condition of the run: the run is already started.
+    if (picked && ticket.assignee)
+      try {
+        heartbeat(
+          ticket.projectId,
+          ticket.id,
+          {
+            agent: ticket.assignee,
+            model: template ? modelPassed(template, picked.model) : picked.model,
+            effort: launch?.effortPassed ? picked.effort : '',
+            cli: template ? TEMPLATE_CLI[template] : '',
+          },
+          BOARD,
+        )
+      } catch {
+        // The ticket went away meanwhile: the agent's runs keep what they were given.
+      }
     logActivity({
       projectId: ticket.projectId,
       actor: BOARD,
@@ -989,6 +1011,7 @@ export function captureSession(
         trigger: 'answer',
         state: 'stopped',
         template,
+        cli: template ? TEMPLATE_CLI[template] : '',
         command: '',
         ...values,
       })

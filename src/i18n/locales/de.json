@@ -1653,6 +1653,14 @@
     "cycle": "Zyklus {{cycle}}",
     "unverified": "Nicht geprüft"
   },
+  "runFacts": {
+    "unknown": "Unbekannt",
+    "requested": "angefordert",
+    "requestedAbout": "Über „angefordert“",
+    "requestedInfo": "Der Starter oder der Agent hat angegeben, womit der Lauf lief: Modell, Aufwand oder CLI. Das Board hat es nicht aus dem eigenen Protokoll der CLI gelesen.",
+    "ranOn": "Lief mit",
+    "runOn": "Lief mit"
+  },
   "projectAgents": {
     "title": "Team",
     "text": "Die Rollen, in denen Agents arbeiten. Weise ein Ticket zu, um es für einen zu reservieren.",
@@ -1747,6 +1755,7 @@
   "projectSwitcher": {
     "project": "Projekt",
     "select": "Projekt wählen",
+    "all": "Alle Projekte",
     "projects": "Projekte",
     "repos_one": "{{count}} Repo",
     "repos_other": "{{count}} Repos",
@@ -1956,6 +1965,7 @@
   },
   "projectNav": {
     "homeText": "Alle Projekte auf einen Blick: was auf dich wartet, was in Arbeit ist, was heute erledigt wurde und was als Nächstes kommt.",
+    "homeProjectText": "Was auf Sie wartet, was läuft, was heute fertig wurde und was als Nächstes kommt, in diesem Projekt.",
     "overviewText": "Was dich braucht, was sich bewegt, was als Nächstes kommt.",
     "page": "Projektseite",
     "toggle": {
@@ -2564,6 +2574,34 @@
       "all": "Alle",
       "blocked": "Blockiert",
       "review": "Braucht Review"
+    },
+    "filters": {
+      "filterButton": "Tickets filtern",
+      "panelTitle": "Filter",
+      "search": "Tickets suchen",
+      "clearSearch": "Suche leeren",
+      "stage": "Phase",
+      "tag": "Tag",
+      "assignee": "Zuständig",
+      "complexity": "Komplexität",
+      "repo": "Repository",
+      "updated": "Aktualisiert",
+      "anyTime": "Jederzeit",
+      "last24h": "Letzte 24 Stunden",
+      "last7d": "Letzte 7 Tage",
+      "last30d": "Letzte 30 Tage",
+      "customRange": "Eigener Zeitraum",
+      "from": "Von",
+      "to": "Bis",
+      "searchTags": "Tags suchen",
+      "searchPeople": "Zuständige suchen",
+      "searchRepos": "Repositorys suchen",
+      "noOptions": "Keine Treffer",
+      "noMatch": "Kein Ticket passt zu diesen Filtern.",
+      "reset": "Filter zurücksetzen",
+      "removeFilter": "Filter entfernen: {{field}} {{value}}",
+      "showing_one": "{{shown}} von {{total}} Ticket wird angezeigt",
+      "showing_other": "{{shown}} von {{total}} Tickets werden angezeigt"
     },
     "stat": {
       "tickets_one": "Ticket",

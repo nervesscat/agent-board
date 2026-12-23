@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { db, schema } from '#/db'
 import { hasGitSide } from '#/lib/kinds'
+import { factSource, runFactsOf } from '#/lib/runFacts'
 import { REVIEW_ROUND_RECORDS, reviewPhaseRuns } from '#/lib/workflow'
 import {
   RUN_REPORT_AGENTS,
@@ -24,7 +25,7 @@ import { listAgents } from './projectAgents'
 import { getProject } from './projects'
 import { listStages } from './stages'
 import { ticketWorkflow } from './workflow'
-import { ticketTimeline } from './workTimeline'
+import { recordRunFacts, ticketTimeline } from './workTimeline'
 
 /**
  * Run reports: what a subagent records about how it did one run, before it hands back (the templates
@@ -176,7 +177,7 @@ export const runReportFields = {
     .int()
     .optional()
     .describe(
-      'the runId the board answered when the run was recorded: the hand-off that briefed you (your brief gives it) or the span start you began (its answer gives the hand-off’s runId when the span was started with one, else the span start’s own). The report takes its agent, round, model, effort and start and end from that run. A run has one report: a second write with the same runId replaces the first',
+      'the runId the board answered when the run was recorded: the hand-off that briefed you (your brief gives it) or the span start you began (its answer gives the hand-off’s runId when the span was started with one, else the span start’s own). The report takes its agent, round, model, effort, cli, their sources, and start and end from that run; a model, effort or cli in the body is not stored. A run has one report: a second write with the same runId replaces the first',
     ),
   agent: z
     .string()
@@ -358,6 +359,34 @@ const eventOf = (id: number) =>
   db.select().from(schema.ticketEvents).where(eq(schema.ticketEvents.id, id)).get()
 
 /**
+ * Reads the CLI's record for the run a report names, before the report is written, and keeps what it names on the run's
+ * start row (recordRunFacts): a hand-off-only run keeps its facts on the hand-off. A run with no record keeps its requested
+ * facts (or none). The ticket's events are updated in place, so the report reads the new facts.
+ */
+function recordReportRun(
+  ticket: schema.Ticket,
+  runId: number,
+  events: schema.TicketEvent[],
+  timeline: { spans: TimelineSpan[] },
+) {
+  const ev = events.find((e) => e.id === runId)
+  if (!ev || ev.ticketId !== ticket.id || (ev.kind !== 'span_start' && ev.kind !== 'handoff')) return
+  const spanEv =
+    ev.kind === 'span_start' ? ev : events.find((e) => e.kind === 'span_start' && e.refId === ev.id)
+  const handEv =
+    ev.kind === 'handoff'
+      ? ev
+      : ev.refId === null
+        ? undefined
+        : events.find((e) => e.kind === 'handoff' && e.id === ev.refId)
+  const target = spanEv ?? handEv
+  if (!target) return
+  const span = spanEv ? timeline.spans.find((s) => s.id === spanEv.id) : undefined
+  const endAt = span && !span.open ? span.end : null
+  recordRunFacts(ticket, target, handEv !== undefined, endAt)
+}
+
+/**
  * The run a report names, checked against the ticket and the agent: its times, round, model and effort. Its
  * `id` is the run's key, and `ids` every id that names it (the hand-off that briefed it and its span).
  */
@@ -412,8 +441,8 @@ function runOf(
     endedAt: end,
     durationMs: end === null ? 0 : Math.max(0, Date.parse(end) - Date.parse(start)),
     measured: end !== null,
-    model: spanEv?.model || handEv?.model || '',
-    effort: spanEv?.effort || handEv?.effort || '',
+    // The span's facts, else its hand-off's (see runFactsOf).
+    ...runFactsOf(spanEv, handEv),
     cycle: cycleOf(start),
   }
 }
@@ -447,6 +476,22 @@ export function writeReport(
   const own = input.durationMs ?? (ownStart !== null && ownEnd !== null && inOrder ? ownEnd - ownStart : null)
   const now = new Date().toISOString()
   const { events, timeline } = ticketTimeline(t.id)
+  // The run's facts are read from its CLI's record before the report keeps them (a recorded fact beats a requested one).
+  // The run must be this report's (runOf refuses another) before anything is recorded for it.
+  if (input.runId !== undefined) {
+    runOf(
+      t,
+      input.runId,
+      agent,
+      known,
+      events,
+      timeline,
+      reviewCycleOf(t, events),
+      new Date().toISOString(),
+      input.round ?? null,
+    )
+    recordReportRun(t, input.runId, events, timeline)
+  }
   const cycleOf = reviewCycleOf(t, events)
   const run =
     input.runId === undefined
@@ -471,7 +516,11 @@ export function writeReport(
     branch: clean(input.branch),
     headSha,
     model: run?.model ?? '',
+    modelSource: run?.modelSource ?? '',
     effort: run?.effort ?? '',
+    effortSource: run?.effortSource ?? '',
+    cli: run?.cli ?? '',
+    cliSource: run?.cliSource ?? '',
     runRef: run?.id ?? null,
     reviewCycle: run?.cycle ?? cycleOf(now),
     briefedBy: clean(input.briefedBy),
@@ -502,11 +551,33 @@ export function writeReport(
   return db.insert(schema.runReports).values(values).returning().get()
 }
 
+/**
+ * A stored report with its facts' sources read as they are: a row written before the sources were kept reads as
+ * requested where it names a value, and as unknown where it names none.
+ */
+const withFactSources = <
+  T extends {
+    model: string
+    effort: string
+    cli: string
+    modelSource: string
+    effortSource: string
+    cliSource: string
+  },
+>(
+  r: T,
+): T => ({
+  ...r,
+  modelSource: factSource(r.model, r.modelSource),
+  effortSource: factSource(r.effort, r.effortSource),
+  cliSource: factSource(r.cli, r.cliSource),
+})
+
 /** One report in full, scoped to its project: another project's is not found. */
 export function getReport(projectId: number, reportId: number): RunReport {
   const row = db.select().from(schema.runReports).where(eq(schema.runReports.id, reportId)).get()
   if (!row || row.projectId !== projectId) throw notFound('run report')
-  return row
+  return withFactSources(row)
 }
 
 export type RunReportFilter = { agent?: string; ticketId?: number; round?: number }
@@ -538,7 +609,7 @@ export function listReports(projectId: number, limit = 60, filter: RunReportFilt
   return rows
     .filter(({ report }) => !wanted || runKindOf(report.agent, known) === wanted)
     .slice(0, limit)
-    .map(({ report, ticketTitle }) => ({ ...report, ticketTitle }))
+    .map(({ report, ticketTitle }) => withFactSources({ ...report, ticketTitle }))
 }
 
 /** One ticket's reports, newest first (the ticket page's Agents side). */
@@ -549,6 +620,7 @@ export function ticketReports(ticketId: number): RunReport[] {
     .where(eq(schema.runReports.ticketId, ticketId))
     .orderBy(desc(schema.runReports.createdAt), desc(schema.runReports.id))
     .all()
+    .map(withFactSources)
 }
 
 /** A subagent run the work timeline records that has no report: the hand-off's flag. */

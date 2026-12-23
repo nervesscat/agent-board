@@ -1609,6 +1609,14 @@
     "cycle": "siklus {{cycle}}",
     "unverified": "Belum diverifikasi"
   },
+  "runFacts": {
+    "unknown": "Tidak diketahui",
+    "requested": "diminta",
+    "requestedAbout": "Tentang “diminta”",
+    "requestedInfo": "Peluncur atau agen menyebutkan model, usaha, atau CLI yang dipakai. Papan belum membacanya dari catatan CLI sendiri.",
+    "ranOn": "Dijalankan dengan",
+    "runOn": "Dijalankan dengan"
+  },
   "projectAgents": {
     "title": "Tim",
     "text": "Peran yang dijalankan agen. Tugaskan tiket untuk memesannya bagi satu agen.",
@@ -1701,6 +1709,7 @@
   "projectSwitcher": {
     "project": "Proyek",
     "select": "Pilih proyek",
+    "all": "Semua proyek",
     "projects": "Proyek",
     "repos_other": "{{count}} repo",
     "tickets_other": "{{count}} tiket",
@@ -1902,6 +1911,7 @@
   },
   "projectNav": {
     "homeText": "Semua proyek sekilas: yang menunggu Anda, yang sedang dikerjakan, yang selesai hari ini, dan yang berikutnya.",
+    "homeProjectText": "Apa yang menunggu Anda, apa yang sedang berjalan, apa yang selesai hari ini, dan apa yang berikutnya di proyek ini.",
     "overviewText": "Yang perlu Anda, yang bergerak, yang berikutnya.",
     "page": "Halaman proyek",
     "toggle": {
@@ -2499,6 +2509,33 @@
       "all": "Semua",
       "blocked": "Terblokir",
       "review": "Perlu tinjauan"
+    },
+    "filters": {
+      "filterButton": "Filter tiket",
+      "panelTitle": "Filter",
+      "search": "Cari tiket",
+      "clearSearch": "Hapus pencarian",
+      "stage": "Tahap",
+      "tag": "Tag",
+      "assignee": "Penanggung jawab",
+      "complexity": "Kompleksitas",
+      "repo": "Repositori",
+      "updated": "Diperbarui",
+      "anyTime": "Kapan saja",
+      "last24h": "24 jam terakhir",
+      "last7d": "7 hari terakhir",
+      "last30d": "30 hari terakhir",
+      "customRange": "Rentang kustom",
+      "from": "Dari",
+      "to": "Sampai",
+      "searchTags": "Cari tag",
+      "searchPeople": "Cari penanggung jawab",
+      "searchRepos": "Cari repositori",
+      "noOptions": "Tidak ada yang cocok",
+      "noMatch": "Tidak ada tiket yang cocok dengan filter ini.",
+      "reset": "Atur ulang filter",
+      "removeFilter": "Hapus filter: {{field}} {{value}}",
+      "showing_other": "Menampilkan {{shown}} dari {{total}} tiket"
     },
     "stat": {
       "tickets_other": "tiket",

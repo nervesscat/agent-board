@@ -1629,7 +1629,7 @@
     },
     "label": "{{agent}} রাউন্ড {{round}}",
     "notReported": "জানানো হয়নি",
-    "effort": "{{effort}} effort",
+    "effort": "{{effort}} প্রচেষ্টা",
     "briefedBy": "ব্রিফ করেছে <actor />",
     "duration": "সময়কাল",
     "durationMeasured": "সময়কাল (মাপা)",
@@ -1652,6 +1652,14 @@
     "difficultyShort": "কাঠিন্য {{n}}/5",
     "cycle": "চক্র {{cycle}}",
     "unverified": "যাচাই করা হয়নি"
+  },
+  "runFacts": {
+    "unknown": "অজানা",
+    "requested": "অনুরোধ করা",
+    "requestedAbout": "“অনুরোধ করা” সম্পর্কে",
+    "requestedInfo": "লঞ্চার বা এজেন্ট মডেল, প্রচেষ্টা বা CLI জানিয়েছে। বোর্ড এটি CLI-র নিজের রেকর্ড থেকে পড়েনি।",
+    "ranOn": "চলেছে",
+    "runOn": "চলেছে"
   },
   "projectAgents": {
     "title": "টিম",
@@ -1747,6 +1755,7 @@
   "projectSwitcher": {
     "project": "প্রজেক্ট",
     "select": "একটি প্রজেক্ট বাছুন",
+    "all": "সব প্রকল্প",
     "projects": "প্রজেক্ট",
     "repos_one": "{{count}}টি repo",
     "repos_other": "{{count}}টি repo",
@@ -1956,6 +1965,7 @@
   },
   "projectNav": {
     "homeText": "প্রতিটি প্রজেক্ট এক নজরে: কী আপনার অপেক্ষায়, কী চলছে, আজ কী সম্পন্ন হলো আর পরে কী।",
+    "homeProjectText": "এই প্রকল্পে কী আপনার অপেক্ষায় আছে, কী চলছে, আজ কী শেষ হয়েছে এবং পরে কী আছে।",
     "overviewText": "কী আপনার দরকার, কী এগোচ্ছে, পরে কী।",
     "page": "প্রজেক্ট পাতা",
     "toggle": {
@@ -2564,6 +2574,34 @@
       "all": "সব",
       "blocked": "আটকে আছে",
       "review": "রিভিউ দরকার"
+    },
+    "filters": {
+      "filterButton": "টিকেট ফিল্টার করুন",
+      "panelTitle": "ফিল্টার",
+      "search": "টিকেট খুঁজুন",
+      "clearSearch": "খোঁজ মুছুন",
+      "stage": "পর্যায়",
+      "tag": "ট্যাগ",
+      "assignee": "দায়িত্বপ্রাপ্ত",
+      "complexity": "জটিলতা",
+      "repo": "রিপোজিটরি",
+      "updated": "হালনাগাদ",
+      "anyTime": "যে কোনো সময়",
+      "last24h": "গত ২৪ ঘণ্টা",
+      "last7d": "গত ৭ দিন",
+      "last30d": "গত ৩০ দিন",
+      "customRange": "নিজের সময়সীমা",
+      "from": "থেকে",
+      "to": "পর্যন্ত",
+      "searchTags": "ট্যাগ খুঁজুন",
+      "searchPeople": "দায়িত্বপ্রাপ্তদের খুঁজুন",
+      "searchRepos": "রিপোজিটরি খুঁজুন",
+      "noOptions": "কোনো মিল নেই",
+      "noMatch": "এই ফিল্টারগুলোর সঙ্গে কোনো ticket মেলেনি।",
+      "reset": "ফিল্টার মুছুন",
+      "removeFilter": "ফিল্টার সরান: {{field}} {{value}}",
+      "showing_one": "{{total}}টির মধ্যে {{shown}}টি ticket দেখানো হচ্ছে",
+      "showing_other": "{{total}}টির মধ্যে {{shown}}টি ticket দেখানো হচ্ছে"
     },
     "stat": {
       "tickets_one": "ticket",

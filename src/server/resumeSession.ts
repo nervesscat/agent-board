@@ -39,7 +39,7 @@ const NOT_THIS_FOLDER = 'not this folder'
 const TOO_OLD = `older than ${RESUME_SESSION_MAX_HOURS} hours`
 
 /** The OpenCode versions whose store the reader reads (the session_v2 store). A newer or older version is refused by name. */
-const OPENCODE_STORAGE_VERSIONS = ['2.2.7']
+export const OPENCODE_STORAGE_VERSIONS = ['2.2.7']
 const unsupportedOpencode = (found: string) =>
   `OpenCode storage not supported: supports OpenCode ${OPENCODE_STORAGE_VERSIONS.join(', ')} (found ${found})`
 
@@ -47,7 +47,7 @@ const unsupportedOpencode = (found: string) =>
 const FIRST_LINE_MAX = 65_536
 
 /** The CLI's name for a folder's records: the folder resolved (no trailing separator), each character that is not a letter or a digit as `-`. */
-function claudeFolderName(folder: string): string {
+export function claudeFolderName(folder: string): string {
   return path.resolve(folder).replace(/[^A-Za-z0-9]/g, '-')
 }
 
@@ -62,13 +62,13 @@ export function claudeProjectDir(folder: string, env: NodeJS.ProcessEnv, home: s
 }
 
 /** The CLI's longest folder name kept as it is; a longer one is cut to this many characters and `-<hash>` is added. */
-const CLAUDE_NAME_MAX = 200
+export const CLAUDE_NAME_MAX = 200
 
 /**
  * The paths a working folder is known by: its resolved path and, when it exists, its real path (a symlinked worktree
  * path). The CLI names a folder by its resolved path, so its records and the `cwd` it writes may carry either.
  */
-function folderPaths(folder: string): string[] {
+export function folderPaths(folder: string): string[] {
   const resolved = path.resolve(folder)
   let real = resolved
   try {
@@ -84,7 +84,7 @@ function folderPaths(folder: string): string[] {
  * is its own folder. A longer name is the CLI's first 200 characters and `-` and a hash: only the folders with that
  * prefix form are taken, any suffix after it, and no other folder.
  */
-function claudeRecordDirs(folder: string, env: NodeJS.ProcessEnv, home: string): string[] {
+export function claudeRecordDirs(folder: string, env: NodeJS.ProcessEnv, home: string): string[] {
   const name = claudeFolderName(folder)
   if (name.length <= CLAUDE_NAME_MAX) return folderPaths(folder).map((p) => claudeProjectDir(p, env, home))
   const root = claudeProjectsDir(env, home)
@@ -167,7 +167,7 @@ export function codexSessionsDir(env: NodeJS.ProcessEnv, home: string): string {
 }
 
 /** The regular files in a folder (not recursive), with their mtimes; a missing folder has none. */
-function filesIn(dir: string, match: RegExp): { name: string; file: string; mtimeMs: number }[] {
+export function filesIn(dir: string, match: RegExp): { name: string; file: string; mtimeMs: number }[] {
   let names: string[]
   try {
     names = fs.readdirSync(dir)
@@ -190,7 +190,7 @@ function filesIn(dir: string, match: RegExp): { name: string; file: string; mtim
 }
 
 /** The files under a folder, recursively, with their mtimes. */
-function walk(dir: string, match: RegExp): { name: string; file: string; mtimeMs: number }[] {
+export function walk(dir: string, match: RegExp): { name: string; file: string; mtimeMs: number }[] {
   const out = filesIn(dir, match)
   let entries: fs.Dirent[]
   try {
@@ -209,7 +209,7 @@ function walk(dir: string, match: RegExp): { name: string; file: string; mtimeMs
  * cwd keeps the folder-name rule alone; for a name over the CLI's limit the head must also name one of the paths (as
  * the CLI writes it, a JSON string). Lines that are not JSON are skipped.
  */
-function belongsToFolder(head: Buffer | null, paths: string[], longName: boolean): boolean {
+export function belongsToFolder(head: Buffer | null, paths: string[], longName: boolean): boolean {
   // An unreadable head: a long name cannot be shown to belong, a short one is left to the first-line read.
   if (head === null) return !longName
   const text = head.toString('utf8')
@@ -226,7 +226,7 @@ function belongsToFolder(head: Buffer | null, paths: string[], longName: boolean
 }
 
 /** The head of a file, bounded to FIRST_LINE_MAX bytes: null when it cannot be read. */
-function headOf(file: string): Buffer | null {
+export function headOf(file: string): Buffer | null {
   let fd: number | undefined
   try {
     fd = fs.openSync(file, 'r')
@@ -241,7 +241,7 @@ function headOf(file: string): Buffer | null {
 }
 
 /** The first line of a head: null when the head is null or has no line end within the bound. */
-function firstLineOf(head: Buffer | null): string | null {
+export function firstLineOf(head: Buffer | null): string | null {
   if (head === null) return null
   const end = head.indexOf(10)
   if (end < 0 && head.length === FIRST_LINE_MAX) return null
@@ -304,7 +304,7 @@ function opencodeStoreProblem(db: Database.Database): string | null {
  * A missing store, a store of another version or schema (opencodeStoreProblem), and a store that cannot be opened or
  * queried are each refused with its reason.
  */
-function readOpencodeStore(
+export function readOpencodeStore(
   env: NodeJS.ProcessEnv,
   home: string,
   read: (store: Database.Database) => SessionLookup,
@@ -325,7 +325,7 @@ function readOpencodeStore(
 }
 
 /** The SQL list of the folder's paths (one placeholder per path): OpenCode keys a session by its resolved or real directory. */
-const folderPlaceholders = (dirs: string[]) => dirs.map(() => '?').join(', ')
+export const folderPlaceholders = (dirs: string[]) => dirs.map(() => '?').join(', ')
 
 /**
  * The OpenCode session of a folder, read from OpenCode's own store (never from text an agent wrote). The top-level

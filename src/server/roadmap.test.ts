@@ -48,6 +48,19 @@ describe('roadmap', () => {
     ])
   })
 
+  it('gives each row the kind of its stage, so the page can tell blocked and review rows apart without the project', () => {
+    const view = roadmapModule.roadmap(projectId)
+    const kindOfTicket = (id: number) => view.find((t) => t.id === id)!.stageKind
+    const worked = view.find((t) => t.title === 'worked')!
+    expect(kindOfTicket(worked.id)).toBe('active')
+    expect(worked.lanes.map((l) => [l.title, l.stageKind])).toEqual([
+      ['lane', 'active'],
+      ['sub-lane', 'blocked'],
+    ])
+    expect(view.find((t) => t.title === 'waiting')!.stageKind).toBe('blocked')
+    expect(view.find((t) => t.title === 'reviewed')!.stageKind).toBe('review')
+  })
+
   it('lists a ticket in an approved-kind stage too, whatever its key', async () => {
     const { createStage } = await import('./stages')
     const go = createStage(projectId, { name: 'Go ahead', kind: 'approved' }, 'enrique')
@@ -73,6 +86,40 @@ describe('roadmap', () => {
     expect(ids.indexOf(newer.id)).toBeLessThan(ids.indexOf(older.id))
     const updated = roadmapModule.roadmap(projectId).map((t) => t.updatedAt)
     expect(updated).toEqual([...updated].sort().reverse())
+  })
+
+  it('gives every row its tags, complexity and repo, its lanes too', async () => {
+    const { db, schema } = await import('#/db')
+    const { eq } = await import('drizzle-orm')
+    const repo = db.select().from(schema.repos).where(eq(schema.repos.projectId, projectId)).get()!
+    const big = features.createTicket(
+      projectId,
+      {
+        title: 'tagged',
+        status: 'in_progress',
+        tags: ['UI', 'Roadmap'],
+        complexity: 'high',
+        repoId: repo.id,
+      },
+      'claude',
+    )
+    const lane = features.createTicket(
+      projectId,
+      { title: 'tagged lane', status: 'in_progress', parentId: big.id, tags: ['Docs'], complexity: 'max' },
+      'claude',
+    )
+    const plain = ticket('plain', 'review')
+
+    const view = roadmapModule.roadmap(projectId)
+    const row = view.find((t) => t.id === big.id)!
+    expect(row).toMatchObject({ tags: ['UI', 'Roadmap'], complexity: 'high', repoId: repo.id })
+    expect(row.lanes.find((l) => l.id === lane.id)).toMatchObject({
+      tags: ['Docs'],
+      complexity: 'max',
+      repoId: repo.id,
+    })
+    // A ticket that names no repo is in the project's first one.
+    expect(view.find((t) => t.id === plain.id)).toMatchObject({ tags: [], repoId: repo.id })
   })
 
   it('answers on the API', async () => {

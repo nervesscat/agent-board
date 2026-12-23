@@ -1493,6 +1493,31 @@ a Timeline card with the same bar and the list of events.
   wrapped command. `scripts/board-beat.test.mjs` covers it with a fake clock, a stub board and the
   script as a real process.
 
+### Which model and CLI ran a step
+
+Each run (a span, or a hand-off's sub-agent) keeps three facts: the **CLI** it ran in (`claude`, `codex` or
+`opencode`), the **model** (the CLI's model id, such as `claude-haiku-5-5`, `gpt-5-codex` or `opus`) and the
+**effort** (`low`, `medium` or `high`). Each fact says where it came from (the effort only ever as requested):
+
+- **recorded**: read from the CLI's own session record on this machine, when the run ends or its report is
+  written. It beats a requested value. Claude Code is read from its session (the ticket agent's run) and from
+  the sub-agent's transcript of a helper, matched by the `runId` its brief names (`runId: <n>`). OpenCode is read
+  from its store (version 2.2.7). Codex's record is not read yet, so its runs stay requested.
+- **requested**: what a launcher or the agent passed: `cli`, `model` and `effort` on a span start, a hand-off or
+  a heartbeat. A beat's facts reach the runs that start while its beats are live (within ten minutes of the last
+  beat), and fill the agent's open run (one started within the last ten minutes) where that run has none.
+  `scripts/board-beat.mjs` sends them with `--cli`, `--model` and `--effort` (or `BOARD_CLI`, `BOARD_MODEL` and
+  `BOARD_EFFORT`). The launcher that starts an agent is not part of this repository: it passes these to the beat
+  it runs beside the agent.
+
+A model nobody gave or recorded reads as **unknown**; an effort or a CLI nobody gave or recorded is left out of its
+line. Nothing is guessed from the agent's name or the complexity table. A helper's run never takes the briefing agent's facts. A run report takes its facts from its run only; a
+model in the report's own body is not stored. Runs stored before this was kept read their model as requested.
+
+The ticket page shows the model, effort and CLI of each step (the span's dialog and each run report) and the
+ticket's last run. A requested value is marked "requested", with what that means behind an info icon in the full line;
+the run list in the Reports window shows the word, and the row opens the full line.
+
 ## REST API
 
 All routes need the board's session cookie or `Authorization: Bearer <token>` (Signing in, above),

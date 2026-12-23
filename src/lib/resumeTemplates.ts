@@ -13,9 +13,26 @@
 import { z } from 'zod'
 
 import { COMPLEXITIES, type Complexity } from './constants'
+import { claudeTier } from './runFacts'
 
 export const TEMPLATE_IDS = ['claude-code', 'codex-exec', 'opencode-run'] as const
 export type TemplateId = (typeof TEMPLATE_IDS)[number]
+
+/** The CLI each template runs (the agent client it is): what a resume run records as its CLI. */
+/**
+ * The model id a template passes its CLI for a tier: the last word of the tier's flags (`gpt-5-codex` for Codex at opus).
+ * It is what the run is told to run on; the CLI's own record may name another, and that one replaces it.
+ */
+export function modelPassed(id: TemplateId, model: Model): string {
+  const args = TEMPLATES[id].model[model]
+  return args[args.length - 1]
+}
+
+export const TEMPLATE_CLI: Record<TemplateId, 'claude' | 'codex' | 'opencode'> = {
+  'claude-code': 'claude',
+  'codex-exec': 'codex',
+  'opencode-run': 'opencode',
+}
 
 export const MODELS = ['haiku', 'sonnet', 'opus'] as const
 export type Model = (typeof MODELS)[number]
@@ -262,7 +279,9 @@ export function chooseModelEffort(
 ): ChosenModel {
   if (typeof complexity !== 'string' || !(COMPLEXITIES as readonly string[]).includes(complexity))
     throw new Error(`unknown complexity: ${String(complexity)}`)
-  const m = parseModel(run?.model)
+  // The asking run's model: a model id the board stores (claude-haiku-5-5) reads as its tier, so a Claude run keeps the
+  // choice it had; any other id is no tier, and the table decides, as it does for a run that recorded no model.
+  const m = parseModel(run?.model) ?? claudeTier(typeof run?.model === 'string' ? run.model : '')
   const e = parseEffort(run?.effort)
   // A CLI that cannot start subagents (Codex) runs its investigation inside the resumed session, and it cannot
   // send that to the stronger model: at high and max it takes the stronger model, even over a lighter recorded one.
