@@ -85,9 +85,10 @@ export function parseConfig(text) {
     const m = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line)
     if (!m) throw new SettingsError(`line ${i + 1} is not KEY=value: ${line}`)
     let value = m[2]
-    const quoted = /^(['"])(.*)\1$/.exec(value)
+    // A quoted value may be followed by a comment, as .env allows; an empty value followed by one is empty.
+    const quoted = /^(['"])(.*?)\1(?:\s+#.*)?$/.exec(value)
     if (quoted) value = quoted[2]
-    else value = value.replace(/\s+#.*$/, '')
+    else value = value.replace(/^#.*$/, '').replace(/\s+#.*$/, '')
     values[m[1]] = value
   }
   return values

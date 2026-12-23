@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
+import { parseEnv } from 'node:util'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -152,6 +153,22 @@ describe('parseConfig', () => {
       TRAILING: 'value',
       EMPTY: '',
     })
+  })
+
+  it('reads a quoted value, or an empty one, followed by a comment as .env does', () => {
+    const text = [
+      'DATA_DIR="/mnt/big disk/board" # the big disk',
+      'PORT="47200" # mine',
+      'REMOTE_BOARD_URL= # back here',
+      "QUOTED='a # b' # c",
+    ].join('\n')
+    expect(parseConfig(text)).toEqual({
+      DATA_DIR: '/mnt/big disk/board',
+      PORT: '47200',
+      REMOTE_BOARD_URL: '',
+      QUOTED: 'a # b',
+    })
+    expect(parseConfig(text)).toEqual(parseEnv(text))
   })
 
   it('refuses a line that is not KEY=value, saying which', () => {
