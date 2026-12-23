@@ -707,7 +707,8 @@ const humanOnly = (request: Request) => {
 api.get('/api/projects/:id/stages', ({ params }) => {
   const pid = id(params)
   projects.getProject(pid)
-  const counts = stages.stageCounts(pid)
+  // The count a removal of the stage goes by (its PR tickets move too), so the page asks where they go.
+  const counts = stages.stageCounts(pid, { prTickets: true })
   return json(stages.listStages(pid).map((s) => ({ ...s, tickets: counts[s.key] ?? 0 })))
 })
 api.post('/api/projects/:id/stages', async ({ request, params, actor }) => {
