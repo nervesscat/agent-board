@@ -115,6 +115,11 @@ test(
       const url = await open.getAttribute('href')
       expect(url).toMatch(/^http:\/\/127\.0\.0\.1:471\d\d$/)
       expect(await (await fetch(url!)).text()).toBe('fake preview')
+      // While it runs it is at the top of the ticket too, one click from its window.
+      const atTheTop = page.locator('main header').getByRole('button', { name: 'Fake preview' })
+      await atTheTop.click()
+      await expect(page.getByTestId('preview-title')).toHaveText(`#${t.id} ${t.title}`)
+      await page.getByTestId('preview-close').click()
 
       // The job: running, no link, and its log's last lines on the card.
       await jobRow.getByRole('button', { name: 'Start', exact: true }).click()
@@ -128,6 +133,7 @@ test(
       await card.getByRole('button', { name: 'Stop all' }).click()
       await expect(previewRow.getByTestId('run-status')).toHaveText('Stopped')
       await expect(jobRow.getByTestId('run-status')).toHaveText('Stopped')
+      await expect(atTheTop).toHaveCount(0)
       await expect
         .poll(() =>
           fetch(url!).then(

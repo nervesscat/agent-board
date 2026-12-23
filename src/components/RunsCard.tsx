@@ -107,6 +107,16 @@ export function useTicketRuns(t: TicketFull | undefined, git?: TicketGit) {
   return { data, refetch, links, anyRuns, shown: anyRuns || links.length > 0, loading: !!t && isPending }
 }
 
+export type TicketRunsShown = ReturnType<typeof useTicketRuns>
+
+/** Whether the preview an agent linked answers now. */
+export const previewCheck = (w: Pick<Workspace, 'id' | 'previewUrl'>) => ({
+  queryKey: ['preview', w.id, w.previewUrl],
+  queryFn: () => get<WorkspacePreview>(`/api/workspaces/${w.id}/preview`),
+  refetchInterval: 15_000,
+  retry: false,
+})
+
 export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit; onChange: () => void }) {
   const { t: tr } = useTranslation()
   const { data, refetch, links, anyRuns } = useTicketRuns(t, git)
@@ -114,14 +124,7 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
     void refetch()
     onChange()
   }
-  const checks = useQueries({
-    queries: links.map((w) => ({
-      queryKey: ['preview', w.id, w.previewUrl],
-      queryFn: () => get<WorkspacePreview>(`/api/workspaces/${w.id}/preview`),
-      refetchInterval: 15_000,
-      retry: false,
-    })),
-  })
+  const checks = useQueries({ queries: links.map(previewCheck) })
   const all = useMutation({
     mutationFn: (what: 'start' | 'stop') =>
       post<{ results: RunOutcome[] }>(`/api/tickets/${t.id}/runs/${what}`),

@@ -64,6 +64,11 @@ test("shows conflicts with origin's moved base on the ticket and in the queue, t
   await look(human, project)
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
+  // The pull request is at the top of its ticket, not only in the Branch card under the ticket's fields.
+  await expect(page.locator('main header').getByRole('link', { name: 'PR #7' })).toHaveAttribute(
+    'href',
+    'https://github.com/example/repo/pull/7',
+  )
   const chip = branchCard(page).getByText('conflicts', { exact: true })
   await expect(chip).toBeVisible()
   await expectTooltip(chip, /Checked here against origin\/main, .*\d/)
