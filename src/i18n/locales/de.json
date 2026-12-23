@@ -1653,6 +1653,14 @@
     "cycle": "Zyklus {{cycle}}",
     "unverified": "Nicht geprüft"
   },
+  "runFacts": {
+    "unknown": "Unbekannt",
+    "requested": "angefordert",
+    "requestedAbout": "Über „angefordert“",
+    "requestedInfo": "Der Starter oder der Agent hat angegeben, womit der Lauf lief: Modell, Aufwand oder CLI. Das Board hat es nicht aus dem eigenen Protokoll der CLI gelesen.",
+    "ranOn": "Lief mit",
+    "runOn": "Lief mit"
+  },
   "projectAgents": {
     "title": "Team",
     "text": "Die Rollen, in denen Agents arbeiten. Weise ein Ticket zu, um es für einen zu reservieren.",

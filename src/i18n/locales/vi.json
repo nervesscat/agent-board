@@ -1609,6 +1609,14 @@
     "cycle": "chu kỳ {{cycle}}",
     "unverified": "Chưa được kiểm chứng"
   },
+  "runFacts": {
+    "unknown": "Không rõ",
+    "requested": "đã yêu cầu",
+    "requestedAbout": "Về “đã yêu cầu”",
+    "requestedInfo": "Trình khởi chạy hoặc tác tử cho biết mô hình, nỗ lực hoặc CLI đã dùng. Bảng chưa đọc điều này từ bản ghi riêng của CLI.",
+    "ranOn": "Chạy bằng",
+    "runOn": "Chạy bằng"
+  },
   "projectAgents": {
     "title": "Nhóm",
     "text": "Các vai trò mà agent đảm nhận. Giao một ticket để dành riêng nó cho một agent.",

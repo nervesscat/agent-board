@@ -1609,6 +1609,14 @@
     "cycle": "サイクル {{cycle}}",
     "unverified": "未検証"
   },
+  "runFacts": {
+    "unknown": "不明",
+    "requested": "指定",
+    "requestedAbout": "「指定」について",
+    "requestedInfo": "起動元またはエージェントが、モデル・労力・CLI を指定しました。ボードは CLI 自身の実行記録からは読み取っていません。",
+    "ranOn": "使用",
+    "runOn": "使用"
+  },
   "projectAgents": {
     "title": "チーム",
     "text": "エージェントが担うロールです。チケットを割り当てると、そのエージェント専用になります。",

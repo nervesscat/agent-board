@@ -403,9 +403,15 @@ export const ticketEvents = sqliteTable(
     fromKind: text('from_kind').notNull().default(''),
     toKind: text('to_kind').notNull().default(''),
     // On span_start and handoff: the model and the effort the run is set to (the run's own, see
-    // src/server/runReports.ts); '' when none was given.
+    // src/server/runReports.ts); '' when none was given. On heartbeat: the facts a launcher gave for the agent's
+    // next run (src/server/workTimeline.ts). `cli` is the CLI the run ran in, and each fact's source says whether
+    // it was recorded from the CLI's own record or requested (src/lib/runFacts.ts); '' when unknown.
     model: text().notNull().default(''),
     effort: text().notNull().default(''),
+    cli: text().notNull().default(''),
+    modelSource: text('model_source').notNull().default(''),
+    effortSource: text('effort_source').notNull().default(''),
+    cliSource: text('cli_source').notNull().default(''),
     // On stage events: who moved it (the human's or the agent's name, `board` for the board's own) and how
     // (STAGE_HOWS). `agent` and `by` stay `board` on them: a move is never an agent's word on the timeline.
     // Both '' on the rows written before the board kept them. Checked in code, not by a CHECK.
@@ -713,8 +719,14 @@ export const runReports = sqliteTable(
     round: integer(),
     branch: text().notNull().default(''),
     headSha: text('head_sha').notNull().default(''),
+    // The run's facts, copied from its span or hand-off (see ticket_events): the CLI, the model and the effort,
+    // and where each came from ('' when unknown). A report never takes them from its own body.
     model: text().notNull().default(''),
     effort: text().notNull().default(''),
+    cli: text().notNull().default(''),
+    modelSource: text('model_source').notNull().default(''),
+    effortSource: text('effort_source').notNull().default(''),
+    cliSource: text('cli_source').notNull().default(''),
     briefedBy: text('briefed_by').notNull().default(''),
     // When the run started and ended (the measured span's when one covers it), or null when unknown.
     startedAt: text('started_at'),
@@ -937,6 +949,8 @@ export const ticketResumes = sqliteTable(
     template: text().$type<TemplateId | ''>().notNull().default(''),
     model: text().notNull().default(''),
     effort: text().notNull().default(''),
+    // The CLI the template runs (claude, codex or opencode), '' for a free-text command.
+    cli: text().notNull().default(''),
     choice: text().notNull().default(''),
     // The agent session this run resumed (the CLI's own id), '' when it started fresh.
     session: text().notNull().default(''),

@@ -179,6 +179,11 @@ export interface RunReport {
   /** The model and the effort of the run, as its hand-off or span start set them ('' when none did). */
   model: string
   effort: string
+  /** The CLI the run ran in ('' when unknown), and where each of the three facts came from (recorded or requested). */
+  cli: string
+  modelSource: string
+  effortSource: string
+  cliSource: string
   /** The run it reports on: the id of its span start or hand-off, null when it was written without one. */
   runRef: number | null
   /** The agent that briefed it ('' when unknown). */

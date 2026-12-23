@@ -1179,7 +1179,12 @@ describe('resume templates: the command the board runs', () => {
       binary: 'claude',
       args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'haiku', '--effort', 'high'],
     })
-    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ model: 'haiku', effort: 'high', choice: 'complexity' })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      model: 'haiku',
+      effort: 'high',
+      choice: 'complexity',
+      cli: 'claude',
+    })
     resume.stopWatching()
   })
 
@@ -1360,7 +1365,12 @@ describe('resume templates: the command the board runs', () => {
       '--effort',
       'high',
     ])
-    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ model: 'haiku', effort: 'high', choice: 'unrecorded' })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      model: 'haiku',
+      effort: 'high',
+      choice: 'unrecorded',
+      cli: 'claude',
+    })
     resume.stopWatching()
   })
 

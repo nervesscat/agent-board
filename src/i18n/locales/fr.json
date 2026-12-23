@@ -1653,6 +1653,14 @@
     "cycle": "cycle {{cycle}}",
     "unverified": "Non vérifié"
   },
+  "runFacts": {
+    "unknown": "Inconnu",
+    "requested": "demandé",
+    "requestedAbout": "À propos de « demandé »",
+    "requestedInfo": "Le lanceur ou l’agent a indiqué le modèle, l’effort ou la CLI utilisés. Le tableau ne les a pas lus dans l’enregistrement propre de la CLI.",
+    "ranOn": "Exécuté avec",
+    "runOn": "Exécuté avec"
+  },
   "projectAgents": {
     "title": "Équipe",
     "text": "Les rôles sous lesquels les agents travaillent. Assignez un ticket pour le réserver à l’un d’eux.",

@@ -58,6 +58,16 @@ const withoutPrincipal = (rows: unknown[]) =>
   (rows as Record<string, unknown>[]).map(({ principal_kind: _p, ...rest }) => rest)
 
 /**
+ * The run facts columns (the CLI, and where the model, the effort and the CLI came from) came with the migration
+ * 20261222105034_run_facts_cli_source: no event or report that existed had any, so they are '' on every one. The
+ * rows the earlier migrations are checked against are compared without them.
+ */
+const withoutRunFacts = (rows: unknown[]) =>
+  (rows as Record<string, unknown>[]).map(
+    ({ cli: _c, model_source: _m, effort_source: _e, cli_source: _s, ...rest }) => rest,
+  )
+
+/**
  * Tickets gained closed_by_approval in 0056, workflow_preset in 0065, merged_at in 0067 and folder_id in
  * 20261203165811_project_folders: no ticket that existed had closed on an approval, named a workflow, had a
  * merge time stored or named a folder, so the columns are 0 and null on every one, and the other columns are
@@ -1631,7 +1641,8 @@ describe('0050_widen_ticket_complexity', () => {
     // Every ticket kept its id, its level and the rest of its columns, and so did each row that refers to one.
     const after = rows()
     // 0067 adds who moved a ticket and how to the stage events: '' on every event that existed.
-    const events = (after.ticket_events as Record<string, unknown>[]).map(({ moved_by, how, ...rest }) => {
+    const events = withoutRunFacts(after.ticket_events).map((row) => {
+      const { moved_by, how, ...rest } = row as Record<string, unknown>
       expect([moved_by, how]).toEqual(['', ''])
       return rest
     })
@@ -2131,7 +2142,12 @@ describe('0067_run_report_identity', () => {
       review_cycle: null,
       unverified: null,
     })
-    expect({ ...after, run_ref: undefined, review_cycle: undefined, unverified: undefined }).toEqual(before)
+    expect({
+      ...withoutRunFacts([after])[0],
+      run_ref: undefined,
+      review_cycle: undefined,
+      unverified: undefined,
+    }).toEqual(before)
     expect(sqlite.prepare('SELECT model, effort FROM ticket_events').all()).toEqual([
       { model: '', effort: '' },
     ])
@@ -2696,7 +2712,10 @@ describe('0067_stage_history_send_backs_merged_at', () => {
     event('merge', '', '')
     const before = {
       tickets: sqlite.prepare('SELECT * FROM tickets ORDER BY id').all() as Record<string, unknown>[],
-      events: sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all() as Record<string, unknown>[],
+      events: withoutRunFacts(sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all()) as Record<
+        string,
+        unknown
+      >[],
     }
 
     migrate(drizzle(sqlite), { migrationsFolder: folder })
@@ -2708,7 +2727,7 @@ describe('0067_stage_history_send_backs_merged_at', () => {
     // Tickets gained folder_id in 20261203165811: null on every ticket that existed, so the rows are compared without it.
     expect(tickets.map((t) => t.folder_id)).toEqual([null])
     expect(tickets.map(({ merged_at: _m, folder_id: _f, ...rest }) => rest)).toEqual(before.tickets)
-    const events = sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all() as Record<
+    const events = withoutRunFacts(sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all()) as Record<
       string,
       unknown
     >[]

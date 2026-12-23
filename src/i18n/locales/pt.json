@@ -1653,6 +1653,14 @@
     "cycle": "ciclo {{cycle}}",
     "unverified": "Não verificado"
   },
+  "runFacts": {
+    "unknown": "Desconhecido",
+    "requested": "solicitado",
+    "requestedAbout": "Sobre «solicitado»",
+    "requestedInfo": "O lançador ou o agente indicou o modelo, o esforço ou a CLI usados. O quadro não os leu do registo da própria CLI.",
+    "ranOn": "Executado com",
+    "runOn": "Executado com"
+  },
   "projectAgents": {
     "title": "Equipe",
     "text": "Os papéis em que os agentes trabalham. Atribua um ticket para reservá-lo a um deles.",
