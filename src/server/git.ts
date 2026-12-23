@@ -404,8 +404,9 @@ async function gitDirOf(worktreePath: string): Promise<string | null> {
 }
 
 export async function listBranches(repoPath: string): Promise<string[]> {
-  const out = await git(repoPath, ['branch', '--list', '--format=%(refname:short)'])
-  return out ? out.split('\n') : []
+  // refs/heads only: `git branch` also prints a detached HEAD as a line of its own.
+  const out = await git(repoPath, ['for-each-ref', '--format=%(refname)', 'refs/heads'])
+  return out ? out.split('\n').map((ref) => ref.slice('refs/heads/'.length)) : []
 }
 
 export interface Refs {

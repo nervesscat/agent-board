@@ -11,6 +11,7 @@ import {
   deleteLocalBranch,
   eachTrackedFile,
   lastCommitAt,
+  listBranches,
   listRefs,
   listWorktrees,
   originSymref,
@@ -119,6 +120,21 @@ describe('the refs the Cleanup page reads and deletes', () => {
       git('worktree', 'remove', '--force', wt('b1'))
       git('update-ref', '-d', 'refs/heads/refs/b1')
     }
+  })
+})
+
+describe('the branch list of a checkout', () => {
+  it('names only the local branches, also while the checkout is on a detached HEAD', async () => {
+    const dir = path.join(tmp, 'detached')
+    fs.mkdirSync(dir)
+    const d = gitIn(dir)
+    d('init', '-q', '-b', 'main')
+    d('config', 'user.email', 't@t')
+    d('config', 'user.name', 't')
+    commit(dir, 'd.txt', 'base\n')
+    d('branch', 'feat/x')
+    d('checkout', '-q', '--detach')
+    expect(await listBranches(dir)).toEqual(['feat/x', 'main'])
   })
 })
 
