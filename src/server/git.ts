@@ -296,7 +296,8 @@ export const NO_BRANCH: BranchInfo = {
 
 /** A commit's subject and when it was authored. */
 export async function commitSummary(repoPath: string, sha: string) {
-  const line = await git(repoPath, ['log', '-1', '--format=%s%x1f%aI', sha, '--'])
+  // --no-show-signature: a person's log.showSignature would print the check before the subject.
+  const line = await git(repoPath, ['log', '-1', '--no-show-signature', '--format=%s%x1f%aI', sha, '--'])
   const [subject = '', authoredAt = ''] = line.split('\x1f')
   return { subject, authoredAt }
 }
@@ -953,7 +954,9 @@ export async function mergeConflicts(repoPath: string, base: string, head: strin
 export async function lastCommitAt(repoPath: string, branch: string): Promise<string | null> {
   if (!branch) return null
   for (const ref of [`refs/heads/${branch}`, `refs/remotes/origin/${branch}`]) {
-    const at = await git(repoPath, ['log', '-1', '--format=%cI', ref, '--']).catch(() => '')
+    const at = await git(repoPath, ['log', '-1', '--no-show-signature', '--format=%cI', ref, '--']).catch(
+      () => '',
+    )
     if (at) return new Date(at).toISOString()
   }
   return null
