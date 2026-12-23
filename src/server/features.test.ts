@@ -1919,6 +1919,27 @@ describe('the archive', () => {
     expect(after.updates.some((u) => u.body === 'ship it?')).toBe(false)
   })
 
+  it('refuses a new lane under an archived ticket or lane, as a merge does', async () => {
+    const { db, schema } = await import('#/db')
+    // Its own project: the tests above count the archived tickets of this one.
+    const own = db.insert(schema.projects).values({ name: 'lane under archived' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: own, name: 'app', repoPath: '/r/lane-archived' }).run()
+    const shipped = features.createTicket(own, { title: 'shipped', status: 'done' }, 'me')
+    const lane = features.createTicket(own, { title: 'shipped lane', parentId: shipped.id }, 'claude')
+    features.archiveTicket(shipped.id, 'enrique')
+    // A lane is archived with its ticket: one opened under it would be on no list and never archived.
+    expect(() => features.createTicket(own, { title: 'late lane', parentId: shipped.id }, 'claude')).toThrow(
+      /ticket \d+ is archived/,
+    )
+    expect(() => features.createTicket(own, { title: 'late sub', parentId: lane.id }, 'claude')).toThrow(
+      /is archived/,
+    )
+    expect(features.listTickets(own, { archived: 'include' }).map((t) => t.title)).toEqual([
+      'shipped',
+      'shipped lane',
+    ])
+  })
+
   it('archives one done ticket with its lanes, and restores them', () => {
     const shipped = features.createTicket(pid, { title: 'shipped', status: 'done' }, 'me')
     const lane = features.createTicket(pid, { title: 'shipped lane', parentId: shipped.id }, 'claude')

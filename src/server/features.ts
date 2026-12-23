@@ -722,6 +722,8 @@ export function createTicket(
       input.repos,
     )
   if (parent?.prId) throw new HttpError(400, `ticket ${parent.id} is a PR's: it has no lanes`)
+  // A lane is archived with its ticket: one opened under an archived ticket would be on no list, and never archived.
+  if (parent?.archivedAt) throw new HttpError(400, `ticket ${parent.id} is archived`)
   // Likewise the workflow it names: a level, or one of this project's own (a retired kind id is stored as Standard).
   if (input.workflowPreset !== undefined && opts.who) assertMayChangeWorkflow(opts.who)
   const workflowPreset = assertWorkflowId(projectId, input.workflowPreset)
