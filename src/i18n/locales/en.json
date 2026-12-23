@@ -783,6 +783,7 @@
     "moves": "Its PRs, tickets and review results move with it.",
     "path": "Repository path",
     "pathPlaceholder": "/home/you/code/… or C:\\code\\…",
+    "pickCheckout": "Choose the project's main folder: the one with a .git folder inside.",
     "name": "Name",
     "namePlaceholder": "from GitHub or the folder",
     "baseBranch": "Base branch",

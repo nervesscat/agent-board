@@ -172,6 +172,9 @@ function FolderForm({
   const qc = useQueryClient()
   const [name, setName] = useState(folder?.name ?? '')
   const [folderPath, setFolderPath] = useState(folder?.path ?? '')
+  // What the server refused (a path that is not there, a name in use), under the fields until one of them changes.
+  const [refused, setRefused] = useState('')
+  useEffect(() => setRefused(''), [name, folderPath])
   const save = useMutation({
     mutationFn: () => {
       const body = { name, path: folderPath }
@@ -184,14 +187,16 @@ function FolderForm({
       toast.success(t('common.saved'))
       onDone()
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err) => setRefused(errorMessage(err)),
   })
   return (
     <form
       className="space-y-3 rounded-lg border p-3"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!save.isPending) save.mutate()
+        if (save.isPending) return
+        setRefused('')
+        save.mutate()
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -229,6 +234,11 @@ function FolderForm({
           </div>
         </div>
       </div>
+      {refused && (
+        <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
+          {refused}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={onDone}>
           {t('projectSettings.folders.cancel')}

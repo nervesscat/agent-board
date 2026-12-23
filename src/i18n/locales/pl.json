@@ -805,6 +805,7 @@
     "moves": "Jego PR, zgłoszenia i wyniki recenzji przechodzą razem z nim.",
     "path": "Ścieżka repozytorium",
     "pathPlaceholder": "/home/you/code/… lub C:\\code\\…",
+    "pickCheckout": "Wybierz główny folder projektu: ten, w którym jest folder .git.",
     "name": "Nazwa",
     "namePlaceholder": "z GitHuba lub z folderu",
     "baseBranch": "Gałąź bazowa",

@@ -783,6 +783,7 @@
     "moves": "PR'ları, ticket'ları ve inceleme sonuçları onunla taşınır.",
     "path": "Repo yolu",
     "pathPlaceholder": "/home/you/code/… ya da C:\\code\\…",
+    "pickCheckout": "Projenin ana klasörünü seç: içinde .git klasörü olanı.",
     "name": "Ad",
     "namePlaceholder": "GitHub'dan ya da klasörden",
     "baseBranch": "Ana branch",

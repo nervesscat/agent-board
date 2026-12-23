@@ -1,4 +1,5 @@
 import type { Project, Repo } from '#/lib/api'
+import { e2eEnv } from './env'
 import { expect, ok, seedProject, seededProject, test } from './fixtures'
 import { backslashCheckout } from './repos'
 
@@ -117,4 +118,35 @@ test('the old Repositories address lands on Home', async ({ page }) => {
   await page.goto('/repositories')
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
+})
+
+test('a folder that is not a checkout is refused under its path, with what to choose instead', async ({
+  page,
+  project,
+  human,
+}) => {
+  await page.goto(`/projects/${project.id}/repositories`)
+  await page.getByRole('button', { name: 'New repository' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New repository' })
+  const path = dialog.getByLabel('Repository path')
+  await path.fill('/')
+  await dialog.getByLabel('Name').fill('kept')
+  await dialog.getByRole('button', { name: 'Add repository' }).click()
+
+  const refused = dialog.getByRole('alert')
+  await expect(refused).toContainText('/ is not a git checkout')
+  await expect(refused).toContainText('.git folder inside')
+  await expect(path).toHaveAttribute('aria-invalid', 'true')
+  await expect(path).toHaveAccessibleDescription(/is not a git checkout/)
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+  // What was typed stays, and changing the path takes the refusal away.
+  await expect(dialog.getByLabel('Name')).toHaveValue('kept')
+  await path.fill(e2eEnv().repoPath)
+  await expect(refused).toHaveCount(0)
+  await expect(path).not.toHaveAttribute('aria-invalid')
+
+  await dialog.getByRole('button', { name: 'Add repository' }).click()
+  await expect(dialog).toBeHidden()
+  const { repos } = await ok<Project>(human.get(`/api/projects/${project.id}`))
+  expect(repos.map((r) => r.name).sort()).toEqual(['kept', 'repo'])
 })

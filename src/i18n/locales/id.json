@@ -772,6 +772,7 @@
     "moves": "PR, tiket, dan hasil tinjauannya ikut pindah.",
     "path": "Path repositori",
     "pathPlaceholder": "/home/you/code/… atau C:\\code\\…",
+    "pickCheckout": "Pilih folder utama proyek: yang berisi folder .git.",
     "name": "Nama",
     "namePlaceholder": "dari GitHub atau folder",
     "baseBranch": "Branch dasar",

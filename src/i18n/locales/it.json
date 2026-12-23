@@ -783,6 +783,7 @@
     "moves": "Le sue PR, i suoi ticket e i risultati delle revisioni si spostano con lui.",
     "path": "Percorso del repository",
     "pathPlaceholder": "/home/tu/code/… o C:\\code\\…",
+    "pickCheckout": "Scegli la cartella principale del progetto: quella che contiene una cartella .git.",
     "name": "Nome",
     "namePlaceholder": "da GitHub o dalla cartella",
     "baseBranch": "Branch di base",

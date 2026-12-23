@@ -805,6 +805,7 @@
     "moves": "Його PR, тікети й результати рев’ю переходять разом із ним.",
     "path": "Шлях до репозиторію",
     "pathPlaceholder": "/home/you/code/… або C:\\code\\…",
+    "pickCheckout": "Виберіть головну теку проєкту: ту, у якій є тека .git.",
     "name": "Назва",
     "namePlaceholder": "із GitHub або з теки",
     "baseBranch": "Базова гілка",

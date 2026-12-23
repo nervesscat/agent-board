@@ -783,6 +783,7 @@
     "moves": "దాని PRలు, tickets, రివ్యూ ఫలితాలు దానితో పాటు వెళ్తాయి.",
     "path": "రిపోజిటరీ పాత్",
     "pathPlaceholder": "/home/you/code/… లేదా C:\\code\\…",
+    "pickCheckout": "ప్రాజెక్ట్ ప్రధాన ఫోల్డర్‌ను ఎంచుకోండి: లోపల .git ఫోల్డర్ ఉన్నది.",
     "name": "పేరు",
     "namePlaceholder": "GitHub లేదా ఫోల్డర్ నుండి",
     "baseBranch": "బేస్ branch",

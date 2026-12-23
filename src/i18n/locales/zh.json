@@ -772,6 +772,7 @@
     "moves": "它的 PR、ticket 和评审结果会随之移动。",
     "path": "仓库路径",
     "pathPlaceholder": "/home/you/code/… 或 C:\\code\\…",
+    "pickCheckout": "请选择项目的主文件夹：里面有 .git 文件夹的那个。",
     "name": "名称",
     "namePlaceholder": "来自 GitHub 或文件夹",
     "baseBranch": "基础分支",

@@ -783,6 +783,7 @@
     "moves": "इसके PR, ticket और रिव्यू नतीजे इसके साथ चले जाते हैं।",
     "path": "रिपॉज़िटरी का पाथ",
     "pathPlaceholder": "/home/you/code/… या C:\\code\\…",
+    "pickCheckout": "प्रोजेक्ट का मुख्य फ़ोल्डर चुनें: जिसके अंदर .git फ़ोल्डर है।",
     "name": "नाम",
     "namePlaceholder": "GitHub या फ़ोल्डर से",
     "baseBranch": "बेस branch",

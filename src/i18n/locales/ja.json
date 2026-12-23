@@ -772,6 +772,7 @@
     "moves": "PR、チケット、レビュー結果も一緒に移動します。",
     "path": "リポジトリのパス",
     "pathPlaceholder": "/home/you/code/… または C:\\code\\…",
+    "pickCheckout": "プロジェクトのメインフォルダ(中に .git フォルダがあるもの)を選んでください。",
     "name": "名前",
     "namePlaceholder": "GitHubまたはフォルダーから",
     "baseBranch": "ベースブランチ",

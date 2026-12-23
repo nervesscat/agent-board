@@ -783,6 +783,7 @@
     "moves": "Seine PRs, Tickets und Review-Ergebnisse ziehen mit um.",
     "path": "Repository-Pfad",
     "pathPlaceholder": "/home/du/code/… oder C:\\code\\…",
+    "pickCheckout": "Wähle den Hauptordner des Projekts: den, in dem ein .git-Ordner liegt.",
     "name": "Name",
     "namePlaceholder": "von GitHub oder dem Ordner",
     "baseBranch": "Basis-Branch",

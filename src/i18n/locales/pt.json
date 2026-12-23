@@ -783,6 +783,7 @@
     "moves": "Seus PRs, tickets e resultados de revisão vão junto.",
     "path": "Caminho do repositório",
     "pathPlaceholder": "/home/voce/code/… ou C:\\code\\…",
+    "pickCheckout": "Escolha a pasta principal do projeto: a que tem uma pasta .git dentro.",
     "name": "Nome",
     "namePlaceholder": "do GitHub ou da pasta",
     "baseBranch": "Branch base",

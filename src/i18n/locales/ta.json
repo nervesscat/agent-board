@@ -783,6 +783,7 @@
     "moves": "இதன் PR, ticket, மதிப்பாய்வு முடிவுகளும் உடன் நகரும்.",
     "path": "repo பாதை",
     "pathPlaceholder": "/home/you/code/… அல்லது C:\\code\\…",
+    "pickCheckout": "திட்டத்தின் முதன்மைக் கோப்புறையைத் தேர்ந்தெடுக்கவும்: உள்ளே .git கோப்புறை இருப்பது.",
     "name": "பெயர்",
     "namePlaceholder": "GitHub அல்லது கோப்புறையிலிருந்து",
     "baseBranch": "அடிப்படை branch",

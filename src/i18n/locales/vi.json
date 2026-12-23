@@ -772,6 +772,7 @@
     "moves": "PR, ticket và kết quả review của nó chuyển theo.",
     "path": "Đường dẫn repo",
     "pathPlaceholder": "/home/you/code/… hoặc C:\\code\\…",
+    "pickCheckout": "Hãy chọn thư mục chính của dự án: thư mục có thư mục .git bên trong.",
     "name": "Tên",
     "namePlaceholder": "từ GitHub hoặc tên thư mục",
     "baseBranch": "Branch gốc",

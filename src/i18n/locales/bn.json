@@ -783,6 +783,7 @@
     "moves": "এর PR, ticket ও রিভিউ ফলাফল সাথে সরে যায়।",
     "path": "রিপোজিটরির পাথ",
     "pathPlaceholder": "/home/you/code/… বা C:\\code\\…",
+    "pickCheckout": "প্রজেক্টের মূল ফোল্ডারটি বাছুন: যার ভেতরে একটি .git ফোল্ডার আছে।",
     "name": "নাম",
     "namePlaceholder": "GitHub বা ফোল্ডার থেকে",
     "baseBranch": "বেস branch",

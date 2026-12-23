@@ -772,6 +772,7 @@
     "moves": "PR, 티켓, 리뷰 결과도 함께 이동해요.",
     "path": "저장소 경로",
     "pathPlaceholder": "/home/you/code/… 또는 C:\\code\\…",
+    "pickCheckout": "프로젝트의 기본 폴더를 고르세요. 안에 .git 폴더가 있는 폴더예요.",
     "name": "이름",
     "namePlaceholder": "GitHub 또는 폴더에서",
     "baseBranch": "기본 브랜치",

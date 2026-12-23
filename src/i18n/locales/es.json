@@ -783,6 +783,7 @@
     "moves": "Sus PR, tickets y resultados de revisión se mueven con él.",
     "path": "Ruta del repositorio",
     "pathPlaceholder": "/home/tu/code/… o C:\\code\\…",
+    "pickCheckout": "Elige la carpeta principal del proyecto: la que tiene dentro una carpeta .git.",
     "name": "Nombre",
     "namePlaceholder": "de GitHub o de la carpeta",
     "baseBranch": "Branch base",
