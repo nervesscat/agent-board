@@ -3501,3 +3501,42 @@ describe('20261223221500_ticket_rows_follow_project', () => {
     sqlite.close()
   })
 })
+
+describe('20261223223000_lanes_follow_their_parent', () => {
+  it('makes a lane whose parent is in another project top-level, and keeps every lane of its own project', () => {
+    const sqlite = databaseAt('20261223221500_ticket_rows_follow_project')
+    const project = (name: string) =>
+      Number(sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run(name).lastInsertRowid)
+    const from = project('from')
+    const to = project('to')
+    const ticket = (projectId: number, title: string, parentId: number | null = null) =>
+      Number(
+        sqlite
+          .prepare(
+            'INSERT INTO tickets (project_id, title, created_by, parent_id, rank) VALUES (?, ?, ?, ?, ?)',
+          )
+          .run(projectId, title, 'enrique', parentId, parentId ? 1 : null).lastInsertRowid,
+      )
+    const parent = ticket(from, 'parent')
+    const split = ticket(to, 'split lane', parent)
+    const kept = ticket(from, 'kept lane', parent)
+    const topLevel = ticket(to, 'top level')
+    const read = () =>
+      sqlite.prepare('SELECT id, project_id, parent_id, rank FROM tickets ORDER BY id').all() as {
+        id: number
+        project_id: number
+        parent_id: number | null
+        rank: number | null
+      }[]
+    const before = read()
+
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo('20261223223000_lanes_follow_their_parent') })
+
+    expect(read()).toEqual(
+      before.map((row) => (row.id === split ? { ...row, parent_id: null, rank: null } : row)),
+    )
+    expect(read().find((row) => row.id === kept)).toMatchObject({ project_id: from, parent_id: parent })
+    expect(read().find((row) => row.id === topLevel)).toMatchObject({ project_id: to, parent_id: null })
+    sqlite.close()
+  })
+})
