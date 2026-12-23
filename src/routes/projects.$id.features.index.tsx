@@ -365,6 +365,10 @@ function Features() {
   const kept = (t: TicketRow) => tagged(t) && stated(t)
   const shown = unsearched.filter(kept)
   const listed = searching ? (found.data ?? []).filter(kept) : shown
+  // With nothing to draw: no ticket yet, or none that the filters keep. A search says what it did not find.
+  const empty = filtered
+    ? t('ticketBoard.noneMatch')
+    : t('ticketBoard.empty', { button: t('newTicket.newTicket') })
   // A view picked arrives like a page does. The List's rows already arrive one after the other, so the
   // List with rows to show is left to them; a filter, a search or tickets read again are no arrival.
   const content = useRef<HTMLDivElement>(null)
@@ -443,7 +447,7 @@ function Features() {
                   restoring={restore.isPending ? restore.variables : undefined}
                 />
               ) : (
-                <TicketList projectId={id} items={listed} />
+                <TicketList projectId={id} items={listed} empty={empty} />
               )}
             </div>
           )
@@ -465,7 +469,7 @@ function Features() {
             <BoardLoading projectId={id} />
           )
         ) : view === 'list' ? (
-          <TicketList projectId={id} items={shown} />
+          <TicketList projectId={id} items={shown} empty={empty} />
         ) : (
           <>
             {laneTagName && (
@@ -488,6 +492,7 @@ function Features() {
               onPlace={placeBy}
               onArchiveAll={(status) => archiveAll.mutate(status)}
               scroller={boardScroller}
+              empty={empty}
             />
           </>
         )}

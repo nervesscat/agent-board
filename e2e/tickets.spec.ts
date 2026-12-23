@@ -546,3 +546,32 @@ test('an author in the header of a post or a reply stays centred on it, on a pho
     }
   }
 })
+
+test('a project with no tickets says what goes on its board, and filters that keep none say that instead', async ({
+  page,
+  project,
+  api,
+}) => {
+  const yet = page.getByText(/^No tickets yet\. .*“New ticket”/)
+  const none = page.getByText('No tickets match the filters.')
+  await page.goto(`/projects/${project.id}/features?view=board`)
+  // In the first column alone, and not counted as a ticket there.
+  await expect(page.locator('[data-column="backlog"]')).toContainText('No tickets yet.')
+  await expect(yet).toHaveCount(1)
+  await page.goto(`/projects/${project.id}/features?view=list`)
+  await expect(yet).toBeVisible()
+
+  await api.ticket({ title: 'Tagged', tags: ['Bug'], status: 'todo' })
+  for (const view of ['board', 'list']) {
+    await page.goto(`/projects/${project.id}/features?view=${view}&tag=Bug`)
+    await expect(page.getByText('Tagged')).toBeVisible()
+    await expect(yet).toHaveCount(0)
+    await expect(none).toHaveCount(0)
+    await page.goto(`/projects/${project.id}/features?view=${view}&tag=Bug&state=lost`)
+    await expect(none).toBeVisible()
+    await expect(yet).toHaveCount(0)
+    await page.getByRole('button', { name: 'Reset filters' }).click()
+    await expect(page.getByText('Tagged')).toBeVisible()
+    await expect(none).toHaveCount(0)
+  }
+})

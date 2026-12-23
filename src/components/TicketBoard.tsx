@@ -6,6 +6,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Actor } from '#/components/Actor'
 import { Markdown } from '#/components/Markdown'
 import { ComplexityChip } from '#/components/Complexity'
+import { Empty } from '#/components/Empty'
 import { NeedsBadge } from '#/components/Needs'
 import { Tag, compareTags } from '#/components/Tag'
 import {
@@ -46,6 +47,7 @@ export function TicketBoard({
   onPlace,
   onArchiveAll,
   scroller,
+  empty,
 }: {
   projectId: string
   items: TicketRow[]
@@ -55,6 +57,8 @@ export function TicketBoard({
   onArchiveAll?: (status: string) => void
   /** The scroller of the columns: the page's StageScroll steps it. */
   scroller: RefObject<HTMLDivElement | null>
+  /** What the first column says while no column holds a ticket. */
+  empty: string
 }) {
   const { t: tr } = useTranslation()
   const { data: project } = useProject(projectId)
@@ -175,6 +179,7 @@ export function TicketBoard({
                 </span>
               </div>
               <div data-column={status} className="min-h-12 flex-1 space-y-2 md:overflow-y-auto">
+                {items.length === 0 && status === stages[0]?.key && <Empty>{empty}</Empty>}
                 {column.map((t, i) => {
                   // The card's work, from what its row carries: the one line words its stage and facts.
                   const work = timelineFromActivity(t.activity, t.stalled, hasWork(kind))
@@ -647,7 +652,16 @@ function SearchHit({ ticket }: { ticket: TicketRow }) {
  * first, then newest first), like the lanes list. The rows of a search put the tickets found by name
  * first.
  */
-export function TicketList({ projectId, items }: { projectId: string; items: TicketRow[] }) {
+export function TicketList({
+  projectId,
+  items,
+  empty,
+}: {
+  projectId: string
+  items: TicketRow[]
+  /** What it says with no ticket to list. */
+  empty: string
+}) {
   const { t: tr } = useTranslation()
   useRememberedPageScroll(`features.list.${projectId}`)
   const { data: project } = useProject(projectId)
@@ -663,7 +677,7 @@ export function TicketList({ projectId, items }: { projectId: string; items: Tic
   const list = useRef<HTMLUListElement>(null)
   const stagger = useStagger(list, rows.length > 0)
   useFlip(list, rows.map((t) => t.id).join(','))
-  if (!rows.length) return <p className="text-sm text-muted-foreground">{tr('ticketBoard.noTickets')}</p>
+  if (!rows.length) return <Empty>{empty}</Empty>
   return (
     <ul ref={list} data-motion-stagger={stagger || undefined} className="divide-y rounded-md border">
       {rows.map((t) => {

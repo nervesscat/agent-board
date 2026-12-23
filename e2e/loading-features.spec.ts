@@ -51,7 +51,7 @@ test('the list shows bordered rows while the tickets load, then the rows', async
   const loading = status(page, 'Loading tickets…')
   await expect(loading).toBeVisible()
   await expect(loading.locator('li')).toHaveCount(6)
-  await expect(page.getByText('No tickets.')).toHaveCount(0)
+  await expect(page.getByText(/^No tickets/)).toHaveCount(0)
 
   await expect(page.getByText('Listed one')).toBeVisible()
   await expect(loading).toHaveCount(0)
