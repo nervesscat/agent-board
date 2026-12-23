@@ -810,6 +810,47 @@ describe('the headers on each side', () => {
     expect(sent.headers['x-test-actor']).toBeUndefined()
   })
 
+  it("shows a form's Origin and Referer as the preview's own where they name the board, and leaves a foreign one", async () => {
+    const own = `http://${LOCAL}`
+    const res = await serve(
+      request(previewPath(wsA, RUN, 'echo?a=1'), {
+        method: 'POST',
+        body: 'hello',
+        headers: {
+          ...sessionHeader(SESSION.local),
+          origin: own,
+          referer: `${own}/p/${wsA}/${RUN}/form?x=1`,
+        },
+      }),
+    )
+    expect(res.status).toBe(200)
+    expect(seen.at(-1)!.headers.origin).toBe(`http://127.0.0.1:${previewPort}`)
+    expect(seen.at(-1)!.headers.referer).toBe(`http://127.0.0.1:${previewPort}/p/${wsA}/${RUN}/form?x=1`)
+
+    // Another site's origin is passed on as it came, so the preview refuses what it refuses; so is `null`.
+    await serve(
+      request(previewPath(wsA, RUN, 'echo'), {
+        method: 'POST',
+        body: 'x',
+        headers: {
+          ...bearer(TOKEN.builder),
+          origin: 'https://evil.example',
+          referer: 'https://evil.example/a',
+        },
+      }),
+    )
+    expect(seen.at(-1)!.headers.origin).toBe('https://evil.example')
+    expect(seen.at(-1)!.headers.referer).toBe('https://evil.example/a')
+    await serve(
+      request(previewPath(wsA, RUN, 'echo'), {
+        method: 'POST',
+        body: 'x',
+        headers: { ...bearer(TOKEN.builder), origin: 'null' },
+      }),
+    )
+    expect(seen.at(-1)!.headers.origin).toBe('null')
+  })
+
   it("drops a Set-Cookie named as the board's own, and keeps the preview's others on its path", async () => {
     const res = await serve(request(previewPath(wsA, RUN, 'cookies'), { headers: bearer(TOKEN.builder) }))
     expect(res.headers.getSetCookie()).toEqual([`lang=fr; Path=/p/${wsA}/${RUN}/`])
