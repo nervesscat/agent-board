@@ -142,8 +142,19 @@ export async function saveFromPaths(given: string[], actor: string) {
   return saved
 }
 
-export function saveBase64(name: string, data: string, actor: string, mime?: string) {
-  return store(name, mime || mimeFor(name), Buffer.from(data, 'base64'), actor)
+/**
+ * A file sent as base64 text. A data URL (`data:image/png;base64,…`, what a browser or canvas gives) has its
+ * prefix taken off, and its type is kept when the name says none. Text that is not base64, or has nothing to
+ * decode, is refused with a 400: Buffer.from would skip the characters it does not know and store the rest.
+ */
+export async function saveBase64(name: string, data: string, actor: string, mime?: string) {
+  const prefix = /^data:([^;,]*)(?:;[^,]*)?;base64,/i.exec(data)
+  const text = (prefix ? data.slice(prefix[0].length) : data).replace(/\s+/g, '')
+  if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(text) || text.length % 4 === 1)
+    throw new HttpError(400, 'base64 is not base64 text: send the file as base64, or as a data URL')
+  const bytes = Buffer.from(text, 'base64')
+  if (!bytes.length) throw new HttpError(400, 'base64 has no bytes to store')
+  return store(name, mime || mimeFor(name, prefix?.[1] || undefined), bytes, actor)
 }
 
 export function getAttachment(id: number) {
