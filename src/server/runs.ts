@@ -857,7 +857,7 @@ export function worktreeEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env }
   for (const key of Object.keys(env))
     if (
-      /^(NODE_ENV|PORT|HOST|NITRO_\w+|DATA_DIR|BOARD_URL|BOARD_ENV|BOARD_PREVIEW_BASE|AUTH|DEV_HUMAN|TEST_HUMAN|STORAGE|S3_\w+)$/.test(
+      /^(NODE_ENV|PORT|HOST|NITRO_\w+|DATA_DIR|BOARD_URL|BOARD_ENV|BOARD_PREVIEW_BASE|AUTH|DEV_HUMAN|TEST_HUMAN|STORAGE|S3_\w+|ELECTRON_RUN_AS_NODE)$/.test(
         key,
       ) ||
       ENTRANCE_KEYS.test(key)

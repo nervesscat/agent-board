@@ -353,6 +353,29 @@ describe('a configured run', () => {
     ])
   })
 
+  it("does not pass the desktop app's Electron-as-Node setting on, so an Electron run starts Electron", async () => {
+    useFake()
+    const repo = addRepo('electron')
+    const app = run(repo, {
+      name: 'Electron app',
+      type: 'job',
+      start: 'electron --no-sandbox .',
+      healthPath: '',
+    })
+    const { ws } = ticketIn(repo)
+    // The desktop app starts the board with this set, and the board's children would inherit it.
+    const saved = process.env.ELECTRON_RUN_AS_NODE
+    process.env.ELECTRON_RUN_AS_NODE = '1'
+    try {
+      await running(ws.id, app.id)
+      expect(fake.calls.at(-1)!.command).toBe('electron --no-sandbox .')
+      expect(fake.calls.at(-1)!.env).not.toHaveProperty('ELECTRON_RUN_AS_NODE')
+    } finally {
+      if (saved === undefined) delete process.env.ELECTRON_RUN_AS_NODE
+      else process.env.ELECTRON_RUN_AS_NODE = saved
+    }
+  })
+
   it('a job gets no port nor link, and fails with its log when it exits by itself', async () => {
     useFake()
     const repo = addRepo('jobs')
