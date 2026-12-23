@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CircleDot,
   Columns3,
+  FunnelX,
   List,
   Loader2,
   Search,
@@ -381,7 +382,7 @@ function Features() {
             {boardLabel(leadKindOf(project?.kinds, project?.principalKind), t)}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:shrink-0 sm:gap-1.5">
           {view !== 'archived' && <StateFilter value={chosen} counts={counts} onChange={filterStates} />}
           {view !== 'archived' && (
             <TagFilter
@@ -394,8 +395,11 @@ function Features() {
           )}
           {filtered && (
             <Tip content={t('ticketList.resetFiltersTip')}>
-              <Button variant="ghost" size="sm" onClick={resetFilters}>
-                {t('ticketList.resetFilters')}
+              {/* An icon beside the filters: with its words, one filter took the header past its one line. A phone,
+                  where the header wraps and nothing hovers, says them. */}
+              <Button variant="ghost" size="sm" className="sm:w-7 sm:px-0" onClick={resetFilters}>
+                <FunnelX className="max-sm:hidden sm:size-4" />
+                <span className="sm:sr-only">{t('ticketList.resetFilters')}</span>
               </Button>
             </Tip>
           )}

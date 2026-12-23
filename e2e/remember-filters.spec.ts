@@ -563,6 +563,28 @@ test('keyboard only: Tab from the tag filter reaches Reset filters, and Enter ac
   await expect(listed(page, 'Plain three')).toBeVisible()
 })
 
+test('a tag and a state picked leave the page name on its line and the board where it was', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seedTickets(api)
+  await page.goto(featuresOf(project.id))
+  const title = page.getByRole('heading', { level: 1, name: 'Ongoing features' })
+  const board = page.locator('[data-column]').first()
+  await expect(board).toBeVisible()
+  const place = async () => ({
+    title: (await title.boundingBox())!.height,
+    board: (await board.boundingBox())!.y,
+  })
+  const before = await place()
+  await pickTag(page, 'Retired')
+  await pickFirstState(page)
+  await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
+  await expect(page).toHaveURL(/tag=Retired.*state=|state=.*tag=Retired/)
+  expect(await place()).toEqual(before)
+})
+
 test('at 390 px the tag, the state and Reset filters do not overlap, and the page does not scroll sideways', async ({
   page,
   project,
