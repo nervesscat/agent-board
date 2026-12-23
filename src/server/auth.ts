@@ -10,6 +10,7 @@ import {
   guardBoardRequest,
   isLoopbackPeer,
   isSignInPath,
+  isSkillDownloadPath,
   localSite,
   loginLocation,
   peerOf,
@@ -272,24 +273,10 @@ export function isBrowserNavigation(request: Request): boolean {
 // Answered without a session on this machine only: through the tailnet entrance it needs one too.
 const PUBLIC = new Set(['/api/health'])
 
-/**
- * The only routes a skill download credential reaches: the board skill, the session skill and the review
- * bundle, whatever their query string (`?client=`, `?transport=`, `?list`). Anything else, `/api/mcp`
- * included, is refused here, before a handler runs: a check inside these routes could not keep it off the
- * rest.
- */
-const SKILL_DOWNLOADS = new Set([
-  '/api/agent-setup/skill',
-  '/api/agent-setup/session-skill',
-  // The golden rules skill: a file of the review bundle, served alone for each CLI's own skills folder.
-  '/api/agent-setup/golden-rules-skill',
-  '/api/agent-setup/review-skills',
-])
-
 /** The refusal for a skill credential asking for anything but those, else null. */
 function skillScopeRefusal(caller: Caller, pathname: string): Response | null {
   if (caller.scope !== 'skill') return null
-  if (SKILL_DOWNLOADS.has(pathname.replace(/\/+$/, ''))) return null
+  if (isSkillDownloadPath(pathname)) return null
   return Response.json({ error: 'this credential only downloads the skills' }, { status: 401 })
 }
 

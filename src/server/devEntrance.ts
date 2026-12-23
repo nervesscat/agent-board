@@ -19,6 +19,7 @@ import {
   isForwardingHeader,
   isLoopbackPeer,
   isSignInPath,
+  isSkillDownloadPath,
   loginLocation,
   wantsHtml,
 } from './entrance.ts'
@@ -164,6 +165,9 @@ export function entranceMiddleware(live: () => GuardConfig, check: SignInCheck) 
       // A running preview's path is the board's to answer (previewProxy.ts): it signs the caller in itself
       // and answers 401 JSON, never this login redirect, so the request goes on to the board.
       if (isPreviewPath(pathname)) return next()
+      // A skill download carries its own credential, which the board checks (auth.ts) with no session, as the
+      // built board does through the entrance; the install lines a person copies to another machine need it.
+      if (isSkillDownloadPath(pathname)) return next()
       if (check.signedIn(headers, verdict.entrance.host)) return next()
       if (wantsHtml(req.method, headers.get('accept'))) {
         res.writeHead(302, { location: loginLocation(pathAndSearch(req.url)) })

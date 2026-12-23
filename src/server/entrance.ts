@@ -249,6 +249,23 @@ export const SIGN_IN_API = new Set([
 export const isSignInPath = (pathname: string) => SIGN_IN_PAGES.has(pathname) || SIGN_IN_API.has(pathname)
 
 /**
+ * The only routes a skill download credential reaches: the board skill, the session skill and the review
+ * bundle, whatever their query string (`?client=`, `?transport=`, `?list`). The install lines a person copies
+ * carry that credential and no session, through the tailnet entrance too (auth.ts decides; this set is what
+ * the vite dev entrance hands on to it).
+ */
+export const SKILL_DOWNLOADS = new Set([
+  '/api/agent-setup/skill',
+  '/api/agent-setup/session-skill',
+  // The golden rules skill: a file of the review bundle, served alone for each CLI's own skills folder.
+  '/api/agent-setup/golden-rules-skill',
+  '/api/agent-setup/review-skills',
+])
+
+/** Whether a path is one of SKILL_DOWNLOADS, a trailing slash aside. */
+export const isSkillDownloadPath = (pathname: string) => SKILL_DOWNLOADS.has(pathname.replace(/\/+$/, ''))
+
+/**
  * The board's own login, on the origin the browser used (a relative Location: no forwarded host ever
  * names it), coming back to the same page after.
  */
