@@ -1426,6 +1426,22 @@ describe('RichEditor dividers in list items', () => {
 })
 
 /**
+ * Numbered steps that start with a checkbox: the page shows the checkbox, so the brackets are written as they were.
+ */
+describe('RichEditor numbered items that start with a checkbox', () => {
+  it('saves the checkboxes of numbered steps as written, and keeps them on each save', () => {
+    const md = '1. [ ] build\n2. [x] test\n\nEnd.'
+    expect(roundTrip(md)).toBe(md)
+    expect(roundTrip(roundTrip(md))).toBe(md)
+  })
+
+  it('keeps the checkboxes of steps numbered from ten as written', () => {
+    const md = '10. [ ] build\n11. [x] test'
+    expect(roundTrip(md)).toBe(md)
+  })
+})
+
+/**
  * A paragraph after a numbered list in a bullet item, starting with a space: the space is written as an entity, and
  * the reader must read the entity back as the space (not as the literal text).
  */

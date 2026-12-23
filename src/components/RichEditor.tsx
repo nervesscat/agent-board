@@ -237,7 +237,11 @@ const ListItemWithParagraphs = ListItem.extend({
         .map((line, i) => (i && /^\d+[.)](?:[ \t]|$)/.test(line) ? ' '.repeat(width) + line : line))
         .join('\n')
     }
-    return output
+    // A numbered step that starts with a checkbox keeps its brackets as written: the page draws the box from them.
+    const first = node.content?.[0]
+    const text = first?.type === 'paragraph' ? (first.content?.[0]?.text ?? '') : ''
+    if (ctx?.parentType !== 'orderedList' || !/^\[[ xX]\] /.test(text)) return output
+    return output.replace(/^(\d+[.)] )\\\[([ xX])\\\]/, '$1[$2]')
   },
 })
 
