@@ -1,4 +1,4 @@
-import { Editor, getSchema } from '@tiptap/core'
+import { Editor, getSchema, type JSONContent } from '@tiptap/core'
 import { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
 import { describe, expect, it } from 'vitest'
@@ -1080,6 +1080,76 @@ describe('RichEditor numbered items with code blocks', () => {
     } finally {
       editor.destroy()
     }
+  })
+})
+
+/** The text of every code block in `md`, in order. */
+function codeBlockTexts(md: string): string[] {
+  const found: string[] = []
+  const walk = (node: JSONContent) => {
+    if (node.type === 'codeBlock') found.push(node.content?.[0]?.text ?? '')
+    node.content?.forEach(walk)
+  }
+  walk(markdown.parse(md))
+  return found
+}
+
+/**
+ * A fenced code block indented under a step, a bullet or a checklist item by more than its marker, or indented under a
+ * paragraph by two spaces: the reader gets the fence with a space in front, and must still read it as the code block.
+ */
+describe('RichEditor code blocks indented under a step', () => {
+  it.each([
+    [
+      'numbered step, fence indented by 4',
+      '1. Install:\n\n    ```sh\n    pnpm install\n    ```\n\n2. Start it.\n\nThen',
+      ['pnpm install'],
+    ],
+    [
+      'numbered step, tilde fence indented by 4',
+      '1. Install:\n\n    ~~~sh\n    pnpm install\n    ~~~\n\n2. Start it.\n\nThen',
+      ['pnpm install'],
+    ],
+    [
+      'numbered step, code indented inside the fence',
+      '1. Install:\n\n    ```sh\n    if ok:\n        pnpm install\n    ```\n\n2. Start it.',
+      ['if ok:\n    pnpm install'],
+    ],
+    [
+      'bullet, fence indented by 3',
+      '- Install:\n\n   ```sh\n   pnpm install\n   ```\n\n- Start it.\n\nThen',
+      ['pnpm install'],
+    ],
+    [
+      'bullet, fence indented by 4',
+      '- Install:\n\n    ```sh\n    pnpm install\n    ```\n\n- Start it.\n\nThen',
+      ['pnpm install'],
+    ],
+    [
+      'checklist item, fence indented by 4',
+      '- [ ] Install:\n\n    ```sh\n    pnpm install\n    ```\n\n- [ ] Start it.\n\nThen',
+      ['pnpm install'],
+    ],
+    [
+      'paragraph, fence indented by 2',
+      'Install:\n\n  ```sh\n  pnpm install\n  ```\n\nThen',
+      ['pnpm install'],
+    ],
+  ])('keeps the code block of a %s when the text is saved and read again', (_name, md, code) => {
+    expect(codeBlockTexts(md)).toEqual(code)
+    const once = roundTrip(md)
+    expect(codeBlockTexts(once)).toEqual(code)
+    expect(roundTrip(once)).toBe(once)
+  })
+
+  it('keeps the code block under its step when the text is saved', () => {
+    const saved = roundTrip('1. Install:\n\n    ```sh\n    pnpm install\n    ```\n\n2. Start it.\n\nThen')
+    expect(saved).toBe('1. Install:\n   ```sh\n   pnpm install\n   ```\n2. Start it.\n\nThen')
+    const [list] = markdown.parse(saved).content ?? []
+    expect(list?.content?.map((item) => item.content?.map((n) => n.type))).toEqual([
+      ['paragraph', 'codeBlock'],
+      ['paragraph'],
+    ])
   })
 })
 

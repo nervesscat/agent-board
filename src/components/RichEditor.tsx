@@ -1,5 +1,6 @@
 import { type ChainedCommands, type Editor, type JSONContent, Node as EditorNode } from '@tiptap/core'
 import Blockquote from '@tiptap/extension-blockquote'
+import CodeBlock from '@tiptap/extension-code-block'
 import Image from '@tiptap/extension-image'
 import { ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
 import { Lexer } from 'marked'
@@ -226,6 +227,31 @@ const BlockquoteWithBlankLine = Blockquote.extend({
   },
 })
 
+/**
+ * A fenced code block may be indented by up to three spaces, and a list item leaves one space in front of a fence that is
+ * indented under it by more than its marker. The library reads only a fence that starts its line and drops any other code
+ * block, so the reader takes an indented fence too. The lexer takes the fence's indentation off the lines of a backtick
+ * fence only, so a tilde fence's lines lose it here. An indented code block keeps the library's reading.
+ */
+const CodeBlockWithIndentedFence = CodeBlock.extend({
+  parseMarkdown: (token, helpers) => {
+    const raw = token.raw
+    if (raw !== undefined && !/^ {0,3}(```|~~~)/.test(raw) && token.codeBlockStyle !== 'indented') return []
+    let text = token.text ?? ''
+    const indent = /^ */.exec(raw ?? '')?.[0].length ?? 0
+    if (indent && /^ *~~~/.test(raw ?? ''))
+      text = text
+        .split('\n')
+        .map((line) => line.slice(Math.min(indent, /^ */.exec(line)?.[0].length ?? 0)))
+        .join('\n')
+    return helpers.createNode(
+      'codeBlock',
+      { language: token.lang || null },
+      text ? [helpers.createTextNode(text)] : [],
+    )
+  },
+})
+
 /** What the editor understands; each one reads and writes its own markdown. */
 export function richExtensions(placeholder = '') {
   return [
@@ -235,7 +261,9 @@ export function richExtensions(placeholder = '') {
       listItem: false,
       orderedList: false,
       blockquote: false,
+      codeBlock: false,
     }),
+    CodeBlockWithIndentedFence,
     ListItemWithParagraphs,
     OrderedListWithBlankLine,
     BlockquoteWithBlankLine,
