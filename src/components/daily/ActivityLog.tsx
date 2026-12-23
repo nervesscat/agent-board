@@ -13,7 +13,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '#/
 import { Button } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { errorMessage, type DailyPayload } from '#/lib/api'
-import { clock } from '#/lib/format'
+import { clock, dayName } from '#/lib/format'
 import { remember } from '#/lib/remembered'
 import { cn } from '#/lib/utils'
 
@@ -69,7 +69,7 @@ export function ActivityLog({
         <SkeletonCard lines={5} />
       </DelayedLoading>
     )
-  if (!activity.length) return <Empty>{t('activityLog.empty', { date })}</Empty>
+  if (!activity.length) return <Empty>{t('activityLog.empty', { date: dayName(date) })}</Empty>
 
   const hours = new Map<string, Line[]>()
   for (const a of activity) {
@@ -146,7 +146,7 @@ export function ActivityLog({
         {[...hours].map(([hour, items]) => (
           <AccordionItem key={hour} value={hour}>
             <AccordionTrigger>
-              <span className="font-mono text-xs">{hour}</span>
+              <span className="font-mono text-xs">{hourLabel(items[0]!.createdAt)}</span>
               <span className="shrink-0 text-xs font-normal text-muted-foreground">
                 {t('activityLog.actions', { count: items.length })}
               </span>
@@ -166,6 +166,13 @@ export function ActivityLog({
       </Accordion>
     </section>
   )
+}
+
+/** The full hour a line is in, written as the lines under it write their times. */
+function hourLabel(iso: string) {
+  const at = new Date(iso)
+  at.setMinutes(0, 0, 0)
+  return clock(at.toISOString())
 }
 
 function ActivityLine({ line: a, withProject }: { line: Line; withProject: boolean }) {

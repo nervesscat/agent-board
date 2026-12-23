@@ -1019,7 +1019,7 @@
     "off": "Berichte sind für dieses Projekt aus.",
     "notAsked": "Am {{date}} wird kein Bericht verlangt.",
     "due": "fällig {{date}}",
-    "replace": "ersetzen",
+    "replace": "Ersetzen",
     "post": "Bericht posten",
     "versions_one": "{{count}} Version",
     "versions_other": "{{count}} Versionen",

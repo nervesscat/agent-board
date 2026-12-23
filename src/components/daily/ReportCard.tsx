@@ -27,7 +27,7 @@ import {
   type ReportView,
 } from '#/lib/api'
 import type { ReportFormat } from '#/lib/constants'
-import { stamp } from '#/lib/format'
+import { dayName, stamp } from '#/lib/format'
 import { describeSchedule, periodLabel, type TrackedCadence } from '#/lib/reports'
 import { cn } from '#/lib/utils'
 
@@ -86,7 +86,12 @@ export function ReportCard({
       aria-busy={isPlaceholderData || undefined}
     >
       {/* pr-9 keeps the header's line clear of the history button, floating in the card's top-right. */}
-      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 pr-9">
+      <div
+        className={cn(
+          'mb-2 flex flex-wrap items-center gap-x-3 gap-y-1',
+          period && period.versions > 1 && 'pr-9',
+        )}
+      >
         {/* The title and the switch stay together on one line when the header wraps; a failed change
             says so under them. */}
         <div className="flex flex-wrap items-center gap-x-3">
@@ -122,7 +127,7 @@ export function ReportCard({
           format={settings.format}
         />
       ) : (
-        <p className="text-sm text-muted-foreground">{t('reportCard.notAsked', { date })}</p>
+        <p className="text-sm text-muted-foreground">{t('reportCard.notAsked', { date: dayName(date) })}</p>
       )}
     </section>
   )

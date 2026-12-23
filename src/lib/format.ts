@@ -31,6 +31,9 @@ export function shortDay(iso: string): string {
   })
 }
 
+/** `shortDay` of a day kept as "2026-12-03". */
+export const dayName = (date: string) => shortDay(`${date}T00:00:00`)
+
 /** `ago` spelled out, for timelines: "56 minutes ago", "5 hours ago", "yesterday". */
 export function agoLong(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
@@ -48,6 +51,10 @@ export function agoLong(iso: string): string {
 
 export const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })
+
+/** A time of the day kept as "18:00", as `stamp` writes times: 6:00 PM, or 18:00. */
+export const timeOfDay = (hhmm: string) =>
+  new Date(`2000-01-01T${hhmm}:00`).toLocaleTimeString(currentLocale(), { timeStyle: 'short' })
 
 export const stamp = (iso: string) =>
   new Date(iso).toLocaleString(currentLocale(), { dateStyle: 'medium', timeStyle: 'short' })
