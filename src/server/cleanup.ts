@@ -31,6 +31,7 @@ import { activePreviews, type ManagedPreview } from './managedPreview'
 import { getProject } from './projects'
 import { readRefs, readWorktrees } from './push'
 import { listRepos } from './repos'
+import { ticketRepoList } from './ticketRepos'
 import { kindOf, listStages } from './stages'
 import { unattachedUploads, type UnattachedUploads } from './unattached'
 
@@ -578,6 +579,27 @@ async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => strin
 }
 
 /**
+ * Where a ticket's work in one of its repos should end up, as `baseChain` gives it for the primary: that
+ * repo's base for the ticket, then the base there of each ticket above it that works in the repo, then
+ * the repo's base branch.
+ */
+function entryChain(
+  t: schema.Ticket,
+  e: { repoId: number; baseBranch: string },
+  byId: Map<number, schema.Ticket>,
+  repo: RepoRow | null,
+): string[] {
+  const chain = [e.baseBranch]
+  for (let p = t.parentId ? byId.get(t.parentId) : undefined; p; ) {
+    const above = ticketRepoList(p).find((x) => x.repoId === e.repoId)
+    if (above) chain.push(above.baseBranch)
+    p = p.parentId ? byId.get(p.parentId) : undefined
+  }
+  if (repo) chain.push(repo.baseBranch)
+  return [...new Set(chain.filter(Boolean))]
+}
+
+/**
  * What the tickets in work and the open PRs of these repo rows use: each branch name to `keep` with
  * why, and to `using` with the ticket; each workspace path registered on one to `registered`; each
  * ticket, with its branch names and base chain, to `ticket`.
@@ -605,11 +627,11 @@ export function workOf(
     const projectRepos = listRepos(projectId)
     const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
     const byId = new Map(all.map((t) => [t.id, t]))
-    const repoOf = (t: schema.Ticket) =>
-      (t.repoId ? projectRepos.find((r) => r.id === t.repoId) : projectRepos[0]) ?? null
-    const working = all.filter(
-      (t) => rowIds.has(repoOf(t)?.id ?? -1) && !t.archivedAt && !isClosed(kindOf(stages, t.status)),
-    )
+    // A ticket in work counts for each of its repos in this checkout: its branch, base and worktrees there.
+    const working = all
+      .filter((t) => !t.archivedAt && !isClosed(kindOf(stages, t.status)))
+      .map((t) => ({ t, entries: ticketRepoList(t) }))
+      .filter((w) => w.entries.some((e) => rowIds.has(e.repoId)))
     const spaces = working.length
       ? db
           .select()
@@ -617,22 +639,27 @@ export function workOf(
           .where(
             inArray(
               schema.workspaces.ticketId,
-              working.map((t) => t.id),
+              working.map((w) => w.t.id),
             ),
           )
           .all()
       : []
-    for (const t of working) {
+    for (const { t, entries } of working) {
+      const primary = entries.find((e) => e.primary)?.repoId
       const own = spaces.filter((w) => w.ticketId === t.id)
-      const names = [...new Set([t.branch, ...own.map((w) => w.branch)].filter(Boolean))]
-      for (const name of names) {
-        keep(name, `in use by #${t.id}`)
-        using(name, t.id)
+      for (const e of entries) {
+        if (!rowIds.has(e.repoId)) continue
+        const mine = own.filter((w) => (w.repoId ?? primary) === e.repoId)
+        const names = [...new Set([e.branch, ...mine.map((w) => w.branch)].filter(Boolean))]
+        for (const name of names) {
+          keep(name, `in use by #${t.id}`)
+          using(name, t.id)
+        }
+        const chain = entryChain(t, e, byId, projectRepos.find((r) => r.id === e.repoId) ?? null)
+        for (const name of chain) keep(name, `the base of #${t.id}`)
+        for (const w of mine) if (w.path) registered(w.path, t.id)
+        ticket({ id: t.id, names, chain })
       }
-      const chain = baseChain(t, byId, repoOf(t))
-      for (const name of chain) keep(name, `the base of #${t.id}`)
-      for (const w of own) if (w.path) registered(w.path, t.id)
-      ticket({ id: t.id, names, chain })
     }
     const open = db
       .select()

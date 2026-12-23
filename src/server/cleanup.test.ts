@@ -645,6 +645,56 @@ describe('cleanupReport never calls a branch safe that is not', () => {
     expect(b.can.worktrees.ok).toBe(false)
   })
 
+  it('protects a branch and a base a ticket in work uses in its second repo, not only in its first', async () => {
+    const { db, schema } = await import('#/db')
+    const features = await import('./features')
+    const { projectId, repoId, git } = await pushedRepo('second-repo', [])
+    // The ticket in work's first repo is front; back is its second, where it works on feat/x from integ.
+    const frontDir = at('second-front')
+    fs.mkdirSync(frontDir)
+    gitIn(frontDir)('init', '-q', '-b', 'main')
+    commitsIn(frontDir)([{ ref: 'refs/heads/main', file: 'front.txt', text: 'front\n', msg: 'front' }])
+    const front = db
+      .insert(schema.repos)
+      .values({ projectId, name: 'front', repoPath: frontDir, baseBranch: 'main' })
+      .returning()
+      .get()
+    git('branch', 'feat/x', 'main')
+    git('branch', 'integ', 'main')
+    git('worktree', 'add', '-q', at('second-wt'), 'feat/x')
+    const done = await ticket(projectId, {
+      title: 'done',
+      status: 'done',
+      repos: [{ repoId, branch: 'feat/x' }],
+    })
+    const integ = await ticket(projectId, {
+      title: 'integ',
+      status: 'done',
+      repos: [{ repoId, branch: 'integ' }],
+    })
+    const open = await ticket(projectId, {
+      title: 'open',
+      status: 'in_progress',
+      repos: [
+        { repoId: front.id, branch: 'front-x' },
+        { repoId, branch: 'feat/x', baseBranch: 'integ' },
+      ],
+    })
+    features.addWorkspace(
+      open.id,
+      { name: 'back', branch: 'feat/x', path: at('second-wt'), repoId },
+      'claude',
+    )
+    const r = await report(projectId)
+    expect(safe(r, done.id)).toBe(false)
+    const b = branchOf(r, done.id, 'feat/x')!
+    expect(b.protected).toContain(`#${open.id}`)
+    expect(b.can.local.ok).toBe(false)
+    expect(b.can.worktrees.ok).toBe(false)
+    expect(branchOf(r, integ.id, 'integ')!.protected).toContain(`#${open.id}`)
+    expect(branchOf(r, integ.id, 'integ')!.can.local.ok).toBe(false)
+  }, 60_000)
+
   it('is not safe while a branch’s reach is unknown', async () => {
     const { db, schema } = await import('#/db')
     const { projectId, repoId, git } = await pushedRepo('no-base', [])
