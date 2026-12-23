@@ -3265,5 +3265,9 @@
     "projectText": "Có thể đã bị xóa, hoặc địa chỉ sai.",
     "ticket": "Ticket này không tồn tại",
     "ticketText": "Có thể đã bị xóa, hoặc địa chỉ sai."
+  },
+  "connection": {
+    "lost": "CrossBoard không phản hồi",
+    "old": "Trang này là của lúc {{time}}. Đang thử lại…"
   }
 }

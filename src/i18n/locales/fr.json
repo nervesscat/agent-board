@@ -3353,5 +3353,9 @@
     "projectText": "Il a peut-être été supprimé, ou l’adresse est incorrecte.",
     "ticket": "Ce ticket n’existe pas",
     "ticketText": "Il a peut-être été supprimé, ou l’adresse est incorrecte."
+  },
+  "connection": {
+    "lost": "CrossBoard ne répond pas",
+    "old": "Cette page date de {{time}}. Nouvel essai en cours…"
   }
 }

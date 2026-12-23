@@ -259,7 +259,8 @@ test('a project list that fails to load leaves the address as it is', async ({ p
   await page.route('**/api/projects', (route) => {
     if (route.request().method() !== 'GET') return route.continue()
     attempts++
-    return route.abort()
+    // A failure the board answers with. One that gets no answer is asked again until it gets one.
+    return route.fulfill({ status: 500, json: { error: 'the list could not be read' } })
   })
   const address = `/settings?tab=project&project=${project.id}#stages`
   await page.goto(address)

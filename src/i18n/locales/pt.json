@@ -3351,5 +3351,9 @@
     "projectText": "Pode ter sido excluído, ou o endereço está errado.",
     "ticket": "Este ticket não existe",
     "ticketText": "Pode ter sido excluído, ou o endereço está errado."
+  },
+  "connection": {
+    "lost": "O CrossBoard não responde",
+    "old": "Esta página é das {{time}}. Tentando de novo…"
   }
 }

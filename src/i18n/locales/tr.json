@@ -3351,5 +3351,9 @@
     "projectText": "Silinmiş olabilir ya da adres yanlıştır.",
     "ticket": "Bu ticket yok",
     "ticketText": "Silinmiş olabilir ya da adres yanlıştır."
+  },
+  "connection": {
+    "lost": "CrossBoard yanıt vermiyor",
+    "old": "Bu sayfa saat {{time}} durumunu gösteriyor. Yeniden deneniyor…"
   }
 }

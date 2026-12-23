@@ -4,7 +4,8 @@ import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query
 
 import { initialLanguage } from './i18n/initial'
 import { createI18n, shared, showLanguage } from './i18n'
-import { ApiError } from './lib/api'
+import { ApiError, NoAnswerError } from './lib/api'
+import { ASK_AGAIN_MS } from './lib/connection'
 import { followHistory } from './lib/reveal'
 import { routeTree } from './routeTree.gen'
 
@@ -18,8 +19,13 @@ export function getRouter() {
     defaultOptions: {
       queries: {
         staleTime: 5_000,
-        // A refusal is the answer (a ticket that is gone): only a request that failed is sent again.
-        retry: (failures, error) => failures < 1 && !(error instanceof ApiError && error.status < 500),
+        // A refusal is the answer (a ticket that is gone): only a request that failed is sent again. One that
+        // got no answer is sent until it gets one, so a page keeps what it shows, and what is being written
+        // on it, while the board starts again (ConnectionNotice says that it does not answer).
+        retry: (failures, error) =>
+          error instanceof NoAnswerError ||
+          (failures < 1 && !(error instanceof ApiError && error.status < 500)),
+        retryDelay: (failures) => Math.min(1000 * 2 ** failures, ASK_AGAIN_MS),
       },
     },
   })

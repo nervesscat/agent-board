@@ -17,6 +17,7 @@ import type {
   Workspace,
   Activity,
 } from '#/db/schema'
+import { shared } from '#/i18n'
 import type { Language } from '#/i18n/languages'
 import type { AnnotationDoc } from '#/lib/annotations'
 import { annotationsOf } from '#/lib/annotations'
@@ -185,9 +186,26 @@ export class ApiError extends Error {
 export const isMissing = (error: unknown): boolean =>
   error instanceof ApiError && (error.status === 404 || error.status === 400)
 
+/** A request that got no answer: the board is down or starting again, or this device is off its network. */
+export class NoAnswerError extends Error {
+  constructor() {
+    super(shared.t('connection.lost'))
+    this.name = 'NoAnswerError'
+  }
+}
+
+/** What a server in front of the board answers while the board behind it does not. */
+const GATEWAY = [502, 503, 504]
+
 async function request<T>(url: string, init: RequestInit): Promise<T> {
-  const res = await fetch(url, { credentials: 'same-origin', ...init })
-  const text = await res.text()
+  let res: Response
+  let text: string
+  try {
+    res = await fetch(url, { credentials: 'same-origin', ...init })
+    text = await res.text()
+  } catch {
+    throw new NoAnswerError()
+  }
   let data: unknown = null
   try {
     data = text ? JSON.parse(text) : null
@@ -195,6 +213,8 @@ async function request<T>(url: string, init: RequestInit): Promise<T> {
     data = null
   }
   if (!res.ok) {
+    // The board's own refusals are JSON.
+    if (data === null && GATEWAY.includes(res.status)) throw new NoAnswerError()
     if (res.status === 401) window.location.reload()
     const message =
       data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'

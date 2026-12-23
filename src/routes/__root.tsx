@@ -16,6 +16,7 @@ import { cn } from 'cn'
 
 import { CrossBoardMark } from '#/components/CrossBoardMark'
 import { CommandPalette } from '#/components/CommandPalette'
+import { ConnectionNotice } from '#/components/ConnectionNotice'
 import { Gallery } from '#/components/Gallery'
 import { GettingStartedEntry, GettingStartedMenuItem } from '#/components/GettingStarted'
 import { HostToolsBanner } from '#/components/HostToolsBanner'
@@ -196,6 +197,7 @@ function Board() {
         </Fragment>
       </main>
       <UpdateCard />
+      <ConnectionNotice />
       <Gallery />
       <PreviewWindows />
       <Toaster />

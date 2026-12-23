@@ -3526,5 +3526,9 @@
     "projectText": "Mógł zostać usunięty albo adres jest błędny.",
     "ticket": "To zgłoszenie nie istnieje",
     "ticketText": "Mogło zostać usunięte albo adres jest błędny."
+  },
+  "connection": {
+    "lost": "CrossBoard nie odpowiada",
+    "old": "Ta strona jest z godziny {{time}}. Trwa ponawianie próby…"
   }
 }

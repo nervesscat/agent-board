@@ -3351,5 +3351,9 @@
     "projectText": "It may have been deleted, or the address is wrong.",
     "ticket": "This ticket does not exist",
     "ticketText": "It may have been deleted, or the address is wrong."
+  },
+  "connection": {
+    "lost": "CrossBoard does not answer",
+    "old": "This page is from {{time}}. Trying again…"
   }
 }
