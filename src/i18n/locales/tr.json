@@ -3359,5 +3359,22 @@
   "connection": {
     "lost": "CrossBoard yanıt vermiyor",
     "old": "Bu sayfa saat {{time}} durumunu gösteriyor. Yeniden deneniyor…"
+  },
+  "lookText": {
+    "aero": "2000'lerin sonundaki masaüstü tarzında, parlak yarı saydam paneller ve yumuşak renk geçişleri.",
+    "blueprint": "Mavi kâğıtta teknik çizim: ızgara çizgileri, eş aralıklı yazılar ve ince çizgiler.",
+    "botanic": "Camlı bir sera: gündüz öğle ışığı, gece ay ışığı.",
+    "brutalist": "Kalın siyah kenarlıklar, düz renk blokları ve sert, kaydırılmış gölgeler.",
+    "chalk": "Koyu tahtada tebeşir çizgileri, elle çizilmiş kenarlar.",
+    "clay": "Oyun matında oyun hamuru: yumuşak, kabarık parçalar ve bastırılmış çukurlar.",
+    "deco": "1920'lerden bir lobi: fildişi ya da lacivert lake, pirinç çizgiler.",
+    "editorial": "Basılı bir dergi sayfası: tırnaklı yazı, kâğıt tonu ve tek vurgu rengi.",
+    "midcentury": "1950'lerden bir oda: ceviz büfe, hardal ve petrol mavisi, sürgülü kapılar.",
+    "pixel": "İri piksel sanatı, atari salonu renkleri ve adım adım animasyon.",
+    "retro-os": "Eski bir masaüstü sisteminin kabartmalı pencereleri ve gri çubukları.",
+    "riso": "Risograf baskı bir fanzin: gazete kâğıdı ve iki mürekkep tamburu.",
+    "synthwave": "Neon bir gün batımı, perspektifli bir ızgara ve parlayan kenarlar.",
+    "terminal": "Siyah üzerinde yeşil fosfor, VT323 ve Iosevka yazıları, köşeli kenarlar ve adım adım hareket.",
+    "zen": "Sakin kâğıt ve mürekkep, bolca boşluk ve yavaş, yumuşak hareket."
   }
 }

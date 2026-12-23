@@ -3359,5 +3359,22 @@
   "connection": {
     "lost": "CrossBoard antwortet nicht",
     "old": "Diese Seite zeigt den Stand von {{time}}. Neuer Versuch läuft…"
+  },
+  "lookText": {
+    "aero": "Glänzende, durchscheinende Flächen und weiche Verläufe im Desktop-Stil der späten 2000er.",
+    "blueprint": "Technische Zeichnung auf blauem Papier: Rasterlinien, Beschriftung in Festbreitenschrift und Haarlinien.",
+    "botanic": "Ein Gewächshaus unter Glas: tags Mittagslicht, nachts ein Wintergarten im Mondschein.",
+    "brutalist": "Dicke schwarze Rahmen, flache Farbblöcke und harte, versetzte Schatten.",
+    "chalk": "Kreidestriche auf einer dunklen Tafel, mit handgezeichneten Kanten.",
+    "clay": "Knete auf einer Spielmatte: weiche, rundliche Teile und eingedrückte Mulden.",
+    "deco": "Eine Lobby der 1920er: elfenbeinfarbener oder nachtblauer Lack mit Messinglinien.",
+    "editorial": "Eine gedruckte Magazinseite: Serifenschrift, Papierton und eine Schmuckfarbe.",
+    "midcentury": "Ein Zimmer der 1950er: Sideboard aus Nussbaum, Senfgelb und Petrol, Schiebetüren.",
+    "pixel": "Grobe Pixelgrafik, Farben der Spielhalle und ruckweise Animation.",
+    "retro-os": "Abgeschrägte Fenster und die grauen Leisten eines frühen Desktop-Systems.",
+    "riso": "Ein Heft aus dem Risographen: Zeitungspapier und zwei Farbtrommeln.",
+    "synthwave": "Ein Sonnenuntergang in Neon, ein perspektivisches Raster und leuchtende Kanten.",
+    "terminal": "Grüner Phosphor auf Schwarz, Schriften VT323 und Iosevka, harte Ecken und ruckweise Bewegung.",
+    "zen": "Stilles Papier und Tusche, viel Raum und langsame, sanfte Bewegung."
   }
 }

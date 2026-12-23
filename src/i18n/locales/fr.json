@@ -3361,5 +3361,22 @@
   "connection": {
     "lost": "CrossBoard ne répond pas",
     "old": "Cette page date de {{time}}. Nouvel essai en cours…"
+  },
+  "lookText": {
+    "aero": "Des panneaux brillants et translucides aux dégradés doux, dans le style des bureaux de la fin des années 2000.",
+    "blueprint": "Un dessin technique sur papier bleu : quadrillage, étiquettes à chasse fixe et traits très fins.",
+    "botanic": "Une serre sous verre : lumière de midi le jour, clair de lune la nuit.",
+    "brutalist": "D’épaisses bordures noires, des aplats de couleur et des ombres dures et décalées.",
+    "chalk": "Des traits de craie sur un tableau sombre, aux bords dessinés à la main.",
+    "clay": "De la pâte à modeler sur un tapis de jeu : des pièces molles et gonflées, des creux enfoncés.",
+    "deco": "Un hall des années 1920 : laque ivoire ou bleu marine et filets de laiton.",
+    "editorial": "Une page de magazine imprimée : caractères à empattements, ton papier et une seule encre d’accent.",
+    "midcentury": "Un salon des années 1950 : buffet en noyer, moutarde et bleu canard, portes coulissantes.",
+    "pixel": "Du gros pixel art, une palette de borne d’arcade et une animation saccadée.",
+    "retro-os": "Les fenêtres biseautées et les barres grises d’un ancien système de bureau.",
+    "riso": "Un fanzine en risographie : papier journal et deux tambours d’encre.",
+    "synthwave": "Un coucher de soleil au néon, une grille en perspective et des bords lumineux.",
+    "terminal": "Du phosphore vert sur noir, les caractères VT323 et Iosevka, des angles droits et des mouvements saccadés.",
+    "zen": "Du papier et de l’encre au calme, beaucoup d’espace et des mouvements lents et doux."
   }
 }

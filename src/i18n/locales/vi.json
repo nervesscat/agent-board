@@ -3273,5 +3273,22 @@
   "connection": {
     "lost": "CrossBoard không phản hồi",
     "old": "Trang này là của lúc {{time}}. Đang thử lại…"
+  },
+  "lookText": {
+    "aero": "Các bảng bóng trong mờ và dải màu mềm, theo phong cách máy tính cuối những năm 2000.",
+    "blueprint": "Bản vẽ kỹ thuật trên giấy xanh: lưới ô, chữ đơn cách và nét rất mảnh.",
+    "botanic": "Một nhà kính: ban ngày nắng trưa, ban đêm ánh trăng.",
+    "brutalist": "Viền đen dày, mảng màu phẳng và bóng đổ cứng, lệch.",
+    "chalk": "Nét phấn trên bảng tối, với các cạnh vẽ tay.",
+    "clay": "Đất nặn trên thảm chơi: những miếng mềm phồng và các hõm ấn xuống.",
+    "deco": "Sảnh những năm 1920: sơn mài màu ngà hoặc xanh đậm với đường nét đồng thau.",
+    "editorial": "Một trang tạp chí in: chữ có chân, màu giấy và một màu mực nhấn.",
+    "midcentury": "Căn phòng những năm 1950: tủ gỗ óc chó, vàng mù tạt và xanh mòng két, cửa trượt.",
+    "pixel": "Pixel art to, bảng màu máy chơi game thùng và chuyển động từng nấc.",
+    "retro-os": "Cửa sổ vát cạnh và thanh xám của một hệ điều hành thời đầu.",
+    "riso": "Một tờ zine in risograph: giấy báo và hai trống mực.",
+    "synthwave": "Hoàng hôn neon, lưới phối cảnh và các cạnh phát sáng.",
+    "terminal": "Chữ xanh lân quang trên nền đen, phông VT323 và Iosevka, góc vuông và chuyển động từng nấc.",
+    "zen": "Giấy và mực tĩnh lặng, khoảng trống rộng rãi và chuyển động chậm, nhẹ."
   }
 }

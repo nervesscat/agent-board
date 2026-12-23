@@ -176,11 +176,12 @@ function ThemeCard({
   dark: boolean
   onPick: (slug: string) => void
 }) {
+  const { t } = useTranslation()
   return (
     <LookCard
       selected={selected}
       label={look.label}
-      description={look.description}
+      description={t(`lookText.${look.slug}`)}
       onPick={() => onPick(look.slug)}
       dark={dark}
       slug={look.slug}

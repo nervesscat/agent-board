@@ -3359,5 +3359,22 @@
   "connection": {
     "lost": "CrossBoard does not answer",
     "old": "This page is from {{time}}. Trying again…"
+  },
+  "lookText": {
+    "aero": "Glossy translucent panels and soft gradients, in the late-2000s desktop style.",
+    "blueprint": "Technical drawing on blue paper: grid lines, mono labels and hairline strokes.",
+    "botanic": "A greenhouse under glass: midday light by day, a moonlit conservatory by night.",
+    "brutalist": "Heavy black borders, flat colour blocks and hard offset shadows.",
+    "chalk": "Chalk strokes on a dark board, with hand-drawn edges.",
+    "clay": "Modelling clay on a play mat: soft, puffed pieces and pressed wells.",
+    "deco": "A 1920s lobby: ivory or navy lacquer with brass line work.",
+    "editorial": "A printed magazine page: serif type, paper tone and one spot ink.",
+    "midcentury": "A mid-century room: walnut sideboard, mustard and teal, sliding doors.",
+    "pixel": "Chunky pixel art, an arcade palette and stepped animation.",
+    "retro-os": "Beveled windows and grey chrome of an early desktop OS.",
+    "riso": "A risograph zine: newsprint stock and two drums of ink.",
+    "synthwave": "A neon sunset, a perspective grid and glowing edges.",
+    "terminal": "Green phosphor on black, VT323 and Iosevka type, square corners and stepped motion.",
+    "zen": "Quiet paper and ink, generous space and slow, soft motion."
   }
 }

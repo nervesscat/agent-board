@@ -3273,5 +3273,22 @@
   "connection": {
     "lost": "CrossBoard tidak merespons",
     "old": "Halaman ini dari pukul {{time}}. Mencoba lagi…"
+  },
+  "lookText": {
+    "aero": "Panel mengilap tembus pandang dan gradasi lembut, bergaya desktop akhir 2000-an.",
+    "blueprint": "Gambar teknik di kertas biru: garis kisi, label monospasi, dan goresan sangat tipis.",
+    "botanic": "Rumah kaca: cahaya tengah hari di siang hari, cahaya bulan di malam hari.",
+    "brutalist": "Bingkai hitam tebal, blok warna datar, dan bayangan tegas yang bergeser.",
+    "chalk": "Goresan kapur di papan gelap, dengan tepi yang digambar tangan.",
+    "clay": "Lilin mainan di atas matras bermain: bagian lembut menggembung dan cekungan yang ditekan.",
+    "deco": "Lobi tahun 1920-an: pernis gading atau biru tua dengan garis kuningan.",
+    "editorial": "Halaman majalah cetak: huruf berkait, warna kertas, dan satu tinta aksen.",
+    "midcentury": "Ruangan tahun 1950-an: bufet kayu kenari, kuning mustar dan biru kehijauan, pintu geser.",
+    "pixel": "Seni piksel besar, warna mesin dingdong, dan animasi patah-patah.",
+    "retro-os": "Jendela timbul dan bilah abu-abu dari sistem desktop lama.",
+    "riso": "Zine risografi: kertas koran dan dua tabung tinta.",
+    "synthwave": "Matahari terbenam neon, kisi perspektif, dan tepi yang menyala.",
+    "terminal": "Fosfor hijau di atas hitam, huruf VT323 dan Iosevka, sudut siku, dan gerak patah-patah.",
+    "zen": "Kertas dan tinta yang tenang, ruang yang lega, dan gerak yang pelan dan lembut."
   }
 }

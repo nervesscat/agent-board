@@ -3534,5 +3534,22 @@
   "connection": {
     "lost": "CrossBoard nie odpowiada",
     "old": "Ta strona jest z godziny {{time}}. Trwa ponawianie próby…"
+  },
+  "lookText": {
+    "aero": "Lśniące, półprzezroczyste panele i miękkie gradienty w stylu pulpitów z końca lat 2000.",
+    "blueprint": "Rysunek techniczny na niebieskim papierze: siatka, etykiety o stałej szerokości i cienkie kreski.",
+    "botanic": "Szklarnia: w dzień światło południa, w nocy oranżeria w blasku księżyca.",
+    "brutalist": "Grube czarne ramki, płaskie bloki koloru i twarde, przesunięte cienie.",
+    "chalk": "Kreda na ciemnej tablicy, z krawędziami rysowanymi ręcznie.",
+    "clay": "Plastelina na macie do zabawy: miękkie, pękate kształty i wgniecione dołki.",
+    "deco": "Hol z lat 20.: lakier w kolorze kości słoniowej lub granatu i mosiężne linie.",
+    "editorial": "Drukowana strona czasopisma: pismo szeryfowe, odcień papieru i jeden kolor dodatkowy.",
+    "midcentury": "Pokój z lat 50.: kredens z orzecha, musztarda i morski, przesuwne drzwi.",
+    "pixel": "Gruba grafika pikselowa, kolory z salonu gier i skokowa animacja.",
+    "retro-os": "Fazowane okna i szare paski dawnego systemu z pulpitem.",
+    "riso": "Zin z risografu: papier gazetowy i dwa bębny farby.",
+    "synthwave": "Neonowy zachód słońca, siatka w perspektywie i świecące krawędzie.",
+    "terminal": "Zielony fosfor na czerni, kroje VT323 i Iosevka, ostre rogi i skokowy ruch.",
+    "zen": "Spokojny papier i tusz, dużo przestrzeni oraz powolny, łagodny ruch."
   }
 }

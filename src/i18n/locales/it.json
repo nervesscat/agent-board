@@ -3359,5 +3359,22 @@
   "connection": {
     "lost": "CrossBoard non risponde",
     "old": "Questa pagina è delle {{time}}. Nuovo tentativo in corso…"
+  },
+  "lookText": {
+    "aero": "Pannelli lucidi e traslucidi con sfumature morbide, nello stile dei desktop di fine anni 2000.",
+    "blueprint": "Disegno tecnico su carta blu: griglia, etichette monospaziate e tratti sottilissimi.",
+    "botanic": "Una serra di vetro: luce di mezzogiorno di giorno, chiaro di luna di notte.",
+    "brutalist": "Bordi neri spessi, blocchi di colore piatto e ombre nette e sfalsate.",
+    "chalk": "Tratti di gesso su una lavagna scura, con i bordi disegnati a mano.",
+    "clay": "Plastilina su un tappeto da gioco: pezzi morbidi e gonfi, e incavi premuti.",
+    "deco": "Un atrio degli anni '20: lacca avorio o blu notte con linee d'ottone.",
+    "editorial": "La pagina stampata di una rivista: caratteri con grazie, tono carta e un solo inchiostro d'accento.",
+    "midcentury": "Un salotto degli anni '50: credenza in noce, senape e ottanio, ante scorrevoli.",
+    "pixel": "Pixel art a grana grossa, colori da sala giochi e animazione a scatti.",
+    "retro-os": "Le finestre smussate e le barre grigie di un vecchio sistema desktop.",
+    "riso": "Una fanzine in risografia: carta da giornale e due tamburi di inchiostro.",
+    "synthwave": "Un tramonto al neon, una griglia in prospettiva e bordi luminosi.",
+    "terminal": "Fosforo verde su nero, caratteri VT323 e Iosevka, angoli retti e movimento a scatti.",
+    "zen": "Carta e inchiostro in quiete, molto spazio e un movimento lento e morbido."
   }
 }

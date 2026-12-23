@@ -3361,5 +3361,22 @@
   "connection": {
     "lost": "CrossBoard no responde",
     "old": "Esta página es de las {{time}}. Reintentando…"
+  },
+  "lookText": {
+    "aero": "Paneles translúcidos y brillantes con degradados suaves, al estilo de los escritorios de finales de los 2000.",
+    "blueprint": "Dibujo técnico sobre papel azul: cuadrícula, etiquetas monoespaciadas y trazos finísimos.",
+    "botanic": "Un invernadero acristalado: luz de mediodía de día y claro de luna de noche.",
+    "brutalist": "Bordes negros gruesos, bloques de color plano y sombras duras desplazadas.",
+    "chalk": "Trazos de tiza sobre una pizarra oscura, con bordes dibujados a mano.",
+    "clay": "Plastilina sobre una alfombra de juegos: piezas blandas y abultadas, y huecos hundidos.",
+    "deco": "Un vestíbulo de los años 20: laca marfil o azul marino con líneas de latón.",
+    "editorial": "Una página de revista impresa: letra con serifa, tono de papel y una sola tinta de acento.",
+    "midcentury": "Un salón de los años 50: aparador de nogal, mostaza y verde azulado, puertas correderas.",
+    "pixel": "Pixel art grueso, colores de recreativa y animación a saltos.",
+    "retro-os": "Ventanas biseladas y barras grises de un sistema de escritorio antiguo.",
+    "riso": "Un fanzine en risografía: papel de periódico y dos tambores de tinta.",
+    "synthwave": "Una puesta de sol de neón, una cuadrícula en perspectiva y bordes que brillan.",
+    "terminal": "Fósforo verde sobre negro, letras VT323 e Iosevka, esquinas rectas y movimiento a saltos.",
+    "zen": "Papel y tinta en calma, espacio generoso y movimiento lento y suave."
   }
 }
