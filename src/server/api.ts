@@ -688,7 +688,8 @@ api.post('/api/instructions/changes/:id/revert', ({ request, params, actor }) =>
   humanReviews(request)
   return json(instructions.revertInstructionChange(id(params), actor))
 })
-api.delete('/api/projects/:id', ({ params, actor }) => {
+api.delete('/api/projects/:id', ({ request, params, actor }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human deletes a project')
   stopProjectPreviews(id(params), actor)
   projects.deleteProject(id(params), actor)
   return json({ ok: true })
