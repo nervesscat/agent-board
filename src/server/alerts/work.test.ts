@@ -576,6 +576,14 @@ describe('27: the Needs-you digest', () => {
     return t
   }
 
+  it('counts a ticket in review and its newest post as one thing, as the list does', async () => {
+    const pid = newProject()
+    const t = ticket(pid, { status: 'review' })
+    features.setSummary(t.id, { body: 'Ready for a look.' }, 'claude')
+    const [card] = await check('needs-you-digest', pid, at(18, 10))
+    expect(card).toMatchObject({ title: 'Waiting on you: 1 review', body: '1 thing in the Needs you list.' })
+  })
+
   it('is one card once the workday has started, counting what waits', async () => {
     const pid = newProject()
     const t = waiting(pid, 2, 1)

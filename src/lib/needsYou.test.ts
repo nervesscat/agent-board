@@ -5,6 +5,7 @@ import type { StageKind } from './constants'
 import {
   askingHuman,
   asksHuman,
+  carriedPosts,
   forgetShownPages,
   keysAfterShown,
   needKeys,
@@ -67,6 +68,45 @@ const stored = () => {
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+describe('a ticket with a row of its own carries its newest post', () => {
+  const post = (ticketId: number, lastId: number, parentType: 'ticket' | 'update' = 'ticket') =>
+    ({ parentType, parentId: ticketId, ticketId, last: { id: lastId } }) as Thread
+  const inReview = (id: number, lane: Review['lane'] = null) => ({ ...review(id), lane })
+  const waited = (id: number, lane: WaitingLong['lane'] = null) => ({ ...waitingLong(id, 'then'), lane })
+
+  it('counts a ticket in review, or waiting too long, once with its post', () => {
+    const p = project({
+      reviews: [inReview(1)],
+      waitingLong: [waited(2)],
+      threads: [post(1, 10), post(2, 20)],
+    })
+    expect([...carriedPosts(p.needsYou)].map(([id, th]) => [id, th.last.id])).toEqual([
+      [1, 10],
+      [2, 20],
+    ])
+    expect(p.needsYou.total).toBe(4)
+    expect(undismissed(p, new Set()).needsYou.total).toBe(2)
+  })
+
+  it('leaves a row to an answer under a post, to a ticket with no other row, and to one listed for its lane', () => {
+    const lane = { id: 9, title: 'Lane' }
+    const p = project({
+      reviews: [inReview(1), inReview(3, lane)],
+      threads: [post(1, 10, 'update'), post(2, 20), post(3, 30)],
+    })
+    expect(carriedPosts(p.needsYou).size).toBe(0)
+    expect(undismissed(p, new Set())).toBe(p)
+  })
+
+  it('gives the post its row back once the row that carried it is opened, and nothing when both are', () => {
+    const p = project({ reviews: [inReview(1)], threads: [post(1, 10)] })
+    const opened = needKeys.review(p.needsYou.reviews[0]!)
+    expect(undismissed(p, new Set([opened])).needsYou).toMatchObject({ reviews: [], total: 1 })
+    const both = new Set([opened, needKeys.thread(p.needsYou.threads[0]!)])
+    expect(undismissed(p, both).needsYou).toMatchObject({ reviews: [], threads: [], total: 0 })
+  })
+})
 
 describe('the entries that ask the human', () => {
   const kindOf = (kinds: Record<number, StageKind | undefined>) => (ticketId: number) => kinds[ticketId]

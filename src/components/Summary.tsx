@@ -51,7 +51,7 @@ import {
 } from '#/lib/api'
 import { currentLocale, shared } from '#/i18n'
 import { ago, clock, stamp } from '#/lib/format'
-import { needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
+import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
@@ -439,6 +439,14 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
     total,
   } = p.needsYou
   const pid = String(p.project.id)
+  // The posts whose ticket has a row of its own here: said in that row, and opened with it.
+  const carried = carriedPosts(p.needsYou)
+  const ownRow = threads.filter((th) => th.ticketId === null || carried.get(th.ticketId) !== th)
+  const openTicket = (ticketId: number, key: string) => {
+    dismiss(key)
+    const post = carried.get(ticketId)
+    if (post) dismiss(needKeys.thread(post))
+  }
   const settle = useSettleInstructions(pid)
   const settleWorkflow = useSettleWorkflow(pid)
   return (
@@ -553,7 +561,42 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
             />
           ))}
-          {threads.map((th) => (
+          {/* Handed over for a look, so right after the PRs: their newest post is in these rows. */}
+          {reviews.map((t) => (
+            <Row
+              key={`r${t.id}`}
+              icon={<Eye />}
+              title={
+                <TicketLink
+                  p={p}
+                  id={t.id}
+                  title={t.title}
+                  hash="tasks"
+                  onClick={() => openTicket(t.id, needKeys.review(t))}
+                />
+              }
+              meta={
+                <>
+                  {t.lane && <ItsLane pid={pid} lane={t.lane} />}
+                  <StageBadge p={p} status={t.status} />
+                  {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
+                  {t.assignee && <Who p={p} name={t.assignee} />}
+                  {t.prNumber && <span>{tr('overview.pr', { number: t.prNumber })}</span>}
+                  <WorkLine
+                    timeline={{
+                      ...timelineFromActivity(null, null),
+                      stage: t.stage,
+                      waitingOnHuman: t.waitingOnHuman,
+                    }}
+                    now={now}
+                    variant="inline"
+                  />
+                  {carried.has(t.id) && <NewestPost th={carried.get(t.id)!} />}
+                </>
+              }
+            />
+          ))}
+          {ownRow.map((th) => (
             <Row
               key={`t${th.parentType}${th.parentId}`}
               icon={<MessageSquare />}
@@ -589,17 +632,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   </Link>
                 )
               }
-              meta={
-                <>
-                  <span className="min-w-0 break-words">
-                    {th.last.author}: <Markdown inline>{th.last.text}</Markdown>
-                  </span>
-                  <span className="shrink-0">
-                    {th.waiting > 1 ? tr('overview.needsYou.newReplies', { count: th.waiting }) : ''}
-                    {ago(th.last.createdAt)}
-                  </span>
-                </>
-              }
+              meta={<NewestPost th={th} />}
             />
           ))}
           {blockedTasks.map((task) => (
@@ -810,39 +843,6 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               />
             )
           })}
-          {reviews.map((t) => (
-            <Row
-              key={`r${t.id}`}
-              icon={<Eye />}
-              title={
-                <TicketLink
-                  p={p}
-                  id={t.id}
-                  title={t.title}
-                  hash="tasks"
-                  onClick={() => dismiss(needKeys.review(t))}
-                />
-              }
-              meta={
-                <>
-                  {t.lane && <ItsLane pid={pid} lane={t.lane} />}
-                  <StageBadge p={p} status={t.status} />
-                  {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
-                  {t.assignee && <Who p={p} name={t.assignee} />}
-                  {t.prNumber && <span>{tr('overview.pr', { number: t.prNumber })}</span>}
-                  <WorkLine
-                    timeline={{
-                      ...timelineFromActivity(null, null),
-                      stage: t.stage,
-                      waitingOnHuman: t.waitingOnHuman,
-                    }}
-                    now={now}
-                    variant="inline"
-                  />
-                </>
-              }
-            />
-          ))}
           {waitingLong.map((w) => (
             <Row
               key={`wl${w.ticketId}`}
@@ -853,7 +853,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   id={w.ticketId}
                   title={w.title}
                   hash="tasks"
-                  onClick={() => dismiss(needKeys.waitingLong(w))}
+                  onClick={() => openTicket(w.ticketId, needKeys.waitingLong(w))}
                 />
               }
               meta={
@@ -865,10 +865,14 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   <span>
                     {tr('overview.needsYou.waitingDays', { count: Math.floor(w.waitedMs / WAITING_DAY_MS) })}
                   </span>
-                  {w.lastSummary && (
-                    <span className="min-w-0 break-words">
-                      <Markdown inline>{w.lastSummary}</Markdown>
-                    </span>
+                  {carried.has(w.ticketId) ? (
+                    <NewestPost th={carried.get(w.ticketId)!} />
+                  ) : (
+                    w.lastSummary && (
+                      <span className="min-w-0 break-words">
+                        <Markdown inline>{w.lastSummary}</Markdown>
+                      </span>
+                    )
                   )}
                 </>
               }
@@ -877,6 +881,22 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
         </Rows>
       )}
     </Section>
+  )
+}
+
+/** The newest word waiting on the human: who wrote it, how it starts, how many are new and when. */
+function NewestPost({ th }: { th: ProjectSummary['needsYou']['threads'][number] }) {
+  const { t: tr } = useTranslation()
+  return (
+    <>
+      <span className="min-w-0 break-words">
+        {th.last.author}: <Markdown inline>{th.last.text}</Markdown>
+      </span>
+      <span className="shrink-0">
+        {th.waiting > 1 ? tr('overview.needsYou.newReplies', { count: th.waiting }) : ''}
+        {ago(th.last.createdAt)}
+      </span>
+    </>
   )
 }
 
