@@ -342,7 +342,9 @@ function TicketPage() {
   // previous ticket (or of nothing), never its data under the next one's number.
   const slow = useDelayedFlag(isOtherTicket(t, ticketId) && !error)
 
-  if (error) return <p className="text-sm text-destructive">{errorMessage(error)}</p>
+  // A refetch that fails keeps the ticket on screen, with the error above it: the open fields keep their text.
+  if (error && isOtherTicket(t, ticketId))
+    return <p className="text-sm text-destructive">{errorMessage(error)}</p>
   if (slow) return <TicketSkeleton layout={layout ?? defaultLayout()} />
   if (!t) return null
 
@@ -403,6 +405,11 @@ function TicketPage() {
   return (
     <div className="flex flex-col gap-6">
       <Breadcrumbs ref={setCrumbs} projectId={id} t={t} filter={filter} />
+      {error && (
+        <p role="alert" className="text-sm break-words text-destructive">
+          {errorMessage(error)}
+        </p>
+      )}
       <SendBackDialog
         open={sendBackTo !== null}
         pending={sendBackMove.isPending}
