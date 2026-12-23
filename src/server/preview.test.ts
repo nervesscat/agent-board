@@ -117,10 +117,13 @@ describe('checkPreview', () => {
       ],
       { stdio: 'ignore' },
     )
-    const tls = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (req, res) => {
-      res.writeHead(200, { 'content-type': 'text/plain' })
-      res.end('ok')
-    })
+    const tls = https.createServer(
+      { key: fs.readFileSync(key), cert: fs.readFileSync(cert) },
+      (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/plain' })
+        res.end('ok')
+      },
+    )
     await new Promise<void>((resolve) => tls.listen(0, '127.0.0.1', resolve))
     try {
       const state = await checkPreview(`https://127.0.0.1:${(tls.address() as AddressInfo).port}/`)
