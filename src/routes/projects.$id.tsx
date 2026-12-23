@@ -295,7 +295,7 @@ function ProjectLayout() {
             {toggle}
           </div>
           {pages.length > 0 && current && (
-            <div className="mb-2 px-2 md:hidden">
+            <div className="mb-2 md:hidden">
               <Select
                 value={current}
                 onValueChange={(v) => v && navigate({ to: MODULES[v as AreaId<'nav'>], params: { id } })}
