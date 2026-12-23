@@ -1778,11 +1778,32 @@ export async function agentNameOf(request: Request, caller: Caller): Promise<Cal
   return asSubIdentity(caller, name, 'agentName')
 }
 
+/**
+ * Whether a request's wait_for_answer asks for progress (a progress token, and a client that takes an event
+ * stream): its answer then streams, since the JSON-only mode drops the progress messages of a request.
+ */
+async function asksForWaitProgress(request: Request): Promise<boolean> {
+  if (!request.headers.get('accept')?.includes('text/event-stream')) return false
+  let body: unknown
+  try {
+    body = await request.clone().json()
+  } catch {
+    return false
+  }
+  return (Array.isArray(body) ? body : [body]).some(
+    (m) =>
+      m?.method === 'tools/call' &&
+      m.params?.name === 'wait_for_answer' &&
+      m.params?._meta?.progressToken !== undefined,
+  )
+}
+
 export async function handleMcp(request: Request, actor: string): Promise<Response> {
-  // Stateless and JSON-only: each POST is fully answered before the response is returned, nothing outlives the request.
+  // Stateless: each POST is fully answered before the response is returned, nothing outlives the request. JSON-only
+  // (each POST answered as one document) except a wait that asks for progress, which streams its answer.
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
-    enableJsonResponse: true,
+    enableJsonResponse: !(await asksForWaitProgress(request)),
   })
   // Who calls comes with the request, its agentName included: the tools that only an agent, or only an
   // orchestrator, may call check it.

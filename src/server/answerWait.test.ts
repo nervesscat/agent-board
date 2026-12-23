@@ -511,6 +511,40 @@ describe('wait_for_answer: the MCP tool', () => {
     expect(got.relayedBy).toBeUndefined()
   })
 
+  it('streams its progress to a client that asks for it, and answers a plain call as JSON', async () => {
+    const { handleMcp } = await import('./mcp')
+    const { ticket } = asked()
+    const send = (params: Record<string, unknown>) =>
+      handleMcp(
+        new Request('http://localhost/api/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 7,
+            method: 'tools/call',
+            params: {
+              name: 'wait_for_answer',
+              arguments: { ticketId: ticket.id, timeoutSeconds: 1 },
+              ...params,
+            },
+          }),
+        }),
+        AGENT,
+      )
+    // A progress token: the beat is sent as a progress notification on the call's own stream.
+    const streamed = await send({ _meta: { progressToken: 'wait-1' } })
+    expect(streamed.headers.get('content-type')).toContain('text/event-stream')
+    const events = await streamed.text()
+    expect(events).toContain('"method":"notifications/progress"')
+    expect(events).toContain('"progressToken":"wait-1"')
+    expect(events).toContain('"id":7')
+    // Without one, the same wait is answered as one JSON document.
+    const plain = await send({})
+    expect(plain.headers.get('content-type')).toContain('application/json')
+    expect((await plain.json()).id).toBe(7)
+  })
+
   it('times out saying to call again, stops on abort, and reports errors plainly', async () => {
     const { ticket, post } = asked()
     const t = await call({ ticketId: ticket.id, timeoutSeconds: 1 })
