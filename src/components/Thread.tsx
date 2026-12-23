@@ -15,6 +15,7 @@ import { ActionButton, EditBox, Edited, PostActions } from '#/components/PostToo
 import { RichEditor } from '#/components/RichEditor'
 import { Button } from '#/components/ui/button'
 import { del, errorMessage, get, patch, post, uploadAll, type CommentRow } from '#/lib/api'
+import { useDraft } from '#/lib/draft'
 import { ago } from '#/lib/format'
 import { useProjectAgents } from '#/lib/project'
 
@@ -138,7 +139,7 @@ export function Thread({
   const qc = useQueryClient()
   const { key, comments, loading } = useComments(parentType, parentId)
   const [replyTo, setReplyTo] = useState<number | null>(null)
-  const [body, setBody] = useState('')
+  const [body, setBody] = useDraft(`reply.${parentType}.${parentId}`)
   const [files, setFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
   // A picture opens the canvas before it joins the reply's files; the rest go straight in.

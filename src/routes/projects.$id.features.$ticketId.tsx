@@ -128,6 +128,7 @@ import {
   type TicketRow,
   type UpdateRow,
 } from '#/lib/api'
+import { useDraft } from '#/lib/draft'
 import { ago, agoLong, clock, shortSha, stamp } from '#/lib/format'
 import {
   laneStageOrder,
@@ -2330,7 +2331,7 @@ function Activity({
   onLaneFeed: (v: boolean) => void
 }) {
   const { t: tr } = useTranslation()
-  const [body, setBody] = useState('')
+  const [body, setBody] = useDraft(`post.${t.id}`)
   const [files, setFiles] = useState<File[]>([])
   const [tab, setTab] = useEntryChoice<FeedTab>(`feed.tab.${t.id}`, 'main', FEED_TABS)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -3026,7 +3027,7 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
   const relayed = decided && u.relayedBy !== ''
   const [changing, setChanging] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useDraft(`note.${u.id}`)
   const optionRefs = useRef<(HTMLDivElement | null)[]>([])
   const choosing = !decided || changing
   const decide = useMutation({
