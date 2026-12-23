@@ -115,6 +115,32 @@
         "search": "Dil ara",
         "none": "Eşleşen dil yok",
         "failed": "Bu dil yüklenemedi. Sayfayı yeniden yükle ve yeniden dene."
+      },
+      "reports": {
+        "title": "Hata ve çökme raporları",
+        "text": "Açıkken bu panonun çökmeleri, onun için ayarlanmış rapor servisine gönderilir. Kapalıyken hiçbir şey gönderilmez.",
+        "remoteDesktop": "Bu uygulamanın çökme raporları kendi yerel anahtarını izler, bu panonunkini değil.",
+        "switch": "Çökme raporlarını gönder",
+        "aboutTitle": "Raporlar hakkında",
+        "about": "Bir rapor; sürümü, işletim sistemini ve glibc’yi, modu, yığını ya da yazılan metni ve günlüğün son 100 satırını içerir. Belirteçler, e-posta adresleri, kullanıcı adı içeren klasörler ve kart metinleri gönderilmeden önce çıkarılır. İstek gövdeleri hiçbir zaman eklenmez. Raporlar 30 gün saklanır, bir kurulumdan saatte en fazla 20.",
+        "notConfigured": "Ayarlanmadı: bu panoda REPORTS_URL tanımlı değil, bu yüzden hiçbir şey gönderilemez.",
+        "preview": "Gönderilecekleri önizle",
+        "report": "Hata bildir",
+        "previewTitle": "Gönderilecek olan",
+        "previewText": "Bir raporun tam içeriği, temizlenmiş. Buradan hiçbir şey gönderilmez.",
+        "bugTitle": "Hata bildir",
+        "bugText": "Ne olduğunu anlat. Bu raporu göndermek çökme raporlarını açmaz.",
+        "bugMessage": "Ne oldu",
+        "bugTitleField": "Başlık (isteğe bağlı)",
+        "bugPreview": "Gönderilecek olan",
+        "bugEmpty": "Önce ne olduğunu yaz.",
+        "retry": "Yeniden dene",
+        "bugTooLong": "Rapor {{max}} karakter sınırını aşıyor. Göndermek için kısaltın.",
+        "bugSend": "Raporu gönder",
+        "bugSending": "Gönderiliyor",
+        "bugFailed": "Rapor gönderilmedi: {{error}}",
+        "sent": "Rapor gönderildi. Teşekkürler.",
+        "queued": "Toplayıcı raporu kabul etmedi. Rapor burada bekler ve raporlar açılıp toplayıcı kurulduğunda gönderilir."
       }
     }
   },

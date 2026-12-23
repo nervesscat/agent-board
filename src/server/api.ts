@@ -31,6 +31,7 @@ import { registerForTest } from './alerts/registry'
 import { clearSummaries } from './alerts/work'
 import * as agents from './agents'
 import * as language from './language'
+import * as bugReports from './bugReports'
 import { connectMcp, mcpStatus, turnOnOpencodeDelegation } from './mcpConnect'
 import { roadmap } from './roadmap'
 import * as runConfig from './runConfig'
@@ -442,6 +443,44 @@ api.patch('/api/settings', async ({ request }) => {
     }),
   )
   return json(agents.updateSettings(body))
+})
+
+// --- bug and crash reports (bugReports.ts): the human's alone. Settings holds the switch and the preview; the
+// Report a bug dialog sends what the person wrote. ---
+const reportsHumanOnly = (request: Request) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human sends or changes bug and crash reports')
+}
+api.get('/api/reports/settings', ({ request }) => {
+  reportsHumanOnly(request)
+  return json(bugReports.reportsSettings())
+})
+api.patch('/api/reports/settings', async ({ request }) => {
+  reportsHumanOnly(request)
+  const body = await readJson(request, z.object({ enabled: z.boolean() }))
+  return json(bugReports.setReportsEnabled(body.enabled))
+})
+api.post('/api/reports/preview', async ({ request }) => {
+  reportsHumanOnly(request)
+  const body = await readJson(
+    request,
+    z.object({
+      kind: z.enum(['crash', 'bug']).optional(),
+      title: z.string().max(200).optional(),
+      message: z.string().max(2000).optional(),
+    }),
+  )
+  return json(bugReports.previewBody(body))
+})
+api.post('/api/reports/bug', async ({ request }) => {
+  reportsHumanOnly(request)
+  const body = await readJson(
+    request,
+    z.object({
+      title: z.string().trim().max(200).optional(),
+      message: z.string().trim().min(1).max(2000),
+    }),
+  )
+  return json(await bugReports.sendBugReport(body))
 })
 
 // --- the desktop app's updates (updates.ts): the human's alone, reading them included ---

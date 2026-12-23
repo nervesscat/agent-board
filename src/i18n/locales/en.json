@@ -115,6 +115,32 @@
         "search": "Search languages",
         "none": "No language matches",
         "failed": "Could not load that language. Reload the page and try again."
+      },
+      "reports": {
+        "title": "Bug and crash reports",
+        "text": "When this is on, crashes of this board are sent to the reports collector set up for it. Nothing is sent while it is off.",
+        "remoteDesktop": "The app's reports follow its local switch, not the board's.",
+        "switch": "Send crash reports",
+        "aboutTitle": "About reports",
+        "about": "A report holds the version, the operating system and glibc, the mode, the stack or the text written, and the last 100 log lines. Tokens, e-mail addresses, folder names with a user name and the text of tickets are removed before anything leaves. Request bodies are never included. Reports are kept 30 days, at most 20 an hour from one install.",
+        "notConfigured": "Not set up: this board has no REPORTS_URL, so nothing can be sent.",
+        "preview": "Preview what is sent",
+        "report": "Report a bug",
+        "previewTitle": "What would be sent",
+        "previewText": "The exact body of a report, scrubbed. Nothing is sent from here.",
+        "bugTitle": "Report a bug",
+        "bugText": "Say what happened. Sending this report does not turn crash reports on.",
+        "bugMessage": "What happened",
+        "bugTitleField": "Title (optional)",
+        "bugPreview": "What is sent",
+        "bugEmpty": "Write what happened first.",
+        "retry": "Try again",
+        "bugTooLong": "The report is over the limit of {{max}} characters. Shorten it to send.",
+        "bugSend": "Send report",
+        "bugSending": "Sending",
+        "bugFailed": "The report was not sent: {{error}}",
+        "sent": "Report sent. Thank you.",
+        "queued": "The collector did not take the report. It waits here, and is sent once reports are on and the collector is set up."
       }
     }
   },

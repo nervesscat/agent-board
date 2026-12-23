@@ -115,6 +115,32 @@
         "search": "Buscar idioma",
         "none": "Ningún idioma coincide",
         "failed": "No se pudo cargar ese idioma. Recarga la página e inténtalo de nuevo."
+      },
+      "reports": {
+        "title": "Informes de errores y fallos",
+        "text": "Cuando está activado, los fallos de este tablero se envían al servicio de informes configurado para él. Mientras esté desactivado, no se envía nada.",
+        "remoteDesktop": "La app sigue su interruptor local, no el del tablero.",
+        "switch": "Enviar informes de fallos",
+        "aboutTitle": "Sobre los informes",
+        "about": "Un informe contiene la versión, el sistema operativo y glibc, el modo, la pila o el texto escrito y las últimas 100 líneas del registro. Los tokens, las direcciones de correo, las carpetas con un nombre de usuario y el texto de los tickets se quitan antes de salir. Nunca se incluyen los cuerpos de las peticiones. Los informes se guardan 30 días, como máximo 20 por hora desde una instalación.",
+        "notConfigured": "No configurado: este tablero no tiene REPORTS_URL, así que no se puede enviar nada.",
+        "preview": "Vista previa de lo que se envía",
+        "report": "Informar de un error",
+        "previewTitle": "Lo que se enviaría",
+        "previewText": "El cuerpo exacto de un informe, depurado. Desde aquí no se envía nada.",
+        "bugTitle": "Informar de un error",
+        "bugText": "Cuenta qué ha pasado. Enviar este informe no activa los informes de fallos.",
+        "bugMessage": "Qué ha pasado",
+        "bugTitleField": "Título (opcional)",
+        "bugPreview": "Lo que se envía",
+        "bugEmpty": "Primero escribe qué ha pasado.",
+        "retry": "Intentar de nuevo",
+        "bugTooLong": "El informe supera el límite de {{max}} caracteres. Acórtelo para enviarlo.",
+        "bugSend": "Enviar informe",
+        "bugSending": "Enviando",
+        "bugFailed": "El informe no se envió: {{error}}",
+        "sent": "Informe enviado. Gracias.",
+        "queued": "El colector no aceptó el informe. Espera aquí y se envía cuando los informes están activados y el colector está configurado."
       }
     }
   },
