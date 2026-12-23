@@ -36,6 +36,7 @@ import { DEFAULT_COMPLEXITY, type Complexity } from '#/lib/constants'
 import { useDraftFields } from '#/lib/draft'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
+import { recall, remember } from '#/lib/remembered'
 import { newTicketStage, nextTicketStage } from '#/lib/stages'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
@@ -61,6 +62,8 @@ interface Fields {
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 const texts = (value: unknown) =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
+
+const lastRepoKey = (projectId: string) => `new-ticket.repo.${projectId}`
 
 const FORM = {
   empty: {
@@ -148,7 +151,15 @@ export function NewTicket({
   const hasWorkflow = !parent
   // With one repository the Workflow field fills the cell under Stage and Complexity; Tags spans both rows.
   const stacked = hasWorkflow && repos.length <= 1
-  const repoId = fields.repo || String(parent?.repoId ?? repos[0]?.id ?? '')
+  // The repository of the last ticket made here; the first of the list until one was. A lane has its parent's.
+  const lastRepo =
+    open && !parent
+      ? recall(
+          lastRepoKey(projectId),
+          repos.map((r) => String(r.id)),
+        )
+      : undefined
+  const repoId = fields.repo || String(parent?.repoId ?? lastRepo ?? repos[0]?.id ?? '')
   const [complexity, setComplexity] = useState<Complexity>(DEFAULT_COMPLEXITY)
   // Sent as the stage's key: the kind `open` would resolve to To do. None until the stages have loaded.
   const firstStage = forAgent ? nextTicketStage : newTicketStage
@@ -202,6 +213,7 @@ export function NewTicket({
       // The projects' ticket counts: Getting started's last step ticks on the first one.
       qc.invalidateQueries({ queryKey: ['projects'] })
       if (parent) qc.invalidateQueries({ queryKey: ['ticket', String(parent.id)] })
+      if (!parent && repos.length > 1) remember(lastRepoKey(projectId), repoId)
       setOpen(false)
       clear()
       setBefore(null)
