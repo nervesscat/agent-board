@@ -656,7 +656,8 @@ function upstream(
       reject(err)
     })
     req.on('close', () => signal.removeEventListener('abort', abort))
-    if (body && method !== 'GET' && method !== 'HEAD') Readable.fromWeb(body as never).pipe(req)
+    // The caller's body goes on whatever the method: its Content-Length is forwarded, so the preview waits for it.
+    if (body) Readable.fromWeb(body as never).pipe(req)
     else req.end()
   })
 }

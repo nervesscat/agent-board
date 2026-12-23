@@ -1252,6 +1252,31 @@ describe('the body', () => {
   })
 })
 
+describe('a GET or HEAD that carries a body', () => {
+  it('sends the body on, so a Content-Length the preview waits for is answered at once', async () => {
+    states.set(key(wsA, RUN), runningState({ port: previewPort }))
+    for (const method of ['GET', 'HEAD']) {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('hello'))
+          controller.close()
+        },
+      })
+      // The Request constructor refuses a GET or HEAD with a body, so this is the request as the server builds it.
+      const req = {
+        url: `http://${LOCAL}${previewPath(wsA, RUN, 'echo?a=1')}`,
+        method,
+        headers: new Headers({ host: LOCAL, 'content-length': '5', ...bearer(TOKEN.builder) }),
+        body,
+        signal: new AbortController().signal,
+      } as unknown as Request
+      const res = await serve(req, { upstreamMs: 1000 })
+      expect(res.status, method).toBe(200)
+      expect(seen.at(-1), method).toMatchObject({ method, url: '/echo?a=1', body: 'hello' })
+    }
+  })
+})
+
 describe('a reset connection and a foreign write', () => {
   it('answers 502 when the preview resets its connection mid-body, and the request does not fail', async () => {
     const html = await serve(request(previewPath(wsA, RUN, 'cut-html'), { headers: bearer(TOKEN.builder) }))
