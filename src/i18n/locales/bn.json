@@ -437,7 +437,7 @@
       "breaks": {
         "git": "ticket-এর branch ও commit অবস্থা, merge হওয়া পরীক্ষা এবং Cleanup",
         "gh": "PR সারি, CI অবস্থা এবং PR ticket",
-        "claude": "বোর্ডের নিজের রিপোর্ট তৈরি (রিপোর্ট → তৈরি করুন)",
+        "claude": "বোর্ডের নিজের রিপোর্ট তৈরি (দৈনিক → claude দিয়ে তৈরি করুন)",
         "node": "বোর্ড-চালিত preview",
         "pnpm": "বোর্ড-চালিত preview",
         "ghTooOld": "gh সাইন ইন করা কি না বোর্ডের সেই পরীক্ষা"
@@ -1727,16 +1727,16 @@
     },
     "couldNotCheck": "এই ধাপ দেখা যায়নি: {{error}}",
     "tools": {
-      "hint": "বোর্ড তার PATH-এর <code>git</code> ও <code>gh</code> (সাইন ইন করা) চালায়; <code>claude</code> ঐচ্ছিক, শুধু বোর্ডের নিজের রিপোর্টের জন্য (রিপোর্ট → তৈরি করুন); <code>node</code> ও <code>pnpm</code> শুধু preview-এর জন্য।",
+      "hint": "বোর্ড <code>git</code> এবং GitHub-এর <code>gh</code> (সাইন ইন করা) ব্যবহার করে। বাকিগুলো ঐচ্ছিক: <code>claude</code> দৈনিক রিপোর্ট লেখে, <code>node</code> ও <code>pnpm</code> preview চালায়।",
       "missing": "<problem>{{problem}}</problem>। সমাধান: {{fix}}।"
     },
     "project": {
-      "hint": "একটি প্রজেক্ট সেই checkout-গুলোকে একসাথে রাখে যেখানে এজেন্টরা কাজ করে। এর প্রথম রিপোজিটরি নেয় checkout-এর ফোল্ডার, তার GitHub repo এবং বেস branch।",
+      "hint": "একটি প্রজেক্ট তার ticket-গুলোকে একসাথে রাখে। সফটওয়্যার প্রজেক্টের একটি রিপোজিটরিও লাগে: এই মেশিনের যে ফোল্ডারে তার কোড আছে।",
       "addRepo": "{{name}}-এ একটি রিপোজিটরি যোগ করুন",
       "new": "নতুন প্রজেক্ট"
     },
     "agent": {
-      "hint": "এজেন্ট সংযুক্ত করুন-এ এজেন্টের টোকেন তৈরি হয় যখন আপনি তার MCP লাইন কপি করেন বা সংযুক্ত চাপেন, এবং কমান্ড আপনার টার্মিনালে চলে: বোর্ডের MCP সার্ভার সংযুক্ত করুন এবং বোর্ড স্কিল ইনস্টল করুন।"
+      "hint": "দুটি বোতামে এই মেশিনের Claude Code, Codex বা OpenCode সংযুক্ত করুন। তারপর এটি আপনার ticket পড়তে ও আপডেট করতে পারে।"
     },
     "ticket": {
       "hint": "কী করতে হবে তা একটি ticket হিসেবে লিখুন। তারপর আপনার repo-তে <code>claude</code> চালিয়ে <code>/board pick up the next ticket</code> বলুন।",

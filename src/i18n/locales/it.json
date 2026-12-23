@@ -437,7 +437,7 @@
       "breaks": {
         "git": "stato di branch e commit dei ticket, controlli di merge e Cleanup",
         "gh": "la coda delle PR, lo stato della CI e i ticket delle PR",
-        "claude": "la generazione dei report della bacheca (Report → Genera)",
+        "claude": "la generazione dei report della bacheca (Giornaliero → Genera con claude)",
         "node": "le preview gestite",
         "pnpm": "le preview gestite",
         "ghTooOld": "il controllo della bacheca sull'accesso di gh"
@@ -1727,16 +1727,16 @@
     },
     "couldNotCheck": "Impossibile controllare questo passaggio: {{error}}",
     "tools": {
-      "hint": "La bacheca esegue <code>git</code> e <code>gh</code> (con accesso effettuato) dal suo PATH; <code>claude</code> è facoltativo, solo per i report della bacheca (Report → Genera); <code>node</code> e <code>pnpm</code> solo per le preview.",
+      "hint": "La bacheca usa <code>git</code> e <code>gh</code> di GitHub, con accesso effettuato. Il resto è facoltativo: <code>claude</code> scrive il report giornaliero, <code>node</code> e <code>pnpm</code> eseguono le preview.",
       "missing": "<problem>{{problem}}</problem>. Soluzione: {{fix}}."
     },
     "project": {
-      "hint": "Un progetto raggruppa i checkout in cui lavorano gli agenti. Il suo primo repository prende la cartella del checkout, il suo repository GitHub e il suo branch di base.",
+      "hint": "Un progetto tiene insieme i suoi ticket. Un progetto software ha bisogno anche di un repository: la cartella di questo computer con il suo codice.",
       "addRepo": "Aggiungi un repository a {{name}}",
       "new": "Nuovo progetto"
     },
     "agent": {
-      "hint": "In Connetti un agente, il token dell'agente si crea quando copi la sua riga MCP o premi Connetti, e i comandi si eseguono nel terminale: collegare il server MCP della bacheca e installare la skill della bacheca."
+      "hint": "Connetti Claude Code, Codex o OpenCode su questo computer con due pulsanti. Poi potrà leggere e aggiornare i tuoi ticket."
     },
     "ticket": {
       "hint": "Scrivi cosa fare come ticket. Poi, nel tuo repository, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",

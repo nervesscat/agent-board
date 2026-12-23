@@ -429,7 +429,7 @@
       "breaks": {
         "git": "ticket 的分支与 commit 状态、合并检查和清理",
         "gh": "PR 队列、CI 状态和 PR ticket",
-        "claude": "看板自己的报告生成（报告 → 生成）",
+        "claude": "看板自己的报告生成（日报 → 用 claude 生成）",
         "node": "托管的 preview",
         "pnpm": "托管的 preview",
         "ghTooOld": "看板对 gh 是否已登录的检查"
@@ -1681,16 +1681,16 @@
     },
     "couldNotCheck": "无法检查此步骤：{{error}}",
     "tools": {
-      "hint": "看板在其 PATH 中运行 <code>git</code> 和 <code>gh</code>（已登录）；<code>claude</code> 可选，仅用于看板自己的报告（报告 → 生成）；<code>node</code> 和 <code>pnpm</code> 仅用于 preview。",
+      "hint": "看板使用 <code>git</code> 和已登录的 GitHub 工具 <code>gh</code>。其余可选：<code>claude</code> 写日报，<code>node</code> 和 <code>pnpm</code> 运行 preview。",
       "missing": "<problem>{{problem}}</problem>。修复：{{fix}}。"
     },
     "project": {
-      "hint": "项目把智能体工作所在的 checkout 归为一组。它的第一个仓库取自 checkout 的文件夹、其 GitHub 仓库和基础分支。",
+      "hint": "项目把它的 ticket 放在一起。软件项目还需要一个仓库：此设备上存放其代码的文件夹。",
       "addRepo": "为 {{name}} 添加仓库",
       "new": "新项目"
     },
     "agent": {
-      "hint": "在“连接智能体”中，复制该智能体的 MCP 命令或点击“连接”时会生成它的 token，命令在你的终端中运行：连接看板的 MCP 服务器并安装看板 skill。"
+      "hint": "用两个按钮连接此设备上的 Claude Code、Codex 或 OpenCode。之后它就能读取和更新你的 ticket。"
     },
     "ticket": {
       "hint": "把要做的事写成 ticket。然后在你的仓库里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",

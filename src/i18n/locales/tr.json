@@ -437,7 +437,7 @@
       "breaks": {
         "git": "ticket branch'i ile commit durumu, merge denetimleri ve temizlik",
         "gh": "PR kuyruğu, CI durumu ve PR ticket'ları",
-        "claude": "panonun kendi rapor üretimi (Raporlar → Üret)",
+        "claude": "panonun kendi rapor üretimi (Günlük → claude ile üret)",
         "node": "yönetilen preview'lar",
         "pnpm": "yönetilen preview'lar",
         "ghTooOld": "panonun gh oturumu denetimi"
@@ -1727,16 +1727,16 @@
     },
     "couldNotCheck": "Bu adım denetlenemedi: {{error}}",
     "tools": {
-      "hint": "Pano PATH'indeki <code>git</code> ve <code>gh</code>'yi (oturum açık) çalıştırır; <code>claude</code> isteğe bağlıdır, yalnızca panonun kendi raporları için (Raporlar → Üret); <code>node</code> ve <code>pnpm</code> yalnızca preview'lar için.",
+      "hint": "Pano <code>git</code> ve GitHub'ın <code>gh</code> aracını (oturum açık) kullanır. Gerisi isteğe bağlıdır: <code>claude</code> günlük raporu yazar, <code>node</code> ve <code>pnpm</code> preview'ları çalıştırır.",
       "missing": "<problem>{{problem}}</problem>. Çözüm: {{fix}}."
     },
     "project": {
-      "hint": "Bir proje, ajanların çalıştığı checkout'ları bir araya getirir. İlk reposu checkout'un klasörünü, GitHub reposunu ve ana branch'ini alır.",
+      "hint": "Bir proje ticket'larını bir arada tutar. Yazılım projesinin bir repoya da ihtiyacı var: bu makinede kodunun olduğu klasör.",
       "addRepo": "Projeye repo ekle: {{name}}",
       "new": "Yeni proje"
     },
     "agent": {
-      "hint": "Ajan bağla bölümünde ajanın belirteci, MCP satırı kopyalandığında ya da Bağlan'a basıldığında oluşturulur; komutları terminalinizde çalıştırın: panonun MCP sunucusunu bağlayın ve pano becerisini kurun."
+      "hint": "Bu makinedeki Claude Code, Codex ya da OpenCode'u iki düğmeyle bağla. Sonra ticket'larını okuyup güncelleyebilir."
     },
     "ticket": {
       "hint": "Yapılacakları bir ticket olarak yaz. Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",

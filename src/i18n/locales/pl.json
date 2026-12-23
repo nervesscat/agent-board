@@ -453,7 +453,7 @@
       "breaks": {
         "git": "stan gałęzi i commitów zgłoszeń, sprawdzanie scaleń i porządkowanie",
         "gh": "kolejka PR, stan CI i zgłoszenia PR",
-        "claude": "własne generowanie raportów tablicy (Raporty → Generuj)",
+        "claude": "własne generowanie raportów tablicy (Dzienny → Wygeneruj w claude)",
         "node": "zarządzane podglądy",
         "pnpm": "zarządzane podglądy",
         "ghTooOld": "sprawdzanie przez tablicę, czy gh jest zalogowany"
@@ -1819,16 +1819,16 @@
     },
     "couldNotCheck": "Nie udało się sprawdzić tego kroku: {{error}}",
     "tools": {
-      "hint": "Tablica uruchamia <code>git</code> i <code>gh</code> (zalogowany) z PATH; <code>claude</code> jest opcjonalny, tylko do własnych raportów tablicy (Raporty → Generuj); <code>node</code> i <code>pnpm</code> tylko do podglądów.",
+      "hint": "Tablica używa <code>git</code> i <code>gh</code> od GitHuba (po zalogowaniu). Reszta jest opcjonalna: <code>claude</code> pisze raport dzienny, <code>node</code> i <code>pnpm</code> uruchamiają podglądy.",
       "missing": "<problem>{{problem}}</problem>. Naprawa: {{fix}}."
     },
     "project": {
-      "hint": "Projekt grupuje checkouty, w których pracują agenci. Jego pierwsze repozytorium przyjmuje folder checkoutu, swoje repozytorium GitHub i gałąź bazową.",
+      "hint": "Projekt trzyma razem swoje zgłoszenia. Projekt programistyczny potrzebuje też repozytorium: folderu z jego kodem na tym komputerze.",
       "addRepo": "Dodaj repozytorium do {{name}}",
       "new": "Nowy projekt"
     },
     "agent": {
-      "hint": "W Połącz agenta token agenta tworzy się przy skopiowaniu jego linii MCP lub po naciśnięciu Połącz, a polecenia uruchamiasz w terminalu: połącz serwer MCP tablicy i zainstaluj skill tablicy."
+      "hint": "Połącz Claude Code, Codex lub OpenCode na tym komputerze dwoma przyciskami. Potem agent może czytać i aktualizować twoje zgłoszenia."
     },
     "ticket": {
       "hint": "Napisz, co zrobić, jako zgłoszenie. Potem w swoim repozytorium uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",

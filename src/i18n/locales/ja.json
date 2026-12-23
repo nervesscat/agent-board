@@ -429,7 +429,7 @@
       "breaks": {
         "git": "チケットのブランチとコミットの状態、マージ済みの確認、クリーンアップ",
         "gh": "PRキュー、CIの状態、PRチケット",
-        "claude": "ボード自身のレポート生成(レポート → 生成)",
+        "claude": "ボード自身のレポート生成(デイリー → claudeで生成)",
         "node": "管理されたプレビュー",
         "pnpm": "管理されたプレビュー",
         "ghTooOld": "ghにログイン済みかどうかのボードの確認"
@@ -1681,16 +1681,16 @@
     },
     "couldNotCheck": "このステップを確認できませんでした: {{error}}",
     "tools": {
-      "hint": "ボードはPATH上の <code>git</code> と <code>gh</code>(ログイン済み)を実行します。<code>claude</code> は任意で、ボード自身のレポート(レポート → 生成)にのみ必要です。<code>node</code> と <code>pnpm</code> はプレビューにのみ必要です。",
+      "hint": "ボードは <code>git</code> と、ログイン済みの GitHub の <code>gh</code> を使います。残りは任意です。<code>claude</code> は日次レポートを書き、<code>node</code> と <code>pnpm</code> はプレビューを実行します。",
       "missing": "<problem>{{problem}}</problem>。対処: {{fix}}。"
     },
     "project": {
-      "hint": "プロジェクトは、エージェントが作業するチェックアウトをまとめます。最初のリポジトリには、チェックアウトのフォルダー、GitHubのリポジトリ、ベースブランチが入ります。",
+      "hint": "プロジェクトはチケットをまとめます。ソフトウェアのプロジェクトには、リポジトリ(このマシンにあるコードのフォルダー)も必要です。",
       "addRepo": "{{name}} にリポジトリを追加",
       "new": "新しいプロジェクト"
     },
     "agent": {
-      "hint": "「エージェントの接続」では、MCP 行をコピーするか「接続」を押した時点でエージェントのトークンが作られ、コマンドはターミナルで実行します：ボードの MCP サーバーを接続し、ボードのスキルをインストールします。"
+      "hint": "このマシンの Claude Code、Codex、OpenCode を2つのボタンで接続します。接続すると、チケットを読んで更新できるようになります。"
     },
     "ticket": {
       "hint": "やることをチケットに書きます。その後、リポジトリで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",

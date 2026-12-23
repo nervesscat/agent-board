@@ -437,7 +437,7 @@
       "breaks": {
         "git": "l’état des branches et commits des tickets, les vérifications de merge et le nettoyage",
         "gh": "la file des PR, l’état de la CI et les tickets de PR",
-        "claude": "la génération des rapports du tableau (Rapports → Générer)",
+        "claude": "la génération des rapports du tableau (Quotidien → Générer avec claude)",
         "node": "les previews gérées",
         "pnpm": "les previews gérées",
         "ghTooOld": "la vérification par le tableau que gh est connecté"
@@ -1727,16 +1727,16 @@
     },
     "couldNotCheck": "Impossible de vérifier cette étape : {{error}}",
     "tools": {
-      "hint": "Le tableau exécute <code>git</code> et <code>gh</code> (connecté) dans son PATH ; <code>claude</code> est facultatif, seulement pour les rapports du tableau (Rapports → Générer) ; <code>node</code> et <code>pnpm</code> seulement pour les previews.",
+      "hint": "Le tableau utilise <code>git</code> et <code>gh</code>, l’outil de GitHub, connecté. Le reste est facultatif : <code>claude</code> écrit le rapport quotidien, <code>node</code> et <code>pnpm</code> lancent les previews.",
       "missing": "<problem>{{problem}}</problem>. Solution : {{fix}}."
     },
     "project": {
-      "hint": "Un projet regroupe les checkouts dans lesquels les agents travaillent. Son premier dépôt prend le dossier du checkout, son dépôt GitHub et sa branche de base.",
+      "hint": "Un projet réunit ses tickets. Un projet logiciel a aussi besoin d’un dépôt : le dossier de cette machine qui contient son code.",
       "addRepo": "Ajouter un dépôt à {{name}}",
       "new": "Nouveau projet"
     },
     "agent": {
-      "hint": "Sur Connecter un agent, le jeton de l'agent est créé quand vous copiez sa ligne MCP ou cliquez sur Connecter ; les commandes s'exécutent dans votre terminal : connecter le serveur MCP du tableau et installer le skill du tableau."
+      "hint": "Connectez Claude Code, Codex ou OpenCode sur cette machine en deux boutons. Il peut ensuite lire et mettre à jour vos tickets."
     },
     "ticket": {
       "hint": "Écrivez ce qu’il faut faire sous forme de ticket. Puis, dans votre dépôt, lancez <code>claude</code> et dites <code>/board pick up the next ticket</code>.",

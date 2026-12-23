@@ -429,7 +429,7 @@
       "breaks": {
         "git": "status branch dan commit tiket, pemeriksaan merge, dan pembersihan",
         "gh": "antrean PR, status CI, dan tiket PR",
-        "claude": "pembuatan laporan oleh papan sendiri (Laporan → Buat)",
+        "claude": "pembuatan laporan oleh papan sendiri (Harian → Buat dengan claude)",
         "node": "preview terkelola",
         "pnpm": "preview terkelola",
         "ghTooOld": "pemeriksaan papan bahwa gh sudah masuk"
@@ -1681,16 +1681,16 @@
     },
     "couldNotCheck": "Tidak bisa memeriksa langkah ini: {{error}}",
     "tools": {
-      "hint": "Papan menjalankan <code>git</code> dan <code>gh</code> (sudah masuk) di PATH-nya; <code>claude</code> opsional, hanya untuk laporan papan sendiri (Laporan → Buat); <code>node</code> dan <code>pnpm</code> hanya untuk preview.",
+      "hint": "Papan memakai <code>git</code> dan <code>gh</code> dari GitHub, sudah masuk. Sisanya opsional: <code>claude</code> menulis laporan harian, <code>node</code> dan <code>pnpm</code> menjalankan preview.",
       "missing": "<problem>{{problem}}</problem>. Solusi: {{fix}}."
     },
     "project": {
-      "hint": "Proyek mengelompokkan checkout tempat agen bekerja. Repositori pertamanya mengambil folder checkout, repo GitHub, dan branch dasarnya.",
+      "hint": "Proyek menyatukan tiketnya. Proyek perangkat lunak juga butuh repositori: folder di mesin ini yang berisi kodenya.",
       "addRepo": "Tambah repositori ke {{name}}",
       "new": "Proyek baru"
     },
     "agent": {
-      "hint": "Di Hubungkan agen, token agen dibuat saat Anda menyalin baris MCP-nya atau menekan Hubungkan, dan perintah dijalankan di terminal Anda: hubungkan server MCP papan dan pasang skill papan."
+      "hint": "Hubungkan Claude Code, Codex, atau OpenCode di mesin ini dengan dua tombol. Setelah itu ia bisa membaca dan memperbarui tiket Anda."
     },
     "ticket": {
       "hint": "Tulis yang harus dikerjakan sebagai tiket. Lalu, di repo Anda, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",

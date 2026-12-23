@@ -429,7 +429,7 @@
       "breaks": {
         "git": "trạng thái branch và commit của ticket, kiểm tra merge và cleanup",
         "gh": "hàng đợi PR, trạng thái CI và các ticket PR",
-        "claude": "việc tạo báo cáo của chính board (Báo cáo → Tạo)",
+        "claude": "việc tạo báo cáo của chính board (Hằng ngày → Tạo bằng claude)",
         "node": "preview do board quản lý",
         "pnpm": "preview do board quản lý",
         "ghTooOld": "việc board kiểm tra gh đã đăng nhập"
@@ -1681,16 +1681,16 @@
     },
     "couldNotCheck": "Không kiểm tra được bước này: {{error}}",
     "tools": {
-      "hint": "Board chạy <code>git</code> và <code>gh</code> (đã đăng nhập) trên PATH của nó; <code>claude</code> là tùy chọn, chỉ cho báo cáo của chính board (Báo cáo → Tạo); <code>node</code> và <code>pnpm</code> chỉ cho preview.",
+      "hint": "Board dùng <code>git</code> và <code>gh</code> của GitHub, đã đăng nhập. Phần còn lại là tùy chọn: <code>claude</code> viết báo cáo hằng ngày, <code>node</code> và <code>pnpm</code> chạy preview.",
       "missing": "<problem>{{problem}}</problem>. Cách sửa: {{fix}}."
     },
     "project": {
-      "hint": "Dự án gom các checkout mà agent làm việc trong đó. Repo đầu tiên lấy thư mục của checkout, repo GitHub và branch gốc của nó.",
+      "hint": "Dự án giữ các ticket của nó ở cùng một chỗ. Dự án phần mềm còn cần một repo: thư mục trên máy này chứa mã của nó.",
       "addRepo": "Thêm repo vào {{name}}",
       "new": "Dự án mới"
     },
     "agent": {
-      "hint": "Trong Kết nối agent, token của agent được tạo khi bạn sao chép dòng MCP của nó hoặc bấm Kết nối; các lệnh chạy trong terminal của bạn: kết nối máy chủ MCP của bảng và cài skill của bảng."
+      "hint": "Kết nối Claude Code, Codex hoặc OpenCode trên máy này bằng hai nút. Sau đó nó có thể đọc và cập nhật ticket của bạn."
     },
     "ticket": {
       "hint": "Viết việc cần làm thành một ticket. Rồi, trong repo của bạn, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",

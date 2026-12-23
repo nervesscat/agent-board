@@ -437,7 +437,7 @@
       "breaks": {
         "git": "o estado de branch e commit dos tickets, as verificações de merge e a limpeza",
         "gh": "a fila de PRs, o status do CI e os tickets de PR",
-        "claude": "a geração dos relatórios do próprio quadro (Relatórios → Gerar)",
+        "claude": "a geração dos relatórios do próprio quadro (Diário → Gerar com o claude)",
         "node": "os previews gerenciados",
         "pnpm": "os previews gerenciados",
         "ghTooOld": "a verificação do quadro de que o gh está conectado"
@@ -1727,16 +1727,16 @@
     },
     "couldNotCheck": "Não foi possível verificar este passo: {{error}}",
     "tools": {
-      "hint": "O quadro executa <code>git</code> e <code>gh</code> (conectado) no PATH dele; <code>claude</code> é opcional, só para os relatórios do próprio quadro (Relatórios → Gerar); <code>node</code> e <code>pnpm</code> só para previews.",
+      "hint": "O quadro usa <code>git</code> e <code>gh</code>, do GitHub, conectado. O resto é opcional: <code>claude</code> escreve o relatório diário, <code>node</code> e <code>pnpm</code> executam os previews.",
       "missing": "<problem>{{problem}}</problem>. Solução: {{fix}}."
     },
     "project": {
-      "hint": "Um projeto agrupa os checkouts em que os agentes trabalham. O primeiro repositório recebe a pasta do checkout, o repositório do GitHub e o branch base.",
+      "hint": "Um projeto reúne seus tickets. Um projeto de software também precisa de um repositório: a pasta desta máquina com o código dele.",
       "addRepo": "Adicionar um repositório a {{name}}",
       "new": "Novo projeto"
     },
     "agent": {
-      "hint": "Em Conectar um agente, o token do agente é criado quando você copia a linha MCP dele ou clica em Conectar, e os comandos rodam no seu terminal: conectar o servidor MCP do quadro e instalar a skill do quadro."
+      "hint": "Conecte o Claude Code, o Codex ou o OpenCode nesta máquina com dois botões. Depois ele pode ler e atualizar seus tickets."
     },
     "ticket": {
       "hint": "Escreva o que fazer como um ticket. Depois, no seu repositório, execute <code>claude</code> e diga <code>/board pick up the next ticket</code>.",

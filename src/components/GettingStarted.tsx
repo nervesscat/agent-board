@@ -252,7 +252,10 @@ function Checklist({ o, onGo, onNewProject, onNewTicket }: { o: Onboarding } & A
                 {state(s, t)}
               </span>
             </p>
-            <StepBody step={s} o={o} onGo={onGo} onNewProject={onNewProject} onNewTicket={onNewTicket} />
+            {/* A step taken is its title alone, so what is left stands out. */}
+            {!s.done && (
+              <StepBody step={s} o={o} onGo={onGo} onNewProject={onNewProject} onNewTicket={onNewTicket} />
+            )}
           </div>
         </li>
       ))}
@@ -291,6 +294,7 @@ interface Actions {
 /** The project the first ticket goes to: one that can take it now (it has a repository), else the first. */
 const ticketProject = (o: Onboarding) => o.projects.find((p) => p.repos.length > 0) ?? o.projects[0]
 
+/** What a step not taken yet needs: a line on what it is, what stands in its way, and the control that takes it. */
 function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o: Onboarding } & Actions) {
   const { t } = useTranslation()
   const first = o.projects[0]
@@ -312,7 +316,7 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
               />
             </Hint>
           ))}
-          {step.done ? null : <CheckAgain />}
+          <CheckAgain />
         </>
       )
     case 'project':
@@ -320,7 +324,7 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
         <>
           <Hint>{t('gettingStarted.project.hint')}</Hint>
           <Failed step={step} o={o} />
-          {step.done ? null : first ? (
+          {first ? (
             <Button
               variant="outline"
               size="sm"
@@ -346,11 +350,9 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
         <>
           <Hint>{t('gettingStarted.agent.hint')}</Hint>
           <Failed step={step} o={o} />
-          {step.done ? null : (
-            <Button variant="outline" size="sm" render={<Link to="/agents" onClick={onGo} />}>
-              {t('gettingStarted.titles.agent')}
-            </Button>
-          )}
+          <Button variant="outline" size="sm" render={<Link to="/agents" onClick={onGo} />}>
+            {t('gettingStarted.titles.agent')}
+          </Button>
         </>
       )
     case 'ticket':
@@ -360,7 +362,7 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
             <Trans i18nKey="gettingStarted.ticket.hint" components={{ code: <code /> }} />
           </Hint>
           <Failed step={step} o={o} />
-          {step.done ? null : ticketProject(o) ? (
+          {ticketProject(o) ? (
             <Button type="button" variant="outline" size="sm" onClick={onNewTicket}>
               <Plus data-icon="inline-start" /> {t('gettingStarted.ticket.write')}
             </Button>

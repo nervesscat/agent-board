@@ -437,7 +437,7 @@
       "breaks": {
         "git": "ticket branch and commit status, merged checks and cleanup",
         "gh": "the PR queue, CI status and PR tickets",
-        "claude": "the board's own report generation (Reports → Generate)",
+        "claude": "the board's own report generation (Daily → Generate with claude)",
         "node": "managed previews",
         "pnpm": "managed previews",
         "ghTooOld": "the board's check that gh is signed in"
@@ -1727,16 +1727,16 @@
     },
     "couldNotCheck": "Could not check this step: {{error}}",
     "tools": {
-      "hint": "The board runs <code>git</code> and <code>gh</code> (signed in) on its PATH; <code>claude</code> is optional, only for the board's own reports (Reports → Generate); <code>node</code> and <code>pnpm</code> only for previews.",
+      "hint": "The board uses <code>git</code> and GitHub's <code>gh</code>, signed in. The rest is optional: <code>claude</code> writes the daily report, <code>node</code> and <code>pnpm</code> run previews.",
       "missing": "<problem>{{problem}}</problem>. Fix: {{fix}}."
     },
     "project": {
-      "hint": "A project groups the checkouts agents work in. Its first repository takes the checkout's folder, its GitHub repo and its base branch.",
+      "hint": "A project keeps its tickets together. A software project also needs a repository: the folder on this machine with its code.",
       "addRepo": "Add a repository to {{name}}",
       "new": "New project"
     },
     "agent": {
-      "hint": "On Connect an agent, the agent's token is made when you copy its MCP line or press Connect, and the commands run in your terminal: connect the board's MCP server and install the board skill."
+      "hint": "Connect Claude Code, Codex or OpenCode on this machine with two buttons. It can then read and update your tickets."
     },
     "ticket": {
       "hint": "Write what to do as a ticket. Then, in your repo, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",

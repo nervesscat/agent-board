@@ -437,7 +437,7 @@
       "breaks": {
         "git": "el estado de branches y commits de los tickets, los checks de merge y la limpieza",
         "gh": "la cola de PR, el estado de CI y los tickets de PR",
-        "claude": "la generación de informes del propio tablero (Informes → Generar)",
+        "claude": "la generación de informes del propio tablero (Diario → Generar con claude)",
         "node": "las previews gestionadas",
         "pnpm": "las previews gestionadas",
         "ghTooOld": "la comprobación del tablero de que gh tiene la sesión iniciada"
@@ -1727,16 +1727,16 @@
     },
     "couldNotCheck": "No se pudo comprobar este paso: {{error}}",
     "tools": {
-      "hint": "El tablero ejecuta <code>git</code> y <code>gh</code> (con la sesión iniciada) desde su PATH; <code>claude</code> es opcional, solo para los informes del propio tablero (Informes → Generar); <code>node</code> y <code>pnpm</code> solo para los previews.",
+      "hint": "El tablero usa <code>git</code> y <code>gh</code>, de GitHub, con la sesión iniciada. Lo demás es opcional: <code>claude</code> escribe el informe diario, y <code>node</code> y <code>pnpm</code> ejecutan los previews.",
       "missing": "<problem>{{problem}}</problem>. Solución: {{fix}}."
     },
     "project": {
-      "hint": "Un proyecto agrupa los checkouts en los que trabajan los agentes. Su primer repositorio toma la carpeta del checkout, su repositorio de GitHub y su branch base.",
+      "hint": "Un proyecto reúne sus tickets. Uno de software necesita además un repositorio: la carpeta de esta máquina con su código.",
       "addRepo": "Añadir un repositorio a {{name}}",
       "new": "Nuevo proyecto"
     },
     "agent": {
-      "hint": "En Conectar un agente, el token del agente se genera al copiar su línea MCP o al pulsar Conectar, y los comandos se ejecutan en tu terminal: conectar el servidor MCP del tablero e instalar la skill del tablero."
+      "hint": "Conecta Claude Code, Codex u OpenCode en esta máquina con dos botones. Después podrá leer y actualizar tus tickets."
     },
     "ticket": {
       "hint": "Escribe lo que hay que hacer como un ticket. Luego, en tu repositorio, ejecuta <code>claude</code> y di <code>/board pick up the next ticket</code>.",
