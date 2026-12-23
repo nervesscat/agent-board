@@ -203,6 +203,14 @@ export function useReveal(
   }, [client, target, holder, page])
 }
 
+/**
+ * Lands on an anchor's target once more, for a link to the anchor the address has already: to useReveal that is
+ * no new arrival. Returns a function that stops waiting for it to be drawn.
+ */
+export function revealAgain(anchor: Anchor, client: QueryClient) {
+  return revealWhenDrawn(anchor.target, client, anchor.holder, (el) => el && reveal(el))
+}
+
 /** How long nothing loads or changes before an anchor that is not drawn is given up on. */
 const SETTLE_MS = 500
 /** The longest an anchor is waited for. */

@@ -2723,7 +2723,6 @@
     "archivedByLane": "Archived by {{name}} {{when}}, with the ticket it is a lane of",
     "someone": "someone",
     "archivedBadge": "Archived",
-    "decisionNeeded": "decision needed",
     "archiveTip": "Take it off the board, with its lanes; Archived on the features page brings it back",
     "deleteTitle": "Delete this ticket?",
     "deleteBody": "Tasks, updates, attachments and the thread go with it.",

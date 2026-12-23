@@ -2723,7 +2723,6 @@
     "archivedByLane": "காப்பகப்படுத்தியவர் {{name}} {{when}}, இது lane ஆக உள்ள ticket-உடன்",
     "someone": "ஒருவர்",
     "archivedBadge": "காப்பகம்",
-    "decisionNeeded": "முடிவு தேவை",
     "archiveTip": "lane-களுடன் பலகையிலிருந்து நீக்கு; features பக்கத்தின் Archived அதைத் திருப்பிக் கொண்டுவரும்",
     "deleteTitle": "இந்த ticket-ஐ அழிக்கவா?",
     "deleteBody": "பணிகள், புதுப்பிப்புகள், இணைப்புகள் மற்றும் உரையாடல் அதனுடன் அழியும்.",

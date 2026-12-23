@@ -2723,7 +2723,6 @@
     "archivedByLane": "Archiviato da {{name}} {{when}}, insieme al ticket di cui è una lane",
     "someone": "qualcuno",
     "archivedBadge": "Archiviato",
-    "decisionNeeded": "decisione richiesta",
     "archiveTip": "Toglilo dalla bacheca, con le sue lane; Archiviati nella pagina delle funzionalità lo riporta indietro",
     "deleteTitle": "Eliminare questo ticket?",
     "deleteBody": "Attività, aggiornamenti, allegati e discussione vanno via con esso.",

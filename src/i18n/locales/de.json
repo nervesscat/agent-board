@@ -2723,7 +2723,6 @@
     "archivedByLane": "Archiviert von {{name}} {{when}}, mit dem Ticket, dessen Lane es ist",
     "someone": "jemand",
     "archivedBadge": "Archiviert",
-    "decisionNeeded": "Entscheidung nötig",
     "archiveTip": "Mit seinen Lanes vom Board nehmen; „Archiviert“ auf der Features-Seite holt es zurück",
     "deleteTitle": "Dieses Ticket löschen?",
     "deleteBody": "Aufgaben, Beiträge, Anhänge und der Thread gehen mit.",

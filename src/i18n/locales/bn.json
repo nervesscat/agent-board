@@ -2723,7 +2723,6 @@
     "archivedByLane": "{{name}} আর্কাইভ করেছে {{when}}, যে ticket-এর এটি lane তার সাথে",
     "someone": "কেউ একজন",
     "archivedBadge": "আর্কাইভ",
-    "decisionNeeded": "সিদ্ধান্ত দরকার",
     "archiveTip": "lane-সহ এটি বোর্ড থেকে সরান; ফিচার পাতার আর্কাইভ তা ফিরিয়ে আনে",
     "deleteTitle": "এই ticket মুছবেন?",
     "deleteBody": "কাজ, আপডেট, সংযুক্তি ও থ্রেড সাথে যায়।",

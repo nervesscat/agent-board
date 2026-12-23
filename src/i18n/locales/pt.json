@@ -2723,7 +2723,6 @@
     "archivedByLane": "Arquivado por {{name}} {{when}}, junto com o ticket de que é lane",
     "someone": "alguém",
     "archivedBadge": "Arquivado",
-    "decisionNeeded": "decisão necessária",
     "archiveTip": "Tire-o do quadro, com suas lanes; Arquivados na página de funcionalidades o traz de volta",
     "deleteTitle": "Excluir este ticket?",
     "deleteBody": "Tarefas, atualizações, anexos e a conversa vão junto.",

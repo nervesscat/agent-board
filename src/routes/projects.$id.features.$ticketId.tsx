@@ -10,6 +10,7 @@ import {
 import {
   Archive,
   ArchiveRestore,
+  ArrowDown,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -42,6 +43,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -143,7 +145,7 @@ import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#
 import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { useProject, useStages } from '#/lib/project'
-import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
+import { type Anchor, anchorId, cameBack, revealAgain, useAnchor, useReveal } from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
@@ -278,10 +280,14 @@ function TicketPage() {
   // A link's #anchor (a post, a reply, the hand-off) is brought into view once this
   // ticket is drawn: not while the previous ticket stays on screen until it loads. Stepping to another
   // ticket, the location (and its anchor) is the next one's before this route's params are.
-  const anchor = useAnchor()
+  const linked = useAnchor()
+  // How many times the link at the top was followed with the page on its post already: a new anchor each time.
+  const [again, setAgain] = useState(0)
+  const anchor = useMemo(() => linked && { ...linked, again }, [linked, again])
   const linkedTo = useLocation({ select: (l) => l.pathname.split('/').at(-1) })
   const drawn = t !== undefined && String(t.id) === ticketId && ticketId === linkedTo
   useReveal(anchor, { page: ticketId, ready: drawn && layout !== undefined })
+  useEffect(() => (anchor?.again ? revealAgain(anchor, qc) : undefined), [anchor, qc])
   // Before a move, the window still shows the ticket being left: its scroll is kept for it.
   const router = useRouter()
   useEffect(
@@ -392,6 +398,8 @@ function TicketPage() {
   }
   const main = layout ? shownIn(layout, 'ticket.main').filter((s) => sections[s] != null) : []
   const side = layout ? shownIn(layout, 'ticket.side').filter((s) => sections[s] != null) : []
+  // The questions still open, newest first, as the feed lists them on top.
+  const asked = t.updates.filter((u) => u.decision && !u.decidedAt)
   // The selector's tabs, in the order the page draws its sections rather than in a list of their own:
   // the summary rides on top of the main column when the ticket has one, and Instructions has no tab
   // (it is the ticket's own text, at the top, not something to jump to).
@@ -466,10 +474,21 @@ function TicketPage() {
             </Button>
           )}
           <NeedsStatus t={t} />
-          {t.updates.some((u) => u.decision && !u.decidedAt) && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-1 text-xs text-amber-700 dark:text-amber-400">
-              <Scale className="size-3.5" /> {tr('ticketPage.decisionNeeded')}
-            </span>
+          {asked[0] && (
+            <Tip content={<Markdown inline>{asked[0].body}</Markdown>}>
+              <Link
+                to="/projects/$id/features/$ticketId"
+                params={{ id, ticketId }}
+                search
+                hash={`post-${asked[0].id}`}
+                resetScroll={false}
+                onClick={() => anchor?.hash === `post-${asked[0]!.id}` && setAgain((n) => n + 1)}
+                className="inline-flex h-7 items-center gap-1 rounded-md bg-amber-500/10 px-2 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-500/20 dark:text-amber-400"
+              >
+                <Scale className="size-3.5" /> {tr('ticketBoard.decisions', { count: asked.length })}
+                <ArrowDown className="size-3.5" />
+              </Link>
+            </Tip>
           )}
           <StatusSelect
             stages={stages}
@@ -2285,10 +2304,10 @@ function Activity({
   const anchor = useContext(ShownAnchor)
   const anchored = anchorId(anchor?.holder ?? anchor?.target, 'post')
   const linkedTab = anchored === null ? undefined : t.updates.find((u) => u.id === anchored)?.tab
-  const shownFor = useRef<string | null>(null)
+  const shownFor = useRef<Anchor | null>(null)
   useEffect(() => {
-    if (!anchor || !linkedTab || shownFor.current === anchor.hash) return
-    shownFor.current = anchor.hash
+    if (!anchor || !linkedTab || shownFor.current === anchor) return
+    shownFor.current = anchor
     setTab(linkedTab)
   }, [anchor, linkedTab])
 

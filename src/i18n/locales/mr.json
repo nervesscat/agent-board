@@ -2723,7 +2723,6 @@
     "archivedByLane": "{{name}} ने {{when}} संग्रहित केला, ज्याचा हा lane आहे त्या ticket सोबत",
     "someone": "कोणीतरी",
     "archivedBadge": "संग्रहित",
-    "decisionNeeded": "निर्णय हवा",
     "archiveTip": "त्याला त्याच्या lane सह बोर्डवरून काढा; features पानावरील संग्रहित तो परत आणते",
     "deleteTitle": "हा ticket हटवायचा?",
     "deleteBody": "टास्क, अपडेट, संलग्नक आणि थ्रेड त्यासोबत जातात.",

@@ -2650,7 +2650,6 @@
     "archivedByLane": "Diarsipkan oleh {{name}} {{when}}, bersama tiket induk lane ini",
     "someone": "seseorang",
     "archivedBadge": "Diarsipkan",
-    "decisionNeeded": "perlu keputusan",
     "archiveTip": "Keluarkan dari papan, beserta lane-nya; Diarsipkan di halaman fitur mengembalikannya",
     "deleteTitle": "Hapus tiket ini?",
     "deleteBody": "Tugas, pembaruan, lampiran, dan utas ikut terhapus.",

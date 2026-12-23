@@ -2723,7 +2723,6 @@
     "archivedByLane": "{{name}} ने {{when}} आर्काइव किया, उस ticket के साथ जिसकी यह lane है",
     "someone": "कोई",
     "archivedBadge": "आर्काइव्ड",
-    "decisionNeeded": "फ़ैसला चाहिए",
     "archiveTip": "इसे इसकी lane समेत बोर्ड से हटाएँ; फ़ीचर पेज पर आर्काइव्ड इसे वापस लाता है",
     "deleteTitle": "यह ticket मिटाएँ?",
     "deleteBody": "टास्क, अपडेट, अटैचमेंट और थ्रेड भी चले जाते हैं।",

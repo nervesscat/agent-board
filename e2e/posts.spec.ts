@@ -144,6 +144,49 @@ test('an agent asks for a decision, the human picks an option, the ticket unbloc
   expect(replies.map((r) => r.body).join('\n')).toContain('Use the compose file')
 })
 
+test('the question asked is one click from the top of the ticket, however often it is followed', async ({
+  page,
+  api,
+  agent,
+  human,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Pick a storage', status: 'in_progress' })
+  await ok(
+    human.patch(`/api/tickets/${t.id}`, {
+      data: { body: Array.from({ length: 40 }, (_, i) => `Paragraph ${i}`).join('\n\n') },
+    }),
+  )
+  await ok(
+    agent.post(`/api/tickets/${t.id}/decisions`, {
+      data: { body: 'Where should uploads live?', options: [{ label: 'Local disk' }, { label: 'MinIO' }] },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const link = page.getByRole('link', { name: 'decision needed' })
+  const card = page.getByRole('group', { name: 'Decision' })
+  await expect(card).not.toBeInViewport()
+  // What is asked shows on the link itself.
+  await expectTooltip(link, 'Where should uploads live?')
+  await link.click()
+  await expect(card).toBeInViewport()
+  await expect(card.getByRole('radio', { name: 'Local disk' })).toBeInViewport()
+
+  // Followed again after scrolling away, and with the agents' posts open instead: it lands there each time.
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(card).not.toBeInViewport()
+  await link.click()
+  await expect(card).toBeInViewport()
+  await page.getByRole('tab', { name: /^Agents/ }).click()
+  await expect(card).toHaveCount(0)
+  await link.click()
+  await expect(card).toBeInViewport()
+
+  await card.getByRole('radio', { name: 'MinIO' }).click()
+  await card.getByRole('button', { name: 'Decide' }).click()
+  await expect(link).toHaveCount(0)
+})
+
 test('only the human answers a decision', async ({ api, agent }) => {
   const t = await api.ticket({ title: 'Agents cannot decide' })
   const question = await ok<{ id: number }>(

@@ -2650,7 +2650,6 @@
     "archivedByLane": "Được {{name}} lưu trữ {{when}}, cùng ticket mà nó là lane",
     "someone": "ai đó",
     "archivedBadge": "Đã lưu trữ",
-    "decisionNeeded": "cần quyết định",
     "archiveTip": "Đưa nó khỏi board, cùng các lane; Đã lưu trữ trên trang tính năng sẽ đưa nó về",
     "deleteTitle": "Xóa ticket này?",
     "deleteBody": "Các tác vụ, cập nhật, tệp đính kèm và luồng đi theo.",

@@ -2650,7 +2650,6 @@
     "archivedByLane": "{{when}}由 {{name}} 归档，随它所属 lane 的 ticket 一起",
     "someone": "某人",
     "archivedBadge": "已归档",
-    "decisionNeeded": "待决定",
     "archiveTip": "把它连同其 lane 移出看板；功能页的“已归档”可将其找回",
     "deleteTitle": "删除此 ticket？",
     "deleteBody": "任务、更新、附件和讨论串也会一并删除。",

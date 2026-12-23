@@ -2723,7 +2723,6 @@
     "archivedByLane": "Arşivleyen: {{name}}, {{when}}; bağlı olduğu ticket'la birlikte",
     "someone": "biri",
     "archivedBadge": "Arşivlendi",
-    "decisionNeeded": "karar gerekli",
     "archiveTip": "Lane'leriyle birlikte panodan kaldır; özellikler sayfasındaki Arşivlenen onu geri getirir",
     "deleteTitle": "Bu ticket silinsin mi?",
     "deleteBody": "Görevleri, güncellemeleri, ekleri ve konuşması onunla gider.",

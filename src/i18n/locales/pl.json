@@ -2872,7 +2872,6 @@
     "archivedByLane": "Zarchiwizowane przez {{name}} {{when}}, razem ze zgłoszeniem, którego jest ścieżką",
     "someone": "ktoś",
     "archivedBadge": "Zarchiwizowane",
-    "decisionNeeded": "wymagana decyzja",
     "archiveTip": "Zdejmij z tablicy razem ze ścieżkami; Zarchiwizowane na stronie funkcji je przywraca",
     "deleteTitle": "Usunąć to zgłoszenie?",
     "deleteBody": "Zadania, aktualizacje, załączniki i wątek znikną razem z nim.",

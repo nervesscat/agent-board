@@ -2725,7 +2725,6 @@
     "archivedByLane": "Archivée par {{name}} {{when}}, avec le ticket dont elle est une lane",
     "someone": "quelqu’un",
     "archivedBadge": "Archivé",
-    "decisionNeeded": "décision attendue",
     "archiveTip": "Le retirer du tableau, avec ses lanes ; Archivés, sur la page des fonctionnalités, le ramène",
     "deleteTitle": "Supprimer ce ticket ?",
     "deleteBody": "Les tâches, mises à jour, pièces jointes et le fil partent avec lui.",
