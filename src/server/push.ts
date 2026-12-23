@@ -372,6 +372,9 @@ export interface ProjectPush {
  * The push state of every branch the project's tickets in work hold: one batch of git per repo, so a
  * board can colour all its cards with one request.
  */
+/** A branch's push state as one base reads it: the same branch on two bases is two states. */
+const pushKey = (base: string, branch: string) => `${base}\n${branch}`
+
 export async function projectPush(projectId: number): Promise<ProjectPush> {
   getProject(projectId)
   const stages = listStages(projectId)
@@ -386,26 +389,31 @@ export async function projectPush(projectId: number): Promise<ProjectPush> {
     .map((t) => ({ t, repo: (t.repoId ? byId.get(t.repoId) : list[0]) ?? null }))
   const states = new Map(
     await Promise.all(
-      list.map(
-        async (r) =>
-          [
-            r.id,
-            await pushStates(
+      list.map(async (r) => {
+        const mine = tickets.filter(({ repo }) => repo?.id === r.id).map(({ t }) => t)
+        // A branch can serve tickets on other bases (a lane on its ticket's branch), and merged is judged
+        // against each one's base: each base is read on its own.
+        const bases = [...new Set(mine.map((t) => t.baseBranch))]
+        const reads = await Promise.all(
+          (bases.length ? bases : ['']).map(async (base) => {
+            const onBase = mine.filter((t) => t.baseBranch === base)
+            const read = await pushStates(
               r.repoPath,
-              tickets.filter(({ repo }) => repo?.id === r.id).map(({ t }) => t.branch),
-              new Map(
-                tickets.filter(({ repo }) => repo?.id === r.id).map(({ t }) => [t.branch, t.baseBranch]),
-              ),
-            ),
-          ] as const,
-      ),
+              onBase.map((t) => t.branch),
+              new Map(onBase.map((t) => [t.branch, t.baseBranch])),
+            )
+            return [...read].map(([branch, push]) => [pushKey(base, branch), push] as const)
+          }),
+        )
+        return [r.id, new Map(reads.flat())] as const
+      }),
     ),
   )
   const rows = tickets.map(({ t, repo }) => ({
     id: t.id,
     repoId: repo?.id ?? null,
     branch: t.branch,
-    push: (repo && states.get(repo.id)?.get(t.branch)) ?? NO_PUSH,
+    push: (repo && states.get(repo.id)?.get(pushKey(t.baseBranch, t.branch))) ?? NO_PUSH,
   }))
   // The board's poll of its cards: the automatic phases of these tickets follow what it just read.
   await reconcileProject(projectId, {

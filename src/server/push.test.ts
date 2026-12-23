@@ -300,4 +300,36 @@ describe('the board', () => {
     ).json()
     expect(all.tickets.find((t: { id: number }) => t.id === merged.id).push.state).toBe('merged')
   })
+
+  it('reads a ticket on a branch shared with a lane against its own base, on the poll as on its page', async () => {
+    const { db, schema } = await import('#/db')
+    const features = await import('./features')
+    const { fetchRepo, projectPush } = await import('./push')
+    const projectId = db.insert(schema.projects).values({ name: 'shared branch' }).returning().get().id
+    db.insert(schema.repos).values({ projectId, name: 'repo', repoPath: repo, baseBranch: 'main' }).run()
+    // Merged into main and gone from origin (feat/merged, see the fixture); a lane on the same branch, whose
+    // base is that branch, the default for a lane.
+    const merged = features.createTicket(
+      projectId,
+      { title: 'merged', branch: 'feat/merged', status: 'in_progress', baseBranch: 'main' },
+      'claude',
+    )
+    const lane = features.createTicket(
+      projectId,
+      { title: 'lane', parentId: merged.id, branch: 'feat/merged', status: 'in_progress' },
+      'claude',
+    )
+    expect(lane.baseBranch).toBe('feat/merged')
+    await fetchRepo(repo, { force: true })
+    const polled = await projectPush(projectId)
+    expect(polled.tickets.find((t) => t.id === merged.id)!.push).toMatchObject({
+      state: 'merged',
+      into: 'main',
+    })
+    expect(polled.tickets.find((t) => t.id === lane.id)!.push).toMatchObject({ state: 'local-only' })
+    expect((await features.getTicketWithPush(merged.id)).push).toMatchObject({
+      state: 'merged',
+      into: 'main',
+    })
+  })
 })
