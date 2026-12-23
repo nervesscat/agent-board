@@ -67,12 +67,18 @@ export function TicketBoard({
   const [over, setOver] = useState<string | null>(null)
   // Dragging within its own column: the gap it would land in, 0 above the first card.
   const [slot, setSlot] = useState<number | null>(null)
-  // A phone shows one stage at a time; this is the one picked (none: the first with tickets).
+  // A phone shows one stage at a time: the one picked, else the one the work is in when it holds a ticket (a
+  // phone is for a look at what goes on, and the backlog comes first), else the first that holds one.
   const [pickedStage, pickStage] = useRememberedStage(`features.board.stage.${projectId}`, stages)
-  const activeStage =
-    stages.find((s) => s.key === pickedStage)?.key ??
-    stages.find((s) => stageColumn(items, s.key).length > 0)?.key ??
-    stages[0]?.key
+  const holding = stages.filter((s) => stageColumn(items, s.key).length > 0)
+  const working = holding.filter((s) => s.kind === 'active')
+  const activeStage = (
+    stages.find((s) => s.key === pickedStage) ??
+    working.find((s) => s.key === project?.workStage) ??
+    working[0] ??
+    holding[0] ??
+    stages[0]
+  )?.key
   const stageItems = Object.fromEntries(
     stages.map((s) => [s.key, `${s.name} (${stageColumn(items, s.key).length})`]),
   )
@@ -436,7 +442,7 @@ function useRememberedStage(key: string, stages: StageLike[]): [string | undefin
   const [stage, setStage] = useState<string>()
   const restoredFor = useRef<string | undefined>(undefined)
   useLayoutEffect(() => {
-    // Once per board: the saved stage of this project, or none (the first with tickets) when it has
+    // Once per board: the saved stage of this project, or none (the board's own choice) when it has
     // no say, is gone, or another project's board took this one's place.
     if (!stages.length || restoredFor.current === key) return
     restoredFor.current = key

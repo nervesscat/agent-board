@@ -43,6 +43,26 @@ test.describe('phone', () => {
     await expect(page.locator('[data-column="review"]')).toBeVisible()
     await expect(page.locator('[data-column="todo"]')).toBeHidden()
   })
+
+  test('with nothing picked it opens on the stage the work is in, not on the backlog', async ({
+    page,
+    api,
+    project,
+  }) => {
+    await api.ticket({ title: 'An idea for later', status: 'backlog' })
+    await page.goto(`/projects/${project.id}/features`)
+    const stage = page.getByRole('combobox', { name: 'Stage' })
+    await expect(stage).toContainText('Backlog (1)')
+    const worked = await api.ticket({ title: 'Being built', status: 'in_progress' })
+    await page.reload()
+    await expect(stage).toContainText('In progress (1)')
+    await expect(page.locator(`[data-card="${worked.id}"]`)).toBeVisible()
+
+    // The backlog picked by hand stays, work or not.
+    await pickStage(page, 'Backlog')
+    await page.reload()
+    await expect(stage).toContainText('Backlog (1)')
+  })
 })
 
 test.describe('desktop', () => {
