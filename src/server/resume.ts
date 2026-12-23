@@ -898,9 +898,11 @@ function fail(rowId: number, cause: string, code: number | null): schema.TicketR
     `The board could not resume the work: ${reason}.${tail.length ? `\n\n\`\`\`\n${tail.join('\n')}\n\`\`\`` : ''}\n\n${toBlocked ? 'The ticket is back in blocked; Retry' : 'Retry'} on the ticket starts it again.`,
   )
   if (toBlocked) moveTo(ticket, blocked.key)
+  // A notice's title is at most 200 characters: a long ticket title is cut to fit, the notice is still posted.
+  const head = `The board could not resume #${ticket.id} `
   try {
     postNotice({ name: BOARD, agent: true }, ticket.projectId, {
-      title: `The board could not resume #${ticket.id} ${ticket.title}`,
+      title: head + [...ticket.title].slice(0, 200 - [...head].length).join(''),
       body: `${reason}. ${toBlocked ? 'The ticket is back in blocked. ' : ''}Open it to read the log and press Retry.`,
       reason: 'the human answered or moved the ticket and nothing is working on it',
       href: `/projects/${ticket.projectId}/features/${ticket.id}`,

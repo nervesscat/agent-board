@@ -507,6 +507,19 @@ describe('resume: failure', () => {
     expect(resume.ticketResume(ticket.id).current).toMatchObject({ state: 'failed' })
   })
 
+  it('still posts the notice for a ticket with a title of 190 characters, the title cut to fit', async () => {
+    setCommand(commandFor(outFile(), '3'))
+    const { ticket, post } = asked('Which database?')
+    features.updateTicket(ticket.id, { title: 'L'.repeat(190) }, HUMAN)
+    const before = notices().length
+    features.decide(post.id, 0, '', HUMAN)
+    const row = rowsOf(ticket.id)[0]!
+    await until(() => rowState(row.id).state === 'failed')
+    expect(notices()).toHaveLength(before + 1)
+    expect(notices()[0]!.title.length).toBeLessThanOrEqual(200)
+    expect(notices()[0]!.title).toMatch(new RegExp(`^The board could not resume #${ticket.id} L+$`))
+  })
+
   it('records the board as the one that moved it when a failed resume blocks the ticket again', async () => {
     const { ticket } = await failed(commandFor(outFile(), '3'))
     const { stageHistoryOf } = await import('./stageHistory')
