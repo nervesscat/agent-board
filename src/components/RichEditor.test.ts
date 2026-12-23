@@ -1216,6 +1216,50 @@ describe('RichEditor numbered items with bullets or paragraphs under them', () =
 })
 
 /**
+ * A code block that holds fence lines of its own: a sample inside a longer fence, or inside a tilde fence. It is saved
+ * with a fence longer than any run of backticks in it, so it reads back as one block.
+ */
+describe('RichEditor code blocks that hold fence lines', () => {
+  const sample = '# Report\n```json\n{"ok": true}\n```\nDone by me.'
+  it.each([
+    [
+      'four backticks around three',
+      '````md\n# Report\n```json\n{"ok": true}\n```\nDone by me.\n````\n\nThen close the ticket.',
+      '````md\n# Report\n```json\n{"ok": true}\n```\nDone by me.\n````\n\nThen close the ticket.',
+    ],
+    [
+      'tildes around backticks',
+      '~~~md\n# Report\n```json\n{"ok": true}\n```\nDone by me.\n~~~\n\nThen close the ticket.',
+      '````md\n# Report\n```json\n{"ok": true}\n```\nDone by me.\n````\n\nThen close the ticket.',
+    ],
+    [
+      'a plain block',
+      '```sh\npnpm test\n```\n\nThen close the ticket.',
+      '```sh\npnpm test\n```\n\nThen close the ticket.',
+    ],
+  ])('keeps the code block with %s as one block', (_name, md, saved) => {
+    expect(roundTrip(md)).toBe(saved)
+    expect(roundTrip(saved)).toBe(saved)
+    const [block, after] = markdown.parse(saved).content ?? []
+    expect(block?.type).toBe('codeBlock')
+    expect(after?.content?.[0]?.text).toBe('Then close the ticket.')
+  })
+
+  it('keeps a sample with fence lines as one block inside a list item', () => {
+    const md = '- Sample:\n\n  ````md\n  # Report\n  ```json\n  x\n  ```\n  ````\n- Then.'
+    expect(codeBlockTexts(md)).toEqual(['# Report\n```json\nx\n```'])
+    const once = roundTrip(md)
+    expect(codeBlockTexts(once)).toEqual(['# Report\n```json\nx\n```'])
+    expect(roundTrip(once)).toBe(once)
+  })
+
+  it('keeps the words of a sample inside a longer fence', () => {
+    const [block] = markdown.parse(roundTrip('````md\n' + sample + '\n````')).content ?? []
+    expect(block?.content?.[0]?.text).toBe(sample)
+  })
+})
+
+/**
  * A paragraph after a numbered list in a bullet item, starting with a space: the space is written as an entity, and
  * the reader must read the entity back as the space (not as the literal text).
  */

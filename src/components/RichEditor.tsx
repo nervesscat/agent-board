@@ -41,6 +41,12 @@ import { Tip } from '#/components/ui/tooltip'
 import { cn } from '#/lib/utils'
 
 /**
+ * A fenced code block: its opening fence, then its lines, then a closing fence of the same kind and length. The opening
+ * fence need not start its line (a list item's does not), and a longer or shorter fence inside the block does not close it.
+ */
+const FENCED_CODE = /(`{3,}|~{3,})[^\n]*\n(?:[\s\S]*?\n)?[ \t]*\1[ \t]*(?=\n|$)/g
+
+/**
  * The serializer leaves extra blank lines around tables and at the end. Collapse them, outside code
  * blocks, where blank lines are part of the code. It also writes an empty list item as a marker and a
  * space; a marker alone reads back as a list, one with a space after it does not, so the space goes. A heading of
@@ -48,7 +54,15 @@ import { cn } from '#/lib/utils'
  * spaces does not either.
  */
 export function tidy(markdown: string): string {
-  const parts = markdown.split(/(```[\s\S]*?```)/)
+  // The text at the even indexes, the code blocks (fences included) at the odd ones.
+  const parts: string[] = []
+  let last = 0
+  for (const block of markdown.matchAll(FENCED_CODE)) {
+    const at = block.index ?? 0
+    parts.push(markdown.slice(last, at), block[0])
+    last = at + block[0].length
+  }
+  parts.push(markdown.slice(last))
   return parts
     .map((part, i) => {
       if (i % 2) return part
@@ -306,6 +320,15 @@ const CodeBlockWithIndentedFence = CodeBlock.extend({
       { language: token.lang || null },
       text ? [helpers.createTextNode(text)] : [],
     )
+  },
+  renderMarkdown: (node, h) => {
+    const language = node.attrs?.language || ''
+    if (!node.content) return `\`\`\`${language}\n\n\`\`\``
+    // The fence is longer than any run of backticks in the code, so a sample with fence lines of its own stays whole.
+    const text = h.renderChildren(node.content)
+    const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
+    const fence = '`'.repeat(Math.max(3, longest + 1))
+    return [`${fence}${language}`, text, fence].join('\n')
   },
 })
 
