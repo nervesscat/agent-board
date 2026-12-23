@@ -669,7 +669,7 @@ describe('stops by itself', () => {
 
     const b = ticketWithWorktree()
     await startRunning(b.ws.id)
-    features.deleteTicket(b.t.id, 'enrique')
+    await features.deleteTicket(b.t.id, 'enrique')
     await vi.waitFor(() => expect(mp.managedPreview(b.ws.id)).toBeNull())
     expect(mp.activePreviews().some((p) => p.workspaceId === b.ws.id)).toBe(false)
   })

@@ -166,6 +166,16 @@ export function deleteUnattachedUploads(opts: { store?: FileStore; now?: number 
   }))
 }
 
+/**
+ * The files of uploads a delete is about to remove with their rows (a post, a reply, a ticket, a project):
+ * the file goes first, as the sweep does, so a store that refuses keeps the rows and the files, and the
+ * delete can be asked again. A copy on a shared bucket removes nothing (see `sharedBucket`).
+ */
+export async function removeFilesOf(rows: { storedAs: string }[], store: FileStore = fileStore) {
+  if (sharedBucket(store)) return
+  for (const row of rows) await store.delete(row.storedAs)
+}
+
 /** The hourly run in the background, first a minute after boot. Returns what stops it. */
 export function startUploadSweep(store = fileStore) {
   if (sharedBucket(store)) return () => {}

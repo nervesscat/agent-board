@@ -1586,9 +1586,9 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     'delete_post',
     'Delete a post you made on a ticket (its replies and files go with it), or a reply (kind reply).',
     { kind: z.enum(['post', 'reply']).default('post'), id: z.number().int() },
-    ({ kind, id }) => {
-      if (kind === 'post') features.deletePost(id, actor)
-      else features.deleteComment(id, actor)
+    async ({ kind, id }) => {
+      if (kind === 'post') await features.deletePost(id, actor)
+      else await features.deleteComment(id, actor)
       return { ok: true }
     },
   )

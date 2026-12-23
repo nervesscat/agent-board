@@ -584,13 +584,13 @@ describe('lanes', () => {
     expect(tagged('Low')).toEqual([])
   })
 
-  it('go with the ticket, or move up a level with keepLanes', () => {
+  it('go with the ticket, or move up a level with keepLanes', async () => {
     const a = features.createTicket(projectId, { title: 'a', repoId: otherRepo }, 'me')
     const b = features.createTicket(projectId, { title: 'b', parentId: a.id }, 'me')
     const c = features.createTicket(projectId, { title: 'c', parentId: b.id }, 'me')
-    features.deleteTicket(b.id, 'me', { keepLanes: true })
+    await features.deleteTicket(b.id, 'me', { keepLanes: true })
     expect(features.getTicket(c.id).parentId).toBe(a.id)
-    features.deleteTicket(a.id, 'me')
+    await features.deleteTicket(a.id, 'me')
     expect(() => features.getTicket(c.id)).toThrow()
   })
 })
@@ -726,7 +726,7 @@ describe('the agent loop', () => {
     expect(features.getTicketFull(parent.id).lanes[0]!.lastUpdate).toMatchObject({ text: 'built the form' })
   })
 
-  it('lets the author or the human edit and delete a post or reply, nobody else', () => {
+  it('lets the author or the human edit and delete a post or reply, nobody else', async () => {
     const t = features.createTicket(pid, { title: 'edits' }, 'enrique')
     const p = features.postUpdate(t.id, 'first draft', [], 'claude')
     expect(() => features.editPost(p.id, { body: 'mine now' }, 'codex')).toThrow(/only claude or the human/)
@@ -740,13 +740,13 @@ describe('the agent loop', () => {
     })
     const r = features.addComment({ parentType: 'update', parentId: p.id, body: 'nice' }, 'enrique')
     features.addComment({ parentType: 'update', parentId: p.id, replyTo: r.id, body: 'thanks' }, 'claude')
-    expect(() => features.deleteComment(r.id, 'claude')).toThrow(/only enrique or the human/)
+    await expect(features.deleteComment(r.id, 'claude')).rejects.toThrow(/only enrique or the human/)
     expect(features.editComment(r.id, 'very nice', 'enrique').body).toBe('very nice')
-    features.deleteComment(r.id, 'enrique')
+    await features.deleteComment(r.id, 'enrique')
     expect(features.listComments('update', p.id)).toEqual([])
     // Deleting a post takes its replies with it.
     features.addComment({ parentType: 'update', parentId: p.id, body: 'one more' }, 'enrique')
-    features.deletePost(p.id, 'enrique', { human: true })
+    await features.deletePost(p.id, 'enrique', { human: true })
     expect(features.getTicketFull(t.id).updates).toEqual([])
     expect(features.listComments('update', p.id)).toEqual([])
   })
@@ -775,13 +775,79 @@ describe('the agent loop', () => {
     ])
     // A file already on something else is refused.
     expect(() => features.attachToTicket(t.id, [a.id], 'enrique')).toThrow(/already attached/)
-    features.removeTicketFile(t.id, a.id, 'enrique')
+    await features.removeTicketFile(t.id, a.id, 'enrique')
     expect(features.getTicketFull(t.id).attachments.map((x) => x.name)).toEqual(['mock.png'])
     const other = features.createTicket(pid, { title: 'other' }, 'enrique')
-    expect(() => features.removeTicketFile(other.id, b.id, 'enrique')).toThrow(/not found/)
+    await expect(features.removeTicketFile(other.id, b.id, 'enrique')).rejects.toThrow(/not found/)
     // Deleting the ticket takes its files' rows with it.
-    features.deleteTicket(t.id, 'enrique')
+    await features.deleteTicket(t.id, 'enrique')
     expect(db.select().from(schema.attachments).where(eq(schema.attachments.id, b.id)).get()).toBeUndefined()
+  })
+
+  it('takes the bytes of a deleted post, reply, ticket or removed file off the store with its row', async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const onDisk = (storedAs: string) => fs.existsSync(fileStore.localPath(storedAs))
+    const file = (name: string) => uploads.saveBase64(name, Buffer.from(name).toString('base64'), 'enrique')
+    const t = features.createTicket(pid, { title: 'files go with it' }, 'enrique')
+    const instructions = await file('instructions.md')
+    features.attachToTicket(t.id, [instructions.id], 'enrique')
+    const shot = await file('post-shot.png')
+    features.postUpdate(t.id, 'with a shot', [shot.id], 'claude')
+    const postId = features.getTicketFull(t.id).updates.find((u) => u.body === 'with a shot')!.id
+    const note = await file('reply-note.txt')
+    features.addComment(
+      { parentType: 'update', parentId: postId, body: 'with a note', attachmentIds: [note.id] },
+      'enrique',
+    )
+    expect([onDisk(shot.storedAs), onDisk(note.storedAs)]).toEqual([true, true])
+    await features.deletePost(postId, 'enrique', { human: true })
+    expect([onDisk(shot.storedAs), onDisk(note.storedAs)]).toEqual([false, false])
+    expect(onDisk(instructions.storedAs)).toBe(true)
+    await features.removeTicketFile(t.id, instructions.id, 'enrique')
+    expect(onDisk(instructions.storedAs)).toBe(false)
+    const gone = features.createTicket(pid, { title: 'deleted with its file' }, 'enrique')
+    const spec = await file('gone-spec.md')
+    features.attachToTicket(gone.id, [spec.id], 'enrique')
+    await features.deleteTicket(gone.id, 'enrique')
+    expect(onDisk(spec.storedAs)).toBe(false)
+  })
+
+  it('takes the file of a deleted reply, and of the replies under it, off the store', async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const onDisk = (storedAs: string) => fs.existsSync(fileStore.localPath(storedAs))
+    const t = features.createTicket(pid, { title: 'replies with files' }, 'enrique')
+    features.postUpdate(t.id, 'a post for replies', [], 'claude')
+    const postId = features.getTicketFull(t.id).updates.find((u) => u.body === 'a post for replies')!.id
+    const r = features.addComment({ parentType: 'update', parentId: postId, body: 'parent reply' }, 'enrique')
+    const nested = await uploads.saveBase64('nested.txt', Buffer.from('nested').toString('base64'), 'enrique')
+    features.addComment(
+      { parentType: 'update', parentId: postId, replyTo: r.id, body: 'nested', attachmentIds: [nested.id] },
+      'claude',
+    )
+    await features.deleteComment(r.id, 'enrique')
+    expect(onDisk(nested.storedAs)).toBe(false)
+  })
+
+  it('takes the files of a deleted project off the store', async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const projects = await import('./projects')
+    const own = db.insert(schema.projects).values({ name: 'going' }).returning().get().id
+    db.insert(schema.repos)
+      .values({ projectId: own, name: 'going', repoPath: '/r/going', baseBranch: 'main' })
+      .run()
+    const t = features.createTicket(own, { title: 'in a project that goes' }, 'enrique')
+    const spec = await uploads.saveBase64(
+      'project-spec.md',
+      Buffer.from('spec').toString('base64'),
+      'enrique',
+    )
+    features.attachToTicket(t.id, [spec.id], 'enrique')
+    expect(fs.existsSync(fileStore.localPath(spec.storedAs))).toBe(true)
+    await projects.deleteProject(own, 'enrique')
+    expect(fs.existsSync(fileStore.localPath(spec.storedAs))).toBe(false)
   })
 
   it('creates a ticket with files, and creates nothing when one of them cannot be attached', async () => {
@@ -1203,7 +1269,7 @@ describe('PR threads are gone', () => {
     refused(() => features.listComments(oldParent, pr.id))
     refused(() => features.addComment({ parentType: oldParent, parentId: pr.id, body: 'yes' }, 'enrique'))
     refused(() => features.editComment(old.id, 'changed', 'ana'))
-    refused(() => features.deleteComment(old.id, 'ana'))
+    await expect(features.deleteComment(old.id, 'ana')).rejects.toThrow(HttpError)
     expect(db.select().from(schema.comments).where(eq(schema.comments.id, old.id)).get()).toEqual(old)
     expect(features.listOpenThreads(pid, 'ana')).toEqual([])
     expect(features.listHumanThreads(pid, ['enrique'])).toEqual([])
@@ -1374,7 +1440,7 @@ describe('PR tickets', () => {
 
     let refusal: unknown
     try {
-      features.deleteTicket(own.id, 'enrique')
+      await features.deleteTicket(own.id, 'enrique')
     } catch (err) {
       refusal = err
     }
@@ -1529,7 +1595,7 @@ describe('custom stages', () => {
   })
   const keys = () => stages.listStages(pid).map((s) => s.key)
 
-  it('start from the defaults, with new tickets in To do', () => {
+  it('start from the defaults, with new tickets in To do', async () => {
     expect(keys()).toEqual([
       'backlog',
       'todo',
@@ -1542,7 +1608,7 @@ describe('custom stages', () => {
     ])
     const t = features.createTicket(pid, { title: 'first' }, 'me')
     expect(t.status).toBe('todo')
-    features.deleteTicket(t.id, 'me')
+    await features.deleteTicket(t.id, 'me')
   })
 
   it('replace the defaults with a layout of their own', () => {
@@ -1755,7 +1821,7 @@ describe('the archive', () => {
     const { db, schema } = await import('#/db')
     const { createStage } = await import('./stages')
     createStage(pid, { name: 'Released', kind: 'done' }, 'enrique')
-    for (const t of features.listTickets(pid, { parentId: null })) features.deleteTicket(t.id, 'me')
+    for (const t of features.listTickets(pid, { parentId: null })) await features.deleteTicket(t.id, 'me')
     const a = features.createTicket(pid, { title: 'a', status: 'done', branch: 'feat/a' }, 'me')
     const aLane = features.createTicket(pid, { title: 'a lane', parentId: a.id, status: 'review' }, 'me')
     features.createTicket(pid, { title: 'b', status: 'done' }, 'me')

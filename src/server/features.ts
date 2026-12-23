@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { retryWhileLocked } from '#/db/busy'
@@ -81,6 +81,7 @@ import {
   stageOf,
 } from './stages'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
+import { removeFilesOf } from './unattached'
 import { answerLanded } from './answerWait'
 import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
 import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
@@ -1483,7 +1484,7 @@ export function setVerdict(
 }
 
 /** Lanes go with the ticket unless `keepLanes`, which moves them up to the ticket's own parent. */
-export function deleteTicket(id: number, actor: string, opts: { keepLanes?: boolean } = {}) {
+export async function deleteTicket(id: number, actor: string, opts: { keepLanes?: boolean } = {}) {
   const t = getTicket(id)
   // A PR's ticket is kept, not deleted: while its PR is open the next refresh would open it again, and the
   // human archives it like any finished ticket.
@@ -1491,6 +1492,19 @@ export function deleteTicket(id: number, actor: string, opts: { keepLanes?: bool
   // Its workspaces go with it (and its lanes', unless they are kept).
   const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, t.projectId)).all()
   const gone = [id, ...(opts.keepLanes ? [] : laneTree(all, id).map((l) => l.id))]
+  // Its files and its posts' files go with it.
+  await removeFiles(
+    or(
+      inArray(schema.attachments.ticketId, gone),
+      inArray(
+        schema.attachments.updateId,
+        db
+          .select({ id: schema.updates.id })
+          .from(schema.updates)
+          .where(inArray(schema.updates.ticketId, gone)),
+      ),
+    ),
+  )
   for (const w of db.select().from(schema.workspaces).where(inArray(schema.workspaces.ticketId, gone)).all())
     forgetPreview(w.id, actor)
   if (opts.keepLanes)
@@ -2934,10 +2948,11 @@ export function attachToTicket(ticketId: number, attachmentIds: number[], actor:
   return getTicketFull(ticketId).attachments
 }
 
-export function removeTicketFile(ticketId: number, attachmentId: number, actor: string) {
+export async function removeTicketFile(ticketId: number, attachmentId: number, actor: string) {
   const ticket = getTicket(ticketId)
   const a = db.select().from(schema.attachments).where(eq(schema.attachments.id, attachmentId)).get()
   if (!a || a.ticketId !== ticketId) throw notFound('file on this ticket')
+  await removeFilesOf([a])
   db.delete(schema.attachments).where(eq(schema.attachments.id, attachmentId)).run()
   logActivity({
     projectId: ticket.projectId,
@@ -3368,11 +3383,30 @@ export function editPost(
   return row
 }
 
+/** The stored files of the uploads these rows hold: removed before the rows are, see `removeFilesOf`. */
+async function removeFiles(held: SQL | undefined) {
+  await removeFilesOf(
+    db.select({ storedAs: schema.attachments.storedAs }).from(schema.attachments).where(held).all(),
+  )
+}
+
 /** Its replies and files go with it. */
-export function deletePost(id: number, actor: string, opts: { human?: boolean } = {}) {
+export async function deletePost(id: number, actor: string, opts: { human?: boolean } = {}) {
   const post = getPost(id)
   mayChange(post, actor, opts.human ?? false)
   keepSummary(post)
+  await removeFiles(
+    or(
+      eq(schema.attachments.updateId, id),
+      inArray(
+        schema.attachments.commentId,
+        db
+          .select({ id: schema.comments.id })
+          .from(schema.comments)
+          .where(and(eq(schema.comments.parentType, 'update'), eq(schema.comments.parentId, id))),
+      ),
+    ),
+  )
   db.delete(schema.comments)
     .where(and(eq(schema.comments.parentType, 'update'), eq(schema.comments.parentId, id)))
     .run()
@@ -3411,11 +3445,20 @@ export function editComment(id: number, body: string, actor: string, opts: { hum
 }
 
 /** Replies nested under it go with it, and their files. */
-export function deleteComment(id: number, actor: string, opts: { human?: boolean } = {}) {
+export async function deleteComment(id: number, actor: string, opts: { human?: boolean } = {}) {
   const c = getComment(id)
   // Checked before the delete: a comment on a thread that no longer exists is not removed.
   const projectId = commentProject(c.parentType, c.parentId)
   mayChange(c, actor, opts.human ?? false)
+  await removeFiles(
+    or(
+      eq(schema.attachments.commentId, id),
+      inArray(
+        schema.attachments.commentId,
+        db.select({ id: schema.comments.id }).from(schema.comments).where(eq(schema.comments.replyTo, id)),
+      ),
+    ),
+  )
   db.delete(schema.comments).where(eq(schema.comments.replyTo, id)).run()
   db.delete(schema.comments).where(eq(schema.comments.id, id)).run()
   logActivity({

@@ -103,7 +103,7 @@ describe('declaring needs', () => {
     expect(needs.needIds(created.id)).toEqual([])
 
     // Deleting a ticket takes its needs and what needs it with it.
-    features.deleteTicket(c.id, 'me')
+    await features.deleteTicket(c.id, 'me')
     expect(needs.needIds(b.id)).toEqual([a.id])
   })
 

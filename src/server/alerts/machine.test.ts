@@ -555,7 +555,7 @@ describe('5 GitHub access', () => {
     ghFails = 'HTTP 401: Bad credentials'
     await expect(prs.refreshPrs(doomed)).rejects.toThrow()
     expect(await check('github-access')).toHaveLength(1)
-    projects.deleteProject(doomed, 'enrique')
+    await projects.deleteProject(doomed, 'enrique')
     expect(prs.prRefreshFailures().map((f) => f.projectId)).not.toContain(doomed)
     expect(await check('github-access')).toEqual([])
   })

@@ -688,10 +688,10 @@ api.post('/api/instructions/changes/:id/revert', ({ request, params, actor }) =>
   humanReviews(request)
   return json(instructions.revertInstructionChange(id(params), actor))
 })
-api.delete('/api/projects/:id', ({ request, params, actor }) => {
+api.delete('/api/projects/:id', async ({ request, params, actor }) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human deletes a project')
   stopProjectPreviews(id(params), actor)
-  projects.deleteProject(id(params), actor)
+  await projects.deleteProject(id(params), actor)
   return json({ ok: true })
 })
 
@@ -1108,13 +1108,13 @@ api.post('/api/tickets/:id/attachments', async ({ request, params, actor }) => {
   const body = await readJson(request, z.object({ attachmentIds: z.array(z.number().int()).min(1) }))
   return json(features.attachToTicket(id(params), body.attachmentIds, actor), 201)
 })
-api.delete('/api/tickets/:id/attachments/:attachmentId', ({ params, actor }) => {
-  features.removeTicketFile(id(params), id(params, 'attachmentId'), actor)
+api.delete('/api/tickets/:id/attachments/:attachmentId', async ({ params, actor }) => {
+  await features.removeTicketFile(id(params), id(params, 'attachmentId'), actor)
   return json({ ok: true })
 })
 // ?keepLanes=1 moves the lanes up a level instead of deleting them.
-api.delete('/api/tickets/:id', ({ params, url, actor }) => {
-  features.deleteTicket(id(params), actor, { keepLanes: url.searchParams.get('keepLanes') === '1' })
+api.delete('/api/tickets/:id', async ({ params, url, actor }) => {
+  await features.deleteTicket(id(params), actor, { keepLanes: url.searchParams.get('keepLanes') === '1' })
   return json({ ok: true })
 })
 // Approval is the human's: agents read approvedAt/approvedBy on the ticket but cannot set them.
@@ -1763,8 +1763,8 @@ api.patch('/api/updates/:id', async ({ request, params, actor }) => {
   )
   return json(features.editPost(id(params), body, actor, { human: !isAgent(request) }))
 })
-api.delete('/api/updates/:id', ({ request, params, actor }) => {
-  features.deletePost(id(params), actor, { human: !isAgent(request) })
+api.delete('/api/updates/:id', async ({ request, params, actor }) => {
+  await features.deletePost(id(params), actor, { human: !isAgent(request) })
   return json({ ok: true })
 })
 
@@ -1818,8 +1818,8 @@ api.patch('/api/comments/:id', async ({ request, params, actor }) => {
   const body = await readJson(request, z.object({ body: z.string().min(1).max(20_000) }))
   return json(features.editComment(id(params), body.body, actor, { human: !isAgent(request) }))
 })
-api.delete('/api/comments/:id', ({ request, params, actor }) => {
-  features.deleteComment(id(params), actor, { human: !isAgent(request) })
+api.delete('/api/comments/:id', async ({ request, params, actor }) => {
+  await features.deleteComment(id(params), actor, { human: !isAgent(request) })
   return json({ ok: true })
 })
 

@@ -301,7 +301,7 @@ describe('a change of stage', () => {
     const lane = features.createTicket(pid, { title: 'lane', status: 'todo', parentId: parent.id }, 'claude')
     features.placeTicket(lane.id, 1, 'claude')
     expect(features.getTicket(lane.id).rank).toBe(1)
-    features.deleteTicket(parent.id, 'enrique', { keepLanes: true })
+    await features.deleteTicket(parent.id, 'enrique', { keepLanes: true })
     expect(features.getTicket(lane.id)).toMatchObject({ parentId: null, rank: null })
 
     const placed = features.getTicket(lane.id)
