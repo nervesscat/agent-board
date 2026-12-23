@@ -2141,6 +2141,7 @@
     "setupTitle": "设置",
     "setupHeading": "设置 CrossBoard",
     "setupIntro": "在此设备上创建看板的账户和第一个 passkey。其他设备稍后在“设置”中通过一次性链接添加。",
+    "passkeyHelp": "使用 passkey，可以通过此设备的指纹、面容或 PIN 码登录，没有密码。",
     "nameLabel": "你在看板上的名字",
     "deviceLabel": "此设备",
     "deviceDefault": "这台电脑",

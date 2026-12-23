@@ -2309,6 +2309,7 @@
     "setupTitle": "Konfiguracja",
     "setupHeading": "Skonfiguruj CrossBoard",
     "setupIntro": "Utwórz konto tablicy i jej pierwszy klucz dostępu, na tym komputerze. Inne urządzenia dodaje się później w Ustawieniach, jednorazowym linkiem.",
+    "passkeyHelp": "Klucz dostępu loguje odciskiem palca, twarzą lub kodem PIN tego urządzenia. Nie ma hasła.",
     "nameLabel": "Twoje imię na tablicy",
     "deviceLabel": "To urządzenie",
     "deviceDefault": "Ten komputer",

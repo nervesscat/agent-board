@@ -108,6 +108,9 @@ test('first boot: the board lands on /setup and gives no data before the account
   await host.page.goto('/')
   await expect(host.page).toHaveURL(`${origin}/setup`)
   await expect(host.page.getByRole('heading', { name: 'Set up CrossBoard' })).toBeVisible()
+  // Ready to type, and it says what a passkey is.
+  await expect(host.page.getByLabel('Your name on the board')).toBeFocused()
+  await expect(host.page.getByText(/fingerprint, face or PIN/)).toBeVisible()
 })
 
 test('setup creates the account and its passkey, signs the browser in, and is refused after', async () => {
@@ -143,6 +146,23 @@ test('without a session a page goes to /login with the page to come back to, an 
   const call = await api.get('/api/projects', { headers: { accept: 'application/json' } })
   expect(call.status()).toBe(401)
   await api.dispose()
+})
+
+test('a refused prompt says so and Enter tries again', async ({ browser }) => {
+  // An authenticator that holds no passkey of this board: the prompt answers no.
+  const { context, page } = await withPasskeys(browser)
+  await page.goto('/login')
+  const button = page.getByRole('button', { name: 'Sign in with a passkey' })
+  await expect(button).toBeFocused()
+  const tries: string[] = []
+  page.on('request', (r) => r.url().endsWith('/api/auth/login/options') && tries.push(r.url()))
+  for (const count of [1, 2]) {
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('alert')).toHaveText('The passkey prompt was closed or timed out. Try again.')
+    await expect(button).toBeFocused()
+    expect(tries).toHaveLength(count)
+  }
+  await context.close()
 })
 
 test('signing out on Settings ends the session; the passkey signs back in on /login', async () => {

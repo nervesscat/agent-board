@@ -2197,6 +2197,7 @@
     "setupTitle": "Set up",
     "setupHeading": "Set up CrossBoard",
     "setupIntro": "Create the board's account and its first passkey, on this machine. Other devices are added later from Settings, with a one-time link.",
+    "passkeyHelp": "A passkey signs you in with this device's fingerprint, face or PIN. There is no password.",
     "nameLabel": "Your name on the board",
     "deviceLabel": "This device",
     "deviceDefault": "This computer",

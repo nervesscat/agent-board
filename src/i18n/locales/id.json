@@ -2141,6 +2141,7 @@
     "setupTitle": "Penyiapan",
     "setupHeading": "Siapkan CrossBoard",
     "setupIntro": "Buat akun papan dan passkey pertamanya, di mesin ini. Perangkat lain ditambahkan nanti dari Pengaturan, dengan tautan sekali pakai.",
+    "passkeyHelp": "Dengan passkey, Anda masuk memakai sidik jari, wajah, atau PIN perangkat ini. Tidak ada kata sandi.",
     "nameLabel": "Nama Anda di papan",
     "deviceLabel": "Perangkat ini",
     "deviceDefault": "Komputer ini",

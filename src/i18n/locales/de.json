@@ -2197,6 +2197,7 @@
     "setupTitle": "Einrichten",
     "setupHeading": "CrossBoard einrichten",
     "setupIntro": "Erstelle das Konto des Boards und seinen ersten Passkey, auf diesem Rechner. Weitere Geräte kommen später über die Einstellungen mit einem Einmal-Link hinzu.",
+    "passkeyHelp": "Mit einem Passkey meldest du dich per Fingerabdruck, Gesicht oder PIN dieses Geräts an. Ein Passwort gibt es nicht.",
     "nameLabel": "Dein Name im Board",
     "deviceLabel": "Dieses Gerät",
     "deviceDefault": "Dieser Rechner",

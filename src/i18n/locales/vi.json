@@ -2141,6 +2141,7 @@
     "setupTitle": "Thiết lập",
     "setupHeading": "Thiết lập CrossBoard",
     "setupIntro": "Tạo tài khoản của board và passkey đầu tiên, trên máy này. Các thiết bị khác được thêm sau từ Cài đặt, bằng liên kết dùng một lần.",
+    "passkeyHelp": "Với passkey, bạn đăng nhập bằng vân tay, khuôn mặt hoặc mã PIN của thiết bị này. Không có mật khẩu.",
     "nameLabel": "Tên của bạn trên board",
     "deviceLabel": "Thiết bị này",
     "deviceDefault": "Máy tính này",

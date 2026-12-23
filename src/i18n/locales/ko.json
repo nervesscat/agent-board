@@ -2141,6 +2141,7 @@
     "setupTitle": "설정",
     "setupHeading": "CrossBoard 설정",
     "setupIntro": "이 컴퓨터에서 보드의 계정과 첫 패스키를 만드세요. 다른 기기는 나중에 설정에서 일회용 링크로 추가해요.",
+    "passkeyHelp": "패스키를 쓰면 이 기기의 지문, 얼굴 또는 PIN으로 로그인해요. 비밀번호는 없어요.",
     "nameLabel": "보드에서 쓸 이름",
     "deviceLabel": "이 기기",
     "deviceDefault": "이 컴퓨터",

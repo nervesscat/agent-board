@@ -2197,6 +2197,7 @@
     "setupTitle": "Kurulum",
     "setupHeading": "CrossBoard'u kur",
     "setupIntro": "Bu makinede panonun hesabını ve ilk passkey'ini oluştur. Diğer cihazlar sonra Ayarlar'dan, tek kullanımlık bir bağlantıyla eklenir.",
+    "passkeyHelp": "Passkey ile bu cihazın parmak izi, yüz tanıma ya da PIN'iyle oturum açarsın. Parola yok.",
     "nameLabel": "Panodaki adın",
     "deviceLabel": "Bu cihaz",
     "deviceDefault": "Bu bilgisayar",

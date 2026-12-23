@@ -2197,6 +2197,7 @@
     "setupTitle": "Configuração",
     "setupHeading": "Configurar o CrossBoard",
     "setupIntro": "Crie a conta do quadro e a primeira passkey, nesta máquina. Outros dispositivos são adicionados depois em Configurações, com um link de uso único.",
+    "passkeyHelp": "Com uma passkey você entra com a digital, o rosto ou o PIN deste dispositivo. Não há senha.",
     "nameLabel": "Seu nome no quadro",
     "deviceLabel": "Este dispositivo",
     "deviceDefault": "Este computador",

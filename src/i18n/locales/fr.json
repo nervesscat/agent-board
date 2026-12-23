@@ -2197,6 +2197,7 @@
     "setupTitle": "Configuration",
     "setupHeading": "Configurer CrossBoard",
     "setupIntro": "Créez le compte du tableau et sa première passkey, sur cette machine. Les autres appareils s’ajoutent plus tard depuis les Paramètres, avec un lien à usage unique.",
+    "passkeyHelp": "Une passkey vous connecte avec l’empreinte, le visage ou le code PIN de cet appareil. Il n’y a pas de mot de passe.",
     "nameLabel": "Votre nom sur le tableau",
     "deviceLabel": "Cet appareil",
     "deviceDefault": "Cet ordinateur",

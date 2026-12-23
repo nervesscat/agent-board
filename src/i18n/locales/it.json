@@ -2197,6 +2197,7 @@
     "setupTitle": "Configurazione",
     "setupHeading": "Configura CrossBoard",
     "setupIntro": "Crea l'account della bacheca e la sua prima passkey, su questo computer. Gli altri dispositivi si aggiungono dopo da Impostazioni, con un link monouso.",
+    "passkeyHelp": "Con una passkey accedi con l’impronta, il volto o il PIN di questo dispositivo. Non c’è una password.",
     "nameLabel": "Il tuo nome sulla bacheca",
     "deviceLabel": "Questo dispositivo",
     "deviceDefault": "Questo computer",
