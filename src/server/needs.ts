@@ -247,7 +247,9 @@ async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<bool
   const done = Boolean(need.archivedAt) || kindOf(ctx.stages, need.status) === 'done'
   const repo = ctx.repoOf(need)
   if (!need.branch || !repo) return done
-  const { refs } = await ctx.git(repo.repoPath)
+  const { refs, error } = await ctx.git(repo.repoPath)
+  // A repo git cannot read says nothing: the need is not met until git can answer.
+  if (error) return false
   const sameRepo = ctx.repoOf(subject)?.id === repo.id
   const stacked = sameRepo && subject.baseBranch === need.branch
   if (sameRepo && !stacked && landed(await reachOf(repo.repoPath, need.branch, [subject.baseBranch], refs)))

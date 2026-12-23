@@ -192,6 +192,52 @@ describe('merged', () => {
   })
 })
 
+describe('merged, while git cannot read the repo', () => {
+  it('is not merged when the repo folder is moved away, and is again once it is back', async () => {
+    const { db, schema } = await import('#/db')
+    const home = path.join(tmp, 'moved')
+    const away = `${home}-away`
+    fs.mkdirSync(home)
+    const inHome = (...args: string[]) =>
+      execFileSync('git', args, { cwd: home, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+    inHome('init', '-q', '-b', 'main')
+    inHome('config', 'user.email', 't@t')
+    inHome('config', 'user.name', 't')
+    fs.writeFileSync(path.join(home, 'base.txt'), 'base\n')
+    inHome('add', 'base.txt')
+    inHome('commit', '-q', '-m', 'base')
+    inHome('checkout', '-q', '-b', 'feat/moved')
+    fs.writeFileSync(path.join(home, 'moved.txt'), 'moved\n')
+    inHome('add', 'moved.txt')
+    inHome('commit', '-q', '-m', 'moved work')
+    inHome('checkout', '-q', 'main')
+    const own = db.insert(schema.projects).values({ name: 'moved' }).returning().get().id
+    const moved = db
+      .insert(schema.repos)
+      .values({ projectId: own, name: 'moved', repoPath: home, baseBranch: 'main' })
+      .returning()
+      .get()
+    // A is done, its branch never landed; B needs it.
+    const a = features.createTicket(
+      own,
+      { title: 'a', status: 'done', repos: [{ repoId: moved.id, branch: 'feat/moved' }] },
+      'claude',
+    )
+    const b = features.createTicket(own, { title: 'b', branch: 'feat/b' }, 'claude')
+    await needs.changeTicket(b.id, { needs: [a.id] }, 'claude', agent)
+    const merged = async () => (await needs.ticketView(b.id)).needs[0]!.merged
+    expect(await merged()).toBe(false)
+    fs.renameSync(home, away)
+    try {
+      // git cannot read the folder: that says nothing, so the need is not met.
+      expect(await merged()).toBe(false)
+    } finally {
+      fs.renameSync(away, home)
+    }
+    expect(await merged()).toBe(false)
+  })
+})
+
 describe('done', () => {
   it('is refused while a need is not merged, on every path that changes the status', async () => {
     const { db, schema } = await import('#/db')
