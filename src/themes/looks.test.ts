@@ -69,4 +69,19 @@ describe('the default look tokens the picker puts on its Default card', () => {
     expect(DEFAULT_LOOK_LIGHT['--radius']).toBe('10px')
     expect(DEFAULT_LOOK_DARK['--spacing']).toBe('4px')
   })
+
+  it('has grey text that reads on its grey chips and on the page, light and dark (4.5:1)', async () => {
+    const { DEFAULT_LOOK_DARK, DEFAULT_LOOK_LIGHT } = await import('../components/lookTokens')
+    // A grey is oklch(L 0 0), and the luminance of a grey is L cubed.
+    const luminance = (grey: string | undefined) => {
+      const lightness = /^oklch\(([\d.]+) 0 0\)$/.exec(grey ?? '')
+      expect(lightness, `${grey} is a grey`).not.toBeNull()
+      return Number(lightness![1]) ** 3
+    }
+    for (const look of [DEFAULT_LOOK_LIGHT, DEFAULT_LOOK_DARK] as Record<string, string>[])
+      for (const ground of ['--muted', '--background']) {
+        const [a, b] = [luminance(look['--muted-foreground']), luminance(look[ground])].sort((x, y) => y - x)
+        expect((a! + 0.05) / (b! + 0.05), ground).toBeGreaterThanOrEqual(4.5)
+      }
+  })
 })

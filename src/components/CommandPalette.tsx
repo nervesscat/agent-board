@@ -746,7 +746,7 @@ export function CommandPalette() {
                   {newGroup && (
                     <div className="flex items-center gap-2 px-2 pt-2 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                       <span>{group.label}</span>
-                      <span className="text-muted-foreground/70">{group.items.length}</span>
+                      <span>{group.items.length}</span>
                     </div>
                   )}
                   <div

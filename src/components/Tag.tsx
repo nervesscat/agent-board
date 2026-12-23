@@ -17,7 +17,7 @@ const PALETTE = [
   'bg-teal-500/15 text-teal-700 dark:text-teal-400',
   'bg-pink-500/15 text-pink-700 dark:text-pink-400',
   'bg-lime-500/15 text-lime-700 dark:text-lime-400',
-  'bg-orange-500/15 text-orange-700 dark:text-orange-400',
+  'bg-orange-500/15 text-orange-800 dark:text-orange-400',
   'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400',
   'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400',
 ]

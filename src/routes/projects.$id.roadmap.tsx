@@ -419,13 +419,13 @@ function LaneLink({ spine, last, dot }: { spine: number; last: boolean; dot: str
 const FLAG: Partial<Record<StepState, string>> = {
   now: 'text-brand bg-brand/12',
   next: 'text-muted-foreground bg-muted',
-  blocked: 'text-amber-700 bg-amber-500/20 dark:text-amber-300 dark:bg-amber-400/15',
+  blocked: 'text-amber-800 bg-amber-500/20 dark:text-amber-300 dark:bg-amber-400/15',
 }
 const LABEL: Record<StepState, string> = {
   done: 'text-muted-foreground',
   now: 'font-semibold text-foreground',
   next: 'text-foreground',
-  later: 'text-muted-foreground/70',
+  later: 'text-muted-foreground',
   blocked: 'font-medium text-amber-700 dark:text-amber-300',
 }
 
