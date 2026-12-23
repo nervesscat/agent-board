@@ -1755,6 +1755,7 @@
   "projectSwitcher": {
     "project": "Projekt",
     "select": "Projekt wählen",
+    "all": "Alle Projekte",
     "projects": "Projekte",
     "repos_one": "{{count}} Repo",
     "repos_other": "{{count}} Repos",
@@ -1964,6 +1965,7 @@
   },
   "projectNav": {
     "homeText": "Alle Projekte auf einen Blick: was auf dich wartet, was in Arbeit ist, was heute erledigt wurde und was als Nächstes kommt.",
+    "homeProjectText": "Was auf Sie wartet, was läuft, was heute fertig wurde und was als Nächstes kommt, in diesem Projekt.",
     "overviewText": "Was dich braucht, was sich bewegt, was als Nächstes kommt.",
     "page": "Projektseite",
     "toggle": {

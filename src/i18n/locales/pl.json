@@ -1847,6 +1847,7 @@
   "projectSwitcher": {
     "project": "Projekt",
     "select": "Wybierz projekt",
+    "all": "Wszystkie projekty",
     "projects": "Projekty",
     "repos_one": "{{count}} repozytorium",
     "repos_other": "{{count}} repozytorium",
@@ -2072,6 +2073,7 @@
   },
   "projectNav": {
     "homeText": "Każdy projekt w skrócie: co czeka na ciebie, co jest w toku, co zrobiono dziś i co dalej.",
+    "homeProjectText": "Co czeka na Ciebie, co jest w toku, co zostało dziś zrobione i co jest dalej w tym projekcie.",
     "overviewText": "Co czeka na ciebie, co się rusza, co dalej.",
     "page": "Strona projektu",
     "toggle": {

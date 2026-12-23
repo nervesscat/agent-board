@@ -1709,6 +1709,7 @@
   "projectSwitcher": {
     "project": "项目",
     "select": "选择项目",
+    "all": "所有项目",
     "projects": "项目",
     "repos_other": "{{count}}个仓库",
     "tickets_other": "{{count}}个 ticket",
@@ -1910,6 +1911,7 @@
   },
   "projectNav": {
     "homeText": "一览所有项目：什么在等你、什么在进行、今天完成了什么、接下来是什么。",
+    "homeProjectText": "此项目中等待您处理的事项、进行中的工作、今天完成的工作以及接下来要做的事。",
     "overviewText": "什么需要你、什么在推进、接下来是什么。",
     "page": "项目页面",
     "toggle": {

@@ -76,14 +76,7 @@ export function Summary({ projectId }: { projectId?: number }) {
   // The stall minutes are counted on the server's clock, from the moment this summary was taken, so a
   // browser whose clock is off shows the same minutes as the ticket page. 0 before the summary arrives.
   const now = onServerClock(Date.now(), useServerOffset(data?.generatedAt))
-  if (isLoading)
-    return (
-      <div className="grid gap-4 lg:grid-cols-3">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className={cn('h-40', i === 0 && 'lg:col-span-full')} />
-        ))}
-      </div>
-    )
+  if (isLoading) return <SummarySkeleton />
   if (error || !data) return <Empty>{tr('overview.loadError', { error: errorMessage(error) })}</Empty>
   if (!data.projects.length) return <GettingStarted />
   // Only the entries the human has not opened yet, and counts to match.
@@ -91,10 +84,7 @@ export function Summary({ projectId }: { projectId?: number }) {
   if (projectId) return <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
   return (
     <div className="space-y-10">
-      {/* The top bar's Getting started entry folds into the Pages menu on a phone, which leads here. */}
-      <div className="empty:hidden md:hidden">
-        <GettingStarted dismissable />
-      </div>
+      <PhoneGettingStarted />
       {projects.map((p) => (
         <section key={p.project.id} className="space-y-3">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -109,6 +99,29 @@ export function Summary({ projectId }: { projectId?: number }) {
           </div>
           <ProjectBlock p={p} now={now} dismiss={dismiss} />
         </section>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The top bar's Getting started entry folds into the Pages menu on a phone, which leads to Home's card: Home
+ * shows it there, with every project or with one chosen.
+ */
+export function PhoneGettingStarted() {
+  return (
+    <div className="empty:hidden md:hidden">
+      <GettingStarted dismissable />
+    </div>
+  )
+}
+
+/** The placeholder of a summary while it loads: the shape of its cards, in place of their content. */
+export function SummarySkeleton() {
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className={cn('h-40', i === 0 && 'lg:col-span-full')} />
       ))}
     </div>
   )
