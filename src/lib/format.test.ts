@@ -62,9 +62,13 @@ describe('times, dates and numbers follow the language', () => {
     await at('es')
     expect(stamp(iso)).toMatch(/5 mar 2026/)
     expect(stamp(iso)).not.toMatch(/Mar 5/)
-    // A date a fortnight old or more is a date, not a count of days.
-    expect(ago(before(30 * DAY))).toMatch(/^\d{1,2}\/\d{1,2}\/\d{4}$/)
+    // A date a fortnight old or more is a date, not a count of days: its month by name, its year only when
+    // it is another one.
+    expect(ago('2026-03-05T15:30:00')).toBe('5 mar')
+    expect(ago('2025-12-03T15:30:00')).toBe('3 dic 2025')
     await at('en')
+    expect(ago('2026-03-05T15:30:00')).toBe('Mar 5')
+    expect(ago('2025-12-03T15:30:00')).toBe('Dec 3, 2025')
     expect(clock(iso)).toMatch(/3:30\s?PM/)
     await at('es')
     expect(clock(iso)).toMatch(/15:30/)

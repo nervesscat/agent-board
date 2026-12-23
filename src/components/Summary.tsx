@@ -1007,7 +1007,7 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
                     <HeardLine timeline={timeline} />
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <Who p={p} name={t.assignee} />
-                      <Tip content={new Date(t.since).toLocaleString(currentLocale())}>
+                      <Tip content={stamp(t.since)}>
                         <span>{since(t.since)}</span>
                       </Tip>
                       {t.lanes > 0 && (
@@ -1138,7 +1138,7 @@ function CarryingOver({ p, now }: CardProps) {
                       <Who p={p} name={t.assignee} />
                       <Tip
                         content={tr('overview.carryingOver.startedTip', {
-                          when: new Date(t.since).toLocaleString(currentLocale()),
+                          when: stamp(t.since),
                         })}
                       >
                         <span>

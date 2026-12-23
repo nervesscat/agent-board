@@ -17,7 +17,18 @@ export function ago(iso: string | null | undefined): string {
   if (h < 24) return t('time.hoursAgo', { count: Math.floor(h) })
   const d = h / 24
   if (d < 14) return t('time.daysAgo', { count: Math.floor(d) })
-  return new Date(iso).toLocaleDateString(currentLocale())
+  return shortDay(iso)
+}
+
+/** A day with its month by name, "Dec 3", and its year when it is not this one: 12/3 is two different days. */
+function shortDay(iso: string): string {
+  const day = new Date(iso)
+  const thisYear = day.getFullYear() === new Date().getFullYear()
+  return day.toLocaleDateString(currentLocale(), {
+    month: 'short',
+    day: 'numeric',
+    year: thisYear ? undefined : 'numeric',
+  })
 }
 
 /** `ago` spelled out, for timelines: "56 minutes ago", "5 hours ago", "yesterday". */
