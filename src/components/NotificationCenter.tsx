@@ -372,11 +372,15 @@ function useWatchedProject() {
 }
 
 function CardTitle({ card }: { card: { title: string; href: string | null } }) {
-  if (!card.href) return <span className="min-w-0 flex-1 truncate text-sm font-medium">{card.title}</span>
+  if (!card.href)
+    return <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{card.title}</span>
   // A board path stays inside the board's router; an absolute URL opens outside it.
   if (card.href.startsWith('/'))
     return (
-      <Link to={card.href as never} className="min-w-0 flex-1 truncate text-sm font-medium hover:underline">
+      <Link
+        to={card.href as never}
+        className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
+      >
         {card.title}
       </Link>
     )
@@ -385,7 +389,7 @@ function CardTitle({ card }: { card: { title: string; href: string | null } }) {
       href={card.href}
       target="_blank"
       rel="noreferrer"
-      className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+      className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
     >
       {card.title}
     </a>
@@ -438,12 +442,12 @@ function JobCard({
         {job.href ? (
           <Link
             to={job.href as never}
-            className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+            className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
           >
             {job.title}
           </Link>
         ) : (
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">{job.title}</span>
+          <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{job.title}</span>
         )}
         <Dismiss label={job.title} onDismiss={onDismiss} />
       </div>

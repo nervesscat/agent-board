@@ -509,3 +509,27 @@ test('Clear finished clears ended cards and jobs only, leaving a running card an
   await expect(panel).not.toContainText(ended.title)
   await expect(panel).not.toContainText(job.title)
 })
+
+test("a notice's and a request's titles are shown whole, not cut to one line", async ({
+  page,
+  project,
+  agent,
+}) => {
+  const notice = 'The payment sandbox is down for everyone until two in the afternoon'
+  const asked = 'Move every product photo of the catalogue to the new image service'
+  await ok(
+    agent.post(`/api/projects/${project.id}/agent-cards/notices`, {
+      data: { title: notice, body: 'Three tickets wait for it.', reason: 'Test payments fail' },
+    }),
+  )
+  await ok(
+    agent.post(`/api/projects/${project.id}/agent-cards`, { data: { title: asked, request: 'Move them' } }),
+  )
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('button', { name: 'Notifications' }).click()
+  for (const title of [notice, asked]) {
+    const shown = page.getByRole('dialog').getByText(title, { exact: true })
+    await expect(shown).toBeVisible()
+    expect(await shown.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+})
