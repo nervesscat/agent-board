@@ -366,7 +366,8 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       },
     ]
   })
-  // The last summary line of each: the first non-empty line of its newest summary version, null without one.
+  // The last summary line of each: the first line of its newest summary version that says something (not its
+  // opening heading alone), null without one.
   const summaryLine = new Map<number, string | null>()
   if (waiting.length) {
     const versions = db
@@ -383,15 +384,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       )
       .orderBy(desc(schema.updates.createdAt), desc(schema.updates.id))
       .all()
-    for (const v of versions)
-      if (!summaryLine.has(v.ticketId))
-        summaryLine.set(
-          v.ticketId,
-          v.body
-            .split('\n')
-            .map((line) => line.trim())
-            .find((line) => line !== '') ?? null,
-        )
+    for (const v of versions) if (!summaryLine.has(v.ticketId)) summaryLine.set(v.ticketId, firstLine(v.body))
   }
   // A family (a top-level ticket and its lanes) is listed once: when the ticket itself waits, its row
   // is the family's; when only lanes do, the family's row points at the top-level ticket and carries
@@ -738,6 +731,18 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   }
   decisionsBeforeLayout.set(summary, decisions)
   return summary
+}
+
+/** A line that is a heading alone ("## What it does", "**What it does**"): it names what follows it. */
+const HEADING_LINE = /^(#{1,6}\s.*|\*\*[^*]+\*\*:?|__[^_]+__:?)$/
+
+/** The first line of a post that says something: past its opening headings, or the heading when there is no more. */
+function firstLine(body: string): string | null {
+  const lines = body
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  return lines.find((line) => !HEADING_LINE.test(line)) ?? lines[0] ?? null
 }
 
 /** Markdown as one inline flow, its formatting kept, cut to `max` visible characters. */
