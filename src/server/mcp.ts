@@ -1452,7 +1452,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       projectId: z.number().int().describe('the project the repo is in (get_project lists its repos)'),
       repoId: z.number().int(),
     },
-    ({ projectId, repoId }) => repos.deleteRepoIn(projectId, repoId, actor),
+    async ({ projectId, repoId }) => repos.deleteRepoIn(projectId, repoId, actor),
   )
   tool(
     'set_ticket_repo',

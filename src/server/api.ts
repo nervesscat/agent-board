@@ -858,9 +858,9 @@ api.patch('/api/repos/:id', async ({ request, params, actor }) => {
   if (!moves || changes) humanRepos(request)
   return json(await repos.updateRepo(id(params), body, actor))
 })
-api.delete('/api/repos/:id', ({ request, params, actor }) => {
+api.delete('/api/repos/:id', async ({ request, params, actor }) => {
   humanRepos(request)
-  repos.deleteRepo(id(params), actor)
+  await repos.deleteRepo(id(params), actor)
   return json({ ok: true })
 })
 // An agent's own: the repos of one project, named by the project in the path (another project's repo is a 403).
@@ -873,8 +873,8 @@ const RepoPatch = z.object({
 api.patch('/api/projects/:id/repos/:repoId', async ({ request, params, actor }) =>
   json(await repos.editRepo(id(params), id(params, 'repoId'), await readJson(request, RepoPatch), actor)),
 )
-api.delete('/api/projects/:id/repos/:repoId', ({ params, actor }) =>
-  json(repos.deleteRepoIn(id(params), id(params, 'repoId'), actor)),
+api.delete('/api/projects/:id/repos/:repoId', async ({ params, actor }) =>
+  json(await repos.deleteRepoIn(id(params), id(params, 'repoId'), actor)),
 )
 // --- folders: the plain folders of a project with no software kind, named by the project in the path ---
 // The project's GET (`folders`) lists them; a ticket names one with its folderId.

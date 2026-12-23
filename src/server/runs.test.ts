@@ -640,7 +640,7 @@ describe('stops by itself', () => {
     const c = ticketIn(repo)
     const server = (await running(c.ws.id, web.id)) && fake.calls.at(-1)!
     const repos = await import('./repos')
-    repos.deleteRepo(repo.id, 'enrique')
+    await repos.deleteRepo(repo.id, 'enrique')
     await vi.waitFor(() => expect(fake.killed).toContain(server.pid))
     expect(runs.activeRuns().some((r) => r.repoId === repo.id)).toBe(false)
   })

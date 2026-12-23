@@ -16,6 +16,7 @@ import { approvalPatch, listStages, movePatch, stageOf } from './stages'
 import { relinkMergeTime } from './prs'
 import { noteStageMove } from './workTimeline'
 import { forgetRepoRuns, stopRunsFor } from './runs'
+import { removeFilesOf } from './unattached'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { deleteThreadsOf } from './threadRemoval'
 
@@ -297,9 +298,9 @@ export async function editRepo(
 }
 
 /** An agent removes a repo of `projectId`: exactly the Repositories page's Remove (`deleteRepo`). Returns the removed repo. */
-export function deleteRepoIn(projectId: number, repoId: number, actor: string) {
+export async function deleteRepoIn(projectId: number, repoId: number, actor: string) {
   const repo = repoOfProject(projectId, repoId)
-  deleteRepo(repoId, actor)
+  await deleteRepo(repoId, actor)
   return repo
 }
 
@@ -600,10 +601,38 @@ export async function updateRepo(
   return row
 }
 
-export function deleteRepo(id: number, actor: string) {
+export async function deleteRepo(id: number, actor: string) {
   const r = getRepo(id)
   // The project's first repo is the one a ticket with no repo of its own is on.
   const implicitPrimary = listRepos(r.projectId)[0]?.id === id
+  // The files of the PR tickets that go with it are removed before their rows, as deleteTicket does.
+  const prTickets = db
+    .select({ id: schema.tickets.id })
+    .from(schema.tickets)
+    .where(
+      inArray(
+        schema.tickets.prId,
+        db.select({ id: schema.prs.id }).from(schema.prs).where(eq(schema.prs.repoId, id)),
+      ),
+    )
+  await removeFilesOf(
+    db
+      .select({ storedAs: schema.attachments.storedAs })
+      .from(schema.attachments)
+      .where(
+        or(
+          inArray(schema.attachments.ticketId, prTickets),
+          inArray(
+            schema.attachments.updateId,
+            db
+              .select({ id: schema.updates.id })
+              .from(schema.updates)
+              .where(inArray(schema.updates.ticketId, prTickets)),
+          ),
+        ),
+      )
+      .all(),
+  )
   // What runs from its worktrees goes with it: its run configs and ticket rows go with the row.
   forgetRepoRuns(id, actor)
   // The tickets that lose a link to the repo, primary or not: each takes the merge time of what is left.

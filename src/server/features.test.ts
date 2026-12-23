@@ -285,7 +285,7 @@ describe('activity lines of a post', () => {
       .values({ projectId: pid, name: '_r_ *old*', repoPath: '/r/gone' })
       .returning()
       .get()
-    repos.deleteRepoIn(pid, gone.id, 'me')
+    await repos.deleteRepoIn(pid, gone.id, 'me')
     const repoLine = db
       .select()
       .from(schema.activity)

@@ -22,6 +22,50 @@ beforeAll(async () => {
 })
 
 describe('deleteRepo', () => {
+  it('takes the files of its PR tickets off the store with them', async () => {
+    const { db, schema } = await import('#/db')
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const projectId = db.insert(schema.projects).values({ name: 'repo files' }).returning().get().id
+    const repo = db
+      .insert(schema.repos)
+      .values({
+        projectId,
+        name: 'only',
+        repoPath: '/r/repo-files',
+        baseBranch: 'main',
+        githubRepo: 'acme/only',
+      })
+      .returning()
+      .get()
+    const now = new Date().toISOString()
+    const pr = db
+      .insert(schema.prs)
+      .values({
+        projectId,
+        repoId: repo.id,
+        number: 9,
+        title: 'nine',
+        url: 'https://github.com/acme/only/pull/9',
+        author: 'ana',
+        headRef: 'feat/nine',
+        baseRef: 'main',
+        headSha: 'def5678',
+        updatedAt: now,
+        fetchedAt: now,
+      })
+      .returning()
+      .get()
+    prTickets.openPrTickets(projectId, () => 'pending')
+    const own = db.select().from(schema.tickets).where(eq(schema.tickets.prId, pr.id)).get()!
+    const shot = await uploads.saveBase64('pr-shot.png', Buffer.from('shot').toString('base64'), 'ana')
+    features.attachToTicket(own.id, [shot.id], 'claude')
+    expect(fs.existsSync(fileStore.localPath(shot.storedAs))).toBe(true)
+    await repos.deleteRepo(repo.id, 'enrique')
+    expect(db.select().from(schema.tickets).where(eq(schema.tickets.id, own.id)).get()).toBeUndefined()
+    expect(fs.existsSync(fileStore.localPath(shot.storedAs))).toBe(false)
+  })
+
   it("takes the repo's PR tickets with its PR rows, and keeps its feature tickets with no repo", async () => {
     const { db, schema } = await import('#/db')
     const projectId = db.insert(schema.projects).values({ name: 'repo removal' }).returning().get().id
@@ -70,7 +114,7 @@ describe('deleteRepo', () => {
     )
     const feature = features.createTicket(projectId, { title: 'feature in one', repoId: one.id }, 'claude')
 
-    repos.deleteRepo(one.id, 'enrique')
+    await repos.deleteRepo(one.id, 'enrique')
 
     // The removed repo's PR row, its ticket and that ticket's workspace are gone; the other repo's PR and ticket stay.
     expect(db.select().from(schema.prs).where(eq(schema.prs.id, prOne.id)).get()).toBeUndefined()
