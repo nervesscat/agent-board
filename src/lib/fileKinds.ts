@@ -87,10 +87,17 @@ const extension = (name: string) => {
 const isText = ({ mime, name }: FileLike) =>
   TEXT_MIMES.some((p) => mime.startsWith(p)) || TEXT_EXTENSIONS.includes(extension(name))
 
+/**
+ * A TypeScript source (.ts, .mts) is typed video/mp2t by the browser, as an MPEG transport stream is: for that
+ * type the name decides, so the source reads as text. Any other video type is a video.
+ */
+export const isVideo = (f: FileLike) =>
+  f.mime.startsWith('video/') && !(f.mime === 'video/mp2t' && TEXT_EXTENSIONS.includes(extension(f.name)))
+
 /** How the lightbox shows a file: `file` is a Download panel. */
 export function viewKind(f: FileLike): 'image' | 'video' | 'pdf' | 'text' | 'file' {
   if (f.mime.startsWith('image/')) return 'image'
-  if (f.mime.startsWith('video/')) return 'video'
+  if (isVideo(f)) return 'video'
   if (f.mime === 'application/pdf') return 'pdf'
   if (isText(f)) return 'text'
   return 'file'
