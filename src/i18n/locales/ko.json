@@ -1692,7 +1692,7 @@
       "hint": "에이전트 연결에서는 MCP 줄을 복사하거나 연결을 누를 때 에이전트 토큰이 만들어지고, 명령은 터미널에서 실행합니다: 보드의 MCP 서버를 연결하고 보드 스킬을 설치합니다."
     },
     "ticket": {
-      "hint": "할 일을 프로젝트의 기능 페이지에 티켓으로 쓰세요. 그런 다음 저장소에서 <code>claude</code>를 실행하고 <code>/board pick up the next ticket</code>이라고 말하세요.",
+      "hint": "할 일을 티켓으로 쓰세요. 그런 다음 저장소에서 <code>claude</code>를 실행하고 <code>/board pick up the next ticket</code>이라고 말하세요.",
       "write": "티켓 쓰기",
       "createFirst": "먼저 프로젝트를 만드세요(2단계)."
     },

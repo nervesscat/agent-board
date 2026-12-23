@@ -1738,7 +1738,7 @@
       "hint": "Ajan bağla bölümünde ajanın belirteci, MCP satırı kopyalandığında ya da Bağlan'a basıldığında oluşturulur; komutları terminalinizde çalıştırın: panonun MCP sunucusunu bağlayın ve pano becerisini kurun."
     },
     "ticket": {
-      "hint": "Yapılacakları projenin Özellikler sayfasında bir ticket olarak yaz. Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
+      "hint": "Yapılacakları bir ticket olarak yaz. Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
       "write": "Ticket yaz",
       "createFirst": "Önce bir proje oluştur (2. adım)."
     },

@@ -1692,7 +1692,7 @@
       "hint": "「エージェントの接続」では、MCP 行をコピーするか「接続」を押した時点でエージェントのトークンが作られ、コマンドはターミナルで実行します：ボードの MCP サーバーを接続し、ボードのスキルをインストールします。"
     },
     "ticket": {
-      "hint": "やることを、プロジェクトの機能ページにチケットとして書きます。その後、リポジトリで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
+      "hint": "やることをチケットに書きます。その後、リポジトリで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
       "write": "チケットを書く",
       "createFirst": "先にプロジェクトを作成してください(ステップ2)。"
     },

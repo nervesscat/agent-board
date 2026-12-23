@@ -1738,7 +1738,7 @@
       "hint": "Unter „Agent verbinden“ wird das Token des Agents erstellt, sobald du seine MCP-Zeile kopierst oder „Verbinden“ drückst; die Befehle führst du in deinem Terminal aus: den MCP-Server des Boards verbinden und den Board-Skill installieren."
     },
     "ticket": {
-      "hint": "Schreibe, was zu tun ist, als Ticket auf der Features-Seite des Projekts. Führe dann in deinem Repo <code>claude</code> aus und sage <code>/board pick up the next ticket</code>.",
+      "hint": "Schreibe als Ticket, was zu tun ist. Führe dann in deinem Repo <code>claude</code> aus und sage <code>/board pick up the next ticket</code>.",
       "write": "Ticket schreiben",
       "createFirst": "Erstelle zuerst ein Projekt (Schritt 2)."
     },

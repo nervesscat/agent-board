@@ -14,6 +14,13 @@ export const stageOf = (stages: StageLike[], key: string): StageLike =>
 export const newTicketStage = (stages: StageLike[]): StageLike | undefined =>
   stages.find((s) => s.kind === 'open') ?? stages[0]
 
+/**
+ * The stage an agent asked for the next ticket looks in: the last open stage (the one just before work starts, To
+ * do rather than Backlog), else the first stage. The server puts a ticket with no stage given there too.
+ */
+export const nextTicketStage = <T extends StageLike>(stages: T[]): T | undefined =>
+  [...stages].reverse().find((s) => s.kind === 'open') ?? stages[0]
+
 export const isClosed = (kind: StageKind) => kind === 'done' || kind === 'cancelled'
 
 /**

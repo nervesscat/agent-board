@@ -1738,7 +1738,7 @@
       "hint": "On Connect an agent, the agent's token is made when you copy its MCP line or press Connect, and the commands run in your terminal: connect the board's MCP server and install the board skill."
     },
     "ticket": {
-      "hint": "Write what to do as a ticket on the project's Features page. Then, in your repo, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
+      "hint": "Write what to do as a ticket. Then, in your repo, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
       "write": "Write a ticket",
       "createFirst": "Create a project first (step 2)."
     },

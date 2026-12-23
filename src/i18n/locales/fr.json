@@ -1738,7 +1738,7 @@
       "hint": "Sur Connecter un agent, le jeton de l'agent est créé quand vous copiez sa ligne MCP ou cliquez sur Connecter ; les commandes s'exécutent dans votre terminal : connecter le serveur MCP du tableau et installer le skill du tableau."
     },
     "ticket": {
-      "hint": "Écrivez ce qu’il faut faire sous forme de ticket sur la page Fonctionnalités du projet. Puis, dans votre dépôt, lancez <code>claude</code> et dites <code>/board pick up the next ticket</code>.",
+      "hint": "Écrivez ce qu’il faut faire sous forme de ticket. Puis, dans votre dépôt, lancez <code>claude</code> et dites <code>/board pick up the next ticket</code>.",
       "write": "Écrire un ticket",
       "createFirst": "Créez d’abord un projet (étape 2)."
     },

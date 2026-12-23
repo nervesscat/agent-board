@@ -1738,7 +1738,7 @@
       "hint": "In Connetti un agente, il token dell'agente si crea quando copi la sua riga MCP o premi Connetti, e i comandi si eseguono nel terminale: collegare il server MCP della bacheca e installare la skill della bacheca."
     },
     "ticket": {
-      "hint": "Scrivi cosa fare come ticket nella pagina Funzionalità del progetto. Poi, nel tuo repository, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",
+      "hint": "Scrivi cosa fare come ticket. Poi, nel tuo repository, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",
       "write": "Scrivi un ticket",
       "createFirst": "Prima crea un progetto (passaggio 2)."
     },

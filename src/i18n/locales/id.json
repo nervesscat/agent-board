@@ -1692,7 +1692,7 @@
       "hint": "Di Hubungkan agen, token agen dibuat saat Anda menyalin baris MCP-nya atau menekan Hubungkan, dan perintah dijalankan di terminal Anda: hubungkan server MCP papan dan pasang skill papan."
     },
     "ticket": {
-      "hint": "Tulis yang harus dikerjakan sebagai tiket di halaman Fitur proyek. Lalu, di repo Anda, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
+      "hint": "Tulis yang harus dikerjakan sebagai tiket. Lalu, di repo Anda, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
       "write": "Tulis tiket",
       "createFirst": "Buat proyek dulu (langkah 2)."
     },

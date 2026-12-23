@@ -1738,7 +1738,7 @@
       "hint": "En Conectar un agente, el token del agente se genera al copiar su línea MCP o al pulsar Conectar, y los comandos se ejecutan en tu terminal: conectar el servidor MCP del tablero e instalar la skill del tablero."
     },
     "ticket": {
-      "hint": "Escribe lo que hay que hacer como un ticket en la página Features del proyecto. Luego, en tu repositorio, ejecuta <code>claude</code> y di <code>/board pick up the next ticket</code>.",
+      "hint": "Escribe lo que hay que hacer como un ticket. Luego, en tu repositorio, ejecuta <code>claude</code> y di <code>/board pick up the next ticket</code>.",
       "write": "Escribir un ticket",
       "createFirst": "Crea primero un proyecto (paso 2)."
     },

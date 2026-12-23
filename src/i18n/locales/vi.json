@@ -1692,7 +1692,7 @@
       "hint": "Trong Kết nối agent, token của agent được tạo khi bạn sao chép dòng MCP của nó hoặc bấm Kết nối; các lệnh chạy trong terminal của bạn: kết nối máy chủ MCP của bảng và cài skill của bảng."
     },
     "ticket": {
-      "hint": "Viết việc cần làm thành một ticket trên trang Tính năng của dự án. Rồi, trong repo của bạn, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",
+      "hint": "Viết việc cần làm thành một ticket. Rồi, trong repo của bạn, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",
       "write": "Viết ticket",
       "createFirst": "Hãy tạo dự án trước (bước 2)."
     },

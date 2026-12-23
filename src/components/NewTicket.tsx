@@ -35,7 +35,7 @@ import { errorMessage, post, type Ticket, type TicketFull } from '#/lib/api'
 import { DEFAULT_COMPLEXITY, type Complexity } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
-import { newTicketStage } from '#/lib/stages'
+import { newTicketStage, nextTicketStage } from '#/lib/stages'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
 import { ticketsKey } from '#/lib/tickets'
@@ -46,7 +46,8 @@ import { cn } from '#/lib/utils'
  * (attach, paste or drop anywhere on the dialog) upload as they are added and go with the ticket
  * when it is created. A ticket starts in the stage picked here, the first open one (Backlog) unless
  * another is picked, at the review level picked here (Mid unless changed); a lane has neither to pick,
- * so it starts where the server puts it (To do) at its parent's level.
+ * so it starts where the server puts it (To do) at its parent's level. One written for an agent to pick up
+ * next (`forAgent`) opens on the stage agents look in (To do) instead.
  */
 export function NewTicket({
   projectId,
@@ -54,6 +55,8 @@ export function NewTicket({
   open: externalOpen,
   onOpenChange,
   trigger = true,
+  forAgent = false,
+  onCreated,
 }: {
   projectId: string
   parent?: TicketFull
@@ -62,6 +65,10 @@ export function NewTicket({
   onOpenChange?: (open: boolean) => void
   /** False when another control draws the trigger. */
   trigger?: boolean
+  /** The ticket is for an agent to pick up next: its stage opens on the one agents look in. */
+  forAgent?: boolean
+  /** The ticket it made, for a page that does not show the board it went to. */
+  onCreated?: (ticket: Ticket) => void
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
@@ -96,8 +103,9 @@ export function NewTicket({
   // The ticket's own workflow; none follows the project's.
   const [workflow, setWorkflow] = useState<string | null>(null)
   // Sent as the stage's key: the kind `open` would resolve to To do. None until the stages have loaded.
-  const status = parent ? undefined : stage || newTicketStage(project?.stages ?? [])?.key
-  // A ticket waits for its stage, so that leaving it alone always means Backlog.
+  const firstStage = forAgent ? nextTicketStage : newTicketStage
+  const status = parent ? undefined : stage || firstStage(project?.stages ?? [])?.key
+  // A ticket waits for its stage, so that leaving it alone always means the one shown.
   const ready = Boolean(parent || status) && !needsRepo
   // A top-level ticket starts with the project's default phases, the tasks typed here under the first.
   const phases = parent ? [] : (project?.defaultPhases ?? [])
@@ -139,7 +147,7 @@ export function NewTicket({
         tasks: addTasks(tasks, taskText),
         attachmentIds: files.ids,
       }),
-    onSuccess: () => {
+    onSuccess: (created) => {
       qc.invalidateQueries({ queryKey: ticketsKey(projectId) })
       // Its tags are the project's used ones now, offered under the next ticket's field.
       qc.invalidateQueries({ queryKey: ['project', projectId] })
@@ -157,6 +165,7 @@ export function NewTicket({
       setStage('')
       setWorkflow(null)
       files.clear()
+      onCreated?.(created)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
