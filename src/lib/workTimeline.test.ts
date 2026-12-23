@@ -713,6 +713,21 @@ describe('liveness: the lease, the open spans and waiting on the human', () => {
     expect(buildLiveness([event('heartbeat', '10:00')], '10:31').liveness?.state).toBe('stalled')
   })
 
+  it('a ticket a person put in work, with no agent on it, is worked by nobody yet', () => {
+    const moved = [event('stage', '10:00', { agent: 'board', by: 'board', toStage: 'in_progress' })]
+    const t = { assignee: '', startedAt: at('10:00') }
+    const alone = buildLiveness(moved, '10:01', {}, t)
+    expect(alone.liveness).toMatchObject({ state: 'idle', agent: '', lastWordAt: null })
+    // A person's own post is no agent's word.
+    const human = { posts: [post('10:01', 'human', true)] }
+    expect(buildLiveness(moved, '10:01', human, t).liveness?.state).toBe('idle')
+    // An agent that takes it, or says something on it, is working from that moment.
+    expect(buildLiveness(moved, '10:01', {}, { ...t, assignee: 'claude' }).liveness?.state).toBe('working')
+    expect(buildLiveness(moved, '10:01', { posts: [post('10:01')] }, t).liveness?.state).toBe('working')
+    // Left there, it still says after a while that no agent was heard from.
+    expect(buildLiveness(moved, '10:31', {}, t).liveness?.state).toBe('stalled')
+  })
+
   it('heartbeat boundaries: working through TTL-1, lost at TTL+1 with an open span, stalled past stallMinutes without one', () => {
     expect(TTL).toBe(10 * MIN)
     const span = [spanStart('10:00'), event('heartbeat', '10:00')]

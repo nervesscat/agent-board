@@ -276,6 +276,25 @@ test('Needs you keeps threads only on tickets being worked, not on done or lined
   await expect(needsYou.locator('li')).toHaveCount(1)
 })
 
+test('a ticket a person moves into work is not shown as worked until an agent takes it', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await create(human, project, { title: 'Moved by hand', status: 'todo' })
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'in_progress' } }))
+
+  await page.goto(`/projects/${project.id}/features?view=board`)
+  const line = page.getByRole('link', { name: new RegExp(`#${t.id} Moved by hand`) }).getByTestId('work-line')
+  await expect(line).toHaveAccessibleName('Nothing open')
+  await expect(line).toHaveAttribute('data-state', 'nothing')
+
+  await ok(agent.post(`/api/tickets/${t.id}/claim`, { data: { branch: 'feat/by-hand' } }))
+  await page.reload()
+  await expect(line).toHaveAccessibleName(/Working now · last word \d+m/)
+})
+
 test('a busy card with no other badge shows what it is doing now, as icon and time', async ({
   page,
   project,
