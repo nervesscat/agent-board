@@ -461,8 +461,9 @@ function StepItem({ step, first, lane }: { step: Step; first: boolean; lane: boo
           </span>
         )}
         <Dot state={step.state} small={lane} />
+        {/* Two lines, and one word wider than the step ("Implementation" in bold) runs past it, never cut. */}
         <span
-          className={`mt-1.5 line-clamp-2 text-center leading-tight ${lane ? 'max-w-20 text-[11.5px]' : 'max-w-[88px] text-xs'} ${LABEL[step.state]}`}
+          className={`mt-1.5 line-clamp-2 overflow-x-visible overflow-y-clip text-center leading-tight ${lane ? 'max-w-20 text-[11.5px]' : 'max-w-[88px] text-xs'} ${LABEL[step.state]}`}
         >
           {step.text}
         </span>
