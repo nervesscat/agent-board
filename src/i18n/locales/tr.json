@@ -2305,7 +2305,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}} yeniden üretildi · {{traced}} izlendi · {{unverified}} doğrulanmadı",
-    "title": "İnceleme sonucu"
+    "clean": "Sorun bulunmadı",
+    "title": "İnceleme sonucu",
+    "check": {
+      "reliable": "Güvenilir",
+      "works": "Çalışıyor",
+      "base": "Son ana branch ile uyumlu"
+    },
+    "yes": "evet",
+    "no": "hayır"
   },
   "thread": {
     "replyActions": "Yanıt eylemleri",

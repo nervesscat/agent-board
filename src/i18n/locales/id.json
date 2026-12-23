@@ -2242,7 +2242,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}} direproduksi · {{traced}} dilacak · {{unverified}} belum diverifikasi",
-    "title": "Hasil tinjauan"
+    "clean": "Tidak ada masalah",
+    "title": "Hasil tinjauan",
+    "check": {
+      "reliable": "Andal",
+      "works": "Berfungsi dan berjalan",
+      "base": "Cocok dengan branch dasar terbaru"
+    },
+    "yes": "ya",
+    "no": "tidak"
   },
   "thread": {
     "replyActions": "Aksi balasan",

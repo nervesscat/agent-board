@@ -2242,7 +2242,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "재현됨 {{reproduced}} · 추적됨 {{traced}} · 미검증 {{unverified}}",
-    "title": "리뷰 결과"
+    "clean": "문제 없음",
+    "title": "리뷰 결과",
+    "check": {
+      "reliable": "믿을 수 있음",
+      "works": "작동하고 실행됨",
+      "base": "최신 기본 브랜치와 맞음"
+    },
+    "yes": "예",
+    "no": "아니요"
   },
   "thread": {
     "replyActions": "답글 동작",

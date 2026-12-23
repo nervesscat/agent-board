@@ -2305,7 +2305,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}}টি পুনরুৎপাদিত · {{traced}}টি অনুসৃত · {{unverified}}টি অযাচাই",
-    "title": "রিভিউয়ের ফলাফল"
+    "clean": "কোনো সমস্যা পাওয়া যায়নি",
+    "title": "রিভিউয়ের ফলাফল",
+    "check": {
+      "reliable": "নির্ভরযোগ্য",
+      "works": "কাজ করে ও চলে",
+      "base": "সর্বশেষ বেস branch-এর সঙ্গে মেলে"
+    },
+    "yes": "হ্যাঁ",
+    "no": "না"
   },
   "thread": {
     "replyActions": "উত্তরের কাজ",

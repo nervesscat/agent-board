@@ -2242,7 +2242,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "已复现 {{reproduced}} · 已追踪 {{traced}} · 未验证 {{unverified}}",
-    "title": "评审结果"
+    "clean": "未发现问题",
+    "title": "评审结果",
+    "check": {
+      "reliable": "可靠",
+      "works": "能用且能运行",
+      "base": "与最新的基础分支兼容"
+    },
+    "yes": "是",
+    "no": "否"
   },
   "thread": {
     "replyActions": "回复操作",

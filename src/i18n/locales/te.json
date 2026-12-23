@@ -2305,7 +2305,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}} పునరుత్పత్తి · {{traced}} ట్రేస్ చేయబడింది · {{unverified}} ధృవీకరణ లేదు",
-    "title": "రివ్యూ ఫలితం"
+    "clean": "సమస్యలు ఏవీ కనిపించలేదు",
+    "title": "రివ్యూ ఫలితం",
+    "check": {
+      "reliable": "నమ్మదగినది",
+      "works": "పనిచేసి నడుస్తుంది",
+      "base": "తాజా బేస్ branchతో సరిపోతుంది"
+    },
+    "yes": "అవును",
+    "no": "కాదు"
   },
   "thread": {
     "replyActions": "జవాబు చర్యలు",

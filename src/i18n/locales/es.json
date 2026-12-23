@@ -2305,7 +2305,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}} reproducidos · {{traced}} trazados · {{unverified}} sin verificar",
-    "title": "Resultado de la revisión"
+    "clean": "Sin problemas",
+    "title": "Resultado de la revisión",
+    "check": {
+      "reliable": "Fiable",
+      "works": "Funciona y se ejecuta",
+      "base": "Encaja con el último branch base"
+    },
+    "yes": "sí",
+    "no": "no"
   },
   "thread": {
     "replyActions": "Acciones de la respuesta",

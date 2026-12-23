@@ -2242,7 +2242,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "再現 {{reproduced}} · 追跡 {{traced}} · 未検証 {{unverified}}",
-    "title": "レビュー結果"
+    "clean": "問題なし",
+    "title": "レビュー結果",
+    "check": {
+      "reliable": "信頼できる",
+      "works": "動作する",
+      "base": "最新のベースブランチに合う"
+    },
+    "yes": "はい",
+    "no": "いいえ"
   },
   "thread": {
     "replyActions": "返信の操作",

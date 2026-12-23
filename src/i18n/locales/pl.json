@@ -2431,7 +2431,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "odtworzone: {{reproduced}} · prześledzone: {{traced}} · niezweryfikowane: {{unverified}}",
-    "title": "Wynik recenzji"
+    "clean": "Nie znaleziono problemów",
+    "title": "Wynik recenzji",
+    "check": {
+      "reliable": "Niezawodne",
+      "works": "Działa i uruchamia się",
+      "base": "Pasuje do najnowszej gałęzi bazowej"
+    },
+    "yes": "tak",
+    "no": "nie"
   },
   "thread": {
     "replyActions": "Akcje odpowiedzi",
