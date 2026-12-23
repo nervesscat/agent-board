@@ -288,3 +288,23 @@ test('at 390 px the panel with several alerts stays inside the viewport and scro
   const list = panel.locator('ul')
   expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
 })
+
+test('with many alerts, the most serious one opens the list, whatever came after it', async ({
+  page,
+  project,
+  human,
+}) => {
+  await seed(human, project, { title: 'The agent is gone', severity: 'problem' })
+  for (let i = 0; i < 3; i++) await seed(human, project, { title: `Routine ${i}`, severity: 'info' })
+  await seed(human, project, { title: 'A decision waits', severity: 'warning' })
+  for (let i = 3; i < 6; i++) await seed(human, project, { title: `Routine ${i}`, severity: 'info' })
+  await page.goto(`/projects/${project.id}`)
+  await bellOf(page).click()
+  await expect(itemOf(page, 'Routine 5')).toBeVisible({ timeout: 15_000 })
+  const titles = await panelOf(page).getByRole('listitem').allInnerTexts()
+  const at = (title: string) => titles.findIndex((text) => text.includes(title))
+  expect(at('The agent is gone')).toBeLessThan(at('A decision waits'))
+  expect(at('A decision waits')).toBeLessThan(at('Routine 5'))
+  // Newest first among equals.
+  expect(at('Routine 5')).toBeLessThan(at('Routine 0'))
+})

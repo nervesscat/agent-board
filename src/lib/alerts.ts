@@ -20,6 +20,23 @@ export function worstSeverity(severities: AlertSeverity[]): AlertSeverity {
 }
 
 /**
+ * Alerts under their groups' headings, the most serious first: in each group by how serious they are, and the groups
+ * by the most serious alert in them. Among equals, alerts keep the order given (newest first) and groups their own.
+ */
+export function alertsByGroup<T extends { group?: AlertGroup; severity: AlertSeverity }>(
+  alerts: readonly T[],
+): { group: AlertGroup; alerts: T[] }[] {
+  const seriousFirst = (a: AlertSeverity, b: AlertSeverity) =>
+    ALERT_SEVERITIES.indexOf(b) - ALERT_SEVERITIES.indexOf(a)
+  return ALERT_GROUPS.map((group) => ({
+    group,
+    alerts: alerts.filter((a) => a.group === group).sort((a, b) => seriousFirst(a.severity, b.severity)),
+  }))
+    .filter((g) => g.alerts.length > 0)
+    .sort((a, b) => seriousFirst(a.alerts[0]!.severity, b.alerts[0]!.severity))
+}
+
+/**
  * Time constants every alert type file uses. They live here, not in the registry: the registry imports
  * the type files, so a value the files read from it would still be undefined while they load.
  */

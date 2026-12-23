@@ -26,7 +26,7 @@ import {
   type NoticeCard,
   type TrackedCard,
 } from '#/lib/api'
-import { ALERT_GROUPS, worstSeverity } from '#/lib/alerts'
+import { alertsByGroup, worstSeverity } from '#/lib/alerts'
 import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
 import { formatNumber } from '#/lib/format'
@@ -326,20 +326,16 @@ export function NotificationCenter() {
           <ul ref={list} className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto">
             {plain.map(view)}
             {grouped &&
-              ALERT_GROUPS.flatMap((group) => {
-                const inGroup = alerts.filter((item) => item.group === group)
-                if (inGroup.length === 0) return []
-                return [
-                  <li
-                    key={`group-${group}`}
-                    role="presentation"
-                    className="bg-muted/50 px-3 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
-                  >
-                    {alertGroupLabel(group)}
-                  </li>,
-                  ...inGroup.map(view),
-                ]
-              })}
+              alertsByGroup(alerts).flatMap(({ group, alerts: inGroup }) => [
+                <li
+                  key={`group-${group}`}
+                  role="presentation"
+                  className="bg-muted/50 px-3 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+                >
+                  {alertGroupLabel(group)}
+                </li>,
+                ...inGroup.map(view),
+              ])}
           </ul>
         )}
       </PopoverContent>
