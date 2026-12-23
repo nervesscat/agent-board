@@ -62,7 +62,7 @@ import {
   trayHostPresent,
   withLoginPath,
 } from './settings.mjs'
-import { watchLiveness } from './liveness.mjs'
+import { boardAnswers as answersAsBoard, watchLiveness } from './liveness.mjs'
 import { exitLine, logServer, missingGlibc, spawnFailedLine, startLine } from './serverLog.mjs'
 import { languageOfTag, resolveLanguage, t as translate } from './strings.mjs'
 import {
@@ -905,22 +905,9 @@ function createWindow() {
   else void win.loadURL(`${settings.url}/`)
 }
 
-/**
- * Whether the board at the address answers at all. Any HTTP answer counts: a board on a tailnet asks
- * for sign-in at /api/health (401) and one with no account yet answers 409, where only a connection
- * that cannot be made (or no answer in time) says the address is not there.
- */
-async function boardAnswers() {
-  try {
-    const res = await fetch(`${settings.url}/api/health`, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
-    })
-    await res.body?.cancel()
-    return true
-  } catch {
-    return false
-  }
+/** Whether the board at the address answers at all (liveness.mjs). */
+function boardAnswers() {
+  return answersAsBoard(settings.url, HEALTH_TIMEOUT_MS)
 }
 
 /** Remote mode's first load: the board's page when it answers, else the page that says it does not. */
