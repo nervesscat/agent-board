@@ -1154,6 +1154,30 @@ describe('RichEditor code blocks indented under a step', () => {
 })
 
 /**
+ * A list item whose first block is a code block: the block is written right after the marker, and its lines go under the
+ * marker, so the item reads back with the block in it, and the marker keeps its space.
+ */
+describe('RichEditor list items that start with a code block', () => {
+  it.each([
+    ['bullet', '- ```sh\n  npm ci\n  npm test\n  ```\n- Then read it.', 'codeBlock'],
+    ['numbered item', '1. ```sh\n   npm ci\n   npm test\n   ```\n2. Then read it.', 'codeBlock'],
+    ['numbered item from 10', '10. ```sh\n    npm ci\n    ```\n11. Then read it.', 'codeBlock'],
+    [
+      'bullet with a blank line in its code',
+      '- ```sh\n  npm ci\n\n  npm test\n  ```\n- Then read it.',
+      'codeBlock',
+    ],
+    ['bullet that starts with a quote', '- > npm ci\n  > npm test\n- Then read it.', 'blockquote'],
+    ['bullet that starts with a nested list', '- - npm ci\n  - npm test\n- Then read it.', 'bulletList'],
+  ])('saves a %s that starts with a block as it reads', (_name, md, first) => {
+    expect(roundTrip(md)).toBe(md)
+    const [list] = markdown.parse(md).content ?? []
+    expect(list?.content?.[0]?.content?.[0]?.type).toBe(first)
+    expect(list?.content?.[1]?.content?.map((n) => n.type)).toEqual(['paragraph'])
+  })
+})
+
+/**
  * A paragraph after a numbered list in a bullet item, starting with a space: the space is written as an entity, and
  * the reader must read the entity back as the space (not as the literal text).
  */

@@ -1,4 +1,11 @@
-import { type ChainedCommands, type Editor, type JSONContent, Node as EditorNode } from '@tiptap/core'
+import {
+  type ChainedCommands,
+  type Editor,
+  type JSONContent,
+  Node as EditorNode,
+  type MarkdownRendererHelpers,
+  type RenderContext,
+} from '@tiptap/core'
 import Blockquote from '@tiptap/extension-blockquote'
 import CodeBlock from '@tiptap/extension-code-block'
 import Image from '@tiptap/extension-image'
@@ -41,19 +48,20 @@ import { cn } from '#/lib/utils'
  * spaces does not either.
  */
 export function tidy(markdown: string): string {
-  return markdown
-    .split(/(```[\s\S]*?```)/)
-    .map((part, i) =>
-      i % 2
-        ? part
-        : part
-            .replace(/\n{3,}/g, '\n\n')
-            .replace(/^([ \t]*[-+*])[ \t]+$/gm, '$1')
-            .replace(
-              /^(#{1,6}) ( +)$/gm,
-              (_line, hashes: string, spaces: string) => `${hashes} ${'&#32;'.repeat(spaces.length)}`,
-            ),
-    )
+  const parts = markdown.split(/(```[\s\S]*?```)/)
+  return parts
+    .map((part, i) => {
+      if (i % 2) return part
+      // A line that ends where a code block starts is not an empty item: its marker is followed by the block.
+      const lineEnd = i === parts.length - 1 ? '$' : '(?=\\n)'
+      return part
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(new RegExp(`^([ \\t]*[-+*])[ \\t]+${lineEnd}`, 'gm'), '$1')
+        .replace(
+          /^(#{1,6}) ( +)$/gm,
+          (_line, hashes: string, spaces: string) => `${hashes} ${'&#32;'.repeat(spaces.length)}`,
+        )
+    })
     .join('')
     .trimEnd()
 }
@@ -135,6 +143,33 @@ function looseTextAsParagraph(token: { type?: string; raw?: string; text?: strin
 }
 
 /**
+ * A list item whose first block is not a paragraph (a code block, say) has that block right after its marker. The library
+ * writes the lines of that block after the first with no indent, so the item ends at the block's second line. Those lines
+ * go under the marker, as the item's other blocks are written: under a numbered item's text, two spaces under a bullet.
+ */
+function indentFirstBlock(
+  node: JSONContent,
+  output: string,
+  h: MarkdownRendererHelpers,
+  ctx?: RenderContext,
+): string {
+  const first = node.content?.[0]
+  if (!first || first.type === 'paragraph') return output
+  const block = h.renderChildren([first])
+  const at = output.indexOf(block)
+  if (at < 0 || !block.includes('\n')) return output
+  const marker = output.slice(0, at)
+  const configured = h.indent('')
+  // A numbered item's lines are aligned to its text, as the library does for its other blocks.
+  const under =
+    ctx?.parentType === 'orderedList' && configured.length < marker.length
+      ? ' '.repeat(marker.length)
+      : configured
+  const lines = block.split('\n').map((line, i) => (i && line ? under + line : line))
+  return marker + lines.join('\n') + output.slice(at + block.length)
+}
+
+/**
  * A list item's text after a block (a heading, say) is read as loose inline content, with no paragraph around it, so
  * the item does not read back as the editor has it. Those runs go in paragraphs of their own.
  */
@@ -159,6 +194,9 @@ const ListItemWithParagraphs = ListItem.extend({
     endRun()
     return { ...parsed, content }
   },
+  renderMarkdown(node, h, ctx) {
+    return indentFirstBlock(node, this.parent?.(node, h, ctx) ?? '', h, ctx)
+  },
 })
 
 /** A task item's text after a nested list or a paragraph is loose text too: it reads the same way. */
@@ -166,6 +204,9 @@ const TaskItemWithParagraphs = TaskItem.extend({
   parseMarkdown(token, helpers) {
     const nestedTokens = token.nestedTokens?.map(looseTextAsParagraph)
     return this.parent?.({ ...token, nestedTokens }, helpers) ?? []
+  },
+  renderMarkdown(node, h, ctx) {
+    return indentFirstBlock(node, this.parent?.(node, h, ctx) ?? '', h, ctx)
   },
 })
 
