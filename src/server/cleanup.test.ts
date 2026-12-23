@@ -695,6 +695,43 @@ describe('cleanupReport never calls a branch safe that is not', () => {
     expect(branchOf(r, integ.id, 'integ')!.can.local.ok).toBe(false)
   }, 60_000)
 
+  it('removes a worktree whose branch is gone everywhere once its commit is in the base', async () => {
+    const { projectId, repoId, git } = await pushedRepo('gone-preview', [
+      { ref: 'refs/heads/cloud/x', from: 'refs/heads/main', file: 'x.txt', text: 'x\n', msg: 'cloud work' },
+      { ref: 'refs/heads/stray', from: 'refs/heads/main', file: 's.txt', text: 's\n', msg: 'stray work' },
+    ])
+    git('merge', '-q', '--no-ff', '-m', 'merge cloud/x', 'cloud/x')
+    const cloud = git('rev-parse', 'cloud/x')
+    const stray = git('rev-parse', 'stray')
+    git('worktree', 'add', '-q', '--detach', at('gone-wt'), cloud)
+    git('worktree', 'add', '-q', '--detach', at('stray-wt'), stray)
+    // The PR was merged and its branch deleted on origin, then pruned here: only the worktrees remain.
+    git('branch', '-D', 'cloud/x')
+    git('branch', '-D', 'stray')
+    git('push', '-q', 'origin', ':cloud/x', ':stray')
+    git('update-ref', '-d', 'refs/remotes/origin/cloud/x')
+    git('update-ref', '-d', 'refs/remotes/origin/stray')
+    const gone = await ticket(projectId, { title: 'preview', branch: 'cloud/x', status: 'done' })
+    const strayTicket = await ticket(projectId, { title: 'stray', branch: 'stray', status: 'done' })
+    const { addWorkspace } = await import('./features')
+    addWorkspace(gone.id, { name: 'preview', branch: 'cloud/x', path: at('gone-wt'), repoId }, 'claude')
+    addWorkspace(strayTicket.id, { name: 'stray', branch: 'stray', path: at('stray-wt'), repoId }, 'claude')
+
+    const r = await report(projectId)
+    const b = branchOf(r, gone.id, 'cloud/x')!
+    expect(b.local).toBeNull()
+    expect(b.remote).toBeNull()
+    expect(b.worktrees).toHaveLength(1)
+    expect(b.worktrees[0]!.protected).toBeNull()
+    expect(b.can.worktrees.ok).toBe(true)
+    expect(safe(r, gone.id)).toBe(true)
+    // A commit no base holds stays kept, whatever is gone.
+    const s = branchOf(r, strayTicket.id, 'stray')!
+    expect(s.worktrees[0]!.protected).toContain('does not hold')
+    expect(s.can.worktrees.ok).toBe(false)
+    expect(safe(r, strayTicket.id)).toBe(false)
+  }, 300_000)
+
   it('is not safe while a branch’s reach is unknown', async () => {
     const { db, schema } = await import('#/db')
     const { projectId, repoId, git } = await pushedRepo('no-base', [])

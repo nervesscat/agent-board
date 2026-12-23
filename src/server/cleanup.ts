@@ -915,7 +915,10 @@ export async function cleanupReport(
                     ? 'no worktree to remove'
                     : blocked
                       ? `${blocked.path}: ${blocked.protected}`
-                      : notLanded[local ? 'local' : 'remote']),
+                      : // With no copy of the branch left, each worktree's own commit was checked above.
+                        local || remote
+                        ? notLanded[local ? 'local' : 'remote']
+                        : null),
               ),
             },
           }
@@ -946,7 +949,15 @@ export async function cleanupReport(
             if (tipOf) return `at the tip of ${tipOf[0]}, in use by #${tipOf[1]}`
             // Deleting the branch with it loses nothing only when the branch holds its commit.
             if (claimedBy(tree) === name || head === tip) return null
-            const held = repo && tip ? await isAncestor(repo.repoPath, head, tip) : false
+            // With the branch gone everywhere, the commit may stay only if one of the bases holds it.
+            const against = tip ? [tip] : state ? baseRefs(into, state.refs) : []
+            let held = false
+            for (const ref of against) {
+              if (repo && (await isAncestor(repo.repoPath, head, ref))) {
+                held = true
+                break
+              }
+            }
             return held ? null : `detached at ${head.slice(0, 7)}, which ${name} does not hold`
           }
 
