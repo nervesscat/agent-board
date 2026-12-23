@@ -724,7 +724,18 @@ function TagFilter({
   }, [asked, current, searched, data])
   // Typed but not asked yet, or asked and not answered: the list says nothing about this search yet.
   const waiting = query.trim() !== searched || (asked && isPending)
-  const choices: TagChoice[] = [ALL_TAGS, ...(waiting ? [] : shown)]
+  // A search lists the tags it matches; "All tags" is there when nothing is typed.
+  const searching = query.trim() !== ''
+  const choices: TagChoice[] = [...(searching ? [] : [ALL_TAGS]), ...(waiting ? [] : shown)]
+  // Enter pressed on a search still waiting for its answer: the first tag is taken when it is here.
+  const entered = useRef(false)
+  useEffect(() => {
+    if (!entered.current || waiting) return
+    entered.current = false
+    if (!shown[0]) return
+    onChange(shown[0])
+    setOpen(false)
+  }, [waiting, shown, onChange])
   return (
     <div className="flex min-w-0 items-center gap-1">
       <Combobox<TagChoice>
@@ -733,9 +744,13 @@ function TagFilter({
         items={choices}
         filteredItems={choices}
         inputValue={query}
-        onInputValueChange={setQuery}
+        onInputValueChange={(typed) => {
+          entered.current = false
+          setQuery(typed)
+        }}
         open={open}
         onOpenChange={(next) => {
+          entered.current = false
           // Opened, it starts over from the first page, fresh from the server.
           if (next) qc.removeQueries({ queryKey: tagsKey(projectId) })
           setOpen(next)
@@ -758,10 +773,17 @@ function TagFilter({
           <ComboboxValue />
         </ComboboxTrigger>
         <ComboboxContent aria-label={tr('ticketList.tags')}>
-          <ComboboxInput placeholder={tr('ticketList.searchTags')} aria-label={tr('ticketList.searchTags')} />
+          <ComboboxInput
+            placeholder={tr('ticketList.searchTags')}
+            aria-label={tr('ticketList.searchTags')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && searching && waiting && !e.nativeEvent.isComposing)
+                entered.current = true
+            }}
+          />
           <ComboboxScroller>
             <ComboboxList>
-              <ComboboxItem value={ALL_TAGS}>{tr('ticketList.allTags')}</ComboboxItem>
+              {!searching && <ComboboxItem value={ALL_TAGS}>{tr('ticketList.allTags')}</ComboboxItem>}
               {!waiting &&
                 shown.map((t) => (
                   <ComboboxItem

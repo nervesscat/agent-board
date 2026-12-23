@@ -174,6 +174,11 @@ test('the dropdown lists the twenty languages in their own words, and a search f
   // Closed, the search is gone: the full list is back.
   await picker(page, 'Language').click()
   await expect(page.getByRole('option')).toHaveCount(20)
+  // Enter takes the first language the search leaves.
+  await page.keyboard.type('german')
+  await expect(page.getByRole('option')).toHaveText(['Deutsch'])
+  await page.keyboard.press('Enter')
+  await expect(html(page)).toHaveAttribute('lang', 'de')
 })
 
 test('every one of the twenty works when picked: the page, the selector and <html lang> follow', async ({
