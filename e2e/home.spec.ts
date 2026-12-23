@@ -106,7 +106,7 @@ test('Home and Overview sum up the work: what needs you, in progress, done today
   // remembered, so Home opens on it; All projects is the choice that shows every block.
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
-  await page.getByRole('button', { name: 'Project' }).click()
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
   await page.getByRole('button', { name: 'All projects', exact: true }).click()
   await expect(page).toHaveURL(/\?project=all$/)
   const block = (name: string) =>

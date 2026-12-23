@@ -7,7 +7,7 @@ const ticketLink = (page: Page, t: { id: number; title: string }) =>
   page.getByRole('link', { name: `#${t.id} ${t.title}` })
 
 /** Home's project selector: its button, and the rows of its list. */
-const selector = (page: Page) => page.getByRole('button', { name: 'Project' })
+const selector = (page: Page) => page.getByRole('button', { name: 'Project', exact: true })
 const pick = async (page: Page, name: string) => {
   await selector(page).click()
   await page.getByRole('button', { name }).click()
