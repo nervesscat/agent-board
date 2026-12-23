@@ -126,6 +126,17 @@ test('a remembered project that no longer exists shows every project', async ({
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
 })
 
+test('a link to a section of Home keeps the section when the remembered project is put in the address', async ({
+  page,
+  project,
+  human,
+}) => {
+  const other = await seedProject(human, `Home hash ${project.id}`)
+  await openProject(page, other.id)
+  await page.goto('/#getting-started')
+  await expect(page).toHaveURL(new RegExp(`/\\?project=${other.id}#getting-started$`))
+})
+
 test('the logo on a project page goes to Home with that project', async ({ page, project, api, human }) => {
   const alpha = await api.ticket({ title: 'Alpha work', status: 'in_progress' })
   const other = await seedProject(human, `Home logo ${project.id}`)
@@ -148,14 +159,29 @@ test('a cold load of Home with a remembered project never asks for every project
   const other = await seedProject(human, `Home cold ${project.id}`)
   await openProject(page, other.id)
 
+  // The server's own page (no script runs) does not name the work of the project the test's ticket is in.
+  const html = await (await page.request.get('/')).text()
+  expect(html).not.toContain('Alpha work')
+  // And the page as it draws, from its first frame on, never shows that work.
+  await page.addInitScript(() => {
+    const seen = { alpha: false }
+    ;(window as unknown as { __seen: typeof seen }).__seen = seen
+    new MutationObserver(() => {
+      if (document.body?.textContent?.includes('Alpha work')) seen.alpha = true
+    }).observe(document, { subtree: true, childList: true, characterData: true })
+  })
   const summaries: string[] = []
   page.on('request', (req) => {
     if (new URL(req.url()).pathname === '/api/summary') summaries.push(req.url())
   })
   await page.goto('/')
   await expect(page).toHaveURL(new RegExp(`/\\?project=${other.id}$`))
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
   expect(summaries.length).toBeGreaterThan(0)
   for (const url of summaries) expect(new URL(url).searchParams.get('projectId')).toBe(String(other.id))
+  expect(await page.evaluate(() => (window as unknown as { __seen: { alpha: boolean } }).__seen.alpha)).toBe(
+    false,
+  )
 })
 
 test('at 390 px the selector and Home fit the screen, with the remembered project', async ({

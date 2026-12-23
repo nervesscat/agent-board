@@ -37,8 +37,11 @@ test('clicking a Needs you entry opens it and it stops asking; a new one still s
   await expect(entry(needsYou(page), waiting)).toBeVisible()
   await expect(count(page)).toContainText('1')
 
-  // Home counts what its Overview shows, and the filing away survives a reload.
+  // Home counts what its Overview shows, and the filing away survives a reload. Home shows the project
+  // this page is in, so every project's block needs All projects picked first.
   await page.goto('/')
+  await page.getByRole('button', { name: 'Project' }).click()
+  await page.getByRole('button', { name: 'All projects' }).click()
   const block = page.getByRole('heading', { level: 2, name: project.name, exact: true })
   await expect(block.locator('xpath=ancestor::section[1]')).toContainText('1 waiting on you')
   await page.goto(`/projects/${project.id}`)

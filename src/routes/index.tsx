@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { DelayedLoading } from '#/components/Loading'
-import { Summary, SummarySkeleton } from '#/components/Summary'
+import { PhoneGettingStarted, Summary, SummarySkeleton } from '#/components/Summary'
 import { ALL_PROJECTS, useProjectChoice, useRememberedProject } from '#/lib/project'
 import { whenArrived } from '#/lib/remembered'
 import { useHydrated } from '#/lib/useHydrated'
@@ -40,7 +40,8 @@ function Home() {
     if (!hydrated || addressNames || remembered === null) return
     return whenArrived(router, () => {
       const project = addressOf(remembered)
-      if (project !== null) navigate({ to: '/', search: { project }, replace: true })
+      // The hash stays: a link to Home's own section (the top bar's Getting started) names one.
+      if (project !== null) navigate({ to: '/', search: { project }, hash: true, replace: true })
     })
   }, [hydrated, addressNames, remembered])
   return (
@@ -61,7 +62,10 @@ function Home() {
           <SummarySkeleton />
         </DelayedLoading>
       ) : choice.kind === 'project' ? (
-        <Summary projectId={Number(choice.id)} />
+        <>
+          <PhoneGettingStarted />
+          <Summary projectId={Number(choice.id)} />
+        </>
       ) : (
         <Summary />
       )}

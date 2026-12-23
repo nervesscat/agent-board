@@ -45,7 +45,8 @@ test('the top bar links home with the CrossBoard lockup', async ({ page }) => {
   await expectTooltip(home, 'Home')
   await expect(page.getByRole('banner')).not.toContainText('Agent Board')
   await home.click()
-  await expect(page).toHaveURL(/\/$/)
+  // Home keeps the project this page is in: the address names it.
+  await expect(page).toHaveURL(/\/(\?project=\w+)?$/)
   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
 })
 

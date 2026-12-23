@@ -83,7 +83,7 @@ export function ProjectSwitcher() {
   const go = (projectId: number | string) => {
     if (onHome) {
       rememberCurrentProject(projectId)
-      navigate({ to: '/', search: { project: Number(projectId) }, replace: true })
+      navigate({ to: '/', search: { project: Number(projectId) }, hash: true, replace: true })
     } else if (stays) rememberCurrentProject(projectId)
     else if (module === 'settings') navigate({ to: '/settings', search: projectTabSearch(projectId) })
     else
@@ -96,7 +96,7 @@ export function ProjectSwitcher() {
   const goAll = () => {
     rememberAllProjects()
     if (stays) return
-    navigate({ to: '/', search: { project: ALL_PROJECTS }, replace: onHome })
+    navigate({ to: '/', search: { project: ALL_PROJECTS }, hash: onHome || undefined, replace: onHome })
   }
   const item =
     'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground'
