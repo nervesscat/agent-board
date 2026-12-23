@@ -1801,7 +1801,7 @@
     "add": "Aggiungi nota",
     "dialogTitle": "Note ({{count}})",
     "dialogDescription": "Un breve fatto ciascuna, quelle fissate per prime. Una nota può essere modificata dal suo autore, da un orchestratore o dall'utente.",
-    "empty": "Una nota è un breve fatto che la sessione successiva non deve riscoprire: un comando, un percorso, una regola, un promemoria. Un solo fatto per nota, mai un documento.",
+    "empty": "Una nota è un breve fatto che ogni agente legge prima di lavorare qui: una data, un percorso, una regola, un promemoria.",
     "exampleLabel": "Comando di rilascio",
     "exampleLabel2": "Porte delle preview",
     "exampleBody2": "47101 e oltre, una per esecuzione",

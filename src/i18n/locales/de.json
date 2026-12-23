@@ -1801,7 +1801,7 @@
     "add": "Notiz hinzufügen",
     "dialogTitle": "Notizen ({{count}})",
     "dialogDescription": "Je ein kurzer Fakt, Angepinntes zuerst. Der Autor einer Notiz, ein Orchestrator oder der Mensch kann sie ändern.",
-    "empty": "Eine Notiz ist ein kurzer Fakt, den die nächste Sitzung nicht neu entdecken soll — ein Befehl, ein Pfad, eine Regel, eine Erinnerung. Halte jede auf einen Fakt, nie ein Dokument.",
+    "empty": "Eine Notiz ist ein kurzer Fakt, den jeder Agent liest, bevor er hier arbeitet: ein Datum, ein Pfad, eine Regel, eine Erinnerung.",
     "exampleLabel": "Release-Befehl",
     "exampleLabel2": "Preview-Ports",
     "exampleBody2": "47101 aufwärts, einer pro Run",

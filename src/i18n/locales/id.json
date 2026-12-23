@@ -1752,7 +1752,7 @@
     "add": "Tambah catatan",
     "dialogTitle": "Catatan ({{count}})",
     "dialogDescription": "Satu fakta singkat masing-masing, yang disematkan di atas. Penulis catatan, orkestrator, atau manusia bisa mengubahnya.",
-    "empty": "Catatan adalah satu fakta singkat yang tidak boleh ditemukan ulang sesi berikutnya — perintah, path, aturan, pengingat. Jadikan satu fakta tiap catatan, jangan dokumen.",
+    "empty": "Catatan adalah satu fakta singkat yang dibaca setiap agen sebelum bekerja di sini: tanggal, path, aturan, pengingat.",
     "exampleLabel": "Perintah rilis",
     "exampleLabel2": "Port preview",
     "exampleBody2": "47101 ke atas, satu per eksekusi",

@@ -1899,7 +1899,7 @@
     "add": "Dodaj notatkę",
     "dialogTitle": "Notatki ({{count}})",
     "dialogDescription": "Po jednym krótkim fakcie, przypięte na początku. Notatkę może zmienić jej autor, orkiestrator lub człowiek.",
-    "empty": "Notatka to jeden krótki fakt, którego następna sesja nie może odkrywać na nowo — polecenie, ścieżka, reguła, przypomnienie. Jeden fakt na notatkę, nigdy dokument.",
+    "empty": "Notatka to jeden krótki fakt, który każdy agent czyta, zanim zacznie tu pracę: data, ścieżka, reguła, przypomnienie.",
     "exampleLabel": "Polecenie wydania",
     "exampleLabel2": "Porty podglądów",
     "exampleBody2": "47101 i wyżej, po jednym na uruchomienie",

@@ -14,6 +14,8 @@ import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
+import { hasGitSide } from '#/lib/kinds'
+import { useProjects } from '#/lib/project'
 
 /**
  * The project's notes: the short facts the human and every agent must not rediscover (a command, a
@@ -45,6 +47,9 @@ export function Notes({ p }: { p: ProjectSummary }) {
     refetchInterval: 30_000,
   })
   const notes = data ?? []
+  // The examples are a developer's: a project of another kind is told what a note is, and shown none.
+  const kinds = useProjects().data?.find((row) => row.id === projectId)?.kinds
+  const examples = kinds !== undefined && hasGitSide(kinds)
   const changed = () => void qc.invalidateQueries({ queryKey: key })
   const add = useMutation({
     mutationFn: (input: { label: string; body: string }) =>
@@ -110,12 +115,13 @@ export function Notes({ p }: { p: ProjectSummary }) {
           // A first load that failed says so; a later failed refetch keeps the notes already shown.
           <p className="text-sm text-destructive">{errorMessage(error)}</p>
         ) : !notes.length && !adding ? (
-          <EmptyNotes />
+          <EmptyNotes examples={examples} />
         ) : (
           <ul className="space-y-2">{shown.map(row)}</ul>
         )}
         {adding && (
           <NoteForm
+            examples={examples}
             busy={add.isPending}
             onSubmit={(input) => add.mutate(input)}
             onCancel={() => setAdding(false)}
@@ -132,6 +138,7 @@ export function Notes({ p }: { p: ProjectSummary }) {
             <ul className="space-y-2">{notes.map(row)}</ul>
             {adding ? (
               <NoteForm
+                examples={examples}
                 busy={add.isPending}
                 onSubmit={(input) => add.mutate(input)}
                 onCancel={() => setAdding(false)}
@@ -148,12 +155,14 @@ export function Notes({ p }: { p: ProjectSummary }) {
   )
 }
 
-/** What a note is for, with two examples, so an empty card still explains the feature. */
-function EmptyNotes() {
+/** What a note is for, with two examples where they fit, so an empty card still explains the feature. */
+function EmptyNotes({ examples }: { examples: boolean }) {
   const { t } = useTranslation()
+  const what = <p className="text-sm text-muted-foreground">{t('notes.empty')}</p>
+  if (!examples) return what
   return (
     <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">{t('notes.empty')}</p>
+      {what}
       <ul className="space-y-1 text-sm">
         <li>
           <span className="font-medium">{t('notes.exampleLabel')}</span> {/* i18n-ignore: a command */}
@@ -255,12 +264,15 @@ function NoteRow({
 function NoteForm({
   label: initialLabel = '',
   body: initialBody = '',
+  examples = false,
   busy,
   onSubmit,
   onCancel,
 }: {
   label?: string
   body?: string
+  /** Hint at the fields with an example rather than with their names. */
+  examples?: boolean
   busy: boolean
   onSubmit: (input: { label: string; body: string }) => void
   onCancel: () => void
@@ -282,7 +294,7 @@ function NoteForm({
           value={label}
           maxLength={LABEL_MAX}
           aria-label={t('notes.labelAria')}
-          placeholder={t('notes.exampleLabel')}
+          placeholder={examples ? t('notes.exampleLabel') : t('notes.labelAria')}
           onChange={(e) => setLabel(e.target.value)}
         />
         <p className="text-right text-xs text-muted-foreground tabular-nums">
@@ -294,7 +306,7 @@ function NoteForm({
           value={body}
           maxLength={BODY_MAX}
           aria-label={t('notes.bodyAria')}
-          placeholder="pnpm release 0.2.5" // i18n-ignore: a command
+          placeholder={examples ? 'pnpm release 0.2.5' : t('notes.bodyAria')} // i18n-ignore: a command
           onChange={(e) => setBody(e.target.value)}
         />
         <p className="text-right text-xs text-muted-foreground tabular-nums">

@@ -1801,7 +1801,7 @@
     "add": "Añadir nota",
     "dialogTitle": "Notas ({{count}})",
     "dialogDescription": "Un hecho breve cada una, las fijadas primero. Su autor, un orquestador o la persona pueden cambiar una nota.",
-    "empty": "Una nota es un hecho breve que la próxima sesión no debe volver a descubrir: un comando, una ruta, una regla, un recordatorio. Un solo hecho en cada una, nunca un documento.",
+    "empty": "Una nota es un dato breve que cada agente lee antes de trabajar aquí: una fecha, una ruta, una regla, un recordatorio.",
     "exampleLabel": "Comando de release",
     "exampleLabel2": "Puertos de los previews",
     "exampleBody2": "del 47101 en adelante, uno por ejecución",

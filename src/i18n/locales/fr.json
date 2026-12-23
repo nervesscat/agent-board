@@ -1801,7 +1801,7 @@
     "add": "Ajouter une note",
     "dialogTitle": "Notes ({{count}})",
     "dialogDescription": "Un fait court chacune, épinglées en premier. L’auteur d’une note, un orchestrateur ou l’humain peut la modifier.",
-    "empty": "Une note est un fait court que la prochaine session ne doit pas redécouvrir — une commande, un chemin, une règle, un rappel. Un seul fait par note, jamais un document.",
+    "empty": "Une note est un fait court que chaque agent lit avant de travailler ici : une date, un chemin, une règle, un rappel.",
     "exampleLabel": "Commande de release",
     "exampleLabel2": "Ports des previews",
     "exampleBody2": "47101 et plus, un par exécution",

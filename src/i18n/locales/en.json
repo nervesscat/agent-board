@@ -1801,7 +1801,7 @@
     "add": "Add note",
     "dialogTitle": "Notes ({{count}})",
     "dialogDescription": "One short fact each, pinned first. A note's author, an orchestrator or the human can change it.",
-    "empty": "A note is one short fact the next session must not rediscover — a command, a path, a rule, a reminder. Keep each to one fact, never a document.",
+    "empty": "A note is one short fact that every agent reads before working here: a date, a path, a rule, a reminder.",
     "exampleLabel": "Release command",
     "exampleLabel2": "Preview ports",
     "exampleBody2": "47101 and up, one per run",

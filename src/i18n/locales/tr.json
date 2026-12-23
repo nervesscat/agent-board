@@ -1801,7 +1801,7 @@
     "add": "Not ekle",
     "dialogTitle": "Notlar ({{count}})",
     "dialogDescription": "Her biri kısa bir bilgi, sabitlenenler önde. Bir notu yazarı, bir orchestrator ya da insan değiştirebilir.",
-    "empty": "Not, sonraki oturumun yeniden keşfetmemesi gereken kısa bir bilgidir: bir komut, bir yol, bir kural, bir hatırlatma. Her birini tek bilgiyle sınırla, asla belge yazma.",
+    "empty": "Not, her ajanın burada çalışmaya başlamadan önce okuduğu kısa bir bilgidir: bir tarih, bir yol, bir kural, bir hatırlatma.",
     "exampleLabel": "Sürüm komutu",
     "exampleLabel2": "Preview portları",
     "exampleBody2": "47101 ve üstü, çalıştırma başına bir",
