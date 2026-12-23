@@ -465,7 +465,7 @@ function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: s
             // A merged PR has nothing left to wait for.
             pr.open && (
               <Button variant="ghost" size="sm" onClick={() => setHoldOpen(true)}>
-                <PauseCircle data-icon="inline-start" /> {tr('prQueue.hold')}
+                <PauseCircle data-icon="inline-start" /> {tr('prQueue.holdConfirm')}
               </Button>
             )
           )}
