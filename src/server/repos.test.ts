@@ -192,3 +192,57 @@ describe("a repo moved to another project takes its tickets' history with them",
     expect(features.getTicket(t.id)).toMatchObject({ projectId: to })
   })
 })
+
+describe('the lanes of a repo moved to another project', () => {
+  const repoIn = (
+    db: typeof import('#/db').db,
+    schema: typeof import('#/db').schema,
+    projectId: number,
+    name: string,
+  ) =>
+    db
+      .insert(schema.repos)
+      .values({ projectId, name, repoPath: `/r/lanes-${name}`, baseBranch: 'main' })
+      .returning()
+      .get()
+
+  it('a lane on the moved repo, whose parent stays, becomes a top-level ticket of the project it moved to, and deleting the project it left keeps it', async () => {
+    const { db, schema } = await import('#/db')
+    const from = db.insert(schema.projects).values({ name: 'lanes from' }).returning().get().id
+    const to = db.insert(schema.projects).values({ name: 'lanes to' }).returning().get().id
+    const web = repoIn(db, schema, from, 'web')
+    const api = repoIn(db, schema, from, 'api')
+    const parent = features.createTicket(from, { title: 'parent', repoId: web.id }, 'enrique')
+    const lane = features.createTicket(
+      from,
+      { title: 'lane', repoId: api.id, parentId: parent.id },
+      'enrique',
+    )
+    expect(lane.parentId).toBe(parent.id)
+
+    await repos.updateRepo(api.id, { projectId: to }, 'enrique')
+    expect(features.getTicket(lane.id)).toMatchObject({ projectId: to, parentId: null })
+    expect(features.getTicket(parent.id)).toMatchObject({ projectId: from })
+
+    projects.deleteProject(from, 'enrique')
+    expect(features.getTicket(lane.id)).toMatchObject({ projectId: to, parentId: null })
+  })
+
+  it('a lane that stays in its project, whose parent moves to another, becomes top-level in the project it stays in', async () => {
+    const { db, schema } = await import('#/db')
+    const from = db.insert(schema.projects).values({ name: 'lanes stay' }).returning().get().id
+    const to = db.insert(schema.projects).values({ name: 'lanes arrive' }).returning().get().id
+    const web = repoIn(db, schema, from, 'web-stay')
+    const api = repoIn(db, schema, from, 'api-stay')
+    const parent = features.createTicket(from, { title: 'parent moves', repoId: web.id }, 'enrique')
+    const lane = features.createTicket(
+      from,
+      { title: 'lane stays', repoId: api.id, parentId: parent.id },
+      'enrique',
+    )
+
+    await repos.updateRepo(web.id, { projectId: to }, 'enrique')
+    expect(features.getTicket(parent.id)).toMatchObject({ projectId: to })
+    expect(features.getTicket(lane.id)).toMatchObject({ projectId: from, parentId: null })
+  })
+})

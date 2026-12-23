@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { and, asc, eq, inArray, isNull, ne, or } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, ne, notInArray, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { logActivity } from './activity'
@@ -467,6 +467,16 @@ export async function updateRepo(
         .all()
         .map((t) => t.id)
       if (own.length) {
+        // A lane and its parent are of one project: a lane that left its parent behind, or a parent whose lanes stayed,
+        // leaves them top-level (as a deleted parent does).
+        tx.update(schema.tickets)
+          .set({ parentId: null, rank: null })
+          .where(and(inArray(schema.tickets.id, own), notInArray(schema.tickets.parentId, own)))
+          .run()
+        tx.update(schema.tickets)
+          .set({ parentId: null, rank: null })
+          .where(and(inArray(schema.tickets.parentId, own), notInArray(schema.tickets.id, own)))
+          .run()
         tx.update(schema.ticketEvents).set(to).where(inArray(schema.ticketEvents.ticketId, own)).run()
         tx.update(schema.ticketSendBacks).set(to).where(inArray(schema.ticketSendBacks.ticketId, own)).run()
         tx.update(schema.runReports).set(to).where(inArray(schema.runReports.ticketId, own)).run()
