@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
@@ -161,7 +162,8 @@ export function s3Store(s3: typeof config.s3 = config.s3, cache = cacheDir): Fil
         return p
       }
       const body = await get(key)
-      const part = `${p}.part`
+      // Each download has its own temporary file: two at once for one key must not rename each other's.
+      const part = `${p}.${randomUUID()}.part`
       await new Promise<void>((resolve, reject) =>
         body.pipe(fs.createWriteStream(part)).on('finish', resolve).on('error', reject),
       )

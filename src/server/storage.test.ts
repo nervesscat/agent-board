@@ -102,6 +102,40 @@ describe('s3 delete', () => {
   })
 })
 
+/** A stand-in S3 whose GET answers `body` for any key, or with what `respond` writes. */
+async function standIn(respond: (req: http.IncomingMessage, res: http.ServerResponse) => void) {
+  const server = http.createServer((req, res) => {
+    req.resume()
+    respond(req, res)
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as AddressInfo
+  return { server, endpoint: `http://127.0.0.1:${port}` }
+}
+
+describe('s3 copies fetched for an agent', () => {
+  it('serves two fetches of one file at once, each with its own download', async () => {
+    const body = Buffer.alloc(2 * 1024 * 1024, 7)
+    const { server, endpoint } = await standIn((_req, res) => {
+      res.writeHead(200, { 'content-length': body.length, 'content-type': 'image/png' })
+      res.end(body)
+    })
+    try {
+      const cache = fs.mkdtempSync(path.join(tmp, 'cache-'))
+      const store = storage.s3Store(
+        { endpoint, region: 'us-east-1', bucket: 'b', accessKey: 'k', secretKey: 's' },
+        cache,
+      )
+      const both = await Promise.allSettled([store.ensureLocal('two.png'), store.ensureLocal('two.png')])
+      expect(both.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled'])
+      expect(fs.readFileSync(store.localPath('two.png')).equals(body)).toBe(true)
+      expect(fs.readdirSync(cache).filter((f) => f.endsWith('.part'))).toEqual([])
+    } finally {
+      server.close()
+    }
+  })
+})
+
 // Against a real MinIO (or any S3): S3_TEST_ENDPOINT=http://127.0.0.1:47120 with S3_TEST_ACCESS_KEY,
 // S3_TEST_SECRET_KEY. Skipped otherwise.
 const endpoint = process.env.S3_TEST_ENDPOINT
