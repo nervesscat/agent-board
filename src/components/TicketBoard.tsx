@@ -143,6 +143,8 @@ export function TicketBoard({
         {stages.map(({ key: status, name, kind }) => {
           const column = stageColumn(items, status)
           const own = dragging !== null && draggedStatus === status
+          // Archives them all, on a column of finished tickets.
+          const archives = isClosed(kind) && column.length > 0 ? onArchiveAll : undefined
           // The line where a card dragged in its own column would land; none where it would not move.
           const line = own && slot !== null && slotPlacement(column, dragging, slot) ? slot : null
           // Taking both dragenter and dragover is what marks the column as a place to drop.
@@ -175,13 +177,16 @@ export function TicketBoard({
                 status !== activeStage ? 'max-md:hidden' : ''
               } ${over === status && draggedStatus !== status ? 'bg-primary/10 ring-2 ring-primary/40' : ''}`}
             >
-              <div className="mb-2 flex items-center justify-between px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                <span className="truncate">{name}</span>
+              {/* On a phone the stage's name and count are in the picker right above. */}
+              <div
+                className={`mb-2 flex items-center justify-between px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground ${archives ? 'max-md:justify-end' : 'max-md:hidden'}`}
+              >
+                <span className="truncate max-md:hidden">{name}</span>
                 <span className="flex shrink-0 items-center gap-1.5">
-                  {onArchiveAll && isClosed(kind) && column.length > 0 && (
-                    <ArchiveAll stage={name} n={column.length} onConfirm={() => onArchiveAll(status)} />
+                  {archives && (
+                    <ArchiveAll stage={name} n={column.length} onConfirm={() => archives(status)} />
                   )}
-                  <span className="tabular-nums">{column.length}</span>
+                  <span className="tabular-nums max-md:hidden">{column.length}</span>
                 </span>
               </div>
               <div data-column={status} className="min-h-12 flex-1 space-y-2 md:overflow-y-auto">

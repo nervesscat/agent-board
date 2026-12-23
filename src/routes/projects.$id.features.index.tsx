@@ -376,49 +376,52 @@ function Features() {
   usePageArrive(content, view, view === 'list' && listed.length > 0)
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      {/* On a phone New ticket sits beside the name, over the filters: at their end it took a row of its own. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-4 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
         <div className="sm:min-w-32 sm:flex-1">
           <h1 className="text-xl font-semibold tracking-tight">
             {boardLabel(leadKindOf(project?.kinds, project?.principalKind), t)}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:shrink-0 sm:gap-1.5">
-          {view !== 'archived' && <StateFilter value={chosen} counts={counts} onChange={filterStates} />}
-          {view !== 'archived' && (
-            <TagFilter
-              projectId={id}
-              // The rows on screen: those the search found, else the board's or the list's.
-              count={searching ? (found.data === undefined ? undefined : listed.length) : shown.length}
-              value={tag}
-              onChange={filterTag}
-            />
-          )}
-          {filtered && (
-            <Tip content={t('ticketList.resetFiltersTip')}>
-              {/* An icon beside the filters: with its words, one filter took the header past its one line. A phone,
-                  where the header wraps and nothing hovers, says them. */}
-              <Button variant="ghost" size="sm" className="sm:w-7 sm:px-0" onClick={resetFilters}>
-                <FunnelX className="max-sm:hidden sm:size-4" />
-                <span className="sm:sr-only">{t('ticketList.resetFilters')}</span>
-              </Button>
-            </Tip>
-          )}
-          <Tabs value={view} onValueChange={(v) => pickView(v as View)}>
-            <TabsList>
-              <TabsTrigger value="board" aria-label={t('ticketList.board')}>
-                <Columns3 /> {t('ticketList.board')}
-              </TabsTrigger>
-              <TabsTrigger value="list" aria-label={t('ticketList.list')}>
-                <List /> {t('ticketList.list')}
-              </TabsTrigger>
-              <TabsTrigger value="archived" aria-label={t('ticketList.archived')}>
-                <Archive /> {t('ticketList.archived')}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          {/* The board's stage buttons: shown only while the board is on screen and scrolls sideways. */}
-          {view === 'board' &&
-            (isLoading ? <StageScrollPlaceholder /> : <StageScroll scroller={boardScroller} />)}
+        <div className="contents sm:ml-auto sm:flex sm:shrink-0 sm:flex-wrap sm:items-center sm:gap-1.5">
+          <div className="order-last col-span-full flex flex-wrap items-center gap-2 sm:contents">
+            {view !== 'archived' && <StateFilter value={chosen} counts={counts} onChange={filterStates} />}
+            {view !== 'archived' && (
+              <TagFilter
+                projectId={id}
+                // The rows on screen: those the search found, else the board's or the list's.
+                count={searching ? (found.data === undefined ? undefined : listed.length) : shown.length}
+                value={tag}
+                onChange={filterTag}
+              />
+            )}
+            {filtered && (
+              <Tip content={t('ticketList.resetFiltersTip')}>
+                {/* An icon beside the filters: with its words, one filter took the header past its one line. A
+                    phone, where the header wraps and nothing hovers, says them. */}
+                <Button variant="ghost" size="sm" className="sm:w-7 sm:px-0" onClick={resetFilters}>
+                  <FunnelX className="max-sm:hidden sm:size-4" />
+                  <span className="sm:sr-only">{t('ticketList.resetFilters')}</span>
+                </Button>
+              </Tip>
+            )}
+            <Tabs value={view} onValueChange={(v) => pickView(v as View)}>
+              <TabsList>
+                <TabsTrigger value="board" aria-label={t('ticketList.board')}>
+                  <Columns3 /> {t('ticketList.board')}
+                </TabsTrigger>
+                <TabsTrigger value="list" aria-label={t('ticketList.list')}>
+                  <List /> {t('ticketList.list')}
+                </TabsTrigger>
+                <TabsTrigger value="archived" aria-label={t('ticketList.archived')}>
+                  <Archive /> {t('ticketList.archived')}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {/* The board's stage buttons: shown only while the board is on screen and scrolls sideways. */}
+            {view === 'board' &&
+              (isLoading ? <StageScrollPlaceholder /> : <StageScroll scroller={boardScroller} />)}
+          </div>
           <NewTicket projectId={id} />
         </div>
       </div>

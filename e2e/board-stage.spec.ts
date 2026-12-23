@@ -63,6 +63,30 @@ test.describe('phone', () => {
     await page.reload()
     await expect(stage).toContainText('Backlog (1)')
   })
+
+  test('New ticket is beside the page’s name, and the stage is written once', async ({
+    page,
+    api,
+    project,
+  }) => {
+    await api.ticket({ title: 'Being built', status: 'in_progress' })
+    await api.ticket({ title: 'Finished', status: 'done' })
+    await page.goto(`/projects/${project.id}/features`)
+    await expect(page.locator('[data-column="in_progress"]')).toBeVisible()
+    const middle = async (role: 'heading' | 'button', name: string) => {
+      const box = (await page.getByRole(role, { name, exact: true }).boundingBox())!
+      return box.y + box.height / 2
+    }
+    expect(
+      Math.abs((await middle('heading', 'Ongoing features')) - (await middle('button', 'New ticket'))),
+    ).toBeLessThanOrEqual(2)
+    // The picker says it, with its count: the column under it does not say it again.
+    await expect(page.getByRole('combobox', { name: 'Stage' })).toContainText('In progress (1)')
+    await expect(page.getByText('In progress', { exact: true })).toBeHidden()
+    // A finished column keeps its Archive all.
+    await pickStage(page, 'Done')
+    await expect(page.getByRole('button', { name: 'Archive all' })).toBeVisible()
+  })
 })
 
 test.describe('desktop', () => {
