@@ -458,6 +458,20 @@ export async function updateRepo(
         .where(eq(schema.tickets.repoId, id))
         .run()
       tx.update(schema.reviewResults).set(to).where(eq(schema.reviewResults.repoId, id)).run()
+      // A ticket's own rows carry its project too (the project-wide reads filter on it), and that project's
+      // delete cascades to them: they move with the ticket.
+      const own = tx
+        .select({ id: schema.tickets.id })
+        .from(schema.tickets)
+        .where(eq(schema.tickets.repoId, id))
+        .all()
+        .map((t) => t.id)
+      if (own.length) {
+        tx.update(schema.ticketEvents).set(to).where(inArray(schema.ticketEvents.ticketId, own)).run()
+        tx.update(schema.ticketSendBacks).set(to).where(inArray(schema.ticketSendBacks.ticketId, own)).run()
+        tx.update(schema.runReports).set(to).where(inArray(schema.runReports.ticketId, own)).run()
+        tx.update(schema.workflowChanges).set(to).where(inArray(schema.workflowChanges.ticketId, own)).run()
+      }
       // A repo-less ticket is on the project's first repo: a PR number it had was in this one, and goes with it.
       if (implicitPrimary)
         tx.update(schema.tickets)

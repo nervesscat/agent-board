@@ -137,3 +137,58 @@ async function call(method: string, pathname: string, body?: string) {
   })
   return handle({ request, actor: 'enrique' })
 }
+
+describe("a repo moved to another project takes its tickets' history with them", () => {
+  it('the timeline, send-backs and run reports are the new project’s, and survive the old project’s delete', async () => {
+    const { db, schema } = await import('#/db')
+    const from = db.insert(schema.projects).values({ name: 'history from' }).returning().get().id
+    const to = db.insert(schema.projects).values({ name: 'history to' }).returning().get().id
+    const api = db
+      .insert(schema.repos)
+      .values({ projectId: from, name: 'api', repoPath: '/r/history-api', baseBranch: 'main' })
+      .returning()
+      .get()
+    const t = features.createTicket(
+      from,
+      { title: 'history', repoId: api.id, status: 'in_progress' },
+      'enrique',
+    )
+    features.updateTicket(t.id, { status: 'review' }, 'enrique')
+    db.insert(schema.ticketSendBacks)
+      .values({ ticketId: t.id, projectId: from, fromStage: 'review', toStage: 'in_progress', by: 'enrique' })
+      .run()
+    db.insert(schema.runReports)
+      .values({ projectId: from, ticketId: t.id, agent: 'builder', author: 'builder', sections: {} })
+      .run()
+    db.insert(schema.workflowChanges)
+      .values({ projectId: from, ticketId: t.id, changedBy: 'enrique', role: 'human' })
+      .run()
+    const history = () => ({
+      events: db.select().from(schema.ticketEvents).where(eq(schema.ticketEvents.ticketId, t.id)).all(),
+      sendBacks: db
+        .select()
+        .from(schema.ticketSendBacks)
+        .where(eq(schema.ticketSendBacks.ticketId, t.id))
+        .all(),
+      runReports: db.select().from(schema.runReports).where(eq(schema.runReports.ticketId, t.id)).all(),
+      workflowChanges: db
+        .select()
+        .from(schema.workflowChanges)
+        .where(eq(schema.workflowChanges.ticketId, t.id))
+        .all(),
+    })
+    const before = history()
+    expect(before.events.length).toBeGreaterThan(0)
+
+    await repos.updateRepo(api.id, { projectId: to }, 'enrique')
+    const moved = history()
+    expect(moved.events.map((e) => e.projectId)).toEqual(moved.events.map(() => to))
+    expect(moved.sendBacks.map((s) => s.projectId)).toEqual([to])
+    expect(moved.runReports.map((r) => r.projectId)).toEqual([to])
+    expect(moved.workflowChanges.map((w) => w.projectId)).toEqual([to])
+
+    projects.deleteProject(from, 'enrique')
+    expect(history()).toEqual(moved)
+    expect(features.getTicket(t.id)).toMatchObject({ projectId: to })
+  })
+})
