@@ -530,9 +530,15 @@ function TicketPage() {
             // Keyed by the ticket: this page is reused when a delete returns to the parent, and the dialog
             // must not carry the lane's open state over to it.
             <AlertDialog key={t.id}>
-              <AlertDialogTrigger render={<Button variant="ghost" size="icon-sm" />}>
-                <TrashIcon />
-              </AlertDialogTrigger>
+              <Tip content={tr('ticketPage.deleteTicket')}>
+                <AlertDialogTrigger
+                  render={
+                    <Button variant="ghost" size="icon-sm" aria-label={tr('ticketPage.deleteTicket')} />
+                  }
+                >
+                  <TrashIcon />
+                </AlertDialogTrigger>
+              </Tip>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{tr('ticketPage.deleteTitle')}</AlertDialogTitle>

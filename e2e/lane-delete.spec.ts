@@ -1,5 +1,5 @@
 import type { TicketFull } from '#/lib/api'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 test('deleting a lane asks once, and the parent it returns to asks nothing more', async ({
   page,
@@ -22,4 +22,17 @@ test('deleting a lane asks once, and the parent it returns to asks nothing more'
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${parent.id}$`))
   await expect(page.getByText('A parent with a lane').first()).toBeVisible()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
+})
+
+test("a ticket's delete button says what it does, and its question that there is no way back", async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Not needed any more', status: 'todo' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const button = page.getByRole('button', { name: 'Delete ticket' })
+  await expectTooltip(button, 'Delete ticket')
+  await button.click()
+  await expect(page.getByRole('alertdialog')).toContainText('This cannot be undone.')
 })
