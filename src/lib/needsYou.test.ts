@@ -72,8 +72,9 @@ afterEach(() => vi.unstubAllGlobals())
 describe('a ticket with a row of its own carries its newest post', () => {
   const post = (ticketId: number, lastId: number, parentType: 'ticket' | 'update' = 'ticket') =>
     ({ parentType, parentId: ticketId, ticketId, last: { id: lastId } }) as Thread
-  const inReview = (id: number, lane: Review['lane'] = null) => ({ ...review(id), lane })
-  const waited = (id: number, lane: WaitingLong['lane'] = null) => ({ ...waitingLong(id, 'then'), lane })
+  const inReview = (id: number, lane: Review['lane'] = null) => ({ ...review(id), lane }) as Review
+  const waited = (id: number, lane: WaitingLong['lane'] = null) =>
+    ({ ...waitingLong(id, 'then'), lane }) as WaitingLong
 
   it('counts a ticket in review, or waiting too long, once with its post', () => {
     const p = project({
