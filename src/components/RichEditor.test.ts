@@ -603,13 +603,13 @@ const CASES: [name: string, md: string, style: BlockStyle, expected: string, rel
     'heading on the middle paragraph of a numbered item keeps the next number',
     '1. a\n\n   «b»\n\n   c\n2. d',
     'heading',
-    '1. a\n   ## b\n\n    c\n2. d',
+    '1. a\n   ## b\n\n   c\n2. d',
   ],
   [
     'bullet on the middle paragraph of a numbered item keeps the next number',
     '1. a\n\n   «b»\n\n   c\n2. d',
     'bulletList',
-    '1. a\n\n- b\n\n1.  c\n2. d',
+    '1. a\n\n- b\n\n1. c\n2. d',
   ],
   [
     'quote on a selection that starts in a quote and runs past it lifts the quoted block',
@@ -1174,6 +1174,34 @@ describe('RichEditor list items that start with a code block', () => {
     const [list] = markdown.parse(md).content ?? []
     expect(list?.content?.[0]?.content?.[0]?.type).toBe(first)
     expect(list?.content?.[1]?.content?.map((n) => n.type)).toEqual(['paragraph'])
+  })
+})
+
+/**
+ * The lines under a numbered item, indented by more than its number: bullets and paragraphs. They must stay where they are
+ * (the bullets as siblings, the paragraphs as paragraphs) and not drift on each save.
+ */
+describe('RichEditor numbered items with bullets or paragraphs under them', () => {
+  it('keeps the bullets under a numbered item on one level', () => {
+    const md = '1. Look at:\n\n    - the header\n    - the footer\n    - the menu\n\n2. Write it down.'
+    const once = roundTrip(md)
+    expect(once).toBe('1. Look at:\n   - the header\n   - the footer\n   - the menu\n2. Write it down.')
+    const [list] = markdown.parse(once).content ?? []
+    const bullets = list?.content?.[0]?.content?.[1]
+    expect(bullets?.content?.map((item) => item.content?.[0]?.content?.[0]?.text)).toEqual([
+      'the header',
+      'the footer',
+      'the menu',
+    ])
+  })
+
+  it('keeps the paragraphs under a numbered item as they are, save after save', () => {
+    const md = '1. First\n\n   a second paragraph\n\n   a third paragraph\n\n2. Last'
+    const once = roundTrip(md)
+    expect(once).toBe('1. First\n\n   a second paragraph\n\n   a third paragraph\n2. Last')
+    let saved = once
+    for (let i = 0; i < 3; i++) saved = roundTrip(saved)
+    expect(saved).toBe(once)
   })
 })
 

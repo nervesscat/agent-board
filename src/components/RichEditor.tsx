@@ -211,10 +211,10 @@ const TaskItemWithParagraphs = TaskItem.extend({
 })
 
 /**
- * The text of a numbered item without its marker and the space after it, each continuation line cut by the same width.
- * The library cuts those lines one column short (it counts `1` for `1.`), so each line keeps a space, and a fenced block
- * after the first one loses its fence. An item with a fenced block is lexed again from this text (see the tokenizer
- * of `OrderedListWithBlankLine`); the other items read as the library reads them.
+ * The text of a numbered item without its marker and the space after it, each continuation line cut by the width of the
+ * marker. The library cuts those lines one column short (it counts `1` for `1.`) and trims only the first of them, so
+ * a bullet or paragraph under the item drifts a column to the right on each save, and a fenced block after the first
+ * one loses its fence. Each item is lexed again from this text (see the tokenizer of `OrderedListWithBlankLine`).
  */
 function orderedItemText(raw: string): string {
   const [first = ''] = raw.split('\n')
@@ -241,10 +241,16 @@ const OrderedListWithBlankLine = OrderedList.extend({
     tokenize(src, tokens, lexer) {
       const list = OrderedList.config.markdownTokenizer?.tokenize(src, tokens, lexer)
       if (!list || !list.items) return list
-      for (const item of list.items) {
-        if (item.raw === undefined || !/^[ \t]*(```|~~~)/m.test(item.raw)) continue
-        item.tokens = lexer.blockTokens(orderedItemText(item.raw)).filter((token) => token.type !== 'space')
+      // The item's lines are taken from the list's text: an item's raw leaves out the numbered items nested in it.
+      const texts: string[] = []
+      for (const line of (list.raw ?? '').split('\n')) {
+        if (!texts.length || /^\d+[.)](?:[ \t]|$)/.test(line)) texts.push(line)
+        else texts[texts.length - 1] += `\n${line}`
       }
+      if (texts.length !== list.items.length) return list
+      list.items.forEach((item, i) => {
+        item.tokens = lexer.blockTokens(orderedItemText(texts[i])).filter((token) => token.type !== 'space')
+      })
       return list
     },
   },
