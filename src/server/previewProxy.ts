@@ -581,12 +581,15 @@ function upstream(
     const req = http.request({ host: '127.0.0.1', port, method, path, headers })
     // The no-answer clock starts once the request is sent whole: a slow upload is not a silent preview.
     let timer: NodeJS.Timeout | undefined
+    // The preview may answer before the upload ends: its answer then needs no timer, and none is armed.
+    let answered = false
     const abort = () => req.destroy()
     signal.addEventListener('abort', abort, { once: true })
     req.once('finish', () => {
-      timer = setTimeout(() => req.destroy(new Error('no answer')), timeoutMs)
+      if (!answered) timer = setTimeout(() => req.destroy(new Error('no answer')), timeoutMs)
     })
     req.on('response', (res) => {
+      answered = true
       clearTimeout(timer)
       resolve(res)
     })

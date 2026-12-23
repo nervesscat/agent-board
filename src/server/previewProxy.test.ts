@@ -238,8 +238,27 @@ function route(req: IncomingMessage, res: ServerResponse, body: Buffer) {
 
 const upstreamCount = () => seen.length
 
+/** Answers at once, before it has read the upload, then streams a line every 50 ms once the upload has ended. */
+function earlyStream(req: IncomingMessage, res: ServerResponse) {
+  res.writeHead(200, { 'content-type': 'text/plain' })
+  res.flushHeaders()
+  let bytes = 0
+  req.on('data', (c: Buffer) => (bytes += c.length))
+  req.on('end', () => {
+    let tick = 0
+    const timer = setInterval(() => {
+      res.write(`tick ${tick}\n`)
+      if (++tick === 12) {
+        clearInterval(timer)
+        res.end(`finished after ${bytes} bytes\n`)
+      }
+    }, 50)
+  })
+}
+
 beforeAll(async () => {
   previewServer = http.createServer((req, res) => {
+    if ((req.url ?? '').startsWith('/early-stream')) return earlyStream(req, res)
     const chunks: Buffer[] = []
     req.on('data', (c: Buffer) => chunks.push(c))
     req.on('end', () => {
@@ -638,6 +657,32 @@ describe('the run behind the path', () => {
     })
     expect(res.status).toBe(502)
     expect(await errorOf(res)).toBe('the preview is running but does not answer')
+  })
+
+  it('keeps an answer that began before the upload ended, past the time for headers', async () => {
+    states.set(key(wsA, RUN), runningState({ port: previewPort }))
+    // An upload of ten 64 KB pieces, 50 ms apart: the preview answers during it, not after.
+    const piece = new TextEncoder().encode('x'.repeat(64 * 1024))
+    const upload = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        for (let i = 0; i < 10; i++) {
+          controller.enqueue(piece)
+          await new Promise((r) => setTimeout(r, 50))
+        }
+        controller.close()
+      },
+    })
+    const req = new Request(`http://${LOCAL}${previewPath(wsA, RUN, 'early-stream')}`, {
+      method: 'POST',
+      headers: { host: LOCAL, ...bearer(TOKEN.builder) },
+      body: upload,
+      duplex: 'half',
+    } as RequestInit)
+    const res = await serve(req, { upstreamMs: 150 })
+    expect(res.status).toBe(200)
+    const text = await res.text()
+    expect(text.endsWith(`finished after ${piece.length * 10} bytes\n`)).toBe(true)
+    expect(text.match(/tick \d+/g)).toHaveLength(12)
   })
 
   it('answers 502 when nothing listens on the port (a dead target)', async () => {
