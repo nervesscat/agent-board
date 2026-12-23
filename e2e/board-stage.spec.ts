@@ -48,6 +48,16 @@ test.describe('phone', () => {
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1400, height: 900 } })
 
+  test('the cards of every column start on one line, Archive all or not', async ({ page, api, project }) => {
+    for (const status of ['todo', 'review', 'done']) await api.ticket({ title: `In ${status}`, status })
+    await page.goto(`/projects/${project.id}/features`)
+    await expect(page.getByRole('button', { name: 'Archive all' })).toBeVisible()
+    const tops = await page
+      .locator('[data-column]')
+      .evaluateAll((columns) => columns.map((c) => c.getBoundingClientRect().top))
+    expect(new Set(tops).size).toBe(1)
+  })
+
   test('its sideways position and a column top come back after a ticket', async ({ page, api, project }) => {
     await api.ticket({ title: 'Waiting in todo', status: 'todo' })
     const review = await api.ticket({ title: 'Looking at it', status: 'review' })

@@ -304,7 +304,8 @@ function ArchiveAll({ stage, n, onConfirm }: { stage: string; n: number; onConfi
             <Button
               variant="ghost"
               size="xs"
-              className="h-5 px-1.5 font-normal tracking-normal normal-case"
+              // Taller than the header's text, it must not push its column's cards below the other columns'.
+              className="-my-0.5 h-5 px-1.5 font-normal tracking-normal normal-case"
             />
           }
         >
