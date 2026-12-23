@@ -506,7 +506,8 @@ function TicketPage() {
             className="min-w-0"
           />
           <div className="flex items-center gap-1.5">
-            <Label htmlFor="complexity" className="text-xs font-normal text-muted-foreground">
+            {/* On a phone the header stays on screen over the page: this word would cost it a row. */}
+            <Label htmlFor="complexity" className="text-xs font-normal text-muted-foreground max-sm:sr-only">
               {tr('newTicket.complexity')}
             </Label>
             <ComplexitySelect

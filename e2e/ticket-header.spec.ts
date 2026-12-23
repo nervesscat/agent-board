@@ -180,6 +180,21 @@ test.describe('on a phone', () => {
     ).toBe(false)
   })
 
+  test('a question to answer adds no row to the header', async ({ page, api, agent, human }) => {
+    const t = await longTicket(api, human, 'Ask while the page scrolls')
+    await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
+    const before = (await box(ticketHeader(page))).height
+    const asked = await agent.post(`/api/tickets/${t.id}/decisions`, {
+      data: { body: 'Which one?', options: [{ label: 'This' }, { label: 'That' }] },
+    })
+    expect(asked.ok()).toBe(true)
+    await page.reload()
+    await expect(page.getByRole('link', { name: 'decision needed' })).toBeVisible()
+    expect((await box(ticketHeader(page))).height).toBe(before)
+    // The word is gone from the screen, not from the control.
+    await expect(page.getByRole('combobox', { name: 'Complexity' })).toBeVisible()
+  })
+
   test('the step controls stay in the stuck header on a phone', async ({ page, api, human }) => {
     await api.ticket({ title: 'An earlier ticket in the same stage', status: 'in_progress' })
     const t = await longTicket(api, human, 'Keep the steps in reach on a phone')
