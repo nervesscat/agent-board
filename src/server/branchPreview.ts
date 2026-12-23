@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -38,12 +39,20 @@ import { ticketRepoList } from './ticketRepos'
 
 const FETCH_TIMEOUT_MS = 60_000
 
-/** The folder name part for a branch: `feat/login` becomes `feat-login`. */
-export const branchSlug = (branch: string) =>
-  branch
-    .replace(/[^A-Za-z0-9._-]+/g, '-')
-    .replace(/^[-.]+|[-.]+$/g, '')
-    .slice(0, 80) || 'branch'
+/**
+ * The folder name part for a branch: `feat/login` becomes `feat-login`. A name with characters a folder name
+ * cannot keep (a Chinese one, say) gets a hash of the whole name after its letters, so two such branches do not
+ * share one folder: the board would refuse the second as a folder something else holds.
+ */
+export const branchSlug = (branch: string) => {
+  const slug =
+    branch
+      .replace(/[^A-Za-z0-9._-]+/g, '-')
+      .replace(/^[-.]+|[-.]+$/g, '')
+      .slice(0, 80) || 'branch'
+  if (!/[^ -~]/.test(branch)) return slug
+  return `${slug}-${createHash('sha256').update(branch).digest('hex').slice(0, 8)}`
+}
 
 /** Where the board keeps its worktree of `branch`: beside the repo's main checkout. */
 export function previewWorktreePath(repoPath: string, branch: string) {
