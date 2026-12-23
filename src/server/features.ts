@@ -766,7 +766,8 @@ export function createTicket(
             // Likewise copied from the parent once, and null (the project's) for a top-level ticket.
             workflowPreset:
               input.workflowPreset !== undefined ? workflowPreset : (parent?.workflowPreset ?? null),
-            assignee: input.assignee ?? '',
+            // An agent of the project's is stored under its name, in whatever casing it was given, as updateTicket does.
+            assignee: findAgent(projectId, input.assignee ?? '')?.name ?? input.assignee ?? '',
             branch: input.branch ?? '',
             baseBranch,
             tags: cleanTags(input.tags ?? []),

@@ -1302,6 +1302,23 @@ describe("the project's agents", () => {
     db.insert(schema.repos).values({ projectId: pid, name: 'site', repoPath: '/r/site' }).run()
   })
 
+  it("stores a ticket given to an agent under the agent's own name, so the agent's list finds it", async () => {
+    const agents = await import('./projectAgents')
+    agents.createAgent(pid, { name: 'Builder', instructions: 'Build it.' }, 'enrique')
+    // Given in another casing at create and at update: both are stored as the agent's name.
+    const given = features.createTicket(pid, { title: 'given to builder', assignee: 'builder' }, 'enrique')
+    const updated = features.createTicket(pid, { title: 'moved to builder' }, 'enrique')
+    features.updateTicket(updated.id, { assignee: 'builder' }, 'enrique')
+    expect(features.getTicketFull(given.id)).toMatchObject({ assignee: 'Builder', reserved: true })
+    expect(features.getTicketFull(updated.id)).toMatchObject({ assignee: 'Builder', reserved: true })
+    expect(
+      features
+        .listTickets(pid, { assignee: 'Builder' })
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual([given.id, updated.id].sort())
+  })
+
   it("reserves a ticket assigned to one of the project's agents", async () => {
     const agents = await import('./projectAgents')
     agents.createAgent(pid, { name: 'Reviewer', instructions: 'Review like a hawk.' }, 'enrique')
