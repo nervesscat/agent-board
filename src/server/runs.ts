@@ -1198,6 +1198,19 @@ function assertRoom(workspaceId: number, runId: number) {
  * the preview limit (it adds none); one that does not run is a start and counts. Whatever would refuse
  * the start refuses before anything is stopped.
  */
+/**
+ * Keeps a stopped run's slot against the limit until the start that follows it (restartRun's rule), so no other
+ * start takes it in between; that start passes with `replacing`. Returns what lets the slot go.
+ */
+export function holdRunSlot(workspaceId: number, runId: number): () => void {
+  const key = keyOf(workspaceId, runId)
+  const held = kept.restarting.has(key)
+  kept.restarting.add(key)
+  return () => {
+    if (!held) kept.restarting.delete(key)
+  }
+}
+
 export async function restartRun(workspaceId: number, runId: number, actor: string) {
   getWorkspace(workspaceId)
   const refused = cannotStartRun(workspaceId, runId)

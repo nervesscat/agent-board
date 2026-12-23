@@ -18,13 +18,14 @@ import { HttpError } from './http'
 import {
   isActive,
   managedPreview,
+  previewRunOf,
   restartPreview,
   startPreview,
   stopPreview,
   worktreeTarget,
 } from './managedPreview'
 import { getRepo } from './repos'
-import { ticketCannotRun } from './runs'
+import { holdRunSlot, ticketCannotRun } from './runs'
 import { ticketRepoList } from './ticketRepos'
 
 /**
@@ -106,6 +107,8 @@ export async function previewBranch(
   const dir = previewWorktreePath(repo.repoPath, branch)
   if (preparing.has(dir)) throw new HttpError(409, `a preview of ${branch} is being prepared already`)
   preparing.add(dir)
+  // The slot of the preview this moves off its old head, held until the new head starts.
+  let slot: (() => void) | null = null
   try {
     let sha: string | null
     try {
@@ -143,8 +146,10 @@ export async function previewBranch(
         throw new HttpError(409, `${dir} has changes the board would lose: ${changes.slice(0, 5).join(', ')}`)
       if ((await headSha(dir)) !== sha) {
         // The build runs from these files: nothing of the old head may keep running while they change.
-        if (ws && isActive(managedPreview(ws.id)))
+        if (ws && isActive(managedPreview(ws.id))) {
+          slot = holdRunSlot(ws.id, previewRunOf(ws.id)!.id)
           await stopPreview(ws.id, `moving to ${sha.slice(0, 7)}`, actor)
+        }
         try {
           await checkoutDetached(dir, sha)
         } catch (err) {
@@ -166,9 +171,10 @@ export async function previewBranch(
     )
     const preview = isActive(managedPreview(ws.id))
       ? await restartPreview(ws.id, actor)
-      : startPreview(ws.id, actor)
+      : startPreview(ws.id, actor, { replacing: slot !== null })
     return { workspace: ws, branch, sha, path: dir, preview }
   } finally {
+    slot?.()
     preparing.delete(dir)
   }
 }
