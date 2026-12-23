@@ -223,6 +223,38 @@ describe('merged', () => {
   })
 })
 
+describe('merged, when a merge commit of the branch carried a change', () => {
+  it('is not merged while its fix never reached the base, and is once a real rebase lands', async () => {
+    const met = async (need: number) => {
+      const t = ticket('t', 'feat/subject')
+      await needs.changeTicket(t.id, { needs: [need] }, 'claude', agent)
+      return (await needs.ticketView(t.id)).needs[0]!.merged
+    }
+    // feat/m: its own commit, then main merged in with fix.txt in the merge commit.
+    git('checkout', '-q', '-b', 'feat/m', 'main')
+    commit('m.txt', 'm\n', 'm work')
+    git('checkout', '-q', 'main')
+    commit('main-moves.txt', 'main\n', 'main moves')
+    git('checkout', '-q', 'feat/m')
+    git('merge', '-q', '--no-ff', '--no-commit', 'main')
+    commit('fix.txt', 'fix\n', 'fix in the merge')
+    // Only its ordinary commit is copied into main: fix.txt never reaches it.
+    git('checkout', '-q', 'main')
+    git('cherry-pick', 'feat/m^1')
+    const m = ticket('m', 'feat/m')
+    expect(await met(m.id)).toBe(false)
+    const mDone = ticket('m done', 'feat/m', { status: 'done' })
+    expect(await met(mDone.id)).toBe(false)
+    // A real rebase: its commit copied into main, and merging it would change nothing. Cut before main's
+    // last commit, so the copy is a commit of its own (cut from main's tip, it would be the same commit).
+    git('checkout', '-q', '-b', 'feat/r', 'main~1')
+    commit('r.txt', 'r\n', 'r work')
+    git('checkout', '-q', 'main')
+    git('cherry-pick', 'feat/r')
+    expect(await met(ticket('r', 'feat/r').id)).toBe(true)
+  })
+})
+
 describe('merged, while git cannot read the repo', () => {
   it('is not merged when the repo folder is moved away, and is again once it is back', async () => {
     const { db, schema } = await import('#/db')

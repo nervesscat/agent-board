@@ -24,6 +24,7 @@ import {
 } from './cleanup'
 import * as features from './features'
 import {
+  addsNothing,
   holdsOwnWork,
   holdsWorkOf,
   isAncestor,
@@ -260,10 +261,15 @@ async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<bool
   const sameRepo = ctx.repoOf(subject)?.id === repo.id
   const stacked = sameRepo && subject.baseBranch === need.branch
   const tip = refs.local.get(need.branch) ?? refs.remote.get(need.branch) ?? ''
+  // A rebased copy lands only once merging the branch would change nothing: a change made in one of its
+  // merge commits is in no copy (git cherry leaves merge commits out), so the copy alone does not show it.
+  const landedIn = async (reach: Reach | null) =>
+    landed(reach) && (reach?.state !== 'rebased' || (await addsNothing(repo.repoPath, reach.into, tip)))
   // Still in progress, a branch that is in its base without a merge into it (cut from the base and never
   // committed to, or fast-forwarded in) is not merged yet: the push state reads it the same way.
   const landedNow = async (reach: Reach | null) =>
-    landed(reach) && (done || reach?.state !== 'merged' || (await mergedInto(repo.repoPath, tip, reach.into)))
+    (await landedIn(reach)) &&
+    (done || reach?.state !== 'merged' || (await mergedInto(repo.repoPath, tip, reach.into)))
   if (sameRepo && !stacked) {
     if (await landedNow(await reachOf(repo.repoPath, need.branch, [subject.baseBranch], refs))) return true
   }
