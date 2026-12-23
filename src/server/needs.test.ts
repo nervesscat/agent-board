@@ -470,6 +470,26 @@ describe('includes', () => {
   })
 })
 
+describe('the needs the board adds, after an agent’s list dropped one', () => {
+  it('adds the need back on the next look, while its branch still holds the other ticket’s work', async () => {
+    const { db, schema } = await import('#/db')
+    const p = db.insert(schema.projects).values({ name: 'added-back' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: p, name: 'repo', repoPath: repo, baseBranch: 'main' }).run()
+    // feat/b is built on feat/a, which is not merged.
+    const a = features.createTicket(p, { title: 'a', branch: 'feat/a' }, 'claude')
+    const b = features.createTicket(p, { title: 'b', branch: 'feat/b' }, 'claude')
+    await needs.syncAutoNeeds(p)
+    expect(needs.needIds(b.id)).toEqual([a.id])
+    // The agent sends back the list it read, then an empty list.
+    await needs.changeTicket(b.id, { needs: [a.id] }, 'claude', agent)
+    await needs.changeTicket(b.id, { needs: [] }, 'claude', agent)
+    expect(needs.needIds(b.id)).toEqual([])
+    // Nothing the human removed: the next look finds the commits again and adds the need.
+    await needs.syncAutoNeeds(p)
+    expect(needs.needIds(b.id)).toEqual([a.id])
+  })
+})
+
 describe('PR tickets', () => {
   it('are left out of the ticket rows, and get no hand-off when they move to review', async () => {
     const { db, schema } = await import('#/db')

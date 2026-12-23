@@ -710,6 +710,26 @@ async function projectState(ctx: Context): Promise<string> {
     hash.update(
       [t.id, t.branch, t.status, t.archivedAt, t.baseBranch, t.parentId, t.repoId].join('\0') + '\n',
     )
+  // The needs and the removals are what a look writes: a change of either (an agent's list, the human's
+  // removal) is a state the next look has to see, or a need the board would add again stays away.
+  const ids = ctx.all.map((t) => t.id)
+  const links = ids.length
+    ? [
+        ...db
+          .select()
+          .from(schema.ticketNeeds)
+          .where(inArray(schema.ticketNeeds.ticketId, ids))
+          .all()
+          .map((e) => `need ${e.ticketId} ${e.needsId} ${e.auto}`),
+        ...db
+          .select()
+          .from(schema.ticketNeedDismissals)
+          .where(inArray(schema.ticketNeedDismissals.ticketId, ids))
+          .all()
+          .map((d) => `dismissed ${d.ticketId} ${d.needsId} ${d.held}`),
+      ].sort()
+    : []
+  for (const link of links) hash.update(`${link}\n`)
   return hash.digest('hex')
 }
 
@@ -748,8 +768,9 @@ async function sweep(projectId: number, listed?: Listed) {
       console.error(`reading what the branch of #${t.id} holds failed:`, err)
     }
   }
-  // A listing that failed is tried again by the next look.
-  if (complete) sweptState.set(projectId, state)
+  // A listing that failed is tried again by the next look. A look that wrote the needs or the removals
+  // leaves a state it has not looked at: the next look does, and a state it had before is not kept.
+  if (complete && (await projectState(context(projectId, git))) === state) sweptState.set(projectId, state)
 }
 
 async function sweepTicket(t: Ticket, ctx: Context) {
