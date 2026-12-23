@@ -2611,6 +2611,7 @@
     "projectAgent": "{{name}} (திட்டத்தின் ஏஜென்ட்களில் ஒன்று)",
     "sinceDate": "{{date}} முதல்",
     "laneOf": "#{{id}}-இன் lane",
+    "itsLane": "அதன் lane <lane>{{title}}</lane>",
     "draft": "வரைவு",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",

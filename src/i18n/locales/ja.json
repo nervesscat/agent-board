@@ -2543,6 +2543,7 @@
     "projectAgent": "{{name}}(プロジェクトのエージェント)",
     "sinceDate": "{{date}}から",
     "laneOf": "#{{id}} のレーン",
+    "itsLane": "レーン <lane>{{title}}</lane>",
     "draft": "ドラフト",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",

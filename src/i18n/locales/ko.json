@@ -2543,6 +2543,7 @@
     "projectAgent": "{{name}}(프로젝트의 에이전트 중 하나)",
     "sinceDate": "{{date}}부터",
     "laneOf": "#{{id}}의 레인",
+    "itsLane": "레인 <lane>{{title}}</lane>",
     "draft": "초안",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",

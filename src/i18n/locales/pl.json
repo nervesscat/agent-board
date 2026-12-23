@@ -2750,6 +2750,7 @@
     "projectAgent": "{{name}} (jeden z agentów projektu)",
     "sinceDate": "od {{date}}",
     "laneOf": "ścieżka z #{{id}}",
+    "itsLane": "jego ścieżka <lane>{{title}}</lane>",
     "draft": "wersja robocza",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",

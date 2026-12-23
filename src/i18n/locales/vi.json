@@ -2543,6 +2543,7 @@
     "projectAgent": "{{name}} (một agent của dự án)",
     "sinceDate": "từ {{date}}",
     "laneOf": "lane của #{{id}}",
+    "itsLane": "lane của nó <lane>{{title}}</lane>",
     "draft": "nháp",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",

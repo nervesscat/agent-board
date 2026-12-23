@@ -2611,6 +2611,7 @@
     "projectAgent": "{{name}} (um dos agentes do projeto)",
     "sinceDate": "desde {{date}}",
     "laneOf": "lane de #{{id}}",
+    "itsLane": "sua lane <lane>{{title}}</lane>",
     "draft": "rascunho",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",

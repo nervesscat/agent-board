@@ -2750,6 +2750,7 @@
     "projectAgent": "{{name}} (один з агентів проєкту)",
     "sinceDate": "з {{date}}",
     "laneOf": "доріжка #{{id}}",
+    "itsLane": "його доріжка <lane>{{title}}</lane>",
     "draft": "чернетка",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",

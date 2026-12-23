@@ -395,7 +395,8 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   }
   // A family (a top-level ticket and its lanes) is listed once: when the ticket itself waits, its row
   // is the family's; when only lanes do, the family's row points at the top-level ticket and carries
-  // the longest-waiting lane's facts, with the root's assignee when it has one.
+  // the longest-waiting lane's facts, with the root's assignee when it has one. `lane` names that lane:
+  // the stage and the wait are its own, not those of the ticket the row is titled by.
   const waitingFamilies = new Map<number, { root: Row; rows: typeof waiting }>()
   for (const row of waiting) {
     const root = familyRoot(byId.get(row.ticketId)!, byId)
@@ -406,7 +407,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   const waitingLong = [...waitingFamilies.values()]
     .map(({ root, rows }) => {
       const own = rows.find((r) => r.ticketId === root.id)
-      if (own) return { ...own, lastSummary: summaryLine.get(own.ticketId) ?? null }
+      if (own) return { ...own, lane: null, lastSummary: summaryLine.get(own.ticketId) ?? null }
       const rep = [...rows].sort(
         (a, b) => Date.parse(a.since) - Date.parse(b.since) || a.ticketId - b.ticketId,
       )[0]!
@@ -416,6 +417,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
         status: rep.status,
         assignee: root.assignee || rep.assignee,
         parent: null,
+        lane: { id: rep.ticketId, title: rep.title },
         review: rep.review,
         since: rep.since,
         waitedMs: rep.waitedMs,
@@ -427,7 +429,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   // Not what is approved already: a ticket judged by the human, or one in the Approved stage (a lane
   // is judged by moving there), which is listed as approved, to merge below. A family waiting long is
   // already listed there, once; among the rest a family is one entry too: the parent's own row when
-  // it is in review, else one lane's row under the parent.
+  // it is in review, else one lane's row under the parent (`lane` names it).
   const reviewFamilies = new Map<number, { root: Row; rows: Row[] }>()
   for (const t of tickets) {
     if (!(kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved')) continue
@@ -446,6 +448,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       title: root.title,
       status: rep.status,
       parent: parentOf(root),
+      lane: own ? null : { id: rep.id, title: rep.title },
       assignee: own ? root.assignee : root.assignee || rep.assignee,
       prNumber: rep.prNumber,
       updatedAt: rep.updatedAt,

@@ -2543,6 +2543,7 @@
     "projectAgent": "{{name}}（项目的智能体之一）",
     "sinceDate": "自{{date}}起",
     "laneOf": "#{{id}} 的 lane",
+    "itsLane": "其 lane <lane>{{title}}</lane>",
     "draft": "草稿",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",

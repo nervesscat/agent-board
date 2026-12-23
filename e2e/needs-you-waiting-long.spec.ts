@@ -120,3 +120,29 @@ test('clicking a waiting entry files it away, and it shows again once it has wai
   await page.reload()
   await expect(entry(page, waited)).toBeVisible()
 })
+
+test("a ticket listed for its lane's wait names the lane, whose stage and wait it shows", async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  const parent = await api.ticket({ title: 'Keep the cart', status: 'in_progress' })
+  const lane = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Merge the two carts', parentId: parent.id, status: 'todo' },
+    }),
+  )
+  age(lane.id, 4 * DAY_MINUTES + 5)
+
+  await page.goto(`/projects/${project.id}`)
+  const row = needsYou(page)
+    .getByRole('listitem')
+    .filter({ has: entry(page, parent) })
+  // The ticket itself is in progress: the row says whose stage and wait these are, and leads there too.
+  await expect(row).toContainText(/its lane Merge the two carts\s*To do\s*waiting 4 days/)
+  await expect(row.getByRole('link', { name: 'Merge the two carts' })).toHaveAttribute(
+    'href',
+    `/projects/${project.id}/features/${lane.id}`,
+  )
+})

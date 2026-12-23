@@ -2750,6 +2750,7 @@
     "projectAgent": "{{name}} (агент проекта)",
     "sinceDate": "с {{date}}",
     "laneOf": "лейн #{{id}}",
+    "itsLane": "его лейн <lane>{{title}}</lane>",
     "draft": "черновик",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",

@@ -825,6 +825,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
               meta={
                 <>
+                  {t.lane && <ItsLane pid={pid} lane={t.lane} />}
                   <StageBadge p={p} status={t.status} />
                   {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
                   {t.assignee && <Who p={p} name={t.assignee} />}
@@ -857,6 +858,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
               meta={
                 <>
+                  {w.lane && <ItsLane pid={pid} lane={w.lane} />}
                   <StageBadge p={p} status={w.status} />
                   {w.parent && <span className="truncate">{tr('overview.laneOf', { id: w.parent.id })}</span>}
                   {w.assignee && <Who p={p} name={w.assignee} />}
@@ -875,6 +877,30 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
         </Rows>
       )}
     </Section>
+  )
+}
+
+/**
+ * The lane a family's row speaks of, before its stage and its wait: the row is titled by the ticket the lane is part
+ * of, which can be in another stage.
+ */
+function ItsLane({ pid, lane }: { pid: string; lane: { id: number; title: string } }) {
+  return (
+    <span className="min-w-0 wrap-anywhere">
+      <Trans
+        i18nKey="overview.itsLane"
+        values={{ title: lane.title }}
+        components={{
+          lane: (
+            <Link
+              to="/projects/$id/features/$ticketId"
+              params={{ id: pid, ticketId: String(lane.id) }}
+              className="text-foreground hover:underline"
+            />
+          ),
+        }}
+      />
+    </span>
   )
 }
 

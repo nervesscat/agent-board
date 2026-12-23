@@ -2611,6 +2611,7 @@
     "projectAgent": "{{name}} (প্রজেক্টের এজেন্টদের একজন)",
     "sinceDate": "{{date}} থেকে",
     "laneOf": "#{{id}}-এর lane",
+    "itsLane": "এর lane <lane>{{title}}</lane>",
     "draft": "খসড়া",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",

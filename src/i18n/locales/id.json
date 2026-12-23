@@ -2543,6 +2543,7 @@
     "projectAgent": "{{name}} (salah satu agen proyek)",
     "sinceDate": "sejak {{date}}",
     "laneOf": "lane dari #{{id}}",
+    "itsLane": "lane-nya <lane>{{title}}</lane>",
     "draft": "draf",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
