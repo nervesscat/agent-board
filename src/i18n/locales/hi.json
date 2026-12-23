@@ -2797,7 +2797,7 @@
     "laneOf": "{{count}} में से lane {{n}}",
     "filtered": "(फ़िल्टर किया)",
     "nounTicketIn": "{{stage}} में ticket",
-    "stageOf": "{{stage}} में {{count}} में से {{n}}",
+    "stageOf": "<stage>{{stage}}</stage> में {{count}} में से {{n}}",
     "previousNoun": "पिछला: {{noun}}",
     "nextNoun": "अगला: {{noun}}",
     "stepKeysTip": "[ और ] से पीछे और आगे जाएँ",

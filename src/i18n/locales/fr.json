@@ -2799,7 +2799,7 @@
     "laneOf": "lane {{n}} sur {{count}}",
     "filtered": "(filtré)",
     "nounTicketIn": "ticket dans {{stage}}",
-    "stageOf": "{{n}} sur {{count}} dans {{stage}}",
+    "stageOf": "{{n}} sur {{count}} dans <stage>{{stage}}</stage>",
     "previousNoun": "Précédent : {{noun}}",
     "nextNoun": "Suivant : {{noun}}",
     "stepKeysTip": "[ et ] pour reculer et avancer",

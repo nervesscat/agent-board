@@ -2946,7 +2946,7 @@
     "laneOf": "ścieżka {{n}} z {{count}}",
     "filtered": "(przefiltrowane)",
     "nounTicketIn": "zgłoszenie w {{stage}}",
-    "stageOf": "{{n}} z {{count}} w {{stage}}",
+    "stageOf": "{{n}} z {{count}} w <stage>{{stage}}</stage>",
     "previousNoun": "Poprzednie: {{noun}}",
     "nextNoun": "Następne: {{noun}}",
     "stepKeysTip": "[ i ] cofają i przesuwają do przodu",

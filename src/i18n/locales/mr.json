@@ -2797,7 +2797,7 @@
     "laneOf": "{{count}} पैकी lane {{n}}",
     "filtered": "(फिल्टर केलेले)",
     "nounTicketIn": "{{stage}} मधील ticket",
-    "stageOf": "{{stage}} मधील {{count}} पैकी {{n}}",
+    "stageOf": "<stage>{{stage}}</stage> मधील {{count}} पैकी {{n}}",
     "previousNoun": "मागील {{noun}}",
     "nextNoun": "पुढील {{noun}}",
     "stepKeysTip": "[ आणि ] मागे आणि पुढे जातात",

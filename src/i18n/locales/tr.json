@@ -2797,7 +2797,7 @@
     "laneOf": "lane {{n}} / {{count}}",
     "filtered": "(filtreli)",
     "nounTicketIn": "{{stage}} aşamasındaki ticket",
-    "stageOf": "{{stage}} içinde {{n}} / {{count}}",
+    "stageOf": "<stage>{{stage}}</stage> içinde {{n}} / {{count}}",
     "previousNoun": "Önceki {{noun}}",
     "nextNoun": "Sonraki {{noun}}",
     "stepKeysTip": "[ ve ] geri ve ileri gider",

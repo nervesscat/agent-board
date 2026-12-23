@@ -2722,7 +2722,7 @@
     "laneOf": "레인 {{n}}/{{count}}",
     "filtered": "(필터됨)",
     "nounTicketIn": "{{stage}}의 티켓",
-    "stageOf": "{{stage}} {{count}}개 중 {{n}}번째",
+    "stageOf": "<stage>{{stage}}</stage> {{count}}개 중 {{n}}번째",
     "previousNoun": "이전 {{noun}}",
     "nextNoun": "다음 {{noun}}",
     "stepKeysTip": "[ 및 ]: 뒤로, 앞으로 이동",

@@ -2946,7 +2946,7 @@
     "laneOf": "доріжка {{n}} із {{count}}",
     "filtered": "(відфільтровано)",
     "nounTicketIn": "тікет на етапі {{stage}}",
-    "stageOf": "{{n}} із {{count}} на етапі {{stage}}",
+    "stageOf": "{{n}} із {{count}} на етапі <stage>{{stage}}</stage>",
     "previousNoun": "Назад: {{noun}}",
     "nextNoun": "Далі: {{noun}}",
     "stepKeysTip": "[ і ] — назад і вперед",

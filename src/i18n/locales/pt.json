@@ -2797,7 +2797,7 @@
     "laneOf": "lane {{n}} de {{count}}",
     "filtered": "(filtrado)",
     "nounTicketIn": "ticket em {{stage}}",
-    "stageOf": "{{n}} de {{count}} em {{stage}}",
+    "stageOf": "{{n}} de {{count}} em <stage>{{stage}}</stage>",
     "previousNoun": "{{noun}} anterior",
     "nextNoun": "Próximo {{noun}}",
     "stepKeysTip": "[ e ] voltam e avançam",

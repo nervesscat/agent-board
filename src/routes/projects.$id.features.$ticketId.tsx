@@ -1967,7 +1967,14 @@ function StageNav({
       state={{ stepList: list }}
       noun={tr('ticketPage.nounTicketIn', { stage: stage.name })}
     >
-      {tr('ticketPage.stageOf', { n: around.index + 1, count: around.count, stage: stage.name })}
+      {/* The stage's name stands out as a name: all in one weight, "4 of 8 in In progress" reads as a slip. */}
+      <span className="text-muted-foreground">
+        <Trans
+          i18nKey="ticketPage.stageOf"
+          values={{ n: around.index + 1, count: around.count, stage: stage.name }}
+          components={{ stage: <span className="font-medium text-foreground" /> }}
+        />
+      </span>
     </StepNav>
   )
 }

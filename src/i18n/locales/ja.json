@@ -2722,7 +2722,7 @@
     "laneOf": "レーン {{n}}/{{count}}",
     "filtered": "(絞り込み中)",
     "nounTicketIn": "{{stage}} のチケット",
-    "stageOf": "{{stage}} の {{n}}/{{count}}",
+    "stageOf": "<stage>{{stage}}</stage> の {{n}}/{{count}}",
     "previousNoun": "前の{{noun}}",
     "nextNoun": "次の{{noun}}",
     "stepKeysTip": "[ と ] で前後に移動します",

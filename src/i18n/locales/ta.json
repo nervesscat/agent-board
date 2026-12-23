@@ -2797,7 +2797,7 @@
     "laneOf": "{{count}}-இல் lane {{n}}",
     "filtered": "(வடிகட்டியது)",
     "nounTicketIn": "{{stage}} நிலையிலுள்ள ticket",
-    "stageOf": "{{stage}} நிலையில் {{count}}-இல் {{n}}",
+    "stageOf": "<stage>{{stage}}</stage> நிலையில் {{count}}-இல் {{n}}",
     "previousNoun": "முந்தைய {{noun}}",
     "nextNoun": "அடுத்த {{noun}}",
     "stepKeysTip": "[ மற்றும் ] பின்/முன் செல்லும்",

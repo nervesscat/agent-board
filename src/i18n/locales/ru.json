@@ -2946,7 +2946,7 @@
     "laneOf": "лейн {{n}} из {{count}}",
     "filtered": "(с фильтром)",
     "nounTicketIn": "тикет в {{stage}}",
-    "stageOf": "{{n}} из {{count}} в {{stage}}",
+    "stageOf": "{{n}} из {{count}} в <stage>{{stage}}</stage>",
     "previousNoun": "Предыдущий {{noun}}",
     "nextNoun": "Следующий {{noun}}",
     "stepKeysTip": "[ и ] — шаг назад и вперёд",

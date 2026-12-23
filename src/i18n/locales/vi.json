@@ -2722,7 +2722,7 @@
     "laneOf": "lane {{n}} trên {{count}}",
     "filtered": "(đã lọc)",
     "nounTicketIn": "ticket trong {{stage}}",
-    "stageOf": "{{n}} trên {{count}} trong {{stage}}",
+    "stageOf": "{{n}} trên {{count}} trong <stage>{{stage}}</stage>",
     "previousNoun": "{{noun}} trước",
     "nextNoun": "{{noun}} sau",
     "stepKeysTip": "[ và ] để lùi và tiến",

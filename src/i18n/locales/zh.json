@@ -2722,7 +2722,7 @@
     "laneOf": "lane {{n}}/{{count}}",
     "filtered": "（已筛选）",
     "nounTicketIn": "{{stage}}中的 ticket",
-    "stageOf": "{{stage}} {{n}}/{{count}}",
+    "stageOf": "<stage>{{stage}}</stage> {{n}}/{{count}}",
     "previousNoun": "上一个 {{noun}}",
     "nextNoun": "下一个 {{noun}}",
     "stepKeysTip": "[ 和 ] 后退和前进",

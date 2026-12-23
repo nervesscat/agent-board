@@ -2722,7 +2722,7 @@
     "laneOf": "lane {{n}} dari {{count}}",
     "filtered": "(difilter)",
     "nounTicketIn": "tiket di {{stage}}",
-    "stageOf": "{{n}} dari {{count}} di {{stage}}",
+    "stageOf": "{{n}} dari {{count}} di <stage>{{stage}}</stage>",
     "previousNoun": "{{noun}} sebelumnya",
     "nextNoun": "{{noun}} berikutnya",
     "stepKeysTip": "[ dan ] untuk mundur dan maju",
