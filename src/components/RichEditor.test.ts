@@ -1295,6 +1295,27 @@ describe('RichEditor code blocks that hold fence lines', () => {
 })
 
 /**
+ * Two plus signs are text: C++ and i++ keep their spaces, and `++word++` is not an underline the page cannot show. The
+ * editor has no underline.
+ */
+describe('RichEditor plus signs in text', () => {
+  it.each([
+    ['C++ and C++20', 'Port the C++ and C++20 parts.'],
+    ['i++ and j++', 'Use i++ or j++ in loops'],
+    ['marked with plus signs', 'Start ++important++ to read'],
+  ])('keeps the text of %s as written, and reads it as plain text', (_name, md) => {
+    expect(roundTrip(md)).toBe(md)
+    expect(roundTrip(roundTrip(md))).toBe(md)
+    const [paragraph] = markdown.parse(md).content ?? []
+    expect(paragraph?.content?.map((n) => n.marks)).toEqual([undefined])
+  })
+
+  it('has no underline in the editor', () => {
+    expect(Object.keys(schema.marks)).not.toContain('underline')
+  })
+})
+
+/**
  * A paragraph after a numbered list in a bullet item, starting with a space: the space is written as an entity, and
  * the reader must read the entity back as the space (not as the literal text).
  */

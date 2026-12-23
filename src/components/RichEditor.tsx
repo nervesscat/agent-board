@@ -346,6 +346,8 @@ export function richExtensions(placeholder = '') {
       orderedList: false,
       blockquote: false,
       codeBlock: false,
+      // Underline writes ++text++, which the page and the agents do not read as underline: the editor has none.
+      underline: false,
     }),
     CodeBlockWithIndentedFence,
     ListItemWithParagraphs,
