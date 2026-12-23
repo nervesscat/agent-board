@@ -161,6 +161,20 @@ function looseTextAsParagraph(token: { type?: string; raw?: string; text?: strin
 }
 
 /**
+ * The helpers an item's children are written with, where a divider that follows text gets a blank line in front: `---`
+ * right under a line reads back as a heading, so the divider is written as a block of its own, as a quote is.
+ */
+function itemHelpers(node: JSONContent, h: MarkdownRendererHelpers): MarkdownRendererHelpers {
+  const renderChild = (child: JSONContent, index: number) => {
+    const text = h.renderChild?.(child, index) ?? h.renderChildren([child])
+    return child.type === 'horizontalRule' && node.content?.[index - 1]?.type === 'paragraph'
+      ? `\n${text}`
+      : text
+  }
+  return { ...h, renderChild }
+}
+
+/**
  * A list item whose first block is not a paragraph (a code block, say) has that block right after its marker. The library
  * writes the lines of that block after the first with no indent, so the item ends at the block's second line. Those lines
  * go under the marker, as the item's other blocks are written: under a numbered item's text, two spaces under a bullet.
@@ -213,7 +227,7 @@ const ListItemWithParagraphs = ListItem.extend({
     return { ...parsed, content }
   },
   renderMarkdown(node, h, ctx) {
-    let output = indentFirstBlock(node, this.parent?.(node, h, ctx) ?? '', h, ctx)
+    let output = indentFirstBlock(node, this.parent?.(node, itemHelpers(node, h), ctx) ?? '', h, ctx)
     // The library does not indent the lines of an item's first paragraph after the first, so one that starts like a
     // numbered step would read back as the next step. It goes under the step's text, as the item's other lines do.
     if (ctx?.parentType === 'orderedList') {
@@ -234,7 +248,7 @@ const TaskItemWithParagraphs = TaskItem.extend({
     return this.parent?.({ ...token, nestedTokens }, helpers) ?? []
   },
   renderMarkdown(node, h, ctx) {
-    return indentFirstBlock(node, this.parent?.(node, h, ctx) ?? '', h, ctx)
+    return indentFirstBlock(node, this.parent?.(node, itemHelpers(node, h), ctx) ?? '', h, ctx)
   },
 })
 

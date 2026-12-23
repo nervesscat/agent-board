@@ -1387,6 +1387,36 @@ describe('RichEditor plus signs in text', () => {
 })
 
 /**
+ * A divider in a list item after text: written with a blank line in front, so the text is not read as a heading.
+ */
+describe('RichEditor dividers in list items', () => {
+  it('keeps a divider under the text of a list item a divider, not a heading', () => {
+    const md = '- one\n\n  ---\n\n  two'
+    const kinds = (source: string) =>
+      markdown.parse(source).content?.[0]?.content?.[0]?.content?.map((n) => n.type)
+    expect(kinds(md)).toEqual(['paragraph', 'horizontalRule', 'paragraph'])
+    const once = roundTrip(md)
+    expect(kinds(once)).toEqual(['paragraph', 'horizontalRule', 'paragraph'])
+    expect(roundTrip(once)).toBe(once)
+  })
+
+  it.each([
+    ['at the top level', 'one\n\n---\n\ntwo', ['paragraph', 'horizontalRule', 'paragraph']],
+    ['in a numbered item', '1. one\n\n   ---\n\n   two', ['paragraph', 'horizontalRule', 'paragraph']],
+    ['in a checklist item', '- [ ] one\n\n  ---\n\n  two', ['paragraph', 'horizontalRule', 'paragraph']],
+  ])('keeps a divider %s between its texts', (_name, md, kinds) => {
+    const block = (source: string) => {
+      const [first] = markdown.parse(source).content ?? []
+      return first?.type === 'paragraph' ? markdown.parse(source).content : first?.content?.[0]?.content
+    }
+    expect(block(md)?.map((n) => n.type)).toEqual(kinds)
+    const once = roundTrip(md)
+    expect(block(once)?.map((n) => n.type)).toEqual(kinds)
+    expect(roundTrip(once)).toBe(once)
+  })
+})
+
+/**
  * A paragraph after a numbered list in a bullet item, starting with a space: the space is written as an entity, and
  * the reader must read the entity back as the space (not as the literal text).
  */
