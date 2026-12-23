@@ -189,6 +189,11 @@ describe('merged', () => {
     // Built on the needed branch: it counts once that branch is in its own base.
     expect(await met(ticket('a', 'feat/a').id, { baseBranch: 'feat/a' })).toBe(false)
     expect(await met(ticket('landed', 'feat/landed').id, { baseBranch: 'feat/landed' })).toBe(true)
+    // Cut from the base and never committed to: in the base, not merged into it, while in progress.
+    git('branch', 'feat/cut', 'main')
+    expect(await met(ticket('cut', 'feat/cut').id)).toBe(false)
+    // Once done, its branch is in the base: as before.
+    expect(await met(ticket('cut', 'feat/cut', { status: 'done' }).id)).toBe(true)
   })
 })
 

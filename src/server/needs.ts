@@ -23,7 +23,15 @@ import {
   refsKey,
 } from './cleanup'
 import * as features from './features'
-import { holdsOwnWork, holdsWorkOf, isAncestor, refsMergedInto, type Reach, type Refs } from './git'
+import {
+  holdsOwnWork,
+  holdsWorkOf,
+  isAncestor,
+  mergedInto,
+  refsMergedInto,
+  type Reach,
+  type Refs,
+} from './git'
 import { type OpenTask, openTasks } from './openTasks'
 import { HttpError } from './http'
 import { getProject } from './projects'
@@ -252,8 +260,18 @@ async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<bool
   if (error) return false
   const sameRepo = ctx.repoOf(subject)?.id === repo.id
   const stacked = sameRepo && subject.baseBranch === need.branch
-  if (sameRepo && !stacked && landed(await reachOf(repo.repoPath, need.branch, [subject.baseBranch], refs)))
-    return true
+  if (sameRepo && !stacked) {
+    const reach = await reachOf(repo.repoPath, need.branch, [subject.baseBranch], refs)
+    // Still in progress, a branch that is in its base without a merge into it (cut from the base and never
+    // committed to, or fast-forwarded in) is not merged yet: the push state reads it the same way.
+    const tip = refs.local.get(need.branch) ?? refs.remote.get(need.branch) ?? ''
+    if (
+      reach &&
+      landed(reach) &&
+      (done || reach.state !== 'merged' || (await mergedInto(repo.repoPath, tip, reach.into)))
+    )
+      return true
+  }
   if (!done && !stacked) return false
   if (!branchRef(need.branch, refs)) return done
   return landed(await reachOf(repo.repoPath, need.branch, baseChain(need, ctx.byId, repo), refs))
