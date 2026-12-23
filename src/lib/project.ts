@@ -44,9 +44,13 @@ export function useCurrentProjectId(ids: readonly number[]): string | undefined 
   return remembered !== null && ids.some((id) => String(id) === remembered) ? remembered : undefined
 }
 
-/** The project with its repos; every module of a project reads repo names from here. */
-export const useProject = (id: string | number) =>
-  useQuery({ queryKey: ['project', String(id)], queryFn: () => get<Project>(`/api/projects/${id}`) })
+/** The project with its repos; every module of a project reads repo names from here. Nothing without an id. */
+export const useProject = (id: string | number | undefined) =>
+  useQuery({
+    queryKey: ['project', String(id)],
+    queryFn: () => get<Project>(`/api/projects/${id}`),
+    enabled: id !== undefined,
+  })
 
 /** None, the same list each time: what is drawn from it is not drawn anew. */
 const NO_AGENTS: ProjectAgent[] = []

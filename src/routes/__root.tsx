@@ -22,6 +22,7 @@ import { GettingStartedEntry, GettingStartedMenuItem } from '#/components/Gettin
 import { HostToolsBanner } from '#/components/HostToolsBanner'
 import { NotFound } from '#/components/NotFound'
 import { NotificationCenter } from '#/components/NotificationCenter'
+import { PageTitle } from '#/components/PageTitle'
 import { PreviewWindows } from '#/components/PreviewWindow'
 import { ProjectSwitcher } from '#/components/ProjectSwitcher'
 import { ReportDueBanner } from '#/components/ReportDueBanner'
@@ -137,6 +138,7 @@ function Board() {
   return (
     <TooltipProvider delay={TOOLTIP_DELAY}>
       <LanguageSync />
+      <PageTitle />
       {/* Opaque and padded for the phone's safe area: this bar is what paints the strip behind the status
           bar (viewport-fit=cover above), so a translucent bar would let the page's canvas show through. */}
       <header className="sticky top-0 z-20 border-b bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
