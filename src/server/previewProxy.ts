@@ -551,12 +551,20 @@ export function runtimeScript(prefix: string): string {
 })(${JSON.stringify(prefix)});`
 }
 
-/** The HTML with the runtime script in its head (or at the start of it, when it has none). */
+/**
+ * The HTML with the runtime script, ahead of every script of the page: a head's script runs before the
+ * page's others, and one that fetches would miss the prefix. Else it goes at the head's end, and a page with
+ * neither goes after its doctype, which stays first (or the page is drawn in quirks mode).
+ */
 export function injectRuntime(html: string, prefix: string): string {
   const script = `<script>${runtimeScript(prefix)}</script>`
+  const at = (i: number) => html.slice(0, i) + script + html.slice(i)
+  const firstScript = html.search(/<script[\s/>]/i)
+  if (firstScript >= 0) return at(firstScript)
   const head = html.search(/<\/head\s*>/i)
-  if (head >= 0) return html.slice(0, head) + script + html.slice(head)
-  return script + html
+  if (head >= 0) return at(head)
+  const doctype = /<!doctype[^>]*>/i.exec(html)
+  return at(doctype ? doctype.index + doctype[0].length : 0)
 }
 
 /** The upstream request, to the loopback address of the preview: its headers at once, then its body. */

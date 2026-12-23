@@ -104,6 +104,16 @@ function route(req: IncomingMessage, res: ServerResponse, body: Buffer) {
       Buffer.from('<html><head><meta charset="windows-1252"></head><body>caf\xe9</body></html>', 'latin1'),
     )
   }
+  if (p === '/no-head-end') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end('<!doctype html><title>x</title><p>hi')
+  }
+  if (p === '/head-script') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end(
+      "<!doctype html><html><head><script>fetch('/api/data')</script></head><body>head</body></html>",
+    )
+  }
   if (p === '/big') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
     return res.end(Buffer.alloc(proxy.HTML_CAP_BYTES + 1, 'a'))
@@ -1016,6 +1026,20 @@ describe('the body', () => {
     expect(Buffer.from(await bin.arrayBuffer())).toEqual(Buffer.from([0, 1, 2, 255, 254, 13, 10]))
     const js = await serve(request(previewPath(wsA, RUN, 'app.js'), { headers: bearer(TOKEN.builder) }))
     expect(await js.text()).toBe('const x = "/api/y";\r\n')
+  })
+
+  it('puts the runtime before the page’s own scripts, and after the doctype when the page has no head end', async () => {
+    const head = await (
+      await serve(request(previewPath(wsA, RUN, 'head-script'), { headers: bearer(TOKEN.builder) }))
+    ).text()
+    expect(head.indexOf('<script>(function (p)')).toBeGreaterThan(-1)
+    expect(head.indexOf('<script>(function (p)')).toBeLessThan(head.indexOf("fetch('/api/data')"))
+
+    const bare = await (
+      await serve(request(previewPath(wsA, RUN, 'no-head-end'), { headers: bearer(TOKEN.builder) }))
+    ).text()
+    expect(bare.startsWith('<!doctype html><script>(function (p)')).toBe(true)
+    expect(bare.endsWith('<title>x</title><p>hi')).toBe(true)
   })
 
   it('decodes an HTML page by its charset, sends it as UTF-8, and refuses one bigger than the cap', async () => {
