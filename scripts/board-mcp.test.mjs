@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { messagesOf } from './board-mcp.mjs'
+import { idleTimeoutMs, messagesOf } from './board-mcp.mjs'
 
 const bridge = path.join(path.dirname(fileURLToPath(import.meta.url)), 'board-mcp.mjs')
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-bridge-'))
@@ -260,5 +260,28 @@ describe('board-mcp, the stdio bridge to the board', () => {
       ),
     ).toEqual([{ id: 1 }, { id: 2 }])
     expect(messagesOf('application/json', '  ')).toEqual([])
+  })
+
+  it('keeps a request open as long as the board may block on it: wait_for_answer gets its own window', () => {
+    const call = (name, args) => ({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    })
+    const minute = 60_000
+    // Ordinary calls keep the 120 s window: a board that hangs is still noticed.
+    expect(idleTimeoutMs(call('get_ticket', { ticketId: 1 }))).toBe(2 * minute)
+    expect(idleTimeoutMs({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).toBe(2 * minute)
+    // wait_for_answer blocks for its timeoutSeconds (1800 by default), and the board sends nothing meanwhile.
+    expect(idleTimeoutMs(call('wait_for_answer', { ticketId: 1 }))).toBeGreaterThanOrEqual(1800_000)
+    expect(
+      idleTimeoutMs(call('wait_for_answer', { ticketId: 1, timeoutSeconds: 600 })),
+    ).toBeGreaterThanOrEqual(600_000)
+    expect(idleTimeoutMs(call('wait_for_answer', { ticketId: 1, timeoutSeconds: 5 }))).toBe(2 * minute)
+    // A batch takes the longest window of its requests.
+    expect(
+      idleTimeoutMs([call('get_ticket', { ticketId: 1 }), call('wait_for_answer', { ticketId: 1 })]),
+    ).toBeGreaterThanOrEqual(1800_000)
   })
 })

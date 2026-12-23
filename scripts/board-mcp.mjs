@@ -100,8 +100,28 @@ function tunnel(proxy, target, timeoutMs) {
 /** Failures that come before the board could have read the request: safe to send again. */
 const NOT_SENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH'])
 
+/** How long a request may go without a byte: ordinary calls get two minutes. */
+const IDLE_MS = 120_000
+/** wait_for_answer blocks for its timeoutSeconds (1800 at most) and the board sends nothing meanwhile. */
+const WAIT_MAX_MS = 1800_000
+const WAIT_GRACE_MS = 30_000
+
+/** The idle window for a message (or batch): a blocking wait's own length, plus a grace for its answer. */
+export function idleTimeoutMs(msg) {
+  let ms = IDLE_MS
+  for (const m of Array.isArray(msg) ? msg : [msg]) {
+    if (m?.method !== 'tools/call' || m.params?.name !== 'wait_for_answer') continue
+    const secs = Number(m.params.arguments?.timeoutSeconds ?? WAIT_MAX_MS / 1000)
+    const waitMs = Number.isFinite(secs)
+      ? Math.min(Math.max(secs, 0), WAIT_MAX_MS / 1000) * 1000
+      : WAIT_MAX_MS
+    ms = Math.max(ms, waitMs + WAIT_GRACE_MS)
+  }
+  return ms
+}
+
 /** One POST to the board: `{status, type, body, sessionId}`. */
-async function post(cfg, payload, sessionId, timeoutMs = 120_000) {
+async function post(cfg, payload, sessionId, timeoutMs = IDLE_MS) {
   const { target, proxy } = cfg
   const headers = {
     // As the URL names it (Node would add :80 to a tunnelled request's Host).
@@ -115,7 +135,7 @@ async function post(cfg, payload, sessionId, timeoutMs = 120_000) {
   if (cfg.agentName) headers['x-agent-name'] = cfg.agentName
   let socket = null
   if (proxy)
-    socket = await tunnel(proxy, target, timeoutMs).catch((err) => {
+    socket = await tunnel(proxy, target, IDLE_MS).catch((err) => {
       throw Object.assign(err, { beforeSend: true })
     })
   const lib = target.protocol === 'https:' ? https : http
@@ -209,7 +229,7 @@ export function startBridge(env = process.env, input = process.stdin, output = p
     try {
       await ensureUp()
       try {
-        res = await post(cfg, payload, sessionId)
+        res = await post(cfg, payload, sessionId, idleTimeoutMs(msg))
       } catch (err) {
         // The network is down (an answer of any status resolves the post): bring it up again, once for
         // every request failing now, then retry. A request the board may have read is never sent twice.
@@ -219,7 +239,7 @@ export function startBridge(env = process.env, input = process.stdin, output = p
         )
         reUp ??= ensureUp(true).finally(() => (reUp = null))
         await reUp
-        res = await post(cfg, payload, sessionId)
+        res = await post(cfg, payload, sessionId, idleTimeoutMs(msg))
       }
     } catch (err) {
       return ids.forEach((id) =>
