@@ -37,7 +37,8 @@ test('the tab is titled CrossBoard on every page', async ({ page, api, project }
 })
 
 test('the top bar links home with the CrossBoard lockup', async ({ page }) => {
-  await page.goto(`/projects/${seededProject().id}/repositories`)
+  const id = seededProject().id
+  await page.goto(`/projects/${id}/repositories`)
   await expect(page.getByRole('heading', { name: 'Repositories' })).toBeVisible()
   const home = homeLink(page)
   await expect(home).toHaveCount(1)
@@ -46,7 +47,7 @@ test('the top bar links home with the CrossBoard lockup', async ({ page }) => {
   await expect(page.getByRole('banner')).not.toContainText('Agent Board')
   await home.click()
   // Home keeps the project this page is in: the address names it.
-  await expect(page).toHaveURL(/\/(\?project=\w+)?$/)
+  await expect(page).toHaveURL(new RegExp(`/\\?project=${id}$`))
   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
 })
 

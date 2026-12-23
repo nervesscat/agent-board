@@ -209,7 +209,7 @@ test('a fresh board walks the steps to 4 of 4, and the entry stays gone after', 
   await page.getByRole('button', { name: 'Pages' }).click()
   await page.getByRole('link', { name: 'Getting started · 3/4' }).click()
   // Home keeps the project the page was in, in its address, and the section after it.
-  await expect(page).toHaveURL(/\/(\?project=\w+)?#getting-started$/)
+  await expect(page).toHaveURL(new RegExp(`/\\?project=${projectId}#getting-started$`))
   await expect(page.getByText('Getting started · 3 of 4')).toBeVisible()
   await stepState(page, 'Connect an agent', 'Done')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
