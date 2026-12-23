@@ -918,7 +918,8 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
           if (e.key === 'Enter') done(true)
           if (e.key === 'Escape') done(false)
         }}
-        className="h-9 text-lg font-semibold"
+        // As the title it stands in for, at every width (a field is `md:text-sm`), and no taller than its line.
+        className="-my-0.5 h-8 text-xl font-semibold tracking-tight md:text-xl"
       />
     )
   return (

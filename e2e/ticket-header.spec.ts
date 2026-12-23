@@ -119,6 +119,17 @@ test('the stuck header has the page background, light and dark', async ({ page, 
   expect(seen[0]).not.toBe(seen[1])
 })
 
+test('the title keeps its size and its place while it is renamed', async ({ page, api, project }) => {
+  const t = await api.ticket({ title: 'A name to change', status: 'in_progress' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const size = (l: Locator) => l.evaluate((el) => getComputedStyle(el).fontSize)
+  const before = { size: await size(title(page)), height: (await box(ticketHeader(page))).height }
+  await page.getByRole('button', { name: 'A name to change' }).click()
+  const field = page.getByRole('textbox', { name: 'Title' })
+  await expect(field).toBeFocused()
+  expect({ size: await size(field), height: (await box(ticketHeader(page))).height }).toEqual(before)
+})
+
 test('renames the ticket from the stuck title, and the status changes from the stuck header', async ({
   page,
   api,
