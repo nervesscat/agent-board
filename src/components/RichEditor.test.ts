@@ -1442,6 +1442,29 @@ describe('RichEditor numbered items that start with a checkbox', () => {
 })
 
 /**
+ * A numbered list that starts at 0: its steps keep 0 and 1, so a sentence that names a step points at the right one.
+ */
+describe('RichEditor numbered lists that start at 0', () => {
+  it.each([
+    [
+      'from 0',
+      '0. Back up\n1. Migrate\n\nIf step 1 fails, redo step 0.',
+      '0. Back up\n1. Migrate\n\nIf step 1 fails, redo step 0.',
+    ],
+    ['from 3 (control)', '3. Back up\n4. Migrate\n\nEnd.', '3. Back up\n4. Migrate\n\nEnd.'],
+    [
+      'from 0 inside a bullet',
+      '- Steps:\n  0. Back up\n  1. Migrate\n- Then.',
+      '- Steps:\n  \n  0. Back up\n  1. Migrate\n- Then.',
+    ],
+  ])('keeps the numbers of a list %s on each save', (_name, md, saved) => {
+    const once = roundTrip(md)
+    expect(once).toBe(saved)
+    expect(roundTrip(once)).toBe(once)
+  })
+})
+
+/**
  * A paragraph after a numbered list in a bullet item, starting with a space: the space is written as an entity, and
  * the reader must read the entity back as the space (not as the literal text).
  */

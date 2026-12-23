@@ -228,6 +228,9 @@ const ListItemWithParagraphs = ListItem.extend({
   },
   renderMarkdown(node, h, ctx) {
     let output = indentFirstBlock(node, this.parent?.(node, itemHelpers(node, h), ctx) ?? '', h, ctx)
+    // A numbered list from 0: the library writes its items from 1 (it reads a start of 0 as 1), so the item's number is written here.
+    if (ctx?.parentType === 'orderedList' && ctx.meta?.parentAttrs?.start === 0)
+      output = output.replace(/^\d+/, String(ctx.index))
     // The library does not indent the lines of an item's first paragraph after the first, so one that starts like a
     // numbered step would read back as the next step. It goes under the step's text, as the item's other lines do.
     if (ctx?.parentType === 'orderedList') {
@@ -287,6 +290,8 @@ const OrderedListWithBlankLine = OrderedList.extend({
     tokenize(src, tokens, lexer) {
       const list = OrderedList.config.markdownTokenizer?.tokenize(src, tokens, lexer)
       if (!list || !list.items) return list
+      // The library reads a start of 0 as 1 (`number || 1`), so the first number is read again.
+      if (/^\s*0[.)](?:[ \t]|$)/.test(list.raw ?? '')) list.start = 0
       // The item's lines are taken from the list's text: an item's raw leaves out the numbered items nested in it.
       const texts: string[] = []
       for (const line of (list.raw ?? '').split('\n')) {
@@ -299,6 +304,12 @@ const OrderedListWithBlankLine = OrderedList.extend({
       })
       return list
     },
+  },
+  parseMarkdown(token, helpers) {
+    const parsed = this.parent?.(token, helpers) ?? []
+    // The library's reader turns a start of 0 into 1 (see the tokenizer above), so the list keeps its 0 here.
+    if (Array.isArray(parsed) || parsed.type !== 'orderedList' || token.start !== 0) return parsed
+    return { ...parsed, attrs: { ...parsed.attrs, start: 0 } }
   },
   renderMarkdown(node, h, ctx) {
     const list = this.parent?.(node, h, ctx) ?? ''
