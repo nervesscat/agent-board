@@ -919,6 +919,7 @@
   "daily": {
     "title": "Diário",
     "subtitle": "O relatório do período e o que foi feito hora a hora.",
+    "loadError": "Não foi possível carregar este dia: {{error}}",
     "previousDay": "Dia anterior",
     "nextDay": "Próximo dia",
     "opening": "Abrindo o Diário…"
@@ -2260,6 +2261,7 @@
     "list": "Lista",
     "archived": "Arquivados",
     "noMatch": "Nenhum ticket corresponde a “{{query}}”.",
+    "loadError": "Não foi possível carregar os tickets: {{error}}",
     "clearSearch": "Limpar a busca",
     "state": "Estado",
     "clearState": "Limpar o filtro de estado",
@@ -2320,6 +2322,7 @@
   "prQueue": {
     "title": "Fila de PRs",
     "subtitle": "PRs para revisar e os seus, por estado de revisão.",
+    "loadError": "Não foi possível carregar os PRs: {{error}}",
     "filters": {
       "me": {
         "label": "Para revisar",

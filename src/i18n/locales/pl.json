@@ -941,6 +941,7 @@
   "daily": {
     "title": "Dzienny",
     "subtitle": "Raport z okresu i to, co zostało zrobione godzina po godzinie.",
+    "loadError": "Nie udało się wczytać tego dnia: {{error}}",
     "previousDay": "Poprzedni dzień",
     "nextDay": "Następny dzień",
     "opening": "Otwieranie Dziennego…"
@@ -2382,6 +2383,7 @@
     "list": "Lista",
     "archived": "Zarchiwizowane",
     "noMatch": "Żadne zgłoszenie nie pasuje do „{{query}}”.",
+    "loadError": "Nie udało się wczytać zgłoszeń: {{error}}",
     "clearSearch": "Wyczyść wyszukiwanie",
     "state": "Stan",
     "clearState": "Wyczyść filtr stanu",
@@ -2446,6 +2448,7 @@
   "prQueue": {
     "title": "Kolejka PR",
     "subtitle": "PR do recenzji i twoje własne, według stanu recenzji.",
+    "loadError": "Nie udało się wczytać PR-ów: {{error}}",
     "filters": {
       "me": {
         "label": "Do recenzji",

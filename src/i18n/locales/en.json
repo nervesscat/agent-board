@@ -919,6 +919,7 @@
   "daily": {
     "title": "Daily",
     "subtitle": "The period's report, and what got done hour by hour.",
+    "loadError": "Could not load this day: {{error}}",
     "previousDay": "Previous day",
     "nextDay": "Next day",
     "opening": "Opening Daily…"
@@ -2260,6 +2261,7 @@
     "list": "List",
     "archived": "Archived",
     "noMatch": "No tickets match “{{query}}”.",
+    "loadError": "Could not load the tickets: {{error}}",
     "clearSearch": "Clear the search",
     "state": "State",
     "clearState": "Clear the state filter",
@@ -2320,6 +2322,7 @@
   "prQueue": {
     "title": "PR queue",
     "subtitle": "PRs to review and your own, by review state.",
+    "loadError": "Could not load the PRs: {{error}}",
     "filters": {
       "me": {
         "label": "To review",

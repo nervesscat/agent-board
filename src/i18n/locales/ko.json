@@ -908,6 +908,7 @@
   "daily": {
     "title": "일일",
     "subtitle": "해당 기간의 보고서와 시간대별 완료 내역이에요.",
+    "loadError": "이 날의 내용을 불러오지 못했어요: {{error}}",
     "previousDay": "이전 날",
     "nextDay": "다음 날",
     "opening": "일일 보고서 여는 중…"
@@ -2198,6 +2199,7 @@
     "list": "목록",
     "archived": "보관됨",
     "noMatch": "“{{query}}”에 맞는 티켓이 없어요.",
+    "loadError": "티켓을 불러오지 못했어요: {{error}}",
     "clearSearch": "검색 지우기",
     "state": "상태",
     "clearState": "상태 필터 지우기",
@@ -2257,6 +2259,7 @@
   "prQueue": {
     "title": "PR 대기열",
     "subtitle": "리뷰할 PR과 내 PR을 리뷰 상태별로 보여줘요.",
+    "loadError": "PR을 불러오지 못했어요: {{error}}",
     "filters": {
       "me": {
         "label": "리뷰할 것",

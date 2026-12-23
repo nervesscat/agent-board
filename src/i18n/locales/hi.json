@@ -919,6 +919,7 @@
   "daily": {
     "title": "दैनिक",
     "subtitle": "अवधि की रिपोर्ट, और घंटे-दर-घंटे क्या पूरा हुआ।",
+    "loadError": "यह दिन लोड नहीं हो सका: {{error}}",
     "previousDay": "पिछला दिन",
     "nextDay": "अगला दिन",
     "opening": "दैनिक खुल रहा है…"
@@ -2260,6 +2261,7 @@
     "list": "सूची",
     "archived": "आर्काइव्ड",
     "noMatch": "“{{query}}” से कोई ticket नहीं मिला।",
+    "loadError": "ticket लोड नहीं हो सके: {{error}}",
     "clearSearch": "खोज साफ़ करें",
     "state": "स्थिति",
     "clearState": "स्थिति फ़िल्टर साफ़ करें",
@@ -2320,6 +2322,7 @@
   "prQueue": {
     "title": "PR कतार",
     "subtitle": "रिव्यू के लिए PR और आपके अपने, रिव्यू की स्थिति के अनुसार।",
+    "loadError": "PR लोड नहीं हो सके: {{error}}",
     "filters": {
       "me": {
         "label": "रिव्यू के लिए",

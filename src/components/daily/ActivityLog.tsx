@@ -12,7 +12,7 @@ import { SettingsChangeDiff } from '#/components/daily/SettingsChangeDiff'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '#/components/ui/accordion'
 import { Button } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
-import type { DailyPayload } from '#/lib/api'
+import { errorMessage, type DailyPayload } from '#/lib/api'
 import { clock } from '#/lib/format'
 import { remember } from '#/lib/remembered'
 import { cn } from '#/lib/utils'
@@ -53,8 +53,8 @@ export function ActivityLog({
   activity: DailyPayload['activity'] | undefined
   /** The activity shown is the previous day's, until this day's arrives. */
   stale?: boolean
-  /** The read failed: nothing is drawn, not a loading status. */
-  failed?: boolean
+  /** Why the read failed, said in the activity's place. */
+  failed?: unknown
   projectId?: number
   date: string
 }) {
@@ -62,7 +62,9 @@ export function ActivityLog({
   const [open, setOpen] = useOpenHours(projectId ?? 'all', date)
   // An empty previous day kept while this one loads is not this day's answer: no empty message yet.
   if (!activity || (stale && !activity.length))
-    return failed ? null : (
+    return failed ? (
+      <Empty>{t('daily.loadError', { error: errorMessage(failed) })}</Empty>
+    ) : (
       <DelayedLoading label={t('loading.activity')}>
         <SkeletonCard lines={5} />
       </DelayedLoading>

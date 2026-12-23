@@ -102,7 +102,7 @@ export function DailyView({
       <ActivityLog
         activity={data?.activity}
         stale={isPlaceholderData}
-        failed={Boolean(error)}
+        failed={error}
         projectId={projectId}
         date={date}
       />

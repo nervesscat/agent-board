@@ -908,6 +908,7 @@
   "daily": {
     "title": "日报",
     "subtitle": "本期报告，以及按小时记录的完成事项。",
+    "loadError": "无法加载这一天：{{error}}",
     "previousDay": "前一天",
     "nextDay": "后一天",
     "opening": "正在打开日报…"
@@ -2198,6 +2199,7 @@
     "list": "列表",
     "archived": "已归档",
     "noMatch": "没有符合“{{query}}”的 ticket。",
+    "loadError": "无法加载 ticket：{{error}}",
     "clearSearch": "清除搜索",
     "state": "状态",
     "clearState": "清除状态筛选",
@@ -2257,6 +2259,7 @@
   "prQueue": {
     "title": "PR 队列",
     "subtitle": "待评审的 PR 和你自己的 PR，按评审状态分类。",
+    "loadError": "无法加载 PR：{{error}}",
     "filters": {
       "me": {
         "label": "待评审",

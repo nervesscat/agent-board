@@ -908,6 +908,7 @@
   "daily": {
     "title": "デイリー",
     "subtitle": "期間のレポートと、1時間ごとの完了内容です。",
+    "loadError": "この日を読み込めませんでした: {{error}}",
     "previousDay": "前日",
     "nextDay": "翌日",
     "opening": "デイリーを開いています…"
@@ -2198,6 +2199,7 @@
     "list": "リスト",
     "archived": "アーカイブ済み",
     "noMatch": "「{{query}}」に一致するチケットはありません。",
+    "loadError": "チケットを読み込めませんでした: {{error}}",
     "clearSearch": "検索をクリア",
     "state": "状態",
     "clearState": "状態のフィルターをクリア",
@@ -2257,6 +2259,7 @@
   "prQueue": {
     "title": "PRキュー",
     "subtitle": "レビューするPRと自分のPRを、レビューの状態別に表示します。",
+    "loadError": "PRを読み込めませんでした: {{error}}",
     "filters": {
       "me": {
         "label": "レビュー待ち",

@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { Empty } from '#/components/Empty'
 import { FilterCount } from '#/components/FilterCount'
 import { DelayedLoading } from '#/components/Loading'
 import { NewTicket } from '#/components/NewTicket'
@@ -139,10 +140,14 @@ function Features() {
   // The board's list. Both lists sit under `ticketsKey(id)`, so whatever refreshes the board
   // refreshes the archive and its count too.
   const key = ticketsKey(id, 'root')
-  const { data, isLoading } = useQuery({ ...ticketsQuery(id, 'root'), refetchInterval: 10_000 })
+  const { data, isLoading, error } = useQuery({ ...ticketsQuery(id, 'root'), refetchInterval: 10_000 })
   // The board's columns scroller: the header's stage buttons step it.
   const boardScroller = useRef<HTMLDivElement>(null)
-  const { data: archived, isLoading: archiveLoading } = useQuery({
+  const {
+    data: archived,
+    isLoading: archiveLoading,
+    error: archiveError,
+  } = useQuery({
     ...ticketsQuery(id, 'archived'),
     refetchInterval: 30_000,
   })
@@ -357,6 +362,9 @@ function Features() {
   // has not loaded (or failed), the top level, so a filter still finds the top-level tickets it matches.
   const laneWide = view === 'list' && filtering
   const unsearched = laneWide && everyTicket.data ? everyTicket.data : (data ?? [])
+  // The error of the list on show while none of it was read: said in its place, since "no tickets" is an answer.
+  const unread =
+    view === 'archived' ? !archived && archiveError : !data && !(laneWide && everyTicket.data) && error
   // How many of the rows the Tags filter leaves are in each state, so the State filter can say.
   const inTag = (searching ? (found.data ?? []) : unsearched).filter(tagged)
   const counts = Object.fromEntries(
@@ -458,6 +466,8 @@ function Features() {
               )}
             </div>
           )
+        ) : unread ? (
+          <Empty>{t('ticketList.loadError', { error: errorMessage(unread) })}</Empty>
         ) : view === 'archived' ? (
           archiveLoading ? (
             <RowsLoading />

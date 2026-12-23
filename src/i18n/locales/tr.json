@@ -919,6 +919,7 @@
   "daily": {
     "title": "Günlük",
     "subtitle": "Dönemin raporu ve saat saat yapılanlar.",
+    "loadError": "Bu gün yüklenemedi: {{error}}",
     "previousDay": "Önceki gün",
     "nextDay": "Sonraki gün",
     "opening": "Günlük açılıyor…"
@@ -2260,6 +2261,7 @@
     "list": "Liste",
     "archived": "Arşivlenen",
     "noMatch": "“{{query}}” ile eşleşen ticket yok.",
+    "loadError": "Ticket'lar yüklenemedi: {{error}}",
     "clearSearch": "Aramayı temizle",
     "state": "Durum",
     "clearState": "Durum filtresini temizle",
@@ -2320,6 +2322,7 @@
   "prQueue": {
     "title": "PR kuyruğu",
     "subtitle": "İncelenecek PR'lar ve kendi PR'ların, inceleme durumuna göre.",
+    "loadError": "PR'lar yüklenemedi: {{error}}",
     "filters": {
       "me": {
         "label": "İncelenecek",

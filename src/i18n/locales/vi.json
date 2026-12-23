@@ -908,6 +908,7 @@
   "daily": {
     "title": "Hằng ngày",
     "subtitle": "Báo cáo của kỳ, và những gì đã xong theo từng giờ.",
+    "loadError": "Không tải được ngày này: {{error}}",
     "previousDay": "Ngày trước",
     "nextDay": "Ngày sau",
     "opening": "Đang mở Hằng ngày…"
@@ -2198,6 +2199,7 @@
     "list": "Danh sách",
     "archived": "Đã lưu trữ",
     "noMatch": "Không có ticket nào khớp “{{query}}”.",
+    "loadError": "Không tải được các ticket: {{error}}",
     "clearSearch": "Xóa tìm kiếm",
     "state": "Trạng thái",
     "clearState": "Xóa bộ lọc trạng thái",
@@ -2257,6 +2259,7 @@
   "prQueue": {
     "title": "Hàng đợi PR",
     "subtitle": "PR cần review và PR của bạn, theo trạng thái review.",
+    "loadError": "Không tải được các PR: {{error}}",
     "filters": {
       "me": {
         "label": "Cần review",

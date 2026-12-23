@@ -908,6 +908,7 @@
   "daily": {
     "title": "Harian",
     "subtitle": "Laporan periode, dan apa yang selesai jam demi jam.",
+    "loadError": "Tidak bisa memuat hari tersebut: {{error}}",
     "previousDay": "Hari sebelumnya",
     "nextDay": "Hari berikutnya",
     "opening": "Membuka Harian…"
@@ -2198,6 +2199,7 @@
     "list": "Daftar",
     "archived": "Diarsipkan",
     "noMatch": "Tidak ada tiket yang cocok dengan “{{query}}”.",
+    "loadError": "Tidak bisa memuat tiket: {{error}}",
     "clearSearch": "Hapus pencarian",
     "state": "Status",
     "clearState": "Hapus filter status",
@@ -2257,6 +2259,7 @@
   "prQueue": {
     "title": "Antrean PR",
     "subtitle": "PR untuk ditinjau dan milik Anda, menurut status tinjauan.",
+    "loadError": "Tidak bisa memuat PR: {{error}}",
     "filters": {
       "me": {
         "label": "Untuk ditinjau",

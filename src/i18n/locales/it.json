@@ -919,6 +919,7 @@
   "daily": {
     "title": "Giornaliero",
     "subtitle": "Il report del periodo e ciò che è stato fatto ora per ora.",
+    "loadError": "Impossibile caricare questo giorno: {{error}}",
     "previousDay": "Giorno precedente",
     "nextDay": "Giorno successivo",
     "opening": "Apertura di Giornaliero…"
@@ -2260,6 +2261,7 @@
     "list": "Elenco",
     "archived": "Archiviati",
     "noMatch": "Nessun ticket corrisponde a “{{query}}”.",
+    "loadError": "Impossibile caricare i ticket: {{error}}",
     "clearSearch": "Azzera la ricerca",
     "state": "Stato",
     "clearState": "Azzera il filtro di stato",
@@ -2320,6 +2322,7 @@
   "prQueue": {
     "title": "Coda PR",
     "subtitle": "PR da rivedere e le tue, per stato di revisione.",
+    "loadError": "Impossibile caricare le PR: {{error}}",
     "filters": {
       "me": {
         "label": "Da rivedere",

@@ -128,7 +128,7 @@ function PrQueue() {
     navigate({ search: (s) => ({ ...s, filter: 'me', reviewer: r }), replace: true })
     remember(REVIEWER_KEY, r)
   }
-  const { data, isLoading, isFetching, error } = useQuery({
+  const { data, isFetching, error } = useQuery({
     queryKey: key,
     queryFn: () => get<PrRow[]>(`/api/projects/${id}/prs`),
     refetchInterval: 60_000,
@@ -239,7 +239,10 @@ function PrQueue() {
                 <Tip key={f.key} content={tr(`prQueue.filters.${f.key}.title`)}>
                   <TabsTrigger value={f.key} className={NO_UNDERLINE}>
                     {tr(`prQueue.filters.${f.key}.label`)}
-                    <CountBadge className="ml-1">{waitingCount(data ?? [], f.key, reviewer)}</CountBadge>
+                    {/* Not read yet, or not at all, is no count: a 0 says that nothing waits. */}
+                    <CountBadge className="ml-1">
+                      {data ? waitingCount(data, f.key, reviewer) : '–'}
+                    </CountBadge>
                   </TabsTrigger>
                 </Tip>
               ))}
@@ -256,15 +259,19 @@ function PrQueue() {
           </Button>
         </div>
       </div>
-      {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
-      {isLoading ? (
-        <Skeleton className="h-40" />
+      {error && data && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      {!data ? (
+        error ? (
+          <Empty>{tr('prQueue.loadError', { error: errorMessage(error) })}</Empty>
+        ) : (
+          <Skeleton className="h-40" />
+        )
       ) : (
         <ChipTabs
           chips={TABS.map((t) => ({
             ...t,
             label: tr(`prQueue.tabs.${t.key}`),
-            count: stageCount(data ?? [], filter, reviewer, t.key),
+            count: stageCount(data, filter, reviewer, t.key),
           }))}
           value={tab}
           onChange={pickTab}

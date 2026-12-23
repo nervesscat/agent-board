@@ -919,6 +919,7 @@
   "daily": {
     "title": "Daily",
     "subtitle": "Der Bericht der Periode und was Stunde für Stunde erledigt wurde.",
+    "loadError": "Dieser Tag konnte nicht geladen werden: {{error}}",
     "previousDay": "Voriger Tag",
     "nextDay": "Nächster Tag",
     "opening": "Öffne Daily…"
@@ -2260,6 +2261,7 @@
     "list": "Liste",
     "archived": "Archiviert",
     "noMatch": "Keine Tickets passen zu „{{query}}“.",
+    "loadError": "Die Tickets konnten nicht geladen werden: {{error}}",
     "clearSearch": "Suche zurücksetzen",
     "state": "Status",
     "clearState": "Statusfilter zurücksetzen",
@@ -2320,6 +2322,7 @@
   "prQueue": {
     "title": "PR-Warteschlange",
     "subtitle": "PRs zum Prüfen und deine eigenen, nach Review-Status.",
+    "loadError": "Die PRs konnten nicht geladen werden: {{error}}",
     "filters": {
       "me": {
         "label": "Zu prüfen",

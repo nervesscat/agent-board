@@ -919,6 +919,7 @@
   "daily": {
     "title": "Quotidien",
     "subtitle": "Le rapport de la période, et ce qui a été fait heure par heure.",
+    "loadError": "Impossible de charger cette journée : {{error}}",
     "previousDay": "Jour précédent",
     "nextDay": "Jour suivant",
     "opening": "Ouverture de Quotidien…"
@@ -2260,6 +2261,7 @@
     "list": "Liste",
     "archived": "Archivés",
     "noMatch": "Aucun ticket ne correspond à « {{query}} ».",
+    "loadError": "Impossible de charger les tickets : {{error}}",
     "clearSearch": "Effacer la recherche",
     "state": "État",
     "clearState": "Effacer le filtre d’état",
@@ -2320,6 +2322,7 @@
   "prQueue": {
     "title": "File des PR",
     "subtitle": "Les PR à revoir et les vôtres, par état de revue.",
+    "loadError": "Impossible de charger les PR : {{error}}",
     "filters": {
       "me": {
         "label": "À revoir",
