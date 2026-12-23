@@ -237,7 +237,7 @@ export function WorkflowPage({
   // A kind of step the custom workflow lacks put in, where the order allows it.
   const addKind = (id: string) =>
     edit((t) => {
-      const next = addStep(stepsOf(t), id)
+      const next = addStep(stepsOf(t), id, refOf(current, project?.kinds, project?.principalKind))
       if (!next.ok) throw new Error(next.reason)
       return withOrder(t, next.order)
     })
