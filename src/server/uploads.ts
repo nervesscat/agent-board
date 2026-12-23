@@ -129,7 +129,18 @@ export async function saveFromPath(given: string, actor: string) {
   if (!path.isAbsolute(filePath)) throw new HttpError(400, 'path must be absolute')
   if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile())
     throw new HttpError(400, `${filePath} is not a file`)
-  return store(filePath, mimeFor(filePath), fs.readFileSync(filePath), actor)
+  // Too big is refused before the file is read: a buffer cannot hold more than 2 GiB.
+  if (fs.statSync(filePath).size > MAX_BYTES)
+    throw new HttpError(413, `file exceeds ${MAX_BYTES / 1024 / 1024} MB`)
+  let bytes: Buffer
+  try {
+    bytes = fs.readFileSync(filePath)
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code
+    if (code === 'EACCES' || code === 'EPERM') throw new HttpError(403, `the board cannot read ${filePath}`)
+    throw err
+  }
+  return store(filePath, mimeFor(filePath), bytes, actor)
 }
 
 /**
