@@ -58,6 +58,23 @@ test('the principal kind is a radio among the kinds checked in the settings (cri
   await expect
     .poll(async () => (await ok<Project>(human.get(`/api/projects/${created.id}`))).principalKind)
     .toBe('music')
+  // One kind left leads by itself: there is nothing to pick.
+  await expect(lead).toHaveCount(0)
+})
+
+test('the New project dialog asks for the principal kind only once there are two kinds', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByText('New project…').click()
+  const dialog = page.getByRole('dialog', { name: 'New project' })
+  await expect(dialog.getByLabel('Name', { exact: true })).toBeFocused()
+  const lead = dialog.getByRole('radiogroup', { name: 'Principal kind' })
+  await expect(lead).toHaveCount(0)
+  await dialog.getByRole('checkbox', { name: 'Music' }).check()
+  await expect(lead.getByRole('radio')).toHaveCount(2)
+  await expect(lead.getByRole('radio', { name: 'Software' })).toBeChecked()
+  await dialog.getByRole('checkbox', { name: 'Software' }).uncheck()
+  await expect(lead).toHaveCount(0)
 })
 
 test('a software project that followed Content, then turned to music, keeps its notice on Standard, and keeping it saves Standard', async ({

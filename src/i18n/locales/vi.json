@@ -1708,7 +1708,7 @@
     "newProject": "Dự án mới…",
     "manage": "Quản lý dự án…",
     "newTitle": "Dự án mới",
-    "newDescription": "Dự án gom các repo. Thêm repo của nó từ trang Repo của dự án.",
+    "newDescription": "Dự án giữ các ticket, tệp và agent của nó ở một nơi.",
     "name": "Tên",
     "create": "Tạo",
     "manageDescription": "Đổi tên hoặc xóa dự án. Thêm, chuyển hoặc gỡ repo của nó ở trang Repo của dự án.",

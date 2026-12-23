@@ -180,7 +180,7 @@ test('a fresh board walks the steps to 4 of 4, and the entry stays gone after', 
 
   // 2. The first project, made from the checklist, lands on its Repositories page.
   await page.getByRole('button', { name: 'New project' }).click()
-  await page.getByPlaceholder('Name').fill('First')
+  await page.getByLabel('Name', { exact: true }).fill('First')
   await page.getByRole('button', { name: 'Create' }).click()
   await expect(page).toHaveURL(/\/projects\/\d+\/repositories$/)
   const projectId = Number(/projects\/(\d+)/.exec(page.url())![1])

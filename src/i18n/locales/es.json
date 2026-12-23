@@ -1757,7 +1757,7 @@
     "newProject": "Nuevo proyecto…",
     "manage": "Gestionar proyectos…",
     "newTitle": "Nuevo proyecto",
-    "newDescription": "Un proyecto agrupa repositorios. Añade los suyos desde su página Repositorios.",
+    "newDescription": "Un proyecto reúne sus tickets, archivos y agentes en un solo lugar.",
     "name": "Nombre",
     "create": "Crear",
     "manageDescription": "Cambia el nombre de un proyecto o elimínalo. Añade, mueve o quita sus repositorios en su página Repositorios.",

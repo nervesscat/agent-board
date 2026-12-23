@@ -1757,7 +1757,7 @@
     "newProject": "Nouveau projet…",
     "manage": "Gérer les projets…",
     "newTitle": "Nouveau projet",
-    "newDescription": "Un projet regroupe des dépôts. Ajoutez-y des dépôts depuis sa page Dépôts.",
+    "newDescription": "Un projet réunit ses tickets, ses fichiers et ses agents au même endroit.",
     "name": "Nom",
     "create": "Créer",
     "manageDescription": "Renommez ou supprimez un projet. Ajoutez, déplacez ou retirez ses dépôts sur sa page Dépôts.",

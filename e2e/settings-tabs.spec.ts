@@ -244,7 +244,7 @@ test('a project made from the switcher on the project tab becomes its tab', asyn
   const name = `Made ${project.name}`
   await page.getByRole('button', { name: 'Project', exact: true }).click()
   await page.getByRole('button', { name: /New project/ }).click()
-  await page.getByPlaceholder('Name').fill(name)
+  await page.getByLabel('Name', { exact: true }).fill(name)
   await page.getByRole('button', { name: 'Create' }).click()
   await expect(projectTab(page, name)).toHaveAttribute('aria-selected', 'true')
   await expect(page).toHaveURL(/\/settings\?tab=project&project=\d+$/)

@@ -1757,7 +1757,7 @@
     "newProject": "New project…",
     "manage": "Manage projects…",
     "newTitle": "New project",
-    "newDescription": "A project groups repositories. Add its repos from its Repositories page.",
+    "newDescription": "A project keeps its tickets, files and agents in one place.",
     "name": "Name",
     "create": "Create",
     "manageDescription": "Rename or delete a project. Add, move or remove its repos on its Repositories page.",

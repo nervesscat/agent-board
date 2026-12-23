@@ -1757,7 +1757,7 @@
     "newProject": "Neues Projekt…",
     "manage": "Projekte verwalten…",
     "newTitle": "Neues Projekt",
-    "newDescription": "Ein Projekt gruppiert Repositories. Füge seine Repos auf seiner Seite Repositories hinzu.",
+    "newDescription": "Ein Projekt hält seine Tickets, Dateien und Agents an einem Ort zusammen.",
     "name": "Name",
     "create": "Erstellen",
     "manageDescription": "Projekt umbenennen oder löschen. Repos hinzufügen, verschieben oder entfernen auf seiner Seite Repositories.",

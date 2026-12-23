@@ -1708,7 +1708,7 @@
     "newProject": "新项目…",
     "manage": "管理项目…",
     "newTitle": "新项目",
-    "newDescription": "项目把仓库归为一组。在它的“仓库”页添加仓库。",
+    "newDescription": "项目把它的 ticket、文件和智能体放在一处。",
     "name": "名称",
     "create": "创建",
     "manageDescription": "重命名或删除项目。在它的“仓库”页添加、移动或移除仓库。",
