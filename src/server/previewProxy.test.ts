@@ -104,6 +104,11 @@ function route(req: IncomingMessage, res: ServerResponse, body: Buffer) {
       Buffer.from('<html><head><meta charset="windows-1252"></head><body>caf\xe9</body></html>', 'latin1'),
     )
   }
+  if (p === '/reset') {
+    // 204, 205 and 304 answer with no body; 205 is the one a Response refused to carry.
+    res.writeHead(205)
+    return res.end()
+  }
   if (p === '/no-head-end') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
     return res.end('<!doctype html><title>x</title><p>hi')
@@ -1249,6 +1254,16 @@ describe('the body', () => {
       got += decoder.decode(value)
     }
     expect(got).toContain('event: two')
+  })
+})
+
+describe('a status with no body', () => {
+  it('answers 205 Reset Content through the board as the preview did', async () => {
+    const res = await serve(
+      request(previewPath(wsA, RUN, 'reset'), { method: 'POST', body: 'x', headers: bearer(TOKEN.builder) }),
+    )
+    expect(res.status).toBe(205)
+    expect(await res.text()).toBe('')
   })
 })
 

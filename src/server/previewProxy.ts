@@ -744,7 +744,8 @@ async function answerOf(
     }
   }
   headers.set('referrer-policy', 'same-origin')
-  if (opts.method === 'HEAD' || status === 204 || status === 304) {
+  // A status that has no body (205 too, which a Response may not carry one with).
+  if (opts.method === 'HEAD' || status === 204 || status === 205 || status === 304) {
     res.resume()
     return new Response(null, { status, headers })
   }
