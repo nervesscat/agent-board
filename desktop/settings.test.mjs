@@ -24,6 +24,7 @@ import {
   exitReason,
   HEALTHY_RESET_MS,
   isPortFree,
+  portBlock,
   LOGIN_SHELL_MS,
   loginShellPath,
   mergePath,
@@ -442,6 +443,13 @@ describe('isPortFree', () => {
     const port = await listen('127.0.0.1')
     await new Promise((r) => servers.pop()?.close(r))
     expect(await isPortFree(port)).toBe(true)
+  })
+
+  it('says a port this user may not listen on is denied, not busy, and one something listens on busy', async () => {
+    // Below 1024 this user may not listen on Linux or macOS unless it is root; nothing listens on 81 here.
+    const root = process.platform !== 'win32' && process.getuid?.() === 0
+    expect(await portBlock(81)).toBe(process.platform === 'win32' || root ? null : 'denied')
+    expect(await portBlock(await listen('127.0.0.1'))).toBe('busy')
   })
 
   it('is false while something listens on 127.0.0.1', async () => {

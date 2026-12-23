@@ -49,9 +49,10 @@ import {
   configTemplate,
   ensureWritableDir,
   exitReason,
-  isPortFree,
   nearestFolder,
+  portBlock,
   portBusyMessage,
+  portDeniedMessage,
   readConfigFile,
   resolveSettings,
   restartPlan,
@@ -261,13 +262,21 @@ async function start() {
   }
   if (settings.mode === 'remote') return startConnect()
   // Linux: the login shell's PATH for the server, looked up while the port is checked.
-  const [free, serverEnv] = await Promise.all([
-    isPortFree(settings.port),
+  const [blocked, serverEnv] = await Promise.all([
+    portBlock(settings.port),
     withLoginPath(settings.serverEnv, { configPath: settings.configPath }),
   ])
   settings.serverEnv = serverEnv
-  if (!free)
-    return fatal('cannotStart', () => portBusyMessage(settings.port, configFile), configFile, OPEN_SETTINGS)
+  if (blocked)
+    return fatal(
+      'cannotStart',
+      () =>
+        blocked === 'denied'
+          ? portDeniedMessage(settings.port, configFile)
+          : portBusyMessage(settings.port, configFile),
+      configFile,
+      OPEN_SETTINGS,
+    )
   try {
     fs.mkdirSync(path.join(settings.dataDir, 'logs'), { recursive: true })
   } catch (err) {

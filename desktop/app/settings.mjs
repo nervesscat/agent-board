@@ -303,25 +303,40 @@ const LOOPBACKS = ['127.0.0.1', '::1']
  * @param {number} port
  */
 export async function isPortFree(port) {
+  return (await portBlock(port)) === null
+}
+
+/**
+ * Why `port` cannot be used on loopback: 'busy' when something listens there, 'denied' when this user may
+ * not listen on it (below 1024 on Linux and macOS, say), and null when it is free (isPortFree).
+ * @param {number} port
+ * @returns {Promise<'busy' | 'denied' | null>}
+ */
+export async function portBlock(port) {
   // The connections first: the bind probes listen for a moment, and must not answer them.
-  if (!(await Promise.all(LOOPBACKS.map((host) => refuses(port, host)))).every(Boolean)) return false
-  for (const host of LOOPBACKS) if (!(await canBind(port, host))) return false
-  return true
+  if (!(await Promise.all(LOOPBACKS.map((host) => refuses(port, host)))).every(Boolean)) return 'busy'
+  for (const host of LOOPBACKS) {
+    const bound = await canBind(port, host)
+    if (bound !== 'free') return bound
+  }
+  return null
 }
 
 /**
  * @param {number} port
  * @param {string} host
- * @returns {Promise<boolean>}
+ * @returns {Promise<'free' | 'busy' | 'denied'>}
  */
 const canBind = (port, host) =>
   new Promise((resolve) => {
     const probe = net.createServer()
-    probe.once('error', (/** @type {NodeJS.ErrnoException} */ e) =>
+    probe.once('error', (/** @type {NodeJS.ErrnoException} */ e) => {
       // No IPv6 on this machine: nothing can hold [::1] either.
-      resolve(e.code === 'EADDRNOTAVAIL' || e.code === 'EAFNOSUPPORT'),
-    )
-    probe.once('listening', () => probe.close(() => resolve(true)))
+      if (e.code === 'EADDRNOTAVAIL' || e.code === 'EAFNOSUPPORT') resolve('free')
+      else if (e.code === 'EACCES' || e.code === 'EPERM') resolve('denied')
+      else resolve('busy')
+    })
+    probe.once('listening', () => probe.close(() => resolve('free')))
     probe.listen(port, host)
   })
 
@@ -355,6 +370,15 @@ const refuses = (port, host) =>
 export const portBusyMessage = (port, configFile) =>
   `Port ${port} is already in use: another copy of the board, or another program, listens on it. ` +
   `Stop it, or set another PORT in ${configFile}, and start the app again.`
+
+/**
+ * What the dialog says when this user may not listen on the port.
+ * @param {number} port
+ * @param {string} configFile
+ */
+export const portDeniedMessage = (port, configFile) =>
+  `This user is not allowed to listen on port ${port} (the system keeps some ports for administrators). ` +
+  `Set another PORT in ${configFile}, and start the app again.`
 
 /**
  * The last `max` characters of a log, from a line start where it can: what a dialog shows of it.
