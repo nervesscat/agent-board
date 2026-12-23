@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, ok, test } from './fixtures'
 
 /** The look picker in Settings: a card per look, applied at once and remembered, and the stored value checked. */
 
@@ -72,4 +72,16 @@ test('typing a colour keeps it while the field is typed', async ({ page }) => {
     'aria-pressed',
     'true',
   )
+})
+
+test('a toast is set in the typeface of the page', async ({ page, project, human }) => {
+  // The toaster's own stylesheet names the system's fonts; only some looks set theirs over it.
+  await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'daily' } }))
+  await page.goto(`/projects/${project.id}/daily`)
+  // Turning the report off says so in a toast, with its Undo.
+  await page.getByRole('switch', { name: 'Report' }).first().click()
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
+  await expect(toast).toBeVisible()
+  const font = (el: Element) => getComputedStyle(el).fontFamily
+  expect(await toast.evaluate(font)).toBe(await page.locator('body').evaluate(font))
 })
