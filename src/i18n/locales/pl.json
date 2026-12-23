@@ -2825,7 +2825,7 @@
   "notifications": {
     "title": "Powiadomienia",
     "clearFinished": "Wyczyść zakończone",
-    "empty": "Nic nie działa",
+    "empty": "Brak powiadomień",
     "dismiss": "Zamknij {{label}}",
     "of": "{{done}} z {{total}}",
     "starting": "Start…",

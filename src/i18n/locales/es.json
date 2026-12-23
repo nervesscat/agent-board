@@ -2678,7 +2678,7 @@
   "notifications": {
     "title": "Notificaciones",
     "clearFinished": "Quitar terminadas",
-    "empty": "Nada en ejecución",
+    "empty": "Sin notificaciones",
     "dismiss": "Descartar {{label}}",
     "of": "{{done}} de {{total}}",
     "starting": "Iniciando…",

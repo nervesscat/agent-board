@@ -2603,7 +2603,7 @@
   "notifications": {
     "title": "Notifikasi",
     "clearFinished": "Hapus yang selesai",
-    "empty": "Tidak ada yang berjalan",
+    "empty": "Tidak ada notifikasi",
     "dismiss": "Tutup {{label}}",
     "of": "{{done}} dari {{total}}",
     "starting": "Memulai…",

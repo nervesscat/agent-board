@@ -2676,7 +2676,7 @@
   "notifications": {
     "title": "Notifications",
     "clearFinished": "Clear finished",
-    "empty": "Nothing running",
+    "empty": "No notifications",
     "dismiss": "Dismiss {{label}}",
     "of": "{{done}} of {{total}}",
     "starting": "Starting…",

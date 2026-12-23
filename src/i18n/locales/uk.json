@@ -2825,7 +2825,7 @@
   "notifications": {
     "title": "Сповіщення",
     "clearFinished": "Прибрати завершені",
-    "empty": "Нічого не виконується",
+    "empty": "Немає сповіщень",
     "dismiss": "Закрити {{label}}",
     "of": "{{done}} із {{total}}",
     "starting": "Запуск…",

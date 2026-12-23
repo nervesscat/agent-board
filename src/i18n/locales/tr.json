@@ -2676,7 +2676,7 @@
   "notifications": {
     "title": "Bildirimler",
     "clearFinished": "Bitenleri temizle",
-    "empty": "Çalışan bir şey yok",
+    "empty": "Bildirim yok",
     "dismiss": "Kapat: {{label}}",
     "of": "{{total}} içinden {{done}}",
     "starting": "Başlatılıyor…",

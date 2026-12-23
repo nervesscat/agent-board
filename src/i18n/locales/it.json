@@ -2676,7 +2676,7 @@
   "notifications": {
     "title": "Notifiche",
     "clearFinished": "Rimuovi concluse",
-    "empty": "Nulla in esecuzione",
+    "empty": "Nessuna notifica",
     "dismiss": "Chiudi {{label}}",
     "of": "{{done}} di {{total}}",
     "starting": "Avvio…",

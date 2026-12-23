@@ -2603,7 +2603,7 @@
   "notifications": {
     "title": "Thông báo",
     "clearFinished": "Xóa mục đã xong",
-    "empty": "Không có gì đang chạy",
+    "empty": "Không có thông báo",
     "dismiss": "Đóng {{label}}",
     "of": "{{done}} trên {{total}}",
     "starting": "Đang bắt đầu…",

@@ -2603,7 +2603,7 @@
   "notifications": {
     "title": "通知",
     "clearFinished": "清除已完成",
-    "empty": "没有运行中的项",
+    "empty": "没有通知",
     "dismiss": "关闭 {{label}}",
     "of": "{{done}}/{{total}}",
     "starting": "启动中…",

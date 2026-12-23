@@ -2676,7 +2676,7 @@
   "notifications": {
     "title": "నోటిఫికేషన్‌లు",
     "clearFinished": "ముగిసినవి క్లియర్",
-    "empty": "ఏదీ నడవడం లేదు",
+    "empty": "నోటిఫికేషన్‌లు లేవు",
     "dismiss": "{{label}}ను మూసివేయి",
     "of": "{{total}}లో {{done}}",
     "starting": "మొదలవుతోంది…",

@@ -2676,7 +2676,7 @@
   "notifications": {
     "title": "বিজ্ঞপ্তি",
     "clearFinished": "শেষ হওয়াগুলো সাফ করুন",
-    "empty": "কিছু চলছে না",
+    "empty": "কোনো বিজ্ঞপ্তি নেই",
     "dismiss": "{{label}} সরিয়ে দিন",
     "of": "{{total}}-এর {{done}}",
     "starting": "শুরু হচ্ছে…",

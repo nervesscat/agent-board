@@ -78,7 +78,7 @@ test('the bell opens an empty panel, keeps the Pages menu reachable and returns 
   await expect(bell).toHaveAttribute('aria-expanded', 'true')
   const panel = panelOf(page)
   await expect(panel).toBeVisible()
-  await expect(panel).toContainText('Nothing running')
+  await expect(panel).toContainText('No notifications')
   await expect(panel.getByRole('progressbar')).toHaveCount(0)
   await expect(panel.getByRole('button', { name: 'Clear finished' })).toHaveCount(0)
 
@@ -357,7 +357,7 @@ test('an agent opens a tracked card that moves and ends in the panel, then a not
   await expect(noticeItem).toHaveCount(0)
   await expect(bell).toHaveText('')
   await panel.getByRole('button', { name: 'Clear finished' }).click()
-  await expect(panel.getByText('Nothing running')).toBeVisible()
+  await expect(panel.getByText('No notifications')).toBeVisible()
 })
 
 test('one list of a job, a tracked card and a notice, newest first, with the badge over all three', async ({

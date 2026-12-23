@@ -2603,7 +2603,7 @@
   "notifications": {
     "title": "通知",
     "clearFinished": "完了分をクリア",
-    "empty": "実行中のものはありません",
+    "empty": "通知はありません",
     "dismiss": "{{label}} を閉じる",
     "of": "{{total}}件中{{done}}件",
     "starting": "開始中…",

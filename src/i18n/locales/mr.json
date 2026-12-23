@@ -2676,7 +2676,7 @@
   "notifications": {
     "title": "सूचना",
     "clearFinished": "संपलेले साफ करा",
-    "empty": "काही चालू नाही",
+    "empty": "कोणतीही सूचना नाही",
     "dismiss": "{{label}} बंद करा",
     "of": "{{total}} पैकी {{done}}",
     "starting": "सुरू होत आहे…",

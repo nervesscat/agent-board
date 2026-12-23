@@ -2678,7 +2678,7 @@
   "notifications": {
     "title": "Notifications",
     "clearFinished": "Effacer les terminées",
-    "empty": "Rien en cours",
+    "empty": "Aucune notification",
     "dismiss": "Fermer {{label}}",
     "of": "{{done}} sur {{total}}",
     "starting": "Démarrage…",

@@ -195,7 +195,7 @@ test('dismiss and snooze hide an alert, and a snooze offers hours and days', asy
   await expect(menu.getByRole('button')).toHaveText(['1 hour', '1 day', '7 days'])
   await menu.getByRole('button', { name: '1 day' }).click()
   await expect(itemOf(page, 'Snooze me')).toHaveCount(0)
-  await expect(panelOf(page)).toContainText('Nothing running')
+  await expect(panelOf(page)).toContainText('No notifications')
   const titles = (await feedOf(human, project)).map((i) => i.title)
   expect(titles).not.toContain('Dismiss me')
   expect(titles).not.toContain('Snooze me')
@@ -213,7 +213,7 @@ test('a project alert shows in its own project only', async ({ page, project, hu
   await page.goto(`/projects/${other.id}`)
   await expect(bellOf(page)).toBeVisible()
   await bellOf(page).click()
-  await expect(panelOf(page)).toContainText('Nothing running')
+  await expect(panelOf(page)).toContainText('No notifications')
 })
 
 test('muting a kind from the panel hides it here, and the project settings switch brings it back', async ({
