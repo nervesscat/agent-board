@@ -38,6 +38,7 @@ import {
 import { repoLabel, useProject } from '#/lib/project'
 import { recall, remember, useRestoreRemembered, whenArrived } from '#/lib/remembered'
 import { anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
+import { cn } from '#/lib/utils'
 
 // ?result=<id> opens that review result over the queue (a verdict on a card links there); ?filter= is
 // the filter picked (none, or one not offered: the one this browser remembers, else To review);
@@ -224,15 +225,20 @@ function PrQueue() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      {/* On a phone Refresh sits beside the name, over the filters: after them it took a row of its own. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{tr('prQueue.title')}</h1>
           <p className="text-sm text-muted-foreground">{tr('prQueue.subtitle')}</p>
         </div>
         {/* The filter choices and Refresh sit top right on every filter, and wrap among themselves and,
             when they cannot sit beside the title, onto a line of their own: a phone shows no sideways scroll. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Tabs value={filter} onValueChange={(v) => pickFilter(v as PrFilter)} className="max-w-full">
+        <div className="contents sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:gap-2">
+          <Tabs
+            value={filter}
+            onValueChange={(v) => pickFilter(v as PrFilter)}
+            className="max-w-full max-sm:order-last max-sm:col-span-full"
+          >
             {/* Three choices with their counts do not fit one row of a phone: there they wrap onto a second. */}
             <TabsList className="max-w-full flex-wrap group-data-horizontal/tabs:h-auto sm:flex-nowrap sm:group-data-horizontal/tabs:h-8">
               {FILTERS.map((f) => (
@@ -383,13 +389,15 @@ function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: s
       className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border p-3"
     >
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+        {/* On a phone the text has the card's whole width, and the buttons go under it. */}
+        <div className="min-w-0 flex-1 max-sm:basis-full">
+          {/* One text: what follows a long title comes after its last word, not beside its lines. */}
+          <div className="space-x-2 [overflow-wrap:anywhere] [&>*]:align-middle">
             <PrAlert pr={pr} />
             <a href={pr.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
               #{pr.number} {pr.title}
             </a>
-            <ExternalLink className="size-3 text-muted-foreground" />
+            <ExternalLink className="inline size-3 text-muted-foreground" />
             {repo && <Badge variant="secondary">{repo}</Badge>}
             <MergeAfter pr={pr} />
           </div>
@@ -435,7 +443,8 @@ function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: s
           )}
           {pr.hold && pr.holdNote && <p className="mt-2 text-sm">{pr.holdNote}</p>}
         </div>
-        <div className="flex items-center gap-1">
+        {/* A button's icon starts where the text over it does; a verdict has no padding to take back. */}
+        <div className={cn('flex items-center gap-1', !pr.latestReview && 'max-sm:-ml-2.5')}>
           {pr.latestReview && (
             <Tip content={pr.latestReview.fresh ? tr('prQueue.reviewFresh') : tr('prQueue.reviewStale')}>
               <Link to="/projects/$id/prs" params={{ id: projectId }} search={{ result: pr.latestReview.id }}>

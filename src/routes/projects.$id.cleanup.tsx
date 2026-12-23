@@ -232,13 +232,13 @@ function Cleanup() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight">{tr('cleanup.title')}</h1>
           <p className="text-sm text-muted-foreground">{tr('cleanup.intro')}</p>
         </div>
         <Button
-          className="w-full sm:w-auto"
+          className="shrink-0"
           variant="outline"
           size="sm"
           onClick={() => refetch()}
