@@ -4,6 +4,7 @@ import { and, asc, count, eq, isNull, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
+import { deleteThreadsOf } from './threadRemoval'
 import {
   DEFAULT_WORKFLOW_PRESET,
   presetIdAsRead,
@@ -450,6 +451,22 @@ export function setResumeTemplate(id: number, template: string | null, actor: st
 
 export function deleteProject(id: number, actor: string) {
   const p = getProject(id)
+  // The replies under its posts and the comments under its review results go with it: no foreign key reaches them.
+  const tickets = db
+    .select({ id: schema.tickets.id })
+    .from(schema.tickets)
+    .where(eq(schema.tickets.projectId, id))
+    .all()
+  const reviews = db
+    .select({ id: schema.reviewResults.id })
+    .from(schema.reviewResults)
+    .where(eq(schema.reviewResults.projectId, id))
+    .all()
+  deleteThreadsOf(
+    db,
+    tickets.map((t) => t.id),
+    reviews.map((r) => r.id),
+  )
   db.delete(schema.projects).where(eq(schema.projects.id, id)).run()
   logActivity({ projectId: null, actor, kind: 'project', text: `deleted project ${escapeMarkdown(p.name)}` })
 }

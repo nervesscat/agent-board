@@ -63,6 +63,11 @@ describe('deleteRepo', () => {
     const ownOne = db.select().from(schema.tickets).where(eq(schema.tickets.prId, prOne.id)).get()!
     const ownTwo = db.select().from(schema.tickets).where(eq(schema.tickets.prId, prTwo.id)).get()!
     features.addWorkspace(ownOne.id, { name: 'review' }, 'claude')
+    const ownPost = features.postUpdate(ownOne.id, 'a post on the PR ticket', [], 'enrique')
+    const ownReply = features.addComment(
+      { parentType: 'update', parentId: ownPost.id, body: 'a reply' },
+      'enrique',
+    )
     const feature = features.createTicket(projectId, { title: 'feature in one', repoId: one.id }, 'claude')
 
     repos.deleteRepo(one.id, 'enrique')
@@ -70,6 +75,7 @@ describe('deleteRepo', () => {
     // The removed repo's PR row, its ticket and that ticket's workspace are gone; the other repo's PR and ticket stay.
     expect(db.select().from(schema.prs).where(eq(schema.prs.id, prOne.id)).get()).toBeUndefined()
     expect(db.select().from(schema.tickets).where(eq(schema.tickets.id, ownOne.id)).get()).toBeUndefined()
+    expect(db.select().from(schema.comments).where(eq(schema.comments.id, ownReply.id)).get()).toBeUndefined()
     expect(
       db.select().from(schema.workspaces).where(eq(schema.workspaces.ticketId, ownOne.id)).all(),
     ).toEqual([])

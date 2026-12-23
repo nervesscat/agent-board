@@ -1940,3 +1940,75 @@ describe('the approved kind and the last done stage', () => {
     expect(features.listTickets(pid, { status: ['approved'] }).map((t) => t.id)).toEqual([go.id])
   })
 })
+
+describe('the replies of a deleted ticket or project', () => {
+  it('a ticket’s replies, and those under its lanes’ posts, are gone with it, and another ticket’s stay', () => {
+    const t = features.createTicket(projectId, { title: 'thread goes', repoId: otherRepo }, 'enrique')
+    const lane = features.createTicket(
+      projectId,
+      { title: 'lane goes', parentId: t.id, repoId: otherRepo },
+      'enrique',
+    )
+    const post = features.postUpdate(t.id, 'a post', [], 'enrique')
+    const laneRow = features.postUpdate(lane.id, 'a lane post', [], 'enrique')
+    const reply = features.addComment(
+      { parentType: 'update', parentId: post.id, body: 'reply goes' },
+      'enrique',
+    )
+    const laneReply = features.addComment(
+      { parentType: 'update', parentId: laneRow.id, body: 'lane reply goes' },
+      'enrique',
+    )
+    const kept = features.createTicket(projectId, { title: 'thread stays', repoId: otherRepo }, 'enrique')
+    const keptPost = features.postUpdate(kept.id, 'kept post', [], 'enrique')
+    const keptReply = features.addComment(
+      { parentType: 'update', parentId: keptPost.id, body: 'reply stays' },
+      'enrique',
+    )
+
+    features.deleteTicket(t.id, 'enrique')
+
+    const left = db
+      .select({ id: schema.comments.id })
+      .from(schema.comments)
+      .all()
+      .map((c) => c.id)
+    expect(left).not.toContain(reply.id)
+    expect(left).not.toContain(laneReply.id)
+    expect(left).toContain(keptReply.id)
+  })
+
+  it('a project’s replies are gone with it, and another project’s stay', async () => {
+    const projects = await import('./projects')
+    const doomed = db.insert(schema.projects).values({ name: 'doomed replies' }).returning().get().id
+    const keep = db.insert(schema.projects).values({ name: 'kept replies' }).returning().get().id
+    const repo = (project: number) =>
+      db
+        .insert(schema.repos)
+        .values({ projectId: project, name: 'app', repoPath: `/r/replies-${project}`, baseBranch: 'main' })
+        .returning()
+        .get().id
+    const t = features.createTicket(doomed, { title: 'doomed thread', repoId: repo(doomed) }, 'enrique')
+    const post = features.postUpdate(t.id, 'doomed post', [], 'enrique')
+    const reply = features.addComment(
+      { parentType: 'update', parentId: post.id, body: 'doomed reply' },
+      'enrique',
+    )
+    const other = features.createTicket(keep, { title: 'kept thread', repoId: repo(keep) }, 'enrique')
+    const otherPost = features.postUpdate(other.id, 'kept post', [], 'enrique')
+    const otherReply = features.addComment(
+      { parentType: 'update', parentId: otherPost.id, body: 'kept reply' },
+      'enrique',
+    )
+
+    projects.deleteProject(doomed, 'enrique')
+
+    const left = db
+      .select({ id: schema.comments.id })
+      .from(schema.comments)
+      .all()
+      .map((c) => c.id)
+    expect(left).not.toContain(reply.id)
+    expect(left).toContain(otherReply.id)
+  })
+})

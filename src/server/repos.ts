@@ -15,6 +15,7 @@ import { seedRepo } from './runConfig'
 import { relinkMergeTime } from './prs'
 import { forgetRepoRuns, stopRunsFor } from './runs'
 import { escapeMarkdown } from '#/lib/markdownPlain'
+import { deleteThreadsOf } from './threadRemoval'
 
 /** A local git checkout the board reads with git and gh. Every repo belongs to one project. */
 
@@ -591,6 +592,15 @@ export function deleteRepo(id: number, actor: string) {
         .where(inArray(schema.workspaces.ticketId, prTicketIds))
         .all()
       for (const w of workspaces) forgetPreview(w.id, actor)
+      deleteThreadsOf(
+        tx,
+        tx
+          .select({ id: schema.tickets.id })
+          .from(schema.tickets)
+          .where(inArray(schema.tickets.prId, repoPrIds))
+          .all()
+          .map((t) => t.id),
+      )
       tx.delete(schema.tickets).where(inArray(schema.tickets.prId, repoPrIds)).run()
       for (const t of tx
         .select({ id: schema.ticketRepos.ticketId })
