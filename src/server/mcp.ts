@@ -339,6 +339,8 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     description: string,
     shape: S,
     run: (args: z.infer<z.ZodObject<S>>) => unknown,
+    // strict: a key the shape does not name is refused, not dropped (a raw shape drops it before the tool runs).
+    { strict = false }: { strict?: boolean } = {},
   ) => {
     // A connection to a project with no software kind is not offered the tools that only act on code,
     // and not the parameters of the others that only a git project uses.
@@ -375,7 +377,12 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     }) as unknown as ToolCallback<S & { agentName: typeof AGENT_NAME }>
     server.registerTool(
       name,
-      { description: shownDescription, inputSchema: { ...shownShape, agentName: AGENT_NAME } },
+      {
+        description: shownDescription,
+        inputSchema: strict
+          ? z.object({ ...shownShape, agentName: AGENT_NAME }).strict()
+          : { ...shownShape, agentName: AGENT_NAME },
+      },
       cb,
     )
   }
@@ -1708,6 +1715,8 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     "Change how the project's reports are made: any of prompt, template, enabled, cadence, weekday, shiftStart, shiftEnd, workdays, alertMinutes and format; what you leave out stays. enabled turns the report on or off and keeps the schedule; cadence daily or weekly sets the schedule and, without enabled, turns the report on; cadence off is still taken as enabled false. Change prompt or template only when the human asked for that change in this conversation; each change is kept with the previous version, shows in the project's activity, and stays flagged for the human until they accept or revert it.",
     { projectId: z.number().int(), ...reports.reportSettingsShape },
     ({ projectId, ...patch }) => reports.setReportSettings(projectId, patch, actor, { agent: true }),
+    // The settings' own schema is strict: a field it does not take (the old dueTime) is refused here too.
+    { strict: true },
   )
   tool(
     'post_report',
