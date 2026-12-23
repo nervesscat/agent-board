@@ -589,6 +589,13 @@
       "when": 1797940814353,
       "tag": "20261222120014_resume_run_cli",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "6",
+      "when": 1798064100000,
+      "tag": "20261223221500_ticket_rows_follow_project",
+      "breakpoints": true
     }
   ]
 }

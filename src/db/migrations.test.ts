@@ -3435,3 +3435,69 @@ describe('20261213045327_cynical_ink (the report on/off column)', () => {
     sqlite.close()
   })
 })
+
+describe('20261223221500_ticket_rows_follow_project', () => {
+  it("moves the timeline, send-backs, run reports and workflow changes of a ticket to the ticket's project, keeping the rest", () => {
+    const sqlite = databaseAt('20261222120014_resume_run_cli')
+    const project = (name: string) =>
+      Number(sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run(name).lastInsertRowid)
+    const from = project('from')
+    const to = project('to')
+    // The ticket moved with its repo to `to`, and its rows stayed in `from`.
+    const ticket = Number(
+      sqlite
+        .prepare('INSERT INTO tickets (project_id, title, created_by) VALUES (?, ?, ?)')
+        .run(to, 'moved', 'enrique').lastInsertRowid,
+    )
+    const other = Number(
+      sqlite
+        .prepare('INSERT INTO tickets (project_id, title, created_by) VALUES (?, ?, ?)')
+        .run(from, 'stays', 'enrique').lastInsertRowid,
+    )
+    sqlite
+      .prepare('INSERT INTO ticket_events (ticket_id, project_id, kind, agent, by) VALUES (?, ?, ?, ?, ?)')
+      .run(ticket, from, 'stage', 'claude', 'enrique')
+    sqlite
+      .prepare('INSERT INTO ticket_events (ticket_id, project_id, kind, agent, by) VALUES (?, ?, ?, ?, ?)')
+      .run(other, from, 'stage', 'claude', 'enrique')
+    sqlite
+      .prepare(
+        'INSERT INTO ticket_send_backs (ticket_id, project_id, from_stage, to_stage, by) VALUES (?, ?, ?, ?, ?)',
+      )
+      .run(ticket, from, 'review', 'in_progress', 'enrique')
+    sqlite
+      .prepare('INSERT INTO run_reports (project_id, ticket_id, agent, author) VALUES (?, ?, ?, ?)')
+      .run(from, ticket, 'builder', 'builder')
+    sqlite
+      .prepare('INSERT INTO workflow_changes (project_id, ticket_id, changed_by, role) VALUES (?, ?, ?, ?)')
+      .run(from, ticket, 'enrique', 'human')
+    sqlite
+      .prepare(
+        'INSERT INTO workflow_changes (project_id, ticket_id, changed_by, role) VALUES (?, NULL, ?, ?)',
+      )
+      .run(from, 'enrique', 'human')
+    const projectOf = (table: string) =>
+      (
+        sqlite.prepare(`SELECT project_id FROM ${table} WHERE ticket_id = ?`).all(ticket) as {
+          project_id: number
+        }[]
+      ).map((r) => r.project_id)
+
+    migrate(drizzle(sqlite), {
+      migrationsFolder: migrationsUpTo('20261223221500_ticket_rows_follow_project'),
+    })
+
+    expect(projectOf('ticket_events')).toEqual([to])
+    expect(projectOf('ticket_send_backs')).toEqual([to])
+    expect(projectOf('run_reports')).toEqual([to])
+    expect(projectOf('workflow_changes')).toEqual([to])
+    // A row of a ticket that stayed, and a project-level change with no ticket, keep their project.
+    expect(sqlite.prepare('SELECT project_id FROM ticket_events WHERE ticket_id = ?').all(other)).toEqual([
+      { project_id: from },
+    ])
+    expect(sqlite.prepare('SELECT project_id FROM workflow_changes WHERE ticket_id IS NULL').all()).toEqual([
+      { project_id: from },
+    ])
+    sqlite.close()
+  })
+})
