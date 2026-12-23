@@ -603,6 +603,13 @@
       "when": 1798065000000,
       "tag": "20261223223000_lanes_follow_their_parent",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "6",
+      "when": 1798074000000,
+      "tag": "20261224010000_replies_of_deleted_threads",
+      "breakpoints": true
     }
   ]
 }

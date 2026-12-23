@@ -3540,3 +3540,42 @@ describe('20261223223000_lanes_follow_their_parent', () => {
     sqlite.close()
   })
 })
+
+describe('20261224010000_replies_of_deleted_threads', () => {
+  it('removes the replies and review comments whose post or review result is gone, and keeps the rest', () => {
+    const sqlite = databaseAt('20261223223000_lanes_follow_their_parent')
+    const project = Number(
+      sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run('replies').lastInsertRowid,
+    )
+    const ticket = Number(
+      sqlite
+        .prepare('INSERT INTO tickets (project_id, title, created_by) VALUES (?, ?, ?)')
+        .run(project, 'thread', 'enrique').lastInsertRowid,
+    )
+    const post = Number(
+      sqlite
+        .prepare('INSERT INTO updates (ticket_id, author, body) VALUES (?, ?, ?)')
+        .run(ticket, 'enrique', 'post').lastInsertRowid,
+    )
+    const comment = sqlite.prepare(
+      'INSERT INTO comments (parent_type, parent_id, author, body) VALUES (?, ?, ?, ?)',
+    )
+    const live = Number(comment.run('update', post, 'claude', 'live reply').lastInsertRowid)
+    const orphanReply = Number(comment.run('update', post + 1000, 'claude', 'orphan reply').lastInsertRowid)
+    const orphanReview = Number(
+      comment.run('review', 999999, 'claude', 'orphan review comment').lastInsertRowid,
+    )
+
+    migrate(drizzle(sqlite), {
+      migrationsFolder: migrationsUpTo('20261224010000_replies_of_deleted_threads'),
+    })
+
+    const left = (sqlite.prepare('SELECT id FROM comments ORDER BY id').all() as { id: number }[]).map(
+      (r) => r.id,
+    )
+    expect(left).toEqual([live])
+    expect(left).not.toContain(orphanReply)
+    expect(left).not.toContain(orphanReview)
+    sqlite.close()
+  })
+})
