@@ -2387,7 +2387,8 @@
       "lost": "Contacto perdido · {{duration}}",
       "noWord": "Sin noticias {{duration}}",
       "quiet": "En silencio {{duration}}",
-      "working": "Trabajando ahora · última noticia {{duration}}"
+      "working": "Trabajando ahora · última noticia {{duration}}",
+      "approved": "Nada abierto · aprobado, esperando el merge"
     },
     "unit": {
       "m": "{{count}}m",

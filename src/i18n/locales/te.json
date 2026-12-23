@@ -2387,7 +2387,8 @@
       "lost": "సంప్రదింపు తెగింది · {{duration}}",
       "noWord": "{{duration}} సమాచారం లేదు",
       "quiet": "{{duration}} నిశ్శబ్దం",
-      "working": "ఇప్పుడు పనిలో · చివరి మాట {{duration}}"
+      "working": "ఇప్పుడు పనిలో · చివరి మాట {{duration}}",
+      "approved": "ఏదీ తెరిచి లేదు · ఆమోదించబడింది, merge కోసం వేచి ఉంది"
     },
     "unit": {
       "m": "{{count}}ని",

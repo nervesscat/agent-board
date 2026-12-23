@@ -2387,7 +2387,8 @@
       "lost": "Bağlantı koptu · {{duration}}",
       "noWord": "{{duration}} haber yok",
       "quiet": "{{duration}} sessiz",
-      "working": "Şimdi çalışıyor · son haber {{duration}}"
+      "working": "Şimdi çalışıyor · son haber {{duration}}",
+      "approved": "Açık iş yok · onaylandı, merge bekliyor"
     },
     "unit": {
       "m": "{{count}}dk",

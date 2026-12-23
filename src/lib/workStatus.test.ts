@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
+import { createI18n, LANGUAGES, type Language } from '#/i18n'
 import type { LastHeard, Liveness, TimelineSpan, TimelineWait, WorkTotals } from '#/lib/workTimeline'
 
 import { clock } from './format'
@@ -541,6 +542,25 @@ describe('workLine: the one work-state line', () => {
       'Bug Found',
     )!
     expect(noWord.why).toBe(`in Bug Found, no agent heard from since ${clock(at('11:43'))}`)
+  })
+
+  it('says every line in the language shown, none left in English', () => {
+    const lines = [
+      timeline({ stage: stage('active'), waitingOnHuman: true }),
+      timeline({ stage: stage('approved') }),
+      timeline({ stage: stage('review') }),
+      timeline({ stage: stage('active'), liveness: liveness({ state: 'lost', since: at('11:44') }) }),
+      timeline({ stage: stage('active'), liveness: liveness({ state: 'stalled', spans: [] }) }),
+      timeline({ stage: stage('active'), progressAt: '2026-10-18T11:30:00.000Z' }),
+      timeline({ stage: stage('active'), liveness: liveness() }),
+      timeline({ stage: stage('active'), liveness: liveness({ state: 'idle', spans: [] }) }),
+    ]
+    const said = (language: Language) =>
+      lines.map((t) => workLine(t, NOW, null, createI18n(language).getFixedT(language))!.text)
+    const english = said('en')
+    expect(new Set(english).size).toBe(lines.length)
+    for (const language of LANGUAGES.filter((l) => l !== 'en'))
+      for (const [i, text] of said(language).entries()) expect(text, language).not.toBe(english[i])
   })
 
   it('never puts the state words on a surface: only workLine words them', () => {

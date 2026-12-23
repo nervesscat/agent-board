@@ -2324,7 +2324,8 @@
       "lost": "연락 끊김 · {{duration}}",
       "noWord": "{{duration}} 동안 소식 없음",
       "quiet": "{{duration}} 동안 조용함",
-      "working": "작업 중 · 마지막 소식 {{duration}}"
+      "working": "작업 중 · 마지막 소식 {{duration}}",
+      "approved": "열린 것 없음 · 승인됨, 병합 대기"
     },
     "unit": {
       "m": "{{count}}분",

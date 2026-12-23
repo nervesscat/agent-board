@@ -2324,7 +2324,8 @@
       "lost": "Kontak hilang · {{duration}}",
       "noWord": "Tanpa kabar {{duration}}",
       "quiet": "Senyap {{duration}}",
-      "working": "Sedang bekerja · kabar terakhir {{duration}}"
+      "working": "Sedang bekerja · kabar terakhir {{duration}}",
+      "approved": "Tidak ada yang terbuka · disetujui, menunggu di-merge"
     },
     "unit": {
       "m": "{{count}}mnt",

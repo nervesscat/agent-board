@@ -2324,7 +2324,8 @@
       "lost": "Mất liên lạc · {{duration}}",
       "noWord": "Không tin tức {{duration}}",
       "quiet": "Im lặng {{duration}}",
-      "working": "Đang làm · tin cuối {{duration}}"
+      "working": "Đang làm · tin cuối {{duration}}",
+      "approved": "Không có gì mở · đã duyệt, chờ merge"
     },
     "unit": {
       "m": "{{count}}ph",

@@ -2387,7 +2387,8 @@
       "lost": "Kontakt verloren · {{duration}}",
       "noWord": "Kein Lebenszeichen seit {{duration}}",
       "quiet": "Ruhig seit {{duration}}",
-      "working": "Arbeitet gerade · letztes Lebenszeichen vor {{duration}}"
+      "working": "Arbeitet gerade · letztes Lebenszeichen vor {{duration}}",
+      "approved": "Nichts offen · genehmigt, wartet aufs Mergen"
     },
     "unit": {
       "m": "{{count}} Min.",

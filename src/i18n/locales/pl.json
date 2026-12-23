@@ -2513,7 +2513,8 @@
       "lost": "Utracony kontakt · {{duration}}",
       "noWord": "Brak wieści {{duration}}",
       "quiet": "Cisza {{duration}}",
-      "working": "Pracuje · ostatnia wieść {{duration}}"
+      "working": "Pracuje · ostatnia wieść {{duration}}",
+      "approved": "Nic otwartego · zatwierdzone, czeka na scalenie"
     },
     "unit": {
       "m": "{{count}}min",

@@ -389,7 +389,7 @@ export function workLine(
   if (t.stage?.kind === 'approved')
     return {
       state: 'nothing',
-      text: `Nothing open · approved, waiting to merge`,
+      text: tr('workStatus.line.approved'),
       detail,
       why: '',
     }

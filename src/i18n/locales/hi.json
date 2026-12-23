@@ -2387,7 +2387,8 @@
       "lost": "संपर्क टूटा · {{duration}}",
       "noWord": "कोई ख़बर नहीं {{duration}}",
       "quiet": "शांत {{duration}}",
-      "working": "अभी काम पर · आख़िरी ख़बर {{duration}}"
+      "working": "अभी काम पर · आख़िरी ख़बर {{duration}}",
+      "approved": "कुछ खुला नहीं · मंज़ूर, merge की प्रतीक्षा"
     },
     "unit": {
       "m": "{{count}} मि",

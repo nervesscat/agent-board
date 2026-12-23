@@ -2317,14 +2317,15 @@
       "noWord": "連絡なし",
       "quiet": "動きなし",
       "working": "作業中",
-      "nothing": "未着手"
+      "nothing": "作業なし"
     },
     "line": {
       "yourTurn": "あなたの番 · {{duration}}待ち",
       "lost": "連絡途絶 · {{duration}}",
       "noWord": "連絡なし {{duration}}",
       "quiet": "動きなし {{duration}}",
-      "working": "作業中 · 最終連絡 {{duration}}"
+      "working": "作業中 · 最終連絡 {{duration}}",
+      "approved": "作業なし · 承認済み、マージ待ち"
     },
     "unit": {
       "m": "{{count}}分",
@@ -2338,10 +2339,10 @@
     "why": {
       "inStage": "{{stage}} にあり、{{time}}からエージェントの連絡なし",
       "waitingOn": "{{on}} を待っており、{{time}}から誰からも連絡なし",
-      "nothingOpen": "{{time}}から未着手",
+      "nothingOpen": "{{time}}から作業なし",
       "work": "作業",
-      "ended": "{{phase}}が{{time}}に終わってから未着手",
-      "endedQuote": "{{phase}}が{{time}}に終わってから未着手(「{{quote}}」)",
+      "ended": "{{phase}}が{{time}}に終わってから作業なし",
+      "endedQuote": "{{phase}}が{{time}}に終わってから作業なし(「{{quote}}」)",
       "noProgress": "{{time}}から進捗の投稿なし"
     },
     "verb": {

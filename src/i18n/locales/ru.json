@@ -2513,7 +2513,8 @@
       "lost": "Связь потеряна · {{duration}}",
       "noWord": "Без вестей {{duration}}",
       "quiet": "Тихо {{duration}}",
-      "working": "Работает · последнее слово {{duration}}"
+      "working": "Работает · последнее слово {{duration}}",
+      "approved": "Нет открытого · одобрен, ждёт слияния"
     },
     "unit": {
       "m": "{{count}} мин",

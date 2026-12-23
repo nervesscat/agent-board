@@ -2324,7 +2324,8 @@
       "lost": "失联 · {{duration}}",
       "noWord": "{{duration}}没有消息",
       "quiet": "{{duration}}没有动静",
-      "working": "正在工作 · 上次消息 {{duration}}"
+      "working": "正在工作 · 上次消息 {{duration}}",
+      "approved": "无进行项 · 已批准，等待合并"
     },
     "unit": {
       "m": "{{count}}分",
