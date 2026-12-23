@@ -255,6 +255,35 @@ describe('merged, when a merge commit of the branch carried a change', () => {
   })
 })
 
+describe('merged, while origin has more of the branch', () => {
+  it('is not merged while origin’s copy holds a commit the base lacks, as the local copy is', async () => {
+    git('checkout', '-q', '-b', 'feat/o', 'main')
+    commit('o.txt', 'o\n', 'o work')
+    git('checkout', '-q', 'main')
+    git('merge', '-q', '--no-ff', '-m', 'merge feat/o', 'feat/o')
+    const local = git('rev-parse', 'feat/o')
+    // Another clone pushes one more commit to feat/o: origin has it, this checkout is not pulled yet.
+    git('checkout', '-q', '-b', 'other', 'feat/o')
+    commit('o2.txt', 'o2\n', 'o2 work')
+    const pushed = git('rev-parse', 'HEAD')
+    git('checkout', '-q', 'main')
+    git('branch', '-q', '-D', 'other')
+    git('update-ref', 'refs/remotes/origin/feat/o', pushed)
+    try {
+      const a = ticket('a', 'feat/o')
+      const b = ticket('needs a', 'feat/needs-o')
+      await needs.changeTicket(b.id, { needs: [a.id] }, 'claude', agent)
+      const merged = async () => (await needs.ticketView(b.id)).needs[0]!.merged
+      expect(await merged()).toBe(false)
+      // Pulled: origin's copy is the local one again, and it is in main.
+      git('update-ref', 'refs/remotes/origin/feat/o', local)
+      expect(await merged()).toBe(true)
+    } finally {
+      git('update-ref', '-d', 'refs/remotes/origin/feat/o')
+    }
+  })
+})
+
 describe('merged, while git cannot read the repo', () => {
   it('is not merged when the repo folder is moved away, and is again once it is back', async () => {
     const { db, schema } = await import('#/db')

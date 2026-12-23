@@ -18,6 +18,7 @@ import {
   type GitCache,
   type RepoGit,
   memo,
+  reachAt,
   reachOf,
   refSha,
   refsKey,
@@ -270,12 +271,25 @@ async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<bool
   const landedNow = async (reach: Reach | null) =>
     (await landedIn(reach)) &&
     (done || reach?.state !== 'merged' || (await mergedInto(repo.repoPath, tip, reach.into)))
+  // origin's copy may hold commits the local branch lacks (pushed from another clone since): it has landed too.
+  const copyLanded = async (chain: string[]) => {
+    const own = refs.remote.get(need.branch)
+    if (!own || own === refs.local.get(need.branch)) return true
+    const bases = baseRefs(chain, refs).filter(
+      (b) => b !== localRef(need.branch) && b !== `origin/${need.branch}`,
+    )
+    return landed(await reachAt(repo.repoPath, own, bases, refs))
+  }
   if (sameRepo && !stacked) {
-    if (await landedNow(await reachOf(repo.repoPath, need.branch, [subject.baseBranch], refs))) return true
+    const reach = await reachOf(repo.repoPath, need.branch, [subject.baseBranch], refs)
+    if (reach && (await landedNow(reach)) && (await copyLanded([subject.baseBranch]))) return true
   }
   if (!done && !stacked) return false
   if (!branchRef(need.branch, refs)) return done
-  return landedNow(await reachOf(repo.repoPath, need.branch, baseChain(need, ctx.byId, repo), refs))
+  const chain = baseChain(need, ctx.byId, repo)
+  return (
+    (await landedNow(await reachOf(repo.repoPath, need.branch, chain, refs))) && (await copyLanded(chain))
+  )
 }
 
 async function needsOf(
