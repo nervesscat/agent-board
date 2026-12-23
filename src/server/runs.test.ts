@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -1536,6 +1537,93 @@ describe('after a restart', () => {
     expect(mp.managedPreview(ws.id)).toMatchObject({ status: 'stopped', reason: mp.RESTARTED })
     expect(wsRow(ws.id).previewUrl).toBe('')
     expect(after.calls).toEqual([])
+  })
+
+  it('a job and a build left running when the board went down are ended by the next board', async () => {
+    runs.setPreviewRunner(null)
+    const repo = addRepo('agent-board-orphans')
+    const job = run(repo, { name: 'Worker', type: 'job', start: 'sleep 1000', healthPath: '' })
+    const slow = run(repo, {
+      name: 'Slow',
+      type: 'job',
+      build: 'sleep 1001',
+      start: 'sleep 1002',
+      healthPath: '',
+    })
+    const { ws } = ticketIn(repo)
+    runs.startRun(ws.id, job.id, 'claude')
+    runs.startRun(ws.id, slow.id, 'claude')
+    await vi.waitFor(() => expect(status(ws.id, job.id)).toBe('running'), { timeout: 60_000 })
+    await vi.waitFor(() => expect(status(ws.id, slow.id)).toBe('building'), { timeout: 60_000 })
+    await vi.waitFor(() => expect(state(ws.id, slow.id)?.pid).toEqual(expect.any(Number)), {
+      timeout: 60_000,
+    })
+    const pids = [state(ws.id, job.id)!.pid!, state(ws.id, slow.id)!.pid!]
+    const alive = (pid: number) => {
+      try {
+        process.kill(pid, 0)
+        return true
+      } catch {
+        return false
+      }
+    }
+    expect(pids.map(alive)).toEqual([true, true])
+
+    // The board goes down without its exit hooks (under `vite dev` they never run), the runs keep going.
+    delete (globalThis as Record<symbol, unknown>)[runs.KEPT]
+    vi.resetModules()
+    const fresh = await import('./runs')
+    expect(fresh.runState(ws.id, job.id)).toMatchObject({ status: 'stopped', reason: runs.RESTARTED })
+    expect(fresh.runState(ws.id, slow.id)).toMatchObject({ status: 'stopped', reason: runs.RESTARTED })
+    // Killed, then reaped by this process: a zombie still answers to a signal 0 until it is.
+    await vi.waitFor(() => expect(pids.map(alive)).toEqual([false, false]), { timeout: 10_000 })
+  })
+
+  it('does not end a remembered process id that may belong to another program by now', async () => {
+    const other = spawn('sleep', ['1000'], { detached: true, stdio: 'ignore' })
+    other.unref()
+    try {
+      const repo = addRepo('agent-board-reused')
+      const job = run(repo, { name: 'Worker', type: 'job', start: 'sleep 1000', healthPath: '' })
+      const { ws, dir } = ticketIn(repo)
+      // An entry as the board wrote it before it kept the process's start time: its pid is not its run's.
+      const file = path.join(process.env.DATA_DIR!, 'previews.json')
+      const stale = {
+        workspaceId: ws.id,
+        ticketId: ws.ticketId,
+        runId: job.id,
+        runName: job.name,
+        runType: 'job',
+        repoId: repo.id,
+        previewBase: null,
+        status: 'running',
+        step: null,
+        port: null,
+        pid: other.pid,
+        url: null,
+        startedAt: '2026-10-20T10:00:00.000Z',
+        runningAt: '2026-10-20T10:01:00.000Z',
+        stoppedAt: null,
+        reason: null,
+        tail: [],
+        tailLog: null,
+        path: dir,
+        logs: {
+          build: path.join(dir, 'data', 'preview', 'logs', 'build.log'),
+          server: path.join(dir, 'data', 'preview', 'logs', 'server.log'),
+        },
+        dataDir: path.join(dir, 'data', 'preview'),
+      }
+      fs.writeFileSync(file, JSON.stringify([stale]))
+
+      delete (globalThis as Record<symbol, unknown>)[runs.KEPT]
+      vi.resetModules()
+      const fresh = await import('./runs')
+      expect(fresh.runState(ws.id, job.id)).toMatchObject({ status: 'stopped', reason: runs.RESTARTED })
+      expect(() => process.kill(other.pid!, 0)).not.toThrow()
+    } finally {
+      other.kill('SIGKILL')
+    }
   })
 })
 

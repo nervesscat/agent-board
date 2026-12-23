@@ -336,7 +336,11 @@ function watchListeners(e: Entry, port: number) {
 
 // --- state ---
 
-type Entry = RunState & { dataDir: string | null }
+type Entry = RunState & {
+  dataDir: string | null
+  /** The start time of `pid` as `processStart` reads it, when the board started the pid. */
+  pidStart?: string | null
+}
 const keyOf = (workspaceId: number, runId: number) => `${workspaceId}:${runId}`
 const keyOfEntry = (e: Pick<RunState, 'workspaceId' | 'runId'>) => keyOf(e.workspaceId, e.runId)
 
@@ -413,6 +417,35 @@ export function defaultRunOf(repoId: number | null): RunConfig | null {
 }
 
 /**
+ * When a process started (its start time, as /proc or `ps` tells it): a pid is reused, so a saved one is
+ * ended only while it still has this start time. Null where that cannot be told (Windows) or it is gone.
+ */
+function processStart(pid: number): string | null {
+  if (WIN) return null
+  if (process.platform === 'linux') {
+    try {
+      // /proc/<pid>/stat: the fields after the command name in parentheses; starttime is field 22.
+      const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8')
+      return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] ?? null
+    } catch {
+      return null
+    }
+  }
+  const res = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
+    encoding: 'utf8',
+    env: { ...process.env, LC_ALL: 'C' },
+  })
+  const out = res.status === 0 ? res.stdout.trim() : ''
+  return out || null
+}
+
+/** Holds a process of a run as its pid, with the start time that tells it from a reused pid. */
+function holdPid(e: Entry, pid: number | undefined) {
+  e.pid = pid ?? null
+  e.pidStart = e.pid ? processStart(e.pid) : null
+}
+
+/**
  * The runs, loaded once: what the board remembers from before it started. Nothing is started again;
  * one that was building or running is stopped, and its link cleared. A preview remembered from before
  * runs were configurable is its workspace's default run's.
@@ -456,6 +489,9 @@ function all(): Map<string, Entry> {
     e.previewBase ??= null
     if (isActive(e)) {
       changed = true
+      // The board that started it went down without ending it (under `vite dev` its exit hooks never run, and
+      // a job that is not Node has no watchdog): its process group goes now, if the pid is still that process.
+      if (e.pid && e.pidStart && processStart(e.pid) === e.pidStart) runner.killTreeSync(e.pid)
       if (e.url && ws.previewUrl === e.url) clearUrl(e.workspaceId, e.url)
       Object.assign(e, { status: 'stopped', step: null, pid: null, port: null, url: null, stoppedAt: now })
       e.reason = RESTARTED
@@ -482,7 +518,7 @@ function tailOf(file: string, lines = 30): string[] {
 }
 
 /** The state as reads hand it out; one that builds or runs carries the tail of the log it writes. */
-function view({ dataDir: _dataDir, ...e }: Entry): RunState {
+function view({ dataDir: _dataDir, pidStart: _pidStart, ...e }: Entry): RunState {
   const links = previewLinksOf(e)
   if (!isActive(e)) return { ...e, tail: [...e.tail], ...links }
   const log = e.status === 'building' && e.step !== 'server' ? 'build' : 'server'
@@ -910,10 +946,11 @@ async function go(e: Entry, run: RunConfig) {
     e.step = name
     fs.appendFileSync(e.logs.build, `> ${command}\n`)
     const proc = runner.spawn(command, [], { cwd: e.path, env, log: e.logs.build, shell: true })
-    e.pid = proc.pid ?? null
+    holdPid(e, proc.pid)
+    save()
     const code = await proc.exited
     if (!current(e)) return false
-    e.pid = null
+    holdPid(e, undefined)
     if (code === 0) return true
     fail(e, `${command} failed${code === null ? '' : ` (exit ${code})`}`, 'build')
     return false
@@ -946,7 +983,7 @@ async function go(e: Entry, run: RunConfig) {
     log: e.logs.server,
     ...(start.shell ? { shell: true } : {}),
   })
-  e.pid = proc.pid ?? null
+  holdPid(e, proc.pid)
   save()
   let exited: number | null | undefined
   const what = run.type === 'preview' ? 'the server' : 'the job'
