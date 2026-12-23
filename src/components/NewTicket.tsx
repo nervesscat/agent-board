@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { FolderGit2, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -10,6 +11,7 @@ import { InfoTip } from '#/components/InfoTip'
 import { ComplexitySelect } from '#/components/Complexity'
 import { WorkflowSelect } from '#/components/WorkflowSelect'
 import { PendingFiles, useFileDrop, useUploads } from '#/components/PendingFiles'
+import { RepoDialog } from '#/components/RepoDialog'
 import { RichEditor } from '#/components/RichEditor'
 import { StatusSelect } from '#/components/StatusSelect'
 import { TagsInput, useTagChoices } from '#/components/TagsInput'
@@ -31,6 +33,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { errorMessage, post, type Ticket, type TicketFull } from '#/lib/api'
 import { DEFAULT_COMPLEXITY, type Complexity } from '#/lib/constants'
+import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { newTicketStage } from '#/lib/stages'
 import { addTags, overTagLimits } from '#/lib/tags'
@@ -78,6 +81,11 @@ export function NewTicket({
   const { data: project, isPending: projectPending } = useProject(projectId)
   const [picked, setPicked] = useState('')
   const repos = project?.repos ?? []
+  // The board refuses a software project's ticket while the project has no repository. The dialog says so as it
+  // opens, with the way on, not once the whole ticket is written.
+  const needsRepo = !parent && project !== undefined && hasGitSide(project.kinds) && repos.length === 0
+  const [addingRepo, setAddingRepo] = useState(false)
+  const titleInput = useRef<HTMLInputElement>(null)
   // Every kind has workflows of its own (the presets its kinds offer), so the picker is shown for every project.
   const hasWorkflow = !parent
   // With one repository the Workflow field fills the cell under Stage and Complexity; Tags spans both rows.
@@ -90,7 +98,7 @@ export function NewTicket({
   // Sent as the stage's key: the kind `open` would resolve to To do. None until the stages have loaded.
   const status = parent ? undefined : stage || newTicketStage(project?.stages ?? [])?.key
   // A ticket waits for its stage, so that leaving it alone always means Backlog.
-  const ready = Boolean(parent || status)
+  const ready = Boolean(parent || status) && !needsRepo
   // A top-level ticket starts with the project's default phases, the tasks typed here under the first.
   const phases = parent ? [] : (project?.defaultPhases ?? [])
   // Tags the server would refuse: the field says why, and Create waits until they are fixed.
@@ -156,6 +164,12 @@ export function NewTicket({
   useEffect(() => {
     if (open) setComplexity(DEFAULT_COMPLEXITY)
   }, [open])
+  // The button that added the repository goes with its note: the focus goes on to the title.
+  const neededRepo = useRef(false)
+  useEffect(() => {
+    if (neededRepo.current && !needsRepo && open) titleInput.current?.focus()
+    neededRepo.current = needsRepo
+  }, [needsRepo, open])
   const titleText = parent ? t('newTicket.newLane') : t('newTicket.newTicket')
   return (
     <Dialog
@@ -205,9 +219,38 @@ export function NewTicket({
               )}
             </DialogDescription>
           </DialogHeader>
+          {needsRepo && (
+            <div className="flex flex-col gap-3 rounded-lg border bg-muted/50 p-3 text-sm sm:flex-row sm:items-center">
+              <p className="min-w-0 flex-1">
+                <Trans
+                  i18nKey="newTicket.needsRepo"
+                  components={{
+                    kinds: (
+                      <Link
+                        to="/projects/$id/settings"
+                        params={{ id: projectId }}
+                        onClick={() => setOpen(false)}
+                        className="underline underline-offset-2"
+                      />
+                    ),
+                  }}
+                />
+              </p>
+              <Button type="button" size="sm" onClick={() => setAddingRepo(true)}>
+                <FolderGit2 data-icon="inline-start" /> {t('repoDialog.add')}
+              </Button>
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="t">{t('newTicket.title')}</Label>
-            <Input id="t" value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
+            <Input
+              ref={titleInput}
+              id="t"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              autoFocus
+            />
           </div>
           <div className="space-y-2">
             <Label>{t('newTicket.instructions')}</Label>
@@ -379,6 +422,10 @@ export function NewTicket({
             </Button>
           </DialogFooter>
         </form>
+        {/* Beside the form, not in it: its own submit must not send the ticket. */}
+        {needsRepo && (
+          <RepoDialog open={addingRepo} onOpenChange={setAddingRepo} defaultProjectId={Number(projectId)} />
+        )}
         <AnnotateImage
           file={annotate.current}
           onAttach={annotate.attach}

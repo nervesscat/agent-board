@@ -1727,6 +1727,7 @@
     "newTicket": "새 티켓",
     "newLane": "새 레인",
     "description": "동료에게 브리핑하듯 쓰세요. 에이전트는 시작하기 전에 이것을 읽어요.",
+    "needsRepo": "먼저 저장소를 추가하세요. 이 프로젝트의 코드가 있는 폴더예요. 코드가 없나요? <kinds>프로젝트의 용도를 바꾸세요</kinds>.",
     "laneDescription": "<parent>{{title}}</parent>의 병렬 부분으로, 자체 브랜치, 담당자, 작업, 업데이트를 가져요.",
     "title": "제목",
     "instructions": "지침",

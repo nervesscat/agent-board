@@ -1727,6 +1727,7 @@
     "newTicket": "新建 ticket",
     "newLane": "新建 lane",
     "description": "像给同事交代任务那样写：智能体开工前会读这些内容。",
+    "needsRepo": "请先添加仓库：存放此项目代码的文件夹。这里没有代码？<kinds>更改项目的用途</kinds>。",
     "laneDescription": "<parent>{{title}}</parent> 的一个并行部分，有自己的分支、负责人、任务和更新。",
     "title": "标题",
     "instructions": "说明",

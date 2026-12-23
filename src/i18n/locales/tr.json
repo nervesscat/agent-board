@@ -1776,6 +1776,7 @@
     "newTicket": "Yeni ticket",
     "newLane": "Yeni lane",
     "description": "Bir meslektaşına görev verir gibi yaz: ajanlar başlamadan önce bunu okur.",
+    "needsRepo": "Önce bir repo ekle: bu projenin kodunun olduğu klasör. Burada kod yok mu? <kinds>Projenin ne için olduğunu değiştir</kinds>.",
     "laneDescription": "<parent>{{title}}</parent> ticket'ının paralel bir parçası; kendi branch'i, atananı, görevleri ve güncellemeleri var.",
     "title": "Başlık",
     "instructions": "Talimatlar",

@@ -1727,6 +1727,7 @@
     "newTicket": "Ticket mới",
     "newLane": "Lane mới",
     "description": "Hãy viết như giao việc cho đồng nghiệp: agent đọc nội dung này trước khi bắt đầu.",
+    "needsRepo": "Hãy thêm repo trước: thư mục chứa mã của dự án này. Ở đây không có mã? <kinds>Đổi mục đích của dự án</kinds>.",
     "laneDescription": "Một phần song song của <parent>{{title}}</parent>, với branch, người được giao, tác vụ và cập nhật riêng.",
     "title": "Tiêu đề",
     "instructions": "Hướng dẫn",

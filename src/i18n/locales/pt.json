@@ -1776,6 +1776,7 @@
     "newTicket": "Novo ticket",
     "newLane": "Nova lane",
     "description": "Escreva como você faria o briefing de um colega: os agentes leem isto antes de começar.",
+    "needsRepo": "Adicione antes um repositório: a pasta com o código deste projeto. Não há código aqui? <kinds>Mude para que serve o projeto</kinds>.",
     "laneDescription": "Uma parte paralela de <parent>{{title}}</parent>, com branch, responsável, tarefas e atualizações próprios.",
     "title": "Título",
     "instructions": "Instruções",

@@ -1776,6 +1776,7 @@
     "newTicket": "Nouveau ticket",
     "newLane": "Nouvelle lane",
     "description": "Rédigez-le comme un brief pour un collègue : les agents le lisent avant de commencer.",
+    "needsRepo": "Ajoutez d’abord un dépôt : le dossier qui contient le code de ce projet. Pas de code ici ? <kinds>Changez à quoi sert le projet</kinds>.",
     "laneDescription": "Une partie parallèle de <parent>{{title}}</parent>, avec sa propre branche, son assigné, ses tâches et ses mises à jour.",
     "title": "Titre",
     "instructions": "Instructions",

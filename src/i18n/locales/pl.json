@@ -1874,6 +1874,7 @@
     "newTicket": "Nowe zgłoszenie",
     "newLane": "Nowa ścieżka",
     "description": "Napisz je tak, jak wprowadzał(a)byś kolegę w zadanie: agenci czytają to, zanim zaczną.",
+    "needsRepo": "Najpierw dodaj repozytorium: folder z kodem tego projektu. Nie ma tu kodu? <kinds>Zmień, do czego służy projekt</kinds>.",
     "laneDescription": "Równoległa część <parent>{{title}}</parent>, z własną gałęzią, osobą przypisaną, zadaniami i aktualizacjami.",
     "title": "Tytuł",
     "instructions": "Instrukcje",

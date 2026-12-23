@@ -1776,6 +1776,7 @@
     "newTicket": "Neues Ticket",
     "newLane": "Neue Lane",
     "description": "Schreibe es, wie du eine Kollegin oder einen Kollegen briefen würdest: Agents lesen das, bevor sie anfangen.",
+    "needsRepo": "Füge zuerst ein Repository hinzu: den Ordner mit dem Code dieses Projekts. Hier gibt es keinen Code? <kinds>Ändere, wofür das Projekt da ist</kinds>.",
     "laneDescription": "Ein paralleler Teil von <parent>{{title}}</parent>, mit eigenem Branch, Bearbeiter, eigenen Aufgaben und Beiträgen.",
     "title": "Titel",
     "instructions": "Anweisungen",

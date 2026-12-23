@@ -1776,6 +1776,7 @@
     "newTicket": "New ticket",
     "newLane": "New lane",
     "description": "Write it the way you would brief a colleague: agents read this before they start.",
+    "needsRepo": "Add a repository first: the folder with this project's code. No code here? <kinds>Change what the project is for</kinds>.",
     "laneDescription": "A parallel piece of <parent>{{title}}</parent>, with its own branch, assignee, tasks and updates.",
     "title": "Title",
     "instructions": "Instructions",

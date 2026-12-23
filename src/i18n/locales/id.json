@@ -1727,6 +1727,7 @@
     "newTicket": "Tiket baru",
     "newLane": "Lane baru",
     "description": "Tulis seperti Anda memberi brief ke rekan kerja: agen membaca ini sebelum mulai.",
+    "needsRepo": "Tambahkan repositori dulu: folder berisi kode proyek ini. Tidak ada kode di sini? <kinds>Ubah kegunaan proyek ini</kinds>.",
     "laneDescription": "Bagian paralel dari <parent>{{title}}</parent>, dengan branch, penerima tugas, tugas, dan pembaruannya sendiri.",
     "title": "Judul",
     "instructions": "Instruksi",
