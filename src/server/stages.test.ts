@@ -13,12 +13,14 @@ let dbm: typeof import('#/db')
 let features: typeof import('./features')
 let prTickets: typeof import('./prTickets')
 let projects: typeof import('./projects')
+let matchStages: typeof import('./stages').matchStages
 let handle: (input: { request: Request; actor: string }) => Promise<Response>
 beforeAll(async () => {
   dbm = await import('#/db')
   features = await import('./features')
   prTickets = await import('./prTickets')
   projects = await import('./projects')
+  matchStages = (await import('./stages')).matchStages
   const { api } = await import('./api')
   const { api: guard } = await import('./http')
   handle = guard(({ request, actor }: { request: Request; actor: string }) => api.handle(request, actor))
@@ -80,5 +82,17 @@ describe('a stage that holds only a PR’s own ticket', () => {
       (await call('DELETE', `/api/projects/${projectId}/stages/${blocked.id}?moveTo=${target}`)).status,
     ).toBe(200)
     expect(features.getTicket(own.id)).toMatchObject({ status: target })
+  })
+})
+
+describe('a status filter names a stage as a move does', () => {
+  it("takes a stage's own key before another stage's name, so the same word means the same stage in a list and a move", () => {
+    const stages = [
+      { key: 'review_2', name: 'Review', kind: 'review' },
+      { key: 'review', name: 'In review', kind: 'review' },
+    ] as unknown as Parameters<typeof matchStages>[0]
+    expect([...matchStages(stages, ['review'])]).toEqual(['review'])
+    // A name typed as it is shown still takes the stage it names, as a move takes it.
+    expect([...matchStages(stages, ['In review'])]).toEqual(['review'])
   })
 })

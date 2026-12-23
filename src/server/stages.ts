@@ -183,7 +183,9 @@ export function matchStages(stages: Stage[], values: string[]): Set<string> {
   const out = new Set<string>()
   for (const value of values) {
     const v = value.trim().toLowerCase()
-    const one = stages.find((s) => s.key === value || s.key === v || s.name.toLowerCase() === v)
+    // A stage's own key first, as a move does (resolveStage): a name that is another stage's key does not take it.
+    const one =
+      stages.find((s) => s.key === value) ?? stages.find((s) => s.key === v || s.name.toLowerCase() === v)
     if (one) {
       out.add(one.key)
       continue
