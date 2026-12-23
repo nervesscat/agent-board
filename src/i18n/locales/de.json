@@ -428,7 +428,7 @@
   },
   "hostTools": {
     "section": "Fehlende Tools",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} funktioniert nicht. Lösung: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Nicht verfügbar: {{breaks}}. Lösung: {{fix}}.",
     "dismissTip": "Ausblenden, bis die nächste Prüfung {{name}} weiterhin als fehlend findet",
     "dismissAria": "Warnung zu {{name}} schließen",
     "recheckTip": "Erneut nach git, gh, claude, node und pnpm im PATH des Boards suchen",

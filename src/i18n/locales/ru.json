@@ -444,7 +444,7 @@
   },
   "hostTools": {
     "section": "Недостающие инструменты",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} не будет работать. Решение: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Недоступно: {{breaks}}. Решение: {{fix}}.",
     "dismissTip": "Скрыть до следующей проверки, если {{name}} всё ещё не найден",
     "dismissAria": "Закрыть предупреждение: {{name}}",
     "recheckTip": "Снова искать git, gh, claude, node и pnpm в PATH доски",

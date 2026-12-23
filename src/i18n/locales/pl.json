@@ -444,7 +444,7 @@
   },
   "hostTools": {
     "section": "Brakujące narzędzia",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} nie będzie działać. Naprawa: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Niedostępne: {{breaks}}. Naprawa: {{fix}}.",
     "dismissTip": "Ukryj do czasu, aż następne sprawdzenie nadal nie znajdzie {{name}}",
     "dismissAria": "Odrzuć ostrzeżenie o {{name}}",
     "recheckTip": "Poszukaj ponownie git, gh, claude, node i pnpm w PATH tablicy",

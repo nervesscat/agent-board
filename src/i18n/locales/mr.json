@@ -428,7 +428,7 @@
   },
   "hostTools": {
     "section": "गहाळ टूल्स",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} चालणार नाही. उपाय: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. उपलब्ध नाही: {{breaks}}. उपाय: {{fix}}.",
     "dismissTip": "पुढच्या तपासणीत {{name}} अजूनही गहाळ आढळेपर्यंत हे लपवा",
     "dismissAria": "{{name}} चा इशारा बंद करा",
     "recheckTip": "बोर्डच्या PATH वर git, gh, claude, node आणि pnpm पुन्हा शोधा",

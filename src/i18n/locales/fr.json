@@ -428,7 +428,7 @@
   },
   "hostTools": {
     "section": "Outils manquants",
-    "line": "<strong>{{problem}}</strong> : {{breaks}} ne fonctionnera pas. Solution : {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Indisponible : {{breaks}}. Solution : {{fix}}.",
     "dismissTip": "Masquer jusqu’à ce que la prochaine vérification trouve {{name}} toujours manquant",
     "dismissAria": "Ignorer l’avertissement {{name}}",
     "recheckTip": "Chercher de nouveau git, gh, claude, node et pnpm dans le PATH du tableau",

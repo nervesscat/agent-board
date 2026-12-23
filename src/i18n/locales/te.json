@@ -428,7 +428,7 @@
   },
   "hostTools": {
     "section": "లేని టూల్స్",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} పనిచేయవు. పరిష్కారం: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. అందుబాటులో లేనివి: {{breaks}}. పరిష్కారం: {{fix}}.",
     "dismissTip": "తదుపరి తనిఖీలో {{name}} ఇంకా లేనట్లు తేలే వరకు దీన్ని దాచు",
     "dismissAria": "{{name}} హెచ్చరికను తీసివేయి",
     "recheckTip": "బోర్డ్ PATHలో git, gh, claude, node, pnpm కోసం మళ్లీ వెతుకు",

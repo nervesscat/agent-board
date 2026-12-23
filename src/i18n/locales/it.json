@@ -428,7 +428,7 @@
   },
   "hostTools": {
     "section": "Strumenti mancanti",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} non funzioneranno. Soluzione: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Non disponibile: {{breaks}}. Soluzione: {{fix}}.",
     "dismissTip": "Nascondi finché il prossimo controllo non trova ancora mancante {{name}}",
     "dismissAria": "Ignora l'avviso su {{name}}",
     "recheckTip": "Cerca di nuovo git, gh, claude, node e pnpm nel PATH della bacheca",

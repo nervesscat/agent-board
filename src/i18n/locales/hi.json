@@ -428,7 +428,7 @@
   },
   "hostTools": {
     "section": "गायब टूल",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} काम नहीं करेगा। उपाय: {{fix}}।",
+    "line": "<strong>{{problem}}</strong>। उपलब्ध नहीं: {{breaks}}। उपाय: {{fix}}।",
     "dismissTip": "अगली जाँच में {{name}} फिर गायब मिलने तक इसे छिपाएँ",
     "dismissAria": "{{name}} की चेतावनी हटाएँ",
     "recheckTip": "बोर्ड के PATH पर git, gh, claude, node और pnpm फिर खोजें",

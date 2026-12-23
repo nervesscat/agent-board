@@ -428,7 +428,7 @@
   },
   "hostTools": {
     "section": "Ferramentas ausentes",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} não vai funcionar. Solução: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Indisponível: {{breaks}}. Solução: {{fix}}.",
     "dismissTip": "Ocultar até a próxima verificação ainda não achar {{name}}",
     "dismissAria": "Dispensar o aviso de {{name}}",
     "recheckTip": "Procurar git, gh, claude, node e pnpm de novo no PATH do quadro",
