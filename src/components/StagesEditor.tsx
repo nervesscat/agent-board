@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -278,8 +278,14 @@ function StageName({
 }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(value)
+  // Escape gives the edit up before the field blurs: the blur must not save what was typed.
+  const cancelled = useRef(false)
   useEffect(() => setDraft(value), [value])
   const commit = () => {
+    if (cancelled.current) {
+      cancelled.current = false
+      return
+    }
     const name = draft.trim()
     if (!name) setDraft(value)
     else if (name !== value) onSave(name)
@@ -292,6 +298,7 @@ function StageName({
       onKeyDown={(e) => {
         if (e.key === 'Enter') e.currentTarget.blur()
         if (e.key === 'Escape') {
+          cancelled.current = true
           setDraft(value)
           e.currentTarget.blur()
         }
