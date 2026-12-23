@@ -83,7 +83,7 @@ export function ProjectSwitcher() {
   const go = (projectId: number | string) => {
     if (onHome) {
       rememberCurrentProject(projectId)
-      navigate({ to: '/', search: { project: String(projectId) }, replace: true })
+      navigate({ to: '/', search: { project: Number(projectId) }, replace: true })
     } else if (stays) rememberCurrentProject(projectId)
     else if (module === 'settings') navigate({ to: '/settings', search: projectTabSearch(projectId) })
     else

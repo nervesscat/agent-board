@@ -5,16 +5,25 @@ import { z } from 'zod'
 
 import { DelayedLoading } from '#/components/Loading'
 import { Summary, SummarySkeleton } from '#/components/Summary'
-import { useProjectChoice, useRememberedProject } from '#/lib/project'
+import { ALL_PROJECTS, useProjectChoice, useRememberedProject } from '#/lib/project'
 import { whenArrived } from '#/lib/remembered'
 import { useHydrated } from '#/lib/useHydrated'
 
-// ?project= is the project picked, or all for All projects. A visit that names none takes the choice this
-// browser remembers (below).
+// ?project= is the project picked (its id, a number: the router quotes a numeric string in an address), or
+// all for All projects. A visit that names none takes the choice this browser remembers (below).
 export const Route = createFileRoute('/')({
   component: Home,
-  validateSearch: z.object({ project: z.string().min(1).optional().catch(undefined) }),
+  validateSearch: z.object({
+    project: z
+      .union([z.literal(ALL_PROJECTS), z.coerce.number().int().positive()])
+      .optional()
+      .catch(undefined),
+  }),
 })
+
+/** The address's form of a remembered choice: 'all', or the project's id as a number. Null for anything else. */
+const addressOf = (remembered: string): typeof ALL_PROJECTS | number | null =>
+  remembered === ALL_PROJECTS ? ALL_PROJECTS : /^\d+$/.test(remembered) ? Number(remembered) : null
 
 function Home() {
   const { t } = useTranslation()
@@ -29,7 +38,10 @@ function Home() {
   // keep it. The first render sees nothing remembered (hydration), so this waits for the hydrated render.
   useEffect(() => {
     if (!hydrated || addressNames || remembered === null) return
-    return whenArrived(router, () => navigate({ to: '/', search: { project: remembered }, replace: true }))
+    return whenArrived(router, () => {
+      const project = addressOf(remembered)
+      if (project !== null) navigate({ to: '/', search: { project }, replace: true })
+    })
   }, [hydrated, addressNames, remembered])
   return (
     <div className="space-y-6">

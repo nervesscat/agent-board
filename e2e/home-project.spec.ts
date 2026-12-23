@@ -13,6 +13,15 @@ const pick = async (page: Page, name: string) => {
   await page.getByRole('button', { name }).click()
 }
 
+/**
+ * Opens a project's Overview and waits until it has drawn: the visit is remembered once the page has
+ * hydrated, so a test that leaves the page at once would not have remembered it yet.
+ */
+async function openProject(page: Page, id: number) {
+  await page.goto(`/projects/${id}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+}
+
 /** Seeds one in-progress ticket in another project, with the same shape as the test's own project. */
 async function inProgress(human: APIRequestContext, projectId: number, title: string) {
   return ok<{ id: number; title: string }>(
@@ -30,7 +39,7 @@ test('Home opens on the project last visited, and keeps it on reload and in a ne
   const other = await seedProject(human, `Home other ${project.id}`)
   const beta = await inProgress(human, other.id, 'Beta work')
 
-  await page.goto(`/projects/${other.id}`)
+  await openProject(page, other.id)
   await page.goto('/')
   await expect(page).toHaveURL(new RegExp(`/\\?project=${other.id}$`))
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
@@ -57,7 +66,7 @@ test('picking a project on Home stays on Home and is remembered', async ({ page,
   const other = await seedProject(human, `Home picked ${project.id}`)
   const beta = await inProgress(human, other.id, 'Beta work')
 
-  await page.goto(`/projects/${other.id}`)
+  await openProject(page, other.id)
   await page.goto('/')
   await pick(page, project.name)
   await expect(page).toHaveURL(new RegExp(`/\\?project=${project.id}$`))
@@ -81,7 +90,7 @@ test('All projects on Home shows every project, in the selector and after a relo
   const other = await seedProject(human, `Home all ${project.id}`)
   const beta = await inProgress(human, other.id, 'Beta work')
 
-  await page.goto(`/projects/${other.id}`)
+  await openProject(page, other.id)
   await page.goto('/')
   await selector(page).click()
   await page.getByRole('button', { name: 'All projects', exact: true }).click()
@@ -107,7 +116,7 @@ test('a remembered project that no longer exists shows every project', async ({
   const gone = await seedProject(human, `Home gone ${project.id}`)
   const beta = await inProgress(human, gone.id, 'Beta work')
 
-  await page.goto(`/projects/${gone.id}`)
+  await openProject(page, gone.id)
   await ok(human.delete(`/api/projects/${gone.id}`))
   await page.goto('/')
   await expect(ticketLink(page, alpha)).toBeVisible()
@@ -122,7 +131,7 @@ test('the logo on a project page goes to Home with that project', async ({ page,
   const other = await seedProject(human, `Home logo ${project.id}`)
   const beta = await inProgress(human, other.id, 'Beta work')
 
-  await page.goto(`/projects/${project.id}`)
+  await openProject(page, project.id)
   await page.getByRole('banner').getByRole('link', { name: 'CrossBoard', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/\\?project=${project.id}$`))
   await expect(ticketLink(page, alpha)).toBeVisible()
@@ -137,7 +146,7 @@ test('a cold load of Home with a remembered project never asks for every project
 }) => {
   await api.ticket({ title: 'Alpha work', status: 'in_progress' })
   const other = await seedProject(human, `Home cold ${project.id}`)
-  await page.goto(`/projects/${other.id}`)
+  await openProject(page, other.id)
 
   const summaries: string[] = []
   page.on('request', (req) => {
@@ -155,7 +164,7 @@ test('at 390 px the selector and Home fit the screen, with the remembered projec
   api,
 }) => {
   await api.ticket({ title: 'Alpha work', status: 'in_progress' })
-  await page.goto(`/projects/${project.id}`)
+  await openProject(page, project.id)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await expect(page).toHaveURL(new RegExp(`/\\?project=${project.id}$`))

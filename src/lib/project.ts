@@ -72,8 +72,14 @@ export function projectChoice({
   if (!onHome && pathname !== '/agents' && pathname !== '/settings') return { kind: 'none' }
   let named: string | null | undefined
   if (onHome) {
+    // The address holds the id as a number (see the route's validateSearch); a string is read the same.
     const fromAddress = search.project
-    named = typeof fromAddress === 'string' && fromAddress !== '' ? fromAddress : undefined
+    named =
+      typeof fromAddress === 'number'
+        ? String(fromAddress)
+        : typeof fromAddress === 'string' && fromAddress !== ''
+          ? fromAddress
+          : undefined
     // The restore puts the remembered choice in the address once the page has arrived.
     if (named === undefined) return remembered !== null ? { kind: 'pending' } : { kind: 'none' }
   } else {
