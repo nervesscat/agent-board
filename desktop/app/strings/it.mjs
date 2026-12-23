@@ -5,6 +5,10 @@ export default {
   retryNow: 'Riprova ora',
   startAtLogin: 'Avvia all’accesso',
   quit: 'Esci',
+  unsavedQuit: 'Ci sono modifiche non salvate. Uscire comunque?',
+  unsavedQuitDetail:
+    'Esci ferma la bacheca. Annulla lascia l’app e la bacheca in funzione, con il testo ancora nella finestra.',
+  cancel: 'Annulla',
   openSettings: 'Apri il file delle impostazioni',
   openLogs: 'Apri la cartella dei log',
   chooseFolder: 'Scegli una cartella',

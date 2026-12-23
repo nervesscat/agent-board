@@ -5,6 +5,10 @@ export default {
   retryNow: 'Spróbuj teraz',
   startAtLogin: 'Uruchamiaj przy logowaniu',
   quit: 'Zakończ',
+  unsavedQuit: 'Niezapisany tekst. Zakończyć mimo to?',
+  unsavedQuitDetail:
+    'Zakończ zatrzyma tablicę. Anuluj zostawi aplikację i tablicę działające, a tekst zostanie w oknie.',
+  cancel: 'Anuluj',
   openSettings: 'Otwórz plik ustawień',
   openLogs: 'Otwórz folder logów',
   chooseFolder: 'Wybierz folder',

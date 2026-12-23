@@ -211,8 +211,12 @@ if (homeError) {
   app.on('second-instance', () => showWindow())
   // The window closes to the tray (closeWindow); only Quit ends the app.
   app.on('window-all-closed', () => {})
-  app.on('before-quit', (event) => {
+  app.on('before-quit', () => {
     quitting = true
+  })
+  // Only once every window has let go: a page with unsaved text can still cancel the quit (its window asks
+  // first, createWindow), and then the board must still be running.
+  app.on('will-quit', (event) => {
     updates?.stop()
     if (restartTimer) clearTimeout(restartTimer)
     restartTimer = null
@@ -851,6 +855,25 @@ function createWindow() {
     event.preventDefault()
     if (process.platform === 'win32') win?.hide()
     else void closeWindow()
+  })
+  // A page with unsaved text (the Instructions editor) cancels the window's unload. On a quit that is
+  // asked here: Quit goes on, Cancel keeps the app and the board running, as the page promises. Electron
+  // then abandons the quit before will-quit stops anything.
+  win.webContents.on('will-prevent-unload', (event) => {
+    const owner = win
+    if (!quitting || !owner) return
+    const response = dialog.showMessageBoxSync(owner, {
+      type: 'question',
+      title: app.getName(),
+      message: t('unsavedQuit'),
+      detail: t('unsavedQuitDetail'),
+      buttons: [t('quit'), t('cancel')],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    })
+    if (response === 0) event.preventDefault()
+    else quitting = false
   })
   // A page that could not load (the board down for a restart) is loaded again by restartServer; a remote
   // board's absence shows the page that says so (showUnreachable). An aborted load (a navigation that
