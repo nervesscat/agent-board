@@ -144,6 +144,51 @@ test('an agent asks for a decision, the human picks an option, the ticket unbloc
   expect(replies.map((r) => r.body).join('\n')).toContain('Use the compose file')
 })
 
+test('what the reader holds in a text stays as the page refreshes: the focus on a link, a selected word', async ({
+  page,
+  api,
+  human,
+  agent,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Read me slowly', status: 'in_progress' })
+  await ok(
+    human.post(`/api/tickets/${t.id}/updates`, {
+      data: { body: 'Read [the notes](https://example.com/notes) first.', progress: false },
+    }),
+  )
+  await ok(
+    agent.post(`/api/projects/${project.id}/tickets/${t.id}/events`, {
+      data: { kind: 'handoff', to: 'builder', note: 'carefully' },
+    }),
+  )
+  await page.clock.install()
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  // The page asks the board again every ten seconds, and draws what it answers.
+  const refresh = async () => {
+    const answer = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/tickets/${t.id}` && r.ok())
+    await page.clock.runFor(11_000)
+    await answer
+  }
+  const link = page.getByRole('link', { name: 'the notes' })
+  await link.focus()
+  const element = await link.elementHandle()
+  await refresh()
+  await refresh()
+  await expect(link).toBeFocused()
+  expect(await element!.evaluate((el) => el.isConnected)).toBe(true)
+
+  // The timeline counts its minutes, and so is drawn again every second.
+  const card = page.getByRole('region', { name: 'Timeline' })
+  await card.getByRole('button', { name: 'Show more' }).click()
+  await card.getByText(/handed the work to builder/).dblclick()
+  const selected = () => page.evaluate(() => String(window.getSelection()).trim())
+  const word = await selected()
+  expect(word).not.toBe('')
+  await page.clock.runFor(3000)
+  expect(await selected()).toBe(word)
+})
+
 test('the question asked is one click from the top of the ticket, however often it is followed', async ({
   page,
   api,

@@ -48,6 +48,9 @@ export function useCurrentProjectId(ids: readonly number[]): string | undefined 
 export const useProject = (id: string | number) =>
   useQuery({ queryKey: ['project', String(id)], queryFn: () => get<Project>(`/api/projects/${id}`) })
 
+/** None, the same list each time: what is drawn from it is not drawn anew. */
+const NO_AGENTS: ProjectAgent[] = []
+
 /** The agents of the project the page is in (from the route), for avatars and mentions anywhere under it. */
 export function useProjectAgents(): ProjectAgent[] {
   const { id } = useParams({ strict: false }) as { id?: string }
@@ -56,7 +59,7 @@ export function useProjectAgents(): ProjectAgent[] {
     queryFn: () => get<Project>(`/api/projects/${id}`),
     enabled: Boolean(id),
   })
-  return id ? (data?.agents ?? []) : []
+  return (id && data?.agents) || NO_AGENTS
 }
 
 /** The project agent with this name (any casing), if the page's project has one. */
