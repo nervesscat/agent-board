@@ -148,6 +148,7 @@ export default defineConfig(({ mode }) => {
           './src/server/plugins/processLog.ts',
           './src/server/startup.ts',
           './src/server/plugins/keepAlive.ts',
+          './src/server/plugins/badPaths.ts',
           './src/server/plugins/previewUpgrade.ts',
           './src/server/plugins/uploadSweep.ts',
           './src/server/plugins/hostTools.ts',
