@@ -141,6 +141,14 @@ export function databaseSignIn(dataDir: string, port: number): SignInCheck {
   }
 }
 
+/** The endpoints that create the account, which the board answers on this machine only (authApi.ts hostOnly). */
+const SETUP_API = new Set(['/api/auth/setup/options', '/api/auth/setup/verify'])
+
+/** Whether a request to a setup endpoint comes from another machine: refused under vite dev, as the built board does. */
+export function setupFromElsewhere(peer: string | null | undefined, pathname: string): boolean {
+  return !isLoopbackPeer(peer) && SETUP_API.has(pathname)
+}
+
 /**
  * The connect middleware: the guard, then for the tailnet entrance a session of the public origin. `live`
  * reads the guard's settings as they are now, once for each request.
@@ -158,8 +166,13 @@ export function entranceMiddleware(live: () => GuardConfig, check: SignInCheck) 
       const verdict = guardRequest({ method: req.method ?? 'GET', headers, peer, path: pathOf(req) }, cfg)
       if (!verdict.allow) return answer(res, verdict.status, { error: verdict.error })
       if (!isLoopbackPeer(peer)) dropForwarding(req)
-      if (!verdict.entrance) return next()
       const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
+      // Setup is done on the host itself (authApi.ts): the board here only sees loopback, so the peer decides.
+      if (setupFromElsewhere(peer, pathname))
+        return answer(res, 403, {
+          error: 'setup is done on the host: open /setup on the machine the board runs on',
+        })
+      if (!verdict.entrance) return next()
       // The board's own sign-in pages and endpoints: it answers them, and they hold none of Vite's files.
       if (isSignInPath(pathname)) return next()
       // A running preview's path is the board's to answer (previewProxy.ts): it signs the caller in itself
