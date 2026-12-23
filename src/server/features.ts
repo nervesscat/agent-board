@@ -642,8 +642,8 @@ export async function getTicketWithPush(id: number, opts: { laneUpdates?: boolea
 }
 
 /**
- * A new ticket's own fields as `createTicket` stores them: with `repos`, the first is the primary, its
- * repo, and its branch, base and PR where the input gives none. What a create into a done stage
+ * A new ticket's own fields as `createTicket` stores them: with `repos`, the first is the primary (or the
+ * one its repoId names), its repo, and its branch, base and PR where the input gives none. What a create into a done stage
  * judges its needs against too.
  */
 export function newTicketPrimary<
@@ -655,11 +655,16 @@ export function newTicketPrimary<
     repos?: TicketRepoInput[]
   },
 >(input: T): T {
-  const first = input.repos?.[0]
-  if (input.repos && !first) throw new HttpError(400, 'repos: a ticket has at least one repo')
-  if (!first) return input
+  if (input.repos && !input.repos.length) throw new HttpError(400, 'repos: a ticket has at least one repo')
+  if (!input.repos) return input
+  // A repoId given with the list names its primary: that entry goes first, the rest keep their order.
+  const at = input.repoId == null ? 0 : input.repos.findIndex((e) => e.repoId === input.repoId)
+  if (at < 0) throw new HttpError(400, `repoId: repo ${input.repoId} is not one of the repos listed`)
+  const repos = [input.repos[at]!, ...input.repos.filter((_, i) => i !== at)]
+  const first = repos[0]!
   return {
     ...input,
+    repos,
     repoId: first.repoId,
     branch: input.branch || first.branch,
     baseBranch: input.baseBranch || first.baseBranch,

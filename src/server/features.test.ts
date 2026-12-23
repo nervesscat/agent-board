@@ -410,6 +410,78 @@ describe('activity lines of a post', () => {
   })
 })
 
+describe('a new ticket over several repos', () => {
+  it('makes the repo it names the primary, with that repo’s branch, as an update does', async () => {
+    const { db, schema } = await import('#/db')
+    // Its own project: the lanes test below expects the project to hold no tickets.
+    const own = db.insert(schema.projects).values({ name: 'several repos' }).returning().get().id
+    const api = db
+      .insert(schema.repos)
+      .values({ projectId: own, name: 'api', repoPath: '/r/several-api', baseBranch: 'main' })
+      .returning()
+      .get().id
+    const web = db
+      .insert(schema.repos)
+      .values({ projectId: own, name: 'web', repoPath: '/r/several-web', baseBranch: 'develop' })
+      .returning()
+      .get().id
+    const named = features.createTicket(
+      own,
+      {
+        title: 'named primary',
+        repoId: web,
+        branch: 'feat/web',
+        repos: [{ repoId: api, branch: 'feat/api' }, { repoId: web }],
+      },
+      'me',
+    )
+    expect(named.repoId).toBe(web)
+    expect(named.branch).toBe('feat/web')
+    expect(named.baseBranch).toBe('develop')
+    const full = features.getTicketFull(named.id)
+    expect(full.repos.map((r) => [r.repoId, r.branch, r.primary])).toEqual([
+      [web, 'feat/web', true],
+      [api, 'feat/api', false],
+    ])
+
+    // Without a branch of its own, the named repo's branch from the list.
+    const fromList = features.createTicket(
+      own,
+      {
+        title: 'list branch',
+        repoId: web,
+        repos: [
+          { repoId: api, branch: 'feat/api' },
+          { repoId: web, branch: 'feat/web' },
+        ],
+      },
+      'me',
+    )
+    expect(fromList.repoId).toBe(web)
+    expect(fromList.branch).toBe('feat/web')
+
+    // The first repo, when it is the one named, is as it was.
+    const first = features.createTicket(
+      own,
+      { title: 'first primary', repoId: api, repos: [{ repoId: api, branch: 'feat/api' }, { repoId: web }] },
+      'me',
+    )
+    expect(first.repoId).toBe(api)
+    expect(first.branch).toBe('feat/api')
+
+    // A repoId the list does not name is refused, and no ticket is left behind.
+    const before = features.listTickets(own, { archived: 'include' }).length
+    expect(() =>
+      features.createTicket(
+        own,
+        { title: 'stray', repoId: 999, repos: [{ repoId: api }, { repoId: web }] },
+        'me',
+      ),
+    ).toThrow(/repoId: repo 999 is not one of the repos listed/)
+    expect(features.listTickets(own, { archived: 'include' }).length).toBe(before)
+  })
+})
+
 describe('lanes', () => {
   it('branch off the parent, roll progress up and count by status', () => {
     expect(features.listTickets(projectId)).toEqual([])
