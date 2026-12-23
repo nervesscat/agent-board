@@ -1829,6 +1829,24 @@ describe('the archive', () => {
     expect(plainText(ask.body)).toContain(`#${t.id} Fix \`kwargs\` (Done)`)
   })
 
+  it('refuses a question on an archived ticket, which Needs you would never show', async () => {
+    const { db, schema } = await import('#/db')
+    // Its own project: the tests above count the archived tickets of this one.
+    const own = db.insert(schema.projects).values({ name: 'archived question' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: own, name: 'app', repoPath: '/r/archived-question' }).run()
+    const shipped = features.createTicket(own, { title: 'asked after archive', status: 'done' }, 'me')
+    features.archiveTicket(shipped.id, 'enrique')
+    const question = { body: 'ship it?', options: [{ label: 'Yes' }, { label: 'No' }] }
+    expect(() => features.askDecision(shipped.id, question, 'claude')).toThrow(/is archived/)
+    expect(() => features.askDecision(shipped.id, { ...question, block: false }, 'claude')).toThrow(
+      /is archived/,
+    )
+    // Nothing was stored and the ticket stayed where it was.
+    const after = features.getTicketFull(shipped.id)
+    expect(after.status).toBe('done')
+    expect(after.updates.some((u) => u.body === 'ship it?')).toBe(false)
+  })
+
   it('archives one done ticket with its lanes, and restores them', () => {
     const shipped = features.createTicket(pid, { title: 'shipped', status: 'done' }, 'me')
     const lane = features.createTicket(pid, { title: 'shipped lane', parentId: shipped.id }, 'claude')

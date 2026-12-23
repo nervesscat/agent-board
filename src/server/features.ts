@@ -3013,6 +3013,8 @@ function postDecision(
   actor: string,
   extra: { archiveTickets?: number[]; did?: string } = {},
 ) {
+  // An archived ticket is off the board: a card on it would never show in Needs you, and would move it to blocked.
+  if (getTicket(ticketId).archivedAt) throw new HttpError(409, `ticket ${ticketId} is archived`)
   const options = input.options
     // A label is one line: its line breaks and blank lines become one space, so the reply that quotes it stays a paragraph.
     .map((o) => ({ ...o, label: o.label.replace(/\s+/g, ' ').trim(), detail: o.detail?.trim() || undefined }))
