@@ -172,8 +172,33 @@ export async function ensureLocalFiles<T>(value: T): Promise<T> {
     Object.values(o).forEach(walk)
   }
   walk(value)
-  await Promise.all([...keys].map((k) => fileStore.ensureLocal(k)))
+  // One file gone from the store does not stop the answer: that file is marked missing and its path
+  // left out, as with local storage (where only opening the file answers 404). Other failures (the store
+  // unreachable) still fail the call.
+  const gone = new Set<string>()
+  await Promise.all(
+    [...keys].map((k) =>
+      fileStore.ensureLocal(k).catch((err) => {
+        if (err instanceof HttpError && err.status === 404) gone.add(k)
+        else throw err
+      }),
+    ),
+  )
+  if (gone.size) markMissing(value, gone)
   return value
+}
+
+/** Drops the path of each attachment in `gone` and marks it missing, at any depth of `value`. */
+function markMissing(value: unknown, gone: Set<string>) {
+  if (Array.isArray(value)) return value.forEach((v) => markMissing(v, gone))
+  if (!value || typeof value !== 'object') return
+  const o = value as Record<string, unknown>
+  if (typeof o.storedAs === 'string' && gone.has(o.storedAs)) {
+    delete o.path
+    delete o.windowsPath
+    o.missing = true
+  }
+  Object.values(o).forEach((v) => markMissing(v, gone))
 }
 
 /** Throws unless every one of `ids` is an upload not yet bound to anything. */
