@@ -15,7 +15,7 @@ import { endConnectionGone } from './src/server/connectionGone.ts'
 import { adoptCheckedEnv } from './src/server/devEnv.ts'
 import { entranceGuard } from './src/server/devEntrance.ts'
 import { keepAliveLonger } from './src/server/keepAlive.ts'
-import { useAppBase } from './src/server/previewPaths.ts'
+import { devFetchDest, useAppBase } from './src/server/previewPaths.ts'
 
 /**
  * The HTTP server `vite dev` listens on keeps idle connections as the built board does (keepAlive.ts): Node's
@@ -32,14 +32,17 @@ const keepAliveIsLonger = (): Plugin => ({
 /**
  * In dev, Nitro hands a request the browser marks as an image, video or embed (`Sec-Fetch-Dest`) to
  * Vite's static files unless one of its own routes matches, and the API is a single catch-all, so
- * `/api/uploads/:id` 404ed in `<img>` and `<video>`. Nothing under /api is a Vite file.
+ * `/api/uploads/:id` 404ed in `<img>` and `<video>`. Nothing under /api is a Vite file, and neither is a
+ * running preview's path (its scripts and images, `/p/<w>/<r>/…`): devFetchDest gives those the dest that
+ * keeps them with the board.
  */
 const apiIsNeverAnAsset = (): Plugin => ({
   name: 'agent-board:api-is-never-an-asset',
   apply: 'serve',
   configureServer(server) {
     server.middlewares.use((req, _res, next) => {
-      if (req.url?.startsWith('/api/')) req.headers['sec-fetch-dest'] = 'empty'
+      const dest = devFetchDest(req.url ?? '', req.headers['sec-fetch-dest'] as string | undefined)
+      if (dest !== undefined) req.headers['sec-fetch-dest'] = dest
       next()
     })
   },
