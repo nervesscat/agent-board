@@ -3,6 +3,8 @@ import type { ComponentPropsWithoutRef } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import remarkGfm from 'remark-gfm'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { galleryItem } from '#/components/Gallery'
@@ -12,24 +14,47 @@ import { useProjectAgents } from '#/lib/project'
 
 const MENTION = '#agent:'
 
+const parser = unified().use(remarkParse).use(remarkGfm)
+
+interface Node {
+  type: string
+  children?: Node[]
+  position?: { start: { offset?: number }; end: { offset?: number } }
+}
+
+/**
+ * The places in the markdown that are code or a link (their text, their address, their label), by offset: as
+ * the parser reads them, so a fence of any length or tilde, an indented block, a code span, an autolinked
+ * address and a link's label are all found, not guessed at.
+ */
+function codeAndLinkSpans(md: string): [number, number][] {
+  const spans: [number, number][] = []
+  const walk = (node: Node) => {
+    if (node.type === 'code' || node.type === 'inlineCode' || node.type === 'link' || node.type === 'html') {
+      const start = node.position?.start.offset
+      const end = node.position?.end.offset
+      if (start !== undefined && end !== undefined) spans.push([start, end])
+      return
+    }
+    node.children?.forEach(walk)
+  }
+  walk(parser.parse(md) as Node)
+  return spans
+}
+
 /**
  * `@name` of one of the project's agents becomes a link the renderer turns into a chip. Code (fenced or
- * inline) is left alone, and so is anything that is not one of the project's agents.
+ * inline) and links are left alone, and so is anything that is not one of the project's agents.
  */
 function linkMentions(md: string, agents: ProjectAgent[]): string {
   if (!agents.length) return md
   const byName = new Map(agents.map((a) => [a.name.toLowerCase(), a.name]))
-  return md
-    .split(/(```[\s\S]*?```|`[^`\n]*`)/)
-    .map((part, i) =>
-      i % 2
-        ? part
-        : part.replace(/(?<![\w@[])@([A-Za-z0-9][A-Za-z0-9_-]*)/g, (whole, name: string) => {
-            const agent = byName.get(name.toLowerCase())
-            return agent ? `[@${agent}](${MENTION}${agent})` : whole
-          }),
-    )
-    .join('')
+  const skip = codeAndLinkSpans(md)
+  return md.replace(/(?<![\w@[])@([A-Za-z0-9][A-Za-z0-9_-]*)/g, (whole, name: string, offset: number) => {
+    if (skip.some(([start, end]) => offset >= start && offset < end)) return whole
+    const agent = byName.get(name.toLowerCase())
+    return agent ? `[@${agent}](${MENTION}${agent})` : whole
+  })
 }
 
 type MarkdownProps = {

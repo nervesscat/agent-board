@@ -1,9 +1,12 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { ProjectAgent } from '#/lib/api'
+
+const project = vi.hoisted(() => ({ agents: [] as unknown[] }))
 vi.mock('@tanstack/react-router', () => ({ useRouter: () => ({ history: { push: () => {} } }) }))
-vi.mock('#/lib/project', () => ({ useProjectAgents: () => [] }))
+vi.mock('#/lib/project', () => ({ useProjectAgents: () => project.agents }))
 vi.mock('react-i18next', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-i18next')>()
   return { ...actual, useTranslation: () => ({ t: (key: string) => key }) }
@@ -62,5 +65,61 @@ describe('inline Markdown', () => {
     const out = html('**bold**')
     expect(out).toContain('prose')
     expect(out).toContain('<strong>bold</strong>')
+  })
+})
+
+describe('agent mentions', () => {
+  const chip = 'bg-muted px-1'
+  const playwright = { name: 'playwright', avatarUrl: null } as unknown as ProjectAgent
+  afterEach(() => {
+    project.agents = []
+  })
+
+  it('links a mention of a project agent in plain text', () => {
+    project.agents = [playwright]
+    const out = html('Ask @playwright about it.')
+    expect(out).toContain(chip)
+    expect(text(out)).toContain('@playwright about it.')
+  })
+
+  it('leaves an agent name inside a web address alone, so the address works', () => {
+    project.agents = [playwright]
+    const out = html('See https://www.npmjs.com/package/@playwright/test for the API.')
+    expect(out).not.toContain(chip)
+    expect(out).toContain('href="https://www.npmjs.com/package/@playwright/test"')
+    expect(text(out)).toBe('See https://www.npmjs.com/package/@playwright/test for the API.')
+  })
+
+  it('leaves an agent name in a link’s words alone, so the link shows as a link', () => {
+    project.agents = [playwright]
+    const out = html('[The @playwright docs](https://playwright.dev) are here.')
+    expect(out).not.toContain(chip)
+    expect(out).toContain('href="https://playwright.dev"')
+    expect(text(out)).toBe('The @playwright docs are here.')
+  })
+
+  it('leaves an agent name in code alone, whatever kind of block holds it', () => {
+    project.agents = [playwright]
+    const blocks = [
+      '~~~sh\npnpm add -D @playwright/test\n~~~',
+      '````md\n```\n@playwright\n```\n````',
+      'Install it:\n\n    pnpm add -D @playwright/test',
+      'Run `pnpm add -D @playwright/test` now.',
+    ]
+    for (const md of blocks) {
+      const out = html(md)
+      expect(out, md).not.toContain(chip)
+      expect(text(out), md).toContain('@playwright')
+      expect(text(out), md).not.toContain('[@')
+    }
+  })
+
+  it('still links a mention next to code and a link', () => {
+    project.agents = [playwright]
+    const out = html('`pnpm` and [docs](https://example.com) for @playwright')
+    expect(out).toContain(chip)
+    expect(text(out)).toContain('pnpm and docs for')
+    expect(text(out)).toContain('@playwright')
+    expect(out).toContain('href="https://example.com"')
   })
 })
