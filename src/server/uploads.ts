@@ -61,6 +61,15 @@ export function serveAs(mime: string): { type: string; inline: boolean } {
   return { type, inline: INLINE_TYPES.has(type) }
 }
 
+/**
+ * The extension a stored file keeps. Only a short plain one: what follows the last dot of a long name
+ * can be most of the name, and the stored name (an id and that part) must fit a file name.
+ */
+const storedExtension = (name: string) => {
+  const ext = path.extname(name).toLowerCase()
+  return /^\.[a-z0-9]{1,10}$/.test(ext) ? ext : ''
+}
+
 /** The bytes go to the file store first: if it cannot take them, no attachment row is left behind. */
 async function store(
   name: string,
@@ -70,7 +79,7 @@ async function store(
   annotations: AnnotationDoc | null = null,
 ) {
   if (bytes.length > MAX_BYTES) throw new HttpError(413, `file exceeds ${MAX_BYTES / 1024 / 1024} MB`)
-  const storedAs = `${crypto.randomUUID()}${path.extname(name).toLowerCase()}`
+  const storedAs = `${crypto.randomUUID()}${storedExtension(name)}`
   await fileStore.put(storedAs, bytes, mime)
   return db
     .insert(schema.attachments)
