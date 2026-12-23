@@ -1848,7 +1848,8 @@
     "deletePostTitle": "¿Eliminar esta publicación?",
     "deleteReplyTitle": "¿Eliminar esta respuesta?",
     "deleteText": "Sus respuestas y archivos se van con ella. No se puede deshacer.",
-    "keep": "Conservar"
+    "keep": "Conservar",
+    "unsaved": "Este texto tiene cambios sin guardar."
   },
   "pickers": {
     "unassigned": "Sin asignar",

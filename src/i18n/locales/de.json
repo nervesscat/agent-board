@@ -1848,7 +1848,8 @@
     "deletePostTitle": "Diesen Beitrag löschen?",
     "deleteReplyTitle": "Diese Antwort löschen?",
     "deleteText": "Seine Antworten und Dateien gehen mit. Das lässt sich nicht rückgängig machen.",
-    "keep": "Behalten"
+    "keep": "Behalten",
+    "unsaved": "Dieser Text hat ungespeicherte Änderungen."
   },
   "pickers": {
     "unassigned": "Nicht zugewiesen",

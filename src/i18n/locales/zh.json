@@ -1799,7 +1799,8 @@
     "deletePostTitle": "删除这条动态？",
     "deleteReplyTitle": "删除这条回复？",
     "deleteText": "它的回复和文件也会一并删除。此操作无法撤销。",
-    "keep": "保留"
+    "keep": "保留",
+    "unsaved": "这段文字有未保存的更改。"
   },
   "pickers": {
     "unassigned": "未指派",

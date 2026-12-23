@@ -63,6 +63,7 @@ import { BranchSelect } from '#/components/BranchSelect'
 import { StatusSelect } from '#/components/StatusSelect'
 import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty } from '#/components/Empty'
 import { Markdown } from '#/components/Markdown'
 import { NeedsField, NeedsStatus, toastRefusal } from '#/components/Needs'
@@ -381,7 +382,7 @@ function TicketPage() {
   const sections: Record<AreaId<'ticket.main'>, ReactNode> = {
     'ticket.instructions': (
       <div id="instructions" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <Instructions key={t.id} t={t} onSave={(body) => update.mutate({ body })} onChange={invalidate} />
+        <Instructions key={t.id} t={t} onChange={invalidate} />
       </div>
     ),
     'ticket.tasks': <Tasks t={t} onChange={invalidate} />,
@@ -1068,16 +1069,9 @@ function InlineTags({
  * the files that go with them: attach (in the editor's toolbar while editing), paste or drop to add, ×
  * to remove. Files are kept as soon as they are added; the text when saved.
  */
-function Instructions({
-  t,
-  onSave,
-  onChange,
-}: {
-  t: TicketFull
-  onSave: (body: string) => void
-  onChange: () => void
-}) {
+function Instructions({ t, onChange }: { t: TicketFull; onChange: () => void }) {
   const { t: tr } = useTranslation()
+  const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [body, setBody] = useState(t.body)
@@ -1118,9 +1112,23 @@ function Instructions({
     setBody(t.body)
     setEditing(true)
   }
+  // The editor stays, with its text, until the board has it: a save it refuses loses nothing.
+  const saving = useMutation({
+    mutationFn: (text: string) => patch(`/api/tickets/${t.id}`, { body: text }),
+    onSuccess: async () => {
+      onChange()
+      // Back to reading once the saved text is the one shown.
+      await qc.invalidateQueries({ queryKey: ['ticket', String(t.id)] }, { cancelRefetch: false })
+      setEditing(false)
+    },
+    onError,
+  })
+  const dirty = editing && body !== t.body
+  const { cancel, question } = useDiscardChanges(dirty && !saving.isPending, () => setEditing(false))
   const save = () => {
-    if (body !== t.body) onSave(body)
-    setEditing(false)
+    if (saving.isPending) return
+    if (dirty) saving.mutate(body)
+    else setEditing(false)
   }
   return (
     <section
@@ -1173,20 +1181,21 @@ function Instructions({
             onAttach={() => fileInput.current?.click()}
             attaching={attaching > 0}
             onSubmit={save}
-            onCancel={() => setEditing(false)}
+            onCancel={cancel}
             autoFocus
             minHeight="min-h-40"
             label={tr('ticketPage.instructions')}
             placeholder={tr('ticketPage.instructionsPlaceholder')}
           />
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={cancel}>
               {tr('instructions.cancel')}
             </Button>
-            <Button type="button" size="sm" onClick={save}>
-              {tr('instructions.save')}
+            <Button type="button" size="sm" onClick={save} disabled={saving.isPending}>
+              {saving.isPending ? tr('instructions.saving') : tr('instructions.save')}
             </Button>
           </div>
+          {question}
         </div>
       ) : t.body ? (
         <>

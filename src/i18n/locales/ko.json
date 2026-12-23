@@ -1799,7 +1799,8 @@
     "deletePostTitle": "이 게시물을 삭제할까요?",
     "deleteReplyTitle": "이 답글을 삭제할까요?",
     "deleteText": "답글과 파일도 함께 삭제돼요. 되돌릴 수 없어요.",
-    "keep": "유지"
+    "keep": "유지",
+    "unsaved": "이 글에 저장하지 않은 변경 사항이 있어요."
   },
   "pickers": {
     "unassigned": "담당 없음",

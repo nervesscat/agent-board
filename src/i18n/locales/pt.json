@@ -1848,7 +1848,8 @@
     "deletePostTitle": "Excluir esta publicação?",
     "deleteReplyTitle": "Excluir esta resposta?",
     "deleteText": "As respostas e os arquivos dela vão junto. Isto não pode ser desfeito.",
-    "keep": "Manter"
+    "keep": "Manter",
+    "unsaved": "Este texto tem alterações não salvas."
   },
   "pickers": {
     "unassigned": "Sem responsável",

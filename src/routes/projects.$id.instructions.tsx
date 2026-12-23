@@ -1,24 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link, createFileRoute, useBlocker } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { FolderGit2, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { InstructionsHistory, instructionChangesKey } from '#/components/InstructionsHistory'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RichEditor } from '#/components/RichEditor'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
@@ -84,8 +75,6 @@ function InstructionsPage() {
   )
 }
 
-const always = () => true
-
 /**
  * The project's instructions, edited in place like a ticket's: they read as rendered markdown, and
  * the editor stores markdown, which is what agents get. Unsaved changes are not lost by accident:
@@ -96,14 +85,12 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [body, setBody] = useState(saved)
-  const [asking, setAsking] = useState(false)
   const dirty = editing && body !== saved
-  const blocker = useBlocker({
-    shouldBlockFn: always,
-    disabled: !dirty,
-    enableBeforeUnload: true,
-    withResolver: true,
-  })
+  const { cancel, question } = useDiscardChanges(
+    dirty,
+    () => setEditing(false),
+    t('instructions.discardDescription'),
+  )
   const save = useMutation({
     mutationFn: (instructions: string) => patch(`/api/projects/${projectId}`, { instructions }),
     onSuccess: async () => {
@@ -124,19 +111,6 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
     if (save.isPending) return
     if (body === saved) setEditing(false)
     else save.mutate(body)
-  }
-  const cancel = () => {
-    if (dirty) setAsking(true)
-    else setEditing(false)
-  }
-  const stay = () => {
-    setAsking(false)
-    blocker.reset?.()
-  }
-  const discard = () => {
-    setAsking(false)
-    setEditing(false)
-    blocker.proceed?.()
   }
   return (
     <section aria-label={t('instructions.sectionLabel')} className="space-y-2">
@@ -198,25 +172,7 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
           {t('instructions.empty')}
         </button>
       )}
-      <AlertDialog
-        open={asking || blocker.status === 'blocked'}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) stay()
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('instructions.discardTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('instructions.discardDescription')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('instructions.keepEditing')}</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={discard}>
-              {t('instructions.discard')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {question}
     </section>
   )
 }

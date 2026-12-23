@@ -1848,7 +1848,8 @@
     "deletePostTitle": "Eliminare questo post?",
     "deleteReplyTitle": "Eliminare questa risposta?",
     "deleteText": "Vanno via con esso le sue risposte e i suoi file. Non si può annullare.",
-    "keep": "Mantieni"
+    "keep": "Mantieni",
+    "unsaved": "Questo testo ha modifiche non salvate."
   },
   "pickers": {
     "unassigned": "Non assegnato",

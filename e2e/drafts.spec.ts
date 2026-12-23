@@ -84,7 +84,7 @@ test('a new ticket being written is there again after another page, can be start
 
   await roadmap(page).click()
   await expect(page).toHaveURL(/\/roadmap$/)
-  await page.goto(`/projects/${project.id}/features`)
+  await page.goBack()
   await open.click()
   await expect(title).toHaveValue('Wrap a gift')
   await expect(instructions).toHaveText('With a card, please.')
@@ -100,7 +100,84 @@ test('a new ticket being written is there again after another page, can be start
   await dialog.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByText('Wrap a gift').first()).toBeVisible()
-  await page.reload()
   await open.click()
   await expect(title).toHaveValue('')
+})
+
+test('changed instructions of a ticket are not thrown away by Escape, a link or a save the board refuses', async ({
+  page,
+  project,
+  human,
+}) => {
+  const t = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Tea by post', body: 'Send it in a small box.' },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Instructions' })
+  const text = card.getByRole('textbox', { name: 'Instructions' })
+  const ask = page.getByRole('alertdialog')
+  await card.getByText('Send it in a small box.').click()
+  await text.press('Control+End')
+  await page.keyboard.type(' With a card.')
+
+  await page.keyboard.press('Escape')
+  await expect(ask).toContainText('Discard your changes?')
+  await ask.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(text).toHaveText('Send it in a small box. With a card.')
+
+  // A jump within the ticket asks nothing; another page does.
+  await page.getByRole('tab', { name: 'Timeline', exact: true }).click()
+  await expect(ask).toHaveCount(0)
+  await roadmap(page).click()
+  await expect(ask).toContainText('This text has unsaved changes.')
+  await ask.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page).toHaveURL(new RegExp(`/features/${t.id}`))
+
+  await page.route(`**/api/tickets/${t.id}`, (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({ status: 500, json: { error: 'the disk is full' } })
+      : route.fallback(),
+  )
+  await card.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('[data-sonner-toast]')).toHaveText('the disk is full')
+  await expect(text).toHaveText('Send it in a small box. With a card.')
+
+  await page.unroute(`**/api/tickets/${t.id}`)
+  await card.getByRole('button', { name: 'Save' }).click()
+  await expect(text).toHaveCount(0)
+  await expect(card).toContainText('With a card.')
+})
+
+test('a changed post asks before Escape throws the change away, and an unchanged one does not', async ({
+  page,
+  project,
+  human,
+  api,
+}) => {
+  const t = await api.ticket({ title: 'Said in a hurry', status: 'in_progress' })
+  await ok(
+    human.post(`/api/tickets/${t.id}/updates`, { data: { body: 'Try the green one', progress: false } }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const post = page.getByRole('article').filter({ hasText: 'Try the green one' })
+  const text = page.getByRole('textbox', { name: 'Edit text' })
+  const edit = async () => {
+    await post.hover()
+    await post.getByRole('button', { name: 'edit', exact: true }).click()
+    await expect(text).toBeFocused()
+  }
+  await edit()
+  await page.keyboard.press('Escape')
+  await expect(text).toHaveCount(0)
+  await edit()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type(' first')
+  await page.keyboard.press('Escape')
+  const ask = page.getByRole('alertdialog')
+  await expect(ask).toContainText('This text has unsaved changes.')
+  await ask.getByRole('button', { name: 'Discard' }).click()
+  await expect(text).toHaveCount(0)
+  await expect(post).toContainText('Try the green one')
 })

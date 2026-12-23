@@ -1799,7 +1799,8 @@
     "deletePostTitle": "この投稿を削除しますか?",
     "deleteReplyTitle": "この返信を削除しますか?",
     "deleteText": "返信とファイルも一緒に削除されます。この操作は元に戻せません。",
-    "keep": "残す"
+    "keep": "残す",
+    "unsaved": "この文章に未保存の変更があります。"
   },
   "pickers": {
     "unassigned": "未割り当て",

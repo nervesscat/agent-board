@@ -1848,7 +1848,8 @@
     "deletePostTitle": "Delete this post?",
     "deleteReplyTitle": "Delete this reply?",
     "deleteText": "Its replies and files go with it. This cannot be undone.",
-    "keep": "Keep"
+    "keep": "Keep",
+    "unsaved": "This text has unsaved changes."
   },
   "pickers": {
     "unassigned": "Unassigned",

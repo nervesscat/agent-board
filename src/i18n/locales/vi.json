@@ -1799,7 +1799,8 @@
     "deletePostTitle": "Xóa bài đăng này?",
     "deleteReplyTitle": "Xóa phản hồi này?",
     "deleteText": "Các phản hồi và tệp của nó đi theo. Không thể hoàn tác.",
-    "keep": "Giữ"
+    "keep": "Giữ",
+    "unsaved": "Văn bản này có thay đổi chưa lưu."
   },
   "pickers": {
     "unassigned": "Chưa giao",

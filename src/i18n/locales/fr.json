@@ -1848,7 +1848,8 @@
     "deletePostTitle": "Supprimer cette publication ?",
     "deleteReplyTitle": "Supprimer cette réponse ?",
     "deleteText": "Ses réponses et fichiers partent avec elle. Cette action est irréversible.",
-    "keep": "Conserver"
+    "keep": "Conserver",
+    "unsaved": "Ce texte a des modifications non enregistrées."
   },
   "pickers": {
     "unassigned": "Non assigné",

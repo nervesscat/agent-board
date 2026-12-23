@@ -1799,7 +1799,8 @@
     "deletePostTitle": "Hapus kiriman ini?",
     "deleteReplyTitle": "Hapus balasan ini?",
     "deleteText": "Balasan dan file-nya ikut terhapus. Ini tidak bisa dibatalkan.",
-    "keep": "Pertahankan"
+    "keep": "Pertahankan",
+    "unsaved": "Teks ini punya perubahan yang belum disimpan."
   },
   "pickers": {
     "unassigned": "Belum ditugaskan",
