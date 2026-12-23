@@ -137,6 +137,18 @@ describe('pushStates', () => {
   })
 })
 
+describe('unpushed', () => {
+  it('is true only for commits on this machine: a fresh branch with none has nothing to lose', async () => {
+    const { fetchRepo, pushStates, unpushed } = await import('./push')
+    await fetchRepo(repo, { force: true })
+    const states = await pushStates(repo, ['feat/fresh', 'feat/local', 'feat/ahead'])
+    expect(states.get('feat/fresh')).toMatchObject({ state: 'local-only', ahead: 0 })
+    expect(unpushed(states.get('feat/fresh')!)).toBe(false)
+    expect(unpushed(states.get('feat/local')!)).toBe(true)
+    expect(unpushed(states.get('feat/ahead')!)).toBe(true)
+  })
+})
+
 describe('fetchRepo', () => {
   it('fetches origin at most every few minutes, unless forced', async () => {
     const { FETCH_EVERY, fetchRepo, fetchStatus, pushStates } = await import('./push')

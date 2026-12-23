@@ -358,8 +358,12 @@ async function pushOf(
   return { ...NO_PUSH, ...at }
 }
 
-/** Not pushed: the human should hear about these (a merged branch is not one of them). */
-export const unpushed = (p: Pick<Push, 'state'>) => p.state === 'ahead' || p.state === 'local-only'
+/**
+ * Not pushed: the human should hear about these (a merged branch is not one of them, and a local branch with no
+ * commit that no origin branch has, a fresh one, has nothing to lose).
+ */
+export const unpushed = (p: Pick<Push, 'state' | 'ahead'>) =>
+  (p.state === 'ahead' || p.state === 'local-only') && p.ahead > 0
 
 export interface ProjectPush {
   /** Each repo of the project: when origin was last fetched into it, and the board's last try. */

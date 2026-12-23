@@ -982,6 +982,17 @@ describe('33: work only on this machine', () => {
     expect(found.map((a) => a.subject)).not.toContain(String(merged.id))
   })
 
+  it('is not raised for a branch with no commit of its own yet: nothing is only here', async () => {
+    const repoPath = checkout()
+    git(repoPath, 'branch', 'feat/fresh', 'main')
+    const pid = newProject()
+    const repo = repoOf(pid, repoPath)
+    ticket(pid, { status: 'blocked', repoId: repo.id, branch: 'feat/fresh', baseBranch: 'main' })
+    expect(await check('work-only-here', pid)).toEqual([])
+    push.dropListings(repoPath)
+    expect(await check('work-only-here', pid, work.UNPUSHED_HOURS * HOUR + 5 * MIN)).toEqual([])
+  })
+
   it('keeps the original start through a read git could not answer', async () => {
     const repoPath = checkout()
     branchWithCommit(repoPath, 'feat/flaky')
