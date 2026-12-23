@@ -847,9 +847,9 @@
         }
       },
       "themes": {
-        "lines": 4,
+        "lines": 6,
         "lead": "hands",
-        "density": 0.111,
+        "density": 0.167,
         "hands": 1,
         "precision": 0,
         "wayfinding": 0,
@@ -857,7 +857,7 @@
       },
       "lay": {
         "name": "gather",
-        "sheets": 5,
+        "sheets": 6,
         "focus": [872, 423.7],
         "grammar": "loose"
       },
@@ -865,16 +865,16 @@
         "amp": 13,
         "core": 17
       },
-      "accent": [834.1, 449.4],
-      "fibres": 168,
+      "accent": [931.8, 388.9],
+      "fibres": 173,
       "files": {
         "light": {
           "file": "v0.2.15-light.svg",
-          "bytes": 20352
+          "bytes": 22612
         },
         "dark": {
           "file": "v0.2.15-dark.svg",
-          "bytes": 20352
+          "bytes": 22612
         }
       }
     },
