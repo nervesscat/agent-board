@@ -3,7 +3,7 @@ import { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
 import { describe, expect, it } from 'vitest'
 
-import { type BlockStyle, richExtensions, tidy, toggleBlock } from './RichEditor'
+import { type BlockStyle, richExtensions, shouldAutoLinkAddress, tidy, toggleBlock } from './RichEditor'
 
 const extensions = richExtensions()
 const schema = getSchema(extensions)
@@ -70,6 +70,15 @@ describe('RichEditor markdown', () => {
       ['line 2'],
       ['line 3'],
     ])
+  })
+
+  it('links a web address typed in a text, and does not link a file name that a country domain would make one', () => {
+    for (const name of ['AGENTS.md', 'setup.sh', 'main.py', 'docs/index.md', 'AGENTS.md,']) {
+      expect(shouldAutoLinkAddress(name), name).toBe(false)
+    }
+    for (const address of ['https://example.com/a', 'http://localhost:3000/x', 'www.example.com/a']) {
+      expect(shouldAutoLinkAddress(address), address).toBe(true)
+    }
   })
 
   it('keeps a line broken with Shift+Enter as a hard break inside one paragraph', () => {
