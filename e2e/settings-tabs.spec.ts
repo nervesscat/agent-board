@@ -314,3 +314,35 @@ for (const size of [
     expect(box!.x + box!.width).toBeLessThanOrEqual(size.width)
   })
 }
+
+test('the list of a tab’s sections goes straight to one, says which is being read, and is a picker on a phone', async ({
+  page,
+  project,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(`/settings?tab=project&project=${project.id}`)
+  const list = page.getByRole('navigation', { name: 'On this page' })
+  const headings = page.getByRole('main').getByRole('heading', { level: 2 })
+  await expect(page.getByRole('heading', { level: 2, name: 'Layout' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Stages' })).toBeVisible()
+  // Every section of the page and no other, in its order.
+  await expect(list.getByRole('link')).toHaveText(await headings.allInnerTexts())
+  await expect(list.locator('[aria-current]')).toHaveText('Kinds')
+  await list.getByRole('link', { name: 'Layout' }).click()
+  await expect(page).toHaveURL(new RegExp(`tab=project&project=${project.id}#layout$`))
+  await expect(page.getByRole('heading', { level: 2, name: 'Layout' })).toBeInViewport()
+  await expect(list.locator('[aria-current]')).toHaveText('Layout')
+  // Scrolled away, the same link goes back to it.
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(list.locator('[aria-current]')).toHaveText('Kinds')
+  await list.getByRole('link', { name: 'Layout' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Layout' })).toBeInViewport()
+
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/settings')
+  await expect(list).toBeHidden()
+  await page.getByRole('combobox', { name: 'On this page' }).click()
+  await page.getByRole('option', { name: 'Language' }).click()
+  await expect(page).toHaveURL(/\/settings#language$/)
+  await expect(page.getByRole('heading', { level: 2, name: 'Language' })).toBeInViewport()
+})
