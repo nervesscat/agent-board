@@ -137,6 +137,23 @@ test('a workflow is renamed, and the four presets have no way to be renamed or d
   expect((await overview(human, project.id)).presets.find((p) => p.id === id)!.label).toBe('Our renamed flow')
 })
 
+test('a step that is added comes into view, marked, with the focus on it and the step before it still in sight', async ({
+  page,
+  project,
+}) => {
+  await open(page, project.id)
+  await create(page, 'Our flow', 'Standard')
+  await page.getByRole('combobox', { name: 'Add a step' }).click()
+  await page.getByRole('option', { name: 'Test-writing pass' }).click()
+  await expect(node(page, 'tests')).toHaveAttribute('data-revealed', '')
+  await expect(node(page, 'tests')).toBeInViewport({ ratio: 1 })
+  await expect(node(page, 'build')).toBeInViewport({ ratio: 1 })
+  await expect(node(page, 'tests')).toBeFocused()
+  // From there the keyboard opens its settings.
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-panel="side"]').getByRole('combobox', { name: 'Effort' })).toBeVisible()
+})
+
 test('a step of a kind it lacks is added where it belongs, and a step that is not locked is removed (C4, C5)', async ({
   page,
   project,

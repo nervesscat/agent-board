@@ -114,6 +114,9 @@ function Edge({ from, to, label }: { from: string; to: string; label?: string })
   )
 }
 
+/** The page's id of a node, to bring it into view. */
+export const stepId = (id: string) => `step-${id}`
+
 /** A node card: its number, label, who runs it, its effort and what state it is in. One button; the whole card selects it. */
 function Node({
   view,
@@ -134,6 +137,7 @@ function Node({
   return (
     <button
       type="button"
+      id={stepId(view.id)}
       data-step={view.id}
       data-skipped={off || undefined}
       data-changed={view.changed ? '' : undefined}
@@ -142,7 +146,8 @@ function Node({
       aria-current={on ? 'true' : undefined}
       onClick={(e) => onSelect(view.id, e.detail === 0)}
       className={cn(
-        'relative z-[1] flex w-full min-w-0 flex-col gap-2 rounded-xl border bg-card text-left shadow-xs transition-colors outline-none hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50',
+        // Brought into view, it stands below the top bar with the step before it still showing.
+        'relative z-[1] flex w-full min-w-0 scroll-mt-[calc(var(--top-bar)+8rem)] flex-col gap-2 rounded-xl border bg-card text-left shadow-xs transition-colors outline-none hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50',
         compact ? 'p-2.5' : 'p-3',
         off && 'border-dashed bg-card/60 opacity-70 shadow-none',
         on && 'border-primary shadow-md ring-2 ring-primary/60',
