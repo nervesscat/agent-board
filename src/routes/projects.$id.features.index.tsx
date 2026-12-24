@@ -64,6 +64,7 @@ import {
 import { isSendBackMove, positionBy, stageColumn, withPlacement } from '#/lib/stages'
 import { MAX_TAG_LENGTH, matchTags, tagChoices } from '#/lib/tags'
 import { type TicketsScope, keepSearchRows, ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { useHydrated } from '#/lib/useHydrated'
 import {
   WORK_LINE_STATES,
   workStateName,
@@ -290,7 +291,9 @@ function Features() {
   // A tag no live ticket carries, and the project does not offer, is dropped quietly once the list has
   // loaded: it would show an empty list. A tag the project offers stays, so a suggestion picked before
   // any ticket carries it still filters.
-  const { data: project } = useProject(id)
+  const { data: known } = useProject(id)
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const project = useHydrated() ? known : undefined
   // The Tags and State filters of the List reach the lanes too, unsearched: every ticket not archived, lanes
   // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
   const filtering = Boolean(tag || parseWorkStates(state).length)

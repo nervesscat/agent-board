@@ -1,4 +1,5 @@
-import { expect, test } from './fixtures'
+import type { Project } from '#/lib/api'
+import { expect, ok, test } from './fixtures'
 
 const MISMATCH = /#418|Hydration failed|did not match the client/
 
@@ -31,3 +32,15 @@ for (const { name, path, heading } of [
       expect(held, 'the page has code of its own to wait for').toBeGreaterThan(0)
       expect(mismatches).toEqual([])
     })
+
+test('the board of a project with no code is drawn once, under its own name', async ({ page, human }) => {
+  const mismatches: string[] = []
+  page.on('pageerror', (error) => MISMATCH.test(error.message) && mismatches.push(error.message))
+  const music = await ok<Project>(
+    human.post('/api/projects', { data: { name: `Studio ${Date.now()}`, kinds: ['music'] } }),
+  )
+  // The server names it as a project with code, for it has not read the project; the browser may know better at once.
+  await page.goto(`/projects/${music.id}/features`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Ongoing tracks' })).toBeVisible()
+  expect(mismatches).toEqual([])
+})
