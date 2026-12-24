@@ -208,6 +208,17 @@ function TicketPage() {
     placeholderData: keepPreviousData,
     refetchInterval: 10_000,
   })
+  // A link under another project (its repo moved, its tickets with it): the page goes on to the ticket's own project,
+  // so its stages, layout and menu are that project's, as they are for a ticket opened from its own list.
+  useEffect(() => {
+    if (t && String(t.projectId) !== id)
+      navigate({
+        to: '/projects/$id/features/$ticketId',
+        params: { id: String(t.projectId), ticketId },
+        search: true,
+        replace: true,
+      })
+  }, [t, id, ticketId, navigate])
   const { data: ticketGit, error: ticketGitError } = useQuery({
     queryKey: ['ticket-git', ticketId],
     queryFn: () => get<TicketGit>(`/api/tickets/${ticketId}/git`),
