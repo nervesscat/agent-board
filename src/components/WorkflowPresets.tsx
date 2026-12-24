@@ -89,7 +89,10 @@ export function PresetSwitcher({
                 {p.order.includes('review')
                   ? t('workflowPresets.stats', {
                       count: steps,
-                      rounds: COMPLEXITIES.map((level) => p.rounds[level]).join(' / '),
+                      // Each count with the level it is for: four bare numbers say nothing.
+                      rounds: COMPLEXITIES.map(
+                        (level) => `${t(`workflowView.complexity.${level}`)} ${p.rounds[level]}`,
+                      ).join(t('workflowView.separator')),
                     })
                   : t('workflowPresets.noReview')}
               </span>
