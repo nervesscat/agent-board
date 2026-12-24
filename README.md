@@ -513,7 +513,7 @@ way. The packages above run it as any program you install.
 
 The board runs tools installed on its machine: `git` (ticket branch and commit status, merged checks,
 cleanup), `gh` signed in with `gh auth login` (the PR queue, CI status, PR tickets), `claude`
-(`CLAUDE_BIN` with `CLAUDE_ARGS`: only the board's own report generation, Reports → Generate) and
+(`CLAUDE_BIN` with `CLAUDE_ARGS`: only the board's own report generation, Daily → Generate with claude) and
 `node` with `pnpm` (managed previews). It looks for each on the PATH it was started with (on Windows
 with `PATHEXT`, so `pnpm.cmd` counts), and for `claude` at `CLAUDE_BIN`, never through a login shell: a
 program that starts the board with its own PATH gets the same answer it would. The desktop app on
