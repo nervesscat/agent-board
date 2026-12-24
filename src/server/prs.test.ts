@@ -1252,6 +1252,31 @@ describe('PR tickets', () => {
     expect((await storedPr(projectId, 4)).ticket).toMatchObject({ status: 'cancelled' })
   })
 
+  it('stays cancelled when a person deletes the stage it was cancelled in, and stays archived when its feature ticket lets go', async () => {
+    const features = await import('./features')
+    const stages = await import('./stages')
+    const { projectId } = await queueProject('pr-ticket-person-cancelled')
+    found = [ghPr(1), ghPr(2)]
+    await prs.refreshPrs(projectId)
+    // PR 1's own ticket is cancelled by hand in a stage of its own, which is then deleted into another cancelled stage.
+    const wontDo = stages.createStage(projectId, { name: 'Wont do', kind: 'cancelled' }, 'enrique')
+    features.updateTicket((await storedPr(projectId, 1)).ticket!.id, { status: wontDo.key }, 'enrique')
+    const cancelled = stages.listStages(projectId).find((s) => s.kind === 'cancelled' && s.id !== wontDo.id)!
+    stages.deleteStage(projectId, wontDo.id, { moveTo: cancelled.key }, 'enrique')
+    await prs.refreshPrs(projectId)
+    expect((await storedPr(projectId, 1)).ticket).toMatchObject({ status: cancelled.key })
+    // PR 2's own ticket is taken over by a feature ticket, then archived by the human; the feature ticket lets go.
+    const took = features.createTicket(projectId, { title: 'took', prNumber: 2 }, 'claude')
+    const own = (await storedPr(projectId, 2)).ticket!
+    features.archiveTicket(own.id, 'enrique')
+    features.updateTicket(took.id, { prNumber: null }, 'claude', { agent: true })
+    await prs.refreshPrs(projectId)
+    const { db, schema } = await import('#/db')
+    const stored = db.select().from(schema.tickets).where(eq(schema.tickets.id, own.id)).get()!
+    expect(stored).toMatchObject({ status: 'cancelled' })
+    expect(stored.archivedAt).not.toBeNull()
+  })
+
   it("gives no ticket to a PR a feature ticket names in another of its repos, and posts that PR's reviews on it", async () => {
     const { db, schema } = await import('#/db')
     const features = await import('./features')

@@ -212,20 +212,30 @@ export function movePrTicket(pr: Pr, status: PrTicketStatus, actor = 'board') {
 export function reopenPrTicket(pr: Pr, status: PrTicketStatus) {
   const own = ownTicketOf(pr)
   const cancel = firstOfKind(listStages(pr.projectId), 'cancelled')
-  if (!own || !cancel || own.status !== cancel.key || !cancelledByBoard(own.id, cancel.key)) return
+  // An archived ticket is the human's, off the board: it stays as archived.
+  if (!own || own.archivedAt || !cancel || own.status !== cancel.key || !cancelledByBoard(own.id, cancel.key))
+    return
   movePrTicket(pr, status)
 }
 
-/** Whether the ticket's last move into a stage was the board's own (its takeover of a PR, not a person's move). */
+/**
+ * Whether the ticket's last move into a stage was the board's own (its takeover of a PR, not a person's move). A
+ * stage deleted with its tickets moved to another stage is the board's move too, but the person who deleted it moved
+ * them: `movedBy` tells the two apart.
+ */
 function cancelledByBoard(ticketId: number, stageKey: string) {
   const last = db
-    .select({ toStage: schema.ticketEvents.toStage, how: schema.ticketEvents.how })
+    .select({
+      toStage: schema.ticketEvents.toStage,
+      how: schema.ticketEvents.how,
+      movedBy: schema.ticketEvents.movedBy,
+    })
     .from(schema.ticketEvents)
     .where(and(eq(schema.ticketEvents.ticketId, ticketId), eq(schema.ticketEvents.kind, 'stage')))
     .orderBy(desc(schema.ticketEvents.id))
     .limit(1)
     .get()
-  return last?.toStage === stageKey && last.how === 'board'
+  return last?.toStage === stageKey && last.how === 'board' && last.movedBy === 'board'
 }
 
 /**
