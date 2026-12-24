@@ -1236,7 +1236,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   // the work timeline: what you record as you work a ticket (workTimeline.ts)
   const SCOPE =
-    "projectId and ticketId name the ticket: it must be a ticket of that project (another project's is refused with 403 and nothing is written; an archived ticket with 409). agent is who did the work (1 to 60 characters, a sub-agent's name too; you when left out: your whoami name, <token>/<name> for a sub-identity); the board also records you as by. note: up to 500 characters. The board takes the time itself. Nothing goes to the feed or the Daily view, and the ticket is not bumped."
+    "projectId and ticketId name the ticket: it must be a ticket of that project (another project's is refused with 403 and nothing is written; an archived ticket with 409). agent is who did the work (1 to 80 characters, a sub-agent's name too; you when left out: your whoami name, <token>/<name> for a sub-identity); the board also records you as by. note: up to 500 characters. The board takes the time itself. Nothing goes to the feed or the Daily view, and the ticket is not bumped."
   const scoped = { projectId: z.number().int(), ticketId: z.number().int(), ...work.eventBase }
   tool(
     'start_span',

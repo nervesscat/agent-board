@@ -726,9 +726,39 @@ describe('the stalled flag', () => {
     expect(long.length).toBeGreaterThan(60)
     expect(long.length).toBeLessThanOrEqual(80)
     const handed = await tool('handoff', { projectId: pid, ticketId: t.id, to: long })
+    expect(handed.error).toBeUndefined()
     expect(handed.runId).toEqual(expect.any(Number))
-    await tool('start_wait', { projectId: pid, ticketId: t.id, reason: 'builder', on: long })
-    await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'review', round: 2, agent: long })
+    const waited = await tool('start_wait', { projectId: pid, ticketId: t.id, reason: 'builder', on: long })
+    expect(waited.error).toBeUndefined()
+    expect(waited.waitId).toEqual(expect.any(Number))
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 2,
+      agent: long,
+    })
+    expect(span.error).toBeUndefined()
+    expect(span.spanId).toEqual(expect.any(Number))
+    const rows = events(t.id)
+    expect(rows.find((e) => e.kind === 'handoff')).toMatchObject({ toAgent: long })
+    expect(rows.find((e) => e.kind === 'wait_start')).toMatchObject({ on: long })
+    expect(rows.find((e) => e.kind === 'span_start')).toMatchObject({ agent: long })
+
+    // The limit is 80 characters: exactly 80 is taken by each of the three calls, and one more is refused.
+    const exact = `claude/${'a'.repeat(73)}`
+    expect(exact.length).toBe(80)
+    const byTool: Record<string, (name: string) => Record<string, unknown>> = {
+      handoff: (name) => ({ to: name }),
+      start_wait: (name) => ({ reason: 'builder', on: name }),
+      start_span: (name) => ({ phase: 'build', agent: name }),
+    }
+    for (const [name, args] of Object.entries(byTool)) {
+      const taken = await tool(name, { projectId: pid, ticketId: t.id, ...args(exact) })
+      expect(taken.error, name).toBeUndefined()
+      const refused = await tool(name, { projectId: pid, ticketId: t.id, ...args(`${exact}a`) })
+      expect(refused.error, name).toContain('<=80 characters')
+    }
   })
 
   it('says a ticket waits on its blocked step since the step was tagged, not since its last heartbeat', async () => {
