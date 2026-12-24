@@ -68,7 +68,8 @@ test('the human adds, changes and removes the folders of a project with no softw
   await section.getByRole('textbox', { name: 'Name' }).fill('Relative')
   await section.getByRole('textbox', { name: 'Absolute path' }).fill('music/relative')
   await section.getByRole('button', { name: 'Add folder' }).click()
-  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'absolute path' })).toBeVisible()
+  // Said in the form, under its fields, and gone once the path is changed.
+  await expect(section.getByRole('alert')).toContainText('absolute path')
   await section.getByRole('button', { name: 'Cancel' }).click()
   expect(await folders()).toHaveLength(1)
 
@@ -283,7 +284,7 @@ test('a folder name is up to 80 characters as the server counts them: 80 emoji a
   await section.getByRole('textbox', { name: 'Absolute path' }).fill(folderOn(testInfo, 'emoji-81'))
   await section.getByRole('button', { name: 'Add folder' }).click()
   await expect(
-    page.locator('[data-sonner-toast]').filter({ hasText: 'give the folder a name: 1 to 80 characters' }),
+    section.getByRole('alert').filter({ hasText: 'give the folder a name: 1 to 80 characters' }),
   ).toBeVisible()
   await section.getByRole('button', { name: 'Cancel' }).click()
   expect(await folders()).toHaveLength(1)

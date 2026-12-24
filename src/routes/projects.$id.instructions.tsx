@@ -1,37 +1,34 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link, createFileRoute, useBlocker } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { FolderGit2, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { InstructionsHistory, instructionChangesKey } from '#/components/InstructionsHistory'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RichEditor } from '#/components/RichEditor'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, patch } from '#/lib/api'
+import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
+import { useHydrated } from '#/lib/useHydrated'
 
 export const Route = createFileRoute('/projects/$id/instructions')({ component: InstructionsPage })
 
 function InstructionsPage() {
   const { t } = useTranslation()
   const { id } = Route.useParams()
-  const { data: p, error } = useProject(id)
+  const { data, error } = useProject(id)
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const hydrated = useHydrated()
+  const p = hydrated ? data : undefined
+  const git = hasGitSide(p?.kinds)
   // A link into the history (#instructions-history) lands on it on an in-app navigation too.
   useReveal(useAnchor(), { page: id, ready: p !== undefined })
   return (
@@ -53,24 +50,24 @@ function InstructionsPage() {
           </DelayedLoading>
         )
       )}
-      <div className="space-y-1 text-right text-sm">
+      <div className="space-y-1 text-sm sm:text-right">
         <ul className="space-y-0.5">
           {p?.repos.map((r) => (
             <Tip key={r.id} content={r.repoPath}>
-              <li className="flex items-center justify-end gap-1.5 text-muted-foreground">
-                <FolderGit2 className="size-3.5 shrink-0" />
-                <span className="font-mono text-xs">{r.githubRepo ?? r.repoPath}</span>
+              <li className="flex items-baseline gap-1.5 text-muted-foreground sm:justify-end">
+                <FolderGit2 className="size-3.5 shrink-0 self-center max-sm:self-start max-sm:mt-0.5" />
+                <span className="min-w-0 font-mono text-xs wrap-anywhere">{r.githubRepo ?? r.repoPath}</span>
               </li>
             </Tip>
           ))}
         </ul>
         <p className="text-xs text-muted-foreground">
           <Trans
-            i18nKey="instructions.reposLine"
+            i18nKey={git ? 'instructions.reposLine' : 'instructions.foldersLine'}
             components={{
               goto: (
                 <Link
-                  to="/projects/$id/repositories"
+                  to={git ? '/projects/$id/repositories' : '/projects/$id/folders'}
                   params={{ id }}
                   className="underline hover:text-foreground"
                 />
@@ -84,8 +81,6 @@ function InstructionsPage() {
   )
 }
 
-const always = () => true
-
 /**
  * The project's instructions, edited in place like a ticket's: they read as rendered markdown, and
  * the editor stores markdown, which is what agents get. Unsaved changes are not lost by accident:
@@ -96,13 +91,9 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [body, setBody] = useState(saved)
-  const [asking, setAsking] = useState(false)
   const dirty = editing && body !== saved
-  const blocker = useBlocker({
-    shouldBlockFn: always,
-    disabled: !dirty,
-    enableBeforeUnload: true,
-    withResolver: true,
+  const { cancel, question } = useDiscardChanges(dirty, () => setEditing(false), {
+    why: t('instructions.discardDescription'),
   })
   const save = useMutation({
     mutationFn: (instructions: string) => patch(`/api/projects/${projectId}`, { instructions }),
@@ -124,19 +115,6 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
     if (save.isPending) return
     if (body === saved) setEditing(false)
     else save.mutate(body)
-  }
-  const cancel = () => {
-    if (dirty) setAsking(true)
-    else setEditing(false)
-  }
-  const stay = () => {
-    setAsking(false)
-    blocker.reset?.()
-  }
-  const discard = () => {
-    setAsking(false)
-    setEditing(false)
-    blocker.proceed?.()
   }
   return (
     <section aria-label={t('instructions.sectionLabel')} className="space-y-2">
@@ -198,25 +176,7 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
           {t('instructions.empty')}
         </button>
       )}
-      <AlertDialog
-        open={asking || blocker.status === 'blocked'}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) stay()
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('instructions.discardTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('instructions.discardDescription')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('instructions.keepEditing')}</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={discard}>
-              {t('instructions.discard')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {question}
     </section>
   )
 }

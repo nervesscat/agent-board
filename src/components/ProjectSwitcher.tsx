@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, patch, post, type Project, type ProjectRow } from '#/lib/api'
@@ -242,13 +243,16 @@ export function NewProject({
             <DialogTitle>{t('projectSwitcher.newTitle')}</DialogTitle>
             <DialogDescription>{t('projectSwitcher.newDescription')}</DialogDescription>
           </DialogHeader>
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t('projectSwitcher.name')}
-            required
-            autoFocus
-          />
+          <div className="space-y-2">
+            <Label htmlFor="new-project-name">{t('projectSwitcher.name')}</Label>
+            <Input
+              id="new-project-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              autoFocus
+            />
+          </div>
           <KindPicker
             value={kinds}
             onChange={setKinds}
@@ -369,7 +373,7 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t('projectSwitcher.keep')}</AlertDialogCancel>
-              <AlertDialogAction onClick={() => remove.mutate()}>
+              <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                 {t('projectSwitcher.delete')}
               </AlertDialogAction>
             </AlertDialogFooter>

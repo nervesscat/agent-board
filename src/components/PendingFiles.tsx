@@ -3,6 +3,7 @@ import { type ClipboardEvent, type DragEvent, useEffect, useId, useRef, useState
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import { annotationsOf, keepAnnotations } from '#/lib/annotations'
@@ -123,6 +124,16 @@ export function PendingFiles({
       )}
     </>
   )
+}
+
+/**
+ * Asks before the page is left with files picked and not sent (`files`; none while they are on their way): this
+ * browser keeps the text of a draft (src/lib/draft.ts), never its files. `drop` lets them go.
+ */
+export function UnsentFiles({ files, drop }: { files: File[]; drop: () => void }) {
+  const { t } = useTranslation()
+  const { question } = useDiscardChanges(files.length > 0, drop, { why: t('discardChanges.files') })
+  return question
 }
 
 /**

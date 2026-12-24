@@ -78,7 +78,7 @@ test('the bell opens an empty panel, keeps the Pages menu reachable and returns 
   await expect(bell).toHaveAttribute('aria-expanded', 'true')
   const panel = panelOf(page)
   await expect(panel).toBeVisible()
-  await expect(panel).toContainText('Nothing running')
+  await expect(panel).toContainText('No notifications')
   await expect(panel.getByRole('progressbar')).toHaveCount(0)
   await expect(panel.getByRole('button', { name: 'Clear finished' })).toHaveCount(0)
 
@@ -357,7 +357,7 @@ test('an agent opens a tracked card that moves and ends in the panel, then a not
   await expect(noticeItem).toHaveCount(0)
   await expect(bell).toHaveText('')
   await panel.getByRole('button', { name: 'Clear finished' }).click()
-  await expect(panel.getByText('Nothing running')).toBeVisible()
+  await expect(panel.getByText('No notifications')).toBeVisible()
 })
 
 test('one list of a job, a tracked card and a notice, newest first, with the badge over all three', async ({
@@ -508,4 +508,28 @@ test('Clear finished clears ended cards and jobs only, leaving a running card an
   await expect(panel).toContainText(notice.title)
   await expect(panel).not.toContainText(ended.title)
   await expect(panel).not.toContainText(job.title)
+})
+
+test("a notice's and a request's titles are shown whole, not cut to one line", async ({
+  page,
+  project,
+  agent,
+}) => {
+  const notice = 'The payment sandbox is down for everyone until two in the afternoon'
+  const asked = 'Move every product photo of the catalogue to the new image service'
+  await ok(
+    agent.post(`/api/projects/${project.id}/agent-cards/notices`, {
+      data: { title: notice, body: 'Three tickets wait for it.', reason: 'Test payments fail' },
+    }),
+  )
+  await ok(
+    agent.post(`/api/projects/${project.id}/agent-cards`, { data: { title: asked, request: 'Move them' } }),
+  )
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('button', { name: 'Notifications' }).click()
+  for (const title of [notice, asked]) {
+    const shown = page.getByRole('dialog').getByText(title, { exact: true })
+    await expect(shown).toBeVisible()
+    expect(await shown.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
 })

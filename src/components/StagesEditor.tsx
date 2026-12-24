@@ -385,6 +385,7 @@ function DeleteStage({
         <AlertDialogFooter>
           <AlertDialogCancel>{t('stagesEditor.cancel')}</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             disabled={stage.tickets > 0 && !moveTo}
             onClick={() => onDelete(stage.tickets ? moveTo : undefined)}
           >

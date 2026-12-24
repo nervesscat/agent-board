@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "Start",
+    "skip": "Przejdź do treści",
     "pages": "Strony",
     "connect": "Połącz",
     "settings": "Ustawienia",
@@ -204,8 +205,8 @@
       "restart": "Aby go wczytać, uruchom nową sesję: {{agent}}."
     },
     "install": {
-      "title": "2. Zainstaluj umiejętności",
-      "text": "Instaluje na tym komputerze, na którym działa tablica: umiejętność tablicy i umiejętność <code>/session</code> dla {{agent}} oraz umiejętności przeglądu w <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
+      "title": "2. Zainstaluj skille",
+      "text": "Instaluje na tym komputerze, na którym działa tablica: skill tablicy i skill <code>/session</code> dla {{agent}} oraz skille recenzji w <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
       "textCodex": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.agents/skills</code> dla {{agent}}, skille recenzji tam też, a pakiet recenzji do <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
       "textOpencode": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.config/opencode/skills</code> dla {{agent}}, a skille recenzji do <code>~/.claude</code>, które {{agent}} też czyta. Pliki o tej samej nazwie są zastępowane."
     },
@@ -258,6 +259,7 @@
     "signOut": "Wyloguj",
     "text": "Klucze dostępu, którymi loguje się do tablicy. Klucz działa pod adresem, na którym powstał: ten komputer (localhost) lub nazwa tailnet tablicy dla innych urządzeń.",
     "link": "Otwórz ten link na nowym urządzeniu i utwórz tam klucz dostępu. Działa jednorazowo, do {{until}}.",
+    "linkHere": "Ten link otwiera się tylko na tym komputerze, w innej przeglądarce. Działa jednorazowo, do {{until}}. Dla telefonu lub innego komputera włącz najpierw <goto>{{section}}</goto>.",
     "copyLinkAria": "Kopiuj link: {{where}}",
     "passkeys": "Klucze dostępu",
     "passkeyMeta": "{{where}} · dodano {{added}} · ostatnio użyty {{used}}",
@@ -430,10 +432,10 @@
     "filesInstalled_many": "{{count}} instalowanych plików",
     "differ_few": "Różni się lub brakuje: {{count}} z {{total}} plików",
     "differ_many": "Różni się lub brakuje: {{count}} z {{total}} plików",
-    "installedAll": "Umiejętności zainstalowano o <time>{{at}}</time>",
-    "installedAllAria": "Umiejętności zainstalowano",
-    "failedAll": "Nie udało się zainstalować umiejętności (HTTP {{status}})",
-    "failedAllAria": "Nie udało się zainstalować umiejętności"
+    "installedAll": "Skille zainstalowano o <time>{{at}}</time>",
+    "installedAllAria": "Skille zainstalowano",
+    "failedAll": "Nie udało się zainstalować skilli (HTTP {{status}})",
+    "failedAllAria": "Nie udało się zainstalować skilli"
   },
   "skillDiff": {
     "description": "Co zmieniłoby polecenie instalacji: linie z - są w zainstalowanej kopii i znikną, linie z + pochodzą z kopii serwowanej przez tablicę. Z pominięciem zakończeń linii.",
@@ -443,7 +445,7 @@
   },
   "hostTools": {
     "section": "Brakujące narzędzia",
-    "line": "<strong>{{problem}}</strong>: {{breaks}} nie będzie działać. Naprawa: {{fix}}.",
+    "line": "<strong>{{problem}}</strong>. Niedostępne: {{breaks}}. Naprawa: {{fix}}.",
     "dismissTip": "Ukryj do czasu, aż następne sprawdzenie nadal nie znajdzie {{name}}",
     "dismissAria": "Odrzuć ostrzeżenie o {{name}}",
     "recheckTip": "Poszukaj ponownie git, gh, claude, node i pnpm w PATH tablicy",
@@ -452,7 +454,7 @@
       "breaks": {
         "git": "stan gałęzi i commitów zgłoszeń, sprawdzanie scaleń i porządkowanie",
         "gh": "kolejka PR, stan CI i zgłoszenia PR",
-        "claude": "własne generowanie raportów tablicy (Raporty → Generuj)",
+        "claude": "własne generowanie raportów tablicy (Dzienny → Wygeneruj w claude)",
         "node": "zarządzane podglądy",
         "pnpm": "zarządzane podglądy",
         "ghTooOld": "sprawdzanie przez tablicę, czy gh jest zalogowany"
@@ -504,7 +506,7 @@
     },
     "tags": {
       "title": "Podpowiedzi tagów",
-      "description": "Tagi proponowane jako chipy pod tagami zgłoszenia, a po nich tagi, które jego zgłoszenia już mają. Agenci czytają je w <code>get_project</code> i używają ich ponownie. Zostaw puste, aby proponować tylko używane tagi.",
+      "description": "Tagi proponowane jako chipy pod tagami zgłoszenia, a po nich tagi, które jego zgłoszenia już mają. Agenci używają ich ponownie. Zostaw puste, aby proponować tylko używane tagi.",
       "empty": "Brak podpowiedzi: proponowane są tylko używane tagi.",
       "new": "Nowy tag",
       "placeholder": "Dodaj tag",
@@ -524,7 +526,7 @@
     },
     "folders": {
       "title": "Foldery",
-      "description": "Zwykłe foldery, w których trzymana jest praca tego projektu: pliki na tej maszynie, bez gita. Zadanie wskazuje folder, w którym pracuje; agenci czytają tę listę w get_project i pracują w folderze wskazanym przez zadanie, a jeśli go nie ma, w pierwszym. Projekt z rodzajem oprogramowania zachowuje zamiast tego swoje repozytoria.",
+      "description": "Zwykłe foldery na tym komputerze, w których leży praca tego projektu, bez gita. Agent pracuje w folderze wskazanym w swoim zgłoszeniu, a jeśli go nie ma, w pierwszym. Projekt programistyczny ma zamiast nich repozytoria.",
       "empty": "Brak folderów: agenci trzymają pracę w zarządzanym folderze roboczym projektu, dopóki nie dodasz własnego.",
       "add": "Dodaj folder",
       "name": "Nazwa",
@@ -536,7 +538,7 @@
       "delete": "Usuń",
       "deleteFolder": "Usuń {{name}}",
       "deleteTitle": "Usunąć folder {{name}}?",
-      "deleteDescription": "Folder znika z listy. Zadania, które go wskazywały, przestają go wskazywać. Pliki w nim zostają tam, gdzie są.",
+      "deleteDescription": "Folder znika z listy. Zgłoszenia, które go wskazywały, przestają go wskazywać. Pliki w nim zostają tam, gdzie są.",
       "cancel": "Anuluj",
       "removed": "Usunięto"
     }
@@ -804,6 +806,7 @@
     "moves": "Jego PR, zgłoszenia i wyniki recenzji przechodzą razem z nim.",
     "path": "Ścieżka repozytorium",
     "pathPlaceholder": "/home/you/code/… lub C:\\code\\…",
+    "pickCheckout": "Wybierz główny folder projektu: ten, w którym jest folder .git.",
     "name": "Nazwa",
     "namePlaceholder": "z GitHuba lub z folderu",
     "baseBranch": "Gałąź bazowa",
@@ -879,6 +882,7 @@
     "pageTitle": "Instrukcje",
     "pageDescription": "To, co każdy agent czyta, zanim zacznie tu pracować. Każda zmiana jest zachowana poniżej.",
     "reposLine": "Repozytoria: <goto>strona Repozytoria</goto>. Zmiana nazwy lub usunięcie projektu: menu projektu → Zarządzaj projektami.",
+    "foldersLine": "Foldery: <goto>strona Foldery</goto>. Zmiana nazwy lub usunięcie projektu: menu projektu → Zarządzaj projektami.",
     "sectionLabel": "Instrukcje projektu",
     "edit": "edytuj",
     "placeholder": "Jak uruchamiać repozytoria, jakich konwencji przestrzegać, czego nigdy nie robić.",
@@ -938,6 +942,7 @@
   "daily": {
     "title": "Dzienny",
     "subtitle": "Raport z okresu i to, co zostało zrobione godzina po godzinie.",
+    "loadError": "Nie udało się wczytać tego dnia: {{error}}",
     "previousDay": "Poprzedni dzień",
     "nextDay": "Następny dzień",
     "opening": "Otwieranie Dziennego…"
@@ -948,7 +953,7 @@
     "notifyTitleMissing": "{{project}}: brak raportu",
     "notifyBodyDaily": "Raport dzienny za {{label}} trzeba oddać o {{time}}.",
     "notifyBodyWeekly": "Raport tygodniowy za {{label}} trzeba oddać o {{time}}.",
-    "missing": ": brak raportu, zmiana skończyła się o {{time}}",
+    "missing": ": brak raportu, zmiana się skończyła ({{time}})",
     "due": ": raport do oddania za {{left}}, o {{time}}",
     "leftMinutes": "{{count}} min",
     "leftHours": "{{hours}} godz.",
@@ -1067,8 +1072,8 @@
     "off": "Raporty są wyłączone dla tego projektu.",
     "notAsked": "Na {{date}} nie jest wymagany żaden raport.",
     "due": "termin {{date}}",
-    "replace": "zastąp",
-    "post": "opublikuj raport",
+    "replace": "Zastąp",
+    "post": "Opublikuj raport",
     "versions_one": "{{count}} wersja",
     "versions_other": "{{count}} wersji",
     "version": "wersja {{n}}",
@@ -1418,8 +1423,7 @@
       "copy": "Kopiuj obraz"
     },
     "attachments": {
-      "notesOn": "Notatki do {{name}}",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "Notatki do {{name}}"
     },
     "grid": {
       "open": "Otwórz {{name}}",
@@ -1524,7 +1528,10 @@
       "title": "Łatki się różnią, ale scalenie gałęzi niczego by w bazie nie zmieniło. Można bezpiecznie usunąć."
     },
     "unique": {
-      "label": "unikalna praca",
+      "label_one": "{{count}} commit poza <branch>{{into}}</branch>",
+      "label_few": "{{count}} commity poza <branch>{{into}}</branch>",
+      "label_many": "{{count}} commitów poza <branch>{{into}}</branch>",
+      "label_other": "{{count}} commitu poza <branch>{{into}}</branch>",
       "title": "Gałąź ma jeszcze zmiany, których baza nie ma. Zachowaj ją."
     }
   },
@@ -1553,7 +1560,9 @@
     "primary": "główny",
     "workspaceTip": "obszar roboczy {{name}} w {{path}}",
     "workspaceTipNoPath": "obszar roboczy {{name}}",
-    "noRuns": "Brak uruchomień: dodaje je człowiek w ustawieniach projektu.",
+    "noRuns": "Brak uruchomień: dodaj je w <settings>ustawieniach projektu</settings>.",
+    "noWorktree": "Nie ma jeszcze czego uruchomić: żaden agent nie dodał worktree dla tego zgłoszenia.",
+    "badWorktree": "Nie można użyć jego worktree: {{reason}}.",
     "orphaned": "Już nie w tym zgłoszeniu",
     "orphanedHint": "można je zatrzymać, nie można stąd uruchomić ponownie",
     "alsoRunning": "Działa też",
@@ -1572,7 +1581,7 @@
     "cannotStart": "Nie można uruchomić: {{reason}}",
     "onPort": "Na :{{port}}",
     "runningPlain": "Działa",
-    "since": ", od {{time}}",
+    "since": ", {{since}}",
     "buildLog": "log budowania",
     "runLog": "log działania",
     "logAria": "Log: {{name}}",
@@ -1631,7 +1640,7 @@
     "startingOn": "Uruchamianie na :{{port}}…",
     "startingOnStep": "Uruchamianie na :{{port}}… {{step}}",
     "runBy": "Uruchomione przez tablicę na :{{port}}",
-    "runBySince": "Uruchomione przez tablicę na :{{port}}, od {{time}}",
+    "runBySince": "Uruchomione przez tablicę na :{{port}}, {{since}}",
     "failed": "Niepowodzenie: {{reason}}",
     "stoppedReason": "Zatrzymano: {{reason}}",
     "stopAllRuns": "Zatrzymaj wszystkie",
@@ -1819,19 +1828,19 @@
     },
     "couldNotCheck": "Nie udało się sprawdzić tego kroku: {{error}}",
     "tools": {
-      "hint": "Tablica uruchamia <code>git</code> i <code>gh</code> (zalogowany) z PATH; <code>claude</code> jest opcjonalny, tylko do własnych raportów tablicy (Raporty → Generuj); <code>node</code> i <code>pnpm</code> tylko do podglądów.",
+      "hint": "Tablica używa <code>git</code> i <code>gh</code> od GitHuba (po zalogowaniu). Reszta jest opcjonalna: <code>claude</code> pisze raport dzienny, <code>node</code> i <code>pnpm</code> uruchamiają podglądy.",
       "missing": "<problem>{{problem}}</problem>. Naprawa: {{fix}}."
     },
     "project": {
-      "hint": "Projekt grupuje checkouty, w których pracują agenci. Jego pierwsze repozytorium przyjmuje folder checkoutu, swoje repozytorium GitHub i gałąź bazową.",
+      "hint": "Projekt trzyma razem swoje zgłoszenia. Projekt programistyczny potrzebuje też repozytorium: folderu z jego kodem na tym komputerze.",
       "addRepo": "Dodaj repozytorium do {{name}}",
       "new": "Nowy projekt"
     },
     "agent": {
-      "hint": "W Połącz agenta token agenta tworzy się przy skopiowaniu jego linii MCP lub po naciśnięciu Połącz, a polecenia uruchamiasz w terminalu: połącz serwer MCP tablicy i zainstaluj skill tablicy."
+      "hint": "Połącz Claude Code, Codex lub OpenCode na tym komputerze dwoma przyciskami. Potem agent może czytać i aktualizować twoje zgłoszenia."
     },
     "ticket": {
-      "hint": "Napisz, co zrobić, jako zgłoszenie na stronie Funkcje projektu. Potem w swoim repozytorium uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",
+      "hint": "Napisz, co zrobić, jako zgłoszenie. Potem w swoim repozytorium uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",
       "write": "Napisz zgłoszenie",
       "createFirst": "Najpierw utwórz projekt (krok 2)."
     },
@@ -1851,7 +1860,7 @@
     "newProject": "Nowy projekt…",
     "manage": "Zarządzaj projektami…",
     "newTitle": "Nowy projekt",
-    "newDescription": "Projekt grupuje repozytoria. Dodaj jego repozytoria na stronie Repozytoria.",
+    "newDescription": "Projekt trzyma swoje zgłoszenia, pliki i agentów w jednym miejscu.",
     "name": "Nazwa",
     "create": "Utwórz",
     "manageDescription": "Zmień nazwę lub usuń projekt. Dodawaj, przenoś i usuwaj jego repozytoria na stronie Repozytoria.",
@@ -1876,7 +1885,9 @@
     "newTicket": "Nowe zgłoszenie",
     "newLane": "Nowa ścieżka",
     "description": "Napisz je tak, jak wprowadzał(a)byś kolegę w zadanie: agenci czytają to, zanim zaczną.",
+    "needsRepo": "Najpierw dodaj repozytorium: folder z kodem tego projektu. Nie ma tu kodu? <kinds>Zmień, do czego służy projekt</kinds>.",
     "laneDescription": "Równoległa część <parent>{{title}}</parent>, z własną gałęzią, osobą przypisaną, zadaniami i aktualizacjami.",
+    "laneDescriptionNoCode": "Równoległa część <parent>{{title}}</parent>, z własną osobą przypisaną, zadaniami i aktualizacjami.",
     "title": "Tytuł",
     "instructions": "Instrukcje",
     "instructionsPlaceholder": "Co zrobić, po czym poznać, że jest zrobione, czego nigdy nie robić. Wklej lub upuść pliki, aby je dołączyć.",
@@ -1891,6 +1902,7 @@
     "branchesOff": "Odgałęzia się od <branch>{{branch}}</branch>, gdy jest w tym samym repozytorium.",
     "uploading": "Przesyłanie…",
     "create": "Utwórz",
+    "startOver": "Zacznij od nowa",
     "workflow": "Przepływ pracy"
   },
   "notes": {
@@ -1898,8 +1910,8 @@
     "manageAll": "Zarządzaj wszystkimi ({{count}})",
     "add": "Dodaj notatkę",
     "dialogTitle": "Notatki ({{count}})",
-    "dialogDescription": "Po jednym krótkim fakcie, przypięte na początku. Notatkę może zmienić jej autor, orkiestrator lub człowiek.",
-    "empty": "Notatka to jeden krótki fakt, którego następna sesja nie może odkrywać na nowo — polecenie, ścieżka, reguła, przypomnienie. Jeden fakt na notatkę, nigdy dokument.",
+    "dialogDescription": "Po jednym krótkim fakcie, przypięte na początku. Możesz zmienić każdą notatkę; jej autor i orkiestrator też.",
+    "empty": "Notatka to jeden krótki fakt, który każdy agent czyta, zanim zacznie tu pracę: data, ścieżka, reguła, przypomnienie.",
     "exampleLabel": "Polecenie wydania",
     "exampleLabel2": "Porty podglądów",
     "exampleBody2": "47101 i wyżej, po jednym na uruchomienie",
@@ -1943,7 +1955,8 @@
     "deletePostTitle": "Usunąć ten wpis?",
     "deleteReplyTitle": "Usunąć tę odpowiedź?",
     "deleteText": "Jej odpowiedzi i pliki znikną razem z nią. Tego nie można cofnąć.",
-    "keep": "Zachowaj"
+    "keep": "Zachowaj",
+    "unsaved": "Ten tekst ma niezapisane zmiany."
   },
   "pickers": {
     "unassigned": "Nieprzypisane",
@@ -2161,6 +2174,11 @@
         "title": "Przepływ pracy",
         "subtitle": "Kroki, które agenci wykonują dla zgłoszenia, jako drzewo",
         "keywords": "workflow, kroki, presety, rundy recenzji, przekazanie, delegowanie, kolejność"
+      },
+      "folders": {
+        "title": "Foldery",
+        "subtitle": "Gdzie leży praca projektu",
+        "keywords": "folders, files, directory, path, pliki, katalog"
       }
     },
     "setting": {
@@ -2286,7 +2304,8 @@
     "switchTo": "Przełącz na {{name}}",
     "currentProject": "Bieżący projekt",
     "openOverview": "Otwórz jego Przegląd",
-    "searchTip": "Przeszukaj tablicę (Ctrl+F)",
+    "searchTip": "Przeszukaj tablicę ({{keys}})",
+    "ctrl": "Ctrl",
     "search": "Przeszukaj tablicę",
     "description": "Szukaj zgłoszeń, stron, ustawień i akcji. Strzałki w górę i w dół przesuwają wybór, Enter uruchamia, Escape zamyka.",
     "placeholder": "Szukaj zgłoszeń, stron, ustawień i akcji…",
@@ -2310,6 +2329,7 @@
     "setupTitle": "Konfiguracja",
     "setupHeading": "Skonfiguruj CrossBoard",
     "setupIntro": "Utwórz konto tablicy i jej pierwszy klucz dostępu, na tym komputerze. Inne urządzenia dodaje się później w Ustawieniach, jednorazowym linkiem.",
+    "passkeyHelp": "Klucz dostępu loguje odciskiem palca, twarzą lub kodem PIN tego urządzenia. Nie ma hasła.",
     "nameLabel": "Twoje imię na tablicy",
     "deviceLabel": "To urządzenie",
     "deviceDefault": "Ten komputer",
@@ -2351,7 +2371,8 @@
     "hitInstructions": "Instrukcje",
     "hitPost": "Wpis",
     "hitReply": "Odpowiedź",
-    "noTickets": "Brak zgłoszeń.",
+    "noneMatch": "Żadne zgłoszenie nie pasuje do filtrów.",
+    "empty": "Nie ma jeszcze zgłoszeń. Napisz, co ma być zrobione, przyciskiem „{{button}}”, a agent będzie mógł to podjąć.",
     "nothingArchived": "Nic nie zarchiwizowano.",
     "archived": "zarchiwizowano {{when}}",
     "archivedBy": "zarchiwizowano {{when}} przez <actor/>",
@@ -2376,6 +2397,7 @@
     "list": "Lista",
     "archived": "Zarchiwizowane",
     "noMatch": "Żadne zgłoszenie nie pasuje do „{{query}}”.",
+    "loadError": "Nie udało się wczytać zgłoszeń: {{error}}",
     "clearSearch": "Wyczyść wyszukiwanie",
     "state": "Stan",
     "clearState": "Wyczyść filtr stanu",
@@ -2423,7 +2445,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "odtworzone: {{reproduced}} · prześledzone: {{traced}} · niezweryfikowane: {{unverified}}",
-    "title": "Wynik recenzji"
+    "clean": "Nie znaleziono problemów",
+    "title": "Wynik recenzji",
+    "check": {
+      "reliable": "Niezawodne",
+      "works": "Działa i uruchamia się",
+      "base": "Pasuje do najnowszej gałęzi bazowej"
+    },
+    "yes": "tak",
+    "no": "nie"
   },
   "thread": {
     "replyActions": "Akcje odpowiedzi",
@@ -2440,6 +2470,7 @@
   "prQueue": {
     "title": "Kolejka PR",
     "subtitle": "PR do recenzji i twoje własne, według stanu recenzji.",
+    "loadError": "Nie udało się wczytać PR-ów: {{error}}",
     "filters": {
       "me": {
         "label": "Do recenzji",
@@ -2489,8 +2520,7 @@
     "reviewFresh": "zrecenzowane na tym SHA",
     "reviewStale": "recenzja dotyczy starszego SHA",
     "openTicket": "Otwórz zgłoszenie",
-    "release": "zwolnij",
-    "hold": "wstrzymaj",
+    "release": "Wznów",
     "holdTitle": "Wstrzymaj #{{number}}",
     "holdText": "Notatka dla ciebie i agentów. GitHub nie jest ruszany.",
     "holdPlaceholder": "Dlaczego czeka…",
@@ -2512,7 +2542,8 @@
       "lost": "Utracony kontakt · {{duration}}",
       "noWord": "Brak wieści {{duration}}",
       "quiet": "Cisza {{duration}}",
-      "working": "Pracuje · ostatnia wieść {{duration}}"
+      "working": "Pracuje · ostatnia wieść {{duration}}",
+      "approved": "Nic otwartego · zatwierdzone, czeka na scalenie"
     },
     "unit": {
       "m": "{{count}}min",
@@ -2521,16 +2552,16 @@
     },
     "since": "od {{time}}",
     "minutes": "{{count}} min",
-    "lastWord": "ostatnia wieść {{count}} min temu",
+    "lastWord": "ostatnia wieść {{duration}} temu",
     "noWordYet": "jeszcze brak wieści",
     "why": {
-      "inStage": "w {{stage}}, brak wieści od agenta od {{time}}",
-      "waitingOn": "czeka na {{on}}, brak wieści od {{time}}",
-      "nothingOpen": "nic otwartego od {{time}}",
+      "inStage": "w {{stage}}, brak wieści od agenta {{since}}",
+      "waitingOn": "czeka na {{on}}, brak wieści {{since}}",
+      "nothingOpen": "nic otwartego {{since}}",
       "work": "praca",
-      "ended": "nic otwartego od zakończenia {{phase}} o {{time}}",
-      "endedQuote": "nic otwartego od zakończenia {{phase}} o {{time}} („{{quote}}”)",
-      "noProgress": "brak wpisu o postępie od {{time}}"
+      "ended": "nic otwartego od zakończenia {{phase}} ({{time}})",
+      "endedQuote": "nic otwartego od zakończenia {{phase}} ({{time}}, „{{quote}}”)",
+      "noProgress": "brak wpisu o postępie {{since}}"
     },
     "verb": {
       "spec": "Specyfikowanie",
@@ -2557,14 +2588,13 @@
     "board": "Tablica",
     "unnamed": "bez nazwy",
     "work": "praca",
-    "theHuman": "człowiek",
     "running": "trwa",
     "neverClosed": "nigdy nie zamknięte",
     "phaseRound": "{{phase}}, runda {{round}}",
     "phaseRoundShort": "{{phase}} r{{round}}",
     "delegatedTo": "delegowano do {{on}}",
     "subAgentOf": "{{name}}, subagent {{parent}}",
-    "created": "utworzono {{count}} min przed pracą",
+    "created": "utworzono {{duration}} przed pracą",
     "notToScaleNote": "Ten czas pokazano jako krótki blok, a nie w rzeczywistej długości.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {
@@ -2620,6 +2650,7 @@
       "noAgentWork": "Brak zarejestrowanej pracy agentów.",
       "worked": "pracował {{duration}}",
       "waited": "czekał {{duration}} na {{target}}",
+      "waitedYou": "czekał {{duration}} na ciebie",
       "delegated": "{{on}}, delegowano",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "Praca {{count}} agenta w ciągu {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2641,7 +2672,9 @@
     },
     "story": {
       "waitingFor": "czeka na {{who}} · {{duration}}",
+      "waitingForYou": "czeka na ciebie · {{duration}}",
       "waitedFor": "czekał na {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "czekał na ciebie · {{duration}}{{note}}",
       "started": "zaczął {{phase}}{{note}}",
       "ended": "zakończył {{phase}}{{note}}",
       "handoff": "przekazał pracę{{from}} do {{to}}{{note}}",
@@ -2669,7 +2702,7 @@
     "stretch": {
       "start": "Czeka na start",
       "blocked": "Zablokowane",
-      "human": "Czeka na człowieka",
+      "human": "Czeka na ciebie",
       "review": "W recenzji",
       "merge": "Czeka na scalenie",
       "decision": "Czeka na decyzję"
@@ -2677,7 +2710,7 @@
     "skipped": {
       "start": "czeka na start {{duration}}",
       "blocked": "zablokowane {{duration}}",
-      "human": "czeka na człowieka {{duration}}",
+      "human": "czeka na ciebie {{duration}}",
       "review": "w recenzji {{duration}}",
       "merge": "czeka na scalenie {{duration}}"
     },
@@ -2779,6 +2812,7 @@
     "projectAgent": "{{name}} (jeden z agentów projektu)",
     "sinceDate": "od {{date}}",
     "laneOf": "ścieżka z #{{id}}",
+    "itsLane": "jego ścieżka <lane>{{title}}</lane>",
     "draft": "wersja robocza",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
@@ -2853,7 +2887,7 @@
   "notifications": {
     "title": "Powiadomienia",
     "clearFinished": "Wyczyść zakończone",
-    "empty": "Nic nie działa",
+    "empty": "Brak powiadomień",
     "dismiss": "Zamknij {{label}}",
     "of": "{{done}} z {{total}}",
     "starting": "Start…",
@@ -2871,6 +2905,7 @@
     "notice": "Uwaga",
     "cannotWait": "Nie można czekać: {{reason}}",
     "muted": "Wyciszono „{{name}}” w tym projekcie",
+    "mutedWhere": "Włączysz je ponownie w ustawieniach tego projektu, w sekcji {{section}}.",
     "new": "Nowe",
     "snooze": "Odłóż",
     "snoozeFor": "Odłóż na",
@@ -2898,10 +2933,10 @@
     "archivedByLane": "Zarchiwizowane przez {{name}} {{when}}, razem ze zgłoszeniem, którego jest ścieżką",
     "someone": "ktoś",
     "archivedBadge": "Zarchiwizowane",
-    "decisionNeeded": "wymagana decyzja",
     "archiveTip": "Zdejmij z tablicy razem ze ścieżkami; Zarchiwizowane na stronie funkcji je przywraca",
     "deleteTitle": "Usunąć to zgłoszenie?",
-    "deleteBody": "Zadania, aktualizacje, załączniki i wątek znikną razem z nim.",
+    "deleteTicket": "Usuń zgłoszenie",
+    "deleteBody": "Zadania, aktualizacje, załączniki i wątek znikną razem z nim. Tego nie można cofnąć.",
     "deleteLanes_one": "Ma {{count}} ścieżkę: usuń ją też albo zachowaj i przenieś o poziom wyżej.",
     "deleteLanes_other": "Ma {{count}} ścieżki: usuń je też albo zachowaj i przenieś o poziom wyżej.",
     "deleteKeepLanes": "Usuń, zachowaj ścieżki",
@@ -2956,7 +2991,7 @@
     "addSubtaskTo": "Dodaj podzadanie do {{name}}",
     "removeTask": "usuń",
     "removeTaskSubtasks": "usuń, razem z podzadaniami",
-    "blockedPlaceholder": "Co musi zrobić człowiek (opcjonalnie)",
+    "blockedPlaceholder": "Co masz zrobić (opcjonalnie)",
     "whyBlocked": "Dlaczego {{name}} jest zablokowane",
     "markBlocked": "Oznacz jako zablokowane",
     "tasks": "Zadania",
@@ -2972,13 +3007,14 @@
     "laneOf": "ścieżka {{n}} z {{count}}",
     "filtered": "(przefiltrowane)",
     "nounTicketIn": "zgłoszenie w {{stage}}",
-    "stageOf": "{{n}} z {{count}} w {{stage}}",
+    "stageOf": "{{n}} z {{count}} w <stage>{{stage}}</stage>",
     "previousNoun": "Poprzednie: {{noun}}",
     "nextNoun": "Następne: {{noun}}",
     "stepKeysTip": "[ i ] cofają i przesuwają do przodu",
     "lanesCancelled": "anulowane: {{count}}",
     "allTasks": "wszystkie zadania {{done}}/{{total}}",
     "noLanes": "Brak ścieżek. Podziel to zgłoszenie na ścieżki, gdy jego części biegną równolegle: każda ścieżka dostaje własną gałąź, osobę przypisaną, zadania i aktualizacje.",
+    "noLanesNoCode": "Brak ścieżek. Podziel to zgłoszenie na ścieżki, gdy jego części biegną równolegle: każda ścieżka dostaje własną osobę przypisaną, zadania i aktualizacje.",
     "filterStage": "Etap",
     "filterTags": "Tagi",
     "showing": "pokazano {{shown}} z {{total}}",
@@ -3226,10 +3262,10 @@
     "projects": "projektu",
     "summary_one": "{{count}} krok · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "summary_other": "{{count}} kroku · złożoność: {{complexity}} · recenzja: {{rounds}}",
-    "summaryNoReview_one": "{{count}} krok dla zgłoszenia {{complexity}} · bez przeglądu",
-    "summaryNoReview_few": "{{count}} kroki dla zgłoszenia {{complexity}} · bez przeglądu",
-    "summaryNoReview_many": "{{count}} kroków dla zgłoszenia {{complexity}} · bez przeglądu",
-    "summaryNoReview_other": "{{count}} kroku dla zgłoszenia {{complexity}} · bez przeglądu",
+    "summaryNoReview_one": "{{count}} krok · złożoność: {{complexity}} · bez recenzji",
+    "summaryNoReview_few": "{{count}} kroki · złożoność: {{complexity}} · bez recenzji",
+    "summaryNoReview_many": "{{count}} kroków · złożoność: {{complexity}} · bez recenzji",
+    "summaryNoReview_other": "{{count}} kroku · złożoność: {{complexity}} · bez recenzji",
     "created": "Przepływ pracy utworzony",
     "renamed": "Zmieniono nazwę",
     "deleted": "Przepływ pracy usunięty",
@@ -3241,7 +3277,7 @@
     "notOffered": "Ten przepływ pracy nie jest oferowany temu projektowi, więc tutaj można go tylko przemianować lub usunąć.",
     "summary_few": "{{count}} kroki · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "summary_many": "{{count}} kroków · złożoność: {{complexity}} · recenzja: {{rounds}}",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "Jego kroki, kolejność, przełączniki, nakłady, agenci z Zespołu i rundy recenzji wracają do stanu z chwili utworzenia przepływu pracy {{label}}. Jego nazwa zostaje, a pozostałe przepływy pracy zachowują zmiany."
   },
   "workflowPresets": {
     "group": "Presety przepływu pracy",
@@ -3273,8 +3309,8 @@
     "custom": "Własny",
     "stats_few": "{{count}} kroki · rundy recenzji {{rounds}}",
     "stats_many": "{{count}} kroków · rundy recenzji {{rounds}}",
-    "noReview": "bez przeglądu",
-    "customOf": "Your own, copied from {{preset}}."
+    "noReview": "bez recenzji",
+    "customOf": "Twój własny przepływ pracy, skopiowany z: {{preset}}."
   },
   "workflowReview": {
     "legend": "Rundy recenzji według złożoności",
@@ -3284,7 +3320,7 @@
   },
   "workflowReads": {
     "title": "Co czytają agenci",
-    "hint": "tekst, który get_workflow zwraca dla tego przepływu pracy",
+    "hint": "tekst, który agent dostaje dla tego przepływu",
     "textLabel": "Tekst przepływu pracy"
   },
   "workflowSelect": {
@@ -3295,7 +3331,7 @@
   },
   "workflowTags": {
     "title": "Tagi wybierające przepływ pracy",
-    "empty": "Żaden tag jeszcze nie wybiera przepływu pracy. Agenci ustawiają tę mapę przez set_workflow_tags: zgłoszenie z jednym z tagów i bez własnego przepływu pracy używa przepływu, na który wskazuje tag, a jeśli nie ma takiego, przepływu projektu.",
+    "empty": "Żaden tag nie wybiera jeszcze przepływu pracy. Poproś agenta o powiązanie tagu z jednym z nich: zgłoszenia z tym tagiem będą go używać, chyba że wskazują własny.",
     "tag": "Tag",
     "workflow": "Przepływ pracy",
     "notOne": "Nie jest jednym z przepływów pracy projektu"
@@ -3324,7 +3360,7 @@
     "autoLevel": "Auto: {{level}}",
     "autoEffortHint": "Auto podąża za zgłoszeniem: niski dla niskiej złożoności, średni dla średniej i wysokiej, wysoki dla maks.",
     "separator": ", ",
-    "you": "ty",
+    "you": "agent zgłoszenia",
     "skippedNoRounds": "Bez rund recenzji",
     "skippedOff": "Wyłączone",
     "changed": {
@@ -3400,7 +3436,7 @@
     "retry": "Ponów",
     "started": "Tablica ponownie uruchomiła pracę",
     "empty": "Nic jeszcze nie wznowiło tego zgłoszenia.",
-    "setInSettings": "Człowiek ustawia to w ustawieniach projektu.",
+    "off": "Tablica może ponownie uruchomić agenta, gdy odpowiesz. W tym projekcie jest to wyłączone: <settings>włącz</settings>.",
     "failed": "Tablica nie mogła wznowić pracy: {{reason}}",
     "log": "Log",
     "state": {
@@ -3413,8 +3449,8 @@
     },
     "chosen": "model {{model}}, wysiłek {{effort}}",
     "whyRun": "z przebiegu, który zapytał",
-    "whyComplexity": "z tabeli dla złożoności zadania",
-    "whyUnrecorded": "model przebiegu nie jest zapisany: z tabeli dla złożoności zadania",
+    "whyComplexity": "z tabeli dla złożoności zgłoszenia",
+    "whyUnrecorded": "model przebiegu nie jest zapisany: z tabeli dla złożoności zgłoszenia",
     "noEffort": "ta CLI nie ma ustawienia wysiłku",
     "session": "wznowiono sesję {{id}}",
     "pendingWaiting": "czeka na żywo do {{time}}",
@@ -3428,6 +3464,7 @@
     "description": "Raporty uruchomień tego zgłoszenia, z filtrami i sortowaniem. Otwarcie raportu pokazuje go w całości.",
     "back": "Wróć do raportów",
     "none": "Brak raportów uruchomień.",
+    "noneText": "Każdy agent, który pracuje nad częścią zgłoszenia, pisze na koniec jeden: co zrobił, co znalazł i ile to trwało.",
     "noMatch": "Żaden raport nie pasuje do tych filtrów.",
     "count_one": "{{shown}} z {{count}} raportu",
     "count_other": "{{shown}} z {{count}} raportu",
@@ -3501,7 +3538,13 @@
       "notFlagged": "Nie oznaczono",
       "notRecorded": "Nie zapisano"
     },
-    "relayed": "Przekazane z czatu przez {{by}}: “{{text}}”"
+    "relayed": "Przekazane z czatu przez {{by}}: “{{text}}”",
+    "made": {
+      "drag": "przez {{by}}",
+      "agent": "przez agenta {{by}}",
+      "board": "przez tablicę",
+      "boardFor": "przez tablicę dla {{by}}"
+    }
   },
   "infoTip": {
     "about": "O: {{name}}"
@@ -3534,5 +3577,54 @@
     "empty": "Brak przekazań i odsyłek.",
     "error": "Nie udało się odczytać statystyk odsyłek.",
     "retry": "Ponów"
+  },
+  "notFound": {
+    "page": "Ta strona nie istnieje",
+    "pageText": "Adres może być nieaktualny lub błędnie wpisany.",
+    "project": "Ten projekt nie istnieje",
+    "projectText": "Mógł zostać usunięty albo adres jest błędny.",
+    "ticket": "To zgłoszenie nie istnieje",
+    "ticketText": "Mogło zostać usunięte albo adres jest błędny."
+  },
+  "connection": {
+    "lost": "CrossBoard nie odpowiada",
+    "old": "Ta strona jest nieaktualna ({{time}}). Trwa ponawianie próby…"
+  },
+  "lookText": {
+    "aero": "Lśniące, półprzezroczyste panele i miękkie gradienty w stylu pulpitów z końca lat 2000.",
+    "blueprint": "Rysunek techniczny na niebieskim papierze: siatka, etykiety o stałej szerokości i cienkie kreski.",
+    "botanic": "Szklarnia: w dzień światło południa, w nocy oranżeria w blasku księżyca.",
+    "brutalist": "Grube czarne ramki, płaskie bloki koloru i twarde, przesunięte cienie.",
+    "chalk": "Kreda na ciemnej tablicy, z krawędziami rysowanymi ręcznie.",
+    "clay": "Plastelina na macie do zabawy: miękkie, pękate kształty i wgniecione dołki.",
+    "deco": "Hol z lat 20.: lakier w kolorze kości słoniowej lub granatu i mosiężne linie.",
+    "editorial": "Drukowana strona czasopisma: pismo szeryfowe, odcień papieru i jeden kolor dodatkowy.",
+    "midcentury": "Pokój z lat 50.: kredens z orzecha, musztarda i morski, przesuwne drzwi.",
+    "pixel": "Gruba grafika pikselowa, kolory z salonu gier i skokowa animacja.",
+    "retro-os": "Fazowane okna i szare paski dawnego systemu z pulpitem.",
+    "riso": "Zin z risografu: papier gazetowy i dwa bębny farby.",
+    "synthwave": "Neonowy zachód słońca, siatka w perspektywie i świecące krawędzie.",
+    "terminal": "Zielony fosfor na czerni, kroje VT323 i Iosevka, ostre rogi i skokowy ruch.",
+    "zen": "Spokojny papier i tusz, dużo przestrzeni oraz powolny, łagodny ruch."
+  },
+  "sectionIndex": {
+    "title": "Na tej stronie"
+  },
+  "discardChanges": {
+    "form": "To, co wpisano, nie jest jeszcze zapisane.",
+    "report": "To, co napisano, nie jest jeszcze opublikowane.",
+    "files": "Dodane pliki nie zostały jeszcze wysłane.",
+    "picture": "To, co narysowano i napisano na obrazie, nie jest jeszcze dołączone.",
+    "sections": "Jeszcze niezapisane: {{names}}."
+  },
+  "undo": {
+    "removed": "Usunięto: {{name}}"
+  },
+  "pageError": {
+    "title": "Ta strona przestała działać",
+    "rest": "Reszta tablicy nadal działa.",
+    "text": "Wczytaj tę stronę ponownie. Jeśli to się powtórzy, skopiuj szczegóły dla agenta lub osoby, która opiekuje się tablicą.",
+    "reload": "Wczytaj ponownie",
+    "details": "Szczegóły"
   }
 }

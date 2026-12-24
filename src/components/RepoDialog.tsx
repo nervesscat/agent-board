@@ -64,6 +64,11 @@ export function RepoDialog({
     // Only when the dialog opens: the project list arriving later must not reset what was typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, repo])
+  // What the server refused, said where it is put right: what it says about the folder under its path, anything
+  // else above the buttons. A change to the form takes it away.
+  const [refused, setRefused] = useState('')
+  useEffect(() => setRefused(''), [open, projectId, projectName, name, repoPath, baseBranch])
+  const aboutPath = repoPath.trim() !== '' && refused.includes(repoPath.trim())
   const isNew = projectId === NEW || !projects?.length
   const done = () => {
     qc.invalidateQueries({ queryKey: ['repos'] })
@@ -71,7 +76,6 @@ export function RepoDialog({
     qc.invalidateQueries({ queryKey: ['project'] })
     onOpenChange(false)
   }
-  const onError = (err: unknown) => toast.error(errorMessage(err))
   const save = useMutation({
     mutationFn: () => {
       const target = isNew ? { projectName } : { projectId: Number(projectId) }
@@ -83,9 +87,13 @@ export function RepoDialog({
       )
     },
     onSuccess: done,
-    onError,
+    onError: (err) => setRefused(errorMessage(err)),
   })
-  const remove = useMutation({ mutationFn: () => del(`/api/repos/${repo!.id}`), onSuccess: done, onError })
+  const remove = useMutation({
+    mutationFn: () => del(`/api/repos/${repo!.id}`),
+    onSuccess: done,
+    onError: (err) => toast.error(errorMessage(err)),
+  })
   const projectItems = Object.fromEntries([
     ...(projects ?? []).map((p) => [String(p.id), p.name]),
     [NEW, t('repoDialog.newProject')],
@@ -93,10 +101,11 @@ export function RepoDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-lg">
         <form
           onSubmit={(e) => {
             e.preventDefault()
+            setRefused('')
             save.mutate()
           }}
           className="space-y-4"
@@ -145,6 +154,8 @@ export function RepoDialog({
                 onChange={(e) => setRepoPath(e.target.value)}
                 placeholder={t('repoDialog.pathPlaceholder')}
                 required
+                aria-invalid={aboutPath || undefined}
+                aria-describedby={aboutPath ? 'path-error' : undefined}
                 className="min-w-0 font-mono"
               />
               <BrowseButton
@@ -157,6 +168,12 @@ export function RepoDialog({
                 }}
               />
             </div>
+            {aboutPath && (
+              <div id="path-error" role="alert" className="text-xs [overflow-wrap:anywhere]">
+                <p className="text-destructive">{refused}</p>
+                <p className="text-muted-foreground">{t('repoDialog.pickCheckout')}</p>
+              </div>
+            )}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
@@ -179,7 +196,12 @@ export function RepoDialog({
               />
             </div>
           </div>
-          <DialogFooter className="items-center">
+          {refused && !aboutPath && (
+            <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
+              {refused}
+            </p>
+          )}
+          <DialogFooter className="sm:items-center">
             {repo && (
               <AlertDialog>
                 <AlertDialogTrigger
@@ -194,7 +216,7 @@ export function RepoDialog({
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>{t('repoDialog.keep')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => remove.mutate()}>
+                    <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                       {t('repoDialog.remove')}
                     </AlertDialogAction>
                   </AlertDialogFooter>

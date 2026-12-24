@@ -3,7 +3,8 @@ import type { TFunction } from 'i18next'
 import { shared } from '#/i18n'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
-import { clock } from './format'
+import { minutesInWords } from './durations'
+import { clockOn, sinceClock } from './format'
 import {
   STALE_MS,
   type Liveness,
@@ -184,7 +185,7 @@ export const minutesBetween = (from: string, now: Date | number) =>
 
 /**
  * The per-agent detail under the one work-state line, one per open span, opening with the agent:
- * `claude · build · 43 min · last word 20 min ago`.
+ * `claude · build · 3 h 47 min · last word 20 min ago`.
  */
 export function livenessLines(
   l: Liveness | null | undefined,
@@ -194,15 +195,10 @@ export function livenessLines(
   if (!l) return []
   return l.spans.map((s) => {
     const word = s.lastWordAt
-      ? tr('workStatus.lastWord', { count: s.silentMinutes })
+      ? tr('workStatus.lastWord', { duration: minutesInWords(s.silentMinutes, tr) })
       : tr('workStatus.noWordYet')
     const forSpan = minutesBetween(s.since, now)
-    return [
-      escapeMarkdown(s.agent),
-      escapeMarkdown(s.phase),
-      tr('workStatus.minutes', { count: forSpan }),
-      word,
-    ]
+    return [escapeMarkdown(s.agent), escapeMarkdown(s.phase), minutesInWords(forSpan, tr), word]
       .filter(Boolean)
       .join(' · ')
   })
@@ -269,19 +265,19 @@ export function stallReason(t: WorkTimelineLike, stage: string | null = null): S
 }
 
 /** Why a ticket reads `No word`: the same why the stall has always given, in the human's words. */
-export function stallWhy(r: StallReason, tr: TFunction = shared.t): string {
-  if (r.stage) return tr('workStatus.why.inStage', { stage: escapeMarkdown(r.stage), time: clock(r.since) })
-  if (r.kind === 'waiting')
-    return tr('workStatus.why.waitingOn', { on: escapeMarkdown(r.on), time: clock(r.since) })
-  if (!r.endedAt) return tr('workStatus.why.nothingOpen', { time: clock(r.since) })
+export function stallWhy(r: StallReason, now: Date | number, tr: TFunction = shared.t): string {
+  const since = sinceClock(r.since, now, tr)
+  if (r.stage) return tr('workStatus.why.inStage', { stage: escapeMarkdown(r.stage), since })
+  if (r.kind === 'waiting') return tr('workStatus.why.waitingOn', { on: escapeMarkdown(r.on), since })
+  if (!r.endedAt) return tr('workStatus.why.nothingOpen', { since })
   const phase = r.phase ? escapeMarkdown(r.phase) : tr('workStatus.why.work')
   return r.quote
     ? tr('workStatus.why.endedQuote', {
         phase,
-        time: clock(r.endedAt),
+        time: clockOn(r.endedAt, now),
         quote: escapeMarkdown(r.quote),
       })
-    : tr('workStatus.why.ended', { phase, time: clock(r.endedAt) })
+    : tr('workStatus.why.ended', { phase, time: clockOn(r.endedAt, now) })
 }
 
 /** The seven states a live ticket's one work-state line can say, in the order the State filter lists them. */
@@ -381,7 +377,7 @@ export function workLine(
     return {
       state: 'waiting',
       text: workStateName('waiting', tr),
-      detail: since ? [tr('workStatus.since', { time: clock(since) })] : [],
+      detail: since ? [sinceClock(since, n, tr)] : [],
       why: '',
     }
   }
@@ -389,7 +385,7 @@ export function workLine(
   if (t.stage?.kind === 'approved')
     return {
       state: 'nothing',
-      text: `Nothing open · approved, waiting to merge`,
+      text: tr('workStatus.line.approved'),
       detail,
       why: '',
     }
@@ -413,7 +409,9 @@ export function workLine(
       state: 'no-word',
       text: tr('workStatus.line.noWord', { duration: workDuration(n - Date.parse(l.lastSignalAt), tr) }),
       detail,
-      why: r ? stallWhy(r, tr) : tr('workStatus.why.nothingOpen', { time: clock(l.lastSignalAt) }),
+      why: r
+        ? stallWhy(r, n, tr)
+        : tr('workStatus.why.nothingOpen', { since: sinceClock(l.lastSignalAt, n, tr) }),
     }
   }
   const progressAt = t.progressAt ?? t.start ?? l?.lastSignalAt ?? null
@@ -422,7 +420,7 @@ export function workLine(
       state: 'quiet',
       text: tr('workStatus.line.quiet', { duration: workDuration(n - Date.parse(progressAt), tr) }),
       detail,
-      why: tr('workStatus.why.noProgress', { time: clock(progressAt) }),
+      why: tr('workStatus.why.noProgress', { since: sinceClock(progressAt, n, tr) }),
     }
   if (l?.state === 'working') {
     const wordAt = l.lastWordAt ?? l.lastSignalAt

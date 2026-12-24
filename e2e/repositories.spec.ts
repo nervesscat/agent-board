@@ -1,4 +1,5 @@
 import type { Project, Repo } from '#/lib/api'
+import { e2eEnv } from './env'
 import { expect, ok, seedProject, seededProject, test } from './fixtures'
 import { backslashCheckout } from './repos'
 
@@ -49,6 +50,21 @@ for (let load = 1; load <= 3; load++) {
     expect(mismatches).toEqual([])
   })
 }
+
+test('a repository says that it opens: a pencil on its card, and an edge that answers the pointer', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}/repositories`)
+  const repo = card(page, 'repo')
+  await expect(repo.locator('svg.lucide-pencil')).toBeVisible()
+  const edge = () => repo.locator('[data-slot="card"]').evaluate((el) => getComputedStyle(el).boxShadow)
+  const resting = await edge()
+  await repo.hover()
+  await expect.poll(edge).not.toBe(resting)
+  await repo.click()
+  await expect(page.getByRole('dialog', { name: 'Edit repo' })).toBeVisible()
+})
 
 test("a project's repositories page lists and manages only that project's repos", async ({
   page,
@@ -117,4 +133,76 @@ test('the old Repositories address lands on Home', async ({ page }) => {
   await page.goto('/repositories')
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
+})
+
+test('a folder that is not a checkout is refused under its path, with what to choose instead', async ({
+  page,
+  project,
+  human,
+}) => {
+  await page.goto(`/projects/${project.id}/repositories`)
+  await page.getByRole('button', { name: 'New repository' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New repository' })
+  const path = dialog.getByLabel('Repository path')
+  await path.fill('/')
+  await dialog.getByLabel('Name').fill('kept')
+  await dialog.getByRole('button', { name: 'Add repository' }).click()
+
+  const refused = dialog.getByRole('alert')
+  await expect(refused).toContainText('/ is not a git checkout')
+  await expect(refused).toContainText('.git folder inside')
+  await expect(path).toHaveAttribute('aria-invalid', 'true')
+  await expect(path).toHaveAccessibleDescription(/is not a git checkout/)
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+  // What was typed stays, and changing the path takes the refusal away.
+  await expect(dialog.getByLabel('Name')).toHaveValue('kept')
+  await path.fill(e2eEnv().repoPath)
+  await expect(refused).toHaveCount(0)
+  await expect(path).not.toHaveAttribute('aria-invalid')
+
+  await dialog.getByRole('button', { name: 'Add repository' }).click()
+  await expect(dialog).toBeHidden()
+  const { repos } = await ok<Project>(human.get(`/api/projects/${project.id}`))
+  expect(repos.map((r) => r.name).sort()).toEqual(['kept', 'repo'])
+})
+
+test('a second repository of the same name is refused, added or renamed, and the first stays', async ({
+  page,
+  project,
+  human,
+}) => {
+  await page.goto(`/projects/${project.id}/repositories`)
+  const names = async () =>
+    (await ok<Project>(human.get(`/api/projects/${project.id}`))).repos.map((r) => r.name).sort()
+  await page.getByRole('button', { name: 'New repository' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Repository path').fill(e2eEnv().repoPath)
+  await dialog.getByLabel('Name').fill('Repo')
+  await dialog.getByRole('button', { name: 'Add repository' }).click()
+  // It is not about the path: said above the buttons, and the path is not marked.
+  await expect(dialog.getByRole('alert')).toContainText('already has a repo named repo')
+  await expect(dialog.getByLabel('Repository path')).not.toHaveAttribute('aria-invalid')
+  expect(await names()).toEqual(['repo'])
+  await dialog.getByLabel('Name').fill('second')
+  await dialog.getByRole('button', { name: 'Add repository' }).click()
+  await expect(dialog).toBeHidden()
+
+  await card(page, 'second').click()
+  await dialog.getByLabel('Name').fill('repo')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('already has a repo named repo')
+  expect(await names()).toEqual(['repo', 'second'])
+})
+
+test('a repository with no GitHub shows its path once, and whole', async ({ page, project }) => {
+  const { repoPath } = project.repos[0]!
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.goto(`/projects/${project.id}/repositories`)
+  const card = page.getByRole('button', { name: new RegExp(repoPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })
+  await expect(card).toBeVisible()
+  expect((await card.innerText()).split(repoPath)).toHaveLength(2)
+  const cut = await card.evaluate((el) =>
+    [el, ...el.querySelectorAll('*')].some((e) => e.scrollWidth > e.clientWidth && e.clientWidth > 0),
+  )
+  expect(cut, 'some of the card is cut').toBe(false)
 })

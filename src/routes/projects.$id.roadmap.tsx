@@ -1080,13 +1080,13 @@ function LaneLink({ spine, last, dot }: { spine: number; last: boolean; dot: str
 const FLAG: Partial<Record<StepState, string>> = {
   now: 'text-brand bg-brand/12',
   next: 'text-muted-foreground bg-muted',
-  blocked: 'text-amber-700 bg-amber-500/20 dark:text-amber-300 dark:bg-amber-400/15',
+  blocked: 'text-amber-800 bg-amber-500/20 dark:text-amber-300 dark:bg-amber-400/15',
 }
 const LABEL: Record<StepState, string> = {
   done: 'text-muted-foreground',
   now: 'font-semibold text-foreground',
   next: 'text-foreground',
-  later: 'text-muted-foreground/70',
+  later: 'text-muted-foreground',
   blocked: 'font-medium text-amber-700 dark:text-amber-300',
 }
 
@@ -1122,8 +1122,9 @@ function StepItem({ step, first, lane }: { step: Step; first: boolean; lane: boo
           </span>
         )}
         <Dot state={step.state} small={lane} />
+        {/* Two lines, and one word wider than the step ("Implementation" in bold) runs past it, never cut. */}
         <span
-          className={`mt-1.5 line-clamp-2 text-center leading-tight ${lane ? 'max-w-20 text-[11.5px]' : 'max-w-[88px] text-xs'} ${LABEL[step.state]}`}
+          className={`mt-1.5 line-clamp-2 overflow-x-visible overflow-y-clip text-center leading-tight ${lane ? 'max-w-20 text-[11.5px]' : 'max-w-[88px] text-xs'} ${LABEL[step.state]}`}
         >
           {step.text}
         </span>

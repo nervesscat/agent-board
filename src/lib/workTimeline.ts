@@ -132,7 +132,8 @@ export type Stalled = {
  * What a ticket (or lane) is doing, from its lease, its open spans and why it waits on the human:
  * `waiting` (the human's turn), `working` (a live lease, or a span younger than the TTL), `lost` (the
  * lease expired with a span still open: the agent is gone), `stalled` (nothing open, silence past the
- * project's `stallMinutes`) and the neutral `idle` in the gap between the TTL and `stallMinutes`.
+ * project's `stallMinutes`) and the neutral `idle`: in the gap between the TTL and `stallMinutes`, and
+ * before that while no agent has the ticket.
  */
 export type LivenessState = 'waiting' | 'working' | 'lost' | 'stalled' | 'idle'
 /** One open span as the state reports it: who works it, since when, and when that agent last spoke. */
@@ -544,6 +545,8 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // With nothing open the silence rule decides first: a stall threshold under the lease is the human's
   // dial, and the lease must not hide it. An open span keeps reading working (a live lease or a young
   // one) or lost (the lease ran out while it ran), never stalled.
+  // A ticket a person moved here, with no agent on it and none heard from, is not worked by anyone yet.
+  const taken = lastWordAt !== null || o.ticket.assignee !== ''
   const state: LivenessState = waitingByFacts
     ? 'waiting'
     : openSpans.length
@@ -552,7 +555,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
         : 'lost'
       : now - Date.parse(lastSignalAt) > o.stallMinutes * 60_000
         ? 'stalled'
-        : leaseLive
+        : leaseLive && taken
           ? 'working'
           : 'idle'
   const latestSpan = openSpans.reduce<TimelineSpan | null>(

@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "ホーム",
+    "skip": "本文へ移動",
     "pages": "ページ",
     "connect": "接続",
     "settings": "設定",
@@ -243,6 +244,7 @@
     "signOut": "ログアウト",
     "text": "ボードへのログインに使うパスキーです。パスキーは作成したアドレスでのみ有効です。このマシンでは localhost、他のデバイスではボードのテイルネット名を使います。",
     "link": "新しいデバイスでこのリンクを開き、パスキーを作成してください。1回限り有効で、{{until}} までです。",
+    "linkHere": "このリンクは、このコンピューターの別のブラウザーでだけ開けます。1回限り有効で、{{until}} までです。スマートフォンや別のコンピューターには、先に<goto>{{section}}</goto>をオンにしてください。",
     "copyLinkAria": "{{where}}のリンクをコピー",
     "passkeys": "パスキー",
     "passkeyMeta": "{{where}} · 追加 {{added}} · 最終使用 {{used}}",
@@ -428,7 +430,7 @@
       "breaks": {
         "git": "チケットのブランチとコミットの状態、マージ済みの確認、クリーンアップ",
         "gh": "PRキュー、CIの状態、PRチケット",
-        "claude": "ボード自身のレポート生成(レポート → 生成)",
+        "claude": "ボード自身のレポート生成(デイリー → claudeで生成)",
         "node": "管理されたプレビュー",
         "pnpm": "管理されたプレビュー",
         "ghTooOld": "ghにログイン済みかどうかのボードの確認"
@@ -480,7 +482,7 @@
     },
     "tags": {
       "title": "タグの候補",
-      "description": "チケットのタグの下にチップとして出す候補で、その後に各チケットがすでに持つタグが続きます。エージェントは <code>get_project</code> で読み取って再利用します。空にすると、使用中のタグだけを提示します。",
+      "description": "チケットのタグの下にチップとして出す候補で、その後に各チケットがすでに持つタグが続きます。エージェントはこれらを再利用します。空にすると、使用中のタグだけを提示します。",
       "empty": "候補なし: 使用中のタグだけを提示します。",
       "new": "新しいタグ",
       "placeholder": "タグを追加",
@@ -500,7 +502,7 @@
     },
     "folders": {
       "title": "フォルダ",
-      "description": "このプロジェクトの作業が置かれる、ただのフォルダです。この端末上のファイルで、Git は使いません。チケットは作業するフォルダを指定し、エージェントは get_project でこの一覧を読んで、チケットが指定したフォルダ、なければ最初のフォルダで作業します。ソフトウェアの種類を持つプロジェクトは代わりにリポジトリを使います。",
+      "description": "このプロジェクトの作業を置く、このマシン上のふつうのフォルダーです。gitは使いません。エージェントはチケットが指定するフォルダー、なければ最初のフォルダーで作業します。ソフトウェアのプロジェクトは代わりにリポジトリを使います。",
       "empty": "フォルダはまだありません。追加するまで、エージェントはプロジェクトの管理作業フォルダに作業を置きます。",
       "add": "フォルダを追加",
       "name": "名前",
@@ -771,6 +773,7 @@
     "moves": "PR、チケット、レビュー結果も一緒に移動します。",
     "path": "リポジトリのパス",
     "pathPlaceholder": "/home/you/code/… または C:\\code\\…",
+    "pickCheckout": "プロジェクトのメインフォルダ(中に .git フォルダがあるもの)を選んでください。",
     "name": "名前",
     "namePlaceholder": "GitHubまたはフォルダーから",
     "baseBranch": "ベースブランチ",
@@ -846,6 +849,7 @@
     "pageTitle": "指示",
     "pageDescription": "ここで作業する前に、すべてのエージェントが読む内容です。変更はすべて下に残ります。",
     "reposLine": "リポジトリ: <goto>リポジトリのページ</goto>。プロジェクト名の変更や削除は、プロジェクトメニュー → プロジェクトの管理から。",
+    "foldersLine": "フォルダー: <goto>フォルダーのページ</goto>。プロジェクト名の変更や削除は、プロジェクトメニュー → プロジェクトの管理から。",
     "sectionLabel": "プロジェクトの指示",
     "edit": "編集",
     "placeholder": "リポジトリの動かし方、守る規約、してはいけないこと。",
@@ -905,6 +909,7 @@
   "daily": {
     "title": "デイリー",
     "subtitle": "期間のレポートと、1時間ごとの完了内容です。",
+    "loadError": "この日を読み込めませんでした: {{error}}",
     "previousDay": "前日",
     "nextDay": "翌日",
     "opening": "デイリーを開いています…"
@@ -915,7 +920,7 @@
     "notifyTitleMissing": "{{project}}: レポート未提出",
     "notifyBodyDaily": "{{label}}のデイリーレポートの期限は{{time}}です。",
     "notifyBodyWeekly": "{{label}}の週次レポートの期限は{{time}}です。",
-    "missing": ": レポート未提出、シフトは{{time}}に終了しました",
+    "missing": ": レポート未提出、シフトは終了しました({{time}})",
     "due": ": レポートの期限まであと{{left}}({{time}})",
     "leftMinutes": "{{count}}分",
     "leftHours": "{{hours}}時間",
@@ -1295,8 +1300,7 @@
       "copy": "画像をコピー"
     },
     "attachments": {
-      "notesOn": "{{name}} のメモ",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "{{name}} のメモ"
     },
     "grid": {
       "open": "{{name}} を開く",
@@ -1401,7 +1405,7 @@
       "title": "パッチは異なりますが、ブランチをマージしてもベースは何も変わりません。削除して安全です。"
     },
     "unique": {
-      "label": "独自の作業",
+      "label_other": "<branch>{{into}}</branch>にない{{count}}コミット",
       "title": "ベースにない変更がブランチに残っています。残してください。"
     }
   },
@@ -1429,7 +1433,9 @@
     "primary": "メイン",
     "workspaceTip": "{{path}} のワークスペース {{name}}",
     "workspaceTipNoPath": "ワークスペース {{name}}",
-    "noRuns": "実行がありません。プロジェクトの設定で追加してください。",
+    "noRuns": "実行がまだありません。<settings>プロジェクトの設定</settings>で追加してください。",
+    "noWorktree": "まだ起動できるものはありません。このチケットのワークツリーを追加したエージェントがいません。",
+    "badWorktree": "ワークツリーを使用できません: {{reason}}。",
     "orphaned": "このチケットにはもうありません",
     "orphanedHint": "停止はできますが、ここから再起動はできません",
     "alsoRunning": "他にも実行中",
@@ -1448,7 +1454,7 @@
     "cannotStart": "起動できません: {{reason}}",
     "onPort": ":{{port}}で",
     "runningPlain": "実行中",
-    "since": "、{{time}}から",
+    "since": "、{{since}}",
     "buildLog": "ビルドログ",
     "runLog": "実行ログ",
     "logAria": "{{name}} のログ"
@@ -1503,7 +1509,7 @@
     "startingOn": ":{{port}} で起動中…",
     "startingOnStep": ":{{port}} で起動中… {{step}}",
     "runBy": "ボードが :{{port}} で実行中",
-    "runBySince": "ボードが :{{port}} で実行中({{time}} から)",
+    "runBySince": "ボードが :{{port}} で実行中({{since}})",
     "failed": "失敗: {{reason}}",
     "stoppedReason": "停止: {{reason}}",
     "stopAllRuns": "すべて停止"
@@ -1681,19 +1687,19 @@
     },
     "couldNotCheck": "このステップを確認できませんでした: {{error}}",
     "tools": {
-      "hint": "ボードはPATH上の <code>git</code> と <code>gh</code>(ログイン済み)を実行します。<code>claude</code> は任意で、ボード自身のレポート(レポート → 生成)にのみ必要です。<code>node</code> と <code>pnpm</code> はプレビューにのみ必要です。",
+      "hint": "ボードは <code>git</code> と、ログイン済みの GitHub の <code>gh</code> を使います。残りは任意です。<code>claude</code> は日次レポートを書き、<code>node</code> と <code>pnpm</code> はプレビューを実行します。",
       "missing": "<problem>{{problem}}</problem>。対処: {{fix}}。"
     },
     "project": {
-      "hint": "プロジェクトは、エージェントが作業するチェックアウトをまとめます。最初のリポジトリには、チェックアウトのフォルダー、GitHubのリポジトリ、ベースブランチが入ります。",
+      "hint": "プロジェクトはチケットをまとめます。ソフトウェアのプロジェクトには、リポジトリ(このマシンにあるコードのフォルダー)も必要です。",
       "addRepo": "{{name}} にリポジトリを追加",
       "new": "新しいプロジェクト"
     },
     "agent": {
-      "hint": "「エージェントの接続」では、MCP 行をコピーするか「接続」を押した時点でエージェントのトークンが作られ、コマンドはターミナルで実行します：ボードの MCP サーバーを接続し、ボードのスキルをインストールします。"
+      "hint": "このマシンの Claude Code、Codex、OpenCode を2つのボタンで接続します。接続すると、チケットを読んで更新できるようになります。"
     },
     "ticket": {
-      "hint": "やることを、プロジェクトの機能ページにチケットとして書きます。その後、リポジトリで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
+      "hint": "やることをチケットに書きます。その後、リポジトリで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
       "write": "チケットを書く",
       "createFirst": "先にプロジェクトを作成してください(ステップ2)。"
     },
@@ -1710,7 +1716,7 @@
     "newProject": "新しいプロジェクト…",
     "manage": "プロジェクトを管理…",
     "newTitle": "新しいプロジェクト",
-    "newDescription": "プロジェクトはリポジトリをまとめます。リポジトリは、リポジトリのページから追加します。",
+    "newDescription": "プロジェクトは、チケット、ファイル、エージェントを1か所にまとめます。",
     "name": "名前",
     "create": "作成",
     "manageDescription": "プロジェクトの名前を変更または削除します。リポジトリの追加、移動、削除は、リポジトリのページで行います。",
@@ -1729,7 +1735,9 @@
     "newTicket": "新しいチケット",
     "newLane": "新しいレーン",
     "description": "同僚に依頼するつもりで書いてください。エージェントは作業を始める前にこれを読みます。",
+    "needsRepo": "先にリポジトリを追加してください。このプロジェクトのコードがあるフォルダです。コードがない場合は、<kinds>プロジェクトの用途を変更</kinds>してください。",
     "laneDescription": "<parent>{{title}}</parent> の並行する一部で、独自のブランチ、担当者、タスク、更新を持ちます。",
+    "laneDescriptionNoCode": "<parent>{{title}}</parent> の並行する一部で、独自の担当者、タスク、更新を持ちます。",
     "title": "タイトル",
     "instructions": "指示",
     "instructionsPlaceholder": "やること、完了の判断基準、してはいけないこと。ファイルを貼り付けるかドロップすると添付できます。",
@@ -1744,6 +1752,7 @@
     "branchesOff": "同じリポジトリなら、<branch>{{branch}}</branch> から分岐します。",
     "uploading": "アップロード中…",
     "create": "作成",
+    "startOver": "最初からやり直す",
     "workflow": "ワークフロー"
   },
   "notes": {
@@ -1751,8 +1760,8 @@
     "manageAll": "すべて管理({{count}})",
     "add": "ノートを追加",
     "dialogTitle": "ノート({{count}})",
-    "dialogDescription": "1件につき短い事実を1つ、ピン留めしたものが先頭に並びます。ノートは、作成者、オーケストレーター、人間が変更できます。",
-    "empty": "ノートは、次のセッションが調べ直さなくて済むようにする短い事実です。コマンド、パス、ルール、リマインダーなど。1件に事実は1つだけで、文書は書かないでください。",
+    "dialogDescription": "1件につき短い事実を1つ、ピン留めしたものが先頭に並びます。どのノートも変更できます。作成者とオーケストレーターも変更できます。",
+    "empty": "ノートは、エージェントがここで作業を始める前に必ず読む短い事実です。日付、パス、ルール、リマインダーなどを書きます。",
     "exampleLabel": "リリースコマンド",
     "exampleLabel2": "プレビューのポート",
     "exampleBody2": "47101から、実行ごとに1つ",
@@ -1796,7 +1805,8 @@
     "deletePostTitle": "この投稿を削除しますか?",
     "deleteReplyTitle": "この返信を削除しますか?",
     "deleteText": "返信とファイルも一緒に削除されます。この操作は元に戻せません。",
-    "keep": "残す"
+    "keep": "残す",
+    "unsaved": "この文章に未保存の変更があります。"
   },
   "pickers": {
     "unassigned": "未割り当て",
@@ -1999,6 +2009,11 @@
         "title": "ワークフロー",
         "subtitle": "エージェントがチケットで踏むステップを、ツリーで表示",
         "keywords": "ステップ, プリセット, レビューラウンド, 引き渡し, 委任, 順序, workflow, steps"
+      },
+      "folders": {
+        "title": "フォルダー",
+        "subtitle": "プロジェクトの作業の保存先",
+        "keywords": "folders, files, directory, path, ファイル, ディレクトリ"
       }
     },
     "setting": {
@@ -2122,7 +2137,8 @@
     "switchTo": "{{name}} に切り替え",
     "currentProject": "現在のプロジェクト",
     "openOverview": "概要を開く",
-    "searchTip": "ボードを検索(Ctrl+F)",
+    "searchTip": "ボードを検索({{keys}})",
+    "ctrl": "Ctrl",
     "search": "ボードを検索",
     "description": "チケット、ページ、設定、操作を検索します。上下キーで移動、Enterで実行、Escapeで閉じます。",
     "placeholder": "チケット、ページ、設定、操作を検索…",
@@ -2142,6 +2158,7 @@
     "setupTitle": "セットアップ",
     "setupHeading": "CrossBoardをセットアップ",
     "setupIntro": "このマシンで、ボードのアカウントと最初のパスキーを作成します。他のデバイスは、あとで設定から1回限りのリンクで追加します。",
+    "passkeyHelp": "パスキーを使うと、このデバイスの指紋、顔、またはPINでログインできます。パスワードはありません。",
     "nameLabel": "ボードでのあなたの名前",
     "deviceLabel": "このデバイス",
     "deviceDefault": "このコンピューター",
@@ -2178,7 +2195,8 @@
     "hitInstructions": "指示",
     "hitPost": "投稿",
     "hitReply": "返信",
-    "noTickets": "チケットはありません。",
+    "noneMatch": "フィルターに一致するチケットはありません。",
+    "empty": "まだチケットはありません。「{{button}}」でやってほしいことを書くと、エージェントが引き受けられます。",
     "nothingArchived": "アーカイブはありません。",
     "archived": "{{when}}にアーカイブ",
     "archivedBy": "<actor/> が{{when}}にアーカイブ",
@@ -2192,6 +2210,7 @@
     "list": "リスト",
     "archived": "アーカイブ済み",
     "noMatch": "「{{query}}」に一致するチケットはありません。",
+    "loadError": "チケットを読み込めませんでした: {{error}}",
     "clearSearch": "検索をクリア",
     "state": "状態",
     "clearState": "状態のフィルターをクリア",
@@ -2234,7 +2253,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "再現 {{reproduced}} · 追跡 {{traced}} · 未検証 {{unverified}}",
-    "title": "レビュー結果"
+    "clean": "問題なし",
+    "title": "レビュー結果",
+    "check": {
+      "reliable": "信頼できる",
+      "works": "動作する",
+      "base": "最新のベースブランチに合う"
+    },
+    "yes": "はい",
+    "no": "いいえ"
   },
   "thread": {
     "replyActions": "返信の操作",
@@ -2251,6 +2278,7 @@
   "prQueue": {
     "title": "PRキュー",
     "subtitle": "レビューするPRと自分のPRを、レビューの状態別に表示します。",
+    "loadError": "PRを読み込めませんでした: {{error}}",
     "filters": {
       "me": {
         "label": "レビュー待ち",
@@ -2300,8 +2328,7 @@
     "reviewFresh": "このSHAでレビュー済み",
     "reviewStale": "レビューは古いSHAのものです",
     "openTicket": "チケットを開く",
-    "release": "解除",
-    "hold": "保留",
+    "release": "保留を解除",
     "holdTitle": "#{{number}} を保留にする",
     "holdText": "あなたとエージェント向けのメモです。GitHubには変更を加えません。",
     "holdPlaceholder": "待たせる理由…",
@@ -2316,14 +2343,15 @@
       "noWord": "連絡なし",
       "quiet": "動きなし",
       "working": "作業中",
-      "nothing": "未着手"
+      "nothing": "作業なし"
     },
     "line": {
       "yourTurn": "あなたの番 · {{duration}}待ち",
       "lost": "連絡途絶 · {{duration}}",
       "noWord": "連絡なし {{duration}}",
       "quiet": "動きなし {{duration}}",
-      "working": "作業中 · 最終連絡 {{duration}}"
+      "working": "作業中 · 最終連絡 {{duration}}",
+      "approved": "作業なし · 承認済み、マージ待ち"
     },
     "unit": {
       "m": "{{count}}分",
@@ -2332,16 +2360,16 @@
     },
     "since": "{{time}}から",
     "minutes": "{{count}}分",
-    "lastWord": "最終連絡 {{count}}分前",
+    "lastWord": "最終連絡 {{duration}}前",
     "noWordYet": "まだ連絡なし",
     "why": {
-      "inStage": "{{stage}} にあり、{{time}}からエージェントの連絡なし",
-      "waitingOn": "{{on}} を待っており、{{time}}から誰からも連絡なし",
-      "nothingOpen": "{{time}}から未着手",
+      "inStage": "{{stage}} にあり、{{since}}エージェントの連絡なし",
+      "waitingOn": "{{on}} を待っており、{{since}}誰からも連絡なし",
+      "nothingOpen": "{{since}}作業なし",
       "work": "作業",
-      "ended": "{{phase}}が{{time}}に終わってから未着手",
-      "endedQuote": "{{phase}}が{{time}}に終わってから未着手(「{{quote}}」)",
-      "noProgress": "{{time}}から進捗の投稿なし"
+      "ended": "{{phase}}の終了({{time}})から作業なし",
+      "endedQuote": "{{phase}}の終了({{time}}、「{{quote}}」)から作業なし",
+      "noProgress": "{{since}}進捗の投稿なし"
     },
     "verb": {
       "spec": "仕様作成中",
@@ -2368,14 +2396,13 @@
     "board": "ボード",
     "unnamed": "名前なし",
     "work": "作業",
-    "theHuman": "人間",
     "running": "実行中",
     "neverClosed": "未完了のまま",
     "phaseRound": "{{phase}} 第{{round}}回",
     "phaseRoundShort": "{{phase}} 第{{round}}回",
     "delegatedTo": "{{on}} に委任",
     "subAgentOf": "{{name}}({{parent}}のサブエージェント)",
-    "created": "作業の{{count}}分前に作成",
+    "created": "作業の{{duration}}前に作成",
     "notToScaleNote": "この時間は実際の長さではなく、短いブロックで表示しています。",
     "alsoThenItem": "{{name}}、{{time}}",
     "duration": {
@@ -2431,6 +2458,7 @@
       "noAgentWork": "記録されたエージェントの作業はありません。",
       "worked": "{{duration}}作業",
       "waited": "{{target}}を{{duration}}待機",
+      "waitedYou": "あなたを{{duration}}待機",
       "delegated": "{{on}}に委任",
       "clause": "{{agent}}: {{parts}}",
       "workBy_other": "{{over}}の間に{{count}}エージェントが作業: {{clauses}}。{{live}}{{scale}}",
@@ -2446,7 +2474,9 @@
     },
     "story": {
       "waitingFor": "{{who}}を待機中 · {{duration}}",
+      "waitingForYou": "あなたを待機中 · {{duration}}",
       "waitedFor": "{{who}}を待機 · {{duration}}{{note}}",
+      "waitedForYou": "あなたを待機 · {{duration}}{{note}}",
       "started": "{{phase}}を開始{{note}}",
       "ended": "{{phase}}を終了{{note}}",
       "handoff": "{{from}}作業を{{to}}に引き渡し{{note}}",
@@ -2474,7 +2504,7 @@
     "stretch": {
       "start": "開始待ち",
       "blocked": "ブロック",
-      "human": "人の対応待ち",
+      "human": "対応待ち",
       "review": "レビュー中",
       "merge": "マージ待ち",
       "decision": "判断待ち"
@@ -2482,7 +2512,7 @@
     "skipped": {
       "start": "開始待ち{{duration}}",
       "blocked": "ブロック{{duration}}",
-      "human": "人の対応待ち{{duration}}",
+      "human": "あなたの対応待ち{{duration}}",
       "review": "レビュー中{{duration}}",
       "merge": "マージ待ち{{duration}}"
     },
@@ -2569,6 +2599,7 @@
     "projectAgent": "{{name}}(プロジェクトのエージェント)",
     "sinceDate": "{{date}}から",
     "laneOf": "#{{id}} のレーン",
+    "itsLane": "レーン <lane>{{title}}</lane>",
     "draft": "ドラフト",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
@@ -2628,7 +2659,7 @@
   "notifications": {
     "title": "通知",
     "clearFinished": "完了分をクリア",
-    "empty": "実行中のものはありません",
+    "empty": "通知はありません",
     "dismiss": "{{label}} を閉じる",
     "of": "{{total}}件中{{done}}件",
     "starting": "開始中…",
@@ -2646,6 +2677,7 @@
     "notice": "お知らせ",
     "cannotWait": "待機できません: {{reason}}",
     "muted": "このプロジェクトで「{{name}}」をミュートしました",
+    "mutedWhere": "このプロジェクトの設定の「{{section}}」でまたオンにできます。",
     "new": "新着",
     "snooze": "スヌーズ",
     "snoozeFor": "スヌーズ時間",
@@ -2673,10 +2705,10 @@
     "archivedByLane": "{{name}} が{{when}}に、親のチケットと一緒にアーカイブ",
     "someone": "誰か",
     "archivedBadge": "アーカイブ済み",
-    "decisionNeeded": "要判断",
     "archiveTip": "レーンごとボードから外します。機能ページの「アーカイブ済み」から戻せます",
     "deleteTitle": "このチケットを削除しますか?",
-    "deleteBody": "タスク、更新、添付ファイル、スレッドも一緒に削除されます。",
+    "deleteTicket": "チケットを削除",
+    "deleteBody": "タスク、更新、添付ファイル、スレッドも一緒に削除されます。この操作は元に戻せません。",
     "deleteLanes_other": "{{count}}件のレーンがあります。一緒に削除するか、残して1つ上の階層に移します。",
     "deleteKeepLanes": "削除し、レーンは残す",
     "deleteWithLanes": "レーンごと削除",
@@ -2729,7 +2761,7 @@
     "addSubtaskTo": "{{name}} にサブタスクを追加",
     "removeTask": "削除",
     "removeTaskSubtasks": "サブタスクごと削除",
-    "blockedPlaceholder": "人間がすべきこと(任意)",
+    "blockedPlaceholder": "あなたがすべきこと(任意)",
     "whyBlocked": "{{name}} がブロックされている理由",
     "markBlocked": "ブロックにする",
     "tasks": "タスク",
@@ -2745,13 +2777,14 @@
     "laneOf": "レーン {{n}}/{{count}}",
     "filtered": "(絞り込み中)",
     "nounTicketIn": "{{stage}} のチケット",
-    "stageOf": "{{stage}} の {{n}}/{{count}}",
+    "stageOf": "<stage>{{stage}}</stage> の {{n}}/{{count}}",
     "previousNoun": "前の{{noun}}",
     "nextNoun": "次の{{noun}}",
     "stepKeysTip": "[ と ] で前後に移動します",
     "lanesCancelled": "中止 {{count}}件",
     "allTasks": "全タスク {{done}}/{{total}}",
     "noLanes": "レーンはありません。作業の一部を並行して進める場合は、このチケットをレーンに分割してください。各レーンには、専用のブランチ、担当者、タスク、更新が付きます。",
+    "noLanesNoCode": "レーンはありません。作業の一部を並行して進める場合は、このチケットをレーンに分割してください。各レーンには、専用の担当者、タスク、更新が付きます。",
     "filterStage": "ステージ",
     "filterTags": "タグ",
     "showing": "{{total}}件中{{shown}}件を表示",
@@ -2976,7 +3009,7 @@
     "sectionLabel": "{{label}}ワークフロー",
     "projects": "プロジェクトの",
     "summary_other": "複雑度「{{complexity}}」のチケットで{{count}}ステップ · レビュー: {{rounds}}",
-    "summaryNoReview_other": "{{complexity}}チケットの{{count}}ステップ · レビューなし",
+    "summaryNoReview_other": "複雑度「{{complexity}}」のチケットで{{count}}ステップ · レビューなし",
     "created": "ワークフローを作成しました",
     "renamed": "名前を変更しました",
     "deleted": "ワークフローを削除しました",
@@ -2986,7 +3019,7 @@
     "keepStandard": "{{label}}を維持",
     "customNote": "あなた自身のワークフローで、{{base}} から複製されたものです。一覧の種類のステップを追加し、ロックされていないものを削除して、各ステップが許す範囲内で並べ替えてください。中のレビュー（そのフェーズと実行内容）は {{base}} から引き継がれます。",
     "notOffered": "このワークフローはこのプロジェクトには提供されていないため、ここでは名前の変更か削除のみできます。",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "ステップ、順序、スイッチ、労力、チームのエージェント、レビューラウンドが、{{label}}ワークフローを作成したときの状態に戻ります。名前はそのままで、他のワークフローの変更も残ります。"
   },
   "workflowPresets": {
     "group": "ワークフローのプリセット",
@@ -3016,7 +3049,7 @@
     },
     "custom": "カスタム",
     "noReview": "レビューなし",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "あなた自身のワークフロー({{preset}}から複製)。"
   },
   "workflowReview": {
     "legend": "複雑度ごとのレビューラウンド",
@@ -3026,7 +3059,7 @@
   },
   "workflowReads": {
     "title": "エージェントが読むもの",
-    "hint": "このワークフローについてget_workflowが返すテキスト",
+    "hint": "このワークフローについてエージェントが受け取る文章",
     "textLabel": "ワークフローのテキスト"
   },
   "workflowSelect": {
@@ -3037,7 +3070,7 @@
   },
   "workflowTags": {
     "title": "ワークフローを選ぶタグ",
-    "empty": "まだワークフローを選ぶタグはありません。エージェントは set_workflow_tags でこの対応表を設定します。タグのいずれかが付いていて独自のワークフローがないチケットは、そのタグに対応するワークフローに従い、なければプロジェクトのワークフローに従います。",
+    "empty": "まだワークフローを選ぶタグはありません。タグとワークフローの対応付けをエージェントに頼んでください。そのタグのチケットは、自分のワークフローを指定していなければ、それに従います。",
     "tag": "タグ",
     "workflow": "ワークフロー",
     "notOne": "プロジェクトのワークフローではありません"
@@ -3065,7 +3098,7 @@
     "autoLevel": "自動: {{level}}",
     "autoEffortHint": "自動はチケットに合わせます: 低のチケットは低、中と高は中、最大は高",
     "separator": "、",
-    "you": "あなた",
+    "you": "チケットのエージェント",
     "skippedNoRounds": "レビューラウンドなし",
     "skippedOff": "オフ",
     "changed": {
@@ -3139,7 +3172,7 @@
     "retry": "再試行",
     "started": "ボードが作業を再び開始しました",
     "empty": "このチケットを再開したものはまだありません。",
-    "setInSettings": "人間がプロジェクトの設定で設定します。",
+    "off": "回答すると、ボードがエージェントを再開できます。このプロジェクトではオフです。<settings>オンにする</settings>",
     "failed": "ボードは再開できませんでした: {{reason}}",
     "log": "ログ",
     "state": {
@@ -3167,6 +3200,7 @@
     "description": "このチケットの実行レポートです。フィルターと並べ替えが使えます。1件を開くと全文が表示されます。",
     "back": "レポートに戻る",
     "none": "実行レポートはまだありません。",
+    "noneText": "チケットの一部を担当した各エージェントが、終わったときに 1 件書きます。何をしたか、何が見つかったか、どれだけかかったかです。",
     "noMatch": "この条件に合うレポートはありません。",
     "count_other": "{{count}}件中{{shown}}件のレポート",
     "clearFilters": "フィルターをクリア",
@@ -3237,7 +3271,13 @@
       "notFlagged": "指摘なし",
       "notRecorded": "未記録"
     },
-    "relayed": "チャットから {{by}} が中継: “{{text}}”"
+    "relayed": "チャットから {{by}} が中継: “{{text}}”",
+    "made": {
+      "drag": "{{by}} が作成",
+      "agent": "エージェント {{by}} が作成",
+      "board": "ボードが作成",
+      "boardFor": "{{by}} のためにボードが作成"
+    }
   },
   "infoTip": {
     "about": "{{name}}について"
@@ -3270,5 +3310,54 @@
     "empty": "まだ引き渡しも差し戻しもありません。",
     "error": "差し戻しの集計を読み込めませんでした。",
     "retry": "再試行"
+  },
+  "notFound": {
+    "page": "このページはありません",
+    "pageText": "アドレスが古いか、入力を間違えた可能性があります。",
+    "project": "このプロジェクトはありません",
+    "projectText": "削除されたか、アドレスが間違っている可能性があります。",
+    "ticket": "このチケットはありません",
+    "ticketText": "削除されたか、アドレスが間違っている可能性があります。"
+  },
+  "connection": {
+    "lost": "CrossBoard が応答しません",
+    "old": "このページは {{time}} 時点のものです。再試行しています…"
+  },
+  "lookText": {
+    "aero": "2000年代後半のデスクトップ風の、つややかな半透明パネルとやわらかなグラデーション。",
+    "blueprint": "青い紙の製図。グリッド線、等幅のラベル、極細の線。",
+    "botanic": "ガラスの温室。昼は真昼の光、夜は月明かり。",
+    "brutalist": "太い黒の枠、平らな色の面、くっきりずれた影。",
+    "chalk": "暗い黒板にチョークの線、手描きの縁。",
+    "clay": "プレイマットの上の粘土。やわらかくふくらんだ部品と、押したくぼみ。",
+    "deco": "1920年代のロビー。象牙色か紺の漆に真鍮の線。",
+    "editorial": "印刷された雑誌のページ。セリフ体、紙の色、差し色のインク一色。",
+    "midcentury": "1950年代の部屋。ウォールナットのサイドボード、からし色と青緑、引き戸。",
+    "pixel": "粗いドット絵、アーケードの配色、コマ送りのアニメーション。",
+    "retro-os": "初期のデスクトップOSの、立体的な窓と灰色の枠。",
+    "riso": "リソグラフのZINE。新聞用紙と二色のインクドラム。",
+    "synthwave": "ネオンの夕焼け、遠近のグリッド、光る縁。",
+    "terminal": "黒地に緑の蛍光、VT323とIosevkaの文字、四角い角、コマ送りの動き。",
+    "zen": "静かな紙と墨、ゆったりした余白、ゆっくりやわらかな動き。"
+  },
+  "sectionIndex": {
+    "title": "このページの内容"
+  },
+  "discardChanges": {
+    "form": "入力した内容はまだ保存されていません。",
+    "report": "書いた内容はまだ投稿されていません。",
+    "files": "追加したファイルはまだ送信されていません。",
+    "picture": "画像に描いた内容と書いた内容は、まだ添付されていません。",
+    "sections": "まだ保存されていません：{{names}}。"
+  },
+  "undo": {
+    "removed": "削除しました: {{name}}"
+  },
+  "pageError": {
+    "title": "このページは動作を停止しました",
+    "rest": "ボードの他の部分は動いています。",
+    "text": "このページを読み込み直してください。また止まる場合は、詳細をコピーしてエージェントかボードの管理者に渡してください。",
+    "reload": "読み込み直す",
+    "details": "詳細"
   }
 }

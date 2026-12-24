@@ -15,7 +15,7 @@ import {
 import { ComplexityPicker, PresetSwitcher } from '#/components/WorkflowPresets'
 import { TagMap } from '#/components/WorkflowTags'
 import { WhatAgentsRead, readsKey } from '#/components/WorkflowReads'
-import { WorkflowGraph } from '#/components/WorkflowGraph'
+import { WorkflowGraph, stepId } from '#/components/WorkflowGraph'
 import { IdlePanel, SheetPanel, SidePanel, type WorkflowEdits } from '#/components/WorkflowPanel'
 import type { RoundsFlight } from '#/components/WorkflowReview'
 import {
@@ -36,6 +36,7 @@ import type { Complexity } from '#/lib/constants'
 import { hasGitSide, principalOf } from '#/lib/kinds'
 import { levelDefFor } from '#/lib/workflowKinds'
 import { useProject } from '#/lib/project'
+import { revealElement } from '#/lib/reveal'
 import {
   addStep,
   addableSteps,
@@ -234,13 +235,16 @@ export function WorkflowPage({
           })
       : undefined,
   }
-  // A kind of step the custom workflow lacks put in, where the order allows it.
-  const addKind = (id: string) =>
-    edit((t) => {
+  // A kind of step the custom workflow lacks put in, where the order allows it: that may be far down the graph, so
+  // the page goes to it, marked, with the focus on it (Enter opens its settings).
+  const addKind = async (id: string) => {
+    const refused = await edit((t) => {
       const next = addStep(stepsOf(t), id)
       if (!next.ok) throw new Error(next.reason)
       return withOrder(t, next.order)
     })
+    if (refused === null) revealElement(stepId(id), qc, (el) => el.focus({ preventScroll: true }))
+  }
   const create = async (name: string, from: string) => {
     return run(
       () =>

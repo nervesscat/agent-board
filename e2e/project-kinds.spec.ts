@@ -73,6 +73,43 @@ test('a project with no software kind hides its git pages in the menu, and its s
   await expect(page.getByRole('checkbox', { name: 'Software' })).not.toBeChecked()
 })
 
+test('a project with no software kind is not told of branches, repositories or pushes', async ({
+  page,
+  human,
+}) => {
+  const music = await createProject(human, `Studio ${Date.now()}`, ['music'])
+  const t = await ok<{ id: number }>(
+    human.post(`/api/projects/${music.id}/tickets`, { data: { title: 'Master the third track' } }),
+  )
+  await page.goto(`/projects/${music.id}/daily`)
+  await expect(page.getByRole('region', { name: 'Report', exact: true })).toBeVisible()
+  await expect(page.getByText('Nothing pushed today')).toHaveCount(0)
+
+  await page.goto(`/projects/${music.id}/features/${t.id}`)
+  await expect(page.getByText('each lane gets its own assignee, tasks and updates.')).toBeVisible()
+
+  await page.goto(`/projects/${music.id}/instructions`)
+  await page.getByRole('link', { name: 'Folders page' }).click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${music.id}/folders$`))
+
+  // The search offers the pages the project has, its folders among them, and no page or setting it has not.
+  await page.getByRole('button', { name: 'Search the board' }).click()
+  const box = page.getByRole('combobox', { name: 'Search the board' })
+  const offered = page.getByRole('option')
+  for (const [typed, not] of [
+    ['pr queue', 'PR queue'],
+    ['previews', 'The previews the board runs'],
+    ['repositories', 'Repositories'],
+    ['cleanup', 'Cleanup'],
+    ['runs', 'Previews and jobs the board runs'],
+  ] as const) {
+    await box.fill(typed)
+    await expect(offered.filter({ hasText: not })).toHaveCount(0)
+  }
+  await box.fill('folders')
+  await expect(offered.first()).toContainText("Where the project's work is kept")
+})
+
 test('a software project keeps its git pages in the menu', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}`)
   const nav = page.getByRole('navigation')

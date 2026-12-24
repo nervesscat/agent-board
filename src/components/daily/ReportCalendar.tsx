@@ -102,7 +102,6 @@ export function ReportCalendar({
         onSelect={(d) => onDate(localDate(d))}
         month={new Date(`${month}T00:00:00`)}
         onMonthChange={(m) => setMonth(monthOf(localDate(m)))}
-        weekStartsOn={1}
         showOutsideDays={false}
         // A day still to come has nothing to open.
         disabled={{ after: new Date() }}

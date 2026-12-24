@@ -123,7 +123,7 @@ test.describe('at 390px with touch, light and dark', () => {
     const showBox = (await show.boundingBox())!
     for (const el of [
       card.getByRole('heading', { level: 2, name: 'Report', exact: true }),
-      card.getByRole('button', { name: 'replace', exact: true }),
+      card.getByRole('button', { name: 'Replace', exact: true }),
       card.getByRole('heading', { level: 2, name: 'Done' }).first(),
     ]) {
       const box = await el.boundingBox()

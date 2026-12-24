@@ -108,6 +108,9 @@ test('first boot: the board lands on /setup and gives no data before the account
   await host.page.goto('/')
   await expect(host.page).toHaveURL(`${origin}/setup`)
   await expect(host.page.getByRole('heading', { name: 'Set up CrossBoard' })).toBeVisible()
+  // Ready to type, and it says what a passkey is.
+  await expect(host.page.getByLabel('Your name on the board')).toBeFocused()
+  await expect(host.page.getByText(/fingerprint, face or PIN/)).toBeVisible()
 })
 
 test('setup creates the account and its passkey, signs the browser in, and is refused after', async () => {
@@ -145,6 +148,23 @@ test('without a session a page goes to /login with the page to come back to, an 
   await api.dispose()
 })
 
+test('a refused prompt says so and Enter tries again', async ({ browser }) => {
+  // An authenticator that holds no passkey of this board: the prompt answers no.
+  const { context, page } = await withPasskeys(browser)
+  await page.goto('/login')
+  const button = page.getByRole('button', { name: 'Sign in with a passkey' })
+  await expect(button).toBeFocused()
+  const tries: string[] = []
+  page.on('request', (r) => r.url().endsWith('/api/auth/login/options') && tries.push(r.url()))
+  for (const count of [1, 2]) {
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('alert')).toHaveText('The passkey prompt was closed or timed out. Try again.')
+    await expect(button).toBeFocused()
+    expect(tries).toHaveLength(count)
+  }
+  await context.close()
+})
+
 test('signing out on Settings ends the session; the passkey signs back in on /login', async () => {
   const { page } = host
   await page.goto('/settings')
@@ -180,6 +200,11 @@ test('another device enrols with a one-time link; revoking its passkey signs it 
   await page.goto('/settings')
   const devices = page.getByRole('region', { name: 'Devices' })
   await devices.getByRole('button', { name: 'Add a device' }).click()
+  // Nothing but this computer reaches this board: the link says so, and where that is changed for a phone.
+  const made = devices.getByRole('status')
+  await expect(made).toContainText('This link opens on this computer only, in another browser.')
+  await made.getByRole('link', { name: 'Other devices (tailnet)' }).click()
+  await expect(page).toHaveURL(/\/settings#tailnet$/)
   const url = await devices.locator('code').filter({ hasText: '/enroll?code=' }).first().innerText()
   expect(url.startsWith(`${origin}/enroll?code=`)).toBe(true)
 
@@ -197,6 +222,16 @@ test('another device enrols with a one-time link; revoking its passkey signs it 
   await used.page.getByRole('button', { name: 'Create passkey' }).click()
   await expect(used.page.getByRole('alert')).toHaveText(/used or expired/)
   await used.context.close()
+
+  // With the entrance on there is a link for the new device, and the words are about that one.
+  await page.route('**/api/auth/enrol-links', async (route) => {
+    const answer = await (await route.fetch()).json()
+    const tailnet = { where: 'tailnet', url: 'https://box.tail1234.ts.net/enroll?code=x' }
+    await route.fulfill({ json: { ...answer, links: [tailnet, ...answer.links] } })
+  })
+  await devices.getByRole('button', { name: 'Add a device' }).click()
+  await expect(made).toContainText('Open this link on the new device and create a passkey there.')
+  await page.unroute('**/api/auth/enrol-links')
 
   await page.reload()
   const keys = devices.getByRole('list', { name: 'Passkeys' })

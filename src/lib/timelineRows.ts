@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { currentLocale, shared } from '#/i18n'
 import { shortName } from '#/lib/actorName'
+import { longDuration, spokenDuration } from '#/lib/durations'
 import { clock } from '#/lib/format'
 import {
   clipPieces,
@@ -36,7 +37,8 @@ const DAY = 24 * 60 * MIN
 export type ChartWait = TimelineWait
 
 export type Window = { start: string; end: string }
-export type Tick = { at: number; label: string }
+/** `label` is what it says beside the tick before it; `dated` the same with its day, for the first of a day. */
+export type Tick = { at: number; label: string; dated: string }
 /**
  * The axis: real `start` and `end`, the `pieces` of real time drawn at a fixed length (blocked and review
  * periods, the gap before a merge), and `span`, its length in ms once they are. Without pieces the span is
@@ -124,31 +126,7 @@ export type Chart = {
   summary: string
 }
 
-/** A duration in words for names and tooltips: `38 min`, `2 h 5 min`, `under a minute`. */
-export function spokenDuration(ms: number, tr: TFunction = shared.t): string {
-  const minutes = Math.round(ms / MIN)
-  if (minutes < 1) return tr('workTimeline.spoken.underMinute')
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  if (!h) return tr('workTimeline.spoken.minutes', { count: m })
-  return m ? tr('workTimeline.spoken.hoursMinutes', { h, m }) : tr('workTimeline.spoken.hours', { count: h })
-}
-
-/** A duration that can run to days, for a collapsed period: `4 d 23 h 30 min`, `2 d 3 h`; hours and minutes as spokenDuration below a day. */
-export function longDuration(ms: number, tr: TFunction = shared.t): string {
-  const minutes = Math.round(ms / MIN)
-  if (minutes < 24 * 60) return spokenDuration(ms, tr)
-  const d = Math.floor(minutes / (24 * 60))
-  const h = Math.floor((minutes % (24 * 60)) / 60)
-  const m = minutes % 60
-  return [
-    tr('workTimeline.spoken.days', { count: d }),
-    h ? tr('workTimeline.spoken.hours', { count: h }) : '',
-    m ? tr('workTimeline.spoken.minutes', { count: m }) : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-}
+export { longDuration, spokenDuration }
 
 /** A row's label: the name's leaf, shortened at a word boundary when long (`builder-832` for `opencode/builder-832`). */
 export { shortName }
@@ -189,15 +167,9 @@ export function ticksFor(
     const prev = ticks.at(-1)
     const newDay = dated && prev !== undefined && new Date(prev.at).toDateString() !== day.toDateString()
     dated = false
-    ticks.push({
-      at,
-      label:
-        step >= DAY
-          ? day.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })
-          : newDay
-            ? `${day.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })} ${clock(day.toISOString())}`
-            : clock(day.toISOString()),
-    })
+    const date = day.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })
+    const withDay = step >= DAY ? date : `${date} ${clock(day.toISOString())}`
+    ticks.push({ at, label: step >= DAY || newDay ? withDay : clock(day.toISOString()), dated: withDay })
   }
   return ticks
 }
@@ -449,15 +421,18 @@ export function summarize(t: WorkTimeline, rows: AgentRow[], axis: Axis, tr: TFu
     const byTarget = new Map<string, Interval[]>()
     for (const i of r.items) {
       if (i.kind !== 'wait') continue
-      const target = i.delegated
-        ? tr('workTimeline.summary.delegated', { on: i.wait.on })
-        : i.wait.reason === 'human'
-          ? tr('workTimeline.theHuman')
-          : i.wait.reason
+      const target = i.delegated ? tr('workTimeline.summary.delegated', { on: i.wait.on }) : i.wait.reason
       byTarget.set(target, [...(byTarget.get(target) ?? []), [i.ms.start, i.ms.end]])
     }
-    for (const [target, ms] of byTarget)
-      parts.push(tr('workTimeline.summary.waited', { duration: spokenDuration(unionMs(ms), tr), target }))
+    for (const [target, ms] of byTarget) {
+      const duration = spokenDuration(unionMs(ms), tr)
+      // A wait on the reader has a sentence of its own: languages decline "you".
+      parts.push(
+        target === 'human'
+          ? tr('workTimeline.summary.waitedYou', { duration })
+          : tr('workTimeline.summary.waited', { duration, target }),
+      )
+    }
     return tr('workTimeline.summary.clause', {
       agent: r.agent || tr('workTimeline.unnamed'),
       parts: parts.join(', '),
@@ -465,7 +440,7 @@ export function summarize(t: WorkTimeline, rows: AgentRow[], axis: Axis, tr: TFu
   })
   const doers = working.filter((r) => r.items.some((i) => i.kind === 'span')).length
   const n = doers || working.length
-  const over = spokenDuration(axis.end - axis.start, tr)
+  const over = longDuration(axis.end - axis.start, tr)
   const skipped = (Object.keys(SKIPPED) as StretchKind[]).flatMap((k) => {
     const ms = axis.pieces.filter((p) => p.skips === k).reduce((n, p) => n + p.end - p.start, 0)
     return ms > 0 ? [tr(`workTimeline.skipped.${k}`, { duration: longDuration(ms, tr) })] : []

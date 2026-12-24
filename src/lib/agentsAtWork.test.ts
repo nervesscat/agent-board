@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { plainText } from './markdownPlain'
-import { MAX_PETS, TITLE_LIMIT, heardAgo, petsOf, phaseLabel } from './agentsAtWork'
+import { MAX_PETS, heardAgo, petsOf, phaseLabel } from './agentsAtWork'
 
 const NOW = Date.parse('2026-01-01T12:00:00Z')
 const minutesAgo = (m: number) => new Date(NOW - m * 60_000).toISOString()
@@ -79,12 +79,10 @@ describe('petsOf', () => {
     expect(petsOf(undefined, NOW).pets).toEqual([])
   })
 
-  it('cuts a long title but never the number', () => {
+  it('gives a long title whole after the number: only the page knows how much room there is', () => {
     const title = 'x'.repeat(80)
     const { pets } = petsOf({ liveNow: [live({ ticketId: 123, title })], recentlyActive: [] }, NOW)
-    expect(pets[0]!.short.startsWith('#123 ')).toBe(true)
-    expect(pets[0]!.short.length).toBe('#123 '.length + TITLE_LIMIT)
-    expect(pets[0]!.short.endsWith('…')).toBe(true)
+    expect(pets[0]!.short).toBe(`#123 ${title}`)
     expect(pets[0]!.label).toContain(title)
   })
 

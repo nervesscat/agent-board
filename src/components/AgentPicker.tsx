@@ -1,5 +1,5 @@
 import { Check, Copy } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -48,13 +48,15 @@ export async function copyText(text: string, what = shared.t('connect.copied')) 
   }
 }
 
-/** A command or config snippet with a copy button. */
+/** A command or config snippet with a copy button; `title` says what it is for, where the text around it does not. */
 export function CopyBlock({
   text,
+  heading,
   label,
   onCopy,
 }: {
   text: string
+  heading?: ReactNode
   label?: string
   /** What to copy instead of `text`, when it is not there yet (a line that carries a token minted on the
    *  first copy): the text, or null when it could not be had and nothing is copied. */
@@ -65,7 +67,8 @@ export function CopyBlock({
   const [busy, setBusy] = useState(false)
   return (
     <div className="space-y-1">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        {heading && <div className="mr-auto flex min-w-0 items-center gap-1.5 text-xs">{heading}</div>}
         <Button
           variant="outline"
           size="sm"

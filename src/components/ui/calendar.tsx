@@ -15,6 +15,8 @@ function Calendar({
   showOutsideDays = true,
   captionLayout = 'label',
   buttonVariant = 'ghost',
+  // From Monday on every calendar, as the report's always was: two on one page must not start on two days.
+  weekStartsOn = 1,
   locale,
   formatters,
   components,
@@ -38,6 +40,7 @@ function Calendar({
         className,
       )}
       captionLayout={captionLayout}
+      weekStartsOn={weekStartsOn}
       locale={locale}
       formatters={{
         formatMonthDropdown: (date) => date.toLocaleString(locale?.code, { month: 'short' }),

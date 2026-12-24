@@ -17,7 +17,7 @@ export interface Pet {
   key: string
   ticketId: number
   title: string
-  /** "#12 Short title", cut at `TITLE_LIMIT` characters (the number is never cut). */
+  /** "#12 The title", whole: the page cuts it at the room there is. */
   short: string
   /** The agent's name; null when the board knows none. */
   agent: string | null
@@ -42,15 +42,11 @@ export interface Pets {
   live: number
 }
 
-export const TITLE_LIMIT = 28
 export const MAX_PETS = 24
 
 const RANK: Record<PetState, number> = { waiting: 0, working: 1, asleep: 2 }
 
 type Live = LiveWorkPayload['liveNow'][number] | LiveWorkPayload['recentlyActive'][number]
-
-const cut = (title: string) =>
-  title.length > TITLE_LIMIT ? `${title.slice(0, TITLE_LIMIT - 1).trimEnd()}…` : title
 
 /** "just now", "3 min ago", "2 h ago", "4 d ago": the time from `iso` to `now`, in the language shown. */
 export function heardAgo(iso: string, now: number): string {
@@ -99,7 +95,7 @@ export function petsOf(
         key: `${e.ticketId}:${agent ?? ''}`,
         ticketId: e.ticketId,
         title: e.title,
-        short: `#${e.ticketId} ${cut(e.title)}`,
+        short: `#${e.ticketId} ${e.title}`,
         agent,
         size: 'normal',
         state,

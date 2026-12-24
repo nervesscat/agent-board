@@ -15,21 +15,10 @@ import { theme as terminal } from './terminal'
 import { theme as zen } from './zen'
 
 /**
- * What the picker needs to know about one look: its slug (the value of `data-theme` on <html>), its name
- * and one line for the picker, and the page colour for `<meta name="theme-color">` in each scheme.
- */
-export interface Look {
-  readonly slug: string
-  readonly label: string
-  readonly description: string
-  readonly themeColor: { readonly light: string; readonly dark: string }
-}
-
-/**
  * Every look a person can pick besides the default one (which has no `data-theme`), in the order the
  * picker shows them. Each look is its folder's CSS, imported by src/styles.css, and its `theme` export.
  */
-export const LOOKS: readonly Look[] = [
+const ALL = [
   terminal,
   editorial,
   blueprint,
@@ -45,7 +34,22 @@ export const LOOKS: readonly Look[] = [
   clay,
   botanic,
   midcentury,
-]
+] as const
+
+export type LookSlug = (typeof ALL)[number]['slug']
+
+/**
+ * What the picker needs to know about one look: its slug (the value of `data-theme` on <html>), its name and
+ * the page colour for `<meta name="theme-color">` in each scheme. Its one line for the picker is in the
+ * translation files, `lookText.<slug>`: a look without one does not compile.
+ */
+export interface Look {
+  readonly slug: LookSlug
+  readonly label: string
+  readonly themeColor: { readonly light: string; readonly dark: string }
+}
+
+export const LOOKS: readonly Look[] = ALL
 
 /** The slugs of `LOOKS`: a stored look is kept only when it is one of these. */
 export const LOOK_SLUGS: readonly string[] = LOOKS.map((look) => look.slug)

@@ -30,7 +30,7 @@ test('an orchestrator maps tags to workflows, the Workflow page shows the map, a
 }) => {
   await page.goto(`/projects/${project.id}/workflow`)
   await expect(page.locator('[data-graph]')).toBeVisible()
-  await expect(page.locator('[data-tag-map-empty]')).toContainText('set this map through set_workflow_tags')
+  await expect(page.locator('[data-tag-map-empty]')).toContainText('Ask an agent to link a tag to one')
 
   // The orchestrator sets two tags (a patch); the page shows them, and Content is one of its preset cards.
   const set = await orchestrator.put(`/api/projects/${project.id}/workflow-tags`, {

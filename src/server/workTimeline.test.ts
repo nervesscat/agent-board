@@ -808,6 +808,19 @@ describe('the stalled flag', () => {
     ])
   })
 
+  it('says nobody works a ticket a person moved into work, until an agent claims it', async () => {
+    const pid = newProject()
+    const { id } = features.createTicket(pid, { title: 'moved by hand', status: 'todo' }, HUMAN)
+    features.updateTicket(id, { status: 'in_progress' }, HUMAN)
+    const state = async () =>
+      (
+        (await tool('list_tickets', { projectId: pid })) as { id: number; liveness: { state: string } }[]
+      ).find((r) => r.id === id)!.liveness.state
+    expect(await state()).toBe('idle')
+    await tool('claim_ticket', { ticketId: id, branch: 'feat/by-hand' })
+    expect(await state()).toBe('working')
+  })
+
   it('leaves a done lane’s stale blocked task out of the line, the card’s counts and the roll-up', async () => {
     const pid = newProject()
     const { db, schema } = dbm
@@ -822,6 +835,8 @@ describe('the stalled flag', () => {
     features.updateTask(draft!.id, { blocked: true, blockedReason: 'the human reviews the draft' }, AGENT)
     // The lane is finished with its blocked task still open on it: out of the work, like a cancelled lane.
     db.update(schema.tickets).set({ status: 'done' }).where(eq(schema.tickets.id, lane.id)).run()
+    // An agent is on the parent.
+    await tool('heartbeat', { projectId: pid, ticketId: parent.id })
 
     const listRow = (
       (await tool('list_tickets', { projectId: pid })) as {

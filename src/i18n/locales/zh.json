@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "首页",
+    "skip": "跳到正文",
     "pages": "页面",
     "connect": "连接",
     "settings": "设置",
@@ -164,8 +165,8 @@
       "agentName": "智能体名称",
       "nameInvalid": "请先为智能体命名：以字母或数字开头，其后可用字母、数字、“.”“_”或“-”，最多 40 个字符。",
       "newOrchestrator": "命令中带有 <strong>{{name}}</strong> 的新编排者 token，有效期至 {{until}}。它只显示这一次：请现在复制需要的内容。离开页面即失效；用其他名称复制会另外生成一个。",
-      "newWorker": "命令中带有 <strong>{{name}}</strong> 的新工作者 token，有效期至 {{until}}。它只显示这一次：请现在复制需要的内容。离开页面即失效；用其他名称复制会另外生成一个。",
-      "intro": "首次复制该智能体的 MCP 命令，或点击“连接”时，看板会生成它的 token；之后每次复制都带同一个 token。默认是<strong>编排者</strong>，也能修改项目指令；可在设置、智能体 token 中改为工作者。token 有效期 1 年（除非吊销），且只显示一次。"
+      "newWorker": "命令中带有 <strong>{{name}}</strong> 的新执行者 token，有效期至 {{until}}。它只显示这一次：请现在复制需要的内容。离开页面即失效；用其他名称复制会另外生成一个。",
+      "intro": "首次复制该智能体的 MCP 命令，或点击“连接”时，看板会生成它的 token；之后每次复制都带同一个 token。默认是<strong>编排者</strong>，也能修改项目说明；可在设置、智能体 token 中改为执行者。token 有效期 1 年（除非吊销），且只显示一次。"
     },
     "mode": {
       "automatic": "自动",
@@ -192,8 +193,8 @@
       "restart": "请开启一个新的 {{agent}} 会话以加载它。"
     },
     "install": {
-      "title": "2. 安装技能",
-      "text": "在看板运行的这台机器上安装：{{agent}} 的看板技能和 <code>/session</code> 技能，以及审查技能，放入 <code>~/.claude</code>。同名文件会被替换。",
+      "title": "2. 安装 skill",
+      "text": "在看板运行的这台机器上安装：{{agent}} 的看板 skill 和 <code>/session</code> skill，以及评审 skill，放入 <code>~/.claude</code>。同名文件会被替换。",
       "textCodex": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.agents/skills</code>，审查类 skill 也装在那里，审查套件装入 <code>~/.claude</code>。同名文件会被替换。",
       "textOpencode": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.config/opencode/skills</code>，审查类 skill 装入 <code>~/.claude</code>（{{agent}} 也会读取）。同名文件会被替换。"
     },
@@ -243,6 +244,7 @@
     "signOut": "退出登录",
     "text": "用来登录看板的 passkey。passkey 只在创建它的地址上有效：本机（localhost），或你其他设备使用的看板 tailnet 名称。",
     "link": "在新设备上打开此链接并创建 passkey。链接仅可使用一次，有效期至{{until}}。",
+    "linkHere": "此链接只能在本机的另一个浏览器中打开。仅可使用一次，有效期至{{until}}。手机或其他电脑请先开启<goto>{{section}}</goto>。",
     "copyLinkAria": "复制{{where}}链接",
     "passkeys": "Passkey",
     "passkeyMeta": "{{where}} · 添加于{{added}} · 上次使用：{{used}}",
@@ -406,10 +408,10 @@
     "usesGlobal": "使用 <code>~/.claude</code> 中安装的副本。",
     "differ_other": "{{total}}个文件中有{{count}}个不同或缺失",
     "notUpToDate": "文件未更新",
-    "installedAll": "技能已于 <time>{{at}}</time> 安装",
-    "installedAllAria": "技能已安装",
-    "failedAll": "无法安装技能（HTTP {{status}}）",
-    "failedAllAria": "无法安装技能"
+    "installedAll": "skill 已于 <time>{{at}}</time> 安装",
+    "installedAllAria": "skill 已安装",
+    "failedAll": "无法安装 skill（HTTP {{status}}）",
+    "failedAllAria": "无法安装 skill"
   },
   "skillDiff": {
     "description": "这条安装命令将带来的变化：以 - 标记的行在已安装的副本中，会被移除；以 + 标记的行来自看板提供的副本。不计行尾差异。",
@@ -428,7 +430,7 @@
       "breaks": {
         "git": "ticket 的分支与 commit 状态、合并检查和清理",
         "gh": "PR 队列、CI 状态和 PR ticket",
-        "claude": "看板自己的报告生成（报告 → 生成）",
+        "claude": "看板自己的报告生成（日报 → 用 claude 生成）",
         "node": "托管的 preview",
         "pnpm": "托管的 preview",
         "ghTooOld": "看板对 gh 是否已登录的检查"
@@ -480,7 +482,7 @@
     },
     "tags": {
       "title": "标签建议",
-      "description": "在 ticket 的标签下以标签块形式提供的标签，后面接着其 ticket 已用的标签。智能体通过 <code>get_project</code> 读取并复用它们。留空则只提供已在使用的标签。",
+      "description": "在 ticket 的标签下以标签块形式提供的标签，后面接着其 ticket 已用的标签。智能体会复用它们。留空则只提供已在使用的标签。",
       "empty": "没有建议：只提供已在使用的标签。",
       "new": "新标签",
       "placeholder": "添加标签",
@@ -500,7 +502,7 @@
     },
     "folders": {
       "title": "文件夹",
-      "description": "本项目工作所在的普通文件夹：本机上的文件，不使用 git。工单会指明它所工作的文件夹；智能体通过 get_project 读取此列表，在其工单指定的文件夹中工作，没有指定则使用第一个。属于软件类型的项目则改用其代码仓库。",
+      "description": "本机上存放该项目工作的普通文件夹，不使用 git。智能体在其 ticket 指定的文件夹中工作，没有指定则用第一个。软件项目则使用仓库。",
       "empty": "还没有文件夹：在您添加之前，智能体把工作放在项目的托管工作文件夹中。",
       "add": "添加文件夹",
       "name": "名称",
@@ -512,7 +514,7 @@
       "delete": "移除",
       "deleteFolder": "移除 {{name}}",
       "deleteTitle": "要移除文件夹 {{name}} 吗？",
-      "deleteDescription": "它将从列表中移除。指定过它的工单不再指定它。其中的文件保持原位。",
+      "deleteDescription": "它将从列表中移除。指定过它的 ticket 不再指定它。其中的文件保持原位。",
       "cancel": "取消",
       "removed": "已移除"
     }
@@ -771,6 +773,7 @@
     "moves": "它的 PR、ticket 和评审结果会随之移动。",
     "path": "仓库路径",
     "pathPlaceholder": "/home/you/code/… 或 C:\\code\\…",
+    "pickCheckout": "请选择项目的主文件夹：里面有 .git 文件夹的那个。",
     "name": "名称",
     "namePlaceholder": "来自 GitHub 或文件夹",
     "baseBranch": "基础分支",
@@ -846,6 +849,7 @@
     "pageTitle": "说明",
     "pageDescription": "每个智能体在这里工作前都会读到的内容。每次更改都保留在下面。",
     "reposLine": "仓库：<goto>仓库页面</goto>。重命名或删除项目：项目菜单 → 管理项目。",
+    "foldersLine": "文件夹：<goto>文件夹页面</goto>。重命名或删除项目：项目菜单 → 管理项目。",
     "sectionLabel": "项目说明",
     "edit": "编辑",
     "placeholder": "如何运行这些仓库、要遵循的约定、绝对不能做的事。",
@@ -905,6 +909,7 @@
   "daily": {
     "title": "日报",
     "subtitle": "本期报告，以及按小时记录的完成事项。",
+    "loadError": "无法加载这一天：{{error}}",
     "previousDay": "前一天",
     "nextDay": "后一天",
     "opening": "正在打开日报…"
@@ -915,7 +920,7 @@
     "notifyTitleMissing": "{{project}}：报告缺失",
     "notifyBodyDaily": "{{label}}的日报将于{{time}}到期。",
     "notifyBodyWeekly": "{{label}}的周报将于{{time}}到期。",
-    "missing": "：报告缺失，班次已于{{time}}结束",
+    "missing": "：报告缺失，班次已结束（{{time}}）",
     "due": "：报告将在{{left}}后到期，时间 {{time}}",
     "leftMinutes": "{{count}}分钟",
     "leftHours": "{{hours}}小时",
@@ -1295,8 +1300,7 @@
       "copy": "复制图片"
     },
     "attachments": {
-      "notesOn": "{{name}} 的批注",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "{{name}} 的批注"
     },
     "grid": {
       "open": "打开 {{name}}",
@@ -1401,7 +1405,7 @@
       "title": "补丁不同，但合并该分支不会改变基础分支中的任何内容。可安全删除。"
     },
     "unique": {
-      "label": "独有的工作",
+      "label_other": "{{count}}个 commit 不在 <branch>{{into}}</branch>",
       "title": "该分支仍有基础分支所没有的改动。请保留。"
     }
   },
@@ -1429,7 +1433,9 @@
     "primary": "主要",
     "workspaceTip": "{{path}} 中的 workspace {{name}}",
     "workspaceTipNoPath": "workspace {{name}}",
-    "noRuns": "没有运行项：由人在项目设置中添加。",
+    "noRuns": "还没有运行项：在<settings>项目设置</settings>中添加。",
+    "noWorktree": "暂时没有可启动的内容：还没有智能体为此 ticket 添加 worktree。",
+    "badWorktree": "它的 worktree 无法使用：{{reason}}。",
     "orphaned": "已不在此 ticket 上",
     "orphanedHint": "可以停止，不能再从这里启动",
     "alsoRunning": "同时运行中",
@@ -1448,7 +1454,7 @@
     "cannotStart": "无法启动：{{reason}}",
     "onPort": "在 :{{port}}上",
     "runningPlain": "运行中",
-    "since": "，自{{time}}起",
+    "since": "，{{since}}",
     "buildLog": "构建日志",
     "runLog": "运行日志",
     "logAria": "{{name}} 日志"
@@ -1503,7 +1509,7 @@
     "startingOn": "正在 :{{port}}上启动…",
     "startingOnStep": "正在 :{{port}}上启动… {{step}}",
     "runBy": "由看板运行于 :{{port}}",
-    "runBySince": "由看板运行于 :{{port}}，自{{time}}起",
+    "runBySince": "由看板运行于 :{{port}}，{{since}}",
     "failed": "失败：{{reason}}",
     "stoppedReason": "已停止：{{reason}}",
     "stopAllRuns": "全部停止"
@@ -1610,7 +1616,7 @@
     "unknown": "未知",
     "requested": "已请求",
     "requestedAbout": "关于“已请求”",
-    "requestedInfo": "启动程序或代理指定了模型、强度或 CLI，看板尚未从 CLI 自身的运行记录中读取。",
+    "requestedInfo": "启动程序或智能体指定了模型、强度或 CLI，看板尚未从 CLI 自身的运行记录中读取。",
     "ranOn": "使用",
     "runOn": "使用"
   },
@@ -1681,19 +1687,19 @@
     },
     "couldNotCheck": "无法检查此步骤：{{error}}",
     "tools": {
-      "hint": "看板在其 PATH 中运行 <code>git</code> 和 <code>gh</code>（已登录）；<code>claude</code> 可选，仅用于看板自己的报告（报告 → 生成）；<code>node</code> 和 <code>pnpm</code> 仅用于 preview。",
+      "hint": "看板使用 <code>git</code> 和已登录的 GitHub 工具 <code>gh</code>。其余可选：<code>claude</code> 写日报，<code>node</code> 和 <code>pnpm</code> 运行 preview。",
       "missing": "<problem>{{problem}}</problem>。修复：{{fix}}。"
     },
     "project": {
-      "hint": "项目把智能体工作所在的 checkout 归为一组。它的第一个仓库取自 checkout 的文件夹、其 GitHub 仓库和基础分支。",
+      "hint": "项目把它的 ticket 放在一起。软件项目还需要一个仓库：此设备上存放其代码的文件夹。",
       "addRepo": "为 {{name}} 添加仓库",
       "new": "新项目"
     },
     "agent": {
-      "hint": "在“连接智能体”中，复制该智能体的 MCP 命令或点击“连接”时会生成它的 token，命令在你的终端中运行：连接看板的 MCP 服务器并安装看板 skill。"
+      "hint": "用两个按钮连接此设备上的 Claude Code、Codex 或 OpenCode。之后它就能读取和更新你的 ticket。"
     },
     "ticket": {
-      "hint": "在项目的“功能”页把要做的事写成 ticket。然后在你的仓库里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",
+      "hint": "把要做的事写成 ticket。然后在你的仓库里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",
       "write": "写 ticket",
       "createFirst": "请先创建项目（第 2 步）。"
     },
@@ -1710,7 +1716,7 @@
     "newProject": "新项目…",
     "manage": "管理项目…",
     "newTitle": "新项目",
-    "newDescription": "项目把仓库归为一组。在它的“仓库”页添加仓库。",
+    "newDescription": "项目把它的 ticket、文件和智能体放在一处。",
     "name": "名称",
     "create": "创建",
     "manageDescription": "重命名或删除项目。在它的“仓库”页添加、移动或移除仓库。",
@@ -1729,7 +1735,9 @@
     "newTicket": "新建 ticket",
     "newLane": "新建 lane",
     "description": "像给同事交代任务那样写：智能体开工前会读这些内容。",
+    "needsRepo": "请先添加仓库：存放此项目代码的文件夹。这里没有代码？<kinds>更改项目的用途</kinds>。",
     "laneDescription": "<parent>{{title}}</parent> 的一个并行部分，有自己的分支、负责人、任务和更新。",
+    "laneDescriptionNoCode": "<parent>{{title}}</parent> 的一个并行部分，有自己的负责人、任务和更新。",
     "title": "标题",
     "instructions": "说明",
     "instructionsPlaceholder": "要做什么、怎样算完成、绝对不能做什么。粘贴或拖入文件即可附加。",
@@ -1744,6 +1752,7 @@
     "branchesOff": "在同一仓库时，从 <branch>{{branch}}</branch> 分出分支。",
     "uploading": "上传中…",
     "create": "创建",
+    "startOver": "重新开始",
     "workflow": "工作流"
   },
   "notes": {
@@ -1751,8 +1760,8 @@
     "manageAll": "管理全部（{{count}}）",
     "add": "添加笔记",
     "dialogTitle": "笔记（{{count}}）",
-    "dialogDescription": "每条一个简短事实，置顶的在前。笔记的作者、编排者或人都可以修改它。",
-    "empty": "笔记就是下一次会话不必重新摸索的一个简短事实：一条命令、一个路径、一条规则、一个提醒。每条只记一个事实，不要写成文档。",
+    "dialogDescription": "每条一个简短事实，置顶的在前。你可以修改任何笔记；笔记的作者和编排者也可以。",
+    "empty": "笔记是每个智能体在这里工作前都会读的一个简短事实：一个日期、一个路径、一条规则、一个提醒。",
     "exampleLabel": "发布命令",
     "exampleLabel2": "Preview 端口",
     "exampleBody2": "从 47101 起，每个运行项一个",
@@ -1796,7 +1805,8 @@
     "deletePostTitle": "删除这条动态？",
     "deleteReplyTitle": "删除这条回复？",
     "deleteText": "它的回复和文件也会一并删除。此操作无法撤销。",
-    "keep": "保留"
+    "keep": "保留",
+    "unsaved": "这段文字有未保存的更改。"
   },
   "pickers": {
     "unassigned": "未指派",
@@ -1999,6 +2009,11 @@
         "title": "工作流",
         "subtitle": "智能体处理 ticket 的步骤，以树状图显示",
         "keywords": "步骤, 预设, 评审轮, 交接, 委派, 顺序, steps, presets, review rounds, hand-off, order"
+      },
+      "folders": {
+        "title": "文件夹",
+        "subtitle": "项目工作的存放位置",
+        "keywords": "folders, files, directory, path, 文件, 目录"
       }
     },
     "setting": {
@@ -2122,7 +2137,8 @@
     "switchTo": "切换到 {{name}}",
     "currentProject": "当前项目",
     "openOverview": "打开它的概览",
-    "searchTip": "搜索看板（Ctrl+F）",
+    "searchTip": "搜索看板（{{keys}}）",
+    "ctrl": "Ctrl",
     "search": "搜索看板",
     "description": "搜索 ticket、页面、设置和操作。用上下键移动，Enter 执行，Esc 关闭。",
     "placeholder": "搜索 ticket、页面、设置和操作…",
@@ -2142,6 +2158,7 @@
     "setupTitle": "设置",
     "setupHeading": "设置 CrossBoard",
     "setupIntro": "在此设备上创建看板的账户和第一个 passkey。其他设备稍后在“设置”中通过一次性链接添加。",
+    "passkeyHelp": "使用 passkey，可以通过此设备的指纹、面容或 PIN 码登录，没有密码。",
     "nameLabel": "你在看板上的名字",
     "deviceLabel": "此设备",
     "deviceDefault": "这台电脑",
@@ -2178,7 +2195,8 @@
     "hitInstructions": "说明",
     "hitPost": "动态",
     "hitReply": "回复",
-    "noTickets": "没有 ticket。",
+    "noneMatch": "没有符合筛选条件的 ticket。",
+    "empty": "还没有 ticket。用“{{button}}”写下要做的事，智能体就可以接手。",
     "nothingArchived": "没有已归档的内容。",
     "archived": "归档于{{when}}",
     "archivedBy": "{{when}}由 <actor/> 归档",
@@ -2192,6 +2210,7 @@
     "list": "列表",
     "archived": "已归档",
     "noMatch": "没有符合“{{query}}”的 ticket。",
+    "loadError": "无法加载 ticket：{{error}}",
     "clearSearch": "清除搜索",
     "state": "状态",
     "clearState": "清除状态筛选",
@@ -2234,7 +2253,15 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "已复现 {{reproduced}} · 已追踪 {{traced}} · 未验证 {{unverified}}",
-    "title": "评审结果"
+    "clean": "未发现问题",
+    "title": "评审结果",
+    "check": {
+      "reliable": "可靠",
+      "works": "能用且能运行",
+      "base": "与最新的基础分支兼容"
+    },
+    "yes": "是",
+    "no": "否"
   },
   "thread": {
     "replyActions": "回复操作",
@@ -2251,6 +2278,7 @@
   "prQueue": {
     "title": "PR 队列",
     "subtitle": "待评审的 PR 和你自己的 PR，按评审状态分类。",
+    "loadError": "无法加载 PR：{{error}}",
     "filters": {
       "me": {
         "label": "待评审",
@@ -2300,8 +2328,7 @@
     "reviewFresh": "已在此 SHA 上评审",
     "reviewStale": "评审针对的是较旧的 SHA",
     "openTicket": "打开 ticket",
-    "release": "解除",
-    "hold": "暂停",
+    "release": "取消暂停",
     "holdTitle": "暂停 #{{number}}",
     "holdText": "给你和智能体的备注。不会动 GitHub。",
     "holdPlaceholder": "为什么要等…",
@@ -2323,7 +2350,8 @@
       "lost": "失联 · {{duration}}",
       "noWord": "{{duration}}没有消息",
       "quiet": "{{duration}}没有动静",
-      "working": "正在工作 · 上次消息 {{duration}}"
+      "working": "正在工作 · 上次消息 {{duration}}",
+      "approved": "无进行项 · 已批准，等待合并"
     },
     "unit": {
       "m": "{{count}}分",
@@ -2332,16 +2360,16 @@
     },
     "since": "自{{time}}起",
     "minutes": "{{count}}分钟",
-    "lastWord": "{{count}}分钟前有消息",
+    "lastWord": "{{duration}}前有消息",
     "noWordYet": "还没有消息",
     "why": {
-      "inStage": "在{{stage}}，自{{time}}起没有收到任何智能体的消息",
-      "waitingOn": "等待{{on}}，自{{time}}起没有任何人回应",
-      "nothingOpen": "自{{time}}起没有进行项",
+      "inStage": "在{{stage}}，{{since}}没有收到任何智能体的消息",
+      "waitingOn": "等待{{on}}，{{since}}没有任何人回应",
+      "nothingOpen": "{{since}}没有进行项",
       "work": "工作",
-      "ended": "自{{phase}}于{{time}}结束起没有进行项",
-      "endedQuote": "自{{phase}}于{{time}}结束起没有进行项（“{{quote}}”）",
-      "noProgress": "自{{time}}起没有进展动态"
+      "ended": "自{{phase}}结束（{{time}}）起没有进行项",
+      "endedQuote": "自{{phase}}结束（{{time}}，“{{quote}}”）起没有进行项",
+      "noProgress": "{{since}}没有进展动态"
     },
     "verb": {
       "spec": "编写 spec",
@@ -2368,14 +2396,13 @@
     "board": "看板",
     "unnamed": "未命名",
     "work": "工作",
-    "theHuman": "人",
     "running": "运行中",
     "neverClosed": "从未关闭",
     "phaseRound": "{{phase}}第{{round}}轮",
     "phaseRoundShort": "{{phase}}·{{round}}轮",
     "delegatedTo": "委派给 {{on}}",
     "subAgentOf": "{{name}}，{{parent}} 的子智能体",
-    "created": "在工作开始前{{count}}分钟创建",
+    "created": "在工作开始前{{duration}}创建",
     "notToScaleNote": "这段时间以短块显示，不是实际长度。",
     "alsoThenItem": "{{name}}，{{time}}",
     "duration": {
@@ -2431,6 +2458,7 @@
       "noAgentWork": "没有智能体工作记录。",
       "worked": "工作了{{duration}}",
       "waited": "在{{target}}上等待了{{duration}}",
+      "waitedYou": "等待你 {{duration}}",
       "delegated": "委派给 {{on}}",
       "clause": "{{agent}} {{parts}}",
       "workBy_other": "{{count}}个智能体在{{over}}内的工作：{{clauses}}。{{live}}{{scale}}",
@@ -2446,7 +2474,9 @@
     },
     "story": {
       "waitingFor": "等待 {{who}} · {{duration}}",
+      "waitingForYou": "等待你 · {{duration}}",
       "waitedFor": "等待了 {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "等待了你 · {{duration}}{{note}}",
       "started": "开始{{phase}}{{note}}",
       "ended": "结束{{phase}}{{note}}",
       "handoff": "把工作{{from}}交给 {{to}}{{note}}",
@@ -2474,7 +2504,7 @@
     "stretch": {
       "start": "等待开始",
       "blocked": "已阻塞",
-      "human": "等待人工处理",
+      "human": "等待你处理",
       "review": "评审中",
       "merge": "等待合并",
       "decision": "等待决定"
@@ -2482,7 +2512,7 @@
     "skipped": {
       "start": "等待开始{{duration}}",
       "blocked": "阻塞{{duration}}",
-      "human": "等待人工处理{{duration}}",
+      "human": "等待你处理{{duration}}",
       "review": "评审中{{duration}}",
       "merge": "等待合并{{duration}}"
     },
@@ -2569,6 +2599,7 @@
     "projectAgent": "{{name}}（项目的智能体之一）",
     "sinceDate": "自{{date}}起",
     "laneOf": "#{{id}} 的 lane",
+    "itsLane": "其 lane <lane>{{title}}</lane>",
     "draft": "草稿",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
@@ -2628,7 +2659,7 @@
   "notifications": {
     "title": "通知",
     "clearFinished": "清除已完成",
-    "empty": "没有运行中的项",
+    "empty": "没有通知",
     "dismiss": "关闭 {{label}}",
     "of": "{{done}}/{{total}}",
     "starting": "启动中…",
@@ -2646,6 +2677,7 @@
     "notice": "提示",
     "cannotWait": "无法等待：{{reason}}",
     "muted": "已在这个项目中静音“{{name}}”",
+    "mutedWhere": "可以在这个项目的设置中的“{{section}}”里重新开启。",
     "new": "新",
     "snooze": "稍后提醒",
     "snoozeFor": "稍后提醒：",
@@ -2673,10 +2705,10 @@
     "archivedByLane": "{{when}}由 {{name}} 归档，随它所属 lane 的 ticket 一起",
     "someone": "某人",
     "archivedBadge": "已归档",
-    "decisionNeeded": "待决定",
     "archiveTip": "把它连同其 lane 移出看板；功能页的“已归档”可将其找回",
     "deleteTitle": "删除此 ticket？",
-    "deleteBody": "任务、更新、附件和讨论串也会一并删除。",
+    "deleteTicket": "删除 ticket",
+    "deleteBody": "任务、更新、附件和讨论串也会一并删除。此操作无法撤销。",
     "deleteLanes_other": "它有{{count}}个 lane：一并删除，或保留并上移一级。",
     "deleteKeepLanes": "删除，保留 lane",
     "deleteWithLanes": "连同 lane 一并删除",
@@ -2729,7 +2761,7 @@
     "addSubtaskTo": "为 {{name}} 添加子任务",
     "removeTask": "移除",
     "removeTaskSubtasks": "移除，连同其子任务",
-    "blockedPlaceholder": "人必须做什么（可选）",
+    "blockedPlaceholder": "你需要做什么（可选）",
     "whyBlocked": "{{name}} 为何被阻塞",
     "markBlocked": "标记为阻塞",
     "tasks": "任务",
@@ -2745,13 +2777,14 @@
     "laneOf": "lane {{n}}/{{count}}",
     "filtered": "（已筛选）",
     "nounTicketIn": "{{stage}}中的 ticket",
-    "stageOf": "{{stage}} {{n}}/{{count}}",
+    "stageOf": "<stage>{{stage}}</stage> {{n}}/{{count}}",
     "previousNoun": "上一个 {{noun}}",
     "nextNoun": "下一个 {{noun}}",
     "stepKeysTip": "[ 和 ] 后退和前进",
     "lanesCancelled": "已取消{{count}}个",
     "allTasks": "全部任务{{done}}/{{total}}",
     "noLanes": "没有 lane。当 ticket 的各部分并行进行时，把它拆成 lane：每个 lane 有自己的分支、负责人、任务和更新。",
+    "noLanesNoCode": "没有 lane。当 ticket 的各部分并行进行时，把它拆成 lane：每个 lane 有自己的负责人、任务和更新。",
     "filterStage": "阶段",
     "filterTags": "标签",
     "showing": "显示{{shown}}/{{total}}",
@@ -2888,7 +2921,7 @@
   "workflowChips": {
     "selfTip": "由 ticket 的智能体自己完成",
     "agentTip": {
-      "picked": "为它选择的团队智能体。其指令写在团队页面上。"
+      "picked": "为它选择的团队智能体。其说明写在团队页面上。"
     },
     "agentMissing": "智能体缺失",
     "missingTip": "为它选择的 {{picked}} 已不在团队中：在该智能体回到团队或改选其他智能体之前，此步骤将使用默认智能体运行。",
@@ -2939,8 +2972,8 @@
       "default": "默认",
       "notInTeam": "{{name}}（不在团队中）",
       "missing": "为它选择的 {{picked}} 已不在团队中。在该智能体回到团队或改选其他智能体之前，此步骤将使用默认智能体运行。选择“默认”可清除选择。",
-      "runsAs": "由为它选择的团队智能体运行。其指令写在团队页面上。",
-      "runsAsDefault": "由默认智能体运行。其指令写在团队页面上。"
+      "runsAs": "由为它选择的团队智能体运行。其说明写在团队页面上。",
+      "runsAsDefault": "由默认智能体运行。其说明写在团队页面上。"
     },
     "placeInOrder": "在顺序中的位置",
     "moveUp": "上移",
@@ -2976,7 +3009,7 @@
     "sectionLabel": "{{label}}工作流",
     "projects": "项目的",
     "summary_other": "复杂度为{{complexity}}的 ticket 共{{count}}步 · 评审：{{rounds}}",
-    "summaryNoReview_other": "{{complexity}}工单 {{count}} 个步骤 · 无评审",
+    "summaryNoReview_other": "复杂度为{{complexity}}的 ticket 共{{count}}步 · 无评审",
     "created": "工作流已创建",
     "renamed": "已重命名",
     "deleted": "工作流已删除",
@@ -2986,7 +3019,7 @@
     "keepStandard": "保留{{label}}",
     "customNote": "你自己的工作流，复制自 {{base}}。添加所列类型的步骤，移除未锁定的步骤，并在每个步骤允许的范围内移动它们。其中的评审（其阶段及其执行内容）随 {{base}} 一起带来。",
     "notOffered": "此工作流不提供给本项目，因此这里只能重命名或删除它。",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "它的步骤、顺序、开关、强度、团队智能体和评审轮数会恢复为创建{{label}}工作流时的样子。其名称不变，其他工作流保留其中所做的更改。"
   },
   "workflowPresets": {
     "group": "工作流预设",
@@ -3016,7 +3049,7 @@
     },
     "custom": "自定义",
     "noReview": "无评审",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "你自己的工作流，复制自{{preset}}。"
   },
   "workflowReview": {
     "legend": "各复杂度的评审轮数",
@@ -3026,7 +3059,7 @@
   },
   "workflowReads": {
     "title": "智能体读到的内容",
-    "hint": "get_workflow 为此工作流返回的文本",
+    "hint": "智能体为此工作流收到的文本",
     "textLabel": "工作流文本"
   },
   "workflowSelect": {
@@ -3037,7 +3070,7 @@
   },
   "workflowTags": {
     "title": "用于选择工作流的标签",
-    "empty": "目前还没有标签选择工作流。智能体通过 set_workflow_tags 设置此映射：带有其中某个标签且没有自己工作流的 ticket，会跟随该标签对应的工作流，否则跟随项目的工作流。",
+    "empty": "目前还没有标签选择工作流。可以让智能体把某个标签关联到一个工作流：带有该标签的 ticket 就会遵循它，除非自己指定了别的。",
     "tag": "标签",
     "workflow": "工作流",
     "notOne": "不是本项目的工作流"
@@ -3065,7 +3098,7 @@
     "autoLevel": "自动：{{level}}",
     "autoEffortHint": "自动跟随 ticket：低复杂度用低，中和高用中，极高用高",
     "separator": "、",
-    "you": "你",
+    "you": "ticket 的智能体",
     "skippedNoRounds": "没有评审轮",
     "skippedOff": "已关闭",
     "changed": {
@@ -3139,7 +3172,7 @@
     "retry": "重试",
     "started": "看板已重新开始工作",
     "empty": "还没有任何东西恢复过此 ticket。",
-    "setInSettings": "由人在项目设置中设定。",
+    "off": "你回答后，看板可以重新启动智能体。此项目中该功能已关闭：<settings>开启</settings>。",
     "failed": "看板无法恢复：{{reason}}",
     "log": "日志",
     "state": {
@@ -3152,8 +3185,8 @@
     },
     "chosen": "模型 {{model}}，投入 {{effort}}",
     "whyRun": "来自提出问题的那次运行",
-    "whyComplexity": "来自任务复杂度对照表",
-    "whyUnrecorded": "未记录该运行的模型：来自任务复杂度对照表",
+    "whyComplexity": "来自 ticket 复杂度对照表",
+    "whyUnrecorded": "未记录该运行的模型：来自 ticket 复杂度对照表",
     "noEffort": "该 CLI 没有投入程度设置",
     "session": "已继续会话 {{id}}",
     "pendingWaiting": "实时等待至 {{time}}",
@@ -3167,6 +3200,7 @@
     "description": "此 ticket 的运行报告，可筛选和排序。打开一份可查看全文。",
     "back": "返回报告",
     "none": "还没有运行报告。",
+    "noneText": "每个处理 ticket 一部分的智能体完成后都会写一份：做了什么、发现了什么、花了多长时间。",
     "noMatch": "没有符合这些筛选条件的报告。",
     "count_other": "{{count}}份报告中的{{shown}}份",
     "clearFilters": "清除筛选",
@@ -3217,7 +3251,7 @@
     "how": {
       "drag": "由 {{by}} 移动",
       "verdict": "依据 {{by}} 的裁定",
-      "agent": "由代理 {{by}} 移动",
+      "agent": "由智能体 {{by}} 移动",
       "board": "由看板移动",
       "boardFor": "由看板代 {{by}} 移动",
       "unrecorded": "未记录是谁移动的"
@@ -3237,7 +3271,13 @@
       "notFlagged": "未标记",
       "notRecorded": "未记录"
     },
-    "relayed": "由 {{by}} 从聊天中转发：“{{text}}”"
+    "relayed": "由 {{by}} 从聊天中转发：“{{text}}”",
+    "made": {
+      "drag": "由 {{by}} 创建",
+      "agent": "由智能体 {{by}} 创建",
+      "board": "由看板创建",
+      "boardFor": "由看板代 {{by}} 创建"
+    }
   },
   "infoTip": {
     "about": "关于{{name}}"
@@ -3270,5 +3310,54 @@
     "empty": "还没有移交或退回记录。",
     "error": "无法读取退回统计。",
     "retry": "重试"
+  },
+  "notFound": {
+    "page": "此页面不存在",
+    "pageText": "地址可能已过期或输入有误。",
+    "project": "此项目不存在",
+    "projectText": "可能已被删除，或者地址有误。",
+    "ticket": "此 ticket 不存在",
+    "ticketText": "可能已被删除，或者地址有误。"
+  },
+  "connection": {
+    "lost": "CrossBoard 没有响应",
+    "old": "此页面是 {{time}} 的内容。正在重试…"
+  },
+  "lookText": {
+    "aero": "2000 年代末桌面风格的光泽半透明面板和柔和渐变。",
+    "blueprint": "蓝纸上的工程图：网格线、等宽标注和极细的线条。",
+    "botanic": "玻璃温室：白天是正午的光，夜里是月光。",
+    "brutalist": "粗黑边框、纯色色块和生硬错位的阴影。",
+    "chalk": "深色黑板上的粉笔线条，手绘的边缘。",
+    "clay": "游戏垫上的橡皮泥：柔软鼓起的块和按出的凹槽。",
+    "deco": "1920 年代的大堂：象牙白或藏青漆面，配黄铜线条。",
+    "editorial": "印刷杂志的一页：衬线字体、纸张色调和一种强调油墨。",
+    "midcentury": "1950 年代的房间：胡桃木边柜、芥末黄和蓝绿色、推拉门。",
+    "pixel": "粗颗粒像素画、街机配色和逐帧动画。",
+    "retro-os": "早期桌面系统的立体窗口和灰色边框。",
+    "riso": "孔版印刷小册子：新闻纸和两筒油墨。",
+    "synthwave": "霓虹落日、透视网格和发光的边缘。",
+    "terminal": "黑底绿色荧光、VT323 和 Iosevka 字体、直角和逐帧动作。",
+    "zen": "安静的纸与墨、宽裕的留白和缓慢柔和的动作。"
+  },
+  "sectionIndex": {
+    "title": "本页内容"
+  },
+  "discardChanges": {
+    "form": "你填写的内容还没有保存。",
+    "report": "你写的内容还没有发布。",
+    "files": "你添加的文件还没有发送。",
+    "picture": "你在图片上画的和写的内容还没有附上。",
+    "sections": "尚未保存：{{names}}。"
+  },
+  "undo": {
+    "removed": "已移除：{{name}}"
+  },
+  "pageError": {
+    "title": "此页面已停止工作",
+    "rest": "看板的其他部分仍可使用。",
+    "text": "请重新加载此页面。如果再次出现，请复制详细信息交给智能体或负责看板的人。",
+    "reload": "重新加载",
+    "details": "详细信息"
   }
 }

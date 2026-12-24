@@ -210,6 +210,36 @@ test('the story is folded behind Show more, and reads from the start to the end'
   await expect(card.getByRole('list', { name: 'Timeline story' })).toHaveCount(0)
 })
 
+test('a story of several days names each day, one of today only names none', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await create(human, project, { title: 'A run over the night', status: 'in_progress' })
+  await record(agent, project, t.id, { kind: 'handoff', to: 'yesterday' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Timeline' })
+  const story = card.getByRole('list', { name: 'Timeline story' })
+  await card.getByRole('button', { name: 'Show more' }).click()
+  await expect(story).toContainText('handed the work to yesterday')
+  await expect(story.getByRole('heading')).toHaveCount(0)
+
+  age(t.id, 24 * 60)
+  await record(agent, project, t.id, { kind: 'handoff', to: 'today' })
+  await page.reload()
+  await card.getByRole('button', { name: 'Show more' }).click()
+  await expect(story.getByRole('heading')).toHaveCount(2)
+  const day = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  await expect(story.getByRole('heading').last()).toHaveText(day(new Date()))
+  const last = story
+    .locator(':scope > li')
+    .filter({ has: page.getByRole('heading') })
+    .last()
+  await expect(last).toContainText('handed the work to today')
+  await expect(last).not.toContainText('yesterday')
+})
+
 test('a stalled build says why, and a wait pairs into one row with its duration', async ({
   page,
   project,
@@ -244,7 +274,7 @@ test('a stalled build says why, and a wait pairs into one row with its duration'
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'no-word')
   await expect(line).toHaveAccessibleName(/No word (39|40)m/)
-  await expectTooltip(line, /nothing open since the build ended at/)
+  await expectTooltip(line, /nothing open since the build ended \(/)
   await card.getByRole('button', { name: 'Show more' }).click()
   const events = card.getByRole('list', { name: 'Timeline story' })
   await expect(events).toContainText('waited for spec · 1 min 25 s: spec approved')

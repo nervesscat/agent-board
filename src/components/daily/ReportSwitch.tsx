@@ -110,7 +110,7 @@ export function useReportEnabled(projectId: number) {
     onSuccess: (saved, enabled, context) => {
       // The answer is the settings now: the switch reads it at once, before the views read again.
       qc.setQueryData(['report-settings', projectId], saved)
-      refreshReports(qc, projectId)
+      void refreshReports(qc, projectId)
       // Only the project's last change says how it went: with one queued behind it, "turned off" would not hold.
       if (!enabled && isLastChange(qc, projectId))
         toast(t('reportSwitch.turnedOff'), {

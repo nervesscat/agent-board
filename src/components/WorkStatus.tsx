@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { Markdown } from '#/components/Markdown'
 import { spokenDuration } from '#/components/WorkTimeline'
 import { Tip } from '#/components/ui/tooltip'
-import { clock } from '#/lib/format'
+import { clockOn } from '#/lib/format'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import {
   lastHeard,
@@ -184,20 +184,26 @@ export function WorkLine({
   )
 }
 
-/** The last agent heard from and when, as one line; the time alone when the event named no agent. */
-export function LastHeard({ timeline, className = '' }: { timeline: WorkTimelineLike; className?: string }) {
+/**
+ * The last agent heard from, when and what it said, as running text: a long note goes on from the left
+ * edge. The time alone when the event named no agent. `time` words the moment: the hour, or how long ago.
+ */
+export function LastHeard({
+  timeline,
+  time = (at) => clockOn(at),
+}: {
+  timeline: WorkTimelineLike
+  time?: (at: string) => string
+}) {
   const { t } = useTranslation()
   const h = lastHeard(timeline)
-  if (!h)
-    return (
-      <p data-testid="last-heard" className={`${className} text-xs text-muted-foreground`}>
-        {t('workStatus.nobodyHeard')}
-      </p>
-    )
   return (
-    <p data-testid="last-heard" className={`${className} text-xs text-muted-foreground tabular-nums`}>
-      {t('workStatus.lastHeard', { time: clock(h.at) })}
-      {h.agent && (
+    <p
+      data-testid="last-heard"
+      className="text-xs [overflow-wrap:anywhere] text-muted-foreground tabular-nums"
+    >
+      {h ? t('workStatus.lastHeard', { time: time(h.at) }) : t('workStatus.nobodyHeard')}
+      {h?.agent && (
         <>
           {` · ${h.agent}`}
           {h.summary && (

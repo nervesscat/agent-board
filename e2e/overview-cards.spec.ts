@@ -143,7 +143,7 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
   const rowLine = row.getByTestId('work-line')
   await expect(rowLine).toHaveAttribute('data-state', 'no-word')
   await expect(rowLine).toHaveAccessibleName(/No word \d+m/)
-  await expectTooltip(rowLine, /nothing open since the build ended at \d{1,2}:\d{2}\s*[AP]M/)
+  await expectTooltip(rowLine, /nothing open since the build ended \((\w+ \d+, )?\d{1,2}:\d{2}\s*[AP]M\)/)
   await expect(row).toContainText(/last\s*claude/)
   await expect(row).not.toContainText('silent')
   // A review ticket's row carries its turn, counted from the stage it entered.
@@ -274,6 +274,25 @@ test('Needs you keeps threads only on tickets being worked, not on done or lined
   // The header count is the entries shown: the one thread, and nothing else.
   await expect(needsYou.locator('[data-slot="card-title"] span')).toHaveText('1')
   await expect(needsYou.locator('li')).toHaveCount(1)
+})
+
+test('a ticket a person moves into work is not shown as worked until an agent takes it', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await create(human, project, { title: 'Moved by hand', status: 'todo' })
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'in_progress' } }))
+
+  await page.goto(`/projects/${project.id}/features?view=board`)
+  const line = page.getByRole('link', { name: new RegExp(`#${t.id} Moved by hand`) }).getByTestId('work-line')
+  await expect(line).toHaveAccessibleName('Nothing open')
+  await expect(line).toHaveAttribute('data-state', 'nothing')
+
+  await ok(agent.post(`/api/tickets/${t.id}/claim`, { data: { branch: 'feat/by-hand' } }))
+  await page.reload()
+  await expect(line).toHaveAccessibleName(/Working now · last word \d+m/)
 })
 
 test('a busy card with no other badge shows what it is doing now, as icon and time', async ({

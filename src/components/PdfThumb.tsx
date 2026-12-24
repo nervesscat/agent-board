@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
+import { fileSize } from '#/lib/format'
 
 // pdf.js is big: load it (and its worker) the first time a PDF scrolls into view, then share it.
 let pdfjs: Promise<typeof import('pdfjs-dist')> | null = null
@@ -67,13 +68,12 @@ export function PdfThumb({ url, name, size }: { url: string; name: string; size:
     }
   }, [visible, url])
 
-  const kilobytes = `${Math.round(size / 1024)} KB` // i18n-ignore: a unit
   const caption = (
     <span className="flex items-center gap-1.5 text-xs">
       <FileText className="size-3.5 shrink-0 text-muted-foreground" />
       <span className="truncate">{name}</span>
       <span className="shrink-0 text-muted-foreground">
-        {pages ? t('markdown.pages', { count: pages }) : kilobytes}
+        {pages ? t('markdown.pages', { count: pages }) : fileSize(size)}
       </span>
     </span>
   )

@@ -24,6 +24,9 @@ import {
   groupItems,
   rankItems,
 } from '#/lib/commandPalette'
+import { shared } from '#/i18n'
+import { LANGUAGE_NAME, type Language } from '#/i18n/languages'
+import { hasGitSide } from '#/lib/kinds'
 import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import { useProjects } from '#/lib/project'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
@@ -61,6 +64,7 @@ const PROJECT_PATHS = {
   daily: '/projects/$id/daily',
   cleanup: '/projects/$id/cleanup',
   repositories: '/projects/$id/repositories',
+  folders: '/projects/$id/folders',
   instructions: '/projects/$id/instructions',
 } as const
 
@@ -83,6 +87,7 @@ type PageText =
   | 'daily'
   | 'cleanup'
   | 'repositories'
+  | 'folders'
   | 'instructions'
   | 'home'
   | 'dailyGlobal'
@@ -111,7 +116,10 @@ type SettingText =
 /** The words an item is found by, from the comma-separated text. */
 const words = (text: string) => text.split(',').map((word) => word.trim())
 
-const PROJECT_PAGES: { key: string; to: ProjectPath; id: PageText }[] = [
+/** What only a project with code has (its `git` side), and what only one without has (its `folders`). */
+type Side = 'git' | 'folders'
+
+const PROJECT_PAGES: { key: string; to: ProjectPath; id: PageText; side?: Side }[] = [
   {
     key: 'overview',
     to: PROJECT_PATHS.overview,
@@ -131,16 +139,19 @@ const PROJECT_PAGES: { key: string; to: ProjectPath; id: PageText }[] = [
     key: 'prs',
     to: PROJECT_PATHS.prs,
     id: 'prs',
+    side: 'git',
   },
   {
     key: 'reviews',
     to: PROJECT_PATHS.reviews,
     id: 'reviews',
+    side: 'git',
   },
   {
     key: 'previews',
     to: PROJECT_PATHS.previews,
     id: 'previews',
+    side: 'git',
   },
   {
     key: 'gallery',
@@ -166,11 +177,19 @@ const PROJECT_PAGES: { key: string; to: ProjectPath; id: PageText }[] = [
     key: 'cleanup',
     to: PROJECT_PATHS.cleanup,
     id: 'cleanup',
+    side: 'git',
   },
   {
     key: 'repositories',
     to: PROJECT_PATHS.repositories,
     id: 'repositories',
+    side: 'git',
+  },
+  {
+    key: 'folders',
+    to: PROJECT_PATHS.folders,
+    id: 'folders',
+    side: 'folders',
   },
   {
     key: 'instructions',
@@ -202,9 +221,13 @@ const GLOBAL_PAGES: { key: string; to: '/' | '/daily' | '/agents' | '/settings';
   },
 ]
 
+type SectionText = { title: string; subtitle: string; keywords: string[] }
+
 type Section = {
   key: string
-  id: SettingText
+  /** Its words, in `palette.setting`; or, where the section's own say it as shortly, those (`text`). */
+  id?: SettingText
+  text?: (t: TFunction) => SectionText
   hash: string
   /** The page the section lives on; the settings page unless the section moved elsewhere. */
   path?: ProjectPath
@@ -212,13 +235,41 @@ type Section = {
   humanOnly?: boolean
   /** The page draws it only while sign-in is on (a board with sign-in off has no passkeys). */
   signInOnly?: boolean
+  /** The page draws it only in a project of this side. */
+  side?: Side
 }
+
+const sectionText = (section: Section, t: TFunction): SectionText =>
+  section.text?.(t) ?? {
+    title: t(`palette.setting.${section.id!}.title`),
+    subtitle: t(`palette.setting.${section.id!}.subtitle`),
+    keywords: words(t(`palette.setting.${section.id!}.keywords`)),
+  }
 
 const BOARD_SETTINGS: Section[] = [
   {
     key: 'theme',
     id: 'theme',
     hash: 'theme',
+  },
+  {
+    key: 'look',
+    text: (t) => ({
+      title: t('settings.board.look.title'),
+      subtitle: t('settings.board.look.colour'),
+      keywords: words(t('palette.setting.theme.keywords')),
+    }),
+    hash: 'look',
+  },
+  {
+    key: 'language',
+    // Found by the name of each language in that language too: the reader may not read the one shown.
+    text: (t) => ({
+      title: t('settings.board.language.title'),
+      subtitle: LANGUAGE_NAME[shared.language as Language] ?? '',
+      keywords: Object.values(LANGUAGE_NAME),
+    }),
+    hash: 'language',
   },
   {
     key: 'default-agent',
@@ -271,6 +322,11 @@ const PROJECT_SETTINGS: Section[] = [
     path: PROJECT_PATHS.instructions,
   },
   {
+    key: 'kinds',
+    text: (t) => ({ title: t('projectSettings.kinds.title'), subtitle: t('kinds.legend'), keywords: [] }),
+    hash: 'kinds',
+  },
+  {
     key: 'default-phases',
     id: 'defaultPhases',
     hash: 'default-phases',
@@ -286,6 +342,15 @@ const PROJECT_SETTINGS: Section[] = [
     hash: 'stalled-tickets',
   },
   {
+    key: 'waiting-too-long',
+    text: (t) => ({
+      title: t('projectSettings.waitingLong.title'),
+      subtitle: t('projectSettings.waitingLong.label'),
+      keywords: [],
+    }),
+    hash: 'waiting-too-long',
+  },
+  {
     key: 'notifications',
     id: 'notifications',
     hash: 'notifications',
@@ -299,6 +364,12 @@ const PROJECT_SETTINGS: Section[] = [
     key: 'runs',
     id: 'runs',
     hash: 'runs',
+    side: 'git',
+  },
+  {
+    key: 'resume',
+    text: (t) => ({ title: t('resumeSettings.title'), subtitle: t('resumeSettings.command'), keywords: [] }),
+    hash: 'resume',
   },
   {
     key: 'layout',
@@ -335,8 +406,20 @@ function where(pathname: string, search: Record<string, unknown>) {
   }
 }
 
+const onMac = () => typeof navigator !== 'undefined' && /^(Mac|iP)/.test(navigator.platform)
+
+/** Ctrl+F (⌘F), and Ctrl+K (⌘K on macOS alone), the keys many tools search with. */
+function opensPalette(event: KeyboardEvent): boolean {
+  if (event.altKey || event.shiftKey || event.repeat) return false
+  const key = event.key.toLowerCase()
+  if (key === 'f') return event.ctrlKey || event.metaKey
+  // K stays a rich text editor's own (a link), and Ctrl+K a Mac's (it cuts the rest of a line).
+  const editor = event.target instanceof HTMLElement && event.target.isContentEditable
+  return key === 'k' && !editor && (onMac() ? event.metaKey : event.ctrlKey)
+}
+
 /**
- * The board's command palette: Ctrl+F (⌘F on macOS) from any page, or the search button in the top
+ * The board's command palette: Ctrl+F or Ctrl+K (⌘F, ⌘K on macOS) from any page, or the search button in the top
  * bar on a phone, opens one box over tickets, pages, settings and actions. Arrows move, Enter runs,
  * Escape closes and hands the focus back where it was. An empty box remembers what was picked last.
  */
@@ -449,17 +532,10 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, close])
 
-  // Ctrl+F and ⌘F open it from anywhere and keep the browser's find-in-page closed.
+  // Its keys open it from anywhere and keep the browser's own search closed.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() !== 'f' ||
-        !(event.ctrlKey || event.metaKey) ||
-        event.altKey ||
-        event.shiftKey ||
-        event.repeat
-      )
-        return
+      if (!opensPalette(event)) return
       event.preventDefault()
       event.stopPropagation()
       if (openRef.current) {
@@ -508,7 +584,9 @@ export function CommandPalette() {
   // The pages, settings and actions of where the box was opened.
   const staticItems: Entry[] = []
   if (projectId !== null) {
+    const side: Side = hasGitSide(project?.kinds) ? 'git' : 'folders'
     for (const page of PROJECT_PAGES) {
+      if (page.side && page.side !== side) continue
       staticItems.push({
         key: `page:${projectId}:${page.key}`,
         kind: 'page',
@@ -522,13 +600,25 @@ export function CommandPalette() {
         run: () => navigate({ to: page.to, params: { id: String(projectId) } }),
       })
     }
+    // A view of the board's page with no page of its own, which nothing else says is there.
+    staticItems.push({
+      key: `page:${projectId}:archived`,
+      kind: 'page',
+      title: t('ticketList.archived'),
+      subtitle: boardLabel(leadKindOf(project?.kinds, project?.principalKind), t),
+      run: () =>
+        navigate({
+          to: '/projects/$id/features',
+          params: { id: String(projectId) },
+          search: { view: 'archived' },
+        }),
+    })
     for (const section of PROJECT_SETTINGS) {
+      if (section.side && section.side !== side) continue
       staticItems.push({
         key: `setting:${projectId}:${section.key}`,
         kind: 'setting',
-        title: t(`palette.setting.${section.id}.title`),
-        subtitle: t(`palette.setting.${section.id}.subtitle`),
-        keywords: words(t(`palette.setting.${section.id}.keywords`)),
+        ...sectionText(section, t),
         run: () =>
           section.path
             ? navigate({ to: section.path, params: { id: String(projectId) }, hash: section.hash })
@@ -544,37 +634,38 @@ export function CommandPalette() {
       run: () => setNewTicketOpen(true),
     })
     if (ticketId !== null) {
-      staticItems.push(
-        {
-          key: `action:copy-ticket-link:${projectId}:${ticketId}`,
-          kind: 'action',
-          title: t('palette.copyLink'),
-          subtitle: t('palette.copyLinkText'),
-          keywords: words(t('palette.keywords.copyLink')),
-          run: () => {
-            void copyText(
-              `${window.location.origin}/projects/${projectId}/features/${ticketId}`,
-              t('palette.linkCopied'),
-            )
+      staticItems.push({
+        key: `action:copy-ticket-link:${projectId}:${ticketId}`,
+        kind: 'action',
+        title: t('palette.copyLink'),
+        subtitle: t('palette.copyLinkText'),
+        keywords: words(t('palette.keywords.copyLink')),
+        run: () => {
+          void copyText(
+            `${window.location.origin}/projects/${projectId}/features/${ticketId}`,
+            t('palette.linkCopied'),
+          )
+        },
+      })
+      if (side === 'git')
+        staticItems.push(
+          {
+            key: `action:start-preview:${projectId}:${ticketId}`,
+            kind: 'action',
+            title: t('palette.startPreview'),
+            subtitle: t('palette.startPreviewText'),
+            keywords: words(t('palette.keywords.startPreview')),
+            run: () => startStop.mutate('start'),
           },
-        },
-        {
-          key: `action:start-preview:${projectId}:${ticketId}`,
-          kind: 'action',
-          title: t('palette.startPreview'),
-          subtitle: t('palette.startPreviewText'),
-          keywords: words(t('palette.keywords.startPreview')),
-          run: () => startStop.mutate('start'),
-        },
-        {
-          key: `action:stop-preview:${projectId}:${ticketId}`,
-          kind: 'action',
-          title: t('palette.stopPreview'),
-          subtitle: t('palette.stopPreviewText'),
-          keywords: words(t('palette.keywords.stopPreview')),
-          run: () => startStop.mutate('stop'),
-        },
-      )
+          {
+            key: `action:stop-preview:${projectId}:${ticketId}`,
+            kind: 'action',
+            title: t('palette.stopPreview'),
+            subtitle: t('palette.stopPreviewText'),
+            keywords: words(t('palette.keywords.stopPreview')),
+            run: () => startStop.mutate('stop'),
+          },
+        )
     }
   }
   for (const page of GLOBAL_PAGES) {
@@ -594,9 +685,7 @@ export function CommandPalette() {
     staticItems.push({
       key: `setting:global:${section.key}`,
       kind: 'setting',
-      title: t(`palette.setting.${section.id}.title`),
-      subtitle: t(`palette.setting.${section.id}.subtitle`),
-      keywords: words(t(`palette.setting.${section.id}.keywords`)),
+      ...sectionText(section, t),
       run: () => navigate({ to: '/settings', hash: section.hash }),
     })
   }
@@ -605,9 +694,7 @@ export function CommandPalette() {
     staticItems.push({
       key: `setting:global:connect-${section.key}`,
       kind: 'setting',
-      title: t(`palette.setting.${section.id}.title`),
-      subtitle: t(`palette.setting.${section.id}.subtitle`),
-      keywords: words(t(`palette.setting.${section.id}.keywords`)),
+      ...sectionText(section, t),
       run: () => navigate({ to: '/agents', hash: section.hash }),
     })
   }
@@ -652,7 +739,7 @@ export function CommandPalette() {
 
   return (
     <>
-      <Tip content={t('palette.searchTip')}>
+      <Tip content={t('palette.searchTip', { keys: onMac() ? '⌘F' : `${t('palette.ctrl')}+F` })}>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -746,7 +833,7 @@ export function CommandPalette() {
                   {newGroup && (
                     <div className="flex items-center gap-2 px-2 pt-2 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                       <span>{group.label}</span>
-                      <span className="text-muted-foreground/70">{group.items.length}</span>
+                      <span>{group.items.length}</span>
                     </div>
                   )}
                   <div
@@ -812,7 +899,7 @@ export function CommandPalette() {
               </p>
             )}
           </div>
-          <div className="flex items-center gap-4 border-t px-3 py-2 text-[11px] text-muted-foreground">
+          <div className="pointer-coarse:hidden flex items-center gap-4 border-t px-3 py-2 text-[11px] text-muted-foreground">
             <span>
               <kbd className="rounded border bg-muted px-1">↑</kbd>{' '}
               <kbd className="rounded border bg-muted px-1">↓</kbd> {t('palette.toMove')}
@@ -826,7 +913,7 @@ export function CommandPalette() {
             </span>
             <span className="ml-auto hidden sm:inline">
               {/* i18n-ignore: key names */}
-              <kbd className="rounded border bg-muted px-1">Ctrl</kbd>{' '}
+              <kbd className="rounded border bg-muted px-1">{onMac() ? '⌘' : t('palette.ctrl')}</kbd>{' '}
               <kbd className="rounded border bg-muted px-1">F</kbd> {t('palette.anywhere')}
             </span>
           </div>

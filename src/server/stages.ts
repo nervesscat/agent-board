@@ -4,6 +4,7 @@ import { db, schema } from '#/db'
 import { DEFAULT_STAGES, STAGE_KINDS, type StageColor, type StageKind } from '#/lib/constants'
 import { logActivity } from './activity'
 import { escapeMarkdown } from '#/lib/markdownPlain'
+import { nextTicketStage } from '#/lib/stages'
 import { HttpError, notFound } from './http'
 import { noteStageMove } from './workTimeline'
 
@@ -49,8 +50,7 @@ export const kindOf = (stages: Stage[], key: string): StageKind => stageOf(stage
  * Where a new ticket starts: the last open stage (the one just before work starts, To do rather than
  * Backlog), else the first stage.
  */
-export const startStage = (stages: Stage[]) =>
-  [...stages].reverse().find((s) => s.kind === 'open') ?? stages[0]!
+export const startStage = (stages: Stage[]) => nextTicketStage(stages)!
 
 /**
  * Where work starts: the active stage the project chose (`projects.workStage`), else, when it chose

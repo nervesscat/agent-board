@@ -174,6 +174,11 @@ test('the dropdown lists the twenty languages in their own words, and a search f
   // Closed, the search is gone: the full list is back.
   await picker(page, 'Language').click()
   await expect(page.getByRole('option')).toHaveCount(20)
+  // Enter takes the first language the search leaves.
+  await page.keyboard.type('german')
+  await expect(page.getByRole('option')).toHaveText(['Deutsch'])
+  await page.keyboard.press('Enter')
+  await expect(html(page)).toHaveAttribute('lang', 'de')
 })
 
 test('every one of the twenty works when picked: the page, the selector and <html lang> follow', async ({
@@ -252,6 +257,24 @@ test('a language whose file cannot be fetched changes nothing, and says so', asy
   await page.reload()
   await choose(page, 'Language', 'Deutsch')
   await expect(html(page)).toHaveAttribute('lang', 'de')
+})
+
+test.describe('a browser in German whose file cannot be fetched', () => {
+  test.use({ locale: 'de-DE' })
+  test('gets the page in English, and it works', async ({ page }) => {
+    await page.route('**/assets/de-*.js', (route) => route.abort())
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+    await expect(html(page)).toHaveAttribute('lang', 'en')
+    await picker(page, 'Language').click()
+    await expect(page.getByRole('option')).toHaveCount(20)
+    await page.keyboard.press('Escape')
+    // The next visit, with the file there, is in German again.
+    await page.unroute('**/assets/de-*.js')
+    await page.reload()
+    await expect(html(page)).toHaveAttribute('lang', 'de')
+    await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible()
+  })
 })
 
 test.describe('long translations keep the phone layout', () => {

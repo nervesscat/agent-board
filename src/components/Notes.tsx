@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
@@ -13,7 +14,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
-import { del, errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
+import { errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
+import { hasGitSide } from '#/lib/kinds'
+import { usePending } from '#/lib/pending'
+import { useProjects } from '#/lib/project'
+import { undoableDelete } from '#/lib/undoable'
 
 /**
  * The project's notes: the short facts the human and every agent must not rediscover (a command, a
@@ -29,6 +34,11 @@ const SHOWN = 4
 
 export const notesKey = (projectId: number | string) => ['notes', String(projectId)]
 
+/** What a form holds, and the note it is for: the one being added has no id yet. */
+type NoteFields = { label: string; body: string }
+const EMPTY: NoteFields = { label: '', body: '' }
+const NEW = 'new'
+
 /** A note's position below zero is the pin: it sits above the unpinned notes. */
 const pinned = (note: ProjectNote) => note.position < 0
 
@@ -37,45 +47,78 @@ export function Notes({ p }: { p: ProjectSummary }) {
   const projectId = p.project.id
   const key = notesKey(projectId)
   const qc = useQueryClient()
-  const [adding, setAdding] = useState(false)
   const [managing, setManaging] = useState(false)
+  // The notes being written, each with its text. Held here for the card and the dialog both, so closing the
+  // dialog leaves a note half written open in the card, and a save the board refuses leaves it as it was.
+  const [writing, setWriting] = useState<Record<string, NoteFields>>({})
+  const write = (note: string | number, fields: NoteFields) =>
+    setWriting((now) => ({ ...now, [note]: fields }))
+  const stop = (note: string | number) =>
+    setWriting((now) => Object.fromEntries(Object.entries(now).filter(([id]) => id !== String(note))))
   const { data, error, isLoading } = useQuery({
     queryKey: key,
     queryFn: () => get<ProjectNote[]>(`/api/projects/${projectId}/notes`),
     refetchInterval: 30_000,
   })
-  const notes = data ?? []
-  const changed = () => void qc.invalidateQueries({ queryKey: key })
+  // The examples are a developer's: a project of another kind is told what a note is, and shown none.
+  const kinds = useProjects().data?.find((row) => row.id === projectId)?.kinds
+  const examples = kinds !== undefined && hasGitSide(kinds)
+  const changed = () => qc.invalidateQueries({ queryKey: key })
   const add = useMutation({
     mutationFn: (input: { label: string; body: string }) =>
       post<ProjectNote>(`/api/projects/${projectId}/notes`, input),
-    onSuccess: () => {
-      setAdding(false)
-      changed()
+    // The form goes once the list has what it held.
+    onSuccess: async () => {
+      await changed()
+      stop(NEW)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
   const change = useMutation({
     mutationFn: ({ noteId, ...input }: { noteId: number; label?: string; body?: string; pinned?: boolean }) =>
       patch<ProjectNote>(`/api/projects/${projectId}/notes/${noteId}`, input),
-    onSuccess: changed,
+    onSuccess: async (_, { noteId, body }) => {
+      await changed()
+      if (body !== undefined) stop(noteId)
+    },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  const removing = ['note-remove', projectId]
   const remove = useMutation({
-    mutationFn: (noteId: number) => del<{ ok: true }>(`/api/projects/${projectId}/notes/${noteId}`),
-    onSuccess: changed,
+    mutationKey: removing,
+    mutationFn: (note: ProjectNote) =>
+      undoableDelete(note.label, `/api/projects/${projectId}/notes/${note.id}`),
+    onSuccess: (gone) => (gone ? changed() : undefined),
     onError: (err) => toast.error(errorMessage(err)),
   })
+  const removed = usePending<ProjectNote>(removing)
+  const notes = (data ?? []).filter((note) => !removed.some(({ id }) => id === note.id))
 
-  const shown = notes.slice(0, SHOWN)
-  const row = (note: ProjectNote) => (
+  const adding = writing[NEW] !== undefined
+  const shown = notes.filter((note, i) => i < SHOWN || writing[note.id])
+  // One form per note: the dialog's while it is open, else the card's.
+  const row = (note: ProjectNote, inDialog: boolean) => (
     <NoteRow
       key={note.id}
       note={note}
-      saving={change.isPending || remove.isPending}
+      fields={managing === inDialog ? writing[note.id] : undefined}
+      saving={change.isPending}
+      onWrite={(fields) => write(note.id, fields)}
+      onStop={() => stop(note.id)}
       onSave={(input) => change.mutate({ noteId: note.id, ...input })}
       onPin={() => change.mutate({ noteId: note.id, pinned: !pinned(note) })}
-      onDelete={() => remove.mutate(note.id)}
+      onDelete={() => remove.mutate(note)}
+    />
+  )
+  const newNote = adding && (
+    <NoteForm
+      fields={writing[NEW]!}
+      saved={EMPTY}
+      examples={examples}
+      busy={add.isPending}
+      onChange={(fields) => write(NEW, fields)}
+      onSubmit={() => add.mutate(writing[NEW]!)}
+      onCancel={() => stop(NEW)}
     />
   )
 
@@ -95,9 +138,11 @@ export function Notes({ p }: { p: ProjectSummary }) {
                 {t('notes.manageAll', { count: notes.length })}
               </Button>
             )}
-            <Button type="button" variant="ghost" size="sm" onClick={() => setAdding((v) => !v)}>
-              <Plus /> {t('notes.add')}
-            </Button>
+            {!adding && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => write(NEW, EMPTY)}>
+                <Plus /> {t('notes.add')}
+              </Button>
+            )}
           </span>
         </CardTitle>
       </CardHeader>
@@ -110,17 +155,11 @@ export function Notes({ p }: { p: ProjectSummary }) {
           // A first load that failed says so; a later failed refetch keeps the notes already shown.
           <p className="text-sm text-destructive">{errorMessage(error)}</p>
         ) : !notes.length && !adding ? (
-          <EmptyNotes />
+          <EmptyNotes examples={examples} />
         ) : (
-          <ul className="space-y-2">{shown.map(row)}</ul>
+          <ul className="space-y-2">{shown.map((note) => row(note, false))}</ul>
         )}
-        {adding && (
-          <NoteForm
-            busy={add.isPending}
-            onSubmit={(input) => add.mutate(input)}
-            onCancel={() => setAdding(false)}
-          />
-        )}
+        {!managing && newNote}
       </CardContent>
       <Dialog open={managing} onOpenChange={setManaging}>
         <DialogContent className="sm:max-w-lg">
@@ -129,15 +168,9 @@ export function Notes({ p }: { p: ProjectSummary }) {
             <DialogDescription>{t('notes.dialogDescription')}</DialogDescription>
           </DialogHeader>
           <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
-            <ul className="space-y-2">{notes.map(row)}</ul>
-            {adding ? (
-              <NoteForm
-                busy={add.isPending}
-                onSubmit={(input) => add.mutate(input)}
-                onCancel={() => setAdding(false)}
-              />
-            ) : (
-              <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>
+            <ul className="space-y-2">{notes.map((note) => row(note, true))}</ul>
+            {newNote || (
+              <Button type="button" variant="outline" size="sm" onClick={() => write(NEW, EMPTY)}>
                 <Plus /> {t('notes.add')}
               </Button>
             )}
@@ -148,12 +181,14 @@ export function Notes({ p }: { p: ProjectSummary }) {
   )
 }
 
-/** What a note is for, with two examples, so an empty card still explains the feature. */
-function EmptyNotes() {
+/** What a note is for, with two examples where they fit, so an empty card still explains the feature. */
+function EmptyNotes({ examples }: { examples: boolean }) {
   const { t } = useTranslation()
+  const what = <p className="text-sm text-muted-foreground">{t('notes.empty')}</p>
+  if (!examples) return what
   return (
     <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">{t('notes.empty')}</p>
+      {what}
       <ul className="space-y-1 text-sm">
         <li>
           <span className="font-medium">{t('notes.exampleLabel')}</span> {/* i18n-ignore: a command */}
@@ -170,31 +205,35 @@ function EmptyNotes() {
 
 function NoteRow({
   note,
+  fields,
   saving,
+  onWrite,
+  onStop,
   onSave,
   onPin,
   onDelete,
 }: {
   note: ProjectNote
+  /** What it is being changed to, while it is. */
+  fields: NoteFields | undefined
   saving: boolean
-  onSave: (input: { label: string; body: string }) => void
+  onWrite: (fields: NoteFields) => void
+  onStop: () => void
+  onSave: (fields: NoteFields) => void
   onPin: () => void
   onDelete: () => void
 }) {
   const { t } = useTranslation()
-  const [editing, setEditing] = useState(false)
-  if (editing)
+  if (fields)
     return (
       <li>
         <NoteForm
-          label={note.label}
-          body={note.body}
+          fields={fields}
+          saved={note}
           busy={saving}
-          onSubmit={(input) => {
-            onSave(input)
-            setEditing(false)
-          }}
-          onCancel={() => setEditing(false)}
+          onChange={onWrite}
+          onSubmit={() => onSave(fields)}
+          onCancel={onStop}
         />
       </li>
     )
@@ -229,7 +268,7 @@ function NoteRow({
             size="icon-xs"
             aria-label={t('notes.edit', { label: note.label })}
             disabled={saving}
-            onClick={() => setEditing(true)}
+            onClick={() => onWrite({ label: note.label, body: note.body })}
           >
             <Pencil />
           </Button>
@@ -253,37 +292,44 @@ function NoteRow({
 
 /** A label and a body, plain text, with the two limits always in view. */
 function NoteForm({
-  label: initialLabel = '',
-  body: initialBody = '',
+  fields: { label, body },
+  saved,
+  examples = false,
   busy,
+  onChange,
   onSubmit,
   onCancel,
 }: {
-  label?: string
-  body?: string
+  fields: NoteFields
+  /** What the board has: Cancel and leaving the page ask while the fields differ from it. */
+  saved: NoteFields
+  /** Hint at the fields with an example rather than with their names. */
+  examples?: boolean
   busy: boolean
-  onSubmit: (input: { label: string; body: string }) => void
+  onChange: (fields: NoteFields) => void
+  onSubmit: () => void
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const [label, setLabel] = useState(initialLabel)
-  const [body, setBody] = useState(initialBody)
   const valid = label.trim().length > 0 && body.trim().length > 0
+  const changed = label !== saved.label || body !== saved.body
+  const { cancel, question } = useDiscardChanges(changed && !busy, onCancel)
   return (
     <form
       className="space-y-2 rounded-md border p-2"
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) onSubmit({ label, body })
+        if (valid && !busy) onSubmit()
       }}
     >
       <div className="space-y-1">
         <Input
           value={label}
+          autoFocus
           maxLength={LABEL_MAX}
           aria-label={t('notes.labelAria')}
-          placeholder={t('notes.exampleLabel')}
-          onChange={(e) => setLabel(e.target.value)}
+          placeholder={examples ? t('notes.exampleLabel') : t('notes.labelAria')}
+          onChange={(e) => onChange({ label: e.target.value, body })}
         />
         <p className="text-right text-xs text-muted-foreground tabular-nums">
           {label.length}/{LABEL_MAX}
@@ -294,8 +340,8 @@ function NoteForm({
           value={body}
           maxLength={BODY_MAX}
           aria-label={t('notes.bodyAria')}
-          placeholder="pnpm release 0.2.5" // i18n-ignore: a command
-          onChange={(e) => setBody(e.target.value)}
+          placeholder={examples ? 'pnpm release 0.2.5' : t('notes.bodyAria')} // i18n-ignore: a command
+          onChange={(e) => onChange({ label, body: e.target.value })}
         />
         <p className="text-right text-xs text-muted-foreground tabular-nums">
           {body.length}/{BODY_MAX}
@@ -305,10 +351,11 @@ function NoteForm({
         <Button type="submit" size="sm" disabled={!valid || busy}>
           <Check /> {t('notes.save')}
         </Button>
-        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onCancel}>
+        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={cancel}>
           <X /> {t('notes.cancel')}
         </Button>
       </div>
+      {question}
     </form>
   )
 }

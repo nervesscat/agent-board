@@ -966,6 +966,27 @@ test('a stage whose key reads as a number or a boolean opens from ?stage=<key>, 
   await expect(previewRows(page)).toContainText('Built from scratch')
 })
 
+test('with no preview in review the page opens on every stage, and stays there once one is', async ({
+  page,
+  human,
+  project,
+}) => {
+  const built = await hosted(human, project.id, 'Being built', 'in_progress')
+  await hosted(human, project.id, 'Shipped', 'done')
+  await page.goto(`/projects/${project.id}/previews`)
+  await expect(shownStage(page)).toHaveText(/^All stages\s*2$/)
+  await expect(previewRows(page)).toHaveCount(2)
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/previews$`))
+  // The list a reader is in does not change by itself; the next visit opens on what waits for them.
+  await ok(human.patch(`/api/tickets/${built.id}`, { data: { status: 'review' } }))
+  await page.getByRole('button', { name: 'Refresh' }).click()
+  await expect(previewRows(page).filter({ hasText: 'Being built' })).toContainText('In review')
+  await expect(previewRows(page)).toHaveCount(2)
+  await page.goto(`/projects/${project.id}/previews`)
+  await expect(shownStage(page)).toHaveText(/^In review\s*1$/)
+  await expect(previewRows(page)).toHaveCount(1)
+})
+
 test('a stage without previews says so, and Show all stages shows them all', async ({
   page,
   human,
@@ -973,7 +994,7 @@ test('a stage without previews says so, and Show all stages shows them all', asy
 }) => {
   await hosted(human, project.id, 'Being built', 'in_progress')
   await hosted(human, project.id, 'Being built too', 'in_progress')
-  await page.goto(`/projects/${project.id}/previews`)
+  await page.goto(`/projects/${project.id}/previews?stage=review`)
   await expect(page.getByText('No previews in In review.')).toBeVisible()
   await expect(page.getByText(/^No previews yet\./)).toHaveCount(0)
   await expect(page.getByRole('region', { name: /^(Running|Not running)$/ })).toHaveCount(0)

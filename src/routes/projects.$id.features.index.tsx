@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CircleDot,
   Columns3,
+  FunnelX,
   List,
   Loader2,
   Search,
@@ -19,6 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { Empty } from '#/components/Empty'
 import { FilterCount } from '#/components/FilterCount'
 import { DelayedLoading } from '#/components/Loading'
 import { NewTicket } from '#/components/NewTicket'
@@ -62,6 +64,7 @@ import {
 import { isSendBackMove, positionBy, stageColumn, withPlacement } from '#/lib/stages'
 import { MAX_TAG_LENGTH, matchTags, tagChoices } from '#/lib/tags'
 import { type TicketsScope, keepSearchRows, ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { useHydrated } from '#/lib/useHydrated'
 import {
   WORK_LINE_STATES,
   workStateName,
@@ -138,10 +141,14 @@ function Features() {
   // The board's list. Both lists sit under `ticketsKey(id)`, so whatever refreshes the board
   // refreshes the archive and its count too.
   const key = ticketsKey(id, 'root')
-  const { data, isLoading } = useQuery({ ...ticketsQuery(id, 'root'), refetchInterval: 10_000 })
+  const { data, isLoading, error } = useQuery({ ...ticketsQuery(id, 'root'), refetchInterval: 10_000 })
   // The board's columns scroller: the header's stage buttons step it.
   const boardScroller = useRef<HTMLDivElement>(null)
-  const { data: archived, isLoading: archiveLoading } = useQuery({
+  const {
+    data: archived,
+    isLoading: archiveLoading,
+    error: archiveError,
+  } = useQuery({
     ...ticketsQuery(id, 'archived'),
     refetchInterval: 30_000,
   })
@@ -284,7 +291,9 @@ function Features() {
   // A tag no live ticket carries, and the project does not offer, is dropped quietly once the list has
   // loaded: it would show an empty list. A tag the project offers stays, so a suggestion picked before
   // any ticket carries it still filters.
-  const { data: project } = useProject(id)
+  const { data: known } = useProject(id)
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const project = useHydrated() ? known : undefined
   // The Tags and State filters of the List reach the lanes too, unsearched: every ticket not archived, lanes
   // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
   const filtering = Boolean(tag || parseWorkStates(state).length)
@@ -356,6 +365,9 @@ function Features() {
   // has not loaded (or failed), the top level, so a filter still finds the top-level tickets it matches.
   const laneWide = view === 'list' && filtering
   const unsearched = laneWide && everyTicket.data ? everyTicket.data : (data ?? [])
+  // The error of the list on show while none of it was read: said in its place, since "no tickets" is an answer.
+  const unread =
+    view === 'archived' ? !archived && archiveError : !data && !(laneWide && everyTicket.data) && error
   // How many of the rows the Tags filter leaves are in each state, so the State filter can say.
   const inTag = (searching ? (found.data ?? []) : unsearched).filter(tagged)
   const counts = Object.fromEntries(
@@ -365,52 +377,63 @@ function Features() {
   const kept = (t: TicketRow) => tagged(t) && stated(t)
   const shown = unsearched.filter(kept)
   const listed = searching ? (found.data ?? []).filter(kept) : shown
+  // With nothing to draw: no ticket yet, or none that the filters keep. A search says what it did not find.
+  const empty = filtered
+    ? t('ticketBoard.noneMatch')
+    : t('ticketBoard.empty', { button: t('newTicket.newTicket') })
   // A view picked arrives like a page does. The List's rows already arrive one after the other, so the
   // List with rows to show is left to them; a filter, a search or tickets read again are no arrival.
   const content = useRef<HTMLDivElement>(null)
   usePageArrive(content, view, view === 'list' && listed.length > 0)
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="sm:min-w-32 sm:flex-1">
+      {/* Up to a small laptop New ticket sits beside the name, over the filters: at their end it took a row of
+            its own on a phone, and left the screen on a tablet. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-4 lg:flex lg:flex-wrap lg:justify-between lg:gap-4">
+        <div className="lg:min-w-32 lg:flex-1">
           <h1 className="text-xl font-semibold tracking-tight">
             {boardLabel(leadKindOf(project?.kinds, project?.principalKind), t)}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:shrink-0">
-          {view !== 'archived' && <StateFilter value={chosen} counts={counts} onChange={filterStates} />}
-          {view !== 'archived' && (
-            <TagFilter
-              projectId={id}
-              // The rows on screen: those the search found, else the board's or the list's.
-              count={searching ? (found.data === undefined ? undefined : listed.length) : shown.length}
-              value={tag}
-              onChange={filterTag}
-            />
-          )}
-          {filtered && (
-            <Tip content={t('ticketList.resetFiltersTip')}>
-              <Button variant="ghost" size="sm" onClick={resetFilters}>
-                {t('ticketList.resetFilters')}
-              </Button>
-            </Tip>
-          )}
-          <Tabs value={view} onValueChange={(v) => pickView(v as View)}>
-            <TabsList>
-              <TabsTrigger value="board" aria-label={t('ticketList.board')}>
-                <Columns3 /> {t('ticketList.board')}
-              </TabsTrigger>
-              <TabsTrigger value="list" aria-label={t('ticketList.list')}>
-                <List /> {t('ticketList.list')}
-              </TabsTrigger>
-              <TabsTrigger value="archived" aria-label={t('ticketList.archived')}>
-                <Archive /> {t('ticketList.archived')}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          {/* The board's stage buttons: shown only while the board is on screen and scrolls sideways. */}
-          {view === 'board' &&
-            (isLoading ? <StageScrollPlaceholder /> : <StageScroll scroller={boardScroller} />)}
+        <div className="contents lg:ml-auto lg:flex lg:max-w-full lg:shrink-0 lg:flex-wrap lg:items-center lg:gap-1.5">
+          <div className="order-last col-span-full flex flex-wrap items-center gap-2 lg:contents">
+            {view !== 'archived' && <StateFilter value={chosen} counts={counts} onChange={filterStates} />}
+            {view !== 'archived' && (
+              <TagFilter
+                projectId={id}
+                // The rows on screen: those the search found, else the board's or the list's.
+                count={searching ? (found.data === undefined ? undefined : listed.length) : shown.length}
+                value={tag}
+                onChange={filterTag}
+              />
+            )}
+            {filtered && (
+              <Tip content={t('ticketList.resetFiltersTip')}>
+                {/* An icon beside the filters: with its words, one filter took the header past its one line. A
+                    phone, where the header wraps and nothing hovers, says them. */}
+                <Button variant="ghost" size="sm" className="sm:w-7 sm:px-0" onClick={resetFilters}>
+                  <FunnelX className="max-sm:hidden sm:size-4" />
+                  <span className="sm:sr-only">{t('ticketList.resetFilters')}</span>
+                </Button>
+              </Tip>
+            )}
+            <Tabs value={view} onValueChange={(v) => pickView(v as View)}>
+              <TabsList>
+                <TabsTrigger value="board" aria-label={t('ticketList.board')}>
+                  <Columns3 /> {t('ticketList.board')}
+                </TabsTrigger>
+                <TabsTrigger value="list" aria-label={t('ticketList.list')}>
+                  <List /> {t('ticketList.list')}
+                </TabsTrigger>
+                <TabsTrigger value="archived" aria-label={t('ticketList.archived')}>
+                  <Archive /> {t('ticketList.archived')}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {/* The board's stage buttons: shown only while the board is on screen and scrolls sideways. */}
+            {view === 'board' &&
+              (isLoading ? <StageScrollPlaceholder /> : <StageScroll scroller={boardScroller} />)}
+          </div>
           <NewTicket projectId={id} />
         </div>
       </div>
@@ -443,10 +466,12 @@ function Features() {
                   restoring={restore.isPending ? restore.variables : undefined}
                 />
               ) : (
-                <TicketList projectId={id} items={listed} />
+                <TicketList projectId={id} items={listed} empty={empty} />
               )}
             </div>
           )
+        ) : unread ? (
+          <Empty>{t('ticketList.loadError', { error: errorMessage(unread) })}</Empty>
         ) : view === 'archived' ? (
           archiveLoading ? (
             <RowsLoading />
@@ -465,7 +490,7 @@ function Features() {
             <BoardLoading projectId={id} />
           )
         ) : view === 'list' ? (
-          <TicketList projectId={id} items={shown} />
+          <TicketList projectId={id} items={shown} empty={empty} />
         ) : (
           <>
             {laneTagName && (
@@ -488,6 +513,7 @@ function Features() {
               onPlace={placeBy}
               onArchiveAll={(status) => archiveAll.mutate(status)}
               scroller={boardScroller}
+              empty={empty}
             />
           </>
         )}
@@ -719,7 +745,18 @@ function TagFilter({
   }, [asked, current, searched, data])
   // Typed but not asked yet, or asked and not answered: the list says nothing about this search yet.
   const waiting = query.trim() !== searched || (asked && isPending)
-  const choices: TagChoice[] = [ALL_TAGS, ...(waiting ? [] : shown)]
+  // A search lists the tags it matches; "All tags" is there when nothing is typed.
+  const searching = query.trim() !== ''
+  const choices: TagChoice[] = [...(searching ? [] : [ALL_TAGS]), ...(waiting ? [] : shown)]
+  // Enter pressed on a search still waiting for its answer: the first tag is taken when it is here.
+  const entered = useRef(false)
+  useEffect(() => {
+    if (!entered.current || waiting) return
+    entered.current = false
+    if (!shown[0]) return
+    onChange(shown[0])
+    setOpen(false)
+  }, [waiting, shown, onChange])
   return (
     <div className="flex min-w-0 items-center gap-1">
       <Combobox<TagChoice>
@@ -728,9 +765,13 @@ function TagFilter({
         items={choices}
         filteredItems={choices}
         inputValue={query}
-        onInputValueChange={setQuery}
+        onInputValueChange={(typed) => {
+          entered.current = false
+          setQuery(typed)
+        }}
         open={open}
         onOpenChange={(next) => {
+          entered.current = false
           // Opened, it starts over from the first page, fresh from the server.
           if (next) qc.removeQueries({ queryKey: tagsKey(projectId) })
           setOpen(next)
@@ -753,10 +794,17 @@ function TagFilter({
           <ComboboxValue />
         </ComboboxTrigger>
         <ComboboxContent aria-label={tr('ticketList.tags')}>
-          <ComboboxInput placeholder={tr('ticketList.searchTags')} aria-label={tr('ticketList.searchTags')} />
+          <ComboboxInput
+            placeholder={tr('ticketList.searchTags')}
+            aria-label={tr('ticketList.searchTags')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && searching && waiting && !e.nativeEvent.isComposing)
+                entered.current = true
+            }}
+          />
           <ComboboxScroller>
             <ComboboxList>
-              <ComboboxItem value={ALL_TAGS}>{tr('ticketList.allTags')}</ComboboxItem>
+              {!searching && <ComboboxItem value={ALL_TAGS}>{tr('ticketList.allTags')}</ComboboxItem>}
               {!waiting &&
                 shown.map((t) => (
                   <ComboboxItem

@@ -6,6 +6,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Actor } from '#/components/Actor'
 import { Markdown } from '#/components/Markdown'
 import { ComplexityChip } from '#/components/Complexity'
+import { Empty } from '#/components/Empty'
 import { NeedsBadge } from '#/components/Needs'
 import { Tag, compareTags } from '#/components/Tag'
 import {
@@ -46,6 +47,7 @@ export function TicketBoard({
   onPlace,
   onArchiveAll,
   scroller,
+  empty,
 }: {
   projectId: string
   items: TicketRow[]
@@ -55,6 +57,8 @@ export function TicketBoard({
   onArchiveAll?: (status: string) => void
   /** The scroller of the columns: the page's StageScroll steps it. */
   scroller: RefObject<HTMLDivElement | null>
+  /** What the first column says while no column holds a ticket. */
+  empty: string
 }) {
   const { t: tr } = useTranslation()
   const { data: project } = useProject(projectId)
@@ -63,12 +67,18 @@ export function TicketBoard({
   const [over, setOver] = useState<string | null>(null)
   // Dragging within its own column: the gap it would land in, 0 above the first card.
   const [slot, setSlot] = useState<number | null>(null)
-  // A phone shows one stage at a time; this is the one picked (none: the first with tickets).
+  // A phone shows one stage at a time: the one picked, else the one the work is in when it holds a ticket (a
+  // phone is for a look at what goes on, and the backlog comes first), else the first that holds one.
   const [pickedStage, pickStage] = useRememberedStage(`features.board.stage.${projectId}`, stages)
-  const activeStage =
-    stages.find((s) => s.key === pickedStage)?.key ??
-    stages.find((s) => stageColumn(items, s.key).length > 0)?.key ??
-    stages[0]?.key
+  const holding = stages.filter((s) => stageColumn(items, s.key).length > 0)
+  const working = holding.filter((s) => s.kind === 'active')
+  const activeStage = (
+    stages.find((s) => s.key === pickedStage) ??
+    working.find((s) => s.key === project?.workStage) ??
+    working[0] ??
+    holding[0] ??
+    stages[0]
+  )?.key
   const stageItems = Object.fromEntries(
     stages.map((s) => [s.key, `${s.name} (${stageColumn(items, s.key).length})`]),
   )
@@ -133,6 +143,8 @@ export function TicketBoard({
         {stages.map(({ key: status, name, kind }) => {
           const column = stageColumn(items, status)
           const own = dragging !== null && draggedStatus === status
+          // Archives them all, on a column of finished tickets.
+          const archives = isClosed(kind) && column.length > 0 ? onArchiveAll : undefined
           // The line where a card dragged in its own column would land; none where it would not move.
           const line = own && slot !== null && slotPlacement(column, dragging, slot) ? slot : null
           // Taking both dragenter and dragover is what marks the column as a place to drop.
@@ -165,16 +177,20 @@ export function TicketBoard({
                 status !== activeStage ? 'max-md:hidden' : ''
               } ${over === status && draggedStatus !== status ? 'bg-primary/10 ring-2 ring-primary/40' : ''}`}
             >
-              <div className="mb-2 flex items-center justify-between px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                <span className="truncate">{name}</span>
+              {/* On a phone the stage's name and count are in the picker right above. */}
+              <div
+                className={`mb-2 flex items-center justify-between px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground ${archives ? 'max-md:justify-end' : 'max-md:hidden'}`}
+              >
+                <span className="truncate max-md:hidden">{name}</span>
                 <span className="flex shrink-0 items-center gap-1.5">
-                  {onArchiveAll && isClosed(kind) && column.length > 0 && (
-                    <ArchiveAll stage={name} n={column.length} onConfirm={() => onArchiveAll(status)} />
+                  {archives && (
+                    <ArchiveAll stage={name} n={column.length} onConfirm={() => archives(status)} />
                   )}
-                  <span className="tabular-nums">{column.length}</span>
+                  <span className="tabular-nums max-md:hidden">{column.length}</span>
                 </span>
               </div>
               <div data-column={status} className="min-h-12 flex-1 space-y-2 md:overflow-y-auto">
+                {items.length === 0 && status === stages[0]?.key && <Empty>{empty}</Empty>}
                 {column.map((t, i) => {
                   // The card's work, from what its row carries: the one line words its stage and facts.
                   const work = timelineFromActivity(t.activity, t.stalled, hasWork(kind))
@@ -299,7 +315,8 @@ function ArchiveAll({ stage, n, onConfirm }: { stage: string; n: number; onConfi
             <Button
               variant="ghost"
               size="xs"
-              className="h-5 px-1.5 font-normal tracking-normal normal-case"
+              // Taller than the header's text, it must not push its column's cards below the other columns'.
+              className="-my-0.5 h-5 px-1.5 font-normal tracking-normal normal-case"
             />
           }
         >
@@ -430,7 +447,7 @@ function useRememberedStage(key: string, stages: StageLike[]): [string | undefin
   const [stage, setStage] = useState<string>()
   const restoredFor = useRef<string | undefined>(undefined)
   useLayoutEffect(() => {
-    // Once per board: the saved stage of this project, or none (the first with tickets) when it has
+    // Once per board: the saved stage of this project, or none (the board's own choice) when it has
     // no say, is gone, or another project's board took this one's place.
     if (!stages.length || restoredFor.current === key) return
     restoredFor.current = key
@@ -647,7 +664,16 @@ function SearchHit({ ticket }: { ticket: TicketRow }) {
  * first, then newest first), like the lanes list. The rows of a search put the tickets found by name
  * first.
  */
-export function TicketList({ projectId, items }: { projectId: string; items: TicketRow[] }) {
+export function TicketList({
+  projectId,
+  items,
+  empty,
+}: {
+  projectId: string
+  items: TicketRow[]
+  /** What it says with no ticket to list. */
+  empty: string
+}) {
   const { t: tr } = useTranslation()
   useRememberedPageScroll(`features.list.${projectId}`)
   const { data: project } = useProject(projectId)
@@ -663,7 +689,7 @@ export function TicketList({ projectId, items }: { projectId: string; items: Tic
   const list = useRef<HTMLUListElement>(null)
   const stagger = useStagger(list, rows.length > 0)
   useFlip(list, rows.map((t) => t.id).join(','))
-  if (!rows.length) return <p className="text-sm text-muted-foreground">{tr('ticketBoard.noTickets')}</p>
+  if (!rows.length) return <Empty>{empty}</Empty>
   return (
     <ul ref={list} data-motion-stagger={stagger || undefined} className="divide-y rounded-md border">
       {rows.map((t) => {
@@ -684,7 +710,7 @@ export function TicketList({ projectId, items }: { projectId: string; items: Tic
                 </span>
               </Tip>
               <div className="min-w-0 flex-1">
-                <div className="text-sm leading-snug">
+                <div className="text-sm leading-snug wrap-anywhere">
                   <span className="text-muted-foreground">#{t.id}</span>{' '}
                   <span className={stage.kind === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
                     {t.title}
@@ -778,7 +804,7 @@ export function ArchivedList({
               <Link
                 to="/projects/$id/features/$ticketId"
                 params={{ id: projectId, ticketId: String(t.id) }}
-                className="text-sm leading-snug hover:underline"
+                className="text-sm leading-snug wrap-anywhere hover:underline"
               >
                 <span className="text-muted-foreground">#{t.id}</span> {t.title}
               </Link>

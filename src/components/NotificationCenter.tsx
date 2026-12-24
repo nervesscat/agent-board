@@ -2,7 +2,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { Bell, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { type MouseEventHandler, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -26,12 +26,14 @@ import {
   type NoticeCard,
   type TrackedCard,
 } from '#/lib/api'
-import { ALERT_GROUPS, worstSeverity } from '#/lib/alerts'
+import { alertsByGroup, worstSeverity } from '#/lib/alerts'
 import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
 import { formatNumber } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
+import { usePending } from '#/lib/pending'
 import { currentProjectId, useProjects } from '#/lib/project'
+import { UNDO_MS } from '#/lib/undoable'
 import { useRepeatGuard } from '#/lib/useRepeatGuard'
 import { cn } from 'cn'
 
@@ -157,19 +159,30 @@ export function NotificationCenter() {
   }, [data, projectId])
 
   const queryClient = useQueryClient()
+  /** Resolves once the panel has been read again: what was pressed in it is busy until then. */
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: feedKey })
     // The Cleanup page follows the same jobs.
     void queryClient.invalidateQueries({ queryKey: ['jobs', projectId] })
+    return queryClient.invalidateQueries({ queryKey: feedKey })
   }
   const dismissItem = useMutation({
+    mutationKey: ['notification-dismiss', projectId ?? null],
     mutationFn: (item: FeedItem) => dismiss(item, projectId),
     onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // Those on their way out fade at once and keep their place until they are gone, so a second click of a double
+  // click does not land on the next one.
+  const leaving = new Set(
+    usePending<FeedItem | FeedItem[]>(['notification-dismiss', projectId ?? null])
+      .flat()
+      .map((item) => item.key),
+  )
+  const dismissOf = (item: FeedItem) => (leaving.has(item.key) ? null : () => dismissItem.mutate(item))
   // Clear finished: the board jobs and tracked cards that have ended. A notice and an alert stay.
   const clear = useMutation({
-    mutationFn: () => Promise.all(finished.map((item) => dismiss(item, projectId))),
+    mutationKey: ['notification-dismiss', projectId ?? null],
+    mutationFn: (ended: FeedItem[]) => Promise.all(ended.map((item) => dismiss(item, projectId))),
     onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -186,16 +199,32 @@ export function NotificationCenter() {
     onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // `at` goes with it: the toast's Undo is pressed later, maybe on another project's page.
   const mute = useMutation({
-    mutationFn: (item: FeedItem) =>
-      put(`/api/projects/${projectId}/alert-mutes/${item.type}`).then(() => item),
-    onSuccess: (item) => {
-      toast.success(shared.t('notifications.muted', { name: item.typeLabel ?? item.type }))
-      void queryClient.invalidateQueries({ queryKey: ['alert-types', projectId] })
-      refresh()
+    mutationFn: ({ at, type, muted }: { at: string; type: string; name: string; muted: boolean }) => {
+      const url = `/api/projects/${at}/alert-mutes/${type}`
+      return muted ? put(url) : del(url)
+    },
+    onSuccess: (_, change) => {
+      // One press hides every one of its kind here, and the next ones too.
+      if (change.muted)
+        toast.success(shared.t('notifications.muted', { name: change.name }), {
+          description: shared.t('notifications.mutedWhere', {
+            section: shared.t('notificationSettings.title'),
+          }),
+          duration: UNDO_MS,
+          action: {
+            label: shared.t('annotate.undo'),
+            onClick: () => mute.mutate({ ...change, muted: false }),
+          },
+        })
+      void queryClient.invalidateQueries({ queryKey: ['alert-types', change.at] })
+      return queryClient.invalidateQueries({ queryKey: ['notifications', change.at] })
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // The next card comes up under the pointer: a double click's second click must not mute its kind too.
+  const oneMute = useRepeatGuard()
   const act = useMutation({
     mutationFn: ({ item, button }: { item: FeedItem; button: AlertButton }) =>
       post<{ ok: boolean; resolved: boolean; message: string | null }>(
@@ -209,7 +238,7 @@ export function NotificationCenter() {
         else if (answer.resolved) toast.success(answer.message)
         else toast(answer.message)
       }
-      refresh()
+      return refresh()
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -245,7 +274,7 @@ export function NotificationCenter() {
           flip={item.key}
           job={item.job}
           severity={item.severity}
-          onDismiss={() => dismissItem.mutate(item)}
+          onDismiss={dismissOf(item)}
           onRetry={(kept) => retry.mutate({ projectId: item.job!.projectId, items: kept })}
           retrying={retry.isPending}
         />
@@ -257,7 +286,7 @@ export function NotificationCenter() {
           flip={item.key}
           card={item.card}
           severity={item.severity}
-          onDismiss={() => dismissItem.mutate(item)}
+          onDismiss={dismissOf(item)}
         />
       )
     if (item.source === 'tracked' && item.card?.kind === 'tracked')
@@ -267,7 +296,7 @@ export function NotificationCenter() {
           flip={item.key}
           card={item.card}
           severity={item.severity}
-          onDismiss={() => dismissItem.mutate(item)}
+          onDismiss={dismissOf(item)}
         />
       )
     return (
@@ -275,9 +304,11 @@ export function NotificationCenter() {
         key={item.key}
         item={item}
         busy={act.isPending || snooze.isPending}
-        onDismiss={() => dismissItem.mutate(item)}
+        onDismiss={dismissOf(item)}
         onSnooze={(ms) => snooze.mutate({ item, ms })}
-        onMute={() => mute.mutate(item)}
+        onMute={oneMute(() =>
+          mute.mutate({ at: projectId!, type: item.type!, name: item.typeLabel ?? item.type!, muted: true }),
+        )}
         onAction={(button) => act.mutate({ item, button })}
       />
     )
@@ -314,7 +345,7 @@ export function NotificationCenter() {
               size="sm"
               className="ml-auto h-7 px-2 text-xs"
               disabled={clear.isPending}
-              onClick={() => clear.mutate()}
+              onClick={() => clear.mutate(finished)}
             >
               {t('notifications.clearFinished')}
             </Button>
@@ -323,23 +354,22 @@ export function NotificationCenter() {
         {items.length === 0 ? (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('notifications.empty')}</p>
         ) : (
-          <ul ref={list} className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto">
+          <ul
+            ref={list}
+            className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto [&>li:has([data-leaving])>*]:opacity-50"
+          >
             {plain.map(view)}
             {grouped &&
-              ALERT_GROUPS.flatMap((group) => {
-                const inGroup = alerts.filter((item) => item.group === group)
-                if (inGroup.length === 0) return []
-                return [
-                  <li
-                    key={`group-${group}`}
-                    role="presentation"
-                    className="bg-muted/50 px-3 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
-                  >
-                    {alertGroupLabel(group)}
-                  </li>,
-                  ...inGroup.map(view),
-                ]
-              })}
+              alertsByGroup(alerts).flatMap(({ group, alerts: inGroup }) => [
+                <li
+                  key={`group-${group}`}
+                  role="presentation"
+                  className="bg-muted/50 px-3 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+                >
+                  {alertGroupLabel(group)}
+                </li>,
+                ...inGroup.map(view),
+              ])}
           </ul>
         )}
       </PopoverContent>
@@ -376,11 +406,15 @@ function useWatchedProject() {
 }
 
 function CardTitle({ card }: { card: { title: string; href: string | null } }) {
-  if (!card.href) return <span className="min-w-0 flex-1 truncate text-sm font-medium">{card.title}</span>
+  if (!card.href)
+    return <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{card.title}</span>
   // A board path stays inside the board's router; an absolute URL opens outside it.
   if (card.href.startsWith('/'))
     return (
-      <Link to={card.href as never} className="min-w-0 flex-1 truncate text-sm font-medium hover:underline">
+      <Link
+        to={card.href as never}
+        className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
+      >
         {card.title}
       </Link>
     )
@@ -389,14 +423,17 @@ function CardTitle({ card }: { card: { title: string; href: string | null } }) {
       href={card.href}
       target="_blank"
       rel="noreferrer"
-      className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+      className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
     >
       {card.title}
     </a>
   )
 }
 
-function Dismiss({ label, onDismiss }: { label: string; onDismiss: () => void }) {
+/** `onDismiss` is null once it was pressed, until its row is gone. */
+type OnDismiss = (() => void) | null
+
+function Dismiss({ label, onDismiss }: { label: string; onDismiss: OnDismiss }) {
   const { t } = useTranslation()
   return (
     <Tip content={t('notifications.dismiss', { label })} hoverOnly>
@@ -405,7 +442,9 @@ function Dismiss({ label, onDismiss }: { label: string; onDismiss: () => void })
         size="icon"
         className="-my-1 size-6 shrink-0"
         aria-label={t('notifications.dismiss', { label })}
-        onClick={onDismiss}
+        disabled={onDismiss === null}
+        data-leaving={onDismiss === null || undefined}
+        onClick={onDismiss ?? undefined}
       >
         <X className="size-3.5" />
       </Button>
@@ -425,7 +464,7 @@ function JobCard({
   severity: AlertSeverity
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
-  onDismiss: () => void
+  onDismiss: OnDismiss
   onRetry: (items: DeleteItem[]) => void
   retrying: boolean
 }) {
@@ -442,12 +481,12 @@ function JobCard({
         {job.href ? (
           <Link
             to={job.href as never}
-            className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+            className="min-w-0 flex-1 text-sm font-medium wrap-anywhere hover:underline"
           >
             {job.title}
           </Link>
         ) : (
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">{job.title}</span>
+          <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{job.title}</span>
         )}
         <Dismiss label={job.title} onDismiss={onDismiss} />
       </div>
@@ -515,7 +554,7 @@ function TrackedCardView({
   severity: AlertSeverity
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
-  onDismiss: () => void
+  onDismiss: OnDismiss
 }) {
   const { t } = useTranslation()
   return (
@@ -590,7 +629,7 @@ function NoticeCardView({
   severity: AlertSeverity
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
-  onDismiss: () => void
+  onDismiss: OnDismiss
 }) {
   const { t } = useTranslation()
   return (
@@ -643,9 +682,9 @@ function AlertCardView({
 }: {
   item: FeedItem
   busy: boolean
-  onDismiss: () => void
+  onDismiss: OnDismiss
   onSnooze: (ms: number) => void
-  onMute: () => void
+  onMute: MouseEventHandler
   onAction: (button: AlertButton) => void
 }) {
   const { t } = useTranslation()

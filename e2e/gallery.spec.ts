@@ -266,6 +266,29 @@ test('an image tile copies the image to the clipboard from its own button, and n
   await expect(page.getByRole('dialog').locator(`img[src="${image.url}"]`)).toBeVisible()
 })
 
+test('a file on a post says its size as the Gallery does, a tiny one and a large one too', async ({
+  page,
+  project,
+  api,
+  agent,
+}) => {
+  const t = await api.ticket({ title: 'Files to import', status: 'in_progress' })
+  const tiny = await upload(agent, 'one-mistake.csv', Buffer.from('sku;name;price\n'), 'text/csv')
+  const large = await upload(agent, 'catalogue.csv', Buffer.alloc(2_500_000, 'x'), 'text/csv')
+  await ok(
+    agent.post(`/api/tickets/${t.id}/updates`, {
+      data: { body: 'Two files.', attachmentIds: [tiny.id, large.id], progress: false },
+    }),
+  )
+  const sizes = { 'one-mistake.csv': '15 B', 'catalogue.csv': '2.4 MB' }
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  for (const [name, size] of Object.entries(sizes))
+    await expect(page.getByRole('article').getByRole('link', { name })).toHaveText(`${name} (${size})`)
+  await page.goto(`/projects/${project.id}/gallery`)
+  for (const [name, size] of Object.entries(sizes))
+    await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText(size)
+})
+
 test('an image attachment on a ticket, and the lightbox it opens, copy it from their own button', async ({
   page,
   context,

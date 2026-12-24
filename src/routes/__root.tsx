@@ -16,10 +16,15 @@ import { cn } from 'cn'
 
 import { CrossBoardMark } from '#/components/CrossBoardMark'
 import { CommandPalette } from '#/components/CommandPalette'
+import { ConnectionNotice } from '#/components/ConnectionNotice'
+import { UnsavedGuard } from '#/components/DiscardChanges'
 import { Gallery } from '#/components/Gallery'
 import { GettingStartedEntry, GettingStartedMenuItem } from '#/components/GettingStarted'
 import { HostToolsBanner } from '#/components/HostToolsBanner'
+import { NotFound } from '#/components/NotFound'
 import { NotificationCenter } from '#/components/NotificationCenter'
+import { PageError } from '#/components/PageError'
+import { PageTitle } from '#/components/PageTitle'
 import { PreviewWindows } from '#/components/PreviewWindow'
 import { ProjectSwitcher } from '#/components/ProjectSwitcher'
 import { ReportDueBanner } from '#/components/ReportDueBanner'
@@ -34,6 +39,7 @@ import { useLanguageOf } from '#/i18n/react'
 import { LanguageSync } from '#/i18n/LanguageSync'
 import { get, type Me } from '#/lib/api'
 import { LOOK_BOOT } from '#/lib/look'
+import { focusOnce } from '#/lib/focusOnce'
 import { usePageArrive } from '#/lib/motion'
 import { KEY_ENTRIES } from '#/lib/reveal'
 import { followTheme } from '#/lib/theme'
@@ -68,6 +74,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   }),
   shellComponent: RootDocument,
   component: App,
+  notFoundComponent: () => <NotFound what="page" />,
+  // The top bar itself broke: there is nothing around it to stand in.
+  errorComponent: (props) => (
+    <main className="mx-auto max-w-7xl p-4">
+      <PageError {...props} alone />
+    </main>
+  ),
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
@@ -134,6 +147,8 @@ function Board() {
   return (
     <TooltipProvider delay={TOOLTIP_DELAY}>
       <LanguageSync />
+      <PageTitle />
+      <SkipLink />
       {/* Opaque and padded for the phone's safe area: this bar is what paints the strip behind the status
           bar (viewport-fit=cover above), so a translucent bar would let the page's canvas show through. */}
       <header className="sticky top-0 z-20 border-b bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
@@ -194,10 +209,32 @@ function Board() {
         </Fragment>
       </main>
       <UpdateCard />
+      <ConnectionNotice />
       <Gallery />
       <PreviewWindows />
+      <UnsavedGuard />
       <Toaster />
     </TooltipProvider>
+  )
+}
+
+/**
+ * The first stop of Tab on every page: over the top bar and the project's menu, some twenty stops, to the page's own
+ * heading. It is seen only while it has the focus.
+ */
+function SkipLink() {
+  const { t } = useTranslation()
+  return (
+    <button
+      type="button"
+      className="sr-only rounded-lg bg-primary text-sm font-medium text-primary-foreground outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:px-2.5 focus-visible:py-1.5 focus-visible:ring-3 focus-visible:ring-ring/50"
+      onClick={() => {
+        const heading = document.querySelector<HTMLElement>('main h1') ?? document.querySelector('main')
+        if (heading) focusOnce(heading)
+      }}
+    >
+      {t('shell.skip')}
+    </button>
   )
 }
 

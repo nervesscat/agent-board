@@ -383,40 +383,44 @@ function ConnectAgents() {
                 </pre>
               </details>
             )}
-            <div className="flex items-start gap-1.5">
-              <div className="min-w-0 flex-1">
-                <CopyBlock
-                  text={sessionSkillInstall(client, shell, addr, skillTokenValue)}
-                  onCopy={() => copyLine((tok) => sessionSkillInstall(client, shell, addr, tok))}
-                />
-              </div>
-              <InfoTip
-                label={t('infoTip.about', { name: t('connect.step2.title') })}
-                text={
-                  <Trans
-                    i18nKey="connect.step2.session"
-                    components={{ code: <code className="rounded bg-muted px-1" /> }}
+            <CopyBlock
+              heading={
+                <>
+                  {/* i18n-ignore: the skill's own name */}
+                  <code className="font-medium">/session</code>
+                  <InfoTip
+                    label={t('infoTip.about', { name: '/session' })}
+                    text={
+                      <Trans
+                        i18nKey="connect.step2.session"
+                        components={{ code: <code className="rounded bg-muted px-1" /> }}
+                      />
+                    }
                   />
-                }
-              />
-            </div>
-            <div className="flex items-start gap-1.5">
-              <div className="min-w-0 flex-1">
-                <CopyBlock
-                  text={goldenRulesSkillInstall(client, shell, addr, skillTokenValue)}
-                  onCopy={() => copyLine((tok) => goldenRulesSkillInstall(client, shell, addr, tok))}
-                />
-              </div>
-              <InfoTip
-                label={t('infoTip.about', { name: t('connect.step2.title') })}
-                text={
-                  <Trans
-                    i18nKey="connect.step2.goldenRules"
-                    components={{ code: <code className="rounded bg-muted px-1" /> }}
+                </>
+              }
+              text={sessionSkillInstall(client, shell, addr, skillTokenValue)}
+              onCopy={() => copyLine((tok) => sessionSkillInstall(client, shell, addr, tok))}
+            />
+            <CopyBlock
+              heading={
+                <>
+                  {/* i18n-ignore: the skill's own name */}
+                  <code className="font-medium">/golden-rules</code>
+                  <InfoTip
+                    label={t('infoTip.about', { name: '/golden-rules' })}
+                    text={
+                      <Trans
+                        i18nKey="connect.step2.goldenRules"
+                        components={{ code: <code className="rounded bg-muted px-1" /> }}
+                      />
+                    }
                   />
-                }
-              />
-            </div>
+                </>
+              }
+              text={goldenRulesSkillInstall(client, shell, addr, skillTokenValue)}
+              onCopy={() => copyLine((tok) => goldenRulesSkillInstall(client, shell, addr, tok))}
+            />
           </section>
 
           <section id="review-skills" className="scroll-mt-16 space-y-2">

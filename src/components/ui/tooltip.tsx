@@ -13,6 +13,19 @@ function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Prop
 }
 
 /**
+ * Whether something is being dragged. The browser sends no pointer events meanwhile, so an element the pointer
+ * entered just before is never left: its bubble would open in the middle of the drag and stay until the drop.
+ * The first pointer event says that the drag is over, also where the dragged element is gone by then.
+ */
+let dragging = false
+if (typeof window !== 'undefined') {
+  const options = { capture: true, passive: true }
+  window.addEventListener('dragstart', () => (dragging = true), options)
+  for (const over of ['dragend', 'pointermove', 'pointerdown'])
+    window.addEventListener(over, () => (dragging = false), options)
+}
+
+/**
  * A tooltip that closes as soon as anything scrolls while it is open (a board column, a list, the
  * page), the way a native title does: its trigger has moved from under it, and the bubble would float
  * where the trigger was. The next hover or focus opens it again. `onScrollClose` tells the caller that
@@ -329,7 +342,9 @@ function Tip({
       trackCursorAxis="none"
       open={open ?? shown}
       onOpenChange={(next, details) => {
-        // Hover only: a keyboard focus is refused here, and the bubble stays shut (it is held by `shown`).
+        // Refused here, the bubble stays shut: it is held by `shown`.
+        if (next && dragging) return
+        // Hover only: not on keyboard focus.
         if (next && hoverOnly && details.reason === 'trigger-focus') return
         if (next) {
           const h = hover.current

@@ -6,9 +6,10 @@ import { toast } from 'sonner'
 
 import { Actor } from '#/components/Actor'
 import { Attachments } from '#/components/Attachments'
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { DelayedLoading, SkeletonCard, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
-import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
+import { PendingFiles, UnsentFiles, useFileDrop } from '#/components/PendingFiles'
 import { RichEditor } from '#/components/RichEditor'
 import { GenerateReportButton } from '#/components/daily/GenerateReportButton'
 import { ReportSwitch } from '#/components/daily/ReportSwitch'
@@ -27,7 +28,8 @@ import {
   type ReportView,
 } from '#/lib/api'
 import type { ReportFormat } from '#/lib/constants'
-import { stamp } from '#/lib/format'
+import { hasDraft, useDraft } from '#/lib/draft'
+import { dayName, stamp } from '#/lib/format'
 import { describeSchedule, periodLabel, type TrackedCadence } from '#/lib/reports'
 import { cn } from '#/lib/utils'
 
@@ -86,7 +88,12 @@ export function ReportCard({
       aria-busy={isPlaceholderData || undefined}
     >
       {/* pr-9 keeps the header's line clear of the history button, floating in the card's top-right. */}
-      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 pr-9">
+      <div
+        className={cn(
+          'mb-2 flex flex-wrap items-center gap-x-3 gap-y-1',
+          period && period.versions > 1 && 'pr-9',
+        )}
+      >
         {/* The title and the switch stay together on one line when the header wraps; a failed change
             says so under them. */}
         <div className="flex flex-wrap items-center gap-x-3">
@@ -122,7 +129,7 @@ export function ReportCard({
           format={settings.format}
         />
       ) : (
-        <p className="text-sm text-muted-foreground">{t('reportCard.notAsked', { date })}</p>
+        <p className="text-sm text-muted-foreground">{t('reportCard.notAsked', { date: dayName(date) })}</p>
       )}
     </section>
   )
@@ -143,7 +150,9 @@ function PeriodReport({
   const { t } = useTranslation()
   const label = periodLabel(cadence, period.period, t)
   const qc = useQueryClient()
-  const [writing, setWriting] = useState(false)
+  const draft = `report.${projectId}.${period.period}`
+  // A report left half written is open again on the next visit, with no focus of its own.
+  const [writing, setWriting] = useState<false | 'asked' | 'kept'>(() => hasDraft(draft) && 'kept')
   const [history, setHistory] = useState(false)
   const { report } = period
   const { data: versions } = useQuery({
@@ -167,7 +176,7 @@ function PeriodReport({
             variant="ghost"
             size="xs"
             className="ml-auto"
-            onClick={() => setWriting(true)}
+            onClick={() => setWriting('asked')}
           >
             <Pencil data-icon="inline-start" /> {report ? t('reportCard.replace') : t('reportCard.post')}
           </Button>
@@ -211,10 +220,12 @@ function PeriodReport({
           period={period}
           label={label}
           format={format}
+          draft={draft}
+          autoFocus={writing === 'asked'}
           onCancel={() => setWriting(false)}
-          onPosted={() => {
+          onPosted={async () => {
+            await refreshReports(qc, projectId)
             setWriting(false)
-            refreshReports(qc, projectId)
           }}
         />
       )}
@@ -242,6 +253,8 @@ function PostReport({
   period,
   label,
   format,
+  draft,
+  autoFocus,
   onCancel,
   onPosted,
 }: {
@@ -249,11 +262,14 @@ function PostReport({
   period: ReportPeriod
   label: string
   format: ReportFormat
+  /** Where its text is kept until it is posted or discarded. */
+  draft: string
+  autoFocus: boolean
   onCancel: () => void
-  onPosted: () => void
+  onPosted: () => Promise<void>
 }) {
   const { t } = useTranslation()
-  const [body, setBody] = useState('')
+  const [body, setBody] = useDraft(draft)
   const [files, setFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
   const drop = useFileDrop((added) => setFiles((prev) => [...prev, ...added]))
@@ -262,11 +278,23 @@ function PostReport({
       const attachmentIds = await uploadAll(files)
       return post(`/api/projects/${projectId}/reports`, { period: period.period, body, attachmentIds })
     },
-    onSuccess: onPosted,
+    onSuccess: async () => {
+      await onPosted()
+      setBody('')
+    },
     onError: (err) => toast.error(errorMessage(err)),
   })
   const ready = format === 'file' ? files.length > 0 : Boolean(body.trim() || files.length)
   const submit = () => ready && !send.isPending && send.mutate()
+  const written = Boolean(body.trim() || files.length)
+  const { cancel, question } = useDiscardChanges(
+    written && !send.isPending,
+    () => {
+      setBody('')
+      onCancel()
+    },
+    { why: t('discardChanges.report'), leaving: false },
+  )
 
   return (
     <form
@@ -282,8 +310,8 @@ function PostReport({
         onChange={setBody}
         onFiles={(added) => setFiles((prev) => [...prev, ...added])}
         onSubmit={submit}
-        onCancel={onCancel}
-        autoFocus
+        onCancel={cancel}
+        autoFocus={autoFocus}
         label={t('reportCard.forLabel', { label })}
         placeholder={format === 'file' ? t('reportCard.placeholderFile') : t('reportCard.placeholderText')}
       />
@@ -302,8 +330,9 @@ function PostReport({
           <Paperclip data-icon="inline-start" /> {t('reportCard.attach')}
         </Button>
         <PendingFiles files={files} onChange={setFiles} />
+        <UnsentFiles files={send.isPending ? [] : files} drop={() => setFiles([])} />
         <div className="ml-auto flex gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+          <Button type="button" variant="ghost" size="sm" onClick={cancel}>
             {t('reportCard.cancel')}
           </Button>
           {/* On a wrapper: without the file the button is disabled, and its tooltip says why. */}
@@ -320,6 +349,7 @@ function PostReport({
           </Tip>
         </div>
       </div>
+      {question}
     </form>
   )
 }

@@ -195,7 +195,7 @@ test('dismiss and snooze hide an alert, and a snooze offers hours and days', asy
   await expect(menu.getByRole('button')).toHaveText(['1 hour', '1 day', '7 days'])
   await menu.getByRole('button', { name: '1 day' }).click()
   await expect(itemOf(page, 'Snooze me')).toHaveCount(0)
-  await expect(panelOf(page)).toContainText('Nothing running')
+  await expect(panelOf(page)).toContainText('No notifications')
   const titles = (await feedOf(human, project)).map((i) => i.title)
   expect(titles).not.toContain('Dismiss me')
   expect(titles).not.toContain('Snooze me')
@@ -213,7 +213,7 @@ test('a project alert shows in its own project only', async ({ page, project, hu
   await page.goto(`/projects/${other.id}`)
   await expect(bellOf(page)).toBeVisible()
   await bellOf(page).click()
-  await expect(panelOf(page)).toContainText('Nothing running')
+  await expect(panelOf(page)).toContainText('No notifications')
 })
 
 test('muting a kind from the panel hides it here, and the project settings switch brings it back', async ({
@@ -224,8 +224,31 @@ test('muting a kind from the panel hides it here, and the project settings switc
   await seed(human, project, { title: 'Noisy alert' })
   await page.goto(`/projects/${project.id}`)
   await bellOf(page).click()
-  await itemOf(page, 'Noisy alert').getByRole('button', { name: 'Mute this kind in this project' }).click()
+  const muteButton = itemOf(page, 'Noisy alert').getByRole('button', {
+    name: 'Mute this kind in this project',
+  })
+  const sent: string[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'PUT' && r.url().includes('/alert-mutes/')) sent.push(r.url())
+  })
+  // A double click mutes once: its second click may land on the next card, which came up under the pointer.
+  await muteButton.dblclick()
   await expect(itemOf(page, 'Noisy alert')).toHaveCount(0)
+  // A press too many is taken back from the toast, which also says where the kind is turned on again later.
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Muted "Test alert" in this project' })
+  await expect(toast).toContainText(
+    "You can turn it on again in this project's settings, under Notifications.",
+  )
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(toast).toHaveCount(0)
+  if (!(await itemOf(page, 'Noisy alert').isVisible())) await bellOf(page).click()
+  await expect(itemOf(page, 'Noisy alert')).toBeVisible()
+  expect(sent).toHaveLength(1)
+  // Pressed until it is taken: one within a second of the last mute is held to be the end of a double click.
+  await expect(async () => {
+    if (await muteButton.isVisible()) await muteButton.click()
+    await expect(itemOf(page, 'Noisy alert')).toHaveCount(0, { timeout: 1_000 })
+  }).toPass()
   await page.keyboard.press('Escape')
 
   await page.goto(`/settings?tab=project&project=${project.id}`)
@@ -287,4 +310,24 @@ test('at 390 px the panel with several alerts stays inside the viewport and scro
   ).toBe(false)
   const list = panel.locator('ul')
   expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+})
+
+test('with many alerts, the most serious one opens the list, whatever came after it', async ({
+  page,
+  project,
+  human,
+}) => {
+  await seed(human, project, { title: 'The agent is gone', severity: 'problem' })
+  for (let i = 0; i < 3; i++) await seed(human, project, { title: `Routine ${i}`, severity: 'info' })
+  await seed(human, project, { title: 'A decision waits', severity: 'warning' })
+  for (let i = 3; i < 6; i++) await seed(human, project, { title: `Routine ${i}`, severity: 'info' })
+  await page.goto(`/projects/${project.id}`)
+  await bellOf(page).click()
+  await expect(itemOf(page, 'Routine 5')).toBeVisible({ timeout: 15_000 })
+  const titles = await panelOf(page).getByRole('listitem').allInnerTexts()
+  const at = (title: string) => titles.findIndex((text) => text.includes(title))
+  expect(at('The agent is gone')).toBeLessThan(at('A decision waits'))
+  expect(at('A decision waits')).toBeLessThan(at('Routine 5'))
+  // Newest first among equals.
+  expect(at('Routine 5')).toBeLessThan(at('Routine 0'))
 })

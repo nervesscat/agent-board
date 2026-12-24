@@ -5,6 +5,7 @@ import {
   carryingOverStages,
   columnNeighbours,
   newTicketStage,
+  nextTicketStage,
   placeInColumn,
   positionBy,
   type StageLike,
@@ -256,6 +257,20 @@ describe('the stage a new ticket starts on', () => {
 
   it('is none until the stages have loaded', () => {
     expect(newTicketStage([])).toBeUndefined()
+  })
+})
+
+describe('the stage a ticket for an agent to pick up next starts in', () => {
+  const stage = (key: string, kind: StageLike['kind']): StageLike => ({ key, name: key, kind, color: 'gray' })
+
+  it('is the last open stage: To do in the default layout, not Backlog', () => {
+    expect(nextTicketStage(DEFAULT_STAGES)?.key).toBe('todo')
+    expect(nextTicketStage([stage('ideas', 'open'), stage('build', 'active')])?.key).toBe('ideas')
+  })
+
+  it('is the first stage when none is open, and none until the stages have loaded', () => {
+    expect(nextTicketStage([stage('build', 'active'), stage('done', 'done')])?.key).toBe('build')
+    expect(nextTicketStage([])).toBeUndefined()
   })
 })
 

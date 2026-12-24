@@ -1236,6 +1236,8 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
         status: 'review',
         assignee: 'builder',
         parent: null,
+        // The parent is in progress: the stage and the wait are its lane's, which the row names.
+        lane: { id: lane.id, title: 'Lane' },
         review: true,
         since: ago(4),
         waitedMs: 4 * DAY,
@@ -1247,6 +1249,7 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
         status: 'review',
         assignee: 'claude',
         parent: null,
+        lane: null,
         review: true,
         since: ago(4),
         waitedMs: 4 * DAY,
@@ -1255,6 +1258,20 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
     ])
     // The lane's wait is the family's row, never a second entry.
     expect(s.waitingLong.map((w) => w.ticketId)).not.toContain(lane.id)
+  })
+
+  it('gives the first line of a summary that says something, past the heading it opens with', () => {
+    const pid = project('waiting headings')
+    const line = (body: string) => {
+      const t = inStage(pid, 'Headed', 'review', 4)
+      post(t.id, body, agoDate(1), { summary: true, progress: false })
+      return take(pid).needsYou.waitingLong.find((w) => w.ticketId === t.id)!.lastSummary
+    }
+    expect(line('**What it does**\nThe picker is a number field.')).toBe('The picker is a number field.')
+    expect(line('## What it does\n\n**Where it stands**\n\n- Done.')).toBe('- Done.')
+    // Bold at the start of a sentence is part of it, and a heading alone is better than nothing.
+    expect(line('**Where it stands:** two lanes left.')).toBe('**Where it stands:** two lanes left.')
+    expect(line('## Only a heading')).toBe('## Only a heading')
   })
 
   it('counts a family once in reviews: a parent and its ten lanes in review yield one entry', () => {
@@ -1292,6 +1309,7 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
       title: 'Parent',
       status: 'review',
       parent: null,
+      lane: { id: lane.id, title: 'Lane' },
       assignee: 'claude',
       prNumber: 9,
       updatedAt: iso(at(7, 10)),

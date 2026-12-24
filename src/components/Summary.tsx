@@ -37,7 +37,7 @@ import { cn } from 'cn'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { stallFor } from '#/components/StallLine'
-import { WorkLine } from '#/components/WorkStatus'
+import { LastHeard, WorkLine } from '#/components/WorkStatus'
 import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
@@ -51,12 +51,12 @@ import {
 } from '#/lib/api'
 import { currentLocale, shared } from '#/i18n'
 import { ago, clock, stamp } from '#/lib/format'
-import { needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
+import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
-import { lastHeard, onServerClock, workDuration, type WorkTimelineLike } from '#/lib/workStatus'
+import { onServerClock, workDuration } from '#/lib/workStatus'
 import type { Stalled } from '#/lib/workTimeline'
 
 /**
@@ -398,34 +398,6 @@ function stalledOf(p: ProjectSummary, id: number, now: number): Stalled | null {
   return s ? stallFor(s, now) : null
 }
 
-/** When an agent was last heard from, relative, and what it said: one line under the now line. */
-function HeardLine({ timeline }: { timeline: WorkTimelineLike }) {
-  const { t: tr } = useTranslation()
-  const h = lastHeard(timeline)
-  if (!h)
-    return (
-      <p data-testid="last-heard" className="text-xs text-muted-foreground">
-        {tr('workStatus.nobodyHeard')}
-      </p>
-    )
-  return (
-    <p data-testid="last-heard" className="flex min-w-0 gap-x-1 text-xs text-muted-foreground tabular-nums">
-      <span className="shrink-0">{tr('workStatus.lastHeard', { time: ago(h.at) })}</span>
-      {h.agent && (
-        <span className="min-w-0 break-words">
-          {`· ${h.agent}`}
-          {h.summary && (
-            <>
-              {': '}
-              <Markdown inline>{h.summary}</Markdown>
-            </>
-          )}
-        </span>
-      )}
-    </p>
-  )
-}
-
 // --- the sections ---
 
 /** Right after Needs you: the order class is the same, and cards of one order keep the layout's order. */
@@ -452,6 +424,14 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
     total,
   } = p.needsYou
   const pid = String(p.project.id)
+  // The posts whose ticket has a row of its own here: said in that row, and opened with it.
+  const carried = carriedPosts(p.needsYou)
+  const ownRow = threads.filter((th) => th.ticketId === null || carried.get(th.ticketId) !== th)
+  const openTicket = (ticketId: number, key: string) => {
+    dismiss(key)
+    const post = carried.get(ticketId)
+    if (post) dismiss(needKeys.thread(post))
+  }
   const settle = useSettleInstructions(pid)
   const settleWorkflow = useSettleWorkflow(pid)
   return (
@@ -556,7 +536,8 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     href={pr.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-muted-foreground hover:text-foreground"
+                    // Wide enough to press, with the margin that gives the row its room back.
+                    className="-m-1.5 inline-flex size-6.5 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:-m-2.5 pointer-coarse:size-8.5"
                     aria-label={tr('overview.openOnGithub')}
                     onClick={() => dismiss(needKeys.pr(pr))}
                   >
@@ -566,7 +547,42 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
             />
           ))}
-          {threads.map((th) => (
+          {/* Handed over for a look, so right after the PRs: their newest post is in these rows. */}
+          {reviews.map((t) => (
+            <Row
+              key={`r${t.id}`}
+              icon={<Eye />}
+              title={
+                <TicketLink
+                  p={p}
+                  id={t.id}
+                  title={t.title}
+                  hash="tasks"
+                  onClick={() => openTicket(t.id, needKeys.review(t))}
+                />
+              }
+              meta={
+                <>
+                  {t.lane && <ItsLane pid={pid} lane={t.lane} />}
+                  <StageBadge p={p} status={t.status} />
+                  {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
+                  {t.assignee && <Who p={p} name={t.assignee} />}
+                  {t.prNumber && <span>{tr('overview.pr', { number: t.prNumber })}</span>}
+                  <WorkLine
+                    timeline={{
+                      ...timelineFromActivity(null, null),
+                      stage: t.stage,
+                      waitingOnHuman: t.waitingOnHuman,
+                    }}
+                    now={now}
+                    variant="inline"
+                  />
+                  {carried.has(t.id) && <NewestPost th={carried.get(t.id)!} />}
+                </>
+              }
+            />
+          ))}
+          {ownRow.map((th) => (
             <Row
               key={`t${th.parentType}${th.parentId}`}
               icon={<MessageSquare />}
@@ -602,17 +618,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   </Link>
                 )
               }
-              meta={
-                <>
-                  <span className="min-w-0 break-words">
-                    {th.last.author}: <Markdown inline>{th.last.text}</Markdown>
-                  </span>
-                  <span className="shrink-0">
-                    {th.waiting > 1 ? tr('overview.needsYou.newReplies', { count: th.waiting }) : ''}
-                    {ago(th.last.createdAt)}
-                  </span>
-                </>
-              }
+              meta={<NewestPost th={th} />}
             />
           ))}
           {blockedTasks.map((task) => (
@@ -823,38 +829,6 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               />
             )
           })}
-          {reviews.map((t) => (
-            <Row
-              key={`r${t.id}`}
-              icon={<Eye />}
-              title={
-                <TicketLink
-                  p={p}
-                  id={t.id}
-                  title={t.title}
-                  hash="tasks"
-                  onClick={() => dismiss(needKeys.review(t))}
-                />
-              }
-              meta={
-                <>
-                  <StageBadge p={p} status={t.status} />
-                  {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
-                  {t.assignee && <Who p={p} name={t.assignee} />}
-                  {t.prNumber && <span>{tr('overview.pr', { number: t.prNumber })}</span>}
-                  <WorkLine
-                    timeline={{
-                      ...timelineFromActivity(null, null),
-                      stage: t.stage,
-                      waitingOnHuman: t.waitingOnHuman,
-                    }}
-                    now={now}
-                    variant="inline"
-                  />
-                </>
-              }
-            />
-          ))}
           {waitingLong.map((w) => (
             <Row
               key={`wl${w.ticketId}`}
@@ -865,21 +839,26 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   id={w.ticketId}
                   title={w.title}
                   hash="tasks"
-                  onClick={() => dismiss(needKeys.waitingLong(w))}
+                  onClick={() => openTicket(w.ticketId, needKeys.waitingLong(w))}
                 />
               }
               meta={
                 <>
+                  {w.lane && <ItsLane pid={pid} lane={w.lane} />}
                   <StageBadge p={p} status={w.status} />
                   {w.parent && <span className="truncate">{tr('overview.laneOf', { id: w.parent.id })}</span>}
                   {w.assignee && <Who p={p} name={w.assignee} />}
                   <span>
                     {tr('overview.needsYou.waitingDays', { count: Math.floor(w.waitedMs / WAITING_DAY_MS) })}
                   </span>
-                  {w.lastSummary && (
-                    <span className="min-w-0 break-words">
-                      <Markdown inline>{w.lastSummary}</Markdown>
-                    </span>
+                  {carried.has(w.ticketId) ? (
+                    <NewestPost th={carried.get(w.ticketId)!} />
+                  ) : (
+                    w.lastSummary && (
+                      <span className="min-w-0 break-words">
+                        <Markdown inline>{w.lastSummary}</Markdown>
+                      </span>
+                    )
                   )}
                 </>
               }
@@ -888,6 +867,46 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
         </Rows>
       )}
     </Section>
+  )
+}
+
+/** The newest word waiting on the human: who wrote it, how it starts, how many are new and when. */
+function NewestPost({ th }: { th: ProjectSummary['needsYou']['threads'][number] }) {
+  const { t: tr } = useTranslation()
+  return (
+    <>
+      <span className="min-w-0 break-words">
+        {th.last.author}: <Markdown inline>{th.last.text}</Markdown>
+      </span>
+      <span className="shrink-0">
+        {th.waiting > 1 ? tr('overview.needsYou.newReplies', { count: th.waiting }) : ''}
+        {ago(th.last.createdAt)}
+      </span>
+    </>
+  )
+}
+
+/**
+ * The lane a family's row speaks of, before its stage and its wait: the row is titled by the ticket the lane is part
+ * of, which can be in another stage.
+ */
+function ItsLane({ pid, lane }: { pid: string; lane: { id: number; title: string } }) {
+  return (
+    <span className="min-w-0 wrap-anywhere">
+      <Trans
+        i18nKey="overview.itsLane"
+        values={{ title: lane.title }}
+        components={{
+          lane: (
+            <Link
+              to="/projects/$id/features/$ticketId"
+              params={{ id: pid, ticketId: String(lane.id) }}
+              className="text-foreground hover:underline"
+            />
+          ),
+        }}
+      />
+    </span>
   )
 }
 
@@ -971,10 +990,10 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
                 meta={
                   <div className="w-full min-w-0">
                     <WorkLine timeline={timeline} now={now} stage={stallStage(p.stages, t.status)} detail />
-                    <HeardLine timeline={timeline} />
+                    <LastHeard time={ago} timeline={timeline} />
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <Who p={p} name={t.assignee} />
-                      <Tip content={new Date(t.since).toLocaleString(currentLocale())}>
+                      <Tip content={stamp(t.since)}>
                         <span>{since(t.since)}</span>
                       </Tip>
                       {t.lanes > 0 && (
@@ -990,7 +1009,7 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
                             href={t.preview.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-foreground hover:underline"
+                            className="-my-1 inline-flex items-center gap-1 py-1 text-foreground hover:underline"
                           >
                             <ExternalLink className="size-3" /> {tr('overview.preview')}
                           </a>
@@ -1105,7 +1124,7 @@ function CarryingOver({ p, now }: CardProps) {
                       <Who p={p} name={t.assignee} />
                       <Tip
                         content={tr('overview.carryingOver.startedTip', {
-                          when: new Date(t.since).toLocaleString(currentLocale()),
+                          when: stamp(t.since),
                         })}
                       >
                         <span>

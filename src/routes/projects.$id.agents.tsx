@@ -6,6 +6,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
@@ -34,6 +35,7 @@ import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { useHydrated } from '#/lib/useHydrated'
 
 export const Route = createFileRoute('/projects/$id/agents')({
   component: Agents,
@@ -42,7 +44,10 @@ export const Route = createFileRoute('/projects/$id/agents')({
 function Agents() {
   const { t: tr } = useTranslation()
   const { id } = Route.useParams()
-  const { data: project, error: projectError } = useProject(id)
+  const { data, error: projectError } = useProject(id)
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const hydrated = useHydrated()
+  const project = hydrated ? data : undefined
   // Every ticket, lanes included: an agent can hold a lane as much as a top-level ticket.
   const { data: tickets } = useQuery(ticketsQuery(id, 'all'))
   const [adding, setAdding] = useState(false)
@@ -55,6 +60,8 @@ function Agents() {
   // Unknown until the tickets are read: no "reserved" count is shown before then.
   const reservedFor = (a: ProjectAgent) =>
     tickets?.filter((t) => t.assignee.toLowerCase() === a.name.toLowerCase())
+  const defaults = project && <DefaultAgents projectId={id} agents={project.agents} kinds={project.kinds} />
+  const complete = project !== undefined && !missingDefaults(project.agents, project.kinds).length
   return (
     <div className="max-w-3xl space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -68,8 +75,8 @@ function Agents() {
           </Button>
         )}
       </div>
-      {project && <DefaultAgents projectId={id} agents={project.agents} kinds={project.kinds} />}
-      <SendBackStatsPanel projectId={id} />
+      {/* What there is to add comes first; once it is all there, the agents do, with the figures after them. */}
+      {!complete && defaults}
       {adding && (
         <AgentForm
           projectId={id}
@@ -93,8 +100,18 @@ function Agents() {
           ))}
         </ul>
       )}
+      {complete && defaults}
+      <SendBackStatsPanel projectId={id} />
     </div>
   )
+}
+
+/** The default agents of the project's kind that it does not have. */
+function missingDefaults(agents: readonly ProjectAgent[], kinds: readonly string[]): string[] {
+  const have = new Set(agents.map((a) => a.name.toLowerCase()))
+  // A project with no software kind has its maker, not the review cycle.
+  const names: readonly string[] = hasGitSide(kinds) ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES
+  return names.filter((n) => !have.has(n))
 }
 
 /** The build and review cycle as agents, one click away, and where the skills that run it install. */
@@ -109,16 +126,13 @@ function DefaultAgents({
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const have = new Set(agents.map((a) => a.name.toLowerCase()))
-  // A project with no software kind has its maker, not the review cycle.
   const software = hasGitSide(kinds)
-  const names: readonly string[] = software ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES
-  const missing = names.filter((n) => !have.has(n))
+  const missing = missingDefaults(agents, kinds)
   const add = useMutation({
     mutationFn: () =>
       post<{ added: string[]; kept: string[] }>(`/api/projects/${projectId}/agents/defaults`, {}),
-    onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ['project', projectId] })
+    onSuccess: async (r) => {
+      await qc.invalidateQueries({ queryKey: ['project', projectId] })
       toast.success(t('projectAgents.added', { names: r.added.join(', ') }))
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -150,7 +164,7 @@ function DefaultAgents({
             onClick={() => add.mutate()}
           >
             <Sparkles data-icon="inline-start" />
-            {missing.length === names.length
+            {missing.length === (software ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES).length
               ? t('projectAgents.defaults.addAll')
               : t('projectAgents.defaults.addNames', { names: missing.join(', ') })}
           </Button>
@@ -186,11 +200,13 @@ function AgentCard({
   const remove = useMutation({
     mutationFn: () => del(`/api/agents/${agent.id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['project', projectId] })
       qc.invalidateQueries({ queryKey: ticketsKey(projectId) })
+      return qc.invalidateQueries({ queryKey: ['project', projectId] })
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // Removed: gone at once, and back if the board refuses.
+  if (remove.isPending) return null
   if (editing) return <AgentForm projectId={projectId} agent={agent} onDone={() => setEditing(false)} />
   return (
     <li className="rounded-lg border p-4">
@@ -255,7 +271,7 @@ function AgentCard({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t('projectAgents.keep')}</AlertDialogCancel>
-              <AlertDialogAction onClick={() => remove.mutate()}>
+              <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                 {t('projectAgents.removeAction')}
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -324,6 +340,12 @@ function AgentForm({
   const [avatar, setAvatar] = useState<{ id: number; url: string } | null>(
     agent?.avatarId ? { id: agent.avatarId, url: agent.avatarUrl! } : null,
   )
+  const changed =
+    name !== (agent?.name ?? '') ||
+    instructions !== (agent?.instructions ?? '') ||
+    delegation !== (agent?.delegation ?? '') ||
+    reportTemplate !== (agent?.reportTemplate ?? defaultTemplate ?? '') ||
+    (avatar?.id ?? null) !== (agent?.avatarId ?? null)
   const file = useRef<HTMLInputElement>(null)
   const pick = useMutation({
     mutationFn: (f: File) => upload(f),
@@ -341,12 +363,16 @@ function AgentForm({
       }
       return agent ? patch(`/api/agents/${agent.id}`, body) : post(`/api/projects/${projectId}/agents`, body)
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['project', projectId] })
+    // The form stays until the page has what was saved.
+    onSuccess: async () => {
       qc.invalidateQueries({ queryKey: ticketsKey(projectId) })
+      await qc.invalidateQueries({ queryKey: ['project', projectId] })
       onDone()
     },
     onError: (err) => toast.error(errorMessage(err)),
+  })
+  const { cancel, question } = useDiscardChanges(changed && !save.isPending, onDone, {
+    why: t('discardChanges.form'),
   })
   return (
     <form
@@ -443,7 +469,8 @@ function AgentForm({
         <RichEditor
           value={delegation}
           onChange={setDelegation}
-          minHeight="min-h-28"
+          // On a phone the example takes six lines in most languages.
+          minHeight="min-h-40 sm:min-h-28"
           label={t('projectAgents.delegate')}
           placeholder={t('projectAgents.delegatePlaceholder')}
         />
@@ -465,13 +492,14 @@ function AgentForm({
         />
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onDone}>
+        <Button type="button" variant="ghost" onClick={cancel}>
           {t('runsSettings.cancel')}
         </Button>
         <Button type="submit" disabled={save.isPending || pick.isPending || !name.trim()}>
           {agent ? t('connect.save') : t('projectAgents.add')}
         </Button>
       </div>
+      {question}
     </form>
   )
 }

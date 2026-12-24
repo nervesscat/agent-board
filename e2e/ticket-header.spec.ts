@@ -119,6 +119,17 @@ test('the stuck header has the page background, light and dark', async ({ page, 
   expect(seen[0]).not.toBe(seen[1])
 })
 
+test('the title keeps its size and its place while it is renamed', async ({ page, api, project }) => {
+  const t = await api.ticket({ title: 'A name to change', status: 'in_progress' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const size = (l: Locator) => l.evaluate((el) => getComputedStyle(el).fontSize)
+  const before = { size: await size(title(page)), height: (await box(ticketHeader(page))).height }
+  await page.getByRole('button', { name: 'A name to change' }).click()
+  const field = page.getByRole('textbox', { name: 'Title' })
+  await expect(field).toBeFocused()
+  expect({ size: await size(field), height: (await box(ticketHeader(page))).height }).toEqual(before)
+})
+
 test('renames the ticket from the stuck title, and the status changes from the stuck header', async ({
   page,
   api,
@@ -178,6 +189,49 @@ test.describe('on a phone', () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth),
     ).toBe(false)
+  })
+
+  test('a title of many lines shows two in the stuck header, and the page under it does not move', async ({
+    page,
+    api,
+    human,
+  }) => {
+    const words = 'recalculate the price, the delivery date and the tax when the country changes '
+    const t = await longTicket(api, human, words.repeat(2).trim())
+    await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
+    const whole = (await box(title(page))).height
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight)
+    const before = await height()
+    const post = page.getByRole('article').filter({ hasText: 'Post 9.' })
+    const place = async () => (await box(post)).y + (await page.evaluate(() => window.scrollY))
+    const at = await place()
+
+    await scrollTo(page, 900)
+    await expect.poll(async () => (await box(title(page))).height).toBeLessThan(whole / 2)
+    expect((await box(ticketHeader(page))).height).toBeLessThan(page.viewportSize()!.height / 3)
+    await expectStuck(page)
+    expect(await height()).toBe(before)
+    expect(Math.abs((await place()) - at)).toBeLessThanOrEqual(1)
+
+    // Back at the top, the whole title.
+    await scrollTo(page, 0)
+    await expect.poll(async () => (await box(title(page))).height).toBe(whole)
+    expect(await height()).toBe(before)
+  })
+
+  test('a question to answer adds no row to the header', async ({ page, api, agent, human }) => {
+    const t = await longTicket(api, human, 'Ask while the page scrolls')
+    await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
+    const before = (await box(ticketHeader(page))).height
+    const asked = await agent.post(`/api/tickets/${t.id}/decisions`, {
+      data: { body: 'Which one?', options: [{ label: 'This' }, { label: 'That' }] },
+    })
+    expect(asked.ok()).toBe(true)
+    await page.reload()
+    await expect(page.getByRole('link', { name: 'decision needed' })).toBeVisible()
+    expect((await box(ticketHeader(page))).height).toBe(before)
+    // The word is gone from the screen, not from the control.
+    await expect(page.getByRole('combobox', { name: 'Complexity' })).toBeVisible()
   })
 
   test('the step controls stay in the stuck header on a phone', async ({ page, api, human }) => {

@@ -94,7 +94,11 @@ describe('WorkLine’s tooltip', () => {
   it('keeps the detail beside a why that says something else, once', () => {
     // A quiet day: the why is the silence, the per-agent line says who is there.
     const out = html({ liveness: liveness(), progressAt: LONG_AGO })
-    expect(said(out).split('\n')).toEqual(['Quiet 1d', `no progress post since ${clock(LONG_AGO)}`, DETAIL])
+    expect(said(out).split('\n')).toEqual([
+      'Quiet 1d',
+      `no progress post since Oct 19, ${clock(LONG_AGO)}`,
+      DETAIL,
+    ])
     expect(occurrences(out, DETAIL)).toBe(1)
   })
 

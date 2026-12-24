@@ -1,10 +1,11 @@
 import { createFileRoute, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BackToModule } from '#/components/BackToModule'
 import { BoardSettings } from '#/components/BoardSettings'
 import { ProjectSettings } from '#/components/ProjectSettings'
+import { SectionList, SectionPicker, useSections } from '#/components/SectionIndex'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { rememberCurrentProject, useCurrentProjectId, useProjects } from '#/lib/project'
 import { whenArrived } from '#/lib/remembered'
@@ -86,40 +87,53 @@ function Settings() {
       })
     })
   }, [correct, dropHash, hash, navigate, router])
+  // Up to ten sections in five screens: the list of them goes straight to one.
+  const page = useRef<HTMLDivElement>(null)
+  const index = {
+    ...useSections(page),
+    onPick: (id: string) => void navigate({ to: '/settings', search: true, hash: id }),
+  }
   return (
-    <div className="max-w-3xl space-y-6">
-      <div className="space-y-2">
-        <BackToModule />
-        <h1 className="text-xl font-semibold tracking-tight">{t('settings.title')}</h1>
-      </div>
-      <Tabs
-        value={tab ?? 'board'}
-        onValueChange={(value) => {
-          if (value === 'project' && project)
-            void navigate({ to: '/settings', search: projectTabSearch(project.id) })
-          else if (value === 'board') void navigate({ to: '/settings', search: {} })
-        }}
-      >
-        <TabsList aria-label={t('settings.tabs.label')} activateOnFocus className="max-w-full">
-          <TabsTrigger value="board">{t('settings.tabs.board')}</TabsTrigger>
-          {project && (
-            <TabsTrigger value="project" aria-label={t('settings.tabs.projectLabel', { name: project.name })}>
-              {t('settings.tabs.project')}
-              <span className="max-w-40 truncate sm:max-w-64">{project.name}</span>
-            </TabsTrigger>
+    <div className="flex items-start gap-10">
+      <div ref={page} className="w-full max-w-3xl min-w-0 space-y-6">
+        <div className="space-y-2">
+          <BackToModule />
+          <h1 className="text-xl font-semibold tracking-tight">{t('settings.title')}</h1>
+        </div>
+        <Tabs
+          value={tab ?? 'board'}
+          onValueChange={(value) => {
+            if (value === 'project' && project)
+              void navigate({ to: '/settings', search: projectTabSearch(project.id) })
+            else if (value === 'board') void navigate({ to: '/settings', search: {} })
+          }}
+        >
+          <TabsList aria-label={t('settings.tabs.label')} activateOnFocus className="max-w-full">
+            <TabsTrigger value="board">{t('settings.tabs.board')}</TabsTrigger>
+            {project && (
+              <TabsTrigger
+                value="project"
+                aria-label={t('settings.tabs.projectLabel', { name: project.name })}
+              >
+                {t('settings.tabs.project')}
+                <span className="max-w-40 truncate sm:max-w-64">{project.name}</span>
+              </TabsTrigger>
+            )}
+          </TabsList>
+          <SectionPicker {...index} className="mt-2 mb-4 lg:hidden" />
+          {tab === 'board' && (
+            <TabsContent value="board">
+              <BoardSettings />
+            </TabsContent>
           )}
-        </TabsList>
-        {tab === 'board' && (
-          <TabsContent value="board">
-            <BoardSettings />
-          </TabsContent>
-        )}
-        {tab === 'project' && project && (
-          <TabsContent value="project">
-            <ProjectSettings id={String(project.id)} />
-          </TabsContent>
-        )}
-      </Tabs>
+          {tab === 'project' && project && (
+            <TabsContent value="project">
+              <ProjectSettings id={String(project.id)} />
+            </TabsContent>
+          )}
+        </Tabs>
+      </div>
+      <SectionList {...index} className="sticky top-20 hidden min-w-0 flex-1 lg:block" />
     </div>
   )
 }

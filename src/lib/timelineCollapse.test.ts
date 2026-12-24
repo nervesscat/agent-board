@@ -639,7 +639,7 @@ describe('waits on the human', () => {
       }),
       m(0),
     )
-    expect(plain.bands[0]!.label).toBe('Waiting on human')
+    expect(plain.bands[0]!.label).toBe('Waiting on you')
   })
 
   it('leaves out of a human wait what a blocked or review stage already covers', () => {

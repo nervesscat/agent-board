@@ -12,8 +12,8 @@ import { SettingsChangeDiff } from '#/components/daily/SettingsChangeDiff'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '#/components/ui/accordion'
 import { Button } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
-import type { DailyPayload } from '#/lib/api'
-import { clock } from '#/lib/format'
+import { errorMessage, type DailyPayload } from '#/lib/api'
+import { clock, dayName } from '#/lib/format'
 import { remember } from '#/lib/remembered'
 import { cn } from '#/lib/utils'
 
@@ -53,8 +53,8 @@ export function ActivityLog({
   activity: DailyPayload['activity'] | undefined
   /** The activity shown is the previous day's, until this day's arrives. */
   stale?: boolean
-  /** The read failed: nothing is drawn, not a loading status. */
-  failed?: boolean
+  /** Why the read failed, said in the activity's place. */
+  failed?: unknown
   projectId?: number
   date: string
 }) {
@@ -62,12 +62,14 @@ export function ActivityLog({
   const [open, setOpen] = useOpenHours(projectId ?? 'all', date)
   // An empty previous day kept while this one loads is not this day's answer: no empty message yet.
   if (!activity || (stale && !activity.length))
-    return failed ? null : (
+    return failed ? (
+      <Empty>{t('daily.loadError', { error: errorMessage(failed) })}</Empty>
+    ) : (
       <DelayedLoading label={t('loading.activity')}>
         <SkeletonCard lines={5} />
       </DelayedLoading>
     )
-  if (!activity.length) return <Empty>{t('activityLog.empty', { date })}</Empty>
+  if (!activity.length) return <Empty>{t('activityLog.empty', { date: dayName(date) })}</Empty>
 
   const hours = new Map<string, Line[]>()
   for (const a of activity) {
@@ -144,7 +146,7 @@ export function ActivityLog({
         {[...hours].map(([hour, items]) => (
           <AccordionItem key={hour} value={hour}>
             <AccordionTrigger>
-              <span className="font-mono text-xs">{hour}</span>
+              <span className="shrink-0 font-mono text-xs">{hourLabel(items[0]!.createdAt)}</span>
               <span className="shrink-0 text-xs font-normal text-muted-foreground">
                 {t('activityLog.actions', { count: items.length })}
               </span>
@@ -166,6 +168,19 @@ export function ActivityLog({
   )
 }
 
+/** The full hour a line is in, written as the lines under it write their times. */
+function hourLabel(iso: string) {
+  const at = new Date(iso)
+  at.setMinutes(0, 0, 0)
+  return clock(at.toISOString())
+}
+
+/**
+ * What was done, beside who did it: it wraps in a column of its own, or under them where there is no room for one.
+ * A long word (a URL, a path) breaks anywhere rather than widen the page on a phone.
+ */
+const DONE = 'min-w-0 wrap-anywhere sm:flex-1 sm:basis-72'
+
 function ActivityLine({ line: a, withProject }: { line: Line; withProject: boolean }) {
   const { t } = useTranslation()
   return (
@@ -173,11 +188,10 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
       <span className="font-mono text-[11px] text-muted-foreground">{clock(a.createdAt)}</span>
       <Actor name={a.actor} />
       {withProject && a.project && <span className="text-xs text-muted-foreground">[{a.project}]</span>}
-      {/* A long word (a URL, a path) breaks anywhere rather than widen the page on a phone. */}
       {a.refType === 'review' && a.refId ? (
         <ReviewResultButton
           resultId={a.refId}
-          className="min-w-0 text-left wrap-anywhere hover:underline"
+          className={cn(DONE, 'text-left hover:underline')}
           tip={t('activityLog.openReview')}
         >
           <Markdown inline links="text">
@@ -196,14 +210,14 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
           to="/projects/$id/instructions"
           params={{ id: String(a.projectId) }}
           hash="instructions-history"
-          className="min-w-0 wrap-anywhere hover:underline"
+          className={cn(DONE, 'hover:underline')}
         >
           <Markdown inline links="text">
             {a.text}
           </Markdown>
         </Link>
       ) : (
-        <Markdown inline className="min-w-0 wrap-anywhere">
+        <Markdown inline className={DONE}>
           {a.text}
         </Markdown>
       )}

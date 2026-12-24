@@ -372,12 +372,16 @@ export async function createRepo(
       : null
   if (!projectId) throw new HttpError(400, 'give projectId or projectName')
   const githubRepo = await repoNameWithOwner(input.repoPath)
+  const name = input.name?.trim() || githubRepo?.split('/').pop() || dirName(input.repoPath)
+  // Two repos of one name cannot be told apart in any list of the project (the same checkout added again, mostly).
+  const named = nameProblem(projectId, name)
+  if (named) throw named
   const firstBefore = listRepos(projectId)[0]?.id
   const row = db
     .insert(schema.repos)
     .values({
       projectId,
-      name: input.name || githubRepo?.split('/').pop() || dirName(input.repoPath),
+      name,
       repoPath: input.repoPath,
       githubRepo,
       baseBranch: input.baseBranch || 'main',
@@ -413,6 +417,11 @@ export async function updateRepo(
     set.githubRepo = patch.githubRepo ?? (await repoNameWithOwner(patch.repoPath))
   }
   const moved = patch.projectId !== undefined && patch.projectId !== before.projectId
+  // A new name is not one the project already has. A move keeps its name, whatever the other project has.
+  if (patch.name !== undefined && patch.name !== before.name) {
+    const named = nameProblem(patch.projectId ?? before.projectId, patch.name, id)
+    if (named) throw named
+  }
   // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.
   const implicitPrimary = moved && listRepos(before.projectId)[0]?.id === id
   const firstBefore = listRepos(before.projectId)[0]?.id

@@ -3,6 +3,7 @@ import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { db, schema } from '#/db'
 import { excerptMarkdown } from '#/lib/markdownExcerpt'
 import { escapeMarkdown } from '#/lib/markdownPlain'
+import { carriedPosts } from '#/lib/needsYou'
 import { lastHuman, listActors } from '../actors'
 import { today } from '../daily'
 import { decide, getPost, postUpdate } from '../features'
@@ -465,6 +466,9 @@ const needsDigest: AlertType = {
     const projectId = projectOf(ctx)
     const n = summaryOf(ctx).needsYou
     const archive = archiveRequests(n.decisions.map((d) => d.postId))
+    // A post its ticket's review or wait already lists is one thing with it, as in the list itself.
+    const carried = carriedPosts(n).size
+    const total = n.total - carried
     const counts: [number, string, string][] = [
       [n.decisions.length - archive.size, 'decision', 'decisions'],
       [archive.size, 'archive request', 'archive requests'],
@@ -472,7 +476,7 @@ const needsDigest: AlertType = {
       [n.reviews.length + n.waitingLong.filter((w) => w.review).length, 'review', 'reviews'],
       [n.prs.length, 'PR to review', 'PRs to review'],
       [n.blockedTasks.length, 'blocked task', 'blocked tasks'],
-      [n.threads.length, 'thread', 'threads'],
+      [n.threads.length - carried, 'thread', 'threads'],
       [n.humanWaits.length, 'agent wait', 'agent waits'],
       [n.stalled.length, 'stalled ticket', 'stalled tickets'],
       [n.instructionChanges.length, 'instruction change', 'instruction changes'],
@@ -488,13 +492,13 @@ const needsDigest: AlertType = {
     const started =
       settings.workdays.includes(weekday) &&
       at.getHours() * 60 + at.getMinutes() >= minutesOfDay(settings.shiftStart)
-    if (!started && n.total <= DIGEST_ITEMS) return []
+    if (!started && total <= DIGEST_ITEMS) return []
     return [
       {
         subject: today(at),
         severity: 'info',
         title: `Waiting on you: ${parts.join(', ')}`,
-        body: `${plural(n.total, 'thing')} in the Needs you list.`,
+        body: `${plural(total, 'thing')} in the Needs you list.`,
         buttons: [{ id: 'open', label: 'Open Needs you', kind: 'link', href: `/projects/${projectId}` }],
       },
     ]

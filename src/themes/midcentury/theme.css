@@ -323,7 +323,9 @@
   height: auto;
   min-height: 2rem;
 }
-[data-theme='midcentury'] [data-slot='tabs-list']:not([data-variant='line']) [role='tab']:not([data-active]) {
+[data-theme='midcentury']
+  [data-slot='tabs-list']:not([data-variant='line'])
+  :is([role='tab'], [aria-pressed]):not([data-active]) {
   color: var(--muted-foreground);
 }
 [data-theme='midcentury'] [role='tab'] .bg-background {

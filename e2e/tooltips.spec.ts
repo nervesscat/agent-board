@@ -296,8 +296,9 @@ test('keyboard focus opens the same tooltip as hover, and leaving or Escape clos
   human,
   project,
 }) => {
-  // The top bar's Home link, the first stop of the page.
+  // The top bar's Home link, the first stop of the page after Skip to content.
   await page.goto('/')
+  await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   const home = page.getByRole('banner').getByRole('link').first()
   await expect(home).toBeFocused()
@@ -933,6 +934,29 @@ test('a card dragged to another column moves, and leaves no tooltip behind', asy
   await expect.poll(async () => (await api.getTicket(t.id)).status).toBe('in_progress')
   await page.mouse.move(0, 0)
   await expect(anyTooltip(page)).toHaveCount(0)
+})
+
+test('a card being dragged raises no tooltip on the way, and has its own again after the drop', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Drag me past the chip', status: 'todo' })
+  const card = await board(page, project.id)
+  const from = (await card('todo', /Drag me past/).boundingBox())!
+  const to = (await page.locator('[data-column="in_progress"]').boundingBox())!
+  // Picked up on its title and pulled left: the pointer enters the complexity chip, which has a tooltip of its
+  // own, as the drag begins. No pointer event says that it leaves it.
+  await page.mouse.move(from.x + 60, from.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 28, from.y + 20)
+  await page.mouse.move(to.x + 120, to.y + 60, { steps: 8 })
+  await page.waitForTimeout(PAST_THE_DELAY)
+  await expect(anyTooltip(page)).toHaveCount(0)
+  await page.mouse.up()
+  await expect.poll(async () => (await api.getTicket(t.id)).status).toBe('in_progress')
+  await page.mouse.move(0, 0)
+  await expectTooltip(card('in_progress', /Drag me past/), 'Drag me past the chip')
 })
 
 test("the Previews page's hints are tooltips: the limit's use, a row's state, link and workspace", async ({

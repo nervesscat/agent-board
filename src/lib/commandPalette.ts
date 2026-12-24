@@ -70,7 +70,7 @@ const TICKET_NUMBER = /^#?(\d+)(?:\s+(.+))?$/
  * happens to read "12"): a plain number matches a ticket's own number, then its prefix and then its
  * digits anywhere, above the text matches below. Text matches score a whole-title match first, then
  * a title starting with the query, then a word starting with it, then the query inside the title,
- * and lastly a fuzzy subsequence, penalized by the gaps it leaves.
+ * and lastly, in the title alone, its letters in order with small gaps ("cmdpal", "settngs").
  */
 export function scoreItem(item: PaletteItem, query: string): number | null {
   const q = normalizeQuery(query)
@@ -102,14 +102,14 @@ function textScore(item: PaletteItem, q: string): number | null {
   }
   // A title match beats the same word in a subtitle or a keyword: "stages" opens the Stages section
   // before a page that only lists it among the words it is found by.
-  if (item.title) take(oneText(item.title, bare))
+  if (item.title) take(oneText(item.title, bare) ?? fuzzy(item.title, bare))
   if (item.subtitle) take(oneText(item.subtitle, bare), 0.92)
   for (const keyword of item.keywords ?? []) take(oneText(keyword, bare), 0.85)
   if (item.ticketId !== undefined) take(oneText(`#${item.ticketId}`, bare))
   return best
 }
 
-/** One text against the query: exact, prefix, word start, inside, then a fuzzy subsequence. */
+/** One text against the query: exact, prefix, word start, then inside. */
 function oneText(text: string, q: string): number | null {
   if (!q) return 0
   const t = text.toLowerCase()
@@ -120,8 +120,17 @@ function oneText(text: string, q: string): number | null {
     const wordStart = /[\s/._:()-]/.test(t[at - 1]!)
     return (wordStart ? 800 : 700) - Math.min(at, 100)
   }
-  const gaps = subsequenceGaps(t, q)
-  return gaps === null ? null : 400 - Math.min(gaps, 250)
+  return null
+}
+
+/**
+ * The query's letters in a title in order, with gaps: a word typed short or with a slip. Never more than two
+ * letters skipped for each typed: a short word is somewhere in most sentences letter by letter ("tax" in "Switch
+ * to Sandbox"), and would find what has nothing to do with it.
+ */
+function fuzzy(title: string, q: string): number | null {
+  const gaps = subsequenceGaps(title.toLowerCase(), q)
+  return gaps === null || gaps > 2 * q.length ? null : 400 - gaps
 }
 
 /**

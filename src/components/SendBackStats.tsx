@@ -32,7 +32,10 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
     queryFn: () => get<SendBackStats>(`/api/projects/${projectId}/send-back-stats?weeks=8`),
     refetchInterval: 60_000,
   })
-  const quiet = data?.weeks.every((week) => week.handedOff === 0 && week.sentBack.total === 0) ?? false
+  // Newest first, back to the first week with anything in it: the ones before the project began say nothing.
+  const active = (data?.weeks ?? []).map((week) => week.handedOff > 0 || week.sentBack.total > 0)
+  const weeks = data?.weeks.slice(0, active.lastIndexOf(true) + 1) ?? []
+  const quiet = data !== undefined && weeks.length === 0
   return (
     <section
       className="rounded-lg border p-4"
@@ -89,7 +92,7 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
               </tr>
             </thead>
             <tbody>
-              {data.weeks.map((week) => (
+              {weeks.map((week) => (
                 <tr
                   key={week.week}
                   className="border-t align-top"
@@ -101,23 +104,26 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
                   <td className="py-1.5 pr-3 tabular-nums">{formatNumber(week.handedOff)}</td>
                   <td className="py-1.5 pr-3">
                     <span className="tabular-nums">{formatNumber(week.sentBack.total)}</span>
-                    <span className="block text-xs leading-snug text-muted-foreground">
-                      <span className="whitespace-nowrap">
-                        {t('sendBackStats.defect')} {formatNumber(week.sentBack.defect)}
-                      </span>{' '}
-                      ·{' '}
-                      <span className="whitespace-nowrap">
-                        {t('sendBackStats.misread')} {formatNumber(week.sentBack.misread)}
-                      </span>{' '}
-                      ·{' '}
-                      <span className="whitespace-nowrap">
-                        {t('sendBackStats.newAsk')} {formatNumber(week.sentBack['new-ask'])}
-                      </span>{' '}
-                      ·{' '}
-                      <span className="whitespace-nowrap">
-                        {t('sendBackStats.none')} {formatNumber(week.sentBack.none)}
+                    {/* The reasons of none are none. */}
+                    {week.sentBack.total > 0 && (
+                      <span className="block text-xs leading-snug text-muted-foreground">
+                        <span className="whitespace-nowrap">
+                          {t('sendBackStats.defect')} {formatNumber(week.sentBack.defect)}
+                        </span>{' '}
+                        ·{' '}
+                        <span className="whitespace-nowrap">
+                          {t('sendBackStats.misread')} {formatNumber(week.sentBack.misread)}
+                        </span>{' '}
+                        ·{' '}
+                        <span className="whitespace-nowrap">
+                          {t('sendBackStats.newAsk')} {formatNumber(week.sentBack['new-ask'])}
+                        </span>{' '}
+                        ·{' '}
+                        <span className="whitespace-nowrap">
+                          {t('sendBackStats.none')} {formatNumber(week.sentBack.none)}
+                        </span>
                       </span>
-                    </span>
+                    )}
                   </td>
                   <td className="py-1.5 pr-3 tabular-nums" data-testid="send-back-flagged">
                     {week.flagged.share === null

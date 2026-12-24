@@ -84,6 +84,38 @@ test('every hour starts closed under the day’s counts; each opens on its own, 
   await expect(activity.getByRole('button', { name: 'Close all' })).toBeDisabled()
 })
 
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('an hour keeps its time on one line, however many did something in it', async ({ page, project }) => {
+    seedDay(project.id)
+    await page.goto(`/projects/${project.id}/daily`)
+    const button = hour(page, '10:00')
+    await button.getByText(/^by /).evaluate((el) => {
+      el.textContent = `${el.textContent}, ${'opencode/builder, '.repeat(4)}board`
+    })
+    const time = (await button.getByText(/^10:00/).boundingBox())!
+    expect(time.height).toBeLessThan(24)
+  })
+})
+
+test('a long line wraps in its own column, beside who did it, not under them', async ({ page, project }) => {
+  seedDay(project.id)
+  await page.goto(`/projects/${project.id}/daily`)
+  await hour(page, '10:00').click()
+  const line = activityOf(page).getByRole('listitem').filter({ hasText: 'created ticket #1 Parser' })
+  const text = line.getByText('created ticket #1 Parser')
+  // The same line, made long: what matters is where it is drawn, not what it says.
+  await text.evaluate((el) => {
+    el.textContent = `${el.textContent}: ${'the sandbox works, the live account is still to come, '.repeat(6)}`
+  })
+  const long = line.getByText('the sandbox works')
+  const told = (await long.boundingBox())!
+  const who = (await line.getByText('enrique').first().boundingBox())!
+  expect(told.x).toBeGreaterThan(who.x + who.width)
+  expect(told.height).toBeGreaterThan(30)
+})
+
 test('this browser remembers the open hours of the day across a reload', async ({ page, project }) => {
   seedDay(project.id)
   await page.goto(`/projects/${project.id}/daily`)

@@ -162,7 +162,7 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
   await expect(page.getByText(/asked for a decision on/).first()).toBeVisible()
   expect(await scrollsSideways(page)).toBe(false)
   await expect(page.getByRole('region', { name: 'Report', exact: true })).toContainText(
-    'daily by 17:00, text',
+    'daily by 5:00 PM, text',
   )
   await expect(page.getByRole('region', { name: 'Report calendar' }).getByRole('grid')).toBeVisible()
   expect(await scrollsSideways(page)).toBe(false)

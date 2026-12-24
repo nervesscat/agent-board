@@ -143,6 +143,9 @@ export function recall<T extends string>(key: string, allowed: readonly T[]): T 
   return allowed.find((v) => v === saved)
 }
 
+/** The text this browser keeps under `key`, whatever it is ('' for none). Only after mount (see above). */
+export const recallText = (key: string): string => read(key) ?? ''
+
 /** The router's key of the history entry the page is on: a Back or a reload comes back to the same one. */
 function entryKey(): string {
   const state = window.history.state as { __TSR_key?: unknown } | null

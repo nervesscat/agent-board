@@ -125,6 +125,8 @@ test('a ticket without reports still has the button, and its window says there a
   await button.click()
   await expect(dialog(page).getByRole('heading', { name: 'Run reports' })).toBeVisible()
   await expect(dialog(page)).toContainText('No run reports yet.')
+  // And what one is, for who has never seen any.
+  await expect(dialog(page)).toContainText('Each agent that works a part of the ticket writes one')
   await expect(dialog(page).getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
 })
 

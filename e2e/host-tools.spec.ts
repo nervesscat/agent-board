@@ -23,7 +23,7 @@ const MISSING_BIN = 'C:\\nope\\a-folder-name-long-enough-to-wrap-at-phone-width\
 const BREAKS: Record<HostTool['name'], string> = {
   git: 'ticket branch and commit status, merged checks and cleanup',
   gh: 'the PR queue, CI status and PR tickets',
-  claude: "the board's own report generation (Reports → Generate)",
+  claude: "the board's own report generation (Daily → Generate with claude)",
   node: 'managed previews',
   pnpm: 'managed previews',
 }
