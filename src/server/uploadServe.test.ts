@@ -87,6 +87,27 @@ describe('an uploaded file is served without running as the board', () => {
     }
   })
 
+  it('serves one plain type, so a browser never reads a markup type the uploader wrote after it', async () => {
+    const cases: [string, string][] = [
+      ['image/png;,text/html', 'image/png'],
+      ['image/png; a=b, text/html', 'image/png'],
+      ['image/png;charset="x",text/html', 'image/png'],
+      ['image/png;,image/svg+xml', 'image/png'],
+      ['text/plain;,text/html;charset=utf-8', 'text/plain'],
+      ['image/png,text/html', 'application/octet-stream'],
+    ]
+    for (const [mime, served] of cases) {
+      const file = await upload('page.bin', mime, `<p>${SCRIPT}</p>`)
+      const res = await call('GET', `/api/uploads/${file.id}`, 'human:enrique')
+      expect(res.headers.get('content-type'), mime).toBe(served)
+      expect(res.headers.get('content-disposition'), mime).toMatch(
+        served === 'application/octet-stream' ? /^attachment;/ : /^inline;/,
+      )
+      expect(res.headers.get('x-content-type-options'), mime).toBe('nosniff')
+      await res.body?.cancel()
+    }
+  })
+
   it('keeps a range request for markup a download too', async () => {
     const page = await upload('range.html', 'text/html', `<p>${SCRIPT}</p>`)
     const res = await call('GET', `/api/uploads/${page.id}`, 'human:enrique', undefined, {

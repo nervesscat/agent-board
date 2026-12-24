@@ -1866,17 +1866,17 @@ api.get('/api/uploads/:id/info', async ({ params }) =>
   json(await uploads.ensureLocalFiles(uploads.attachmentView(uploads.getAttachment(id(params))))),
 )
 // The bytes, whole or the one range asked for (videos seek with Range). A page or markup (HTML, SVG, XML) runs
-// script in the browser, on this origin with the viewer's session, so it is only ever downloaded.
+// script in the browser, on this origin with the viewer's session, so only the types in uploads.serveAs are shown.
 api.get('/api/uploads/:id', async ({ request, params }) => {
   const a = uploads.getAttachment(id(params))
   const range = parseRange(request.headers.get('range'), a.size)
   const stream = await fileStore.read(a.storedAs, range ?? undefined)
-  const disposition = /html|xml/.test(a.mime.split(';', 1)[0]!.trim().toLowerCase()) ? 'attachment' : 'inline'
+  const served = uploads.serveAs(a.mime)
   const headers: Record<string, string> = {
-    'content-type': a.mime,
+    'content-type': served.type,
     'accept-ranges': 'bytes',
     'cache-control': 'private, max-age=31536000, immutable',
-    'content-disposition': `${disposition}; filename="${encodeURIComponent(a.name)}"`,
+    'content-disposition': `${served.inline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(a.name)}"`,
     'x-content-type-options': 'nosniff',
   }
   const body = Readable.toWeb(stream) as ReadableStream

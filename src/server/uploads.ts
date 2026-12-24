@@ -32,6 +32,35 @@ export function mimeFor(name: string, fallback = 'application/octet-stream') {
   return MIME_BY_EXT[path.extname(name).toLowerCase()] ?? fallback
 }
 
+/** The types a browser shows inline on the board's origin without running them. Anything else is a download. */
+const INLINE_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/avif',
+  'image/bmp',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'application/pdf',
+  'text/plain',
+  'text/markdown',
+  'application/json',
+])
+const PLAIN_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/
+
+/**
+ * How an upload is served: the one type its stored mime names (what follows a `;` is left out, and a value
+ * naming more than one type is not a type, so it is served as octet-stream), and whether it may be shown
+ * inline. Markup (HTML, SVG, XML) and any type not in the list is a download.
+ */
+export function serveAs(mime: string): { type: string; inline: boolean } {
+  const type = mime.split(';', 1)[0]!.trim().toLowerCase()
+  if (!PLAIN_TYPE.test(type)) return { type: 'application/octet-stream', inline: false }
+  return { type, inline: INLINE_TYPES.has(type) }
+}
+
 /** The bytes go to the file store first: if it cannot take them, no attachment row is left behind. */
 async function store(
   name: string,
