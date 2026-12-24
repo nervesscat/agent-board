@@ -1446,7 +1446,8 @@
       "title": "Los parches difieren, pero fusionar el branch no cambiaría nada en la base. Se puede eliminar sin riesgo."
     },
     "unique": {
-      "label": "trabajo propio",
+      "label_one": "{{count}} commit fuera de <branch>{{into}}</branch>",
+      "label_other": "{{count}} commits fuera de <branch>{{into}}</branch>",
       "title": "El branch aún tiene cambios que la base no tiene. Consérvalo."
     }
   },

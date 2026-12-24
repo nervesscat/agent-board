@@ -1405,7 +1405,7 @@
       "title": "Các patch khác nhau, nhưng merge branch sẽ không đổi gì trong branch gốc. An toàn để xóa."
     },
     "unique": {
-      "label": "việc riêng",
+      "label_other": "{{count}} commit chưa có trong <branch>{{into}}</branch>",
       "title": "Branch vẫn có những thay đổi mà branch gốc chưa có. Hãy giữ lại."
     }
   },

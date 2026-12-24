@@ -1446,7 +1446,8 @@
       "title": "Yamalar farklı, ama branch'i merge etmek base'te hiçbir şeyi değiştirmez. Silmek güvenli."
     },
     "unique": {
-      "label": "özgün iş",
+      "label_one": "{{count}} commit <branch>{{into}}</branch> içinde yok",
+      "label_other": "{{count}} commit <branch>{{into}}</branch> içinde yok",
       "title": "Branch'te base'in henüz sahip olmadığı değişiklikler var. Sakla."
     }
   },

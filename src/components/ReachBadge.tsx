@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Tip } from '#/components/ui/tooltip'
 import type { Reach } from '#/lib/api'
@@ -23,7 +23,6 @@ const REACH: Record<Reach['state'], { className: string }> = {
 export function ReachBadge({ reach, className }: { reach: Reach; className?: string }) {
   const { t } = useTranslation()
   const r = REACH[reach.state]
-  const count = reach.state === 'unique' ? ` · ${reach.unique.length}` : ''
   return (
     <Tip
       content={`${t(`reach.${reach.state}.title`)}${reach.unique.length ? `\n\n${reach.unique.map((c) => `${c.sha.slice(0, 7)} ${c.subject}`).join('\n')}` : ''}`}
@@ -35,8 +34,20 @@ export function ReachBadge({ reach, className }: { reach: Reach; className?: str
           className,
         )}
       >
-        {t(`reach.${reach.state}.label`)}
-        {count} <span className="font-mono opacity-80">→ {reach.into}</span>
+        {reach.state === 'unique' ? (
+          <span>
+            <Trans
+              i18nKey="reach.unique.label"
+              count={reach.unique.length}
+              values={{ into: reach.into }}
+              components={{ branch: <span className="font-mono opacity-80" /> }}
+            />
+          </span>
+        ) : (
+          <>
+            {t(`reach.${reach.state}.label`)} <span className="font-mono opacity-80">→ {reach.into}</span>
+          </>
+        )}
       </span>
     </Tip>
   )

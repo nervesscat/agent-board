@@ -1446,7 +1446,8 @@
       "title": "patch আলাদা, কিন্তু branch merge করলে বেসে কিছুই বদলাবে না। মুছতে নিরাপদ।"
     },
     "unique": {
-      "label": "নিজস্ব কাজ",
+      "label_one": "{{count}}টি commit <branch>{{into}}</branch>-এ নেই",
+      "label_other": "{{count}}টি commit <branch>{{into}}</branch>-এ নেই",
       "title": "branch-এ এখনও এমন বদল আছে যা বেসে নেই। রাখুন।"
     }
   },

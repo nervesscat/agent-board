@@ -1446,7 +1446,8 @@
       "title": "Le patch differiscono, ma il merge del branch non cambierebbe nulla nella base. Sicuro da eliminare."
     },
     "unique": {
-      "label": "lavoro unico",
+      "label_one": "{{count}} commit non in <branch>{{into}}</branch>",
+      "label_other": "{{count}} commit non in <branch>{{into}}</branch>",
       "title": "Il branch ha ancora modifiche che la base non ha. Mantienilo."
     }
   },

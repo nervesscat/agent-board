@@ -1446,7 +1446,8 @@
       "title": "Die Patches weichen ab, aber ein Merge des Branches würde in der Basis nichts ändern. Sicher löschbar."
     },
     "unique": {
-      "label": "eigene Arbeit",
+      "label_one": "{{count}} Commit nicht in <branch>{{into}}</branch>",
+      "label_other": "{{count}} Commits nicht in <branch>{{into}}</branch>",
       "title": "Der Branch hat noch Änderungen, die der Basis fehlen. Behalte ihn."
     }
   },

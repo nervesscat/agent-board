@@ -1405,7 +1405,7 @@
       "title": "Patch berbeda, tetapi merge branch tidak akan mengubah apa pun di dasar. Aman dihapus."
     },
     "unique": {
-      "label": "kerja unik",
+      "label_other": "{{count}} commit belum ada di <branch>{{into}}</branch>",
       "title": "Branch masih punya perubahan yang tidak ada di dasar. Pertahankan."
     }
   },

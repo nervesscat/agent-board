@@ -1446,7 +1446,8 @@
       "title": "patch वेगळे आहेत, पण branch merge केल्याने base मध्ये काहीही बदलणार नाही. हटवण्यास सुरक्षित."
     },
     "unique": {
-      "label": "वेगळे काम",
+      "label_one": "{{count}} commit <branch>{{into}}</branch> मध्ये नाही",
+      "label_other": "{{count}} commit <branch>{{into}}</branch> मध्ये नाहीत",
       "title": "branch मध्ये अजूनही असे बदल आहेत जे base मध्ये नाहीत. ती ठेवा."
     }
   },

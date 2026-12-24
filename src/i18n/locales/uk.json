@@ -1528,7 +1528,10 @@
       "title": "Патчі відрізняються, але злиття гілки нічого б не змінило в базі. Можна видаляти."
     },
     "unique": {
-      "label": "унікальна робота",
+      "label_one": "{{count}} коміта немає в <branch>{{into}}</branch>",
+      "label_few": "{{count}} комітів немає в <branch>{{into}}</branch>",
+      "label_many": "{{count}} комітів немає в <branch>{{into}}</branch>",
+      "label_other": "{{count}} коміта немає в <branch>{{into}}</branch>",
       "title": "У гілці досі є зміни, яких немає в базі. Залиште її."
     }
   },

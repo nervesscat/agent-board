@@ -1528,7 +1528,10 @@
       "title": "Патчи отличаются, но слияние ветки ничего не изменило бы в базе. Можно удалить."
     },
     "unique": {
-      "label": "уникальная работа",
+      "label_one": "{{count}} коммита нет в <branch>{{into}}</branch>",
+      "label_few": "{{count}} коммитов нет в <branch>{{into}}</branch>",
+      "label_many": "{{count}} коммитов нет в <branch>{{into}}</branch>",
+      "label_other": "{{count}} коммита нет в <branch>{{into}}</branch>",
       "title": "В ветке всё ещё есть изменения, которых нет в базе. Оставьте её."
     }
   },

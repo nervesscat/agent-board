@@ -1446,7 +1446,8 @@
       "title": "Os patches diferem, mas mesclar o branch não mudaria nada na base. Seguro para excluir."
     },
     "unique": {
-      "label": "trabalho exclusivo",
+      "label_one": "{{count}} commit fora de <branch>{{into}}</branch>",
+      "label_other": "{{count}} commits fora de <branch>{{into}}</branch>",
       "title": "O branch ainda tem alterações que a base não tem. Mantenha-o."
     }
   },

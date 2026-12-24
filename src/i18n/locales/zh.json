@@ -1405,7 +1405,7 @@
       "title": "补丁不同，但合并该分支不会改变基础分支中的任何内容。可安全删除。"
     },
     "unique": {
-      "label": "独有的工作",
+      "label_other": "{{count}}个 commit 不在 <branch>{{into}}</branch>",
       "title": "该分支仍有基础分支所没有的改动。请保留。"
     }
   },

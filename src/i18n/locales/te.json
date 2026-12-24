@@ -1446,7 +1446,8 @@
       "title": "ప్యాచ్‌లు భిన్నం, కానీ branchను merge చేస్తే బేస్‌లో ఏమీ మారదు. తొలగించడం సురక్షితం."
     },
     "unique": {
-      "label": "ప్రత్యేక పని",
+      "label_one": "{{count}} commit <branch>{{into}}</branch>లో లేదు",
+      "label_other": "{{count}} commitలు <branch>{{into}}</branch>లో లేవు",
       "title": "branchలో బేస్‌లో లేని మార్పులు ఇంకా ఉన్నాయి. ఉంచండి."
     }
   },

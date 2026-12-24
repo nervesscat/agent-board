@@ -1446,7 +1446,8 @@
       "title": "patch கள் வேறுபடுகின்றன, ஆனால் branch ஐ merge செய்தால் அடிப்படையில் எதுவும் மாறாது. அழிக்கப் பாதுகாப்பானது."
     },
     "unique": {
-      "label": "தனி வேலை",
+      "label_one": "{{count}} commit <branch>{{into}}</branch>-இல் இல்லை",
+      "label_other": "{{count}} commit-கள் <branch>{{into}}</branch>-இல் இல்லை",
       "title": "அடிப்படையில் இல்லாத மாற்றங்கள் branch இல் இன்னும் உள்ளன. வைத்திருக்கவும்."
     }
   },

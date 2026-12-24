@@ -1528,7 +1528,10 @@
       "title": "Łatki się różnią, ale scalenie gałęzi niczego by w bazie nie zmieniło. Można bezpiecznie usunąć."
     },
     "unique": {
-      "label": "unikalna praca",
+      "label_one": "{{count}} commit poza <branch>{{into}}</branch>",
+      "label_few": "{{count}} commity poza <branch>{{into}}</branch>",
+      "label_many": "{{count}} commitów poza <branch>{{into}}</branch>",
+      "label_other": "{{count}} commitu poza <branch>{{into}}</branch>",
       "title": "Gałąź ma jeszcze zmiany, których baza nie ma. Zachowaj ją."
     }
   },

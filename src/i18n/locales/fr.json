@@ -1446,7 +1446,8 @@
       "title": "Les patchs diffèrent, mais fusionner la branche ne changerait rien dans la base. Suppression sans risque."
     },
     "unique": {
-      "label": "travail unique",
+      "label_one": "{{count}} commit absent de <branch>{{into}}</branch>",
+      "label_other": "{{count}} commits absents de <branch>{{into}}</branch>",
       "title": "La branche a encore des changements que la base n’a pas. Conservez-la."
     }
   },

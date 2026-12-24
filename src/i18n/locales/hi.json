@@ -1446,7 +1446,8 @@
       "title": "पैच अलग हैं, पर branch merge करने से बेस में कुछ नहीं बदलेगा। मिटाना सुरक्षित।"
     },
     "unique": {
-      "label": "अनूठा काम",
+      "label_one": "{{count}} commit <branch>{{into}}</branch> में नहीं है",
+      "label_other": "{{count}} commit <branch>{{into}}</branch> में नहीं हैं",
       "title": "branch में अब भी ऐसे बदलाव हैं जो बेस में नहीं। इसे रखें।"
     }
   },
