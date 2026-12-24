@@ -197,7 +197,7 @@ describe('buildTimeline', () => {
     const span = event('span_start', '10:00', { phase: 'build' })
     const events = [
       event('stage', '09:00', { toStage: 'todo', toKind: 'open' }),
-      event('stage', '09:30', { fromStage: 'todo', toStage: 'building', fromKind: 'open', toKind: 'active' }),
+      event('stage', '09:30', { fromStage: 'todo', toStage: 'building', toKind: 'active' }),
       span,
       ...[
         '10:05',
@@ -217,7 +217,6 @@ describe('buildTimeline', () => {
       event('stage', '11:00', {
         fromStage: 'building',
         toStage: 'review',
-        fromKind: 'active',
         toKind: 'review',
       }),
     ]
@@ -226,6 +225,7 @@ describe('buildTimeline', () => {
       now: ms('12:00'),
       stages: deleted,
       ticket: ticket({ status: 'review' }),
+      stallMinutes: 30,
     })
     expect(t.totals.workingMs).toBe(60 * MIN)
   })
@@ -237,14 +237,13 @@ describe('buildTimeline', () => {
     )
     const events = [
       event('stage', '09:00', { toStage: 'todo', toKind: 'open' }),
-      event('stage', '09:30', { fromStage: 'todo', toStage: 'building', fromKind: 'open', toKind: 'active' }),
+      event('stage', '09:30', { fromStage: 'todo', toStage: 'building', toKind: 'active' }),
       span,
       ...beats,
       event('span_end', '11:00', { refId: span.id }),
       event('stage', '11:00', {
         fromStage: 'building',
         toStage: 'review',
-        fromKind: 'active',
         toKind: 'review',
       }),
     ]
@@ -254,6 +253,7 @@ describe('buildTimeline', () => {
       now: ms('12:00'),
       stages: changed,
       ticket: ticket({ status: 'review' }),
+      stallMinutes: 30,
     })
     expect(t.totals.workingMs).toBe(60 * MIN)
   })
