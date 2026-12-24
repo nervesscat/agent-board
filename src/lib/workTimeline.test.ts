@@ -274,7 +274,6 @@ describe('buildTimeline', () => {
           event('stage', '09:01', {
             fromStage: 'todo',
             toStage: 'building',
-            fromKind: 'open',
             toKind: movedInKind,
           }),
           span,
