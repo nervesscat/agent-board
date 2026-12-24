@@ -2676,6 +2676,7 @@
     "notice": "提示",
     "cannotWait": "无法等待：{{reason}}",
     "muted": "已在这个项目中静音“{{name}}”",
+    "mutedWhere": "可以在这个项目的设置中的“{{section}}”里重新开启。",
     "new": "新",
     "snooze": "稍后提醒",
     "snoozeFor": "稍后提醒：",

@@ -2676,6 +2676,7 @@
     "notice": "お知らせ",
     "cannotWait": "待機できません: {{reason}}",
     "muted": "このプロジェクトで「{{name}}」をミュートしました",
+    "mutedWhere": "このプロジェクトの設定の「{{section}}」でまたオンにできます。",
     "new": "新着",
     "snooze": "スヌーズ",
     "snoozeFor": "スヌーズ時間",

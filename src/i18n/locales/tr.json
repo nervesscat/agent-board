@@ -2751,6 +2751,7 @@
     "notice": "Bildirim",
     "cannotWait": "Beklenemiyor: {{reason}}",
     "muted": "Bu projede \"{{name}}\" sessize alındı",
+    "mutedWhere": "Bu projenin ayarlarında, {{section}} altında yeniden açabilirsin.",
     "new": "Yeni",
     "snooze": "Ertele",
     "snoozeFor": "Erteleme süresi",

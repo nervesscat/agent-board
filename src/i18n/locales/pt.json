@@ -2751,6 +2751,7 @@
     "notice": "Aviso",
     "cannotWait": "Não é possível esperar: {{reason}}",
     "muted": "“{{name}}” silenciado neste projeto",
+    "mutedWhere": "Você pode reativar nas configurações deste projeto, em {{section}}.",
     "new": "Novo",
     "snooze": "Adiar",
     "snoozeFor": "Adiar por",

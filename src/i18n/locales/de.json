@@ -2751,6 +2751,7 @@
     "notice": "Hinweis",
     "cannotWait": "Warten nicht möglich: {{reason}}",
     "muted": "„{{name}}“ in diesem Projekt stummgeschaltet",
+    "mutedWhere": "In den Einstellungen dieses Projekts kannst du das unter {{section}} wieder einschalten.",
     "new": "Neu",
     "snooze": "Später erinnern",
     "snoozeFor": "Erinnern in",

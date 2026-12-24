@@ -224,7 +224,20 @@ test('muting a kind from the panel hides it here, and the project settings switc
   await seed(human, project, { title: 'Noisy alert' })
   await page.goto(`/projects/${project.id}`)
   await bellOf(page).click()
-  await itemOf(page, 'Noisy alert').getByRole('button', { name: 'Mute this kind in this project' }).click()
+  const mute = () =>
+    itemOf(page, 'Noisy alert').getByRole('button', { name: 'Mute this kind in this project' }).click()
+  await mute()
+  await expect(itemOf(page, 'Noisy alert')).toHaveCount(0)
+  // A press too many is taken back from the toast, which also says where the kind is turned on again later.
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Muted "Test alert" in this project' })
+  await expect(toast).toContainText(
+    "You can turn it on again in this project's settings, under Notifications.",
+  )
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(toast).toHaveCount(0)
+  if (!(await itemOf(page, 'Noisy alert').isVisible())) await bellOf(page).click()
+  await expect(itemOf(page, 'Noisy alert')).toBeVisible()
+  await mute()
   await expect(itemOf(page, 'Noisy alert')).toHaveCount(0)
   await page.keyboard.press('Escape')
 

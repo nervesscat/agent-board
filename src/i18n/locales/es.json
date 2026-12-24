@@ -2753,6 +2753,7 @@
     "notice": "Aviso",
     "cannotWait": "No puede esperar: {{reason}}",
     "muted": "Se silenció «{{name}}» en este proyecto",
+    "mutedWhere": "Puedes volver a activarlo en los ajustes de este proyecto, en {{section}}.",
     "new": "Nueva",
     "snooze": "Posponer",
     "snoozeFor": "Posponer durante",

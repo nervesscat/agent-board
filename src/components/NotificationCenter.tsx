@@ -33,6 +33,7 @@ import { formatNumber } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { usePending } from '#/lib/pending'
 import { currentProjectId, useProjects } from '#/lib/project'
+import { UNDO_MS } from '#/lib/undoable'
 import { useRepeatGuard } from '#/lib/useRepeatGuard'
 import { cn } from 'cn'
 
@@ -198,13 +199,27 @@ export function NotificationCenter() {
     onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // `at` goes with it: the toast's Undo is pressed later, maybe on another project's page.
   const mute = useMutation({
-    mutationFn: (item: FeedItem) =>
-      put(`/api/projects/${projectId}/alert-mutes/${item.type}`).then(() => item),
-    onSuccess: (item) => {
-      toast.success(shared.t('notifications.muted', { name: item.typeLabel ?? item.type }))
-      void queryClient.invalidateQueries({ queryKey: ['alert-types', projectId] })
-      return refresh()
+    mutationFn: ({ at, type, muted }: { at: string; type: string; name: string; muted: boolean }) => {
+      const url = `/api/projects/${at}/alert-mutes/${type}`
+      return muted ? put(url) : del(url)
+    },
+    onSuccess: (_, change) => {
+      // One press hides every one of its kind here, and the next ones too.
+      if (change.muted)
+        toast.success(shared.t('notifications.muted', { name: change.name }), {
+          description: shared.t('notifications.mutedWhere', {
+            section: shared.t('notificationSettings.title'),
+          }),
+          duration: UNDO_MS,
+          action: {
+            label: shared.t('annotate.undo'),
+            onClick: () => mute.mutate({ ...change, muted: false }),
+          },
+        })
+      void queryClient.invalidateQueries({ queryKey: ['alert-types', change.at] })
+      return queryClient.invalidateQueries({ queryKey: ['notifications', change.at] })
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -289,7 +304,9 @@ export function NotificationCenter() {
         busy={act.isPending || snooze.isPending}
         onDismiss={dismissOf(item)}
         onSnooze={(ms) => snooze.mutate({ item, ms })}
-        onMute={() => mute.mutate(item)}
+        onMute={() =>
+          mute.mutate({ at: projectId!, type: item.type!, name: item.typeLabel ?? item.type!, muted: true })
+        }
         onAction={(button) => act.mutate({ item, button })}
       />
     )

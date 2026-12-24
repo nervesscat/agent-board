@@ -2676,6 +2676,7 @@
     "notice": "Lưu ý",
     "cannotWait": "Không thể chờ: {{reason}}",
     "muted": "Đã tắt \"{{name}}\" trong dự án này",
+    "mutedWhere": "Có thể bật lại trong cài đặt của dự án này, mục {{section}}.",
     "new": "Mới",
     "snooze": "Hoãn",
     "snoozeFor": "Hoãn trong",

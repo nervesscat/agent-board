@@ -2751,6 +2751,7 @@
     "notice": "Notice",
     "cannotWait": "Cannot wait: {{reason}}",
     "muted": "Muted \"{{name}}\" in this project",
+    "mutedWhere": "You can turn it on again in this project's settings, under {{section}}.",
     "new": "New",
     "snooze": "Snooze",
     "snoozeFor": "Snooze for",

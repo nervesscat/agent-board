@@ -2904,6 +2904,7 @@
     "notice": "Uwaga",
     "cannotWait": "Nie można czekać: {{reason}}",
     "muted": "Wyciszono „{{name}}” w tym projekcie",
+    "mutedWhere": "Włączysz je ponownie w ustawieniach tego projektu, w sekcji {{section}}.",
     "new": "Nowe",
     "snooze": "Odłóż",
     "snoozeFor": "Odłóż na",

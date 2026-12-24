@@ -2676,6 +2676,7 @@
     "notice": "공지",
     "cannotWait": "기다릴 수 없어요: {{reason}}",
     "muted": "이 프로젝트에서 \"{{name}}\" 알림을 음소거했어요",
+    "mutedWhere": "이 프로젝트 설정의 {{section}}에서 다시 켤 수 있어요.",
     "new": "새 알림",
     "snooze": "다시 알림",
     "snoozeFor": "다시 알림 시간",

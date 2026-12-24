@@ -2753,6 +2753,7 @@
     "notice": "Avis",
     "cannotWait": "Attente impossible : {{reason}}",
     "muted": "« {{name}} » mis en sourdine dans ce projet",
+    "mutedWhere": "Vous pouvez le réactiver dans les paramètres de ce projet, sous {{section}}.",
     "new": "Nouveau",
     "snooze": "Reporter",
     "snoozeFor": "Reporter de",
