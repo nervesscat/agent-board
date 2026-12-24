@@ -199,7 +199,11 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     const namedSpans = timeline.spans.filter((s) => s.open || s.autoClosed)
     const namedWaits = timeline.waits.filter((w) => w.open || w.autoClosed)
     const span = [...namedSpans].sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0]
-    const wait = [...waits].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0]
+    // The wait it is on: the open one begun first, else a wait on the human the lease closed at the last signal;
+    // a human's wait is the human's turn until its agent ends it, whatever the lease says.
+    const wait = [...waits, ...timeline.waits.filter((w) => w.autoClosed && w.reason === 'human')].sort(
+      (a, b) => Date.parse(a.start) - Date.parse(b.start),
+    )[0]
     const agents = new Set<string>()
     for (const s of namedSpans) if (s.agent) agents.add(s.agent)
     for (const w of namedWaits) {
@@ -228,12 +232,12 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
   for (const t of tickets) {
     if (closed(t)) continue
     const timeline = timelineOf(t)
-    const { spans, waits, wait, agents, phase, round } = holding(t, timeline)
+    const { spans, wait, agents, phase, round } = holding(t, timeline)
     const heard = timeline.lastHeard
     const live =
       !timeline.stalled &&
       timeline.liveness?.state !== 'lost' &&
-      (spans.length > 0 || waits.length > 0 || (heard !== null && Date.parse(heard.at) >= windowStart))
+      (spans.length > 0 || wait !== undefined || (heard !== null && Date.parse(heard.at) >= windowStart))
     if (!live) continue
     const heardFrom = heardAt(t)
     liveNow.push({
