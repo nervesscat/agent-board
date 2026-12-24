@@ -347,7 +347,8 @@ function humanWords(ticketId: number): string {
  * Whether an agent is still working the ticket after `since` (the question was asked, or the ticket
  * went to the stage it left): any signal of an agent within the lease (the same ten minutes a heartbeat
  * keeps alive, `LEASE_TTL_MINUTES`), apart from the end of a span and the first moments after `since`,
- * which are an agent finishing its turn. The board's own events are not an agent.
+ * which are an agent finishing its turn. The board's own events are not an agent, nor is the beat the
+ * board writes when it starts a run (a run that has ended is not one either).
  */
 function liveAgent(ticketId: number, since: string | null): string | null {
   const now = Date.now()
@@ -366,6 +367,8 @@ function liveAgent(ticketId: number, since: string | null): string | null {
         e.kind !== 'span_end' &&
         e.kind !== 'stage' &&
         !isBoardRecord(e.agent, e.by) &&
+        // The start beat of a run the board started is written under the agent's name, by the board.
+        e.by !== BOARD &&
         !(e.kind === 'heartbeat' && e.note === WAIT_NOTE && !waiting) &&
         fresh(e.at),
     )

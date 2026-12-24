@@ -1898,6 +1898,48 @@ describe('resume templates: the session an answer continues', () => {
     })
   })
 
+  it('a second answer after a failed template run starts a run: the start beat the board wrote is no live agent', async () => {
+    const spawned: unknown[] = []
+    resume.setResumeRunner({
+      spawn: (opts) => {
+        spawned.push(opts)
+        return { pid: 4242, exited: Promise.resolve(1) }
+      },
+      killTree: async () => {},
+      alive: () => true,
+      identity: () => null,
+    })
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Two questions', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const first = ask(ticket.id, 'Which?')
+    const second = ask(ticket.id, 'And which?')
+    // Both questions were asked, and the agent ended its turn, a while ago (its own records with them).
+    const longAgo = new Date(Date.now() - 5 * 60_000).toISOString()
+    for (const p of [first, second])
+      dbm.db
+        .update(dbm.schema.updates)
+        .set({ createdAt: longAgo })
+        .where(eq(dbm.schema.updates.id, p.id))
+        .run()
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: longAgo })
+      .where(eq(dbm.schema.ticketEvents.ticketId, ticket.id))
+      .run()
+    features.decide(first.id, 0, '', HUMAN)
+    await until(() => rowsOf(ticket.id).at(-1)?.state === 'failed')
+    features.decide(second.id, 0, '', HUMAN)
+    expect(rowsOf(ticket.id).at(-1)!.state).not.toBe('skipped')
+    expect(spawned).toHaveLength(2)
+    await until(() => rowsOf(ticket.id).at(-1)?.state === 'failed')
+  })
+
   it('an answer resumes the stored id after the record holds other text, while its file is still there', async () => {
     const calls = stubRunner()
     claudeConfigForTest()
