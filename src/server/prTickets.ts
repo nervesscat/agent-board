@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { StageKind } from '#/lib/constants'
@@ -203,6 +203,29 @@ export function movePrTicket(pr: Pr, status: PrTicketStatus, actor = 'board') {
     refType: 'ticket',
     refId: own.id,
   })
+}
+
+/**
+ * A PR's own ticket that a feature ticket took over (the board cancelled it then) goes back to the PR's status once no
+ * feature ticket names the PR. Only a cancellation the board made is undone: one a person or an agent made stays.
+ */
+export function reopenPrTicket(pr: Pr, status: PrTicketStatus) {
+  const own = ownTicketOf(pr)
+  const cancel = firstOfKind(listStages(pr.projectId), 'cancelled')
+  if (!own || !cancel || own.status !== cancel.key || !cancelledByBoard(own.id, cancel.key)) return
+  movePrTicket(pr, status)
+}
+
+/** Whether the ticket's last move into a stage was the board's own (its takeover of a PR, not a person's move). */
+function cancelledByBoard(ticketId: number, stageKey: string) {
+  const last = db
+    .select({ toStage: schema.ticketEvents.toStage, how: schema.ticketEvents.how })
+    .from(schema.ticketEvents)
+    .where(and(eq(schema.ticketEvents.ticketId, ticketId), eq(schema.ticketEvents.kind, 'stage')))
+    .orderBy(desc(schema.ticketEvents.id))
+    .limit(1)
+    .get()
+  return last?.toStage === stageKey && last.how === 'board'
 }
 
 /**

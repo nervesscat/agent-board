@@ -27,6 +27,7 @@ import {
   movePrTicket,
   openPrTickets,
   prTicketOf,
+  reopenPrTicket,
   repoRowsOf,
   type PrTicketStatus,
 } from './prTickets'
@@ -519,6 +520,19 @@ const queueState = (pr: Pick<schema.Pr, 'open' | 'mergedAt' | 'hold' | 'reviewSt
  */
 async function syncPrTickets(projectId: number, changes: RowChange[], explicit: boolean) {
   openPrTickets(projectId, prStatus)
+  // The tickets of open PRs that a feature ticket took over, and that no feature ticket names any more, are live again.
+  const stages = listStages(projectId)
+  for (const t of db
+    .select()
+    .from(schema.tickets)
+    .where(and(eq(schema.tickets.projectId, projectId), isNotNull(schema.tickets.prId)))
+    .all()) {
+    const pr =
+      kindOf(stages, t.status) === 'cancelled'
+        ? db.select().from(schema.prs).where(eq(schema.prs.id, t.prId!)).get()
+        : undefined
+    if (pr?.open) reopenPrTicket(pr, prStatus(pr))
+  }
   const left: RowChange[] = []
   for (const c of changes) {
     const from = queueState(c.before)

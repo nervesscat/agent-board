@@ -1197,6 +1197,25 @@ describe('PR tickets', () => {
     expect(byNumber(9).tickets).toEqual([])
   })
 
+  it('is live again at the next refresh once no feature ticket names its PR, and a ticket cancelled by hand stays cancelled', async () => {
+    const features = await import('./features')
+    const { projectId } = await queueProject('pr-ticket-live-again')
+    found = [ghPr(1), ghPr(2), ghPr(3), ghPr(4)]
+    await prs.refreshPrs(projectId)
+    // PR 1 is named, then renumbered to PR 2; PR 3 is named, then its feature ticket is deleted.
+    const renumbered = features.createTicket(projectId, { title: 'renumbered', prNumber: 1 }, 'claude')
+    features.updateTicket(renumbered.id, { prNumber: 2 }, 'claude', { agent: true })
+    const deleted = features.createTicket(projectId, { title: 'deleted', prNumber: 3 }, 'claude')
+    features.deleteTicket(deleted.id, 'enrique')
+    // PR 4's own ticket is cancelled by hand: no feature ticket names it, and it stays cancelled.
+    features.updateTicket((await storedPr(projectId, 4)).ticket!.id, { status: 'cancelled' }, 'enrique')
+    await prs.refreshPrs(projectId)
+    expect((await storedPr(projectId, 1)).ticket).toMatchObject({ status: 'todo' })
+    expect((await storedPr(projectId, 3)).ticket).toMatchObject({ status: 'todo' })
+    expect((await storedPr(projectId, 2)).ticket).toMatchObject({ status: 'cancelled' })
+    expect((await storedPr(projectId, 4)).ticket).toMatchObject({ status: 'cancelled' })
+  })
+
   it("gives no ticket to a PR a feature ticket names in another of its repos, and posts that PR's reviews on it", async () => {
     const { db, schema } = await import('#/db')
     const features = await import('./features')
