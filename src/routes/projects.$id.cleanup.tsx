@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading } from '#/components/Loading'
+import { CutPath, PathText } from '#/components/PathText'
 import { ReachBadge } from '#/components/ReachBadge'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
@@ -418,7 +419,11 @@ function Cleanup() {
                           >
                             <div className="flex items-center gap-1 truncate font-mono text-[11px]">
                               <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
-                              <span className="truncate">{w.main ? tr('cleanup.mainCheckout') : w.path}</span>
+                              {w.main ? (
+                                <span className="truncate">{tr('cleanup.mainCheckout')}</span>
+                              ) : (
+                                <CutPath path={w.path} />
+                              )}
                             </div>
                           </Tip>
                         ))}
@@ -524,9 +529,11 @@ function Cleanup() {
                               >
                                 <div className="flex items-center gap-1 truncate font-mono text-[11px]">
                                   <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
-                                  <span className="truncate">
-                                    {w.main ? tr('cleanup.mainCheckout') : w.path}
-                                  </span>
+                                  {w.main ? (
+                                    <span className="truncate">{tr('cleanup.mainCheckout')}</span>
+                                  ) : (
+                                    <CutPath path={w.path} />
+                                  )}
                                 </div>
                               </Tip>
                             ))}
@@ -725,9 +732,7 @@ function Cleanup() {
                 {data.untracked.map((w) => (
                   <li key={w.path} className="flex flex-wrap items-center gap-2 font-mono text-xs">
                     <span className="text-muted-foreground">{w.repo}</span>
-                    <Tip content={w.path}>
-                      <span className="truncate">{w.path}</span>
-                    </Tip>
+                    <PathText path={w.path} />
                     <span className="text-muted-foreground">
                       {w.branch ?? (w.head ? tr('cleanup.detached', { sha: shortSha(w.head) }) : '')}
                     </span>

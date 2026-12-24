@@ -1,7 +1,9 @@
+import path from 'node:path'
+
 import type { Page } from '@playwright/test'
 
 import type { TicketFull, TicketGit } from '#/lib/api'
-import { commitFile, git } from './env'
+import { commitFile, e2eEnv, git } from './env'
 import { expect, ok, test } from './fixtures'
 
 /** What the Branch and Workspaces cards said, at every change of the page from now on. */
@@ -89,4 +91,52 @@ test('the ticket page shows a ticket’s git state only under that ticket, and a
   expect(first?.branch).toContain(a.sha)
   expect(first?.branch).toContain('vs base')
   expect(first?.workspaces).toContain(a.workspace)
+})
+
+test('a worktree on the ticket’s own branch is as far from the base as the ticket, and shows its last folder', async ({
+  page,
+  project,
+  human,
+}) => {
+  const branch = `e2e-${project.id}-far`
+  const first = commitFile('main', 'far-1.txt', 'far\n', 'first commit')
+  const sha = commitFile(first, 'far-2.txt', 'far\n', 'second commit')
+  git('update-ref', `refs/heads/${branch}`, sha)
+  const folder = `parcel-labels-${project.id}`
+  const tree = path.join(e2eEnv().root, 'worktrees', 'of-a-project-with-a-long-name', folder)
+  git('worktree', 'add', '-q', tree, branch)
+  const t = await ok<TicketFull>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Print the labels', status: 'in_progress', branch },
+    }),
+  )
+  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'worktree', branch, path: tree } }))
+  await expect
+    .poll(async () => (await ok<TicketGit>(human.get(`/api/tickets/${t.id}/git`))).workspaces[0]?.info?.sha)
+    .toBe(sha)
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = (title: string) =>
+    page.getByRole('heading', { level: 2, name: new RegExp(`^${title}`) }).locator('..')
+  for (const title of ['Branch', 'Workspaces']) {
+    await expect(card(title)).toContainText('+2 / −0 vs base')
+    await expect(card(title)).toContainText('2 commits not in main')
+  }
+
+  // The path is too long for the card: its start goes, the folder that names the worktree stays.
+  const shown = await card('Workspaces')
+    .getByText(folder)
+    .evaluate((el) => {
+      const text = el.firstChild!
+      const box = el.parentElement!.getBoundingClientRect()
+      const at = (from: number, to: number) => {
+        const range = document.createRange()
+        range.setStart(text, from)
+        range.setEnd(text, to)
+        const r = range.getBoundingClientRect()
+        return r.left >= box.left - 1 && r.right <= box.right + 1
+      }
+      const all = text.textContent!
+      return { start: at(0, 1), folder: at(all.lastIndexOf('/') + 1, all.length) }
+    })
+  expect(shown).toEqual({ start: false, folder: true })
 })

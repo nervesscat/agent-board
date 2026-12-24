@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { BrowseButton } from '#/components/FolderPicker'
+import { PathText } from '#/components/PathText'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -83,7 +84,7 @@ export function ProjectFolders({ projectId, folders }: { projectId: string; fold
             <li key={f.id} className="flex items-start gap-2 text-sm" aria-label={f.name}>
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="break-words font-medium">{f.name}</div>
-                <div className="truncate font-mono text-xs text-muted-foreground">{f.path}</div>
+                <PathText path={f.path} className="font-mono text-xs text-muted-foreground" />
               </div>
               <Tip content={t('projectSettings.folders.edit')}>
                 <Button

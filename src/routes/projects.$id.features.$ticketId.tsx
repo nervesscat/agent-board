@@ -72,6 +72,7 @@ import { NewTicket } from '#/components/NewTicket'
 import { NotFound } from '#/components/NotFound'
 import { hasGitSide } from '#/lib/kinds'
 import { cn } from '#/lib/utils'
+import { PathText } from '#/components/PathText'
 import { PendingFiles, UnsentFiles, useFileDrop } from '#/components/PendingFiles'
 import { ResumeCard, useTicketResume } from '#/components/ResumeCard'
 import { RunsCard, useTicketRuns } from '#/components/RunsCard'
@@ -3522,11 +3523,10 @@ function WorkspacesPanel({
               )}
               {w.info && <Info info={w.info} />}
               {w.worktree && (
-                <Tip content={w.worktree.path}>
-                  <div className="truncate font-mono text-[11px] text-muted-foreground">
-                    {w.worktree.path}
-                  </div>
-                </Tip>
+                <PathText
+                  path={w.worktree.path}
+                  className="mt-1 font-mono text-[11px] text-muted-foreground"
+                />
               )}
             </li>
           ))}
