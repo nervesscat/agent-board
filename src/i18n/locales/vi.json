@@ -1300,8 +1300,7 @@
       "copy": "Sao chép ảnh"
     },
     "attachments": {
-      "notesOn": "Ghi chú trên {{name}}",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "Ghi chú trên {{name}}"
     },
     "grid": {
       "open": "Mở {{name}}",

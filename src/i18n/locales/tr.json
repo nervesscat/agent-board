@@ -1341,8 +1341,7 @@
       "copy": "Görseli kopyala"
     },
     "attachments": {
-      "notesOn": "Notlar: {{name}}",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "Notlar: {{name}}"
     },
     "grid": {
       "open": "Aç: {{name}}",

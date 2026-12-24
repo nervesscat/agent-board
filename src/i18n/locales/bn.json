@@ -1341,8 +1341,7 @@
       "copy": "ছবি কপি"
     },
     "attachments": {
-      "notesOn": "{{name}}-এর নোট",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "{{name}}-এর নোট"
     },
     "grid": {
       "open": "{{name}} খুলুন",

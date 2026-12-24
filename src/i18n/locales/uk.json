@@ -1423,8 +1423,7 @@
       "copy": "Копіювати зображення"
     },
     "attachments": {
-      "notesOn": "Нотатки до {{name}}",
-      "sizeKb": "{{kb}} КБ"
+      "notesOn": "Нотатки до {{name}}"
     },
     "grid": {
       "open": "Відкрити {{name}}",

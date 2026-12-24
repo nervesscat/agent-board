@@ -1300,8 +1300,7 @@
       "copy": "Salin gambar"
     },
     "attachments": {
-      "notesOn": "Catatan pada {{name}}",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "Catatan pada {{name}}"
     },
     "grid": {
       "open": "Buka {{name}}",

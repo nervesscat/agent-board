@@ -1341,8 +1341,7 @@
       "copy": "चित्र कॉपी करा"
     },
     "attachments": {
-      "notesOn": "{{name}} वरील नोट्स",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "{{name}} वरील नोट्स"
     },
     "grid": {
       "open": "{{name}} उघडा",

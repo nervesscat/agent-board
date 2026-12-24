@@ -1341,8 +1341,7 @@
       "copy": "படத்தை நகலெடு"
     },
     "attachments": {
-      "notesOn": "{{name}} குறிப்புகள்",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "{{name}} குறிப்புகள்"
     },
     "grid": {
       "open": "{{name}} திற",

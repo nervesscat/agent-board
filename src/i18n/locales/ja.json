@@ -1300,8 +1300,7 @@
       "copy": "画像をコピー"
     },
     "attachments": {
-      "notesOn": "{{name}} のメモ",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "{{name}} のメモ"
     },
     "grid": {
       "open": "{{name}} を開く",

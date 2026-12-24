@@ -1341,8 +1341,7 @@
       "copy": "చిత్రం కాపీ"
     },
     "attachments": {
-      "notesOn": "{{name}} నోట్స్",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "{{name}} నోట్స్"
     },
     "grid": {
       "open": "{{name}} తెరువు",

@@ -1300,8 +1300,7 @@
       "copy": "复制图片"
     },
     "attachments": {
-      "notesOn": "{{name}} 的批注",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "{{name}} 的批注"
     },
     "grid": {
       "open": "打开 {{name}}",

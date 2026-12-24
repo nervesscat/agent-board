@@ -1341,8 +1341,7 @@
       "copy": "Copia immagine"
     },
     "attachments": {
-      "notesOn": "Note su {{name}}",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "Note su {{name}}"
     },
     "grid": {
       "open": "Apri {{name}}",
