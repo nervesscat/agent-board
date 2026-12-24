@@ -43,6 +43,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -381,6 +382,7 @@ function TicketPage() {
   // A state, not a ref: after the skeleton the page draws a new nav, and the observer must watch that one.
   const [crumbs, setCrumbs] = useState<HTMLElement | null>(null)
   const crumbsAway = useCrumbsAway(crumbs, t !== undefined, ticketId)
+  useShortHeader(crumbs, crumbsAway)
   useEffect(() => {
     if (!drawn || !anchor || anchoredPost === null || laneFeed || foldedFor.current === anchor.hash) return
     if (t.lanes.length && !t.updates.some((u) => u.id === anchoredPost)) {
@@ -487,7 +489,7 @@ function TicketPage() {
             Its padding keeps the title off the top bar's edge; the margins take it back at rest. */}
       <header
         ref={measureHeader}
-        className="sticky top-[calc(3rem+1px+env(safe-area-inset-top))] z-10 -mb-2 -mt-6 flex flex-wrap items-start gap-3 bg-background pb-2 pt-6"
+        className="sticky top-[calc(3rem+1px+env(safe-area-inset-top))] z-10 -mb-2 -mt-6 flex flex-wrap items-start gap-3 bg-background pb-2 pt-6 max-sm:data-short:[&_h1]:line-clamp-2"
       >
         {/* The page's breadcrumbs, on a line above the title, while the page's own are scrolled away. The
               header's top padding is the page's gap above it (the margin takes it back at rest), so this
@@ -767,6 +769,35 @@ function useCrumbsAway(crumbs: HTMLElement | null, drawn: boolean, ticketId: str
     }
   }, [crumbs, drawn, ticketId])
   return away
+}
+
+/**
+ * On a phone the header that stays over the page shows two lines of a long title (`data-short`), so the page keeps
+ * most of the screen. What the header gives up stays as its margin: the page under it does not move.
+ */
+function useShortHeader(crumbs: HTMLElement | null, short: boolean) {
+  useLayoutEffect(() => {
+    const header = crumbs?.parentElement?.querySelector('header')
+    if (!header || !short) return
+    const whole = () => {
+      delete header.dataset.short
+      header.style.marginBottom = ''
+    }
+    const fit = () => {
+      whole()
+      const height = header.offsetHeight
+      header.dataset.short = ''
+      const given = height - header.offsetHeight
+      if (given) header.style.marginBottom = `calc(${getComputedStyle(header).marginBottom} + ${given}px)`
+    }
+    fit()
+    const resized = new ResizeObserver(fit)
+    resized.observe(header)
+    return () => {
+      resized.disconnect()
+      whole()
+    }
+  }, [crumbs, short])
 }
 
 /**

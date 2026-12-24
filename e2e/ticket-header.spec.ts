@@ -191,6 +191,34 @@ test.describe('on a phone', () => {
     ).toBe(false)
   })
 
+  test('a title of many lines shows two in the stuck header, and the page under it does not move', async ({
+    page,
+    api,
+    human,
+  }) => {
+    const words = 'recalculate the price, the delivery date and the tax when the country changes '
+    const t = await longTicket(api, human, words.repeat(2).trim())
+    await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
+    const whole = (await box(title(page))).height
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight)
+    const before = await height()
+    const post = page.getByRole('article').filter({ hasText: 'Post 9.' })
+    const place = async () => (await box(post)).y + (await page.evaluate(() => window.scrollY))
+    const at = await place()
+
+    await scrollTo(page, 900)
+    await expect.poll(async () => (await box(title(page))).height).toBeLessThan(whole / 2)
+    expect((await box(ticketHeader(page))).height).toBeLessThan(page.viewportSize()!.height / 3)
+    await expectStuck(page)
+    expect(await height()).toBe(before)
+    expect(Math.abs((await place()) - at)).toBeLessThanOrEqual(1)
+
+    // Back at the top, the whole title.
+    await scrollTo(page, 0)
+    await expect.poll(async () => (await box(title(page))).height).toBe(whole)
+    expect(await height()).toBe(before)
+  })
+
   test('a question to answer adds no row to the header', async ({ page, api, agent, human }) => {
     const t = await longTicket(api, human, 'Ask while the page scrolls')
     await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
