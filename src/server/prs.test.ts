@@ -502,6 +502,54 @@ describe('the queue', () => {
     expect(ticketOf(rowOf(web.id, 1).id).status).toBe('blocked')
   })
 
+  it('a repo moved to another project while its PRs refresh stores nothing in the project it left', async () => {
+    const { db, schema } = await import('#/db')
+    const repos = await import('./repos')
+    const from = db.insert(schema.projects).values({ name: 'move-from' }).returning().get().id
+    const to = db.insert(schema.projects).values({ name: 'move-to' }).returning().get().id
+    const repo = db
+      .insert(schema.repos)
+      .values({
+        projectId: from,
+        name: 'app',
+        repoPath: '/r/moving',
+        baseBranch: 'main',
+        githubRepo: 'acme/app',
+      })
+      .returning()
+      .get()
+    found = [theirs(1)]
+    // The refresh of the old project waits on GitHub's search; the repo moves meanwhile.
+    let release = () => {}
+    holdNext.set('/r/moving', new Promise<void>((resolve) => (release = resolve)))
+    const refreshing = prs.refreshPrs(from, { explicit: true })
+    await vi.waitFor(() => expect(searches.get('/r/moving')).toBe(1))
+    await repos.updateRepo(repo.id, { projectId: to }, 'enrique')
+    release()
+    await refreshing
+    const prsIn = (projectId: number) =>
+      db
+        .select()
+        .from(schema.prs)
+        .all()
+        .filter((p) => p.projectId === projectId)
+        .map((p) => p.number)
+    const ticketsIn = (projectId: number) =>
+      db
+        .select()
+        .from(schema.tickets)
+        .all()
+        .filter((t) => t.projectId === projectId && t.prId !== null).length
+    expect(prsIn(from)).toEqual([])
+    expect(ticketsIn(from)).toBe(0)
+    // The project the repo is in now stores its PRs, with their tickets, and the old one still has none.
+    await prs.refreshPrs(to, { explicit: true })
+    expect(prsIn(to)).toEqual([1])
+    expect(ticketsIn(to)).toBe(1)
+    expect(prsIn(from)).toEqual([])
+    expect(ticketsIn(from)).toBe(0)
+  })
+
   it('a refresh that cannot read my GitHub login fails and keeps the stored rows as they were', async () => {
     const { db, schema } = await import('#/db')
     const projectId = db.insert(schema.projects).values({ name: 'login-read' }).returning().get().id

@@ -757,6 +757,13 @@ async function applyRepoPrs(
   const statuses = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
   // Hidden while GitHub answered about the rows that left: nothing is stored and nothing triggers.
   if (!explicit && !moduleOn(projectId, 'nav.prs')) return []
+  // The repo moved to another project (or went) while GitHub answered: its PRs are not this project's to store.
+  const now = db
+    .select({ projectId: schema.repos.projectId })
+    .from(schema.repos)
+    .where(eq(schema.repos.id, repo.id))
+    .get()
+  if (now?.projectId !== projectId) return []
   // The rows that leave the open queue now.
   const left: schema.Pr[] = []
   const changes: RowChange[] = []
