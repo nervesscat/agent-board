@@ -254,7 +254,7 @@ describe('LastHeard', () => {
         at: at('12:23'),
         agent: 'claude',
         by: '',
-        kind: 'span',
+        kind: 'span_end',
         phase: 'review',
         reason: '',
         note: '',
