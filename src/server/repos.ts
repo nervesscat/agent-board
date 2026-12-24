@@ -80,6 +80,17 @@ export function githubSlug(url: string): string | null {
   return m ? `${m[1]}/${m[2]}` : null
 }
 
+/**
+ * A checkout's GitHub `owner/name`: what gh says, else the GitHub origin the checkout has (read from git, so it needs
+ * no gh). Null when neither says: no GitHub remote, or gh out of reach and no GitHub origin.
+ */
+export async function githubNameOf(repoPath: string): Promise<string | null> {
+  const named = await repoNameWithOwner(repoPath)
+  if (named) return named
+  const origin = await originUrl(repoPath)
+  return origin ? githubSlug(origin) : null
+}
+
 /** A GitHub `owner/name`, as `githubRepo` is given. */
 const GITHUB_REPO = /^[\w.-]+\/[\w.-]+$/
 
@@ -375,7 +386,7 @@ export async function createRepo(
       ? createProject({ name: input.projectName }, actor).id
       : null
   if (!projectId) throw new HttpError(400, 'give projectId or projectName')
-  const githubRepo = await repoNameWithOwner(input.repoPath)
+  const githubRepo = await githubNameOf(input.repoPath)
   const firstBefore = listRepos(projectId)[0]?.id
   const row = db
     .insert(schema.repos)
@@ -413,9 +424,9 @@ export async function updateRepo(
   const repath = !!patch.repoPath && patch.repoPath !== before.repoPath
   if (patch.repoPath && repath) {
     assertRepo(patch.repoPath)
-    // A slug the caller checked is stored as given, not looked up again with gh. When gh cannot say (signed out,
-    // or GitHub out of reach), the name the repo has is kept: a failed lookup says nothing about the new checkout.
-    set.githubRepo = patch.githubRepo ?? ((await repoNameWithOwner(patch.repoPath)) || before.githubRepo)
+    // A slug the caller checked is stored as given, not looked up again with gh. The new checkout's own name is read,
+    // from gh or else its GitHub origin: the old checkout's name says nothing about this one. Null when neither says.
+    set.githubRepo = patch.githubRepo ?? (await githubNameOf(patch.repoPath))
   }
   const moved = patch.projectId !== undefined && patch.projectId !== before.projectId
   // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.

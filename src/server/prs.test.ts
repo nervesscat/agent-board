@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import os from 'node:os'
@@ -24,6 +25,13 @@ let ghMissing = false
 let states: Record<number, 'OPEN' | 'CLOSED' | 'MERGED'> = {}
 // The GitHub name each checkout's `gh repo view` answers; a checkout not here cannot be seen (gh signed out).
 let githubNames: Record<string, string> = {}
+/** A git checkout in a new folder, with its origin when one is given. */
+function gitCheckout(origin?: string) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-checkout-'))
+  execFileSync('git', ['init', '-q', dir])
+  if (origin) execFileSync('git', ['-C', dir, 'remote', 'add', 'origin', origin])
+  return dir
+}
 // A checkout whose next search waits for its promise, once: a test holds one refresh's read while another runs.
 let holdNext = new Map<string, Promise<void>>()
 // How many searches each checkout has had.
@@ -634,12 +642,91 @@ describe('the queue', () => {
       })
       .returning()
       .get()
-    // A checkout at the new path, with no GitHub answer for it (gh is out of reach).
-    const moved = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-moved-'))
-    fs.mkdirSync(path.join(moved, '.git'))
+    // A checkout of the same GitHub repo at the new path, with no answer from gh (it is out of reach): its origin says.
+    const moved = gitCheckout('https://github.com/acme/shop.git')
     githubNames = {}
     const updated = await repos.updateRepo(repo.id, { repoPath: moved }, 'enrique')
     expect(updated).toMatchObject({ repoPath: moved, githubRepo: 'acme/shop' })
+  })
+
+  it("takes the new checkout's GitHub name when its path is changed while gh cannot reach GitHub, not the old one's", async () => {
+    const { db, schema } = await import('#/db')
+    const repos = await import('./repos')
+    const projectId = db.insert(schema.projects).values({ name: 'path edit other repo' }).returning().get().id
+    const repo = db
+      .insert(schema.repos)
+      .values({
+        projectId,
+        name: 'wrong',
+        repoPath: '/r/wrong-old',
+        baseBranch: 'main',
+        githubRepo: 'acme/wrong',
+      })
+      .returning()
+      .get()
+    githubNames = {}
+    const updated = await repos.updateRepo(
+      repo.id,
+      { repoPath: gitCheckout('https://github.com/acme/right.git') },
+      'enrique',
+    )
+    expect(updated.githubRepo).toBe('acme/right')
+  })
+
+  it('leaves a repo without a GitHub name when its new checkout has no GitHub remote, and the refresh still answers', async () => {
+    const { db, schema } = await import('#/db')
+    const repos = await import('./repos')
+    const projectId = db.insert(schema.projects).values({ name: 'path edit no remote' }).returning().get().id
+    const repo = db
+      .insert(schema.repos)
+      .values({
+        projectId,
+        name: 'cold',
+        repoPath: '/r/cold-old',
+        baseBranch: 'main',
+        githubRepo: 'acme/cold',
+      })
+      .returning()
+      .get()
+    githubNames = {}
+    const updated = await repos.updateRepo(repo.id, { repoPath: gitCheckout() }, 'enrique')
+    expect(updated.githubRepo).toBeNull()
+    expect(await prs.listPrs(projectId, { refresh: true })).toEqual([])
+  })
+
+  it('does not fail the refresh of a project when a repo with no name is removed while its name is looked up', async () => {
+    const { db, schema } = await import('#/db')
+    const projectId = db
+      .insert(schema.projects)
+      .values({ name: 'removed while looked up' })
+      .returning()
+      .get().id
+    const gone = db
+      .insert(schema.repos)
+      .values({ projectId, name: 'gone', repoPath: '/r/removed-while-looked-up', baseBranch: 'main' })
+      .returning()
+      .get()
+    db.insert(schema.repos)
+      .values({
+        projectId,
+        name: 'kept',
+        repoPath: '/r/kept-while-looked-up',
+        baseBranch: 'main',
+        githubRepo: 'acme/kept',
+      })
+      .run()
+    foundIn = { '/r/kept-while-looked-up': [ghPr(1)] }
+    githubNames = {}
+    // The repo is removed by the time its name comes back from gh.
+    Object.defineProperty(githubNames, '/r/removed-while-looked-up', {
+      enumerable: true,
+      get: () => {
+        db.delete(schema.repos).where(eq(schema.repos.id, gone.id)).run()
+        return 'acme/gone'
+      },
+    })
+    const queue = await prs.listPrs(projectId, { refresh: true })
+    expect(queue.map((p) => p.number)).toEqual([1])
   })
 
   it('says a repo folder that is gone is gone, not that gh is missing', async () => {
