@@ -129,9 +129,14 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [items, setItems] = useState(saved)
-  // The list in effect follows the project: a change of its kinds changes the built-in phases it has.
+  // The list in effect follows the project: a change of its kinds changes the built-in phases it has. A list the
+  // person has edited and not saved is kept as it is; one they did not edit takes the saved list.
   const savedKey = saved.join('\n')
-  useEffect(() => setItems(saved), [savedKey])
+  const [syncedKey, setSyncedKey] = useState(savedKey)
+  if (syncedKey !== savedKey) {
+    setSyncedKey(savedKey)
+    if (items.join('\n') === syncedKey) setItems(saved)
+  }
   const [text, setText] = useState('')
   // What Save would store: the list with what is typed and not yet added.
   const phases = addTasks(items, text)
