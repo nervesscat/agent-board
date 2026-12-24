@@ -67,6 +67,27 @@ test('a task removed by mistake comes back to its place, with its subtasks and i
   await expect.poll(read).toEqual(all.slice(1, 3))
 })
 
+test('of two removed one after the other, each has its own Undo within reach, on another page too', async ({
+  page,
+  project,
+  human,
+}) => {
+  for (const n of [1, 2, 3])
+    await ok(
+      human.post(`/api/projects/${project.id}/notes`, { data: { label: `Fact ${n}`, body: `Text ${n}` } }),
+    )
+  await page.goto(`/projects/${project.id}`)
+  const card = section(page, 'Notes')
+  await card.getByRole('button', { name: 'Delete Fact 1' }).click()
+  await card.getByRole('button', { name: 'Delete Fact 2' }).click()
+  await page.getByRole('link', { name: 'Roadmap', exact: true }).first().click()
+  await undo(page, 'Fact 1')
+  const labels = async () =>
+    (await ok<ProjectNote[]>(human.get(`/api/projects/${project.id}/notes`))).map((note) => note.label)
+  await expect.poll(labels).toEqual(['Fact 1', 'Fact 3'])
+  await expect(removed(page, 'Fact 2')).toHaveCount(0)
+})
+
 test('a note deleted by mistake comes back, from the card and from the window over it', async ({
   page,
   project,

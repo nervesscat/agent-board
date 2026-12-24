@@ -3,10 +3,14 @@
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from 'lucide-react'
 
+import { useSeveralUndos } from '#/lib/undoable'
+
 const Toaster = ({ ...props }: ToasterProps) => {
+  const severalUndos = useSeveralUndos()
   return (
     <Sonner
       theme="system"
+      expand={severalUndos}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
