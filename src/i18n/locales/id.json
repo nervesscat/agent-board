@@ -842,6 +842,7 @@
     "reviewedBy": "ditinjau oleh {{name}} {{when}}",
     "hideChange": "Sembunyikan perubahan",
     "showChange": "Tampilkan perubahan",
+    "changedMeanwhile": "Teks ini berubah saat Anda mengeditnya. Jika disimpan, teks Anda menggantikan yang baru.",
     "reviewed": "Ditinjau",
     "revertTip": "Kembalikan instruksi seperti sebelum perubahan ini",
     "revertBlocked": "Instruksi berubah lagi sejak itu: batalkan perubahan yang lebih baru dulu",

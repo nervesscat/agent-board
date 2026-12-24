@@ -842,6 +842,7 @@
     "reviewedBy": "được {{name}} xem {{when}}",
     "hideChange": "Ẩn thay đổi",
     "showChange": "Hiện thay đổi",
+    "changedMeanwhile": "Văn bản này đã thay đổi trong khi bạn đang sửa. Nếu lưu, bản của bạn sẽ thay thế bản mới.",
     "reviewed": "Đã xem",
     "revertTip": "Đưa hướng dẫn về như trước thay đổi này",
     "revertBlocked": "Hướng dẫn đã đổi lại từ đó: hãy hoàn tác thay đổi sau trước",

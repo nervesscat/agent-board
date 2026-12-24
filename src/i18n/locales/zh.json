@@ -842,6 +842,7 @@
     "reviewedBy": "{{when}}由 {{name}} 评审",
     "hideChange": "隐藏更改",
     "showChange": "显示更改",
+    "changedMeanwhile": "你编辑期间，这段文字已被更改。保存后，你的文字会取代新的文字。",
     "reviewed": "已评审",
     "revertTip": "把说明恢复成此次更改之前的样子",
     "revertBlocked": "说明此后又被更改：请先还原之后的更改",

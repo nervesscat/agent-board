@@ -842,6 +842,7 @@
     "reviewedBy": "검토: {{name}}, {{when}}",
     "hideChange": "변경 숨기기",
     "showChange": "변경 보기",
+    "changedMeanwhile": "편집하는 동안 이 텍스트가 바뀌었어요. 저장하면 내 텍스트가 새 텍스트를 대신해요.",
     "reviewed": "검토됨",
     "revertTip": "이 변경 이전의 지침으로 되돌려요",
     "revertBlocked": "그 후 지침이 다시 바뀌었어요. 나중 변경을 먼저 되돌리세요",

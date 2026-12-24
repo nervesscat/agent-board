@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { FolderGit2, Pencil } from 'lucide-react'
-import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { InstructionsHistory, instructionChangesKey } from '#/components/InstructionsHistory'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
@@ -17,6 +17,7 @@ import { errorMessage, patch } from '#/lib/api'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
+import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import { useHydrated } from '#/lib/useHydrated'
 
 export const Route = createFileRoute('/projects/$id/instructions')({ component: InstructionsPage })
@@ -92,31 +93,31 @@ function InstructionsPage() {
 function Instructions({ projectId, saved }: { projectId: string; saved: string }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [editing, setEditing] = useState(false)
-  const [body, setBody] = useState(saved)
-  const dirty = editing && body !== saved
-  const { cancel, question } = useDiscardChanges(dirty, () => setEditing(false), {
+  // An orchestrator may rewrite them while a person has them open: src/lib/sharedText.ts.
+  const { editing, text: body, setText: setBody, from, edit: open, close, dirty } = useSharedText(saved)
+  const { cancel, question } = useDiscardChanges(dirty, close, {
     why: t('instructions.discardDescription'),
   })
   const save = useMutation({
-    mutationFn: (instructions: string) => patch(`/api/projects/${projectId}`, { instructions }),
+    mutationFn: (instructions: string) =>
+      patch(`/api/projects/${projectId}`, { instructions, instructionsWas: saved }),
     onSuccess: async () => {
       qc.invalidateQueries({ queryKey: ['projects'] })
       qc.invalidateQueries({ queryKey: instructionChangesKey(projectId) })
       // Back to reading once the saved text is the one shown.
       await qc.invalidateQueries({ queryKey: ['project', projectId] })
-      setEditing(false)
+      close()
       toast.success(t('common.saved'))
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    // Changed since this page last read them: read again, and the notice over the editor says so.
+    onError: (err) =>
+      wasChangedMeanwhile(err)
+        ? qc.invalidateQueries({ queryKey: ['project', projectId] })
+        : toast.error(errorMessage(err)),
   })
-  const open = () => {
-    setBody(saved)
-    setEditing(true)
-  }
   const submit = () => {
     if (save.isPending) return
-    if (body === saved) setEditing(false)
+    if (body === saved) close()
     else save.mutate(body)
   }
   return (
@@ -141,6 +142,7 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
             label={t('instructions.sectionLabel')}
             placeholder={t('instructions.placeholder')}
           />
+          <ChangedMeanwhile from={from} saved={saved} mine={body} />
           <div className="flex items-center justify-end gap-2">
             <span className="mr-auto text-xs text-muted-foreground" aria-live="polite">
               {dirty ? t('instructions.unsavedHint') : t('instructions.noChangesHint')}

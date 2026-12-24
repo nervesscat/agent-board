@@ -853,6 +853,7 @@
     "reviewedBy": "reviewed by {{name}} {{when}}",
     "hideChange": "Hide the change",
     "showChange": "Show the change",
+    "changedMeanwhile": "This text was changed while you were editing it. Saving puts yours in its place.",
     "reviewed": "Reviewed",
     "revertTip": "Put the instructions back as they were before this change",
     "revertBlocked": "The instructions changed again since: revert the later change first",

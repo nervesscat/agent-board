@@ -853,6 +853,7 @@
     "reviewedBy": "validée par {{name}} {{when}}",
     "hideChange": "Masquer la modification",
     "showChange": "Afficher la modification",
+    "changedMeanwhile": "Ce texte a été modifié pendant que vous l’éditiez. À l’enregistrement, le vôtre remplace le nouveau.",
     "reviewed": "Validée",
     "revertTip": "Remettre les instructions comme elles étaient avant cette modification",
     "revertBlocked": "Les instructions ont changé depuis : annulez d’abord la modification suivante",

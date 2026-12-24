@@ -875,6 +875,7 @@
     "reviewedBy": "przejrzane przez {{name}} {{when}}",
     "hideChange": "Ukryj zmianę",
     "showChange": "Pokaż zmianę",
+    "changedMeanwhile": "Ten tekst zmienił się w trakcie edycji. Zapisanie zastąpi nowy tekst twoim.",
     "reviewed": "Przejrzane",
     "revertTip": "Przywróć instrukcje do stanu sprzed tej zmiany",
     "revertBlocked": "Instrukcje zmieniły się od tego czasu: najpierw cofnij późniejszą zmianę",

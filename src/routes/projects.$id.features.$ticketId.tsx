@@ -88,6 +88,7 @@ import { TicketResults } from '#/components/TicketResults'
 import { TrashIcon } from '#/components/TrashIcon'
 import { TagsInput, useTagChoices } from '#/components/TagsInput'
 import { ReachBadge } from '#/components/ReachBadge'
+import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { ReviewResultButton, VERDICT_OUTDATED } from '#/components/ReviewResult'
 import { ActionButton, EditBox, Edited, PostActions } from '#/components/PostTools'
 import { Thread } from '#/components/Thread'
@@ -131,6 +132,7 @@ import {
 } from '#/lib/api'
 import { useDraft } from '#/lib/draft'
 import { ago, agoLong, clockOn, shortSha, stamp } from '#/lib/format'
+import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import {
   laneStageOrder,
   type LaneFilter,
@@ -1135,9 +1137,9 @@ function InlineTags({
  */
 function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
-  const [editing, setEditing] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  const [body, setBody] = useState(t.body)
+  // An agent may rewrite the instructions while a person has them open: src/lib/sharedText.ts.
+  const { editing, text: body, setText: setBody, from, edit: open, close, dirty } = useSharedText(t.body)
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
   // last one has landed.
   const [attaching, setAttaching] = useState(0)
@@ -1176,26 +1178,22 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
   // A picture opens the canvas before it is attached; the rest go straight on.
   const annotate = useAnnotations(accept)
   const drop = useFileDrop(annotate.add)
-  const open = () => {
-    setBody(t.body)
-    setEditing(true)
-  }
   // The editor stays, with its text, until the board has it: a save it refuses loses nothing.
   const saving = useMutation({
-    mutationFn: (text: string) => patch(`/api/tickets/${t.id}`, { body: text }),
+    mutationFn: (text: string) => patch(`/api/tickets/${t.id}`, { body: text, bodyWas: t.body }),
     onSuccess: async () => {
       // Back to reading once the saved text is the one shown.
       await onChange()
-      setEditing(false)
+      close()
     },
-    onError,
+    // Changed since this page last read it: read again, and the notice over the editor says so.
+    onError: (err) => (wasChangedMeanwhile(err) ? onChange() : onError(err)),
   })
-  const dirty = editing && body !== t.body
-  const { cancel, question } = useDiscardChanges(dirty && !saving.isPending, () => setEditing(false))
+  const { cancel, question } = useDiscardChanges(dirty && !saving.isPending, close)
   const save = () => {
     if (saving.isPending) return
     if (dirty) saving.mutate(body)
-    else setEditing(false)
+    else close()
   }
   return (
     <section
@@ -1254,6 +1252,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
             label={tr('ticketPage.instructions')}
             placeholder={tr('ticketPage.instructionsPlaceholder')}
           />
+          <ChangedMeanwhile from={from} saved={t.body} mine={body} />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
               {tr('instructions.cancel')}

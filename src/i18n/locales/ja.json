@@ -842,6 +842,7 @@
     "reviewedBy": "{{name}} が確認({{when}})",
     "hideChange": "変更を隠す",
     "showChange": "変更を表示",
+    "changedMeanwhile": "編集中にこのテキストが変更されました。保存すると、新しい内容があなたの内容に置き換わります。",
     "reviewed": "確認済み",
     "revertTip": "この変更の前の指示に戻します",
     "revertBlocked": "その後も指示が変更されています。先に後の変更を取り消してください",

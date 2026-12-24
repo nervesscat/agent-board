@@ -853,6 +853,7 @@
     "reviewedBy": "revisado por {{name}} {{when}}",
     "hideChange": "Ocultar el cambio",
     "showChange": "Mostrar el cambio",
+    "changedMeanwhile": "Este texto cambió mientras lo editabas. Al guardar, el tuyo reemplaza al nuevo.",
     "reviewed": "Revisado",
     "revertTip": "Devuelve las instrucciones a como estaban antes de este cambio",
     "revertBlocked": "Las instrucciones cambiaron de nuevo desde entonces: revierte antes el cambio posterior",

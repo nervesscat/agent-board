@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Pencil, Pin, PinOff, Plus, StickyNote, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
@@ -18,6 +19,7 @@ import { errorMessage, get, patch, post, type ProjectNote, type ProjectSummary }
 import { hasGitSide } from '#/lib/kinds'
 import { usePending } from '#/lib/pending'
 import { useProjects } from '#/lib/project'
+import { wasChangedMeanwhile } from '#/lib/sharedText'
 import { undoableDelete } from '#/lib/undoable'
 
 /**
@@ -75,13 +77,22 @@ export function Notes({ p }: { p: ProjectSummary }) {
     onError: (err) => toast.error(errorMessage(err)),
   })
   const change = useMutation({
-    mutationFn: ({ noteId, ...input }: { noteId: number; label?: string; body?: string; pinned?: boolean }) =>
-      patch<ProjectNote>(`/api/projects/${projectId}/notes/${noteId}`, input),
+    mutationFn: ({
+      noteId,
+      ...input
+    }: {
+      noteId: number
+      label?: string
+      body?: string
+      pinned?: boolean
+      was?: NoteFields
+    }) => patch<ProjectNote>(`/api/projects/${projectId}/notes/${noteId}`, input),
     onSuccess: async (_, { noteId, body }) => {
       await changed()
       if (body !== undefined) stop(noteId)
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    // Changed since this page last read it: read again, and the notice in the form says so.
+    onError: (err) => (wasChangedMeanwhile(err) ? changed() : toast.error(errorMessage(err))),
   })
   const removing = ['note-remove', projectId]
   const remove = useMutation({
@@ -105,7 +116,9 @@ export function Notes({ p }: { p: ProjectSummary }) {
       saving={change.isPending}
       onWrite={(fields) => write(note.id, fields)}
       onStop={() => stop(note.id)}
-      onSave={(input) => change.mutate({ noteId: note.id, ...input })}
+      onSave={(input) =>
+        change.mutate({ noteId: note.id, ...input, was: { label: note.label, body: note.body } })
+      }
       onPin={() => change.mutate({ noteId: note.id, pinned: !pinned(note) })}
       onDelete={() => remove.mutate(note)}
     />
@@ -290,6 +303,9 @@ function NoteRow({
   )
 }
 
+/** A note as one text, to compare two of them and to show what changed. */
+const asText = ({ label, body }: NoteFields) => `${label}\n${body}`
+
 /** A label and a body, plain text, with the two limits always in view. */
 function NoteForm({
   fields: { label, body },
@@ -313,6 +329,15 @@ function NoteForm({
   const { t } = useTranslation()
   const valid = label.trim().length > 0 && body.trim().length > 0
   const changed = label !== saved.label || body !== saved.body
+  // An agent may change the note while it is open here: until something is typed the form follows it, then it says so.
+  const [from, setFrom] = useState(asText(saved))
+  const mine = asText({ label, body })
+  const now = asText(saved)
+  useEffect(() => {
+    if (now === from || mine !== from) return
+    setFrom(now)
+    onChange({ label: saved.label, body: saved.body })
+  }, [now, from, mine, saved.label, saved.body, onChange])
   const { cancel, question } = useDiscardChanges(changed && !busy, onCancel)
   return (
     <form
@@ -347,6 +372,7 @@ function NoteForm({
           {body.length}/{BODY_MAX}
         </p>
       </div>
+      <ChangedMeanwhile from={from} saved={now} mine={mine} />
       <div className="flex items-center gap-1">
         <Button type="submit" size="sm" disabled={!valid || busy}>
           <Check /> {t('notes.save')}

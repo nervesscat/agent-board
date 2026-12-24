@@ -853,6 +853,7 @@
     "reviewedBy": "{{name}} inceledi, {{when}}",
     "hideChange": "Değişikliği gizle",
     "showChange": "Değişikliği göster",
+    "changedMeanwhile": "Sen düzenlerken bu metin değişti. Kaydedersen yenisinin yerine seninki geçer.",
     "reviewed": "İncelendi",
     "revertTip": "Talimatları bu değişiklikten önceki hâline döndür",
     "revertBlocked": "Talimatlar o zamandan beri yine değişti: önce sonraki değişikliği geri al",

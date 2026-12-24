@@ -853,6 +853,7 @@
     "reviewedBy": "rivista da {{name}} {{when}}",
     "hideChange": "Nascondi la modifica",
     "showChange": "Mostra la modifica",
+    "changedMeanwhile": "Questo testo è stato cambiato mentre lo modificavi. Salvando, il tuo sostituisce quello nuovo.",
     "reviewed": "Rivista",
     "revertTip": "Riporta le istruzioni com'erano prima di questa modifica",
     "revertBlocked": "Le istruzioni sono cambiate di nuovo da allora: annulla prima la modifica successiva",
