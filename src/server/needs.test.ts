@@ -253,6 +253,33 @@ describe('merged, when a merge commit of the branch carried a change', () => {
     git('cherry-pick', 'feat/r')
     expect(await met(ticket('r', 'feat/r').id)).toBe(true)
   })
+
+  it('is merged once a real rebase landed, though the base has edited the same lines since', async () => {
+    const met = async (need: number) => {
+      const t = ticket('t', 'feat/subject')
+      await needs.changeTicket(t.id, { needs: [need] }, 'claude', agent)
+      return (await needs.ticketView(t.id)).needs[0]!.merged
+    }
+    // feat/late has no merge of its own: its commit is copied into main (main moved on first, so the
+    // copy is not a fast-forward), then main edits the same file.
+    git('checkout', '-q', '-b', 'feat/late', 'main')
+    commit('late.txt', 'one\n', 'late work')
+    git('checkout', '-q', 'main')
+    commit('main-moves-late.txt', 'moved\n', 'main moves before the copy')
+    git('cherry-pick', 'feat/late')
+    commit('late.txt', 'two\n', 'main edits late')
+    expect(await met(ticket('late', 'feat/late').id)).toBe(true)
+    // feat/clean merged main in cleanly, and only its ordinary commit was copied: the merge adds nothing.
+    git('checkout', '-q', '-b', 'feat/clean', 'main')
+    commit('clean.txt', 'clean\n', 'clean work')
+    git('checkout', '-q', 'main')
+    commit('main-next.txt', 'next\n', 'main next')
+    git('checkout', '-q', 'feat/clean')
+    git('merge', '-q', '--no-ff', '-m', 'merge main into feat/clean', 'main')
+    git('checkout', '-q', 'main')
+    git('cherry-pick', 'feat/clean^1')
+    expect(await met(ticket('clean', 'feat/clean').id)).toBe(true)
+  })
 })
 
 describe('merged, while origin has more of the branch', () => {

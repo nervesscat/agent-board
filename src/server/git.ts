@@ -1029,6 +1029,31 @@ export async function addsNothing(repoPath: string, base: string, ref: string): 
 }
 
 /**
+ * Whether the merge commits `ref` has that `base` lacks add nothing of their own to `base`. A merge's own
+ * change is what its tree holds beyond the merge git makes of its two parents: a merge that took the base
+ * in cleanly has none. One with a change of its own must add nothing to `base`, as `addsNothing` says.
+ * A branch with no merge of its own is judged by its copies alone, however the base has edited since.
+ */
+export async function mergesAddNothing(repoPath: string, base: string, ref: string): Promise<boolean> {
+  const merges = await git(repoPath, ['rev-list', '--merges', ref, '--not', base]).then(
+    (out) => out.split('\n').filter(Boolean),
+    () => null,
+  )
+  if (merges === null) return false
+  for (const merge of merges) {
+    const [, ...parents] = (await git(repoPath, ['rev-list', '--parents', '-n', '1', merge])).split(' ')
+    const tree = await git(repoPath, ['rev-parse', `${merge}^{tree}`])
+    const auto =
+      parents.length === 2
+        ? await git(repoPath, ['merge-tree', '--write-tree', parents[0]!, parents[1]!]).catch(() => '')
+        : ''
+    if (auto.split('\n')[0] === tree) continue
+    if (!(await addsNothing(repoPath, base, merge))) return false
+  }
+  return true
+}
+
+/**
  * Whether `ref` holds work of `other` that none of `bases` has: a commit of `other`'s own (not in a
  * base, nor in one of `others`, the other branches, those of them `other` itself is built on) that is
  * in `ref`, or a copy of one (the same change under another sha: a cherry-pick, or a rebase of `other`'s
