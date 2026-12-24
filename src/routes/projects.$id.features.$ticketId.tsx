@@ -71,7 +71,7 @@ import { NewTicket } from '#/components/NewTicket'
 import { NotFound } from '#/components/NotFound'
 import { hasGitSide } from '#/lib/kinds'
 import { cn } from '#/lib/utils'
-import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
+import { PendingFiles, UnsentFiles, useFileDrop } from '#/components/PendingFiles'
 import { ResumeCard, useTicketResume } from '#/components/ResumeCard'
 import { RunsCard, useTicketRuns } from '#/components/RunsCard'
 import { DelayedLoading, SkeletonCard, SkeletonText } from '#/components/Loading'
@@ -2454,6 +2454,7 @@ function Activity({
             }}
           />
           <PendingFiles files={files} onChange={setFiles} />
+          <UnsentFiles files={send.isPending ? [] : files} drop={() => setFiles([])} />
           <Button type="submit" size="sm" className="ml-auto" disabled={!body.trim() || send.isPending}>
             {send.isPending
               ? tr('ticketPage.posting')

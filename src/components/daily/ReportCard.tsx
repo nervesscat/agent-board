@@ -6,9 +6,10 @@ import { toast } from 'sonner'
 
 import { Actor } from '#/components/Actor'
 import { Attachments } from '#/components/Attachments'
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { DelayedLoading, SkeletonCard, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
-import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
+import { PendingFiles, UnsentFiles, useFileDrop } from '#/components/PendingFiles'
 import { RichEditor } from '#/components/RichEditor'
 import { GenerateReportButton } from '#/components/daily/GenerateReportButton'
 import { ReportSwitch } from '#/components/daily/ReportSwitch'
@@ -27,6 +28,7 @@ import {
   type ReportView,
 } from '#/lib/api'
 import type { ReportFormat } from '#/lib/constants'
+import { hasDraft, useDraft } from '#/lib/draft'
 import { dayName, stamp } from '#/lib/format'
 import { describeSchedule, periodLabel, type TrackedCadence } from '#/lib/reports'
 import { cn } from '#/lib/utils'
@@ -148,7 +150,9 @@ function PeriodReport({
   const { t } = useTranslation()
   const label = periodLabel(cadence, period.period, t)
   const qc = useQueryClient()
-  const [writing, setWriting] = useState(false)
+  const draft = `report.${projectId}.${period.period}`
+  // A report left half written is open again on the next visit, with no focus of its own.
+  const [writing, setWriting] = useState<false | 'asked' | 'kept'>(() => hasDraft(draft) && 'kept')
   const [history, setHistory] = useState(false)
   const { report } = period
   const { data: versions } = useQuery({
@@ -172,7 +176,7 @@ function PeriodReport({
             variant="ghost"
             size="xs"
             className="ml-auto"
-            onClick={() => setWriting(true)}
+            onClick={() => setWriting('asked')}
           >
             <Pencil data-icon="inline-start" /> {report ? t('reportCard.replace') : t('reportCard.post')}
           </Button>
@@ -216,6 +220,8 @@ function PeriodReport({
           period={period}
           label={label}
           format={format}
+          draft={draft}
+          autoFocus={writing === 'asked'}
           onCancel={() => setWriting(false)}
           onPosted={() => {
             setWriting(false)
@@ -247,6 +253,8 @@ function PostReport({
   period,
   label,
   format,
+  draft,
+  autoFocus,
   onCancel,
   onPosted,
 }: {
@@ -254,11 +262,14 @@ function PostReport({
   period: ReportPeriod
   label: string
   format: ReportFormat
+  /** Where its text is kept until it is posted or discarded. */
+  draft: string
+  autoFocus: boolean
   onCancel: () => void
   onPosted: () => void
 }) {
   const { t } = useTranslation()
-  const [body, setBody] = useState('')
+  const [body, setBody] = useDraft(draft)
   const [files, setFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
   const drop = useFileDrop((added) => setFiles((prev) => [...prev, ...added]))
@@ -267,11 +278,23 @@ function PostReport({
       const attachmentIds = await uploadAll(files)
       return post(`/api/projects/${projectId}/reports`, { period: period.period, body, attachmentIds })
     },
-    onSuccess: onPosted,
+    onSuccess: () => {
+      setBody('')
+      onPosted()
+    },
     onError: (err) => toast.error(errorMessage(err)),
   })
   const ready = format === 'file' ? files.length > 0 : Boolean(body.trim() || files.length)
   const submit = () => ready && !send.isPending && send.mutate()
+  const written = Boolean(body.trim() || files.length)
+  const { cancel, question } = useDiscardChanges(
+    written && !send.isPending,
+    () => {
+      setBody('')
+      onCancel()
+    },
+    { why: t('discardChanges.report'), leaving: false },
+  )
 
   return (
     <form
@@ -287,8 +310,8 @@ function PostReport({
         onChange={setBody}
         onFiles={(added) => setFiles((prev) => [...prev, ...added])}
         onSubmit={submit}
-        onCancel={onCancel}
-        autoFocus
+        onCancel={cancel}
+        autoFocus={autoFocus}
         label={t('reportCard.forLabel', { label })}
         placeholder={format === 'file' ? t('reportCard.placeholderFile') : t('reportCard.placeholderText')}
       />
@@ -307,8 +330,9 @@ function PostReport({
           <Paperclip data-icon="inline-start" /> {t('reportCard.attach')}
         </Button>
         <PendingFiles files={files} onChange={setFiles} />
+        <UnsentFiles files={send.isPending ? [] : files} drop={() => setFiles([])} />
         <div className="ml-auto flex gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+          <Button type="button" variant="ghost" size="sm" onClick={cancel}>
             {t('reportCard.cancel')}
           </Button>
           {/* On a wrapper: without the file the button is disabled, and its tooltip says why. */}
@@ -325,6 +349,7 @@ function PostReport({
           </Tip>
         </div>
       </div>
+      {question}
     </form>
   )
 }

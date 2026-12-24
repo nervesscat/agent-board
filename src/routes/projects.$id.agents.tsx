@@ -6,6 +6,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
@@ -361,6 +362,12 @@ function AgentForm({
   const [avatar, setAvatar] = useState<{ id: number; url: string } | null>(
     agent?.avatarId ? { id: agent.avatarId, url: agent.avatarUrl! } : null,
   )
+  const changed =
+    name !== (agent?.name ?? '') ||
+    instructions !== (agent?.instructions ?? '') ||
+    delegation !== (agent?.delegation ?? '') ||
+    reportTemplate !== (agent?.reportTemplate ?? defaultTemplate ?? '') ||
+    (avatar?.id ?? null) !== (agent?.avatarId ?? null)
   const file = useRef<HTMLInputElement>(null)
   const pick = useMutation({
     mutationFn: (f: File) => upload(f),
@@ -384,6 +391,9 @@ function AgentForm({
       onDone()
     },
     onError: (err) => toast.error(errorMessage(err)),
+  })
+  const { cancel, question } = useDiscardChanges(changed && !save.isPending, onDone, {
+    why: t('discardChanges.form'),
   })
   return (
     <form
@@ -502,13 +512,14 @@ function AgentForm({
         />
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onDone}>
+        <Button type="button" variant="ghost" onClick={cancel}>
           {t('runsSettings.cancel')}
         </Button>
         <Button type="submit" disabled={save.isPending || pick.isPending || !name.trim()}>
           {agent ? t('connect.save') : t('projectAgents.add')}
         </Button>
       </div>
+      {question}
     </form>
   )
 }

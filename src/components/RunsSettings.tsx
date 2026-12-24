@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -263,6 +264,7 @@ function RunForm({
     healthPath: preview ? healthPath.trim() : '',
     copyData,
   })
+  const [initial] = useState(() => JSON.stringify(input()))
   const save = useMutation({
     mutationFn: (body: RunConfigInput) =>
       run
@@ -275,6 +277,11 @@ function RunForm({
     // The board's own refusal, said where the form is.
     onError: (err) => setProblem(errorMessage(err)),
   })
+  const { cancel, question } = useDiscardChanges(
+    JSON.stringify(input()) !== initial && !save.isPending,
+    onDone,
+    { why: t('discardChanges.form') },
+  )
   const id = (field: string) => `run-${run?.id ?? 'new'}-${repoId}-${field}`
   // `slug` names the field's input (its id); `label` is what is shown.
   const field = (slug: string, label: string, value: string, set: (v: string) => void, placeholder = '') => (
@@ -399,13 +406,14 @@ function RunForm({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+        <Button type="button" variant="ghost" size="sm" onClick={cancel}>
           {t('runsSettings.cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={save.isPending}>
           {save.isPending ? t('runsSettings.saving') : t('runsSettings.save')}
         </Button>
       </div>
+      {question}
     </form>
   )
 }

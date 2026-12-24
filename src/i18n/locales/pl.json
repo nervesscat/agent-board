@@ -3562,5 +3562,11 @@
   },
   "sectionIndex": {
     "title": "Na tej stronie"
+  },
+  "discardChanges": {
+    "form": "To, co wpisano, nie jest jeszcze zapisane.",
+    "report": "To, co napisano, nie jest jeszcze opublikowane.",
+    "files": "Dodane pliki nie zostały jeszcze wysłane.",
+    "picture": "To, co narysowano i napisano na obrazie, nie jest jeszcze dołączone."
   }
 }

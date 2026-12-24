@@ -21,6 +21,9 @@ export function useDraft(place: string): [string, (text: string) => void] {
   return [shown.text, write]
 }
 
+/** Whether a text for this place is kept, to open its form on it. */
+export const hasDraft = (place: string) => recallText(`draft.${place}`) !== ''
+
 /**
  * The fields of a form in a window, kept in this browser while they are filled in, like useDraft's text, until
  * the form is sent (`clear`). Read as the window opens, so two buttons that open the same form show the same

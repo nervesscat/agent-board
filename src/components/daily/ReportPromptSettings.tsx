@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Markdown } from '#/components/Markdown'
 import { RichEditor } from '#/components/RichEditor'
 import { refreshReports } from '#/components/daily/refresh'
@@ -120,6 +121,8 @@ function PromptForm({
     onError: (err) => toast.error(errorMessage(err)),
   })
   const submit = () => !save.isPending && save.mutate()
+  const changed = prompt !== settings.prompt || format !== settings.format
+  const { cancel, question } = useDiscardChanges(changed && !save.isPending, onDone)
 
   return (
     <div className="space-y-3">
@@ -127,7 +130,7 @@ function PromptForm({
         value={prompt}
         onChange={setPrompt}
         onSubmit={submit}
-        onCancel={onDone}
+        onCancel={cancel}
         autoFocus
         minHeight="min-h-40"
         label={t('reportSettings.promptLabel')}
@@ -152,7 +155,7 @@ function PromptForm({
           </Select>
         </div>
         <div className="ml-auto flex gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+          <Button type="button" variant="ghost" size="sm" onClick={cancel}>
             {t('reportSettings.cancel')}
           </Button>
           <Button type="button" size="sm" onClick={submit} disabled={save.isPending}>
@@ -160,6 +163,7 @@ function PromptForm({
           </Button>
         </div>
       </div>
+      {question}
     </div>
   )
 }
@@ -190,6 +194,8 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  const changed = draft !== null && draft !== settings.template
+  const { cancel, question } = useDiscardChanges(changed && !save.isPending, () => setDraft(null))
 
   return (
     <div role="group" aria-label={t('reportSettings.template')} className="space-y-2">
@@ -228,7 +234,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') setDraft(null)
+              if (e.key === 'Escape') cancel()
             }}
             autoFocus
             spellCheck={false}
@@ -247,7 +253,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
               </Button>
             )}
             <div className="ml-auto flex gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)}>
+              <Button type="button" variant="ghost" size="sm" onClick={cancel}>
                 {t('reportSettings.cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={save.isPending}>
@@ -255,6 +261,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
               </Button>
             </div>
           </div>
+          {question}
         </form>
       )}
     </div>

@@ -3387,5 +3387,11 @@
   },
   "sectionIndex": {
     "title": "On this page"
+  },
+  "discardChanges": {
+    "form": "What you filled in is not saved yet.",
+    "report": "What you wrote is not posted yet.",
+    "files": "The files you added are not sent yet.",
+    "picture": "What you drew and wrote on the picture is not attached yet."
   }
 }

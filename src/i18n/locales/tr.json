@@ -3387,5 +3387,11 @@
   },
   "sectionIndex": {
     "title": "Bu sayfada"
+  },
+  "discardChanges": {
+    "form": "Doldurdukların henüz kaydedilmedi.",
+    "report": "Yazdıkların henüz gönderilmedi.",
+    "files": "Eklediğin dosyalar henüz gönderilmedi.",
+    "picture": "Görselin üzerine çizdiklerin ve yazdıkların henüz eklenmedi."
   }
 }

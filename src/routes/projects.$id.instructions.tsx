@@ -90,11 +90,9 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
   const [editing, setEditing] = useState(false)
   const [body, setBody] = useState(saved)
   const dirty = editing && body !== saved
-  const { cancel, question } = useDiscardChanges(
-    dirty,
-    () => setEditing(false),
-    t('instructions.discardDescription'),
-  )
+  const { cancel, question } = useDiscardChanges(dirty, () => setEditing(false), {
+    why: t('instructions.discardDescription'),
+  })
   const save = useMutation({
     mutationFn: (instructions: string) => patch(`/api/projects/${projectId}`, { instructions }),
     onSuccess: async () => {

@@ -3389,5 +3389,11 @@
   },
   "sectionIndex": {
     "title": "En esta página"
+  },
+  "discardChanges": {
+    "form": "Lo que has rellenado aún no se ha guardado.",
+    "report": "Lo que has escrito aún no se ha publicado.",
+    "files": "Los archivos que has añadido aún no se han enviado.",
+    "picture": "Lo que has dibujado y escrito en la imagen aún no se ha adjuntado."
   }
 }

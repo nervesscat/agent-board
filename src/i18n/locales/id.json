@@ -3301,5 +3301,11 @@
   },
   "sectionIndex": {
     "title": "Di halaman ini"
+  },
+  "discardChanges": {
+    "form": "Yang Anda isi belum disimpan.",
+    "report": "Yang Anda tulis belum dikirim.",
+    "files": "File yang Anda tambahkan belum dikirim.",
+    "picture": "Tanda dan catatan Anda pada gambar belum dilampirkan."
   }
 }

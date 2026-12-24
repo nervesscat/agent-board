@@ -22,6 +22,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { TrashIcon } from '#/components/TrashIcon'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
@@ -382,6 +383,12 @@ export function AnnotateImage({
     setDraft(next)
   }
   const [busy, setBusy] = useState(false)
+  // Closing on a picture that was drawn on asks first: its marks and its notes go with it. With no picture shown
+  // (the marks of the last one stay here until the next comes) there is nothing to ask about.
+  const drawnOn = file !== null && items.length > 0 && !busy
+  const { cancel, question, asking } = useDiscardChanges(drawnOn, onCancel, {
+    why: t('discardChanges.picture'),
+  })
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // The picture's frame and the room it has on screen (see the fit effect below).
   const frameRef = useRef<HTMLDivElement>(null)
@@ -837,6 +844,8 @@ export function AnnotateImage({
   // before the dialog would close, and the other keys act unless a field has the focus, which keeps
   // its own typing and undo.
   const onKeyDown = (e: globalThis.KeyboardEvent) => {
+    // The question in front of the canvas has the keys.
+    if (asking) return
     // A key pressed during a pointer gesture waits: the gesture commits its own step on release. A drawing
     // tool's press is a gesture too (its origin is set until release). Escape is still taken here, so the
     // dialog does not close on the picture while a button is held on the canvas, whatever the tool.
@@ -971,7 +980,7 @@ export function AnnotateImage({
       onOpenChange={(next) => {
         // While the encode runs the picture is on its way out: a close request would leave it behind
         // and take whatever is queued after it with it, so Escape, the X and the backdrop wait.
-        if (!next && !busy) onCancel()
+        if (!next && !busy) cancel()
       }}
     >
       <DialogContent className="sm:max-w-4xl" finalFocus={finalFocus}>
@@ -1144,6 +1153,7 @@ export function AnnotateImage({
             {busy ? t('annotate.attaching') : t('annotate.attach')}
           </Button>
         </DialogFooter>
+        {question}
       </DialogContent>
     </Dialog>
   )

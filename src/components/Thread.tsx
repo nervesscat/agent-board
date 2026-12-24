@@ -8,7 +8,7 @@ import { Actor } from '#/components/Actor'
 import { AnnotateImage, useAnnotations } from '#/components/AnnotateImage'
 import { Attachments } from '#/components/Attachments'
 import { cn } from '#/lib/utils'
-import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
+import { PendingFiles, UnsentFiles, useFileDrop } from '#/components/PendingFiles'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { ActionButton, EditBox, Edited, PostActions } from '#/components/PostTools'
@@ -217,6 +217,7 @@ export function Thread({
             }}
           />
           <PendingFiles files={files} onChange={setFiles} />
+          <UnsentFiles files={send.isPending ? [] : files} drop={() => setFiles([])} />
           <Button type="submit" size="sm" className="ml-auto" disabled={!body.trim() || send.isPending}>
             {send.isPending ? t('thread.sending') : t('thread.reply')}
           </Button>
