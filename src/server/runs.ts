@@ -1088,10 +1088,14 @@ const dying = new Map<string, Promise<void>>()
 /** Kills a run's process tree; until it is gone, the port is held, so the next start of the run waits for it (dying). */
 function killTracked(e: Entry, pid: number): Promise<void> {
   const key = keyOfEntry(e)
-  const gone: Promise<void> = Promise.all([dying.get(key), runner.killTree(pid)]).then(() => {
+  const prev = dying.get(key)
+  const killed = runner.killTree(pid)
+  // The kill itself is what a caller awaits (no extra turn before it), and a start waits for the one before it too.
+  const gone = prev ? Promise.all([prev, killed]).then(() => {}) : killed
+  dying.set(key, gone)
+  void gone.finally(() => {
     if (dying.get(key) === gone) dying.delete(key)
   })
-  dying.set(key, gone)
   return gone
 }
 
