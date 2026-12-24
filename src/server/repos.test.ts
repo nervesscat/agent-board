@@ -60,10 +60,21 @@ describe('deleteRepo', () => {
     const own = db.select().from(schema.tickets).where(eq(schema.tickets.prId, pr.id)).get()!
     const shot = await uploads.saveBase64('pr-shot.png', Buffer.from('shot').toString('base64'), 'ana')
     features.attachToTicket(own.id, [shot.id], 'claude')
+    features.postUpdate(own.id, 'a post of the PR ticket', [], 'claude')
+    const postId = features
+      .getTicketFull(own.id)
+      .updates.find((u) => u.body === 'a post of the PR ticket')!.id
+    const note = await uploads.saveBase64('pr-note.txt', Buffer.from('note').toString('base64'), 'ana')
+    features.addComment(
+      { parentType: 'update', parentId: postId, body: 'a note', attachmentIds: [note.id] },
+      'ana',
+    )
     expect(fs.existsSync(fileStore.localPath(shot.storedAs))).toBe(true)
+    expect(fs.existsSync(fileStore.localPath(note.storedAs))).toBe(true)
     await repos.deleteRepo(repo.id, 'enrique')
     expect(db.select().from(schema.tickets).where(eq(schema.tickets.id, own.id)).get()).toBeUndefined()
     expect(fs.existsSync(fileStore.localPath(shot.storedAs))).toBe(false)
+    expect(fs.existsSync(fileStore.localPath(note.storedAs))).toBe(false)
   })
 
   it("takes the repo's PR tickets with its PR rows, and keeps its feature tickets with no repo", async () => {

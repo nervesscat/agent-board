@@ -830,6 +830,38 @@ describe('the agent loop', () => {
     expect(onDisk(nested.storedAs)).toBe(false)
   })
 
+  it("takes the files of the replies under a deleted ticket's posts off the store", async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const onDisk = (storedAs: string) => fs.existsSync(fileStore.localPath(storedAs))
+    const t = features.createTicket(pid, { title: 'replies of a deleted ticket' }, 'enrique')
+    features.postUpdate(t.id, 'a post of a ticket that goes', [], 'claude')
+    const postId = features
+      .getTicketFull(t.id)
+      .updates.find((u) => u.body === 'a post of a ticket that goes')!.id
+    const reply = await uploads.saveBase64(
+      'deleted-reply.txt',
+      Buffer.from('reply').toString('base64'),
+      'enrique',
+    )
+    const r = features.addComment(
+      { parentType: 'update', parentId: postId, body: 'a reply', attachmentIds: [reply.id] },
+      'enrique',
+    )
+    const nested = await uploads.saveBase64(
+      'nested-reply.txt',
+      Buffer.from('nested').toString('base64'),
+      'enrique',
+    )
+    features.addComment(
+      { parentType: 'update', parentId: postId, replyTo: r.id, body: 'nested', attachmentIds: [nested.id] },
+      'claude',
+    )
+    expect([onDisk(reply.storedAs), onDisk(nested.storedAs)]).toEqual([true, true])
+    await features.deleteTicket(t.id, 'enrique')
+    expect([onDisk(reply.storedAs), onDisk(nested.storedAs)]).toEqual([false, false])
+  })
+
   it('takes the files of a deleted project off the store', async () => {
     const uploads = await import('./uploads')
     const { fileStore } = await import('./storage')
@@ -845,9 +877,22 @@ describe('the agent loop', () => {
       'enrique',
     )
     features.attachToTicket(t.id, [spec.id], 'enrique')
+    features.postUpdate(t.id, 'a post in the project', [], 'claude')
+    const postId = features.getTicketFull(t.id).updates.find((u) => u.body === 'a post in the project')!.id
+    const note = await uploads.saveBase64(
+      'project-note.txt',
+      Buffer.from('note').toString('base64'),
+      'enrique',
+    )
+    features.addComment(
+      { parentType: 'update', parentId: postId, body: 'a note', attachmentIds: [note.id] },
+      'enrique',
+    )
     expect(fs.existsSync(fileStore.localPath(spec.storedAs))).toBe(true)
+    expect(fs.existsSync(fileStore.localPath(note.storedAs))).toBe(true)
     await projects.deleteProject(own, 'enrique')
     expect(fs.existsSync(fileStore.localPath(spec.storedAs))).toBe(false)
+    expect(fs.existsSync(fileStore.localPath(note.storedAs))).toBe(false)
   })
 
   it('creates a ticket with files, and creates nothing when one of them cannot be attached', async () => {

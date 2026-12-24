@@ -16,7 +16,7 @@ import { approvalPatch, listStages, movePatch, stageOf } from './stages'
 import { relinkMergeTime } from './prs'
 import { noteStageMove } from './workTimeline'
 import { forgetRepoRuns, stopRunsFor } from './runs'
-import { removeFilesOf } from './unattached'
+import { removeFilesOf, repliesUnder } from './unattached'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { deleteThreadsOf } from './threadRemoval'
 
@@ -629,6 +629,7 @@ export async function deleteRepo(id: number, actor: string) {
               .from(schema.updates)
               .where(inArray(schema.updates.ticketId, prTickets)),
           ),
+          inArray(schema.attachments.commentId, repliesUnder(prTickets)),
         ),
       )
       .all(),

@@ -81,7 +81,7 @@ import {
   stageOf,
 } from './stages'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
-import { removeFilesOf } from './unattached'
+import { removeFilesOf, repliesUnder } from './unattached'
 import { answerLanded } from './answerWait'
 import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
 import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
@@ -1492,7 +1492,7 @@ export async function deleteTicket(id: number, actor: string, opts: { keepLanes?
   // Its workspaces go with it (and its lanes', unless they are kept).
   const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, t.projectId)).all()
   const gone = [id, ...(opts.keepLanes ? [] : laneTree(all, id).map((l) => l.id))]
-  // Its files and its posts' files go with it.
+  // Its files, its posts' files and the files of the replies under those posts go with it.
   await removeFiles(
     or(
       inArray(schema.attachments.ticketId, gone),
@@ -1503,6 +1503,7 @@ export async function deleteTicket(id: number, actor: string, opts: { keepLanes?
           .from(schema.updates)
           .where(inArray(schema.updates.ticketId, gone)),
       ),
+      inArray(schema.attachments.commentId, repliesUnder(gone)),
     ),
   )
   for (const w of db.select().from(schema.workspaces).where(inArray(schema.workspaces.ticketId, gone)).all())
