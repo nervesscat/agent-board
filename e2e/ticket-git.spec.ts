@@ -91,6 +91,8 @@ test('the ticket page shows a ticket’s git state only under that ticket, and a
   expect(first?.branch).toContain(a.sha)
   expect(first?.branch).toContain('vs base')
   expect(first?.workspaces).toContain(a.workspace)
+  // The held request is still on its way when the test is over: let it go.
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 test('a worktree on the ticket’s own branch is as far from the base as the ticket, and shows its last folder', async ({
