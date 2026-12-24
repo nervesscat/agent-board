@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lt } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { type SendBackReason, type StageKind } from '#/lib/constants'
@@ -63,6 +63,15 @@ export function sendBackStats(
   const kindAtMove = (event: { toKind: string; toStage: string }): StageKind | '' =>
     (event.toKind as StageKind) || (event.toStage ? kindOf(stages, event.toStage) : '')
 
+  // A PR's own ticket is reviewed on the PR queue, not handed off: it is left out, as the counts of the lists are.
+  const prOwn = new Set(
+    db
+      .select({ id: schema.tickets.id })
+      .from(schema.tickets)
+      .where(and(eq(schema.tickets.projectId, projectId), isNotNull(schema.tickets.prId)))
+      .all()
+      .map((t) => t.id),
+  )
   const events = db
     .select()
     .from(schema.ticketEvents)
@@ -100,7 +109,7 @@ export function sendBackStats(
   /** The distinct tickets handed off in each week, by row index (newest first). */
   const handedTickets: Set<number>[] = rows.map(() => new Set())
   for (const e of events) {
-    if (e.kind !== 'stage' || kindAtMove(e) !== 'review') continue
+    if (e.kind !== 'stage' || kindAtMove(e) !== 'review' || prOwn.has(e.ticketId)) continue
     const index = weeks - 1 - weekOf(e.at)
     if (index < 0 || index >= weeks) continue
     handedTickets[index]!.add(e.ticketId)
@@ -108,6 +117,7 @@ export function sendBackStats(
   for (let i = 0; i < weeks; i++) rows[i]!.handedOff = handedTickets[i]!.size
 
   for (const b of sendBacks) {
+    if (prOwn.has(b.ticketId)) continue
     const index = weeks - 1 - weekOf(b.at)
     if (index < 0 || index >= weeks) continue
     const row = rows[index]!

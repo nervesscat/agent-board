@@ -232,6 +232,47 @@ describe('the send-back panel by week', () => {
     })
   })
 
+  it("leaves out the PR queue's tickets: a PR of someone else that reads reviewed is not a hand-off", async () => {
+    const pid = newProject()
+    const now = new Date('2026-12-16T12:00:00Z')
+    const a = handedOff(pid, 'handed off', '2026-12-08T09:00:00Z')
+    span(pid, a.id, '2026-12-08T06:00:00Z', '2026-12-08T07:00:00Z', 2)
+    // Three PRs of others: the board keeps a ticket for each, which moves into review when its PR reads reviewed.
+    const prs = [1, 2, 3].map((n) => {
+      const row = dbm.db
+        .insert(dbm.schema.prs)
+        .values({
+          projectId: pid,
+          number: 900 + n,
+          title: `their PR ${n}`,
+          url: `https://example.test/pr/${900 + n}`,
+          author: 'someone',
+          headRef: `their-${n}`,
+          baseRef: 'main',
+          headSha: `sha${n}`,
+          updatedAt: '2026-12-14T09:00:00Z',
+          fetchedAt: '2026-12-14T09:00:00Z',
+        })
+        .returning()
+        .get()
+      const pr = handedOff(pid, `their PR ${n}`, '2026-12-14T09:00:00Z')
+      dbm.db.update(dbm.schema.tickets).set({ prId: row.id }).where(eq(dbm.schema.tickets.id, pr.id)).run()
+      return pr
+    })
+    // Sending one of them back is no send-back of a hand-off either.
+    await sentBack(prs[0]!, '2026-12-15T09:00:00Z', 'defect')
+
+    const { weeks } = stats(pid, { weeks: 2, now })
+    const [thisWeek, last] = weeks
+    expect(thisWeek).toMatchObject({
+      handedOff: 0,
+      sentBack: { total: 0, defect: 0, misread: 0, 'new-ask': 0, none: 0 },
+      roundsPerTicket: null,
+      hoursPerTicket: null,
+    })
+    expect(last).toMatchObject({ handedOff: 1, roundsPerTicket: 2, hoursPerTicket: 1 })
+  })
+
   it('answers the REST route, refusing a week count out of range and an unknown project', async () => {
     const pid = newProject()
     const ok = await call('GET', `/api/projects/${pid}/send-back-stats?weeks=2`)
