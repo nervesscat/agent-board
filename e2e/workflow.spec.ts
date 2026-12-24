@@ -1833,9 +1833,9 @@ test('the ticket page sets its own workflow, which the project can change under 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const select = page.getByRole('combobox', { name: 'Workflow' })
   await expect(select).toContainText("Project's workflow (Standard)")
-  const line = page.locator('[data-workflow-line]')
-  await expect(line).toContainText("Follows the project's workflow (Standard)")
-  await expect(line.getByRole('link', { name: 'See the steps' })).toHaveAttribute(
+  // The picker says which workflow: no sentence says it again.
+  await expect(page.locator('[data-workflow-line]')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'See the steps' })).toHaveAttribute(
     'href',
     new RegExp(`/projects/${project.id}/workflow\\?.*preset=standard`),
   )
@@ -1850,7 +1850,7 @@ test('the ticket page sets its own workflow, which the project can change under 
   ])
   await page.getByRole('option', { name: 'Thorough', exact: true }).click()
   await expect(select).toContainText('Thorough')
-  await expect(line).toContainText('Follows the Thorough workflow, set on this ticket')
+  await expect(page.getByRole('link', { name: 'See the steps' })).toHaveAttribute('href', /preset=thorough/)
   await expect
     .poll(async () => (await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))).workflowPreset)
     .toBe('thorough')

@@ -2933,8 +2933,6 @@
     "scrollSideUp": "Scorri la barra laterale verso l'alto",
     "scrollSideDown": "Scorri la barra laterale verso il basso",
     "workflow": "Workflow",
-    "workflowOwn": "Segue il workflow {{workflow}}, impostato su questo ticket.",
-    "workflowProject": "Segue il workflow del progetto ({{workflow}}).",
     "workflowSteps": "Vedi i passaggi",
     "lanesProgress": "{{done}}/{{total}} fatte",
     "workflowDeleted": "Il workflow impostato su questo ticket è stato eliminato, quindi segue il workflow del progetto ({{workflow}}).",

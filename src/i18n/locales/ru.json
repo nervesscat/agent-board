@@ -3084,8 +3084,6 @@
     "scrollSideUp": "Прокрутить боковую колонку вверх",
     "scrollSideDown": "Прокрутить боковую колонку вниз",
     "workflow": "Процесс",
-    "workflowOwn": "Идёт по процессу «{{workflow}}», заданному для этого тикета.",
-    "workflowProject": "Идёт по процессу проекта ({{workflow}}).",
     "workflowSteps": "Смотреть шаги",
     "lanesProgress": "{{done}}/{{total}} готово",
     "workflowDeleted": "Процесс, заданный для этого тикета, удалён, поэтому тикет следует процессу проекта ({{workflow}}).",

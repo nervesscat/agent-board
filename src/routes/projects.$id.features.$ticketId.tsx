@@ -64,6 +64,7 @@ import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty } from '#/components/Empty'
+import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { NeedsField, NeedsStatus, toastRefusal } from '#/components/Needs'
 import { NewTicket } from '#/components/NewTicket'
@@ -1576,24 +1577,10 @@ function Details({
       {git && repos.length > 1 && !t.prId && <OtherRepos t={t} repos={repos} onSave={onSave} />}
       {git && (
         <div className="space-y-1">
-          <Label htmlFor="workflow" className="text-xs text-muted-foreground">
-            {tr('ticketPage.workflow')}
-          </Label>
-          <WorkflowSelect
-            id="workflow"
-            projectId={t.projectId}
-            value={t.workflowPreset}
-            onChange={(preset) => onSave({ workflowPreset: preset })}
-            className="w-full"
-          />
-          <p className="text-xs text-muted-foreground wrap-anywhere" data-workflow-line>
-            {workflowPick.kind === 'own'
-              ? tr('ticketPage.workflowOwn', { workflow: workflowPick.label })
-              : workflowPick.kind === 'deleted'
-                ? tr('ticketPage.workflowDeleted', { workflow: workflows.activeLabel })
-                : workflowPick.kind === 'notOffered'
-                  ? tr('ticketPage.workflowNotOffered', { workflow: workflows.activeLabel })
-                  : tr('ticketPage.workflowProject', { workflow: workflows.activeLabel })}{' '}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-muted-foreground">
+            <Label htmlFor="workflow" className="text-xs">
+              {tr('ticketPage.workflow')}
+            </Label>
             <Link
               to="/projects/$id/workflow"
               params={{ id: String(t.projectId) }}
@@ -1605,35 +1592,55 @@ function Details({
             >
               {tr('ticketPage.workflowSteps')}
             </Link>
-          </p>
+          </div>
+          <WorkflowSelect
+            id="workflow"
+            projectId={t.projectId}
+            value={t.workflowPreset}
+            onChange={(preset) => onSave({ workflowPreset: preset })}
+            className="w-full"
+          />
+          {/* The picker names the workflow. Only one the ticket can no longer follow needs a sentence. */}
+          {(workflowPick.kind === 'deleted' || workflowPick.kind === 'notOffered') && (
+            <p className="text-xs text-muted-foreground wrap-anywhere" data-workflow-line>
+              {workflowPick.kind === 'deleted'
+                ? tr('ticketPage.workflowDeleted', { workflow: workflows.activeLabel })
+                : tr('ticketPage.workflowNotOffered', { workflow: workflows.activeLabel })}
+            </p>
+          )}
         </div>
       )}
       {git && (
         <div className="space-y-1">
-          <Tip content={tr('ticketPage.needsTip')}>
-            <Label htmlFor="needs" className="text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-0.5 text-xs text-muted-foreground">
+            <Label htmlFor="needs" className="text-xs">
               {tr('ticketPage.needs')}
-              {t.neededBy.length > 0 && (
-                <span className="ml-auto font-normal">
-                  {tr('ticketPage.neededBy')}{' '}
-                  {t.neededBy.map((n, i) => (
-                    <span key={n.id}>
-                      {i > 0 && ', '}
-                      <Tip content={n.title}>
-                        <Link
-                          to="/projects/$id/features/$ticketId"
-                          params={{ id: String(t.projectId), ticketId: String(n.id) }}
-                          className="hover:text-foreground hover:underline"
-                        >
-                          #{n.id}
-                        </Link>
-                      </Tip>
-                    </span>
-                  ))}
-                </span>
-              )}
             </Label>
-          </Tip>
+            <InfoTip
+              label={tr('infoTip.about', { name: tr('ticketPage.needs') })}
+              text={tr('ticketPage.needsTip')}
+              className="-my-1"
+            />
+            {t.neededBy.length > 0 && (
+              <span className="ml-auto">
+                {tr('ticketPage.neededBy')}{' '}
+                {t.neededBy.map((n, i) => (
+                  <span key={n.id}>
+                    {i > 0 && ', '}
+                    <Tip content={n.title}>
+                      <Link
+                        to="/projects/$id/features/$ticketId"
+                        params={{ id: String(t.projectId), ticketId: String(n.id) }}
+                        className="hover:text-foreground hover:underline"
+                      >
+                        #{n.id}
+                      </Link>
+                    </Tip>
+                  </span>
+                ))}
+              </span>
+            )}
+          </div>
           <NeedsField t={t} onSave={(needs) => onSave({ needs })} />
         </div>
       )}

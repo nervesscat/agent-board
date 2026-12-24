@@ -2933,8 +2933,6 @@
     "scrollSideUp": "পাশের কলাম উপরে স্ক্রল করুন",
     "scrollSideDown": "পাশের কলাম নিচে স্ক্রল করুন",
     "workflow": "ওয়ার্কফ্লো",
-    "workflowOwn": "এই ticket-এ ঠিক করা {{workflow}} ওয়ার্কফ্লো অনুসরণ করে।",
-    "workflowProject": "প্রজেক্টের ওয়ার্কফ্লো ({{workflow}}) অনুসরণ করে।",
     "workflowSteps": "পদক্ষেপগুলো দেখুন",
     "lanesProgress": "{{done}}/{{total}} সম্পন্ন",
     "workflowDeleted": "এই ticket-এ সেট করা ওয়ার্কফ্লো মুছে ফেলা হয়েছে, তাই এটি প্রজেক্টের ওয়ার্কফ্লো ({{workflow}}) অনুসরণ করছে।",

@@ -2935,8 +2935,6 @@
     "scrollSideUp": "Faire défiler la colonne latérale vers le haut",
     "scrollSideDown": "Faire défiler la colonne latérale vers le bas",
     "workflow": "Workflow",
-    "workflowOwn": "Suit le workflow {{workflow}}, défini sur ce ticket.",
-    "workflowProject": "Suit le workflow du projet ({{workflow}}).",
     "workflowSteps": "Voir les étapes",
     "lanesProgress": "{{done}}/{{total}} terminées",
     "workflowDeleted": "Le workflow défini sur ce ticket a été supprimé, il suit donc celui du projet ({{workflow}}).",

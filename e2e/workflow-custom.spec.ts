@@ -343,8 +343,12 @@ test('the project follows a workflow of its own, a ticket names one, and deletin
     'Our flow',
   ])
   await page.getByRole('option', { name: 'Our flow', exact: true }).click()
-  const line = page.locator('[data-workflow-line]')
-  await expect(line).toContainText('Follows the Our flow workflow, set on this ticket')
+  await expect(select).toContainText('Our flow')
+  await expect(page.getByRole('link', { name: 'See the steps' })).toHaveAttribute(
+    'href',
+    new RegExp(`preset=${id}`),
+  )
+  await expect(page.locator('[data-workflow-line]')).toHaveCount(0)
   await expect
     .poll(async () => (await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))).workflowPreset)
     .toBe(id)
@@ -474,7 +478,7 @@ test('a name of sixty characters with no break wraps where it is shown: the page
     }, within)
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  await expect(page.locator('[data-workflow-line]')).toContainText(`Follows the ${long} workflow`)
+  await expect(page.getByRole('combobox', { name: 'Workflow' })).toContainText(long)
   expect(await scrollsSideways(page), 'the Details card').toBe(false)
   expect(await pickerInside(page, 'main'), 'the Details picker inside the page').toBe(true)
 

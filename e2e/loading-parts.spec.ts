@@ -66,7 +66,7 @@ test('the assignee, branch and needs controls keep their shape and say nothing f
   await expect(assignee).toBeEnabled()
   await expect(assignee).toContainText('Unassigned')
   await expect(needs).toBeEnabled()
-  await expect(needs).toContainText('Add a ticket it needs merged first…')
+  await expect(needs).toContainText('Add a ticket…')
   await expect(status(page, 'Loading agents…')).toHaveCount(0)
   await expect(status(page, 'Loading tickets…')).toHaveCount(0)
   await expect(status(page, 'Loading branches…')).toHaveCount(0)

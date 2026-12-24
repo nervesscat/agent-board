@@ -2933,8 +2933,6 @@
     "scrollSideUp": "बाजूचा स्तंभ वर स्क्रोल करा",
     "scrollSideDown": "बाजूचा स्तंभ खाली स्क्रोल करा",
     "workflow": "वर्कफ्लो",
-    "workflowOwn": "या ticket वर ठरवलेला {{workflow}} वर्कफ्लो पाळतो.",
-    "workflowProject": "प्रोजेक्टचा वर्कफ्लो ({{workflow}}) पाळतो.",
     "workflowSteps": "टप्पे पहा",
     "lanesProgress": "{{done}}/{{total}} पूर्ण",
     "workflowDeleted": "या ticket वर सेट केलेला वर्कफ्लो हटवला गेला, त्यामुळे तो प्रोजेक्टच्या वर्कफ्लोचे ({{workflow}}) अनुसरण करतो.",

@@ -2933,8 +2933,6 @@
     "scrollSideUp": "సైడ్ కాలమ్‌ను పైకి స్క్రోల్ చేయి",
     "scrollSideDown": "సైడ్ కాలమ్‌ను కిందికి స్క్రోల్ చేయి",
     "workflow": "వర్క్‌ఫ్లో",
-    "workflowOwn": "ఈ ticketపై సెట్ చేసిన {{workflow}} వర్క్‌ఫ్లోను అనుసరిస్తుంది.",
-    "workflowProject": "ప్రాజెక్ట్ వర్క్‌ఫ్లోను ({{workflow}}) అనుసరిస్తుంది.",
     "workflowSteps": "స్టెప్‌లు చూడండి",
     "lanesProgress": "{{done}}/{{total}} పూర్తి",
     "workflowDeleted": "ఈ ticket కు సెట్ చేసిన వర్క్‌ఫ్లో తొలగించబడింది, కాబట్టి అది ప్రాజెక్ట్ వర్క్‌ఫ్లో ({{workflow}}) ను అనుసరిస్తుంది.",

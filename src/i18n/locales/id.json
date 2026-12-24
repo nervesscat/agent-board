@@ -2855,8 +2855,6 @@
     "scrollSideUp": "Gulir kolom samping ke atas",
     "scrollSideDown": "Gulir kolom samping ke bawah",
     "workflow": "Alur kerja",
-    "workflowOwn": "Mengikuti alur kerja {{workflow}}, diatur pada tiket ini.",
-    "workflowProject": "Mengikuti alur kerja proyek ({{workflow}}).",
     "workflowSteps": "Lihat langkahnya",
     "lanesProgress": "{{done}}/{{total}} selesai",
     "workflowDeleted": "Alur kerja yang diatur di tiket ini telah dihapus, jadi tiket mengikuti alur kerja proyek ({{workflow}}).",

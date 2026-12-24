@@ -3084,8 +3084,6 @@
     "scrollSideUp": "Przewiń kolumnę boczną w górę",
     "scrollSideDown": "Przewiń kolumnę boczną w dół",
     "workflow": "Przepływ pracy",
-    "workflowOwn": "Działa według przepływu pracy {{workflow}}, ustawionego dla tego zgłoszenia.",
-    "workflowProject": "Działa według przepływu pracy projektu ({{workflow}}).",
     "workflowSteps": "Zobacz kroki",
     "lanesProgress": "{{done}}/{{total}} gotowe",
     "workflowDeleted": "Przepływ pracy ustawiony dla tego zgłoszenia został usunięty, więc zgłoszenie podąża za przepływem projektu ({{workflow}}).",

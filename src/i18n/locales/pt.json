@@ -2933,8 +2933,6 @@
     "scrollSideUp": "Rolar a coluna lateral para cima",
     "scrollSideDown": "Rolar a coluna lateral para baixo",
     "workflow": "Workflow",
-    "workflowOwn": "Segue o workflow {{workflow}}, definido neste ticket.",
-    "workflowProject": "Segue o workflow do projeto ({{workflow}}).",
     "workflowSteps": "Ver os passos",
     "lanesProgress": "{{done}}/{{total}} concluídas",
     "workflowDeleted": "O workflow definido neste ticket foi excluído, então ele segue o workflow do projeto ({{workflow}}).",

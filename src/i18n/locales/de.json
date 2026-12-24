@@ -2933,8 +2933,6 @@
     "scrollSideUp": "Seitenspalte nach oben scrollen",
     "scrollSideDown": "Seitenspalte nach unten scrollen",
     "workflow": "Workflow",
-    "workflowOwn": "Folgt dem Workflow {{workflow}}, festgelegt an diesem Ticket.",
-    "workflowProject": "Folgt dem Workflow des Projekts ({{workflow}}).",
     "workflowSteps": "Schritte ansehen",
     "lanesProgress": "{{done}}/{{total}} erledigt",
     "workflowDeleted": "Der an diesem Ticket eingestellte Workflow wurde gelöscht, daher folgt es dem Workflow des Projekts ({{workflow}}).",

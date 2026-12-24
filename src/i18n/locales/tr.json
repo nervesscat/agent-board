@@ -2933,8 +2933,6 @@
     "scrollSideUp": "Yan sütunu yukarı kaydır",
     "scrollSideDown": "Yan sütunu aşağı kaydır",
     "workflow": "İş akışı",
-    "workflowOwn": "Şu iş akışını izler: {{workflow}}. Bu ticket'ta ayarlandı.",
-    "workflowProject": "Projenin iş akışını izler ({{workflow}}).",
     "workflowSteps": "Adımlara bak",
     "lanesProgress": "{{done}}/{{total}} bitti",
     "workflowDeleted": "Bu ticket'a atanan iş akışı silindiği için projenin iş akışını ({{workflow}}) takip ediyor.",
