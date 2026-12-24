@@ -344,6 +344,13 @@ const CodeBlockWithIndentedFence = CodeBlock.extend({
 export const shouldAutoLinkAddress = (url: string) =>
   /^[a-z][a-z0-9+.-]*:\/\//i.test(url) || /^www\./i.test(url)
 
+/**
+ * Whether a paste is files for the attach window: a paste that also carries text is left to the editor. A spreadsheet
+ * copies its cells as text, an HTML table and a picture of them, and the cells are what the person pasted.
+ */
+export const takesPastedFiles = (clipboard: { types: readonly string[]; files: ArrayLike<File> }) =>
+  clipboard.files.length > 0 && !clipboard.types.includes('text/plain')
+
 /** What the editor understands; each one reads and writes its own markdown. */
 export function richExtensions(placeholder = '') {
   return [
@@ -458,7 +465,9 @@ export function RichEditor({
         }
         return false
       },
-      handlePaste: (_view, event) => takeFiles(event, event.clipboardData?.files),
+      handlePaste: (_view, event) =>
+        takesPastedFiles(event.clipboardData ?? { types: [], files: [] }) &&
+        takeFiles(event, event.clipboardData?.files),
       handleDrop: (_view, event) => takeFiles(event, (event as DragEvent).dataTransfer?.files),
     },
     onUpdate: ({ editor }) => {

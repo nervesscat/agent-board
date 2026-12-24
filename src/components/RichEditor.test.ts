@@ -3,7 +3,14 @@ import { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
 import { describe, expect, it } from 'vitest'
 
-import { type BlockStyle, richExtensions, shouldAutoLinkAddress, tidy, toggleBlock } from './RichEditor'
+import {
+  type BlockStyle,
+  richExtensions,
+  shouldAutoLinkAddress,
+  takesPastedFiles,
+  tidy,
+  toggleBlock,
+} from './RichEditor'
 
 const extensions = richExtensions()
 const schema = getSchema(extensions)
@@ -79,6 +86,16 @@ describe('RichEditor markdown', () => {
     for (const address of ['https://example.com/a', 'http://localhost:3000/x', 'www.example.com/a']) {
       expect(shouldAutoLinkAddress(address), address).toBe(true)
     }
+  })
+
+  it('takes a pasted picture, and leaves a paste that also carries text to the editor', () => {
+    const picture = new File([new Uint8Array([137, 80, 78, 71])], 'cells.png', { type: 'image/png' })
+    // A spreadsheet's cells: their text, an HTML table and a picture of them.
+    expect(takesPastedFiles({ types: ['text/plain', 'text/html', 'image/png'], files: [picture] })).toBe(
+      false,
+    )
+    expect(takesPastedFiles({ types: ['image/png'], files: [picture] })).toBe(true)
+    expect(takesPastedFiles({ types: ['text/plain'], files: [] })).toBe(false)
   })
 
   it('keeps a line broken with Shift+Enter as a hard break inside one paragraph', () => {
