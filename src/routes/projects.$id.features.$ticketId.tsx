@@ -1858,7 +1858,9 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
                     className="mt-1.5 ml-6 flex gap-2"
                     onSubmit={(e) => {
                       e.preventDefault()
-                      if (subtext.trim()) add.mutate({ text: subtext, parentTaskId: task.id })
+                      // A second Enter while the first is on its way adds nothing: the phase would be added twice.
+                      if (subtext.trim() && !add.isPending)
+                        add.mutate({ text: subtext, parentTaskId: task.id })
                     }}
                   >
                     <Input
@@ -1894,7 +1896,8 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
         className="mt-3 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (text.trim()) add.mutate({ text })
+          // A second Enter while the first is on its way adds nothing: the phase would be added twice.
+          if (text.trim() && !add.isPending) add.mutate({ text })
         }}
       >
         <Input
