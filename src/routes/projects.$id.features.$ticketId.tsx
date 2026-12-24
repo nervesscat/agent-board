@@ -912,6 +912,8 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
         onChange={(e) => setValue(e.target.value)}
         onBlur={() => done(true)}
         onKeyDown={(e) => {
+          // The keys of an IME composition are the input method's: its Enter confirms a word, it does not save.
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return
           // A held Enter that opened the field must not close it again through its repeats.
           if (e.key === 'Enter' && e.repeat) return
           if (e.key === 'Enter' || e.key === 'Escape') returnFocus.current = true

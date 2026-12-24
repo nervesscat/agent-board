@@ -296,6 +296,8 @@ function StageName({
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
+        // The keys of an IME composition are the input method's: its Enter confirms a word, it does not save the name.
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return
         if (e.key === 'Enter') e.currentTarget.blur()
         if (e.key === 'Escape') {
           cancelled.current = true

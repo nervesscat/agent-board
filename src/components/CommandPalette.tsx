@@ -684,6 +684,8 @@ export function CommandPalette() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
+                // The keys of an IME composition are the input method's: its Enter confirms a word, it does not open a result.
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return
                 if (e.key === 'ArrowDown') {
                   e.preventDefault()
                   move(1)
