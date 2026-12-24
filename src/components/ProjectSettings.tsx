@@ -309,20 +309,20 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
         <h2 className="text-xl font-semibold tracking-tight">{t('projectSettings.waitingLong.title')}</h2>
       </div>
       <form
-        className="flex flex-wrap items-end gap-2"
+        className="space-y-1"
         onSubmit={(e) => {
           e.preventDefault()
           if (dirty && !save.isPending) save.mutate(days)
         }}
       >
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5">
-            <Label htmlFor="waiting-long-days">{t('projectSettings.waitingLong.label')}</Label>
-            <InfoTip
-              label={t('infoTip.about', { name: t('projectSettings.waitingLong.label') })}
-              text={t('projectSettings.waitingLong.description')}
-            />
-          </div>
+        <div className="flex items-center gap-1.5">
+          <Label htmlFor="waiting-long-days">{t('projectSettings.waitingLong.label')}</Label>
+          <InfoTip
+            label={t('infoTip.about', { name: t('projectSettings.waitingLong.label') })}
+            text={t('projectSettings.waitingLong.description')}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <Input
             id="waiting-long-days"
             type="number"
@@ -335,17 +335,20 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
             aria-invalid={!valid}
             onChange={(e) => setText(e.target.value)}
           />
+          <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
+            {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
+          </Button>
+          <span className="text-xs text-muted-foreground" aria-live="polite">
+            {valid
+              ? dirty
+                ? t('projectSettings.unsaved')
+                : t('projectSettings.noChanges')
+              : t('projectSettings.stall.invalid', {
+                  min: WAITING_LONG_DAYS.min,
+                  max: WAITING_LONG_DAYS.max,
+                })}
+          </span>
         </div>
-        <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
-          {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
-        </Button>
-        <span className="text-xs text-muted-foreground" aria-live="polite">
-          {valid
-            ? dirty
-              ? t('projectSettings.unsaved')
-              : t('projectSettings.noChanges')
-            : t('projectSettings.stall.invalid', { min: WAITING_LONG_DAYS.min, max: WAITING_LONG_DAYS.max })}
-        </span>
       </form>
     </section>
   )
@@ -382,28 +385,28 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
         <h2 className="text-xl font-semibold tracking-tight">{t('projectSettings.stall.title')}</h2>
       </div>
       <form
-        className="flex flex-wrap items-end gap-2"
+        className="space-y-1"
         onSubmit={(e) => {
           e.preventDefault()
           if (dirty && !save.isPending) save.mutate(minutes)
         }}
       >
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5">
-            <Label htmlFor="stall-minutes">{t('projectSettings.stall.label')}</Label>
-            <InfoTip
-              label={t('infoTip.about', { name: t('projectSettings.stall.label') })}
-              text={
-                <Trans
-                  i18nKey="projectSettings.stall.description"
-                  components={{
-                    lost: <span className="font-medium" />,
-                    stalled: <span className="font-medium" />,
-                  }}
-                />
-              }
-            />
-          </div>
+        <div className="flex items-center gap-1.5">
+          <Label htmlFor="stall-minutes">{t('projectSettings.stall.label')}</Label>
+          <InfoTip
+            label={t('infoTip.about', { name: t('projectSettings.stall.label') })}
+            text={
+              <Trans
+                i18nKey="projectSettings.stall.description"
+                components={{
+                  lost: <span className="font-medium" />,
+                  stalled: <span className="font-medium" />,
+                }}
+              />
+            }
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <Input
             id="stall-minutes"
             type="number"
@@ -416,17 +419,17 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
             aria-invalid={!valid}
             onChange={(e) => setText(e.target.value)}
           />
+          <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
+            {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
+          </Button>
+          <span className="text-xs text-muted-foreground" aria-live="polite">
+            {valid
+              ? dirty
+                ? t('projectSettings.unsaved')
+                : t('projectSettings.noChanges')
+              : t('projectSettings.stall.invalid', { min: STALL_MINUTES.min, max: STALL_MINUTES.max })}
+          </span>
         </div>
-        <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
-          {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
-        </Button>
-        <span className="text-xs text-muted-foreground" aria-live="polite">
-          {valid
-            ? dirty
-              ? t('projectSettings.unsaved')
-              : t('projectSettings.noChanges')
-            : t('projectSettings.stall.invalid', { min: STALL_MINUTES.min, max: STALL_MINUTES.max })}
-        </span>
       </form>
     </section>
   )

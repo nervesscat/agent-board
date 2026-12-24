@@ -121,9 +121,9 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
             onChange={(e) => setCommand(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="space-y-1">
-            <Label htmlFor="resume-timeout">{t('resumeSettings.timeout')}</Label>
+        <div className="space-y-1">
+          <Label htmlFor="resume-timeout">{t('resumeSettings.timeout')}</Label>
+          <div className="flex flex-wrap items-center gap-2">
             <Input
               id="resume-timeout"
               type="number"
@@ -136,20 +136,20 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
               aria-invalid={!timeoutOk}
               onChange={(e) => setMinutesText(e.target.value)}
             />
+            <Button type="submit" size="sm" disabled={!dirty || !!problem || !timeoutOk || save.isPending}>
+              {save.isPending ? t('resumeSettings.saving') : t('resumeSettings.save')}
+            </Button>
+            <span className="text-xs text-muted-foreground" aria-live="polite">
+              {problem ??
+                (!timeoutOk
+                  ? t('resumeSettings.timeoutProblem', { min: RESUME_TIMEOUT.min, max: RESUME_TIMEOUT.max })
+                  : dirty
+                    ? t('resumeSettings.unsaved')
+                    : command.trim()
+                      ? t('resumeSettings.noChanges')
+                      : t('resumeSettings.off'))}
+            </span>
           </div>
-          <Button type="submit" size="sm" disabled={!dirty || !!problem || !timeoutOk || save.isPending}>
-            {save.isPending ? t('resumeSettings.saving') : t('resumeSettings.save')}
-          </Button>
-          <span className="text-xs text-muted-foreground" aria-live="polite">
-            {problem ??
-              (!timeoutOk
-                ? t('resumeSettings.timeoutProblem', { min: RESUME_TIMEOUT.min, max: RESUME_TIMEOUT.max })
-                : dirty
-                  ? t('resumeSettings.unsaved')
-                  : command.trim()
-                    ? t('resumeSettings.noChanges')
-                    : t('resumeSettings.off'))}
-          </span>
         </div>
       </form>
       <div className="space-y-2 rounded-lg border p-3">
