@@ -539,6 +539,35 @@ describe('the hand-off opens the run, and the report closes it', () => {
     expect(missingReports(t.id)).toEqual([expect.objectContaining({ agent: 'runner', runs: 2, reports: 1 })])
   })
 
+  it('takes a hand-back to the runner that briefed a sibling helper as no run of its own', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'sibling hand back')
+    work.handoff(pid, t.id, { to: 'claude/runner-1' }, 'claude')
+    // The runner briefs its hunt by a sibling name: the hunt is not a sub-agent of the runner.
+    work.handoff(pid, t.id, { to: 'claude/hunt-1' }, 'claude/runner-1')
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'hunt-1', round: null })
+    // The hunt hands back to the runner, which records it: no run of its own.
+    work.handoff(pid, t.id, { to: 'claude/runner-1' }, 'claude/hunt-1')
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'runner', round: null })
+    expect(missingReports(t.id)).toEqual([])
+    // A new brief to the runner from the orchestrator is a run of its own, so it is flagged until its report is written.
+    work.handoff(pid, t.id, { to: 'claude/runner-1' }, 'claude')
+    expect(missingReports(t.id)).toEqual([expect.objectContaining({ agent: 'runner', runs: 2, reports: 1 })])
+  })
+
+  it('takes each brief to a helper as a run of its own, even after the helper handed back', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'second brief')
+    work.handoff(pid, t.id, { to: 'claude/runner-1' }, 'claude')
+    work.handoff(pid, t.id, { to: 'claude/hunt-1' }, 'claude/runner-1')
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'hunt-1', round: null })
+    work.handoff(pid, t.id, { to: 'claude/runner-1' }, 'claude/hunt-1')
+    // The runner briefs the same hunt again: a new run, with no report yet.
+    work.handoff(pid, t.id, { to: 'claude/hunt-1' }, 'claude/runner-1')
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'runner', round: null })
+    expect(missingReports(t.id)).toEqual([expect.objectContaining({ agent: 'hunt', runs: 2, reports: 1 })])
+  })
+
   it('does not fold a runner-like name that is not the runner role into the runner kind', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'bad runner name')

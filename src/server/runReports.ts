@@ -642,6 +642,27 @@ export interface MissingRunReport {
 }
 
 /**
+ * A hand-off back up to the agent it came from: the sender is one of the receiver's sub-agents (`orch/runner/hunt`
+ * handing to `orch/runner`), or the receiver handed work to the sender earlier and no return has closed that yet
+ * (`orch/runner` briefing `orch/hunt`, which hands back to `orch/runner`). The board asks an agent to record that
+ * return, and it is no run of its own. Any other hand-off is a brief, and opens one.
+ */
+const handBacks = (handoffs: { id: number; from: string; to: string }[]) => {
+  const key = (from: string, to: string) => `${from.trim().toLowerCase()}>${to.trim().toLowerCase()}`
+  const open = new Set<string>()
+  const back = new Set<number>()
+  for (const h of handoffs) {
+    const nested =
+      h.to.trim() !== '' && h.from.trim().toLowerCase().startsWith(`${h.to.trim().toLowerCase()}/`)
+    if (nested || open.has(key(h.to, h.from))) {
+      back.add(h.id)
+      open.delete(key(h.to, h.from))
+    } else open.add(key(h.from, h.to))
+  }
+  return back
+}
+
+/**
  * The subagent runs of a ticket's work timeline that no report covers, by agent and round: spans whose agent
  * is one of the default subagents or the project's own (a numbered worker counts as its agent), and the
  * hand-offs to one of them that no span was started with, which record a run of their own. A span started
@@ -656,16 +677,6 @@ export interface MissingRunReport {
  * `runner`) owes no report for them. The one such span that stays a run is a phase agent's own, a
  * `merge` agent's `merge` span. Enforcement is a flag: a move to review goes through and answers with this.
  */
-/**
- * A hand-off back up to the agent it came from: the sender is one of the receiver's sub-agents (`orch/runner/hunt`
- * handing to `orch/runner`). The board asks an agent to record that return, and it is no run of its own.
- */
-const handsBackUp = (h: { from: string; to: string }) => {
-  const from = h.from.trim().toLowerCase()
-  const to = h.to.trim().toLowerCase()
-  return to !== '' && from.startsWith(`${to}/`)
-}
-
 export function missingReports(ticketId: number): MissingRunReport[] {
   const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
   if (!t) return []
@@ -705,9 +716,10 @@ export function missingReports(ticketId: number): MissingRunReport[] {
       covered: false,
     })
   }
+  const returns = handBacks(timeline.handoffs)
   for (const h of timeline.handoffs) {
     const kind = runKindOf(h.to, known)
-    if (!kind || runs.has(h.id) || handsBackUp(h)) continue
+    if (!kind || runs.has(h.id) || returns.has(h.id)) continue
     runs.set(h.id, { kind, span: null, start: h.at, cycle: cycleOf(h.at), round: null, covered: false })
   }
   if (!runs.size) return []
