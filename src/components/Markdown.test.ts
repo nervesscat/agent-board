@@ -68,6 +68,26 @@ describe('inline Markdown', () => {
   })
 })
 
+describe('footnotes', () => {
+  it('give each block its own ids, so a footnote link lands on the note of its own block', () => {
+    const out = renderToStaticMarkup(
+      createElement(
+        'div',
+        null,
+        createElement(Markdown, { children: 'First[^1]\n\n[^1]: note of the first' }),
+        createElement(Markdown, { children: 'Second[^1]\n\n[^1]: note of the second' }),
+      ),
+    )
+    // The parser's own label above the notes (`footnote-label`) is one fixed id with the same text in every
+    // block; a link to a note never lands on it, so it is left out.
+    const ids = [...out.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!).filter((id) => id !== 'footnote-label')
+    expect(ids.length).toBeGreaterThan(0)
+    expect(new Set(ids).size).toBe(ids.length)
+    const hrefs = [...out.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]!)
+    for (const href of hrefs) expect(ids).toContain(href)
+  })
+})
+
 describe('agent mentions', () => {
   const chip = 'bg-muted px-1'
   const playwright = { name: 'playwright', avatarUrl: null } as unknown as ProjectAgent

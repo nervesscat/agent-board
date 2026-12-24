@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import type { ComponentPropsWithoutRef } from 'react'
+import { type ComponentPropsWithoutRef, useId } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import remarkGfm from 'remark-gfm'
@@ -122,6 +122,9 @@ function MarkdownContent({
   agents,
 }: MarkdownProps & { agents: ProjectAgent[] }) {
   const { t } = useTranslation()
+  // Each block numbers its footnotes from 1: its own prefix keeps a footnote's id unique on the page, so a
+  // link to a note lands on the note of its own block.
+  const footnotes = useId().replace(/[^A-Za-z0-9]/g, '')
 
   const anchor: Components['a'] = ({ node: _n, children: label, ...props }) => {
     const agent =
@@ -255,7 +258,11 @@ function MarkdownContent({
           : `prose prose-sm dark:prose-invert max-w-none break-words ${className}`
       }
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={inline ? inlineComponents : blockComponents}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        remarkRehypeOptions={{ clobberPrefix: `md${footnotes}-` }}
+        components={inline ? inlineComponents : blockComponents}
+      >
         {linkMentions(children, agents)}
       </ReactMarkdown>
     </Wrapper>
