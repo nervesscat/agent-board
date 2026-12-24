@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
+import { Readable } from 'node:stream'
 
 import Database from 'better-sqlite3'
 import { and, asc, eq, inArray } from 'drizzle-orm'
@@ -493,12 +494,24 @@ function all(): Map<string, Entry> {
   return entries
 }
 
+/** The bytes a log's tail is read from: the end of the file, however big the file is. */
+const TAIL_BYTES = 64 * 1024
+
 /** What a log says lately: its last lines (30 at most, each cut at 400 characters). */
 function tailOf(file: string, lines = 30): string[] {
   try {
-    const text = fs.readFileSync(file, 'utf8')
+    // Only the end of the file is read: a log grows without limit, and every look at a run reads its tail.
+    const fd = fs.openSync(file, 'r')
+    let text: string
+    try {
+      const start = Math.max(0, fs.fstatSync(fd).size - TAIL_BYTES)
+      const buf = Buffer.alloc(TAIL_BYTES)
+      const n = fs.readSync(fd, buf, 0, TAIL_BYTES, start)
+      text = buf.subarray(0, n).toString('utf8')
+    } finally {
+      fs.closeSync(fd)
+    }
     return text
-      .slice(-64 * 1024)
       .split(/\r?\n/)
       .filter((l) => l.trim())
       .slice(-lines)
@@ -1290,15 +1303,26 @@ export function forgetRepoRuns(repoId: number, actor: string) {
   forget((e) => e.repoId === repoId, 'the repo was removed', actor)
 }
 
-/** A log of the run, for the "full log" link. */
-export function runLog(workspaceId: number, runId: number, name: 'build' | 'server') {
+/**
+ * A log of the run, for the "full log" link: streamed, since a log can be bigger than a string can be. Only
+ * a log that does not exist yet is "no log yet"; any other failure to open it is passed on.
+ */
+export function runLog(
+  workspaceId: number,
+  runId: number,
+  name: 'build' | 'server',
+): ReadableStream<Uint8Array> {
   const e = all().get(keyOf(workspaceId, runId))
   if (!e) throw new HttpError(404, 'the board never ran this run of the workspace')
+  const file = e.logs[name]
+  let fd: number
   try {
-    return fs.readFileSync(e.logs[name], 'utf8')
-  } catch {
-    throw new HttpError(404, `no ${name} log yet`)
+    fd = fs.openSync(file, 'r')
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') throw new HttpError(404, `no ${name} log yet`)
+    throw err
   }
+  return Readable.toWeb(fs.createReadStream(file, { fd })) as ReadableStream<Uint8Array>
 }
 
 /** The board is going down: every run goes with it (synchronously, there is no later). */

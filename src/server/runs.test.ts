@@ -236,6 +236,45 @@ async function tool(name: string, args: Record<string, unknown>) {
   return { error: !!result.isError, text: result.content[0]!.text }
 }
 
+describe('a log that has grown past what a string holds', () => {
+  it('its tail is its last lines, and its full log is served whatever its size', async () => {
+    useFake()
+    const repo = addRepo('long-log')
+    const job = run(repo, { name: 'Job', type: 'job' })
+    const a = ticketIn(repo)
+    runs.startRun(a.ws.id, job.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, job.id)).toBe('running'), { timeout: 30000 })
+    const file = state(a.ws.id, job.id)!.logs.server
+    // 600 MB: the file is sparse (its middle is never written), and the last lines are written at its end.
+    const size = 600 * 1024 * 1024
+    fs.truncateSync(file, size)
+    const written = `${'a line\n'.repeat(40)}the line before\nthe newest line\n`
+    fs.appendFileSync(file, written)
+    try {
+      expect(state(a.ws.id, job.id)!.tail.slice(-2)).toEqual(['the line before', 'the newest line'])
+      expect(state(a.ws.id, job.id)!.tail).toHaveLength(30)
+      const stream = runs.runLog(a.ws.id, job.id, 'server').getReader()
+      let bytes = 0
+      for (let chunk = await stream.read(); !chunk.done; chunk = await stream.read())
+        bytes += chunk.value.byteLength
+      expect(bytes).toBe(size + written.length)
+    } finally {
+      fs.rmSync(file)
+    }
+  }, 120000)
+
+  it('a log the run has not written yet is "no log yet"', async () => {
+    useFake()
+    const repo = addRepo('no-log-yet')
+    const web = run(repo, { name: 'Web' })
+    const a = ticketIn(repo)
+    runs.startRun(a.ws.id, web.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, web.id)).toBe('running'), { timeout: 30000 })
+    // No install or build step: the build log is never written.
+    expect(() => runs.runLog(a.ws.id, web.id, 'build')).toThrow('no build log yet')
+  })
+})
+
 describe('a configured run', () => {
   it('runs exactly its commands through the shell in the worktree, with its env and its port', async () => {
     useFake()
@@ -361,7 +400,7 @@ describe('a configured run', () => {
       port: null,
     })
     expect(state(ws.id, web.id)!.tail).toEqual(['> make', 'make line 1', 'make line 2'])
-    expect(runs.runLog(ws.id, web.id, 'build')).toContain('make line 2')
+    expect(await new Response(runs.runLog(ws.id, web.id, 'build')).text()).toContain('make line 2')
   })
 })
 

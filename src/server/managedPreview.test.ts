@@ -334,7 +334,7 @@ describe('a preview the board runs', () => {
     const p = mp.managedPreview(ws.id)!
     expect(p).toMatchObject({ reason: 'pnpm build failed (exit 1)', tailLog: 'build', port: null })
     expect(p.tail).toEqual(['> pnpm build', 'pnpm build line 1', 'pnpm build line 2'])
-    expect(mp.previewLog(ws.id, 'build')).toContain('pnpm build line 2')
+    expect(await new Response(mp.previewLog(ws.id, 'build')).text()).toContain('pnpm build line 2')
     expect(wsRow(ws.id)!.previewUrl).toBe('http://localhost:47188')
     // A failed one starts again.
     fake.codes['pnpm build'] = 0
