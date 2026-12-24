@@ -128,7 +128,8 @@ export async function generateReport(
     // A background run (an alert's Try again) discards its result if the page was hidden or reports went
     // off while claude ran: nothing is stored, and its failure is not kept either.
     if (opts.background && !reportWorkOn(projectId)) throw new ReportDiscarded()
-    const report = await postReport(projectId, { period, body }, GENERATED_BY, now)
+    // Stored as the cadence and period it was written for, even if the schedule changed while claude wrote.
+    const report = await postReport(projectId, { period, body, cadence }, GENERATED_BY, now)
     failed.delete(projectId)
     return report
   } catch (e) {

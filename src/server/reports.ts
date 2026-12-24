@@ -270,12 +270,19 @@ export type ReportView = ReturnType<typeof withFiles>[number]
  */
 export async function postReport(
   projectId: number,
-  input: { period?: string; body?: string; attachmentIds?: number[]; files?: string[] },
+  input: {
+    period?: string
+    body?: string
+    attachmentIds?: number[]
+    files?: string[]
+    // The cadence the report was written for (a run keeps the one it started with); the schedule's when none.
+    cadence?: TrackedCadence
+  },
   actor: string,
   now = new Date(),
 ) {
   const settings = readReportSettings(projectId)
-  const cadence = tracked(settings)
+  const cadence = input.cadence ?? tracked(settings)
   const current = periodOf(cadence, now)
   const period = input.period ? periodOf(cadence, checkDay(input.period, 'period')) : current
   if (period > current) throw new HttpError(400, `the period ${period} has not started yet`)
