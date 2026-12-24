@@ -3284,7 +3284,7 @@
     "notOffered": "Этот процесс не предлагается этому проекту, поэтому здесь его можно только переименовать или удалить.",
     "summary_few": "{{count}} шага для тикета, сложность: {{complexity}} · ревью: {{rounds}}",
     "summary_many": "{{count}} шагов для тикета, сложность: {{complexity}} · ревью: {{rounds}}",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "Шаги, порядок, переключатели, усилия, агенты Команды и раунды ревью вернутся к тому, какими были при создании процесса ({{label}}). Его название останется, а в других процессах изменения сохранятся."
   },
   "workflowPresets": {
     "group": "Пресеты процесса",
@@ -3317,7 +3317,7 @@
     "stats_few": "{{count}} шага · раунды ревью {{rounds}}",
     "stats_many": "{{count}} шагов · раунды ревью {{rounds}}",
     "noReview": "без ревью",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "Ваш собственный процесс, копия: {{preset}}."
   },
   "workflowReview": {
     "legend": "Раундов ревью по сложности",

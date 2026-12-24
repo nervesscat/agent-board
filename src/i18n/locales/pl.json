@@ -3284,7 +3284,7 @@
     "notOffered": "Ten przepływ pracy nie jest oferowany temu projektowi, więc tutaj można go tylko przemianować lub usunąć.",
     "summary_few": "{{count}} kroki · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "summary_many": "{{count}} kroków · złożoność: {{complexity}} · recenzja: {{rounds}}",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "Jego kroki, kolejność, przełączniki, nakłady, agenci z Zespołu i rundy recenzji wracają do stanu z chwili utworzenia przepływu pracy {{label}}. Jego nazwa zostaje, a pozostałe przepływy pracy zachowują zmiany."
   },
   "workflowPresets": {
     "group": "Presety przepływu pracy",
@@ -3317,7 +3317,7 @@
     "stats_few": "{{count}} kroki · rundy recenzji {{rounds}}",
     "stats_many": "{{count}} kroków · rundy recenzji {{rounds}}",
     "noReview": "bez recenzji",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "Twój własny przepływ pracy, skopiowany z: {{preset}}."
   },
   "workflowReview": {
     "legend": "Rundy recenzji według złożoności",

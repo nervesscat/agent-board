@@ -3026,7 +3026,7 @@
     "keepStandard": "{{label}}を維持",
     "customNote": "あなた自身のワークフローで、{{base}} から複製されたものです。一覧の種類のステップを追加し、ロックされていないものを削除して、各ステップが許す範囲内で並べ替えてください。中のレビュー（そのフェーズと実行内容）は {{base}} から引き継がれます。",
     "notOffered": "このワークフローはこのプロジェクトには提供されていないため、ここでは名前の変更か削除のみできます。",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "ステップ、順序、スイッチ、労力、チームのエージェント、レビューラウンドが、{{label}}ワークフローを作成したときの状態に戻ります。名前はそのままで、他のワークフローの変更も残ります。"
   },
   "workflowPresets": {
     "group": "ワークフローのプリセット",
@@ -3056,7 +3056,7 @@
     },
     "custom": "カスタム",
     "noReview": "レビューなし",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "あなた自身のワークフロー({{preset}}から複製)。"
   },
   "workflowReview": {
     "legend": "複雑度ごとのレビューラウンド",

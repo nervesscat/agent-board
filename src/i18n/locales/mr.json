@@ -3111,7 +3111,7 @@
     "keepStandard": "{{label}} ठेवा",
     "customNote": "तुमचा स्वतःचा वर्कफ्लो, {{base}} वरून कॉपी केलेला. यादीतील प्रकारच्या पायऱ्या जोडा, लॉक नसलेल्या काढा, आणि प्रत्येक पायरी जे परवानगी देते त्याच्या आत हलवा. आतील रिव्ह्यू (त्याचे टप्पे आणि ते काय चालवतात) {{base}} सोबत येतो.",
     "notOffered": "हा वर्कफ्लो या प्रोजेक्टला दिला जात नाही, त्यामुळे इथे तो फक्त नाव बदलता किंवा हटवता येतो.",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "त्याच्या पायऱ्या, क्रम, स्विच, effort, टीम एजंट आणि रिव्ह्यू फेऱ्या {{label}} वर्कफ्लो तयार केला तेव्हाच्या स्थितीवर परत जातात. त्याचे नाव तसेच राहते आणि इतर वर्कफ्लोमध्ये केलेले बदलही तसेच राहतात."
   },
   "workflowPresets": {
     "group": "वर्कफ्लो प्रीसेट",
@@ -3142,7 +3142,7 @@
     },
     "custom": "कस्टम",
     "noReview": "रिव्ह्यू नाही",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "तुमचा स्वतःचा वर्कफ्लो, {{preset}} वरून कॉपी केलेला."
   },
   "workflowReview": {
     "legend": "गुंतागुंतीनुसार रिव्ह्यू फेऱ्या",

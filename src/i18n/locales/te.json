@@ -3111,7 +3111,7 @@
     "keepStandard": "{{label}}ను ఉంచు",
     "customNote": "మీ సొంత వర్క్‌ఫ్లో, {{base}} నుండి కాపీ చేయబడింది. జాబితాలో ఉన్న రకాల దశలను జోడించండి, లాక్ కాని వాటిని తీసివేయండి, ప్రతి దశ అనుమతించే పరిధిలో వాటిని మార్చండి. దీనిలోని రివ్యూ (దాని ఫేజ్‌లు మరియు అవి నడిపేవి) {{base}}తో వస్తుంది.",
     "notOffered": "ఈ వర్క్‌ఫ్లో ఈ ప్రాజెక్ట్‌కు అందించబడలేదు, కాబట్టి ఇక్కడ దీన్ని పేరు మార్చడానికి లేదా తొలగించడానికి మాత్రమే వీలవుతుంది.",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "దాని దశలు, క్రమం, స్విచ్‌లు, శ్రమలు, టీమ్ ఏజెంట్లు, రివ్యూ రౌండ్‌లు {{label}} వర్క్‌ఫ్లోను తయారు చేసినప్పటి స్థితికి తిరిగి వెళ్తాయి. దాని పేరు అలాగే ఉంటుంది, ఇతర వర్క్‌ఫ్లోలలో చేసిన మార్పులు కూడా అలాగే ఉంటాయి."
   },
   "workflowPresets": {
     "group": "వర్క్‌ఫ్లో ప్రీసెట్‌లు",
@@ -3142,7 +3142,7 @@
     },
     "custom": "కస్టమ్",
     "noReview": "రివ్యూ లేదు",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "మీ సొంత వర్క్‌ఫ్లో, {{preset}} నుండి కాపీ చేయబడింది."
   },
   "workflowReview": {
     "legend": "సంక్లిష్టత వారీగా రివ్యూ రౌండ్‌లు",

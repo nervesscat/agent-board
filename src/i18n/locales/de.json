@@ -3111,7 +3111,7 @@
     "keepStandard": "{{label}} behalten",
     "customNote": "Dein eigener Workflow, kopiert von {{base}}. Füge Schritte der aufgeführten Arten hinzu, entferne die nicht gesperrten und verschiebe sie innerhalb dessen, was jeder Schritt erlaubt. Die Review darin (ihre Phasen und was sie ausführen) stammt von {{base}}.",
     "notOffered": "Dieser Workflow wird diesem Projekt nicht angeboten, daher kann er hier nur umbenannt oder gelöscht werden.",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "Schritte, Reihenfolge, Schalter, Aufwände, Team-Agents und Review-Runden gehen zurück auf den Stand, mit dem der Workflow {{label}} angelegt wurde. Sein Name bleibt, und die anderen Workflows behalten ihre Änderungen."
   },
   "workflowPresets": {
     "group": "Workflow-Presets",
@@ -3142,7 +3142,7 @@
     },
     "custom": "Eigener",
     "noReview": "kein Review",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "Dein eigener Workflow, kopiert von {{preset}}."
   },
   "workflowReview": {
     "legend": "Review-Runden je Komplexität",

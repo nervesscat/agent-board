@@ -1707,12 +1707,12 @@
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "अक्षर, अंक, - और _, ताकि थ्रेड में @name काम करे",
     "instructionsText": "जिनके अनुसार एजेंट काम करता है: वह कौन है, कैसे काम करता है, क्या कभी नहीं करता। ऑर्केस्ट्रेटर इसी से सबएजेंट को ब्रीफ़ करता है।",
-    "instructionsPlaceholder": "You are the Tester. You check every acceptance criterion against the running preview…",
+    "instructionsPlaceholder": "आप Tester हैं। आप चल रहे preview पर हर स्वीकृति मानदंड जाँचते हैं…",
     "delegateText": "जिससे ऑर्केस्ट्रेटर तय करता है: इस एजेंट को काम कब सौंपना है, क्या देना है, वह क्या लौटाता है, और आगे क्या होता है।",
-    "delegatePlaceholder": "After the Builder finishes a step, with the preview link and the acceptance criteria. Returns PASS / FAIL per criterion. All pass: the Breaker next; a failure: back to the Builder.",
+    "delegatePlaceholder": "Builder का एक चरण पूरा होने के बाद, preview लिंक और स्वीकृति मानदंडों के साथ। हर मानदंड के लिए PASS / FAIL लौटाता है। सब पास: आगे Breaker; एक भी विफल: वापस Builder के पास।",
     "templateLabel": "रन रिपोर्ट टेम्पलेट",
     "templateText": "इस एजेंट का रन लौटाने से पहले जो भरता है, हर रन की एक रिपोर्ट। यह उस साझा हिस्से से शुरू होता है जो हर रिपोर्ट में रहता है (पहचान, समय, ब्रीफ़, चरण, रेटिंग, समस्याएँ, कमियाँ); इसमें वह जोड़ें जो यह एजेंट करता है। बोर्ड इसे एजेंट के साथ रखता है।",
-    "templatePlaceholder": "## The rule …",
+    "templatePlaceholder": "## नियम …",
     "add": "एजेंट जोड़ें"
   },
   "gettingStarted": {
@@ -3111,7 +3111,7 @@
     "keepStandard": "{{label}} रखें",
     "customNote": "आपका अपना workflow, {{base}} से कॉपी किया गया। सूची में दिए प्रकार के चरण जोड़ें, जो लॉक नहीं हैं उन्हें हटाएँ, और हर चरण जितनी इजाज़त दे उतने दायरे में उन्हें आगे-पीछे करें। इसके अंदर की रिव्यू (इसके फ़ेज़ और वे क्या चलाते हैं) {{base}} के साथ आती है।",
     "notOffered": "यह workflow इस प्रोजेक्ट को नहीं दिया जाता, इसलिए इसे यहाँ केवल नाम बदला या हटाया जा सकता है।",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "इसके चरण, क्रम, स्विच, effort, टीम एजेंट और रिव्यू राउंड वापस वैसे हो जाते हैं जैसे {{label}} workflow बनाते समय थे। इसका नाम वही रहता है और बाकी workflow में किए बदलाव बने रहते हैं।"
   },
   "workflowPresets": {
     "group": "Workflow प्रीसेट",
@@ -3142,7 +3142,7 @@
     },
     "custom": "कस्टम",
     "noReview": "कोई रिव्यू नहीं",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "आपका अपना workflow, {{preset}} से कॉपी किया गया।"
   },
   "workflowReview": {
     "legend": "जटिलता के अनुसार रिव्यू राउंड",

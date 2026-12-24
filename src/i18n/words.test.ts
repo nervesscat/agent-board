@@ -31,3 +31,32 @@ describe('the words of each language', () => {
       expect(found).toEqual([])
     })
 })
+
+describe('texts still in English', () => {
+  const read = (language: string) =>
+    texts(
+      JSON.parse(
+        fs.readFileSync(fileURLToPath(new URL(`./locales/${language}.json`, import.meta.url)), 'utf8'),
+      ),
+    )
+  const english = new Map(read('en'))
+  const others = fs
+    .readdirSync(fileURLToPath(new URL('./locales', import.meta.url)))
+    .map((file) => file.replace('.json', ''))
+    .filter((language) => language !== 'en')
+
+  // A name, a path or two technical words are the same in every language; a sentence is not.
+  const wordsOf = (text: string) =>
+    text.replace(/<code>.*?<\/code>|\{\{.*?\}\}|<[^>]*>/g, ' ').match(/[A-Za-z]{2,}/g) ?? []
+
+  it('are none: a sentence is written in each language', () => {
+    expect(others.length).toBeGreaterThan(15)
+    const left = others.flatMap((language) =>
+      read(language)
+        .filter(([key, text]) => text === english.get(key) && wordsOf(text).length >= 4)
+        .filter(([key]) => !key.endsWith('.keywords') && !key.endsWith('Placeholder'))
+        .map(([key]) => `${language} ${key}`),
+    )
+    expect(left).toEqual([])
+  })
+})

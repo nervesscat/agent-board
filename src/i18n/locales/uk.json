@@ -3284,7 +3284,7 @@
     "notOffered": "Цей воркфлоу не пропонується цьому проєкту, тож тут його можна лише перейменувати або видалити.",
     "summary_few": "{{count}} кроки · складність: {{complexity}} · рев’ю: {{rounds}}",
     "summary_many": "{{count}} кроків · складність: {{complexity}} · рев’ю: {{rounds}}",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "Його кроки, порядок, перемикачі, зусилля, агенти команди й раунди рев’ю повернуться до того, якими були, коли створювали воркфлоу «{{label}}». Його назва лишиться, а інші воркфлоу збережуть свої зміни."
   },
   "workflowPresets": {
     "group": "Пресети воркфлоу",
@@ -3317,7 +3317,7 @@
     "stats_few": "{{count}} кроки · раунди рев’ю: {{rounds}}",
     "stats_many": "{{count}} кроків · раунди рев’ю: {{rounds}}",
     "noReview": "без рев’ю",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "Ваш власний воркфлоу, копія: {{preset}}."
   },
   "workflowReview": {
     "legend": "Раунди рев’ю за складністю",

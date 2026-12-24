@@ -3113,7 +3113,7 @@
     "keepStandard": "Garder {{label}}",
     "customNote": "Votre propre workflow, copié de {{base}}. Ajoutez des étapes des types listés, retirez celles qui ne sont pas verrouillées et déplacez-les dans les limites de chaque étape. La revue qu’il contient (ses phases et ce qu’elles exécutent) vient de {{base}}.",
     "notOffered": "Ce workflow n'est pas proposé à ce projet : il ne peut être ici que renommé ou supprimé.",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "resetCustomBody": "Ses étapes, leur ordre, ses interrupteurs, ses efforts, ses agents de l’Équipe et ses tours de revue reviennent à ce qu’ils étaient à la création du workflow {{label}}. Son nom reste, et les autres workflows gardent ce qui y a été modifié."
   },
   "workflowPresets": {
     "group": "Préréglages de workflow",
@@ -3144,7 +3144,7 @@
     },
     "custom": "Personnalisé",
     "noReview": "sans revue",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "Votre propre workflow, copié de {{preset}}."
   },
   "workflowReview": {
     "legend": "Tours de revue par complexité",
