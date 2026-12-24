@@ -55,10 +55,10 @@ test('Home and Overview sum up the work: what needs you, in progress, done today
   const inProgress = section(page, 'In progress')
   await expect(link(inProgress, today)).toBeVisible()
   await expect(link(inProgress, yesterday)).toBeVisible()
-  // Blocked on its decision, it is still in progress, marked as blocked.
+  // Blocked on its decision, it is still in progress, marked with what it waits for.
   await expect(link(inProgress, asking)).toBeVisible()
   await expect(inProgress.getByRole('listitem').filter({ hasText: 'Pick a storage' })).toContainText(
-    'Blocked',
+    'decision needed',
   )
   // In review waits on the human: it is under Needs you, not here.
   await expect(link(inProgress, review)).toHaveCount(0)

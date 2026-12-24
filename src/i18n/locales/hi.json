@@ -2445,8 +2445,6 @@
       "merge": "merge कर रहा",
       "work": "काम कर रहा"
     },
-    "nobodyHeard": "अभी किसी की ख़बर नहीं",
-    "lastHeard": "आख़िरी ख़बर {{time}}",
     "worked": "काम किया",
     "waited": "इंतज़ार किया",
     "defs": {
@@ -2675,8 +2673,6 @@
     "openOnGithub": "GitHub पर खोलें",
     "option_one": "{{count}} विकल्प",
     "option_other": "{{count}} विकल्प",
-    "lane_one": "{{count}} lane",
-    "lane_other": "{{count}} lane",
     "previewOf": "{{workspace}} का preview",
     "preview": "Preview",
     "needsYou": {

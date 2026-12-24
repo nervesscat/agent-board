@@ -2573,8 +2573,6 @@
       "merge": "Слияние",
       "work": "Работа"
     },
-    "nobodyHeard": "Вестей пока нет",
-    "lastHeard": "Последняя весть {{time}}",
     "worked": "Работал",
     "waited": "Ждал",
     "defs": {
@@ -2818,8 +2816,6 @@
     "openOnGithub": "Открыть на GitHub",
     "option_one": "{{count}} вариант",
     "option_other": "{{count}} варианта",
-    "lane_one": "{{count}} лейн",
-    "lane_other": "{{count}} лейна",
     "previewOf": "Превью {{workspace}}",
     "preview": "Превью",
     "needsYou": {
@@ -2879,9 +2875,7 @@
       "days_many": "{{count}} дней в работе"
     },
     "option_few": "{{count}} варианта",
-    "option_many": "{{count}} вариантов",
-    "lane_few": "{{count}} лейна",
-    "lane_many": "{{count}} лейнов"
+    "option_many": "{{count}} вариантов"
   },
   "notifications": {
     "title": "Уведомления",

@@ -2445,8 +2445,6 @@
       "merge": "merge చేస్తోంది",
       "work": "పని చేస్తోంది"
     },
-    "nobodyHeard": "ఇంకా ఎవరి నుండీ సమాచారం లేదు",
-    "lastHeard": "చివరి సమాచారం {{time}}",
     "worked": "పని",
     "waited": "వేచి",
     "defs": {
@@ -2675,8 +2673,6 @@
     "openOnGithub": "GitHubలో తెరువు",
     "option_one": "{{count}} ఎంపిక",
     "option_other": "{{count}} ఎంపికలు",
-    "lane_one": "{{count}} lane",
-    "lane_other": "{{count}} lanes",
     "previewOf": "{{workspace}} preview",
     "preview": "Preview",
     "needsYou": {

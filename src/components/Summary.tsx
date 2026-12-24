@@ -13,7 +13,6 @@ import {
   Hand,
   Hourglass,
   Inbox,
-  Layers,
   MessageSquare,
   Play,
   Scale,
@@ -37,7 +36,7 @@ import { cn } from 'cn'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { stallFor } from '#/components/StallLine'
-import { LastHeard, WorkLine } from '#/components/WorkStatus'
+import { WorkLine } from '#/components/WorkStatus'
 import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
@@ -338,12 +337,12 @@ function TicketLink({
   )
 }
 
-/** Who holds it: one of the project's agents with its picture, anyone else as the board shows them. */
+/** Who holds it: one of the project's agents with its picture, anyone else by their icon; the tooltip says their role. */
 function Who({ p, name }: { p: ProjectSummary; name: string }) {
   const { t: tr } = useTranslation()
   if (!name) return <span>{tr('overview.unassigned')}</span>
   const agent = p.agents.find((a) => a.name.toLowerCase() === name.toLowerCase())
-  if (!agent) return <Actor name={name} />
+  if (!agent) return <Actor name={name} bare />
   return (
     <Tip content={tr('overview.projectAgent', { name: agent.name })}>
       <span className="inline-flex items-center gap-1 font-medium">
@@ -964,7 +963,32 @@ function LostContact({ p, now }: CardProps) {
   )
 }
 
-/** The Overview's in-progress rows: each ticket's now line, the agent's last word and how long on it. */
+/**
+ * The newest thing an agent said on a ticket: the note of its last event, or its last progress post when that came
+ * later. Two lines of it; all of it, with who said it and when, is in the tooltip.
+ */
+function LastSaid({ t }: { t: ProjectSummary['inProgress'][number] }) {
+  const heard = t.activity?.lastHeard
+  const note = heard?.note ? { text: heard.note, author: heard.agent, at: heard.at } : null
+  const post = t.lastPost && { text: t.lastPost.text, author: t.lastPost.author, at: t.lastPost.createdAt }
+  const said = note && post ? (note.at > post.at ? note : post) : (note ?? post)
+  if (!said) return null
+  return (
+    <Tip
+      interactive
+      content={<Markdown inline>{`${said.text}\n— ${said.author}, ${ago(said.at)}`}</Markdown>}
+    >
+      <p data-testid="last-said" className="line-clamp-2 text-xs wrap-anywhere text-muted-foreground">
+        <Markdown inline>{said.text}</Markdown>
+      </p>
+    </Tip>
+  )
+}
+
+/**
+ * The Overview's in-progress rows: the ticket, its state and who has it, what the agent last said, and how far it is.
+ * The rest (the phase, since when, its lanes) is on the state's tooltip and on the ticket.
+ */
 export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
   const { t: tr } = useTranslation()
   const items = p.inProgress
@@ -979,30 +1003,23 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
       {!items.length ? (
         <Quiet>{tr('overview.inProgress.empty')}</Quiet>
       ) : (
-        <Rows>
+        <ul className="space-y-4">
           {items.map((t) => {
             const timeline = timelineFromActivity(t.activity, t.stalled ? stalledOf(p, t.id, now) : null)
+            const asks = t.decisions > 0 || t.blockedNext
             return (
               <Row
                 key={t.id}
                 title={<TicketLink p={p} id={t.id} title={t.title} />}
-                side={<>{t.kind === 'blocked' && <StageBadge p={p} status={t.status} />}</>}
                 meta={
-                  <div className="w-full min-w-0">
-                    <WorkLine timeline={timeline} now={now} stage={stallStage(p.stages, t.status)} detail />
-                    <LastHeard time={ago} timeline={timeline} />
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <div className="w-full min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      <WorkLine timeline={timeline} now={now} stage={stallStage(p.stages, t.status)} />
                       <Who p={p} name={t.assignee} />
-                      <Tip content={stamp(t.since)}>
-                        <span>{since(t.since)}</span>
-                      </Tip>
-                      {t.lanes > 0 && (
-                        <span className="inline-flex items-center gap-1">
-                          <Layers className="size-3" /> {tr('overview.lane', { count: t.lanes })}
-                        </span>
-                      )}
                       {t.decisions > 0 && <DecisionBadge n={t.decisions} />}
                       {t.blockedNext && <BlockedTasksBadge n={t.blockedTasks} />}
+                      {/* What it waits for says more than the name of the stage it waits in. */}
+                      {t.kind === 'blocked' && !asks && <StageBadge p={p} status={t.status} />}
                       {t.preview && (
                         <Tip content={tr('overview.previewOf', { workspace: t.preview.workspace })}>
                           <a
@@ -1016,14 +1033,14 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
                         </Tip>
                       )}
                     </div>
-                    {t.rollup.total > 0 && <Progress rollup={t.rollup} className="mt-1.5" />}
-                    <LastPost post={t.lastPost} />
+                    <LastSaid t={t} />
+                    {t.rollup.total > 0 && <Progress rollup={t.rollup} />}
                   </div>
                 }
               />
             )
           })}
-        </Rows>
+        </ul>
       )}
     </Section>
   )

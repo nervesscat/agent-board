@@ -2445,8 +2445,6 @@
       "merge": "Fusion",
       "work": "Travail"
     },
-    "nobodyHeard": "Aucun signe pour l’instant",
-    "lastHeard": "Dernier signe {{time}}",
     "worked": "Travaillé",
     "waited": "Attendu",
     "defs": {
@@ -2676,8 +2674,6 @@
     "openOnGithub": "Ouvrir sur GitHub",
     "option_one": "{{count}} option",
     "option_other": "{{count}} options",
-    "lane_one": "{{count}} lane",
-    "lane_other": "{{count}} lanes",
     "previewOf": "Preview de {{workspace}}",
     "preview": "Preview",
     "needsYou": {

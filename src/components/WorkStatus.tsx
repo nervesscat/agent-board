@@ -17,10 +17,8 @@ import { useTranslation } from 'react-i18next'
 import { Markdown } from '#/components/Markdown'
 import { spokenDuration } from '#/components/WorkTimeline'
 import { Tip } from '#/components/ui/tooltip'
-import { clockOn } from '#/lib/format'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import {
-  lastHeard,
   onServerClock,
   workLine,
   workShares,
@@ -51,7 +49,8 @@ const measureOf = (text: string) => text.match(/(\d+[mhd])$/)?.[1] ?? ''
 
 /**
  * One ticket's work-state line, as its state's icon: one element per ticket row (`data-testid="work-line"`,
- * `data-state` one of the seven). Its accessible name is the line's text, and its tooltip the full line,
+ * `data-state` one of the seven), with its count beside it: how long, or since when a person is waited on. Its
+ * accessible name is the line's text, and its tooltip the full line,
  * the per-agent detail and the why, opened by focus, hover or a tap. A state with nothing to add to its
  * line has no tooltip and is not a keyboard stop. The clock correction to the server's happens once,
  * inside: a caller passes the server's own time or nothing, never a time already put on it.
@@ -123,11 +122,13 @@ export function WorkLine({
   const why = [line.why, ...line.detail.filter((d) => !line.why.includes(d))].filter(Boolean).join('\n')
   const tipped = tooltip
   const { Icon, tone } = WORK_STATE_ICON[line.state]
-  const measure = variant === 'inline' ? measureOf(line.text) : ''
+  // A ticket waiting on a person has no count of its own: since when it waits stands in its place.
+  const waitingSince = line.state === 'waiting' ? line.detail[0] : ''
+  const measure = variant === 'inline' ? measureOf(line.text) || waitingSince : ''
   const icon = (
     <span
       role="img"
-      aria-label={line.text}
+      aria-label={waitingSince && measure ? `${line.text} · ${waitingSince}` : line.text}
       data-testid="work-line"
       data-state={line.state}
       // Every state's icon is a keyboard stop: focus opens its tooltip, the full line and what it adds.
@@ -171,50 +172,17 @@ export function WorkLine({
   ) : (
     icon
   )
-  if (!detail || !line.detail.length) return <span className={className}>{shown}</span>
+  const under = waitingSince && measure ? line.detail.slice(1) : line.detail
+  if (!detail || !under.length) return <span className={className}>{shown}</span>
   return (
     <div className={`${className} grid gap-0.5`}>
       <div>{shown}</div>
-      {line.detail.map((d) => (
+      {under.map((d) => (
         <p key={d} className="text-xs text-muted-foreground tabular-nums">
           <Markdown inline>{d}</Markdown>
         </p>
       ))}
     </div>
-  )
-}
-
-/**
- * The last agent heard from, when and what it said, as running text: a long note goes on from the left
- * edge. The time alone when the event named no agent. `time` words the moment: the hour, or how long ago.
- */
-export function LastHeard({
-  timeline,
-  time = (at) => clockOn(at),
-}: {
-  timeline: WorkTimelineLike
-  time?: (at: string) => string
-}) {
-  const { t } = useTranslation()
-  const h = lastHeard(timeline)
-  return (
-    <p
-      data-testid="last-heard"
-      className="text-xs [overflow-wrap:anywhere] text-muted-foreground tabular-nums"
-    >
-      {h ? t('workStatus.lastHeard', { time: time(h.at) }) : t('workStatus.nobodyHeard')}
-      {h?.agent && (
-        <>
-          {` · ${h.agent}`}
-          {h.summary && (
-            <>
-              {': '}
-              <Markdown inline>{h.summary}</Markdown>
-            </>
-          )}
-        </>
-      )}
-    </p>
   )
 }
 

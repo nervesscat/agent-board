@@ -2381,8 +2381,6 @@
       "merge": "Đang merge",
       "work": "Đang làm"
     },
-    "nobodyHeard": "Chưa nghe tin từ ai",
-    "lastHeard": "Tin cuối {{time}}",
     "worked": "Đã làm",
     "waited": "Đã chờ",
     "defs": {
@@ -2604,7 +2602,6 @@
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "Mở trên GitHub",
     "option_other": "{{count}} lựa chọn",
-    "lane_other": "{{count}} lane",
     "previewOf": "Preview của {{workspace}}",
     "preview": "Preview",
     "needsYou": {

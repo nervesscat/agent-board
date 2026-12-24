@@ -2445,8 +2445,6 @@
       "merge": "Merge ediyor",
       "work": "Çalışıyor"
     },
-    "nobodyHeard": "Henüz kimseden haber yok",
-    "lastHeard": "Son haber {{time}}",
     "worked": "Çalıştı",
     "waited": "Bekledi",
     "defs": {
@@ -2675,8 +2673,6 @@
     "openOnGithub": "GitHub'da aç",
     "option_one": "{{count}} seçenek",
     "option_other": "{{count}} seçenek",
-    "lane_one": "{{count}} lane",
-    "lane_other": "{{count}} lane",
     "previewOf": "Preview: {{workspace}}",
     "preview": "Preview",
     "needsYou": {

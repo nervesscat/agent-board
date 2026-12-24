@@ -2381,8 +2381,6 @@
       "merge": "Merge",
       "work": "Bekerja"
     },
-    "nobodyHeard": "Belum ada kabar dari siapa pun",
-    "lastHeard": "Kabar terakhir {{time}}",
     "worked": "Bekerja",
     "waited": "Menunggu",
     "defs": {
@@ -2604,7 +2602,6 @@
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "Buka di GitHub",
     "option_other": "{{count}} opsi",
-    "lane_other": "{{count}} lane",
     "previewOf": "Preview {{workspace}}",
     "preview": "Preview",
     "needsYou": {

@@ -9,7 +9,6 @@ import { clock } from './format'
 
 import {
   currentActivity,
-  lastHeard,
   lastWord,
   livenessLines,
   lostContact,
@@ -194,33 +193,6 @@ describe('currentActivity', () => {
 
   it('reads no events at all as nothing open', () => {
     expect(currentActivity(timeline({ start: null, end: null }), NOW)).toEqual({ kind: 'nothing' })
-  })
-})
-
-describe('lastHeard', () => {
-  it('gives the agent, what it said and when', () => {
-    expect(lastHeard(timeline({ lastHeard: heard() }))).toEqual({
-      at: at('12:23'),
-      agent: 'claude/builder-1',
-      by: 'claude',
-      summary: 'builder adding paged tags endpoint',
-    })
-  })
-
-  it('falls back to the reason, then the phase, when there is no note', () => {
-    expect(lastHeard(timeline({ lastHeard: heard({ note: '', reason: 'run returned' }) }))?.summary).toBe(
-      'run returned',
-    )
-    expect(lastHeard(timeline({ lastHeard: heard({ note: '', reason: '' }) }))?.summary).toBe('build')
-  })
-
-  it('keeps an empty agent empty, so the line gives the time only', () => {
-    expect(lastHeard(timeline({ lastHeard: heard({ agent: '' }) }))?.agent).toBe('')
-  })
-
-  it('is null when no agent event exists, even while a delegated build is open', () => {
-    expect(lastHeard(timeline({ lastHeard: null }))).toBeNull()
-    expect(lastHeard(timeline({ spans: [span({})], waits: [wait({ on: 'builder' })] }))).toBeNull()
   })
 })
 

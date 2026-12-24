@@ -2573,8 +2573,6 @@
       "merge": "Scalanie",
       "work": "Praca"
     },
-    "nobodyHeard": "Jeszcze nikt się nie odezwał",
-    "lastHeard": "Ostatnia wieść {{time}}",
     "worked": "Pracował",
     "waited": "Czekał",
     "defs": {
@@ -2818,8 +2816,6 @@
     "openOnGithub": "Otwórz na GitHubie",
     "option_one": "{{count}} opcja",
     "option_other": "{{count}} opcji",
-    "lane_one": "{{count}} ścieżka",
-    "lane_other": "{{count}} ścieżki",
     "previewOf": "Podgląd: {{workspace}}",
     "preview": "Podgląd",
     "needsYou": {
@@ -2879,9 +2875,7 @@
       "days_many": "{{count}} dni w toku"
     },
     "option_few": "{{count}} opcje",
-    "option_many": "{{count}} opcji",
-    "lane_few": "{{count}} ścieżki",
-    "lane_many": "{{count}} ścieżek"
+    "option_many": "{{count}} opcji"
   },
   "notifications": {
     "title": "Powiadomienia",

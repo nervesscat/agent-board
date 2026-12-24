@@ -2573,8 +2573,6 @@
       "merge": "Зливає",
       "work": "Працює"
     },
-    "nobodyHeard": "Ще нічого не чути",
-    "lastHeard": "Востаннє чути {{time}}",
     "worked": "Працював",
     "waited": "Чекав",
     "defs": {
@@ -2818,8 +2816,6 @@
     "openOnGithub": "Відкрити на GitHub",
     "option_one": "{{count}} варіант",
     "option_other": "{{count}} варіанта",
-    "lane_one": "{{count}} доріжка",
-    "lane_other": "{{count}} доріжки",
     "previewOf": "Прев’ю {{workspace}}",
     "preview": "Прев’ю",
     "needsYou": {
@@ -2879,9 +2875,7 @@
       "days_many": "{{count}} днів у роботі"
     },
     "option_few": "{{count}} варіанти",
-    "option_many": "{{count}} варіантів",
-    "lane_few": "{{count}} доріжки",
-    "lane_many": "{{count}} доріжок"
+    "option_many": "{{count}} варіантів"
   },
   "notifications": {
     "title": "Сповіщення",

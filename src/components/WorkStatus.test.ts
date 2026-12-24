@@ -1,13 +1,13 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { timelineFromActivity } from '#/lib/activityTimeline'
-import { ago, clock } from '#/lib/format'
+import { clock } from '#/lib/format'
 import type { WorkTimelineLike } from '#/lib/workStatus'
 import type { Liveness, Stalled, WorkTotals } from '#/lib/workTimeline'
 
-import { LastHeard, LastNote, WorkLine, WorkSummary } from './WorkStatus'
+import { LastNote, WorkLine, WorkSummary } from './WorkStatus'
 
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const NOW = Date.parse(at('12:30'))
@@ -69,7 +69,7 @@ describe('WorkLine', () => {
     expect(text(out)).not.toContain('Working now · claude')
   })
 
-  it('words a human wait as Waiting on you, in amber, with no invented measure', () => {
+  it('words a human wait as Waiting on you, in amber, with since when it waits', () => {
     const out = html(
       createElement(WorkLine, {
         timeline: timeline({
@@ -91,7 +91,8 @@ describe('WorkLine', () => {
         now: NOW,
       }),
     )
-    expect(name(out)).toBe('Waiting on you')
+    expect(name(out)).toBe(`Waiting on you · since ${clock(at('12:09'))}`)
+    expect(text(out)).toBe(`since ${clock(at('12:09'))}`)
     expect(out).toContain('text-amber-700')
     expect(out).toContain('dark:text-amber-400')
     expect(out).toContain('data-state="waiting"')
@@ -199,79 +200,6 @@ describe('WorkLine', () => {
       const t = timeline({ now: at('12:30'), liveness: liveness({ state: 'lost', since: at('11:44') }) })
       expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Lost contact · 46m')
     })
-  })
-})
-
-describe('LastHeard', () => {
-  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: NOW }))
-  afterEach(() => void vi.useRealTimers())
-
-  it('gives the time, the agent and what it said', () => {
-    const t = timeline({
-      lastHeard: {
-        at: at('12:23'),
-        agent: 'claude/builder-1',
-        by: 'claude',
-        kind: 'heartbeat',
-        phase: 'build',
-        reason: '',
-        note: 'builder adding paged tags endpoint',
-      },
-    })
-    expect(text(html(createElement(LastHeard, { timeline: t })))).toBe(
-      `Last heard ${clock(at('12:23'))} · claude/builder-1: builder adding paged tags endpoint`,
-    )
-  })
-
-  it('renders what the agent said as markdown', () => {
-    const t = timeline({
-      lastHeard: {
-        at: at('12:23'),
-        agent: 'claude',
-        by: 'claude',
-        kind: 'heartbeat',
-        phase: 'build',
-        reason: '',
-        note: '**Adding** the [tags](https://example.com/t) endpoint',
-      },
-    })
-    const out = html(createElement(LastHeard, { timeline: t }))
-    expect(text(out)).toBe(`Last heard ${clock(at('12:23'))} · claude: Adding the tags endpoint`)
-    expect(out).toContain('<strong>Adding</strong>')
-    expect(out).toContain('href="https://example.com/t"')
-  })
-
-  it('gives the time alone when the event named no agent', () => {
-    const t = timeline({
-      lastHeard: { at: at('12:23'), agent: '', by: '', kind: 'heartbeat', phase: '', reason: '', note: 'x' },
-    })
-    expect(text(html(createElement(LastHeard, { timeline: t })))).toBe(`Last heard ${clock(at('12:23'))}`)
-  })
-
-  it('names the day of a word from another day: an hour alone reads as today’s', () => {
-    const t = timeline({
-      lastHeard: {
-        at: at('12:23'),
-        agent: 'claude',
-        by: '',
-        kind: 'span',
-        phase: 'review',
-        reason: '',
-        note: '',
-      },
-    })
-    vi.setSystemTime(NOW + 5 * 24 * 3_600_000)
-    expect(text(html(createElement(LastHeard, { timeline: t })))).toBe(
-      `Last heard Oct 20, ${clock(at('12:23'))} · claude: review`,
-    )
-    // The Overview words the same moment as how long ago.
-    expect(text(html(createElement(LastHeard, { timeline: t, time: ago })))).toBe(
-      'Last heard 5 d ago · claude: review',
-    )
-  })
-
-  it('says nobody was heard from when there is no agent event', () => {
-    expect(text(html(createElement(LastHeard, { timeline: timeline() })))).toBe('Nobody heard from yet')
   })
 })
 

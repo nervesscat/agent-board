@@ -2381,8 +2381,6 @@
       "merge": "マージ中",
       "work": "作業中"
     },
-    "nobodyHeard": "まだ誰からも連絡なし",
-    "lastHeard": "最終連絡 {{time}}",
     "worked": "作業",
     "waited": "待機",
     "defs": {
@@ -2604,7 +2602,6 @@
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "GitHubで開く",
     "option_other": "{{count}}個の選択肢",
-    "lane_other": "{{count}}レーン",
     "previewOf": "{{workspace}} のプレビュー",
     "preview": "プレビュー",
     "needsYou": {

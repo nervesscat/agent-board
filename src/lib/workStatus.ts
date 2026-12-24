@@ -142,22 +142,6 @@ export function currentActivity(
 /** Who a wait is on: its delegate when it has one, else the agent it names. */
 const waitTarget = (w: TimelineWait) => waitOn(w) || w.agent
 
-export type LastHeardLine = {
-  at: string
-  /** The agent heard from ('' when the event named none: the line then gives the time only). */
-  agent: string
-  by: string
-  /** What it said: its note, else its reason, else its phase. */
-  summary: string
-}
-
-/** The last agent event as a line, or null when no agent has been heard from on the ticket. */
-export function lastHeard(t: WorkTimelineLike): LastHeardLine | null {
-  const h = t.lastHeard
-  if (!h) return null
-  return { at: h.at, agent: h.agent, by: h.by, summary: h.note || escapeMarkdown(h.reason || h.phase) }
-}
-
 /** The ticket's last word: when the agent last spoke, who, and how many whole minutes ago. */
 export type LastWord = { at: string; agent: string; minutes: number }
 

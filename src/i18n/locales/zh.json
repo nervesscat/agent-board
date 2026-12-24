@@ -2381,8 +2381,6 @@
       "merge": "合并",
       "work": "工作"
     },
-    "nobodyHeard": "还没有收到任何消息",
-    "lastHeard": "最近消息 {{time}}",
     "worked": "工作",
     "waited": "等待",
     "defs": {
@@ -2604,7 +2602,6 @@
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "在 GitHub 上打开",
     "option_other": "{{count}}个选项",
-    "lane_other": "{{count}}个 lane",
     "previewOf": "{{workspace}} 的 preview",
     "preview": "Preview",
     "needsYou": {

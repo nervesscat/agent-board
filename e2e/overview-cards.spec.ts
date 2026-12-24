@@ -152,13 +152,13 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
     .filter({ has: page.getByRole('link', { name: new RegExp(`#${turn.t.id} Waiting for a look`) }) })
   await expect(turnRow.getByTestId('work-line')).toHaveAttribute('data-state', 'your-turn')
   await expect(turnRow.getByTestId('work-line')).toHaveAccessibleName(/Your turn · waiting 2d/)
-  // In progress: the one line, a line on when an agent was last heard, and the per-agent detail.
+  // In progress: the same one line, with nothing that says it a second time under it.
   const progress = section(page, 'In progress')
     .getByRole('listitem')
     .filter({ hasText: `#${t.id} Ship the importer` })
   await expect(progress.getByTestId('work-line')).toHaveAttribute('data-state', 'no-word')
   await expect(progress.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-  await expect(progress.getByTestId('last-heard')).toContainText(/Last heard \d+ min ago/)
+  await expect(progress).not.toContainText(/last heard|last word/i)
   // A live agent with no progress post in over a day reads Quiet, and a lane's post lifts it out.
   const quietRow = section(page, 'In progress')
     .getByRole('listitem')
