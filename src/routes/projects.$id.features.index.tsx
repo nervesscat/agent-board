@@ -384,15 +384,16 @@ function Features() {
   usePageArrive(content, view, view === 'list' && listed.length > 0)
   return (
     <div className="space-y-4">
-      {/* On a phone New ticket sits beside the name, over the filters: at their end it took a row of its own. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-4 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
-        <div className="sm:min-w-32 sm:flex-1">
+      {/* Up to a small laptop New ticket sits beside the name, over the filters: at their end it took a row of
+            its own on a phone, and left the screen on a tablet. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-4 lg:flex lg:flex-wrap lg:justify-between lg:gap-4">
+        <div className="lg:min-w-32 lg:flex-1">
           <h1 className="text-xl font-semibold tracking-tight">
             {boardLabel(leadKindOf(project?.kinds, project?.principalKind), t)}
           </h1>
         </div>
-        <div className="contents sm:ml-auto sm:flex sm:shrink-0 sm:flex-wrap sm:items-center sm:gap-1.5">
-          <div className="order-last col-span-full flex flex-wrap items-center gap-2 sm:contents">
+        <div className="contents lg:ml-auto lg:flex lg:max-w-full lg:shrink-0 lg:flex-wrap lg:items-center lg:gap-1.5">
+          <div className="order-last col-span-full flex flex-wrap items-center gap-2 lg:contents">
             {view !== 'archived' && <StateFilter value={chosen} counts={counts} onChange={filterStates} />}
             {view !== 'archived' && (
               <TagFilter
