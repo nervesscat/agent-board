@@ -143,6 +143,24 @@ describe('RichEditor markdown', () => {
     expect(takesPastedFiles({ types: ['text/plain'], files: [] })).toBe(false)
   })
 
+  it('writes bold text that ends in punctuation so that a word after it is not part of the bold', () => {
+    const doc = schema.node('doc', null, [
+      schema.node('paragraph', null, [
+        schema.text('Warning!', [schema.marks.bold.create()]),
+        schema.text('do not merge'),
+      ]),
+    ])
+    const saved = tidy(markdown.serialize(doc.toJSON()))
+    expect(Node.fromJSON(schema, markdown.parse(saved)).toJSON(), saved).toEqual(doc.toJSON())
+    expect(roundTrip(saved)).toBe(saved)
+  })
+
+  it('leaves inline code as it is when it has a bold mark or an escaped underscore after punctuation', () => {
+    expect(tidy('Run `x!**a` and `https://x.example/a\\_b` now.')).toBe(
+      'Run `x!**a` and `https://x.example/a\\_b` now.',
+    )
+  })
+
   it('keeps a line broken with Shift+Enter as a hard break inside one paragraph', () => {
     const doc = schema.node('doc', null, [
       schema.node('paragraph', null, [

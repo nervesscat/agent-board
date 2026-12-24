@@ -56,7 +56,8 @@ const FENCED_CODE =
  * blocks, where blank lines are part of the code. It also writes an empty list item as a marker and a
  * space; a marker alone reads back as a list, one with a space after it does not, so the space goes. A heading of
  * spaces alone is written with its spaces as entities: a heading with nothing in it does not read back, and a line of
- * spaces does not either.
+ * spaces does not either. A `**` after punctuation with a letter or digit behind it does not close bold (markdown wants a
+ * space or punctuation there), so the letter is written as a character reference: the bold ends, and the text reads the same.
  */
 export function tidy(markdown: string): string {
   // The text at the even indexes, the code blocks (fences included) at the odd ones.
@@ -74,16 +75,32 @@ export function tidy(markdown: string): string {
       if (i % 2) return part
       // A line that ends where a code block starts is not an empty item: its marker is followed by the block.
       const lineEnd = i === parts.length - 1 ? '$' : '(?=\\n)'
-      return part
-        .replace(/\n{3,}/g, '\n\n')
-        .replace(new RegExp(`^([ \\t]*[-+*])[ \\t]+${lineEnd}`, 'gm'), '$1')
-        .replace(
-          /^(#{1,6}) ( +)$/gm,
-          (_line, hashes: string, spaces: string) => `${hashes} ${'&#32;'.repeat(spaces.length)}`,
-        )
+      return outsideInlineCode(
+        part
+          .replace(/\n{3,}/g, '\n\n')
+          .replace(new RegExp(`^([ \\t]*[-+*])[ \\t]+${lineEnd}`, 'gm'), '$1')
+          .replace(
+            /^(#{1,6}) ( +)$/gm,
+            (_line, hashes: string, spaces: string) => `${hashes} ${'&#32;'.repeat(spaces.length)}`,
+          ),
+        (text) =>
+          text.replace(
+            /([!-/:-@[-`{-~])\*\*([\p{L}\p{N}])/gu,
+            (_mark, punctuation: string, next: string) =>
+              `${punctuation}**&#x${next.codePointAt(0)!.toString(16)};`,
+          ),
+      )
     })
     .join('')
     .trimEnd()
+}
+
+/** Applies `fix` to the text outside inline code spans, where the markdown is written as it is. */
+function outsideInlineCode(text: string, fix: (text: string) => string): string {
+  return text
+    .split(/(`[^`\n]+`)/)
+    .map((part, i) => (i % 2 ? part : fix(part)))
+    .join('')
 }
 
 /** The markdown of an empty paragraph, and of a non-breaking space: a line the markdown parser keeps. */
