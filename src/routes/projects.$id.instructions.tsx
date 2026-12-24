@@ -42,7 +42,7 @@ function InstructionsPage() {
         <Instructions key={id} projectId={id} saved={p.instructions} />
       ) : (
         !error && (
-          <DelayedLoading label={t('loading.instructions')} className="space-y-2">
+          <DelayedLoading label={t('loading.instructions')} room="h-54" className="space-y-2">
             <div className="h-5" />
             <div className="rounded-md border p-4">
               <SkeletonText lines={8} />
@@ -50,7 +50,7 @@ function InstructionsPage() {
           </DelayedLoading>
         )
       )}
-      <div className="space-y-1 text-sm sm:text-right">
+      <div className="space-y-1 text-sm sm:text-right" hidden={!hydrated}>
         <ul className="space-y-0.5">
           {p?.repos.map((r) => (
             <Tip key={r.id} content={r.repoPath}>
@@ -76,7 +76,10 @@ function InstructionsPage() {
           />
         </p>
       </div>
-      <InstructionsHistory key={`history-${id}`} projectId={id} />
+      {/* Under the text it is the history of: not first on an empty page. */}
+      <div hidden={!hydrated}>
+        <InstructionsHistory key={`history-${id}`} projectId={id} />
+      </div>
     </div>
   )
 }
