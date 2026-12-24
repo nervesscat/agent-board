@@ -2559,7 +2559,7 @@
     },
     "since": "з {{time}}",
     "minutes": "{{count}} хв",
-    "lastWord": "останнє слово {{count}} хв тому",
+    "lastWord": "останнє слово {{duration}} тому",
     "noWordYet": "ще без вістей",
     "why": {
       "inStage": "на етапі {{stage}}, від агента нічого не чути з {{time}}",
@@ -2601,7 +2601,7 @@
     "phaseRoundShort": "{{phase}} р{{round}}",
     "delegatedTo": "делеговано {{on}}",
     "subAgentOf": "{{name}}, субагент {{parent}}",
-    "created": "створено за {{count}} хв до роботи",
+    "created": "створено за {{duration}} до роботи",
     "notToScaleNote": "Цей час показано коротким блоком, а не в справжню довжину.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

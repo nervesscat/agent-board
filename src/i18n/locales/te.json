@@ -2431,7 +2431,7 @@
     },
     "since": "{{time}} నుండి",
     "minutes": "{{count}} నిమి.",
-    "lastWord": "చివరి మాట {{count}} నిమి. క్రితం",
+    "lastWord": "చివరి మాట {{duration}} క్రితం",
     "noWordYet": "ఇంకా సమాచారం లేదు",
     "why": {
       "inStage": "{{stage}}లో, {{time}} నుండి ఏ ఏజెంట్ నుండి సమాచారం లేదు",
@@ -2473,7 +2473,7 @@
     "phaseRoundShort": "{{phase}} ర{{round}}",
     "delegatedTo": "{{on}}కు అప్పగించింది",
     "subAgentOf": "{{name}}, {{parent}} సబ్‌ఏజెంట్",
-    "created": "పనికి {{count}} నిమి. ముందు సృష్టించబడింది",
+    "created": "పనికి {{duration}} ముందు సృష్టించబడింది",
     "notToScaleNote": "ఈ సమయం అసలు నిడివిలో కాకుండా చిన్న బ్లాక్‌గా చూపబడింది.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

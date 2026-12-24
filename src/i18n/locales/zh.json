@@ -2367,7 +2367,7 @@
     },
     "since": "自{{time}}起",
     "minutes": "{{count}}分钟",
-    "lastWord": "{{count}}分钟前有消息",
+    "lastWord": "{{duration}}前有消息",
     "noWordYet": "还没有消息",
     "why": {
       "inStage": "在{{stage}}，自{{time}}起没有收到任何智能体的消息",
@@ -2409,7 +2409,7 @@
     "phaseRoundShort": "{{phase}}·{{round}}轮",
     "delegatedTo": "委派给 {{on}}",
     "subAgentOf": "{{name}}，{{parent}} 的子智能体",
-    "created": "在工作开始前{{count}}分钟创建",
+    "created": "在工作开始前{{duration}}创建",
     "notToScaleNote": "这段时间以短块显示，不是实际长度。",
     "alsoThenItem": "{{name}}，{{time}}",
     "duration": {

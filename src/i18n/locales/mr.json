@@ -2431,7 +2431,7 @@
     },
     "since": "{{time}} पासून",
     "minutes": "{{count}} मि.",
-    "lastWord": "शेवटचा निरोप {{count}} मि. पूर्वी",
+    "lastWord": "शेवटचा निरोप {{duration}} पूर्वी",
     "noWordYet": "अजून निरोप नाही",
     "why": {
       "inStage": "{{stage}} मध्ये, {{time}} पासून कोणत्याही एजंटचा निरोप नाही",
@@ -2473,7 +2473,7 @@
     "phaseRoundShort": "{{phase}} फे{{round}}",
     "delegatedTo": "{{on}} ला सोपवले",
     "subAgentOf": "{{name}}, {{parent}} चा सबएजंट",
-    "created": "कामाच्या {{count}} मि. आधी तयार केले",
+    "created": "कामाच्या {{duration}} आधी तयार केले",
     "notToScaleNote": "ही वेळ लहान ब्लॉकमध्ये दाखवली आहे, खऱ्या लांबीत नाही.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

@@ -2431,7 +2431,7 @@
     },
     "since": "{{time}} से",
     "minutes": "{{count}} मिनट",
-    "lastWord": "आख़िरी ख़बर {{count}} मिनट पहले",
+    "lastWord": "आख़िरी ख़बर {{duration}} पहले",
     "noWordYet": "अभी कोई ख़बर नहीं",
     "why": {
       "inStage": "{{stage}} में, {{time}} से किसी एजेंट की ख़बर नहीं",
@@ -2473,7 +2473,7 @@
     "phaseRoundShort": "{{phase}} रा{{round}}",
     "delegatedTo": "{{on}} को सौंपा",
     "subAgentOf": "{{name}}, {{parent}} का सबएजेंट",
-    "created": "काम से {{count}} मिनट पहले बना",
+    "created": "काम से {{duration}} पहले बना",
     "notToScaleNote": "यह समय छोटे ब्लॉक में दिखाया गया है, असली लंबाई में नहीं।",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

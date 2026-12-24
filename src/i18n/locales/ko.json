@@ -2367,7 +2367,7 @@
     },
     "since": "{{time}}부터",
     "minutes": "{{count}}분",
-    "lastWord": "마지막 소식 {{count}}분 전",
+    "lastWord": "마지막 소식 {{duration}} 전",
     "noWordYet": "아직 소식 없음",
     "why": {
       "inStage": "{{stage}}에서, {{time}} 이후 에이전트의 소식 없음",
@@ -2409,7 +2409,7 @@
     "phaseRoundShort": "{{phase}} R{{round}}",
     "delegatedTo": "{{on}}에게 위임",
     "subAgentOf": "{{name}}, {{parent}}의 서브에이전트",
-    "created": "작업 {{count}}분 전에 생성됨",
+    "created": "작업 {{duration}} 전에 생성됨",
     "notToScaleNote": "이 시간은 실제 길이가 아니라 짧은 블록으로 표시돼요.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover
 import { Tip } from '#/components/ui/tooltip'
 import { nameParts, parentName, shortName } from '#/lib/actorName'
 import { get } from '#/lib/api'
+import { minutesInWords, spokenDuration } from '#/lib/durations'
 import { clock, stamp } from '#/lib/format'
 import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
 import type { RunReport } from '#/lib/runReports'
@@ -22,7 +23,6 @@ import {
   longDuration,
   axisFor,
   share,
-  spokenDuration,
   type AgentRow,
   type Band,
   type Chart,
@@ -95,7 +95,7 @@ export const spanLabel = (s: TimelineSpan, live: boolean, tr: TFunction = shared
     via: s.by !== s.agent ? tr('workTimeline.label.via', { by: escapeMarkdown(s.by) }) : '',
     from: clock(s.start),
     to: until(s, live, tr),
-    duration: spokenDuration(Date.parse(s.end) - Date.parse(s.start), tr),
+    duration: longDuration(Date.parse(s.end) - Date.parse(s.start), tr),
     open: s.open ? tr('workTimeline.label.open') : '',
   })
 
@@ -105,7 +105,7 @@ export const waitLabel = (w: ChartWait, live: boolean, tr: TFunction = shared.t)
     agent: escapeMarkdown(w.agent),
     from: clock(w.start),
     to: until(w, live, tr),
-    duration: spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr),
+    duration: longDuration(Date.parse(w.end) - Date.parse(w.start), tr),
     open: w.open ? tr('workTimeline.label.open') : '',
     note: w.note ? `: ${w.note}` : '',
   })
@@ -117,7 +117,7 @@ export const delegationLabel = (w: ChartWait, live: boolean, tr: TFunction = sha
     agent: escapeMarkdown(w.agent),
     from: clock(w.start),
     to: until(w, live, tr),
-    duration: spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr),
+    duration: longDuration(Date.parse(w.end) - Date.parse(w.start), tr),
     open: w.open ? tr('workTimeline.label.open') : '',
     note: w.note ? `: ${w.note}` : '',
   })
@@ -322,7 +322,7 @@ function WaitSegment({
             [tr('workTimeline.fact.on'), w.reason === 'human' ? tr('workTimeline.story.you') : w.reason],
             [tr('workTimeline.fact.started'), stamp(w.start)],
             [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
-            [tr('workTimeline.fact.duration'), spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr)],
+            [tr('workTimeline.fact.duration'), longDuration(Date.parse(w.end) - Date.parse(w.start), tr)],
             [tr('workTimeline.fact.note'), <Markdown inline>{noteText(w.note)}</Markdown>],
           ]}
         />
@@ -474,10 +474,7 @@ function SpanDialog({
                 [tr('runFacts.runOn'), <RunFactsLine facts={s.facts ?? {}} />],
                 [tr('workTimeline.fact.started'), stamp(s.start)],
                 [tr('workTimeline.fact.ended'), endedWhen(s, live, tr)],
-                [
-                  tr('workTimeline.fact.duration'),
-                  spokenDuration(Date.parse(s.end) - Date.parse(s.start), tr),
-                ],
+                [tr('workTimeline.fact.duration'), longDuration(Date.parse(s.end) - Date.parse(s.start), tr)],
               ]}
             />
             {loading ? (
@@ -652,10 +649,14 @@ export function WorkTimelineBar({
             height={RAIL_PX}
           >
             {chart.created && (
-              <Tip content={tr('workTimeline.created', { count: chart.created.minutes })}>
+              <Tip
+                content={tr('workTimeline.created', { duration: minutesInWords(chart.created.minutes, tr) })}
+              >
                 <button
                   type="button"
-                  aria-label={tr('workTimeline.created', { count: chart.created.minutes })}
+                  aria-label={tr('workTimeline.created', {
+                    duration: minutesInWords(chart.created.minutes, tr),
+                  })}
                   data-kind="created"
                   className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-card bg-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
                   style={{ left: keepInside(chart.created.left, 5) }}
@@ -795,7 +796,7 @@ export function WorkTimelineBar({
       </div>
       {chart.created && (
         <p className="text-[10.5px] text-muted-foreground">
-          {tr('workTimeline.created', { count: chart.created.minutes })}
+          {tr('workTimeline.created', { duration: minutesInWords(chart.created.minutes, tr) })}
         </p>
       )}
       {openedSpan && (

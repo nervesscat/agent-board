@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { shared } from '#/i18n'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
+import { minutesInWords } from './durations'
 import { clock } from './format'
 import {
   STALE_MS,
@@ -184,7 +185,7 @@ export const minutesBetween = (from: string, now: Date | number) =>
 
 /**
  * The per-agent detail under the one work-state line, one per open span, opening with the agent:
- * `claude · build · 43 min · last word 20 min ago`.
+ * `claude · build · 3 h 47 min · last word 20 min ago`.
  */
 export function livenessLines(
   l: Liveness | null | undefined,
@@ -194,15 +195,10 @@ export function livenessLines(
   if (!l) return []
   return l.spans.map((s) => {
     const word = s.lastWordAt
-      ? tr('workStatus.lastWord', { count: s.silentMinutes })
+      ? tr('workStatus.lastWord', { duration: minutesInWords(s.silentMinutes, tr) })
       : tr('workStatus.noWordYet')
     const forSpan = minutesBetween(s.since, now)
-    return [
-      escapeMarkdown(s.agent),
-      escapeMarkdown(s.phase),
-      tr('workStatus.minutes', { count: forSpan }),
-      word,
-    ]
+    return [escapeMarkdown(s.agent), escapeMarkdown(s.phase), minutesInWords(forSpan, tr), word]
       .filter(Boolean)
       .join(' · ')
   })

@@ -2431,7 +2431,7 @@
     },
     "since": "{{time}} থেকে",
     "minutes": "{{count}} মিনিট",
-    "lastWord": "শেষ খবর {{count}} মিনিট আগে",
+    "lastWord": "শেষ খবর {{duration}} আগে",
     "noWordYet": "এখনও কোনো খবর নেই",
     "why": {
       "inStage": "{{stage}}-এ, {{time}} থেকে কোনো এজেন্টের খবর নেই",
@@ -2473,7 +2473,7 @@
     "phaseRoundShort": "{{phase}} রা{{round}}",
     "delegatedTo": "{{on}}-কে দেওয়া হয়েছে",
     "subAgentOf": "{{name}}, {{parent}}-এর সাব-এজেন্ট",
-    "created": "কাজের {{count}} মিনিট আগে তৈরি",
+    "created": "কাজের {{duration}} আগে তৈরি",
     "notToScaleNote": "এই সময় ছোট ব্লকে দেখানো হয়েছে, আসল দৈর্ঘ্যে নয়।",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

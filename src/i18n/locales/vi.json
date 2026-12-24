@@ -2367,7 +2367,7 @@
     },
     "since": "từ {{time}}",
     "minutes": "{{count}} phút",
-    "lastWord": "tin cuối {{count}} phút trước",
+    "lastWord": "tin cuối {{duration}} trước",
     "noWordYet": "chưa có tin",
     "why": {
       "inStage": "trong {{stage}}, không nghe tin từ agent nào kể từ {{time}}",
@@ -2409,7 +2409,7 @@
     "phaseRoundShort": "{{phase}} v{{round}}",
     "delegatedTo": "giao cho {{on}}",
     "subAgentOf": "{{name}}, subagent của {{parent}}",
-    "created": "tạo {{count}} phút trước khi làm",
+    "created": "tạo {{duration}} trước khi làm",
     "notToScaleNote": "Khoảng thời gian này được hiển thị bằng một khối ngắn, không theo độ dài thật.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

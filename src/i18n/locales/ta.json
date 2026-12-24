@@ -2431,7 +2431,7 @@
     },
     "since": "{{time}} முதல்",
     "minutes": "{{count}} நிமி",
-    "lastWord": "கடைசித் தகவல் {{count}} நிமிடம் முன்",
+    "lastWord": "கடைசித் தகவல் {{duration}} முன்",
     "noWordYet": "இன்னும் தகவல் இல்லை",
     "why": {
       "inStage": "{{stage}} நிலையில், {{time}} முதல் எந்த ஏஜென்ட்டிடமிருந்தும் தகவல் இல்லை",
@@ -2473,7 +2473,7 @@
     "phaseRoundShort": "{{phase}} சு{{round}}",
     "delegatedTo": "{{on}}-க்கு ஒப்படைக்கப்பட்டது",
     "subAgentOf": "{{name}}, {{parent}}-இன் துணை ஏஜென்ட்",
-    "created": "வேலைக்கு {{count}} நிமிடம் முன் உருவானது",
+    "created": "வேலைக்கு {{duration}} முன் உருவானது",
     "notToScaleNote": "இந்த நேரம் உண்மையான நீளத்தில் அல்லாமல் சிறிய தொகுதியாகக் காட்டப்படுகிறது.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

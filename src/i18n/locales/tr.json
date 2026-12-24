@@ -2431,7 +2431,7 @@
     },
     "since": "{{time}} beri",
     "minutes": "{{count}} dk",
-    "lastWord": "son haber {{count}} dk önce",
+    "lastWord": "son haber {{duration}} önce",
     "noWordYet": "henüz haber yok",
     "why": {
       "inStage": "{{stage}} aşamasında, {{time}} beri hiçbir ajandan haber yok",
@@ -2473,7 +2473,7 @@
     "phaseRoundShort": "{{phase}} t{{round}}",
     "delegatedTo": "devredilen: {{on}}",
     "subAgentOf": "{{name}}, {{parent}} ajanının alt ajanı",
-    "created": "işten {{count}} dk önce oluşturuldu",
+    "created": "işten {{duration}} önce oluşturuldu",
     "notToScaleNote": "Bu süre gerçek uzunluğunda değil, kısa bir blok olarak gösterilir.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

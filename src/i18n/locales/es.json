@@ -2431,7 +2431,7 @@
     },
     "since": "desde {{time}}",
     "minutes": "{{count}} min",
-    "lastWord": "última noticia hace {{count}} min",
+    "lastWord": "última noticia hace {{duration}}",
     "noWordYet": "aún sin noticias",
     "why": {
       "inStage": "en {{stage}}, sin noticias de ningún agente desde {{time}}",
@@ -2473,7 +2473,7 @@
     "phaseRoundShort": "{{phase}} r{{round}}",
     "delegatedTo": "delegada a {{on}}",
     "subAgentOf": "{{name}}, subagente de {{parent}}",
-    "created": "creado {{count}} min antes del trabajo",
+    "created": "creado {{duration}} antes del trabajo",
     "notToScaleNote": "Este tiempo se muestra como un bloque corto, no con su duración real.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

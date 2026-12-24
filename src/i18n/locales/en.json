@@ -2431,7 +2431,7 @@
     },
     "since": "since {{time}}",
     "minutes": "{{count}} min",
-    "lastWord": "last word {{count}} min ago",
+    "lastWord": "last word {{duration}} ago",
     "noWordYet": "no word yet",
     "why": {
       "inStage": "in {{stage}}, no agent heard from since {{time}}",
@@ -2473,7 +2473,7 @@
     "phaseRoundShort": "{{phase}} r{{round}}",
     "delegatedTo": "delegated to {{on}}",
     "subAgentOf": "{{name}}, sub-agent of {{parent}}",
-    "created": "created {{count}} min before work",
+    "created": "created {{duration}} before work",
     "notToScaleNote": "This time is shown as a short block, not at its real length.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

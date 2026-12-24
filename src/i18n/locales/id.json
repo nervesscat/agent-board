@@ -2367,7 +2367,7 @@
     },
     "since": "sejak {{time}}",
     "minutes": "{{count}} mnt",
-    "lastWord": "kabar terakhir {{count}} mnt lalu",
+    "lastWord": "kabar terakhir {{duration}} lalu",
     "noWordYet": "belum ada kabar",
     "why": {
       "inStage": "di {{stage}}, tidak ada kabar dari agen sejak {{time}}",
@@ -2409,7 +2409,7 @@
     "phaseRoundShort": "{{phase}} p{{round}}",
     "delegatedTo": "didelegasikan ke {{on}}",
     "subAgentOf": "{{name}}, subagen dari {{parent}}",
-    "created": "dibuat {{count}} mnt sebelum pekerjaan",
+    "created": "dibuat {{duration}} sebelum pekerjaan",
     "notToScaleNote": "Waktu ini ditampilkan sebagai blok pendek, bukan sepanjang aslinya.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {

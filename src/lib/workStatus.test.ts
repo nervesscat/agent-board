@@ -341,7 +341,12 @@ describe('stallReason', () => {
       silentMinutes: 26,
       lastWordAt: at('12:04'),
     })
-    expect(livenessLines(lost.liveness, NOW)).toEqual(['builder · build · 72 min · last word 26 min ago'])
+    expect(livenessLines(lost.liveness, NOW)).toEqual(['builder · build · 1 h 12 min · last word 26 min ago'])
+    // Found the next morning, or after a weekend: hours and days, not a count of minutes.
+    const open = lost.liveness!.spans[0]!
+    const long = { ...lost.liveness!, spans: [{ ...open, silentMinutes: 14 * 60 + 5 }] }
+    const days = Date.parse(open.since) + (2 * 24 + 18) * 3_600_000 + 10 * 60_000
+    expect(livenessLines(long, days)).toEqual(['builder · build · 2 d 18 h · last word 14 h 5 min ago'])
   })
 
   it('reads a stall on a ticket with no events as nothing open since its last signal', () => {

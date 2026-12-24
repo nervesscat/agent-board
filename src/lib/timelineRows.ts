@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { currentLocale, shared } from '#/i18n'
 import { shortName } from '#/lib/actorName'
+import { longDuration, spokenDuration } from '#/lib/durations'
 import { clock } from '#/lib/format'
 import {
   clipPieces,
@@ -124,31 +125,7 @@ export type Chart = {
   summary: string
 }
 
-/** A duration in words for names and tooltips: `38 min`, `2 h 5 min`, `under a minute`. */
-export function spokenDuration(ms: number, tr: TFunction = shared.t): string {
-  const minutes = Math.round(ms / MIN)
-  if (minutes < 1) return tr('workTimeline.spoken.underMinute')
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  if (!h) return tr('workTimeline.spoken.minutes', { count: m })
-  return m ? tr('workTimeline.spoken.hoursMinutes', { h, m }) : tr('workTimeline.spoken.hours', { count: h })
-}
-
-/** A duration that can run to days, for a collapsed period: `4 d 23 h 30 min`, `2 d 3 h`; hours and minutes as spokenDuration below a day. */
-export function longDuration(ms: number, tr: TFunction = shared.t): string {
-  const minutes = Math.round(ms / MIN)
-  if (minutes < 24 * 60) return spokenDuration(ms, tr)
-  const d = Math.floor(minutes / (24 * 60))
-  const h = Math.floor((minutes % (24 * 60)) / 60)
-  const m = minutes % 60
-  return [
-    tr('workTimeline.spoken.days', { count: d }),
-    h ? tr('workTimeline.spoken.hours', { count: h }) : '',
-    m ? tr('workTimeline.spoken.minutes', { count: m }) : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-}
+export { longDuration, spokenDuration }
 
 /** A row's label: the name's leaf, shortened at a word boundary when long (`builder-832` for `opencode/builder-832`). */
 export { shortName }
@@ -468,7 +445,7 @@ export function summarize(t: WorkTimeline, rows: AgentRow[], axis: Axis, tr: TFu
   })
   const doers = working.filter((r) => r.items.some((i) => i.kind === 'span')).length
   const n = doers || working.length
-  const over = spokenDuration(axis.end - axis.start, tr)
+  const over = longDuration(axis.end - axis.start, tr)
   const skipped = (Object.keys(SKIPPED) as StretchKind[]).flatMap((k) => {
     const ms = axis.pieces.filter((p) => p.skips === k).reduce((n, p) => n + p.end - p.start, 0)
     return ms > 0 ? [tr(`workTimeline.skipped.${k}`, { duration: longDuration(ms, tr) })] : []

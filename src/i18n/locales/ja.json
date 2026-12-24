@@ -2367,7 +2367,7 @@
     },
     "since": "{{time}}から",
     "minutes": "{{count}}分",
-    "lastWord": "最終連絡 {{count}}分前",
+    "lastWord": "最終連絡 {{duration}}前",
     "noWordYet": "まだ連絡なし",
     "why": {
       "inStage": "{{stage}} にあり、{{time}}からエージェントの連絡なし",
@@ -2409,7 +2409,7 @@
     "phaseRoundShort": "{{phase}} 第{{round}}回",
     "delegatedTo": "{{on}} に委任",
     "subAgentOf": "{{name}}({{parent}}のサブエージェント)",
-    "created": "作業の{{count}}分前に作成",
+    "created": "作業の{{duration}}前に作成",
     "notToScaleNote": "この時間は実際の長さではなく、短いブロックで表示しています。",
     "alsoThenItem": "{{name}}、{{time}}",
     "duration": {
