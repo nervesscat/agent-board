@@ -149,6 +149,30 @@ describe('deleteRepo', () => {
   })
 })
 
+describe('deleteRepo and the review results of its PRs', () => {
+  it("takes the removed repo's review results with it: another repo's PR with the same number has none", async () => {
+    const { db, schema } = await import('#/db')
+    const reviews = await import('./reviews')
+    const projectId = db.insert(schema.projects).values({ name: 'review removal' }).returning().get().id
+    const [one, two] = ['one', 'two'].map((name) =>
+      db
+        .insert(schema.repos)
+        .values({ projectId, name, repoPath: `/r/review-removal-${name}`, baseBranch: 'main' })
+        .returning()
+        .get(),
+    )
+    // A verdict on one's PR #5; two's PR #5 has none.
+    reviews.postResult(
+      projectId,
+      { prNumber: 5, sha: 'abc1234', verdict: 'SHIP', summaryMd: '', repoId: one.id },
+      'claude',
+    )
+    expect(reviews.listResults(projectId, 100, { prNumber: 5, repoId: two.id })).toEqual([])
+    repos.deleteRepo(one.id, 'enrique')
+    expect(reviews.listResults(projectId, 100, { prNumber: 5, repoId: two.id })).toEqual([])
+  })
+})
+
 describe('POST /api/repos', () => {
   it('takes a body written by hand with \\\\ separators and stores the path exactly', async () => {
     const { db, schema } = await import('#/db')

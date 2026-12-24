@@ -667,6 +667,8 @@ export async function deleteRepo(id: number, actor: string) {
       for (const w of workspaces) forgetPreview(w.id, actor)
       deleteThreadsOf(tx, inArray(schema.tickets.prId, repoPrIds))
       tx.delete(schema.tickets).where(inArray(schema.tickets.prId, repoPrIds)).run()
+      // Its review results go too: left without a repo, they would count for every repo's PR with the same number.
+      tx.delete(schema.reviewResults).where(eq(schema.reviewResults.repoId, id)).run()
       for (const t of tx
         .select({ id: schema.ticketRepos.ticketId })
         .from(schema.ticketRepos)
