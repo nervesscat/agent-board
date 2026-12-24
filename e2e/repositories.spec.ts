@@ -51,6 +51,21 @@ for (let load = 1; load <= 3; load++) {
   })
 }
 
+test('a repository says that it opens: a pencil on its card, and an edge that answers the pointer', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}/repositories`)
+  const repo = card(page, 'repo')
+  await expect(repo.locator('svg.lucide-pencil')).toBeVisible()
+  const edge = () => repo.locator('[data-slot="card"]').evaluate((el) => getComputedStyle(el).boxShadow)
+  const resting = await edge()
+  await repo.hover()
+  await expect.poll(edge).not.toBe(resting)
+  await repo.click()
+  await expect(page.getByRole('dialog', { name: 'Edit repo' })).toBeVisible()
+})
+
 test("a project's repositories page lists and manages only that project's repos", async ({
   page,
   human,

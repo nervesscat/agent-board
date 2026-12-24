@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { FolderGit2, Plus } from 'lucide-react'
+import { FolderGit2, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -56,10 +56,16 @@ function Repositories() {
               }}
               className="group min-w-0 text-left"
             >
-              <Card className="h-full transition-colors group-hover:border-foreground/30">
+              {/* The whole card opens the repository's window: the pencil says so, and the card answers the pointer. */}
+              <Card className="h-full transition-shadow group-hover:ring-foreground/30">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <FolderGit2 className="size-4 text-muted-foreground" /> {r.name}
+                    <FolderGit2 className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 wrap-anywhere">{r.name}</span>
+                    <Pencil
+                      aria-hidden
+                      className="ml-auto size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
+                    />
                   </CardTitle>
                   {r.githubRepo && (
                     <CardDescription className="truncate font-mono text-xs">{r.githubRepo}</CardDescription>
