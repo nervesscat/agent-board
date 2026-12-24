@@ -296,8 +296,9 @@ test('keyboard focus opens the same tooltip as hover, and leaving or Escape clos
   human,
   project,
 }) => {
-  // The top bar's Home link, the first stop of the page.
+  // The top bar's Home link, the first stop of the page after Skip to content.
   await page.goto('/')
+  await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   const home = page.getByRole('banner').getByRole('link').first()
   await expect(home).toBeFocused()

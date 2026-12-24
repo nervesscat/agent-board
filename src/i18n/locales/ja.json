@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "ホーム",
+    "skip": "本文へ移動",
     "pages": "ページ",
     "connect": "接続",
     "settings": "設定",

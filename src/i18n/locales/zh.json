@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "首页",
+    "skip": "跳到正文",
     "pages": "页面",
     "connect": "连接",
     "settings": "设置",

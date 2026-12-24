@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "홈",
+    "skip": "본문으로 건너뛰기",
     "pages": "페이지",
     "connect": "연결",
     "settings": "설정",

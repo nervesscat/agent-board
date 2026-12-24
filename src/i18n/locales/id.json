@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "Beranda",
+    "skip": "Langsung ke konten",
     "pages": "Halaman",
     "connect": "Hubungkan",
     "settings": "Pengaturan",

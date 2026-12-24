@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "Ana sayfa",
+    "skip": "İçeriğe geç",
     "pages": "Sayfalar",
     "connect": "Bağlan",
     "settings": "Ayarlar",

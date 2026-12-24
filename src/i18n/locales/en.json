@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "Home",
+    "skip": "Skip to content",
     "pages": "Pages",
     "connect": "Connect",
     "settings": "Settings",
