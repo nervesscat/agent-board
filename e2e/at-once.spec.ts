@@ -1,0 +1,143 @@
+import type { Page, Route } from '@playwright/test'
+
+import type { TicketFull } from '#/lib/api'
+
+import { expect, ok, test } from './fixtures'
+
+/*
+ * A page never makes anyone wait for the board to see what they just did, never shows the old value again while it
+ * reads the new one, and never takes away what is typed meanwhile.
+ */
+
+/** Holds what `method` sends to `url` until `release`, so a test sees the page while the board has not answered. */
+async function hold(page: Page, method: string, url: string | RegExp) {
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  const wait = async (route: Route) => {
+    if (route.request().method() === method) await held
+    await route.fallback()
+  }
+  await page.route(url, wait)
+  return release
+}
+
+const refuse = (page: Page, method: string, url: string | RegExp, error: string) =>
+  page.route(url, (route) =>
+    route.request().method() === method ? route.fulfill({ status: 500, json: { error } }) : route.fallback(),
+  )
+
+test('tasks typed one after another are each kept whole, and in the list before the board has answered', async ({
+  page,
+  project,
+  human,
+}) => {
+  const t = await ok<TicketFull>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Gift wrap', tasks: ['Choose the shop'], defaultPhases: false },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Tasks' })
+  const field = card.getByPlaceholder(/^Add a phase/)
+  const release = await hold(page, 'POST', `**/api/tickets/${t.id}/tasks`)
+  await field.click()
+  for (const text of ['Pick the paper', 'Price the ribbon', 'Print the card']) {
+    await page.keyboard.type(text)
+    await page.keyboard.press('Enter')
+  }
+  await expect(field).toHaveValue('')
+  const names = ['Choose the shop', 'Pick the paper', 'Price the ribbon', 'Print the card']
+  await expect(card.getByRole('listitem')).toHaveText(names)
+  await expect(card).toContainText('0/4')
+  // A row does not move or change its height as its answer comes.
+  const height = async () => (await card.boundingBox())!.height
+  const before = await height()
+  release()
+  await expect(card.locator('[aria-busy]')).toHaveCount(0)
+  await expect(card.getByRole('listitem')).toHaveText(names)
+  expect(await height()).toBe(before)
+  const read = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
+  expect(read.tasks.map((task) => task.text)).toEqual(names)
+
+  await refuse(page, 'POST', `**/api/tickets/${t.id}/tasks`, 'the disk is full')
+  await field.fill('Buy tape')
+  await field.press('Enter')
+  await expect(page.locator('[data-sonner-toast]')).toContainText('the disk is full')
+  await expect(page.locator('[data-sonner-toast]')).toContainText('Buy tape')
+  await expect(field).toHaveValue('Buy tape')
+  await expect(card.getByRole('listitem')).toHaveText(names)
+})
+
+test('a tick, a stage and a new title show before the board has answered, and a refused one goes back', async ({
+  page,
+  project,
+  human,
+}) => {
+  const t = await ok<TicketFull>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: {
+        title: 'Gift wrap',
+        status: 'in_progress',
+        tasks: [{ text: 'Wrap', subtasks: ['Paper', 'Ribbon'] }],
+        defaultPhases: false,
+      },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Tasks' })
+  const box = (name: string) => card.getByRole('checkbox', { name, exact: true })
+  const stage = page.locator('header').getByRole('combobox').first()
+  await expect(stage).toContainText('In progress')
+
+  const release = await hold(page, 'PATCH', /\/api\/(tickets|tasks)\/\d+$/)
+  await box('Paper').click()
+  await expect(box('Paper')).toBeChecked()
+  await expect(card).toContainText('1/3')
+  // The last of its subtasks ticks the task, as the board will.
+  await box('Ribbon').click()
+  await expect(box('Wrap')).toBeChecked()
+  await expect(card).toContainText('3/3 · 100%')
+  await stage.click()
+  await page.getByRole('option', { name: 'Blocked', exact: true }).click()
+  await expect(stage).toContainText('Blocked')
+  await page.getByRole('heading', { level: 1 }).getByRole('button').click()
+  await page.keyboard.press('Control+A')
+  await page.keyboard.type('Gift wrap for an order')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Gift wrap for an order')
+
+  release()
+  await expect
+    .poll(async () => {
+      const now = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
+      return [now.status, now.title, now.progress.done]
+    })
+    .toEqual(['blocked', 'Gift wrap for an order', 3])
+  await expect(stage).toContainText('Blocked')
+  await expect(card).toContainText('3/3 · 100%')
+
+  await refuse(page, 'PATCH', /\/api\/tasks\/\d+$/, 'the disk is full')
+  await box('Paper').click()
+  await expect(page.locator('[data-sonner-toast]')).toContainText('the disk is full')
+  await expect(box('Paper')).toBeChecked()
+  await expect(box('Wrap')).toBeChecked()
+})
+
+test('what is typed after Post, while the post is on its way, stays in the box', async ({ page, api }) => {
+  const t = await api.ticket({ title: 'Two thoughts', status: 'in_progress' })
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+  const box = page.getByRole('textbox', { name: 'New post' })
+  await box.click()
+  await page.keyboard.type('First the paper.')
+  const release = await hold(page, 'POST', `**/api/tickets/${t.id}/updates`)
+  await page.keyboard.press('Control+Enter')
+  await expect(page.getByRole('button', { name: 'Posting…' })).toBeDisabled()
+  await expect(box).toBeFocused()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type(' Then the ribbon.')
+  release()
+  await expect(page.getByRole('article').filter({ hasText: 'First the paper.' })).toBeVisible()
+  await expect(box).toHaveText('Then the ribbon.')
+  await page.reload()
+  await expect(box).toHaveText('Then the ribbon.')
+})

@@ -149,11 +149,13 @@ import {
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
 import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
+import { usePending } from '#/lib/pending'
 import { useProject, useStages } from '#/lib/project'
 import { type Anchor, anchorId, cameBack, revealAgain, useAnchor, useReveal } from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
+import { tickTask } from '#/lib/tasks'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 
 export const Route = createFileRoute('/projects/$id/features/$ticketId')({
@@ -166,6 +168,27 @@ export const Route = createFileRoute('/projects/$id/features/$ticketId')({
  * a ticket lands where it was, as Back does (the router keeps that place for Back itself).
  */
 const leftAt = new Map<string, number>()
+
+/**
+ * The fields of a change that the board gives back as they were sent, so the page can draw them before its answer.
+ * The others (the ticket's repositories, what it needs) come back in another shape: they show once read.
+ */
+const AS_SENT = [
+  'title',
+  'tags',
+  'status',
+  'complexity',
+  'assignee',
+  'branch',
+  'baseBranch',
+  'folderId',
+  'workflowPreset',
+] as const satisfies readonly (keyof TicketFull)[]
+
+const withChange = (t: TicketFull, change: Partial<TicketFull>): TicketFull => ({
+  ...t,
+  ...Object.fromEntries(AS_SENT.filter((field) => field in change).map((field) => [field, change[field]])),
+})
 
 function TicketPage() {
   const { id, ticketId } = Route.useParams()
@@ -201,7 +224,7 @@ function TicketPage() {
   // Fold the lanes' updates into this ticket's feed.
   const [laneFeed, setLaneFeed] = useState(false)
   const {
-    data: t,
+    data: read,
     error,
     dataUpdatedAt: readAt,
   } = useQuery({
@@ -210,6 +233,12 @@ function TicketPage() {
     placeholderData: keepPreviousData,
     refetchInterval: 10_000,
   })
+  // What was changed here and not read back yet shows at once.
+  const sent = usePending<Partial<TicketFull>>(['ticket-change', ticketId])
+  const t = useMemo(
+    () => (read && read.id === Number(ticketId) ? sent.reduce(withChange, read) : read),
+    [read, sent, ticketId],
+  )
   // A ticket under another project's address (its number typed by hand, a link with the wrong project) goes to
   // its own project, whose menu, stages and lanes it has.
   const elsewhere = t && t.id === Number(ticketId) && t.projectId !== Number(id) ? t.projectId : undefined
@@ -228,8 +257,8 @@ function TicketPage() {
     queryFn: () => get<TicketGit>(`/api/tickets/${ticketId}/git`),
     refetchInterval: 30_000,
   })
+  /** Reads what a change may have touched; resolves once the ticket itself has been read again. */
   const invalidate = () => {
-    qc.invalidateQueries({ queryKey: key })
     qc.invalidateQueries({ queryKey: ticketsKey(id) })
     qc.invalidateQueries({ queryKey: ['ticket-git', ticketId] })
     // Its repos, and with them its runs, may have changed.
@@ -238,9 +267,11 @@ function TicketPage() {
     qc.invalidateQueries({ queryKey: ['ticket-resume'] })
     // The tags the project's tickets carry, offered under every tags field.
     qc.invalidateQueries({ queryKey: ['project', id] })
+    return qc.invalidateQueries({ queryKey: key })
   }
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const update = useMutation({
+    mutationKey: ['ticket-change', ticketId],
     mutationFn: (p: Record<string, unknown>) => patch(`/api/tickets/${ticketId}`, p),
     onSuccess: invalidate,
     // A move to done refused for a need not merged yet comes with the human's way past it.
@@ -252,10 +283,10 @@ function TicketPage() {
   const sendBackMove = useMutation({
     mutationFn: (v: { status: string; sendBackReason: SendBackReason }) =>
       patch(`/api/tickets/${ticketId}`, v),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await invalidate()
       setSendBackTo(null)
       setSendBackError(null)
-      invalidate()
     },
     // The dialog stays open with the error, so a refused move can be retried or cancelled.
     onError: (err) => setSendBackError(errorMessage(err)),
@@ -277,8 +308,8 @@ function TicketPage() {
   // The archive is the human's: a finished top-level ticket comes off the board, its lanes with it.
   const archive = useMutation({
     mutationFn: (to: 'archive' | 'restore') => post(`/api/tickets/${ticketId}/${to}`),
-    onSuccess: (_d, to) => {
-      invalidate()
+    onSuccess: async (_d, to) => {
+      await invalidate()
       toast.success(to === 'archive' ? tr('ticketPage.archivedToast') : tr('ticketPage.restoredToast'))
     },
     onError,
@@ -1069,9 +1100,8 @@ function InlineTags({
  * the files that go with them: attach (in the editor's toolbar while editing), paste or drop to add, ×
  * to remove. Files are kept as soon as they are added; the text when saved.
  */
-function Instructions({ t, onChange }: { t: TicketFull; onChange: () => void }) {
+function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
-  const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [body, setBody] = useState(t.body)
@@ -1116,9 +1146,8 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => void }) 
   const saving = useMutation({
     mutationFn: (text: string) => patch(`/api/tickets/${t.id}`, { body: text }),
     onSuccess: async () => {
-      onChange()
       // Back to reading once the saved text is the one shown.
-      await qc.invalidateQueries({ queryKey: ['ticket', String(t.id)] }, { cancelRefetch: false })
+      await onChange()
       setEditing(false)
     },
     onError,
@@ -1574,6 +1603,9 @@ function Details({
   )
 }
 
+/** A task typed on this page, on its way to the board: a top-level one, or a subtask of `parentTaskId`. */
+type AddedTask = { text: string; parentTaskId?: number }
+
 /**
  * The ticket's tasks, two levels: each top-level task with its subtasks indented under it, and a way
  * to add subtasks to a top-level task. The counter takes in tasks and subtasks alike. The top level
@@ -1581,7 +1613,7 @@ function Details({
  * the concrete steps go under Implementation, as the empty state and the add field say. Any task can
  * be tagged blocked on the human, with what they must do; a task shows how many of its subtasks are.
  */
-function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
+function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
   // A project with no software kind has no git phases to name: its hints list only its own.
   const { data: project } = useProject(t.projectId)
@@ -1594,26 +1626,44 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
   const [blocking, setBlocking] = useState<number | null>(null)
   const [reason, setReason] = useState('')
   const onError = (err: unknown) => toast.error(errorMessage(err))
+  const key = ['ticket-tasks', t.id]
   const add = useMutation({
-    mutationFn: (v: { text: string; parentTaskId?: number }) =>
+    mutationKey: [...key, 'add'],
+    mutationFn: (v: AddedTask) =>
       post(`/api/tickets/${t.id}/tasks`, { tasks: [v.text], parentTaskId: v.parentTaskId }),
-    onSuccess: (_data, v) => {
-      if (v.parentTaskId) setSubtext('')
-      else setText('')
-      onChange()
+    onSuccess: onChange,
+    // Its field was emptied as it was sent, for the next one: a refused one comes back to it.
+    onError: (err, v) => {
+      toast.error(errorMessage(err), { description: v.text })
+      const back = (now: string) => now || v.text
+      if (v.parentTaskId) setSubtext(back)
+      else setText(back)
     },
-    onError,
   })
   const toggle = useMutation({
+    mutationKey: [...key, 'tick'],
     mutationFn: (v: { id: number; done: boolean }) => patch(`/api/tasks/${v.id}`, { done: v.done }),
     onSuccess: onChange,
     onError,
   })
   const remove = useMutation({
+    mutationKey: [...key, 'remove'],
     mutationFn: (id: number) => del(`/api/tasks/${id}`),
     onSuccess: onChange,
     onError,
   })
+  // What was typed, ticked and removed here shows at once, before the board has answered.
+  const added = usePending<AddedTask>([...key, 'add'])
+  const ticks = usePending<{ id: number; done: boolean }>([...key, 'tick'])
+  const removed = usePending<number>([...key, 'remove'])
+  const tasks = ticks
+    .reduce((list, v) => tickTask(list, v.id, v.done), t.tasks)
+    .filter((task) => !removed.some((id) => id === task.id || id === task.parentId))
+  const doneOf = (list: TicketFull['tasks']) => list.filter((task) => task.done).length
+  const progress = {
+    done: t.progress.done + doneOf(tasks) - doneOf(t.tasks),
+    total: t.progress.total + tasks.length - t.tasks.length + added.length,
+  }
   // Tagging a done task reopens it, and ticking a blocked one clears the tag: the server keeps both.
   const tag = useMutation({
     mutationFn: (v: { id: number; blocked: boolean; reason?: string }) =>
@@ -1621,15 +1671,22 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
         `/api/tasks/${v.id}`,
         v.blocked && v.reason ? { blocked: true, blockedReason: v.reason } : { blocked: v.blocked },
       ),
-    onSuccess: (_data, v) => {
+    onSuccess: async (_data, v) => {
+      await onChange()
       if (v.blocked) setBlocking(null)
-      onChange()
     },
     onError,
   })
-  const pct = t.progress.total ? Math.round((100 * t.progress.done) / t.progress.total) : 0
+  const pct = progress.total ? Math.round((100 * progress.done) / progress.total) : 0
+  // One on its way has the shape of the row it becomes, whose buttons it does not have yet.
+  const addedRow = (v: AddedTask, i: number) => (
+    <li key={`added-${i}-${v.text}`} aria-busy className="flex h-8 items-center gap-2 text-sm opacity-60">
+      <Checkbox checked={false} disabled aria-label={v.text} />
+      <span className="truncate">{v.text}</span>
+    </li>
+  )
   const row = (task: TicketFull['tasks'][number], subtask: boolean) => {
-    const blockedSubtasks = subtask ? 0 : t.tasks.filter((s) => s.parentId === task.id && s.blocked).length
+    const blockedSubtasks = subtask ? 0 : tasks.filter((s) => s.parentId === task.id && s.blocked).length
     // A phase the board ticks from git, GitHub, the previews or the posts: no tick by hand.
     const auto = task.auto ? autoPhaseOf(task) : null
     return (
@@ -1715,7 +1772,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
             )}
             <Tip
               content={
-                subtask || !t.tasks.some((s) => s.parentId === task.id)
+                subtask || !tasks.some((s) => s.parentId === task.id)
                   ? tr('ticketPage.removeTask')
                   : tr('ticketPage.removeTaskSubtasks')
               }
@@ -1784,26 +1841,27 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-medium">{tr('ticketPage.tasks')}</h2>
         <span className="text-xs tabular-nums text-muted-foreground">
-          {t.progress.done}/{t.progress.total} · {pct}%
+          {progress.done}/{progress.total} · {pct}%
         </span>
       </div>
       <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted">
         <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
       </div>
-      {t.tasks.length === 0 && (
+      {tasks.length + added.length === 0 && (
         <p className="text-sm text-muted-foreground">
           {tr(gitless ? 'ticketPage.noTasksNoGit' : 'ticketPage.noTasks')}
         </p>
       )}
       <ul className="space-y-1.5">
-        {t.tasks
+        {tasks
           .filter((task) => !task.parentId)
           .map((task) => {
-            const subtasks = t.tasks.filter((s) => s.parentId === task.id)
+            const subtasks = tasks.filter((s) => s.parentId === task.id)
+            const addedHere = added.filter((v) => v.parentTaskId === task.id)
             return (
               <li key={task.id} className="text-sm">
                 {row(task, false)}
-                {subtasks.length > 0 && (
+                {subtasks.length + addedHere.length > 0 && (
                   <ul
                     className="mt-1.5 ml-6 space-y-1.5"
                     aria-label={tr('ticketPage.subtasksOf', { name: task.text })}
@@ -1811,6 +1869,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
                     {subtasks.map((s) => (
                       <li key={s.id}>{row(s, true)}</li>
                     ))}
+                    {addedHere.map(addedRow)}
                   </ul>
                 )}
                 {subtaskOf === task.id && (
@@ -1818,7 +1877,9 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
                     className="mt-1.5 ml-6 flex gap-2"
                     onSubmit={(e) => {
                       e.preventDefault()
-                      if (subtext.trim()) add.mutate({ text: subtext, parentTaskId: task.id })
+                      if (!subtext.trim()) return
+                      add.mutate({ text: subtext.trim(), parentTaskId: task.id })
+                      setSubtext('')
                     }}
                   >
                     <Input
@@ -1849,12 +1910,15 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
               </li>
             )
           })}
+        {added.filter((v) => !v.parentTaskId).map(addedRow)}
       </ul>
       <form
         className="mt-3 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (text.trim()) add.mutate({ text })
+          if (!text.trim()) return
+          add.mutate({ text: text.trim() })
+          setText('')
         }}
       >
         <Input
@@ -2335,12 +2399,12 @@ function Activity({
   onLaneFeed,
 }: {
   t: TicketFull
-  onChange: () => void
+  onChange: () => Promise<void>
   laneFeed: boolean
   onLaneFeed: (v: boolean) => void
 }) {
   const { t: tr } = useTranslation()
-  const [body, setBody] = useDraft(`post.${t.id}`)
+  const [body, setBody, bodySent] = useDraft(`post.${t.id}`)
   const [files, setFiles] = useState<File[]>([])
   const [tab, setTab] = useEntryChoice<FeedTab>(`feed.tab.${t.id}`, 'main', FEED_TABS)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -2360,19 +2424,20 @@ function Activity({
   }, [anchor, linkedTab])
 
   const send = useMutation({
-    mutationFn: async () => {
-      const attachmentIds = await uploadAll(files)
+    mutationFn: async (sent: { body: string; files: File[] }) => {
+      const attachmentIds = await uploadAll(sent.files)
       // Said outright: the API makes a post progress unless told otherwise, as agents post.
-      return post(`/api/tickets/${t.id}/updates`, { body, attachmentIds, progress: false, tab })
+      return post(`/api/tickets/${t.id}/updates`, { body: sent.body, attachmentIds, progress: false, tab })
     },
-    onSuccess: () => {
-      setBody('')
-      setFiles([])
-      onChange()
+    // What was sent stays in the box until it is in the feed; what was typed or added after it stays there.
+    onSuccess: async (_data, sent) => {
+      await onChange()
+      bodySent(sent.body)
+      setFiles((now) => now.filter((file) => !sent.files.includes(file)))
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  const submit = () => body.trim() && !send.isPending && send.mutate()
+  const submit = () => body.trim() && !send.isPending && send.mutate({ body, files })
 
   // The summary's versions are behind the summary card, not in the feed; a lane's newest one shows
   // in it as a post, marked with its lane.
@@ -2899,16 +2964,25 @@ function TimelineRow({
  * One post: who, progress or not, the text and files, then its actions as icons, and its replies behind
  * the first of them, opening right under the row.
  */
-function PostCard({ u, projectId, onChange }: { u: UpdateRow; projectId: string; onChange: () => void }) {
+function PostCard({
+  u,
+  projectId,
+  onChange,
+}: {
+  u: UpdateRow
+  projectId: string
+  onChange: () => Promise<void>
+}) {
   const { t: tr } = useTranslation()
   const [thread, setThread] = useEntryFlag(`post.thread.${u.id}`)
   const [editing, setEditing] = useState(false)
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const edit = useMutation({
     mutationFn: (p: { body?: string; progress?: boolean }) => patch(`/api/updates/${u.id}`, p),
-    onSuccess: () => {
+    // Back to reading once the changed text is the one shown.
+    onSuccess: async () => {
+      await onChange()
       setEditing(false)
-      onChange()
     },
     onError,
   })
@@ -2921,6 +2995,8 @@ function PostCard({ u, projectId, onChange }: { u: UpdateRow; projectId: string;
   }, [opensFor])
   const replies = u.thread.count
   const count = tr('ticketPage.replies', { count: replies })
+  // Deleted: gone at once, and back if the board refuses.
+  if (remove.isPending) return null
   return (
     // A link lands on it as #post-<id>, below the stuck header.
     <article
@@ -3029,7 +3105,7 @@ type DecideResult = {
   archive: { archived: number[]; already: number[]; skipped: { id: number; why: string }[] } | null
 }
 
-function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
+function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
   const options = u.decision!
   const decided = u.decidedOption !== null && u.decidedAt !== null
@@ -3042,11 +3118,11 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
   const choosing = !decided || changing
   const decide = useMutation({
     mutationFn: () => put<DecideResult>(`/api/updates/${u.id}/decision`, { option: picked, note }),
-    onSuccess: (res) => {
+    onSuccess: async (res) => {
+      await onChange()
       setChanging(false)
       setPicked(null)
       setNote('')
-      onChange()
       // An agent's archive request answered Archive: what came off the board, and what could not. Those
       // archived already are as asked: the reply under the card lists them, no toast.
       const ids = (list: number[]) => list.map((id) => `#${id}`).join(', ')
@@ -3338,7 +3414,7 @@ function WorkspacesPanel({
   t: TicketFull
   git?: TicketGit
   gitFailed?: boolean
-  onChange: () => void
+  onChange: () => Promise<void>
 }) {
   const { t: tr } = useTranslation()
   const remove = useMutation({

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { forget, recallJson, recallText, remember, rememberJson } from '#/lib/remembered'
 
@@ -6,9 +6,9 @@ import { forget, recallJson, recallText, remember, rememberJson } from '#/lib/re
  * Text being written for one place (the next post of a ticket, a reply to a post, the note of an answer), kept in
  * this browser until it is sent or emptied: another page and back, the next ticket, a reload or a closed tab
  * does not lose it. For what is drawn from the board's data: storage is read as the field first shows, which
- * the server never draws.
+ * the server never draws. The third value takes away what was sent, leaving what was typed after it.
  */
-export function useDraft(place: string): [string, (text: string) => void] {
+export function useDraft(place: string): [string, (text: string) => void, (sent: string) => void] {
   const key = `draft.${place}`
   const [draft, setDraft] = useState(() => ({ key, text: recallText(key) }))
   const shown = draft.key === key ? draft : { key, text: recallText(key) }
@@ -18,8 +18,16 @@ export function useDraft(place: string): [string, (text: string) => void] {
     if (text.trim()) remember(key, text)
     else forget(key)
   }
-  return [shown.text, write]
+  // As it is when the answer comes, not when the text was sent.
+  const latest = useRef({ text: shown.text, write })
+  latest.current = { text: shown.text, write }
+  const sent = useCallback((text: string) => latest.current.write(afterSent(latest.current.text, text)), [])
+  return [shown.text, write, sent]
 }
+
+/** What stays in a field once `sent` has gone: what was typed after it. A text changed elsewhere stays whole. */
+export const afterSent = (now: string, sent: string) =>
+  now.startsWith(sent) ? now.slice(sent.length).trimStart() : now
 
 /** Whether a text for this place is kept, to open its form on it. */
 export const hasDraft = (place: string) => recallText(`draft.${place}`) !== ''

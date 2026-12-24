@@ -60,21 +60,24 @@ export function CommentItem({
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: threadKey })
     // Reply counts on the ticket page.
     qc.invalidateQueries({ queryKey: ['ticket'] })
     qc.invalidateQueries({ queryKey: ['daily'] })
+    return qc.invalidateQueries({ queryKey: threadKey })
   }
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const edit = useMutation({
     mutationFn: (body: string) => patch(`/api/comments/${c.id}`, { body }),
-    onSuccess: () => {
+    // Back to reading once the changed text is the one shown.
+    onSuccess: async () => {
+      await refresh()
       setEditing(false)
-      refresh()
     },
     onError,
   })
   const remove = useMutation({ mutationFn: () => del(`/api/comments/${c.id}`), onSuccess: refresh, onError })
+  // Deleted: gone at once, and back if the board refuses.
+  if (remove.isPending) return null
   return (
     <div className={depth ? 'ml-6 border-l pl-3' : ''}>
       {/* The comment without its replies: hovering it shows its own edit and delete, not theirs. A link
@@ -139,7 +142,7 @@ export function Thread({
   const qc = useQueryClient()
   const { key, comments, loading } = useComments(parentType, parentId)
   const [replyTo, setReplyTo] = useState<number | null>(null)
-  const [body, setBody] = useDraft(`reply.${parentType}.${parentId}`)
+  const [body, setBody, bodySent] = useDraft(`reply.${parentType}.${parentId}`)
   const [files, setFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
   // A picture opens the canvas before it joins the reply's files; the rest go straight in.
@@ -149,19 +152,21 @@ export function Thread({
   const ask = agents.length ? t('thread.ask', { name: agents[0]!.name }) : ''
 
   const send = useMutation({
-    mutationFn: async () => {
-      const attachmentIds = await uploadAll(files)
-      return post('/api/comments', { parentType, parentId, replyTo, body, attachmentIds })
+    mutationFn: async (sent: { body: string; files: File[] }) => {
+      const attachmentIds = await uploadAll(sent.files)
+      return post('/api/comments', { parentType, parentId, replyTo, body: sent.body, attachmentIds })
     },
-    onSuccess: () => {
-      setBody('')
-      setFiles([])
-      setReplyTo(null)
-      qc.invalidateQueries({ queryKey: key })
+    // What was sent stays in the box until it is in the thread; what was typed or added after it stays there.
+    onSuccess: async (_data, sent) => {
       qc.invalidateQueries({ queryKey: ['daily'] })
+      await qc.invalidateQueries({ queryKey: key })
+      bodySent(sent.body)
+      setFiles((now) => now.filter((file) => !sent.files.includes(file)))
+      setReplyTo(null)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  const submit = () => body.trim() && !send.isPending && send.mutate({ body, files })
 
   const roots = comments.filter((c) => !c.replyTo)
   return (
@@ -182,7 +187,7 @@ export function Thread({
         className={cn('space-y-2 rounded-md', drop.className)}
         onSubmit={(e) => {
           e.preventDefault()
-          if (body.trim()) send.mutate()
+          submit()
         }}
       >
         {replyTo && (
@@ -198,7 +203,7 @@ export function Thread({
           onChange={setBody}
           onFiles={annotate.add}
           onAttach={() => fileInput.current?.click()}
-          onSubmit={() => body.trim() && !send.isPending && send.mutate()}
+          onSubmit={submit}
           minHeight={compact ? 'min-h-12' : 'min-h-20'}
           label={t('thread.reply')}
           placeholder={compact ? t('thread.placeholderCompact', { ask }) : t('thread.placeholder', { ask })}
