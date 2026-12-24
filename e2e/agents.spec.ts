@@ -1332,6 +1332,10 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     await cycle.getByRole('button', { name: 'Add the default agents' }).click()
     await expect(cycle.getByText('All added')).toBeVisible()
     await expect(page.getByText('@spec')).toBeVisible()
+    // With nothing left to add, the agents come first: what is said about them, and their figures, after them.
+    const top = async (l: Locator) => (await l.boundingBox())!.y
+    expect(await top(page.getByText('@verify'))).toBeLessThan(await top(cycle))
+    expect(await top(cycle)).toBeLessThan(await top(page.getByTestId('send-back-stats')))
     expect(errors).toEqual([])
   })
 

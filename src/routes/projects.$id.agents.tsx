@@ -59,6 +59,8 @@ function Agents() {
   // Unknown until the tickets are read: no "reserved" count is shown before then.
   const reservedFor = (a: ProjectAgent) =>
     tickets?.filter((t) => t.assignee.toLowerCase() === a.name.toLowerCase())
+  const defaults = project && <DefaultAgents projectId={id} agents={project.agents} kinds={project.kinds} />
+  const complete = project !== undefined && !missingDefaults(project.agents, project.kinds).length
   return (
     <div className="max-w-3xl space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -72,8 +74,8 @@ function Agents() {
           </Button>
         )}
       </div>
-      {project && <DefaultAgents projectId={id} agents={project.agents} kinds={project.kinds} />}
-      <SendBackStatsPanel projectId={id} />
+      {/* What there is to add comes first; once it is all there, the agents do, with the figures after them. */}
+      {!complete && defaults}
       {adding && (
         <AgentForm
           projectId={id}
@@ -97,8 +99,18 @@ function Agents() {
           ))}
         </ul>
       )}
+      {complete && defaults}
+      <SendBackStatsPanel projectId={id} />
     </div>
   )
+}
+
+/** The default agents of the project's kind that it does not have. */
+function missingDefaults(agents: readonly ProjectAgent[], kinds: readonly string[]): string[] {
+  const have = new Set(agents.map((a) => a.name.toLowerCase()))
+  // A project with no software kind has its maker, not the review cycle.
+  const names: readonly string[] = hasGitSide(kinds) ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES
+  return names.filter((n) => !have.has(n))
 }
 
 /** The build and review cycle as agents, one click away, and where the skills that run it install. */
@@ -113,11 +125,8 @@ function DefaultAgents({
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const have = new Set(agents.map((a) => a.name.toLowerCase()))
-  // A project with no software kind has its maker, not the review cycle.
   const software = hasGitSide(kinds)
-  const names: readonly string[] = software ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES
-  const missing = names.filter((n) => !have.has(n))
+  const missing = missingDefaults(agents, kinds)
   const add = useMutation({
     mutationFn: () =>
       post<{ added: string[]; kept: string[] }>(`/api/projects/${projectId}/agents/defaults`, {}),
@@ -154,7 +163,7 @@ function DefaultAgents({
             onClick={() => add.mutate()}
           >
             <Sparkles data-icon="inline-start" />
-            {missing.length === names.length
+            {missing.length === (software ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES).length
               ? t('projectAgents.defaults.addAll')
               : t('projectAgents.defaults.addNames', { names: missing.join(', ') })}
           </Button>
