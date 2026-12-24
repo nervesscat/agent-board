@@ -628,6 +628,51 @@ describe('claim', () => {
     expect(release(next.dir, next.token)).toBe(true)
   }, 30_000)
 
+  it('waiters that wake together keep their order: the one queued first starts first', async () => {
+    const locks = newLocks()
+    const one = holdSlot(locks, 'tests-1-1', { token: 'held-1' })
+    holdSlot(locks, 'tests-1-2', { token: 'held-2' })
+    const queued = () =>
+      fs
+        .readdirSync(locks)
+        .filter((name) => name.startsWith('queue'))
+        .flatMap((name) => fs.readdirSync(path.join(locks, name)).map((file) => path.join(locks, name, file)))
+    // The first waiter polls slowly, the second quickly: the second wakes first and must not pass the first.
+    const first = claim({
+      locks,
+      repo: '1',
+      holder: '7 smoke',
+      pid: process.pid,
+      pollMs: 300,
+      timeoutMs: 10000,
+      queuePid: process.pid,
+    })
+    await waitFor(() => queued().length === 1)
+    const second = claim({
+      locks,
+      repo: '1',
+      holder: '8 smoke',
+      pid: process.pid,
+      pollMs: 5,
+      timeoutMs: 10000,
+      queuePid: process.ppid,
+    })
+    await waitFor(() => queued().length === 2)
+    const stale = (Date.now() - 65_000) / 1000
+    for (const file of queued()) fs.utimesSync(file, stale, stale)
+    // The slot frees while both are stale: the quick waiter wakes and looks before the slow one has polled again.
+    await new Promise((r) => setTimeout(r, 20))
+    fs.rmSync(one, { recursive: true })
+    const firstOut = await Promise.race([first.then(() => 'first'), second.then(() => 'second')])
+    expect(firstOut).toBe('first')
+    const got = await first
+    expect(got).toMatchObject({ ok: true, slot: 'tests-1-1' })
+    expect(release(got.dir, got.token)).toBe(true)
+    const next = await second
+    expect(next).toMatchObject({ ok: true, slot: 'tests-1-1' })
+    expect(release(next.dir, next.token)).toBe(true)
+  }, 30_000)
+
   it('a reclaim that raced a new claim gives the live slot back', () => {
     const locks = newLocks()
     const dir = holdSlot(locks, 'tests-1-1', { pid: deadPid() })

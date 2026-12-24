@@ -291,6 +291,36 @@ function liveWaiters(queueDir, { now, isAlive, pollMs }) {
   return live
 }
 
+/**
+ * Renews the queue files of every live waiter. A waiter whose own file is stale has slept, and so have the
+ * waiters queued with it (one suspend): renewing them all first keeps the sweep from taking any of them.
+ */
+function renewLive(queueDir, { now, isAlive }) {
+  let names
+  try {
+    names = fs.readdirSync(queueDir)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    const pid = Number(name.slice(name.lastIndexOf('-') + 1))
+    if (!Number.isInteger(pid) || !isAlive(pid)) continue
+    const at = now() / 1000
+    try {
+      fs.utimesSync(path.join(queueDir, name), at, at)
+    } catch {}
+  }
+}
+
+/** Whether a queue file was refreshed lately enough to count as live. */
+function isFresh(file, { now, pollMs }) {
+  try {
+    return now() - fs.statSync(file).mtimeMs <= waiterStaleMs(pollMs)
+  } catch {
+    return false
+  }
+}
+
 /** Whether this waiter is first in line: no live waiter ahead of it. */
 function isHead(queueDir, mine, waiting) {
   const live = liveWaiters(queueDir, waiting)
@@ -507,7 +537,8 @@ export async function claim({
       if (!recorder) log(`waiting for a test slot; the wait is not recorded (no project and ticket given)`)
       waitId = recorder ? await recorder.start(note) : null
       for (;;) {
-        // Written before the check: the sweep of a stale queue must not take this waiter's own file.
+        // Renewed before the check: the sweep of a stale queue must not take this waiter's own file.
+        if (!isFresh(mine, waiting)) renewLive(queueDir, waiting)
         touch(queueDir, mine, queuePid)
         if (isHead(queueDir, mine, waiting)) {
           const got = await attempt()
