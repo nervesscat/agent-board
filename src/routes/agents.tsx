@@ -384,7 +384,7 @@ function ConnectAgents() {
               </details>
             )}
             <CopyBlock
-              title={
+              heading={
                 <>
                   {/* i18n-ignore: the skill's own name */}
                   <code className="font-medium">/session</code>
@@ -403,7 +403,7 @@ function ConnectAgents() {
               onCopy={() => copyLine((tok) => sessionSkillInstall(client, shell, addr, tok))}
             />
             <CopyBlock
-              title={
+              heading={
                 <>
                   {/* i18n-ignore: the skill's own name */}
                   <code className="font-medium">/golden-rules</code>

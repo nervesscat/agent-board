@@ -51,12 +51,12 @@ export async function copyText(text: string, what = shared.t('connect.copied')) 
 /** A command or config snippet with a copy button; `title` says what it is for, where the text around it does not. */
 export function CopyBlock({
   text,
-  title,
+  heading,
   label,
   onCopy,
 }: {
   text: string
-  title?: ReactNode
+  heading?: ReactNode
   label?: string
   /** What to copy instead of `text`, when it is not there yet (a line that carries a token minted on the
    *  first copy): the text, or null when it could not be had and nothing is copied. */
@@ -68,7 +68,7 @@ export function CopyBlock({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-end gap-2">
-        {title && <div className="mr-auto flex min-w-0 items-center gap-1.5 text-xs">{title}</div>}
+        {heading && <div className="mr-auto flex min-w-0 items-center gap-1.5 text-xs">{heading}</div>}
         <Button
           variant="outline"
           size="sm"
