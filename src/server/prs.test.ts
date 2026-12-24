@@ -40,6 +40,8 @@ let searches = new Map<string, number>()
 let realGh = new Set<string>()
 // Checkouts whose GitHub login read fails, as the real one answers when gh cannot say who signed in.
 let loginFailing = new Set<string>()
+// A promise GitHub's answers about PRs that left the queue wait for, while a test holds them.
+let stateHold: Promise<void> | null = null
 vi.mock('./git', async (original) => {
   const real = await original<typeof import('./git')>()
   return {
@@ -58,8 +60,11 @@ vi.mock('./git', async (original) => {
     currentGithubLogin: async (repoPath: string) => (loginFailing.has(repoPath) ? null : 'enrique'),
     repoNameWithOwner: async (repoPath: string) => githubNames[repoPath] ?? null,
     prMerged: async () => false,
-    prStateOf: async (_repoPath: string, number: number) =>
-      states[number] ? { state: states[number]!, mergedAt: null } : null,
+    prStateOf: async (_repoPath: string, number: number) => {
+      // GitHub's answer about a PR that left the queue: held back while a test says so.
+      if (stateHold) await stateHold
+      return states[number] ? { state: states[number]!, mergedAt: null } : null
+    },
   }
 })
 
@@ -72,6 +77,7 @@ afterEach(() => {
   searches = new Map()
   realGh = new Set()
   loginFailing = new Set()
+  stateHold = null
   states = {}
   githubNames = {}
   vi.useRealTimers()
@@ -440,6 +446,60 @@ describe('the queue', () => {
     // GitHub out of reach: the stored values still answer.
     failing = new Set(['/r/requested'])
     expect(flags(await prs.listPrs(projectId))).toEqual(['1:false', '2:true'])
+  })
+
+  it('a hold set while a refresh reads GitHub about another repo keeps the PR ticket in Blocked', async () => {
+    const { db, schema } = await import('#/db')
+    const projectId = db.insert(schema.projects).values({ name: 'hold-in-refresh' }).returning().get().id
+    const [web, api] = ['web', 'api'].map((name) =>
+      db
+        .insert(schema.repos)
+        .values({
+          projectId,
+          name,
+          repoPath: `/r/hold-${name}`,
+          baseBranch: 'main',
+          githubRepo: `acme/${name}`,
+        })
+        .returning()
+        .get(),
+    )
+    const rowOf = (repoId: number, number: number) =>
+      db
+        .select()
+        .from(schema.prs)
+        .all()
+        .find((p) => p.repoId === repoId && p.number === number)!
+    const ticketOf = (prId: number) =>
+      db
+        .select()
+        .from(schema.tickets)
+        .all()
+        .find((t) => t.prId === prId)!
+    // Open: web#1 waiting on me, api#9 open.
+    foundIn = { [web.repoPath]: [theirs(1)], [api.repoPath]: [theirs(9)] }
+    await prs.listPrs(projectId, { refresh: true })
+    expect(ticketOf(rowOf(web.id, 1).id).status).toBe('todo')
+    // Next: I approve web#1, and api#9 has left the queue, so GitHub is asked about it; that answer waits.
+    foundIn = {
+      [web.repoPath]: [theirs(1, { reviews: [review('enrique', HEAD, undefined, 'APPROVED')] })],
+      [api.repoPath]: [],
+    }
+    let release = () => {}
+    stateHold = new Promise<void>((resolve) => (release = resolve))
+    const refreshing = prs.refreshPrs(projectId, { explicit: true })
+    await vi.waitFor(() => expect(rowOf(web.id, 1).reviewStage).toBe('reviewed'))
+    // The PR is put on hold while the refresh still waits: its ticket goes to Blocked.
+    prs.setPrHold(rowOf(web.id, 1).id, true, 'wait', 'enrique')
+    expect(ticketOf(rowOf(web.id, 1).id).status).toBe('blocked')
+    release()
+    stateHold = null
+    await refreshing
+    expect(rowOf(web.id, 1).hold).toBe(true)
+    expect(ticketOf(rowOf(web.id, 1).id).status).toBe('blocked')
+    // Another refresh changes nothing about it.
+    await prs.listPrs(projectId, { refresh: true })
+    expect(ticketOf(rowOf(web.id, 1).id).status).toBe('blocked')
   })
 
   it('a refresh that cannot read my GitHub login fails and keeps the stored rows as they were', async () => {

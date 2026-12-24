@@ -496,6 +496,9 @@ export function autoPrRow(ticket: Pick<schema.Ticket, 'prNumber' | 'branch' | 'c
   )
 }
 
+/** A PR's row as it is stored at this moment (the one given when it is gone). */
+const storedRow = (pr: schema.Pr) => db.select().from(schema.prs).where(eq(schema.prs.id, pr.id)).get() ?? pr
+
 /** A PR row a refresh changed: as it was stored, and as it is now. */
 interface RowChange {
   repo: schema.Repo
@@ -526,7 +529,13 @@ async function syncPrTickets(projectId: number, changes: RowChange[], explicit: 
       continue
     }
     if (to === 'left') left.push(c)
-    else movePrTicket(c.after, to)
+    else {
+      // The row as it is stored now: a hold set while this refresh was reading GitHub is what stands.
+      const now = storedRow(c.after)
+      const state = queueState(now)
+      if (state === 'left') left.push(c)
+      else movePrTicket(now, state)
+    }
   }
   const asked = left.filter((c) => hasOwnTicket(c.after))
   // A row whose leftAs is already CLOSED or MERGED needs no GitHub read: move its ticket now, before a hide
