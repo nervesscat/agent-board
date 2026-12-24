@@ -2741,7 +2741,11 @@ function openThreads(
   const threads = new Map<string, Said[]>()
   // A ticket's conversation is its posts, in order; a post's, PR's or review's is its comments.
   const posts = opts.discussion ? updates.filter((u) => !u.progress) : updates
-  const openDecisions = new Set(updates.filter((u) => u.decision && !u.decidedAt).map((u) => u.id))
+  const decisions = new Set(updates.filter((u) => u.decision).map((u) => u.id))
+  // A post one of the listed names replied under is answered: the replies carry on as their own threads.
+  const answeredHere = new Set(
+    comments.filter((c) => c.parentType === 'update' && isMe(c.author)).map((c) => c.parentId),
+  )
   for (const u of [...posts].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)) {
     const key = `ticket:${u.ticketId}`
     const said: Said = {
@@ -2791,7 +2795,9 @@ function openThreads(
       },
     })
     const wanted = () => !opts.pick || opts.pick(last, subject.ticketId)
-    if (opts.discussion && last.parentType === 'ticket' && openDecisions.has(last.id)) continue
+    // A decision card is the human's to answer, decided or not: its answer is not a comment, so its card is no thread.
+    if (opts.discussion && last.parentType === 'ticket' && decisions.has(last.id)) continue
+    if (last.parentType === 'ticket' && answeredHere.has(last.id)) continue
     const spoke = list.some((c) => isMe(c.author))
     if (!isMe(last.author) && (spoke || subject.owners.some(isMe))) {
       if (wanted()) out.push(entry(isMe, null))

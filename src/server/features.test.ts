@@ -790,6 +790,41 @@ describe('the agent loop', () => {
     )
   })
 
+  it('takes a question off the threads once it is answered, by a decision or by a reply under it', () => {
+    const t = features.createTicket(pid, { title: 'answered', assignee: 'claude' }, 'enrique')
+    const card = features.askDecision(
+      t.id,
+      { body: 'Which database?', options: [{ label: 'SQLite' }, { label: 'Postgres' }] },
+      'claude',
+    )
+    const forHuman = () => features.listHumanThreads(pid, ['enrique']).filter((th) => th.ticketId === t.id)
+    expect(forHuman()).toEqual([])
+    features.decide(card.id, 0, '', 'enrique')
+    expect(forHuman()).toEqual([])
+
+    // A plain question the human answers with a reply under it.
+    const question = features.postUpdate(t.id, 'Should drafts be included?', [], 'claude', {
+      progress: false,
+    })
+    expect(forHuman()).toMatchObject([{ parentType: 'ticket', parentId: t.id }])
+    features.addComment({ parentType: 'update', parentId: question.id, body: 'drafts too' }, 'enrique')
+    expect(forHuman()).toEqual([])
+    features.addComment({ parentType: 'update', parentId: question.id, body: 'thanks' }, 'claude')
+
+    // The human's post that the agent answers under it leaves the agent's threads.
+    const ask = features.addComment(
+      { parentType: 'ticket', parentId: t.id, body: 'make header bigger' },
+      'enrique',
+    )
+    const forAgent = () =>
+      features
+        .listOpenThreads(pid, 'claude')
+        .filter((th) => th.parentType === 'ticket' && th.parentId === t.id)
+    expect(forAgent()).toMatchObject([{ parentType: 'ticket', parentId: t.id, last: { author: 'enrique' } }])
+    features.addComment({ parentType: 'ticket', parentId: t.id, replyTo: ask.id, body: 'done' }, 'claude')
+    expect(forAgent()).toEqual([])
+  })
+
   it("counts only progress posts as a lane's last update", () => {
     const parent = features.createTicket(pid, { title: 'parent' }, 'enrique')
     const lane = features.createTicket(pid, { title: 'lane', parentId: parent.id }, 'claude')
