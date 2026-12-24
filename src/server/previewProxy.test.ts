@@ -1270,24 +1270,49 @@ describe('a status with no body', () => {
 describe('a GET or HEAD that carries a body', () => {
   it('sends the body on, so a Content-Length the preview waits for is answered at once', async () => {
     states.set(key(wsA, RUN), runningState({ port: previewPort }))
-    for (const method of ['GET', 'HEAD']) {
-      const body = new ReadableStream<Uint8Array>({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode('hello'))
-          controller.close()
-        },
+    // A real HTTP server, as the board's: the request it hands the proxy is built as srvx builds one, with no body
+    // for a GET or HEAD and the Node request it came in on (runtime.node.req), which holds the bytes.
+    const board = http.createServer(async (nodeReq, nodeRes) => {
+      const req = new Request(`http://${LOCAL}${nodeReq.url}`, {
+        method: nodeReq.method,
+        headers: new Headers(nodeReq.headers as Record<string, string>),
       })
-      // The Request constructor refuses a GET or HEAD with a body, so this is the request as the server builds it.
-      const req = {
-        url: `http://${LOCAL}${previewPath(wsA, RUN, 'echo?a=1')}`,
-        method,
-        headers: new Headers({ host: LOCAL, 'content-length': '5', ...bearer(TOKEN.builder) }),
-        body,
-        signal: new AbortController().signal,
-      } as unknown as Request
-      const res = await serve(req, { upstreamMs: 1000 })
-      expect(res.status, method).toBe(200)
-      expect(seen.at(-1), method).toMatchObject({ method, url: '/echo?a=1', body: 'hello' })
+      Object.defineProperty(req, 'runtime', { value: { name: 'node', node: { req: nodeReq, res: nodeRes } } })
+      const res = (await proxy.servePreview(req, {}, deps({ upstreamMs: 1000 })))!
+      nodeRes.writeHead(res.status, { 'content-type': res.headers.get('content-type') ?? 'text/plain' })
+      nodeRes.end(await res.text())
+    })
+    await new Promise<void>((resolve) => board.listen(0, '127.0.0.1', resolve))
+    const port = (board.address() as net.AddressInfo).port
+    try {
+      for (const method of ['GET', 'HEAD']) {
+        const answer = await new Promise<{ status: number | undefined }>((resolve, reject) => {
+          const out = http.request(
+            {
+              host: '127.0.0.1',
+              port,
+              method,
+              path: previewPath(wsA, RUN, 'echo?a=1'),
+              headers: {
+                host: LOCAL,
+                'content-type': 'application/json',
+                'content-length': '5',
+                ...bearer(TOKEN.builder),
+              },
+            },
+            (res) => {
+              res.resume()
+              res.on('end', () => resolve({ status: res.statusCode }))
+            },
+          )
+          out.on('error', reject)
+          out.end('hello')
+        })
+        expect(answer.status, method).toBe(200)
+        expect(seen.at(-1), method).toMatchObject({ method, url: '/echo?a=1', body: 'hello' })
+      }
+    } finally {
+      await new Promise<void>((resolve) => board.close(() => resolve()))
     }
   })
 })

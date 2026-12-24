@@ -792,6 +792,18 @@ export function ownOriginOf(request: Request, url: URL, secure: boolean): string
  * The board's answer for `/p/<w>/<r>/...`, or null when the path is none of the proxy's. `peer` is the
  * connection's address when the caller knows it (the guard counts forwarded headers only from loopback).
  */
+/**
+ * The body of a request the server hands over without one. srvx gives a GET or HEAD no body stream even when the
+ * caller sent one (its Content-Length or chunked coding says so), and keeps the Node request it came in on as
+ * `runtime.node.req`: that request's bytes are the body. Null when the request declares none.
+ */
+function bodyOfNodeRequest(request: Request): ReadableStream<Uint8Array> | null {
+  const node = (request as Request & { runtime?: { node?: { req?: IncomingMessage } } }).runtime?.node?.req
+  if (!node) return null
+  if (!Number(node.headers['content-length']) && !node.headers['transfer-encoding']) return null
+  return Readable.toWeb(node) as ReadableStream<Uint8Array>
+}
+
 export async function servePreview(
   request: Request,
   opts: { peer?: string | undefined } = {},
@@ -865,7 +877,7 @@ export async function servePreview(
       request.method,
       path,
       headers,
-      request.body,
+      request.body ?? bodyOfNodeRequest(request),
       request.signal,
       deps.upstreamMs,
     )
