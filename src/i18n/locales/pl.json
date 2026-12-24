@@ -2343,7 +2343,7 @@
     "archiveAll": "Zarchiwizuj wszystkie",
     "archiveTitle_one": "Zarchiwizować {{count}} zgłoszenie?",
     "archiveTitle_other": "Zarchiwizować {{count}} zgłoszenia?",
-    "archiveDescription": "Każde zgłoszenie w {{stage}} znika z tablicy, razem ze swoimi ścieżkami. Zostają w Zarchiwizowanych, gdzie można każde przywrócić, a ich strony nadal się otwierają.",
+    "archiveDescription": "Każde wyświetlane zgłoszenie w {{stage}} znika z tablicy, razem ze swoimi ścieżkami. Zostają w Zarchiwizowanych, gdzie można każde przywrócić, a ich strony nadal się otwierają.",
     "cancel": "Anuluj",
     "archive": "Zarchiwizuj",
     "decisions_one": "wymagana decyzja",

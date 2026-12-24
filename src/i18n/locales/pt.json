@@ -2231,7 +2231,7 @@
     "archiveAll": "Arquivar todos",
     "archiveTitle_one": "Arquivar {{count}} ticket?",
     "archiveTitle_other": "Arquivar {{count}} tickets?",
-    "archiveDescription": "Todos os tickets em {{stage}} saem do quadro, com suas lanes. Eles ficam em Arquivados, de onde cada um pode ser restaurado, e as páginas deles ainda abrem.",
+    "archiveDescription": "Todos os tickets exibidos em {{stage}} saem do quadro, com suas lanes. Eles ficam em Arquivados, de onde cada um pode ser restaurado, e as páginas deles ainda abrem.",
     "cancel": "Cancelar",
     "archive": "Arquivar",
     "decisions_one": "decisão necessária",

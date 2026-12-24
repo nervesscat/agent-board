@@ -2231,7 +2231,7 @@
     "archiveAll": "Archive all",
     "archiveTitle_one": "Archive {{count}} ticket?",
     "archiveTitle_other": "Archive {{count}} tickets?",
-    "archiveDescription": "Every ticket in {{stage}} comes off the board, with its lanes. They stay under Archived, where each can be restored, and their pages still open.",
+    "archiveDescription": "Every ticket shown in {{stage}} comes off the board, with its lanes. They stay under Archived, where each can be restored, and their pages still open.",
     "cancel": "Cancel",
     "archive": "Archive",
     "decisions_one": "decision needed",

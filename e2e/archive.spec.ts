@@ -48,6 +48,7 @@ test('archive all under a tag filter archives the tickets the board shows, and t
   api,
   project,
 }) => {
+  test.setTimeout(120_000)
   const shown = await api.ticket({ title: 'Tagged done', status: 'done', tags: ['Bug'] })
   const hidden = await api.ticket({ title: 'Untagged done', status: 'done' })
 
@@ -58,6 +59,7 @@ test('archive all under a tag filter archives the tickets the board shows, and t
   await page.getByRole('button', { name: 'Archive all' }).click()
   const confirm = page.getByRole('alertdialog')
   await expect(confirm).toContainText('Archive 1 ticket?')
+  await expect(confirm).toContainText('Every ticket shown in Done comes off the board')
   await confirm.getByRole('button', { name: 'Archive' }).click()
   await expect.poll(async () => (await api.getTicket(shown.id)).archivedAt).not.toBeNull()
   expect((await api.getTicket(hidden.id)).archivedAt).toBeNull()

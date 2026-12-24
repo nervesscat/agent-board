@@ -2231,7 +2231,7 @@
     "archiveAll": "Tümünü arşivle",
     "archiveTitle_one": "{{count}} ticket arşivlensin mi?",
     "archiveTitle_other": "{{count}} ticket arşivlensin mi?",
-    "archiveDescription": "{{stage}} aşamasındaki her ticket lane'leriyle birlikte panodan kalkar. Arşivlenenler altında durur, her biri geri yüklenebilir ve sayfaları yine açılır.",
+    "archiveDescription": "{{stage}} aşamasında görünen her ticket lane'leriyle birlikte panodan kalkar. Arşivlenenler altında durur, her biri geri yüklenebilir ve sayfaları yine açılır.",
     "cancel": "İptal",
     "archive": "Arşivle",
     "decisions_one": "karar gerekli",

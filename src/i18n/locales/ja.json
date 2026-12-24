@@ -2173,7 +2173,7 @@
     "archiveTip_other": "{{stage}} の{{count}}件のチケットをアーカイブ",
     "archiveAll": "すべてアーカイブ",
     "archiveTitle_other": "{{count}}件のチケットをアーカイブしますか?",
-    "archiveDescription": "{{stage}} のチケットは、レーンも含めてすべてボードから外れます。アーカイブ済みに残り、そこから個別に復元でき、ページも開けます。",
+    "archiveDescription": "{{stage}} で表示中のチケットは、レーンも含めてすべてボードから外れます。アーカイブ済みに残り、そこから個別に復元でき、ページも開けます。",
     "cancel": "キャンセル",
     "archive": "アーカイブ",
     "decisions_other": "要判断 {{count}}件",

@@ -2231,7 +2231,7 @@
     "archiveAll": "सब आर्काइव करें",
     "archiveTitle_one": "{{count}} ticket आर्काइव करें?",
     "archiveTitle_other": "{{count}} ticket आर्काइव करें?",
-    "archiveDescription": "{{stage}} का हर ticket अपनी lane समेत बोर्ड से हट जाता है। वे आर्काइव्ड में रहते हैं, जहाँ हर एक वापस लाया जा सकता है, और उनके पेज अब भी खुलते हैं।",
+    "archiveDescription": "{{stage}} में दिखाया गया हर ticket अपनी lane समेत बोर्ड से हट जाता है। वे आर्काइव्ड में रहते हैं, जहाँ हर एक वापस लाया जा सकता है, और उनके पेज अब भी खुलते हैं।",
     "cancel": "रद्द करें",
     "archive": "आर्काइव करें",
     "decisions_one": "फ़ैसला चाहिए",
