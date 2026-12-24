@@ -405,6 +405,29 @@ describe('a reply', () => {
       ['an answer under v1', under.body.id],
     ])
   })
+
+  it('refuses a file that is not there or already attached without writing the reply, and the retry is the first', async () => {
+    const t = newTicket('refused reply files')
+    const v1 = features.setSummary(t.id, { body: 'v1' }, 'claude')
+    const uploads = await import('./uploads')
+    const used = await uploads.saveUpload(new File(['a'], 'a.txt', { type: 'text/plain' }), 'claude')
+    const other = newTicket('holds the file')
+    features.setSummary(other.id, { body: 'other', attachmentIds: [used.id] }, 'claude')
+    const reply = (attachmentIds: number[]) =>
+      call('POST', '/api/comments', HUMAN, {
+        parentType: 'update',
+        parentId: v1.postId,
+        body: 'my reply',
+        attachmentIds,
+      })
+
+    expect((await reply([used.id])).status).toBe(409)
+    expect((await reply([999_999])).status).toBe(404)
+    expect(features.listComments('update', v1.postId)).toEqual([])
+
+    expect((await reply([])).status).toBe(201)
+    expect(features.listComments('update', v1.postId).map((c) => c.body)).toEqual(['my reply'])
+  })
 })
 
 describe('Needs you from either tab', () => {

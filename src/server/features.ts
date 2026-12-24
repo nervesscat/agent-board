@@ -2945,19 +2945,25 @@ export function addComment(
       )
   }
   const { author, via } = signer(projectId, actor, input.as)
-  const row = db
-    .insert(schema.comments)
-    .values({
-      parentType: input.parentType,
-      parentId: input.parentId,
-      replyTo: input.replyTo ?? null,
-      author,
-      via,
-      body: input.body,
-    })
-    .returning()
-    .get()
-  attachTo(input.attachmentIds ?? [], { commentId: row.id })
+  // A file that is not there or already attached is refused before anything is written, and the reply
+  // and its files land together: a refused file never leaves a reply behind (as postUpdate does).
+  assertUnattached(input.attachmentIds ?? [])
+  const row = db.transaction(() => {
+    const inserted = db
+      .insert(schema.comments)
+      .values({
+        parentType: input.parentType,
+        parentId: input.parentId,
+        replyTo: input.replyTo ?? null,
+        author,
+        via,
+        body: input.body,
+      })
+      .returning()
+      .get()
+    attachTo(input.attachmentIds ?? [], { commentId: inserted.id })
+    return inserted
+  })
   logActivity({
     projectId,
     actor: author,
