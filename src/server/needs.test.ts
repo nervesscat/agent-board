@@ -194,6 +194,11 @@ describe('merged', () => {
     expect(await met(ticket('cut', 'feat/cut').id)).toBe(false)
     // Once done, its branch is in the base: as before.
     expect(await met(ticket('cut', 'feat/cut', { status: 'done' }).id)).toBe(true)
+    // Built on that branch while it is cut and never committed to: not merged until the need is done.
+    git('branch', 'feat/cut-stack', 'main')
+    const onCut = { baseBranch: 'feat/cut-stack' }
+    expect(await met(ticket('cut stack', 'feat/cut-stack').id, onCut)).toBe(false)
+    expect(await met(ticket('cut stack', 'feat/cut-stack', { status: 'done' }).id, onCut)).toBe(true)
   })
 })
 
