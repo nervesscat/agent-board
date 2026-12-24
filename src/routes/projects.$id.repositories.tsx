@@ -61,11 +61,12 @@ function Repositories() {
                   <CardTitle className="flex items-center gap-2">
                     <FolderGit2 className="size-4 text-muted-foreground" /> {r.name}
                   </CardTitle>
-                  <CardDescription className="truncate font-mono text-xs">
-                    {r.githubRepo ?? r.repoPath}
-                  </CardDescription>
+                  {r.githubRepo && (
+                    <CardDescription className="truncate font-mono text-xs">{r.githubRepo}</CardDescription>
+                  )}
                 </CardHeader>
-                <CardContent className="truncate text-xs text-muted-foreground">
+                {/* The whole path, on as many lines as it takes: its end is what names the folder. */}
+                <CardContent className="text-xs [overflow-wrap:anywhere] text-muted-foreground">
                   <Trans
                     i18nKey="repositories.baseLine"
                     values={{ branch: r.baseBranch, path: r.repoPath }}

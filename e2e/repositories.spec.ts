@@ -178,3 +178,16 @@ test('a second repository of the same name is refused, added or renamed, and the
   await expect(dialog.getByRole('alert')).toContainText('already has a repo named repo')
   expect(await names()).toEqual(['repo', 'second'])
 })
+
+test('a repository with no GitHub shows its path once, and whole', async ({ page, project }) => {
+  const { repoPath } = project.repos[0]!
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.goto(`/projects/${project.id}/repositories`)
+  const card = page.getByRole('button', { name: new RegExp(repoPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })
+  await expect(card).toBeVisible()
+  expect((await card.innerText()).split(repoPath)).toHaveLength(2)
+  const cut = await card.evaluate((el) =>
+    [el, ...el.querySelectorAll('*')].some((e) => e.scrollWidth > e.clientWidth && e.clientWidth > 0),
+  )
+  expect(cut, 'some of the card is cut').toBe(false)
+})
