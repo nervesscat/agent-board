@@ -75,14 +75,23 @@ function answerOf(url: string, timeoutMs: number): Promise<{ status: number; hea
   return new Promise((resolve, reject) => {
     const target = new URL(url)
     const request = target.protocol === 'https:' ? https.get : http.get
-    const req = request(target, { rejectUnauthorized: false, timeout: timeoutMs }, (res) => {
-      const headers = new Headers()
-      for (const [name, value] of Object.entries(res.headers))
-        for (const v of [value ?? []].flat()) headers.append(name, String(v))
-      resolve({ status: res.statusCode ?? 0, headers })
-      req.destroy()
+    // The limit is on the whole answer, headers included: a socket timeout would restart with every byte.
+    const req = request(
+      target,
+      { rejectUnauthorized: false, signal: AbortSignal.timeout(timeoutMs) },
+      (res) => {
+        const headers = new Headers()
+        for (const [name, value] of Object.entries(res.headers))
+          for (const v of [value ?? []].flat()) headers.append(name, String(v))
+        resolve({ status: res.statusCode ?? 0, headers })
+        req.destroy()
+      },
+    )
+    // A 101 switches protocols and is not a page: it is not running, as fetch, which refused it, had it.
+    req.on('upgrade', (_res, socket) => {
+      socket.destroy()
+      reject(new Error('switched protocols'))
     })
-    req.on('timeout', () => req.destroy(new Error('no answer in time')))
     req.on('error', reject)
   })
 }
