@@ -1706,12 +1706,14 @@ export function archiveTicket(id: number, actor: string) {
  * Archive every top-level ticket in one done or cancelled stage (a key, name or kind), lanes included.
  * Callers make sure the actor is the human.
  */
-export function archiveStage(projectId: number, status: string, actor: string) {
+export function archiveStage(projectId: number, status: string, actor: string, only?: number[]) {
   getProject(projectId)
   const stages = listStages(projectId)
   const stage = resolveStage(stages, status, projectWorkStage(projectId, stages))
   if (stage.kind !== 'done' && stage.kind !== 'cancelled')
     throw new HttpError(409, `${stage.name} is not a done or cancelled stage`)
+  // Given ids (the tickets the board shows under its filters), only those of the stage go.
+  if (only && !only.length) return { stage: stage.key, ids: [] as number[] }
   const ids = db
     .select({ id: schema.tickets.id })
     .from(schema.tickets)
@@ -1721,6 +1723,7 @@ export function archiveStage(projectId: number, status: string, actor: string) {
         eq(schema.tickets.status, stage.key),
         isNull(schema.tickets.parentId),
         isNull(schema.tickets.archivedAt),
+        ...(only ? [inArray(schema.tickets.id, only)] : []),
       ),
     )
     .all()

@@ -146,8 +146,9 @@ function Features() {
     refetchInterval: 30_000,
   })
   const archiveAll = useMutation({
-    mutationFn: (status: string) =>
-      post<{ ids: number[] }>(`/api/projects/${id}/tickets/archive`, { status }),
+    // The tickets the board shows under its filters: the ones the dialog counted, and only those.
+    mutationFn: (v: { status: string; ids: number[] }) =>
+      post<{ ids: number[] }>(`/api/projects/${id}/tickets/archive`, v),
     onSuccess: (res) => toast.success(t('ticketList.archivedToast', { count: res.ids.length })),
     onError: (err) => toast.error(errorMessage(err)),
     onSettled: () => qc.invalidateQueries({ queryKey: ticketsKey(id) }),
@@ -486,7 +487,7 @@ function Features() {
                 move.mutate({ ticketId, status })
               }}
               onPlace={placeBy}
-              onArchiveAll={(status) => archiveAll.mutate(status)}
+              onArchiveAll={(status, ids) => archiveAll.mutate({ status, ids })}
               scroller={boardScroller}
             />
           </>

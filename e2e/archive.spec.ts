@@ -43,6 +43,26 @@ test('archives every ticket in Done, lists them under Archived, restores one', a
   expect(archived.map((t) => t.title)).toEqual(['Shipped two'])
 })
 
+test('archive all under a tag filter archives the tickets the board shows, and the dialog counts those', async ({
+  page,
+  api,
+  project,
+}) => {
+  const shown = await api.ticket({ title: 'Tagged done', status: 'done', tags: ['Bug'] })
+  const hidden = await api.ticket({ title: 'Untagged done', status: 'done' })
+
+  await page.goto(`/projects/${project.id}/features?view=board&tag=Bug`)
+  const done = page.locator('[data-column="done"]')
+  await expect(done.getByRole('link')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Archive all' }).click()
+  const confirm = page.getByRole('alertdialog')
+  await expect(confirm).toContainText('Archive 1 ticket?')
+  await confirm.getByRole('button', { name: 'Archive' }).click()
+  await expect.poll(async () => (await api.getTicket(shown.id)).archivedAt).not.toBeNull()
+  expect((await api.getTicket(hidden.id)).archivedAt).toBeNull()
+})
+
 test('archiving is the human’s: an agent gets 403', async ({ api, agent, project }) => {
   const t = await api.ticket({ title: 'Done by an agent', status: 'done' })
   expect((await agent.post(`/api/tickets/${t.id}/archive`)).status()).toBe(403)

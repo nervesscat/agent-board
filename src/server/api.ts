@@ -1152,8 +1152,11 @@ const humanArchive = (request: Request) => {
 // Every top-level ticket in one done or cancelled stage (status: its key, name or kind).
 api.post('/api/projects/:id/tickets/archive', async ({ request, params, actor }) => {
   humanArchive(request)
-  const body = await readJson(request, z.object({ status: Status }))
-  return json(features.archiveStage(id(params), body.status, actor))
+  const body = await readJson(
+    request,
+    z.object({ status: Status, ids: z.array(z.number().int()).optional() }),
+  )
+  return json(features.archiveStage(id(params), body.status, actor, body.ids))
 })
 // One top-level ticket in a done or cancelled stage; its page keeps working.
 api.post('/api/tickets/:id/archive', ({ request, params, actor }) => {

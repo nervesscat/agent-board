@@ -2110,6 +2110,14 @@ describe('the archive', () => {
     expect(features.archiveStage(pid, 'done', 'enrique').ids).toEqual([])
     expect(features.archiveStage(pid, 'Released', 'enrique').ids).toHaveLength(1)
 
+    // Under a filter the board sends the tickets it shows: the hidden one in the same stage stays.
+    const shown = features.createTicket(pid, { title: 'shown', status: 'done' }, 'me')
+    const hidden = features.createTicket(pid, { title: 'hidden', status: 'done' }, 'me')
+    expect(features.archiveStage(pid, 'done', 'enrique', [shown.id]).ids).toEqual([shown.id])
+    expect(features.getTicket(hidden.id).archivedAt).toBeNull()
+    expect(features.archiveStage(pid, 'done', 'enrique', []).ids).toEqual([])
+    expect(features.archiveStage(pid, 'done', 'enrique').ids).toEqual([hidden.id])
+
     const log = db
       .select()
       .from(schema.activity)

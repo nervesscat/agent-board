@@ -52,7 +52,7 @@ export function TicketBoard({
   onMove: (ticketId: number, status: string) => void
   /** Put a card right above or below another card of its column (of the ones shown). */
   onPlace: (ticketId: number, to: Placement) => void
-  onArchiveAll?: (status: string) => void
+  onArchiveAll?: (status: string, ids: number[]) => void
   /** The scroller of the columns: the page's StageScroll steps it. */
   scroller: RefObject<HTMLDivElement | null>
 }) {
@@ -169,7 +169,16 @@ export function TicketBoard({
                 <span className="truncate">{name}</span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {onArchiveAll && isClosed(kind) && column.length > 0 && (
-                    <ArchiveAll stage={name} n={column.length} onConfirm={() => onArchiveAll(status)} />
+                    <ArchiveAll
+                      stage={name}
+                      n={column.length}
+                      onConfirm={() =>
+                        onArchiveAll(
+                          status,
+                          column.map((t) => t.id),
+                        )
+                      }
+                    />
                   )}
                   <span className="tabular-nums">{column.length}</span>
                 </span>
