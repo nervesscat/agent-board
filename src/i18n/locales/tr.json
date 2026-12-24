@@ -489,7 +489,7 @@
     },
     "tags": {
       "title": "Etiket önerileri",
-      "description": "Bir ticket'ın etiketlerinin altında çip olarak sunulan etiketler; ardından ticket'larının zaten taşıdığı etiketler gelir. Ajanlar bunları <code>get_project</code> içinde okur ve yeniden kullanır. Yalnızca kullanımdaki etiketleri sunmak için boş bırak.",
+      "description": "Bir ticket'ın etiketlerinin altında çip olarak sunulan etiketler; ardından ticket'larının zaten taşıdığı etiketler gelir. Ajanlar bunları yeniden kullanır. Yalnızca kullanımdaki etiketleri sunmak için boş bırak.",
       "empty": "Öneri yok: yalnızca kullanımdaki etiketler sunulur.",
       "new": "Yeni etiket",
       "placeholder": "Etiket ekle",
@@ -509,7 +509,7 @@
     },
     "folders": {
       "title": "Klasörler",
-      "description": "Bu projenin işinin tutulduğu düz klasörler: bu makinedeki dosyalar, git olmadan. Bir kart, üzerinde çalıştığı klasörü adıyla belirtir; ajanlar bu listeyi get_project ile okur ve kendi kartlarının adını verdiği klasörde, yoksa ilkinde çalışır. Bir yazılım türü olan proje bunun yerine depolarını tutar.",
+      "description": "Bu makinede, projenin işinin tutulduğu düz klasörler; git yoktur. Ajan, ticket'ının belirttiği klasörde, yoksa ilkinde çalışır. Yazılım projesinde bunların yerine repolar olur.",
       "empty": "Henüz klasör yok: siz bir tane ekleyene kadar ajanlar işlerini projenin yönetilen çalışma klasöründe tutar.",
       "add": "Klasör ekle",
       "name": "Ad",

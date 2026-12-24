@@ -481,7 +481,7 @@
     },
     "tags": {
       "title": "Gợi ý tag",
-      "description": "Các tag hiện dạng chip dưới tag của ticket, tiếp theo là các tag mà ticket của dự án đã có. Agent đọc chúng trong <code>get_project</code> và dùng lại. Để trống để chỉ gợi ý các tag đang dùng.",
+      "description": "Các tag hiện dạng chip dưới tag của ticket, tiếp theo là các tag mà ticket của dự án đã có. Agent dùng lại chúng. Để trống để chỉ gợi ý các tag đang dùng.",
       "empty": "Không có gợi ý: chỉ các tag đang dùng được gợi ý.",
       "new": "Tag mới",
       "placeholder": "Thêm tag",
@@ -501,7 +501,7 @@
     },
     "folders": {
       "title": "Thư mục",
-      "description": "Các thư mục đơn giản nơi lưu công việc của dự án này: tệp trên máy này, không dùng git. Một ticket nêu thư mục nó làm việc; tác nhân đọc danh sách này trong get_project và làm việc trong thư mục ticket nêu, nếu không thì thư mục đầu tiên. Dự án có loại phần mềm thì giữ kho mã của nó thay thế.",
+      "description": "Các thư mục thường trên máy này, nơi lưu công việc của dự án, không dùng git. Agent làm việc trong thư mục mà ticket nêu, nếu không thì thư mục đầu tiên. Dự án phần mềm có repo thay cho chúng.",
       "empty": "Chưa có thư mục nào: tác nhân giữ công việc trong thư mục làm việc được quản lý của dự án cho đến khi bạn thêm một thư mục.",
       "add": "Thêm thư mục",
       "name": "Tên",

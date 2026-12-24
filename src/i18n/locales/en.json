@@ -489,7 +489,7 @@
     },
     "tags": {
       "title": "Tag suggestions",
-      "description": "The tags offered as chips under a ticket's tags, followed by the tags its tickets already carry. Agents read them in <code>get_project</code> and reuse them. Leave it empty to offer only the tags in use.",
+      "description": "The tags offered as chips under a ticket's tags, followed by the tags its tickets already carry. Agents reuse them. Leave it empty to offer only the tags in use.",
       "empty": "No suggestions: only the tags in use are offered.",
       "new": "New tag",
       "placeholder": "Add a tag",
@@ -509,7 +509,7 @@
     },
     "folders": {
       "title": "Folders",
-      "description": "The plain folders this project's work is kept in: files on this machine, with no git. A ticket names the folder it works in; agents read this list in get_project and work in the folder their ticket names, else the first. A project with a software kind keeps its repositories instead.",
+      "description": "Plain folders on this machine where this project’s work is kept, with no git. An agent works in the folder its ticket names, else in the first. A software project has repositories instead.",
       "empty": "No folders yet: agents keep their work in the project's managed work folder until you add one.",
       "add": "Add folder",
       "name": "Name",

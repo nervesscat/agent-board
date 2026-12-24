@@ -481,7 +481,7 @@
     },
     "tags": {
       "title": "Saran tag",
-      "description": "Tag yang ditawarkan sebagai chip di bawah tag tiket, diikuti tag yang sudah dibawa tiketnya. Agen membacanya di <code>get_project</code> dan memakainya lagi. Biarkan kosong agar hanya tag yang dipakai yang ditawarkan.",
+      "description": "Tag yang ditawarkan sebagai chip di bawah tag tiket, diikuti tag yang sudah dibawa tiketnya. Agen memakainya lagi. Biarkan kosong agar hanya tag yang dipakai yang ditawarkan.",
       "empty": "Tanpa saran: hanya tag yang dipakai yang ditawarkan.",
       "new": "Tag baru",
       "placeholder": "Tambah tag",
@@ -501,7 +501,7 @@
     },
     "folders": {
       "title": "Folder",
-      "description": "Folder biasa tempat pekerjaan proyek ini disimpan: berkas di mesin ini, tanpa git. Sebuah tiket menyebut folder tempat ia bekerja; agen membaca daftar ini di get_project dan bekerja di folder yang disebut tiketnya, jika tidak, di yang pertama. Proyek dengan jenis perangkat lunak tetap menyimpan repositorinya.",
+      "description": "Folder biasa di mesin ini tempat pekerjaan proyek ini disimpan, tanpa git. Agen bekerja di folder yang disebut tiketnya, jika tidak, di yang pertama. Proyek perangkat lunak memakai repositori.",
       "empty": "Belum ada folder: agen menyimpan pekerjaannya di folder kerja terkelola proyek sampai Anda menambahkan satu.",
       "add": "Tambah folder",
       "name": "Nama",

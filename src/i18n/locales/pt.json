@@ -489,7 +489,7 @@
     },
     "tags": {
       "title": "Sugestões de tags",
-      "description": "As tags oferecidas como chips sob as tags de um ticket, seguidas das tags que os tickets já têm. Os agentes as leem em <code>get_project</code> e as reutilizam. Deixe vazio para oferecer só as tags em uso.",
+      "description": "As tags oferecidas como chips sob as tags de um ticket, seguidas das tags que os tickets já têm. Os agentes as reutilizam. Deixe vazio para oferecer só as tags em uso.",
       "empty": "Sem sugestões: só as tags em uso são oferecidas.",
       "new": "Nova tag",
       "placeholder": "Adicionar uma tag",
@@ -509,7 +509,7 @@
     },
     "folders": {
       "title": "Pastas",
-      "description": "As pastas simples onde fica o trabalho deste projeto: arquivos nesta máquina, sem git. Um ticket indica a pasta em que trabalha; os agentes leem esta lista em get_project e trabalham na pasta que o ticket indica, senão na primeira. Um projeto com um tipo de software mantém os seus repositórios.",
+      "description": "Pastas comuns desta máquina onde fica o trabalho deste projeto, sem git. Um agente trabalha na pasta que o ticket indica, senão na primeira. Um projeto de software tem repositórios no lugar delas.",
       "empty": "Ainda não há pastas: os agentes guardam o trabalho na pasta de trabalho gerida do projeto até você adicionar uma.",
       "add": "Adicionar pasta",
       "name": "Nome",

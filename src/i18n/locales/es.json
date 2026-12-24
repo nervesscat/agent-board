@@ -489,7 +489,7 @@
     },
     "tags": {
       "title": "Etiquetas sugeridas",
-      "description": "Las etiquetas ofrecidas como chips bajo las etiquetas de un ticket, seguidas de las que ya llevan sus tickets. Los agentes las leen en <code>get_project</code> y las reutilizan. Déjalo vacío para ofrecer solo las etiquetas en uso.",
+      "description": "Las etiquetas ofrecidas como chips bajo las etiquetas de un ticket, seguidas de las que ya llevan sus tickets. Los agentes las reutilizan. Déjalo vacío para ofrecer solo las etiquetas en uso.",
       "empty": "Sin sugerencias: solo se ofrecen las etiquetas en uso.",
       "new": "Nueva etiqueta",
       "placeholder": "Añade una etiqueta",
@@ -509,7 +509,7 @@
     },
     "folders": {
       "title": "Carpetas",
-      "description": "Las carpetas sencillas donde se guarda el trabajo de este proyecto: archivos en esta máquina, sin git. Un ticket indica la carpeta en la que trabaja; los agentes leen esta lista con get_project y trabajan en la carpeta que nombra su ticket, o si no, en la primera. Un proyecto con un tipo de software mantiene sus repositorios en su lugar.",
+      "description": "Carpetas normales de esta máquina donde se guarda el trabajo de este proyecto, sin git. Un agente trabaja en la carpeta que indica su ticket o, si no, en la primera. Un proyecto de software tiene repositorios en su lugar.",
       "empty": "Aún no hay carpetas: los agentes guardan su trabajo en la carpeta de trabajo gestionada del proyecto hasta que añadas una.",
       "add": "Añadir carpeta",
       "name": "Nombre",

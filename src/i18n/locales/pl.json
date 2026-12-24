@@ -505,7 +505,7 @@
     },
     "tags": {
       "title": "Podpowiedzi tagów",
-      "description": "Tagi proponowane jako chipy pod tagami zgłoszenia, a po nich tagi, które jego zgłoszenia już mają. Agenci czytają je w <code>get_project</code> i używają ich ponownie. Zostaw puste, aby proponować tylko używane tagi.",
+      "description": "Tagi proponowane jako chipy pod tagami zgłoszenia, a po nich tagi, które jego zgłoszenia już mają. Agenci używają ich ponownie. Zostaw puste, aby proponować tylko używane tagi.",
       "empty": "Brak podpowiedzi: proponowane są tylko używane tagi.",
       "new": "Nowy tag",
       "placeholder": "Dodaj tag",
@@ -525,7 +525,7 @@
     },
     "folders": {
       "title": "Foldery",
-      "description": "Zwykłe foldery, w których trzymana jest praca tego projektu: pliki na tej maszynie, bez gita. Zadanie wskazuje folder, w którym pracuje; agenci czytają tę listę w get_project i pracują w folderze wskazanym przez zadanie, a jeśli go nie ma, w pierwszym. Projekt z rodzajem oprogramowania zachowuje zamiast tego swoje repozytoria.",
+      "description": "Zwykłe foldery na tym komputerze, w których leży praca tego projektu, bez gita. Agent pracuje w folderze wskazanym w swoim zgłoszeniu, a jeśli go nie ma, w pierwszym. Projekt programistyczny ma zamiast nich repozytoria.",
       "empty": "Brak folderów: agenci trzymają pracę w zarządzanym folderze roboczym projektu, dopóki nie dodasz własnego.",
       "add": "Dodaj folder",
       "name": "Nazwa",

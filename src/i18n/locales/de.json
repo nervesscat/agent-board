@@ -489,7 +489,7 @@
     },
     "tags": {
       "title": "Tag-Vorschläge",
-      "description": "Die Tags, die als Chips unter den Tags eines Tickets angeboten werden, gefolgt von den Tags, die seine Tickets schon tragen. Agents lesen sie in <code>get_project</code> und verwenden sie wieder. Lass es leer, um nur die verwendeten Tags anzubieten.",
+      "description": "Die Tags, die als Chips unter den Tags eines Tickets angeboten werden, gefolgt von den Tags, die seine Tickets schon tragen. Agents verwenden sie wieder. Lass es leer, um nur die verwendeten Tags anzubieten.",
       "empty": "Keine Vorschläge: Nur die verwendeten Tags werden angeboten.",
       "new": "Neuer Tag",
       "placeholder": "Tag hinzufügen",
@@ -509,7 +509,7 @@
     },
     "folders": {
       "title": "Ordner",
-      "description": "Die einfachen Ordner, in denen die Arbeit dieses Projekts liegt: Dateien auf diesem Rechner, ohne Git. Ein Ticket nennt den Ordner, in dem es arbeitet; Agenten lesen diese Liste über get_project und arbeiten im Ordner ihres Tickets, sonst im ersten. Ein Projekt mit einer Software-Art behält stattdessen seine Repositories.",
+      "description": "Einfache Ordner auf diesem Rechner, in denen die Arbeit dieses Projekts liegt, ohne Git. Ein Agent arbeitet in dem Ordner, den sein Ticket nennt, sonst im ersten. Ein Softwareprojekt hat stattdessen Repositories.",
       "empty": "Noch keine Ordner: Agenten legen ihre Arbeit im verwalteten Arbeitsordner des Projekts ab, bis du einen hinzufügst.",
       "add": "Ordner hinzufügen",
       "name": "Name",

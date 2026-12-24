@@ -231,12 +231,7 @@ function TagSuggestions({ projectId, saved, lead }: { projectId: string; saved: 
     >
       <div>
         <h2 className="text-xl font-semibold tracking-tight">{t('projectSettings.tags.title')}</h2>
-        <p className="text-sm text-muted-foreground">
-          <Trans
-            i18nKey="projectSettings.tags.description"
-            components={{ code: <code className="rounded bg-muted px-1" /> }}
-          />
-        </p>
+        <p className="text-sm text-muted-foreground">{t('projectSettings.tags.description')}</p>
       </div>
       <form
         className="space-y-2"

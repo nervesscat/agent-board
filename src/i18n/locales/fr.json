@@ -489,7 +489,7 @@
     },
     "tags": {
       "title": "Suggestions de tags",
-      "description": "Les tags proposés sous forme de pastilles sous les tags d’un ticket, suivis des tags que ses tickets portent déjà. Les agents les lisent dans <code>get_project</code> et les réutilisent. Laissez vide pour ne proposer que les tags en usage.",
+      "description": "Les tags proposés sous forme de pastilles sous les tags d’un ticket, suivis des tags que ses tickets portent déjà. Les agents les réutilisent. Laissez vide pour ne proposer que les tags en usage.",
       "empty": "Aucune suggestion : seuls les tags en usage sont proposés.",
       "new": "Nouveau tag",
       "placeholder": "Ajouter un tag",
@@ -509,7 +509,7 @@
     },
     "folders": {
       "title": "Dossiers",
-      "description": "Les dossiers simples où se trouve le travail de ce projet : des fichiers sur cette machine, sans git. Un ticket désigne le dossier dans lequel il travaille ; les agents lisent cette liste dans get_project et travaillent dans le dossier que nomme leur ticket, sinon dans le premier. Un projet d'un type logiciel garde plutôt ses dépôts.",
+      "description": "De simples dossiers de cette machine où se trouve le travail de ce projet, sans git. Un agent travaille dans le dossier que nomme son ticket, sinon dans le premier. Un projet logiciel a plutôt des dépôts.",
       "empty": "Aucun dossier pour l'instant : les agents rangent leur travail dans le dossier de travail géré du projet tant que vous n'en ajoutez pas.",
       "add": "Ajouter un dossier",
       "name": "Nom",
