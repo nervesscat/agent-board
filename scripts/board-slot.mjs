@@ -14,7 +14,7 @@
 // `tests-<repo id>-full` once every numbered slot is free, and numbered slots wait while it exists.
 // A slot whose holder pid is dead is reclaimed. A holder with no pid line is never reclaimed (it was
 // written by hand), and a folder with no holder.txt is reclaimed once it is older than a minute.
-// Waiters queue in <locks>/queue, first in first served, and poll. A wait is recorded on the ticket:
+// Waiters queue in <locks>/queue-<repo id>, first in first served, and poll. A wait is recorded on the ticket:
 // wait_start (reason lock, the slot name as the note) when queued, wait_end with its waitId when the
 // wait ends. Without a project and ticket the wait is not recorded. A newcomer queues behind a live
 // waiter instead of taking a free slot, so the queue is served in order. A waiter refreshes its queue
@@ -478,7 +478,8 @@ export async function claim({
       pollMs,
       deadline,
     })
-  const queueDir = path.join(locks, 'queue')
+  // One queue per repo, as the slots are: a waiter for one repo never holds back a claim for another.
+  const queueDir = path.join(locks, `queue-${repo}`)
   fs.mkdirSync(locks, { recursive: true })
   const stop = listenForStop()
   const gaveUp = () => ({ ok: false, holders: holderLines(locks, repo, full), signal: stop.name })
