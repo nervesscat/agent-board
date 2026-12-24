@@ -37,7 +37,7 @@ import { cn } from 'cn'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { stallFor } from '#/components/StallLine'
-import { WorkLine } from '#/components/WorkStatus'
+import { LastHeard, WorkLine } from '#/components/WorkStatus'
 import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
@@ -56,7 +56,7 @@ import { escapeMarkdown } from '#/lib/markdownPlain'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
-import { lastHeard, onServerClock, workDuration, type WorkTimelineLike } from '#/lib/workStatus'
+import { onServerClock, workDuration } from '#/lib/workStatus'
 import type { Stalled } from '#/lib/workTimeline'
 
 /**
@@ -396,34 +396,6 @@ function LastPost({ post }: { post: CarryOver['lastPost'] }) {
 function stalledOf(p: ProjectSummary, id: number, now: number): Stalled | null {
   const s = p.needsYou.stalled.find((x) => x.ticketId === id)
   return s ? stallFor(s, now) : null
-}
-
-/** When an agent was last heard from, relative, and what it said: one line under the now line. */
-function HeardLine({ timeline }: { timeline: WorkTimelineLike }) {
-  const { t: tr } = useTranslation()
-  const h = lastHeard(timeline)
-  if (!h)
-    return (
-      <p data-testid="last-heard" className="text-xs text-muted-foreground">
-        {tr('workStatus.nobodyHeard')}
-      </p>
-    )
-  return (
-    <p data-testid="last-heard" className="flex min-w-0 gap-x-1 text-xs text-muted-foreground tabular-nums">
-      <span className="shrink-0">{tr('workStatus.lastHeard', { time: ago(h.at) })}</span>
-      {h.agent && (
-        <span className="min-w-0 break-words">
-          {`· ${h.agent}`}
-          {h.summary && (
-            <>
-              {': '}
-              <Markdown inline>{h.summary}</Markdown>
-            </>
-          )}
-        </span>
-      )}
-    </p>
-  )
 }
 
 // --- the sections ---
@@ -1018,7 +990,7 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
                 meta={
                   <div className="w-full min-w-0">
                     <WorkLine timeline={timeline} now={now} stage={stallStage(p.stages, t.status)} detail />
-                    <HeardLine timeline={timeline} />
+                    <LastHeard time={ago} timeline={timeline} />
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <Who p={p} name={t.assignee} />
                       <Tip content={stamp(t.since)}>
