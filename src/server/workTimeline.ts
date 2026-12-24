@@ -694,13 +694,15 @@ export function timelinesFor(
         ticketId: schema.updates.ticketId,
         createdAt: schema.updates.createdAt,
         decidedAt: schema.updates.decidedAt,
+        firstDecidedAt: schema.updates.firstDecidedAt,
       })
       .from(schema.updates)
       .where(and(inArray(schema.updates.ticketId, ids), isNotNull(schema.updates.decision)))
       .all())
       cards.set(r.ticketId, [
         ...(cards.get(r.ticketId) ?? []),
-        { at: r.createdAt, decidedAt: r.decidedAt ?? null },
+        // The card's answer is its first one: a changed answer does not move the time the wait on the human ended.
+        { at: r.createdAt, decidedAt: r.firstDecidedAt ?? r.decidedAt ?? null },
       ])
   const deciding = new Set(
     [...cards].flatMap(([id, list]) => (list.some((c) => c.decidedAt === null) ? [id] : [])),

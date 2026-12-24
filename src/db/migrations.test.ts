@@ -134,10 +134,15 @@ function projectsAsTheyWere(rows: Record<string, unknown>[]) {
 }
 
 /**
- * Posts gained answer_delivered in 0057: no answer had reached an agent by it, so the column is '' on every
- * one, and the other columns are compared as they were.
+ * Posts gained answer_delivered in 0057 (no answer had reached an agent by it, so the column is '' on every one) and
+ * first_decided_at with 20261225183447 (nothing is written for the answers given before, so it is null on every one).
+ * The other columns are compared as they were.
  */
-function updatesWithDelivered(rows: Record<string, unknown>[]) {
+function updatesWithDelivered(all: Record<string, unknown>[]) {
+  const rows = all.map(({ first_decided_at: first, ...rest }) => {
+    expect(first ?? null).toBeNull()
+    return rest
+  })
   // Before 0057 the table has no such column: the rows are compared as they are.
   if (!rows.length || !('answer_delivered' in rows[0]!)) return rows
   expect(rows.map((r) => r.answer_delivered)).toEqual(rows.map(() => ''))

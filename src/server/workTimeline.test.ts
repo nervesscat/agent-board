@@ -685,6 +685,39 @@ describe('the stalled flag', () => {
     expect(summary.lostContact).toEqual([])
   })
 
+  it('ends the wait on a decision card at its first answer, when the answer is changed days later', () => {
+    const pid = newProject()
+    const t = activeTicket(pid, 'changed answer')
+    age(t.id, 3 * 24 * 60)
+    const posted = ago(3 * 24 * 60)
+    const card = dbm.db
+      .insert(dbm.schema.updates)
+      .values({
+        ticketId: t.id,
+        author: AGENT,
+        body: 'Which cache?',
+        decision: [{ label: 'Redis' }, { label: 'Memory' }],
+        createdAt: posted,
+      })
+      .returning()
+      .get()
+    features.decide(card.id, 0, '', HUMAN)
+    const answered = dbm.db.select().from(dbm.schema.updates).where(eq(dbm.schema.updates.id, card.id)).get()!
+    expect(answered.firstDecidedAt).toBe(answered.decidedAt)
+    // The first answer came five minutes after the card was posted; the agent went on with it.
+    const firstAt = new Date(Date.parse(posted) + 5 * MIN).toISOString()
+    dbm.db
+      .update(dbm.schema.updates)
+      .set({ decidedAt: firstAt, firstDecidedAt: firstAt })
+      .where(eq(dbm.schema.updates.id, card.id))
+      .run()
+    // Changed three days after that: the stretch on the human is still the five minutes of the first answer.
+    features.decide(card.id, 1, '', HUMAN)
+    const timeline = work.timelinesFor([features.getTicket(t.id)], new Date()).get(t.id)!.timeline
+    const stretches = timeline.humanStretches.filter((s) => s.card)
+    expect(stretches).toEqual([{ start: posted, end: firstAt, card: true }])
+  })
+
   it('says a ticket waits on its blocked step since the step was tagged, not since its last heartbeat', async () => {
     const pid = newProject()
     const t = activeTicket(pid, 'blocked since')

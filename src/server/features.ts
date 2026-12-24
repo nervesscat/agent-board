@@ -3156,12 +3156,15 @@ export function decide(
   const picked = post.decision[option]
   if (!picked) throw new HttpError(400, `no option ${option}; there are ${post.decision.length}`)
   const changed = post.decidedAt !== null
+  const at = new Date().toISOString()
   const row = db
     .update(schema.updates)
     .set({
       decidedOption: option,
       decidedBy: actor,
-      decidedAt: new Date().toISOString(),
+      decidedAt: at,
+      // A change keeps the first answer's time: the wait on the human ended then, and the agent went on.
+      firstDecidedAt: post.firstDecidedAt ?? post.decidedAt ?? at,
       relayedBy: '',
       relayedText: '',
     })
@@ -3214,12 +3217,14 @@ export function relayDecision(
   if (!picked) throw new HttpError(400, `no option ${input.option}; there are ${post.decision.length}`)
   const alreadyDecided = `decision ${postId} is already decided; the human changes it on the card`
   if (post.decidedAt !== null) throw new HttpError(409, alreadyDecided, 'decided')
+  const at = new Date().toISOString()
   const row = db
     .update(schema.updates)
     .set({
       decidedOption: input.option,
       decidedBy: '',
-      decidedAt: new Date().toISOString(),
+      decidedAt: at,
+      firstDecidedAt: at,
       relayedBy: actor,
       relayedText: words,
       // The session that asked has it: an edit of this answer starts no second agent (resume.ts).

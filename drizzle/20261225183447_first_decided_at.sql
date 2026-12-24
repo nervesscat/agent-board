@@ -1,0 +1,1 @@
+ALTER TABLE `updates` ADD `first_decided_at` text;
