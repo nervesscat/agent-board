@@ -121,7 +121,7 @@ export function idleTimeoutMs(msg) {
 }
 
 /** One POST to the board: `{status, type, body, sessionId}`. */
-async function post(cfg, payload, sessionId, timeoutMs = IDLE_MS) {
+export async function post(cfg, payload, sessionId, timeoutMs = IDLE_MS) {
   const { target, proxy } = cfg
   const headers = {
     // As the URL names it (Node would add :80 to a tunnelled request's Host).
@@ -134,10 +134,13 @@ async function post(cfg, payload, sessionId, timeoutMs = IDLE_MS) {
   if (sessionId) headers['mcp-session-id'] = sessionId
   if (cfg.agentName) headers['x-agent-name'] = cfg.agentName
   let socket = null
-  if (proxy)
+  if (proxy) {
     socket = await tunnel(proxy, target, IDLE_MS).catch((err) => {
       throw Object.assign(err, { beforeSend: true })
     })
+    // The tunnel's socket keeps the proxy's window, and a request on it takes no timeout of its own.
+    socket.setTimeout(timeoutMs)
+  }
   const lib = target.protocol === 'https:' ? https : http
   return new Promise((resolve, reject) => {
     const req = lib.request(

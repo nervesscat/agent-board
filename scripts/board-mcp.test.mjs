@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { idleTimeoutMs, messagesOf } from './board-mcp.mjs'
+import { idleTimeoutMs, messagesOf, post } from './board-mcp.mjs'
 
 const bridge = path.join(path.dirname(fileURLToPath(import.meta.url)), 'board-mcp.mjs')
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-bridge-'))
@@ -284,4 +284,27 @@ describe('board-mcp, the stdio bridge to the board', () => {
       idleTimeoutMs([call('get_ticket', { ticketId: 1 }), call('wait_for_answer', { ticketId: 1 })]),
     ).toBeGreaterThanOrEqual(1800_000)
   })
+
+  it('gives a request through the proxy the window of its call, as a direct one has', async () => {
+    // A board that never answers: each request must give up at its own window (1 s here), not at the
+    // 120 s of the tunnel it went through.
+    const hung = http.createServer(() => {})
+    const hungPort = await listen(hung)
+    try {
+      const payload = JSON.stringify(init)
+      for (const proxied of [false, true]) {
+        const cfg = {
+          target: new URL(`http://127.0.0.1:${hungPort}/api/mcp`),
+          token: 'tok-secret',
+          proxy: proxied ? new URL(`http://127.0.0.1:${proxyPort}`) : null,
+        }
+        const started = Date.now()
+        await expect(post(cfg, payload, null, 1_000)).rejects.toThrow('did not answer in time')
+        expect(Date.now() - started).toBeLessThan(10_000)
+      }
+    } finally {
+      hung.closeAllConnections()
+      hung.close()
+    }
+  }, 20_000)
 })
