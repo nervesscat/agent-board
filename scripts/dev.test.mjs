@@ -49,10 +49,14 @@ function checkouts(env) {
   return { main, tree }
 }
 
-/** A stand-in pnpm: `pnpm dev` runs the script up to starting vite, which this stands in for. */
-function standIn() {
+/**
+ * A stand-in pnpm: `pnpm dev` runs the script up to starting vite, which this stands in for. With `startsDb`, it
+ * makes the database a board creates when it starts with no data, as vite would in DATA_DIR.
+ */
+function standIn({ startsDb = false } = {}) {
   const bin = tmp('bin')
-  fs.writeFileSync(path.join(bin, 'pnpm'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+  const body = startsDb ? 'mkdir -p "$DATA_DIR" && touch "$DATA_DIR/board.db"\n' : ''
+  fs.writeFileSync(path.join(bin, 'pnpm'), `#!/bin/sh\n${body}exit 0\n`, { mode: 0o755 })
   return bin
 }
 
@@ -66,13 +70,18 @@ function boardData(dir) {
   fs.writeFileSync(path.join(dir, 'uploads', 'a.txt'), 'upload')
 }
 
-function pnpmDev(tree) {
-  return spawnSync(process.execPath, [path.join(tree, 'scripts', 'dev.mjs')], {
-    cwd: tree,
-    encoding: 'utf8',
-    timeout: 60_000,
-    env: { PATH: `${standIn()}${path.delimiter}${process.env.PATH}`, HOME: tree, DEV_PORT: PORT },
-  })
+function pnpmDev(tree, options) {
+  return spawnSync(
+    process.execPath,
+    [path.join(tree, 'scripts', 'dev.mjs')],
+    {
+      cwd: tree,
+      encoding: 'utf8',
+      timeout: 60_000,
+      env: { PATH: `${standIn(options)}${path.delimiter}${process.env.PATH}`, HOME: tree, DEV_PORT: PORT },
+    },
+    60_000,
+  )
 }
 
 describe('pnpm dev: the board’s data', () => {
@@ -98,6 +107,19 @@ describe('pnpm dev: the board’s data', () => {
     expect(r.stdout).toContain('no board data')
     expect(fs.existsSync(path.join(tree, 'data', 'dev', 'board.db'))).toBe(false)
   })
+
+  it('does not call its own database a copy on a later run that copies nothing', () => {
+    const live = tmp('own')
+    const { tree } = checkouts(`DATA_DIR=${live}\n`)
+    const first = pnpmDev(tree, { startsDb: true })
+    expect(first.status, first.stdout + first.stderr).toBe(0)
+    expect(first.stdout).toContain('no board data')
+    // The board's database made by the first run is in data/dev now, but it was never copied.
+    const second = pnpmDev(tree, { startsDb: true })
+    expect(second.status, second.stdout + second.stderr).toBe(0)
+    expect(second.stdout).not.toContain("a copy of the board's data")
+    expect(second.stdout).toContain('its own database')
+  }, 60_000)
 
   it('copies again after a first copy stopped partway, rather than keeping what it made', () => {
     const live = tmp('partial')
