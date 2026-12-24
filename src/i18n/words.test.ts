@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Other words a language has for a ticket, an agent, a project, the board, a skill or a token, which its glossary
- * (docs/translations) does not use. One thing called two names in one interface reads as two things, and a text
+ * Other words a language has for a ticket, an agent, a project, the board, a skill, a token, an orchestrator or a
+ * worker, which its glossary (docs/translations) does not use. One thing called two names in one interface reads as two things, and a text
  * that points to "Agent tokens" in Settings has to name it as Settings does.
  */
 const NOT_OURS: Record<string, RegExp> = {
@@ -13,16 +13,17 @@ const NOT_OURS: Record<string, RegExp> = {
   es: /\bboard\b/i,
   fr: /\bboard\b|\bjetons?\b/i,
   hi: /टिकट|परियोजना|स्किल|टोकन/,
+  id: /\bworkers?\b/i,
   it: /\bboard\b/i,
   mr: /तिकीट|तिकिट|प्रकल्प|स्किल|टोकन/,
   pl: /umiejętnoś/i,
-  pt: /\bboard\b/i,
+  pt: /\bboard\b|\bworkers?\b/i,
   ru: /навык/i,
-  ta: /முகவர்|டிக்கெட்|போர்ட[ுி]|ஸ்கில்|திறன்க|டோக்க/,
+  ta: /முகவர்|டிக்கெட்|போர்ட[ுி]|ஸ்கில்|திறன்க|டோக்க|ஒருங்கிணைப்பாள/,
   te: /టికెట్|టిక్కెట్|బోర్డు|స్కిల్|టోకెన్/,
-  tr: /bilet|beceri|belirte[cç]|\btahtanın\b/i,
+  tr: /bilet|beceri|belirte[cç]|\btahtanın\b|orkestrat|işçi/i,
   vi: /tác (nhân|tử)|kỹ năng|phiếu|(của|trên|nơi|do|mà) bảng/i,
-  zh: /工单|代理|技能/,
+  zh: /工单|代理|技能|工作者|指令/,
 }
 
 const texts = (node: unknown, key = ''): [string, string][] =>

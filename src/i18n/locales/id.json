@@ -166,8 +166,8 @@
       "agentName": "Nama agen",
       "nameInvalid": "Beri nama agen dulu: huruf atau angka, lalu huruf, angka, «.», «_» atau «-», maksimal 40.",
       "newOrchestrator": "Perintah membawa token orkestrator baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
-      "newWorker": "Perintah membawa token worker baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
-      "intro": "Nama adalah nama agen di papan: nama acak diisi, atau ketik nama sendiri. Papan membuat tokennya saat pertama kali Anda menyalin baris MCP agen ini atau menekan Hubungkan; setiap salinan berikutnya membawa token yang sama. Secara bawaan ini <strong>orkestrator</strong>, yang juga dapat mengubah instruksi proyek; di Pengaturan, Token agen, bisa dijadikan worker. Token berlaku 1 tahun, kecuali dicabut, dan hanya ditampilkan sekali."
+      "newWorker": "Perintah membawa token pekerja baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
+      "intro": "Nama adalah nama agen di papan: nama acak diisi, atau ketik nama sendiri. Papan membuat tokennya saat pertama kali Anda menyalin baris MCP agen ini atau menekan Hubungkan; setiap salinan berikutnya membawa token yang sama. Secara bawaan ini <strong>orkestrator</strong>, yang juga dapat mengubah instruksi proyek; di Pengaturan, Token agen, bisa dijadikan pekerja. Token berlaku 1 tahun, kecuali dicabut, dan hanya ditampilkan sekali."
     },
     "mode": {
       "automatic": "Otomatis",
