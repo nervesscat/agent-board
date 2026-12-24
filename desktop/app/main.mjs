@@ -358,7 +358,7 @@ function startUpdates({ checkOnly = false } = {}) {
     updater,
     checkOnly,
     onOffer: (offer) => {
-      notice.offer(offer.version)
+      if (offer) notice.offer(offer.version)
       refreshMenus()
     },
     installed: app.getVersion(),

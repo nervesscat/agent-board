@@ -892,10 +892,11 @@ export function updateError(err) {
  *   now?: () => Date,
  *   log?: Logger,
  *   checkOnly?: boolean,
- *   onOffer?: (offer: Offer) => void,
+ *   onOffer?: (offer: Offer | null) => void,
  * }} o
  * `checkOnly`: remote mode, where the board is another machine's: checks, and never downloads or installs.
- * `onOffer`: told of the release each check that finds one offers (the app's notification and tray).
+ * `onOffer`: told of the release each check offers, and of none (null) when a check finds no newer one, so the
+ * menus drop an entry for a release that was withdrawn (the app's notification and tray).
  * `packaged`: the app is an installed or unpacked build (electron-builder's app.isPackaged). Not packaged
  * (a run from source) there is no release to check against: nothing is checked.
  * `canInstall`: the app can install an update to this copy itself (canInstallPackage). A copy that cannot
@@ -989,7 +990,7 @@ export function createUpdates({
     answeredAt = now().getTime()
     failures = 0
   }
-  /** @param {Offer} offer */
+  /** @param {Offer | null} offer */
   const tellOffer = (offer) => {
     try {
       onOffer(offer)
@@ -1054,7 +1055,7 @@ export function createUpdates({
           checkedAt: now().toISOString(),
         })
         answered()
-        if (state.newest) tellOffer(state.newest)
+        tellOffer(state.newest)
       } catch (err) {
         failures++
         failedAt = now().getTime()
