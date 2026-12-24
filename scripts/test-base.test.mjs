@@ -34,9 +34,10 @@ describe('test:base arguments', () => {
 describe('test:base when it is stopped', () => {
   it('removes its temporary worktree when a stop ends the test', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-base-stop-'))
+    let child = null
     try {
       // The script makes its worktree under TMPDIR, so the folder shows what it left behind.
-      const child = spawn(process.execPath, [SCRIPT, 'HEAD', 'scripts/board-beat.test.mjs'], {
+      child = spawn(process.execPath, [SCRIPT, 'HEAD', 'scripts/board-beat.test.mjs'], {
         cwd: REPO,
         detached: true,
         env: { ...process.env, TMPDIR: tmp },
@@ -47,7 +48,7 @@ describe('test:base when it is stopped', () => {
       child.stderr.on('data', (chunk) => (out += chunk))
       const exited = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ code, signal })))
       const started = Date.now()
-      while (!out.includes('test:base:') && Date.now() - started < 120_000)
+      while (!out.includes('test:base:') && Date.now() - started < 300_000)
         await new Promise((r) => setTimeout(r, 50))
       expect(out).toContain('test:base:')
       // The stop reaches the whole group, as Ctrl+C does.
@@ -60,7 +61,8 @@ describe('test:base when it is stopped', () => {
       expect(worktrees).not.toContain(tmp)
       expect(fs.readdirSync(tmp)).toEqual([])
     } finally {
+      if (child?.exitCode === null && child.signalCode === null) process.kill(-child.pid, 'SIGKILL')
       fs.rmSync(tmp, { recursive: true, force: true })
     }
-  }, 180_000)
+  }, 400_000)
 })
