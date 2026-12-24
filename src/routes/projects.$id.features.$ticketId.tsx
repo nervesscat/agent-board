@@ -90,7 +90,7 @@ import { TicketResults } from '#/components/TicketResults'
 import { TrashIcon } from '#/components/TrashIcon'
 import { TagsInput, useTagChoices } from '#/components/TagsInput'
 import { ReachBadge } from '#/components/ReachBadge'
-import { ReviewResultButton } from '#/components/ReviewResult'
+import { ReviewResultButton, VERDICT_OUTDATED } from '#/components/ReviewResult'
 import { ActionButton, EditBox, Edited, PostActions } from '#/components/PostTools'
 import { Thread } from '#/components/Thread'
 import {
@@ -2979,7 +2979,7 @@ function TimelineRow({
           className="pt-3 pb-3 text-xs whitespace-nowrap text-muted-foreground [writing-mode:vertical-rl]"
         >
           {agoLong(at)}
-          <span className="block text-[11px] opacity-70" suppressHydrationWarning>
+          <span className="block text-[11px]" suppressHydrationWarning>
             {today
               ? clock(at)
               : new Date(at).toLocaleString(currentLocale(), {
@@ -3267,7 +3267,7 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
                   'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   choosing ? 'cursor-pointer hover:border-foreground/40' : 'cursor-default',
                   selected && 'border-primary ring-2 ring-primary/30',
-                  !choosing && !chosen && 'opacity-50',
+                  !choosing && !chosen && 'text-muted-foreground',
                 )}
               >
                 <span className="flex w-full items-center gap-2 font-medium">
@@ -3370,7 +3370,10 @@ function PrLine({ pr }: { pr: NonNullable<TicketFull['pr']> }) {
       {pr.latestReview && (
         <ReviewResultButton
           resultId={pr.latestReview.id}
-          className={`rounded bg-muted px-1 hover:underline ${pr.latestReview.fresh === false ? 'opacity-60' : ''}`}
+          className={cn(
+            'rounded bg-muted px-1 hover:underline',
+            pr.latestReview.fresh === false && VERDICT_OUTDATED,
+          )}
           tip={pr.latestReview.fresh === false ? tr('ticketPage.reviewOlder') : tr('ticketPage.latestReview')}
         >
           {pr.latestReview.verdict}

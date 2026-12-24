@@ -22,6 +22,9 @@ export function verdictTone(v: string): 'default' | 'destructive' | 'secondary' 
   return 'destructive'
 }
 
+/** A verdict on an older commit than the PR's: outlined and grey reads as outdated, and still reads. */
+export const VERDICT_OUTDATED = 'border border-dashed bg-transparent text-muted-foreground'
+
 /** The counts a review result shows: the new evidence words, falling back to rows written before them. */
 export function reviewCounts(counts: Record<string, number>) {
   return {

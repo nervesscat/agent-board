@@ -13,7 +13,7 @@ type Tone = 'good' | 'wait' | 'bad' | 'muted'
 
 const TONE: Record<Tone, { variant: 'secondary' | 'destructive' | 'outline'; className: string }> = {
   good: { variant: 'secondary', className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' },
-  wait: { variant: 'secondary', className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
+  wait: { variant: 'secondary', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
   bad: { variant: 'destructive', className: '' },
   muted: { variant: 'outline', className: 'text-muted-foreground' },
 }

@@ -6,7 +6,7 @@ const SEVERITY: Record<string, { rank: number; className: string }> = {
   blocker: { rank: 0, className: 'bg-red-600/20 text-red-700 dark:text-red-300' },
   critical: { rank: 0, className: 'bg-red-600/20 text-red-700 dark:text-red-300' },
   high: { rank: 1, className: 'bg-red-500/15 text-red-700 dark:text-red-400' },
-  medium: { rank: 2, className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
+  medium: { rank: 2, className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
   low: { rank: 3, className: 'bg-sky-500/15 text-sky-700 dark:text-sky-400' },
   cosmetic: { rank: 4, className: 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400' },
   nit: { rank: 4, className: 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400' },

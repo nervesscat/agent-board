@@ -1089,7 +1089,7 @@ function Groups({ outcome, items }: { outcome: DeleteResult['outcome']; items: D
         <li key={g.key} className="space-y-1">
           <div className="space-y-0.5">
             <p className="break-words text-muted-foreground">{g.reason || tr('cleanup.noReasonGiven')}</p>
-            {g.advice && <p className="break-words text-muted-foreground/80">→ {g.advice}</p>}
+            {g.advice && <p className="break-words text-muted-foreground">→ {g.advice}</p>}
           </div>
           <ul className="space-y-1 pl-2">
             {g.buckets.map((b) => (

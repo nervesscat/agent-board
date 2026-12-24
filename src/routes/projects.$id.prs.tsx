@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { ChipTabs } from '#/components/Chips'
 import { Empty } from '#/components/Empty'
 import { PrAlert, PrState } from '#/components/PrState'
-import { ReviewResultDialog, verdictTone } from '#/components/ReviewResult'
+import { ReviewResultDialog, VERDICT_OUTDATED, verdictTone } from '#/components/ReviewResult'
 import { Badge, CountBadge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import {
@@ -341,7 +341,7 @@ function MergeAfter({ pr }: { pr: PrRow }) {
           .join('\n'),
       })}
     >
-      <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+      <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
         <GitMerge className="size-3" />{' '}
         <Trans
           i18nKey="prQueue.mergeAfter"
@@ -449,8 +449,8 @@ function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: s
             <Tip content={pr.latestReview.fresh ? tr('prQueue.reviewFresh') : tr('prQueue.reviewStale')}>
               <Link to="/projects/$id/prs" params={{ id: projectId }} search={{ result: pr.latestReview.id }}>
                 <Badge
-                  variant={verdictTone(pr.latestReview.verdict)}
-                  className={pr.latestReview.fresh ? '' : 'opacity-60'}
+                  variant={pr.latestReview.fresh ? verdictTone(pr.latestReview.verdict) : 'outline'}
+                  className={pr.latestReview.fresh ? '' : VERDICT_OUTDATED}
                 >
                   {pr.latestReview.verdict}
                 </Badge>
