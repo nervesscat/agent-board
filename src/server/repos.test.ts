@@ -280,6 +280,53 @@ describe('a ticket moved with its repo, in a stage the project it moves to lacks
     expect(features.getTicket(inQa.id)).toMatchObject({ projectId: to, status: 'in_progress' })
     expect(features.getTicket(inReview.id)).toMatchObject({ projectId: to, status: 'review' })
   })
+
+  it('is in the stage history as the board’s move out of the stage it left', async () => {
+    const { db, schema } = await import('#/db')
+    const projectsMod = await import('./projects')
+    const stagesMod = await import('./stages')
+    const { stageHistoryOf } = await import('./stageHistory')
+    const from = projectsMod.createProject({ name: 'stage history from' }, 'enrique').id
+    const to = projectsMod.createProject({ name: 'stage history to' }, 'enrique').id
+    const qa = stagesMod.createStage(from, { name: 'QA', kind: 'active' }, 'enrique')
+    const api = db
+      .insert(schema.repos)
+      .values({ projectId: from, name: 'api', repoPath: '/r/stage-history-api', baseBranch: 'main' })
+      .returning()
+      .get()
+    const inQa = features.createTicket(from, { title: 'in QA', repoId: api.id, status: qa.key }, 'enrique')
+
+    await repos.updateRepo(api.id, { projectId: to }, 'enrique')
+
+    const now = features.getTicket(inQa.id).status
+    expect(stageHistoryOf(inQa.id).at(-1)).toMatchObject({
+      from: qa.key,
+      to: now,
+      by: 'enrique',
+      how: 'board',
+    })
+  })
+
+  it('a stage with the same key but another kind there is not kept: the ticket lands in the first stage of its kind', async () => {
+    const { db, schema } = await import('#/db')
+    const projectsMod = await import('./projects')
+    const stagesMod = await import('./stages')
+    const from = projectsMod.createProject({ name: 'same key from' }, 'enrique').id
+    const to = projectsMod.createProject({ name: 'same key to' }, 'enrique').id
+    const qa = stagesMod.createStage(from, { name: 'QA', kind: 'active' }, 'enrique')
+    const reviewQa = stagesMod.createStage(to, { name: 'QA', kind: 'review' }, 'enrique')
+    expect(reviewQa.key).toBe(qa.key)
+    const api = db
+      .insert(schema.repos)
+      .values({ projectId: from, name: 'api', repoPath: '/r/same-key-api', baseBranch: 'main' })
+      .returning()
+      .get()
+    const inQa = features.createTicket(from, { title: 'in QA', repoId: api.id, status: qa.key }, 'enrique')
+
+    await repos.updateRepo(api.id, { projectId: to }, 'enrique')
+
+    expect(features.getTicket(inQa.id)).toMatchObject({ projectId: to, status: 'in_progress' })
+  })
 })
 
 describe('an approved ticket moved to a project with no approved stage', () => {
@@ -311,5 +358,29 @@ describe('an approved ticket moved to a project with no approved stage', () => {
     const moved = features.getTicket(t.id)
     expect(moved).toMatchObject({ projectId: to, approvedAt: null, approvedBy: '' })
     expect(stagesMod.listStages(to).find((s) => s.key === moved.status)?.kind).not.toBe('approved')
+  })
+
+  it('a done ticket that was approved loses the approval when moved to a project with no done stage', async () => {
+    const { db, schema } = await import('#/db')
+    const projectsMod = await import('./projects')
+    const stagesMod = await import('./stages')
+    const from = projectsMod.createProject({ name: 'done map from' }, 'enrique').id
+    const to = projectsMod.createProject({ name: 'done map to' }, 'enrique').id
+    const api = db
+      .insert(schema.repos)
+      .values({ projectId: from, name: 'api', repoPath: '/r/done-map-api', baseBranch: 'main' })
+      .returning()
+      .get()
+    const t = features.createTicket(from, { title: 'done', repoId: api.id, status: 'review' }, 'enrique')
+    features.setVerdict(t.id, 'approved', 'enrique')
+    features.updateTicket(t.id, { status: 'done' }, 'enrique')
+    for (const done of stagesMod.listStages(to).filter((s) => s.kind === 'done'))
+      stagesMod.deleteStage(to, done.id, {}, 'enrique')
+
+    await repos.updateRepo(api.id, { projectId: to }, 'enrique')
+
+    const moved = features.getTicket(t.id)
+    expect(moved).toMatchObject({ projectId: to, approvedAt: null, approvedBy: '' })
+    expect(stagesMod.listStages(to).find((s) => s.key === moved.status)?.kind).not.toBe('done')
   })
 })
