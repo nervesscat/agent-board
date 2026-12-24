@@ -10,6 +10,12 @@ describe('setup of the board, asked for from another machine under vite dev', ()
     expect(setupFromElsewhere('::ffff:10.0.0.7', '/api/auth/setup/verify')).toBe(true)
   })
 
+  it('is refused however a letter of the path is written, as the board routes it', () => {
+    expect(setupFromElsewhere('192.168.1.20', '/api/auth/setup/%6Fptions')).toBe(true)
+    expect(setupFromElsewhere('192.168.1.20', '/api/%61uth/setup/options')).toBe(true)
+    expect(setupFromElsewhere('192.168.1.20', '/api/auth/setup/%76erify')).toBe(true)
+  })
+
   it('is left to the board for this machine, and for every other path', () => {
     expect(setupFromElsewhere('127.0.0.1', '/api/auth/setup/options')).toBe(false)
     expect(setupFromElsewhere('::1', '/api/auth/setup/verify')).toBe(false)

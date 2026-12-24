@@ -146,7 +146,21 @@ const SETUP_API = new Set(['/api/auth/setup/options', '/api/auth/setup/verify'])
 
 /** Whether a request to a setup endpoint comes from another machine: refused under vite dev, as the built board does. */
 export function setupFromElsewhere(peer: string | null | undefined, pathname: string): boolean {
-  return !isLoopbackPeer(peer) && SETUP_API.has(pathname)
+  return !isLoopbackPeer(peer) && SETUP_API.has(routedPath(pathname))
+}
+
+/** The path as the board's router reads it: each segment decoded, so an escaped letter names the same route. */
+function routedPath(pathname: string): string {
+  return pathname
+    .split('/')
+    .map((segment) => {
+      try {
+        return decodeURIComponent(segment)
+      } catch {
+        return segment
+      }
+    })
+    .join('/')
 }
 
 /**
