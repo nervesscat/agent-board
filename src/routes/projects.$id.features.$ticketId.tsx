@@ -3288,16 +3288,24 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
             onChange={(e) => setNote(e.target.value)}
             placeholder={tr('ticketPage.agentNotePlaceholder')}
             aria-label={tr('ticketPage.agentNote')}
-            className="h-8 min-w-48 flex-1 text-sm"
+            // On a phone it has the row to itself, with the buttons under it at a thumb's width.
+            className="h-8 min-w-48 flex-1 text-sm max-sm:basis-full"
           />
           {changing && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setChanging(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="max-sm:flex-1"
+              onClick={() => setChanging(false)}
+            >
               {tr('ticketBoard.cancel')}
             </Button>
           )}
           <Button
             type="button"
             size="sm"
+            className="max-sm:flex-1"
             disabled={picked === null || decide.isPending}
             onClick={() => decide.mutate()}
           >
