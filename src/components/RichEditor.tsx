@@ -308,7 +308,8 @@ const OrderedListWithBlankLine = OrderedList.extend({
   parseMarkdown(token, helpers) {
     const parsed = this.parent?.(token, helpers) ?? []
     // The library's reader turns a start of 0 into 1 (see the tokenizer above), so the list keeps its 0 here.
-    if (Array.isArray(parsed) || parsed.type !== 'orderedList' || token.start !== 0) return parsed
+    if (Array.isArray(parsed) || !('type' in parsed) || parsed.type !== 'orderedList' || token.start !== 0)
+      return parsed
     return { ...parsed, attrs: { ...parsed.attrs, start: 0 } }
   },
   renderMarkdown(node, h, ctx) {
