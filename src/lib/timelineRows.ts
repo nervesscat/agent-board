@@ -37,7 +37,8 @@ const DAY = 24 * 60 * MIN
 export type ChartWait = TimelineWait
 
 export type Window = { start: string; end: string }
-export type Tick = { at: number; label: string }
+/** `label` is what it says beside the tick before it; `dated` the same with its day, for the first of a day. */
+export type Tick = { at: number; label: string; dated: string }
 /**
  * The axis: real `start` and `end`, the `pieces` of real time drawn at a fixed length (blocked and review
  * periods, the gap before a merge), and `span`, its length in ms once they are. Without pieces the span is
@@ -166,15 +167,9 @@ export function ticksFor(
     const prev = ticks.at(-1)
     const newDay = dated && prev !== undefined && new Date(prev.at).toDateString() !== day.toDateString()
     dated = false
-    ticks.push({
-      at,
-      label:
-        step >= DAY
-          ? day.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })
-          : newDay
-            ? `${day.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })} ${clock(day.toISOString())}`
-            : clock(day.toISOString()),
-    })
+    const date = day.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })
+    const withDay = step >= DAY ? date : `${date} ${clock(day.toISOString())}`
+    ticks.push({ at, label: step >= DAY || newDay ? withDay : clock(day.toISOString()), dated: withDay })
   }
   return ticks
 }

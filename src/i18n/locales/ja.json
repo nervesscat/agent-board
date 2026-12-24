@@ -922,7 +922,7 @@
     "notifyTitleMissing": "{{project}}: レポート未提出",
     "notifyBodyDaily": "{{label}}のデイリーレポートの期限は{{time}}です。",
     "notifyBodyWeekly": "{{label}}の週次レポートの期限は{{time}}です。",
-    "missing": ": レポート未提出、シフトは{{time}}に終了しました",
+    "missing": ": レポート未提出、シフトは終了しました({{time}})",
     "due": ": レポートの期限まであと{{left}}({{time}})",
     "leftMinutes": "{{count}}分",
     "leftHours": "{{hours}}時間",
@@ -1456,7 +1456,7 @@
     "cannotStart": "起動できません: {{reason}}",
     "onPort": ":{{port}}で",
     "runningPlain": "実行中",
-    "since": "、{{time}}から",
+    "since": "、{{since}}",
     "buildLog": "ビルドログ",
     "runLog": "実行ログ",
     "logAria": "{{name}} のログ"
@@ -1512,7 +1512,7 @@
     "startingOn": ":{{port}} で起動中…",
     "startingOnStep": ":{{port}} で起動中… {{step}}",
     "runBy": "ボードが :{{port}} で実行中",
-    "runBySince": "ボードが :{{port}} で実行中({{time}} から)",
+    "runBySince": "ボードが :{{port}} で実行中({{since}})",
     "failed": "失敗: {{reason}}",
     "stoppedReason": "停止: {{reason}}",
     "stopAllRuns": "すべて停止"
@@ -2370,13 +2370,13 @@
     "lastWord": "最終連絡 {{duration}}前",
     "noWordYet": "まだ連絡なし",
     "why": {
-      "inStage": "{{stage}} にあり、{{time}}からエージェントの連絡なし",
-      "waitingOn": "{{on}} を待っており、{{time}}から誰からも連絡なし",
-      "nothingOpen": "{{time}}から作業なし",
+      "inStage": "{{stage}} にあり、{{since}}エージェントの連絡なし",
+      "waitingOn": "{{on}} を待っており、{{since}}誰からも連絡なし",
+      "nothingOpen": "{{since}}作業なし",
       "work": "作業",
-      "ended": "{{phase}}が{{time}}に終わってから作業なし",
-      "endedQuote": "{{phase}}が{{time}}に終わってから作業なし(「{{quote}}」)",
-      "noProgress": "{{time}}から進捗の投稿なし"
+      "ended": "{{phase}}の終了({{time}})から作業なし",
+      "endedQuote": "{{phase}}の終了({{time}}、「{{quote}}」)から作業なし",
+      "noProgress": "{{since}}進捗の投稿なし"
     },
     "verb": {
       "spec": "仕様作成中",

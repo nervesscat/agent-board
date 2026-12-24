@@ -922,7 +922,7 @@
     "notifyTitleMissing": "{{project}}：报告缺失",
     "notifyBodyDaily": "{{label}}的日报将于{{time}}到期。",
     "notifyBodyWeekly": "{{label}}的周报将于{{time}}到期。",
-    "missing": "：报告缺失，班次已于{{time}}结束",
+    "missing": "：报告缺失，班次已结束（{{time}}）",
     "due": "：报告将在{{left}}后到期，时间 {{time}}",
     "leftMinutes": "{{count}}分钟",
     "leftHours": "{{hours}}小时",
@@ -1456,7 +1456,7 @@
     "cannotStart": "无法启动：{{reason}}",
     "onPort": "在 :{{port}}上",
     "runningPlain": "运行中",
-    "since": "，自{{time}}起",
+    "since": "，{{since}}",
     "buildLog": "构建日志",
     "runLog": "运行日志",
     "logAria": "{{name}} 日志"
@@ -1512,7 +1512,7 @@
     "startingOn": "正在 :{{port}}上启动…",
     "startingOnStep": "正在 :{{port}}上启动… {{step}}",
     "runBy": "由看板运行于 :{{port}}",
-    "runBySince": "由看板运行于 :{{port}}，自{{time}}起",
+    "runBySince": "由看板运行于 :{{port}}，{{since}}",
     "failed": "失败：{{reason}}",
     "stoppedReason": "已停止：{{reason}}",
     "stopAllRuns": "全部停止"
@@ -2370,13 +2370,13 @@
     "lastWord": "{{duration}}前有消息",
     "noWordYet": "还没有消息",
     "why": {
-      "inStage": "在{{stage}}，自{{time}}起没有收到任何智能体的消息",
-      "waitingOn": "等待{{on}}，自{{time}}起没有任何人回应",
-      "nothingOpen": "自{{time}}起没有进行项",
+      "inStage": "在{{stage}}，{{since}}没有收到任何智能体的消息",
+      "waitingOn": "等待{{on}}，{{since}}没有任何人回应",
+      "nothingOpen": "{{since}}没有进行项",
       "work": "工作",
-      "ended": "自{{phase}}于{{time}}结束起没有进行项",
-      "endedQuote": "自{{phase}}于{{time}}结束起没有进行项（“{{quote}}”）",
-      "noProgress": "自{{time}}起没有进展动态"
+      "ended": "自{{phase}}结束（{{time}}）起没有进行项",
+      "endedQuote": "自{{phase}}结束（{{time}}，“{{quote}}”）起没有进行项",
+      "noProgress": "{{since}}没有进展动态"
     },
     "verb": {
       "spec": "编写 spec",

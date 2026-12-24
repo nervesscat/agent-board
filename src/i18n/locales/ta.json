@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}}: அறிக்கை விடுபட்டது",
     "notifyBodyDaily": "{{label}} தினசரி அறிக்கை {{time}}க்கு நிலுவை.",
     "notifyBodyWeekly": "{{label}} வாராந்திர அறிக்கை {{time}}க்கு நிலுவை.",
-    "missing": ": அறிக்கை விடுபட்டது, ஷிப்ட் {{time}}க்கு முடிந்தது",
+    "missing": ": அறிக்கை விடுபட்டது, ஷிப்ட் முடிந்தது ({{time}})",
     "due": ": அறிக்கை நிலுவை, {{left}} இல், {{time}}க்கு",
     "leftMinutes": "{{count}} நிமி",
     "leftHours": "{{hours}} ம",
@@ -1499,7 +1499,7 @@
     "cannotStart": "தொடங்க முடியாது: {{reason}}",
     "onPort": ":{{port}} இல்",
     "runningPlain": "இயங்குகிறது",
-    "since": ", {{time}} முதல்",
+    "since": ", {{since}}",
     "buildLog": "build log",
     "runLog": "இயக்க log",
     "logAria": "{{name}} log"
@@ -1557,7 +1557,7 @@
     "startingOn": ":{{port}} இல் தொடங்குகிறது…",
     "startingOnStep": ":{{port}} இல் தொடங்குகிறது… {{step}}",
     "runBy": "பலகை :{{port}} இல் இயக்குகிறது",
-    "runBySince": "பலகை :{{port}} இல் இயக்குகிறது, {{time}} முதல்",
+    "runBySince": "பலகை :{{port}} இல் இயக்குகிறது, {{since}}",
     "failed": "தோல்வி: {{reason}}",
     "stoppedReason": "நிறுத்தப்பட்டது: {{reason}}",
     "stopAllRuns": "அனைத்தையும் நிறுத்து"
@@ -2434,13 +2434,13 @@
     "lastWord": "கடைசித் தகவல் {{duration}} முன்",
     "noWordYet": "இன்னும் தகவல் இல்லை",
     "why": {
-      "inStage": "{{stage}} நிலையில், {{time}} முதல் எந்த ஏஜென்ட்டிடமிருந்தும் தகவல் இல்லை",
-      "waitingOn": "{{on}} காத்திருப்பு, {{time}} முதல் யாரிடமிருந்தும் தகவல் இல்லை",
-      "nothingOpen": "{{time}} முதல் திறந்தது எதுவுமில்லை",
+      "inStage": "{{stage}} நிலையில், {{since}} எந்த ஏஜென்ட்டிடமிருந்தும் தகவல் இல்லை",
+      "waitingOn": "{{on}} காத்திருப்பு, {{since}} யாரிடமிருந்தும் தகவல் இல்லை",
+      "nothingOpen": "{{since}} திறந்தது எதுவுமில்லை",
       "work": "வேலை",
-      "ended": "{{phase}} {{time}}-க்கு முடிந்ததிலிருந்து திறந்தது எதுவுமில்லை",
-      "endedQuote": "{{phase}} {{time}}-க்கு முடிந்ததிலிருந்து திறந்தது எதுவுமில்லை ('{{quote}}')",
-      "noProgress": "{{time}} முதல் முன்னேற்றப் பதிவு இல்லை"
+      "ended": "{{phase}} முடிந்ததிலிருந்து ({{time}}) திறந்தது எதுவுமில்லை",
+      "endedQuote": "{{phase}} முடிந்ததிலிருந்து ({{time}}, '{{quote}}') திறந்தது எதுவுமில்லை",
+      "noProgress": "{{since}} முன்னேற்றப் பதிவு இல்லை"
     },
     "verb": {
       "spec": "வரையறுக்கிறது",

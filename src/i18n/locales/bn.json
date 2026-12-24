@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}}: রিপোর্ট জমা পড়েনি",
     "notifyBodyDaily": "{{label}}-এর দৈনিক রিপোর্ট {{time}}-এ জমা দিতে হবে।",
     "notifyBodyWeekly": "{{label}}-এর সাপ্তাহিক রিপোর্ট {{time}}-এ জমা দিতে হবে।",
-    "missing": ": রিপোর্ট জমা পড়েনি, শিফট শেষ হয়েছে {{time}}-এ",
+    "missing": ": রিপোর্ট জমা পড়েনি, শিফট শেষ হয়েছে ({{time}})",
     "due": ": রিপোর্ট জমা দিতে বাকি {{left}}, {{time}}-এ",
     "leftMinutes": "{{count}} মিনিট",
     "leftHours": "{{hours}} ঘণ্টা",
@@ -1499,7 +1499,7 @@
     "cannotStart": "চালু করা যায়নি: {{reason}}",
     "onPort": ":{{port}}-এ",
     "runningPlain": "চলছে",
-    "since": ", {{time}} থেকে",
+    "since": ", {{since}}",
     "buildLog": "বিল্ড লগ",
     "runLog": "রান লগ",
     "logAria": "{{name}} লগ"
@@ -1557,7 +1557,7 @@
     "startingOn": ":{{port}}-এ চালু হচ্ছে…",
     "startingOnStep": ":{{port}}-এ চালু হচ্ছে… {{step}}",
     "runBy": "বোর্ড :{{port}}-এ চালাচ্ছে",
-    "runBySince": "বোর্ড :{{port}}-এ চালাচ্ছে, {{time}} থেকে",
+    "runBySince": "বোর্ড :{{port}}-এ চালাচ্ছে, {{since}}",
     "failed": "ব্যর্থ: {{reason}}",
     "stoppedReason": "বন্ধ: {{reason}}",
     "stopAllRuns": "সব বন্ধ করুন"
@@ -2434,13 +2434,13 @@
     "lastWord": "শেষ খবর {{duration}} আগে",
     "noWordYet": "এখনও কোনো খবর নেই",
     "why": {
-      "inStage": "{{stage}}-এ, {{time}} থেকে কোনো এজেন্টের খবর নেই",
-      "waitingOn": "{{on}}-এর অপেক্ষায়, {{time}} থেকে কারও খবর নেই",
-      "nothingOpen": "{{time}} থেকে কিছু খোলা নেই",
+      "inStage": "{{stage}}-এ, {{since}} কোনো এজেন্টের খবর নেই",
+      "waitingOn": "{{on}}-এর অপেক্ষায়, {{since}} কারও খবর নেই",
+      "nothingOpen": "{{since}} কিছু খোলা নেই",
       "work": "কাজ",
-      "ended": "{{time}}-এ {{phase}} শেষ হওয়ার পর থেকে কিছু খোলা নেই",
-      "endedQuote": "{{time}}-এ {{phase}} শেষ হওয়ার পর থেকে কিছু খোলা নেই ('{{quote}}')",
-      "noProgress": "{{time}} থেকে কোনো অগ্রগতির পোস্ট নেই"
+      "ended": "{{phase}} শেষ হওয়ার ({{time}}) পর থেকে কিছু খোলা নেই",
+      "endedQuote": "{{phase}} শেষ হওয়ার ({{time}}, '{{quote}}') পর থেকে কিছু খোলা নেই",
+      "noProgress": "{{since}} কোনো অগ্রগতির পোস্ট নেই"
     },
     "verb": {
       "spec": "spec লেখা হচ্ছে",

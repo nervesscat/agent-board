@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { Markdown } from '#/components/Markdown'
 import { spokenDuration } from '#/components/WorkTimeline'
 import { Tip } from '#/components/ui/tooltip'
-import { clock } from '#/lib/format'
+import { clockOn } from '#/lib/format'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import {
   lastHeard,
@@ -190,7 +190,7 @@ export function WorkLine({
  */
 export function LastHeard({
   timeline,
-  time = clock,
+  time = (at) => clockOn(at),
 }: {
   timeline: WorkTimelineLike
   time?: (at: string) => string

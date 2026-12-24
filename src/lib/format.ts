@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import { currentLocale, shared } from '#/i18n'
 
 /**
@@ -51,6 +53,29 @@ export function agoLong(iso: string): string {
 
 export const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })
+
+/**
+ * The hour of a moment, and its day too when that is another one than the day it is read beside (today,
+ * or the start of a period for its end): "03:06 PM", "Dec 19, 03:06 PM". An hour alone reads as today's.
+ */
+export function clockOn(iso: string, beside: Date | number | string = Date.now()): string {
+  const at = new Date(iso)
+  if (at.toDateString() === new Date(beside).toDateString()) return clock(iso)
+  const thisYear = at.getFullYear() === new Date().getFullYear()
+  return at.toLocaleString(currentLocale(), {
+    month: 'short',
+    day: 'numeric',
+    year: thisYear ? undefined : 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+/** `clockOn` as the words that start a silence or a run: "since 03:06 PM", "since Dec 19, 03:06 PM". */
+export const sinceClock = (iso: string, now: Date | number = Date.now(), tr: TFunction = shared.t) =>
+  new Date(iso).toDateString() === new Date(now).toDateString()
+    ? tr('workStatus.since', { time: clock(iso) })
+    : tr('overview.sinceDate', { date: clockOn(iso, now) })
 
 /** A time of the day kept as "18:00", as `stamp` writes times: 6:00 PM, or 18:00. */
 export const timeOfDay = (hhmm: string) =>

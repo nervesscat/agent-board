@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}}: rapor eksik",
     "notifyBodyDaily": "{{label}} için günlük rapor: son saat {{time}}.",
     "notifyBodyWeekly": "{{label}} için haftalık rapor: son saat {{time}}.",
-    "missing": ": rapor eksik, vardiya {{time}} anında bitti",
+    "missing": ": rapor eksik, vardiya bitti ({{time}})",
     "due": ": rapor teslimine {{left}} var, saat {{time}}",
     "leftMinutes": "{{count}} dk",
     "leftHours": "{{hours}} sa",
@@ -1499,7 +1499,7 @@
     "cannotStart": "Başlatılamıyor: {{reason}}",
     "onPort": ":{{port}} üzerinde",
     "runningPlain": "Çalışıyor",
-    "since": ", {{time}} beri",
+    "since": ", {{since}}",
     "buildLog": "derleme günlüğü",
     "runLog": "çalıştırma günlüğü",
     "logAria": "{{name}} günlüğü"
@@ -1557,7 +1557,7 @@
     "startingOn": ":{{port}} üzerinde başlatılıyor…",
     "startingOnStep": ":{{port}} üzerinde başlatılıyor… {{step}}",
     "runBy": "Pano :{{port}} üzerinde çalıştırıyor",
-    "runBySince": "Pano :{{port}} üzerinde çalıştırıyor, {{time}} beri",
+    "runBySince": "Pano :{{port}} üzerinde çalıştırıyor, {{since}}",
     "failed": "Başarısız: {{reason}}",
     "stoppedReason": "Durduruldu: {{reason}}",
     "stopAllRuns": "Tümünü durdur"
@@ -2429,18 +2429,18 @@
       "h": "{{count}}sa",
       "d": "{{count}}g"
     },
-    "since": "{{time}} beri",
+    "since": "{{time}} saatinden beri",
     "minutes": "{{count}} dk",
     "lastWord": "son haber {{duration}} önce",
     "noWordYet": "henüz haber yok",
     "why": {
-      "inStage": "{{stage}} aşamasında, {{time}} beri hiçbir ajandan haber yok",
-      "waitingOn": "{{on}} bekleniyor, {{time}} beri kimseden haber yok",
-      "nothingOpen": "{{time}} beri açık bir şey yok",
+      "inStage": "{{stage}} aşamasında, {{since}} hiçbir ajandan haber yok",
+      "waitingOn": "{{on}} bekleniyor, {{since}} kimseden haber yok",
+      "nothingOpen": "{{since}} açık bir şey yok",
       "work": "iş",
-      "ended": "{{time}} anında biten {{phase}} sonrası açık bir şey yok",
-      "endedQuote": "{{time}} anında biten {{phase}} sonrası açık bir şey yok ('{{quote}}')",
-      "noProgress": "{{time}} beri ilerleme gönderisi yok"
+      "ended": "{{phase}} bittiğinden beri ({{time}}) açık bir şey yok",
+      "endedQuote": "{{phase}} bittiğinden beri ({{time}}, '{{quote}}') açık bir şey yok",
+      "noProgress": "{{since}} ilerleme gönderisi yok"
     },
     "verb": {
       "spec": "Spec yazıyor",
@@ -2674,7 +2674,7 @@
     "viewAll": "{{count}} öğenin tümünü gör",
     "unassigned": "atanmamış",
     "projectAgent": "{{name}} (projenin ajanlarından biri)",
-    "sinceDate": "{{date}} beri",
+    "sinceDate": "{{date}} tarihinden beri",
     "laneOf": "#{{id}} lane'i",
     "itsLane": "lane'i <lane>{{title}}</lane>",
     "draft": "taslak",
@@ -3416,7 +3416,7 @@
   },
   "connection": {
     "lost": "CrossBoard yanıt vermiyor",
-    "old": "Bu sayfa saat {{time}} durumunu gösteriyor. Yeniden deneniyor…"
+    "old": "Bu sayfa güncel değil ({{time}}). Yeniden deneniyor…"
   },
   "lookText": {
     "aero": "2000'lerin sonundaki masaüstü tarzında, parlak yarı saydam paneller ve yumuşak renk geçişleri.",

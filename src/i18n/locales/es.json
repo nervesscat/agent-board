@@ -1499,7 +1499,7 @@
     "cannotStart": "No se puede arrancar: {{reason}}",
     "onPort": "En :{{port}}",
     "runningPlain": "En ejecución",
-    "since": ", desde {{time}}",
+    "since": ", {{since}}",
     "buildLog": "log de build",
     "runLog": "log de ejecución",
     "logAria": "Log de {{name}}"
@@ -1557,7 +1557,7 @@
     "startingOn": "Arrancando en :{{port}}…",
     "startingOnStep": "Arrancando en :{{port}}… {{step}}",
     "runBy": "Ejecutado por el tablero en :{{port}}",
-    "runBySince": "Ejecutado por el tablero en :{{port}}, desde {{time}}",
+    "runBySince": "Ejecutado por el tablero en :{{port}}, {{since}}",
     "failed": "Falló: {{reason}}",
     "stoppedReason": "Detenido: {{reason}}",
     "stopAllRuns": "Detener todos"
@@ -2434,13 +2434,13 @@
     "lastWord": "última noticia hace {{duration}}",
     "noWordYet": "aún sin noticias",
     "why": {
-      "inStage": "en {{stage}}, sin noticias de ningún agente desde {{time}}",
-      "waitingOn": "esperando a {{on}}, sin noticias de nadie desde {{time}}",
-      "nothingOpen": "nada abierto desde {{time}}",
+      "inStage": "en {{stage}}, sin noticias de ningún agente {{since}}",
+      "waitingOn": "esperando a {{on}}, sin noticias de nadie {{since}}",
+      "nothingOpen": "nada abierto {{since}}",
       "work": "trabajo",
       "ended": "nada abierto desde que terminó {{phase}} ({{time}})",
       "endedQuote": "nada abierto desde que terminó {{phase}} ({{time}}, '{{quote}}')",
-      "noProgress": "ninguna publicación de progreso desde {{time}}"
+      "noProgress": "ninguna publicación de progreso {{since}}"
     },
     "verb": {
       "spec": "Especificando",
@@ -3418,7 +3418,7 @@
   },
   "connection": {
     "lost": "CrossBoard no responde",
-    "old": "Esta página es de las {{time}}. Reintentando…"
+    "old": "Esta página no está al día ({{time}}). Reintentando…"
   },
   "lookText": {
     "aero": "Paneles translúcidos y brillantes con degradados suaves, al estilo de los escritorios de finales de los 2000.",

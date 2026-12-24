@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}}: Bericht fehlt",
     "notifyBodyDaily": "Der Tagesbericht für {{label}} ist um {{time}} fällig.",
     "notifyBodyWeekly": "Der Wochenbericht für {{label}} ist um {{time}} fällig.",
-    "missing": ": Bericht fehlt, die Schicht endete um {{time}}",
+    "missing": ": Bericht fehlt, die Schicht ist zu Ende ({{time}})",
     "due": ": Bericht fällig in {{left}}, um {{time}}",
     "leftMinutes": "{{count}} Min.",
     "leftHours": "{{hours}} Std.",
@@ -1499,7 +1499,7 @@
     "cannotStart": "Start nicht möglich: {{reason}}",
     "onPort": "Auf :{{port}}",
     "runningPlain": "Läuft",
-    "since": ", seit {{time}}",
+    "since": ", {{since}}",
     "buildLog": "Build-Log",
     "runLog": "Run-Log",
     "logAria": "Log von {{name}}"
@@ -1557,7 +1557,7 @@
     "startingOn": "Startet auf :{{port}}…",
     "startingOnStep": "Startet auf :{{port}}… {{step}}",
     "runBy": "Vom Board auf :{{port}} gestartet",
-    "runBySince": "Vom Board auf :{{port}} gestartet, seit {{time}}",
+    "runBySince": "Vom Board auf :{{port}} gestartet, {{since}}",
     "failed": "Fehlgeschlagen: {{reason}}",
     "stoppedReason": "Gestoppt: {{reason}}",
     "stopAllRuns": "Alle stoppen"
@@ -2434,13 +2434,13 @@
     "lastWord": "letztes Lebenszeichen vor {{duration}}",
     "noWordYet": "noch kein Lebenszeichen",
     "why": {
-      "inStage": "in {{stage}}, seit {{time}} kein Agent gemeldet",
-      "waitingOn": "wartet auf {{on}}, seit {{time}} niemand gemeldet",
-      "nothingOpen": "nichts offen seit {{time}}",
+      "inStage": "in {{stage}}, {{since}} kein Agent gemeldet",
+      "waitingOn": "wartet auf {{on}}, {{since}} niemand gemeldet",
+      "nothingOpen": "nichts offen {{since}}",
       "work": "Arbeit",
-      "ended": "nichts offen, seit {{phase}} um {{time}} endete",
-      "endedQuote": "nichts offen, seit {{phase}} um {{time}} endete („{{quote}}“)",
-      "noProgress": "kein Fortschrittsbeitrag seit {{time}}"
+      "ended": "nichts offen, seit {{phase}} endete ({{time}})",
+      "endedQuote": "nichts offen, seit {{phase}} endete ({{time}}, „{{quote}}“)",
+      "noProgress": "kein Fortschrittsbeitrag {{since}}"
     },
     "verb": {
       "spec": "Spezifiziert",

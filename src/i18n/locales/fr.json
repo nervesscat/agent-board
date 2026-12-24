@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}} : rapport manquant",
     "notifyBodyDaily": "Le rapport quotidien du {{label}} est attendu à {{time}}.",
     "notifyBodyWeekly": "Le rapport hebdomadaire du {{label}} est attendu à {{time}}.",
-    "missing": " : rapport manquant, le service s’est terminé à {{time}}",
+    "missing": " : rapport manquant, le service est terminé ({{time}})",
     "due": " : rapport attendu dans {{left}}, à {{time}}",
     "leftMinutes": "{{count}} min",
     "leftHours": "{{hours}} h",
@@ -1499,7 +1499,7 @@
     "cannotStart": "Lancement impossible : {{reason}}",
     "onPort": "Sur :{{port}}",
     "runningPlain": "En cours",
-    "since": ", depuis {{time}}",
+    "since": ", {{since}}",
     "buildLog": "journal de compilation",
     "runLog": "journal d’exécution",
     "logAria": "Journal de {{name}}"
@@ -1557,7 +1557,7 @@
     "startingOn": "Démarrage sur :{{port}}…",
     "startingOnStep": "Démarrage sur :{{port}}… {{step}}",
     "runBy": "Lancée par le tableau sur :{{port}}",
-    "runBySince": "Lancée par le tableau sur :{{port}}, depuis {{time}}",
+    "runBySince": "Lancée par le tableau sur :{{port}}, {{since}}",
     "failed": "Échec : {{reason}}",
     "stoppedReason": "Arrêtée : {{reason}}",
     "stopAllRuns": "Tout arrêter"
@@ -2434,13 +2434,13 @@
     "lastWord": "dernier signe il y a {{duration}}",
     "noWordYet": "pas encore de signe",
     "why": {
-      "inStage": "dans {{stage}}, aucun agent n’a donné signe de vie depuis {{time}}",
-      "waitingOn": "en attente de {{on}}, personne n’a donné signe de vie depuis {{time}}",
-      "nothingOpen": "rien d’ouvert depuis {{time}}",
+      "inStage": "dans {{stage}}, aucun agent n’a donné signe de vie {{since}}",
+      "waitingOn": "en attente de {{on}}, personne n’a donné signe de vie {{since}}",
+      "nothingOpen": "rien d’ouvert {{since}}",
       "work": "travail",
-      "ended": "rien d’ouvert depuis la fin de {{phase}} à {{time}}",
-      "endedQuote": "rien d’ouvert depuis la fin de {{phase}} à {{time}} (« {{quote}} »)",
-      "noProgress": "aucune publication d’avancement depuis {{time}}"
+      "ended": "rien d’ouvert depuis la fin de {{phase}} ({{time}})",
+      "endedQuote": "rien d’ouvert depuis la fin de {{phase}} ({{time}}, « {{quote}} »)",
+      "noProgress": "aucune publication d’avancement {{since}}"
     },
     "verb": {
       "spec": "Spécification",
@@ -2675,7 +2675,7 @@
     "viewAll": "Tout voir ({{count}})",
     "unassigned": "non assigné",
     "projectAgent": "{{name}} (un des agents du projet)",
-    "sinceDate": "depuis {{date}}",
+    "sinceDate": "depuis le {{date}}",
     "laneOf": "lane de #{{id}}",
     "itsLane": "sa lane <lane>{{title}}</lane>",
     "draft": "brouillon",

@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}}: रिपोर्ट छूटी",
     "notifyBodyDaily": "{{label}} की दैनिक रिपोर्ट {{time}} तक देय है।",
     "notifyBodyWeekly": "{{label}} की साप्ताहिक रिपोर्ट {{time}} तक देय है।",
-    "missing": ": रिपोर्ट छूटी, शिफ़्ट {{time}} पर ख़त्म हुई",
+    "missing": ": रिपोर्ट छूटी, शिफ़्ट ख़त्म हुई ({{time}})",
     "due": ": रिपोर्ट {{left}} में देय, {{time}} पर",
     "leftMinutes": "{{count}} मिनट",
     "leftHours": "{{hours}} घंटे",
@@ -1499,7 +1499,7 @@
     "cannotStart": "शुरू नहीं हो सकता: {{reason}}",
     "onPort": ":{{port}} पर",
     "runningPlain": "चल रहा",
-    "since": ", {{time}} से",
+    "since": ", {{since}}",
     "buildLog": "बिल्ड लॉग",
     "runLog": "रन लॉग",
     "logAria": "{{name}} लॉग"
@@ -1557,7 +1557,7 @@
     "startingOn": ":{{port}} पर शुरू हो रहा है…",
     "startingOnStep": ":{{port}} पर शुरू हो रहा है… {{step}}",
     "runBy": "बोर्ड द्वारा :{{port}} पर चलाया गया",
-    "runBySince": "बोर्ड द्वारा :{{port}} पर चलाया गया, {{time}} से",
+    "runBySince": "बोर्ड द्वारा :{{port}} पर चलाया गया, {{since}}",
     "failed": "विफल: {{reason}}",
     "stoppedReason": "रुका: {{reason}}",
     "stopAllRuns": "सब रोकें"
@@ -2434,13 +2434,13 @@
     "lastWord": "आख़िरी ख़बर {{duration}} पहले",
     "noWordYet": "अभी कोई ख़बर नहीं",
     "why": {
-      "inStage": "{{stage}} में, {{time}} से किसी एजेंट की ख़बर नहीं",
-      "waitingOn": "{{on}} की प्रतीक्षा में, {{time}} से किसी की ख़बर नहीं",
-      "nothingOpen": "{{time}} से कुछ खुला नहीं",
+      "inStage": "{{stage}} में, {{since}} किसी एजेंट की ख़बर नहीं",
+      "waitingOn": "{{on}} की प्रतीक्षा में, {{since}} किसी की ख़बर नहीं",
+      "nothingOpen": "{{since}} कुछ खुला नहीं",
       "work": "काम",
-      "ended": "{{time}} पर {{phase}} ख़त्म होने के बाद से कुछ खुला नहीं",
-      "endedQuote": "{{time}} पर {{phase}} ख़त्म होने के बाद से कुछ खुला नहीं ('{{quote}}')",
-      "noProgress": "{{time}} से कोई प्रगति पोस्ट नहीं"
+      "ended": "{{phase}} ख़त्म होने ({{time}}) के बाद से कुछ खुला नहीं",
+      "endedQuote": "{{phase}} ख़त्म होने ({{time}}, '{{quote}}') के बाद से कुछ खुला नहीं",
+      "noProgress": "{{since}} कोई प्रगति पोस्ट नहीं"
     },
     "verb": {
       "spec": "spec लिख रहा",

@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { shared } from '#/i18n'
 import { DEFAULT_STAGES } from '#/lib/constants'
@@ -58,8 +58,13 @@ const events = () => [
 ]
 
 describe('segment labels', () => {
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(at('11:00')) }))
+  afterEach(() => void vi.useRealTimers())
+
   it('give a segment the close at its last signal, not "now", once the ticket is no longer live', () => {
     // Viewed days later: the work the lease closed ends at its last signal, 11:20, not at the last event.
+    // Its day is named once: an hour alone would read as today's.
+    vi.setSystemTime(Date.parse(at('12:00', '2026-10-24')))
     const t = buildTimeline([...events(), event('heartbeat', '11:20')], {
       now: Date.parse(at('12:00', '2026-10-24')),
       stages: DEFAULT_STAGES,
@@ -71,10 +76,14 @@ describe('segment labels', () => {
     const [wait] = t.waits
     expect(span).toMatchObject({ open: false, autoClosed: true, end: at('11:20') })
     expect(spanLabel(span!, t.live)).toBe(
-      `build by claude, ${clock(at('10:00'))} to ${clock(at('11:20'))}, 1 h 20 min`,
+      `build by claude, Oct 20, ${clock(at('10:00'))} to ${clock(at('11:20'))}, 1 h 20 min`,
     )
     expect(waitLabel(wait!, t.live)).toBe(
-      `wait: lock (claude), ${clock(at('10:30'))} to ${clock(at('11:20'))}, 50 min`,
+      `wait: lock (claude), Oct 20, ${clock(at('10:30'))} to ${clock(at('11:20'))}, 50 min`,
+    )
+    // A run over midnight says the day of its end as well.
+    expect(spanLabel({ ...span!, end: at('09:00', '2026-10-21') }, t.live)).toBe(
+      `build by claude, Oct 20, ${clock(at('10:00'))} to Oct 21, ${clock(at('09:00'))}, 23 h`,
     )
   })
 
@@ -246,6 +255,31 @@ describe('collapsed periods on the chart', () => {
     expect(html).toContain(`>${clock(at('09:00'))}<`)
     expect(html).not.toContain(`>${clock(at('12:00'))}<`)
     expect(html).not.toContain(`>${clock(at('10:00'))}<`)
+  })
+})
+
+describe('the hours of the axis', () => {
+  it('name their day once when it is another one than today', () => {
+    const opened = event('span_start', '09:00', { phase: 'build' })
+    const evs = [opened, event('span_end', '14:00', { phase: 'build', refId: opened.id })]
+    const labels = (now: string) => {
+      const timeline = buildTimeline(evs, {
+        now: Date.parse(now),
+        stages: DEFAULT_STAGES,
+        ticket: ticket({ status: 'done', createdAt: at('09:00') }),
+        stallMinutes: 30,
+      })
+      const html = renderToStaticMarkup(createElement(WorkTimelineBar, { timeline }))
+      return [...html.matchAll(/>([^<>]*\d\d:\d\d [AP]M)<\/span>/g)].map((m) => m[1])
+    }
+    const today = labels(at('15:00'))
+    expect(today.length).toBeGreaterThan(2)
+    expect(today[0]).toBe(clock(at('09:00')))
+    // Four days later: the first hour says which day, the others follow from it.
+    const later = labels(at('15:00', '2026-10-24'))
+    expect(later[0]).toBe(`Oct 20 ${today[0]}`)
+    expect(later.slice(1).filter((l) => /Oct/.test(l!))).toEqual([])
+    expect(later.length).toBeGreaterThan(1)
   })
 })
 

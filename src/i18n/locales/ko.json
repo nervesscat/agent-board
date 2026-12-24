@@ -922,7 +922,7 @@
     "notifyTitleMissing": "{{project}}: 보고서 누락",
     "notifyBodyDaily": "{{label}} 일일 보고서 마감 시각: {{time}}",
     "notifyBodyWeekly": "{{label}} 주간 보고서 마감 시각: {{time}}",
-    "missing": ": 보고서 누락, 근무가 {{time}}에 끝났어요",
+    "missing": ": 보고서 누락, 근무가 끝났어요({{time}})",
     "due": ": 보고서 마감까지 {{left}}, {{time}}",
     "leftMinutes": "{{count}}분",
     "leftHours": "{{hours}}시간",
@@ -1456,7 +1456,7 @@
     "cannotStart": "시작할 수 없어요: {{reason}}",
     "onPort": ":{{port}}에서",
     "runningPlain": "실행 중",
-    "since": ", {{time}}부터",
+    "since": ", {{since}}",
     "buildLog": "빌드 로그",
     "runLog": "실행 로그",
     "logAria": "{{name}} 로그"
@@ -1512,7 +1512,7 @@
     "startingOn": ":{{port}}에서 시작 중…",
     "startingOnStep": ":{{port}}에서 시작 중… {{step}}",
     "runBy": "보드가 :{{port}}에서 실행 중",
-    "runBySince": "보드가 :{{port}}에서 실행 중, {{time}}부터",
+    "runBySince": "보드가 :{{port}}에서 실행 중, {{since}}",
     "failed": "실패: {{reason}}",
     "stoppedReason": "중지됨: {{reason}}",
     "stopAllRuns": "모두 중지"
@@ -2370,13 +2370,13 @@
     "lastWord": "마지막 소식 {{duration}} 전",
     "noWordYet": "아직 소식 없음",
     "why": {
-      "inStage": "{{stage}}에서, {{time}} 이후 에이전트의 소식 없음",
-      "waitingOn": "{{on}} 대기 중, {{time}} 이후 소식 없음",
-      "nothingOpen": "{{time}} 이후 열린 것 없음",
+      "inStage": "{{stage}}에서, {{since}} 에이전트의 소식 없음",
+      "waitingOn": "{{on}} 대기 중, {{since}} 소식 없음",
+      "nothingOpen": "{{since}} 열린 것 없음",
       "work": "작업",
       "ended": "{{phase}} 종료({{time}}) 이후 열린 것 없음",
-      "endedQuote": "{{phase}} 종료({{time}}) 이후 열린 것 없음('{{quote}}')",
-      "noProgress": "{{time}} 이후 진행 게시물 없음"
+      "endedQuote": "{{phase}} 종료({{time}}, '{{quote}}') 이후 열린 것 없음",
+      "noProgress": "{{since}} 진행 게시물 없음"
     },
     "verb": {
       "spec": "명세 작성 중",

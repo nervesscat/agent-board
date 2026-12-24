@@ -274,7 +274,7 @@ test('a stalled build says why, and a wait pairs into one row with its duration'
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'no-word')
   await expect(line).toHaveAccessibleName(/No word (39|40)m/)
-  await expectTooltip(line, /nothing open since the build ended at/)
+  await expectTooltip(line, /nothing open since the build ended \(/)
   await card.getByRole('button', { name: 'Show more' }).click()
   const events = card.getByRole('list', { name: 'Timeline story' })
   await expect(events).toContainText('waited for spec · 1 min 25 s: spec approved')

@@ -955,7 +955,7 @@
     "notifyTitleMissing": "{{project}}: brak raportu",
     "notifyBodyDaily": "Raport dzienny za {{label}} trzeba oddać o {{time}}.",
     "notifyBodyWeekly": "Raport tygodniowy za {{label}} trzeba oddać o {{time}}.",
-    "missing": ": brak raportu, zmiana skończyła się o {{time}}",
+    "missing": ": brak raportu, zmiana się skończyła ({{time}})",
     "due": ": raport do oddania za {{left}}, o {{time}}",
     "leftMinutes": "{{count}} min",
     "leftHours": "{{hours}} godz.",
@@ -1583,7 +1583,7 @@
     "cannotStart": "Nie można uruchomić: {{reason}}",
     "onPort": "Na :{{port}}",
     "runningPlain": "Działa",
-    "since": ", od {{time}}",
+    "since": ", {{since}}",
     "buildLog": "log budowania",
     "runLog": "log działania",
     "logAria": "Log: {{name}}",
@@ -1643,7 +1643,7 @@
     "startingOn": "Uruchamianie na :{{port}}…",
     "startingOnStep": "Uruchamianie na :{{port}}… {{step}}",
     "runBy": "Uruchomione przez tablicę na :{{port}}",
-    "runBySince": "Uruchomione przez tablicę na :{{port}}, od {{time}}",
+    "runBySince": "Uruchomione przez tablicę na :{{port}}, {{since}}",
     "failed": "Niepowodzenie: {{reason}}",
     "stoppedReason": "Zatrzymano: {{reason}}",
     "stopAllRuns": "Zatrzymaj wszystkie",
@@ -2562,13 +2562,13 @@
     "lastWord": "ostatnia wieść {{duration}} temu",
     "noWordYet": "jeszcze brak wieści",
     "why": {
-      "inStage": "w {{stage}}, brak wieści od agenta od {{time}}",
-      "waitingOn": "czeka na {{on}}, brak wieści od {{time}}",
-      "nothingOpen": "nic otwartego od {{time}}",
+      "inStage": "w {{stage}}, brak wieści od agenta {{since}}",
+      "waitingOn": "czeka na {{on}}, brak wieści {{since}}",
+      "nothingOpen": "nic otwartego {{since}}",
       "work": "praca",
-      "ended": "nic otwartego od zakończenia {{phase}} o {{time}}",
-      "endedQuote": "nic otwartego od zakończenia {{phase}} o {{time}} („{{quote}}”)",
-      "noProgress": "brak wpisu o postępie od {{time}}"
+      "ended": "nic otwartego od zakończenia {{phase}} ({{time}})",
+      "endedQuote": "nic otwartego od zakończenia {{phase}} ({{time}}, „{{quote}}”)",
+      "noProgress": "brak wpisu o postępie {{since}}"
     },
     "verb": {
       "spec": "Specyfikowanie",
@@ -3595,7 +3595,7 @@
   },
   "connection": {
     "lost": "CrossBoard nie odpowiada",
-    "old": "Ta strona jest z godziny {{time}}. Trwa ponawianie próby…"
+    "old": "Ta strona jest nieaktualna ({{time}}). Trwa ponawianie próby…"
   },
   "lookText": {
     "aero": "Lśniące, półprzezroczyste panele i miękkie gradienty w stylu pulpitów z końca lat 2000.",

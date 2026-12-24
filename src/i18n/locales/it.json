@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}}: report mancante",
     "notifyBodyDaily": "Il report giornaliero di {{label}} scade alle {{time}}.",
     "notifyBodyWeekly": "Il report settimanale di {{label}} scade alle {{time}}.",
-    "missing": ": report mancante, il turno è finito alle {{time}}",
+    "missing": ": report mancante, il turno è finito ({{time}})",
     "due": ": report in scadenza tra {{left}}, alle {{time}}",
     "leftMinutes": "{{count}} min",
     "leftHours": "{{hours}} h",
@@ -1499,7 +1499,7 @@
     "cannotStart": "Impossibile avviare: {{reason}}",
     "onPort": "Su :{{port}}",
     "runningPlain": "In esecuzione",
-    "since": ", dalle {{time}}",
+    "since": ", {{since}}",
     "buildLog": "log di build",
     "runLog": "log di esecuzione",
     "logAria": "Log di {{name}}"
@@ -1557,7 +1557,7 @@
     "startingOn": "Avvio su :{{port}}…",
     "startingOnStep": "Avvio su :{{port}}… {{step}}",
     "runBy": "Eseguita dalla bacheca su :{{port}}",
-    "runBySince": "Eseguita dalla bacheca su :{{port}}, dalle {{time}}",
+    "runBySince": "Eseguita dalla bacheca su :{{port}}, {{since}}",
     "failed": "Non riuscita: {{reason}}",
     "stoppedReason": "Fermata: {{reason}}",
     "stopAllRuns": "Ferma tutte"
@@ -2434,13 +2434,13 @@
     "lastWord": "ultimo segnale {{duration}} fa",
     "noWordYet": "ancora nessun segnale",
     "why": {
-      "inStage": "in {{stage}}, nessun agente si fa sentire dalle {{time}}",
-      "waitingOn": "in attesa di {{on}}, nessuno si fa sentire dalle {{time}}",
-      "nothingOpen": "niente di aperto dalle {{time}}",
+      "inStage": "in {{stage}}, nessun agente si fa sentire {{since}}",
+      "waitingOn": "in attesa di {{on}}, nessuno si fa sentire {{since}}",
+      "nothingOpen": "niente di aperto {{since}}",
       "work": "lavoro",
-      "ended": "niente di aperto da quando {{phase}} è finito alle {{time}}",
-      "endedQuote": "niente di aperto da quando {{phase}} è finito alle {{time}} ('{{quote}}')",
-      "noProgress": "nessun post di avanzamento dalle {{time}}"
+      "ended": "niente di aperto da quando {{phase}} è finito ({{time}})",
+      "endedQuote": "niente di aperto da quando {{phase}} è finito ({{time}}, '{{quote}}')",
+      "noProgress": "nessun post di avanzamento {{since}}"
     },
     "verb": {
       "spec": "Specifica",
@@ -3416,7 +3416,7 @@
   },
   "connection": {
     "lost": "CrossBoard non risponde",
-    "old": "Questa pagina è delle {{time}}. Nuovo tentativo in corso…"
+    "old": "Questa pagina non è aggiornata ({{time}}). Nuovo tentativo in corso…"
   },
   "lookText": {
     "aero": "Pannelli lucidi e traslucidi con sfumature morbide, nello stile dei desktop di fine anni 2000.",

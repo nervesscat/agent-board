@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}}: relatório faltando",
     "notifyBodyDaily": "O relatório diário de {{label}} vence às {{time}}.",
     "notifyBodyWeekly": "O relatório semanal de {{label}} vence às {{time}}.",
-    "missing": ": relatório faltando, o turno terminou às {{time}}",
+    "missing": ": relatório faltando, o turno terminou ({{time}})",
     "due": ": relatório vence em {{left}}, às {{time}}",
     "leftMinutes": "{{count}} min",
     "leftHours": "{{hours}} h",
@@ -1499,7 +1499,7 @@
     "cannotStart": "Não é possível iniciar: {{reason}}",
     "onPort": "Na :{{port}}",
     "runningPlain": "Em execução",
-    "since": ", desde {{time}}",
+    "since": ", {{since}}",
     "buildLog": "log de compilação",
     "runLog": "log de execução",
     "logAria": "Log de {{name}}"
@@ -1557,7 +1557,7 @@
     "startingOn": "Iniciando em :{{port}}…",
     "startingOnStep": "Iniciando em :{{port}}… {{step}}",
     "runBy": "Executado pelo quadro em :{{port}}",
-    "runBySince": "Executado pelo quadro em :{{port}}, desde {{time}}",
+    "runBySince": "Executado pelo quadro em :{{port}}, {{since}}",
     "failed": "Falhou: {{reason}}",
     "stoppedReason": "Parado: {{reason}}",
     "stopAllRuns": "Parar todos"
@@ -2434,13 +2434,13 @@
     "lastWord": "última notícia há {{duration}}",
     "noWordYet": "sem notícias ainda",
     "why": {
-      "inStage": "em {{stage}}, nenhum agente deu notícias desde {{time}}",
-      "waitingOn": "esperando {{on}}, ninguém deu notícias desde {{time}}",
-      "nothingOpen": "nada aberto desde {{time}}",
+      "inStage": "em {{stage}}, nenhum agente deu notícias {{since}}",
+      "waitingOn": "esperando {{on}}, ninguém deu notícias {{since}}",
+      "nothingOpen": "nada aberto {{since}}",
       "work": "trabalho",
-      "ended": "nada aberto desde que {{phase}} terminou às {{time}}",
-      "endedQuote": "nada aberto desde que {{phase}} terminou às {{time}} (“{{quote}}”)",
-      "noProgress": "nenhuma publicação de progresso desde {{time}}"
+      "ended": "nada aberto desde que {{phase}} terminou ({{time}})",
+      "endedQuote": "nada aberto desde que {{phase}} terminou ({{time}}, “{{quote}}”)",
+      "noProgress": "nenhuma publicação de progresso {{since}}"
     },
     "verb": {
       "spec": "Especificando",
@@ -3416,7 +3416,7 @@
   },
   "connection": {
     "lost": "O CrossBoard não responde",
-    "old": "Esta página é das {{time}}. Tentando de novo…"
+    "old": "Esta página não está atualizada ({{time}}). Tentando de novo…"
   },
   "lookText": {
     "aero": "Painéis brilhantes e translúcidos com degradês suaves, no estilo dos desktops do fim dos anos 2000.",

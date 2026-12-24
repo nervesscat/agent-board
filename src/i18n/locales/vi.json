@@ -922,7 +922,7 @@
     "notifyTitleMissing": "{{project}}: thiếu báo cáo",
     "notifyBodyDaily": "Báo cáo ngày cho {{label}} đến hạn lúc {{time}}.",
     "notifyBodyWeekly": "Báo cáo tuần cho {{label}} đến hạn lúc {{time}}.",
-    "missing": ": thiếu báo cáo, ca làm việc đã kết thúc lúc {{time}}",
+    "missing": ": thiếu báo cáo, ca làm việc đã kết thúc ({{time}})",
     "due": ": báo cáo đến hạn sau {{left}}, lúc {{time}}",
     "leftMinutes": "{{count}} phút",
     "leftHours": "{{hours}} giờ",
@@ -1456,7 +1456,7 @@
     "cannotStart": "Không khởi động được: {{reason}}",
     "onPort": "Trên :{{port}}",
     "runningPlain": "Đang chạy",
-    "since": ", từ {{time}}",
+    "since": ", {{since}}",
     "buildLog": "log build",
     "runLog": "log chạy",
     "logAria": "Log của {{name}}"
@@ -1512,7 +1512,7 @@
     "startingOn": "Đang khởi động trên :{{port}}…",
     "startingOnStep": "Đang khởi động trên :{{port}}… {{step}}",
     "runBy": "Board chạy trên :{{port}}",
-    "runBySince": "Board chạy trên :{{port}}, từ {{time}}",
+    "runBySince": "Board chạy trên :{{port}}, {{since}}",
     "failed": "Thất bại: {{reason}}",
     "stoppedReason": "Đã dừng: {{reason}}",
     "stopAllRuns": "Dừng tất cả"
@@ -2370,13 +2370,13 @@
     "lastWord": "tin cuối {{duration}} trước",
     "noWordYet": "chưa có tin",
     "why": {
-      "inStage": "trong {{stage}}, không nghe tin từ agent nào kể từ {{time}}",
-      "waitingOn": "đang chờ {{on}}, không nghe tin từ ai kể từ {{time}}",
-      "nothingOpen": "không có gì mở kể từ {{time}}",
+      "inStage": "trong {{stage}}, không nghe tin từ agent nào kể {{since}}",
+      "waitingOn": "đang chờ {{on}}, không nghe tin từ ai kể {{since}}",
+      "nothingOpen": "không có gì mở kể {{since}}",
       "work": "công việc",
-      "ended": "không có gì mở kể từ khi {{phase}} kết thúc lúc {{time}}",
-      "endedQuote": "không có gì mở kể từ khi {{phase}} kết thúc lúc {{time}} ('{{quote}}')",
-      "noProgress": "không có bài tiến độ nào kể từ {{time}}"
+      "ended": "không có gì mở kể từ khi {{phase}} kết thúc ({{time}})",
+      "endedQuote": "không có gì mở kể từ khi {{phase}} kết thúc ({{time}}, '{{quote}}')",
+      "noProgress": "không có bài tiến độ nào kể {{since}}"
     },
     "verb": {
       "spec": "Đang viết spec",

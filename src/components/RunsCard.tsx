@@ -24,7 +24,7 @@ import {
   type Workspace,
   type WorkspacePreview,
 } from '#/lib/api'
-import { clock } from '#/lib/format'
+import { clockOn, sinceClock } from '#/lib/format'
 import { previewOpenLinks } from '#/lib/previewLinks'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
 import { projectTabSearch } from '#/lib/settingsTabs'
@@ -463,12 +463,12 @@ function RunRow({
       {s && (
         <div className="text-xs text-muted-foreground">
           {s.status === 'running' &&
-            `${t(s.port ? 'runsCard.onPort' : 'runsCard.runningPlain', { port: s.port })}${s.runningAt ? t('runsCard.since', { time: clock(s.runningAt) }) : ''} · `}
+            `${t(s.port ? 'runsCard.onPort' : 'runsCard.runningPlain', { port: s.port })}${s.runningAt ? t('runsCard.since', { since: sinceClock(s.runningAt) }) : ''} · `}
           {s.status === 'failed' && <span className="text-destructive">{s.reason} · </span>}
           {s.status === 'stopped' && s.reason && (
             <>
               {s.reason.charAt(0).toUpperCase() + s.reason.slice(1)}
-              {s.stoppedAt && ` (${clock(s.stoppedAt)})`} ·{' '}
+              {s.stoppedAt && ` (${clockOn(s.stoppedAt)})`} ·{' '}
             </>
           )}
           {log('build', t('runsCard.buildLog'))} · {log('server', t('runsCard.runLog'))}

@@ -19,7 +19,7 @@ import {
   type PreviewState,
 } from '#/lib/api'
 import { PREVIEW_LIMIT } from '#/lib/constants'
-import { clock } from '#/lib/format'
+import { clock, clockOn, sinceClock } from '#/lib/format'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
 import { useUnsaved } from '#/lib/unsaved'
 import { cn } from '#/lib/utils'
@@ -262,7 +262,7 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
     return (
       <div className="text-xs text-muted-foreground">
         {m.runningAt
-          ? t('previews.runBySince', { port: m.port, time: clock(m.runningAt) })
+          ? t('previews.runBySince', { port: m.port, since: sinceClock(m.runningAt) })
           : t('previews.runBy', { port: m.port })}{' '}
         · {log('server', t('previews.serverLog'))}
       </div>
@@ -288,7 +288,7 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
         : m.reason
           ? t('previews.stoppedReason', { reason: m.reason })
           : t('runsCard.status.stopped')}
-      {m.stoppedAt && ` (${clock(m.stoppedAt)})`}
+      {m.stoppedAt && ` (${clockOn(m.stoppedAt)})`}
     </div>
   )
 }

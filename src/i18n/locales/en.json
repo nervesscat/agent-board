@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}}: report missing",
     "notifyBodyDaily": "The daily report for {{label}} is due at {{time}}.",
     "notifyBodyWeekly": "The weekly report for {{label}} is due at {{time}}.",
-    "missing": ": report missing, the shift ended at {{time}}",
+    "missing": ": report missing, the shift ended ({{time}})",
     "due": ": report due in {{left}}, at {{time}}",
     "leftMinutes": "{{count}} min",
     "leftHours": "{{hours}} h",
@@ -1499,7 +1499,7 @@
     "cannotStart": "Cannot start: {{reason}}",
     "onPort": "On :{{port}}",
     "runningPlain": "Running",
-    "since": ", since {{time}}",
+    "since": ", {{since}}",
     "buildLog": "build log",
     "runLog": "run log",
     "logAria": "{{name}} log"
@@ -1557,7 +1557,7 @@
     "startingOn": "Starting on :{{port}}…",
     "startingOnStep": "Starting on :{{port}}… {{step}}",
     "runBy": "Run by the board on :{{port}}",
-    "runBySince": "Run by the board on :{{port}}, since {{time}}",
+    "runBySince": "Run by the board on :{{port}}, {{since}}",
     "failed": "Failed: {{reason}}",
     "stoppedReason": "Stopped: {{reason}}",
     "stopAllRuns": "Stop all"
@@ -2434,13 +2434,13 @@
     "lastWord": "last word {{duration}} ago",
     "noWordYet": "no word yet",
     "why": {
-      "inStage": "in {{stage}}, no agent heard from since {{time}}",
-      "waitingOn": "waiting on {{on}}, nobody heard from since {{time}}",
-      "nothingOpen": "nothing open since {{time}}",
+      "inStage": "in {{stage}}, no agent heard from {{since}}",
+      "waitingOn": "waiting on {{on}}, nobody heard from {{since}}",
+      "nothingOpen": "nothing open {{since}}",
       "work": "work",
-      "ended": "nothing open since the {{phase}} ended at {{time}}",
-      "endedQuote": "nothing open since the {{phase}} ended at {{time}} ('{{quote}}')",
-      "noProgress": "no progress post since {{time}}"
+      "ended": "nothing open since the {{phase}} ended ({{time}})",
+      "endedQuote": "nothing open since the {{phase}} ended ({{time}}, '{{quote}}')",
+      "noProgress": "no progress post {{since}}"
     },
     "verb": {
       "spec": "Specifying",

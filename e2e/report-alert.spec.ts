@@ -152,7 +152,7 @@ test('after the shift ended without a report the banner says it is missing', asy
   await remind(human, project, 'missing')
   try {
     await page.goto('/')
-    await expect(reminder(page, project)).toContainText('report missing, the shift ended at')
+    await expect(reminder(page, project)).toContainText('report missing, the shift ended (')
     await expect(reminder(page, project)).not.toContainText('due in')
   } finally {
     await quiet(human, project)

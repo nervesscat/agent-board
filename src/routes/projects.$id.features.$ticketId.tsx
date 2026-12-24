@@ -52,8 +52,6 @@ import type { TFunction } from 'i18next'
 import { toast } from 'sonner'
 import { Trans, useTranslation } from 'react-i18next'
 
-import { currentLocale } from '#/i18n'
-
 import { Actor, useActorKinds } from '#/components/Actor'
 import { AnnotateImage, useAnnotations } from '#/components/AnnotateImage'
 import { ComplexitySelect } from '#/components/Complexity'
@@ -132,7 +130,7 @@ import {
   type UpdateRow,
 } from '#/lib/api'
 import { useDraft } from '#/lib/draft'
-import { ago, agoLong, clock, shortSha, stamp } from '#/lib/format'
+import { ago, agoLong, clockOn, shortSha, stamp } from '#/lib/format'
 import {
   laneStageOrder,
   type LaneFilter,
@@ -2966,7 +2964,6 @@ function TimelineRow({
   children: ReactNode
 }) {
   useContext(TimelineMinute)
-  const today = new Date(at).toDateString() === new Date().toDateString()
   return (
     <li
       data-flip={flip}
@@ -2980,14 +2977,7 @@ function TimelineRow({
         >
           {agoLong(at)}
           <span className="block text-[11px]" suppressHydrationWarning>
-            {today
-              ? clock(at)
-              : new Date(at).toLocaleString(currentLocale(), {
-                  month: 'short',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+            {clockOn(at)}
           </span>
         </time>
       </Tip>

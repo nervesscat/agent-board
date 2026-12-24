@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next'
 
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
-import { currentLocale } from '#/i18n'
 import { get, type ReportDueList } from '#/lib/api'
+import { clock, clockOn } from '#/lib/format'
 import { forgetAbsent, notified, remember, reminderKey } from '#/lib/reportDueNotified'
 import { periodLabel } from '#/lib/reports'
 import { useHydrated } from '#/lib/useHydrated'
@@ -97,7 +97,7 @@ export function ReportDueBanner() {
                 >
                   <span className="font-medium">{d.project}</span>
                   {missing
-                    ? t('reportDue.missing', { time: clock(d.dueAt) })
+                    ? t('reportDue.missing', { time: clockOn(d.dueAt, now) })
                     : t('reportDue.due', { left: left(Date.parse(d.dueAt) - now, t), time: clock(d.dueAt) })}
                 </Link>
                 <Tip content={t('reportDue.settings')}>
@@ -183,9 +183,6 @@ const permissionNow = (): NotificationPermission | 'unsupported' =>
   typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
 const useNotificationPermission = () =>
   useSyncExternalStore(subscribe, permissionNow, () => 'unsupported' as const)
-
-const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' })
 
 /** "25 min", "1 h 20 min". */
 function left(ms: number, t: TFunction) {

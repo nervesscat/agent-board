@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}}: నివేదిక లేదు",
     "notifyBodyDaily": "{{label}} రోజువారీ నివేదిక గడువు {{time}}.",
     "notifyBodyWeekly": "{{label}} వారపు నివేదిక గడువు {{time}}.",
-    "missing": ": నివేదిక లేదు, షిఫ్ట్ {{time}}కి ముగిసింది",
+    "missing": ": నివేదిక లేదు, షిఫ్ట్ ముగిసింది ({{time}})",
     "due": ": నివేదిక {{left}}లో, {{time}}కి గడువు",
     "leftMinutes": "{{count}} నిమి.",
     "leftHours": "{{hours}} గం.",
@@ -1499,7 +1499,7 @@
     "cannotStart": "ప్రారంభించలేము: {{reason}}",
     "onPort": ":{{port}}పై",
     "runningPlain": "నడుస్తోంది",
-    "since": ", {{time}} నుండి",
+    "since": ", {{since}}",
     "buildLog": "బిల్డ్ లాగ్",
     "runLog": "రన్ లాగ్",
     "logAria": "{{name}} లాగ్"
@@ -1557,7 +1557,7 @@
     "startingOn": ":{{port}}పై మొదలవుతోంది…",
     "startingOnStep": ":{{port}}పై మొదలవుతోంది… {{step}}",
     "runBy": "బోర్డ్ :{{port}}పై నడుపుతోంది",
-    "runBySince": "బోర్డ్ :{{port}}పై నడుపుతోంది, {{time}} నుండి",
+    "runBySince": "బోర్డ్ :{{port}}పై నడుపుతోంది, {{since}}",
     "failed": "విఫలమైంది: {{reason}}",
     "stoppedReason": "ఆగింది: {{reason}}",
     "stopAllRuns": "అన్నీ ఆపు"
@@ -2434,13 +2434,13 @@
     "lastWord": "చివరి మాట {{duration}} క్రితం",
     "noWordYet": "ఇంకా సమాచారం లేదు",
     "why": {
-      "inStage": "{{stage}}లో, {{time}} నుండి ఏ ఏజెంట్ నుండి సమాచారం లేదు",
-      "waitingOn": "{{on}} కోసం వేచి ఉంది, {{time}} నుండి ఎవరి నుండీ సమాచారం లేదు",
-      "nothingOpen": "{{time}} నుండి ఏదీ తెరిచి లేదు",
+      "inStage": "{{stage}}లో, {{since}} ఏ ఏజెంట్ నుండి సమాచారం లేదు",
+      "waitingOn": "{{on}} కోసం వేచి ఉంది, {{since}} ఎవరి నుండీ సమాచారం లేదు",
+      "nothingOpen": "{{since}} ఏదీ తెరిచి లేదు",
       "work": "పని",
-      "ended": "{{phase}} {{time}}కి ముగిసినప్పటి నుండి ఏదీ తెరిచి లేదు",
-      "endedQuote": "{{phase}} {{time}}కి ముగిసినప్పటి నుండి ఏదీ తెరిచి లేదు (‘{{quote}}’)",
-      "noProgress": "{{time}} నుండి పురోగతి పోస్ట్ లేదు"
+      "ended": "{{phase}} ముగిసినప్పటి నుండి ({{time}}) ఏదీ తెరిచి లేదు",
+      "endedQuote": "{{phase}} ముగిసినప్పటి నుండి ({{time}}, ‘{{quote}}’) ఏదీ తెరిచి లేదు",
+      "noProgress": "{{since}} పురోగతి పోస్ట్ లేదు"
     },
     "verb": {
       "spec": "స్పెసిఫై చేస్తోంది",

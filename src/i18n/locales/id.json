@@ -922,7 +922,7 @@
     "notifyTitleMissing": "{{project}}: laporan belum ada",
     "notifyBodyDaily": "Laporan harian untuk {{label}} jatuh tempo pukul {{time}}.",
     "notifyBodyWeekly": "Laporan mingguan untuk {{label}} jatuh tempo pukul {{time}}.",
-    "missing": ": laporan belum ada, shift berakhir pukul {{time}}",
+    "missing": ": laporan belum ada, shift sudah berakhir ({{time}})",
     "due": ": laporan jatuh tempo dalam {{left}}, pukul {{time}}",
     "leftMinutes": "{{count}} mnt",
     "leftHours": "{{hours}} j",
@@ -1456,7 +1456,7 @@
     "cannotStart": "Tidak bisa dimulai: {{reason}}",
     "onPort": "Di :{{port}}",
     "runningPlain": "Berjalan",
-    "since": ", sejak {{time}}",
+    "since": ", {{since}}",
     "buildLog": "log build",
     "runLog": "log eksekusi",
     "logAria": "Log {{name}}"
@@ -1512,7 +1512,7 @@
     "startingOn": "Memulai di :{{port}}…",
     "startingOnStep": "Memulai di :{{port}}… {{step}}",
     "runBy": "Dijalankan papan di :{{port}}",
-    "runBySince": "Dijalankan papan di :{{port}}, sejak {{time}}",
+    "runBySince": "Dijalankan papan di :{{port}}, {{since}}",
     "failed": "Gagal: {{reason}}",
     "stoppedReason": "Dihentikan: {{reason}}",
     "stopAllRuns": "Hentikan semua"
@@ -2370,13 +2370,13 @@
     "lastWord": "kabar terakhir {{duration}} lalu",
     "noWordYet": "belum ada kabar",
     "why": {
-      "inStage": "di {{stage}}, tidak ada kabar dari agen sejak {{time}}",
-      "waitingOn": "menunggu {{on}}, tidak ada kabar sejak {{time}}",
-      "nothingOpen": "tidak ada yang terbuka sejak {{time}}",
+      "inStage": "di {{stage}}, tidak ada kabar dari agen {{since}}",
+      "waitingOn": "menunggu {{on}}, tidak ada kabar {{since}}",
+      "nothingOpen": "tidak ada yang terbuka {{since}}",
       "work": "pekerjaan",
-      "ended": "tidak ada yang terbuka sejak {{phase}} berakhir pukul {{time}}",
-      "endedQuote": "tidak ada yang terbuka sejak {{phase}} berakhir pukul {{time}} ('{{quote}}')",
-      "noProgress": "tidak ada kiriman kemajuan sejak {{time}}"
+      "ended": "tidak ada yang terbuka sejak {{phase}} berakhir ({{time}})",
+      "endedQuote": "tidak ada yang terbuka sejak {{phase}} berakhir ({{time}}, '{{quote}}')",
+      "noProgress": "tidak ada kiriman kemajuan {{since}}"
     },
     "verb": {
       "spec": "Menyusun spesifikasi",
@@ -3328,7 +3328,7 @@
   },
   "connection": {
     "lost": "CrossBoard tidak merespons",
-    "old": "Halaman ini dari pukul {{time}}. Mencoba lagi…"
+    "old": "Halaman ini belum diperbarui ({{time}}). Mencoba lagi…"
   },
   "lookText": {
     "aero": "Panel mengilap tembus pandang dan gradasi lembut, bergaya desktop akhir 2000-an.",

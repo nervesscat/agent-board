@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { shared } from '#/i18n'
 
-import { ago, agoLong, formatNumber, stamp, clock, fileSize } from './format'
+import { ago, agoLong, clock, clockOn, fileSize, formatNumber, sinceClock, stamp } from './format'
 
 const NOW = new Date('2026-11-21T12:00:00Z')
 const before = (ms: number) => new Date(NOW.getTime() - ms).toISOString()
@@ -96,6 +96,23 @@ describe('times, dates and numbers follow the language', () => {
     // A Spanish browser picks Spanish; a pick of English over it keeps English formats.
     await at('en', ['es-MX'])
     expect(formatNumber(1234.5)).toBe('1,234.5')
+  })
+
+  it('gives an hour its day when it is another one than today', async () => {
+    await at('en')
+    vi.setSystemTime(new Date('2026-03-05T18:00:00'))
+    expect(clockOn('2026-03-05T15:30:00')).toBe('03:30 PM')
+    expect(clockOn('2026-03-04T15:30:00')).toBe('Mar 4, 03:30 PM')
+    expect(clockOn('2025-12-03T15:30:00')).toMatch(/^Dec 3, 2025, 03:30 PM$/)
+    // The end of a period, read beside its start.
+    expect(clockOn('2026-03-04T17:00:00', '2026-03-04T15:30:00')).toBe('05:00 PM')
+    expect(clockOn('2026-03-05T09:00:00', '2026-03-04T15:30:00')).toBe('Mar 5, 09:00 AM')
+    expect(sinceClock('2026-03-05T15:30:00')).toBe('since 03:30 PM')
+    expect(sinceClock('2026-03-04T15:30:00')).toBe('since Mar 4, 03:30 PM')
+    // Each language's own words around an hour and around a day.
+    await shared.changeLanguage('it')
+    expect(sinceClock('2026-03-05T15:30:00')).toBe('dalle 15:30')
+    expect(sinceClock('2026-03-04T15:30:00')).toBe('dal 4 mar, 15:30')
   })
 
   it("writes numbers with the language's separators", async () => {

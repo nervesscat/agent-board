@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 
 import { NoAnswerError, get, type Me } from '#/lib/api'
 import { ASK_AGAIN_MS } from '#/lib/connection'
-import { clock } from '#/lib/format'
+import { clockOn } from '#/lib/format'
 
 /**
  * While the board does not answer (it is starting again, the laptop woke up before its network did, a phone is
@@ -65,7 +65,7 @@ export function ConnectionNotice() {
   useEffect(() => {
     if (!lost) return
     const notice = toast.loading(t('connection.lost'), {
-      description: t('connection.old', { time: clock(answered.current) }),
+      description: t('connection.old', { time: clockOn(answered.current) }),
       duration: Infinity,
     })
     return () => {

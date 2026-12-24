@@ -14,7 +14,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { nameParts, parentName, shortName } from '#/lib/actorName'
 import { get } from '#/lib/api'
 import { minutesInWords, spokenDuration } from '#/lib/durations'
-import { clock, stamp } from '#/lib/format'
+import { clockOn, stamp } from '#/lib/format'
 import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
 import type { RunReport } from '#/lib/runReports'
 import { reportsForSpans } from '#/lib/spanReport'
@@ -79,8 +79,8 @@ const phaseShort = (s: Pick<TimelineSpan, 'phase' | 'round'>, tr: TFunction) =>
  * worked an open segment ends at the ticket's last event, as the bar draws it, so it gives that time
  * (its `open` suffix still says it was never closed).
  */
-const until = (seg: { open: boolean; end: string }, live: boolean, tr: TFunction) =>
-  seg.open && live ? tr('workTimeline.now') : clock(seg.end)
+const until = (seg: { open: boolean; start: string; end: string }, live: boolean, tr: TFunction) =>
+  seg.open && live ? tr('workTimeline.now') : clockOn(seg.end, seg.start)
 
 /** The board event's name where the chart's own table (WorkTimelineStyle) holds it in English only. */
 const markName = (kind: string, tr: TFunction) =>
@@ -93,7 +93,7 @@ export const spanLabel = (s: TimelineSpan, live: boolean, tr: TFunction = shared
     phase: escapeMarkdown(phaseName(s, tr)),
     agent: escapeMarkdown(s.agent),
     via: s.by !== s.agent ? tr('workTimeline.label.via', { by: escapeMarkdown(s.by) }) : '',
-    from: clock(s.start),
+    from: clockOn(s.start),
     to: until(s, live, tr),
     duration: longDuration(Date.parse(s.end) - Date.parse(s.start), tr),
     open: s.open ? tr('workTimeline.label.open') : '',
@@ -103,7 +103,7 @@ export const waitLabel = (w: ChartWait, live: boolean, tr: TFunction = shared.t)
   tr('workTimeline.label.wait', {
     reason: escapeMarkdown(w.reason),
     agent: escapeMarkdown(w.agent),
-    from: clock(w.start),
+    from: clockOn(w.start),
     to: until(w, live, tr),
     duration: longDuration(Date.parse(w.end) - Date.parse(w.start), tr),
     open: w.open ? tr('workTimeline.label.open') : '',
@@ -115,7 +115,7 @@ export const delegationLabel = (w: ChartWait, live: boolean, tr: TFunction = sha
   tr('workTimeline.label.delegation', {
     on: escapeMarkdown(w.on ?? ''),
     agent: escapeMarkdown(w.agent),
-    from: clock(w.start),
+    from: clockOn(w.start),
     to: until(w, live, tr),
     duration: longDuration(Date.parse(w.end) - Date.parse(w.start), tr),
     open: w.open ? tr('workTimeline.label.open') : '',
@@ -126,7 +126,7 @@ export const handoffLabel = (h: { from: string; to: string; at: string; note: st
   tr('workTimeline.label.handoff', {
     from: escapeMarkdown(h.from),
     to: escapeMarkdown(h.to),
-    time: clock(h.at),
+    time: clockOn(h.at),
     note: h.note ? `: ${h.note}` : '',
   })
 
@@ -134,7 +134,7 @@ export const markLabel = (m: TimelineMark, tr: TFunction) =>
   tr('workTimeline.label.mark', {
     name: markName(m.kind, tr),
     note: m.note ? `: ${m.note}` : '',
-    time: clock(m.at),
+    time: clockOn(m.at),
   })
 
 /** A collapsed period's story: its real start, end and length, and that it is not drawn to scale. */
@@ -583,19 +583,24 @@ export function WorkTimelineBar({
   const shownBreaks = chart.breaks.filter((k) => !(live && k.left > nowLeft * 0.92))
   // The labels that fit: not within reach of the now label, a break mark or the track's edge, nor of the
   // label before them (a long one, with its date, takes room for more). A dropped label keeps its gridline.
-  const tickLabels: typeof axis.ticks = []
+  // The first label of a day names it, unless the day is today: an hour alone reads as today's.
+  const tickLabels: { at: number; text: string }[] = []
   let taken = -Infinity
+  let named = new Date(now).toDateString()
   for (const t of axis.ticks) {
     const first = t === axis.ticks[0]
-    const need = labelPx(t.label)
+    const day = new Date(t.at).toDateString()
+    const text = day === named ? t.label : t.dated
+    const need = labelPx(text)
     const x = share(axis, t.at) * width
     const from = first ? x : x - need / 2
     const to = first ? x + need : x + need / 2
     if (to > (live ? nowLeft * width - 30 : width) || from < 0 || from < taken + 8) continue
     // A break mark is about 10 px wide: no label runs under it, whichever way the label extends from its tick.
     if (shownBreaks.some((k) => from < k.left * width + 9 && to > k.left * width - 9)) continue
-    tickLabels.push(t)
+    tickLabels.push({ at: t.at, text })
     taken = to
+    named = day
   }
   const gridLines = (
     <>
@@ -765,10 +770,10 @@ export function WorkTimelineBar({
               className="absolute top-0 whitespace-nowrap text-[10.5px] text-muted-foreground tabular-nums"
               style={{
                 left: `${share(axis, t.at) * 100}%`,
-                transform: t === axis.ticks[0] ? 'none' : 'translateX(-50%)',
+                transform: t.at === axis.ticks[0]?.at ? 'none' : 'translateX(-50%)',
               }}
             >
-              {t.label}
+              {t.text}
             </span>
           ))}
           {shownBreaks.map((k) => (

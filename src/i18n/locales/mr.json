@@ -933,7 +933,7 @@
     "notifyTitleMissing": "{{project}}: अहवाल गहाळ",
     "notifyBodyDaily": "{{label}} चा दैनिक अहवाल {{time}} ला देय आहे.",
     "notifyBodyWeekly": "{{label}} चा साप्ताहिक अहवाल {{time}} ला देय आहे.",
-    "missing": ": अहवाल गहाळ, शिफ्ट {{time}} ला संपली",
+    "missing": ": अहवाल गहाळ, शिफ्ट संपली ({{time}})",
     "due": ": अहवाल {{left}} मध्ये, {{time}} ला देय",
     "leftMinutes": "{{count}} मि.",
     "leftHours": "{{hours}} तास",
@@ -1499,7 +1499,7 @@
     "cannotStart": "सुरू करता येत नाही: {{reason}}",
     "onPort": ":{{port}} वर",
     "runningPlain": "चालू",
-    "since": ", {{time}} पासून",
+    "since": ", {{since}}",
     "buildLog": "बिल्ड लॉग",
     "runLog": "रन लॉग",
     "logAria": "{{name}} लॉग"
@@ -1557,7 +1557,7 @@
     "startingOn": ":{{port}} वर सुरू होत आहे…",
     "startingOnStep": ":{{port}} वर सुरू होत आहे… {{step}}",
     "runBy": "बोर्डने :{{port}} वर चालवले",
-    "runBySince": "बोर्डने :{{port}} वर चालवले, {{time}} पासून",
+    "runBySince": "बोर्डने :{{port}} वर चालवले, {{since}}",
     "failed": "अयशस्वी: {{reason}}",
     "stoppedReason": "थांबले: {{reason}}",
     "stopAllRuns": "सर्व थांबवा"
@@ -2434,13 +2434,13 @@
     "lastWord": "शेवटचा निरोप {{duration}} पूर्वी",
     "noWordYet": "अजून निरोप नाही",
     "why": {
-      "inStage": "{{stage}} मध्ये, {{time}} पासून कोणत्याही एजंटचा निरोप नाही",
-      "waitingOn": "{{on}} ची वाट, {{time}} पासून कोणाचाही निरोप नाही",
-      "nothingOpen": "{{time}} पासून काही खुले नाही",
+      "inStage": "{{stage}} मध्ये, {{since}} कोणत्याही एजंटचा निरोप नाही",
+      "waitingOn": "{{on}} ची वाट, {{since}} कोणाचाही निरोप नाही",
+      "nothingOpen": "{{since}} काही खुले नाही",
       "work": "काम",
-      "ended": "{{phase}} {{time}} ला संपल्यापासून काही खुले नाही",
-      "endedQuote": "{{phase}} {{time}} ला संपल्यापासून काही खुले नाही ('{{quote}}')",
-      "noProgress": "{{time}} पासून प्रगतीची पोस्ट नाही"
+      "ended": "{{phase}} संपल्यापासून ({{time}}) काही खुले नाही",
+      "endedQuote": "{{phase}} संपल्यापासून ({{time}}, '{{quote}}') काही खुले नाही",
+      "noProgress": "{{since}} प्रगतीची पोस्ट नाही"
     },
     "verb": {
       "spec": "spec लिहित आहे",

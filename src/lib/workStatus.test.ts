@@ -547,6 +547,16 @@ describe('workLine: the one work-state line', () => {
       'Bug Found',
     )!
     expect(noWord.why).toBe(`in Bug Found, no agent heard from since ${clock(at('11:43'))}`)
+    // Read on another day, it says which day: the hour alone would read as today's.
+    const later = workLine(
+      timeline({
+        stage: stage('active'),
+        liveness: liveness({ state: 'stalled', lastSignalAt: at('11:43'), spans: [] }),
+        stalled: stall(at('11:43')),
+      }),
+      NOW + 3 * 24 * 3_600_000,
+    )!
+    expect(later.why).toBe(`nothing open since Oct 20, ${clock(at('11:43'))}`)
   })
 
   it('says every line in the language shown, none left in English', () => {

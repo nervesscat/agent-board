@@ -143,7 +143,7 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
   const rowLine = row.getByTestId('work-line')
   await expect(rowLine).toHaveAttribute('data-state', 'no-word')
   await expect(rowLine).toHaveAccessibleName(/No word \d+m/)
-  await expectTooltip(rowLine, /nothing open since the build ended at \d{1,2}:\d{2}\s*[AP]M/)
+  await expectTooltip(rowLine, /nothing open since the build ended \((\w+ \d+, )?\d{1,2}:\d{2}\s*[AP]M\)/)
   await expect(row).toContainText(/last\s*claude/)
   await expect(row).not.toContainText('silent')
   // A review ticket's row carries its turn, counted from the stage it entered.

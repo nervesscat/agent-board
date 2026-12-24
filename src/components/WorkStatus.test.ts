@@ -1,9 +1,9 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { timelineFromActivity } from '#/lib/activityTimeline'
-import { clock } from '#/lib/format'
+import { ago, clock } from '#/lib/format'
 import type { WorkTimelineLike } from '#/lib/workStatus'
 import type { Liveness, Stalled, WorkTotals } from '#/lib/workTimeline'
 
@@ -203,6 +203,9 @@ describe('WorkLine', () => {
 })
 
 describe('LastHeard', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: NOW }))
+  afterEach(() => void vi.useRealTimers())
+
   it('gives the time, the agent and what it said', () => {
     const t = timeline({
       lastHeard: {
@@ -243,6 +246,28 @@ describe('LastHeard', () => {
       lastHeard: { at: at('12:23'), agent: '', by: '', kind: 'heartbeat', phase: '', reason: '', note: 'x' },
     })
     expect(text(html(createElement(LastHeard, { timeline: t })))).toBe(`Last heard ${clock(at('12:23'))}`)
+  })
+
+  it('names the day of a word from another day: an hour alone reads as today’s', () => {
+    const t = timeline({
+      lastHeard: {
+        at: at('12:23'),
+        agent: 'claude',
+        by: '',
+        kind: 'span',
+        phase: 'review',
+        reason: '',
+        note: '',
+      },
+    })
+    vi.setSystemTime(NOW + 5 * 24 * 3_600_000)
+    expect(text(html(createElement(LastHeard, { timeline: t })))).toBe(
+      `Last heard Oct 20, ${clock(at('12:23'))} · claude: review`,
+    )
+    // The Overview words the same moment as how long ago.
+    expect(text(html(createElement(LastHeard, { timeline: t, time: ago })))).toBe(
+      'Last heard 5 d ago · claude: review',
+    )
   })
 
   it('says nobody was heard from when there is no agent event', () => {
