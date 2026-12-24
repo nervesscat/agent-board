@@ -1200,9 +1200,9 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
     >
       <div className="mb-2 flex items-center gap-3">
         <h2 className="text-sm font-medium">{tr('ticketPage.instructions')}</h2>
-        {/* The attach and edit buttons show while the card is hovered, or when one of them has keyboard focus;
-            their labels are for screen readers only. */}
-        <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+        {/* The attach and edit buttons show while the card is hovered, or when one of them has keyboard focus,
+            and always on a touch screen; their labels are for screen readers only. */}
+        <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground transition-opacity focus-within:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100">
           <input
             ref={fileInput}
             type="file"
@@ -1307,7 +1307,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
                   <button
                     type="button"
                     aria-label={tr('ticketPage.removeNamed', { name: a.name })}
-                    className="hover:text-destructive"
+                    className="inline-flex size-6 items-center justify-center hover:text-destructive"
                     onClick={() => detach.mutate(a.id)}
                   >
                     <X className="size-3" />
@@ -1751,7 +1751,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }
               {tr('ticketPage.subtasksBlocked', { count: blockedSubtasks })}
             </span>
           )}
-          <span className="ml-auto flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
+          <span className="ml-auto flex items-center gap-1 focus-within:opacity-100 pointer-fine:md:opacity-0 pointer-fine:md:group-hover:opacity-100">
             {/* Tagging a done phase blocked would untick it by hand. */}
             {!(auto && task.done) && (
               <Tip
@@ -3487,7 +3487,7 @@ function WorkspacesPanel({
                 <Tip content={tr('ticketPage.removeTask')}>
                   <button
                     type="button"
-                    className="ml-auto opacity-0 group-hover:opacity-100"
+                    className="ml-auto inline-flex size-6 items-center justify-center focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
                     onClick={() => remove.mutate(w.id)}
                     aria-label={tr('ticketPage.removeTask')}
                   >

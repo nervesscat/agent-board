@@ -119,8 +119,11 @@ export function PostActions({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100',
-        group === 'post' ? 'group-hover/post:opacity-100' : 'group-hover/comment:opacity-100',
+        // Out of the way until the pointer is over the text; a finger has no such thing, so they always show.
+        'inline-flex items-center gap-0.5 transition-opacity focus-within:opacity-100 pointer-fine:opacity-0',
+        group === 'post'
+          ? 'pointer-fine:group-hover/post:opacity-100'
+          : 'pointer-fine:group-hover/comment:opacity-100',
       )}
     >
       {children}

@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test'
 
+import type { TicketFull } from '#/lib/api'
+
 import { expect, ok, test } from './fixtures'
 
 /* The widths between a phone and a desktop, and titles that cannot be broken at a space. */
@@ -67,4 +69,56 @@ test('on a phone the note of an answer has a line to itself, over the button', a
   expect(Math.abs(note.width - option.width)).toBeLessThanOrEqual(1)
   expect(decide.y).toBeGreaterThanOrEqual(note.y + note.height)
   expect(Math.abs(decide.width - note.width)).toBeLessThanOrEqual(1)
+})
+
+test.describe('on a touch screen', () => {
+  // A tablet: as wide as a small laptop, and no pointer to hover with.
+  test.use({ viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true })
+
+  test('what a mouse finds by hovering is in sight: the buttons of a post, a reply, the instructions and a task', async ({
+    page,
+    project,
+    human,
+  }) => {
+    const t = await ok<TicketFull>(
+      human.post(`/api/projects/${project.id}/tickets`, {
+        data: {
+          title: 'Held in the hand',
+          body: 'Tap to change me.',
+          tasks: ['A step'],
+          defaultPhases: false,
+        },
+      }),
+    )
+    const said = await ok<{ id: number }>(
+      human.post(`/api/tickets/${t.id}/updates`, { data: { body: 'A post of mine', progress: false } }),
+    )
+    await ok(
+      human.post('/api/comments', {
+        data: { parentType: 'update', parentId: said.id, body: 'A reply of mine' },
+      }),
+    )
+    await page.goto(`/projects/${project.id}/features/${t.id}`)
+    const post = page.getByRole('article').filter({ hasText: 'A post of mine' })
+    await post.getByRole('button', { name: '1 reply' }).tap()
+    const instructions = page.getByRole('region', { name: 'Instructions' })
+    const task = page.getByRole('region', { name: 'Tasks' })
+    // Its own opacity times that of all it is in.
+    for (const button of [
+      post.getByRole('button', { name: 'edit', exact: true }).first(),
+      post.getByRole('button', { name: 'delete', exact: true }).first(),
+      page.locator('[id^=reply-]').getByRole('button', { name: 'edit', exact: true }),
+      instructions.getByRole('button', { name: 'attach' }),
+      instructions.getByRole('button', { name: 'edit' }).last(),
+      task.getByRole('button', { name: 'Remove A step' }),
+    ])
+      expect(
+        await button.evaluate((el) => {
+          let shown = 1
+          for (let n: Element | null = el; n; n = n.parentElement) shown *= +getComputedStyle(n).opacity
+          return shown
+        }),
+        await button.getAttribute('aria-label').then((label) => label ?? 'button'),
+      ).toBe(1)
+  })
 })
