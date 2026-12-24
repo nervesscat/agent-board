@@ -565,3 +565,45 @@ describe('wait_for_answer: the MCP tool', () => {
     expect(none.isError).toBe(true)
   })
 })
+
+describe('a decision card deleted before it is answered', () => {
+  it('ends the waits on it at once, and a blocked ticket with no decision left open goes back to work', async () => {
+    const { ticket, post } = asked()
+    const p = wait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: post.id,
+      timeoutMs: 5_000,
+      heartbeatMs: 1_000,
+    })
+    await sleep(20)
+    expect(wait.hasWaiter(ticket.id, post.id)).toBe(true)
+    expect(features.getTicket(ticket.id).status).toBe('blocked')
+
+    features.deletePost(post.id, AGENT)
+    expect(await p).toMatchObject({ answered: false, removed: true, postId: post.id })
+    expect(wait.hasWaiter(ticket.id, post.id)).toBe(false)
+    expect(features.getTicket(ticket.id).status).toBe('in_progress')
+  })
+
+  it('the human deleting it does the same, and the ticket stays blocked while another decision is open', async () => {
+    const { ticket, post } = asked()
+    const second = features.askDecision(
+      ticket.id,
+      { body: 'Which cache?', options: [{ label: 'none' }, { label: 'Redis' }] },
+      AGENT,
+    )
+    features.deletePost(post.id, HUMAN, { human: true })
+    expect(features.getTicket(ticket.id).status).toBe('blocked')
+
+    const p = wait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: second.id,
+      timeoutMs: 5_000,
+      heartbeatMs: 1_000,
+    })
+    await sleep(20)
+    features.deletePost(second.id, HUMAN, { human: true })
+    expect(await p).toMatchObject({ answered: false, removed: true, postId: second.id })
+    expect(features.getTicket(ticket.id).status).toBe('in_progress')
+  })
+})

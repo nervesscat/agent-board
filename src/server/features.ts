@@ -82,7 +82,7 @@ import {
 } from './stages'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
 import { removeFilesOf, repliesUnder } from './unattached'
-import { answerLanded } from './answerWait'
+import { answerLanded, cardRemoved } from './answerWait'
 import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
 import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
 import { isSendBack, recordSendBack, sendBacksOf } from './stageHistory'
@@ -3307,6 +3307,23 @@ export function relaySendBack(
 function settleDecision(post: { id: number; ticketId: number }, actor: string, reply: string, did: string) {
   addComment({ parentType: 'update', parentId: post.id, body: reply }, actor)
   const ticket = getTicket(post.ticketId)
+  backFromBlocked(ticket)
+  touch(ticket.id)
+  logActivity({
+    projectId: ticket.projectId,
+    actor,
+    kind: 'ticket',
+    text: `${did} on #${ticket.id} ${escapeMarkdown(ticket.title)}`,
+    refType: 'ticket',
+    refId: ticket.id,
+  })
+}
+
+/**
+ * A blocked ticket goes back to where its work starts once no decision on it is left open: answering the
+ * last card and deleting the last open one both come here.
+ */
+function backFromBlocked(ticket: ReturnType<typeof getTicket>) {
   const stages = listStages(ticket.projectId)
   const stillOpen = db
     .select({ id: schema.updates.id })
@@ -3334,15 +3351,6 @@ function settleDecision(post: { id: number; ticketId: number }, actor: string, r
       noteStageMove(ticket.id, ticket.status, back.key, BOARD_MOVE)
     }
   }
-  touch(ticket.id)
-  logActivity({
-    projectId: ticket.projectId,
-    actor,
-    kind: 'ticket',
-    text: `${did} on #${ticket.id} ${escapeMarkdown(ticket.title)}`,
-    refType: 'ticket',
-    refId: ticket.id,
-  })
 }
 
 export function getPost(id: number) {
@@ -3457,6 +3465,11 @@ export async function deletePost(id: number, actor: string, opts: { human?: bool
     .run()
   db.delete(schema.updates).where(eq(schema.updates.id, id)).run()
   const ticket = getTicket(post.ticketId)
+  // An open decision card withdrawn: its waits end, and a blocked ticket with no decision left goes back to work.
+  if (post.decision && post.decidedAt === null) {
+    cardRemoved(ticket.id, post.id)
+    backFromBlocked(ticket)
+  }
   logActivity({
     projectId: ticket.projectId,
     actor,

@@ -35,8 +35,10 @@ export type WaitResult =
   | { answered: false; aborted: true; postId: number }
   /** The board gave the answer to a resumed run (resume.ts): this wait has none to hand out. */
   | { answered: false; resumed: true; postId: number }
+  /** The card was deleted before anyone answered it: no answer is coming. */
+  | { answered: false; removed: true; postId: number }
 
-type Waiter = { settle: (answer: Answer) => void; until: number }
+type Waiter = { settle: (answer: Answer) => void; removed: () => void; until: number }
 
 const waiters = new Map<string, Set<Waiter>>()
 const keyOf = (ticketId: number, postId: number) => `${ticketId}:${postId}`
@@ -115,6 +117,18 @@ export function readAnswer(postId: number): Answer | null {
     at: post.decidedAt,
     relayedBy: post.relayedBy,
   }
+}
+
+/**
+ * The card was deleted before it was answered: the waits on it end at once, with no answer to give, so
+ * their agents are not left to wait out the timeout on a card that is gone.
+ */
+export function cardRemoved(ticketId: number, postId: number): number {
+  const set = waiters.get(keyOf(ticketId, postId))
+  if (!set || set.size === 0) return 0
+  const all = [...set]
+  for (const w of all) w.removed()
+  return all.length
 }
 
 /**
@@ -220,6 +234,7 @@ export function waitForAnswer(opts: WaitOptions): Promise<WaitResult> {
     }
     unregister = register(ticket.id, card, {
       settle: (a) => finish({ answered: true, ...a }),
+      removed: () => finish({ answered: false, removed: true, postId: card }),
       until: Date.now() + opts.timeoutMs,
     })
     timeout = setTimeout(() => finish({ answered: false, timedOut: true, postId: card }), opts.timeoutMs)
@@ -236,6 +251,10 @@ export const WAIT_MAX_SECONDS = 1800
 
 /** What a wait that found its answer given to a resumed run tells the agent. */
 export const RESUMED_MESSAGE = 'the board continued this card in another run: end your turn'
+
+/** What a wait on a card that was deleted before its answer tells the agent. */
+export const REMOVED_MESSAGE =
+  'the card was deleted before anyone answered it: no answer is coming, do not wait on it again'
 
 /**
  * What the MCP tool and its REST twin do: wait for the answer, keeping the ticket's lease alive as the
@@ -270,5 +289,6 @@ export async function waitAndReport(opts: {
     }
   }
   if ('resumed' in result) return { ...result, message: RESUMED_MESSAGE }
+  if ('removed' in result) return { ...result, message: REMOVED_MESSAGE }
   return { ...result, message: `No answer yet: call wait_for_answer again with postId ${result.postId}.` }
 }
