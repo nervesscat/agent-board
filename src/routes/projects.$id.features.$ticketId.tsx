@@ -1268,13 +1268,14 @@ function Instructions({
 /** Told when the board has answered a save (its error is set when it refused it). */
 type RepoSaveAnswer = { onSettled: (data: unknown, error: unknown) => void }
 
-/** A repo of the ticket as a write of its repos gives it back: what it has now. */
-const repoInput = (r: TicketFull['repos'][number]) => ({
-  repoId: r.repoId,
-  branch: r.branch,
-  baseBranch: r.baseBranch,
-  prNumber: r.prNumber,
-})
+/** A repo of the ticket as a write of its repos names it: `branch` only when it was picked here. */
+type RepoInput = { repoId: number; branch?: string }
+
+/**
+ * A repo as a write of the ticket's repos names it: its id alone, so the branch, base and PR the server
+ * has for it stay as they are (this page's copy of them may be older than an agent's write).
+ */
+const repoInput = (r: { repoId: number }): RepoInput => ({ repoId: r.repoId })
 
 /**
  * The ticket's repos beyond the primary (the Repository field above): each with its own branch, and
@@ -1297,30 +1298,30 @@ function OtherRepos({
   // The list the next save sends: every change made here, on top of the board's (a change saved a moment
   // ago may not be in the ticket read yet). It is read again from the board only while nothing waits: no
   // branch waiting for its save and no save on its way.
-  const list = useRef(t.repos)
-  const board = useRef(t.repos)
+  const list = useRef<RepoInput[]>(t.repos.map(repoInput))
+  const board = useRef(list.current)
   const sending = useRef(0)
   const refused = useRef(false)
   const idle = () => !sending.current && !Object.keys(timers.current).length
   useEffect(() => {
-    board.current = t.repos
-    if (idle()) list.current = t.repos
+    board.current = t.repos.map(repoInput)
+    if (idle()) list.current = board.current
   }, [t.repos])
-  const save = (next: TicketFull['repos']) => {
+  const save = (next: RepoInput[]) => {
     list.current = next
     sending.current += 1
     onSave(
-      { repos: next.map(repoInput) },
+      { repos: next },
       {
         onSettled: (_data, error) => {
           sending.current -= 1
           // A save the board refused left the ticket as it was: the list goes back to the board's, so a later
           // save does not send a repo or branch that is not there.
           if (error) refused.current = true
-          if (refused.current && idle()) {
-            refused.current = false
-            list.current = board.current
-          }
+          if (!idle()) return
+          // The branches picked here are on the board now: a later save must not send them again over a newer one.
+          list.current = refused.current ? board.current : list.current.map(repoInput)
+          refused.current = false
         },
       },
     )
@@ -1331,7 +1332,7 @@ function OtherRepos({
     clearTimeout(timers.current[repoId])
     timers.current[repoId] = setTimeout(() => {
       delete timers.current[repoId]
-      save(list.current.map((r) => (r.repoId === repoId ? { ...r, branch } : r)))
+      save(list.current.map((r) => (r.repoId === repoId ? { repoId, branch } : r)))
       setTyped(({ [repoId]: _done, ...rest }) => rest)
     }, 700)
   }
@@ -1381,11 +1382,7 @@ function OtherRepos({
         <Select
           value=""
           onValueChange={(v) => {
-            if (v)
-              save([
-                ...list.current,
-                { repoId: Number(v), name: '', branch: '', baseBranch: '', prNumber: null, primary: false },
-              ])
+            if (v) save([...list.current, { repoId: Number(v) }])
           }}
           items={Object.fromEntries(addable.map((r) => [String(r.id), r.name]))}
         >
