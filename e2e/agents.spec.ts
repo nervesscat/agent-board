@@ -206,7 +206,10 @@ test('the session skill installs from its own line in section 2, which keeps one
     .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
   // One shell picker for the section, as before, and the session skill's line beside the board skill's.
   await expect(install.getByRole('tab')).toHaveCount(2)
-  await expect(install.getByText('/session', { exact: true })).toBeVisible()
+  // Each of the two says over its line what it installs, and has an icon of its own that says more.
+  await expect(install.getByText('/session', { exact: true }).first()).toBeVisible()
+  for (const name of ['/session', '/golden-rules'])
+    await expect(install.getByRole('button', { name: `About ${name}`, exact: true })).toBeVisible()
   const blocks = install.locator('div.space-y-1').filter({ has: page.locator('pre') })
   // The board skill's line, the session skill's and the golden rules skill's.
   await expect(blocks).toHaveCount(3)
@@ -463,7 +466,7 @@ test('the golden rules skill installs from its own line in section 2 for each CL
     .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
   // Still one shell picker for the section, and the new line right after the session skill's.
   await expect(install.getByRole('tab')).toHaveCount(2)
-  await expect(install.getByText('/golden-rules', { exact: true })).toBeVisible()
+  await expect(install.getByText('/golden-rules', { exact: true }).first()).toBeVisible()
   await expect(
     install.getByText(
       'the rules agents follow when they build or review anything a person sees or uses. Install skill writes it too.',
