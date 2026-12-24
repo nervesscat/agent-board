@@ -18,7 +18,7 @@
 // wait_start (reason lock, the slot name as the note) when queued, wait_end with its waitId when the
 // wait ends. Without a project and ticket the wait is not recorded. A newcomer queues behind a live
 // waiter instead of taking a free slot, so the queue is served in order. A waiter refreshes its queue
-// file's mtime at each poll; a queue file not refreshed for max(60 s, 3 polls) is dead, whatever its pid.
+// file at each poll; a queue file not refreshed for max(60 s, 3 polls) is dead, whatever its pid.
 // Every claim and reclaim runs under one lock: the folder `<locks>/claim.lock` (a plain mkdir, its pid
 // written inside). A lock whose pid is dead is taken over; a live one makes the caller poll. A lock with
 // no usable pid (empty, or not a number) is taken over once it is a minute old. Releasing does not take
@@ -297,11 +297,14 @@ function isHead(queueDir, mine, waiting) {
   return live.length === 0 || live[0] === path.basename(mine)
 }
 
-/** Refreshes a queue file's mtime (the waiter is still waiting); a file already removed is no matter. */
-function touch(file, ms) {
-  const seconds = ms / 1000
+/**
+ * Writes a waiter's queue file again (the waiter is still waiting). A file that a stale sweep removed while the
+ * waiter slept (a suspended laptop) comes back under its own name, so the waiter keeps its place in line.
+ */
+function touch(queueDir, file, pid) {
   try {
-    fs.utimesSync(file, seconds, seconds)
+    fs.mkdirSync(queueDir, { recursive: true })
+    fs.writeFileSync(file, `${pid}\n`)
   } catch {}
 }
 
@@ -504,12 +507,13 @@ export async function claim({
       if (!recorder) log(`waiting for a test slot; the wait is not recorded (no project and ticket given)`)
       waitId = recorder ? await recorder.start(note) : null
       for (;;) {
+        // Written before the check: the sweep of a stale queue must not take this waiter's own file.
+        touch(queueDir, mine, queuePid)
         if (isHead(queueDir, mine, waiting)) {
           const got = await attempt()
           if (got === TIMED_OUT) return null
           if (got) return got
         }
-        touch(mine, now())
         if (stop.name || now() >= deadline) return null
         await Promise.race([sleep(pollMs, stop.controller.signal), stop.stopped])
       }

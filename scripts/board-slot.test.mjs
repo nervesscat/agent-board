@@ -587,6 +587,47 @@ describe('claim', () => {
     expect(release(got.dir, got.token)).toBe(true)
   }, 30_000)
 
+  it('a waiter that sat out a sleep longer than the stale limit keeps its place in line', async () => {
+    const locks = newLocks()
+    const one = holdSlot(locks, 'tests-1-1', { token: 'held-1' })
+    holdSlot(locks, 'tests-1-2', { token: 'held-2' })
+    const waiting = claim({
+      locks,
+      repo: '1',
+      holder: '7 smoke',
+      pid: process.pid,
+      pollMs: 5,
+      timeoutMs: 10000,
+    })
+    const queued = () =>
+      fs
+        .readdirSync(locks)
+        .filter((name) => name.startsWith('queue'))
+        .flatMap((name) => fs.readdirSync(path.join(locks, name)).map((file) => path.join(locks, name, file)))
+    await waitFor(() => queued().length === 1)
+    // The waiter slept for over a minute: its queue file was not refreshed in that time.
+    const stale = (Date.now() - 65_000) / 1000
+    fs.utimesSync(queued()[0], stale, stale)
+    await new Promise((r) => setTimeout(r, 100))
+    const newcomer = claim({
+      locks,
+      repo: '1',
+      holder: '8 smoke',
+      pid: process.pid,
+      pollMs: 5,
+      timeoutMs: 10000,
+    })
+    fs.rmSync(one, { recursive: true })
+    const firstOut = await Promise.race([waiting.then(() => 'waiting'), newcomer.then(() => 'newcomer')])
+    expect(firstOut).toBe('waiting')
+    const got = await waiting
+    expect(got).toMatchObject({ ok: true, slot: 'tests-1-1' })
+    expect(release(got.dir, got.token)).toBe(true)
+    const next = await newcomer
+    expect(next).toMatchObject({ ok: true, slot: 'tests-1-1' })
+    expect(release(next.dir, next.token)).toBe(true)
+  }, 30_000)
+
   it('a reclaim that raced a new claim gives the live slot back', () => {
     const locks = newLocks()
     const dir = holdSlot(locks, 'tests-1-1', { pid: deadPid() })
