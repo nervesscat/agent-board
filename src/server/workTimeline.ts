@@ -928,7 +928,8 @@ export function projectWork(projectId: number, now: Date = new Date()): ProjectW
 
 // --- what the MCP tools and REST take ---
 
-const Name = z.string().trim().min(1).max(60)
+// A name of an agent or a sub-agent: as long as an agent name may be (auth.ts, MAX_AGENT_NAME).
+const Name = z.string().trim().min(1).max(80)
 const Phase = z.string().trim().min(1).max(60)
 /** The agent a wait hands the work to: a name, like `agent`. */
 const On = Name

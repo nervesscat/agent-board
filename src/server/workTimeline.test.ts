@@ -280,7 +280,7 @@ describe('the agent tools', () => {
     const plain = await tool('start_wait', { projectId: pid, ticketId: t.id, reason: 'lock' })
     expect(agentEvents(t.id).find((e) => e.id === plain.waitId)!.on).toBeNull()
 
-    for (const on of ['', '   ', 'x'.repeat(61)]) {
+    for (const on of ['', '   ', 'x'.repeat(81)]) {
       expect(
         await tool('start_wait', { projectId: pid, ticketId: t.id, reason: 'builder', on }),
       ).toHaveProperty('error')
@@ -484,7 +484,7 @@ describe('REST', () => {
       expect((await post({ kind })).status).toBe(400)
     expect((await post({ kind: 'wait_start', reason: 'coffee' })).status).toBe(400)
     expect((await post({ kind: 'heartbeat', note: 'x'.repeat(501) })).status).toBe(400)
-    expect((await post({ kind: 'heartbeat', agent: 'y'.repeat(61) })).status).toBe(400)
+    expect((await post({ kind: 'heartbeat', agent: 'y'.repeat(81) })).status).toBe(400)
   })
 
   it('answers a ticket’s events newest first with its timeline, and the project’s totals', async () => {
@@ -716,6 +716,19 @@ describe('the stalled flag', () => {
     const timeline = work.timelinesFor([features.getTicket(t.id)], new Date()).get(t.id)!.timeline
     const stretches = timeline.humanStretches.filter((s) => s.card)
     expect(stretches).toEqual([{ start: posted, end: firstAt, card: true }])
+  })
+
+  it('takes an 80-character sub-agent name as the to of a hand-off, the on of a wait and the agent of a span', async () => {
+    const pid = newProject()
+    const t = activeTicket(pid, 'long names')
+    // The name a sub-agent of a review can have: 66 characters, with room to 80.
+    const long = 'claude/weekly-catalogue-review/round-2-of-a-review/hunt-security-2'
+    expect(long.length).toBeGreaterThan(60)
+    expect(long.length).toBeLessThanOrEqual(80)
+    const handed = await tool('handoff', { projectId: pid, ticketId: t.id, to: long })
+    expect(handed.runId).toEqual(expect.any(Number))
+    await tool('start_wait', { projectId: pid, ticketId: t.id, reason: 'builder', on: long })
+    await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'review', round: 2, agent: long })
   })
 
   it('says a ticket waits on its blocked step since the step was tagged, not since its last heartbeat', async () => {
