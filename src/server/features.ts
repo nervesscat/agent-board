@@ -2147,6 +2147,9 @@ export function updateTask(id: number, patch: { done?: boolean; text?: string } 
     if (done !== undefined) {
       if (task.parentId) settleParent(task.parentId)
       else db.update(schema.tasks).set(ticked(done)).where(eq(schema.tasks.parentId, id)).run()
+    } else if (patch.text !== undefined && !task.parentId && autoPhaseOf(task) && !autoPhaseOf(r)) {
+      // Reworded out of a phase's name, it is an ordinary task again: done exactly when its steps are.
+      settleParent(id)
     }
     return r
   })

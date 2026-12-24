@@ -395,6 +395,24 @@ describe('a new ticket', () => {
 })
 
 describe('the phases the board ticks', () => {
+  it('a phase the board ticked, reworded into an ordinary task with an open step, is open again', async () => {
+    const p = newProject('reword-open')
+    const t = await created(p, { title: 'reword open' })
+    const byText = async (text: string) =>
+      ((await call('GET', `/api/tickets/${t.id}`)).body as Ticket).tasks.find((x) => x.text === text)!
+    const summary = await byText('Summary')
+    // A step is added under the phase, still open; then the summary is written and the board ticks the phase.
+    await tool('add_tasks', { ticketId: t.id, tasks: ['record the demo'], parentTaskId: summary.id })
+    await tool('set_ticket_summary', { ticketId: t.id, body: 'the change, reviewed' })
+    expect(await byText('Summary')).toMatchObject({ done: true, auto: true })
+    expect(await byText('record the demo')).toMatchObject({ done: false })
+
+    // Reworded away from the phase's name, it is an ordinary task: done exactly when its step is.
+    await tool('update_task', { taskId: summary.id, text: 'Summary and demo' })
+    expect(await byText('Summary and demo')).toMatchObject({ done: false, auto: false })
+    expect(await byText('record the demo')).toMatchObject({ done: false })
+  })
+
   it('are the top-level Pushed, PR, CI, Preview, Summary and Merged, by name in any case: auto on every read', async () => {
     const p = newProject('auto')
     const t = await created(p, { title: 'auto', tasks: ['CI', 'a'] })
