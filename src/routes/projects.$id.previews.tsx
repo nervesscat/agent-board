@@ -49,7 +49,8 @@ import {
 import { type StageLike, stageBadge, stageOf } from '#/lib/stages'
 
 // ?stage= is the stage whose previews show, `_all` for every stage (none, or a stage the project no
-// longer has: the one this browser remembers for the project, else its first review stage). The router
+// longer has: the one this browser remembers for the project, else its first review stage, else, with none
+// of its previews there, every stage). The router
 // JSON-parses it, so a key such as `2026` or `true` arrives as a number or a boolean (`stageInSearch`).
 export const Route = createFileRoute('/projects/$id/previews')({
   component: Previews,
@@ -121,8 +122,16 @@ function Previews() {
     })
   }, [storageKey, stagesKnown, urlNamesStage, inUrl, stageKeys.join()])
   const recalled = remembered?.key === storageKey ? remembered.value : null
-  const known = stagesKnown && (urlNamesStage || recalled !== null)
-  const filter = resolveStageFilter(stages, inUrl, recalled)
+  // None until the previews have loaded, rather than a 0 for every stage.
+  const counts = data && countByStage(previews.map((p) => p.ticket.status))
+  // The default goes by the previews as they first came: the filter does not change by itself under the reader.
+  const [first, setFirst] = useState<{ project: string; counts: Map<string, number> } | null>(null)
+  if (counts && first?.project !== id) setFirst({ project: id, counts })
+  const firstCounts = first?.project === id ? first.counts : undefined
+  const picked = urlNamesStage || isStageFilter(stages, recalled)
+  const known =
+    stagesKnown && (urlNamesStage || recalled !== null) && (picked || firstCounts !== undefined || !!error)
+  const filter = resolveStageFilter(stages, inUrl, recalled, firstCounts)
   const pickStage = (key: string) => {
     navigate({ search: (s) => ({ ...s, stage: key }), replace: true })
     remember(storageKey, key)
@@ -130,8 +139,6 @@ function Previews() {
     setRemembered({ key: storageKey, value: key })
   }
 
-  // None until the previews have loaded, rather than a 0 for every stage.
-  const counts = data && countByStage(previews.map((p) => p.ticket.status))
   const shown = previews.filter((p) => inStageFilter(filter, p.ticket.status))
   const filterName = filter === ALL_STAGES ? t('previews.allStages') : stageOf(stages, filter).name
 

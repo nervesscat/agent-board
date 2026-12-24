@@ -10,23 +10,30 @@ export const ALL_STAGES = '_all'
 export const isStageFilter = (stages: StageLike[], value: string | null | undefined): value is string =>
   value === ALL_STAGES || stages.some((s) => s.key === value)
 
-/** The filter a page starts on: the project's first stage of kind review, else every stage. */
-export const defaultStageFilter = (stages: StageLike[]) =>
-  stages.find((s) => s.kind === 'review')?.key ?? ALL_STAGES
+/**
+ * The filter a page starts on: the project's first stage of kind review, what waits on the reader. Every stage when
+ * it has none, or when `counts` (countByStage) has rows and none of them in it: an empty list is no place to start.
+ */
+export function defaultStageFilter(stages: StageLike[], counts?: Map<string, number>) {
+  const review = stages.find((s) => s.kind === 'review')?.key
+  if (review === undefined || (counts?.get(ALL_STAGES) && !counts.get(review))) return ALL_STAGES
+  return review
+}
 
 /**
  * The filter that shows: the one in the URL while the project has that stage, else the one this
- * browser remembers if the project still has it, else the default. A stage since removed (or a made-up
- * key) counts as none.
+ * browser remembers if the project still has it, else the default (`counts` as for defaultStageFilter). A
+ * stage since removed (or a made-up key) counts as none.
  */
 export function resolveStageFilter(
   stages: StageLike[],
   inUrl: string | undefined,
   remembered: string | null | undefined,
+  counts?: Map<string, number>,
 ): string {
   if (isStageFilter(stages, inUrl)) return inUrl
   if (isStageFilter(stages, remembered)) return remembered
-  return defaultStageFilter(stages)
+  return defaultStageFilter(stages, counts)
 }
 
 /** Whether a ticket in stage `status` shows under the filter. */
