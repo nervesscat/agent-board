@@ -1015,8 +1015,15 @@ describe('PR tickets', () => {
     const byBranch = features.createTicket(projectId, { title: 'by branch', branch: 'dev' }, 'claude')
     const mine = features.createTicket(projectId, { title: 'mine', branch: 'mine' }, 'claude')
     const byNumber = features.createTicket(projectId, { title: 'by number', prNumber: 9 }, 'claude')
+    // A fork's PR is opened by the fork's owner, unless the test says otherwise.
     const fork = (number: number, headRefName: string, owner: string, over: Partial<MyGhPr> = {}) =>
-      ghPr(number, { headRefName, isCrossRepository: true, headRepositoryOwner: { login: owner }, ...over })
+      ghPr(number, {
+        headRefName,
+        author: { login: owner },
+        isCrossRepository: true,
+        headRepositoryOwner: { login: owner },
+        ...over,
+      })
     found = [fork(7, 'dev', 'ana'), fork(8, 'mine', 'enrique'), fork(9, 'other', 'ana')]
     let queue = await prs.listPrs(projectId, { refresh: true })
     const row = (n: number) => queue.find((p) => p.number === n)!
@@ -1040,6 +1047,42 @@ describe('PR tickets', () => {
     expect(stored(byBranch.id).mergedAt).toBeNull()
     expect(stored(mine.id).mergedAt).toBe(mergedAt)
     expect(stored(byNumber.id).mergedAt).toBe(mergedAt)
+  })
+
+  it("takes no fork PR by branch name when GitHub names no owner for its fork, and links my own PR from an organisation's fork", async () => {
+    const { db, schema } = await import('#/db')
+    const features = await import('./features')
+    const { projectId } = await queueProject('pr-tickets-fork-owner')
+    const deleted = features.createTicket(projectId, { title: 'deleted fork', branch: 'dev' }, 'claude')
+    const org = features.createTicket(projectId, { title: 'org fork', branch: 'org' }, 'claude')
+    // PR 7 is a stranger's from a fork GitHub names no owner for (deleted): its author still says whose it is.
+    // PR 8 is mine, from an organisation's fork: it is my work on that branch, so it links.
+    const strangers = ghPr(7, {
+      headRefName: 'dev',
+      author: { login: 'stranger' },
+      isCrossRepository: true,
+      headRepositoryOwner: null,
+    })
+    const mine = ghPr(8, {
+      headRefName: 'org',
+      isCrossRepository: true,
+      headRepositoryOwner: { login: 'myorg' },
+    })
+    found = [strangers, mine]
+    let queue = await prs.listPrs(projectId, { refresh: true })
+    const row = (n: number) => queue.find((p) => p.number === n)!
+    expect(row(7).ticket).toMatchObject({ title: 'PR #7: pr 7', status: 'todo' })
+    expect(row(7).tickets).toEqual([])
+    expect(row(8).ticket).toEqual({ id: org.id, title: 'org fork', status: 'todo' })
+    const mergedAt = new Date().toISOString()
+    found = [
+      { ...strangers, mergedAt },
+      { ...mine, mergedAt },
+    ]
+    queue = await prs.listPrs(projectId, { refresh: true })
+    const stored = (id: number) => db.select().from(schema.tickets).where(eq(schema.tickets.id, id)).get()!
+    expect(stored(deleted.id).mergedAt).toBeNull()
+    expect(stored(org.id).mergedAt).toBe(mergedAt)
   })
 
   it('follows its PR: a refresh, a hold and its release, merged to done, closed to cancelled, and a PR that only leaves the searches keeps its stage', async () => {

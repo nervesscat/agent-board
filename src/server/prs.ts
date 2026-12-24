@@ -690,16 +690,17 @@ interface FetchedRepoPrs {
 }
 
 /**
- * The head a PR is stored with. A PR from a fork of someone else is stored as `owner:branch`, as GitHub names it: its
- * branch is in that fork, so a branch of this repo with the same name is not its. My own fork keeps the plain name, as
- * a person's work on a branch of their fork is theirs to link. A fork whose owner GitHub no longer names keeps it too.
+ * The head a PR is stored with. A PR from a fork that someone else opened is stored as `owner:branch` (its author
+ * when GitHub names no owner, as for a deleted fork): its branch is in that fork, so a branch of this repo with the
+ * same name is not its, and git cannot name a branch with a colon. A PR I opened keeps the plain name whichever fork
+ * it comes from, as my work on a branch is mine to link.
  */
 export function storedHeadRef(
-  pr: Pick<GhPr, 'headRefName' | 'isCrossRepository' | 'headRepositoryOwner'>,
+  pr: Pick<GhPr, 'author' | 'headRefName' | 'isCrossRepository' | 'headRepositoryOwner'>,
   me: string | null,
 ) {
-  const owner = pr.headRepositoryOwner?.login
-  return pr.isCrossRepository && owner && owner !== me ? `${owner}:${pr.headRefName}` : pr.headRefName
+  if (!pr.isCrossRepository || pr.author.login === me) return pr.headRefName
+  return `${pr.headRepositoryOwner?.login ?? pr.author.login}:${pr.headRefName}`
 }
 
 /** Ask GitHub for the repo's PRs and who I am. Reads only: nothing is stored here. */
