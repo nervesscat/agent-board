@@ -12,7 +12,7 @@ import Blockquote from '@tiptap/extension-blockquote'
 import CodeBlock from '@tiptap/extension-code-block'
 import Image from '@tiptap/extension-image'
 import { ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
-import { Lexer } from 'marked'
+import { Marked, Tokenizer, type Tokens, type marked } from 'marked'
 import { TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
@@ -103,6 +103,47 @@ function outsideInlineCode(text: string, fix: (text: string) => string): string 
     .join('')
 }
 
+/**
+ * The markdown reader of the editor: marked, on an instance of its own, so that what is read differently here stays here.
+ * The tokenizer calls are the library's own, so the lexer's state for links stays as it is. The reader is typed as
+ * marked's default instance, which the markdown package takes.
+ */
+export const markdownReader = new Marked().use({
+  tokenizer: {
+    link(src) {
+      const token = Tokenizer.prototype.link.call(this as Tokenizer, src)
+      // A picture that links somewhere is one picture with its address, not a link around text.
+      const [picture] = token?.tokens ?? []
+      if (!token || token.tokens?.length !== 1 || picture?.type !== 'image') return token
+      return { ...picture, type: 'image', raw: token.raw, link: token.href } as Tokens.Image
+    },
+  },
+}) as unknown as typeof marked
+
+/**
+ * A picture, with the address it links to (`[![CI](/icon.svg)](https://ci.example.com/run/1)`) as its `href`. The link
+ * is one thing with the picture: it is written around the picture as it was read.
+ */
+const ImageWithLink = Image.extend({
+  addAttributes() {
+    return { ...this.parent?.(), href: { default: null } }
+  },
+  parseMarkdown: (token, helpers) => {
+    const link = (token as { link?: string }).link
+    return helpers.createNode('image', {
+      src: token.href,
+      title: token.title,
+      alt: token.text,
+      href: link ?? null,
+    })
+  },
+  renderMarkdown(node, h, ctx) {
+    const picture = this.parent?.(node, h, ctx) ?? ''
+    const href = node.attrs?.href
+    return href ? `[${picture}](${href})` : picture
+  },
+})
+
 /** The markdown of an empty paragraph, and of a non-breaking space: a line the markdown parser keeps. */
 const EMPTY_PARAGRAPH_MARKDOWN = '&nbsp;'
 const NBSP_CHAR = '\xA0'
@@ -175,7 +216,7 @@ function looseTextAsParagraph(token: { type?: string; raw?: string; text?: strin
     type: 'paragraph',
     raw: token.raw,
     text: token.text,
-    tokens: new Lexer().inlineTokens(token.raw.replace(/\n$/, '')),
+    tokens: new markdownReader.Lexer(markdownReader.defaults).inlineTokens(token.raw.replace(/\n$/, '')),
   }
 }
 
@@ -498,8 +539,8 @@ export function richExtensions(placeholder = '') {
     OrderedListWithBlankLine,
     BlockquoteWithBlankLine,
     Paragraph,
-    Markdown,
-    Image,
+    Markdown.configure({ marked: markdownReader }),
+    ImageWithLink,
     TableKit,
     TaskList,
     TaskItemWithParagraphs.configure({ nested: true }),

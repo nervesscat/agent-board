@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   type BlockStyle,
+  markdownReader,
   richExtensions,
   shouldAutoLinkAddress,
   takesPastedFiles,
@@ -14,7 +15,7 @@ import {
 
 const extensions = richExtensions()
 const schema = getSchema(extensions)
-const markdown = new MarkdownManager({ extensions })
+const markdown = new MarkdownManager({ extensions, marked: markdownReader })
 
 /** What the editor stores for `md` once it has loaded it: markdown → document → markdown. */
 function roundTrip(md: string): string {
@@ -159,6 +160,14 @@ describe('RichEditor markdown', () => {
     expect(tidy('Run `x!**a` and `https://x.example/a\\_b` now.')).toBe(
       'Run `x!**a` and `https://x.example/a\\_b` now.',
     )
+  })
+
+  it('keeps the link around a picture, so an edit does not drop it', () => {
+    const md = '[![CI](/icon.svg)](https://ci.example.com/run/1)'
+    const doc = Node.fromJSON(schema, markdown.parse(md))
+    expect(doc.child(0).type.name).toBe('image')
+    expect(doc.child(0).attrs.href).toBe('https://ci.example.com/run/1')
+    expect(roundTrip(md)).toBe(md)
   })
 
   it('keeps a line broken with Shift+Enter as a hard break inside one paragraph', () => {
