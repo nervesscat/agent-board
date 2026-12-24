@@ -23,6 +23,7 @@ import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { DEFAULT_TAG_SUGGESTIONS, cleanSuggestions } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
+import { useUnsaved } from '#/lib/unsaved'
 
 /** One project's settings: the project tab of the Settings page. */
 export function ProjectSettings({ id }: { id: string }) {
@@ -97,6 +98,7 @@ function ProjectKinds({
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  useUnsaved(t('projectSettings.kinds.title'), dirty && !save.isPending)
   return (
     <section
       id="kinds"
@@ -108,14 +110,19 @@ function ProjectKinds({
         <p className="text-sm text-muted-foreground">{t('projectSettings.kinds.description')}</p>
       </div>
       <KindPicker value={kinds} onChange={setKinds} principal={shownLead} onPrincipalChange={setLead} />
-      <Button
-        type="button"
-        size="sm"
-        disabled={!dirty || save.isPending}
-        onClick={() => save.mutate({ kinds, principalKind: shownLead })}
-      >
-        {t('projectSettings.save')}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          disabled={!dirty || save.isPending}
+          onClick={() => save.mutate({ kinds, principalKind: shownLead })}
+        >
+          {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
+        </Button>
+        <span className="text-xs text-muted-foreground" aria-live="polite">
+          {dirty ? t('projectSettings.unsaved') : t('projectSettings.noChanges')}
+        </span>
+      </div>
     </section>
   )
 }
@@ -144,6 +151,7 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  useUnsaved(t('projectSettings.phases.title'), dirty && !save.isPending)
   return (
     <section
       id="default-phases"
@@ -223,6 +231,7 @@ function TagSuggestions({ projectId, saved, lead }: { projectId: string; saved: 
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  useUnsaved(t('projectSettings.tags.title'), dirty && !save.isPending)
   return (
     <section
       id="tag-suggestions"
@@ -299,6 +308,7 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  useUnsaved(t('projectSettings.waitingLong.title'), text !== String(saved) && !save.isPending)
   return (
     <section
       id="waiting-too-long"
@@ -375,6 +385,7 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  useUnsaved(t('projectSettings.stall.title'), text !== String(saved) && !save.isPending)
   return (
     <section
       id="stalled-tickets"

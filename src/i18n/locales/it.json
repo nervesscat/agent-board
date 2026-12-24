@@ -3431,7 +3431,8 @@
     "form": "Quello che hai compilato non è ancora salvato.",
     "report": "Quello che hai scritto non è ancora pubblicato.",
     "files": "I file che hai aggiunto non sono ancora stati inviati.",
-    "picture": "Quello che hai disegnato e scritto sull'immagine non è ancora allegato."
+    "picture": "Quello che hai disegnato e scritto sull'immagine non è ancora allegato.",
+    "sections": "Non ancora salvato: {{names}}."
   },
   "undo": {
     "removed": "Rimosso: {{name}}"

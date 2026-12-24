@@ -49,6 +49,51 @@ test('an agent of the team being written is not lost to Cancel or to another pag
   await expect(page).toHaveURL(/\/roadmap$/)
 })
 
+test('Settings asks once, naming its changed sections, before a link or another tab drops them', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/settings?tab=project&project=${project.id}`)
+  const phases = page.locator('#default-phases')
+  const tag = page.getByPlaceholder('Add a tag')
+  const back = page.getByRole('link', { name: 'Back to Overview' })
+  await page.getByPlaceholder('Add a phase').fill('Release notes')
+  await page.keyboard.press('Enter')
+  await tag.fill('Performance')
+  await back.click()
+  await expect(question(page)).toContainText('Not saved yet: Default phases and Tag suggestions.')
+  await keepEditing(page)
+  await expect(question(page)).toHaveCount(0)
+  await expect(phases.getByRole('listitem').filter({ hasText: 'Release notes' })).toBeVisible()
+  await expect(tag).toHaveValue('Performance')
+
+  // The board's own settings are another page at the same address; a section of this one is not.
+  // Its tab opens as it takes the focus, so the focus goes back to the tab still open: it does not ask again.
+  await page.getByRole('tab', { name: 'Board', exact: true }).click()
+  await keepEditing(page)
+  await expect(page.getByRole('tab', { name: /^This project/ })).toBeFocused()
+  await expect(question(page)).toHaveCount(0)
+  await expect(tag).toHaveValue('Performance')
+  await page.getByRole('link', { name: 'Tag suggestions' }).click()
+  await expect(page).toHaveURL(/#tag-suggestions$/)
+  await expect(question(page)).toHaveCount(0)
+
+  // One saved, the other put back: nothing is lost, so nothing is asked.
+  await phases.getByRole('button', { name: 'Save' }).click()
+  await expect(phases.getByText('No changes.')).toBeVisible()
+  await tag.fill('')
+  await page.getByRole('tab', { name: 'Board', exact: true }).click()
+  const limit = page.getByLabel('Preview limit', { exact: true })
+  await expect(limit).toBeVisible()
+  await expect(question(page)).toHaveCount(0)
+
+  await limit.fill('12')
+  await back.click()
+  await expect(question(page)).toContainText('Not saved yet: Preview limit.')
+  await discard(page)
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`))
+})
+
 test('a report half written is open again after another page, and asks before Escape drops it', async ({
   page,
   project,

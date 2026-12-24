@@ -1320,7 +1320,13 @@ test.describe('the Report switch', () => {
       await head.click()
       await settings.locator('#report-alert-minutes').fill('90')
 
-      await backToOther(page, other)
+      // Leaving would lose it, so the board asks first.
+      const question = page.getByRole('alertdialog')
+      await page.goBack()
+      await expect(question).toContainText('Not saved yet: Schedule.')
+      await question.getByRole('button', { name: 'Discard' }).click()
+      await expect(page).toHaveURL(new RegExp(`/projects/${other.id}/daily$`))
+      await expect(card(page)).toContainText('daily by 11:58 PM')
       if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click()
       await expect(settings.locator('#report-alert-minutes')).toHaveValue('30')
       await expect(

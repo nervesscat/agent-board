@@ -3344,7 +3344,8 @@
     "form": "Những gì bạn điền chưa được lưu.",
     "report": "Những gì bạn viết chưa được đăng.",
     "files": "Các tệp bạn thêm chưa được gửi.",
-    "picture": "Những gì bạn vẽ và viết trên ảnh chưa được đính kèm."
+    "picture": "Những gì bạn vẽ và viết trên ảnh chưa được đính kèm.",
+    "sections": "Chưa lưu: {{names}}."
   },
   "undo": {
     "removed": "Đã gỡ: {{name}}"

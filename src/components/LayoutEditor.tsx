@@ -37,6 +37,7 @@ import {
   sameLayout,
 } from '#/lib/layout'
 import { forgetShownPages } from '#/lib/needsYou'
+import { useUnsaved } from '#/lib/unsaved'
 import { cn } from '#/lib/utils'
 
 /** How each area reads in the editor: the key of its list's name, and of the words that place an element in it. */
@@ -95,6 +96,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  useUnsaved(t('layoutEditor.title'), dirty && !save.isPending)
 
   const root = useRef<HTMLDivElement>(null)
   // After a move, the control to focus on the moved tile: the same one, or the other arrow when the

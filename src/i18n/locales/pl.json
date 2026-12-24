@@ -3608,7 +3608,8 @@
     "form": "To, co wpisano, nie jest jeszcze zapisane.",
     "report": "To, co napisano, nie jest jeszcze opublikowane.",
     "files": "Dodane pliki nie zostały jeszcze wysłane.",
-    "picture": "To, co narysowano i napisano na obrazie, nie jest jeszcze dołączone."
+    "picture": "To, co narysowano i napisano na obrazie, nie jest jeszcze dołączone.",
+    "sections": "Jeszcze niezapisane: {{names}}."
   },
   "undo": {
     "removed": "Usunięto: {{name}}"

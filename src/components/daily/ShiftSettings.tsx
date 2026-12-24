@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#
 import { errorMessage, patch, type ReportSettingsView } from '#/lib/api'
 import type { ReportCadence } from '#/lib/constants'
 import { weekdayName, weekdayShort } from '#/lib/reports'
+import { useUnsaved } from '#/lib/unsaved'
 import { cn } from '#/lib/utils'
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7]
@@ -73,9 +74,11 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
     // On/off as stored goes with it: a cadence alone would turn the report on.
     mutationFn: () =>
       patch(`/api/projects/${projectId}/report-settings`, { ...next, enabled: settings.enabled }),
-    onSuccess: () => void refreshReports(qc, projectId),
+    // Saving until the page has read it: the schedule on screen is the stored one again.
+    onSuccess: () => refreshReports(qc, projectId),
     onError: (err) => toast.error(errorMessage(err)),
   })
+  useUnsaved(t('shift.schedule'), changed && !save.isPending)
 
   return (
     <div role="group" aria-label={t('shift.schedule')} className="space-y-4">

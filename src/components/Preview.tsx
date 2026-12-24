@@ -21,6 +21,7 @@ import {
 import { PREVIEW_LIMIT } from '#/lib/constants'
 import { clock } from '#/lib/format'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
+import { useUnsaved } from '#/lib/unsaved'
 import { cn } from '#/lib/utils'
 import type { Settings } from '#/server/agents'
 
@@ -309,6 +310,7 @@ export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: num
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  useUnsaved(t('previewLimit.label'), value !== String(limit) && !save.isPending)
   return (
     // The board checks the value: what it refuses comes up as a toast, not a browser bubble.
     <form

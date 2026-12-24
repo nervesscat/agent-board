@@ -20,6 +20,7 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { errorMessage, get, patch, post } from '#/lib/api'
+import { useUnsaved } from '#/lib/unsaved'
 import type { EntranceCheck, EntranceState } from '#/server/tailnetEntrance'
 
 /**
@@ -51,6 +52,11 @@ export function TailnetEntrance() {
     onSuccess: setCheck,
     onError: (err) => toast.error(errorMessage(err)),
   })
+
+  useUnsaved(
+    t('tailnet.title'),
+    draft !== null && draft.trim() !== (query.data?.saved ?? '') && !save.isPending,
+  )
 
   if (!query.data) return null
   const s = query.data

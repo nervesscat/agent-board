@@ -1,5 +1,5 @@
 import { useBlocker } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -12,6 +12,23 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '#/components/ui/alert-dialog'
+import { currentLocale } from '#/i18n'
+import { useUnsavedSections } from '#/lib/unsaved'
+
+/**
+ * The page a place shows. Settings is several at one path: each of its tabs, and each project of the project's tab.
+ */
+function pageOf({ pathname, search }: { pathname: string; search: object }) {
+  if (pathname !== '/settings') return pathname
+  const { tab, project } = search as { tab?: string; project?: number }
+  return [pathname, tab, project].join(' ')
+}
+
+/** The tab open in the list `el` is a tab of. */
+function openTab(el: Element | null) {
+  const list = el?.getAttribute('role') === 'tab' ? el.closest('[role="tablist"]') : null
+  return list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ?? null
+}
 
 /**
  * A text changed in place is not lost by accident: Cancel, Esc, leaving the page and closing the tab ask first.
@@ -26,22 +43,32 @@ export function useDiscardChanges(
 ) {
   const { t } = useTranslation()
   const [asking, setAsking] = useState(false)
+  // What had the focus as the page was about to be left, and whether the reader stayed. The focus goes back to it,
+  // but not to a tab that opens as it takes the focus: it would ask again. The tab still open takes it.
+  const left = useRef<Element | null>(null)
+  const stayed = useRef(false)
   const blocker = useBlocker({
     // A jump within the page (a section, a filter) leaves the editor where it is.
-    shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
+    shouldBlockFn: ({ current, next }) => {
+      left.current = document.activeElement
+      return pageOf(current) !== pageOf(next)
+    },
     disabled: !dirty || !leaving,
     enableBeforeUnload: true,
     withResolver: true,
   })
   const cancel = () => {
+    left.current = null
     if (dirty) setAsking(true)
     else close()
   }
   const stay = () => {
+    stayed.current = true
     setAsking(false)
     blocker.reset?.()
   }
   const discard = () => {
+    stayed.current = false
     setAsking(false)
     close()
     blocker.proceed?.()
@@ -54,7 +81,7 @@ export function useDiscardChanges(
         if (!next) stay()
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent finalFocus={() => (stayed.current && openTab(left.current)) || true}>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('instructions.discardTitle')}</AlertDialogTitle>
           <AlertDialogDescription>{why ?? t('postTools.unsaved')}</AlertDialogDescription>
@@ -69,4 +96,21 @@ export function useDiscardChanges(
     </AlertDialog>
   )
   return { cancel, question, asking: isOpen }
+}
+
+/**
+ * The question for the sections that keep a change until their own Save (`useUnsaved`: Settings, the report's
+ * schedule): leaving the page asks once, naming them all.
+ */
+export function UnsavedGuard() {
+  const { t } = useTranslation()
+  const sections = useUnsavedSections()
+  // Left, the sections are gone while the question still fades out: it keeps the names it asked about.
+  const asked = useRef(sections)
+  if (sections.length) asked.current = sections
+  const names = new Intl.ListFormat(currentLocale(), { type: 'conjunction' }).format(asked.current)
+  const { question } = useDiscardChanges(sections.length > 0, () => {}, {
+    why: t('discardChanges.sections', { names }),
+  })
+  return question
 }

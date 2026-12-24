@@ -3431,7 +3431,8 @@
     "form": "O que você preencheu ainda não foi salvo.",
     "report": "O que você escreveu ainda não foi publicado.",
     "files": "Os arquivos que você adicionou ainda não foram enviados.",
-    "picture": "O que você desenhou e escreveu na imagem ainda não foi anexado."
+    "picture": "O que você desenhou e escreveu na imagem ainda não foi anexado.",
+    "sections": "Ainda não salvo: {{names}}."
   },
   "undo": {
     "removed": "Removido: {{name}}"
