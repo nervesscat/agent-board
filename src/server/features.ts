@@ -407,15 +407,19 @@ function plainWindow(text: string, needle: string): string | null {
  * does. The window is cut on the parsed text, so it never starts or ends inside a marker; a needle only
  * in a link target still counts, and is read with the target as literal words.
  */
-export function snippetOf(body: string, needle: string): string | null {
-  if (!mayMatch(body, needle)) return null
-  if (!MARKUP.test(body)) return plainWindow(body.replace(/\s+/g, ' ').trim(), needle)
-  const md = markdownWindow(body, needle, SNIPPET)
+export function snippetOf(body: string, query: string): string | null {
+  // A run of spaces between two words reads as one, in the body (a code block too) and in the needle, as it is
+  // drawn. Indentation and the spaces before a line break stay: they are markdown's.
+  const text = body.replace(/(?<=\S)[ \t]{2,}(?=\S)/g, ' ')
+  const needle = query.replace(/[ \t]+/g, ' ')
+  if (!mayMatch(text, needle)) return null
+  if (!MARKUP.test(text)) return plainWindow(text.replace(/\s+/g, ' ').trim(), needle)
+  const md = markdownWindow(text, needle, SNIPPET)
   if (md !== null) return md
-  const text = plainText(
-    body.replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2').replace(/^(\s*)\[[^\]\n]+\]:\s*(\S+)/gm, '$1$2'),
+  const plain = plainText(
+    text.replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2').replace(/^(\s*)\[[^\]\n]+\]:\s*(\S+)/gm, '$1$2'),
   )
-  const window = plainWindow(text, needle)
+  const window = plainWindow(plain, needle)
   return window === null ? null : escapeMarkdown(window)
 }
 

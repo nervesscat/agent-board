@@ -2433,3 +2433,33 @@ describe('a reply that asks an agent by its name', () => {
     ])
   })
 })
+
+describe('a search for text the reader sees', () => {
+  let pid: number
+  beforeAll(async () => {
+    const { db, schema } = await import('#/db')
+    pid = db.insert(schema.projects).values({ name: 'search spacing' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: pid, name: 'site', repoPath: '/r/spacing' }).run()
+  })
+
+  it('finds a body by the spaces of its code block, as drawn or as one space', () => {
+    const code = features.createTicket(
+      pid,
+      { title: 'retries', body: 'Use this:\n\n```\nconst  retries = 3\n```' },
+      'enrique',
+    )
+    const found = (q: string) => features.listTickets(pid, { q }).map((t) => t.id)
+    expect(found('const  retries')).toEqual([code.id])
+    expect(found('const retries')).toEqual([code.id])
+    // Literal matching stays: other text is not found.
+    expect(found('const retries = 4')).toEqual([])
+  })
+
+  it('finds a post or a reply by its spaces too', () => {
+    const t = features.createTicket(pid, { title: 'a post with spacing' }, 'enrique')
+    const post = features.postUpdate(t.id, 'The table:\n\n```\nweb   47100\n```', [], 'claude')
+    features.addComment({ parentType: 'update', parentId: post.id, body: 'and  web  2' }, 'enrique')
+    expect(features.listTickets(pid, { q: 'web 47100' }).map((x) => x.id)).toEqual([t.id])
+    expect(features.listTickets(pid, { q: 'and web 2' }).map((x) => x.id)).toEqual([t.id])
+  })
+})
