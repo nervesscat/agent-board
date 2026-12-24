@@ -62,7 +62,7 @@ import {
   trayHostPresent,
   withLoginPath,
 } from './settings.mjs'
-import { boardAnswers as answersAsBoard, watchLiveness } from './liveness.mjs'
+import { boardAnswers as answersAsBoard, isGatewayAnswer, watchLiveness } from './liveness.mjs'
 import { exitLine, logServer, missingGlibc, spawnFailedLine, startLine } from './serverLog.mjs'
 import { languageOfTag, resolveLanguage, t as translate } from './strings.mjs'
 import {
@@ -882,6 +882,14 @@ function createWindow() {
     if (!mainFrame || code === -3) return
     pageFailed = true
     if (settings.mode === 'remote') showUnreachable()
+  })
+  // A proxy in front of a stopped remote board answers its page with 502, 503 or 504, and that is a page that
+  // loads, so did-fail-load does not see it. Its answer is the board not being there, as for the checks.
+  win.webContents.on('did-navigate', (_event, url, httpResponseCode) => {
+    if (settings.mode !== 'remote' || quitting || !ownOrigin(url) || !isGatewayAnswer(httpResponseCode))
+      return
+    pageFailed = true
+    showUnreachable()
   })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url)

@@ -1,8 +1,13 @@
+import fs from 'node:fs'
 import http from 'node:http'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { boardAnswers, LIVENESS_INTERVAL_MS, watchLiveness } from './app/liveness.mjs'
+import { boardAnswers, isGatewayAnswer, LIVENESS_INTERVAL_MS, watchLiveness } from './app/liveness.mjs'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
 
 /**
  * A board whose answers the test decides: `answers` gets the number of the call, from 1.
@@ -217,5 +222,20 @@ describe('whether the board at an address answers', () => {
     const server = await answering(200)
     await server.close()
     expect(await boardAnswers(server.url, 4000)).toBe(false)
+  })
+
+  it('takes a gateway status as the board not being there, for a page as for a check', () => {
+    expect([200, 401, 409, 404].map(isGatewayAnswer)).toEqual([false, false, false, false])
+    expect([502, 503, 504].map(isGatewayAnswer)).toEqual([true, true, true])
+  })
+
+  it('shows the unreachable page when the board page itself loads with a gateway status', () => {
+    // main.mjs starts Electron when it loads, so its wiring is read from the source, as strings.test.mjs does.
+    const source = fs.readFileSync(path.join(here, 'app', 'main.mjs'), 'utf8')
+    const start = source.indexOf("win.webContents.on('did-navigate'")
+    expect(start).toBeGreaterThan(-1)
+    const handler = source.slice(start, source.indexOf('\n  })', start))
+    expect(handler).toMatch(/isGatewayAnswer\(httpResponseCode\)/)
+    expect(handler).toMatch(/showUnreachable\(\)/)
   })
 })
