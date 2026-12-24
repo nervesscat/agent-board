@@ -928,9 +928,8 @@ open it. Opening it sets a cookie for that run's path, `HttpOnly`, `SameSite=Lax
 the link for that long. The link carries no token, and it stops working once the run is restarted, the
 caller's session ends or its token is revoked.
 
-Logs: `<worktree>/data/preview/logs/` for a run that copies the live data, else
-`<worktree>/data/runs/<name>/logs/` (kept out of git), `build.log` (install, build) and `server.log`
-(the start command). The state (`building` with its step, `starting`, `running`, `failed` with the last
+Logs: `<worktree>/data/runs/<name>/logs/` (kept out of git) for every run, copying the live data or not,
+`build.log` (install, build) and `server.log` (the start command). The state (`building` with its step, `starting`, `running`, `failed` with the last
 lines of the log it failed in, `stopped` with why) lives in the board's memory, with the last 30 lines
 of the log it writes while it builds or runs; `previews.json` in the data dir only remembers it across a
 restart. Stop kills the process tree (`taskkill /T /F` on Windows, the process group elsewhere), clears

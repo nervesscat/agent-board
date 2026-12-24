@@ -275,6 +275,39 @@ describe('a log that has grown past what a string holds', () => {
   })
 })
 
+describe('the logs of two runs that copy the live data into one worktree', () => {
+  it("each run's log is its own after the other copies the live data from the same worktree", async () => {
+    useFake()
+    const repo = addRepo('copy-logs')
+    const alpha = run(repo, {
+      name: 'Alpha',
+      type: 'job',
+      copyData: true,
+      build: 'alpha-build',
+      start: 'alpha-server',
+    })
+    const beta = run(repo, {
+      name: 'Beta',
+      type: 'job',
+      copyData: true,
+      build: 'beta-build',
+      start: 'beta-server',
+    })
+    const a = ticketIn(repo)
+    runs.startRun(a.ws.id, alpha.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, alpha.id)).toBe('running'), { timeout: 30000 })
+    await runs.stopRun(a.ws.id, alpha.id, 'make room', 'enrique')
+    runs.startRun(a.ws.id, beta.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, beta.id)).toBe('running'), { timeout: 30000 })
+    expect(status(a.ws.id, alpha.id)).toBe('stopped')
+    const text = async (name: 'build' | 'server') => new Response(runs.runLog(a.ws.id, alpha.id, name)).text()
+    expect(await text('build')).toContain('alpha-build line 1')
+    expect(await text('build')).not.toContain('beta-build')
+    expect(await text('server')).toContain('alpha-server line 1')
+    expect(await text('server')).not.toContain('beta-server')
+  }, 120000)
+})
+
 describe('a configured run', () => {
   it('runs exactly its commands through the shell in the worktree, with its env and its port', async () => {
     useFake()

@@ -708,9 +708,9 @@ export function startRun(
   // A restart puts back the one it just stopped: it adds none, so the limit does not stop it.
   if (!opts.replacing) assertRoom(workspaceId, runId)
   const dataDir = run.copyData ? dataDirOf(target.path) : null
-  const logs = dataDir
-    ? path.join(dataDir, 'logs')
-    : path.join(runsDirOf(target.path), runSlug(run.name), 'logs')
+  // A run's logs are its own whether or not it copies the live data: runs that copy it share its folder, and
+  // the next one to start would wipe the logs of the one before.
+  const logs = path.join(runsDirOf(target.path), runSlug(run.name), 'logs')
   // Only a checkout of the board serves the preview's path on the board's origin: its base is built in
   // (vite.config.ts) and the proxy forwards the whole path. A plain preview keeps `/`, and the proxy
   // strips the prefix.
@@ -934,9 +934,10 @@ async function go(e: Entry, run: RunConfig) {
   // router's basepath and Nitro's baseURL read it. A plain preview keeps '/'.
   const previewBase = e.previewBase ?? undefined
   if (e.dataDir) await fs.promises.rm(e.dataDir, { recursive: true, force: true })
-  else await fs.promises.rm(path.dirname(e.logs.build), { recursive: true, force: true })
+  await fs.promises.rm(path.dirname(e.logs.build), { recursive: true, force: true })
   await fs.promises.mkdir(path.dirname(e.logs.build), { recursive: true })
-  ownFolder(e.dataDir ?? runsDirOf(e.path))
+  ownFolder(runsDirOf(e.path))
+  if (e.dataDir) ownFolder(e.dataDir)
   // Stopped (or restarted) while it cleared the last run's files: with no install or build to check it
   // on the way, nothing may start a server the board no longer tracks.
   if (!current(e)) return
