@@ -3253,8 +3253,8 @@
     "resume": "Fortsetzen",
     "retry": "Wiederholen",
     "started": "Das Board hat die Arbeit wieder gestartet",
-    "empty": "Noch hat nichts dieses Ticket fortgesetzt.",
-    "off": "Das Board kann den Agenten wieder starten, sobald du antwortest. In diesem Projekt ist das aus: <settings>einschalten</settings>.",
+    "about": "Das Board kann den Agenten wieder starten, sobald du antwortest.",
+    "off": "In diesem Projekt ist das aus: <settings>einschalten</settings>.",
     "failed": "Das Board konnte nicht fortsetzen: {{reason}}",
     "log": "Log",
     "state": {
@@ -3263,7 +3263,8 @@
       "succeeded": "Beendet",
       "failed": "Fehlgeschlagen",
       "skipped": "Nicht gestartet",
-      "fresh": "Neu gestartet"
+      "fresh": "Neu gestartet",
+      "saved": "Für deine Antwort gespeichert"
     },
     "chosen": "Modell {{model}}, Aufwand {{effort}}",
     "whyRun": "aus dem Lauf, der gefragt hat",

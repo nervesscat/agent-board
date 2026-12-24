@@ -3255,8 +3255,8 @@
     "resume": "Reprendre",
     "retry": "Réessayer",
     "started": "Le tableau a relancé le travail",
-    "empty": "Rien n’a encore repris ce ticket.",
-    "off": "Le tableau peut relancer l’agent dès que vous répondez. C’est désactivé dans ce projet : <settings>l’activer</settings>.",
+    "about": "Le tableau peut relancer l’agent dès que vous répondez.",
+    "off": "C’est désactivé dans ce projet : <settings>l’activer</settings>.",
     "failed": "Le tableau n’a pas pu reprendre : {{reason}}",
     "log": "Journal",
     "state": {
@@ -3265,7 +3265,8 @@
       "succeeded": "Terminée",
       "failed": "Échec",
       "skipped": "Non démarrée",
-      "fresh": "Démarré à neuf"
+      "fresh": "Démarré à neuf",
+      "saved": "Enregistré pour votre réponse"
     },
     "chosen": "modèle {{model}}, effort {{effort}}",
     "whyRun": "depuis l’exécution qui a posé la question",

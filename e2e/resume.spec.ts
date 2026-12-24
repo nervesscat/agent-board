@@ -3,10 +3,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { AGENT, e2eEnv } from './env'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 import type { Api } from './fixtures'
 
 /** A command that records its standard input and environment in a file under `dir`, then exits 0. */
@@ -85,6 +85,8 @@ async function decide(page: Page) {
 }
 
 const resumeCard = (page: Page) => page.getByRole('region', { name: 'Resume' })
+/** The icon beside its heading. */
+const about = (card: Locator) => card.getByRole('button', { name: 'About Resume', exact: true })
 
 test('the Resume settings offer the presets, and a custom command and timeout persist', async ({
   page,
@@ -149,7 +151,11 @@ test("the human's answer runs the resume command once, and the ticket's Resume c
 
   const card = resumeCard(page)
   await expect(card).toContainText('Finished')
-  await expect(card.getByText('node', { exact: true })).toBeVisible()
+  // What it ran is behind the heading's icon, after what the card is for; the log of a run that ended well is folded.
+  await expectTooltip(about(card), 'The board can start the agent again once you answer.\nnode')
+  await expect(card.getByLabel('Log')).toBeHidden()
+  await card.getByText('Log', { exact: true }).click()
+  await expect(card.getByLabel('Log')).toBeVisible()
   await expect(card.getByLabel('Log')).toContainText('resume recorded')
   await expect(card.getByRole('button', { name: 'Resume', exact: true })).toBeEnabled()
 
@@ -195,6 +201,8 @@ test('a resume that fails shows Failed on the ticket, with Retry starting a new 
 
   const card = resumeCard(page)
   await expect(card).toContainText('Failed')
+  // Its log is open: it says why.
+  await expect(card.getByLabel('Log')).toBeVisible()
   await expect(card.getByLabel('Log')).toContainText('about to fail')
   await expect.poll(async () => (await api.getTicket(t.id)).status).toBe('blocked')
   const retry = card.getByRole('button', { name: 'Retry' })
@@ -246,12 +254,14 @@ test('with no resume command, the ticket says resuming is off and runs nothing',
   await decide(page)
   const card = resumeCard(page)
   await expect(card).toContainText('Not started')
-  await expect(card).toContainText('The board can start the agent again once you answer.')
+  await expect(card).toContainText('Off in this project')
+  await expectTooltip(about(card), 'The board can start the agent again once you answer.')
   await expect(card.getByRole('link', { name: 'turn it on' })).toHaveAttribute(
     'href',
     /\/settings\?.*#resume$/,
   )
-  await expect(card.getByRole('button')).toHaveCount(0)
+  // Nothing to press but the icon that explains it.
+  await expect(card.getByRole('button')).toHaveCount(1)
   expect((await api.getTicket(t.id)).status).toBe('in_progress')
   // Silent: the board adds no words under the card.
   await expect(page.getByText(/The board did not resume the work/)).toHaveCount(0)

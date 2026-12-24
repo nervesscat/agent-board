@@ -3253,8 +3253,8 @@
     "resume": "Resume",
     "retry": "Retry",
     "started": "The board started the work again",
-    "empty": "Nothing has resumed this ticket yet.",
-    "off": "The board can start the agent again once you answer. That is off in this project: <settings>turn it on</settings>.",
+    "about": "The board can start the agent again once you answer.",
+    "off": "Off in this project: <settings>turn it on</settings>.",
     "failed": "The board could not resume: {{reason}}",
     "log": "Log",
     "state": {
@@ -3263,7 +3263,8 @@
       "succeeded": "Finished",
       "failed": "Failed",
       "skipped": "Not started",
-      "fresh": "Started fresh"
+      "fresh": "Started fresh",
+      "saved": "Saved for your answer"
     },
     "chosen": "{{model}} model, {{effort}} effort",
     "whyRun": "from the run that asked",

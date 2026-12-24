@@ -3167,8 +3167,8 @@
     "resume": "Tiếp tục",
     "retry": "Thử lại",
     "started": "Board đã bắt đầu lại công việc",
-    "empty": "Chưa có gì tiếp tục ticket này.",
-    "off": "Board có thể khởi động lại agent khi bạn trả lời. Dự án này đang tắt tính năng đó: <settings>bật</settings>.",
+    "about": "Board có thể khởi động lại agent khi bạn trả lời.",
+    "off": "Dự án này đang tắt tính năng đó: <settings>bật</settings>.",
     "failed": "Board không tiếp tục được: {{reason}}",
     "log": "Nhật ký",
     "state": {
@@ -3177,7 +3177,8 @@
       "succeeded": "Đã xong",
       "failed": "Thất bại",
       "skipped": "Không khởi động",
-      "fresh": "Bắt đầu lại"
+      "fresh": "Bắt đầu lại",
+      "saved": "Đã lưu chờ bạn trả lời"
     },
     "chosen": "mô hình {{model}}, nỗ lực {{effort}}",
     "whyRun": "từ lần chạy đã hỏi",

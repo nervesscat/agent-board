@@ -3253,8 +3253,8 @@
     "resume": "Retomar",
     "retry": "Tentar de novo",
     "started": "O quadro retomou o trabalho",
-    "empty": "Nada retomou este ticket ainda.",
-    "off": "O quadro pode reiniciar o agente assim que você responder. Neste projeto isso está desativado: <settings>ative</settings>.",
+    "about": "O quadro pode reiniciar o agente assim que você responder.",
+    "off": "Neste projeto isso está desativado: <settings>ative</settings>.",
     "failed": "O quadro não conseguiu retomar: {{reason}}",
     "log": "Log",
     "state": {
@@ -3263,7 +3263,8 @@
       "succeeded": "Finalizado",
       "failed": "Falhou",
       "skipped": "Não iniciado",
-      "fresh": "Iniciado do zero"
+      "fresh": "Iniciado do zero",
+      "saved": "Salvo para a sua resposta"
     },
     "chosen": "modelo {{model}}, esforço {{effort}}",
     "whyRun": "a partir da execução que perguntou",

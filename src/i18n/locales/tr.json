@@ -3253,8 +3253,8 @@
     "resume": "Devam ettir",
     "retry": "Yeniden dene",
     "started": "Pano işi yeniden başlattı",
-    "empty": "Bu ticket'ı henüz devam ettiren olmadı.",
-    "off": "Sen yanıtlayınca pano ajanı yeniden başlatabilir. Bu projede kapalı: <settings>aç</settings>.",
+    "about": "Sen yanıtlayınca pano ajanı yeniden başlatabilir.",
+    "off": "Bu projede kapalı: <settings>aç</settings>.",
     "failed": "Pano devam ettiremedi: {{reason}}",
     "log": "Günlük",
     "state": {
@@ -3263,7 +3263,8 @@
       "succeeded": "Bitti",
       "failed": "Başarısız",
       "skipped": "Başlamadı",
-      "fresh": "Baştan başlatıldı"
+      "fresh": "Baştan başlatıldı",
+      "saved": "Yanıtın için kaydedildi"
     },
     "chosen": "model {{model}}, çaba {{effort}}",
     "whyRun": "soruyu soran çalıştırmadan",

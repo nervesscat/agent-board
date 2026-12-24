@@ -3255,8 +3255,8 @@
     "resume": "Reanudar",
     "retry": "Reintentar",
     "started": "El tablero retomó el trabajo",
-    "empty": "Nada ha reanudado este ticket todavía.",
-    "off": "El tablero puede volver a arrancar al agente cuando respondes. En este proyecto está desactivado: <settings>actívalo</settings>.",
+    "about": "El tablero puede volver a arrancar al agente cuando respondes.",
+    "off": "En este proyecto está desactivado: <settings>actívalo</settings>.",
     "failed": "El tablero no pudo reanudar: {{reason}}",
     "log": "Registro",
     "state": {
@@ -3265,7 +3265,8 @@
       "succeeded": "Terminado",
       "failed": "Fallido",
       "skipped": "No arrancado",
-      "fresh": "Iniciado desde cero"
+      "fresh": "Iniciado desde cero",
+      "saved": "Guardado para tu respuesta"
     },
     "chosen": "modelo {{model}}, esfuerzo {{effort}}",
     "whyRun": "de la ejecución que preguntó",

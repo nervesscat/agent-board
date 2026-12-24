@@ -3253,8 +3253,8 @@
     "resume": "Riprendi",
     "retry": "Riprova",
     "started": "La bacheca ha ripreso il lavoro",
-    "empty": "Nessuna ripresa per questo ticket finora.",
-    "off": "La bacheca può riavviare l'agente appena rispondi. In questo progetto è disattivato: <settings>attivalo</settings>.",
+    "about": "La bacheca può riavviare l'agente appena rispondi.",
+    "off": "In questo progetto è disattivato: <settings>attivalo</settings>.",
     "failed": "La bacheca non è riuscita a riprendere: {{reason}}",
     "log": "Log",
     "state": {
@@ -3263,7 +3263,8 @@
       "succeeded": "Terminata",
       "failed": "Non riuscita",
       "skipped": "Non avviata",
-      "fresh": "Avviato da zero"
+      "fresh": "Avviato da zero",
+      "saved": "Salvato per la tua risposta"
     },
     "chosen": "modello {{model}}, impegno {{effort}}",
     "whyRun": "dall’esecuzione che ha chiesto",

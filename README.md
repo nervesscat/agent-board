@@ -1030,8 +1030,8 @@ work itself:
   board builds the command line itself: the only values that vary per run are the model (`haiku`,
   `sonnet`, `opus`) and the effort (`low`, `medium`, `high`), chosen for each run from the asking run's
   recorded ones, else from the ticket's complexity (haiku at every complexity: low: medium; mid, high and max: high). A Codex resume at high and max takes opus whatever the asking run recorded, since Codex cannot start subagents. The resumed run gets the project's instructions and is pointed at `get_workflow`. A command the
-  human set wins over the template. The ticket's Resume card shows the template, the model, the effort and
-  why they were chosen. The agent's session is read from the CLI's own record once, when its decision card is
+  human set wins over the template. The ticket's Resume card has the template, the model, the effort and
+  why they were chosen behind its info icon. The agent's session is read from the CLI's own record once, when its decision card is
   posted, and saved on the card's row; the answer resumes that session if its record is still there and at
   most 10 hours old, else starts fresh, and the card says why. Reading the ticket reads no record.
 - **Failure** (the command did not start, exited non-zero, or ran past the timeout) shows on the ticket's

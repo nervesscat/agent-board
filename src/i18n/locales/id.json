@@ -3167,8 +3167,8 @@
     "resume": "Lanjutkan",
     "retry": "Coba lagi",
     "started": "Papan memulai pekerjaan lagi",
-    "empty": "Belum ada yang melanjutkan tiket ini.",
-    "off": "Papan bisa menjalankan agen lagi setelah Anda menjawab. Di proyek ini fitur itu mati: <settings>nyalakan</settings>.",
+    "about": "Papan bisa menjalankan agen lagi setelah Anda menjawab.",
+    "off": "Di proyek ini fitur itu mati: <settings>nyalakan</settings>.",
     "failed": "Papan tidak bisa melanjutkan: {{reason}}",
     "log": "Log",
     "state": {
@@ -3177,7 +3177,8 @@
       "succeeded": "Selesai",
       "failed": "Gagal",
       "skipped": "Tidak dimulai",
-      "fresh": "Dimulai ulang"
+      "fresh": "Dimulai ulang",
+      "saved": "Disimpan untuk jawaban Anda"
     },
     "chosen": "model {{model}}, usaha {{effort}}",
     "whyRun": "dari run yang bertanya",

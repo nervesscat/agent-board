@@ -3167,8 +3167,8 @@
     "resume": "재개",
     "retry": "다시 시도",
     "started": "보드가 작업을 다시 시작했어요",
-    "empty": "아직 이 티켓을 재개한 것이 없어요.",
-    "off": "답하면 보드가 에이전트를 다시 시작할 수 있어요. 이 프로젝트에서는 꺼져 있어요. <settings>켜기</settings>",
+    "about": "답하면 보드가 에이전트를 다시 시작할 수 있어요.",
+    "off": "이 프로젝트에서는 꺼져 있어요. <settings>켜기</settings>",
     "failed": "보드가 재개하지 못했어요: {{reason}}",
     "log": "로그",
     "state": {
@@ -3177,7 +3177,8 @@
       "succeeded": "종료됨",
       "failed": "실패",
       "skipped": "시작 안 됨",
-      "fresh": "새로 시작됨"
+      "fresh": "새로 시작됨",
+      "saved": "답변을 위해 저장됨"
     },
     "chosen": "모델 {{model}}, 노력 {{effort}}",
     "whyRun": "질문한 실행에서 정함",

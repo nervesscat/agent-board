@@ -3428,8 +3428,8 @@
     "resume": "Wznów",
     "retry": "Ponów",
     "started": "Tablica ponownie uruchomiła pracę",
-    "empty": "Nic jeszcze nie wznowiło tego zgłoszenia.",
-    "off": "Tablica może ponownie uruchomić agenta, gdy odpowiesz. W tym projekcie jest to wyłączone: <settings>włącz</settings>.",
+    "about": "Tablica może ponownie uruchomić agenta, gdy odpowiesz.",
+    "off": "W tym projekcie jest to wyłączone: <settings>włącz</settings>.",
     "failed": "Tablica nie mogła wznowić pracy: {{reason}}",
     "log": "Log",
     "state": {
@@ -3438,7 +3438,8 @@
       "succeeded": "Zakończone",
       "failed": "Nieudane",
       "skipped": "Nie uruchomiono",
-      "fresh": "Uruchomiono od nowa"
+      "fresh": "Uruchomiono od nowa",
+      "saved": "Zapisane na twoją odpowiedź"
     },
     "chosen": "model {{model}}, wysiłek {{effort}}",
     "whyRun": "z przebiegu, który zapytał",
