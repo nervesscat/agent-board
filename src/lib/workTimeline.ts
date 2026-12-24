@@ -331,9 +331,12 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const now = +o.now
   const sorted = [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id)
   const kindOfKey = (key: string) => o.stages.find((s) => s.key === key)?.kind
-  // A move's stage kind is the one taken at the move, so a stage deleted or changed later still counts as it was;
-  // only a move stored without one reads the project's stages as they are now.
-  const kindOfMove = (e: TimelineEvent) => e.toKind || kindOfKey(e.toStage)
+  // The stay the ticket is in now counts by its stage's kind now, while the stage still exists: a kind changed
+  // since the move in is the one that holds. Any other move counts by the kind taken at the move, so a stage
+  // deleted or changed later still counts as it was; only a move stored without one reads the project's stages.
+  const currentMove = sorted.filter((e) => e.kind === 'stage' && e.toStage === o.ticket.status).at(-1)
+  const kindOfMove = (e: TimelineEvent) =>
+    (e === currentMove && kindOfKey(e.toStage)) || e.toKind || kindOfKey(e.toStage)
   const nameOfKey = (key: string) => o.stages.find((s) => s.key === key)?.name
   // A status no stage has any more reads as the first stage, as everywhere on the board.
   const ticketKind = kindOfKey(o.ticket.status) ?? o.stages[0]?.kind ?? 'open'

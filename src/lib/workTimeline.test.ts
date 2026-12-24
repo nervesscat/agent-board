@@ -248,7 +248,10 @@ describe('buildTimeline', () => {
       }),
     ]
     // Building is still a stage, but now a review one.
-    const changed = stages.map((s) => (s.key === 'building' ? { ...s, kind: 'review' as const } : s))
+    const changed = [
+      ...stages,
+      { key: 'building', name: 'Building', kind: 'review' as const, color: 'sky' as const },
+    ]
     const t = buildTimeline(events, {
       now: ms('12:00'),
       stages: changed,
@@ -256,6 +259,43 @@ describe('buildTimeline', () => {
       stallMinutes: 30,
     })
     expect(t.totals.workingMs).toBe(60 * MIN)
+  })
+
+  it('counts the time worked while the ticket is still in a stage whose kind was changed to active', () => {
+    // Building was open or in review when the ticket moved in; it is an active stage now, and the ticket is still in it.
+    for (const movedInKind of ['open', 'review'] as const) {
+      for (const ended of [true, false]) {
+        const span = event('span_start', '10:00', { phase: 'build' })
+        const beats = ['10:10', '10:20', '10:30', '10:40', '10:50', '11:00'].map((time) =>
+          event('heartbeat', time),
+        )
+        const events = [
+          event('stage', '09:00', { toStage: 'todo', toKind: 'open' }),
+          event('stage', '09:01', {
+            fromStage: 'todo',
+            toStage: 'building',
+            fromKind: 'open',
+            toKind: movedInKind,
+          }),
+          span,
+          ...beats,
+          ...(ended ? [event('span_end', '11:00', { refId: span.id })] : []),
+        ]
+        const changed = [
+          ...stages,
+          { key: 'building', name: 'Building', kind: 'active' as const, color: 'sky' as const },
+        ]
+        const t = buildTimeline(events, {
+          now: ms(ended ? '12:00' : '11:00'),
+          stages: changed,
+          ticket: ticket({ status: 'building' }),
+          stallMinutes: 30,
+        })
+        expect(t.totals.workingMs, `moved in as ${movedInKind}, span ${ended ? 'ended' : 'open'}`).toBe(
+          60 * MIN,
+        )
+      }
+    }
   })
 
   it('builds the fixture from events, closing spans and waits by their start', () => {
