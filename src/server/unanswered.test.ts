@@ -191,6 +191,37 @@ describe('the human’s comments no agent has addressed', () => {
     expect(await ids(pid)).toEqual([])
   })
 
+  it('the board’s own note under a card does not answer the human’s comment: only an agent’s words do', async () => {
+    const pid = newProject('board-note')
+    const t = features.createTicket(pid, { title: 'login', assignee: AGENT }, HUMAN)
+    const card = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'a' }, { label: 'b' }] },
+      AGENT,
+    )
+    said(card, T(9))
+    const comment = said(
+      features.addComment(
+        { parentType: 'update', parentId: card.id, body: 'also: the login page is broken on phones' },
+        HUMAN,
+      ),
+      T(10),
+    )
+    // The board writes its own note under the card (as resume.ts does when it starts no run).
+    const note = dbm.db
+      .insert(dbm.schema.comments)
+      .values({
+        parentType: 'update',
+        parentId: card.id,
+        author: 'board',
+        body: 'The board did not resume the work.',
+      })
+      .returning()
+      .get()
+    said(note, T(11))
+    expect(await ids(pid)).toEqual([comment.id])
+  })
+
   it('does not list the human’s answer to a decision card, nor a changed answer, but lists a comment they add under it', async () => {
     const pid = newProject('answers')
     const t = features.createTicket(pid, { title: 'answers', assignee: AGENT }, HUMAN)
