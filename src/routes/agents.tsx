@@ -386,6 +386,7 @@ function ConnectAgents() {
             <CopyBlock
               title={
                 <>
+                  {/* i18n-ignore: the skill's own name */}
                   <code className="font-medium">/session</code>
                   <InfoTip
                     label={t('infoTip.about', { name: '/session' })}
@@ -404,6 +405,7 @@ function ConnectAgents() {
             <CopyBlock
               title={
                 <>
+                  {/* i18n-ignore: the skill's own name */}
                   <code className="font-medium">/golden-rules</code>
                   <InfoTip
                     label={t('infoTip.about', { name: '/golden-rules' })}
