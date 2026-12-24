@@ -264,8 +264,8 @@ async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<bool
   const tip = refs.local.get(need.branch) ?? refs.remote.get(need.branch) ?? ''
   // A rebased copy lands only once the branch's merge commits add nothing to the base: a change made in one
   // of them is in no copy (git cherry leaves merge commits out), so the copy alone does not show it.
-  const landedIn = async (reach: Reach | null) =>
-    landed(reach) && (reach?.state !== 'rebased' || (await mergesAddNothing(repo.repoPath, reach.into, tip)))
+  const landedIn = async (reach: Reach | null, sha = tip) =>
+    landed(reach) && (reach?.state !== 'rebased' || (await mergesAddNothing(repo.repoPath, reach.into, sha)))
   // Still in progress, a branch that is in its base without a merge into it (cut from the base and never
   // committed to, or fast-forwarded in) is not merged yet: the push state reads it the same way.
   const landedNow = async (reach: Reach | null) =>
@@ -278,7 +278,7 @@ async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<bool
     const bases = baseRefs(chain, refs).filter(
       (b) => b !== localRef(need.branch) && b !== `origin/${need.branch}`,
     )
-    return landed(await reachAt(repo.repoPath, own, bases, refs))
+    return landedIn(await reachAt(repo.repoPath, own, bases, refs), own)
   }
   if (sameRepo && !stacked) {
     const reach = await reachOf(repo.repoPath, need.branch, [subject.baseBranch], refs)

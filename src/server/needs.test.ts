@@ -309,6 +309,39 @@ describe('merged, while origin has more of the branch', () => {
       git('update-ref', '-d', 'refs/remotes/origin/feat/o')
     }
   })
+
+  it('is not merged while origin’s copy holds a merge that brought a change main lacks', async () => {
+    // feat/mo: one commit, merged into main; origin's copy adds a commit and a merge of main with fix.txt.
+    git('checkout', '-q', '-b', 'feat/mo', 'main')
+    commit('mo.txt', 'mo\n', 'mo work')
+    const local = git('rev-parse', 'HEAD')
+    git('checkout', '-q', 'main')
+    commit('main-mo.txt', 'main\n', 'main moves')
+    const mainMoves = git('rev-parse', 'HEAD')
+    git('merge', '-q', '--no-ff', '-m', 'merge feat/mo', 'feat/mo')
+    git('checkout', '-q', '-b', 'other', local)
+    commit('mo2.txt', 'mo2\n', 'mo2 work')
+    const ordinary = git('rev-parse', 'HEAD')
+    git('merge', '-q', '--no-ff', '--no-commit', mainMoves)
+    commit('fix.txt', 'fix\n', 'fix in the merge')
+    const pushed = git('rev-parse', 'HEAD')
+    // Only the ordinary commit is copied into main: fix.txt never reaches it.
+    git('checkout', '-q', 'main')
+    git('cherry-pick', ordinary)
+    git('update-ref', 'refs/remotes/origin/feat/mo', pushed)
+    try {
+      const a = ticket('mo', 'feat/mo')
+      const b = ticket('needs mo', 'feat/needs-mo')
+      await needs.changeTicket(b.id, { needs: [a.id] }, 'claude', agent)
+      const merged = async () => (await needs.ticketView(b.id)).needs[0]!.merged
+      expect(await merged()).toBe(false)
+      // Origin's copy is the local one again: its work is all in main.
+      git('update-ref', 'refs/remotes/origin/feat/mo', local)
+      expect(await merged()).toBe(true)
+    } finally {
+      git('update-ref', '-d', 'refs/remotes/origin/feat/mo')
+    }
+  })
 })
 
 describe('merged, while git cannot read the repo', () => {
