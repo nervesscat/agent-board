@@ -1134,7 +1134,22 @@ export async function removeStage(
     if (refusals.length)
       throw new HttpError(409, `${target.name} is a done stage: ${refusals.join('; ')}`, 'needs')
   }
+  // The tickets as the stage's move finds them: a move by hand stops their previews and settles a parent's lanes.
+  const moved =
+    stage && target
+      ? db
+          .select()
+          .from(schema.tickets)
+          .where(and(eq(schema.tickets.projectId, projectId), eq(schema.tickets.status, stage.key)))
+          .all()
+      : []
   deleteStage(projectId, stageId, { moveTo: opts.moveTo }, actor)
+  if (stage && target) {
+    const after = listStages(projectId)
+    for (const t of moved) features.stopIfClosed({ ...t, status: target.key }, after, actor)
+    if (stage.kind !== 'approved' && target.kind === 'approved')
+      for (const t of moved) if (t.parentId === null && t.prId === null) features.settleLanes(t, actor, after)
+  }
   for (const [t, unmet] of overrides) logOverride(t, unmet, actor)
 }
 

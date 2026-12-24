@@ -531,6 +531,27 @@ describe('an approved-kind stage with another key', () => {
   })
 })
 
+describe('deleting a stage', () => {
+  it('into Approved settles the lanes of a parent moved there into the last done stage left', async () => {
+    const { createStage } = await import('./stages')
+    // A done stage of its own, the last one: deleting it must not send the lanes to its deleted key.
+    const shipped = createStage(projectId, { name: 'Shipped', kind: 'done' }, 'enrique')
+    const parent = features.createTicket(
+      projectId,
+      { title: 'shipped parent', status: shipped.key },
+      'enrique',
+    )
+    const lane = features.createTicket(
+      projectId,
+      { title: 'shipped lane', parentId: parent.id, status: 'in_progress' },
+      'claude',
+    )
+    await needs.removeStage(projectId, shipped.id, { moveTo: 'approved' }, 'enrique')
+    expect(features.getTicket(parent.id)).toMatchObject({ status: 'approved', approvedBy: 'enrique' })
+    expect(features.getTicket(lane.id).status).toBe('done')
+  })
+})
+
 describe("Approved, on create and in the PR sync: the human's alone", () => {
   it('refuses an agent that creates a ticket in Approved', async () => {
     await expect(

@@ -1179,7 +1179,7 @@ export function setTicketRepo(
 }
 
 /** A ticket that reached a done or cancelled stage has nothing left to preview. */
-function stopIfClosed(t: schema.Ticket, stages: ReturnType<typeof listStages>, actor: string) {
+export function stopIfClosed(t: schema.Ticket, stages: ReturnType<typeof listStages>, actor: string) {
   const stage = stageOf(stages, t.status)
   if (stage.kind === 'done' || stage.kind === 'cancelled')
     stopPreviewsFor([t.id], `the ticket moved to ${stage.name}`, actor)

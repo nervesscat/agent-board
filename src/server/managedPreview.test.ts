@@ -25,6 +25,8 @@ vi.mock('./git', async (original) => ({
 
 let mp: typeof import('./managedPreview')
 let features: typeof import('./features')
+let needs: typeof import('./needs')
+let stages: typeof import('./stages')
 let dbm: typeof import('#/db')
 let projectId: number
 
@@ -119,6 +121,8 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(main, 'package.json'), JSON.stringify({ name: 'agent-board' }))
   mp = await import('./managedPreview')
   features = await import('./features')
+  needs = await import('./needs')
+  stages = await import('./stages')
   dbm = await import('#/db')
   projectId = dbm.db.insert(dbm.schema.projects).values({ name: 'board' }).returning().get().id
   dbm.db
@@ -631,6 +635,27 @@ describe('stops by itself', () => {
     expect(wsRow(lane.ws.id)!.previewUrl).toBe('')
     // The parent is in Approved, not closed: its own preview keeps running.
     expect(status(parent.ws.id)).toBe('running')
+  })
+
+  it('when a deleted stage sends its tickets to Done, or its parent to Approved, as a move by hand does', async () => {
+    useFake()
+    const qa = stages.createStage(projectId, { name: 'QA', kind: 'review' }, 'enrique')
+    const a = ticketWithWorktree()
+    features.updateTicket(a.t.id, { status: qa.key }, 'enrique')
+    await startRunning(a.ws.id)
+    await needs.removeStage(projectId, qa.id, { moveTo: 'done' }, 'enrique')
+    await vi.waitFor(() => expect(status(a.ws.id)).toBe('stopped'))
+    expect(mp.managedPreview(a.ws.id)!.reason).toBe('the ticket moved to Done')
+
+    const hold = stages.createStage(projectId, { name: 'Hold', kind: 'review' }, 'enrique')
+    const parent = ticketWithWorktree()
+    features.updateTicket(parent.t.id, { status: hold.key }, 'enrique')
+    const lane = ticketWithWorktree(undefined, { parentId: parent.t.id })
+    await startRunning(lane.ws.id)
+    await needs.removeStage(projectId, hold.id, { moveTo: 'approved' }, 'enrique')
+    expect(features.getTicket(parent.t.id)).toMatchObject({ status: 'approved', approvedBy: 'enrique' })
+    await vi.waitFor(() => expect(status(lane.ws.id)).toBe('stopped'))
+    expect(features.getTicket(lane.t.id).status).toBe('done')
   })
 
   it("when the ticket is archived, its lanes' previews too", async () => {
