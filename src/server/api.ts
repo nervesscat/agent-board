@@ -982,10 +982,10 @@ api.get('/api/projects/:id/tickets', async ({ params, url }) => {
     await needs.ticketRows(id(params), {
       parentId,
       tag: q.get('tag') ?? undefined,
-      status: status ? z.array(Status).parse(status.split(',')) : undefined,
+      status: status ? query(z.array(Status), status.split(','), 'status') : undefined,
       assignee: q.get('assignee') ?? undefined,
       q: q.get('q') ?? undefined,
-      archived: archived ? z.enum(['include', 'only']).parse(archived) : undefined,
+      archived: archived ? query(z.enum(['include', 'only']), archived, 'archived') : undefined,
     }),
   )
 })
@@ -2030,8 +2030,7 @@ const query = <T extends z.ZodType>(schema: T, value: unknown, name: string): z.
   return parsed.data
 }
 api.get('/api/daily', ({ url }) => {
-  // dailyReport refuses a day that is not one of the calendar's, by name.
-  const date = url.searchParams.get('date') ?? today()
+  const date = query(Day, url.searchParams.get('date') ?? today(), 'date')
   const project = url.searchParams.get('projectId')
   return json(dailyReport(date, project ? intParam(project, 'projectId') : undefined))
 })
