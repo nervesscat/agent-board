@@ -552,19 +552,39 @@ export function runtimeScript(prefix: string): string {
 }
 
 /**
+ * What a browser does not read as markup, so a tag inside it is no tag: a comment, a script's own text, and an
+ * element whose content it never runs (a template, a noscript when scripts run) or reads as text (a title).
+ */
+const NOT_MARKUP =
+  /<!--[\s\S]*?(?:-->|$)|<script\b[\s\S]*?(?:<\/script\s*>|$)|<(template|noscript|title|textarea|style|xmp|iframe|noembed|noframes)\b[\s\S]*?<\/\1\s*>/gi
+
+/** The first match of `pattern` in the markup of `html`: outside the NOT_MARKUP parts, `skipped` being those. */
+function markupMatch(html: string, skipped: RegExpMatchArray[], pattern: RegExp) {
+  let from = 0
+  for (const next of [...skipped, null]) {
+    const found = pattern.exec(html.slice(from, next?.index ?? html.length))
+    if (found) return { index: from + found.index, length: found[0].length }
+    if (next) from = (next.index ?? 0) + next[0].length
+  }
+  return null
+}
+
+/**
  * The HTML with the runtime script, ahead of every script of the page: a head's script runs before the
  * page's others, and one that fetches would miss the prefix. Else it goes at the head's end, and a page with
- * neither goes after its doctype, which stays first (or the page is drawn in quirks mode).
+ * neither goes after its doctype, which stays first (or the page is drawn in quirks mode). A comment or a
+ * template holds no script that runs, so the runtime is never put in one.
  */
 export function injectRuntime(html: string, prefix: string): string {
   const script = `<script>${runtimeScript(prefix)}</script>`
   const at = (i: number) => html.slice(0, i) + script + html.slice(i)
-  const firstScript = html.search(/<script[\s/>]/i)
-  if (firstScript >= 0) return at(firstScript)
-  const head = html.search(/<\/head\s*>/i)
-  if (head >= 0) return at(head)
-  const doctype = /<!doctype[^>]*>/i.exec(html)
-  return at(doctype ? doctype.index + doctype[0].length : 0)
+  const skipped = [...html.matchAll(NOT_MARKUP)]
+  const firstScript = skipped.find((m) => /^<script\b/i.test(m[0]))
+  if (firstScript) return at(firstScript.index ?? 0)
+  const head = markupMatch(html, skipped, /<\/head\s*>/i)
+  if (head) return at(head.index)
+  const doctype = markupMatch(html, skipped, /<!doctype[^>]*>/i)
+  return at(doctype ? doctype.index + doctype.length : 0)
 }
 
 /** The upstream request, to the loopback address of the preview: its headers at once, then its body. */

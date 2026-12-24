@@ -114,6 +114,28 @@ function route(req: IncomingMessage, res: ServerResponse, body: Buffer) {
       "<!doctype html><html><head><script>fetch('/api/data')</script></head><body>head</body></html>",
     )
   }
+  if (p === '/commented-head') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end(
+      '<!doctype html><html><head><!-- <script src="old.js"></script> --><script>fetch(\'/api/data\')</script></head><body>x</body></html>',
+    )
+  }
+  if (p === '/conditional-head') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end(
+      '<!doctype html><html><head><!--[if lt IE 9]><script src="html5shiv.js"></script><![endif]--><script>fetch(\'/api/data\')</script></head><body>x</body></html>',
+    )
+  }
+  if (p === '/template-body') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end(
+      "<!doctype html><html><head><title>t</title></head><body><template><script>1</script></template><script>fetch('/api/data')</script></body></html>",
+    )
+  }
+  if (p === '/head-end-in-comment') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end('<!doctype html><!-- </head> --><title>x</title><p>hi')
+  }
   if (p === '/big') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
     return res.end(Buffer.alloc(proxy.HTML_CAP_BYTES + 1, 'a'))
@@ -1085,6 +1107,27 @@ describe('the body', () => {
     ).text()
     expect(bare.startsWith('<!doctype html><script>(function (p)')).toBe(true)
     expect(bare.endsWith('<title>x</title><p>hi')).toBe(true)
+  })
+
+  it('never puts the runtime inside a comment or a template, where it would never run', async () => {
+    const page = async (name: string) =>
+      await (await serve(request(previewPath(wsA, RUN, name), { headers: bearer(TOKEN.builder) }))).text()
+    // Each page: the runtime comes after the part that holds no running script, and before the page's own script.
+    for (const [name, inert] of [
+      ['commented-head', '<!-- <script src="old.js"></script> -->'],
+      ['conditional-head', '<![endif]-->'],
+      ['template-body', '<template><script>1</script></template>'],
+    ] as const) {
+      const text = await page(name)
+      const at = text.indexOf('<script>(function (p)')
+      expect(at, name).toBeGreaterThanOrEqual(text.indexOf(inert) + inert.length)
+      expect(at, name).toBeLessThan(text.indexOf("<script>fetch('/api/data')"))
+      expect(text.match(/<script>\(function \(p\)/g), name).toHaveLength(1)
+    }
+
+    const hidden = await page('head-end-in-comment')
+    expect(hidden.startsWith('<!doctype html><script>(function (p)')).toBe(true)
+    expect(hidden).toContain('<!-- </head> -->')
   })
 
   it('decodes an HTML page by its charset, sends it as UTF-8, and refuses one bigger than the cap', async () => {
