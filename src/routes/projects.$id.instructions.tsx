@@ -48,13 +48,13 @@ function InstructionsPage() {
           </DelayedLoading>
         )
       )}
-      <div className="space-y-1 text-right text-sm">
+      <div className="space-y-1 text-sm sm:text-right">
         <ul className="space-y-0.5">
           {p?.repos.map((r) => (
             <Tip key={r.id} content={r.repoPath}>
-              <li className="flex items-center justify-end gap-1.5 text-muted-foreground">
-                <FolderGit2 className="size-3.5 shrink-0" />
-                <span className="font-mono text-xs">{r.githubRepo ?? r.repoPath}</span>
+              <li className="flex items-baseline gap-1.5 text-muted-foreground sm:justify-end">
+                <FolderGit2 className="size-3.5 shrink-0 self-center max-sm:self-start max-sm:mt-0.5" />
+                <span className="min-w-0 font-mono text-xs wrap-anywhere">{r.githubRepo ?? r.repoPath}</span>
               </li>
             </Tip>
           ))}

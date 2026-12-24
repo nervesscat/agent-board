@@ -120,7 +120,7 @@ function Settings() {
               </TabsTrigger>
             )}
           </TabsList>
-          <SectionPicker {...index} className="mt-2 lg:hidden" />
+          <SectionPicker {...index} className="mt-2 mb-4 lg:hidden" />
           {tab === 'board' && (
             <TabsContent value="board">
               <BoardSettings />
