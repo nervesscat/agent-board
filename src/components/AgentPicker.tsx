@@ -27,7 +27,13 @@ export function AgentPicker({
       <TabsList>
         {AGENT_CLIENTS.map((c) => (
           <Tip key={c} content={AGENTS[c].label}>
-            <TabsTrigger value={c} aria-label={AGENTS[c].label} disabled={disabled}>
+            {/* At 320 px (a small phone, or 400 % zoom) the three fit only with less room around them. */}
+            <TabsTrigger
+              value={c}
+              aria-label={AGENTS[c].label}
+              disabled={disabled}
+              className="max-[339px]:gap-1 max-[339px]:px-1"
+            >
               <AgentIcon client={c} /> {AGENTS[c].label}
             </TabsTrigger>
           </Tip>

@@ -72,6 +72,10 @@ const groupOf = (r: Row): (typeof GROUPS)[number]['key'] => {
   return 'other'
 }
 
+/** "Delete all eligible local branches (12)" is wider than a small phone in some languages: it folds there. */
+const ALL_BUTTON =
+  'max-w-full max-sm:h-auto max-sm:min-h-7 max-sm:py-1 max-sm:text-left max-sm:whitespace-normal'
+
 /** Each action's words: on a row, for every eligible row at once, and in the dialog. */
 const actionsOf = (
   tr: TFunction,
@@ -346,6 +350,7 @@ function Cleanup() {
                       key={kind}
                       variant="outline"
                       size="sm"
+                      className={ALL_BUTTON}
                       disabled={busyAll(kind)}
                       onClick={() => ask(kind, eligible(kind))}
                     >
@@ -583,6 +588,7 @@ function Cleanup() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className={ALL_BUTTON}
                     disabled={busyAll('remote')}
                     onClick={() => ask('remote', eligible('remote'))}
                   >

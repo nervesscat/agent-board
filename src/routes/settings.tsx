@@ -113,10 +113,12 @@ function Settings() {
             {project && (
               <TabsTrigger
                 value="project"
+                className="min-w-0"
                 aria-label={t('settings.tabs.projectLabel', { name: project.name })}
               >
                 {t('settings.tabs.project')}
-                <span className="max-w-40 truncate sm:max-w-64">{project.name}</span>
+                {/* The name gives way: on a small phone the words before it take most of the row. */}
+                <span className="max-w-40 min-w-0 truncate sm:max-w-64">{project.name}</span>
               </TabsTrigger>
             )}
           </TabsList>

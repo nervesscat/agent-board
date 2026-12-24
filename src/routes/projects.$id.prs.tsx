@@ -444,7 +444,7 @@ function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: s
           {pr.hold && pr.holdNote && <p className="mt-2 text-sm">{pr.holdNote}</p>}
         </div>
         {/* A button's icon starts where the text over it does; a verdict has no padding to take back. */}
-        <div className={cn('flex items-center gap-1', !pr.latestReview && 'max-sm:-ml-2.5')}>
+        <div className={cn('flex flex-wrap items-center gap-1', !pr.latestReview && 'max-sm:-ml-2.5')}>
           {pr.latestReview && (
             <Tip content={pr.latestReview.fresh ? tr('prQueue.reviewFresh') : tr('prQueue.reviewStale')}>
               <Link to="/projects/$id/prs" params={{ id: projectId }} search={{ result: pr.latestReview.id }}>
