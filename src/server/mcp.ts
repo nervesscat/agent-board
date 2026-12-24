@@ -210,9 +210,9 @@ const NEW_TASKS = z.array(
 const REPOS = z.array(
   z.object({
     repoId: z.number().int(),
-    branch: z.string().optional(),
-    baseBranch: z.string().optional(),
-    prNumber: z.number().int().nullable().optional(),
+    branch: z.string().max(200).optional(),
+    baseBranch: z.string().max(200).optional(),
+    prNumber: z.number().int().positive().nullable().optional(),
   }),
 )
 const REPOS_TEXT =
@@ -886,7 +886,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       folderId: z.number().int().nullable().optional().describe(FOLDER_ID),
       assignee: ASSIGNEE.default(''),
       branch: z.string().max(200).default(''),
-      baseBranch: z.string().optional().describe("defaults to the repo's base branch"),
+      baseBranch: z.string().max(200).optional().describe("defaults to the repo's base branch"),
       repoId: z
         .number()
         .int()
@@ -907,6 +907,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       prNumber: z
         .number()
         .int()
+        .positive()
         .optional()
         .describe(
           "the PR opened from this ticket's branch; a PR of the queue that had its own ticket has it cancelled, and this ticket takes the PR over",
@@ -929,7 +930,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .optional()
         .describe('the existing ticket that becomes the parent; give it or title, not both'),
       title: TITLE.optional().describe('a new parent with this title; give it or parentId, not both'),
-      body: z.string().default('').describe("the new parent's instructions (markdown)"),
+      body: z.string().max(50_000).default('').describe("the new parent's instructions (markdown)"),
       status: z
         .string()
         .optional()
@@ -999,10 +1000,10 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     "Pick a ticket up: assigns it to you (or, with as, to the project agent you work it as) and moves it from an open or blocked stage to the stage work starts in (get_project's workStage, else the first active stage), optionally setting the branch (the primary repo's) and, with repos, each repo's branch. Returns the ticket row; read its summary with get_ticket before anything else. A shared ticket someone else holds is taken over from them. Fails when the ticket is reserved for one of the project's agents and as is not that agent, or when it is in a done or cancelled stage.",
     {
       ticketId: z.number().int(),
-      branch: z.string().optional().describe("the branch in the ticket's primary repo"),
+      branch: z.string().max(200).optional().describe("the branch in the ticket's primary repo"),
       as: AS.describe('the project agent you work this ticket as; required when it is reserved for one'),
       repos: z
-        .array(z.object({ repoId: z.number().int(), branch: z.string() }))
+        .array(z.object({ repoId: z.number().int(), branch: z.string().max(200) }))
         .optional()
         .describe(
           "each repo's branch (get_project lists the repos); a repo of the project the ticket does not span yet is added to it. branch, when given, wins for the primary repo",
@@ -1036,7 +1037,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     `Reword a task or a subtask, tick / untick it (ticks keep a task and its subtasks in step, as set_task_done says), or tag it blocked on the human and clear that. When a step needs the human (a credential, a manual action, a call only they can make), set blocked: true with blockedReason saying what they must do, and keep working on the rest; blocked: false clears the tag and its reason once resolved (ticking it done clears it too). A reason alone rewrites the reason of a blocked task. Tagging a done task reopens it, as unticking would; done: true with blocked: true is refused. A phase the board ticks (auto: true on get_ticket: Pushed, PR, CI, Preview, Summary, Merged at the top level) takes no done here, nor a blocked tag while done; rewording, removing, or tagging it blocked while open still work. The tag is for one step that needs a human action that is not a question; a question to the human blocks the whole ticket right after it is posted (update_ticket to blocked, or an ask_decision card), and the work ends. ${BLOCKED}`,
     {
       taskId: z.number().int(),
-      text: z.string().min(1).optional(),
+      text: TASK_TEXT.optional(),
       done: z.boolean().optional(),
       blocked: z.boolean().optional().describe('true: waiting on the human; false: clear the tag'),
       blockedReason: BLOCKED_REASON,
@@ -1358,6 +1359,8 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       ticketId: z.number().int(),
       body: z
         .string()
+        .min(1)
+        .max(50_000)
         .describe(
           'markdown: the whole summary as it stands now, carrying forward every section and fact that still holds and keeping the latest proofs as files',
         ),
@@ -1575,7 +1578,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .number()
         .int()
         .describe('the post id (from get_ticket updates) or the reply id (from list_comments)'),
-      body: z.string().min(1).optional(),
+      body: POST_BODY.optional(),
       progress: z.boolean().optional().describe('posts only'),
       tab: z
         .enum(FEED_TABS)

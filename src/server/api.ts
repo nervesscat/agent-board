@@ -1014,7 +1014,7 @@ api.post('/api/projects/:id/tickets/merge', async ({ request, params, actor }) =
     z.object({
       parentId: z.number().int().optional(),
       title: z.string().min(1).max(200).optional(),
-      body: z.string().optional(),
+      body: z.string().max(50_000).optional(),
       status: z.string().optional(),
       complexity: z.enum(COMPLEXITIES).optional(),
       tags: z.array(z.string()).optional(),
