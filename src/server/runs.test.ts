@@ -339,6 +339,25 @@ describe('a restart while the live data is being copied', () => {
   }, 120000)
 })
 
+describe('two previews of one workspace', () => {
+  it('stopping one keeps the link of the other, which still runs; the last one stopped clears it', async () => {
+    useFake()
+    const repo = addRepo('two-previews')
+    const site = run(repo, { name: 'Site' })
+    const docs = run(repo, { name: 'Docs' })
+    const a = ticketIn(repo)
+    const up = await running(a.ws.id, site.id)
+    const second = await running(a.ws.id, docs.id)
+    // The workspace's link is the one that came up last.
+    expect(wsRow(a.ws.id).previewUrl).toBe(second.url)
+    await runs.stopRun(a.ws.id, docs.id, 'stop docs', 'enrique')
+    expect(status(a.ws.id, site.id)).toBe('running')
+    expect(wsRow(a.ws.id).previewUrl).toBe(up.url)
+    await runs.stopRun(a.ws.id, site.id, 'stop site', 'enrique')
+    expect(wsRow(a.ws.id).previewUrl).toBe('')
+  })
+})
+
 describe('a configured run', () => {
   it('runs exactly its commands through the shell in the worktree, with its env and its port', async () => {
     useFake()

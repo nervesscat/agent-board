@@ -580,8 +580,20 @@ function log(e: Pick<RunState, 'ticketId' | 'workspaceId' | 'runName'>, actor: s
 }
 
 function clearUrl(workspaceId: number, url: string) {
+  // The workspace's link is one of its previews: when the one it names stops, another preview still running
+  // from the workspace takes it (the one that came up last), else it is cleared.
+  const others = [...all().values()]
+    .filter(
+      (x) =>
+        x.workspaceId === workspaceId &&
+        x.runType === 'preview' &&
+        x.status === 'running' &&
+        !!x.url &&
+        x.url !== url,
+    )
+    .sort((a, b) => (b.runningAt ?? '').localeCompare(a.runningAt ?? ''))
   db.update(schema.workspaces)
-    .set({ previewUrl: '' })
+    .set({ previewUrl: others[0]?.url ?? '' })
     .where(and(eq(schema.workspaces.id, workspaceId), eq(schema.workspaces.previewUrl, url)))
     .run()
 }
