@@ -8,9 +8,10 @@ import { ChevronDown } from 'lucide-react'
 import { ClaimedActor } from '#/components/Actor'
 import { Markdown } from '#/components/Markdown'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { RanOn, latestFacts } from '#/components/RunFacts'
 import { RunReportsWindow } from '#/components/RunReportsWindow'
-import { WorkTimelineBar, hasWork } from '#/components/WorkTimeline'
-import { LastHeard, WorkLine, WorkSummary } from '#/components/WorkStatus'
+import { WorkTimelineBar } from '#/components/WorkTimeline'
+import { LastNote, WorkLine, WorkSummary } from '#/components/WorkStatus'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import {
@@ -29,11 +30,12 @@ import { useNow, useServerOffset } from '#/lib/useNow'
 import { onServerClock } from '#/lib/workStatus'
 
 /**
- * The ticket's Timeline card. At the top: what is open now, whether the ticket is stalled and why, and
- * the last heard. Then the chart and the worked, waited and on-you summary. Then the story, folded
- * under "Show more": one sentence per event, oldest first, the consecutive rows of one actor under one
- * actor line, and a wait's start and end as one row with its duration. Heartbeats are not part of it: they
- * only keep a ticket's lease, and the work line and the chart already say whether it is being worked.
+ * The ticket's Timeline card. Its header says how the work goes (the state's icon, whose tooltip has who, since
+ * when and why) and the model it ran on. Then what the agent last said it is doing, and the chart. The rest is
+ * folded under "Show more": the worked and waited time, and the story: one sentence per event, oldest first, the
+ * consecutive rows of one actor under one actor line, and a wait's start and end as one row with its duration.
+ * Heartbeats are not part of the story: they only keep a ticket's lease, and the state and the chart already say
+ * whether it is being worked.
  */
 export function WorkTimelineCard({ t }: { t: TicketFull }) {
   const { t: tr } = useTranslation()
@@ -48,11 +50,19 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
   const stageName = (key: string) => stages.find((s) => s.key === key)?.name ?? key
   const events = data ? oldestFirst(data.events) : []
   const rows = data ? storyRows(events, data.timeline, now, stageName, tr) : []
+  const totals = data?.timeline.totals
+  const ran = data ? latestFacts(data.timeline.spans) : null
   return (
     <section className="rounded-lg border p-4" aria-label={tr('workTimeline.card.title')}>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">{tr('workTimeline.card.title')}</h2>
-        <RunReportsWindow projectId={t.projectId} reports={t.runReports} serverNow={data?.timeline.now} />
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <h2 className="text-sm font-medium">{tr('workTimeline.card.title')}</h2>
+          {data && <WorkLine timeline={data.timeline} stage={stallStage(stages, t.status)} />}
+        </div>
+        <div className="flex min-w-0 items-center gap-1">
+          {ran && <RanOn facts={ran} />}
+          <RunReportsWindow projectId={t.projectId} reports={t.runReports} serverNow={data?.timeline.now} />
+        </div>
       </div>
       {error ? (
         <p className="text-sm text-destructive">{errorMessage(error)}</p>
@@ -62,70 +72,69 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
         </DelayedLoading>
       ) : (
         <div className="space-y-3">
-          <div className="space-y-1 text-sm">
-            <WorkLine timeline={data.timeline} stage={stallStage(stages, t.status)} detail />
-            <LastHeard timeline={data.timeline} />
-          </div>
+          <LastNote timeline={data.timeline} />
           <WorkTimelineBar
             timeline={data.timeline}
             reports={{ projectId: t.projectId, ticketId: t.id, known: t.runReports }}
           />
-          {hasWork(data.timeline) && <WorkSummary totals={data.timeline.totals} />}
           {events.length > 0 && (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-expanded={more}
-                  aria-controls="timeline-story"
-                  onClick={() => setMore((v) => !v)}
-                >
-                  {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
-                  <ChevronDown
-                    className={`size-3.5 transition-transform ${more ? 'rotate-180' : ''}`}
-                    aria-hidden
-                  />
-                </Button>
-              </div>
+              {/* Its words start where the card's text does: the button's own padding stands outside. */}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="-ml-2.5"
+                aria-expanded={more}
+                aria-controls="timeline-story"
+                onClick={() => setMore((v) => !v)}
+              >
+                {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
+                <ChevronDown
+                  className={`size-3.5 transition-transform ${more ? 'rotate-180' : ''}`}
+                  aria-hidden
+                />
+              </Button>
               {more && (
-                <ul
-                  id="timeline-story"
-                  aria-label={tr('workTimeline.card.story')}
-                  className="space-y-3 text-xs"
-                >
-                  {groupRuns(rows).map((run) => (
-                    <li key={run.rows[0]!.id}>
-                      {run.day && (
-                        <h3 className="mb-2 flex items-center gap-2 pt-1 font-medium">
-                          {run.day}
-                          <span className="h-px flex-1 bg-border" aria-hidden />
-                        </h3>
-                      )}
-                      <div className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        {/* The name an event claims may be free text: who recorded it follows when that is someone else. */}
-                        <ClaimedActor name={run.agent} by={run.by} className="min-w-0 flex-wrap break-all" />
-                      </div>
-                      <ul className="space-y-1 border-l pl-3">
-                        {run.rows.map((r) => (
-                          <li key={r.id} className="flex min-w-0 items-baseline gap-x-2">
-                            <Tip content={stamp(r.at)}>
-                              <time
-                                dateTime={r.at}
-                                className="shrink-0 font-mono text-muted-foreground tabular-nums"
-                              >
-                                {clock(r.at)}
-                              </time>
-                            </Tip>
-                            <span className="min-w-0 break-words">
-                              <Markdown inline>{r.text}</Markdown>
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </li>
-                  ))}
-                </ul>
+                <div id="timeline-story" className="space-y-4">
+                  {!!totals && totals.workingMs + totals.waitingMs > 0 && <WorkSummary totals={totals} />}
+                  <ul aria-label={tr('workTimeline.card.story')} className="space-y-3 text-xs">
+                    {groupRuns(rows).map((run) => (
+                      <li key={run.rows[0]!.id}>
+                        {run.day && (
+                          <h3 className="mb-2 flex items-center gap-2 pt-1 font-medium">
+                            {run.day}
+                            <span className="h-px flex-1 bg-border" aria-hidden />
+                          </h3>
+                        )}
+                        <div className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          {/* The name an event claims may be free text: who recorded it follows when that is someone else. */}
+                          <ClaimedActor
+                            name={run.agent}
+                            by={run.by}
+                            className="min-w-0 flex-wrap break-all"
+                          />
+                        </div>
+                        <ul className="space-y-1 border-l pl-3">
+                          {run.rows.map((r) => (
+                            <li key={r.id} className="flex min-w-0 items-baseline gap-x-2">
+                              <Tip content={stamp(r.at)}>
+                                <time
+                                  dateTime={r.at}
+                                  className="shrink-0 font-mono text-muted-foreground tabular-nums"
+                                >
+                                  {clock(r.at)}
+                                </time>
+                              </Tip>
+                              <span className="min-w-0 break-words">
+                                <Markdown inline>{r.text}</Markdown>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
           )}

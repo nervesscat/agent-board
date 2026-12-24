@@ -1661,7 +1661,7 @@
     "unknown": "Bilinmiyor",
     "requested": "istendi",
     "requestedAbout": "“istendi” hakkında",
-    "requestedInfo": "Çalıştırıcı ya da ajan modeli, çabayı veya CLI'ı belirtti. Pano bunu CLI'ın kendi kaydından okumadı.",
+    "requestedInfo": "Ajanın ya da çalıştırıcısının bildirdiği. Pano bunu doğrulamadı.",
     "ranOn": "Çalıştırıldığı",
     "runOn": "Çalıştırıldığı"
   },
@@ -2457,7 +2457,6 @@
   "workTimeline": {
     "noWork": "Henüz kayıtlı iş yok.",
     "now": "şimdi",
-    "board": "Pano",
     "unnamed": "adsız",
     "work": "iş",
     "running": "çalışıyor",

@@ -218,6 +218,20 @@ export function LastHeard({
   )
 }
 
+/**
+ * What the agent last said it is doing, in its own words, while the ticket is in an active stage. Who said it and
+ * when are in the state icon's tooltip. Nothing when it said nothing: the phase alone is in the chart.
+ */
+export function LastNote({ timeline }: { timeline: WorkTimelineLike }) {
+  const note = timeline.stage?.kind === 'active' ? timeline.lastHeard?.note : ''
+  if (!note) return null
+  return (
+    <p data-testid="last-note" className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
+      <Markdown inline>{note}</Markdown>
+    </p>
+  )
+}
+
 /** Worked and waited time as one line, with a proportion bar and a tooltip that defines them. */
 export function WorkSummary({ totals, className = '' }: { totals: Totals; className?: string }) {
   const { t } = useTranslation()

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RunReportView, runReportLabel } from '#/components/RunReport'
-import { type RunFactsView, RunFactsLine, latestFacts } from '#/components/RunFacts'
+import { type RunFactsView, RunFactsLine } from '#/components/RunFacts'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { shared } from '#/i18n'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
@@ -574,8 +574,6 @@ export function WorkTimelineBar({
 
   const chart = buildChart(timeline, now, win, width, tr)
   const { axis, rows, marks, bands } = chart
-  // What the ticket was last worked on with: its newest run that names a model or a CLI.
-  const latest = latestFacts(timeline.spans)
   const openedSpan = timeline.spans.find((x) => x.id === opened) ?? null
   const h = lanePx(compact)
   // Where now is on the track: its right end, or earlier when the axis ends in empty track (nothing but collapsed blocks).
@@ -642,17 +640,10 @@ export function WorkTimelineBar({
       <p id={summaryId} className="sr-only">
         {chart.summary}
       </p>
-      {!compact && latest && (
-        <p className="pb-1">
-          <RunFactsLine facts={latest} label={tr('runFacts.ranOn')} />
-        </p>
-      )}
       <div className="pb-1">
         {marks.length > 0 || bands.length > 0 || chart.created ? (
-          <Row
-            label={<span className="text-muted-foreground">{tr('workTimeline.board')}</span>}
-            height={RAIL_PX}
-          >
+          // No label: its chips and marks say themselves what they are, unlike a row of bars.
+          <Row label={null} height={RAIL_PX}>
             {chart.created && (
               <Tip
                 content={tr('workTimeline.created', { duration: minutesInWords(chart.created.minutes, tr) })}
@@ -799,11 +790,6 @@ export function WorkTimelineBar({
           )}
         </Row>
       </div>
-      {chart.created && (
-        <p className="text-[10.5px] text-muted-foreground">
-          {tr('workTimeline.created', { duration: minutesInWords(chart.created.minutes, tr) })}
-        </p>
-      )}
       {openedSpan && (
         <SpanDialog
           span={openedSpan}

@@ -1616,7 +1616,7 @@
     "unknown": "Không rõ",
     "requested": "đã yêu cầu",
     "requestedAbout": "Về “đã yêu cầu”",
-    "requestedInfo": "Trình khởi chạy hoặc agent cho biết mô hình, nỗ lực hoặc CLI đã dùng. Board chưa đọc điều này từ bản ghi riêng của CLI.",
+    "requestedInfo": "Theo agent hoặc trình khởi chạy. Board chưa kiểm tra.",
     "ranOn": "Chạy bằng",
     "runOn": "Chạy bằng"
   },
@@ -2393,7 +2393,6 @@
   "workTimeline": {
     "noWork": "Chưa ghi nhận công việc nào.",
     "now": "bây giờ",
-    "board": "Board",
     "unnamed": "chưa đặt tên",
     "work": "công việc",
     "running": "đang chạy",

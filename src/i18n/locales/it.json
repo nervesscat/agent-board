@@ -1661,7 +1661,7 @@
     "unknown": "Sconosciuto",
     "requested": "richiesto",
     "requestedAbout": "Info su «richiesto»",
-    "requestedInfo": "Il lanciatore o l’agente ha indicato modello, sforzo o CLI usati. La bacheca non li ha letti dal registro della CLI.",
+    "requestedInfo": "Secondo l’agente o il suo lanciatore. La bacheca non lo ha verificato.",
     "ranOn": "Eseguito con",
     "runOn": "Eseguito con"
   },
@@ -2457,7 +2457,6 @@
   "workTimeline": {
     "noWork": "Ancora nessun lavoro registrato.",
     "now": "ora",
-    "board": "Bacheca",
     "unnamed": "senza nome",
     "work": "lavoro",
     "running": "in corso",

@@ -7,7 +7,7 @@ import { ago, clock } from '#/lib/format'
 import type { WorkTimelineLike } from '#/lib/workStatus'
 import type { Liveness, Stalled, WorkTotals } from '#/lib/workTimeline'
 
-import { LastHeard, WorkLine, WorkSummary } from './WorkStatus'
+import { LastHeard, LastNote, WorkLine, WorkSummary } from './WorkStatus'
 
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const NOW = Date.parse(at('12:30'))
@@ -272,6 +272,39 @@ describe('LastHeard', () => {
 
   it('says nobody was heard from when there is no agent event', () => {
     expect(text(html(createElement(LastHeard, { timeline: timeline() })))).toBe('Nobody heard from yet')
+  })
+})
+
+describe('LastNote', () => {
+  const said = (note: string, kind: 'active' | 'review' | 'done' = 'active') =>
+    timeline({
+      stage: { key: kind, kind, since: at('10:00') },
+      lastHeard: {
+        at: at('12:23'),
+        agent: 'claude/builder-1',
+        by: 'claude',
+        kind: 'heartbeat',
+        phase: 'build',
+        reason: '',
+        note,
+      },
+    })
+  const note = (t: WorkTimelineLike) => html(createElement(LastNote, { timeline: t }))
+
+  it('gives what the agent said it is doing, and nothing around it', () => {
+    const out = note(said('**Adding** the paged endpoint'))
+    expect(text(out)).toBe('Adding the paged endpoint')
+    expect(out).toContain('<strong>Adding</strong>')
+  })
+
+  it('draws nothing when the agent said nothing: its phase is in the chart', () => {
+    expect(note(said(''))).toBe('')
+    expect(note(timeline())).toBe('')
+  })
+
+  it('draws nothing once the ticket is out of work: an old note is no news there', () => {
+    expect(note(said('Adding the paged endpoint', 'review'))).toBe('')
+    expect(note(said('Adding the paged endpoint', 'done'))).toBe('')
   })
 })
 

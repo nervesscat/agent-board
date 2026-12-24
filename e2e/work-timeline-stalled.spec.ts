@@ -245,11 +245,14 @@ test('a run whose lease expired mid-span reads Lost contact, never Stalled and n
   await expect(card.getByTestId('work-line')).toHaveCount(1)
   await expect(card.getByRole('img', { name: /No word/ })).toHaveCount(0)
 
-  // The ticket card says whose span is open and when it last spoke, the detail under the one line.
+  // The ticket's card says it in its header; whose span is open and when it last spoke are in the icon's tooltip.
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const timeline = page.getByRole('region', { name: 'Timeline' })
   await expect(timeline.getByTestId('work-line')).toHaveAccessibleName(/Lost contact/)
-  await expect(timeline.getByText(/^claude · build · \d+ min · last word \d+ min ago$/)).toBeVisible()
+  await expectTooltip(
+    timeline.getByTestId('work-line'),
+    /^Lost contact · \d+m\nclaude · build · \d+ min · last word \d+ min ago$/,
+  )
 
   // Needs you is the human's turn: the ticket is in the Overview's Lost contact card instead.
   await page.goto(`/projects/${project.id}`)

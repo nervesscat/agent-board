@@ -1661,7 +1661,7 @@
     "unknown": "Unknown",
     "requested": "requested",
     "requestedAbout": "About requested",
-    "requestedInfo": "The launcher or the agent said what it ran on: its model, effort or CLI. The board has not read it from the CLI's own record.",
+    "requestedInfo": "As the agent or its launcher said. The board has not checked it.",
     "ranOn": "Ran on",
     "runOn": "Ran on"
   },
@@ -2457,7 +2457,6 @@
   "workTimeline": {
     "noWork": "No work recorded yet.",
     "now": "now",
-    "board": "Board",
     "unnamed": "unnamed",
     "work": "work",
     "running": "running",

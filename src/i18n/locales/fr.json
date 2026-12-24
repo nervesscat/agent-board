@@ -1661,7 +1661,7 @@
     "unknown": "Inconnu",
     "requested": "demandé",
     "requestedAbout": "À propos de « demandé »",
-    "requestedInfo": "Le lanceur ou l’agent a indiqué le modèle, l’effort ou la CLI utilisés. Le tableau ne les a pas lus dans l’enregistrement propre de la CLI.",
+    "requestedInfo": "Selon l’agent ou son lanceur. Le tableau ne l’a pas vérifié.",
     "ranOn": "Exécuté avec",
     "runOn": "Exécuté avec"
   },
@@ -2457,7 +2457,6 @@
   "workTimeline": {
     "noWork": "Aucun travail enregistré pour l’instant.",
     "now": "maintenant",
-    "board": "Tableau",
     "unnamed": "sans nom",
     "work": "travail",
     "running": "en cours",

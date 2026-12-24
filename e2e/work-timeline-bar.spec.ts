@@ -190,7 +190,9 @@ test('a delegated build: the builder on its own row, the orchestrator’s wait d
   const card = page.getByRole('region', { name: 'Timeline' })
   const bar = card.getByTestId('work-timeline')
   // The builder's first signal came 30 minutes after its start, past the lease: none of that silence counts, only
-  // the seconds since that signal, which read as under a minute.
+  // the seconds since that signal, which read as under a minute. The totals are folded with the story.
+  await expect(card.getByTestId('work-summary')).toHaveCount(0)
+  await card.getByRole('button', { name: 'Show more' }).click()
   await expect(card.getByTestId('work-summary')).toContainText('Worked under a minute')
   await expect(card.getByTestId('work-summary')).toContainText('Waited 0')
   await expect(card.getByTestId('work-summary')).not.toContainText('On you')
@@ -231,6 +233,8 @@ test('a human wait is amber and filled on the waiting agent’s row, not hatched
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.getByRole('region', { name: 'Timeline' })
   const bar = card.getByTestId('work-timeline')
+  await card.getByRole('button', { name: 'Show more' }).click()
+  await expect(card.getByTestId('work-summary')).toBeVisible()
   await expect(card.getByTestId('work-summary')).not.toContainText('On you')
   const humanWait = bar.locator('[data-kind="wait"][data-reason="human"]')
   await expect(humanWait).toHaveText('human')

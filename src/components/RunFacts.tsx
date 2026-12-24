@@ -86,6 +86,33 @@ export function RunFactsLine({
   )
 }
 
+/** What a ticket was last worked on with, for a card's header: the model, and the rest behind its info icon. */
+export function RanOn({ facts }: { facts: RunFactsView }) {
+  const { t } = useTranslation()
+  const { model = '', effort = '', cli = '' } = facts
+  const name = model ? modelLabel(model) : cliLabel(cli)
+  const requested = [
+    factSource(model, facts.modelSource ?? ''),
+    factSource(effort, facts.effortSource ?? ''),
+    factSource(cli, facts.cliSource ?? ''),
+  ].includes('requested')
+  const rest = [
+    `${t('runFacts.ranOn')} ${name}`,
+    effort && t('runReport.effort', { effort: t(`workflowView.effort.${effort}`, { defaultValue: effort }) }),
+    model && cliLabel(cli),
+    requested && t('runFacts.requestedInfo'),
+  ]
+  return (
+    <span
+      data-testid="ran-on"
+      className="inline-flex min-w-0 items-center gap-0.5 text-xs text-muted-foreground"
+    >
+      <span className="min-w-0 truncate">{name}</span>
+      <InfoTip label={t('infoTip.about', { name })} text={rest.filter(Boolean).join('\n')} />
+    </span>
+  )
+}
+
 /**
  * The newest run that has a model or a CLI on it: what the ticket was last worked on with. The ticket agent's own runs
  * come first; a helper's run is read only when none of the ticket agent's runs names a model or a CLI.

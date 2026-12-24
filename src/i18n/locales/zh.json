@@ -1616,7 +1616,7 @@
     "unknown": "未知",
     "requested": "已请求",
     "requestedAbout": "关于“已请求”",
-    "requestedInfo": "启动程序或智能体指定了模型、强度或 CLI，看板尚未从 CLI 自身的运行记录中读取。",
+    "requestedInfo": "由智能体或其启动程序提供，看板未核实。",
     "ranOn": "使用",
     "runOn": "使用"
   },
@@ -2393,7 +2393,6 @@
   "workTimeline": {
     "noWork": "尚无工作记录。",
     "now": "现在",
-    "board": "看板",
     "unnamed": "未命名",
     "work": "工作",
     "running": "运行中",

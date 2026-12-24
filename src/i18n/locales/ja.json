@@ -1616,7 +1616,7 @@
     "unknown": "不明",
     "requested": "指定",
     "requestedAbout": "「指定」について",
-    "requestedInfo": "起動元またはエージェントが、モデル・労力・CLI を指定しました。ボードは CLI 自身の実行記録からは読み取っていません。",
+    "requestedInfo": "エージェントまたは起動元の申告です。ボードは確認していません。",
     "ranOn": "使用",
     "runOn": "使用"
   },
@@ -2393,7 +2393,6 @@
   "workTimeline": {
     "noWork": "記録された作業はまだありません。",
     "now": "現在",
-    "board": "ボード",
     "unnamed": "名前なし",
     "work": "作業",
     "running": "実行中",

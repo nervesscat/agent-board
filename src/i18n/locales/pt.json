@@ -1661,7 +1661,7 @@
     "unknown": "Desconhecido",
     "requested": "solicitado",
     "requestedAbout": "Sobre «solicitado»",
-    "requestedInfo": "O lançador ou o agente indicou o modelo, o esforço ou a CLI usados. O quadro não os leu do registo da própria CLI.",
+    "requestedInfo": "Segundo o agente ou o lançador. O quadro não verificou.",
     "ranOn": "Executado com",
     "runOn": "Executado com"
   },
@@ -2457,7 +2457,6 @@
   "workTimeline": {
     "noWork": "Nenhum trabalho registrado ainda.",
     "now": "agora",
-    "board": "Quadro",
     "unnamed": "sem nome",
     "work": "trabalho",
     "running": "em execução",

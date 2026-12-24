@@ -1661,7 +1661,7 @@
     "unknown": "Desconocido",
     "requested": "solicitado",
     "requestedAbout": "Sobre «solicitado»",
-    "requestedInfo": "El lanzador o el agente indicó con qué se ejecutó: modelo, esfuerzo o CLI. El tablero no lo ha leído del registro propio de la CLI.",
+    "requestedInfo": "Según el agente o su lanzador. El tablero no lo ha comprobado.",
     "ranOn": "Ejecutado con",
     "runOn": "Ejecutado con"
   },
@@ -2457,7 +2457,6 @@
   "workTimeline": {
     "noWork": "Aún no hay trabajo registrado.",
     "now": "ahora",
-    "board": "Tablero",
     "unnamed": "sin nombre",
     "work": "trabajo",
     "running": "en curso",

@@ -13,9 +13,9 @@ import {
 } from './workTimeline'
 
 /**
- * The work timeline on the ticket page: the Timeline card's header (what is open, stalled and why, last
- * heard), its story (behind "Show more", oldest first, folded runs, paired waits, no heartbeats), and an
- * event row on a phone.
+ * The work timeline on the ticket page: the Timeline card's header (the state, and in its tooltip who, since when
+ * and why), what the agent says it is doing, what "Show more" unfolds (the worked and waited time, and the story:
+ * oldest first, folded runs, paired waits, no heartbeats), and an event row on a phone.
  */
 
 test('the ticket page has a Timeline card: what is open and the story, with no heartbeats row', async ({
@@ -39,24 +39,30 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
     card.getByTestId('work-timeline').locator('[data-kind="span"][data-phase="build"]'),
   ).toBeVisible()
 
-  // The header: what is open now, the worked and waited summary, the last heartbeat. A heartbeat just now:
-  // not No word, and the story is folded away until it is asked for.
+  // The header: the state alone, with whose work is open and its last word in the tooltip. A heartbeat just now: not
+  // No word.
   const line = card.getByTestId('work-line')
   await expect(line).toHaveAttribute('data-state', 'working')
   await expect(line).toHaveAccessibleName(/Working now · last word [01]m/)
-  await expect(card.getByText(/^claude · build · \d+ min · last word \d+ min ago$/)).toBeVisible()
-  await expect(card.getByTestId('work-summary')).toContainText('Waited 20 min')
-  // Time on you is not in the summary, neither in its line nor in its bar.
-  await expect(card.getByTestId('work-summary')).not.toContainText('On you')
+  const words = /claude · build · \d+ min · last word \d+ min ago/
+  await expect(card.getByText(words)).toHaveCount(0)
+  await expectTooltip(line, words)
+  await page.mouse.move(0, 0)
   // The legend is gone: no key in the card, and no toggle for one.
   await expect(card.getByText('Key', { exact: true })).toHaveCount(0)
   await expect(card.locator('[data-state="no-word"]')).toHaveCount(0)
-  await expect(card.getByTestId('last-heard')).toContainText('claude: running the tests')
+  // What the agent last said it is doing, in its own words and nothing else.
+  await expect(card.getByTestId('last-note')).toHaveText('running the tests')
+  // The totals and the story are folded away until they are asked for.
+  await expect(card.getByTestId('work-summary')).toHaveCount(0)
   await expect(card.getByRole('list', { name: 'Timeline story' })).toHaveCount(0)
   const more = card.getByRole('button', { name: 'Show more' })
   await expect(more).toHaveAttribute('aria-expanded', 'false')
   await more.click()
   await expect(card.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true')
+  await expect(card.getByTestId('work-summary')).toContainText('Waited 20 min')
+  // Time on you is not in the summary, neither in its line nor in its bar.
+  await expect(card.getByTestId('work-summary')).not.toContainText('On you')
 
   // The story: a sentence per row, the wait paired into one row with its duration, from the start to the end.
   const events = card.getByRole('list', { name: 'Timeline story' })
@@ -93,14 +99,17 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
   await expect(created.getByTestId('event-by')).toHaveCount(0)
   await card.screenshot({ path: test.info().outputPath('ticket-timeline-card.png') })
 
-  // A ticket nothing was recorded on says so.
+  // A ticket nothing was recorded on says so, once.
   const fresh = await create(human, project, { title: 'Nothing yet', status: 'todo' })
   await page.goto(`/projects/${project.id}/features/${fresh.id}`)
   const empty = page.getByRole('region', { name: 'Timeline' })
   await expect(empty).toContainText('No work recorded yet.')
+  await expect(empty).not.toContainText('Nobody heard from yet')
   // Its creation is an event: the story has that one line, behind Show more.
   await empty.getByRole('button', { name: 'Show more' }).click()
   await expect(empty.getByRole('list', { name: 'Timeline story' })).toContainText('created in To do')
+  // Nobody worked and nobody waited: no totals of zero.
+  await expect(empty.getByTestId('work-summary')).toHaveCount(0)
   // The ticket page draws the same one line: a day-long quiet and a review stage's turn.
   const quiet = await quietTicket(human, agent, project)
   await page.goto(`/projects/${project.id}/features/${quiet.t.id}`)

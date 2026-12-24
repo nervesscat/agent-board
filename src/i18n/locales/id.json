@@ -1616,7 +1616,7 @@
     "unknown": "Tidak diketahui",
     "requested": "diminta",
     "requestedAbout": "Tentang “diminta”",
-    "requestedInfo": "Peluncur atau agen menyebutkan model, usaha, atau CLI yang dipakai. Papan belum membacanya dari catatan CLI sendiri.",
+    "requestedInfo": "Menurut agen atau peluncurnya. Papan belum memeriksanya.",
     "ranOn": "Dijalankan dengan",
     "runOn": "Dijalankan dengan"
   },
@@ -2393,7 +2393,6 @@
   "workTimeline": {
     "noWork": "Belum ada pekerjaan tercatat.",
     "now": "sekarang",
-    "board": "Papan",
     "unnamed": "tanpa nama",
     "work": "pekerjaan",
     "running": "berjalan",
