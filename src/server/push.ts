@@ -368,13 +368,13 @@ export interface ProjectPush {
   tickets: { id: number; repoId: number | null; branch: string; push: Push }[]
 }
 
+/** A branch's push state as one base reads it: the same branch on two bases is two states. */
+const pushKey = (base: string, branch: string) => `${base}\n${branch}`
+
 /**
  * The push state of every branch the project's tickets in work hold: one batch of git per repo, so a
  * board can colour all its cards with one request.
  */
-/** A branch's push state as one base reads it: the same branch on two bases is two states. */
-const pushKey = (base: string, branch: string) => `${base}\n${branch}`
-
 export async function projectPush(projectId: number): Promise<ProjectPush> {
   getProject(projectId)
   const stages = listStages(projectId)
