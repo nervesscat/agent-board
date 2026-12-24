@@ -31,7 +31,7 @@ import {
   type PrTicketStatus,
 } from './prTickets'
 import { getRepo, githubNameOf, listRepos, ticketRepo } from './repos'
-import { roundsOf } from './reviews'
+import { isSameCommit, roundsOf } from './reviews'
 import { ticketRepoList, ticketRepoRows } from './ticketRepos'
 import { kindOf, listStages } from './stages'
 import { noteBoardEvent } from './workTimeline'
@@ -1046,7 +1046,13 @@ export async function listPrs(projectId: number, opts: { refresh?: boolean; invo
       repo: repos.find((x) => x.id === pr.repoId)?.name ?? null,
       status: prStatus(pr),
       latestReview: r
-        ? { id: r.id, verdict: r.verdict, sha: r.sha, fresh: r.sha === pr.headSha, createdAt: r.createdAt }
+        ? {
+            id: r.id,
+            verdict: r.verdict,
+            sha: r.sha,
+            fresh: isSameCommit(r.sha, pr.headSha),
+            createdAt: r.createdAt,
+          }
         : null,
       // Its results per review round, each with its findings (reviews.ts roundsOf).
       reviewRounds: roundsOf(
@@ -1184,7 +1190,7 @@ export function prForTicket(ticket: schema.Ticket) {
           id: r.id,
           verdict: r.verdict,
           sha: r.sha,
-          fresh: row ? r.sha === row.headSha : null,
+          fresh: row ? isSameCommit(r.sha, row.headSha) : null,
           createdAt: r.createdAt,
         }
       : null,

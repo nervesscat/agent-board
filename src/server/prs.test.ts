@@ -867,6 +867,22 @@ describe('the queue', () => {
     expect(merges(closed.id)).toEqual([])
   })
 
+  it('reads a review posted with a short SHA as of the current head, and one of another commit as older', async () => {
+    const reviews = await import('./reviews')
+    const { projectId } = await queueProject('short-sha-review')
+    found = [ghPr(1), ghPr(2)]
+    await prs.refreshPrs(projectId)
+    reviews.postResult(
+      projectId,
+      { prNumber: 1, sha: HEAD.slice(0, 7), verdict: 'SHIP', summaryMd: '' },
+      'claude',
+    )
+    reviews.postResult(projectId, { prNumber: 2, sha: 'ffffff0', verdict: 'SHIP', summaryMd: '' }, 'claude')
+    const queue = await prs.listPrs(projectId)
+    expect(queue.find((p) => p.number === 1)!.latestReview).toMatchObject({ sha: 'a1b2c3d', fresh: true })
+    expect(queue.find((p) => p.number === 2)!.latestReview).toMatchObject({ sha: 'ffffff0', fresh: false })
+  })
+
   it('says a repo folder that is gone is gone, not that gh is missing', async () => {
     const { db, schema } = await import('#/db')
     const host = await import('./hostTools')
