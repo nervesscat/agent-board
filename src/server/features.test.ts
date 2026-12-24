@@ -619,6 +619,29 @@ describe('lanes', () => {
     expect(features.getTicket(a.id)).toMatchObject({ approvedAt: null, approvedBy: '', status: 'todo' })
   })
 
+  it('a reopened ticket is no longer disapproved, and a second disapproval cancels it again', () => {
+    const c = features.createTicket(projectId, { title: 'c', repoId: otherRepo, tasks: ['z'] }, 'claude')
+    features.updateTicket(c.id, { status: 'review' }, 'claude')
+    expect(features.setVerdict(c.id, 'disapproved', 'enrique')).toMatchObject({
+      status: 'cancelled',
+      disapprovedBy: 'enrique',
+    })
+    // The human reopens it: no disapproval is left on work in progress.
+    features.updateTicket(c.id, { status: 'in_progress' }, 'enrique')
+    expect(features.getTicket(c.id)).toMatchObject({
+      status: 'in_progress',
+      disapprovedAt: null,
+      disapprovedBy: '',
+    })
+    // The agent hands it off again: still not disapproved.
+    features.updateTicket(c.id, { status: 'review' }, 'claude')
+    expect(features.getTicket(c.id)).toMatchObject({ status: 'review', disapprovedAt: null })
+    expect(features.setVerdict(c.id, 'disapproved', 'enrique')).toMatchObject({
+      status: 'cancelled',
+      disapprovedBy: 'enrique',
+    })
+  })
+
   it('refuse a verdict on a lane: its stage is the call', () => {
     const parent = features.createTicket(projectId, { title: 'lane verdicts', repoId: otherRepo }, 'me')
     const a = features.createTicket(projectId, { title: 'a', parentId: parent.id, tasks: ['x'] }, 'claude')

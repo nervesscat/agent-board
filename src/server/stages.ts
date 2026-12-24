@@ -115,7 +115,7 @@ export function movePatch(
  * `by` (the human who moved it, or whose act made the board move it), and no longer disapproved. Out of an
  * approved or done stage to one of neither kind: the approval is taken back (it was for the work it
  * closed, or the go-ahead to merge). Approved to done, and a move between two approved-kind stages,
- * keep it. A ticket with no call of its own (`noCall`: a lane, whose stage is the call, or a PR's own
+ * keep it. Out of a cancelled stage, the disapproval it was cancelled for is taken back. A ticket with no call of its own (`noCall`: a lane, whose stage is the call, or a PR's own
  * ticket, reviewed on the PR queue) is never given one. The verdict (`setVerdict`) writes its own.
  */
 export function approvalPatch(
@@ -146,6 +146,8 @@ export function approvalPatch(
         }
   if ((was === 'approved' || was === 'done') && is !== 'approved' && is !== 'done')
     return { approvedAt: null, approvedBy: '', closedByApproval: false }
+  // Reopened from cancelled, the disapproval it was cancelled for is taken back with it.
+  if (was === 'cancelled' && is !== 'cancelled') return { disapprovedAt: null, disapprovedBy: '' }
   return {}
 }
 
