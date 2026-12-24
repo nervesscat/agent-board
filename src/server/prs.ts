@@ -682,6 +682,9 @@ async function fetchRepoPrs(repo: schema.Repo): Promise<FetchedRepoPrs> {
     listMyPrs(repo.repoPath, { mergedSince: mergedSince().slice(0, 10) }),
     currentGithubLogin(repo.repoPath),
   ])
+  // Without my login the waiting side, the stage and my review cannot be told: this repo's refresh fails and
+  // keeps its rows and tickets, rather than storing a null login as "nobody's".
+  if (me === null) throw new Error(`could not read the GitHub login for ${repo.name}`)
   return { repo, ghPrs, me, fetchedAt: new Date().toISOString() }
 }
 

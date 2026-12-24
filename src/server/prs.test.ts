@@ -28,6 +28,8 @@ let holdNext = new Map<string, Promise<void>>()
 let searches = new Map<string, number>()
 // Checkouts searched with the real gh, as the board runs it.
 let realGh = new Set<string>()
+// Checkouts whose GitHub login read fails, as the real one answers when gh cannot say who signed in.
+let loginFailing = new Set<string>()
 vi.mock('./git', async (original) => {
   const real = await original<typeof import('./git')>()
   return {
@@ -43,7 +45,7 @@ vi.mock('./git', async (original) => {
       if (failing.has(repoPath)) throw new Error(`gh pr list failed in ${repoPath}`)
       return foundIn[repoPath] ?? found
     },
-    currentGithubLogin: async () => 'enrique',
+    currentGithubLogin: async (repoPath: string) => (loginFailing.has(repoPath) ? null : 'enrique'),
     prMerged: async () => false,
     prStateOf: async (_repoPath: string, number: number) =>
       states[number] ? { state: states[number]!, mergedAt: null } : null,
@@ -58,6 +60,7 @@ afterEach(() => {
   holdNext = new Map()
   searches = new Map()
   realGh = new Set()
+  loginFailing = new Set()
   states = {}
   vi.useRealTimers()
 })
@@ -425,6 +428,31 @@ describe('the queue', () => {
     // GitHub out of reach: the stored values still answer.
     failing = new Set(['/r/requested'])
     expect(flags(await prs.listPrs(projectId))).toEqual(['1:false', '2:true'])
+  })
+
+  it('a refresh that cannot read my GitHub login fails and keeps the stored rows as they were', async () => {
+    const { db, schema } = await import('#/db')
+    const projectId = db.insert(schema.projects).values({ name: 'login-read' }).returning().get().id
+    db.insert(schema.repos)
+      .values({ projectId, name: 'app', repoPath: '/r/login', baseBranch: 'main', githubRepo: 'acme/app' })
+      .run()
+    // #1 is ana's PR I approved; #2 is mine.
+    found = [theirs(1, { reviews: [review('enrique', HEAD, undefined, 'APPROVED')] }), ghPr(2)]
+    await prs.listPrs(projectId, { refresh: true })
+    const stored = () =>
+      db
+        .select()
+        .from(schema.prs)
+        .all()
+        .filter((p) => p.projectId === projectId)
+        .map((p) => `${p.number} ${p.waitingOn} ${p.reviewStage} ${p.myReview}`)
+        .sort()
+    const before = stored()
+    expect(before).toEqual(['1 me reviewed approved', '2 others pending none'])
+    // gh api user fails once while the PR lists answer: the refresh says so, and nothing it cannot know is written.
+    loginFailing.add('/r/login')
+    await expect(prs.refreshPrs(projectId, { explicit: true })).rejects.toThrow()
+    expect(stored()).toEqual(before)
   })
 
   it('answers from the stored rows without a refresh: the stages survive with GitHub out of reach', async () => {
