@@ -48,3 +48,30 @@ test("a ticket's delete button says what it does, and its question that there is
   await button.click()
   await expect(page.getByRole('alertdialog')).toContainText('This cannot be undone.')
 })
+
+test('the question about a ticket with lanes holds its three buttons on one line, inside the window', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  const parent: TicketFull = await api.ticket({ title: 'A parent with a lane', status: 'in_progress' })
+  await ok(
+    human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'The lane', parentId: parent.id } }),
+  )
+  await page.goto(`/projects/${project.id}/features/${parent.id}`)
+  await page.getByRole('button', { name: 'Delete ticket' }).click()
+  const ask = page.getByRole('alertdialog')
+  const last = ask.getByRole('button', { name: 'Delete with lanes' })
+  await expect(last).toBeVisible()
+  const edges = await ask.evaluate((el) => {
+    const footer = el.querySelector('[data-slot=alert-dialog-footer]')!
+    const tops = [...footer.querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top))
+    return {
+      out: footer.getBoundingClientRect().right - el.getBoundingClientRect().right,
+      lines: new Set(tops).size,
+    }
+  })
+  expect(edges.out).toBeLessThanOrEqual(1)
+  expect(edges.lines).toBe(1)
+})

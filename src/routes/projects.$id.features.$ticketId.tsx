@@ -598,7 +598,8 @@ function TicketPage() {
                   <TrashIcon />
                 </AlertDialogTrigger>
               </Tip>
-              <AlertDialogContent>
+              {/* Its three buttons, on one line where they fit. */}
+              <AlertDialogContent className={cn(t.lanes.length > 0 && 'data-[size=default]:sm:max-w-lg')}>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{tr('ticketPage.deleteTitle')}</AlertDialogTitle>
                   <AlertDialogDescription>
