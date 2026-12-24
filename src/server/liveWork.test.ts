@@ -256,6 +256,35 @@ describe('live now', () => {
     expect(entry.agents).toContain('opencode/ticket-900')
   })
 
+  it('drops a lapsed wait on the human once the ticket has left its active stage, as the summary does', () => {
+    const pid = project('lapsed human wait after a move out')
+    const moved = [
+      { status: 'review', toKind: 'review' },
+      { status: 'todo', toKind: 'open' },
+      { status: 'blocked', toKind: 'blocked' },
+    ]
+    for (const { status, toKind } of moved) {
+      const t = ticket(pid, `Left for ${status}`, { status, assignee: 'claude' })
+      event(pid, t.id, {
+        kind: 'wait_start',
+        agent: 'opencode/ticket-903',
+        reason: 'human',
+        note: 'the API key',
+        at: iso(ago(90)),
+      })
+      event(pid, t.id, {
+        kind: 'stage',
+        agent: 'claude',
+        by: 'claude',
+        fromStage: 'in_progress',
+        toStage: status,
+        toKind,
+        at: iso(ago(60)),
+      })
+      expect(read(pid).liveNow.find((x) => x.ticketId === t.id)).toBeUndefined()
+    }
+  })
+
   it('leaves out a lapsed wait on a builder, and drops a human wait once its agent ends it', () => {
     const pid = project('lapsed waits')
     const lapsed = ticket(pid, 'Lapsed builder', { status: 'in_progress', assignee: 'claude' })

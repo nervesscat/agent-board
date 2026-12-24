@@ -199,11 +199,12 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     const namedSpans = timeline.spans.filter((s) => s.open || s.autoClosed)
     const namedWaits = timeline.waits.filter((w) => w.open || w.autoClosed)
     const span = [...namedSpans].sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0]
-    // The wait it is on: the open one begun first, else a wait on the human the lease closed at the last signal;
-    // a human's wait is the human's turn until its agent ends it, whatever the lease says.
-    const wait = [...waits, ...timeline.waits.filter((w) => w.autoClosed && w.reason === 'human')].sort(
-      (a, b) => Date.parse(a.start) - Date.parse(b.start),
-    )[0]
+    // The wait it is on: the open one begun first, else a wait on the human the lease closed at the last signal,
+    // while the ticket is in an active stage (as the summary's Needs you counts them); a human's wait is the
+    // human's turn until its agent ends it, whatever the lease says.
+    const lapsedHuman =
+      kindOf(t.status) === 'active' ? timeline.waits.filter((w) => w.autoClosed && w.reason === 'human') : []
+    const wait = [...waits, ...lapsedHuman].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0]
     const agents = new Set<string>()
     for (const s of namedSpans) if (s.agent) agents.add(s.agent)
     for (const w of namedWaits) {
