@@ -220,11 +220,14 @@ function TicketPage() {
     qc.invalidateQueries({ queryKey: ['project', id] })
   }
   const onError = (err: unknown) => toast.error(errorMessage(err))
+  // The ticket a save is for travels in its variables: a save made later (the refusal's "Mark done
+  // anyway", a field's delayed save) must not follow the address to the next ticket.
   const update = useMutation({
-    mutationFn: (p: Record<string, unknown>) => patch(`/api/tickets/${ticketId}`, p),
+    mutationFn: ({ ticketId: target, ...p }: Record<string, unknown> & { ticketId: string }) =>
+      patch(`/api/tickets/${target}`, p),
     onSuccess: invalidate,
     // A move to done refused for a need not merged yet comes with the human's way past it.
-    onError: (err, p) => toastRefusal(err, () => update.mutate({ ...p, force: true })),
+    onError: (err, v) => toastRefusal(err, () => update.mutate({ ...v, force: true })),
   })
   // A move from review back to work asks why before it is saved: one click, kept with the send-back.
   const [sendBackTo, setSendBackTo] = useState<string | null>(null)
@@ -348,13 +351,15 @@ function TicketPage() {
   if (slow) return <TicketSkeleton layout={layout ?? defaultLayout()} />
   if (!t) return null
 
+  // The fields on screen are this ticket's: a save names it (the page can show a previous ticket while the next loads).
+  const save = (p: Record<string, unknown>) => update.mutate({ ...p, ticketId: String(t.id) })
   const kind = stageOf(stages, t.status).kind
   // null: a section with nothing to show on this ticket. It is left out of its column, so a column
   // with nothing left to show is not drawn and the other one takes the page's width.
   const sections: Record<AreaId<'ticket.main'>, ReactNode> = {
     'ticket.instructions': (
       <div id="instructions" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <Instructions key={t.id} t={t} onSave={(body) => update.mutate({ body })} onChange={invalidate} />
+        <Instructions key={t.id} t={t} onSave={(body) => save({ body })} onChange={invalidate} />
       </div>
     ),
     'ticket.tasks': <Tasks t={t} onChange={invalidate} />,
@@ -386,7 +391,7 @@ function TicketPage() {
         </DelayedLoading>
       ) : null,
     'ticket.resume': resume.shown ? <ResumeCard t={t} onChange={invalidate} /> : null,
-    'ticket.details': <Details key={t.id} t={t} git={gitSide} onSave={(p) => update.mutate(p)} />,
+    'ticket.details': <Details key={t.id} t={t} git={gitSide} onSave={(p) => save(p)} />,
     'ticket.branch': gitSide ? <BranchPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} /> : null,
     'ticket.workspaces': gitSide ? (
       <WorkspacesPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} onChange={invalidate} />
@@ -444,9 +449,9 @@ function TicketPage() {
         )}
         {/* At least 12rem wide: a toolbar too wide to sit beside it wraps under it, not squeezes the title. */}
         <div className="min-w-48 flex-1">
-          <InlineTitle key={t.id} t={t} onSave={(title) => update.mutate({ title })} />
+          <InlineTitle key={t.id} t={t} onSave={(title) => save({ title })} />
           <TicketLine createdBy={t.createdBy} createdAt={t.createdAt} updatedAt={t.updatedAt}>
-            <InlineTags key={t.id} t={t} projectId={id} onSave={(tags) => update.mutate({ tags })} />
+            <InlineTags key={t.id} t={t} projectId={id} onSave={(tags) => save({ tags })} />
           </TicketLine>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -485,7 +490,7 @@ function TicketPage() {
               if (isSendBackMove(stages, t.status, status)) {
                 setSendBackError(null)
                 setSendBackTo(status)
-              } else update.mutate({ status })
+              } else save({ status })
             }}
             // At a phone's width a stage name at the character limit is wider than the row: the picker
             // gives way with the rest of the header rather than widening the page.
@@ -498,7 +503,7 @@ function TicketPage() {
             <ComplexitySelect
               id="complexity"
               value={t.complexity}
-              onChange={(complexity) => update.mutate({ complexity })}
+              onChange={(complexity) => save({ complexity })}
             />
           </div>
           {!t.archivedAt && !t.parentId && isClosed(kind) && (

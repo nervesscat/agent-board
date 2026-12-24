@@ -282,3 +282,32 @@ test('a branch that holds work of another the board cannot tell is its own gets 
   await expect(details.getByRole('button', { name: 'Add as a need' })).toHaveCount(0)
   await expect(details.getByText('Add a ticket it needs merged first…')).toBeVisible()
 })
+
+test('a refusal toast on one ticket forces that ticket, even after the page has moved to the next', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const base = await api.ticket({ title: 'Foundation', status: 'todo' })
+  // The column is last updated first: A, given its need last, is the one the page's Next leads from.
+  const b = await api.ticket({ title: 'Stepped to', status: 'in_progress' })
+  const a = await api.ticket({ title: 'Refused here', status: 'in_progress' })
+  await ok(human.patch(`/api/tickets/${a.id}`, { data: { needs: [base.id] } }))
+
+  // Done is refused on A; the human steps to B (the page stays mounted) and presses the toast's button.
+  await page.goto(`/projects/${project.id}/features/${a.id}`)
+  await page.getByRole('combobox').filter({ hasText: 'In progress' }).click()
+  await page.getByRole('option', { name: 'Done', exact: true }).click()
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: `needs #${base.id}` })
+  await expect(toast).toBeVisible()
+  // A hovered toast keeps its 15 s to itself: the step below is slow on a busy machine.
+  await toast.hover()
+  // The step is the keyboard's, as the human's is.
+  await page.keyboard.press(']')
+  await expect(page).toHaveURL(new RegExp(`/features/${b.id}$`))
+  await toast.getByRole('button', { name: 'Mark done anyway' }).click()
+
+  await expect.poll(async () => (await api.getTicket(a.id)).status).toBe('done')
+  expect((await api.getTicket(b.id)).status).toBe('in_progress')
+})
