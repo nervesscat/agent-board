@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -109,6 +109,32 @@ describe('moveParser', () => {
     expect(parse('withdrew the approval of ticket #4 Login (back to In review)')?.to.key).toBe('review')
     expect(parse('updated ticket #4 Login (status Old name → Done)')).toBeNull()
     expect(parse('updated ticket #4 Login (renamed)')).toBeNull()
+  })
+
+  it('reads a stage name the log writes escaped, as the writers escape it', async () => {
+    const { escapeMarkdown } = await import('#/lib/markdownPlain')
+    const pid = project('parser marks')
+    const renamed: Record<string, string> = { done: 'Done [prod]', review: 'In review*' }
+    const stages = stagesMod.listStages(pid).map((s) => ({ ...s, name: renamed[s.key] ?? s.name }))
+    const parse = summary.moveParser(stages)
+    expect(
+      parse(`updated ticket #4 Login (status In progress → ${escapeMarkdown('Done [prod]')})`),
+    ).toMatchObject({
+      from: { key: 'in_progress' },
+      to: { key: 'done' },
+    })
+    expect(
+      parse(`updated ticket #4 Login (status ${escapeMarkdown('In review*')} → In progress)`)?.from?.key,
+    ).toBe('review')
+    expect(parse(`approved ticket #4 Login (${escapeMarkdown('Done [prod]')})`)).toMatchObject({
+      from: null,
+      to: { key: 'done' },
+    })
+    expect(
+      parse(`withdrew the approval of ticket #4 Login (back to ${escapeMarkdown('In review*')})`)?.to.key,
+    ).toBe('review')
+    // A name written plain, as lines written before the escaping have it, still reads.
+    expect(parse('updated ticket #4 Login (status In progress → Done [prod])')?.to.key).toBe('done')
   })
 })
 
@@ -295,6 +321,24 @@ describe('done today', () => {
     expect(s.doneToday.prs).toMatchObject([{ number: 12, tickets: [{ id: today.id }] }])
     // Today's lines in the project: four ticket moves, the archived one's and the task.
     expect(s.doneToday.activity).toBe(7)
+  })
+
+  it('counts a ticket moved to a done stage whose name has markdown marks in it', async () => {
+    const { escapeMarkdown } = await import('#/lib/markdownPlain')
+    const pid = project('done marks')
+    dbm.db
+      .update(dbm.schema.stages)
+      .set({ name: 'Done [prod]' })
+      .where(and(eq(dbm.schema.stages.projectId, pid), eq(dbm.schema.stages.key, 'done')))
+      .run()
+    const shipped = ticket(pid, 'Shipped to prod', { status: 'done' })
+    log(
+      pid,
+      shipped.id,
+      `updated ticket #${shipped.id} Shipped to prod (status In progress → ${escapeMarkdown('Done [prod]')})`,
+      at(7, 10),
+    )
+    expect(take(pid).doneToday.tickets.map((t) => t.id)).toEqual([shipped.id])
   })
 })
 

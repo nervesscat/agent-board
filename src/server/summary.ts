@@ -12,6 +12,7 @@ import { dayBounds } from './activity'
 import { listActors } from './actors'
 import { today } from './daily'
 import { inlineExcerpt } from '#/lib/markdownExcerpt'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { gist, listHumanThreads, listTickets } from './features'
 import { pendingInstructionChanges } from './instructionsHistory'
 import { pendingWorkflowChanges } from './workflowHistory'
@@ -752,7 +753,9 @@ type Move = { from: Stage | null; to: Stage }
  * A name the project no longer has (a renamed stage) is not recognised, and the line is skipped.
  */
 export function moveParser(stages: Stage[]): (text: string) => Move | null {
-  const byName = new Map(stages.map((s) => [s.name, s]))
+  // The log writes a stage's name as `escapeMarkdown` leaves it (Done \[prod\]); a name written plain reads too.
+  const byName = new Map<string, Stage>()
+  for (const s of stages) byName.set(escapeMarkdown(s.name), s).set(s.name, s)
   if (!byName.size) return () => null
   const names = [...byName.keys()]
     .sort((a, b) => b.length - a.length)
