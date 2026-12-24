@@ -880,6 +880,8 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
   const { t: tr } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(t.title)
+  // The title the field was opened with: a title an agent changed meanwhile is not an edit of this field.
+  const [opened, setOpened] = useState(t.title)
   const titleRef = useRef<HTMLSpanElement>(null)
   // Enter or Escape closes the field from the keyboard: the focus goes back to the title, not the page.
   const returnFocus = useRef(false)
@@ -892,13 +894,14 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
     }
   }, [editing])
   const open = () => {
+    setOpened(t.title)
     setValue(t.title)
     setEditing(true)
   }
   const done = (save: boolean) => {
     setEditing(false)
     const title = value.trim()
-    if (save && title && title !== t.title) onSave(title)
+    if (save && title && value !== opened) onSave(title)
   }
   if (editing)
     return (
@@ -976,6 +979,8 @@ function InlineTags({
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState<string[]>([])
   const [text, setText] = useState('')
+  // The tags the field was opened with: tags an agent changed meanwhile are not an edit of this field.
+  const [opened, setOpened] = useState(t.tags)
   const choices = useTagChoices(projectId, value)
   const focusText = useCallback((el: HTMLDivElement | null) => el?.querySelector('input')?.focus(), [])
   const done = (save: boolean) => {
@@ -983,7 +988,7 @@ function InlineTags({
     const tags = addTags(value, text)
     const over = overTagLimits(tags)
     // Tags the server would refuse are not sent: the ticket keeps the ones it has.
-    if (save && !over.tooMany && !over.tooLong && tags.join('\n') !== t.tags.join('\n')) onSave(tags)
+    if (save && !over.tooMany && !over.tooLong && tags.join('\n') !== opened.join('\n')) onSave(tags)
   }
   if (editing)
     return (
@@ -1018,6 +1023,7 @@ function InlineTags({
       </div>
     )
   const open = () => {
+    setOpened(t.tags)
     setValue(t.tags)
     setText('')
     setEditing(true)
@@ -1057,6 +1063,8 @@ function Instructions({
   // A save on its way: the editor is locked until the board answers.
   const [saving, setSaving] = useState(false)
   const [body, setBody] = useState(t.body)
+  // The text the editor was opened with: a text an agent changed meanwhile is not an edit of this editor.
+  const [opened, setOpened] = useState(t.body)
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
   // last one has landed.
   const [attaching, setAttaching] = useState(0)
@@ -1091,6 +1099,7 @@ function Instructions({
   const annotate = useAnnotations(accept)
   const drop = useFileDrop(annotate.add)
   const open = () => {
+    setOpened(t.body)
     setBody(t.body)
     setEditing(true)
   }
@@ -1098,7 +1107,7 @@ function Instructions({
   // closes once the save is answered: a save that fails keeps the text, so Save can be pressed again.
   const save = async () => {
     if (saving) return
-    if (body !== t.body) {
+    if (body !== opened) {
       setSaving(true)
       try {
         await onSave(body)
