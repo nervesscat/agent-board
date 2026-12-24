@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { eq } from 'drizzle-orm'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { RunConfigInput } from '#/lib/runs'
 import type { MyGhPr } from './git'
@@ -410,6 +410,75 @@ describe('ports', () => {
     await vi.waitFor(() => expect(status(ws.id, web.id)).toBe('failed'))
     expect(state(ws.id, web.id)!.reason).toBe('no free port between 47101 and 47199')
   })
+})
+
+describe('a restart of a fixed port with real processes', () => {
+  // The ports these servers listen on are in the range the hunt may use; the range goes back after them.
+  let range: { from: number; to: number }
+  beforeAll(async () => {
+    const { RUN_PORTS } = await import('#/lib/runs')
+    range = { ...RUN_PORTS }
+    Object.assign(RUN_PORTS, { from: 49020, to: 49039 })
+  })
+  afterAll(async () => {
+    const { RUN_PORTS } = await import('#/lib/runs')
+    Object.assign(RUN_PORTS, range)
+  })
+
+  it('brings the preview back on its port each time: the server it stopped is gone before the next one takes the port', async () => {
+    // The real runner: a server that holds memory takes a while to die after SIGKILL, and its port with it.
+    runs.setPreviewRunner(null)
+    const server = path.join(tmp, 'holder.mjs')
+    fs.writeFileSync(
+      server,
+      `import http from 'node:http'
+const hold = Buffer.alloc(Number(process.env.HOLD_MB) * 1048576, 1)
+http.createServer((q, s) => s.end('ok ' + hold.length)).listen(+process.env.PORT, '127.0.0.1')\n`,
+    )
+    const repo = addRepo('restart-port')
+    const web = run(repo, { name: 'Web', port: 49021, start: `node ${server}`, env: { HOLD_MB: '200' } })
+    const a = ticketIn(repo)
+    runs.startRun(a.ws.id, web.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, web.id)).toBe('running'), { timeout: 30000 })
+    for (let i = 0; i < 6; i++) {
+      await runs.restartRun(a.ws.id, web.id, 'enrique')
+      await vi.waitFor(() => expect(['running', 'failed']).toContain(status(a.ws.id, web.id)), {
+        timeout: 30000,
+      })
+      expect(state(a.ws.id, web.id)!.reason ?? null).toBeNull()
+      expect(status(a.ws.id, web.id)).toBe('running')
+      expect(state(a.ws.id, web.id)!.port).toBe(49021)
+    }
+  }, 180000)
+
+  it('a start right after a failed one finds the port its failed server still holds free, once that server is gone', async () => {
+    runs.setPreviewRunner(null)
+    // The first start binds beyond loopback (a failure the board stops by killing it), the next ones stay on loopback.
+    const flag = path.join(tmp, 'bind-wide-once')
+    const server = path.join(tmp, 'wide-once.mjs')
+    fs.writeFileSync(flag, '')
+    fs.writeFileSync(
+      server,
+      `import http from 'node:http'
+import fs from 'node:fs'
+const hold = Buffer.alloc(Number(process.env.HOLD_MB) * 1048576, 1)
+const wide = fs.existsSync(${JSON.stringify(flag)})
+if (wide) fs.rmSync(${JSON.stringify(flag)})
+http.createServer((q, s) => s.end('ok ' + hold.length)).listen(+process.env.PORT, wide ? '0.0.0.0' : '127.0.0.1')\n`,
+    )
+    const repo = addRepo('dying-port')
+    const web = run(repo, { name: 'Web', port: 49023, start: `node ${server}`, env: { HOLD_MB: '200' } })
+    const a = ticketIn(repo)
+    runs.startRun(a.ws.id, web.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, web.id)).toBe('failed'), { timeout: 30000 })
+    expect(state(a.ws.id, web.id)!.reason).toMatch(/listens beyond this machine/)
+    runs.startRun(a.ws.id, web.id, 'claude')
+    await vi.waitFor(() => expect(['running', 'failed']).toContain(status(a.ws.id, web.id)), {
+      timeout: 30000,
+    })
+    expect(state(a.ws.id, web.id)!.reason ?? null).toBeNull()
+    expect(status(a.ws.id, web.id)).toBe('running')
+  }, 120000)
 })
 
 describe('what may start', () => {

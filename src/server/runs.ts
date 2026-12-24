@@ -198,6 +198,25 @@ export interface PreviewRunner {
   copyData(dest: string): Promise<void>
 }
 
+/** How long a stopped process group may take to be gone before the stop gives up waiting for it. */
+const GROUP_GONE_MS = 5000
+
+/**
+ * Waits until no process is left in the group (POSIX): SIGKILL is sent at once, but the process keeps its
+ * listening socket until it has exited, and a restart that starts before that finds its port in use.
+ */
+async function waitGroupGone(pid: number) {
+  for (const until = Date.now() + GROUP_GONE_MS; Date.now() < until; ) {
+    try {
+      process.kill(-pid, 0)
+    } catch {
+      return
+    }
+    // A timer, not a busy loop: the event loop reaps the exited child meanwhile.
+    await new Promise((r) => setTimeout(r, 10))
+  }
+}
+
 /** Free on both loopbacks, as `scripts/dev.mjs` checks: something may hold [::1] and not 127.0.0.1. */
 async function isFree(port: number) {
   for (const host of ['127.0.0.1', '::1']) {
@@ -246,8 +265,10 @@ const realRunner: PreviewRunner = {
           process.kill(-pid, 'SIGKILL')
         } catch {
           // already gone
+          return resolve()
         }
-        resolve()
+        // Resolves once the group is gone: a server that is still dying holds its port until then.
+        void waitGroupGone(pid).then(resolve)
       }
     }),
   killTreeSync: killProcessTreeSync,
@@ -942,6 +963,9 @@ async function go(e: Entry, run: RunConfig) {
   e.step = 'server'
   let port: number | null = null
   if (run.type === 'preview') {
+    // A server a failed start is still killing may hold the port: its start waits for it to be gone.
+    await dying.get(keyOfEntry(e))
+    if (!current(e)) return
     const taken = await takePort(e, run.port)
     if (!current(e)) return
     if (typeof taken === 'string') return fail(e, taken, null)
@@ -1045,6 +1069,18 @@ function wentWithTheBoard(e: Entry): boolean {
   return true
 }
 
+/** The processes of failed runs being killed, per run: the next start of the run waits for them to be gone. */
+const dying = new Map<string, Promise<void>>()
+
+/** Kills a failed run's process without waiting here: its port is held until it is gone (dying). */
+function killInBackground(e: Entry, pid: number) {
+  const key = keyOfEntry(e)
+  const gone: Promise<void> = runner.killTree(pid).finally(() => {
+    if (dying.get(key) === gone) dying.delete(key)
+  })
+  dying.set(key, gone)
+}
+
 function fail(e: Entry, reason: string, from: 'build' | 'server' | null) {
   if (all().get(keyOfEntry(e)) !== e || !isActive(e)) return
   const pid = e.pid
@@ -1060,7 +1096,7 @@ function fail(e: Entry, reason: string, from: 'build' | 'server' | null) {
     tail: from ? tailOf(e.logs[from]) : [],
     tailLog: from,
   })
-  if (pid) void runner.killTree(pid)
+  if (pid) killInBackground(e, pid)
   save()
   notePreview(e, `failed: ${reason}`)
 }
