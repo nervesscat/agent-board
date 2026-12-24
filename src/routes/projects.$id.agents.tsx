@@ -34,6 +34,7 @@ import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { useHydrated } from '#/lib/useHydrated'
 
 export const Route = createFileRoute('/projects/$id/agents')({
   component: Agents,
@@ -42,7 +43,10 @@ export const Route = createFileRoute('/projects/$id/agents')({
 function Agents() {
   const { t: tr } = useTranslation()
   const { id } = Route.useParams()
-  const { data: project, error: projectError } = useProject(id)
+  const { data, error: projectError } = useProject(id)
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const hydrated = useHydrated()
+  const project = hydrated ? data : undefined
   // Every ticket, lanes included: an agent can hold a lane as much as a top-level ticket.
   const { data: tickets } = useQuery(ticketsQuery(id, 'all'))
   const [adding, setAdding] = useState(false)

@@ -16,13 +16,17 @@ import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, patch } from '#/lib/api'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
+import { useHydrated } from '#/lib/useHydrated'
 
 export const Route = createFileRoute('/projects/$id/instructions')({ component: InstructionsPage })
 
 function InstructionsPage() {
   const { t } = useTranslation()
   const { id } = Route.useParams()
-  const { data: p, error } = useProject(id)
+  const { data, error } = useProject(id)
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const hydrated = useHydrated()
+  const p = hydrated ? data : undefined
   // A link into the history (#instructions-history) lands on it on an in-app navigation too.
   useReveal(useAnchor(), { page: id, ready: p !== undefined })
   return (
