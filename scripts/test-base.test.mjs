@@ -1,6 +1,15 @@
+import { spawn, spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { describe, expect, it } from 'vitest'
 
 import { parseTestBaseArgs } from './test-base.mjs'
+
+const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'test-base.mjs')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 describe('test:base arguments', () => {
   it('takes the commit, the test file and extra vitest arguments', () => {
@@ -20,4 +29,38 @@ describe('test:base arguments', () => {
     expect(() => parseTestBaseArgs([])).toThrow(/usage: pnpm test:base <sha> <test>/)
     expect(() => parseTestBaseArgs(['abc1234'])).toThrow(/usage: pnpm test:base <sha> <test>/)
   })
+})
+
+describe('test:base when it is stopped', () => {
+  it('removes its temporary worktree when a stop ends the test', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-base-stop-'))
+    try {
+      // The script makes its worktree under TMPDIR, so the folder shows what it left behind.
+      const child = spawn(process.execPath, [SCRIPT, 'HEAD', 'scripts/board-beat.test.mjs'], {
+        cwd: REPO,
+        detached: true,
+        env: { ...process.env, TMPDIR: tmp },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      let out = ''
+      child.stdout.on('data', (chunk) => (out += chunk))
+      child.stderr.on('data', (chunk) => (out += chunk))
+      const exited = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ code, signal })))
+      const started = Date.now()
+      while (!out.includes('test:base:') && Date.now() - started < 120_000)
+        await new Promise((r) => setTimeout(r, 50))
+      expect(out).toContain('test:base:')
+      // The stop reaches the whole group, as Ctrl+C does.
+      process.kill(-child.pid, 'SIGINT')
+      await exited
+      const worktrees = spawnSync('git', ['worktree', 'list', '--porcelain'], {
+        cwd: REPO,
+        encoding: 'utf8',
+      }).stdout
+      expect(worktrees).not.toContain(tmp)
+      expect(fs.readdirSync(tmp)).toEqual([])
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  }, 180_000)
 })

@@ -6,7 +6,7 @@
 // The commit is checked out in a temporary detached worktree beside this one, this checkout's
 // node_modules is hardlinked into it, the one test runs there, and the worktree is removed again.
 
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -45,8 +45,13 @@ function generateRoutes(cwd) {
   if (result.status !== 0) throw new Error(`tsr generate failed (exit ${result.status ?? 1})`)
 }
 
-/** Runs the test at `sha` and returns its exit code. */
-export function runTestBase({ sha, test, extra }) {
+const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP']
+
+/**
+ * Runs the test at `sha` and returns its exit code. A stop signal (Ctrl+C, a kill by id) goes on to the test, and
+ * the worktree is removed once it has ended, as on every other path.
+ */
+export async function runTestBase({ sha, test, extra }) {
   const commit = git(['rev-parse', '--verify', `${sha}^{commit}`]).stdout.trim()
   if (git(['diff', '--quiet', commit, 'HEAD', '--', 'pnpm-lock.yaml'], { allowFail: true }).status !== 0)
     console.warn(
@@ -55,26 +60,43 @@ export function runTestBase({ sha, test, extra }) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-test-base-'))
   const worktree = path.join(tmp, 'worktree')
   let added = false
+  let running = null
+  let stopped = null
+  // Installed before the worktree is made: a stop must not end this process before the clean-up below runs.
+  const stops = STOP_SIGNALS.map((signal) => [
+    signal,
+    () => {
+      stopped ??= signal
+      running?.kill(signal)
+    },
+  ])
+  for (const [signal, stop] of stops) process.on(signal, stop)
   try {
     git(['worktree', 'add', '--detach', worktree, commit])
     added = true
     linkNodeModules(path.join(repoRoot, 'node_modules'), path.join(worktree, 'node_modules'))
     if (!fs.existsSync(path.join(worktree, 'src', 'routeTree.gen.ts'))) generateRoutes(worktree)
+    if (stopped) return 128 + os.constants.signals[stopped]
     console.log(`test:base: ${test} at ${commit.slice(0, 12)} (${sha})`)
-    const result = spawnSync(
-      process.execPath,
-      [
-        path.join(worktree, 'node_modules', 'vitest', 'vitest.mjs'),
-        'run',
-        test,
-        '--testTimeout=30000',
-        ...extra,
-      ],
-      { cwd: worktree, stdio: 'inherit' },
-    )
-    if (result.error) throw result.error
-    return result.status ?? 1
+    return await new Promise((resolve, reject) => {
+      running = spawn(
+        process.execPath,
+        [
+          path.join(worktree, 'node_modules', 'vitest', 'vitest.mjs'),
+          'run',
+          test,
+          '--testTimeout=30000',
+          ...extra,
+        ],
+        { cwd: worktree, stdio: 'inherit' },
+      )
+      running.on('error', reject)
+      running.on('exit', (code, signal) =>
+        resolve(code ?? (signal ? 128 + (os.constants.signals[signal] ?? 0) : 1)),
+      )
+    })
   } finally {
+    for (const [signal, stop] of stops) process.off(signal, stop)
     if (added) git(['worktree', 'remove', '--force', worktree], { allowFail: true })
     fs.rmSync(tmp, { recursive: true, force: true })
     git(['worktree', 'prune'], { allowFail: true })
@@ -83,7 +105,7 @@ export function runTestBase({ sha, test, extra }) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    process.exitCode = runTestBase(parseTestBaseArgs(process.argv.slice(2)))
+    process.exitCode = await runTestBase(parseTestBaseArgs(process.argv.slice(2)))
   } catch (err) {
     console.error(`test:base: ${err instanceof Error ? err.message : String(err)}`)
     process.exitCode = 2
