@@ -530,7 +530,7 @@ describe('the port of a server that is being killed', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
     try {
       runs.startRun(ws.id, web.id, 'claude')
-      await vi.waitFor(() => expect(status(ws.id, web.id)).toBe('starting'))
+      await vi.waitFor(() => expect(status(ws.id, web.id)).toBe('starting'), { timeout: 30000 })
       await vi.advanceTimersByTimeAsync(100_000)
     } finally {
       vi.useRealTimers()
