@@ -2463,3 +2463,28 @@ describe('a search for text the reader sees', () => {
     expect(features.listTickets(pid, { q: 'and web 2' }).map((x) => x.id)).toEqual([t.id])
   })
 })
+
+describe('a tag cut to the longest the board keeps', () => {
+  let pid: number
+  beforeAll(async () => {
+    const { db, schema } = await import('#/db')
+    pid = db.insert(schema.projects).values({ name: 'long tags' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: pid, name: 'site', repoPath: '/r/long-tags' }).run()
+  })
+
+  it('ends with no space and keeps each character whole, and is found by the tag it was kept as', () => {
+    const spaced = features.cleanTags(['Waiting for the designers to answer our question'])
+    expect(spaced).toEqual(['Waiting for the designers to answer our'])
+    // The cut lands inside an emoji (its first half is the fortieth unit): the whole emoji is kept.
+    const emoji = features.cleanTags(['Launch checklist for the new release!!!\u{1F680} and more'])
+    expect(emoji).toEqual(['Launch checklist for the new release!!!\u{1F680}'])
+    expect([...emoji[0]!].every((c) => !/[\uD800-\uDFFF]/.test(c) || c.length === 2)).toBe(true)
+
+    const t = features.createTicket(pid, { title: 'long tag', tags: spaced }, 'enrique')
+    expect(features.listTickets(pid, { tag: spaced[0] }).map((x) => x.id)).toEqual([t.id])
+    expect(features.getTicketFull(t.id).tags).toEqual(spaced)
+    // The same cut on an update.
+    features.updateTicket(t.id, { tags: ['Waiting for the designers to answer our question'] }, 'enrique')
+    expect(features.getTicketFull(t.id).tags).toEqual(spaced)
+  })
+})

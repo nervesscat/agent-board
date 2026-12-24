@@ -845,7 +845,8 @@ export function cleanTags(tags: string[]): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const raw of tags) {
-    const tag = raw.replace(/\s+/g, ' ').trim().slice(0, MAX_TAG_LENGTH)
+    // Cut by characters, not units, so an emoji is never half of one; and trimmed after the cut, which may end in a space.
+    const tag = Array.from(raw.replace(/\s+/g, ' ').trim()).slice(0, MAX_TAG_LENGTH).join('').trim()
     if (!tag || seen.has(tag.toLowerCase())) continue
     seen.add(tag.toLowerCase())
     out.push(tag)
