@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A hot-reload copy of the board for a branch, run in its worktree: its own port and its own data,
 // so it never answers on the board's address or writes into its database. The first run copies the
-// board's database and uploads from the main checkout into data/dev; --fresh copies them again. In
+// board's database and uploads (its DATA_DIR) into data/dev; --fresh copies them again. In
 // the main checkout it refuses: that checkout is the board itself (`pnpm start`, hot reload too), and
 // a second copy there is a second board people end up using by mistake.
 //
@@ -11,10 +11,12 @@
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import net from 'node:net'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { isMainCheckout, mainCheckout } from './checkout.mjs'
+import { readDotenv } from './dotenv.mjs'
 import { nodeNativeProblem } from './nodeNative.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -63,7 +65,10 @@ if (nativeProblem) {
 const { default: Database } = await import('better-sqlite3')
 
 const port = await pickPort()
-const live = path.join(mainCheckout(root), 'data')
+// The board's data: its DATA_DIR (the shell's, else the main checkout's .env), relative to that checkout as the board reads it.
+const liveRoot = mainCheckout(root)
+const dataDir = process.env.DATA_DIR || readDotenv(path.join(liveRoot, '.env')).DATA_DIR || './data'
+const live = path.resolve(liveRoot, dataDir.startsWith('~') ? os.homedir() + dataDir.slice(1) : dataDir)
 const dev = path.join('data', 'dev')
 
 if (process.argv.includes('--fresh')) fs.rmSync(dev, { recursive: true, force: true })
@@ -78,7 +83,11 @@ if (!fs.existsSync(path.join(dev, 'board.db')) && fs.existsSync(path.join(live, 
     fs.cpSync(path.join(live, 'uploads'), path.join(dev, 'uploads'), { recursive: true })
 }
 
-console.log(`Preview: http://localhost:${port} (a copy of the board's data, in ${path.join(root, dev)})`)
+const copied = fs.existsSync(path.join(dev, 'board.db'))
+const data = copied
+  ? `a copy of the board's data, in ${path.join(root, dev)}`
+  : `no board data in ${live} to copy: it starts empty, in ${path.join(root, dev)}`
+console.log(`Preview: http://localhost:${port} (${data})`)
 // PORT has to be set here: the PORT in .env would otherwise win over --port. BOARD_ENV is always
 // development, whatever the shell says; AUTH (off turns sign-in off) comes through as it is.
 // BOARD_DATA_COPY keeps the copy from deleting files in an S3 bucket it shares with the live board.
