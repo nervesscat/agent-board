@@ -1,4 +1,4 @@
-import { execFile, spawn as nodeSpawn, spawnSync } from 'node:child_process'
+import { execFile, spawn as nodeSpawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
@@ -15,6 +15,7 @@ import { authMode, config, uploadsDir } from './config'
 import { toolProblem } from './hostTools'
 import { listeningAddresses, loopbackOf } from './listeners'
 import { HttpError, notFound } from './http'
+import { killProcessTreeSync, processStart } from './runsLeftBehind'
 import { checkPreview } from './preview'
 import {
   deleteRunConfig,
@@ -249,15 +250,7 @@ const realRunner: PreviewRunner = {
         resolve()
       }
     }),
-  killTreeSync(pid) {
-    if (WIN) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true })
-    else
-      try {
-        process.kill(-pid, 'SIGKILL')
-      } catch {
-        // already gone
-      }
-  },
+  killTreeSync: killProcessTreeSync,
   isFree,
   listening: listeningAddresses,
   answers: async (url) => (await checkPreview(url, 1000)).running,
@@ -414,29 +407,6 @@ export function defaultRunOf(repoId: number | null): RunConfig | null {
   } catch {
     return null
   }
-}
-
-/**
- * When a process started (its start time, as /proc or `ps` tells it): a pid is reused, so a saved one is
- * ended only while it still has this start time. Null where that cannot be told (Windows) or it is gone.
- */
-function processStart(pid: number): string | null {
-  if (WIN) return null
-  if (process.platform === 'linux') {
-    try {
-      // /proc/<pid>/stat: the fields after the command name in parentheses; starttime is field 22.
-      const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8')
-      return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] ?? null
-    } catch {
-      return null
-    }
-  }
-  const res = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
-    encoding: 'utf8',
-    env: { ...process.env, LC_ALL: 'C' },
-  })
-  const out = res.status === 0 ? res.stdout.trim() : ''
-  return out || null
 }
 
 /** Holds a process of a run as its pid, with the start time that tells it from a reused pid. */

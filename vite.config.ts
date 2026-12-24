@@ -16,6 +16,7 @@ import { adoptCheckedEnv } from './src/server/devEnv.ts'
 import { entranceGuard } from './src/server/devEntrance.ts'
 import { keepAliveLonger } from './src/server/keepAlive.ts'
 import { devFetchDest, useAppBase } from './src/server/previewPaths.ts'
+import { endRunsWhenViteEnds, runsStateFile } from './src/server/runsLeftBehind.ts'
 
 /**
  * The HTTP server `vite dev` listens on keeps idle connections as the built board does (keepAlive.ts): Node's
@@ -95,6 +96,19 @@ const connectionGoneIsNotAnError = (): Plugin => ({
 })
 
 /**
+ * The board under `vite dev` runs in Nitro's worker, whose exit hooks never run when this process goes down: a job
+ * or a build step of a run would keep going, and the next board would find it stopped. This process ends the runs
+ * the board left as it exits or is sent SIGINT or SIGTERM (runsLeftBehind.ts says how).
+ */
+const endsTheRunsItLeft = (): Plugin => ({
+  name: 'agent-board:ends-the-runs-it-left',
+  apply: 'serve',
+  configureServer() {
+    endRunsWhenViteEnds(runsStateFile)
+  },
+})
+
+/**
  * The host `vite dev` answers besides loopback: the tailnet entrance's public host, once PUBLIC_ORIGIN
  * is valid and sign-in is on; otherwise none. Never `true`, never a wildcard.
  */
@@ -124,6 +138,7 @@ export default defineConfig(({ mode }) => {
     base: process.env.BOARD_PREVIEW_BASE || '/',
     plugins: [
       refuseUnsafeAuth(),
+      endsTheRunsItLeft(),
       // Ahead of Nitro's and Vite's own middlewares: Vite's files and its WebSocket are behind it too.
       entranceGuard(),
       apiIsNeverAnAsset(),
