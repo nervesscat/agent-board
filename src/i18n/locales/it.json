@@ -249,6 +249,7 @@
     "signOut": "Esci",
     "text": "Le passkey con cui si accede alla bacheca. Una passkey funziona sull'indirizzo in cui è stata creata: questo computer (localhost) oppure il nome tailnet della bacheca per gli altri dispositivi.",
     "link": "Apri questo link sul nuovo dispositivo e crea lì una passkey. Funziona una sola volta, fino a {{until}}.",
+    "linkHere": "Questo link si apre solo su questo computer, in un altro browser. Funziona una sola volta, fino a {{until}}. Per un telefono o un altro computer attiva prima <goto>{{section}}</goto>.",
     "copyLinkAria": "Copia il link {{where}}",
     "passkeys": "Passkey",
     "passkeyMeta": "{{where}} · aggiunta {{added}} · ultimo uso {{used}}",

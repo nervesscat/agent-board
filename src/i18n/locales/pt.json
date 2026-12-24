@@ -249,6 +249,7 @@
     "signOut": "Sair",
     "text": "As passkeys que dão acesso ao quadro. Uma passkey funciona no endereço em que foi criada: esta máquina (localhost) ou o nome do quadro na tailnet para seus outros dispositivos.",
     "link": "Abra este link no novo dispositivo e crie uma passkey lá. Funciona uma vez, até {{until}}.",
+    "linkHere": "Este link só abre neste computador, em outro navegador. Funciona uma vez, até {{until}}. Para um celular ou outro computador, ative antes <goto>{{section}}</goto>.",
     "copyLinkAria": "Copiar o link de {{where}}",
     "passkeys": "Passkeys",
     "passkeyMeta": "{{where}} · adicionada {{added}} · usada {{used}}",

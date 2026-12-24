@@ -249,6 +249,7 @@
     "signOut": "Sign out",
     "text": "The passkeys that sign in to the board. A passkey works on the address it was made on: this machine (localhost), or the board's tailnet name for your other devices.",
     "link": "Open this link on the new device and create a passkey there. It works once, until {{until}}.",
+    "linkHere": "This link opens on this computer only, in another browser. It works once, until {{until}}. For a phone or another computer, turn on <goto>{{section}}</goto> first.",
     "copyLinkAria": "Copy the {{where}} link",
     "passkeys": "Passkeys",
     "passkeyMeta": "{{where}} · added {{added}} · last used {{used}}",

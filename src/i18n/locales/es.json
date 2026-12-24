@@ -249,6 +249,7 @@
     "signOut": "Cerrar sesión",
     "text": "Las passkeys que inician sesión en el tablero. Una passkey funciona en la dirección donde se creó: esta máquina (localhost), o el nombre de tailnet del tablero para tus otros dispositivos.",
     "link": "Abre este enlace en el dispositivo nuevo y crea allí una passkey. Funciona una sola vez, hasta {{until}}.",
+    "linkHere": "Este enlace solo se abre en este ordenador, en otro navegador. Funciona una sola vez, hasta {{until}}. Para un móvil u otro ordenador, activa antes <goto>{{section}}</goto>.",
     "copyLinkAria": "Copiar el enlace de {{where}}",
     "passkeys": "Passkeys",
     "passkeyMeta": "{{where}} · añadida {{added}} · último uso {{used}}",

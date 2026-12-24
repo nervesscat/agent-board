@@ -244,6 +244,7 @@
     "signOut": "Đăng xuất",
     "text": "Các passkey dùng để đăng nhập board. Passkey chỉ hoạt động trên địa chỉ nó được tạo: máy này (localhost), hoặc tên tailnet của board cho các thiết bị khác của bạn.",
     "link": "Mở liên kết này trên thiết bị mới và tạo passkey ở đó. Chỉ dùng được một lần, đến {{until}}.",
+    "linkHere": "Liên kết này chỉ mở được trên máy này, trong trình duyệt khác. Chỉ dùng được một lần, đến {{until}}. Với điện thoại hoặc máy khác, hãy bật <goto>{{section}}</goto> trước.",
     "copyLinkAria": "Sao chép liên kết {{where}}",
     "passkeys": "Passkey",
     "passkeyMeta": "{{where}} · thêm {{added}} · dùng lần cuối {{used}}",

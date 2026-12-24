@@ -200,6 +200,11 @@ test('another device enrols with a one-time link; revoking its passkey signs it 
   await page.goto('/settings')
   const devices = page.getByRole('region', { name: 'Devices' })
   await devices.getByRole('button', { name: 'Add a device' }).click()
+  // Nothing but this computer reaches this board: the link says so, and where that is changed for a phone.
+  const made = devices.getByRole('status')
+  await expect(made).toContainText('This link opens on this computer only, in another browser.')
+  await made.getByRole('link', { name: 'Other devices (tailnet)' }).click()
+  await expect(page).toHaveURL(/\/settings#tailnet$/)
   const url = await devices.locator('code').filter({ hasText: '/enroll?code=' }).first().innerText()
   expect(url.startsWith(`${origin}/enroll?code=`)).toBe(true)
 
@@ -217,6 +222,16 @@ test('another device enrols with a one-time link; revoking its passkey signs it 
   await used.page.getByRole('button', { name: 'Create passkey' }).click()
   await expect(used.page.getByRole('alert')).toHaveText(/used or expired/)
   await used.context.close()
+
+  // With the entrance on there is a link for the new device, and the words are about that one.
+  await page.route('**/api/auth/enrol-links', async (route) => {
+    const answer = await (await route.fetch()).json()
+    const tailnet = { where: 'tailnet', url: 'https://box.tail1234.ts.net/enroll?code=x' }
+    await route.fulfill({ json: { ...answer, links: [tailnet, ...answer.links] } })
+  })
+  await devices.getByRole('button', { name: 'Add a device' }).click()
+  await expect(made).toContainText('Open this link on the new device and create a passkey there.')
+  await page.unroute('**/api/auth/enrol-links')
 
   await page.reload()
   const keys = devices.getByRole('list', { name: 'Passkeys' })

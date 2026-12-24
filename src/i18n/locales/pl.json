@@ -259,6 +259,7 @@
     "signOut": "Wyloguj",
     "text": "Klucze dostępu, którymi loguje się do tablicy. Klucz działa pod adresem, na którym powstał: ten komputer (localhost) lub nazwa tailnet tablicy dla innych urządzeń.",
     "link": "Otwórz ten link na nowym urządzeniu i utwórz tam klucz dostępu. Działa jednorazowo, do {{until}}.",
+    "linkHere": "Ten link otwiera się tylko na tym komputerze, w innej przeglądarce. Działa jednorazowo, do {{until}}. Dla telefonu lub innego komputera włącz najpierw <goto>{{section}}</goto>.",
     "copyLinkAria": "Kopiuj link: {{where}}",
     "passkeys": "Klucze dostępu",
     "passkeyMeta": "{{where}} · dodano {{added}} · ostatnio użyty {{used}}",

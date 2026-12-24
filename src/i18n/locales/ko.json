@@ -244,6 +244,7 @@
     "signOut": "로그아웃",
     "text": "보드에 로그인하는 패스키예요. 패스키는 만든 주소에서 작동해요. 이 컴퓨터(localhost)에서는 localhost, 다른 기기에서는 보드의 테일넷 이름이에요.",
     "link": "새 기기에서 이 링크를 열어 패스키를 만드세요. 한 번만 쓸 수 있고 {{until}}까지 유효해요.",
+    "linkHere": "이 링크는 이 컴퓨터의 다른 브라우저에서만 열려요. 한 번만 쓸 수 있고 {{until}}까지 유효해요. 휴대폰이나 다른 컴퓨터에서 쓰려면 먼저 <goto>{{section}}</goto>을 켜세요.",
     "copyLinkAria": "{{where}} 링크 복사",
     "passkeys": "패스키",
     "passkeyMeta": "{{where}} · 추가 {{added}} · 마지막 사용 {{used}}",

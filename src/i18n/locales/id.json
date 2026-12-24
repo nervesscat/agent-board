@@ -244,6 +244,7 @@
     "signOut": "Keluar",
     "text": "Passkey yang dipakai masuk ke papan. Passkey berfungsi di alamat tempat ia dibuat: mesin ini (localhost), atau nama tailnet papan untuk perangkat Anda yang lain.",
     "link": "Buka tautan ini di perangkat baru dan buat passkey di sana. Hanya berlaku sekali, sampai {{until}}.",
+    "linkHere": "Tautan ini hanya terbuka di komputer ini, di browser lain. Hanya berlaku sekali, sampai {{until}}. Untuk ponsel atau komputer lain, aktifkan dulu <goto>{{section}}</goto>.",
     "copyLinkAria": "Salin tautan {{where}}",
     "passkeys": "Passkey",
     "passkeyMeta": "{{where}} · ditambahkan {{added}} · terakhir dipakai {{used}}",

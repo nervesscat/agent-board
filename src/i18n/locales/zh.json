@@ -244,6 +244,7 @@
     "signOut": "退出登录",
     "text": "用来登录看板的 passkey。passkey 只在创建它的地址上有效：本机（localhost），或你其他设备使用的看板 tailnet 名称。",
     "link": "在新设备上打开此链接并创建 passkey。链接仅可使用一次，有效期至{{until}}。",
+    "linkHere": "此链接只能在本机的另一个浏览器中打开。仅可使用一次，有效期至{{until}}。手机或其他电脑请先开启<goto>{{section}}</goto>。",
     "copyLinkAria": "复制{{where}}链接",
     "passkeys": "Passkey",
     "passkeyMeta": "{{where}} · 添加于{{added}} · 上次使用：{{used}}",

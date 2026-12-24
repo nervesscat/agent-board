@@ -249,6 +249,7 @@
     "signOut": "Oturumu kapat",
     "text": "Panoda oturum açan passkey'ler. Passkey, oluşturulduğu adreste çalışır: bu makinede (localhost) ya da diğer cihazların için panonun tailnet adında.",
     "link": "Bu bağlantıyı yeni cihazda aç ve orada bir passkey oluştur. Bir kez çalışır, {{until}} tarihine kadar.",
+    "linkHere": "Bu bağlantı yalnızca bu bilgisayarda, başka bir tarayıcıda açılır. Bir kez çalışır, {{until}} tarihine kadar. Telefon veya başka bir bilgisayar için önce <goto>{{section}}</goto> bölümünü ayarla.",
     "copyLinkAria": "Bağlantıyı kopyala: {{where}}",
     "passkeys": "Passkey'ler",
     "passkeyMeta": "{{where}} · eklendi {{added}} · son kullanım {{used}}",

@@ -249,6 +249,7 @@
     "signOut": "Abmelden",
     "text": "Die Passkeys, die am Board anmelden. Ein Passkey gilt für die Adresse, auf der er erstellt wurde: dieser Rechner (localhost) oder der Tailnet-Name des Boards für deine anderen Geräte.",
     "link": "Öffne diesen Link auf dem neuen Gerät und erstelle dort einen Passkey. Er funktioniert einmal, bis {{until}}.",
+    "linkHere": "Dieser Link öffnet sich nur auf diesem Rechner, in einem anderen Browser. Er funktioniert einmal, bis {{until}}. Für ein Handy oder einen anderen Rechner schalte zuerst <goto>{{section}}</goto> ein.",
     "copyLinkAria": "Link für {{where}} kopieren",
     "passkeys": "Passkeys",
     "passkeyMeta": "{{where}} · hinzugefügt {{added}} · zuletzt genutzt {{used}}",

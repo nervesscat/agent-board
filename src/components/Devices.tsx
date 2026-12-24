@@ -1,8 +1,9 @@
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Copy, KeyRound, LogOut, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import {
@@ -23,6 +24,9 @@ import { ago, stamp } from '#/lib/format'
 import type { EnrolLink, PasskeyRow, SessionRow } from '#/server/passkeys'
 
 const where = (rpId: string) => (rpId === 'localhost' ? shared.t('devices.thisMachine') : rpId)
+/** Where a link opens, in words: the board's answer names the place, not the words for it. */
+const placeOf = ({ where: place }: EnrolLink['links'][number]) =>
+  place === 'this machine' ? shared.t('devices.thisMachine') : place
 
 /**
  * The devices section of Settings: the passkeys that sign in to the board and the sessions they opened,
@@ -92,20 +96,33 @@ export function Devices() {
 
       {link && (
         <div className="space-y-2 rounded-md border p-3 text-sm" role="status">
-          <p>{t('devices.link', { until: stamp(link.expiresAt) })}</p>
+          <p>
+            {/* With no entrance the one link is this computer's own address: on a phone that is the phone. */}
+            {link.links.some((l) => l.where === 'tailnet') ? (
+              t('devices.link', { until: stamp(link.expiresAt) })
+            ) : (
+              <Trans
+                i18nKey="devices.linkHere"
+                values={{ until: stamp(link.expiresAt), section: t('tailnet.title') }}
+                components={{
+                  goto: <Link to="/settings" hash="tailnet" className="underline hover:text-foreground" />,
+                }}
+              />
+            )}
+          </p>
           {link.links.map((l) => (
             <div key={l.where} className="flex items-center gap-2">
-              <span className="w-24 shrink-0 text-xs text-muted-foreground">{l.where}</span>
+              <span className="w-24 shrink-0 text-xs text-muted-foreground">{placeOf(l)}</span>
               <Tip content={l.url}>
                 <code className="min-w-0 flex-1 truncate rounded bg-muted px-1.5 py-0.5 text-xs">
                   {l.url}
                 </code>
               </Tip>
-              <Tip content={t('devices.copyLinkAria', { where: l.where })}>
+              <Tip content={t('devices.copyLinkAria', { where: placeOf(l) })}>
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={t('devices.copyLinkAria', { where: l.where })}
+                  aria-label={t('devices.copyLinkAria', { where: placeOf(l) })}
                   onClick={() =>
                     navigator.clipboard.writeText(l.url).then(
                       () => toast.success(t('connect.copied')),
