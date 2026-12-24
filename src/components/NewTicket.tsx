@@ -31,6 +31,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { errorMessage, post, type Ticket, type TicketFull } from '#/lib/api'
 import { DEFAULT_COMPLEXITY, type Complexity } from '#/lib/constants'
+import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { newTicketStage } from '#/lib/stages'
 import { addTags, overTagLimits } from '#/lib/tags'
@@ -82,7 +83,9 @@ export function NewTicket({
   const hasWorkflow = !parent
   // With one repository the Workflow field fills the cell under Stage and Complexity; Tags spans both rows.
   const stacked = hasWorkflow && repos.length <= 1
-  const repoId = picked || String(parent?.repoId ?? repos[0]?.id ?? '')
+  // A project with no git side has no repo for its tickets unless one is picked: the repos it still holds stay out.
+  const repoId =
+    picked || String(parent?.repoId ?? (hasGitSide(project?.kinds) ? repos[0]?.id : undefined) ?? '')
   const [stage, setStage] = useState('')
   const [complexity, setComplexity] = useState<Complexity>(DEFAULT_COMPLEXITY)
   // The ticket's own workflow; none follows the project's.
