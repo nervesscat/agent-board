@@ -422,11 +422,15 @@ export async function updateRepo(
   if (patch.projectId) getProject(patch.projectId)
   const set: Partial<schema.Repo> = { ...patch }
   const repath = !!patch.repoPath && patch.repoPath !== before.repoPath
+  let sameOrigin = false
   if (patch.repoPath && repath) {
     assertRepo(patch.repoPath)
     // A slug the caller checked is stored as given, not looked up again with gh. The new checkout's own name is read,
     // from gh or else its GitHub origin: the old checkout's name says nothing about this one. Null when neither says.
     set.githubRepo = patch.githubRepo ?? (await githubNameOf(patch.repoPath))
+    // Another checkout of the same origin is the same GitHub repo, whatever name a lookup gave it.
+    const [was, now] = await Promise.all([originUrl(before.repoPath), originUrl(patch.repoPath)])
+    sameOrigin = !!was && was === now
   }
   const moved = patch.projectId !== undefined && patch.projectId !== before.projectId
   // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.
@@ -538,9 +542,22 @@ export async function updateRepo(
       tx.delete(schema.originRefMoves).where(eq(schema.originRefMoves.repoId, id)).run()
       tx.delete(schema.originLooks).where(eq(schema.originLooks.repoId, id)).run()
       // Another GitHub repo: the PRs the repo had are that one's, not the new checkout's, so their rows (holds,
-      // notes, merge states) go; a ticket that named one keeps its own fields, and a refresh brings the new PRs in.
-      // The same GitHub repo in another checkout keeps them.
-      if (set.githubRepo !== before.githubRepo) tx.delete(schema.prs).where(eq(schema.prs.repoId, id)).run()
+      // notes, merge states) go, and so do their own tickets: a PR's own ticket is for its PR, and would read as a
+      // feature ticket naming the new repo's PR of its number. A ticket that named one keeps its own fields, and a
+      // refresh brings the new PRs in. The same GitHub repo in another checkout keeps them.
+      if (set.githubRepo !== before.githubRepo && !sameOrigin) {
+        const repoPrIds = tx.select({ id: schema.prs.id }).from(schema.prs).where(eq(schema.prs.repoId, id))
+        for (const w of tx
+          .select({ id: schema.workspaces.id })
+          .from(schema.workspaces)
+          .innerJoin(schema.tickets, eq(schema.workspaces.ticketId, schema.tickets.id))
+          .where(inArray(schema.tickets.prId, repoPrIds))
+          .all()) {
+          forgetPreview(w.id, actor)
+        }
+        tx.delete(schema.tickets).where(inArray(schema.tickets.prId, repoPrIds)).run()
+        tx.delete(schema.prs).where(eq(schema.prs.repoId, id)).run()
+      }
     }
     return r
   })

@@ -1406,6 +1406,23 @@ describe('PR tickets', () => {
     expect(stored(org.id).mergedAt).toBe(mergedAt)
   })
 
+  it("drops the old repo's PR tickets when the repo is pointed at another GitHub repo, so the new PR of the same number gets its own", async () => {
+    const { db, schema } = await import('#/db')
+    const repos = await import('./repos')
+    const { projectId, repoId } = await queueProject('repoint-own-tickets')
+    found = [ghPr(1, { title: 'wrong one' })]
+    await prs.refreshPrs(projectId)
+    expect((await storedPr(projectId, 1)).ticket).toMatchObject({ title: 'PR #1: wrong one' })
+    found = [ghPr(1, { title: 'right one' })]
+    githubNames = {}
+    await repos.updateRepo(repoId, { repoPath: gitCheckout('https://github.com/acme/right.git') }, 'enrique')
+    await prs.refreshPrs(projectId)
+    expect((await storedPr(projectId, 1)).ticket).toMatchObject({ title: 'PR #1: right one', status: 'todo' })
+    expect(
+      db.select().from(schema.tickets).where(eq(schema.tickets.title, 'PR #1: wrong one')).all(),
+    ).toEqual([])
+  })
+
   it('follows its PR: a refresh, a hold and its release, merged to done, closed to cancelled, and a PR that only leaves the searches keeps its stage', async () => {
     const features = await import('./features')
     const { projectId } = await queueProject('pr-tickets-stages')
