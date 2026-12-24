@@ -452,7 +452,7 @@ describe('ports', () => {
 })
 
 describe('a restart of a fixed port with real processes', () => {
-  // The ports these servers listen on are in the range the hunt may use; the range goes back after them.
+  // A fixed port must be in the preview range: it is widened to the ports these servers listen on, and put back after them.
   let range: { from: number; to: number }
   beforeAll(async () => {
     const { RUN_PORTS } = await import('#/lib/runs')
