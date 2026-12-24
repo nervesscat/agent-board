@@ -2269,7 +2269,7 @@ export function deleteWorkspace(id: number, actor: string) {
 /**
  * Live, read-only git state for the ticket's branch and each workspace: its own, then its lanes'
  * (all the way down, each tagged with its lane). A workspace is compared against the branch of the
- * ticket it belongs to, in that ticket's repo. Each branch carries `reach`: whether its work is in
+ * ticket it belongs to, in that ticket's repo, or against its base when it is on that very branch. Each branch carries `reach`: whether its work is in
  * the base chain (a lane's parent branch, then dev), so it can be deleted, and `push`: whether it is
  * on origin. Read from the repos' ref and worktree listings of the last few seconds (`repoGit`), and
  * answers kept by the commits they were worked out for: what did not move is not asked of git again.
@@ -2346,12 +2346,14 @@ export async function ticketGit(id: number, repoGit: GitCache = gitCache({ recen
         pushStates(r.repoPath, [w.branch], new Map([[w.branch, owner.baseBranch]])),
       ])
       const chain = baseChain(owner, byId, r)
-      const into = w.branch === owner.branch || !owner.branch ? chain : [owner.branch, ...chain]
+      // On the ticket's own branch it has the ticket's base: compared with that branch it would be itself.
+      const above = w.branch === owner.branch ? '' : owner.branch
+      const into = above ? [above, ...chain] : chain
       const worktree =
         worktrees.find((t) => (w.path && samePath(t.path, w.path)) || (w.branch && t.branch === w.branch)) ??
         null
       const [info, reach] = await Promise.all([
-        infoOf(r.repoPath, w.branch, owner.branch || owner.baseBranch, refs),
+        infoOf(r.repoPath, w.branch, above || owner.baseBranch, refs),
         reachOf(r.repoPath, w.branch, into, refs),
       ])
       return { info: { ...info, reach, push: push.get(w.branch) ?? NO_PUSH }, worktree }
