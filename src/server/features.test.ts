@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import type { CommentParent } from '#/lib/constants'
@@ -2011,4 +2011,24 @@ describe('the replies of a deleted ticket or project', () => {
     expect(left).not.toContain(reply.id)
     expect(left).toContain(otherReply.id)
   })
+
+  it('a project with more posts than SQLite takes as variables can still be deleted', async () => {
+    const projects = await import('./projects')
+    const big = db.insert(schema.projects).values({ name: 'very large replies' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: big, name: 'app', repoPath: `/r/replies-${big}`, baseBranch: 'main' })
+      .returning()
+      .get().id
+    const t = features.createTicket(big, { title: 'very large thread', repoId }, 'enrique')
+    // More rows than SQLite's bound-variable limit (32766): a list of their ids in one statement would fail.
+    db.run(sql`
+      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 33000)
+      INSERT INTO updates (ticket_id, author, body) SELECT ${t.id}, 'enrique', 'x' FROM n
+    `)
+
+    projects.deleteProject(big, 'enrique')
+
+    expect(db.select().from(schema.projects).where(eq(schema.projects.id, big)).all()).toEqual([])
+  }, 120000)
 })

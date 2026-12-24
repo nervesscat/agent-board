@@ -1500,7 +1500,7 @@ export function deleteTicket(id: number, actor: string, opts: { keepLanes?: bool
       .where(eq(schema.tickets.parentId, id))
       .run()
   // The replies under the posts go with them: a comment has no foreign key to its post, so the cascade does not reach it.
-  deleteThreadsOf(db, gone)
+  deleteThreadsOf(db, inArray(schema.tickets.id, gone))
   db.delete(schema.tickets).where(eq(schema.tickets.id, id)).run()
   logActivity({
     projectId: t.projectId,
