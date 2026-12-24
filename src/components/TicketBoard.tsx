@@ -710,7 +710,7 @@ export function TicketList({
                 </span>
               </Tip>
               <div className="min-w-0 flex-1">
-                <div className="text-sm leading-snug">
+                <div className="text-sm leading-snug wrap-anywhere">
                   <span className="text-muted-foreground">#{t.id}</span>{' '}
                   <span className={stage.kind === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
                     {t.title}
@@ -804,7 +804,7 @@ export function ArchivedList({
               <Link
                 to="/projects/$id/features/$ticketId"
                 params={{ id: projectId, ticketId: String(t.id) }}
-                className="text-sm leading-snug hover:underline"
+                className="text-sm leading-snug wrap-anywhere hover:underline"
               >
                 <span className="text-muted-foreground">#{t.id}</span> {t.title}
               </Link>

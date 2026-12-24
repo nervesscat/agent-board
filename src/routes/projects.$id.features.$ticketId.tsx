@@ -1008,7 +1008,8 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
       />
     )
   return (
-    <h1 className="text-xl font-semibold tracking-tight">
+    // A title may be one long word: an address, a path.
+    <h1 className="text-xl font-semibold tracking-tight wrap-anywhere">
       <span className="text-muted-foreground">#{t.id}</span>{' '}
       {/* A span with the button's role, not a button: browsers draw a button as an inline-block, which drops a
             title too wide for the line under the #id, while a span wraps its text in the heading's own flow.
