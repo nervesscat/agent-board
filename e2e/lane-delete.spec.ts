@@ -44,6 +44,7 @@ test("a ticket's delete button says what it does, and its question that there is
   const t = await api.ticket({ title: 'Not needed any more', status: 'todo' })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const button = page.getByRole('button', { name: 'Delete ticket' })
+  await expect(button).toBeVisible()
   await expectTooltip(button, 'Delete ticket')
   await button.click()
   await expect(page.getByRole('alertdialog')).toContainText('This cannot be undone.')
