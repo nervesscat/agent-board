@@ -25,6 +25,7 @@ import {
   type StageColor,
   type StageKind,
   type StageHow,
+  type SendBackCheck,
   type SendBackReason,
   type FeedTab,
 } from '#/lib/constants'
@@ -402,9 +403,15 @@ export const ticketEvents = sqliteTable(
     fromKind: text('from_kind').notNull().default(''),
     toKind: text('to_kind').notNull().default(''),
     // On span_start and handoff: the model and the effort the run is set to (the run's own, see
-    // src/server/runReports.ts); '' when none was given.
+    // src/server/runReports.ts); '' when none was given. On heartbeat: the facts a launcher gave for the agent's
+    // next run (src/server/workTimeline.ts). `cli` is the CLI the run ran in, and each fact's source says whether
+    // it was recorded from the CLI's own record or requested (src/lib/runFacts.ts); '' when unknown.
     model: text().notNull().default(''),
     effort: text().notNull().default(''),
+    cli: text().notNull().default(''),
+    modelSource: text('model_source').notNull().default(''),
+    effortSource: text('effort_source').notNull().default(''),
+    cliSource: text('cli_source').notNull().default(''),
     // On stage events: who moved it (the human's or the agent's name, `board` for the board's own) and how
     // (STAGE_HOWS). `agent` and `by` stay `board` on them: a move is never an agent's word on the timeline.
     // Both '' on the rows written before the board kept them. Checked in code, not by a CHECK.
@@ -443,6 +450,19 @@ export const ticketSendBacks = sqliteTable(
     // Who gave the reason and when: '' and null while it has none.
     reasonBy: text('reason_by').notNull().default(''),
     reasonAt: text('reason_at'),
+    // Set when the orchestrator relayed the human's send-back from the chat: who relayed it and the human's
+    // words as they gave them; '' on a move the human made on the board.
+    relayedBy: text('relayed_by').notNull().default(''),
+    relayedText: text('relayed_text').notNull().default(''),
+    // Whether the last intent check and the last review round had flagged the point of the send-back
+    // (SEND_BACK_CHECKS, '' while not recorded), with the link or reference to the finding when flagged,
+    // and who recorded it when ('' and null while they were not).
+    intentCheck: text('intent_check').$type<SendBackCheck | ''>().notNull().default(''),
+    intentRef: text('intent_ref').notNull().default(''),
+    reviewCheck: text('review_check').$type<SendBackCheck | ''>().notNull().default(''),
+    reviewRef: text('review_ref').notNull().default(''),
+    checksBy: text('checks_by').notNull().default(''),
+    checksAt: text('checks_at'),
     at: now(),
   },
   (t) => [index('ticket_send_backs_ticket').on(t.ticketId, t.at)],
@@ -665,12 +685,14 @@ export const reviewResults = sqliteTable(
   (t) => [index('review_results_pr').on(t.projectId, t.prNumber)],
 )
 
-/** A confirmed or plausible finding a review round recorded (refuted candidates are not stored). */
+/** A reproduced or traced finding a review round recorded (refuted candidates are not stored). */
 export type ReviewFinding = {
   id: string
   title: string
   severity: 'major' | 'medium' | 'minor'
-  verdict: 'confirmed' | 'plausible'
+  // `confirmed`/`plausible` are the words rows written before the evidence split carry; new rows use
+  // `reproduced`/`traced`. Both are readable.
+  verdict: 'reproduced' | 'traced' | 'confirmed' | 'plausible'
   origin: 'original-build' | 'previous-fix' | 'pre-existing'
   finder: 'hunt-a' | 'hunt-b' | 'verify'
   round: number
@@ -697,8 +719,14 @@ export const runReports = sqliteTable(
     round: integer(),
     branch: text().notNull().default(''),
     headSha: text('head_sha').notNull().default(''),
+    // The run's facts, copied from its span or hand-off (see ticket_events): the CLI, the model and the effort,
+    // and where each came from ('' when unknown). A report never takes them from its own body.
     model: text().notNull().default(''),
     effort: text().notNull().default(''),
+    cli: text().notNull().default(''),
+    modelSource: text('model_source').notNull().default(''),
+    effortSource: text('effort_source').notNull().default(''),
+    cliSource: text('cli_source').notNull().default(''),
     briefedBy: text('briefed_by').notNull().default(''),
     // When the run started and ended (the measured span's when one covers it), or null when unknown.
     startedAt: text('started_at'),
@@ -772,7 +800,11 @@ export const reportSettings = sqliteTable('report_settings', {
   prompt: text().notNull().default(''),
   // The markdown skeleton a generated report must fill (its headings, in order); '' is the default one.
   template: text().notNull().default(''),
-  cadence: text().$type<ReportCadence>().notNull().default('off'),
+  // Whether the project's report is tracked at all; while off the schedule below is kept, unused.
+  enabled: integer({ mode: 'boolean' }).notNull().default(false),
+  // The schedule: daily (on workdays) or weekly (on weekday). Rows written before `enabled` existed may
+  // still hold 'off'; the read side treats those as off with a daily schedule.
+  cadence: text().$type<ReportCadence>().notNull().default('daily'),
   // The day a weekly report is due, 1 (Monday) to 7 (Sunday).
   weekday: integer().notNull().default(5),
   // The project's working hours, local `HH:MM`; the report is due at the shift's end.
@@ -786,8 +818,8 @@ export const reportSettings = sqliteTable('report_settings', {
   // How long before the shift's end the board starts reminding that the report is due.
   alertMinutes: integer('alert_minutes').notNull().default(30),
   format: text().$type<ReportFormat>().notNull().default('text'),
-  // The first period tracked (YYYY-MM-DD), set when the cadence changes: earlier periods without a
-  // report are not counted as missing.
+  // The first period tracked (YYYY-MM-DD), set when the report is turned on or its cadence changes while
+  // on: earlier periods without a report are not counted as missing.
   since: text().notNull().default(''),
   updatedBy: text('updated_by').notNull().default(''),
   updatedAt: now(),
@@ -878,7 +910,7 @@ export const reports = sqliteTable(
     projectId: integer('project_id')
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
-    cadence: text().$type<Exclude<ReportCadence, 'off'>>().notNull(),
+    cadence: text().$type<ReportCadence>().notNull(),
     period: text().notNull(),
     body: text().notNull().default(''),
     author: text().notNull(),
@@ -917,6 +949,8 @@ export const ticketResumes = sqliteTable(
     template: text().$type<TemplateId | ''>().notNull().default(''),
     model: text().notNull().default(''),
     effort: text().notNull().default(''),
+    // The CLI the template runs (claude, codex or opencode), '' for a free-text command.
+    cli: text().notNull().default(''),
     choice: text().notNull().default(''),
     // The agent session this run resumed (the CLI's own id), '' when it started fresh.
     session: text().notNull().default(''),

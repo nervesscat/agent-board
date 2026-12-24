@@ -59,7 +59,10 @@ test("a project's Daily page in the dark: banner, header, notice, report, calend
     const banner = page.getByRole('region', { name: 'Reports due' })
     await expect(reminder(page, due)).toContainText(/report due in \d+ min/)
     await standsOut(reminder(page, due), TEXT)
-    await standsOut(banner.locator('li').filter({ hasText: due.name }).locator('svg'), MARK)
+    const item = banner.locator('li').filter({ hasText: due.name })
+    await standsOut(item.locator('svg').first(), MARK)
+    // Its Report settings button's icon reads in the dark too.
+    await standsOut(item.getByRole('link', { name: 'Report settings', exact: true }).locator('svg'), MARK)
     // Notify me, or how the browser answered (a headless one says blocked).
     await standsOut(banner.getByText(/Notify me|Notifications (on|blocked) in this browser/), TEXT)
     await shot(banner, 'banner-dark')

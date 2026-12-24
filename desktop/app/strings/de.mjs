@@ -24,6 +24,8 @@ export default {
   noOutput: '(keine Ausgabe)',
   exitedSignal: 'Es wurde um {{time}} von {{signal}} beendet.',
   exitedCode: 'Es endete um {{time}} mit Code {{code}}.',
+  tooOld:
+    'Dieses Linux ist zu alt für CrossBoard. Das Board braucht glibc {{needed}} oder neuer, und dieses System hat glibc {{system}}, daher kann es hier nicht starten. Installieren Sie CrossBoard auf einer neueren Linux-Version mit glibc {{needed}} oder neuer.',
   exited: 'Es endete um {{time}}.',
   reasonCode: 'Exit-Code {{code}}',
   reasonSignal: 'Signal {{signal}}',
@@ -38,6 +40,8 @@ export default {
     'Das Board läuft auf einem anderen Rechner: Prüfe, ob dieser online ist und das Board dort läuft. Die App versucht es von selbst erneut, und {{retry}} versucht es sofort.',
   updateAvailable: '{{name}} {{version}} ist verfügbar',
   updateNotifyLocal: 'Öffne es, um zu sehen, was neu ist, und installiere es unter Einstellungen, Updates.',
+  updateNotifyDownload:
+    'Diese Kopie kann Updates nicht selbst installieren: Lade die neue Version auf der Release-Seite herunter.',
   updateNotifyRemote:
     'Öffne die Release-Seite, um zu sehen, was neu ist. Das Board, das diese App zeigt, wird dort aktualisiert, wo es läuft.',
 }

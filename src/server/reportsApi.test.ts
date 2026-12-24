@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -75,7 +76,7 @@ describe('the daily summary is gone', () => {
     await call('PATCH', `/api/projects/${p}/report-settings`, { cadence: 'daily' })
     const day = await tool('daily_report', { projectId: p })
     expect(day.activity.map((a: { text: string }) => a.text)).toContain(
-      'changed the report schedule (daily by 17:00, text)',
+      'turned the report on (daily by 17:00, text)',
     )
     expect(day).not.toHaveProperty('summaries')
     const described = (await toolList()).find((t) => t.name === 'daily_report')!
@@ -105,7 +106,8 @@ describe('report settings over REST', () => {
     const fresh = await call('GET', `/api/projects/${p}/report-settings`)
     expect(fresh.body).toMatchObject({
       projectId: p,
-      cadence: 'off',
+      enabled: false,
+      cadence: 'daily',
       weekday: 5,
       shiftStart: '09:00',
       shiftEnd: '17:00',
@@ -136,6 +138,55 @@ describe('report settings over REST', () => {
       workdays: [1, 2, 3, 4],
       alertMinutes: 0,
     })
+  })
+
+  it('turn the report off and on with enabled, keeping the schedule, and still take cadence off', async () => {
+    const p = newProject('rest-on-off')
+    const url = `/api/projects/${p}/report-settings`
+    await call('PATCH', url, { cadence: 'weekly', weekday: 3, shiftEnd: '16:00', workdays: [1, 2, 3] })
+    const schedule = { cadence: 'weekly', weekday: 3, shiftEnd: '16:00', workdays: [1, 2, 3] }
+    expect((await call('GET', url)).body).toMatchObject({ enabled: true, ...schedule })
+
+    expect((await call('PATCH', url, { enabled: false })).body).toMatchObject({ enabled: false, ...schedule })
+    expect((await call('GET', url)).body).toMatchObject({ enabled: false, ...schedule })
+    const list = (await call('GET', `/api/projects/${p}/reports`)).body
+    expect(list).toMatchObject({ enabled: false, current: null, periods: [] })
+    expect((await call('PATCH', url, { enabled: true })).body).toMatchObject({ enabled: true, ...schedule })
+
+    // What callers sent before enabled existed.
+    expect((await call('PATCH', url, { cadence: 'off' })).body).toMatchObject({ enabled: false, ...schedule })
+    expect((await call('PATCH', url, { cadence: 'daily' })).body).toMatchObject({
+      enabled: true,
+      cadence: 'daily',
+    })
+    expect((await call('PATCH', url, { enabled: false, cadence: 'weekly' })).body).toMatchObject({
+      enabled: false,
+      cadence: 'weekly',
+    })
+    for (const bad of [
+      { enabled: 'false' },
+      { enabled: 1 },
+      { enabled: null },
+      { enabled: true, cadence: 'off' },
+    ]) {
+      const res = await call('PATCH', url, bad)
+      expect(res.status, JSON.stringify(bad)).toBe(400)
+    }
+    expect((await call('GET', url)).body).toMatchObject({ enabled: false, cadence: 'weekly' })
+    expect(JSON.stringify((await call('GET', url)).body)).not.toContain('"cadence":"off"')
+  })
+
+  it('read a row still stored with the cadence off as off with a daily schedule', async () => {
+    const p = newProject('rest-legacy-off')
+    await call('PATCH', `/api/projects/${p}/report-settings`, { cadence: 'weekly', weekday: 2 })
+    dbm.db
+      .update(dbm.schema.reportSettings)
+      .set({ cadence: 'off' as never, enabled: true })
+      .where(eq(dbm.schema.reportSettings.projectId, p))
+      .run()
+    const read = await call('GET', `/api/projects/${p}/report-settings`)
+    expect(read.status).toBe(200)
+    expect(read.body).toMatchObject({ enabled: false, cadence: 'daily', weekday: 2 })
   })
 
   it('refuse invalid shift settings with a 400 and change nothing', async () => {
@@ -186,6 +237,7 @@ describe('report settings over MCP', () => {
     for (const field of [
       'prompt',
       'template',
+      'enabled',
       'cadence',
       'weekday',
       'shiftStart',
@@ -201,6 +253,45 @@ describe('report settings over MCP', () => {
     const p = newProject('mcp-set')
     const s = await tool('set_report_settings', { projectId: p, template: '## A\n', shiftEnd: '18:30' })
     expect(s).toMatchObject({ template: '## A\n', shiftEnd: '18:30', updatedBy: 'claude' })
+  })
+
+  it('turn the report off and on through set_report_settings, cadence off included', async () => {
+    const p = newProject('mcp-on-off')
+    await tool('set_report_settings', { projectId: p, cadence: 'weekly', weekday: 4 })
+    expect(await tool('set_report_settings', { projectId: p, enabled: false })).toMatchObject({
+      enabled: false,
+      cadence: 'weekly',
+      weekday: 4,
+    })
+    expect(await tool('set_report_settings', { projectId: p, cadence: 'daily' })).toMatchObject({
+      enabled: true,
+      cadence: 'daily',
+    })
+    expect(await tool('set_report_settings', { projectId: p, cadence: 'off' })).toMatchObject({
+      enabled: false,
+      cadence: 'daily',
+    })
+    expect(await tool('get_report_settings', { projectId: p })).toMatchObject({
+      enabled: false,
+      cadence: 'daily',
+    })
+  })
+
+  it('say on/off is enabled and the cadence is the schedule, in the tools and the session rhythm', async () => {
+    const tools = await toolList()
+    const about = (name: string) => tools.find((t) => t.name === name)!.description
+    expect(about('get_report_settings')).toMatch(/enabled \(whether the report is on/)
+    expect(about('set_report_settings')).toMatch(/enabled turns the report on or off/)
+    expect(about('set_report_settings')).toMatch(/cadence off is still taken as enabled false/)
+    const set = tools.find((t) => t.name === 'set_report_settings')!
+    expect(set.inputSchema.properties.enabled.type).toBe('boolean')
+    expect(set.inputSchema.properties.cadence.enum).toEqual(['daily', 'weekly', 'off'])
+    const { instructions } = await mcp('initialize', {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '0' },
+    })
+    expect(instructions).toMatch(/get_report_settings: enabled true/)
   })
 
   it('describe reportDue on get_summary and check_inbox, and off and generating on list_reports', async () => {

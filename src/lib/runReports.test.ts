@@ -1,12 +1,36 @@
 import { describe, expect, it } from 'vitest'
 
-import { runKindOf, runNameSegment, runReportDurationLabel } from './runReports'
+import {
+  RUN_REPORT_COUNTS,
+  runKindOf,
+  runNameSegment,
+  runReportDurationLabel,
+  runReportSectionLabel,
+  sectionsForAgent,
+} from './runReports'
 
 describe('the label of a run report duration', () => {
   it('says a self-reported duration was self-estimated, the measured one was measured, the unknown one is plain', () => {
     expect(runReportDurationLabel('self')).toBe('Duration (self-reported)')
     expect(runReportDurationLabel('measured')).toBe('Duration (measured)')
     expect(runReportDurationLabel('unknown')).toBe('Duration')
+  })
+})
+
+describe('the intent report: the fourth status and the likely push-backs', () => {
+  it('counts asks, the three verdicts and cannot judge, so the counts can add up', () => {
+    expect(RUN_REPORT_COUNTS.intent).toEqual([
+      'asks',
+      'doneAsAsked',
+      'doneDifferently',
+      'notDone',
+      'cannotJudge',
+    ])
+  })
+
+  it('carries the pushbacks section after asked and compared, with its own label', () => {
+    expect(sectionsForAgent('intent').slice(-3)).toEqual(['asked', 'compared', 'pushbacks'])
+    expect(runReportSectionLabel('pushbacks')).toBe('Likely push-backs: what the human may object to')
   })
 })
 

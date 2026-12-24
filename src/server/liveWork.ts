@@ -1,9 +1,12 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { excerptMarkdown } from '#/lib/markdownExcerpt'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { nextTask } from '#/lib/tasks'
 import { gist, listTickets } from './features'
 import { listRepos } from './repos'
+import { moduleOn } from './modules'
 import { getProject } from './projects'
 import { listStages, type Stage } from './stages'
 import { lastProgressPosts, previewsOf } from './summary'
@@ -258,7 +261,8 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
   // --- recently active, nothing running: work still open, with one line of where it stands ---
   // Finished work is out (done, cancelled, or a lane of one): it is not something to pick up, and a
   // project that just closed ten tickets would push the quiet one this read exists for out of the list.
-  const states = stateLines(ids)
+  // The lines are read for the quiet tickets shown and the blocked ones, not for every open ticket: an open
+  // ticket beyond the ones shown, or a finished one, would have its newest post parsed for nothing.
   const recentlyActive: RecentlyActiveEntry[] = tickets
     .filter((t) => !liveIds.has(t.id) && !closed(t))
     .map((t) => {
@@ -279,11 +283,17 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
         lastHeardBy: heardFrom.by,
         silentMinutes: silent(heardFrom.at),
         stalled: !!timeline.stalled,
-        state: states.get(t.id) ?? '',
+        state: '',
       }
     })
     .sort((a, b) => Date.parse(b.lastHeardAt) - Date.parse(a.lastHeardAt))
     .slice(0, RECENT_TICKETS)
+  // The lines are read for the tickets shown: the quiet ones above and the blocked ones below.
+  const states = stateLines([
+    ...recentlyActive.map((r) => r.ticketId),
+    ...tickets.filter((t) => kindOf(t.status) === 'blocked' && !closed(t)).map((t) => t.id),
+  ])
+  for (const r of recentlyActive) r.state = states.get(r.ticketId) ?? ''
 
   // --- waiting on the human: cards, blocked next steps and blocked tickets, a ticket once ---
   // A PR's own ticket is not among `tickets`, but its decision cards still wait on the human.
@@ -302,7 +312,9 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     ...tickets.map((t) => [t.id, t.title] as const),
     ...prTickets.map((t) => [t.id, t.title] as const),
   ])
-  const deciding = [...ids, ...prTickets.map((t) => t.id)]
+  // The PR queue hidden in the layout: its decisions are its entries, and get_summary leaves them out too.
+  const prQueueHidden = !moduleOn(projectId, 'nav.prs')
+  const deciding = [...ids, ...(prQueueHidden ? [] : prTickets.map((t) => t.id))]
   const decisions = deciding.length
     ? db
         .select({
@@ -362,7 +374,9 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
       kind: 'blocked-task',
       ticketId: task.ticketId,
       title: titleOf.get(task.ticketId) ?? '',
-      line: task.blockedReason ? `${task.text} — ${task.blockedReason}` : task.text,
+      line: task.blockedReason
+        ? `${escapeMarkdown(task.text)} — ${excerptMarkdown(task.blockedReason)}`
+        : escapeMarkdown(task.text),
       // A task carries no time of its own; the board records when it was tagged, not when it was written.
       since: null,
       taskId: task.id,
@@ -469,7 +483,7 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
 
   // --- the last few posts across the project: the thread the last session left ---
   // A PR's own ticket is a ticket of the project too, so its review findings are part of the thread.
-  const posting = [...ids, ...prTickets.map((t) => t.id)]
+  const posting = [...ids, ...(prQueueHidden ? [] : prTickets.map((t) => t.id))]
   const recentPosts: RecentPost[] = (
     posting.length
       ? db
@@ -541,6 +555,7 @@ function stateLines(ids: number[]): Map<number, string> {
       .orderBy(desc(schema.updates.createdAt), desc(schema.updates.id))
       .all())
       if (!out.has(r.ticketId)) out.set(r.ticketId, firstLine(r.body))
-  for (const [id, post] of lastProgressPosts(ids)) if (!out.has(id)) out.set(id, post.text)
+  // Only the tickets with no summary line: a progress post's line would be parsed for nothing.
+  for (const [id, post] of lastProgressPosts(ids.filter((id) => !out.has(id)))) out.set(id, post.text)
   return out
 }

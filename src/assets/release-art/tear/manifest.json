@@ -687,6 +687,198 @@
       }
     },
     {
+      "version": "v0.2.12",
+      "seed": 2680282400,
+      "notes": "scripts/release-art/notes/v0.2.12.md",
+      "standIn": false,
+      "thematic": "Loose",
+      "variation": {
+        "minor": 2,
+        "bath": 2,
+        "bearing": 0,
+        "pale": {
+          "light": "#9CB7A6",
+          "dark": "#638A79"
+        }
+      },
+      "themes": {
+        "lines": 6,
+        "lead": "hands",
+        "density": 0.167,
+        "hands": 1,
+        "precision": 0,
+        "wayfinding": 0,
+        "pulse": 0.5
+      },
+      "lay": {
+        "name": "gather",
+        "sheets": 5,
+        "focus": [974.8, 428.7],
+        "grammar": "loose"
+      },
+      "tear": {
+        "amp": 13,
+        "core": 17
+      },
+      "accent": [942.1, 417.1],
+      "fibres": 170,
+      "files": {
+        "light": {
+          "file": "v0.2.12-light.svg",
+          "bytes": 22291
+        },
+        "dark": {
+          "file": "v0.2.12-dark.svg",
+          "bytes": 22291
+        }
+      }
+    },
+    {
+      "version": "v0.2.13",
+      "seed": 2697060019,
+      "notes": "scripts/release-art/notes/v0.2.13.md",
+      "standIn": false,
+      "thematic": "Loose",
+      "variation": {
+        "minor": 2,
+        "bath": 2,
+        "bearing": 0,
+        "pale": {
+          "light": "#9CB7A6",
+          "dark": "#638A79"
+        }
+      },
+      "themes": {
+        "lines": 22,
+        "lead": "pulse",
+        "density": 0.611,
+        "hands": 0.778,
+        "precision": 0.222,
+        "wayfinding": 0.333,
+        "pulse": 1
+      },
+      "lay": {
+        "name": "run",
+        "sheets": 2,
+        "pieces": 6,
+        "slope": -6.21,
+        "crowded": true,
+        "grammar": "loose"
+      },
+      "tear": {
+        "amp": 11.11,
+        "core": 15.67
+      },
+      "accent": [1403.8, 369.9],
+      "fibres": 208,
+      "files": {
+        "light": {
+          "file": "v0.2.13-light.svg",
+          "bytes": 19798
+        },
+        "dark": {
+          "file": "v0.2.13-dark.svg",
+          "bytes": 19798
+        }
+      }
+    },
+    {
+      "version": "v0.2.14",
+      "seed": 2780948114,
+      "notes": "scripts/release-art/notes/v0.2.14.md",
+      "standIn": false,
+      "thematic": "Loose",
+      "variation": {
+        "minor": 2,
+        "bath": 2,
+        "bearing": 0,
+        "pale": {
+          "light": "#9CB7A6",
+          "dark": "#638A79"
+        }
+      },
+      "themes": {
+        "lines": 1,
+        "lead": "pulse",
+        "density": 0.028,
+        "hands": 0,
+        "precision": 0,
+        "wayfinding": 0,
+        "pulse": 1
+      },
+      "lay": {
+        "name": "run",
+        "sheets": 1,
+        "pieces": 5,
+        "slope": -7.63,
+        "crowded": false,
+        "grammar": "loose"
+      },
+      "tear": {
+        "amp": 8,
+        "core": 14
+      },
+      "accent": [1373.8, 372],
+      "fibres": 172,
+      "files": {
+        "light": {
+          "file": "v0.2.14-light.svg",
+          "bytes": 15836
+        },
+        "dark": {
+          "file": "v0.2.14-dark.svg",
+          "bytes": 15836
+        }
+      }
+    },
+    {
+      "version": "v0.2.15",
+      "seed": 2797725733,
+      "notes": "scripts/release-art/notes/v0.2.15.md",
+      "standIn": false,
+      "thematic": "Loose",
+      "variation": {
+        "minor": 2,
+        "bath": 2,
+        "bearing": 0,
+        "pale": {
+          "light": "#9CB7A6",
+          "dark": "#638A79"
+        }
+      },
+      "themes": {
+        "lines": 6,
+        "lead": "hands",
+        "density": 0.167,
+        "hands": 1,
+        "precision": 0,
+        "wayfinding": 0,
+        "pulse": 1
+      },
+      "lay": {
+        "name": "gather",
+        "sheets": 6,
+        "focus": [872, 423.7],
+        "grammar": "loose"
+      },
+      "tear": {
+        "amp": 13,
+        "core": 17
+      },
+      "accent": [931.8, 388.9],
+      "fibres": 173,
+      "files": {
+        "light": {
+          "file": "v0.2.15-light.svg",
+          "bytes": 22612
+        },
+        "dark": {
+          "file": "v0.2.15-dark.svg",
+          "bytes": 22612
+        }
+      }
+    },
+    {
       "version": "v0.3.0",
       "seed": 841063230,
       "notes": "scripts/release-art/notes/v0.3.0.md",

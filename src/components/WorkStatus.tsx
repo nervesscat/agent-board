@@ -9,12 +9,12 @@ import {
   type LucideIcon,
   Moon,
   Unplug,
-  UserRound,
 } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Markdown } from '#/components/Markdown'
 import { spokenDuration } from '#/components/WorkTimeline'
 import { Tip } from '#/components/ui/tooltip'
 import { clock } from '#/lib/format'
@@ -161,7 +161,7 @@ export function WorkLine({
   )
   const shown = tipped ? (
     <Tip
-      content={[line.text, why].filter(Boolean).join('\n')}
+      content={<Markdown inline>{[line.text, why].filter(Boolean).join('\n')}</Markdown>}
       open={open}
       onOpenChange={onOpenChange}
       keepOnClick
@@ -177,7 +177,7 @@ export function WorkLine({
       <div>{shown}</div>
       {line.detail.map((d) => (
         <p key={d} className="text-xs text-muted-foreground tabular-nums">
-          {d}
+          <Markdown inline>{d}</Markdown>
         </p>
       ))}
     </div>
@@ -194,23 +194,29 @@ export function LastHeard({ timeline, className = '' }: { timeline: WorkTimeline
         {t('workStatus.nobodyHeard')}
       </p>
     )
-  const who = h.agent ? ` · ${h.agent}${h.summary ? `: ${h.summary}` : ''}` : ''
   return (
     <p data-testid="last-heard" className={`${className} text-xs text-muted-foreground tabular-nums`}>
       {t('workStatus.lastHeard', { time: clock(h.at) })}
-      {who}
+      {h.agent && (
+        <>
+          {` · ${h.agent}`}
+          {h.summary && (
+            <>
+              {': '}
+              <Markdown inline>{h.summary}</Markdown>
+            </>
+          )}
+        </>
+      )}
     </p>
   )
 }
 
-/** Worked, waited and on-you time as one line, with a proportion bar and a tooltip that defines them. */
+/** Worked and waited time as one line, with a proportion bar and a tooltip that defines them. */
 export function WorkSummary({ totals, className = '' }: { totals: Totals; className?: string }) {
   const { t } = useTranslation()
   const s = workShares(totals)
-  const onYou = totals.blockedOnHumanMs > 0
-  const defs = [t('workStatus.defs.worked'), t('workStatus.defs.waited'), t('workStatus.defs.onYou')].join(
-    '\n',
-  )
+  const defs = [t('workStatus.defs.worked'), t('workStatus.defs.waited')].join('\n')
   return (
     <div className={`${className} grid gap-1`}>
       <Tip content={defs}>
@@ -228,16 +234,6 @@ export function WorkSummary({ totals, className = '' }: { totals: Totals; classN
             <Hourglass className="size-3" aria-hidden />
             {t('workStatus.waited')} <b className="font-medium text-foreground">{dur(totals.waitingMs, t)}</b>
           </span>
-          <span aria-hidden>·</span>
-          <span
-            className={`inline-flex items-center gap-1 ${onYou ? 'font-medium text-amber-800 dark:text-amber-300' : ''}`}
-          >
-            <UserRound className="size-3" aria-hidden />
-            {t('workStatus.onYou')}{' '}
-            <b className={`font-medium ${onYou ? '' : 'text-muted-foreground'}`}>
-              {dur(totals.blockedOnHumanMs, t)}
-            </b>
-          </span>
         </span>
       </Tip>
       <div aria-hidden className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -246,7 +242,6 @@ export function WorkSummary({ totals, className = '' }: { totals: Totals; classN
           className="h-full bg-muted-foreground/40"
           style={{ width: `${s.waited}%`, backgroundImage: STRIPES }}
         />
-        <div className="h-full bg-amber-600 dark:bg-amber-400" style={{ width: `${s.onYou}%` }} />
       </div>
     </div>
   )

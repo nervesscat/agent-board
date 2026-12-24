@@ -38,7 +38,8 @@
     "repositories": "repolar yükleniyor…",
     "roadmap": "yol haritası yükleniyor…",
     "earlierVersions": "önceki sürümler yükleniyor…",
-    "workspaces": "workspace'ler yükleniyor…"
+    "workspaces": "workspace'ler yükleniyor…",
+    "sendBackStats": "Geri gönderimler yükleniyor…"
   },
   "shell": {
     "home": "Ana sayfa",
@@ -174,6 +175,10 @@
       "automatic": "Otomatik",
       "command": "Komut",
       "label": "Kurulum kipi: otomatik veya komut"
+    },
+    "tailnet": {
+      "label": "Tailscale adresini kullan",
+      "hint": "Komutlar ve kurulumlar {{address}} adresini kullanır."
     },
     "mcp": {
       "intro": "Bu makinedeki {{agent}} için panonun MCP sunucusunu kaydeder; pano onun için bir belirteç oluşturur. Kopyalanacak bir şey yok.",
@@ -321,14 +326,16 @@
     "installed": "Kurulu",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "En yeni sürüm",
-    "unsupported": "Uygulamanın bu kopyası kendini güncelleyemez: yükleyicisinden ya da bir paketten değil, açılmış bir klasörden çalışıyor. Buradan güncelleme almak için GitHub'dan bir sürüm kur.",
+    "unsupported": "Bu uygulama kopyası kurulu bir sürümden değil, kaynak koddan çalışıyor; bu yüzden denetlenecek bir sürüm yok. Burada güncelleme almak için GitHub'dan bir sürüm kurun.",
     "checking": "Denetleniyor…",
     "checkNow": "Şimdi denetle",
+    "checkFailed": "Son denetim sürüm akışına ulaşamadı, bu yüzden en yeni sürüm değişmiş olabilir. Yeniden denemek için Şimdi denetle düğmesine basın. Yine başarısız olursa internet bağlantınızı kontrol edin ya da en yeni sürümü buradan indirin:",
     "install": "İndir ve kur",
     "downloadAria": "İndir",
     "downloading": "{{version}} indiriliyor… %{{percent}}",
     "installing": "{{version}} kuruluyor: pano bir an durur ve uygulama yeni sürümle yeniden başlar.",
     "whatsNew": "{{version}} yenilikleri",
+    "noNotes": "Sürüm notu yok.",
     "autoCheck": "Güncellemeleri başlangıçta ve altı saatte bir denetle",
     "prereleases": "Ön sürümleri dahil et (0.3.0-beta.1 gibi)",
     "note": "İndir ve kur'a basana kadar hiçbir şey indirilmez ya da kurulmaz. Her indirme önce sürümün meta verisindeki sha512 ile doğrulanır.",
@@ -343,8 +350,11 @@
       "artwork": "Sürüm görseli",
       "available": "CrossBoard {{version}} hazır",
       "skip": "Bu sürümü atla",
-      "installNow": "Şimdi kur"
-    }
+      "installNow": "Şimdi kur",
+      "download": "İndir"
+    },
+    "download": "İndir",
+    "byHand": "Bu kopya güncellemeleri kendisi kuramaz: açılmamış bir klasörden ya da uygulamanın yazamadığı bir klasörden çalışıyor. Yeni sürümü indirin ve bu kopyanın üzerine kurun. Sürüm sayfasında her paket var."
   },
   "skills": {
     "install": "Skill'i kur",
@@ -514,6 +524,22 @@
       "cancel": "İptal",
       "removed": "Kaldırıldı"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Süren özellikler",
+      "music": "Süren parçalar",
+      "art": "Süren eserler",
+      "writing": "Süren taslaklar",
+      "video": "Süren videolar",
+      "research": "Süren araştırmalar",
+      "lawyer": "Süren dosyalar",
+      "accountant": "Süren işler",
+      "cybersecurity": "Süren değerlendirmeler",
+      "life": "Süren hedefler"
+    },
+    "archiveTip": "Lane'leriyle birlikte panodan kaldır; {{board}} üzerindeki Arşivlenen sekmesi onu geri getirir",
+    "stagesDescription": "{{board}} sütunları, soldan sağa. Türü panonun kuralları belirler (üstlenme, reddetme, lane ilerlemesi); ajanlar her aşamanın anahtarını, adını ve türünü görür. Yeniden adlandırma anahtarı korur."
   },
   "kinds": {
     "legend": "Projenin ne için olduğu",
@@ -908,7 +934,8 @@
     "notificationsOn": "Bildirimler bu tarayıcıda açık",
     "notificationsBlocked": "Bildirimler bu tarayıcıda engelli",
     "notifyTip": "Bir rapor zamanı gelince tarayıcı bildirimi (bir pano sekmesi açıkken)",
-    "notifyMe": "Bildir"
+    "notifyMe": "Bildir",
+    "settings": "Rapor ayarları"
   },
   "activityLog": {
     "region": "Etkinlik",
@@ -952,7 +979,7 @@
   "generateReport": {
     "wrote": "claude raporu yazdı",
     "loading": "Yükleniyor…",
-    "off": "Raporlar kapalı: önce rapor ayarlarında bir sıklık belirle",
+    "off": "Raporlar kapalı: önce aç",
     "file": "Bu projenin raporları dosyadır: claude yalnızca metin raporu yazar",
     "none": "Bu gün için rapor istenmiyor",
     "fix": "{{problem}}. Çözüm: {{fix}}.",
@@ -985,7 +1012,7 @@
   "reportCard": {
     "region": "Rapor",
     "title": "Rapor",
-    "off": "Bu proje için raporlar kapalı: rapor ayarlarında ne sıklıkla gerektiğini seç.",
+    "off": "Bu proje için raporlar kapalı.",
     "notAsked": "{{date}} için rapor istenmiyor.",
     "due": "son {{date}}",
     "replace": "değiştir",
@@ -1005,6 +1032,18 @@
     "posting": "Gönderiliyor…",
     "replaceButton": "Değiştir",
     "postButton": "Gönder"
+  },
+  "reportSwitch": {
+    "label": "Rapor",
+    "on": "Açık",
+    "off": "Kapalı",
+    "failedOn": "Rapor açılamadı.",
+    "failedOff": "Rapor kapatılamadı.",
+    "retry": "Yeniden dene",
+    "turnedOff": "Rapor kapatıldı",
+    "undo": "Geri al",
+    "turnOn": "Aç",
+    "notice": "Rapor kapalı, bu yüzden bu program kullanılmıyor."
   },
   "reportSettings": {
     "region": "Rapor ayarları",
@@ -1067,7 +1106,6 @@
     "tip": "Bugünkü vardiya {{span}}; şimdi {{now}}, {{where}}. Rapor vardiya bitince teslim edilir.",
     "label": "Vardiya {{span}}, şimdi {{now}}: {{where}}",
     "cadence": {
-      "off": "Kapalı",
       "daily": "Günlük",
       "weekly": "Haftalık"
     },
@@ -1583,6 +1621,7 @@
       "unsettled": "Karara bağlayamadığı bulgular ve nedeni",
       "asked": "İnsanın kendi sözleriyle istediği",
       "compared": "Her isteğin sonuçla nasıl karşılaştırıldığı",
+      "pushbacks": "Muhtemel itirazlar",
       "conflicts": "Merge, çakışmaları ve nasıl okunduğu"
     },
     "label": "{{agent}} tur {{round}}",
@@ -1610,6 +1649,14 @@
     "difficultyShort": "zorluk {{n}}/5",
     "cycle": "döngü {{cycle}}",
     "unverified": "Doğrulanmadı"
+  },
+  "runFacts": {
+    "unknown": "Bilinmiyor",
+    "requested": "istendi",
+    "requestedAbout": "“istendi” hakkında",
+    "requestedInfo": "Çalıştırıcı ya da ajan modeli, çabayı veya CLI'ı belirtti. Pano bunu CLI'ın kendi kaydından okumadı.",
+    "ranOn": "Çalıştırıldığı",
+    "runOn": "Çalıştırıldığı"
   },
   "projectAgents": {
     "title": "Ekip",
@@ -1701,6 +1748,7 @@
   "projectSwitcher": {
     "project": "Proje",
     "select": "Proje seç",
+    "all": "Tüm projeler",
     "projects": "Projeler",
     "repos_one": "{{count}} repo",
     "repos_other": "{{count}} repo",
@@ -1910,6 +1958,7 @@
   },
   "projectNav": {
     "homeText": "Tüm projeler bir bakışta: seni bekleyenler, süren işler, bugün biten işler ve sıradakiler.",
+    "homeProjectText": "Bu projede sizi bekleyenler, devam edenler, bugün tamamlananlar ve sırada ne olduğu.",
     "overviewText": "Seni bekleyenler, ilerleyenler, sıradakiler.",
     "page": "Proje sayfası",
     "toggle": {
@@ -2168,6 +2217,7 @@
     "promptClosed": "Passkey penceresi kapandı ya da zaman aşımına uğradı. Yeniden dene."
   },
   "ticketBoard": {
+    "reviewRound": "Tur {{round}}",
     "stage": "Aşama",
     "archiveTip_one": "{{stage}} aşamasındaki {{count}} ticket'ı arşivle",
     "archiveTip_other": "{{stage}} aşamasındaki {{count}} ticket'ı arşivle",
@@ -2223,6 +2273,7 @@
     "retry": "Yeniden dene",
     "searchTickets": "Ticket ara",
     "searchPlaceholder": "Ada ya da konuşmaya göre ara",
+    "laneTagHint": "Yalnızca lane’ler “{{tag}}” etiketini taşıyor. Lane’ler listede görünür.",
     "clearSearchAria": "Aramayı temizle"
   },
   "needs": {
@@ -2245,7 +2296,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} doğrulandı · {{plausible}} olası · {{unverified}} doğrulanmadı",
+    "counts": "{{reproduced}} yeniden üretildi · {{traced}} izlendi · {{unverified}} doğrulanmadı",
     "title": "İnceleme sonucu"
   },
   "thread": {
@@ -2369,11 +2420,9 @@
     "lastHeard": "Son haber {{time}}",
     "worked": "Çalıştı",
     "waited": "Bekledi",
-    "onYou": "Sende",
     "defs": {
       "worked": "Çalıştı: bir ajanın açık işi olduğu, bir kişiyi beklemediği süre.",
-      "waited": "Bekledi: ticket'ta hiçbir şeyin ilerlemediği ve hiçbir kişinin beklenmediği süre.",
-      "onYou": "Sende: bir kişiyi beklenen süre (bir insan beklemesi ya da engelli bir aşama)."
+      "waited": "Bekledi: ticket'ta hiçbir şeyin ilerlemediği ve hiçbir kişinin beklenmediği süre."
     }
   },
   "workTimeline": {
@@ -2519,25 +2568,42 @@
       "blocked": "Engelli",
       "review": "İnceleme bekleyen"
     },
-    "timeAxis": "Zaman ekseni, her satır:",
-    "window": {
-      "today": "Bugün",
-      "24h": "24 sa",
-      "7d": "7 g",
-      "fit": "Tüm satırlara sığdır"
+    "filters": {
+      "filterButton": "Biletleri filtrele",
+      "panelTitle": "Filtreler",
+      "search": "Biletlerde ara",
+      "clearSearch": "Aramayı temizle",
+      "stage": "Aşama",
+      "tag": "Etiket",
+      "assignee": "Sorumlu",
+      "complexity": "Karmaşıklık",
+      "repo": "Depo",
+      "updated": "Güncelleme",
+      "anyTime": "Herhangi bir zaman",
+      "last24h": "Son 24 saat",
+      "last7d": "Son 7 gün",
+      "last30d": "Son 30 gün",
+      "customRange": "Özel aralık",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "searchTags": "Etiketlerde ara",
+      "searchPeople": "Sorumlularda ara",
+      "searchRepos": "Depolarda ara",
+      "noOptions": "Eşleşme yok",
+      "noMatch": "Bu filtrelere uyan bilet yok.",
+      "reset": "Filtreleri sıfırla",
+      "removeFilter": "Filtreyi kaldır: {{field}} {{value}}",
+      "showing_one": "{{total}} biletten {{shown}} tanesi gösteriliyor",
+      "showing_other": "{{total}} biletten {{shown}} tanesi gösteriliyor"
     },
-    "range": "{{start}} - şimdi",
     "stat": {
       "tickets_one": "ticket",
       "tickets_other": "ticket",
       "lanes_one": "lane",
       "lanes_other": "lane",
-      "workingNow": "şimdi çalışıyor",
       "blocked": "engelli",
-      "inReview": "incelemede",
-      "noWord": "haber yok"
+      "inReview": "incelemede"
     },
-    "projectWork": "Proje işi, her ticket ve lane:",
     "empty": {
       "all": "Sürmekte, engelli ya da incelemede ticket yok.",
       "blocked": "Engelli bir şey yok.",
@@ -2547,7 +2613,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "Atanmamış",
     "progress": "{{total}} içinden {{done}} bitti",
-    "workTimeline": "İş zaman çizelgesi",
     "noTasks": "Henüz görev yok.",
     "tasks": "Görevler",
     "step": {
@@ -2745,10 +2810,12 @@
     "markBlocked": "Engelli işaretle",
     "tasks": "Görevler",
     "noTasks": "Henüz görev yok. Yeni bir ticket'ın başladığı fazları ekle: Implementation, sonra devrin fazları (Pushed, PR, CI, Preview, Summary, Merged). Somut adımlar Implementation altına alt görev olarak girer. Pano Pushed, PR, CI, Preview, Summary ve Merged'ı kendisi işaretler.",
+    "noTasksNoGit": "Henüz görev yok. Yeni bir ticket Implementation, sonra Summary fazıyla başlar. Somut adımlar Implementation altına alt görev olarak girer.",
     "subtasksOf": "Alt görevler: {{name}}",
     "newSubtaskOf": "Yeni alt görev: {{name}}",
     "add": "Ekle",
     "addPhase": "Faz ekle: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Faz ekle: Implementation, Summary…",
     "all": "Tümü",
     "nounLane": "lane",
     "laneOf": "lane {{n}} / {{count}}",
@@ -3026,7 +3093,7 @@
     },
     "maximum": {
       "label": "Maksimum",
-      "description": "Kapsamlı, artı ikinci bir bağımsız spec, her turun ilkini hiç görmeyen farklı bir ajanla ikinci tam incelemesi ve her ajanda yüksek efor."
+      "description": "Kapsamlı, artı ikinci bir bağımsız spec, her turun ilkini hiç görmeyen farklı bir ajanla ikinci tam incelemesi ve niyet kontrolü ile mekanik kontroller dışında her ajanda yüksek efor; niyet kontrolü ticket'ın karmaşıklığını izler, mekanik kontroller düşük eforla çalışır."
     },
     "content": {
       "label": "İçerik",
@@ -3107,9 +3174,9 @@
       "always": "Kilitli: ticket onsuz devredilemez."
     },
     "survival": {
-      "light": "inceleme geçişi hiçbir bulguyu yeniden üretemedi ve yapım adımının kanıtları her kabul ölçütünü kapsıyor",
-      "standard": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için)",
-      "thoroughIntent": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için) ve turun sonundaki niyet kontrolü örtüşüyor",
+      "light": "inceleme geçişi hiçbir bulguyu yeniden üretemedi ve yapım adımının kanıtları her kabul ölçütünü kapsıyor (OFF-HOST accepted)",
+      "standard": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için)",
+      "thoroughIntent": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için) ve turun sonundaki niyet kontrolü örtüşüyor",
       "maximum": "iki inceleme de geçiyor ({{standard}}) ve uzlaştırma hiçbir bulguyu açık bırakmıyor",
       "maximumIntent": "iki inceleme de geçiyor ({{standard}}), uzlaştırma hiçbir bulguyu açık bırakmıyor ve turun sonundaki niyet kontrolü örtüşüyor"
     },
@@ -3247,8 +3314,48 @@
     "reason": {
       "none": "Neden yok",
       "defect": "Hata",
-      "changed-mind": "Fikir değişti",
+      "misread": "Yanlış anlaşıldı",
       "new-ask": "Yeni istek"
-    }
+    },
+    "checks": {
+      "intent": "Niyet kontrolü",
+      "review": "İnceleme",
+      "flagged": "İşaretlendi",
+      "notFlagged": "İşaretlenmedi",
+      "notRecorded": "Kaydedilmedi"
+    },
+    "relayed": "Sohbetten {{by}} tarafından iletildi: “{{text}}”"
+  },
+  "infoTip": {
+    "about": "{{name}} hakkında"
+  },
+  "sendBackDialog": {
+    "title": "Bu ticket neden geri gönderiliyor?",
+    "text": "Gerekçe taşımayla birlikte kaydedilir ve ticket geçmişinde kalır.",
+    "defect": "Hata",
+    "misread": "Yanlış anlaşıldı",
+    "newAsk": "Yeni istek",
+    "defectHint": "İlk bakışta görülür",
+    "misreadHint": "İstek çok dar yorumlandı",
+    "newAskHint": "Sonucu gördükten sonra istendi",
+    "cancel": "İptal"
+  },
+  "sendBackStats": {
+    "title": "Haftalık geri gönderimler",
+    "info": "Haftalık: incelemeye devredilen ticket’lar, gerekçeye göre geri gönderimler ve son niyet kontrolünün veya inceleme turunun işaretlediği kusur ya da yanlış anlama kaynaklı geri gönderimlerin oranı; ayrıca devredilen ticket başına inceleme turu ve çalışma saati.",
+    "week": "Hafta",
+    "handedOff": "Devredilen",
+    "sentBack": "Geri gönderildi",
+    "defect": "Hata",
+    "misread": "Yanlış anlaşıldı",
+    "newAsk": "Yeni istek",
+    "none": "Neden yok",
+    "flagged": "İşaretlendi",
+    "flaggedShare": "{{recorded}} kayıttan {{flagged}}",
+    "rounds": "Tur/ticket",
+    "hours": "Saat/ticket",
+    "empty": "Henüz devir veya geri gönderim yok.",
+    "error": "Geri gönderim sayıları okunamadı.",
+    "retry": "Yeniden dene"
   }
 }

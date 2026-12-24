@@ -349,6 +349,47 @@ async function resumeKill(rowId: number) {
   await until(() => rowState(rowId).state !== 'running')
 }
 
+describe('resume: the board address the resumed agent is given', () => {
+  const TAILNET = 'https://board.resume-test.ts.net'
+  const before = process.env.PUBLIC_ORIGIN
+  afterAll(async () => {
+    if (before === undefined) delete process.env.PUBLIC_ORIGIN
+    else process.env.PUBLIC_ORIGIN = before
+    ;(await import('./config')).resetServedEntrance()
+  })
+
+  /** Answers a card while a command is set, and returns what the stand-in was given. */
+  async function answeredRun() {
+    const out = outFile()
+    setCommand(commandFor(out))
+    const { ticket, post } = asked('Which database?')
+    features.decide(post.id, 1, 'Use the address the board serves.', HUMAN)
+    const [row] = rowsOf(ticket.id)
+    await until(() => fs.existsSync(out) && fs.readFileSync(out, 'utf8').endsWith('}'))
+    await until(() => rowState(row!.id).state === 'succeeded')
+    return read(out)
+  }
+
+  it('names the tailnet origin in the prompt and in BOARD_URL when one is served', async () => {
+    process.env.PUBLIC_ORIGIN = TAILNET
+    ;(await import('./config')).resetServedEntrance()
+    const got = await answeredRun()
+    expect(got.stdin).toContain(`on the board at ${TAILNET}.`)
+    expect(got.promptFile).toBe(got.stdin)
+    expect(got.env.BOARD_URL).toBe(TAILNET)
+  })
+
+  it('names the local board address in the prompt and in BOARD_URL when none is served', async () => {
+    delete process.env.PUBLIC_ORIGIN
+    const config = await import('./config')
+    config.resetServedEntrance()
+    const got = await answeredRun()
+    expect(got.stdin).toContain(`on the board at ${config.config.boardUrl}.`)
+    expect(got.stdin).not.toContain(TAILNET)
+    expect(got.env.BOARD_URL).toBe(config.config.boardUrl)
+  })
+})
+
 describe('resume: a human move of the ticket', () => {
   it('resumes with the human words when the human moves a blocked ticket to in progress', async () => {
     const out = outFile()
@@ -1076,23 +1117,181 @@ describe('resume templates: the command the board runs', () => {
     const [call] = calls
     expect(call!.argv).toEqual({
       binary: 'claude',
-      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'opus', '--effort', 'high'],
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'haiku', '--effort', 'high'],
     })
-    expect(call!.env).toMatchObject({ IS_SANDBOX: '1', CLAUDE_CODE_SUBAGENT_MODEL: 'opus' })
+    // Subagents name their own model (the routing in src/lib/workflow.ts): the run's model is not forced on them.
+    expect(call!.env).toMatchObject({ IS_SANDBOX: '1' })
     // No run of the ticket records a model or effort: the table decides, and the row says so.
     expect(rowsOf(ticket.id).at(-1)).toMatchObject({
       state: 'running',
       template: 'claude-code',
       command: 'claude',
-      model: 'opus',
+      model: 'haiku',
       effort: 'high',
       choice: 'complexity',
     })
     expect(resume.ticketResume(ticket.id)).toMatchObject({
       enabled: true,
-      current: { template: 'claude-code', model: 'opus', effort: 'high', choice: 'complexity' },
+      current: { template: 'claude-code', model: 'haiku', effort: 'high', choice: 'complexity' },
     })
-    expect(repliesOf(post.id).some((c) => c.body.includes('opus, high effort'))).toBe(true)
+    expect(repliesOf(post.id).some((c) => c.body.includes('haiku, high effort'))).toBe(true)
+    resume.stopWatching()
+  })
+
+  it('never passes the board’s own subagent-model variable to a resumed run', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Inherited env', status: 'in_progress', assignee: AGENT, complexity: 'mid' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const saved = process.env.CLAUDE_CODE_SUBAGENT_MODEL
+    process.env.CLAUDE_CODE_SUBAGENT_MODEL = 'haiku'
+    try {
+      const post = ask(ticket.id, 'Which?')
+      features.decide(post.id, 0, '', HUMAN)
+      expect(calls).toHaveLength(1)
+      expect(calls[0]!.env).not.toHaveProperty('CLAUDE_CODE_SUBAGENT_MODEL')
+    } finally {
+      if (saved === undefined) delete process.env.CLAUDE_CODE_SUBAGENT_MODEL
+      else process.env.CLAUDE_CODE_SUBAGENT_MODEL = saved
+      resume.stopWatching()
+    }
+  })
+
+  it('does not take the model of a hand-off the asking agent made to its own subagent', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Subagent hand-off', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const timeline = await import('./workTimeline')
+    timeline.handoff(projectId, ticket.id, { to: 'env', model: 'haiku', effort: 'low' }, AGENT)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv).toEqual({
+      binary: 'claude',
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'haiku', '--effort', 'high'],
+    })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      model: 'haiku',
+      effort: 'high',
+      choice: 'complexity',
+      cli: 'claude',
+    })
+    resume.stopWatching()
+  })
+
+  it('takes the newer run that recorded only a model over an older complete one', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Partial newer run', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const timeline = await import('./workTimeline')
+    timeline.startSpan(projectId, ticket.id, { phase: 'build', model: 'opus', effort: 'high' }, AGENT)
+    timeline.startSpan(projectId, ticket.id, { phase: 'build', model: 'haiku' }, AGENT)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv).toEqual({
+      binary: 'claude',
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'haiku', '--effort', 'high'],
+    })
+    resume.stopWatching()
+  })
+
+  it('does not take the model a subagent of the asking agent hands back with', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Subagent model', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const timeline = await import('./workTimeline')
+    timeline.handoff(
+      projectId,
+      ticket.id,
+      { agent: 'orchestrator', to: AGENT, model: 'haiku', effort: 'medium' },
+      'orchestrator',
+    )
+    timeline.handoff(
+      projectId,
+      ticket.id,
+      { from: `${AGENT}/hunt-a`, to: AGENT, model: 'opus', effort: 'high' },
+      `${AGENT}/hunt-a`,
+    )
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv).toEqual({
+      binary: 'claude',
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'haiku', '--effort', 'medium'],
+    })
+    resume.stopWatching()
+  })
+
+  it('still takes the asking agent’s recorded model after a subagent hands back to it', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Hand-back', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const timeline = await import('./workTimeline')
+    timeline.handoff(
+      projectId,
+      ticket.id,
+      { agent: 'orchestrator', to: AGENT, model: 'opus', effort: 'medium' },
+      'orchestrator',
+    )
+    timeline.handoff(projectId, ticket.id, { from: 'spec', to: AGENT }, 'spec')
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv).toEqual({
+      binary: 'claude',
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'opus', '--effort', 'medium'],
+    })
+    resume.stopWatching()
+  })
+
+  it('takes the model of a hand-off made to the asking agent', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Briefed hand-off', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const timeline = await import('./workTimeline')
+    timeline.handoff(
+      projectId,
+      ticket.id,
+      { agent: 'orchestrator', to: AGENT, model: 'opus', effort: 'medium' },
+      'orchestrator',
+    )
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv).toEqual({
+      binary: 'claude',
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'opus', '--effort', 'medium'],
+    })
     resume.stopWatching()
   })
 
@@ -1166,7 +1365,12 @@ describe('resume templates: the command the board runs', () => {
       '--effort',
       'high',
     ])
-    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ model: 'haiku', effort: 'high', choice: 'unrecorded' })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      model: 'haiku',
+      effort: 'high',
+      choice: 'unrecorded',
+      cli: 'claude',
+    })
     resume.stopWatching()
   })
 
@@ -1195,7 +1399,7 @@ describe('resume templates: the command the board runs', () => {
     const claudePost = ask(claude.id, 'Which?')
     features.decide(claudePost.id, 0, '', HUMAN)
     const claudeReply = repliesOf(claudePost.id).find((c) => c.body.startsWith('Continuing:'))!
-    expect(claudeReply.body).toContain('(opus, high effort)')
+    expect(claudeReply.body).toContain('(haiku, high effort)')
     resume.stopWatching()
   })
 
@@ -1437,7 +1641,7 @@ describe('resume templates: the session an answer continues', () => {
         '--permission-mode',
         'bypassPermissions',
         '--model',
-        'opus',
+        'haiku',
         '--effort',
         'high',
       ],
@@ -2089,7 +2293,7 @@ describe("resume templates: an OpenCode card saves the store's session id, and t
       '--session',
       OC_ID,
       '-m',
-      'anthropic/claude-opus-5-5',
+      'anthropic/claude-haiku-5-5',
       expect.stringContaining('BOARD_RESUME_PROMPT_FILE'),
     ])
     expect(rowsOf(ticket.id).at(-1)).toMatchObject({

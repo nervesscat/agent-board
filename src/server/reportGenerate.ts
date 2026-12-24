@@ -7,8 +7,9 @@ import { checkTemplate, effectiveTemplate, unwrapReport } from '#/lib/reportTemp
 import { listActivity } from './activity'
 import { runClaude } from './claude'
 import { HttpError } from './http'
+import { moduleOn } from './modules'
 import { getProject } from './projects'
-import { postReport, readReportSettings, type ReportView } from './reports'
+import { postReport, readReportSettings, REPORTS_OFF, type ReportView } from './reports'
 
 /**
  * A project's report for a period, written by claude from the project's prompt, its template and the
@@ -36,6 +37,23 @@ export const needsLogin = (message: string) => LOGIN_FAILURE.test(message)
 /** The author of every generated report. */
 export const GENERATED_BY = 'claude'
 
+/** Whether reports run and the Daily page shows: nothing report-wise while reports are off or Daily is hidden. */
+export function reportWorkOn(projectId: number): boolean {
+  return readReportSettings(projectId).enabled && moduleOn(projectId, 'nav.daily')
+}
+
+/**
+ * Thrown by a background generation that should not keep its result: the Daily page was hidden or reports
+ * went off while claude ran. It records no failure; the explicit Generate button (`background` false) never
+ * throws it, since a person opening the page by its link may still generate.
+ */
+export class ReportDiscarded extends Error {
+  readonly reportDiscarded = true
+}
+export const isReportDiscarded = (err: unknown) =>
+  err instanceof ReportDiscarded ||
+  (typeof err === 'object' && err !== null && (err as { reportDiscarded?: unknown }).reportDiscarded === true)
+
 // Kept in memory, like the run itself: a restart ends both.
 const running = new Map<number, string>()
 const failed = new Map<number, NonNullable<GenerationState['error']>>()
@@ -54,11 +72,12 @@ export async function generateReport(
   projectId: number,
   input: { period?: string } = {},
   now = new Date(),
+  opts: { background?: boolean } = {},
 ): Promise<ReportView> {
+  if (opts.background && !reportWorkOn(projectId)) throw new ReportDiscarded()
   const project = getProject(projectId)
   const settings = readReportSettings(projectId)
-  if (settings.cadence === 'off')
-    throw new HttpError(400, 'reports are off for this project: set a cadence first (report settings)')
+  if (!settings.enabled) throw new HttpError(400, REPORTS_OFF)
   if (settings.format === 'file')
     throw new HttpError(400, "this project's reports are files: claude only writes text reports")
   const cadence = settings.cadence
@@ -99,10 +118,15 @@ export async function generateReport(
     }
     if (!check.ok)
       throw new HttpError(502, `claude's report did not fill the template twice (${check.reason})`)
+    // A background run (an alert's Try again) discards its result if the page was hidden or reports went
+    // off while claude ran: nothing is stored, and its failure is not kept either.
+    if (opts.background && !reportWorkOn(projectId)) throw new ReportDiscarded()
     const report = await postReport(projectId, { period, body }, GENERATED_BY, now)
     failed.delete(projectId)
     return report
   } catch (e) {
+    if (e instanceof ReportDiscarded) throw e
+    if (opts.background && !reportWorkOn(projectId)) throw new ReportDiscarded()
     failed.set(projectId, {
       period,
       message: e instanceof Error ? e.message : String(e),
@@ -122,8 +146,8 @@ export async function generateReport(
 export function standingFailure(projectId: number): NonNullable<GenerationState['error']> | null {
   const error = failed.get(projectId)
   if (!error) return null
-  const { cadence } = readReportSettings(projectId)
-  if (cadence === 'off') return null
+  const { enabled, cadence } = readReportSettings(projectId)
+  if (!enabled || !moduleOn(projectId, 'nav.daily')) return null
   const written = db
     .select({ id: schema.reports.id })
     .from(schema.reports)

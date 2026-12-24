@@ -119,7 +119,9 @@ test("a ticket's feed tabs, a long summary with its history open and long lane c
 
   const tabs = page.getByRole('tablist', { name: 'Feed' })
   await tabs.getByRole('tab', { name: /^Agents/ }).tap()
-  await expect(page.getByText('Lane progress.', { exact: true })).toBeVisible()
+  await expect(
+    page.locator('article[id^="post-"]').getByText('Lane progress.', { exact: true }),
+  ).toBeVisible()
   expect(await scrollsSideways(page)).toBe(false)
   const box = (await tabs.boundingBox())!
   expect(box.x + box.width).toBeLessThanOrEqual(390)
@@ -197,7 +199,7 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
     await page.goto(`/projects/${project.id}/previews?stage=_all`)
     await expect(page.getByRole('link', { name: 'Open in browser' })).toHaveCount(2)
     await expect(page.getByText(/^The board will not stop it: a-very-long-relative/)).toBeVisible()
-    await expect(page.getByLabel('Preview limit')).toBeVisible()
+    await expect(page.getByLabel('Preview limit', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Stop all' })).toBeVisible()
     expect(await scrollsSideways(page)).toBe(false)
     // The Stage filter, opened: All stages and every stage, each reachable, and still no sideways scroll.

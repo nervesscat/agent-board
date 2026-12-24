@@ -29,8 +29,12 @@ names. Go on as below, and say in the run's summary which of these applied:
   `~/.claude/agents/`, but the session did not load them. Start a general-purpose agent whose prompt
   says to read `~/.claude/agents/<type>.md` (everything after its frontmatter) as its instructions,
   followed by the brief this skill gives it, at the same effort.
-- **No Agent tool** (a subagent cannot start subagents): run each phase yourself, in order, following
+- **No Agent tool** (this session cannot start subagents): run each phase yourself, in order, following
   its agent file as your own instructions; phases this skill runs in parallel run one after the other.
+- **Nesting limit** (an agent you start cannot start agents of its own: the case when this run was itself
+  started by an agent, as its brief says, and in a client whose subagents cannot start subagents, such as OpenCode
+  with its delegation depth at 1): its phases then run in its session, so start
+  it on the stronger model (the hunt phase's `model` in the review's `phases` of `get_workflow`; for a repo with no board project, the `model` in `feature-review-hunt`'s frontmatter; passed as `model` on its Agent call; `model=` wins when it names one).
 - **No board-run preview of your worktree** (the board's machine cannot see it): push the branch, then
   `preview_branch` (`POST /api/tickets/:id/branch-preview`): the board fetches the branch into a
   worktree of its own and runs the repo's preview there.
@@ -44,7 +48,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | a path that is a directory | a repo to include | the current working directory |
 | a number | review only these PR numbers (applies to every listed repo) | all open PRs |
 | `mine` | only PRs where the user's review is requested (`--search "review-requested:@me"`) | all open PRs |
-| `model=<name>` | model for the runner agents, which their phase agents inherit (e.g. `opus`) | the session model |
+| `model=<name>` | model for the runner agents; given, it is passed to every phase as its model, which overrides each phase's own. Without it each runner runs on the lighter model (it is mechanical) and each phase on its own model (the workflow's routing: the stronger model for spec, hunt, refute and intent) | each phase's own model |
 | `frontend=<path>` | UI repo checkout passed through to every review; each review then starts the dashboard against its own backend and drives it, so every review holds the browser lane and they run one at a time | none |
 | `deep` | pass through to every review | off |
 | `force` | review PRs even if the ledger or the board already has a review of their current head SHA, and include PRs with merge conflicts | off |
@@ -55,8 +59,8 @@ Parse `$ARGUMENTS` as space-separated tokens:
 
 ## Step 1: Inventory
 
-Create `QUEUE = ~/.claude/feature-review/queue-<YYYYMMDD-HHMM>/` (resolve `~` with
-`echo ~`). For each repo, from its directory:
+`QUEUE` = the review folder root: the feature-review skill's `queue=` argument (its default, resolved with `echo ~`), and create
+`RUN = QUEUE/runs/<YYYYMMDD-HHMM>/` for this run. For each repo, from its directory:
 
 1. `gh auth status` must succeed. If it does not, stop and tell the user.
 2. `gh pr list --state open --limit 100 --json number,title,headRefOid,headRefName,baseRefName,isDraft,mergeable,updatedAt,url,author,files`,
@@ -64,10 +68,10 @@ Create `QUEUE = ~/.claude/feature-review/queue-<YYYYMMDD-HHMM>/` (resolve `~` wi
 3. Drop PRs not in the explicit number list when one was given. Drop drafts unless
    `drafts`. Drop `mergeable == CONFLICTING` unless `force`, recording "skipped:
    conflicts with base" in the summary.
-4. Read `~/.claude/feature-review/ledger.jsonl` if it exists. A PR whose repo and
+4. Read `QUEUE/ledger.jsonl` if it exists. A PR whose repo and
    `headRefOid` already appear in a non-stale entry is dropped unless `force`, recording
    "already reviewed: <verdict>, <path>" in the summary.
-5. A PR whose `~/.claude/feature-review/<repo-dir>-pr-<N>/CLAIM.md` exists, is less
+5. A PR whose `QUEUE/<repo-dir>-pr-<N>/CLAIM.md` exists, is less
    than 6 hours old, and has no ledger entry for that PR written after the claim, is
    being reviewed by another session. Drop it, recording "in flight elsewhere: <claim
    contents>", and cite that directory's `summary.md` in the report if it exists by the
@@ -90,7 +94,7 @@ Per repo, once:
   `Makefile`, `package.json`, `Procfile`, and the main entry file for 4 or 5 digit
   numbers that read as ports. Note whether an override exists for each (`PORT`,
   `<NAME>_PORT`, `${VAR:-8080}`, a `--port` flag). A port with no override is **fixed**.
-- Write the inventory and classification to `QUEUE/plan.md`.
+- Write the inventory and classification to `RUN/plan.md`.
 
 ## Step 3: Schedule
 
@@ -126,11 +130,19 @@ up as an unverified result, never as a review of the wrong code.
 Loop until nothing is pending or running:
 - Fill every free slot with the first pending PR whose lanes are free. Spawn one
   `feature-review-runner` per PR, all in one message when several start together, with:
-  `REPO=<abs path>`, `TARGET=<number>`, `PORTS=<slot range>`, `BROWSER=<yes|no>`, and the
-  pass-through flags. Pass `model` on the Agent call when `model=` was given. When the PR is a
-  ticket's, pass `effort` on the Agent call and `effort=` to the runner as the ticket's complexity
-  sets it (`low` for low, `medium` for mid and high, `high` for max). Runners
-  run in the background; do not poll. Continue when a completion notification arrives.
+  `REPO=<abs path>`, `TARGET=<number>`, `PORTS=<slot range>`, `BROWSER=<yes|no>`, `ROUND=1`,
+  `MODEL=<name>` and `EFFORT=<level>` when given, and the pass-through flags. Pass `model` on the
+  Agent call: `model=` when given, else the lighter model (the builder step's `model` in `get_workflow`; for a repo with no board project, leave `model` off: the runner's agent file names it), or the stronger one under **Nesting limit** above. When the PR is a ticket's, pass `effort` on the Agent call and `effort=` to the runner as the ticket's complexity
+  sets it (`low` for low, `medium` for mid and high, `high` for max). On the board, before spawning
+  a runner whose PR has a ticket, call `handoff` on that ticket with `to` the runner's `agentName`
+  (its last segment must name the runner role: e.g. `review-queue/runner-1`, or `runner-1` with no
+  prefix; a name like `runner-pr-<N>` is not read as a runner), `model` (the model you passed on its Agent call; one the board's hand-off accepts), and `effort` when given;
+  capture the `runId` it answers. Put the runner's brief block in its brief: `projectId`,
+  `ticketId`, `runId`, `round` (1), `agentName` and the full text of `run-reports/runner.md` pasted
+  inline (read it from `${CLAUDE_SKILL_DIR}/../../run-reports/runner.md`, never a path); the runner
+  starts no span of its own and closes that run with `write_run_report` passing its `runId`.
+  Without the board or a ticket, give the block's other fields and say the board is unavailable.
+  Runners run in the background; do not poll. Continue when a completion notification arrives.
 - On completion, release the runner's lanes and slot, check the result (Step 5), then
   fill the slot again.
 
@@ -156,18 +168,18 @@ Each PR is re-queued at most once.
 ## Step 6: Report
 
 1. For every PR that ended in `STATUS: error` after its re-queue, write a stand-in
-   `QUEUE/<repo>-pr-<N>/summary.md` in the same format as
-   `~/.claude/skills/feature-review/summary-template.md`: *What it does* from the PR
+   `RUN/<repo>-pr-<N>/summary.md` in the same format as
+   the summary template of the feature-review skill (`summary-template.md` in its bundle folder): *What it does* from the PR
    title and body, *How to test it* as "not established: the review could not run",
    *Findings* as one line with the error reason, and the checks `NO`, `NO`, `YES` with
    "not verified" as the reason. Every PR in the inventory gets a page.
 2. Build the PDF from the summaries in queue order:
    ```
-   python ${CLAUDE_SKILL_DIR}/build_pdf.py --out QUEUE/report.pdf --title "Review queue <date>" <summary.md paths...>
+   python ${CLAUDE_SKILL_DIR}/build_pdf.py --out RUN/report.pdf --title "Review queue <date>" <summary.md paths...>
    ```
    The script renders with a headless Edge or Chrome and falls back to fpdf2; if it
    prints that no renderer was found, tell the user where the HTML is.
-3. Write `QUEUE/summary.md`: one table per repo with PR, title, SHA, verdict, the three
+3. Write `RUN/summary.md`: one table per repo with PR, title, SHA, verdict, the three
    checks, counts, review path, notes; then the skipped PRs with their reasons.
 4. Print the tables to the user, then the PDF path and the queue directory. Do not
    restate findings: the review files and the PDF carry them.
@@ -189,7 +201,8 @@ a result in `list_review_results` (with `sha`), or a ledger entry for that SHA f
 review of its branch before the PR, such as `/todo-review`'s, included), counts as reviewed and is
 skipped, unless `force`. Each
 runner gets `ticket=<id>` (the PR's `ticket`, as `list_prs` names it) so the review reports on the board (the
-feature-review skill's **On the board** section); after Step 5, check that a result for that SHA
+feature-review skill's **On the board** section), and the `handoff` to it opens its run and gives it
+its brief block (Step 4); after Step 5, check that a result for that SHA
 is in `list_review_results`, and record it yourself with `post_review_result` from the runner's
 summary if not.
 
@@ -202,7 +215,8 @@ together per run), so the human's Team picks for the review phases apply here to
 carries it per PR.
 
 **Building** (`build` only). After the reviews and their report, run the `todo-review` skill through
-the Skill tool for the same project, passing `parallel` and `model` through. It works the To do
+the Skill tool for the same project, passing `parallel` through, and `model` only when it names the ticket agents'
+own model (there it never reaches the review's phases, which keep their own models). It works the To do
 tickets through the build cycle of the project's workflow (`get_workflow`, which the board serves; each
 `todo-review-ticket` agent reads it for its ticket and follows it), one agent per ticket, with its own
 scheduling and report. The workflow sets each ticket's steps and review rounds, by the ticket's
@@ -210,7 +224,7 @@ complexity: a ticket the workflow gives no spec step and no review (a low ticket
 leaves no review record; the rounds a ticket gets are the workflow's for its level (max is for work
 built from scratch, a whole site or app or a new product; a feature in an existing codebase is at most
 high). Every agent it starts for a ticket runs at the effort its workflow step names (the Agent tool's
-`effort`), except the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity. Do not
+`effort`), including the intent agent, which runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max). Do not
 work tickets yourself.
 
 ## Notes

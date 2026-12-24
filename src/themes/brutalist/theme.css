@@ -479,7 +479,10 @@
 }
 /* Pressed: it sinks onto the page by its own shadow. */
 [data-theme='brutalist']
-  .group\/button:is(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10):active:not(:disabled) {
+  .group\/button:is(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10):active:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   translate: var(--bru-lift-1) var(--bru-lift-1);
   box-shadow: 0 0 0 0 var(--bru-cast);
   transition-duration: var(--bru-press);
@@ -488,7 +491,7 @@
   .group\/button:not(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10):active {
   translate: none;
 }
-[data-theme='brutalist'] .group\/button:disabled {
+[data-theme='brutalist'] .group\/button:is(:disabled, [aria-disabled='true']) {
   box-shadow: none;
 }
 
@@ -860,7 +863,7 @@
  * Focus: a thick ring in the primary colour, off the element, never a glow.
  * ---------------------------------------------------------------------------------------------- */
 
-[data-theme='brutalist'] :focus-visible {
+[data-theme='brutalist'] :focus-visible:not([class*='focus-visible:ring-0']) {
   outline: 3px solid var(--bru-primary-ink);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;
@@ -896,6 +899,25 @@
  * Motion: abrupt, and all of it about height off the page. Things that open pop up from the page;
  * things that are pressed sink onto it. Nothing fades or glides.
  * ---------------------------------------------------------------------------------------------- */
+
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: every curve is a few whole steps
+   and nothing is tweened. What arrives pops up from the page by the highest lift in three steps, what
+   leaves drops in two, a card travels to its new place in three, and a list arrives one step apart. */
+[data-theme='brutalist'] {
+  --motion-instant: var(--bru-press);
+  --motion-fast: var(--bru-close);
+  --motion-base: var(--bru-open);
+  --motion-slow: var(--bru-open);
+  --motion-stagger: 40ms;
+  --motion-ease-enter: steps(3, end);
+  --motion-ease-exit: steps(2, end);
+  --motion-ease-move: steps(3, end);
+  --motion-ease-standard: steps(1, start);
+  --motion-ease-spring: steps(2, end);
+  --motion-shift: var(--bru-lift-3);
+  --motion-scale-from: 1;
+  --motion-press: 1;
+}
 
 @keyframes bru-pop {
   from {
@@ -1077,6 +1099,8 @@
  * Reduced motion: no transition and no animation of the theme's or the app's. Two things stay. Every spinner
  * keeps ticking, so that loading still reads as loading. The scroll rail's edge fade stays: it is drawn
  * by a scroll-driven animation, but it is a mask that follows the reader's own scrolling, not motion.
+ * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+ * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
  */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='brutalist'] *,

@@ -23,6 +23,8 @@ export default {
   noOutput: '(出力なし)',
   exitedSignal: '{{time}}に {{signal}} で強制終了されました。',
   exitedCode: '{{time}}に終了コード {{code}} で終了しました。',
+  tooOld:
+    'この Linux は CrossBoard には古すぎます。ボードには glibc {{needed}} 以降が必要ですが、このシステムの glibc は {{system}} なので、ここでは起動できません。glibc {{needed}} 以降を備えた新しい Linux のリリースに CrossBoard をインストールしてください。',
   exited: '{{time}}に終了しました。',
   reasonCode: '終了コード {{code}}',
   reasonSignal: 'シグナル {{signal}}',
@@ -37,6 +39,8 @@ export default {
     'ボードは別のマシンで動いています。このマシンがオンラインで、そちらでボードが動いているか確認してください。アプリは自動で再試行します。{{retry}}で今すぐ再試行できます。',
   updateAvailable: '{{name}} {{version}} が利用できます',
   updateNotifyLocal: '開いて変更点を確認し、「設定」の「アップデート」からインストールしてください。',
+  updateNotifyDownload:
+    'このコピーはアップデートを自分でインストールできません。リリースページから新しいバージョンをダウンロードしてください。',
   updateNotifyRemote:
     'リリースページを開いて変更点を確認してください。このアプリが表示しているボードは、それが動いている場所で更新します。',
 }

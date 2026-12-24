@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -48,6 +49,27 @@ async function approval(id: number, verdict: string | null) {
   )
   return { status: res.status, body: (await res.json()) as any }
 }
+
+async function patch(id: number, data: Record<string, unknown>) {
+  const res = await handle(
+    new Request(`http://localhost/api/tickets/${id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(data),
+    }),
+  )
+  return { status: res.status, body: (await res.json()) as any }
+}
+
+/** The stage moves the board recorded on a ticket, oldest first. */
+const moves = (ticketId: number) =>
+  dbm.db
+    .select()
+    .from(dbm.schema.ticketEvents)
+    .where(eq(dbm.schema.ticketEvents.ticketId, ticketId))
+    .all()
+    .filter((e) => e.kind === 'stage')
+    .sort((a, b) => a.id - b.id)
 
 describe('a lane is judged by its stage', () => {
   it('refuses the human’s approval, disapproval and taking a call back, on every path', async () => {
@@ -120,6 +142,93 @@ describe('a lane is judged by its stage', () => {
   })
 })
 
+describe('approving a parent settles its family', () => {
+  const lane = (pid: number, parentId: number, title: string, status: string) =>
+    features.createTicket(pid, { title, parentId, status }, 'claude')
+  const noVerdict = { approvedAt: null, approvedBy: '', disapprovedAt: null, disapprovedBy: '' }
+
+  it('moves every open lane to Done over PUT, leaves done and cancelled alone, and records the board’s move', async () => {
+    const pid = newProject('parent-settles-put')
+    const parent = features.createTicket(pid, { title: 'Parent', status: 'review' }, 'claude')
+    const lanes = [
+      lane(pid, parent.id, 'in review', 'review'),
+      lane(pid, parent.id, 'in progress', 'in_progress'),
+      lane(pid, parent.id, 'to do', 'todo'),
+      lane(pid, parent.id, 'blocked', 'blocked'),
+      lane(pid, parent.id, 'approved', 'approved'),
+    ]
+    const nested = features.createTicket(
+      pid,
+      { title: 'nested under it', parentId: lanes[0]!.id, status: 'in_progress' },
+      'claude',
+    )
+    const done = lane(pid, parent.id, 'already done', 'done')
+    const cancelled = lane(pid, parent.id, 'already cancelled', 'cancelled')
+    const archived = lane(pid, parent.id, 'archived in review', 'review')
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ archivedAt: new Date().toISOString() })
+      .where(eq(dbm.schema.tickets.id, archived.id))
+      .run()
+
+    const res = await approval(parent.id, 'approved')
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ status: 'approved' })
+    for (const l of [...lanes, nested]) {
+      expect(features.getTicket(l.id)).toMatchObject({ status: 'done', rank: null, ...noVerdict })
+      expect(moves(l.id).at(-1)).toMatchObject({
+        fromStage: l.status,
+        toStage: 'done',
+        movedBy: HUMAN,
+        how: 'board',
+      })
+    }
+    // Closed already, cancelled and archived lanes stay exactly where they are.
+    for (const l of [done, cancelled, archived]) expect(moves(l.id)).toHaveLength(1)
+    expect(features.getTicket(done.id).status).toBe('done')
+    expect(features.getTicket(cancelled.id).status).toBe('cancelled')
+    expect(features.getTicket(archived.id)).toMatchObject({
+      status: 'review',
+      archivedAt: expect.any(String),
+    })
+
+    // The activity names each lane and the parent it closed with.
+    const activity = dbm.db
+      .select()
+      .from(dbm.schema.activity)
+      .where(eq(dbm.schema.activity.projectId, pid))
+      .all()
+    for (const l of [...lanes, nested])
+      expect(activity.some((a) => a.refId === l.id && a.text.startsWith(`closed lane #${l.id}`))).toBe(true)
+  })
+
+  it('moves the lanes when the human moves the parent to Approved by PATCH', async () => {
+    const pid = newProject('parent-settles-patch')
+    const parent = features.createTicket(pid, { title: 'Parent', status: 'review' }, 'claude')
+    const a = lane(pid, parent.id, 'in review', 'review')
+    const b = lane(pid, parent.id, 'in progress', 'in_progress')
+
+    const res = await patch(parent.id, { status: 'approved' })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ status: 'approved' })
+    expect(features.getTicket(a.id).status).toBe('done')
+    expect(features.getTicket(b.id).status).toBe('done')
+    expect(moves(a.id).at(-1)).toMatchObject({ toStage: 'done', movedBy: HUMAN, how: 'board' })
+  })
+
+  it('taking the approval back returns the parent to review and leaves its lanes done', async () => {
+    const pid = newProject('parent-settles-back')
+    const parent = features.createTicket(pid, { title: 'Parent', status: 'review' }, 'claude')
+    const a = lane(pid, parent.id, 'in review', 'review')
+    const b = lane(pid, parent.id, 'in progress', 'in_progress')
+
+    expect((await approval(parent.id, 'approved')).body).toMatchObject({ status: 'approved' })
+    const back = await approval(parent.id, null)
+    expect(back.body).toMatchObject({ status: 'review', approvedAt: null })
+    for (const l of [a, b]) expect(features.getTicket(l.id).status).toBe('done')
+  })
+})
+
 describe('the texts agents read', () => {
   const served = async () => {
     const { handleMcp } = await import('./mcp')
@@ -152,7 +261,7 @@ describe('the texts agents read', () => {
     const kindText = read(path.join(import.meta.dirname, 'kindText.ts'))
     const texts: Record<string, string> = {
       'board.md': read(path.join(import.meta.dirname, 'skill', 'board.md')),
-      'the rendered skill': renderSkill('claude'),
+      'the rendered skill': renderSkill('claude', undefined, (await import('./agents')).addressFor(false)),
       'AGENTS.md': read(path.join(repoRoot, 'AGENTS.md')),
       'the MCP instructions': instructions,
       'the MCP tools': tools.join('\n'),

@@ -186,9 +186,10 @@ describe('the agent tools', () => {
       ['build', AGENT, AGENT],
       ['Docs pass', 'writer', AGENT],
     ])
-    expect(
-      await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'x', round: 21 }),
-    ).toHaveProperty('error')
+    // Rounds past 20 are accepted on a span as they are on a run report.
+    const late = await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'x', round: 25 })
+    expect(late.spanId).toEqual(expect.any(Number))
+    expect(agentEvents(t.id).find((e) => e.id === late.spanId)).toMatchObject({ phase: 'x', round: 25 })
   })
 
   it('end_span closes by id or the agent’s latest open span, and refuses a second end', async () => {
@@ -1371,5 +1372,17 @@ describe('the docs and prompts', () => {
       read('src/server/defaultAgents.ts'),
     ].map(paragraph)
     for (const p of same) expect(p).toBe(same[0])
+  })
+})
+
+describe('a board note cut to its length', () => {
+  it('cuts the plain text and then escapes it: a cut never leaves a backslash at its end', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const pid = newProject()
+    const t = activeTicket(pid)
+    // The 500th character of the escaped text would be the backslash of the star: the star is cut whole, not split.
+    const stored = work.noteBoardEvent(t.id, 'preview', { note: work.boardNote(`${'x'.repeat(499)}*tail`) })!
+    expect(stored.note.endsWith('\\')).toBe(false)
+    expect(plainText(stored.note)).toBe(`${'x'.repeat(499)}*`)
   })
 })

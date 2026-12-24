@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test, tooltip } from './fixtures'
 import { png } from './files'
 import { delayApi, warm, watchLoading } from './loading'
 
@@ -113,7 +113,10 @@ test('the New ticket dialog opens at once; Create waits, with a placeholder, for
   await expect(dialog.getByLabel('Title')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Create' })).toBeDisabled()
   await expect(status(page, "Loading the project's phases…")).toBeVisible()
-  await expect(dialog.getByText(/It starts with the project/)).toBeVisible()
+  await expectTooltip(
+    dialog.getByRole('button', { name: 'About Initial tasks', exact: true }),
+    /It starts with the project/,
+  )
   await expect(status(page, "Loading the project's phases…")).toHaveCount(0)
   await dialog.getByLabel('Title').fill('Ready now')
   await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled()
@@ -147,10 +150,11 @@ test('the palette recents show a placeholder while the tickets they name are on 
     ([key, value]) => localStorage.setItem(key!, value!),
     ['command-palette.recents', JSON.stringify([`ticket:${project.id}:${t.id}`])],
   )
-  // The recents' list is the features page's own, so it is held back from the first load on: the palette
-  // opened while the page is still waiting for it is the state under test (a cached list is never pending).
+  // The recents' list is every ticket (no query: the palette's Recent reads the whole list, lanes included),
+  // so it is held back from the first load on: the palette opened while the page is still waiting for it is
+  // the state under test (a cached list is never pending).
   await page.route(
-    (url) => url.pathname === `/api/projects/${project.id}/tickets` && url.search === '?parent=root',
+    (url) => url.pathname === `/api/projects/${project.id}/tickets` && url.search === '',
     async (route) => {
       await new Promise((r) => setTimeout(r, 3000))
       await route.continue().catch(() => {})
@@ -187,7 +191,16 @@ test('fast loads draw no placeholder in the New ticket dialog or the ticket deta
   expect(onTicket).not.toContain('Loading ticket…')
   await page.goto(`/projects/${project.id}/features`)
   await page.getByRole('button', { name: 'New ticket' }).click()
-  await expect(page.getByText(/It starts with the project/)).toBeVisible()
+  // The icon is there once the project's phases have arrived. The watch holds the page clock in slow
+  // motion, and a tooltip opens on a page timer: so the test stops the slow motion, points at the icon,
+  // and moves the clock past the open delay itself. The watch has already seen the dialog's load.
+  const about = page.getByRole('button', { name: 'About Initial tasks', exact: true })
+  await expect(about).toBeVisible()
+  await watch.still()
+  await page.mouse.move(0, 0)
+  await about.hover()
+  await page.clock.runFor(1000)
+  await expect(tooltip(page)).toContainText(/It starts with the project/)
   expect((await watch.seen()).slice(onTicket.length)).toEqual([])
 })
 

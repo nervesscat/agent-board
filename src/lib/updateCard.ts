@@ -72,10 +72,30 @@ function write(memory: UpdateMemory, store: Store | null) {
   } catch {}
 }
 
-/** Records that the card was shown for `version`: not a skip, so Settings has nothing to undo. */
+/**
+ * Records that the card was shown for `version`: not a skip, so Settings has nothing to undo. Only the seen
+ * version is written: a Skip of `version` stands until the human chooses Install now for it.
+ */
 export function rememberUpdateSeen(version: string, store: Store | null = storage()): UpdateMemory {
   const memory = { ...recallUpdateMemory(store), seenVersion: version }
   write(memory, store)
+  return memory
+}
+
+/**
+ * Records an Install now for `version`: seen, and an earlier Skip of that same release is replaced by it, so
+ * the last choice counts. Another release's Skip stands.
+ */
+export function rememberUpdateInstalled(version: string, store: Store | null = storage()): UpdateMemory {
+  const before = recallUpdateMemory(store)
+  const memory = {
+    ...before,
+    seenVersion: version,
+    skippedVersion: before.skippedVersion === version ? null : before.skippedVersion,
+  }
+  write(memory, store)
+  // Settings lists the skipped release: it is told when the Skip is gone.
+  if (memory.skippedVersion !== before.skippedVersion) announce()
   return memory
 }
 

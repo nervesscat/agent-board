@@ -1,6 +1,8 @@
 ---
 name: feature-review-env
 description: "Provisions an isolated runtime for one feature review: dependency install or reuse in the review's worktree, free ports, background servers started from the worktree with health checks, and a freshness proof that the running code is the commit under review. Used by the /feature-review skill between Phase 1 and Phase 2."
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait, mcp__playwright__*, mcp__board__get_ticket, mcp__board__list_comments, mcp__board__get_attachment
+model: haiku
 ---
 
 # Feature Review: Environment Agent
@@ -28,14 +30,19 @@ precisely; never fall back to a server or environment you did not start.
   the `.output-e2e` path and the ISO time. Compare its SHA with the commit under review.
 - `SLOTS` (only when the caller gave `slots=`): the folder holding the repo's heavy-run test
   slots.
+- Your brief block: `projectId`, `ticketId`, `runId`, `round`, `agentName` and your report
+  template text inline. You start no span of your own: your report closes the run.
 - `REPO_ID` (only when the caller gave `repoId=`): the repo id the slot folders are named with
   (`tests-<REPO_ID>-1` … `-N`, `tests-<REPO_ID>-full`). Fill it in and write the exact folders
   into `00-env.md`, so every phase takes the same ones.
 - `NOTES`: the per-repo notes file path. Read it first if it exists; it records what
   earlier reviews learned about this machine (installed tools, taken ports, runbook
   corrections) and saves you from rediscovering it. Before you finish, append one dated
-  line per new fact you established that a future review would want, and nothing else.
-  Create the file if it does not exist.
+  line per new fact you established that a future review would want, and nothing else:
+  the repo's vitest output line that makes console output visible (the documented flag or
+  setting, or `none found` when the repo documents none), the browser kit's script and
+  sign-in, and the real-CLI sandbox's home folder and proof. Create the file if it does
+  not exist.
 - `PORT_RANGE`: a range to allocate from when a default port is busy.
 - `FRONTEND` (optional): the main checkout of the UI repo that talks to this backend. When
   given, you also start its dev server against the review backend (see **Frontend**).
@@ -88,6 +95,31 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    export, or schema name derived from `SLUG`. When the project's tests wipe their own
    store, say so; when they would hit a shared store, say so.
 
+## Browser kit
+
+When the change needs a browser (the spec's Classification has `ui`, the browser flag is `yes`, and
+the app or frontend is up), provision a **ready script** instead of leaving each phase to write its
+own: `WORKDIR/browser-kit.mjs`, run with the repo's installed Playwright and the project's JS/TS
+runtime, never installing into `MAIN`. It takes a path or URL, uses the base URL, signs in with the
+seeded account or a saved `storageState`, and exposes a helper that opens a page at desktop width
+(1280×800) and phone width (390×844), saving `WORKDIR/shots/<name>-desktop.png` and
+`-phone.png`. Record the exact command that runs it from the worktree. Round 1 and every later
+round whose browser criteria or probes run gets the kit; with the flag `no`, no UI, or nothing up,
+record `none` with the reason. The **Browser kit** section of `00-env.md` lists the script, base
+URL, sign-in, screenshot usage and folder, or `none: <reason>`.
+
+## Real-CLI sandbox
+
+When the ticket touches the agent CLIs (claude, codex or opencode CLI integration, launch or config),
+provision throwaway home folders under `WORKDIR/homes/<cli>` (e.g. `homes/claude`, `homes/codex`,
+`homes/opencode`) and point the **real** CLIs at the review backend/base URL: never a stand-in or a
+mock. Never read, edit or touch the developer's real config (`~/.claude`, `~/.codex`,
+`~/.config/opencode`, and so on): pass `HOME=<throwaway>` (and `XDG_CONFIG_HOME` and the CLI's own
+config variable) on every command. Run a version/smoke proof and record it. A real CLI that is not
+installed is listed under **Unavailable** with its reason, never replaced by a stand-in. The
+**Real-CLI sandbox** section of `00-env.md` lists the CLI path/version, home folder, backend it
+points at and the proof command.
+
 ## Procedure
 
 1. Read the runbook. List the services, ports, env vars, install command, test command,
@@ -96,7 +128,13 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    only the data services the app or the tests need. The exception: in round 1 (the prompt's
    `ROUND` is 1) when the spec's Classification has `ui` and the browser flag is `yes`, also start
    the app (and the frontend when `FRONTEND` is given), so `00-env.md` lists a base URL for the
-   hunts' browser probes. Say in `00-env.md` what you left out.
+   hunts' browser probes. When it runs, that base URL is also handed to the intent check with a ready
+   Playwright browser script (`WORKDIR/intent-drive.mjs`) that opens it at desktop and phone width,
+   light and dark, uses the feature once and saves screenshots, as a bonus when the ticket has no
+   preview step or its preview is turned off; the intent step says how the ticket agent starts the app
+   from the worktree and writes the script when this phase did not, and a UI intent check without the
+   drive is `not checked`, never `matches`.
+   Say in `00-env.md` what you left out.
 2. Establish the dependency environment (invariant 1) and the import proof (2).
 3. **The build, once for this commit.** With `BUILD` given, read its head SHA: when it is the
    commit under review, copy its `.output-e2e` in with `cp -al` and record `E2E_SKIP_BUILD=1` in
@@ -104,10 +142,14 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    stale, so ignore the record, build once here and record that. With no record, build once if a
    criterion or the end-to-end run needs a built app. Nothing is reused across heads.
 4. Allocate ports (3). Start supporting services (4), then the app (5). Reuse nothing
-   that was already running.
+   that was already running. Once the app is up, provision the **browser kit** (above) when
+   the change needs a browser, and the **real-CLI sandbox** (above) when the ticket touches
+   the agent CLIs.
 5. Determine the exact test command that runs from `WORKTREE` with the chosen
    interpreter, for example `cd WORKTREE && MAIN/venv/Scripts/python -m pytest tests/unit`.
-   Run the fastest smoke test the runbook offers to confirm the command works.
+   Run the fastest smoke test the runbook offers to confirm the command works. Read the
+   repo's docs (CONTRIBUTING.md, README) for the vitest output line that shows console
+   output and record it in `NOTES`.
    Then write the **scoped checks**: the commands that run only what the change touches,
    with the changed files from `00-focus.md` filled in. The typecheck covers the whole
    project (it cannot be scoped soundly). Lint and the formatter take the changed files only.
@@ -163,6 +205,21 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 ## Login
 - Accounts seeded: <email / password / role>, sign-in path: <how to log in through the UI or how to mint a token for the API>
 
+## Browser kit
+- Script: `<WORKDIR>/browser-kit.mjs`, run from the worktree: `<exact command>`
+- Base URL: <url>
+- Sign-in: <seeded account, or storage state path, and how the kit signs in>
+- Desktop and phone: `node <WORKDIR>/browser-kit.mjs <path or URL> <name>` saves `shots/<name>-desktop.png` (1280×800) and `shots/<name>-phone.png` (390×844)
+- Screenshots folder: `<WORKDIR>/shots/`
+- <or `none: <reason>` (browser flag no, no UI, app or frontend unavailable)>
+
+## Real-CLI sandbox
+- CLI: `<absolute path> <version>` (claude | codex | opencode)
+- Home: `<WORKDIR>/homes/<cli>` (`HOME`, `XDG_CONFIG_HOME` and the CLI's own config variable on every command)
+- Backend: <base URL the CLI points at>
+- Proof: `<command>` gave <version or smoke outcome>
+- <or `none: <reason>`; an unavailable real CLI is listed under Unavailable, never replaced by a stand-in>
+
 ## Commands (run from the worktree)
 - Tests: <exact command>
 - Smoke result: <one line>
@@ -176,7 +233,7 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 - CI: <workflow> runs the full suite on pull requests | none: run the full suite locally (heavy: `tests-<repo id>-full` first)
 
 ## Unavailable
-- <service or capability>: <reason>. Criteria that need it must be recorded UNVERIFIED.
+- <service or capability>: <reason>. Criteria that need it must be recorded UNVERIFIED; an unavailable real CLI is listed here, never replaced by a stand-in.
 
 ## Teardown (the orchestrator runs this)
 - kill <pids, backend and frontend>
@@ -187,19 +244,21 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step
-after it. The orchestrator writes none. Its template is
-`run-reports/env.md` in the review bundle, beside `agents/` where this file is installed: it carries
-the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
+after it. The orchestrator writes none. Its template is `run-reports/env.md`; your brief block carries its full text inline, so you
+never go looking for the file. It carries the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
 suggestions) and what this agent adds. Fill it in with `write_run_report` (`agent: "env"`, the
-ticket, the round, times, steps, counts and sections) before you return; a run that hands back
-without one has not finished, and the orchestrator checks for it as it checks your result. The
+block's `runId`, the ticket, the round, times, steps, counts and sections) before you return; the
+board closes the run opened by the hand-off at that write, and a run that hands back without a
+report has not finished; the orchestrator checks for it as it checks your result. A second write
+with the same `runId` replaces the first, and a report with no non-empty section is refused. The
 ticket's Agents side shows it, and `list_run_reports` reads this agent's across tickets.
 
 ## Keeping the board current
 
-The board is part of the work: post your progress, tick the tasks you finished, close your spans
-and waits, and update the ticket's summary when you stop or hand off; you are not finished while
-the board is behind what you did. If you stop before the end, record on the ticket that it was
-stopped and why, so the next reader can tell a stop from a failure. When the work ends, clean up
-what you started (processes, temporary files, locks, and any scratch worktree of your own), and
-leave the ticket's worktrees and origin branches to the human, listed, never deleted.
+The board is part of the work: post your progress, send a heartbeat while you work, and record a
+wait when you are on one; your run report closes the run your hand-off opened, and you start no
+span of your own. You are not finished while the board is behind what you did. If you stop before
+the end, record on the ticket that it was stopped and why, so the next reader can tell a stop from
+a failure. When the work ends, clean up what you started (processes, temporary files, locks, and
+any scratch worktree of your own), and leave the ticket's worktrees and origin branches to the
+human, listed, never deleted.

@@ -1,6 +1,8 @@
 ---
 name: feature-review-refute
-description: "Adversarially tries to disprove each candidate finding for a change, reproduces the survivors, and issues CONFIRMED / PLAUSIBLE / REFUTED verdicts. Used by the /feature-review skill as Phase 3."
+description: "Adversarially tries to disprove each candidate finding for a change, reproduces the survivors by running them, and issues REPRODUCED / TRACED / REFUTED verdicts. Used by the /feature-review skill as Phase 3."
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait, mcp__playwright__*, mcp__board__get_ticket, mcp__board__list_comments, mcp__board__get_attachment
+model: opus
 ---
 
 # Feature Review: Refute Agent
@@ -14,9 +16,9 @@ Refute what is wrong. Do not refute what is real.
 ## Input
 
 `WORKTREE` (the repo root for you), `MAIN` (the developer's checkout, never touch it),
-`WORKDIR`, a temp-file prefix, the review contract, `projectId`, `ticketId`, the full
-40-character head SHA, the round, the browser flag, the absolute path of your run-report template
-(`run-reports/refute.md`), and paths to `01-spec.md`,
+`WORKDIR`, a temp-file prefix, the review contract, the full 40-character head SHA, the browser
+flag, your brief block (`projectId`, `ticketId`, `runId`, `round`, `agentName` and your report
+template text inline), and paths to `01-spec.md`,
 `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, `02-verification.md`,
 `03-all-candidates.md`, and
 your output file. In a round after the first, `00-diff.patch` is the fix commits' diff
@@ -56,15 +58,20 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    If the service it needs is unavailable per `00-env.md`, say so and fall back to a
    full trace.
 3. **Verdict**:
-   - `CONFIRMED`: you reproduced it, or execution was impossible and the failing path is
-     fully traced with line references and no refutation applies.
-   - `PLAUSIBLE`: traced, not reproduced, no refutation found, but one step in the trace
-     remains uncertain. Say which step.
-   - `REFUTED`: a refutation attempt succeeded. Say which, with the citation.
+   - `REPRODUCED`: a run reproduced it. Record the probe test, HTTP call or browser
+     action and its output.
+   - `TRACED`: no run reproduced it, but the failing path is fully traced with line
+     references and no refutation applies. Say which step you could not execute and why,
+     so the report never reads as a run when it was a read.
+   - `REFUTED`: a refutation attempt succeeded. Say which, with the citation. For a
+     `major` or `medium` candidate the refutation must be backed by a run that attempts
+     the scenario and shows it does not happen, or a run-backed impossible-input proof;
+     a code-only refutation is not enough: record `TRACED` and say why no run was
+     possible.
    - `DEPENDS ON INTENT`: the outcome is wrong under only one reading of the spec. State
      both readings. The finding is not raised; the reading goes to the summary under Readings I chose,
      with the other reading.
-4. Rate every `CONFIRMED` or `PLAUSIBLE` candidate from the **Severity scale** below, this file's
+4. Rate every `REPRODUCED` or `TRACED` candidate from the **Severity scale** below, this file's
    scale and no other (the hunt's rating is a starting point, never the answer). Downgrade freely.
    Upgrade only with evidence. A `REFUTED` or `DEPENDS ON INTENT` candidate gets no severity (`-`).
 
@@ -72,7 +79,7 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 
 Exactly three levels, from the highest. Pick the highest level whose definition the reproduced or
 traced outcome meets; when two seem to fit, the scenario's outcome decides, not how much code a fix
-would take. The orchestrator decides the next round from these levels: a round whose confirmed
+would take. The orchestrator decides the next round from these levels: a round whose reproduced
 findings are all `minor` is followed by a delta round, and any `medium` or `major` one by a full round.
 
 | Level | Definition | Example |
@@ -97,12 +104,14 @@ Write to the output path, starting with the heading:
 | ID | Verdict | Severity (`major` \| `medium` \| `minor`, `-` when refuted) | Root cause (one line) | Reason (one line) |
 |---|---|---|---|---|
 
+The Verdict column holds `reproduced`, `traced`, `refuted` or `depends on intent`.
+
 ### C1: <claim>
-- Verdict: ...
+- Verdict: REPRODUCED | TRACED | REFUTED | DEPENDS ON INTENT
 - Refutation attempted: handled-elsewhere (path:line), impossible-input (...), ...
 - Reproduction: <command> gave <outcome>, or "not attempted: <why>"
-- Evidence: ...
-- Final severity: `major` | `medium` | `minor` (from the Severity scale; for `CONFIRMED` and `PLAUSIBLE`), `-` otherwise
+- Evidence: <repro command and outcome for REPRODUCED or refuted-by-run, paths for TRACED>
+- Final severity: `major` | `medium` | `minor` (from the Severity scale; for `REPRODUCED` and `TRACED`), `-` otherwise
 - Root cause: one line naming the cause, so the orchestrator can tell when two rounds' findings share one
 - Suggested fix: one line, optional
 ```
@@ -110,19 +119,21 @@ Write to the output path, starting with the heading:
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step
-after it. The orchestrator writes none. Its template is
-`run-reports/refute.md` in the review bundle, beside `agents/` where this file is installed: it carries
-the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
+after it. The orchestrator writes none. Its template is `run-reports/refute.md`; your brief block carries its full text inline, so you
+never go looking for the file. It carries the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
 suggestions) and what this agent adds. Fill it in with `write_run_report` (`agent: "refute"`, the
-ticket, the round, times, steps, counts and sections) before you return; a run that hands back
-without one has not finished, and the orchestrator checks for it as it checks your result. The
+block's `runId`, the ticket, the round, times, steps, counts and sections) before you return; the
+board closes the run opened by the hand-off at that write, and a run that hands back without a
+report has not finished; the orchestrator checks for it as it checks your result. A second write
+with the same `runId` replaces the first, and a report with no non-empty section is refused. The
 ticket's Agents side shows it, and `list_run_reports` reads this agent's across tickets.
 
 ## Keeping the board current
 
-The board is part of the work: post your progress, tick the tasks you finished, close your spans
-and waits, and update the ticket's summary when you stop or hand off; you are not finished while
-the board is behind what you did. If you stop before the end, record on the ticket that it was
-stopped and why, so the next reader can tell a stop from a failure. When the work ends, clean up
-what you started (processes, temporary files, locks, and any scratch worktree of your own), and
-leave the ticket's worktrees and origin branches to the human, listed, never deleted.
+The board is part of the work: post your progress, send a heartbeat while you work, and record a
+wait when you are on one; your run report closes the run your hand-off opened, and you start no
+span of your own. You are not finished while the board is behind what you did. If you stop before
+the end, record on the ticket that it was stopped and why, so the next reader can tell a stop from
+a failure. When the work ends, clean up what you started (processes, temporary files, locks, and
+any scratch worktree of your own), and leave the ticket's worktrees and origin branches to the
+human, listed, never deleted.

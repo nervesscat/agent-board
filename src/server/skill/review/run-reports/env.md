@@ -28,12 +28,16 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **round**: the review round the run belongs to (`round`); null outside a review.
 - **branch and head SHA**: `branch` and `headSha`: the branch worked and the commit it worked at.
 - **who briefed it**: `briefedBy`, the orchestrator or agent that started this run.
-- **run**: `runId`, the id the board answered when your run was recorded: the span start you began,
-  or the hand-off that briefed you (your brief gives it). With it the board takes your agent, round,
-  model, effort, start, end and duration from that run (`durationSource: measured`), and your
-  `durationMs` is kept as `reportedDurationMs`. Without it the duration is unknown
+- **the brief block**: your brief carries one block with `projectId`, `ticketId`, `runId`, `round`,
+  `agentName` and your report template's full text inline (never a path). Fill the report from it.
+- **run**: `runId`, the id in your brief block: the hand-off that briefed you, which opened the run.
+  `write_run_report` with it closes the run: the board takes your agent, round, model, effort, start, end
+  and duration from it (`durationSource: measured`), and your `durationMs` is kept as
+  `reportedDurationMs`. Start no span of your own. Without a `runId` the duration is unknown
   (`durationSource: unknown`): your `durationMs` is kept only as `reportedDurationMs`, and no start or
-  end is kept. Say in `brief` where a measured span would not be the whole story.
+  end is kept. Say in `brief` where the hand-off to this write would not be the whole story. One
+  report per run: a second write with the same `runId` replaces the first, and a report with no
+  non-empty section is refused.
 - **where the time went**: `time`, with `readingMs`, `runningMs`, `waitingMs` (locks, builds, another
   agent), `writingMs` and `otherMs`. They should add up to the duration; where the largest part went
   is worth a line.
@@ -56,10 +60,25 @@ or counted has its own field; only what needs a sentence goes in a section.
 
 ## This agent's part: what an env's report adds
 
-- **provisioning** (`provisioning`): how the runtime was provisioned (servers, ports, build, data), what
-  failed on the way and how it was fixed.
-- **freshness** (`freshness`): how freshness was proved — the commit, the build, the port, the data.
-- **counts**: `counts` with `services` and `failures`.
+- **provisioning** (`provisioning`): how the runtime was provisioned (servers, ports, build, data, the
+  browser kit and the real-CLI sandbox), what failed on the way and how it was fixed.
+- **freshness** (`freshness`): how freshness was proved — the commit, the build, the port, the data, the
+  browser kit's sign-in and the real-CLI sandbox's version/smoke proof.
+- **counts**: `counts` with `services`, `failures`, `browserKits` (the browser kits provisioned, 0 or 1)
+  and `cliSandboxes` (the real-CLI sandboxes provisioned, one per CLI used).
+
+## This agent's steps
+
+`steps` has one entry per step of your own procedure, in this order, and no other.
+
+1. Read the runbook: services, ports, env vars, install, test command.
+2. Establish the dependency environment and the import proof.
+3. Build once for this commit (or reuse the gate's build record at the same head).
+4. Allocate ports, start the supporting services, then the app.
+5. Determine the exact test command, run from the worktree.
+6. Seed, when the app is up and the project has a seed script or fixture loader.
+7. Frontend, only when one was given.
+8. Write `00-env.md` and stop, leaving the servers running.
 
 ## Where it goes
 

@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
+import { CountBadge } from '#/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger, tabsListVariants, tabsTriggerClass } from '#/components/ui/tabs'
 
 export interface Chip<K extends string> {
@@ -18,9 +19,7 @@ function ChipLabel({ label, count }: Pick<Chip<string>, 'label' | 'count'>) {
   return (
     <>
       {label}
-      {count !== undefined && (
-        <span className="ml-1.5 rounded-full bg-background px-1.5 text-xs tabular-nums">{count}</span>
-      )}
+      {count !== undefined && <CountBadge className="ml-1.5">{count}</CountBadge>}
     </>
   )
 }

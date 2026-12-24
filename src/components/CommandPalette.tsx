@@ -24,6 +24,7 @@ import {
   groupItems,
   rankItems,
 } from '#/lib/commandPalette'
+import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import { useProjects } from '#/lib/project'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
 import { stageBadge, stageOf } from '#/lib/stages'
@@ -372,22 +373,30 @@ export function CommandPalette() {
     staleTime: Infinity,
   })
 
-  // Every ticket, for the recents an empty box shows; the search itself uses the existing ticket search.
+  // Every ticket not archived, lanes included, for the recents an empty box shows: a lane opened here is
+  // remembered, so it has to resolve from the same list the search reads.
   const allTickets = useQuery({
-    ...ticketsQuery(projectId ?? 0, 'root'),
+    ...ticketsQuery(projectId ?? 0, 'all'),
     enabled: open && projectId !== null,
   })
   // `#12` searches the board for 12 (the server finds a ticket by its number); the rest of a query
   // such as `#12 deploy` is kept for the ranking, which then needs the title to match it too.
+  // The search covers every ticket not archived, lanes included, as the Recent list does.
   const number = /^#?(\d+)(?:\s+(.+))?$/.exec(debounced)
   const ticketSearch = number ? number[1]! : debounced
   const found = useQuery({
-    ...ticketsQuery(projectId ?? 0, 'root', ticketSearch),
+    ...ticketsQuery(projectId ?? 0, 'all', ticketSearch),
     enabled: open && projectId !== null && ticketSearch !== '',
-    placeholderData: keepSearchRows(projectId ?? 0, 'root'),
+    placeholderData: keepSearchRows(projectId ?? 0, 'all'),
   })
-  const ticketItems = (found.data ?? []).map((row) => ticketEntry(row, projectId!, stages, navigate))
-  const allTicketItems = (allTickets.data ?? []).map((row) => ticketEntry(row, projectId!, stages, navigate))
+  // With no search (the box is empty, or the debounce has not passed yet) `found` is the unsearched list,
+  // which shares its cache key with the Recent list: its rows are no search results, so they are not ranked.
+  const ticketItems = (ticketSearch === '' ? [] : (found.data ?? [])).map((row) =>
+    ticketEntry(row, projectId!, stages, navigate, t),
+  )
+  const allTicketItems = (allTickets.data ?? []).map((row) =>
+    ticketEntry(row, projectId!, stages, navigate, t),
+  )
 
   const startStop = useMutation({
     mutationFn: (what: 'start' | 'stop') =>
@@ -504,7 +513,11 @@ export function CommandPalette() {
         key: `page:${projectId}:${page.key}`,
         kind: 'page',
         title: t(`palette.page.${page.id}.title`),
-        subtitle: t(`palette.page.${page.id}.subtitle`),
+        // The board is named for the project's lead kind (its words), as the menu names it.
+        subtitle:
+          page.id === 'board' && project
+            ? boardLabel(leadKindOf(project.kinds, project.principalKind), t)
+            : t(`palette.page.${page.id}.subtitle`),
         keywords: words(t(`palette.page.${page.id}.keywords`)),
         run: () => navigate({ to: page.to, params: { id: String(projectId) } }),
       })
@@ -663,7 +676,7 @@ export function CommandPalette() {
         >
           <DialogTitle className="sr-only">{t('palette.search')}</DialogTitle>
           <DialogDescription className="sr-only">{t('palette.description')}</DialogDescription>
-          <div className="flex items-center gap-2 border-b px-3">
+          <div className="flex items-center gap-2 border-b px-3 focus-within:border-ring">
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <Input
               ref={input}
@@ -700,15 +713,17 @@ export function CommandPalette() {
             {searching && (
               <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
             )}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('palette.close')}
-              onClick={close}
-              className="shrink-0"
-            >
-              <X />
-            </Button>
+            <Tip content={t('palette.close')} hoverOnly>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('palette.close')}
+                onClick={close}
+                className="shrink-0"
+              >
+                <X />
+              </Button>
+            </Tip>
           </div>
           <div
             id="command-palette-list"
@@ -756,8 +771,18 @@ export function CommandPalette() {
                         )}
                         {entry.title}
                       </div>
+                      {entry.parent && (
+                        <div data-testid="palette-parent" className="truncate text-xs text-muted-foreground">
+                          {entry.parent}
+                        </div>
+                      )}
                       {entry.subtitle && (
-                        <div className="truncate text-xs text-muted-foreground">{entry.subtitle}</div>
+                        <div
+                          data-testid="palette-meta"
+                          className="min-w-0 text-xs break-words text-muted-foreground"
+                        >
+                          {entry.subtitle}
+                        </div>
                       )}
                     </div>
                     {entry.stage && (
@@ -825,12 +850,18 @@ function ticketEntry(
   projectId: number,
   stages: Project['stages'],
   navigate: ReturnType<typeof useNavigate>,
+  t: TFunction,
 ): Entry {
   const stage = stageOf(stages, ticket.status)
+  // A lane names its parent on a line of its own, so a row found under its parent's name reads as that
+  // lane; the assignee and the tags stay on the line below, which wraps rather than being cut off.
   return {
     key: `ticket:${projectId}:${ticket.id}`,
     kind: 'ticket',
     title: ticket.title,
+    parent: ticket.parent
+      ? `${t('overview.laneOf', { id: ticket.parent.id })} ${ticket.parent.title}`
+      : undefined,
     subtitle: [ticket.assignee, ...(ticket.tags ?? [])].filter(Boolean).join(' · ') || undefined,
     ticketId: ticket.id,
     keywords: [String(ticket.id), `#${ticket.id}`, ticket.assignee ?? '', ...(ticket.tags ?? [])],

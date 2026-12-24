@@ -2,11 +2,21 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import { shared } from '#/i18n'
 import { DEFAULT_STAGES } from '#/lib/constants'
 import { clock, stamp } from '#/lib/format'
+import { plainText } from '#/lib/markdownPlain'
 import { buildTimeline, type TimelineEvent, type TimelineTicket } from '#/lib/workTimeline'
+import { Markdown } from './Markdown'
 
-import { collapsedLabel, spanLabel, waitLabel, WorkTimelineBar } from './WorkTimeline'
+import {
+  collapsedLabel,
+  handoffLabel,
+  markLabel,
+  spanLabel,
+  waitLabel,
+  WorkTimelineBar,
+} from './WorkTimeline'
 
 const at = (hhmm: string, day = '2026-10-20') => `${day}T${hhmm}:00.000Z`
 
@@ -84,6 +94,50 @@ describe('segment labels', () => {
   })
 })
 
+describe('wait labels keep the note as markdown', () => {
+  it('keeps the marks and the link of a wait note in its label', () => {
+    const t = buildTimeline([...events().slice(0, 2), event('heartbeat', '10:50')], {
+      now: Date.parse(at('11:00')),
+      stages: DEFAULT_STAGES,
+      ticket: ticket(),
+      stallMinutes: 30,
+    })
+    const wait = {
+      ...t.waits[0]!,
+      note: 'waiting on **the lock** from [the runbook](https://example.com/run)',
+    }
+    const label = waitLabel(wait, t.live)
+    expect(label).toContain(': waiting on **the lock** from [the runbook](https://example.com/run)')
+    expect(plainText(label)).toContain(': waiting on the lock from the runbook')
+  })
+})
+
+describe('hand-off and mark labels keep the note as markdown', () => {
+  const tr = shared.t
+  it('keeps the marks and the link of a hand-off note in its label', () => {
+    const label = handoffLabel(
+      {
+        from: 'claude',
+        to: 'codex',
+        at: at('10:15'),
+        note: 'see **the plan** at [docs](https://example.com)',
+      },
+      tr,
+    )
+    expect(label).toContain(': see **the plan** at [docs](https://example.com)')
+    expect(plainText(label)).toContain(': see the plan at docs')
+  })
+
+  it('keeps the marks and the link of a mark note in its label', () => {
+    const label = markLabel(
+      { id: 1, kind: 'push', at: at('10:20'), note: 'check `Vec<String>` in [the log](/x)' },
+      tr,
+    )
+    expect(label).toContain(': check `Vec<String>` in [the log](/x)')
+    expect(plainText(label)).toContain(': check Vec<String> in the log')
+  })
+})
+
 describe('collapsed periods on the chart', () => {
   const day = (n: number) => `2026-11-${String(10 + n).padStart(2, '0')}`
   const moved = (time: string, d: number, from: string, to: string) => ({
@@ -122,6 +176,21 @@ describe('collapsed periods on the chart', () => {
     expect(collapsedLabel({ label: 'Blocked', start: 0, end: 90 * 60_000, open: true })).toMatch(
       /^Blocked, .* to now, 1 h 30 min, not drawn to scale$/,
     )
+  })
+
+  it('keeps a review stage name literal in the collapsed label, tooltip and accessible name', () => {
+    const start = Date.parse(at('09:00'))
+    const end = Date.parse(at('10:00'))
+    const label = collapsedLabel({ label: '**QA**', start, end, open: false }, shared.t)
+    expect(label).toContain('\\*\\*QA\\*\\*')
+    expect(plainText(label)).toContain('**QA**')
+    const html = renderToStaticMarkup(createElement(Markdown, { inline: true, children: label }))
+    expect(html).not.toContain('<strong>')
+    const shown = html
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    expect(shown).toContain('**QA**')
   })
 
   it('draws an In review chip with that label, its real times in the name and a break mark', () => {
@@ -224,5 +293,32 @@ describe('a ticket that only waits on the human', () => {
     expect(html).not.toContain('No work recorded yet')
     expect(html).toContain('data-kind="human"')
     expect(html).toContain('Waiting for a decision')
+  })
+})
+
+describe('the agent label keeps inner padding and cuts a long name inside its cell', () => {
+  it('pads the label cell on both sides, and caps the name to the cell', () => {
+    const opened = event('span_start', '09:00', { phase: 'build', agent: 'opencode/builder-832' })
+    const t = buildTimeline(
+      [
+        opened,
+        event('span_end', '10:00', { phase: 'build', agent: 'opencode/builder-832', refId: opened.id }),
+      ],
+      {
+        now: Date.parse(at('10:00')),
+        stages: DEFAULT_STAGES,
+        ticket: ticket({ status: 'done' }),
+        stallMinutes: 30,
+      },
+    )
+    const html = renderToStaticMarkup(createElement(WorkTimelineBar, { timeline: t }))
+    const labelAt = html.indexOf('data-testid="agent-label"')
+    expect(labelAt).toBeGreaterThan(0)
+    const cellOpen = [...html.slice(0, labelAt).matchAll(/<div class="([^"]*)"/g)].at(-1)
+    expect(cellOpen).toBeDefined()
+    const classes = cellOpen![1]!.split(' ')
+    expect(classes).toContain('px-2')
+    expect(classes).not.toContain('pr-2')
+    expect(html).toContain('max-w-full truncate font-medium')
   })
 })

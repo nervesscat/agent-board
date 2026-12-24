@@ -215,14 +215,17 @@ describe('in progress and carrying over', () => {
 })
 
 describe('excerpt', () => {
-  it('reads a note as one line of plain text, cut to length', () => {
-    expect(summary.excerpt('## Heading\n\n- **bold** item\n> quote with `code`\n')).toBe(
-      'Heading bold item quote with code',
-    )
-    expect(summary.excerpt('see [the PR](https://x/1) and ![shot](a.png)')).toBe('see the PR and shot')
+  it('reads a note as one inline flow, its formatting kept and cut to length', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const out = summary.excerpt('## Heading\n\n- **bold** item\n> quote with `code`\n')
+    expect(plainText(out)).toBe('Heading bold item quote with code')
+    expect(out).toContain('**Heading**')
+    expect(out).toContain('**bold**')
+    expect(out).toContain('`code`')
+    expect(summary.excerpt('see [the PR](https://x/1) and ![shot](a.png)')).toContain('[the PR](https://x/1)')
     expect(summary.excerpt('')).toBe('')
     const long = summary.excerpt('word '.repeat(100))
-    expect(long).toHaveLength(200)
+    expect(plainText(long)).toHaveLength(200)
     expect(long.endsWith('…')).toBe(true)
   })
 })
@@ -412,19 +415,18 @@ describe('needs you', () => {
     ])
     expect(s.needsYou.prs.map((p) => p.number)).toEqual([7])
     expect(s.needsYou.threads).toMatchObject([{ parentType: 'ticket', parentId: asked.id, waiting: 1 }])
-    // Both in review since before the project's 3 days: listed as waiting long, not in reviews.
+    // Both in review since before the project's 3 days: the family is listed once, as its parent, not
+    // the lane under it.
     expect(s.needsYou.reviews).toEqual([])
-    expect(s.needsYou.waitingLong).toMatchObject([
-      { ticketId: review.id, parent: null },
-      { ticketId: reviewLane.id, parent: { id: review.id } },
-    ])
+    expect(s.needsYou.waitingLong).toMatchObject([{ ticketId: review.id, parent: null }])
+    expect(s.needsYou.waitingLong.map((w) => w.ticketId)).not.toContain(reviewLane.id)
     // The tickets in progress have no work-timeline event since long before now: stalled, and counted.
     // None is lost contact: nothing is open on them.
     expect(s.needsYou.stalled.map((x) => x.ticketId).sort()).toEqual(
       [asked.id, reported.id, answered.id].sort(),
     )
     expect(s.lostContact).toEqual([])
-    expect(s.needsYou.total).toBe(4 + 3 + 1) // plus the lane in review
+    expect(s.needsYou.total).toBe(4 + 3)
     // Each stalled row carries its ticket's activity: no open span or wait, and its state.
     for (const x of s.needsYou.stalled) {
       expect(x.activity).toMatchObject({
@@ -979,7 +981,7 @@ describe('instruction changes in needs you', () => {
         changedBy: 'orch',
         role: 'orchestrator',
         createdAt: one.createdAt,
-        excerpt: 'Rules Always   run the e2e suite.',
+        excerpt: '**Rules** Always run the e2e suite.',
         revertable: false,
       },
     ])
@@ -1187,6 +1189,21 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
     expect(s.reviews.map((r) => r.title)).toEqual(['Bug in review'])
   })
 
+  it('lists the fault-tagged To do tickets of a project whose lead kind names its fault differently, after a day', () => {
+    const pid = project('waiting urgent music')
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ kinds: ['music'], principalKind: 'music' })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    const made = { status: 'todo', createdAt: ago(1.5), updatedAt: ago(1.5) }
+    const revision = ticket(pid, 'Revision', { ...made, tags: ['Revision'] })
+    const bug = ticket(pid, 'Bug', { ...made, tags: ['Bug'] })
+    ticket(pid, 'Plain', { ...made, tags: ['UI'] })
+    const s = take(pid).needsYou
+    expect(s.waitingLong.map((w) => w.ticketId).sort()).toEqual([revision.id, bug.id].sort())
+  })
+
   it('counts a ticket from its last move into the stage: moving out and back in restarts the wait', () => {
     const pid = project('waiting restart')
     const again = ticket(pid, 'Moved out and back', {
@@ -1214,11 +1231,11 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
     const s = take(pid).needsYou
     expect(s.waitingLong).toEqual([
       {
-        ticketId: lane.id,
-        title: 'Lane',
+        ticketId: parent.id,
+        title: 'Parent',
         status: 'review',
         assignee: 'builder',
-        parent: { id: parent.id, title: 'Parent' },
+        parent: null,
         review: true,
         since: ago(4),
         waitedMs: 4 * DAY,
@@ -1236,6 +1253,65 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
         lastSummary: 'Fix the importer retry',
       },
     ])
+    // The lane's wait is the family's row, never a second entry.
+    expect(s.waitingLong.map((w) => w.ticketId)).not.toContain(lane.id)
+  })
+
+  it('counts a family once in reviews: a parent and its ten lanes in review yield one entry', () => {
+    const pid = project('one review family')
+    const parent = ticket(pid, 'Family', { status: 'review', createdAt: ago(1), updatedAt: ago(1) })
+    for (let i = 1; i <= 10; i++)
+      ticket(pid, `Lane ${i}`, {
+        status: 'review',
+        parentId: parent.id,
+        prNumber: i,
+        createdAt: ago(1),
+        updatedAt: ago(1),
+      })
+    const s = take(pid).needsYou
+    expect(s.reviews.map((r) => r.id)).toEqual([parent.id])
+    expect(s.reviews[0]).toMatchObject({ title: 'Family', parent: null })
+    expect(s.total).toBe(1)
+  })
+
+  it('points a family at its parent when only a lane is in review, with the lane’s facts', () => {
+    const pid = project('lane in review')
+    const parent = ticket(pid, 'Parent', { status: 'blocked', assignee: 'claude' })
+    const lane = ticket(pid, 'Lane', {
+      status: 'review',
+      parentId: parent.id,
+      assignee: 'builder',
+      prNumber: 9,
+      createdAt: ago(1),
+      updatedAt: iso(at(7, 10)),
+    })
+    const s = take(pid).needsYou
+    expect(s.reviews).toHaveLength(1)
+    expect(s.reviews[0]).toMatchObject({
+      id: parent.id,
+      title: 'Parent',
+      status: 'review',
+      parent: null,
+      assignee: 'claude',
+      prNumber: 9,
+      updatedAt: iso(at(7, 10)),
+      stage: expect.objectContaining({ since: expect.any(String) }),
+      waitingOnHuman: false,
+    })
+    expect(s.reviews[0]!.id).not.toBe(lane.id)
+    expect(s.total).toBe(1)
+  })
+
+  it('counts a family waiting long once: the parent and its lanes are one entry', () => {
+    const pid = project('one waiting family')
+    const parent = inStage(pid, 'Parent', 'review', 4)
+    const lane = inStage(pid, 'Lane', 'review', 5, { parentId: parent.id })
+    ticket(pid, 'Lane two', { status: 'review', parentId: parent.id, createdAt: ago(4), updatedAt: ago(4) })
+    const s = take(pid).needsYou
+    expect(s.waitingLong.map((w) => w.ticketId)).toEqual([parent.id])
+    expect(s.waitingLong[0]).toMatchObject({ title: 'Parent', parent: null, review: true })
+    expect(s.waitingLong[0]!.ticketId).not.toBe(lane.id)
+    expect(s.total).toBe(1)
   })
 
   it('a review ticket past the setting is listed under waitingLong only, and the total counts each entry once', () => {
@@ -1259,5 +1335,135 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
         s.stalled.length,
     )
     expect(s.total).toBe(3)
+  })
+})
+
+describe('a menu page the layout hides', () => {
+  const ORCH = { name: 'orch', role: 'orchestrator' } as const
+  /** Saves the project's hidden menu pages (none: the defaults). */
+  const hide = (pid: number, ...pages: string[]) =>
+    projectsMod.updateProject(
+      pid,
+      { layout: pages.length ? pages.map((id) => ({ id, area: 'nav', hidden: true })) : null },
+      HUMAN,
+    )
+
+  it('empties the PR queue, the PRs done today and the PR tickets’ entries while it is hidden, and brings them back', async () => {
+    const { db, schema } = dbm
+    const prTickets = await import('./prTickets')
+    const features = await import('./features')
+    const pid = project('hidden prs')
+    const other = project('shown prs')
+    const pr = (projectId: number, number: number, over: Partial<typeof schema.prs.$inferInsert> = {}) =>
+      db
+        .insert(schema.prs)
+        .values({
+          projectId,
+          number,
+          title: `PR ${number}`,
+          url: `https://github.com/o/r/pull/${number}`,
+          author: 'ana',
+          involvesMe: true,
+          waitingOn: 'me',
+          reviewStage: 'pending',
+          hold: false,
+          open: true,
+          headRef: `b${number}`,
+          baseRef: 'main',
+          headSha: 'abc1234',
+          updatedAt: iso(at(7, 9)),
+          fetchedAt: iso(at(7, 9)),
+          ...over,
+        })
+        .returning()
+        .get()
+    for (const p of [pid, other]) {
+      pr(p, 91)
+      pr(p, 92, { open: false, closedAt: iso(at(7, 10)) })
+      pr(p, 93, { waitingOn: 'others' })
+      prTickets.openPrTickets(p, () => 'pending')
+    }
+    // PR 93's own ticket is worked on, so its decision waits on the human.
+    const row93 = db
+      .select()
+      .from(schema.prs)
+      .all()
+      .find((r) => r.projectId === pid && r.number === 93)!
+    const open = db
+      .select()
+      .from(schema.tickets)
+      .all()
+      .find((t) => t.prId === row93.id)!
+    db.update(schema.tickets)
+      .set({ status: 'in_progress', startedAt: iso(at(5, 9)) })
+      .where(eq(schema.tickets.id, open.id))
+      .run()
+    features.askDecision(
+      open.id,
+      { body: 'Ship it?', options: [{ label: 'Yes' }, { label: 'No' }], block: false },
+      'claude',
+    )
+
+    const before = take(pid)
+    expect(before.needsYou.prs.map((r) => r.number)).toEqual([91])
+    expect(before.needsYou.decisions).toMatchObject([{ ticketId: open.id, prTicket: true }])
+    expect(before.doneToday.prs.map((r) => r.number)).toEqual([92])
+
+    hide(pid, 'nav.prs')
+    const hidden = take(pid)
+    expect(hidden.needsYou.prs).toEqual([])
+    expect(hidden.needsYou.decisions).toEqual([])
+    expect(hidden.doneToday.prs).toEqual([])
+    expect(hidden.needsYou.total).toBe(before.needsYou.total - 2)
+    // Another project with the PR queue on keeps its rows.
+    expect(take(other).needsYou.prs.map((r) => r.number)).toEqual([91])
+
+    // Shown again: the same rows, at once.
+    hide(pid)
+    expect(take(pid)).toEqual(before)
+  })
+
+  it('empties the instruction and workflow changes waiting on the human while their pages are hidden', async () => {
+    const instructions = await import('./instructionsHistory')
+    const workflow = await import('./workflow')
+    const workflowHistory = await import('./workflowHistory')
+    const p = project('hidden orchestrator changes')
+    instructions.setInstructions(p, 'Always run the e2e suite.', ORCH)
+    workflow.setActivePreset(p, 'thorough', ORCH)
+    const before = take(p)
+    const [instruction] = before.needsYou.instructionChanges
+    const [change] = workflowHistory.pendingWorkflowChanges(p)
+    expect(before.needsYou.instructionChanges).toHaveLength(1)
+    expect(before.needsYou.workflowChanges).toHaveLength(1)
+
+    hide(p, 'nav.instructions', 'nav.workflow')
+    const hidden = take(p)
+    expect(hidden.needsYou.instructionChanges).toEqual([])
+    expect(hidden.needsYou.workflowChanges).toEqual([])
+    expect(hidden.needsYou.total).toBe(before.needsYou.total - 2)
+
+    // Shown again: the same pending changes, with the same review state.
+    hide(p)
+    const back = take(p)
+    expect(back.needsYou.instructionChanges[0]).toMatchObject({
+      changeId: instruction!.changeId,
+      revertable: true,
+    })
+    expect(back.needsYou.workflowChanges[0]).toMatchObject({ changeId: change!.id, reviewed: false })
+    expect(back).toEqual(before)
+  })
+
+  it('changes nothing else in the summary for a page that raises nothing, nor for an Overview card', () => {
+    const p = project('quiet pages')
+    ticket(p, 'Work in progress', { status: 'in_progress', assignee: 'claude' })
+    const before = take(p)
+    hide(p, 'nav.roadmap', 'nav.gallery', 'nav.agents', 'nav.repositories')
+    expect(take(p)).toEqual(before)
+
+    // An Overview card is a placement: the entries it shows stay in the summary.
+    hide(p, 'overview.needsYou')
+    const card = take(p)
+    expect(card.project.overview).not.toContain('overview.needsYou')
+    expect({ ...card, project: null }).toEqual({ ...before, project: null })
   })
 })

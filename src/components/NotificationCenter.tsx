@@ -1,3 +1,4 @@
+import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { Bell, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
@@ -6,8 +7,10 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { shared } from '#/i18n'
+import { Markdown } from '#/components/Markdown'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '#/components/ui/popover'
+import { useFlip } from '#/lib/motion'
 import { Progress } from '#/components/ui/progress'
 import {
   type AlertButton,
@@ -27,7 +30,10 @@ import { ALERT_GROUPS, worstSeverity } from '#/lib/alerts'
 import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
 import { formatNumber } from '#/lib/format'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { currentProjectId, useProjects } from '#/lib/project'
+import { useRepeatGuard } from '#/lib/useRepeatGuard'
+import { cn } from 'cn'
 
 /**
  * The top bar's notifications: a bell with the number of things the human should see in the project the
@@ -101,12 +107,17 @@ export function NotificationCenter() {
     if (!before || openRef.current) return
     for (const item of data) {
       if (item.source === 'notice') {
-        if (!before.keys.has(item.key)) toast(item.title, { description: item.card?.reason })
+        if (!before.keys.has(item.key))
+          toast(item.title, {
+            description: item.card?.reason ? <Markdown inline>{item.card.reason}</Markdown> : undefined,
+          })
         continue
       }
       if (item.source === 'alert') {
         if (before.keys.has(item.key) || !item.isNew) continue
-        const options = { description: item.body }
+        const options = {
+          description: item.body ? <Markdown inline>{item.body}</Markdown> : undefined,
+        }
         if (item.severity === 'problem') toast.error(item.title, options)
         else if (item.severity === 'warning') toast.warning(item.title, options)
         else toast(item.title, options)
@@ -120,7 +131,7 @@ export function NotificationCenter() {
         const { job } = item
         if (job.state === 'failed')
           toast.error(shared.t('notifications.failed', { title: job.title }), {
-            description: job.reason ?? undefined,
+            description: job.reason ? <Markdown inline>{job.reason}</Markdown> : undefined,
           })
         else {
           // The card's own line: a cleanup delete says what it did in counts, not the raw result.
@@ -135,11 +146,11 @@ export function NotificationCenter() {
         const { card } = item
         if (card.state === 'failed')
           toast.error(shared.t('notifications.failed', { title: card.title }), {
-            description: card.reason ?? undefined,
+            description: card.reason ? <Markdown inline>{card.reason}</Markdown> : undefined,
           })
         else
           toast.success(shared.t('notifications.finished', { title: card.title }), {
-            description: card.result ?? undefined,
+            description: card.result ? <Markdown inline>{card.result}</Markdown> : undefined,
           })
       }
     }
@@ -222,12 +233,16 @@ export function NotificationCenter() {
 
   const grouped = alerts.length > GROUPED_FROM
   const plain = grouped ? items.filter((item) => item.source !== 'alert') : items
+  // A row travels to its new place when one above it is dismissed or a new one arrives.
+  const list = useRef<HTMLUListElement>(null)
+  useFlip(list, items.map((item) => item.key).join(','))
 
   const view = (item: FeedItem) => {
     if (item.source === 'job' && item.job)
       return (
         <JobCard
           key={item.key}
+          flip={item.key}
           job={item.job}
           severity={item.severity}
           onDismiss={() => dismissItem.mutate(item)}
@@ -239,6 +254,7 @@ export function NotificationCenter() {
       return (
         <NoticeCardView
           key={item.key}
+          flip={item.key}
           card={item.card}
           severity={item.severity}
           onDismiss={() => dismissItem.mutate(item)}
@@ -248,6 +264,7 @@ export function NotificationCenter() {
       return (
         <TrackedCardView
           key={item.key}
+          flip={item.key}
           card={item.card}
           severity={item.severity}
           onDismiss={() => dismissItem.mutate(item)}
@@ -268,21 +285,27 @@ export function NotificationCenter() {
 
   return (
     <Popover open={open} onOpenChange={changeOpen}>
-      <PopoverTrigger
-        render={<Button variant="ghost" size="icon" className="relative shrink-0" />}
-        aria-label={t('notifications.title')}
+      <Tip content={t('notifications.title')}>
+        <PopoverTrigger
+          render={<Button variant="ghost" size="icon" className="relative shrink-0" />}
+          aria-label={t('notifications.title')}
+        >
+          <Bell />
+          {badge > 0 && (
+            <span
+              data-severity={badgeSeverity}
+              className={`absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-4 font-medium tabular-nums ${BADGE_CLASS[badgeSeverity]}`}
+            >
+              {badge}
+            </span>
+          )}
+        </PopoverTrigger>
+      </Tip>
+      <PopoverContent
+        align="end"
+        positionMethod="fixed"
+        className="max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto p-0"
       >
-        <Bell />
-        {badge > 0 && (
-          <span
-            data-severity={badgeSeverity}
-            className={`absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-4 font-medium tabular-nums ${BADGE_CLASS[badgeSeverity]}`}
-          >
-            {badge}
-          </span>
-        )}
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] gap-0 p-0">
         <div className="flex items-center gap-2 border-b px-3 py-2">
           <PopoverTitle className="text-sm font-medium">{t('notifications.title')}</PopoverTitle>
           {finished.length > 0 && (
@@ -300,7 +323,7 @@ export function NotificationCenter() {
         {items.length === 0 ? (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('notifications.empty')}</p>
         ) : (
-          <ul className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto">
+          <ul ref={list} className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto">
             {plain.map(view)}
             {grouped &&
               ALERT_GROUPS.flatMap((group) => {
@@ -376,27 +399,32 @@ function CardTitle({ card }: { card: { title: string; href: string | null } }) {
 function Dismiss({ label, onDismiss }: { label: string; onDismiss: () => void }) {
   const { t } = useTranslation()
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="-my-1 size-6 shrink-0"
-      aria-label={t('notifications.dismiss', { label })}
-      onClick={onDismiss}
-    >
-      <X className="size-3.5" />
-    </Button>
+    <Tip content={t('notifications.dismiss', { label })} hoverOnly>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="-my-1 size-6 shrink-0"
+        aria-label={t('notifications.dismiss', { label })}
+        onClick={onDismiss}
+      >
+        <X className="size-3.5" />
+      </Button>
+    </Tip>
   )
 }
 
 function JobCard({
   job,
   severity,
+  flip,
   onDismiss,
   onRetry,
   retrying,
 }: {
   job: JobState
   severity: AlertSeverity
+  /** The item's key: its row travels when the list changes order (useFlip). */
+  flip: string
   onDismiss: () => void
   onRetry: (items: DeleteItem[]) => void
   retrying: boolean
@@ -408,7 +436,7 @@ function JobCard({
       ? keptItems(deleteResults(job.result) ?? [])
       : []
   return (
-    <li className="flex flex-col gap-1.5 p-3">
+    <li data-flip={flip} className="flex flex-col gap-1.5 p-3">
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
         {job.href ? (
@@ -435,24 +463,30 @@ function JobCard({
       </Progress>
       {job.state === 'running' ? (
         <p className="text-xs text-muted-foreground" aria-live="polite">
-          {job.step ?? t('notifications.starting')}
+          <Markdown inline>{job.step ?? t('notifications.starting')}</Markdown>
         </p>
       ) : (
         <p
           role="status"
           className={
             job.state === 'failed'
-              ? 'text-xs text-destructive'
-              : 'text-xs text-emerald-700 dark:text-emerald-400'
+              ? 'text-xs break-words text-destructive'
+              : 'text-xs break-words text-emerald-700 dark:text-emerald-400'
           }
         >
-          {job.state === 'failed'
-            ? t('notifications.failedLine', {
+          {job.state === 'failed' ? (
+            <Markdown inline>
+              {t('notifications.failedLine', {
                 elapsed: elapsed(job),
                 reason: job.reason ?? t('notifications.noReason'),
-              })
-            : t('notifications.succeededLine', { elapsed: elapsed(job) }) +
-              (summaryOf(job) ? ` · ${summaryOf(job)}` : '')}
+              })}
+            </Markdown>
+          ) : (
+            <Markdown inline>
+              {t('notifications.succeededLine', { elapsed: elapsed(job) }) +
+                (summaryOf(job) ? ` · ${summaryOf(job)}` : '')}
+            </Markdown>
+          )}
         </p>
       )}
       {kept.length > 0 && (
@@ -474,22 +508,27 @@ function JobCard({
 function TrackedCardView({
   card,
   severity,
+  flip,
   onDismiss,
 }: {
   card: TrackedCard
   severity: AlertSeverity
+  /** The item's key: its row travels when the list changes order (useFlip). */
+  flip: string
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
   return (
-    <li className="flex flex-col gap-1.5 p-3">
+    <li data-flip={flip} className="flex flex-col gap-1.5 p-3">
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
         <CardTitle card={card} />
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
-      <p className="text-xs text-muted-foreground">
-        {t('notifications.youAsked', { actor: card.actor, request: card.request })}
+      <p className="text-xs break-words text-muted-foreground">
+        <Markdown inline>
+          {t('notifications.youAsked', { actor: escapeMarkdown(card.actor), request: card.request })}
+        </Markdown>
       </p>
       {card.total > 0 && (
         <Progress
@@ -506,7 +545,7 @@ function TrackedCardView({
       {card.state === 'running' ? (
         <>
           <p className="text-xs text-muted-foreground" aria-live="polite">
-            {card.step ?? t('notifications.starting')}
+            <Markdown inline>{card.step ?? t('notifications.starting')}</Markdown>
           </p>
           {card.stale && (
             <p className="text-xs text-amber-700 dark:text-amber-400">
@@ -519,13 +558,21 @@ function TrackedCardView({
           role="status"
           className={
             card.state === 'failed'
-              ? 'text-xs text-destructive'
-              : 'text-xs text-emerald-700 dark:text-emerald-400'
+              ? 'text-xs break-words text-destructive'
+              : 'text-xs break-words text-emerald-700 dark:text-emerald-400'
           }
         >
-          {card.state === 'failed'
-            ? t('notifications.trackedFailed', { reason: card.reason ?? t('notifications.noReason') })
-            : t('notifications.succeeded') + (card.result ? ` · ${card.result}` : '')}
+          {card.state === 'failed' ? (
+            <Markdown inline>
+              {t('notifications.trackedFailed', {
+                reason: card.reason ?? t('notifications.noReason'),
+              })}
+            </Markdown>
+          ) : (
+            <Markdown inline>
+              {t('notifications.succeeded') + (card.result ? ` · ${card.result}` : '')}
+            </Markdown>
+          )}
         </p>
       )}
     </li>
@@ -536,15 +583,18 @@ function TrackedCardView({
 function NoticeCardView({
   card,
   severity,
+  flip,
   onDismiss,
 }: {
   card: NoticeCard
   severity: AlertSeverity
+  /** The item's key: its row travels when the list changes order (useFlip). */
+  flip: string
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
   return (
-    <li className="flex flex-col gap-1.5 p-3">
+    <li data-flip={flip} className="flex flex-col gap-1.5 p-3">
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
         <span className="mt-0.5 shrink-0 rounded-full bg-amber-100 px-1.5 text-[10px] leading-4 font-medium tracking-wide text-amber-900 uppercase dark:bg-amber-950 dark:text-amber-200">
@@ -553,11 +603,11 @@ function NoticeCardView({
         <CardTitle card={card} />
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
-      <p className="text-xs text-muted-foreground">
-        {card.actor} · {card.body}
+      <p className="text-xs break-words text-muted-foreground">
+        {card.actor} · <Markdown inline>{card.body}</Markdown>
       </p>
-      <p className="text-xs text-muted-foreground">
-        {t('notifications.cannotWait', { reason: card.reason })}
+      <p className="text-xs break-words text-muted-foreground">
+        <Markdown inline>{t('notifications.cannotWait', { reason: card.reason })}</Markdown>
       </p>
     </li>
   )
@@ -601,7 +651,7 @@ function AlertCardView({
   const { t } = useTranslation()
   const [snoozing, setSnoozing] = useState(false)
   return (
-    <li data-severity={item.severity} className="flex flex-col gap-1.5 p-3">
+    <li data-severity={item.severity} data-flip={item.key} className="flex flex-col gap-1.5 p-3">
       <div className="flex items-start gap-1">
         <SeverityMark severity={item.severity} />
         {item.isNew && (
@@ -615,12 +665,16 @@ function AlertCardView({
         <span className="min-w-0 flex-1 text-sm font-medium">{item.title}</span>
         {item.dismissible && <Dismiss label={item.title} onDismiss={onDismiss} />}
       </div>
-      {item.body && <p className="text-xs text-muted-foreground">{item.body}</p>}
+      {item.body && (
+        <p className="text-xs break-words text-muted-foreground">
+          <Markdown inline>{item.body}</Markdown>
+        </p>
+      )}
       {item.details && item.details.length > 0 && (
         <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
           {item.details.map((line, at) => (
             <p key={at} className="break-words">
-              {line}
+              <Markdown inline>{line}</Markdown>
             </p>
           ))}
         </div>
@@ -684,15 +738,23 @@ function AlertButtonView({
   onAction: (button: AlertButton) => void
 }) {
   const { t } = useTranslation()
+  const once = useRepeatGuard()
   if (button.kind === 'link') {
-    const className = buttonVariants({ variant: 'outline', size: 'sm' })
+    const className = cn(buttonVariants({ variant: button.primary ? 'default' : 'outline', size: 'sm' }))
     // A board path stays inside the board's router; an absolute URL opens outside it.
     return button.href.startsWith('/') ? (
       <Link to={button.href as never} className={className}>
         {button.label}
       </Link>
     ) : (
-      <a href={button.href} target="_blank" rel="noreferrer" className={className}>
+      <a
+        href={button.href}
+        target="_blank"
+        rel="noreferrer"
+        // A repeat within a second (a double click, or Enter pressed again) would open a second window.
+        onClick={once()}
+        className={className}
+      >
         {button.label}
       </a>
     )

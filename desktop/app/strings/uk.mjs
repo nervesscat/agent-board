@@ -26,6 +26,8 @@ export default {
   noOutput: '(немає виводу)',
   exitedSignal: 'Її було завершено сигналом {{signal}} о {{time}}.',
   exitedCode: 'Вона завершилася з кодом {{code}} о {{time}}.',
+  tooOld:
+    'Цей Linux занадто старий для CrossBoard. Дошці потрібна glibc {{needed}} або новіша, а в цій системі glibc {{system}}, тому дошка тут не може запуститися. Встановіть CrossBoard на новішу версію Linux з glibc {{needed}} або новішою.',
   exited: 'Вона завершилася о {{time}}.',
   reasonCode: 'код виходу {{code}}',
   reasonSignal: 'сигнал {{signal}}',
@@ -41,6 +43,8 @@ export default {
   updateAvailable: '{{name}} {{version}} доступна',
   updateNotifyLocal:
     'Відкрийте, щоб дізнатися, що змінилося, і встановіть її в розділі «Налаштування», «Оновлення».',
+  updateNotifyDownload:
+    'Ця копія не може встановити оновлення сама: завантажте нову версію зі сторінки релізу.',
   updateNotifyRemote:
     'Відкрийте сторінку випуску, щоб дізнатися, що змінилося. Дошка, яку показує цей застосунок, оновлюється там, де вона працює.',
 }

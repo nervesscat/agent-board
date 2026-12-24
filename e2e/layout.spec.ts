@@ -145,6 +145,21 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   await expect(page.getByRole('heading', { level: 1, name: 'Gallery' })).toBeVisible()
   await expect(menu(page)).toHaveText(shown.filter((name) => name !== 'Folders'))
 
+  // Daily, whose page raises the report reminder, hidden the same way: it still opens by its URL.
+  await ok(
+    human.patch(`/api/projects/${project.id}`, {
+      data: {
+        layout: [
+          { id: 'nav.gallery', area: 'nav', hidden: true },
+          { id: 'nav.daily', area: 'nav', hidden: true },
+        ],
+      },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/daily`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Daily' })).toBeVisible()
+  await expect(menu(page)).toHaveText(MENU.filter((n) => n !== 'Gallery' && n !== 'Daily' && n !== 'Folders'))
+
   // Reset to default: the defaults stored as none, everywhere at once.
   await page.goto(`/projects/${project.id}/settings`)
   await layout.getByRole('button', { name: 'Reset to default' }).click()
@@ -291,8 +306,11 @@ test('dragging reorders the Overview and moves a ticket section to the other col
     starting(['Carrying over', 'Needs you', 'Agents at work', 'In progress', 'Lost contact', 'Notes']),
   )
 
-  // Home: this project's block follows its layout, another's keeps every card.
+  // Home: this project's block follows its layout, another's keeps every card. Home shows the project this
+  // page is in, so every project's block needs All projects picked first.
   await page.goto('/')
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: 'All projects' }).click()
   const block = (name: string) =>
     page.getByRole('heading', { level: 2, name, exact: true }).locator('xpath=ancestor::section[1]')
   await expect(cardTitles(block(project.name))).toHaveText(

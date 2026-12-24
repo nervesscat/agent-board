@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
@@ -12,12 +12,14 @@ import {
   type WaitReason,
 } from '#/lib/constants'
 import {
-  RUN_REPORT_AGENTS,
-  RUN_REPORT_EFFORTS,
-  RUN_REPORT_MODELS,
-  runKindOf,
-  runNameSegment,
-} from '#/lib/runReports'
+  MODEL_ID_PATTERN,
+  MODEL_ID_RULE,
+  RUN_CLIS,
+  type RunFacts,
+  runFactsOf,
+  sameFamily,
+} from '#/lib/runFacts'
+import { RUN_REPORT_AGENTS, RUN_REPORT_EFFORTS, runKindOf, runNameSegment } from '#/lib/runReports'
 import { nextTask } from '#/lib/tasks'
 import {
   buildTimeline,
@@ -29,8 +31,10 @@ import {
 } from '#/lib/workTimeline'
 import { listActors } from './actors'
 import { listAgents } from './projectAgents'
+import { recordedRun } from './runRecord'
 import { HttpError, notFound } from './http'
 import { kindOf, listStages, type Stage } from './stages'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * A ticket's work timeline: what its agents record as they work it (a span of a phase, a hand-off to
@@ -87,8 +91,181 @@ function phaseName(phase: string) {
   return (KNOWN_PHASES as readonly string[]).includes(p.toLowerCase()) ? p.toLowerCase() : p
 }
 
-/** The model and effort a run is set to on its span start or hand-off ('' when none); the run keeps them. */
-type RunSettings = { model?: string; effort?: string }
+/** The model, effort and CLI a run is set to on its span start, hand-off or heartbeat (left out: none given). */
+type RunSettings = { model?: string; effort?: string; cli?: string }
+
+/** The facts the caller sent, each as requested: a launcher or the agent said so when it started the run. */
+function factsOf(values: { model: string; effort: string; cli: string }): RunFacts {
+  return {
+    model: values.model,
+    modelSource: values.model ? 'requested' : '',
+    effort: values.effort,
+    effortSource: values.effort ? 'requested' : '',
+    cli: values.cli,
+    cliSource: values.cli ? 'requested' : '',
+  }
+}
+
+/**
+ * The facts a launcher gave the agent on its beats: each fact is the newest beat's that named it. Only the beats within
+ * the lease count: a launcher beats while the run it started is going, so a beat older than the lease belongs to a run
+ * that has ended, and a later run started by hand does not inherit its facts. The beats' `agent` is the name the beat
+ * was sent under, so a helper's beat never reaches the ticket agent's runs and the reverse.
+ */
+function launcherFacts(
+  ticketId: number,
+  agent: string,
+  now: Date = new Date(),
+): { model: string; effort: string; cli: string } {
+  const since = new Date(now.getTime() - LEASE_TTL_MINUTES * 60_000).toISOString()
+  const beats = db
+    .select({
+      model: schema.ticketEvents.model,
+      effort: schema.ticketEvents.effort,
+      cli: schema.ticketEvents.cli,
+    })
+    .from(schema.ticketEvents)
+    .where(
+      and(
+        eq(schema.ticketEvents.ticketId, ticketId),
+        eq(schema.ticketEvents.kind, 'heartbeat'),
+        eq(schema.ticketEvents.agent, agent),
+        gte(schema.ticketEvents.at, since),
+        or(
+          ne(schema.ticketEvents.model, ''),
+          ne(schema.ticketEvents.effort, ''),
+          ne(schema.ticketEvents.cli, ''),
+        ),
+      ),
+    )
+    .orderBy(desc(schema.ticketEvents.id))
+    .all()
+  const newest = (fact: 'model' | 'effort' | 'cli') => beats.find((b) => b[fact])?.[fact] ?? ''
+  return { model: newest('model'), effort: newest('effort'), cli: newest('cli') }
+}
+
+/**
+ * The facts a new run starts with: what the caller sent. An agent's own run (not briefed by a hand-off) also takes,
+ * for each fact the caller left out, what its launcher gave on its heartbeats: the launcher knows the model and the
+ * CLI it started the agent with, the agent does not. A hand-off's run (a helper) never does: its facts are its own.
+ */
+function runFactsFor(ticketId: number, agent: string, input: RunSettings, ownRun: boolean): RunFacts {
+  const launch = ownRun ? launcherFacts(ticketId, agent) : { model: '', effort: '', cli: '' }
+  return factsOf({
+    model: input.model || launch.model,
+    effort: input.effort || launch.effort,
+    cli: input.cli || launch.cli,
+  })
+}
+
+/**
+ * A launcher's heartbeat that carries facts fills the agent's open run where that run has none of them (a run's own
+ * facts, sent or recorded, are never overwritten). The run is the agent's newest span start still open.
+ */
+function fillOpenRun(ticketId: number, agent: string, facts: RunFacts) {
+  const starts = db
+    .select()
+    .from(schema.ticketEvents)
+    .where(
+      and(
+        eq(schema.ticketEvents.ticketId, ticketId),
+        eq(schema.ticketEvents.kind, 'span_start'),
+        eq(schema.ticketEvents.agent, agent),
+      ),
+    )
+    .orderBy(desc(schema.ticketEvents.id))
+    .limit(10)
+    .all()
+  // Only a span of the run the beat belongs to: an open span started before the lease is one the agent never ended.
+  const since = new Date(Date.now() - LEASE_TTL_MINUTES * 60_000).toISOString()
+  const open = starts.find(
+    (s) =>
+      // A hand-off's run is a helper's: a beat of the briefing agent (which names it when no agent is given) never fills it.
+      s.refId === null &&
+      s.at >= since &&
+      !db
+        .select({ id: schema.ticketEvents.id })
+        .from(schema.ticketEvents)
+        .where(and(eq(schema.ticketEvents.kind, 'span_end'), eq(schema.ticketEvents.refId, s.id)))
+        .get(),
+  )
+  if (!open) return
+  const set: Partial<typeof schema.ticketEvents.$inferInsert> = {}
+  if (!open.model && facts.model) Object.assign(set, { model: facts.model, modelSource: 'requested' })
+  if (!open.effort && facts.effort) Object.assign(set, { effort: facts.effort, effortSource: 'requested' })
+  if (!open.cli && facts.cli) Object.assign(set, { cli: facts.cli, cliSource: 'requested' })
+  if (Object.keys(set).length > 0) {
+    db.update(schema.ticketEvents).set(set).where(eq(schema.ticketEvents.id, open.id)).run()
+    // The run's reports take the facts it now has, whether or not the run ever ends.
+    refreshRunReports(Object.assign(open, set))
+  }
+}
+
+/** The workspaces' folders of a ticket: the CLI keys its records by the folder a run ran in. */
+function workspaceFolders(ticketId: number): string[] {
+  return db
+    .select({ path: schema.workspaces.path })
+    .from(schema.workspaces)
+    .where(eq(schema.workspaces.ticketId, ticketId))
+    .all()
+    .map((w) => w.path)
+    .filter((p) => p.trim() !== '')
+}
+
+/**
+ * Reads a run's model and CLI from the CLI's own session record (runRecord.ts) and stores what it names on the run's
+ * start row: a recorded value beats a requested one, and a recorded value is never replaced. `start` is updated in
+ * place, so a report written in the same call reads the new values. A helper's run (briefed by a hand-off) is matched
+ * by the hand-off's id, which its brief names.
+ */
+export function recordRunFacts(
+  ticket: { id: number; assignee: string },
+  start: {
+    id: number
+    at: string
+    refId: number | null
+    agent: string
+    model: string
+    cli: string
+    modelSource: string
+    cliSource: string
+  },
+  helper: boolean,
+  endAt: string | null,
+) {
+  if (start.modelSource === 'recorded' && start.cliSource === 'recorded') return
+  // An own run (no hand-off) is the ticket agent's: only its own spans are read from the top-level record, so another
+  // agent's span in the same folder (a sub-identity's, say) never takes the ticket agent's model.
+  if (!helper && start.agent !== ticket.assignee) return
+  // Nothing asked for: which CLI ran the run is unknown, and a record of the folder could be another session's. Only a helper's
+  // record (matched by the runId its brief names) is read then.
+  if (!helper && start.cli === '' && start.model === '') return
+  const folders = workspaceFolders(ticket.id)
+  if (folders.length === 0) return
+  const run = recordedRun({
+    folders,
+    cli: start.cli,
+    helper,
+    runId: helper && start.refId !== null ? start.refId : start.id,
+    startMs: Date.parse(start.at),
+    endMs: endAt === null ? null : Date.parse(endAt),
+    nowMs: Date.now(),
+  })
+  // A record of another CLI than the one the run was asked to run in is not this run's (a session of another CLI in the
+  // same folder): the requested CLI stands, and the model is not taken from that record either.
+  if (!run || (start.cli !== '' && run.cli !== '' && start.cli !== run.cli)) return
+  // With no CLI asked for, the record's model must be of the family the run asked for (an alias of the same family counts):
+  // a model of another family is another run's record in the folder, not this run's, and the requested model stands.
+  if (start.cli === '' && start.model !== '' && !sameFamily(start.model, run.model)) return
+  const set: Partial<typeof schema.ticketEvents.$inferInsert> = {}
+  if (start.modelSource !== 'recorded') Object.assign(set, { model: run.model, modelSource: 'recorded' })
+  if (start.cliSource !== 'recorded' && run.cli !== '')
+    Object.assign(set, { cli: run.cli, cliSource: 'recorded' })
+  // Nothing new (the model was recorded already, and no CLI is named): an update with no values is refused by the database.
+  if (Object.keys(set).length === 0) return
+  db.update(schema.ticketEvents).set(set).where(eq(schema.ticketEvents.id, start.id)).run()
+  Object.assign(start, set)
+}
 
 export function startSpan(
   projectId: number,
@@ -138,14 +315,14 @@ export function startSpan(
     if (taken)
       throw new HttpError(409, `hand-off ${input.runId} on #${ticketId} already has span ${taken.id}`)
   }
+  const facts = runFactsFor(t.id, agent || actor, input, input.runId === undefined)
   const event = insert(t, actor, {
     kind: 'span_start',
     agent,
     phase,
     round: input.round ?? null,
     note: clean(input.note),
-    model: clean(input.model),
-    effort: clean(input.effort),
+    ...facts,
     refId: input.runId ?? null,
   })
   // The run's id is the span start's, or the hand-off's it was started with: a run report names it.
@@ -244,6 +421,30 @@ function endRunReports(start: TicketEvent, endAt: string) {
       .run()
 }
 
+/**
+ * A run's reports take the run's facts as they stand: a report written while the run was still open keeps what the run
+ * had then, so when the run's record is read at its end, its reports take the record's facts too.
+ */
+function refreshRunReports(start: schema.TicketEvent) {
+  // The run's facts as its reports read them: the span's own, else its hand-off's (the same order as the reports).
+  const handoff =
+    start.refId === null
+      ? undefined
+      : db.select().from(schema.ticketEvents).where(eq(schema.ticketEvents.id, start.refId)).get()
+  const facts = runFactsOf(start, handoff)
+  db.update(schema.runReports)
+    .set({
+      model: facts.model,
+      modelSource: facts.modelSource,
+      effort: facts.effort,
+      effortSource: facts.effortSource,
+      cli: facts.cli,
+      cliSource: facts.cliSource,
+    })
+    .where(eq(schema.runReports.runRef, start.refId ?? start.id))
+    .run()
+}
+
 export function endSpan(
   projectId: number,
   ticketId: number,
@@ -262,6 +463,9 @@ export function endSpan(
     note: clean(input.note),
   })
   endRunReports(start, event.at)
+  // A span started with a hand-off is a helper's run; an own run is the agent's (its record is the agent's session).
+  recordRunFacts(t, start, start.refId !== null, event.at)
+  refreshRunReports(start)
   return { event, span: { id: start.id, phase: start.phase, round: start.round, ...duration(start, event) } }
 }
 
@@ -275,14 +479,15 @@ export function handoff(
   const agent = clean(input.agent) || actor
   const to = clean(input.to)
   if (!to) throw new HttpError(400, 'to is required: the agent the work goes to')
+  // The helper's run: its own facts as sent, never the briefing agent's (the launcher's facts are its own agent's).
+  const facts = runFactsFor(t.id, to, input, false)
   const event = insert(t, actor, {
     kind: 'handoff',
     agent,
     fromAgent: clean(input.from) || agent,
     toAgent: to,
     note: clean(input.note),
-    model: clean(input.model),
-    effort: clean(input.effort),
+    ...facts,
   })
   // The run a report of `to` names: the board measured its start at `at`.
   return { event, runId: event.id, at: event.at }
@@ -328,9 +533,18 @@ export function endWait(
   return { event, wait: { id: start.id, reason: start.reason, ...duration(start, event) } }
 }
 
-export function heartbeat(projectId: number, ticketId: number, input: EventBase, actor: string) {
+export function heartbeat(
+  projectId: number,
+  ticketId: number,
+  input: EventBase & RunSettings,
+  actor: string,
+) {
   const t = scopedTicket(projectId, ticketId)
-  const event = insert(t, actor, { kind: 'heartbeat', agent: input.agent, note: clean(input.note) })
+  // A beat that carries facts is a launcher's word for the agent's runs: it is kept on the beat and fills the agent's
+  // open run where that run has none (see fillOpenRun). A beat without facts is a plain heartbeat, as before.
+  const facts = factsOf({ model: input.model ?? '', effort: input.effort ?? '', cli: input.cli ?? '' })
+  const event = insert(t, actor, { kind: 'heartbeat', agent: input.agent, note: clean(input.note), ...facts })
+  if (facts.model || facts.effort || facts.cli) fillOpenRun(t.id, clean(input.agent) || actor, facts)
   const lastSignalAt = [t.createdAt, t.startedAt, event.at]
     .filter((x): x is string => !!x)
     .reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a))
@@ -345,6 +559,12 @@ export function heartbeat(projectId: number, ticketId: number, input: EventBase,
  * caller: a push, a merge or a stage move goes through whether or not its event could be written (then
  * it answers undefined).
  */
+/**
+ * A board note as it is stored: its plain text cut to 500 characters, then escaped. The cut comes first, so it never
+ * splits an escape sequence (a backslash left at the end of a note).
+ */
+export const boardNote = (plain: string): string => escapeMarkdown(plain.slice(0, 500))
+
 export function noteBoardEvent(
   ticketId: number,
   kind: BoardEventKind,
@@ -367,7 +587,7 @@ export function noteBoardEvent(
     if (!t) return undefined
     return insert(t, 'board', {
       kind,
-      note: (fields.note ?? '').slice(0, 500),
+      note: fields.note ?? '',
       fromStage: fields.fromStage ?? '',
       toStage: fields.toStage ?? '',
       fromKind: fields.fromKind ?? '',
@@ -700,17 +920,29 @@ export const eventBase = {
   agent: Name.optional(),
   note: z.string().max(500).optional(),
 }
-/** The model and effort of a run: fixed on its hand-off or span start, the refusal names the allowed values. */
-const RunModel = z.enum(RUN_REPORT_MODELS, { error: `model must be one of: ${RUN_REPORT_MODELS.join(', ')}` })
-const RunEffort = z.enum(RUN_REPORT_EFFORTS, {
-  error: `effort must be one of: ${RUN_REPORT_EFFORTS.join(', ')}`,
+/**
+ * The facts of a run, as its span start, hand-off or heartbeat gives them: the model (any CLI model id, the aliases
+ * included), the effort (low, medium or high) and the CLI it runs in. Left out, a fact is unknown or inherited (see
+ * requestedFacts). The refusal names the allowed values.
+ */
+// '' is no value (a client that sends its empty fields), as the field left out: stored as unknown, never refused.
+const RunModel = z.string().refine((v) => v === '' || MODEL_ID_PATTERN.test(v), {
+  message: `model must be a CLI model id: ${MODEL_ID_RULE}`,
 })
-const runSettings = { model: RunModel.optional(), effort: RunEffort.optional() }
+const RunEffort = z
+  .string()
+  .refine((v) => v === '' || (RUN_REPORT_EFFORTS as readonly string[]).includes(v), {
+    message: `effort must be one of: ${RUN_REPORT_EFFORTS.join(', ')}`,
+  })
+const RunCli = z.string().refine((v) => v === '' || (RUN_CLIS as readonly string[]).includes(v), {
+  message: `cli must be one of: ${RUN_CLIS.join(', ')}`,
+})
+const runSettings = { model: RunModel.optional(), effort: RunEffort.optional(), cli: RunCli.optional() }
 /** Each agent kind's fields, as the tool of that name and the REST body of that kind take them. */
 export const eventFields = {
   span_start: {
     phase: Phase,
-    round: z.number().int().min(1).max(20).optional(),
+    round: z.number().int().min(1).optional(),
     runId: z
       .number()
       .int()
@@ -722,7 +954,7 @@ export const eventFields = {
   handoff: { from: Name.optional(), to: Name, ...runSettings },
   wait_start: { reason: z.enum(WAIT_REASONS), on: On.optional() },
   wait_end: { waitId: z.number().int().optional() },
-  heartbeat: {},
+  heartbeat: runSettings,
 } as const satisfies Record<AgentEventKind, z.ZodRawShape>
 
 /** `POST /api/projects/:id/tickets/:ticketId/events`: one agent event, by its kind; a board kind is refused. */
@@ -732,7 +964,7 @@ export const EventBody = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('handoff'), ...eventBase, ...eventFields.handoff }),
   z.object({ kind: z.literal('wait_start'), ...eventBase, ...eventFields.wait_start }),
   z.object({ kind: z.literal('wait_end'), ...eventBase, ...eventFields.wait_end }),
-  z.object({ kind: z.literal('heartbeat'), ...eventBase }),
+  z.object({ kind: z.literal('heartbeat'), ...eventBase, ...runSettings }),
 ])
 
 /** Record one agent event; answers as its tool does. */

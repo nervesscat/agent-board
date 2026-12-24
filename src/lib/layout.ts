@@ -8,6 +8,8 @@
 import type { TFunction } from 'i18next'
 
 import { shared } from '#/i18n'
+import { boardLabel } from '#/lib/kindWords'
+import type { Kind } from '#/lib/kinds'
 
 /**
  * Where an element can go. The menu and the Overview are one ordered list each; a ticket's page has
@@ -82,8 +84,11 @@ type LockedId = Extract<(typeof LAYOUT_ELEMENTS)[number], { locked: string }>['i
 /**
  * An element's name in the language shown. `label` above is the English one; pass the `t` of
  * `useTranslation()` when drawing it in a component (the shared instance is what the server renders with).
+ * `lead` is the project's lead kind (`#/lib/kindWords`): the Ongoing page is named for it, every other element
+ * keeps its name. Without one the software name is given, as before.
  */
-export const layoutLabel = (id: LayoutId, t: TFunction = shared.t): string => t(`layoutEditor.element.${id}`)
+export const layoutLabel = (id: LayoutId, t: TFunction = shared.t, lead?: Kind | null): string =>
+  id === 'nav.features' && lead ? boardLabel(lead, t) : t(`layoutEditor.element.${id}`)
 
 /** Why an element is never hidden, in the language shown; undefined when it can be hidden. */
 export const layoutLocked = (id: LayoutId, t: TFunction = shared.t): string | undefined =>
@@ -147,6 +152,17 @@ export const inArea = (layout: Layout, area: LayoutArea) => layout.filter((it) =
 /** The ids of the elements that show in an area, in order. */
 export const shownIn = <A extends LayoutArea>(layout: Layout, area: A) =>
   layout.filter((it) => it.area === area && !it.hidden).map((it) => it.id) as AreaId<A>[]
+
+/**
+ * The menu pages a layout hides: the nav elements saved hidden. A locked page is never in it (the
+ * merged layout always shows it). A module's alerts and reminders are kept back while its page is here.
+ */
+export const hiddenPages = (layout: Layout): Set<AreaId<'nav'>> =>
+  new Set(
+    layout.flatMap((it) =>
+      it.area === 'nav' && it.hidden && !layoutElement(it.id).locked ? [it.id as AreaId<'nav'>] : [],
+    ),
+  )
 
 /** The ids an area takes by default (a ticket's sections: those of both columns). */
 export type AreaId<A extends LayoutArea> = A extends 'ticket.main' | 'ticket.side'

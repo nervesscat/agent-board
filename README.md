@@ -29,6 +29,8 @@ The desktop app runs the board in a window of its own: no checkout, node or pnpm
   [.deb](https://github.com/nervesscat/agent-board/releases/latest/download/agent-board_amd64.deb),
   [.rpm](https://github.com/nervesscat/agent-board/releases/latest/download/agent-board.x86_64.rpm),
   [pacman](https://github.com/nervesscat/agent-board/releases/latest/download/agent-board.pacman).
+  It needs Ubuntu 20.04 or newer, or another Linux with glibc 2.31 or newer (the Linux section, below,
+  says what the app checks and what to do on an older system).
   The desktop app's Linux section, below, says how to install each on your distribution.
 
 The [latest release](https://github.com/nervesscat/agent-board/releases/latest) has every package,
@@ -290,8 +292,11 @@ run by hand. The data folder and `config.env` stay as they are. These settings a
 `config.env`. The update state and its actions are on the board's API (`/api/updates`) for the
 signed-in human only: an agent's token gets 403, so no agent can start an install. A board not inside
 the app has no updater: it checks for releases itself and its Updates section says how to update it
-(Running the board, above). A copy run from an unpacked folder (`win-unpacked`, `linux-unpacked`) cannot
-update itself and says so.
+(Running the board, above). A copy the app cannot install over itself checks for releases the same way,
+and shows the same card, notice and release notes, but offers **Download** in place of the install: the
+Windows installer, or the AppImage on Linux (the release page lists every package). That is a copy run
+from an unpacked folder (`win-unpacked`, `linux-unpacked`, or an AppImage extracted and run as
+`squashfs-root/AppRun`), or one in a folder the app cannot write to. A run from source checks nothing.
 
 **What it runs.** The app starts the board on `127.0.0.1` in production, as `pnpm start` does (it
 always asks who is signed in), waits until it answers, and opens a window on
@@ -383,22 +388,39 @@ settings too.
 
 The same app, packaged for Linux x64 in four forms: an AppImage (any distribution), a `.deb`
 (Debian, Ubuntu), an `.rpm` (Fedora, openSUSE) and a pacman package (Arch, Omarchy). It behaves as on
-Windows (above), with the differences below. Build them on Linux, from a checkout:
+Windows (above), with the differences below. Build them on Linux, from a checkout (Docker is needed:
+the packaged `better-sqlite3` is compiled in a container, see below):
 
 ```
-sudo apt install rpm libarchive-tools   # Debian/Ubuntu: rpmbuild for the .rpm, bsdtar for the pacman package
+sudo apt install rpm libarchive-tools binutils cpio   # Debian/Ubuntu: rpmbuild for the .rpm, bsdtar for the pacman package, objdump for the glibc floor check, cpio for reading the .rpm
 pnpm install
 pnpm desktop:package   # desktop/dist/agent-board-<version>-x86_64.AppImage, agent-board_<version>_amd64.deb,
                        # agent-board-<version>.x86_64.rpm, agent-board-<version>.pacman and linux-unpacked/
 pnpm desktop:smoke     # the unpacked app's smoke test; under a display, or xvfb-run -a pnpm desktop:smoke
 ```
 
-(Fedora: `sudo dnf install rpm-build bsdtar`; Arch: `sudo pacman -S rpm-tools libarchive`.) The
+(Fedora: `sudo dnf install rpm-build bsdtar`; Arch: `sudo pacman -S rpm-tools libarchive binutils cpio`.) The
 script prints the four packages' paths at the end. Only x64 is built: `--arch arm64` is refused.
+
+**Minimum system.** Ubuntu 20.04 or newer, or another Linux with glibc 2.31 or newer (only Ubuntu 20.04 is
+tested). The board's own server on Linux (`pnpm start`, `pnpm dev`) loads better-sqlite3 from GitHub's prebuilt binary for the Node
+version in use, and that binary needs glibc 2.29 for Node 24 and 2.34 for Node 26: on an older system the start stops and
+says so in plain words, with the command that builds the driver on that machine (`scripts/nodeNative.mjs`). Electron's own
+binaries need glibc 2.25 at most (measured on Electron 42), and every ELF file in the packed app and in
+each package is held to that floor: `pnpm desktop:package` checks them after it packs them (`desktop/glibcFloor.mjs`)
+and fails on a symbol above it, and the CI and release jobs run the same check on the packages they publish. A native module is therefore compiled in a `manylinux_2_28` container (glibc 2.28,
+pinned by digest in `desktop/linuxDriver.mjs`), not with the host's compiler: `pnpm desktop:package` on
+Linux needs Docker for that, and the packaged `better-sqlite3` has no symbol above GLIBC_2.14. The install
+is checked in an Ubuntu 20.04 container by `desktop/linux/floor-test.sh`, which is run by hand: no CI job runs it. A system older than the floor cannot start the packaged app: Electron's own loader stops it before any of the app's code runs (Electron needs glibc 2.25, and the loader's line is all that shows). The dialog in plain words (the glibc the board needs, the glibc the system has, and to install CrossBoard on a newer release) is for the board's server finding a native module that needs a newer glibc than the system has; the packaging holds the driver to the floor, so that dialog is for a build the floor check did not pass.
 `desktop/linux/docker-test.sh all` builds them in a `node:24-bookworm` container instead, from what
 is committed, and installs and checks each in a container of its distribution (Docker only, Windows
 included). CI does the same on every pull request: the `desktop-linux` job keeps the four as the
 `agent-board-linux` artifact.
+
+The Docker build (`desktop/linux/docker-test.sh build`) never mounts the Docker socket into a container that runs
+`pnpm install`, since the install scripts of the dependencies would then reach the host's Docker. The driver is built in
+a container of its own, from a script the package container wrote, and `pnpm desktop:package` takes that binary through
+`AGENT_BOARD_LINUX_DRIVER`; the binary is checked against the same floor and ceiling before it is used.
 
 **Installing**, by distribution (each pulls in what Electron needs from the distribution's own
 repositories, and installs the app in `/opt/CrossBoard` with `agent-board` on `PATH`, a CrossBoard
@@ -410,11 +432,13 @@ entry in the applications menu and its icons):
 - **Arch, Omarchy:** `sudo pacman -U ./agent-board-<version>.pacman`
 - **Any other, or no root:** the AppImage. `chmod +x agent-board-<version>-x86_64.AppImage` and run
   it. It brings Electron but not what Electron needs from the system (GTK 3, NSS, GBM, ALSA, which a
-  desktop has), and needs FUSE 2 (`libfuse2` on Debian/Ubuntu, `fuse2` on Arch, `fuse-libs` on Fedora); without
-  it, `--appimage-extract` unpacks it into `squashfs-root/`, and `squashfs-root/AppRun` starts it
-  (not `squashfs-root/agent-board`: `AppRun` adds `--no-sandbox` where the system blocks user
-  namespaces, as Ubuntu 24.04 does, and without it Electron stops at start). It adds nothing to the
-  menu by itself.
+  desktop has), and needs FUSE 2 (`libfuse2` on Debian/Ubuntu, `fuse2` on Arch, `fuse-libs` on Fedora). Without
+  FUSE, run it with `./agent-board-<version>-x86_64.AppImage --appimage-extract-and-run`: the AppImage
+  runs without FUSE, and the app still knows its own file, so it updates itself in place. Do not start
+  an unpack with `--appimage-extract`: that copy has no file the app can replace, so it offers its download
+  instead (if you extract it anyway, start `squashfs-root/AppRun`, not `squashfs-root/agent-board`: `AppRun`
+  adds `--no-sandbox` where the system blocks user namespaces, as Ubuntu 24.04 does). It adds nothing to
+  the menu by itself.
 
 None is signed. Each updates itself from Settings, Updates, as on Windows (Updating, above), and installing
 a newer one over it by hand works too, the data kept:
@@ -1005,8 +1029,7 @@ work itself:
 /api/projects/:id/resume-template` with `{"template": "claude-code"}`), and the human's Off sets `null`. The
   board builds the command line itself: the only values that vary per run are the model (`haiku`,
   `sonnet`, `opus`) and the effort (`low`, `medium`, `high`), chosen for each run from the asking run's
-  recorded ones, else from the ticket's complexity (low: haiku, medium; mid: haiku, high; high and max: opus,
-  high). The resumed run gets the project's instructions and is pointed at `get_workflow`. A command the
+  recorded ones, else from the ticket's complexity (haiku at every complexity: low: medium; mid, high and max: high). A Codex resume at high and max takes opus whatever the asking run recorded, since Codex cannot start subagents. The resumed run gets the project's instructions and is pointed at `get_workflow`. A command the
   human set wins over the template. The ticket's Resume card shows the template, the model, the effort and
   why they were chosen. The agent's session is read from the CLI's own record once, when its decision card is
   posted, and saved on the card's row; the answer resumes that session if its record is still there and at
@@ -1018,6 +1041,52 @@ work itself:
 - **Restarts**: the process is detached and survives the board stopping. When the board starts it
   closes the rows whose process is gone (marked finished with the exit status unknown) and goes on
   watching, and timing out, the ones still running. Logs are in `data/logs/resumes`.
+
+## Running agents
+
+One launcher command takes a batch of tickets and keeps at most N agents running per model, instead
+of starting every agent at once; N is the human's setting (a config file beside the launcher, four
+per model by default). A freed slot starts the next waiting ticket of that model. The whole batch
+is checked before anything starts: an unknown model, a missing prompt, a worktree that is not a
+checkout or the same ticket twice refuses the batch and starts nothing.
+
+Before each start the launcher reads the CLI's own limit state from the `rate_limit_event` lines
+in the stream-json logs of recent runs. While a window for a model is rejected, or its utilization
+is at or above the configured use (0.85 by default), new starts of that model are held until the
+window's reset time; other models keep starting. One line is printed when a model starts being
+held, not one per check.
+
+A run that ends on a 429 resumes the same session after the window's reset, and a run that ends on
+a 529 is retried on the same session after a short delay; with a fallback model set for that model
+it resumes at once on the fallback instead. The resume is a new run with its own log, and it is
+written on the ticket: the exit (429 or 529), the model, whether it waited and until when or the
+fallback model, and the session id. A run that has used its resume budget, or ends on another
+error, is marked failed.
+
+A launch that produces no session within 30 seconds is killed with its process group, retried
+once, and then posted on the ticket as a failed launch quoting the CLI's last error line, so a bad
+prompt fails loudly instead of leaving a ticket waiting. The queue goes on with the other tickets.
+
+When the launcher runs as root it runs the CLI as the ordinary user named in its config
+(`launcher.conf` sets `agent`); `--no-user` or an empty `user` line runs it as the current user, for
+tests. The launcher hands that user the ticket's worktree, its review folder and the shared git
+metadata it needs (ACLs on the repository's common directory), so no agent command can touch a
+device file or the main checkout's working files. All tickets share that one ordinary user, so an
+agent can read and write another ticket's worktree and review folder. The prompt is passed as the
+command's argument and standard input is a closed pipe, never a device file.
+
+One `events.log` line is written per run, the same one whether the run came from the queue or from
+the single-run heartbeat:
+
+```
+2026-12-17 09:33 AM | #123 | ok | 123: in review, PR #... | model=<model> | run=843s | exit=completed
+```
+
+The first columns are what the earlier lines carried: the time, the ticket, `ok` or `ERROR` and the
+first 220 characters of the report (newlines as spaces), or `no report (killed or crashed)` when
+there is no result line. The last three carry the run's model, its whole seconds from start to end
+(`?` only when the start is unknown) and how it ended: `completed`, `429`, `529`, `error`,
+`no-result` or `no-session`.
 
 ## Attaching files
 
@@ -1111,7 +1180,11 @@ The Layout section of the Settings page's project tab arranges what the project 
 menu, the cards of its Overview (and of its block on Home) and the sections of a ticket's page, in
 its main or its side column. Each is a tile on a small picture of those pages: its switch hides it,
 dragging it or its arrows move it, and Save applies it to everyone; Reset to default goes back to the
-defaults. A hidden page leaves the menu but still opens by its link. The Overview's cards are Needs you,
+defaults. A hidden page leaves the menu but still opens by its link. While a page is hidden its module
+raises no alerts and runs no background work of its own (the PR queue's refreshes, report reminders and
+generation retries, preview alerts, cleanup alerts and the like), summaries, the inbox and the feed leave
+its entries out, and its MCP tools refuse with an error saying why; a person who opens the page by its
+link may still act on it. The Overview's cards are Needs you,
 Agents at work (one tiny pixel-art pet per agent on a ticket right now, read from the live work, each linking to its ticket, in a grid on a wide screen and a column on a phone),
 In progress, Done today, Next, Carrying over and Notes: the project's short shared facts (a command, a
 path, a rule, a reminder), pinned first, edited in place or in its manage dialog. The landing page, the board and
@@ -1136,8 +1209,11 @@ answers 400.
   hunts), Standard (the full cycle: spec, build, gate, review rounds with spec, environment, verify,
   two independent hunts, refute and a merge check, then the intent check, PR, CI, preview and hand-off;
   the default, and what a board that never opens the page runs), Thorough (Standard plus a
-  test-writing pass, a security hunt and the intent check at the end of every round, and one more round
-  at every level above low) and Maximum (Thorough plus a second, independent spec, a second full review
+  test-writing pass, a security hunt and the intent check at the end of every round (on the plan after
+  the spec, and on the result with the running result driven on a UI ticket — the preview, or the app
+  the ticket agent starts from the worktree when no preview runs before the check; its likely push-backs
+  carry their evidence, a screenshot on a UI result or a file line or excerpt otherwise), and one more
+  round at every level above low) and Maximum (Thorough plus a second, independent spec, a second full review
   of every round by a different agent, and high effort on every agent). The project has one active
   preset, set on the project's Workflow page (the menu entry after Team): a vertical graph of nodes,
   one for every step, joined by arrows from top to bottom. The review step opens into its round: its
@@ -1317,16 +1393,21 @@ minute apart (and shortly after start); a condition that stops holding resolves 
 returns later is new again, with its snooze and dismissal cleared (a type can keep the dismissal for
 good, "do not ask again"). A check that fails or takes over ten seconds is logged and its alerts are
 left as they are, as are those of a check that cannot tell yet (`StateUnknown`: the release check has
-not answered since a restart, say), without a log line. An alert with no project is board-wide and shows in every project. Only the human
+not answered since a restart, say), without a log line. An alert with no project is board-wide and shows in every project. A project hiding a menu page in its layout raises none of that page's module's alerts, and the feed leaves them out until it is shown again. Only the human
 sees and acts on alerts: an agent's list has its own jobs and cards only, and an agent that calls an
 action route gets 403. Agents still read and dismiss their cards with the MCP tools
 `list_notifications` and `dismiss_notification`.
 
 Every alert type is one entry of the registry (`src/server/alerts/registry.ts`) in the file of its
 group: `setup.ts`, `work.ts`, `machine.ts` or `housekeeping.ts`. It names its group, label, one-line
-description for the mute list, scope (per project or board-wide), a `check` that returns the alerts
-that hold right now, the handlers of its action buttons, its snooze options, and whether it can be
-dismissed. A test adds a type with `registerForTest`.
+description for the mute list, scope (per project or board-wide), `module` (the menu page whose module
+raises it, as a `nav.*` layout id; `null` only for a board-wide alert or a project alert that belongs to
+no single page), a `check` that returns the alerts that hold right now, the handlers of its action
+buttons, its snooze options, and whether it can be dismissed. A test adds a type with `registerForTest`.
+Every hideable `nav.*` element of the layout (`src/lib/layout.ts`) declares its module's background work
+and alert types in `MODULE_WORK` (`src/server/moduleWork.ts`): a new page adds its entry, even with
+`jobs: []` and `checks: []`, and a new alert type names its module; tests check both registers and that a
+hidden page's jobs and alerts do not run for that project while they do for one that shows it.
 
 The alerts the board raises today, by group (a type that only fits some boards says when; each can be
 muted per project):
@@ -1412,6 +1493,31 @@ a Timeline card with the same bar and the list of events.
   wrapped command. `scripts/board-beat.test.mjs` covers it with a fake clock, a stub board and the
   script as a real process.
 
+### Which model and CLI ran a step
+
+Each run (a span, or a hand-off's sub-agent) keeps three facts: the **CLI** it ran in (`claude`, `codex` or
+`opencode`), the **model** (the CLI's model id, such as `claude-haiku-5-5`, `gpt-5-codex` or `opus`) and the
+**effort** (`low`, `medium` or `high`). Each fact says where it came from (the effort only ever as requested):
+
+- **recorded**: read from the CLI's own session record on this machine, when the run ends or its report is
+  written. It beats a requested value. Claude Code is read from its session (the ticket agent's run) and from
+  the sub-agent's transcript of a helper, matched by the `runId` its brief names (`runId: <n>`). OpenCode is read
+  from its store (version 2.2.7). Codex's record is not read yet, so its runs stay requested.
+- **requested**: what a launcher or the agent passed: `cli`, `model` and `effort` on a span start, a hand-off or
+  a heartbeat. A beat's facts reach the runs that start while its beats are live (within ten minutes of the last
+  beat), and fill the agent's open run (one started within the last ten minutes) where that run has none.
+  `scripts/board-beat.mjs` sends them with `--cli`, `--model` and `--effort` (or `BOARD_CLI`, `BOARD_MODEL` and
+  `BOARD_EFFORT`). The launcher that starts an agent is not part of this repository: it passes these to the beat
+  it runs beside the agent.
+
+A model nobody gave or recorded reads as **unknown**; an effort or a CLI nobody gave or recorded is left out of its
+line. Nothing is guessed from the agent's name or the complexity table. A helper's run never takes the briefing agent's facts. A run report takes its facts from its run only; a
+model in the report's own body is not stored. Runs stored before this was kept read their model as requested.
+
+The ticket page shows the model, effort and CLI of each step (the span's dialog and each run report) and the
+ticket's last run. A requested value is marked "requested", with what that means behind an info icon in the full line;
+the run list in the Reports window shows the word, and the row opens the full line.
+
 ## REST API
 
 All routes need the board's session cookie or `Authorization: Bearer <token>` (Signing in, above),
@@ -1493,7 +1599,7 @@ one (`\t`, `\n`, `\r`, `\b`, `\f`) the string silently changes. `\u005c` survive
 | DELETE | `/api/projects/:id/repos/:repoId` | an agent removes a repo of its own project (MCP `delete_repo`), as the Repositories page's Remove does: its run configs, PR rows and their PR tickets go, tickets stay and take their next repo as primary, the checkout on disk is untouched; answers the removed repo; 403 for another project's repo, 404 for an unknown one |
 | PUT          | `/api/tickets/:id/repo` `{repoId, baseBranch?}`                                                                     | moves the ticket onto another repo of its project at once, as its primary (MCP `set_ticket_repo`): its base branch becomes the repo's unless given; a repo it already spans (in `repos`) becomes the primary with its own branch, base and PR, the old primary staying among its repos; logged in its activity; a repo of another project or a PR's own ticket is 400, an unknown ticket or repo 404                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | POST         | `/api/tickets/:id/claim` `{branch?, as?}`                                                                           | assign to the caller (or the project agent it works as) and start it; answers with the ticket row (read its `summary` with GET `/api/tickets/:id`); 409 if reserved for another agent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| PUT/GET      | `/api/tickets/:id/summary` `{body, change?, attachmentIds[], as?}`                                                  | the ticket's summary, on top of the feed's Main tab and what the Summary phase reads: each PUT writes a new version (`change`, one line, required from the second; `as` agents only), bumps the ticket and reaches the inboxes like a new post · GET: `{summary, versions[]}`, every version newest first with `body`, `change`, `at`, `by`, `via`, `attachments`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| PUT/GET      | `/api/tickets/:id/summary` `{body, change?, attachmentIds[], as?}`                                                  | the ticket's summary, on top of the feed's Main tab and what the Summary phase reads: each PUT writes a new version (`change`, one line, required from the second; `as` agents only), bumps the ticket and reaches the inboxes like a new post · GET: `{summary, versions[]}`, every version newest first with `body`, `change`, `at`, `by`, `via`, `attachments`; for a parent with lanes the summary is the family's gallery: every lane's result side by side (title and id, branch/PR, one line of what it does, preview link and/or screenshot file, what to try), the lanes' screenshots in `files`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | GET          | `/api/tickets/:id/git`                                                                                              | branch + workspaces, live from git (`repos[]`: each repo of the ticket, the primary first, with its `branch`, `baseBranch`, `info` and `pr`; each workspace with its `repo`), each with `reach` (merged/rebased/edited/unique vs its base chain) and `push`; `includes[]` (only with `?includes=1`): open tickets whose unmerged work its branch holds (their commits, or a copy of them) but that git cannot prove are theirs, so the board added no need for them (the ticket page shows each as a row with "Add as a need"; the answer is kept until a branch or a ticket changes)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | GET/POST     | `/api/projects/:id/push` · `/api/projects/:id/push/refresh`                                                         | whether each ticket in work has its branch on origin (`push`: below), one batch of git per repo · fetch origin now, then the same                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | GET          | `/api/projects/:id/cleanup?reach=0`                                                                                 | closed tickets still holding workspaces, branches, worktrees or running previews, each branch with `reach`, `remoteReach`, `protected` and `can` (what may be deleted: `local` by the human or an agent, `worktrees` and `remote` by the human alone); `reach=0` skips the merge checks; `repos` says which git could not read; `uploads` counts the unattached ones                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -1555,9 +1661,9 @@ one (`\t`, `\n`, `\r`, `\b`, `\f`) the string silently changes. `\u005c` survive
 | GET          | `/api/projects/:id/reviews`                                                                                         | results                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | GET          | `/api/projects/:id/reviews/results?pr=&sha=&repoId=` · `/api/reviews/results/:id`                                   | results without summaries · one in full                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | POST         | `/api/projects/:id/reviews/results`                                                                                 | post a result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| GET          | `/api/summary?projectId=`                                                                                           | the Home and Overview summary: what waits on the human (`needsYou`; its `humanWaits`: each open wait on the human on an active ticket, `{waitId, ticketId, ticketTitle, status, assignee, parent, agent, note, since}`, none when the ticket already has an open decision card; its `blockedTasks`: each blocked task with its reason and ticket, none on a done, cancelled or archived one; its `instructionChanges`: an orchestrator's changes of the instructions not reviewed or reverted yet; its `stalled`: each stalled ticket with `lastAgent`, `lastBy` and `lastFrom` as on a ticket's `stalled`), in progress (with `blockedTasks` and `activity`: its open spans `{phase, agent, since}`, its open waits `{reason, agent, on, since}`, `lastHeard` and `lastClosedSpan`, the span that ended last, so a stall says when its work ended), done today, next, carrying over, `reportDue` (every project without `projectId`); a PR's own ticket is in none of these lists, but its decisions and threads waiting on the human are `needsYou` rows (`prTicket: true`)                                          |
+| GET          | `/api/summary?projectId=`                                                                                           | the Home and Overview summary: what waits on the human (`needsYou`; its `humanWaits`: each open wait on the human on an active ticket, `{waitId, ticketId, ticketTitle, status, assignee, parent, agent, note, since}`, none when the ticket already has an open decision card; its `blockedTasks`: each blocked task with its reason and ticket, none on a done, cancelled or archived one; its `instructionChanges`: an orchestrator's changes of the instructions not reviewed or reverted yet; its `stalled`: each stalled ticket with `lastAgent`, `lastBy` and `lastFrom` as on a ticket's `stalled`), in progress (with `blockedTasks` and `activity`: its open spans `{phase, agent, since}`, its open waits `{reason, agent, on, since}`, `lastHeard` and `lastClosedSpan`, the span that ended last, so a stall says when its work ended), done today, next, carrying over, `reportDue` (every project without `projectId`); a PR's own ticket is in none of these lists, but its decisions and threads waiting on the human are `needsYou` rows (`prTicket: true`); `needsYou.reviews` and `needsYou.waitingLong` list each family (a top-level ticket and its lanes) once: the top-level ticket's row, never its lanes as separate items. Approving a top-level ticket with lanes closes its non-closed lanes into the last done stage; a parent with lanes carries the family's one hand-off (its summary is the gallery of the lanes' results side by side, the lanes' screenshots in its files) and its lanes do not sit in review on their own                                          |
 | GET          | `/api/daily?date=YYYY-MM-DD&projectId=`                                                                             | the day's activity, every write in order (one project's with `projectId`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| GET/PATCH    | `/api/projects/:id/report-settings`                                                                                 | how the project's report is made: `prompt`, `template` (headings in order; `""` is the default), `cadence` `off` · `daily` (on `workdays`, ISO 1–7) · `weekly` (on `weekday` 1–7), `shiftStart`–`shiftEnd` (HH:MM; due at the end), `alertMinutes`, `format` `text`/`file`; `pending` agent changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| GET/PATCH    | `/api/projects/:id/report-settings`                                                                                 | how the project's report is made: `prompt`, `template` (headings in order; `""` is the default), `enabled` (on/off; the schedule is kept while off), `cadence` `daily` (on `workdays`, ISO 1–7) · `weekly` (on `weekday` 1–7) (`off` still taken as `enabled` false), `shiftStart`–`shiftEnd` (HH:MM; due at the end), `alertMinutes`, `format` `text`/`file`; `pending` agent changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | GET          | `/api/projects/:id/report-settings/changes?field=` · `/api/report-settings/changes/:id`                             | every change of the prompt or template, newest first, with the old and new value and who · one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | POST         | `/api/report-settings/changes/:id/accept` · `/revert`                                                               | keep an agent's change · put the field back as it was (humans only)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | GET/POST     | `/api/projects/:id/reports?from=&to=` · `{period?, body?, attachmentIds[]}`                                         | periods newest first with `status` done/missing/upcoming/off, the latest report, `generating` and `generateError` · post one (a newer version; the old ones are kept)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -1634,7 +1740,12 @@ for `git fetch --prune origin`, which only refreshes the checkout's copy of orig
   `data/`. `desktop/linux/install-test.sh` checks an installed package in a throwaway container of its
   distribution (the smoke test on the installed folder, the desktop entry and icons, the XDG folders,
   the WM_CLASS, uninstalling), and `desktop/linux/docker-test.sh` runs the build and all of it in
-  Docker (Install, Linux).
+  Docker (Install, Linux). `desktop/linux/floor-test.sh <deb> <Node build of better-sqlite3>` installs the
+  .deb in an Ubuntu 20.04 container, starts its server headless and checks `/api/health`, then reproduces
+  the GLIBC failure the floor prevents: a Node build whose prebuild needs more than glibc 2.31 (Node 26's needs GLIBC_2.34; Node 24's needs 2.29 and loads on Ubuntu 20.04), so the server must not start.
+  On Windows the same packaging step (`pnpm desktop:package`) reads the DLL imports of every native module (its import table; delay-loaded imports are not read)
+  (`desktop/peImports.mjs`) and fails on one that is not KERNEL32 or the C runtime: a prebuilt binary is
+  downloaded there too, from GitHub, and this catches a module that imports a DLL the app does not ship with; it does not catch a newer function inside KERNEL32, which is not a DLL name.
 - **CI** (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): install, typecheck,
   lint, migrations, unit tests, build, then the e2e suite on Chromium; when something fails, the
   Playwright report and traces are uploaded as the `playwright-report` artifact. A second job, on

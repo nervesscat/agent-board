@@ -7,6 +7,7 @@ import path from 'node:path'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { plainText } from '#/lib/markdownPlain'
 import type { DeleteItem, DeleteResult } from './cleanupActions'
 import type { JobState } from './jobs'
 import type { PreviewRunner, Proc } from './managedPreview'
@@ -1307,6 +1308,24 @@ describe('links in a worktree that lead out of it', () => {
     }
     for (const dir of fs.readdirSync(tmp).filter((d) => d.startsWith('outside-')))
       fs.rmSync(path.join(tmp, dir), { recursive: true })
+  })
+
+  it('reads a removed link and its path back as written, with no backslash in a path with _api', async () => {
+    const { 'feat/api1': sha } = land(['feat/api1'])
+    git('worktree', 'add', '-q', wt('_api1'), 'feat/api1')
+    const target = outside('api1')
+    linkDir(target, path.join(wt('_api1'), 'node_modules'))
+    expect(gitIn(wt('_api1'))('status', '--porcelain')).toBe('')
+    const t = done('api1', 'feat/api1')
+
+    const r = await delTrees(t.id, 'feat/api1', sha)
+    expect(r).toMatchObject({ ok: true, outcome: 'deleted' })
+    const line = activity(t.id)
+      .split('\n')
+      .map((x) => plainText(x))
+      .find((x) => x.startsWith('removed the link'))!
+    expect(line).toContain(`removed the link ${r.unlinked[0]!.path} to ${r.unlinked[0]!.target}`)
+    expect(line).not.toContain('\\')
   })
 
   it('removes an ignored node_modules linked to another folder as a link, and keeps that folder’s files', async () => {

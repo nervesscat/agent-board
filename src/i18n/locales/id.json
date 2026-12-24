@@ -38,7 +38,8 @@
     "repositories": "Memuat repositori…",
     "roadmap": "Memuat roadmap…",
     "earlierVersions": "Memuat versi sebelumnya…",
-    "workspaces": "Memuat workspace…"
+    "workspaces": "Memuat workspace…",
+    "sendBackStats": "Memuat pengembalian…"
   },
   "shell": {
     "home": "Beranda",
@@ -170,6 +171,10 @@
       "automatic": "Otomatis",
       "command": "Perintah",
       "label": "Mode penyiapan: otomatis atau perintah"
+    },
+    "tailnet": {
+      "label": "Gunakan alamat Tailscale",
+      "hint": "Perintah dan instalasi memakai {{address}}."
     },
     "mcp": {
       "intro": "Mendaftarkan server MCP papan ke {{agent}} di mesin ini, dengan token yang dibuat papan untuknya. Tidak ada yang perlu disalin.",
@@ -315,14 +320,16 @@
     "installed": "Terpasang",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Rilis terbaru",
-    "unsupported": "Salinan aplikasi ini tidak bisa memperbarui dirinya: ia berjalan dari folder yang diekstrak, bukan dari installer atau paketnya. Pasang rilis dari GitHub untuk mendapat pembaruan di sini.",
+    "unsupported": "Salinan ini berjalan dari kode sumber, bukan dari build yang terpasang, jadi tidak ada rilis untuk diperiksa. Pasang rilis dari GitHub untuk mendapat pembaruan di sini.",
     "checking": "Memeriksa…",
     "checkNow": "Periksa sekarang",
+    "checkFailed": "Pemeriksaan terakhir tidak dapat menjangkau umpan rilis, jadi rilis terbaru mungkin sudah berubah. Tekan Periksa sekarang untuk mencoba lagi. Jika terus gagal, periksa koneksi internet atau unduh rilis terbaru di sini:",
     "install": "Unduh dan pasang",
     "downloadAria": "Unduh",
     "downloading": "Mengunduh {{version}}… {{percent}}%",
     "installing": "Memasang {{version}}: papan berhenti sebentar dan aplikasi mulai lagi sebagai versi baru.",
     "whatsNew": "Yang baru di {{version}}",
+    "noNotes": "Tidak ada catatan rilis.",
     "autoCheck": "Periksa pembaruan saat mulai dan setiap enam jam",
     "prereleases": "Sertakan pra-rilis (0.3.0-beta.1 dan sejenisnya)",
     "note": "Tidak ada yang diunduh atau dipasang sampai Anda menekan Unduh dan pasang. Setiap unduhan diperiksa dulu terhadap sha512 di metadata rilis.",
@@ -337,8 +344,11 @@
       "artwork": "Gambar rilis",
       "available": "CrossBoard {{version}} tersedia",
       "skip": "Lewati versi ini",
-      "installNow": "Pasang sekarang"
-    }
+      "installNow": "Pasang sekarang",
+      "download": "Unduh"
+    },
+    "download": "Unduh",
+    "byHand": "Salinan ini tidak bisa memasang pembaruan sendiri: ia berjalan dari folder yang diekstrak, atau dari folder yang tidak bisa ditulis aplikasi. Unduh rilis baru dan pasang di atas salinan ini. Halaman rilis memuat setiap paket."
   },
   "skills": {
     "install": "Pasang skill",
@@ -506,6 +516,22 @@
       "cancel": "Batal",
       "removed": "Dihapus"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Fitur berjalan",
+      "music": "Trek berjalan",
+      "art": "Karya berjalan",
+      "writing": "Draf berjalan",
+      "video": "Video berjalan",
+      "research": "Studi berjalan",
+      "lawyer": "Perkara berjalan",
+      "accountant": "Penugasan berjalan",
+      "cybersecurity": "Penilaian berjalan",
+      "life": "Tujuan berjalan"
+    },
+    "archiveTip": "Keluarkan dari papan beserta lane-nya; tab Diarsipkan di {{board}} mengembalikannya",
+    "stagesDescription": "Kolom {{board}}, dari kiri ke kanan. Jenis adalah yang dipakai aturan papan (mengklaim, menolak, kemajuan lane); agen melihat key, nama, dan jenis setiap tahap. Mengganti nama tetap mempertahankan key."
   },
   "kinds": {
     "legend": "Untuk apa proyek ini",
@@ -897,7 +923,8 @@
     "notificationsOn": "Notifikasi aktif di browser ini",
     "notificationsBlocked": "Notifikasi diblokir di browser ini",
     "notifyTip": "Notifikasi browser saat laporan jatuh tempo (selama tab papan terbuka)",
-    "notifyMe": "Beri tahu saya"
+    "notifyMe": "Beri tahu saya",
+    "settings": "Pengaturan laporan"
   },
   "activityLog": {
     "region": "Aktivitas",
@@ -927,7 +954,7 @@
   "generateReport": {
     "wrote": "claude menulis laporan",
     "loading": "Memuat…",
-    "off": "Laporan mati: atur kadensnya di pengaturan laporan dulu",
+    "off": "Laporan mati: nyalakan dulu",
     "file": "Laporan proyek ini berupa file: claude hanya menulis laporan teks",
     "none": "Tidak ada laporan yang diminta pada hari ini",
     "fix": "{{problem}}. Solusi: {{fix}}.",
@@ -959,7 +986,7 @@
   "reportCard": {
     "region": "Laporan",
     "title": "Laporan",
-    "off": "Laporan mati untuk proyek ini: pilih seberapa sering laporan jatuh tempo di pengaturan laporan.",
+    "off": "Laporan mati untuk proyek ini.",
     "notAsked": "Tidak ada laporan yang diminta pada {{date}}.",
     "due": "jatuh tempo {{date}}",
     "replace": "ganti",
@@ -978,6 +1005,18 @@
     "posting": "Mengirim…",
     "replaceButton": "Ganti",
     "postButton": "Kirim"
+  },
+  "reportSwitch": {
+    "label": "Laporan",
+    "on": "Nyala",
+    "off": "Mati",
+    "failedOn": "Laporan tidak dapat dinyalakan.",
+    "failedOff": "Laporan tidak dapat dimatikan.",
+    "retry": "Coba lagi",
+    "turnedOff": "Laporan dimatikan",
+    "undo": "Urungkan",
+    "turnOn": "Nyalakan",
+    "notice": "Laporan mati, jadi jadwal ini tidak dipakai."
   },
   "reportSettings": {
     "region": "Pengaturan laporan",
@@ -1040,7 +1079,6 @@
     "tip": "Shift hari ini {{span}}; sekarang {{now}}, {{where}}. Laporan jatuh tempo di akhirnya.",
     "label": "Shift {{span}}, sekarang {{now}}: {{where}}",
     "cadence": {
-      "off": "Mati",
       "daily": "Harian",
       "weekly": "Mingguan"
     },
@@ -1539,6 +1577,7 @@
       "unsettled": "Temuan yang tidak bisa dituntaskan, dan alasannya",
       "asked": "Yang diminta manusia, dengan kata-katanya",
       "compared": "Cara setiap permintaan dibandingkan dengan hasil",
+      "pushbacks": "Kemungkinan penolakan",
       "conflicts": "Merge, konfliknya, dan cara membacanya"
     },
     "label": "{{agent}} putaran {{round}}",
@@ -1566,6 +1605,14 @@
     "difficultyShort": "kesulitan {{n}}/5",
     "cycle": "siklus {{cycle}}",
     "unverified": "Belum diverifikasi"
+  },
+  "runFacts": {
+    "unknown": "Tidak diketahui",
+    "requested": "diminta",
+    "requestedAbout": "Tentang “diminta”",
+    "requestedInfo": "Peluncur atau agen menyebutkan model, usaha, atau CLI yang dipakai. Papan belum membacanya dari catatan CLI sendiri.",
+    "ranOn": "Dijalankan dengan",
+    "runOn": "Dijalankan dengan"
   },
   "projectAgents": {
     "title": "Tim",
@@ -1655,6 +1702,7 @@
   "projectSwitcher": {
     "project": "Proyek",
     "select": "Pilih proyek",
+    "all": "Semua proyek",
     "projects": "Proyek",
     "repos_other": "{{count}} repo",
     "tickets_other": "{{count}} tiket",
@@ -1856,6 +1904,7 @@
   },
   "projectNav": {
     "homeText": "Semua proyek sekilas: yang menunggu Anda, yang sedang dikerjakan, yang selesai hari ini, dan yang berikutnya.",
+    "homeProjectText": "Apa yang menunggu Anda, apa yang sedang berjalan, apa yang selesai hari ini, dan apa yang berikutnya di proyek ini.",
     "overviewText": "Yang perlu Anda, yang bergerak, yang berikutnya.",
     "page": "Halaman proyek",
     "toggle": {
@@ -2112,6 +2161,7 @@
     "promptClosed": "Dialog passkey ditutup atau kedaluwarsa. Coba lagi."
   },
   "ticketBoard": {
+    "reviewRound": "Putaran {{round}}",
     "stage": "Tahap",
     "archiveTip_other": "Arsipkan {{count}} tiket di {{stage}}",
     "archiveAll": "Arsipkan semua",
@@ -2160,6 +2210,7 @@
     "retry": "Coba lagi",
     "searchTickets": "Cari tiket",
     "searchPlaceholder": "Cari menurut nama atau utas",
+    "laneTagHint": "Hanya lane yang memiliki “{{tag}}”. Lane ditampilkan di daftar.",
     "clearSearchAria": "Hapus pencarian"
   },
   "needs": {
@@ -2182,7 +2233,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} terkonfirmasi · {{plausible}} masuk akal · {{unverified}} belum diverifikasi",
+    "counts": "{{reproduced}} direproduksi · {{traced}} dilacak · {{unverified}} belum diverifikasi",
     "title": "Hasil tinjauan"
   },
   "thread": {
@@ -2306,11 +2357,9 @@
     "lastHeard": "Kabar terakhir {{time}}",
     "worked": "Bekerja",
     "waited": "Menunggu",
-    "onYou": "Pada Anda",
     "defs": {
       "worked": "Bekerja: waktu agen memiliki pekerjaan terbuka, tidak menunggu seseorang.",
-      "waited": "Menunggu: waktu tidak ada yang bergerak pada tiket dan tidak ada orang yang ditunggu.",
-      "onYou": "Pada Anda: waktu menunggu seseorang (penantian manusia, atau tahap terblokir)."
+      "waited": "Menunggu: waktu tidak ada yang bergerak pada tiket dan tidak ada orang yang ditunggu."
     }
   },
   "workTimeline": {
@@ -2454,23 +2503,39 @@
       "blocked": "Terblokir",
       "review": "Perlu tinjauan"
     },
-    "timeAxis": "Sumbu waktu, setiap baris:",
-    "window": {
-      "today": "Hari ini",
-      "24h": "24 j",
-      "7d": "7 h",
-      "fit": "Muat semua baris"
+    "filters": {
+      "filterButton": "Filter tiket",
+      "panelTitle": "Filter",
+      "search": "Cari tiket",
+      "clearSearch": "Hapus pencarian",
+      "stage": "Tahap",
+      "tag": "Tag",
+      "assignee": "Penanggung jawab",
+      "complexity": "Kompleksitas",
+      "repo": "Repositori",
+      "updated": "Diperbarui",
+      "anyTime": "Kapan saja",
+      "last24h": "24 jam terakhir",
+      "last7d": "7 hari terakhir",
+      "last30d": "30 hari terakhir",
+      "customRange": "Rentang kustom",
+      "from": "Dari",
+      "to": "Sampai",
+      "searchTags": "Cari tag",
+      "searchPeople": "Cari penanggung jawab",
+      "searchRepos": "Cari repositori",
+      "noOptions": "Tidak ada yang cocok",
+      "noMatch": "Tidak ada tiket yang cocok dengan filter ini.",
+      "reset": "Atur ulang filter",
+      "removeFilter": "Hapus filter: {{field}} {{value}}",
+      "showing_other": "Menampilkan {{shown}} dari {{total}} tiket"
     },
-    "range": "{{start}} sampai sekarang",
     "stat": {
       "tickets_other": "tiket",
       "lanes_other": "lane",
-      "workingNow": "sedang bekerja",
       "blocked": "terblokir",
-      "inReview": "dalam tinjauan",
-      "noWord": "tanpa kabar"
+      "inReview": "dalam tinjauan"
     },
-    "projectWork": "Pekerjaan proyek, setiap tiket dan lane:",
     "empty": {
       "all": "Tidak ada tiket yang dikerjakan, terblokir, atau dalam tinjauan.",
       "blocked": "Tidak ada yang terblokir.",
@@ -2479,7 +2544,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "Belum ditugaskan",
     "progress": "{{done}} dari {{total}} selesai",
-    "workTimeline": "Linimasa kerja",
     "noTasks": "Belum ada tugas.",
     "tasks": "Tugas",
     "step": {
@@ -2670,10 +2734,12 @@
     "markBlocked": "Tandai terblokir",
     "tasks": "Tugas",
     "noTasks": "Belum ada tugas. Tambahkan fase awal tiket baru: Implementation, lalu fase serah terima (Pushed, PR, CI, Preview, Summary, Merged). Langkah konkret masuk di bawah Implementation sebagai subtugas. Papan mencentang Pushed, PR, CI, Preview, Summary, dan Merged sendiri.",
+    "noTasksNoGit": "Belum ada tugas. Tiket baru dimulai dengan Implementation, lalu Summary. Langkah konkret masuk di bawah Implementation sebagai subtugas.",
     "subtasksOf": "Subtugas {{name}}",
     "newSubtaskOf": "Subtugas baru {{name}}",
     "add": "Tambah",
     "addPhase": "Tambah fase: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Tambah fase: Implementation, Summary…",
     "all": "Semua",
     "nounLane": "lane",
     "laneOf": "lane {{n}} dari {{count}}",
@@ -2942,7 +3008,7 @@
     },
     "maximum": {
       "label": "Maksimum",
-      "description": "Teliti ditambah spec kedua yang independen, tinjauan penuh kedua untuk setiap putaran oleh agen lain yang tidak pernah melihat yang pertama, dan effort tinggi pada setiap agen."
+      "description": "Teliti ditambah spec kedua yang independen, tinjauan penuh kedua untuk setiap putaran oleh agen lain yang tidak pernah melihat yang pertama, dan effort tinggi pada setiap agen kecuali pemeriksaan maksud, yang mengikuti kompleksitas tiket, dan pemeriksaan mekanis, yang berjalan dengan effort rendah."
     },
     "content": {
       "label": "Konten",
@@ -3022,9 +3088,9 @@
       "always": "Terkunci: tiket tidak bisa diserahkan tanpanya."
     },
     "survival": {
-      "light": "pass tinjauan tidak mereproduksi temuan apa pun dan bukti langkah build mencakup setiap kriteria penerimaan",
-      "standard": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
-      "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
+      "light": "pass tinjauan tidak mereproduksi temuan apa pun dan bukti langkah build mencakup setiap kriteria penerimaan (OFF-HOST accepted)",
+      "standard": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
+      "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
       "maximum": "kedua tinjauan lolos ({{standard}}) dan rekonsiliasi tidak menyisakan temuan terbuka",
       "maximumIntent": "kedua tinjauan lolos ({{standard}}), rekonsiliasi tidak menyisakan temuan terbuka, dan pemeriksaan maksud di akhir putaran sesuai"
     },
@@ -3161,8 +3227,48 @@
     "reason": {
       "none": "Tanpa alasan",
       "defect": "Cacat",
-      "changed-mind": "Berubah pikiran",
+      "misread": "Salah tafsir",
       "new-ask": "Permintaan baru"
-    }
+    },
+    "checks": {
+      "intent": "Pemeriksaan niat",
+      "review": "Tinjauan",
+      "flagged": "Ditandai",
+      "notFlagged": "Tidak ditandai",
+      "notRecorded": "Belum dicatat"
+    },
+    "relayed": "Diteruskan dari obrolan oleh {{by}}: “{{text}}”"
+  },
+  "infoTip": {
+    "about": "Tentang {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Mengapa mengembalikan tiket ini?",
+    "text": "Alasannya tersimpan bersama perpindahan dan tetap ada di riwayat tiket.",
+    "defect": "Cacat",
+    "misread": "Salah tafsir",
+    "newAsk": "Permintaan baru",
+    "defectHint": "Terlihat pada pandangan pertama",
+    "misreadHint": "Permintaan dibaca terlalu sempit",
+    "newAskHint": "Diminta setelah melihat hasilnya",
+    "cancel": "Batal"
+  },
+  "sendBackStats": {
+    "title": "Pengembalian per minggu",
+    "info": "Per minggu: tiket yang diserahkan untuk ditinjau, pengembalian menurut alasan, dan porsi pengembalian karena cacat atau salah tafsir yang ditandai oleh pemeriksaan niat atau putaran tinjauan terakhir, beserta putaran tinjauan dan jam kerja per tiket yang diserahkan.",
+    "week": "Minggu",
+    "handedOff": "Diserahkan",
+    "sentBack": "Dikembalikan",
+    "defect": "Cacat",
+    "misread": "Salah tafsir",
+    "newAsk": "Permintaan baru",
+    "none": "Tanpa alasan",
+    "flagged": "Ditandai",
+    "flaggedShare": "{{flagged}} dari {{recorded}}",
+    "rounds": "Putaran/tiket",
+    "hours": "Jam/tiket",
+    "empty": "Belum ada penyerahan atau pengembalian.",
+    "error": "Tidak dapat membaca hitungan pengembalian.",
+    "retry": "Coba lagi"
   }
 }

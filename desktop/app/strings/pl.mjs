@@ -26,6 +26,8 @@ export default {
   noOutput: '(brak wyjścia)',
   exitedSignal: 'Została zabita sygnałem {{signal}} o {{time}}.',
   exitedCode: 'Zakończyła się kodem {{code}} o {{time}}.',
+  tooOld:
+    'Ten Linux jest za stary dla CrossBoard. Tablica potrzebuje glibc {{needed}} lub nowszego, a ten system ma glibc {{system}}, więc nie może tu wystartować. Zainstaluj CrossBoard w nowszej wersji Linuksa z glibc {{needed}} lub nowszym.',
   exited: 'Zakończyła się o {{time}}.',
   reasonCode: 'kod wyjścia {{code}}',
   reasonSignal: 'sygnał {{signal}}',
@@ -40,6 +42,8 @@ export default {
     'Tablica działa na innym komputerze: sprawdź, czy ten jest online i czy tablica tam działa. Aplikacja próbuje ponownie sama, a {{retry}} próbuje od razu.',
   updateAvailable: '{{name}} {{version}} jest dostępny',
   updateNotifyLocal: 'Otwórz, aby zobaczyć, co się zmieniło, i zainstaluj w Ustawieniach, Aktualizacje.',
+  updateNotifyDownload:
+    'Ta kopia nie może sama zainstalować aktualizacji: pobierz nową wersję ze strony wydania.',
   updateNotifyRemote:
     'Otwórz stronę wydania, aby zobaczyć, co się zmieniło. Tablicę, którą pokazuje ta aplikacja, aktualizuje się tam, gdzie działa.',
 }

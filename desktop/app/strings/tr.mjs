@@ -24,6 +24,8 @@ export default {
   noOutput: '(çıktı yok)',
   exitedSignal: '{{time}} anında {{signal}} ile sonlandırıldı.',
   exitedCode: '{{time}} anında {{code}} koduyla çıktı.',
+  tooOld:
+    'Bu Linux, CrossBoard için çok eski. Pano glibc {{needed}} veya daha yeni bir sürüm istiyor; bu sistemde glibc {{system}} var, bu yüzden pano burada başlatılamaz. glibc {{needed}} veya daha yeni sürümü olan daha yeni bir Linux sürümüne CrossBoard kurun.',
   exited: '{{time}} anında çıktı.',
   reasonCode: 'çıkış kodu {{code}}',
   reasonSignal: 'sinyal {{signal}}',
@@ -38,6 +40,7 @@ export default {
     'Pano başka bir makinede çalışıyor: bu makinenin çevrimiçi olduğunu ve panonun orada çalıştığını kontrol et. Uygulama kendiliğinden yeniden dener; {{retry}} hemen dener.',
   updateAvailable: '{{name}} {{version}} kullanılabilir',
   updateNotifyLocal: "Nelerin değiştiğini görmek için açın ve Ayarlar, Güncellemeler'den kurun.",
+  updateNotifyDownload: 'Bu kopya güncellemeleri kendisi kuramaz: yeni sürümü sürüm sayfasından indirin.',
   updateNotifyRemote:
     'Nelerin değiştiğini görmek için sürüm sayfasını açın. Bu uygulamanın gösterdiği pano, çalıştığı yerde güncellenir.',
 }

@@ -32,7 +32,7 @@ beforeAll(async () => {
 
 describe('the board skill', () => {
   it('fills in the board URL and carries no projects or repos', () => {
-    const skill = agents.renderSkill('claude')
+    const skill = agents.renderSkill('claude', undefined, agents.addressFor(false))
     expect(skill).not.toMatch(/\{\{[A-Z_]+\}\}/)
     expect(skill).toMatch(/^---\nname: board\n/)
     expect(skill).not.toContain('acme-frontend')
@@ -45,7 +45,7 @@ describe('the board skill', () => {
 
   it('has every CLI find its project with find_project, and never list_projects', () => {
     for (const client of AGENT_CLIENTS) {
-      const skill = agents.renderSkill(client)
+      const skill = agents.renderSkill(client, undefined, agents.addressFor(false))
       const section = skill.slice(skill.indexOf('## 1. Your project'), skill.indexOf('## 2. Pick up work'))
       expect(skill, client).not.toMatch(/\{\{[A-Z_]+\}\}/)
       expect(section, client).toContain('call `find_project` with')
@@ -65,8 +65,10 @@ describe('the board skill', () => {
   })
 
   it('points each CLI at its own MCP setup', () => {
-    expect(agents.renderSkill('codex')).toContain('~/.codex/config.toml')
-    expect(agents.renderSkill('opencode')).toContain('~/.config/opencode/opencode.json')
+    expect(agents.renderSkill('codex', undefined, agents.addressFor(false))).toContain('~/.codex/config.toml')
+    expect(agents.renderSkill('opencode', undefined, agents.addressFor(false))).toContain(
+      '~/.config/opencode/opencode.json',
+    )
   })
 })
 
@@ -145,6 +147,20 @@ describe('the session skill', () => {
       'never touched',
       // The mechanics live in the other texts.
       'board skill',
+    ])
+      expect(skill, text).toContain(text)
+  })
+
+  it('relays a send-back from the chat with the human’s words and the closest of the three reasons', () => {
+    const skill = agents.sessionSkill()
+    for (const text of [
+      'relay_send_back',
+      'set_send_back_checks',
+      'defect',
+      'misread',
+      'new-ask',
+      'their words verbatim',
+      'never record a send-back as your own move',
     ])
       expect(skill, text).toContain(text)
   })
@@ -273,10 +289,26 @@ describe('the golden rules skill', () => {
     expect(text.slice(at)).toContain('Words stay where they are the content, not a button')
   })
 
-  it('numbers its rules 1 to 20 with no gap, in its four sections', () => {
+  it('numbers its rules 1 to 26 with no gap, in its four sections; rules 21 to 26 sit in Experience after 14', () => {
     const skill = agents.goldenRulesSkill()
     const numbers = [...skill.matchAll(/^### (\d+)\. /gm)].map((m) => Number(m[1]))
-    expect(numbers).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+    // The numbers are IDs (GR-n names in tickets and reviews), so rules 21 to 26 are added at the end of their section.
+    expect(numbers).toEqual([
+      ...Array.from({ length: 14 }, (_, i) => i + 1),
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+    ])
+    expect([...numbers].sort((a, b) => a - b)).toEqual(Array.from({ length: 26 }, (_, i) => i + 1))
     const sections = [...skill.matchAll(/^## (.+)$/gm)].map((m) => m[1])
     expect(sections).toEqual([
       'The four that come first',
@@ -292,14 +324,31 @@ describe('the golden rules skill', () => {
     }
     for (let n = 1; n <= 4; n++) expect(within(n), String(n)).toBe('The four that come first')
     for (let n = 5; n <= 14; n++) expect(within(n), String(n)).toBe('Experience')
+    expect(within(21)).toBe('Experience')
+    expect(within(22)).toBe('Experience')
+    expect(within(23)).toBe('Experience')
+    expect(within(24)).toBe('Experience')
+    expect(within(25)).toBe('Experience')
+    expect(within(26)).toBe('Experience')
     for (let n = 15; n <= 19; n++) expect(within(n), String(n)).toBe('Engineering that keeps it reliable')
     expect(within(20)).toBe('Done')
     // Every rule is a list of statements to check, not prose alone.
-    for (let n = 1; n <= 20; n++) expect(rule(n), String(n)).toMatch(/^- /m)
+    for (let n = 1; n <= 26; n++) expect(rule(n), String(n)).toMatch(/^- /m)
+  })
+
+  it('states its rule count in words, matching the highest rule and the check table, so a new rule changes all three', () => {
+    const skill = agents.goldenRulesSkill()
+    const highest = Math.max(...[...skill.matchAll(/^### (\d+)\. /gm)].map((m) => Number(m[1])))
+    expect(highest).toBe(26)
+    expect(skill).toContain('Twenty-six rules')
+    const rows = [...skill.slice(section('The check')).matchAll(/^\| (\d+) +\| .+? +\| [\d, ]+? +\|$/gm)]
+    expect(rows).toHaveLength(22)
   })
 
   it('covers each area a complete set needs with a rule of its own', () => {
-    const titles = [...agents.goldenRulesSkill().matchAll(/^### (\d+)\. (.+)$/gm)].map((m) => m[2]!)
+    const titles = new Map(
+      [...agents.goldenRulesSkill().matchAll(/^### (\d+)\. (.+)$/gm)].map((m) => [Number(m[1]), m[2]!]),
+    )
     for (const [area, n] of [
       ['Every state is designed: empty, loading, done, failed', 5],
       ['Defaults do the work; automatic means no manual step', 6],
@@ -313,13 +362,14 @@ describe('the golden rules skill', () => {
       ['Never lose what a person typed', 14],
       ['Done means seen working', 20],
     ] as const)
-      expect(titles[n - 1], String(n)).toBe(area)
+      expect(titles.get(n), String(n)).toBe(area)
     expect(rule(10)).toContain('390 px')
     expect(rule(10)).toContain('`prefers-reduced-motion`')
     expect(rule(20)).toContain('screenshots')
     expect(rule(20)).toContain('a preview the human can open')
     expect(rule(20)).toContain('**Rules I bent**')
     expect(rule(20)).toContain('**Extras I added**')
+    expect(rule(24)).toContain('nested')
   })
 
   it('ends in a check of yes or no questions, each naming the rules it checks, and names a finding GR-n', () => {
@@ -330,22 +380,28 @@ describe('the golden rules skill', () => {
       'Lines 4 and 15 are also answered from the diff: one home for the state (rule 16), a check per behaviour (rule 19).',
     )
     const rows = [...check.matchAll(/^\| (\d+) +\| (.+?) +\| ([\d, ]+?) +\|$/gm)]
-    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 16 }, (_, i) => i + 1))
+    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 22 }, (_, i) => i + 1))
     const named = new Set<number>()
     for (const [, n, question, rules] of rows) {
       expect(question, n).toMatch(/\?$/)
       for (const r of rules!.split(',').map((x) => Number(x.trim()))) {
         expect(r, `row ${n}`).toBeGreaterThanOrEqual(1)
-        expect(r, `row ${n}`).toBeLessThanOrEqual(20)
+        expect(r, `row ${n}`).toBeLessThanOrEqual(26)
         named.add(r)
       }
     }
     // Every rule has a line: rule 16 on line 4 and rule 19 on line 15, the two also answered from the diff.
-    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 26 }, (_, i) => i + 1))
     const rulesOf = (line: number) => rows.find((r) => Number(r[1]) === line)![3]
     expect(rulesOf(4)).toBe('4, 16')
     expect(rulesOf(15)).toBe('19')
     expect(rulesOf(16)).toBe('20')
+    expect(rulesOf(17)).toBe('21')
+    expect(rulesOf(18)).toBe('22')
+    expect(rulesOf(19)).toBe('23')
+    expect(rulesOf(20)).toBe('24')
+    expect(rulesOf(21)).toBe('25')
+    expect(rulesOf(22)).toBe('26')
     expect(skill).toContain(
       'A broken rule is a finding:\n  `GR-<number>`, the page, the steps, what the person sees.',
     )
@@ -393,7 +449,7 @@ describe('the golden rules skill', () => {
     expect(identities).toMatch(
       /<Tip content=\{label\}>[\s\S]{0,400}?aria-label=\{label\}[\s\S]{0,200}?<Eye aria-hidden \/>/,
     )
-    const refusal = 'reports are off for this project: set a cadence first (report settings)'
+    const refusal = 'reports are off for this project: turn them on first (report settings)'
     expect(rule(13).replace(/\s+/g, ' ')).toContain(`a refused report says "${refusal}"`)
     expect(source('src/server/reports.ts')).toContain(`'${refusal}'`)
   })
@@ -650,7 +706,7 @@ describe('the general rules in the served skill texts', () => {
     fs.readFileSync(path.join(import.meta.dirname, 'skill', 'review', p), 'utf8').replace(/\r\n/g, '\n')
   const flat = (t: string) => t.replace(/\s+/g, ' ')
   const session = () => flat(agents.sessionSkill())
-  const board = () => flat(agents.renderSkill('claude'))
+  const board = () => flat(agents.renderSkill('claude', undefined, agents.addressFor(false)))
   const ticketAgent = () => flat(review('agents/todo-review-ticket.md'))
   const todoReview = () => flat(review('skills/todo-review/SKILL.md'))
   // The step procedures moved out of the ticket agent into the workflow the board serves (`get_workflow`):
@@ -808,7 +864,7 @@ describe('the general rules in the served skill texts', () => {
     expect(ticketAgent()).not.toContain('keep going on it')
     // The spec and review steps' procedures are the workflow's now: read from `get_workflow`.
     expect(await workflow()).toContain('never building on the assumption past the open card')
-    expect(await workflow()).toContain('A point that is not one of these takes the reading closest')
+    expect(await workflow()).toContain('every other point, taken as a default: the reading closest')
     expect(await workflow()).toContain('It never asks a question: a reading it had to take goes into')
     expect(flat(review('skills/feature-review/SKILL.md'))).not.toContain(
       'Continue with the assumption until the human',
@@ -857,7 +913,7 @@ describe('the general rules in the served skill texts', () => {
     ]
     const texts = {
       session: agents.sessionSkill(),
-      board: agents.renderSkill('claude'),
+      board: agents.renderSkill('claude', undefined, agents.addressFor(false)),
       ticketAgent: review('agents/todo-review-ticket.md'),
       todoReview: review('skills/todo-review/SKILL.md'),
       featureReview: review('skills/feature-review/SKILL.md'),
@@ -1485,14 +1541,22 @@ describe('installing the skills on this machine', () => {
     const homedir = vi.spyOn(os, 'homedir').mockReturnValue(home)
     try {
       const file = path.join(home, '.claude', 'skills', 'board', 'SKILL.md')
-      const first = await agents.installSkill('claude')
+      const first = await agents.installSkill('claude', undefined, undefined, agents.addressFor(false))
       expect(Date.parse(first.at)).not.toBeNaN()
       expect(first.files).toEqual([{ path: file, action: 'created' }])
-      expect(fs.readFileSync(file, 'utf8')).toBe(agents.renderSkill('claude'))
-      expect((await agents.installSkill('claude')).files).toEqual([{ path: file, action: 'unchanged' }])
+      expect(fs.readFileSync(file, 'utf8')).toBe(
+        agents.renderSkill('claude', undefined, agents.addressFor(false)),
+      )
+      expect(
+        (await agents.installSkill('claude', undefined, undefined, agents.addressFor(false))).files,
+      ).toEqual([{ path: file, action: 'unchanged' }])
       fs.writeFileSync(file, 'An older line.\n')
-      expect((await agents.installSkill('claude')).files).toEqual([{ path: file, action: 'updated' }])
-      expect(fs.readFileSync(file, 'utf8')).toBe(agents.renderSkill('claude'))
+      expect(
+        (await agents.installSkill('claude', undefined, undefined, agents.addressFor(false))).files,
+      ).toEqual([{ path: file, action: 'updated' }])
+      expect(fs.readFileSync(file, 'utf8')).toBe(
+        agents.renderSkill('claude', undefined, agents.addressFor(false)),
+      )
       // Written beside and renamed over: no temporary file stays in the folder.
       expect(fs.readdirSync(path.dirname(file))).toEqual(['SKILL.md'])
     } finally {
@@ -1556,18 +1620,22 @@ describe('installing the skills on this machine', () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-merged-'))
     const homedir = vi.spyOn(os, 'homedir').mockReturnValue(home)
     try {
-      const { files } = await agents.installAllSkills('claude')
+      const { files } = await agents.installAllSkills('claude', undefined, agents.addressFor(false))
       const board = path.join(home, '.claude', 'skills', 'board', 'SKILL.md')
       const session = path.join(home, '.claude', 'skills', 'session', 'SKILL.md')
       const review = agents.reviewBundlePaths().map((p) => path.join(claude, ...p.split('/')))
       expect(files.map((f) => f.path)).toEqual([board, session, ...review])
       expect(files.every((f) => f.action === 'created')).toBe(true)
-      expect(fs.readFileSync(board, 'utf8')).toBe(agents.renderSkill('claude'))
+      expect(fs.readFileSync(board, 'utf8')).toBe(
+        agents.renderSkill('claude', undefined, agents.addressFor(false)),
+      )
       expect(fs.readFileSync(session, 'utf8')).toBe(agents.sessionSkill())
       expect((await agents.reviewSkillsStatus()).global.status).toBe('current')
-      expect((await agents.installAllSkills('claude')).files.every((f) => f.action === 'unchanged')).toBe(
-        true,
-      )
+      expect(
+        (await agents.installAllSkills('claude', undefined, agents.addressFor(false))).files.every(
+          (f) => f.action === 'unchanged',
+        ),
+      ).toBe(true)
     } finally {
       homedir.mockRestore()
       fs.rmSync(home, { recursive: true, force: true })
@@ -1580,10 +1648,10 @@ describe('installing the skills on this machine', () => {
     const homedir = vi.spyOn(os, 'homedir').mockReturnValue(home)
     try {
       // Nothing is installed for a CLI until its own install runs.
-      expect(await agents.boardSkillInstalled('codex', home)).toBe(false)
-      expect(await agents.boardSkillInstalled('opencode', home)).toBe(false)
+      expect(await agents.boardSkillInstalled('codex', home, agents.addressFor(false))).toBe(false)
+      expect(await agents.boardSkillInstalled('opencode', home, agents.addressFor(false))).toBe(false)
 
-      const codex = await agents.installAllSkills('codex', home)
+      const codex = await agents.installAllSkills('codex', home, agents.addressFor(false))
       const codexSkills = path.join(home, '.agents', 'skills')
       const reviewSkills = agents.reviewBundlePaths().filter((p) => p.startsWith('skills/'))
       expect(codex.files.map((f) => f.path)).toEqual([
@@ -1593,12 +1661,12 @@ describe('installing the skills on this machine', () => {
         ...reviewSkills.map((p) => path.join(codexSkills, ...p.split('/').slice(1))),
       ])
       expect(fs.readFileSync(path.join(codexSkills, 'board', 'SKILL.md'), 'utf8')).toBe(
-        agents.renderSkill('codex'),
+        agents.renderSkill('codex', undefined, agents.addressFor(false)),
       )
-      expect(await agents.boardSkillInstalled('codex', home)).toBe(true)
-      expect(await agents.boardSkillInstalled('claude', home)).toBe(false)
+      expect(await agents.boardSkillInstalled('codex', home, agents.addressFor(false))).toBe(true)
+      expect(await agents.boardSkillInstalled('claude', home, agents.addressFor(false))).toBe(false)
 
-      const opencode = await agents.installAllSkills('opencode', home)
+      const opencode = await agents.installAllSkills('opencode', home, agents.addressFor(false))
       const openSkills = path.join(home, '.config', 'opencode', 'skills')
       expect(opencode.files.map((f) => f.path)).toEqual([
         path.join(openSkills, 'board', 'SKILL.md'),
@@ -1606,14 +1674,18 @@ describe('installing the skills on this machine', () => {
         // OpenCode reads ~/.claude/skills itself: the review bundle stays where it is.
         ...agents.reviewBundlePaths().map((p) => path.join(claude, ...p.split('/'))),
       ])
-      expect(await agents.boardSkillInstalled('opencode', home)).toBe(true)
+      expect(await agents.boardSkillInstalled('opencode', home, agents.addressFor(false))).toBe(true)
 
       // A second run changes nothing for either CLI.
       expect(
-        (await agents.installAllSkills('codex', home)).files.every((f) => f.action === 'unchanged'),
+        (await agents.installAllSkills('codex', home, agents.addressFor(false))).files.every(
+          (f) => f.action === 'unchanged',
+        ),
       ).toBe(true)
       expect(
-        (await agents.installAllSkills('opencode', home)).files.every((f) => f.action === 'unchanged'),
+        (await agents.installAllSkills('opencode', home, agents.addressFor(false))).files.every(
+          (f) => f.action === 'unchanged',
+        ),
       ).toBe(true)
     } finally {
       homedir.mockRestore()

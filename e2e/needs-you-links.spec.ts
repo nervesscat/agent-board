@@ -1510,6 +1510,25 @@ test('Back from the PR queue, nothing remembered, scrolled as the link is clicke
   await expectBackAt(page, project, left)
 })
 
+test('a result address that spells its number 1.0 opens the same result', async ({
+  page,
+  project,
+  human,
+}) => {
+  const result = await ok<Row>(
+    human.post(`/api/projects/${project.id}/reviews/results`, {
+      data: {
+        prNumber: 4546,
+        sha: 'abcdef1234568',
+        verdict: 'SHIP',
+        summaryMd: 'The number spelled as typed.',
+      },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/prs?result=${result.id}.0`)
+  await expect(resultDialog(page)).toContainText('The number spelled as typed.')
+})
+
 test('Back and Forward over a #link in a review result mark nothing', async ({ page, project, human }) => {
   const summaryMd = [
     'A claim with a note.[^1]',

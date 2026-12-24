@@ -38,7 +38,8 @@
     "repositories": "Đang tải repo…",
     "roadmap": "Đang tải lộ trình…",
     "earlierVersions": "Đang tải phiên bản cũ hơn…",
-    "workspaces": "Đang tải workspace…"
+    "workspaces": "Đang tải workspace…",
+    "sendBackStats": "Đang tải dữ liệu gửi trả…"
   },
   "shell": {
     "home": "Trang chủ",
@@ -170,6 +171,10 @@
       "automatic": "Tự động",
       "command": "Lệnh",
       "label": "Chế độ thiết lập: tự động hoặc lệnh"
+    },
+    "tailnet": {
+      "label": "Dùng địa chỉ Tailscale",
+      "hint": "Lệnh và cài đặt dùng {{address}}."
     },
     "mcp": {
       "intro": "Đăng ký máy chủ MCP của bảng với {{agent}} trên máy này, kèm token mà bảng tạo cho nó. Không cần sao chép gì.",
@@ -315,14 +320,16 @@
     "installed": "Đã cài",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Bản phát hành mới nhất",
-    "unsupported": "Bản ứng dụng này không tự cập nhật được: nó chạy từ thư mục đã giải nén, không phải từ trình cài đặt hay gói. Hãy cài một bản phát hành từ GitHub để nhận cập nhật tại đây.",
+    "unsupported": "Bản này chạy từ mã nguồn, không phải bản dựng đã cài, nên không có bản phát hành nào để kiểm tra. Hãy cài một bản phát hành từ GitHub để nhận cập nhật tại đây.",
     "checking": "Đang kiểm tra…",
     "checkNow": "Kiểm tra ngay",
+    "checkFailed": "Lần kiểm tra gần nhất không kết nối được tới nguồn bản phát hành, nên bản mới nhất có thể đã thay đổi. Nhấn Kiểm tra ngay để thử lại. Nếu vẫn lỗi, hãy kiểm tra kết nối internet hoặc tải bản mới nhất tại đây:",
     "install": "Tải xuống và cài đặt",
     "downloadAria": "Tải xuống",
     "downloading": "Đang tải {{version}}… {{percent}}%",
     "installing": "Đang cài {{version}}: board dừng một lúc và ứng dụng khởi động lại với phiên bản mới.",
     "whatsNew": "Có gì mới trong {{version}}",
+    "noNotes": "Không có ghi chú phát hành.",
     "autoCheck": "Kiểm tra cập nhật khi khởi động và mỗi sáu giờ",
     "prereleases": "Gồm cả bản tiền phát hành (0.3.0-beta.1 và tương tự)",
     "note": "Không có gì được tải hay cài cho đến khi bạn bấm Tải xuống và cài đặt. Mỗi bản tải xuống được đối chiếu với sha512 trong metadata của bản phát hành trước.",
@@ -337,8 +344,11 @@
       "artwork": "Ảnh phát hành",
       "available": "CrossBoard {{version}} đã có",
       "skip": "Bỏ qua phiên bản này",
-      "installNow": "Cài ngay"
-    }
+      "installNow": "Cài ngay",
+      "download": "Tải về"
+    },
+    "download": "Tải về",
+    "byHand": "Bản này không tự cài được bản cập nhật: nó chạy từ thư mục đã giải nén, hoặc từ thư mục mà ứng dụng không ghi được. Hãy tải bản phát hành mới và cài đè lên bản này. Trang phát hành có mọi gói cài đặt."
   },
   "skills": {
     "install": "Cài skill",
@@ -506,6 +516,22 @@
       "cancel": "Hủy",
       "removed": "Đã gỡ"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Tính năng đang làm",
+      "music": "Bài hát đang làm",
+      "art": "Tác phẩm đang làm",
+      "writing": "Bản thảo đang làm",
+      "video": "Video đang làm",
+      "research": "Nghiên cứu đang làm",
+      "lawyer": "Vụ việc đang làm",
+      "accountant": "Công việc đang làm",
+      "cybersecurity": "Đánh giá đang làm",
+      "life": "Mục tiêu đang làm"
+    },
+    "archiveTip": "Đưa nó khỏi board, cùng các lane; tab Đã lưu trữ trong {{board}} sẽ đưa nó về",
+    "stagesDescription": "Các cột của {{board}}, từ trái sang phải. Loại là thứ các quy tắc của board dựa vào (nhận việc, không duyệt, tiến độ lane); agent thấy key, tên và loại của từng cột. Đổi tên vẫn giữ key."
   },
   "kinds": {
     "legend": "Dự án dùng để làm gì",
@@ -897,7 +923,8 @@
     "notificationsOn": "Thông báo đang bật trong trình duyệt này",
     "notificationsBlocked": "Thông báo bị chặn trong trình duyệt này",
     "notifyTip": "Thông báo trình duyệt khi báo cáo đến hạn (khi một tab board đang mở)",
-    "notifyMe": "Nhắc tôi"
+    "notifyMe": "Nhắc tôi",
+    "settings": "Cài đặt báo cáo"
   },
   "activityLog": {
     "region": "Hoạt động",
@@ -927,7 +954,7 @@
   "generateReport": {
     "wrote": "claude đã viết báo cáo",
     "loading": "Đang tải…",
-    "off": "Báo cáo đang tắt: hãy đặt tần suất trong cài đặt báo cáo trước",
+    "off": "Báo cáo đang tắt: hãy bật trước",
     "file": "Báo cáo của dự án này là tệp: claude chỉ viết báo cáo dạng văn bản",
     "none": "Ngày này không yêu cầu báo cáo",
     "fix": "{{problem}}. Cách sửa: {{fix}}.",
@@ -959,7 +986,7 @@
   "reportCard": {
     "region": "Báo cáo",
     "title": "Báo cáo",
-    "off": "Báo cáo đang tắt cho dự án này: hãy chọn tần suất đến hạn trong cài đặt báo cáo.",
+    "off": "Báo cáo đang tắt cho dự án này.",
     "notAsked": "Không yêu cầu báo cáo vào {{date}}.",
     "due": "hạn {{date}}",
     "replace": "thay thế",
@@ -978,6 +1005,18 @@
     "posting": "Đang đăng…",
     "replaceButton": "Thay thế",
     "postButton": "Đăng"
+  },
+  "reportSwitch": {
+    "label": "Báo cáo",
+    "on": "Bật",
+    "off": "Tắt",
+    "failedOn": "Không bật được báo cáo.",
+    "failedOff": "Không tắt được báo cáo.",
+    "retry": "Thử lại",
+    "turnedOff": "Đã tắt báo cáo",
+    "undo": "Hoàn tác",
+    "turnOn": "Bật",
+    "notice": "Báo cáo đang tắt nên lịch này không được dùng."
   },
   "reportSettings": {
     "region": "Cài đặt báo cáo",
@@ -1040,7 +1079,6 @@
     "tip": "Ca hôm nay {{span}}; bây giờ {{now}}, {{where}}. Báo cáo đến hạn khi ca kết thúc.",
     "label": "Ca {{span}}, bây giờ {{now}}: {{where}}",
     "cadence": {
-      "off": "Tắt",
       "daily": "Hằng ngày",
       "weekly": "Hằng tuần"
     },
@@ -1539,6 +1577,7 @@
       "unsettled": "Các phát hiện không kết luận được, và vì sao",
       "asked": "Điều con người yêu cầu, bằng lời của họ",
       "compared": "Cách so từng yêu cầu với kết quả",
+      "pushbacks": "Những điểm có thể bị phản đối",
       "conflicts": "Lần merge, các xung đột, và cách đọc chúng"
     },
     "label": "{{agent}} vòng {{round}}",
@@ -1566,6 +1605,14 @@
     "difficultyShort": "độ khó {{n}}/5",
     "cycle": "chu kỳ {{cycle}}",
     "unverified": "Chưa được kiểm chứng"
+  },
+  "runFacts": {
+    "unknown": "Không rõ",
+    "requested": "đã yêu cầu",
+    "requestedAbout": "Về “đã yêu cầu”",
+    "requestedInfo": "Trình khởi chạy hoặc tác tử cho biết mô hình, nỗ lực hoặc CLI đã dùng. Bảng chưa đọc điều này từ bản ghi riêng của CLI.",
+    "ranOn": "Chạy bằng",
+    "runOn": "Chạy bằng"
   },
   "projectAgents": {
     "title": "Nhóm",
@@ -1655,6 +1702,7 @@
   "projectSwitcher": {
     "project": "Dự án",
     "select": "Chọn dự án",
+    "all": "Tất cả dự án",
     "projects": "Dự án",
     "repos_other": "{{count}} repo",
     "tickets_other": "{{count}} ticket",
@@ -1856,6 +1904,7 @@
   },
   "projectNav": {
     "homeText": "Mọi dự án trong một cái nhìn: việc chờ bạn, việc đang làm, việc đã xong hôm nay và việc tiếp theo.",
+    "homeProjectText": "Những việc đang chờ bạn, việc đang làm, việc đã xong hôm nay và việc tiếp theo trong dự án này.",
     "overviewText": "Việc cần bạn, việc đang chạy, việc tiếp theo.",
     "page": "Trang dự án",
     "toggle": {
@@ -2112,6 +2161,7 @@
     "promptClosed": "Hộp thoại passkey đã bị đóng hoặc hết thời gian. Hãy thử lại."
   },
   "ticketBoard": {
+    "reviewRound": "Vòng {{round}}",
     "stage": "Cột",
     "archiveTip_other": "Lưu trữ {{count}} ticket trong {{stage}}",
     "archiveAll": "Lưu trữ tất cả",
@@ -2160,6 +2210,7 @@
     "retry": "Thử lại",
     "searchTickets": "Tìm ticket",
     "searchPlaceholder": "Tìm theo tên hoặc luồng",
+    "laneTagHint": "Chỉ các lane có “{{tag}}”. Các lane hiển thị trong danh sách.",
     "clearSearchAria": "Xóa tìm kiếm"
   },
   "needs": {
@@ -2182,7 +2233,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} đã xác nhận · {{plausible}} có khả năng · {{unverified}} chưa kiểm chứng",
+    "counts": "{{reproduced}} đã tái hiện · {{traced}} đã truy vết · {{unverified}} chưa kiểm chứng",
     "title": "Kết quả review"
   },
   "thread": {
@@ -2306,11 +2357,9 @@
     "lastHeard": "Tin cuối {{time}}",
     "worked": "Đã làm",
     "waited": "Đã chờ",
-    "onYou": "Ở bạn",
     "defs": {
       "worked": "Đã làm: thời gian agent có việc mở, không chờ người.",
-      "waited": "Đã chờ: thời gian ticket không có gì chuyển động và không chờ người nào.",
-      "onYou": "Ở bạn: thời gian chờ một người (chờ con người, hoặc một cột bị chặn)."
+      "waited": "Đã chờ: thời gian ticket không có gì chuyển động và không chờ người nào."
     }
   },
   "workTimeline": {
@@ -2454,23 +2503,39 @@
       "blocked": "Bị chặn",
       "review": "Cần review"
     },
-    "timeAxis": "Trục thời gian, mọi dòng:",
-    "window": {
-      "today": "Hôm nay",
-      "24h": "24 giờ",
-      "7d": "7 ngày",
-      "fit": "Vừa mọi dòng"
+    "filters": {
+      "filterButton": "Lọc ticket",
+      "panelTitle": "Bộ lọc",
+      "search": "Tìm ticket",
+      "clearSearch": "Xóa tìm kiếm",
+      "stage": "Giai đoạn",
+      "tag": "Thẻ",
+      "assignee": "Người phụ trách",
+      "complexity": "Độ phức tạp",
+      "repo": "Kho mã",
+      "updated": "Cập nhật",
+      "anyTime": "Mọi lúc",
+      "last24h": "24 giờ qua",
+      "last7d": "7 ngày qua",
+      "last30d": "30 ngày qua",
+      "customRange": "Khoảng tùy chọn",
+      "from": "Từ",
+      "to": "Đến",
+      "searchTags": "Tìm thẻ",
+      "searchPeople": "Tìm người phụ trách",
+      "searchRepos": "Tìm kho mã",
+      "noOptions": "Không có kết quả",
+      "noMatch": "Không có ticket nào khớp với bộ lọc này.",
+      "reset": "Đặt lại bộ lọc",
+      "removeFilter": "Bỏ bộ lọc: {{field}} {{value}}",
+      "showing_other": "Đang hiện {{shown}} trên {{total}} ticket"
     },
-    "range": "{{start}} đến nay",
     "stat": {
       "tickets_other": "ticket",
       "lanes_other": "lane",
-      "workingNow": "đang làm",
       "blocked": "bị chặn",
-      "inReview": "đang review",
-      "noWord": "không tin tức"
+      "inReview": "đang review"
     },
-    "projectWork": "Công việc của dự án, mọi ticket và lane:",
     "empty": {
       "all": "Không có ticket nào đang làm, bị chặn hoặc đang review.",
       "blocked": "Không có gì bị chặn.",
@@ -2479,7 +2544,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "Chưa giao",
     "progress": "xong {{done}} trên {{total}}",
-    "workTimeline": "Dòng thời gian công việc",
     "noTasks": "Chưa có tác vụ.",
     "tasks": "Tác vụ",
     "step": {
@@ -2670,10 +2734,12 @@
     "markBlocked": "Đánh dấu bị chặn",
     "tasks": "Tác vụ",
     "noTasks": "Chưa có tác vụ. Hãy thêm các giai đoạn mà ticket mới bắt đầu với: Implementation, rồi các bước bàn giao (Pushed, PR, CI, Preview, Summary, Merged). Các bước cụ thể nằm dưới Implementation dưới dạng tác vụ con. Board tự đánh dấu Pushed, PR, CI, Preview, Summary và Merged.",
+    "noTasksNoGit": "Chưa có tác vụ. Ticket mới bắt đầu với Implementation, rồi Summary. Các bước cụ thể nằm dưới Implementation dưới dạng tác vụ con.",
     "subtasksOf": "Tác vụ con của {{name}}",
     "newSubtaskOf": "Tác vụ con mới của {{name}}",
     "add": "Thêm",
     "addPhase": "Thêm giai đoạn: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Thêm giai đoạn: Implementation, Summary…",
     "all": "Tất cả",
     "nounLane": "lane",
     "laneOf": "lane {{n}} trên {{count}}",
@@ -2942,7 +3008,7 @@
     },
     "maximum": {
       "label": "Tối đa",
-      "description": "Kỹ lưỡng cộng thêm một spec thứ hai độc lập, một lượt review đầy đủ thứ hai của mỗi vòng bởi một agent khác không bao giờ thấy lượt đầu, và effort cao cho mọi agent."
+      "description": "Kỹ lưỡng cộng thêm một spec thứ hai độc lập, một lượt review đầy đủ thứ hai của mỗi vòng bởi một agent khác không bao giờ thấy lượt đầu, và effort cao cho mọi agent trừ bước kiểm tra intent, vốn theo độ phức tạp của ticket, và các bước kiểm tra cơ học, vốn chạy ở effort thấp."
     },
     "content": {
       "label": "Nội dung",
@@ -3022,9 +3088,9 @@
       "always": "Cố định: không có nó thì ticket không thể bàn giao."
     },
     "survival": {
-      "light": "lượt review không tái hiện được phát hiện nào và bằng chứng của bước build bao phủ mọi tiêu chí chấp nhận",
-      "standard": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua)",
-      "thoroughIntent": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua), và kiểm tra intent ở cuối vòng khớp",
+      "light": "lượt review không tái hiện được phát hiện nào và bằng chứng của bước build bao phủ mọi tiêu chí chấp nhận (OFF-HOST accepted)",
+      "standard": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS or OFF-HOST bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua)",
+      "thoroughIntent": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS or OFF-HOST bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua), và kiểm tra intent ở cuối vòng khớp",
       "maximum": "cả hai lượt review đều đạt ({{standard}}) và bước đối chiếu không để phát hiện nào còn mở",
       "maximumIntent": "cả hai lượt review đều đạt ({{standard}}), bước đối chiếu không để phát hiện nào còn mở và kiểm tra intent ở cuối vòng khớp"
     },
@@ -3161,8 +3227,48 @@
     "reason": {
       "none": "Không có lý do",
       "defect": "Lỗi",
-      "changed-mind": "Đổi ý",
+      "misread": "Hiểu sai",
       "new-ask": "Yêu cầu mới"
-    }
+    },
+    "checks": {
+      "intent": "Kiểm tra ý định",
+      "review": "Review",
+      "flagged": "Đã đánh dấu",
+      "notFlagged": "Không đánh dấu",
+      "notRecorded": "Chưa ghi lại"
+    },
+    "relayed": "Chuyển tiếp từ trò chuyện bởi {{by}}: “{{text}}”"
+  },
+  "infoTip": {
+    "about": "Giới thiệu về {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Vì sao gửi trả ticket này?",
+    "text": "Lý do đi cùng lần di chuyển và được lưu trong lịch sử ticket.",
+    "defect": "Lỗi",
+    "misread": "Hiểu sai",
+    "newAsk": "Yêu cầu mới",
+    "defectHint": "Thấy ngay từ đầu",
+    "misreadHint": "Yêu cầu bị hiểu quá hẹp",
+    "newAskHint": "Yêu cầu sau khi xem kết quả",
+    "cancel": "Hủy"
+  },
+  "sendBackStats": {
+    "title": "Gửi trả theo tuần",
+    "info": "Theo tuần: ticket đã bàn giao để review, gửi trả theo lý do và tỷ lệ gửi trả vì lỗi hoặc hiểu sai mà lần kiểm tra ý định hoặc vòng review gần nhất đã đánh dấu, kèm số vòng review và giờ làm việc trên mỗi ticket đã bàn giao.",
+    "week": "Tuần",
+    "handedOff": "Đã bàn giao",
+    "sentBack": "Đã trả lại",
+    "defect": "Lỗi",
+    "misread": "Hiểu sai",
+    "newAsk": "Yêu cầu mới",
+    "none": "Không có lý do",
+    "flagged": "Đã đánh dấu",
+    "flaggedShare": "{{flagged}} trên {{recorded}}",
+    "rounds": "Vòng/ticket",
+    "hours": "Giờ/ticket",
+    "empty": "Chưa có bàn giao hay gửi trả nào.",
+    "error": "Không thể đọc số liệu gửi trả.",
+    "retry": "Thử lại"
   }
 }

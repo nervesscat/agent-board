@@ -468,3 +468,41 @@ describe("Approved, on create and in the PR sync: the human's alone", () => {
     expect(made.status).toBe('review')
   })
 })
+
+describe('the ticket card’s review round', () => {
+  it('is the highest round of its spans and run reports from round 6 on, and null below', async () => {
+    const { startSpan } = await import('./workTimeline')
+    const { writeReport } = await import('./runReports')
+    const t = ticket('round card', 'feat/round')
+    const roundOf = async () => (await needs.ticketRows(projectId)).find((r) => r.id === t.id)!.reviewRound
+
+    expect(await roundOf()).toBeNull()
+    startSpan(projectId, t.id, { phase: 'hunt', round: 5 }, 'claude')
+    expect(await roundOf()).toBeNull()
+    startSpan(projectId, t.id, { phase: 'hunt', round: 6 }, 'claude')
+    expect(await roundOf()).toBe(6)
+    // A run report counts too: round 7 from a report is the highest of the ticket's rounds.
+    writeReport(
+      projectId,
+      {
+        ticketId: t.id,
+        agent: 'hunt',
+        round: 7,
+        counts: {
+          candidates: 0,
+          dropped: 0,
+          kept: 0,
+          patchesWritten: 0,
+          patchNone: 0,
+          reproduced: 0,
+          traced: 0,
+          browserProbesDone: 0,
+          browserProbesNotDone: 0,
+        },
+        sections: { brief: 'The seventh round of the review.' },
+      },
+      'claude',
+    )
+    expect(await roundOf()).toBe(7)
+  })
+})

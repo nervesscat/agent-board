@@ -27,7 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
-import { Badge } from '#/components/ui/badge'
+import { Badge, CountBadge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
@@ -256,9 +256,7 @@ function StageFilter({
     counts && (
       <>
         {' '}
-        <span className="ml-auto rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
-          {counts.get(key) ?? 0}
-        </span>
+        <CountBadge className="ml-auto">{counts.get(key) ?? 0}</CountBadge>
       </>
     )
   return (

@@ -1,8 +1,11 @@
 import { and, eq, isNull, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { CLEANUP_DELETE_JOB } from '#/lib/cleanupResults'
+import type { AreaId } from '#/lib/layout'
 import { listCards, type AgentCard } from '../agentCards'
 import { listJobs, type JobState } from '../jobs'
+import { moduleOn } from '../modules'
 import { getProject } from '../projects'
 import {
   applies,
@@ -71,7 +74,13 @@ const parse = <T>(text: string, fallback: T): T => {
   }
 }
 
-/** Whether an alert row is on show: not resolved, dismissed or snoozed, and its type not muted here. */
+/** The menu page whose module raises a job of each kind; a job of another kind is no page's. */
+const JOB_MODULE: Record<string, AreaId<'nav'>> = { [CLEANUP_DELETE_JOB]: 'nav.cleanup' }
+
+/**
+ * Whether an alert row is on show: not resolved, dismissed or snoozed, its type not muted here, and its
+ * module (a menu page) not hidden by the project's layout.
+ */
 export function visibleAlerts(projectId: number, at = Date.now()) {
   const muted = new Set(
     db
@@ -96,7 +105,8 @@ export function visibleAlerts(projectId: number, at = Date.now()) {
     .filter((row) => !muted.has(row.type))
     .flatMap((row) => {
       const type = findAlertType(row.type)
-      return type && applies(type) ? [{ row, type }] : []
+      if (!type || !applies(type) || (type.module !== null && !moduleOn(projectId, type.module))) return []
+      return [{ row, type }]
     })
 }
 
@@ -106,7 +116,15 @@ export function notificationFeed(projectId: number, caller: FeedCaller = {}, at 
   const items: FeedItem[] = []
   const plain = { buttons: [], isNew: false, dismissible: true, snoozeOptions: [], mutable: false }
 
+  const moduleShown = new Map<AreaId<'nav'>, boolean>()
+  const shown = (module: AreaId<'nav'>) => {
+    let on = moduleShown.get(module)
+    if (on === undefined) moduleShown.set(module, (on = moduleOn(projectId, module)))
+    return on
+  }
   for (const job of listJobs(projectId, { agent })) {
+    const module = JOB_MODULE[job.kind]
+    if (module && !shown(module)) continue
     items.push({
       ...plain,
       key: `job-${job.id}`,

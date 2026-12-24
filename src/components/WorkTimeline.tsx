@@ -4,7 +4,9 @@ import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode
 import { useTranslation } from 'react-i18next'
 
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { Markdown } from '#/components/Markdown'
 import { RunReportView, runReportLabel } from '#/components/RunReport'
+import { type RunFactsView, RunFactsLine, latestFacts } from '#/components/RunFacts'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { shared } from '#/i18n'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
@@ -12,6 +14,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { nameParts, parentName, shortName } from '#/lib/actorName'
 import { get } from '#/lib/api'
 import { clock, stamp } from '#/lib/format'
+import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
 import type { RunReport } from '#/lib/runReports'
 import { reportsForSpans } from '#/lib/spanReport'
 import {
@@ -29,6 +32,7 @@ import {
   type Window,
 } from '#/lib/timelineRows'
 import { useNow, useServerOffset } from '#/lib/useNow'
+import { markNoteText, noteText } from '#/lib/workTimeline'
 import type { TimelineMark, TimelineSpan, WorkTimeline } from '#/lib/workTimeline'
 import { onServerClock } from '#/lib/workStatus'
 
@@ -86,9 +90,9 @@ const markName = (kind: string, tr: TFunction) =>
 
 export const spanLabel = (s: TimelineSpan, live: boolean, tr: TFunction = shared.t) =>
   tr('workTimeline.label.span', {
-    phase: phaseName(s, tr),
-    agent: s.agent,
-    via: s.by !== s.agent ? tr('workTimeline.label.via', { by: s.by }) : '',
+    phase: escapeMarkdown(phaseName(s, tr)),
+    agent: escapeMarkdown(s.agent),
+    via: s.by !== s.agent ? tr('workTimeline.label.via', { by: escapeMarkdown(s.by) }) : '',
     from: clock(s.start),
     to: until(s, live, tr),
     duration: spokenDuration(Date.parse(s.end) - Date.parse(s.start), tr),
@@ -97,8 +101,8 @@ export const spanLabel = (s: TimelineSpan, live: boolean, tr: TFunction = shared
 
 export const waitLabel = (w: ChartWait, live: boolean, tr: TFunction = shared.t) =>
   tr('workTimeline.label.wait', {
-    reason: w.reason,
-    agent: w.agent,
+    reason: escapeMarkdown(w.reason),
+    agent: escapeMarkdown(w.agent),
     from: clock(w.start),
     to: until(w, live, tr),
     duration: spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr),
@@ -109,8 +113,8 @@ export const waitLabel = (w: ChartWait, live: boolean, tr: TFunction = shared.t)
 /** A wait delegated to another agent: the delegate in the name, as the wait's own story. */
 export const delegationLabel = (w: ChartWait, live: boolean, tr: TFunction = shared.t) =>
   tr('workTimeline.label.delegation', {
-    on: w.on,
-    agent: w.agent,
+    on: escapeMarkdown(w.on ?? ''),
+    agent: escapeMarkdown(w.agent),
     from: clock(w.start),
     to: until(w, live, tr),
     duration: spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr),
@@ -118,15 +122,15 @@ export const delegationLabel = (w: ChartWait, live: boolean, tr: TFunction = sha
     note: w.note ? `: ${w.note}` : '',
   })
 
-const handoffLabel = (h: { from: string; to: string; at: string; note: string }, tr: TFunction) =>
+export const handoffLabel = (h: { from: string; to: string; at: string; note: string }, tr: TFunction) =>
   tr('workTimeline.label.handoff', {
-    from: h.from,
-    to: h.to,
+    from: escapeMarkdown(h.from),
+    to: escapeMarkdown(h.to),
     time: clock(h.at),
     note: h.note ? `: ${h.note}` : '',
   })
 
-const markLabel = (m: TimelineMark, tr: TFunction) =>
+export const markLabel = (m: TimelineMark, tr: TFunction) =>
   tr('workTimeline.label.mark', {
     name: markName(m.kind, tr),
     note: m.note ? `: ${m.note}` : '',
@@ -136,7 +140,7 @@ const markLabel = (m: TimelineMark, tr: TFunction) =>
 /** A collapsed period's story: its real start, end and length, and that it is not drawn to scale. */
 export const collapsedLabel = (b: Pick<Band, 'label' | 'start' | 'end' | 'open'>, tr: TFunction = shared.t) =>
   tr('workTimeline.label.collapsed', {
-    label: b.label,
+    label: escapeMarkdown(b.label),
     from: stamp(new Date(b.start).toISOString()),
     to: b.open ? tr('workTimeline.now') : stamp(new Date(b.end).toISOString()),
     duration: longDuration(b.end - b.start, tr),
@@ -179,11 +183,12 @@ function Segment({
   attrs?: Record<string, string | undefined>
   children?: ReactNode
 }) {
+  const plain = plainText(label)
   return (
     <Popover>
-      <Tip content={label}>
+      <Tip interactive content={<Markdown inline>{label}</Markdown>}>
         <PopoverTrigger
-          render={<button type="button" aria-label={label} className={className} style={style} {...attrs} />}
+          render={<button type="button" aria-label={plain} className={className} style={style} {...attrs} />}
         >
           {children}
         </PopoverTrigger>
@@ -228,7 +233,7 @@ function RowLabel({ name, depth, parent }: { name: string; depth: number; parent
             {prefix}/
           </span>
         )}
-        <span className="min-w-0 shrink-0 truncate font-medium">{shortName(name, 16)}</span>
+        <span className="min-w-0 max-w-full truncate font-medium">{shortName(name, 16)}</span>
       </span>
     </Tip>
   )
@@ -251,7 +256,7 @@ function Row({
 }) {
   return (
     <div className="flex flex-col @md:flex-row">
-      <div className="max-w-full min-w-0 shrink-0 bg-card pb-0.5 pr-2 text-[11px] @md:w-32 @md:pb-0 @xl:w-40">
+      <div className="max-w-full min-w-0 shrink-0 bg-card px-2 pb-0.5 text-[11px] @md:w-32 @md:pb-0 @xl:w-40">
         {label}
       </div>
       <div ref={trackRef} className="relative min-w-0 @md:flex-1" style={{ height }}>
@@ -288,7 +293,7 @@ function WaitSegment({
               [tr('workTimeline.fact.by'), w.agent],
               [tr('workTimeline.fact.started'), stamp(w.start)],
               [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
-              [tr('workTimeline.fact.note'), w.note || '—'],
+              [tr('workTimeline.fact.note'), <Markdown inline>{noteText(w.note)}</Markdown>],
             ]}
           />
         }
@@ -318,7 +323,7 @@ function WaitSegment({
             [tr('workTimeline.fact.started'), stamp(w.start)],
             [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
             [tr('workTimeline.fact.duration'), spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr)],
-            [tr('workTimeline.fact.note'), w.note || '—'],
+            [tr('workTimeline.fact.note'), <Markdown inline>{noteText(w.note)}</Markdown>],
           ]}
         />
       }
@@ -351,6 +356,21 @@ export type SpanReports = {
 }
 
 /** A work span's bar: a button named for the report it opens and the story of the span, opening the chart's dialog. */
+/** A span bar's tooltip: its label, and the run's facts on a second line when one of them is known. */
+function SegmentTip({ label, facts }: { label: string; facts?: RunFactsView }) {
+  const known = facts && (facts.model || facts.cli || facts.effort)
+  return (
+    <span className="block">
+      <Markdown inline>{label}</Markdown>
+      {known && (
+        <span className="mt-0.5 block">
+          <RunFactsLine facts={facts} inverted />
+        </span>
+      )}
+    </span>
+  )
+}
+
 function SpanSegment({
   item,
   chart,
@@ -367,14 +387,15 @@ function SpanSegment({
   const h = lanePx(compact)
   const text = compact ? 'text-[10px]' : 'text-[11px]'
   const label = spanLabel(s, chart.going, tr)
+  const plain = plainText(label)
   return (
-    <Tip content={label}>
+    <Tip interactive content={<SegmentTip label={label} facts={s.facts} />}>
       <button
         type="button"
         aria-label={
           s.round !== null
-            ? tr('workTimeline.openReportRound', { agent: shortName(s.agent), round: s.round, label })
-            : tr('workTimeline.openReport', { agent: shortName(s.agent), label })
+            ? tr('workTimeline.openReportRound', { agent: shortName(s.agent), round: s.round, label: plain })
+            : tr('workTimeline.openReport', { agent: shortName(s.agent), label: plain })
         }
         onClick={() => onOpen(s.id)}
         className={`${SEG_BASE} cursor-pointer ${text} ${PHASE[s.phase] ?? OTHER_PHASE} ${s.open ? 'rounded-r-none' : ''}`}
@@ -450,6 +471,7 @@ function SpanDialog({
                   s.by !== s.agent ? `${s.agent}${tr('workTimeline.label.via', { by: s.by })}` : s.agent,
                 ],
                 [tr('workTimeline.fact.work'), phaseName(s, tr)],
+                [tr('runFacts.runOn'), <RunFactsLine facts={s.facts ?? {}} />],
                 [tr('workTimeline.fact.started'), stamp(s.start)],
                 [tr('workTimeline.fact.ended'), endedWhen(s, live, tr)],
                 [
@@ -488,7 +510,7 @@ function HandoffMarker({ h }: { h: Handoff }) {
             [tr('workTimeline.fact.from'), x.from],
             [tr('workTimeline.fact.to'), x.to],
             [tr('workTimeline.fact.at'), stamp(x.at)],
-            [tr('workTimeline.fact.note'), x.note || '—'],
+            [tr('workTimeline.fact.note'), <Markdown inline>{noteText(x.note)}</Markdown>],
           ]}
         />
       }
@@ -555,6 +577,8 @@ export function WorkTimelineBar({
 
   const chart = buildChart(timeline, now, win, width, tr)
   const { axis, rows, marks, bands } = chart
+  // What the ticket was last worked on with: its newest run that names a model or a CLI.
+  const latest = latestFacts(timeline.spans)
   const openedSpan = timeline.spans.find((x) => x.id === opened) ?? null
   const h = lanePx(compact)
   // Where now is on the track: its right end, or earlier when the axis ends in empty track (nothing but collapsed blocks).
@@ -616,6 +640,11 @@ export function WorkTimelineBar({
       <p id={summaryId} className="sr-only">
         {chart.summary}
       </p>
+      {!compact && latest && (
+        <p className="pb-1">
+          <RunFactsLine facts={latest} label={tr('runFacts.ranOn')} />
+        </p>
+      )}
       <div className="pb-1">
         {marks.length > 0 || bands.length > 0 || chart.created ? (
           <Row
@@ -685,7 +714,7 @@ export function WorkTimelineBar({
                       items={[
                         [tr('workTimeline.fact.event'), markName(m.kind, tr)],
                         [tr('workTimeline.fact.at'), stamp(m.at)],
-                        [tr('workTimeline.fact.note'), m.note || '—'],
+                        [tr('workTimeline.fact.note'), <Markdown inline>{markNoteText(m)}</Markdown>],
                       ]}
                     />
                   }

@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { shared } from '#/i18n'
 
 import { LEASE_TTL_MINUTES, type EventKind, type StageKind } from './constants'
+import { type RunFacts, runFactsOf } from './runFacts'
 import { isBoardRecord } from './roles'
 
 /**
@@ -30,6 +31,13 @@ export type TimelineEvent = {
   fromStage: string
   toStage: string
   at: string
+  /** On a span start or a hand-off: the run's facts (see RunFacts); left out on the other kinds. */
+  model?: string
+  modelSource?: string
+  effort?: string
+  effortSource?: string
+  cli?: string
+  cliSource?: string
 }
 
 export type TimelineSpan = {
@@ -43,6 +51,10 @@ export type TimelineSpan = {
   open: boolean
   /** Not ended by its agent, but closed at the ticket's last signal: its lease ran out or it left an active stage. */
   autoClosed?: boolean
+  /** The run's model, effort and CLI, each with its source: the span's own, else its hand-off's (left out: none recorded). */
+  facts?: RunFacts
+  /** Started by a hand-off: a helper's run, not the ticket agent's own. */
+  briefed?: boolean
 }
 export type TimelineWait = {
   id: number
@@ -59,6 +71,12 @@ export type TimelineWait = {
 }
 export type TimelineHandoff = { id: number; at: string; from: string; to: string; note: string }
 export type TimelineMark = { id: number; kind: EventKind; at: string; note: string }
+
+/** A note as a detail shows it: markdown (an agent's words, or a board note escaped); '—' when there is none. */
+export const noteText = (note: string): string => note || '—'
+
+/** A mark's note as the detail shows it. */
+export const markNoteText = (mark: TimelineMark): string => noteText(mark.note)
 export type WorkTotals = { workingMs: number; waitingMs: number; blockedOnHumanMs: number }
 /** The latest agent event (heartbeats included): when, who, what it was and what it said. */
 export type LastHeard = {
@@ -364,6 +382,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const handoffs: TimelineHandoff[] = []
   const marks: TimelineMark[] = []
   const stageMoves: TimelineEvent[] = []
+  const handoffById = new Map(sorted.filter((e) => e.kind === 'handoff').map((e) => [e.id, e] as const))
   for (const e of sorted) {
     if (e.kind === 'span_start')
       spans.push({
@@ -374,6 +393,8 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
         by: e.by,
         start: e.at,
         ...endOf(e),
+        facts: runFactsOf(e, e.refId === null ? undefined : handoffById.get(e.refId)),
+        briefed: e.refId !== null,
       })
     else if (e.kind === 'wait_start')
       waits.push({

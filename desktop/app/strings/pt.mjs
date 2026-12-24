@@ -24,6 +24,8 @@ export default {
   noOutput: '(sem saída)',
   exitedSignal: 'Foi encerrado por {{signal}} às {{time}}.',
   exitedCode: 'Terminou com o código {{code}} às {{time}}.',
+  tooOld:
+    'Este Linux é antigo demais para o CrossBoard. O quadro precisa de glibc {{needed}} ou mais recente, e este sistema tem glibc {{system}}, então não pode iniciar aqui. Instale o CrossBoard em uma versão mais recente do Linux, com glibc {{needed}} ou mais recente.',
   exited: 'Terminou às {{time}}.',
   reasonCode: 'código de saída {{code}}',
   reasonSignal: 'sinal {{signal}}',
@@ -38,6 +40,8 @@ export default {
     'O quadro roda em outra máquina: verifique se esta está online e se o quadro está em execução lá. O app tenta de novo sozinho, e {{retry}} tenta na hora.',
   updateAvailable: '{{name}} {{version}} está disponível',
   updateNotifyLocal: 'Abra para ver o que mudou e instale em Configurações, Atualizações.',
+  updateNotifyDownload:
+    'Esta cópia não consegue instalar atualizações sozinha: baixe a nova versão na página da release.',
   updateNotifyRemote:
     'Abra a página da versão para ver o que mudou. O quadro que este app mostra é atualizado onde ele roda.',
 }

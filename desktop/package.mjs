@@ -16,6 +16,9 @@
 //      the installed app (latest.yml on Windows, latest-linux.yml on Linux: each package with its
 //      sha512), and in the packed app's resources app-update.yml, which points it at the repo's GitHub
 //      Releases. The packed app carries the main process's own dependencies (electron-updater).
+//      Last, what was packed is checked: the glibc floor of every ELF file (Linux, glibcFloor.mjs) or the DLL
+//      imports of every native module (Windows, peImports.mjs). AGENT_BOARD_LINUX_DRIVER names a driver built
+//      beforehand (docker-test.sh), used instead of the container build and checked the same way.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
@@ -26,6 +29,9 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'electron-builder'
 
 import { appDependencies, appUpdateConfigProblem, packageArch, PUBLISH } from './packageArgs.mjs'
+import { packageFloorProblems, GLIBC_FLOOR } from './glibcFloor.mjs'
+import { buildDriverInContainer, placeDriver } from './linuxDriver.mjs'
+import { peImportProblems } from './peImports.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
@@ -95,14 +101,34 @@ const driver = path.join(stage, '.output', 'server', 'node_modules', 'better-sql
 if (!fs.existsSync(path.join(driver, 'package.json')))
   fail(`no better-sqlite3 in ${path.dirname(driver)}: the build no longer traces it there`)
 fs.rmSync(path.join(driver, 'build'), { recursive: true, force: true })
-const prebuildInstall = createRequire(
-  fs.realpathSync(require.resolve('better-sqlite3/package.json')),
-).resolve('prebuild-install/bin.js')
-run(
-  process.execPath,
-  [prebuildInstall, '--runtime', 'electron', '--target', electronVersion, '--arch', arch, '--verbose'],
-  { cwd: driver },
-)
+if (WIN) {
+  const prebuildInstall = createRequire(
+    fs.realpathSync(require.resolve('better-sqlite3/package.json')),
+  ).resolve('prebuild-install/bin.js')
+  run(
+    process.execPath,
+    [prebuildInstall, '--runtime', 'electron', '--target', electronVersion, '--arch', arch, '--verbose'],
+    { cwd: driver },
+  )
+} else {
+  // On Linux the GitHub prebuild is built on a newer glibc than the app's floor (glibcFloor.mjs), so the
+  // driver is built in a container of an older one, and checked against the floor (linuxDriver.mjs).
+  // AGENT_BOARD_LINUX_DRIVER names a driver built beforehand instead (docker-test.sh builds it in a container
+  // that has no Docker socket): it is checked against the same floor and ceiling before it is used.
+  try {
+    const prebuilt = process.env.AGENT_BOARD_LINUX_DRIVER
+    if (prebuilt) {
+      const placed = placeDriver(path.resolve(prebuilt), driver)
+      console.log(`> better-sqlite3 for Electron ${electronVersion} from AGENT_BOARD_LINUX_DRIVER: ${placed}`)
+    } else {
+      const source = path.dirname(fs.realpathSync(require.resolve('better-sqlite3/package.json')))
+      const built = buildDriverInContainer({ source, driver, electronVersion })
+      console.log(`> better-sqlite3 for Electron ${electronVersion} built in a container: ${built}`)
+    }
+  } catch (err) {
+    fail(err instanceof Error ? err.message : String(err))
+  }
+}
 
 // 4. The staged driver loads under Electron's Node and opens a database; the repo's still loads under Node.
 const probe = `const D = require(${JSON.stringify(driver)}); new D(':memory:').prepare('select 1').get(); console.log('better-sqlite3 for ABI ' + process.versions.modules)`
@@ -275,6 +301,25 @@ const configProblem = appUpdateConfigProblem(
   fs.existsSync(updateConfig) ? fs.readFileSync(updateConfig, 'utf8') : null,
 )
 if (configProblem) fail(configProblem)
+
+// The checks of what was packed, here and not only in CI, so every build (a checkout, the release, docker-test.sh)
+// is held to them. Linux: no ELF file may need a glibc symbol above the floor, in the unpacked app or in any
+// package (glibcFloor.mjs). Windows: the native modules import only the DLLs the app ships with (peImports.mjs).
+if (WIN) {
+  const problems = peImportProblems(path.join(dist, 'win-unpacked', 'resources'))
+  if (problems.length > 0)
+    fail(`the packed native modules import what the app does not ship with:\n  ${problems.join('\n  ')}`)
+}
+if (!WIN) {
+  let problems
+  try {
+    problems = packageFloorProblems(dist)
+  } catch (err) {
+    fail(err instanceof Error ? err.message : String(err))
+  }
+  if (problems.length > 0)
+    fail(`the glibc floor ${GLIBC_FLOOR} does not hold for the Linux packages:\n  ${problems.join('\n  ')}`)
+}
 
 if (WIN) {
   console.log(`\nInstaller: ${path.join(dist, `agent-board-setup-${brand.version}.exe`)}`)

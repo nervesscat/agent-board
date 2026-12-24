@@ -28,12 +28,16 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **round**: the review round the run belongs to (`round`); null outside a review.
 - **branch and head SHA**: `branch` and `headSha`: the branch worked and the commit it worked at.
 - **who briefed it**: `briefedBy`, the orchestrator or agent that started this run.
-- **run**: `runId`, the id the board answered when your run was recorded: the span start you began,
-  or the hand-off that briefed you (your brief gives it). With it the board takes your agent, round,
-  model, effort, start, end and duration from that run (`durationSource: measured`), and your
-  `durationMs` is kept as `reportedDurationMs`. Without it the duration is unknown
+- **the brief block**: your brief carries one block with `projectId`, `ticketId`, `runId`, `round`,
+  `agentName` and your report template's full text inline (never a path). Fill the report from it.
+- **run**: `runId`, the id in your brief block: the hand-off that briefed you, which opened the run.
+  `write_run_report` with it closes the run: the board takes your agent, round, model, effort, start, end
+  and duration from it (`durationSource: measured`), and your `durationMs` is kept as
+  `reportedDurationMs`. Start no span of your own. Without a `runId` the duration is unknown
   (`durationSource: unknown`): your `durationMs` is kept only as `reportedDurationMs`, and no start or
-  end is kept. Say in `brief` where a measured span would not be the whole story.
+  end is kept. Say in `brief` where the hand-off to this write would not be the whole story. One
+  report per run: a second write with the same `runId` replaces the first, and a report with no
+  non-empty section is refused.
 - **where the time went**: `time`, with `readingMs`, `runningMs`, `waitingMs` (locks, builds, another
   agent), `writingMs` and `otherMs`. They should add up to the duration; where the largest part went
   is worth a line.
@@ -62,8 +66,13 @@ later round no spec agent runs; the orchestrator appends the criteria for the fi
 - **intent** (`intent`): where the intent came from (the ticket, its posts, replies, decisions and
   attachments) and what it says.
 - **inferences** (`inferences`): what you had to infer, and what you based each inference on.
-- **questions** (`questions`): questions the ticket could not answer, and what you assumed for each.
-- **counts**: `counts` with `criteria` and `questions`.
+- **questions** (`questions`): the questions the ticket could not answer, sorted: the decisive ones first (at most
+  three; each with its two readings, what each would produce and the reading you recommend), then the details, each
+  with the reading you took and the other reading.
+- **criteria** (`criteria`): how you wrote them: from the code and the human's words, each naming the file or the
+  sentence it rests on; none written from a test's title.
+- **counts**: `counts` with `criteria`, `questions` and `offHost` (the acceptance criteria whose
+  off-host column names who checks them).
 
 ## Where it goes
 

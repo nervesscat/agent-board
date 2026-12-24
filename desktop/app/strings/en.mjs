@@ -24,6 +24,8 @@ export default {
   noOutput: '(no output)',
   exitedSignal: 'It was killed by {{signal}} at {{time}}.',
   exitedCode: 'It exited with code {{code}} at {{time}}.',
+  tooOld:
+    'This Linux is too old for CrossBoard. The board needs glibc {{needed}} or newer, and this system has glibc {{system}}, so it cannot start here. Install CrossBoard on a newer release of Linux that has glibc {{needed}} or newer.',
   exited: 'It exited at {{time}}.',
   reasonCode: 'exit code {{code}}',
   reasonSignal: 'signal {{signal}}',
@@ -38,6 +40,8 @@ export default {
     'The board runs on another machine: check that this one is online and that the board is running there. The app tries again by itself, and {{retry}} tries at once.',
   updateAvailable: '{{name}} {{version}} is available',
   updateNotifyLocal: 'Open it to see what changed, and install it from Settings, Updates.',
+  updateNotifyDownload:
+    'This copy cannot install the update itself: download the new version from the release page.',
   updateNotifyRemote:
     'Open the release page to see what changed. The board this app shows is updated where it runs.',
 }

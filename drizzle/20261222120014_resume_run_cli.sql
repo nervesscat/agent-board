@@ -1,0 +1,1 @@
+ALTER TABLE `ticket_resumes` ADD `cli` text DEFAULT '' NOT NULL;

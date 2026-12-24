@@ -32,7 +32,13 @@ import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, patch, post, type Project, type ProjectRow } from '#/lib/api'
 import { type Kind, DEFAULT_KINDS, hasGitSide, principalOf } from '#/lib/kinds'
-import { rememberCurrentProject, useProjects, useSelectedProject } from '#/lib/project'
+import {
+  ALL_PROJECTS,
+  rememberAllProjects,
+  rememberCurrentProject,
+  useProjectChoice,
+  useProjects,
+} from '#/lib/project'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
 import { useHydrated } from '#/lib/useHydrated'
 
@@ -48,7 +54,8 @@ export function ProjectSwitcher() {
   const search = validateSettingsSearch(useSearch({ strict: false }) as Record<string, unknown>)
   const onProjectTab = pathname === '/settings' && search.tab === 'project' && search.project !== undefined
   // Connect an agent and the Settings page keep the project the browser was last in selected.
-  const id = useSelectedProject()
+  const choice = useProjectChoice()
+  const id = choice.kind === 'project' ? choice.id : undefined
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -57,21 +64,40 @@ export function ProjectSwitcher() {
   // from it would not match the server's "Select a project".
   const hydrated = useHydrated()
   const current = hydrated ? projects?.find((p) => String(p.id) === id) : undefined
+  const label =
+    choice.kind === 'none'
+      ? t('projectSwitcher.select')
+      : choice.kind === 'all'
+        ? t('projectSwitcher.all')
+        : choice.kind === 'project'
+          ? current?.name
+          : undefined
   const module = onProjectTab
     ? 'settings'
     : (MODULES.find((m) => (pathname.split('/')[3] || 'overview') === m) ?? 'overview')
   // Where the page does not use the project (Connect, the Settings page's Board tab) a new one is only
   // selected: the page stays, and its back button goes to the new project's Overview.
   const stays = !onProjectTab && (pathname === '/agents' || pathname === '/settings')
-  const go = (projectId: number | string) =>
-    stays
-      ? rememberCurrentProject(projectId)
-      : module === 'settings'
-        ? navigate({ to: '/settings', search: projectTabSearch(projectId) })
-        : navigate({
-            to: module === 'overview' ? '/projects/$id' : `/projects/$id/${module}`,
-            params: { id: String(projectId) },
-          })
+  // Home stays Home: its address names the project (or All projects), and the choice is remembered.
+  const onHome = pathname === '/'
+  const go = (projectId: number | string) => {
+    if (onHome) {
+      rememberCurrentProject(projectId)
+      navigate({ to: '/', search: { project: Number(projectId) }, hash: true, replace: true })
+    } else if (stays) rememberCurrentProject(projectId)
+    else if (module === 'settings') navigate({ to: '/settings', search: projectTabSearch(projectId) })
+    else
+      navigate({
+        to: module === 'overview' ? '/projects/$id' : `/projects/$id/${module}`,
+        params: { id: String(projectId) },
+      })
+  }
+  // All projects is a choice of its own: on a project's page it opens Home, a new entry, so Back returns.
+  const goAll = () => {
+    rememberAllProjects()
+    if (stays) return
+    navigate({ to: '/', search: { project: ALL_PROJECTS }, hash: onHome || undefined, replace: onHome })
+  }
   const item =
     'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground'
 
@@ -89,12 +115,32 @@ export function ProjectSwitcher() {
           }
           aria-label={t('projectSwitcher.project')}
         >
-          <span className={current ? 'min-w-0 truncate' : 'min-w-0 truncate text-muted-foreground'}>
-            {current?.name ?? t('projectSwitcher.select')}
+          {/* Empty until the choice is known, at the width of a name: the button does not change size. */}
+          <span
+            className={choice.kind === 'none' ? 'min-w-0 truncate text-muted-foreground' : 'min-w-0 truncate'}
+          >
+            {label ?? <span className="inline-block w-24 max-w-full" />}
           </span>
           <ChevronsUpDown className="text-muted-foreground" />
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-64 gap-0 p-1">
+        <PopoverContent
+          align="start"
+          positionMethod="fixed"
+          className="w-64 gap-0 overflow-y-auto p-1 max-h-(--available-height)"
+        >
+          {projects?.length ? (
+            <button
+              type="button"
+              className={item}
+              onClick={() => {
+                setOpen(false)
+                goAll()
+              }}
+            >
+              <Check className={`size-4 shrink-0 ${choice.kind === 'all' ? '' : 'invisible'}`} />
+              <span className="truncate">{t('projectSwitcher.all')}</span>
+            </button>
+          ) : null}
           {projects?.length ? (
             <div className="px-2 pt-1 pb-1.5 text-xs font-medium text-muted-foreground">
               {t('projectSwitcher.projects')}
@@ -110,7 +156,7 @@ export function ProjectSwitcher() {
                 go(p.id)
               }}
             >
-              <Check className={`size-4 shrink-0 ${p.id === current?.id ? '' : 'invisible'}`} />
+              <Check className={`size-4 shrink-0 ${String(p.id) === id ? '' : 'invisible'}`} />
               <span className="truncate">{p.name}</span>
               <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                 {t('projectSwitcher.repos', { count: p.repos.length })}
@@ -147,7 +193,7 @@ export function ProjectSwitcher() {
         open={managing}
         onOpenChange={setManaging}
         projects={projects ?? []}
-        onDeleted={(p) => p.id === current?.id && navigate({ to: '/' })}
+        onDeleted={(p) => String(p.id) === id && navigate({ to: '/' })}
       />
     </>
   )

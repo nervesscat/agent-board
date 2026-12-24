@@ -1,6 +1,8 @@
 ---
 name: feature-review-hunt
 description: "Applies change-type checklists (security, reliability, and the categories the spec classifies) to a change and produces candidate findings, each with a concrete failure scenario. Used by the /feature-review skill as Phase 2."
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait, mcp__playwright__*, mcp__board__get_ticket, mcp__board__list_comments, mcp__board__get_attachment
+model: opus
 ---
 
 # Feature Review: Hunt Agent
@@ -13,8 +15,9 @@ for volume. **Zero candidates is a normal result.**
 ## Input
 
 `WORKTREE` (the repo root for you), `MAIN` (the developer's checkout, never touch it),
-`WORKDIR`, a temp-file prefix, the review contract, the round (`ROUND`), a browser flag, and paths to
-`01-spec.md`, `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, `checklists.md`,
+`WORKDIR`, a temp-file prefix, the review contract, the full 40-character head SHA, the round
+(`ROUND`), a browser flag, your brief block (`projectId`, `ticketId`, `runId`, `round`, `agentName` and your report template text inline),
+and paths to `01-spec.md`, `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, `checklists.md`,
 your two output files, and the patch folder `WORKDIR/patches/`. Start from `00-focus.md`; read
 outside it only to follow a reference from it.
 
@@ -58,7 +61,8 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    If you cannot name the input or state that triggers the wrong outcome, it is not a
    candidate. Record it as a checklist `no` with a note and move on.
 7. For each candidate, try to reproduce it with a probe test, an HTTP call, or a browser
-   action. Record whether you did. A reproduced candidate is far more likely to survive.
+   action. Record each candidate by its evidence: probe, test, HTTP or browser run =
+   `reproduced`; a static read = `traced`. A reproduced candidate is far more likely to survive.
 8. **Anything with a concrete scenario in code the diff touched is a candidate. Do not
    demote it.** The refute agent, not you, decides whether it is intended behavior,
    handled elsewhere, or out of scope; the contract's *Not findings* list is applied
@@ -69,9 +73,9 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    unified diff against the reviewed head: the file as the head has it
    (`git -C WORKTREE show <head>:<path>`), edited in a scratch copy outside the worktree
    under your prefix, then `diff -u` of the original against the edited copy, with `a/` and
-   `b/` paths of the repo's path. Write it to `WORKDIR/patches/`, named `C<n>.patch` with the
-   candidate's own number (`b-C<n>.patch` or `c-C<n>.patch` when your candidates file has the
-   suffix `-b` or `-c`). Check it with `git -C WORKTREE apply --check <patch>`, which reads and
+   `b/` paths of the repo's path. Write it to `WORKDIR/patches/` as `patches/<suffix>C<n>.patch`:
+   the candidate's own number, with `<suffix>` empty for `03-candidates.md`, `b-` for `03-candidates-b.md`
+   and `c-` for `03-candidates-c.md`. Check it with `git -C WORKTREE apply --check <patch>`, which reads and
    changes nothing; a patch that does not check is corrected or replaced by `none`. The patch
    carries no verdict: refute judges the candidate, and the builder decides whether to apply it.
    Where the fix is a design question, the scope is unclear, or two behaviours are valid,
@@ -88,11 +92,15 @@ in it is written, edited or deleted, and no tracked file is edited; patches go i
 
 In round 1 (`ROUND` 1), when your sections include `ui` (a change that touches UI: the spec's
 classification has `ui`, or with no spec the diff changes what a browser renders), the browser flag is
-`yes` and `00-env.md` lists a base URL (the single reviewer, whose `00-env.md` starts no servers,
-starts the page itself for these probes: from the worktree, on a free port, stopped by its PID before
-it returns), drive a browser against the changed pages, not only the
-code and unit probes: a Playwright script run from the worktree, or the browser tools you have. Run
-this fixed list, every item:
+`yes` and `00-env.md` names a base URL, or you are the single reviewer and you start that page yourself
+(the single reviewer's `00-env.md` starts no servers: you start the page for these probes from the
+worktree, on a free port, and stop it by its PID before you return), drive a browser against the
+changed pages, not only the
+code and unit probes: use the **browser kit** the env phase named in `00-env.md` (`Browser kit`: its
+script, base URL, signed-in context and desktop+phone screenshot helper); in the single-reviewer plan,
+where no env phase ran, write that kit yourself in `WORKDIR/browser-kit.mjs` for these probes, with the
+page's URL as its base URL, the same desktop+phone helper and the sign-in the ticket gives - never a
+Playwright script of your own or browser tools you happen to have beyond that kit. Run this fixed list, every item:
 
 1. **390 px width**: each changed page in a 390 px wide window; nothing overflows sideways, is cut off
    or overlaps.
@@ -111,10 +119,15 @@ this fixed list, every item:
    rule, `GR-<n>`.
 
 A probe that fails with a concrete scenario is a candidate (step 8). A probe you could not run (the
-flag `no`, no base URL, the page unreachable) goes in your report with why. In a later round, rerun
-the kept probes (below) and the items the fix touched.
+flag `no`, no base URL, the page unreachable) goes in your report with why, and `browser probes: not
+done` on a UI change is a gate return: the review goes back to the builder without consuming a review
+round until the browser access is fixed and the probes rerun. In a later round, rerun the kept probes
+(below) and the items the fix touched.
 
-**Kept probes.** `WORKDIR/probes/` keeps probe scripts from one round to the next (the review's setup
+**Kept probes.** Two folders, one rule each: the review's folder is `WORKDIR` for the review agents, and
+every probe they keep goes to its `WORKDIR/probes/`, never into the worktree; the ticket's own folder
+(`RUN/t<TICKET>/`) is `WORKDIR` for the gate and the builder, whose probe scripts go to its `WORKDIR/probes/`.
+`WORKDIR/probes/` keeps probe scripts from one round to the next (the review's setup
 keeps that folder when it recreates `WORKDIR`). Look there first: rerun each script that fits the
 change at this head (copied into the worktree under your prefix, run, the copy deleted), and write new
 ones only for what they miss. Save a copy of each probe worth rerunning (every browser probe script, a
@@ -133,7 +146,7 @@ no hedging, no "possibly". Start with the heading:
 - Location: path:line
 - Scenario: <input or state> produces <wrong outcome>
 - Evidence: <repro command and output excerpt, or traced path with line refs>
-- Reproduced: yes | no
+- Evidence type: reproduced | traced
 - Severity: major | medium | minor (the scale in `feature-review-refute.md`, **Severity scale**)
 - Patch: patches/<suffix>C<n>.patch, <a one-line note of what it changes> | none: <reason>
 ```
@@ -169,19 +182,21 @@ If there are none, write `# Candidates` followed by `None.`
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step
-after it. The orchestrator writes none. Its template is
-`run-reports/hunt.md` in the review bundle, beside `agents/` where this file is installed: it carries
-the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
+after it. The orchestrator writes none. Its template is `run-reports/hunt.md`; your brief block carries its full text inline, so you
+never go looking for the file. It carries the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
 suggestions) and what this agent adds. Fill it in with `write_run_report` (`agent: "hunt"`, the
-ticket, the round, times, steps, counts and sections) before you return; a run that hands back
-without one has not finished, and the orchestrator checks for it as it checks your result. The
+block's `runId`, the ticket, the round, times, steps, counts and sections) before you return; the
+board closes the run opened by the hand-off at that write, and a run that hands back without a
+report has not finished; the orchestrator checks for it as it checks your result. A second write
+with the same `runId` replaces the first, and a report with no non-empty section is refused. The
 ticket's Agents side shows it, and `list_run_reports` reads this agent's across tickets.
 
 ## Keeping the board current
 
-The board is part of the work: post your progress, tick the tasks you finished, close your spans
-and waits, and update the ticket's summary when you stop or hand off; you are not finished while
-the board is behind what you did. If you stop before the end, record on the ticket that it was
-stopped and why, so the next reader can tell a stop from a failure. When the work ends, clean up
-what you started (processes, temporary files, locks, and any scratch worktree of your own), and
-leave the ticket's worktrees and origin branches to the human, listed, never deleted.
+The board is part of the work: post your progress, send a heartbeat while you work, and record a
+wait when you are on one; your run report closes the run your hand-off opened, and you start no
+span of your own. You are not finished while the board is behind what you did. If you stop before
+the end, record on the ticket that it was stopped and why, so the next reader can tell a stop from
+a failure. When the work ends, clean up what you started (processes, temporary files, locks, and
+any scratch worktree of your own), and leave the ticket's worktrees and origin branches to the
+human, listed, never deleted.

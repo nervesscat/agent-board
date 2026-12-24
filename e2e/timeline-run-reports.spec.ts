@@ -5,8 +5,8 @@ import { writeReport } from './runReports'
 import { age, create, errorsOn, record } from './workTimeline'
 
 /**
- * A work bar on the timeline opens the run report written for that run (the ticket page's chart and the
- * Roadmap's), or its facts with a line saying there is none. The old Run reports page is gone.
+ * A work bar on the ticket page's timeline opens the run report written for that run, or its facts with
+ * a line saying there is none. The old Run reports page is gone.
  */
 
 const ticketBar = (page: Page) => page.getByRole('region', { name: 'Timeline' }).getByTestId('work-timeline')
@@ -132,56 +132,6 @@ test('two hunts of one round each open their own report', async ({ page, project
   await expect(page.getByRole('dialog')).not.toContainText('Brief of the first hunt.')
 })
 
-test('a work bar on the Roadmap opens the report of its own ticket', async ({
-  page,
-  project,
-  human,
-  agent,
-}) => {
-  const first = await create(human, project, { title: 'Roadmap ledger', status: 'in_progress' })
-  const second = await create(human, project, { title: 'Roadmap export', status: 'in_progress' })
-  for (const [t, brief] of [
-    [first, 'Brief of the ledger run.'],
-    [second, 'Brief of the export run.'],
-  ] as const) {
-    await record(agent, project, t.id, { kind: 'span_start', phase: 'build', agent: 'builder' })
-    age(t.id, 30)
-    await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
-    await writeReport(agent, project.id, t.id, { agent: 'builder', sections: { brief } })
-  }
-
-  await page.goto(`/projects/${project.id}/roadmap`)
-  const ticket = page.getByTestId('roadmap').getByRole('region', { name: `#${first.id} Roadmap ledger` })
-  const bar = ticket.getByRole('button', { name: /^Open the builder report: build by builder/ })
-  await bar.focus()
-  await page.keyboard.press('Enter')
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('Brief of the ledger run.')
-  await expect(dialog).not.toContainText('Brief of the export run.')
-  await page.keyboard.press('Escape')
-  await expect(dialog).toHaveCount(0)
-  await expect(bar).toBeFocused()
-
-  const other = page.getByTestId('roadmap').getByRole('region', { name: `#${second.id} Roadmap export` })
-  await other.getByRole('button', { name: /^Open the builder report: / }).click()
-  await expect(page.getByRole('dialog')).toContainText('Brief of the export run.')
-  await expect(page.getByRole('dialog')).not.toContainText('Brief of the ledger run.')
-})
-
-test('a Roadmap bar without a report says so', async ({ page, project, human, agent }) => {
-  const t = await create(human, project, { title: 'Roadmap quiet', status: 'in_progress' })
-  await record(agent, project, t.id, { kind: 'span_start', phase: 'build', agent: 'builder' })
-  age(t.id, 30)
-  await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
-
-  await page.goto(`/projects/${project.id}/roadmap`)
-  const ticket = page.getByTestId('roadmap').getByRole('region', { name: `#${t.id} Roadmap quiet` })
-  await ticket.getByRole('button', { name: /^Open the builder report: / }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('No report for this run.')
-  await expect(dialog).toContainText('Duration')
-})
-
 test('the sidebar has no Run reports entry, and an old link lands on the Roadmap or the ticket', async ({
   page,
   api,
@@ -204,5 +154,7 @@ test('the sidebar has no Run reports entry, and an old link lands on the Roadmap
   await page.goto(`/projects/${project.id}/run-reports?ticket=${t.id}`)
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}(\\?.*)?$`))
   await page.goto(`/projects/${project.id}/run-reports?agent=hunt&ticket=${t.id}`)
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}(\\?.*)?$`))
+  await page.goto(`/projects/${project.id}/run-reports?ticket=${t.id}.0`)
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}(\\?.*)?$`))
 })

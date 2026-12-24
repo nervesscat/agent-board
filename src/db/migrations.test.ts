@@ -58,6 +58,16 @@ const withoutPrincipal = (rows: unknown[]) =>
   (rows as Record<string, unknown>[]).map(({ principal_kind: _p, ...rest }) => rest)
 
 /**
+ * The run facts columns (the CLI, and where the model, the effort and the CLI came from) came with the migration
+ * 20261222105034_run_facts_cli_source: no event or report that existed had any, so they are '' on every one. The
+ * rows the earlier migrations are checked against are compared without them.
+ */
+const withoutRunFacts = (rows: unknown[]) =>
+  (rows as Record<string, unknown>[]).map(
+    ({ cli: _c, model_source: _m, effort_source: _e, cli_source: _s, ...rest }) => rest,
+  )
+
+/**
  * Tickets gained closed_by_approval in 0056, workflow_preset in 0065, merged_at in 0067 and folder_id in
  * 20261203165811_project_folders: no ticket that existed had closed on an approval, named a workflow, had a
  * merge time stored or named a folder, so the columns are 0 and null on every one, and the other columns are
@@ -1631,7 +1641,8 @@ describe('0050_widen_ticket_complexity', () => {
     // Every ticket kept its id, its level and the rest of its columns, and so did each row that refers to one.
     const after = rows()
     // 0067 adds who moved a ticket and how to the stage events: '' on every event that existed.
-    const events = (after.ticket_events as Record<string, unknown>[]).map(({ moved_by, how, ...rest }) => {
+    const events = withoutRunFacts(after.ticket_events).map((row) => {
+      const { moved_by, how, ...rest } = row as Record<string, unknown>
       expect([moved_by, how]).toEqual(['', ''])
       return rest
     })
@@ -2131,7 +2142,12 @@ describe('0067_run_report_identity', () => {
       review_cycle: null,
       unverified: null,
     })
-    expect({ ...after, run_ref: undefined, review_cycle: undefined, unverified: undefined }).toEqual(before)
+    expect({
+      ...withoutRunFacts([after])[0],
+      run_ref: undefined,
+      review_cycle: undefined,
+      unverified: undefined,
+    }).toEqual(before)
     expect(sqlite.prepare('SELECT model, effort FROM ticket_events').all()).toEqual([
       { model: '', effort: '' },
     ])
@@ -2696,7 +2712,10 @@ describe('0067_stage_history_send_backs_merged_at', () => {
     event('merge', '', '')
     const before = {
       tickets: sqlite.prepare('SELECT * FROM tickets ORDER BY id').all() as Record<string, unknown>[],
-      events: sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all() as Record<string, unknown>[],
+      events: withoutRunFacts(sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all()) as Record<
+        string,
+        unknown
+      >[],
     }
 
     migrate(drizzle(sqlite), { migrationsFolder: folder })
@@ -2708,7 +2727,7 @@ describe('0067_stage_history_send_backs_merged_at', () => {
     // Tickets gained folder_id in 20261203165811: null on every ticket that existed, so the rows are compared without it.
     expect(tickets.map((t) => t.folder_id)).toEqual([null])
     expect(tickets.map(({ merged_at: _m, folder_id: _f, ...rest }) => rest)).toEqual(before.tickets)
-    const events = sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all() as Record<
+    const events = withoutRunFacts(sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all()) as Record<
       string,
       unknown
     >[]
@@ -3369,6 +3388,50 @@ describe('20261205085605_retired_kind_presets', () => {
       )
       .all() as { id: number; workflow_preset: string }[]
     expect(ticketPresets.map((r) => r.workflow_preset)).toEqual([...retired.map(() => 'standard'), ...kept])
+    sqlite.close()
+  })
+})
+
+describe('20261213045327_cynical_ink (the report on/off column)', () => {
+  it('turns rows stored as off into off with a daily schedule, and rows with a cadence into on, keeping the rest', () => {
+    const sqlite = databaseAt('20261207044900_chemical_lady_bullseye')
+    const project = (name: string) =>
+      Number(sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run(name).lastInsertRowid)
+    const off = project('off')
+    const daily = project('daily')
+    const weekly = project('weekly')
+    const insert = sqlite.prepare(
+      `INSERT INTO report_settings (project_id, prompt, template, cadence, weekday, shift_start, shift_end, workdays, alert_minutes, format, since)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    insert.run(off, 'p off', '# T off', 'off', 3, '08:00', '16:30', '[1,2,3]', 15, 'file', '')
+    insert.run(daily, 'p daily', '', 'daily', 5, '09:00', '17:00', '[1,2,3,4,5]', 30, 'text', '2026-12-01')
+    insert.run(weekly, 'p weekly', '', 'weekly', 2, '10:00', '18:00', '[1,2,3,4,5]', 45, 'text', '2026-11-30')
+    const read = () =>
+      sqlite
+        .prepare(
+          'SELECT project_id, prompt, template, weekday, shift_start, shift_end, workdays, alert_minutes, format, since FROM report_settings ORDER BY project_id',
+        )
+        .all()
+    const before = read()
+
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo('20261213045327_cynical_ink') })
+
+    const rows = sqlite
+      .prepare('SELECT project_id, enabled, cadence FROM report_settings ORDER BY project_id')
+      .all()
+    expect(rows).toEqual([
+      { project_id: off, enabled: 0, cadence: 'daily' },
+      { project_id: daily, enabled: 1, cadence: 'daily' },
+      { project_id: weekly, enabled: 1, cadence: 'weekly' },
+    ])
+    expect(read()).toEqual(before)
+    // A row written after it, with nothing set, is off with a daily schedule.
+    const fresh = project('fresh')
+    sqlite.prepare('INSERT INTO report_settings (project_id) VALUES (?)').run(fresh)
+    expect(
+      sqlite.prepare('SELECT enabled, cadence FROM report_settings WHERE project_id = ?').get(fresh),
+    ).toEqual({ enabled: 0, cadence: 'daily' })
     sqlite.close()
   })
 })

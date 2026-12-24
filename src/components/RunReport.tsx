@@ -3,6 +3,7 @@ import { Check, ClipboardList, X } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor } from '#/components/Actor'
+import { RunFactsLine } from '#/components/RunFacts'
 import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Tip } from '#/components/ui/tooltip'
@@ -54,10 +55,7 @@ export function RunReportView({ r }: { r: RunReport }) {
             {r.headSha && ` @ ${shortSha(r.headSha)}`}
           </span>
         )}
-        {r.model && <span className="text-xs text-muted-foreground">{r.model}</span>}
-        {r.effort && (
-          <span className="text-xs text-muted-foreground">{t('runReport.effort', { effort: r.effort })}</span>
-        )}
+        <RunFactsLine facts={r} />
         {r.briefedBy && (
           <span className="text-xs text-muted-foreground">
             <Trans i18nKey="runReport.briefedBy" components={{ actor: <Actor name={r.briefedBy} short /> }} />
@@ -126,7 +124,9 @@ export function RunReportView({ r }: { r: RunReport }) {
           <h4 className="text-xs font-medium text-muted-foreground">{t('runReport.unverified')}</h4>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {r.unverified.map((item, i) => (
-              <li key={i}>{item}</li>
+              <li key={i}>
+                <Markdown inline>{item}</Markdown>
+              </li>
             ))}
           </ul>
         </div>
@@ -145,7 +145,12 @@ export function RunReportView({ r }: { r: RunReport }) {
                 )}
                 <span className={s.done ? '' : 'text-muted-foreground'}>
                   {s.name}
-                  {s.note && <span className="text-muted-foreground"> — {s.note}</span>}
+                  {s.note && (
+                    <span className="text-muted-foreground">
+                      {' — '}
+                      <Markdown inline>{s.note}</Markdown>
+                    </span>
+                  )}
                 </span>
               </li>
             ))}
@@ -177,6 +182,7 @@ export function RunReportRowButton({ r, onOpen }: { r: RunReport; onOpen: () => 
         <span className="font-medium">{r.agent}</span>
         {r.round !== null && <Badge variant="outline">{t('runReport.round', { round: r.round })}</Badge>}
         <span className="text-xs text-muted-foreground">{runReportDuration(r, t)}</span>
+        <RunFactsLine facts={r} compact />
         {r.difficulty !== null && (
           <span className="text-xs text-muted-foreground">
             {t('runReport.difficultyShort', { n: r.difficulty })}

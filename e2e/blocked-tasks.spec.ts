@@ -164,8 +164,11 @@ test('blocked tasks show on the summary, not on the Ongoing features cards or li
   )
   await expect(inProgress.getByRole('listitem').filter({ hasText: 'All clear' })).not.toContainText('blocked')
 
-  // On Home, the project's line counts them as waiting on the human.
+  // On Home, the project's line counts them as waiting on the human. Home shows the project this page is in,
+  // so every project's block needs All projects picked first.
   await page.goto('/')
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: 'All projects', exact: true }).click()
   const block = page
     .getByRole('heading', { level: 2, name: project.name, exact: true })
     .locator('xpath=ancestor::section[1]')
@@ -251,6 +254,8 @@ test('a blocked task reaches the board only when it is the next step', async ({ 
   await needsYou.screenshot({ path: test.info().outputPath('blocked-next.png') })
 
   await page.goto('/')
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: 'All projects', exact: true }).click()
   const block = page
     .getByRole('heading', { level: 2, name: project.name, exact: true })
     .locator('xpath=ancestor::section[1]')

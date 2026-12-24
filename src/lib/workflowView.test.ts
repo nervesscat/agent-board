@@ -35,7 +35,7 @@ describe('how the graph words things', () => {
   it('writes an effort chip: an explicit effort as it is, auto with the level it comes to', () => {
     const mid = resolveWorkflow('standard', null, 'mid')
     expect(effortText(step(mid, 'build'))).toBe('Auto: medium')
-    expect(effortText(step(mid, 'intent'))).toBe('Low')
+    expect(effortText(step(mid, 'intent'))).toBe('Auto: medium')
     expect(effortText(step(mid, 'gate'))).toBeNull()
     expect(effortText(step(resolveWorkflow('standard', null, null), 'build'))).toBe('Auto')
     expect(effortText(step(resolveWorkflow('maximum', null, 'mid'), 'build'))).toBe('High')

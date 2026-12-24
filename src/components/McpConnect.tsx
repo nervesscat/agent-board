@@ -1,8 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2, Plug, RefreshCw, TriangleAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
+import { InfoTip } from '#/components/InfoTip'
 import { Button } from '#/components/ui/button'
 import { AGENT_TOKEN_NAME } from '#/lib/agents'
 import { ApiError, errorMessage, post } from '#/lib/api'
@@ -72,16 +73,22 @@ export function McpConnectButton({
   client,
   name,
   agent,
+  tailnet = false,
   onDone,
   onPendingChange,
+  help,
 }: {
   client: AgentClient
   name: string
   agent: string
+  /** Register the server at the board's tailnet address rather than its own (the page's switch). */
+  tailnet?: boolean
   /** Called once an answer came back, so the status line reads the machine again. */
   onDone?: () => void
   /** Told when its request starts and ends (and that it ends when the button goes away), so the page holds still meanwhile. */
   onPendingChange?: (pending: boolean) => void
+  /** The helper text behind an info icon beside the button, while it is there. */
+  help?: ReactNode
 }) {
   const { t } = useTranslation()
   const valid = AGENT_TOKEN_NAME.test(name.trim())
@@ -91,7 +98,8 @@ export function McpConnectButton({
   const pressing = useRef(false)
   const answerBox = useRef<HTMLDivElement>(null)
   const connect = useMutation({
-    mutationFn: () => post<McpConnectResult>('/api/agent-setup/mcp/connect', { client, name: name.trim() }),
+    mutationFn: () =>
+      post<McpConnectResult>('/api/agent-setup/mcp/connect', { client, name: name.trim(), tailnet }),
     onSuccess: (r) => {
       setResult(r)
       setFailure(null)
@@ -129,20 +137,25 @@ export function McpConnectButton({
     <div className="space-y-2">
       {!result && !failure && (
         <>
-          <Button
-            size="sm"
-            disabled={!valid}
-            aria-disabled={connect.isPending || undefined}
-            className={connect.isPending ? 'pointer-events-none opacity-50' : undefined}
-            onClick={press}
-          >
-            {connect.isPending ? (
-              <RefreshCw data-icon="inline-start" className="animate-spin" aria-hidden />
-            ) : (
-              <Plug data-icon="inline-start" />
-            )}{' '}
-            {t('connect.mcp.connect')}
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <Button
+              size="sm"
+              disabled={!valid}
+              aria-disabled={connect.isPending || undefined}
+              className={connect.isPending ? 'pointer-events-none opacity-50' : undefined}
+              onClick={press}
+            >
+              {connect.isPending ? (
+                <RefreshCw data-icon="inline-start" className="animate-spin" aria-hidden />
+              ) : (
+                <Plug data-icon="inline-start" />
+              )}{' '}
+              {t('connect.mcp.connect')}
+            </Button>
+            {help !== undefined && (
+              <InfoTip label={t('infoTip.about', { name: t('connect.mcp.connect') })} text={help} />
+            )}
+          </div>
           {!valid && <p className="text-xs text-destructive">{t('connect.generate.nameInvalid')}</p>}
         </>
       )}

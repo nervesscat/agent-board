@@ -28,6 +28,7 @@ import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { GettingStarted } from '#/components/GettingStarted'
 import { useSettleInstructions } from '#/components/InstructionsHistory'
+import { Markdown } from '#/components/Markdown'
 import { Notes } from '#/components/Notes'
 import { BlockedTasksBadge, DecisionBadge, Progress } from '#/components/TicketBoard'
 import { Button } from '#/components/ui/button'
@@ -51,6 +52,7 @@ import {
 import { currentLocale, shared } from '#/i18n'
 import { ago, clock, stamp } from '#/lib/format'
 import { needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
@@ -74,14 +76,7 @@ export function Summary({ projectId }: { projectId?: number }) {
   // The stall minutes are counted on the server's clock, from the moment this summary was taken, so a
   // browser whose clock is off shows the same minutes as the ticket page. 0 before the summary arrives.
   const now = onServerClock(Date.now(), useServerOffset(data?.generatedAt))
-  if (isLoading)
-    return (
-      <div className="grid gap-4 lg:grid-cols-3">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className={cn('h-40', i === 0 && 'lg:col-span-full')} />
-        ))}
-      </div>
-    )
+  if (isLoading) return <SummarySkeleton />
   if (error || !data) return <Empty>{tr('overview.loadError', { error: errorMessage(error) })}</Empty>
   if (!data.projects.length) return <GettingStarted />
   // Only the entries the human has not opened yet, and counts to match.
@@ -89,10 +84,7 @@ export function Summary({ projectId }: { projectId?: number }) {
   if (projectId) return <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
   return (
     <div className="space-y-10">
-      {/* The top bar's Getting started entry folds into the Pages menu on a phone, which leads here. */}
-      <div className="empty:hidden md:hidden">
-        <GettingStarted dismissable />
-      </div>
+      <PhoneGettingStarted />
       {projects.map((p) => (
         <section key={p.project.id} className="space-y-3">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -107,6 +99,29 @@ export function Summary({ projectId }: { projectId?: number }) {
           </div>
           <ProjectBlock p={p} now={now} dismiss={dismiss} />
         </section>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The top bar's Getting started entry folds into the Pages menu on a phone, which leads to Home's card: Home
+ * shows it there, with every project or with one chosen.
+ */
+export function PhoneGettingStarted() {
+  return (
+    <div className="empty:hidden md:hidden">
+      <GettingStarted dismissable />
+    </div>
+  )
+}
+
+/** The placeholder of a summary while it loads: the shape of its cards, in place of their content. */
+export function SummarySkeleton() {
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className={cn('h-40', i === 0 && 'lg:col-span-full')} />
       ))}
     </div>
   )
@@ -366,12 +381,14 @@ function since(iso: string) {
 function LastPost({ post }: { post: CarryOver['lastPost'] }) {
   if (!post) return null
   return (
-    <p className="mt-1 line-clamp-2 border-l-2 pl-2 text-xs text-muted-foreground">
-      {post.text}{' '}
-      <span className="whitespace-nowrap">
-        — {post.author}, {ago(post.createdAt)}
-      </span>
-    </p>
+    <Tip interactive content={<Markdown inline>{post.text}</Markdown>}>
+      <p className="mt-1 border-l-2 pl-2 text-xs break-words text-muted-foreground">
+        <Markdown inline>{post.text}</Markdown>{' '}
+        <span className="whitespace-nowrap">
+          — {post.author}, {ago(post.createdAt)}
+        </span>
+      </p>
+    </Tip>
   )
 }
 
@@ -395,7 +412,15 @@ function HeardLine({ timeline }: { timeline: WorkTimelineLike }) {
     <p data-testid="last-heard" className="flex min-w-0 gap-x-1 text-xs text-muted-foreground tabular-nums">
       <span className="shrink-0">{tr('workStatus.lastHeard', { time: ago(h.at) })}</span>
       {h.agent && (
-        <span className="min-w-0 truncate">{`· ${h.agent}${h.summary ? `: ${h.summary}` : ''}`}</span>
+        <span className="min-w-0 break-words">
+          {`· ${h.agent}`}
+          {h.summary && (
+            <>
+              {': '}
+              <Markdown inline>{h.summary}</Markdown>
+            </>
+          )}
+        </span>
       )}
     </p>
   )
@@ -453,7 +478,9 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   className="hover:underline"
                   onClick={() => dismiss(needKeys.decision(d))}
                 >
-                  {tr('overview.needsYou.decide', { question: d.question })}
+                  <Markdown inline links="text">
+                    {tr('overview.needsYou.decide', { question: d.question })}
+                  </Markdown>
                 </Link>
               }
               meta={
@@ -483,8 +510,12 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   className="hover:underline"
                   onClick={() => dismiss(needKeys.humanWait(w))}
                 >
-                  {tr('overview.needsYou.waitingOnYou', { since: since(w.since), agent: w.agent })}
-                  {w.note ? `: ${w.note}` : ''}
+                  <Markdown inline links="text">
+                    {tr('overview.needsYou.waitingOnYou', {
+                      since: since(w.since),
+                      agent: escapeMarkdown(w.agent),
+                    }) + (w.note ? `: ${w.note}` : '')}
+                  </Markdown>
                 </Link>
               }
               meta={
@@ -548,7 +579,15 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     className="hover:underline"
                     onClick={() => dismiss(needKeys.thread(th))}
                   >
-                    {th.parentType === 'ticket' && !th.prTicket ? `#${th.ticketId} ${th.title}` : th.title}
+                    {th.parentType === 'ticket' && !th.prTicket ? (
+                      `#${th.ticketId} ${th.title}`
+                    ) : th.parentType === 'update' ? (
+                      <Markdown inline links="text">
+                        {th.title}
+                      </Markdown>
+                    ) : (
+                      th.title
+                    )}
                   </Link>
                 ) : (
                   <Link
@@ -565,8 +604,8 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
               meta={
                 <>
-                  <span className="min-w-0 truncate">
-                    {th.last.author}: {th.last.text}
+                  <span className="min-w-0 break-words">
+                    {th.last.author}: <Markdown inline>{th.last.text}</Markdown>
                   </span>
                   <span className="shrink-0">
                     {th.waiting > 1 ? tr('overview.needsYou.newReplies', { count: th.waiting }) : ''}
@@ -587,7 +626,12 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   </span>
                   {task.parentTask && <span className="text-muted-foreground">{task.parentTask} › </span>}
                   {task.text}
-                  {task.reason && <span className="text-muted-foreground">: {task.reason}</span>}
+                  {task.reason && (
+                    <span className="text-muted-foreground">
+                      {': '}
+                      <Markdown inline>{task.reason}</Markdown>
+                    </span>
+                  )}
                 </span>
               }
               meta={
@@ -631,7 +675,11 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
               meta={
                 <>
-                  {c.excerpt && <span className="min-w-0 truncate">{c.excerpt}</span>}
+                  {c.excerpt && (
+                    <span className="min-w-0 break-words">
+                      <Markdown inline>{c.excerpt}</Markdown>
+                    </span>
+                  )}
                   <span className="shrink-0">{ago(c.createdAt)}</span>
                   <span className="flex shrink-0 gap-1.5">
                     <Button
@@ -828,7 +876,11 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   <span>
                     {tr('overview.needsYou.waitingDays', { count: Math.floor(w.waitedMs / WAITING_DAY_MS) })}
                   </span>
-                  {w.lastSummary && <span className="min-w-0 truncate">{w.lastSummary}</span>}
+                  {w.lastSummary && (
+                    <span className="min-w-0 break-words">
+                      <Markdown inline>{w.lastSummary}</Markdown>
+                    </span>
+                  )}
                 </>
               }
             />

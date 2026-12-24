@@ -6,6 +6,7 @@ import {
   AGENT_NAME_WORDS,
   AGENT_TOKEN_NAME,
   AGENTS,
+  boardAddress,
   mcpSetup,
   randomAgentName,
   repoClaudeDir,
@@ -19,6 +20,43 @@ import { AGENT_CLIENTS } from './constants'
 
 const board = 'http://localhost:47100'
 const src = `${board}/api/agent-setup/review-skills`
+const tailnet = 'https://board.example-tailnet.ts.net'
+
+describe('the address the page writes into its commands', () => {
+  it('is the tailnet origin when the switch is on and one is served, else the board address', () => {
+    const served = { boardUrl: board, tailnetUrl: tailnet }
+    expect(boardAddress(served, true)).toBe(tailnet)
+    expect(boardAddress(served, false)).toBe(board)
+    const notServed = { boardUrl: board, tailnetUrl: null }
+    expect(boardAddress(notServed, true)).toBe(board)
+    expect(boardAddress(notServed, false)).toBe(board)
+  })
+})
+
+describe('the install lines written for the tailnet address', () => {
+  // Every URL a line names starts with the origin it is given: none of them is the local board's.
+  const onlyTailnet = (text: string) => {
+    expect(text).toContain(tailnet)
+    expect(text).not.toContain('localhost')
+    expect(text).not.toContain('47100')
+  }
+
+  it('name the tailnet origin in every MCP setup, for each CLI', () => {
+    for (const client of AGENT_CLIENTS) onlyTailnet(mcpSetup(client, tailnet, 'Xy-9_tok').text)
+  })
+
+  it('name the tailnet origin in the skill, session, golden rules and review skill lines, in both shells', () => {
+    for (const shell of ['bash', 'powershell'] as const) {
+      onlyTailnet(reviewSkillsInstall(shell, tailnet, ''))
+      onlyTailnet(reviewSkillsInstall(shell, tailnet, '', '/home/me/shop/.claude'))
+      for (const client of AGENT_CLIENTS) {
+        onlyTailnet(skillInstall(client, shell, tailnet, ''))
+        onlyTailnet(sessionSkillInstall(client, shell, tailnet, ''))
+        onlyTailnet(goldenRulesSkillInstall(client, shell, tailnet, ''))
+      }
+    }
+  })
+})
 
 describe('the review skills install line', () => {
   it('goes to ~/.claude when no folder is given, as it always has', () => {

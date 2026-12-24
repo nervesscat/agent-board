@@ -350,16 +350,26 @@ describe('the review texts the board ships', () => {
       return DEFAULT_AGENTS.find((a) => a.name === 'intent')!
     }
 
-    it('the intent agent runs at low effort and reads only the human’s words and the result, never the plan, spec or findings', () => {
+    it('the intent agent follows the complexity and reads only the human’s words and the result, never the plan, spec or findings', () => {
       const t = flat(intentAgent)
-      expect(t).toContain('You run at **low effort**')
+      expect(t).toContain(
+        "Your effort is the intent step's effort in the project's workflow (`auto` by default in every preset, which follows the ticket's complexity: low for a low ticket, medium for mid and high, high for max)",
+      )
+      expect(t).toContain('you build and edit nothing')
       expect(t).toContain("The human's own words and attachments")
       expect(t).toContain('every post and reply by the human, newest last')
       expect(t).toContain(
         "and the human's own answer on each decision card (the option they picked and their words, as the human's own reply)",
       )
       expect(t).toContain('The latest comment that sent the ticket back weighs most')
-      expect(t).toContain('the preview (its link), the screenshots or recordings, and the diff')
+      expect(t).toContain(
+        'the running result and the ready browser script that drives it (`WORKDIR/intent-drive.mjs`), the screenshots or recordings, and the diff',
+      )
+      expect(t).toContain(
+        "The running result's URL is the preview when there is one, or the app the ticket agent started from the worktree",
+      )
+      expect(t).toContain('A verdict without that drive is `not checked`, never `matches`')
+      expect(t).toContain('## Likely push-backs')
       expect(t).toContain("You must NOT read the builder's plan, the spec, the review's findings")
       expect(t).toContain('never asks the human and never posts a decision card')
       expect(t).toContain('you build and edit nothing')
@@ -367,31 +377,38 @@ describe('the review texts the board ships', () => {
 
     it('the intent agent answers one line per ask and a verdict, with the words beside what was built', () => {
       const t = flat(intentAgent)
-      expect(t).toContain('done as asked | done differently (<how>) | not done')
+      expect(t).toContain(
+        'done as asked | done differently (<how>) | not done | cannot judge from the result',
+      )
       expect(t).toContain('Evidence: <a screenshot region, or a line of the diff')
-      expect(t).toContain('matches | does not match')
+      expect(t).toContain('matches | does not match | not checked')
+      expect(t).toContain('narrow reading | wrong at first sight | manual step in an automatic flow')
       expect(t).toContain("the human's words next to what was built")
       expect(intentTemplate).toContain('run-reports/intent.md')
       expect(intentTemplate).toContain('`asked`')
       expect(intentTemplate).toContain('`compared`')
+      expect(intentTemplate).toContain('`pushbacks`')
+      expect(intentTemplate).toContain('`cannotJudge`')
     })
 
     it('the default intent agent carries both triggers, the effort, the input rule and where the verdicts go', async () => {
       const { delegation, instructions } = await intentNotes()
       const d = flat(delegation)
-      expect(instructions).toContain('You run at **low effort**')
+      expect(instructions).toContain("Your effort is the intent step's effort in the project's workflow")
       expect(d).toContain(
         'after the last review round passes and before every hand-off, on every ticket of any complexity',
       )
       expect(d).toContain('a low ticket included')
       expect(d).toContain('again after any human comment that sent the ticket back')
       expect(d).toContain(
-        "at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity",
+        "at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)",
       )
       expect(d).toContain(
         "Never the builder's plan, the spec, the review's findings or the options an agent put on a card",
       )
-      expect(d).toContain('done as asked, done differently with how, or not done')
+      expect(d).toContain(
+        'done as asked, done differently with how, not done or cannot judge from the result',
+      )
       expect(d).toContain('`matches` hands off')
       expect(d).toContain(
         "`does not match` goes back to **builder** with the intent check's lines as the brief, then the gate, then one more review round of the workflow (numbering continues), then the intent check again",
@@ -400,8 +417,12 @@ describe('the review texts the board ships', () => {
         "A `does not match` is outside the workflow's round budget unless the workflow counts it as a round. The loop repeats until the check matches, with no card and no cap",
       )
       expect(d).toContain(
-        'the result (the preview link, its screenshots or recordings, the diff at the current head). The preview is started, and its screenshots taken, before this check',
+        'the result (the preview link, the ready browser script, its screenshots or recordings, the diff at the current head). The preview is started, and its screenshots taken, before this check when the workflow runs a preview before it; when it runs none before this check, on a UI ticket the ticket agent starts the app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the script, hands the check that URL, the script and its screenshots, keeps it running for the check and stops it by PID afterwards.',
       )
+      expect(d).toContain(
+        'up to three likely push-backs (narrow reading, wrong at first sight or manual step in an automatic flow, each with its evidence: a screenshot on a UI result run, a file line or excerpt on a non-UI result run, a spec line on a plan run)',
+      )
+      expect(d).toContain('fix the running result or browser-script handoff and run it again')
       expect(d).toContain(
         'A commit after a `matches` (a CI fix, a rebase or a merge of the base) changes the head, so it runs again on the new head',
       )
@@ -409,7 +430,7 @@ describe('the review texts the board ships', () => {
       expect(d).toContain('the check never asks and never posts a card')
     })
 
-    it('feature-review, todo-review and the ticket agent each place the intent phase, its low effort and its input rule', async () => {
+    it('feature-review, todo-review and the ticket agent each place the intent phase, its effort and its input rule', async () => {
       for (const [name, text] of [
         ['feature-review', featureReview],
         ['ticket agent', ticketAgent],
@@ -417,7 +438,9 @@ describe('the review texts the board ships', () => {
       ] as const) {
         const t = flat(text)
         expect(t, name).toContain('intent')
-        expect(t, name).toContain('the effort its workflow step gives (`low` by default in every preset)')
+        expect(t, name).toContain(
+          "the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity",
+        )
         expect(t, name).toMatch(
           /builder's plan, the spec, the review's findings or the options an agent put on a card/i,
         )
@@ -425,14 +448,16 @@ describe('the review texts the board ships', () => {
         expect(t, name).toContain('`matches`')
       }
       // The blind brief and the intent agent's effort stay in the ticket agent, as rules of every workflow.
-      const rules = flat(between(ticketAgent, '### Two rules the workflow', '## The contract'))
+      const rules = flat(between(ticketAgent, "### Rules the workflow's steps refer to", '## The contract'))
       expect(rules).toContain(
         'a low ticket skips the review, never the intent check, unless the human turned the step off for low tickets',
       )
       expect(rules).toContain(
-        "it runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity",
+        "it runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)",
       )
-      expect(rules).toContain('`done as asked`, `done differently (how)` or `not done`')
+      expect(rules).toContain(
+        '`done as asked`, `done differently (how)`, `not done` or `cannot judge from the result`',
+      )
       expect(rules).toContain(
         "and the human's own answer on each decision card (the option they picked and their words, as the human's own reply)",
       )
@@ -443,7 +468,7 @@ describe('the review texts the board ships', () => {
         'Any commit after a `matches` changes the head, so the check runs again on the new head before a hand-off stands',
       )
       expect(flat(ticketAgent)).toContain(
-        "it runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity",
+        "it runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)",
       )
       // The intent step's procedure now lives in the workflow the board serves (`get_workflow`): read there.
       const wf = await workflowText('standard', 'mid')
@@ -451,9 +476,11 @@ describe('the review texts the board ships', () => {
       expect(intent).toContain('After the last review round passes and before every hand-off')
       expect(intent).toContain('again after any human comment that sent the ticket back')
       expect(intent).toContain(
-        "started with the Agent tool at this step's effort (`low` unless the human set another)",
+        "started with the Agent tool at this step's effort (its workflow step's effort: `auto` by default in every preset, which follows the ticket's complexity — low for a low ticket, medium for mid and high, high for max; the human may set another)",
       )
-      expect(intent).toContain('`done as asked`, `done differently (how)` or `not done`')
+      expect(intent).toContain(
+        '`done as asked`, `done differently (<how>)`, `not done` or `cannot judge from the result`',
+      )
       expect(intent).toContain(
         "`does not match`: back to the builder with the intent check's lines as the brief (that fix pass is run and posted by the agent the review's `Between rounds` line names), with the round's end time (`Round ended` in that `review.md`), and the reviewed commit (`Commit reviewed` in that `review.md`), then your gate, then ONE more full review round (the review's phases all run again; a ticket with no review has only the gate), then the intent check again",
       )
@@ -461,7 +488,7 @@ describe('the review texts the board ships', () => {
         'Either way the loop repeats until the check says `matches`: each `does not match` goes back again, with no card and no cap',
       )
       expect(intent).toContain(
-        'the result: the preview link (from the preview step), its screenshots or recordings, and the diff at the current head',
+        'the result: the preview link (from the preview step), the ready browser script that drives it',
       )
       expect(intent).toContain(
         'Any commit after a `matches` (a CI fix, a rebase or a merge of the base) changes the head, so the intent check runs again on the new head before the hand-off stands',
@@ -489,7 +516,7 @@ describe('the review texts the board ships', () => {
       expect(wf).toContain('Only after the intent check returned `matches`')
       expect(flat(featureReview)).toContain('again after any human comment that sent the ticket back')
       expect(flat(todoReview)).toContain(
-        "the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity",
+        "including the intent agent, which runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)",
       )
     })
 
@@ -503,7 +530,7 @@ describe('the review texts the board ships', () => {
           'The intent check comes first, on every ticket of any complexity (low included)',
         )
         expect(t, name).toContain(
-          "at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity",
+          "at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)",
         )
         expect(t, name).toContain(
           "never the builder's plan, the spec, the review's findings or the options an agent put on a card",
@@ -513,20 +540,63 @@ describe('the review texts the board ships', () => {
           "then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; the loop repeats until the check matches, with no card and no cap",
         )
         expect(t, name).toContain(
-          'the preview is started first, with its screenshots, and the check reads it at the current head; a commit after a `matches`, such as a CI fix, changes the head, so the check runs again on it',
+          'the running result is handed to it first — the preview started with its screenshots, or on a ticket where no preview runs before the check, the app the ticket agent starts from the worktree and stops by PID afterwards — and the check reads it at the current head; a commit after a `matches`, such as a CI fix, changes the head, so the check runs again on it',
         )
         // The order of the cycle is the project's workflow now, not an arrow chain in the text.
         expect(t.replaceAll('**intent**', 'intent'), name).toContain(
           "the project's workflow** (`get_workflow` with the ticket's id: its steps in order",
         )
         expect(t.replaceAll('**intent**', 'intent'), name).toContain(
-          "the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off".replaceAll(
+          "the **intent** agent runs at its workflow step's effort (`auto` by default in every preset, which follows the ticket's complexity) before the hand-off".replaceAll(
             '**intent**',
             'intent',
           ),
         )
       }
       expect(flat(readme)).toContain('hunt, refute, merge, intent)')
+    })
+
+    it('every copy of the intent handoff carries the running-result handoff and the evidence rule, and none promises screenshots for non-UI push-backs', async () => {
+      for (const [name, text] of [
+        ['board skill', boardSkill],
+        ['AGENTS.md', agentsDoc],
+      ] as const) {
+        const t = flat(text)
+        expect(t, name).toContain(
+          'the running result is handed to it first — the preview started with its screenshots, or on a ticket where no preview runs before the check, the app the ticket agent starts from the worktree and stops by PID afterwards — and the check reads it at the current head',
+        )
+        expect(t, name).toContain(
+          'each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise',
+        )
+        expect(t, name).toContain('fixes the running result or browser-script handoff and runs it again')
+        expect(t, name).not.toMatch(/each with (?:a|its) screenshot\b/i)
+      }
+      for (const [name, text] of [
+        ['feature-review', featureReview],
+        ['ticket agent', ticketAgent],
+      ] as const) {
+        const t = flat(text)
+        expect(t, name).toContain(
+          'the running result — the preview, or the app the ticket agent starts from the worktree when no preview runs before the check — its ready browser script',
+        )
+        expect(t, name).toContain(
+          'each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise',
+        )
+        expect(t, name).toContain('the running result or browser-script handoff')
+      }
+      const todo = flat(todoReview)
+      expect(todo).toContain(
+        'a UI check drives the running result at desktop and phone width, light and dark, and uses the feature once, and without that drive its verdict is `not checked`, which is never accepted (fix the running result or browser-script handoff and run it again)',
+      )
+      expect(todo).toContain(
+        'it runs on the running result handed to it first (the preview started before it, or the app the ticket agent starts from the worktree when no preview runs before the check)',
+      )
+      const mid = await workflowText('standard', 'mid')
+      expect(mid).toContain(
+        "Check these first at the top (the intent check's likely push-backs, up to three, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise)",
+      )
+      for (const text of [boardSkill, agentsDoc, featureReview, ticketAgent, todoReview])
+        expect(flat(text)).not.toMatch(/each with (?:a|its) screenshot\b/i)
     })
 
     it('the context rule and the builder note carry the intent exception, and the runner passes the round on', async () => {
@@ -548,32 +618,32 @@ describe('the review texts the board ships', () => {
       const { DEFAULT_AGENTS } = await import('./defaultAgents')
       const builder = DEFAULT_AGENTS.find((a) => a.name === 'builder')!
       expect(flat(builder.delegation)).toContain(
-        "(the Agent tool's `effort`); the intent agent too, at the effort its own step gives, `low` by default in every preset.",
+        "(the Agent tool's `effort`); the intent agent too, at the effort its own step gives, `auto` by default in every preset, which follows the ticket's complexity.",
       )
       const runner = flat(read(path.join(skills, 'agents', 'feature-review-runner.md')))
       expect(runner).toContain('`round` (optional): the review round this run is')
       expect(runner).toContain('ticket=<TICKET> round=<round> <flags>')
     })
 
-    it('the server instructions, the review-queue and the todo-review skills carry the intent check, its low effort and the todo-review skill its input rule', async () => {
+    it('the server instructions, the review-queue and the todo-review skills carry the intent check, its effort and the todo-review skill its input rule', async () => {
       const { instructions } = await served()
       const i = flat(instructions)
       expect(i).toContain('refute, merge, and the intent check)')
       expect(i).toContain("the project's workflow: get_workflow with the ticket's id serves it")
       expect(i).toContain(
-        "the intent check runs at its workflow step's effort (low by default in every preset) before the hand-off",
+        "the intent check runs at its workflow step's effort (auto by default in every preset, which follows the ticket's complexity) before the hand-off",
       )
       expect(i).toContain(
-        "the builder and the review's phase agents; the intent agent too, at the effort its own step gives, low by default in every preset)",
+        "the builder and the review's phase agents; the intent agent too, at the effort its own step gives, auto by default in every preset, which follows the ticket's complexity)",
       )
       const queue = flat(between(reviewQueue, '**Building**', '## Notes'))
       expect(queue).toContain("the build cycle of the project's workflow (`get_workflow`")
       expect(queue).toContain(
-        "except the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity",
+        "including the intent agent, which runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)",
       )
       const todo = flat(todoReview)
       expect(todo).toContain(
-        "except the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity",
+        "including the intent agent, which runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)",
       )
       expect(todo).toContain(
         "except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself",
@@ -617,7 +687,7 @@ describe('the review texts the board ships', () => {
       expect(flat(agentsDoc)).toContain(
         'None is skipped because findings look obvious, the change looks small or a finding was already reproduced',
       )
-      expect(fr).toContain('refute always runs, also when `03-all-candidates.md` has no candidate at all')
+      expect(fr).toContain('When it has none, no refute agent is started')
       expect(fr).toContain('**Every hunt the plan lists runs.**')
       expect(fr).toContain(
         '`light` | a depth name only: it has no effect on the phases, every phase the plan lists runs (every hunt included)',
@@ -652,7 +722,7 @@ describe('the review texts the board ships', () => {
       expect(flat(report)).toContain('Hunts: <how many ran: two for the standard plan> (independent)')
       expect(notes).toContain('As many independent hunts run as the workflow lists')
       expect(notes).toContain('a hunt is never skipped because another found nothing')
-      expect(notes).toContain('every round, also when there is no candidate or FAIL')
+      expect(notes).toContain('With no candidate it is not started: the round records the')
       const depths = flat(between(ticketAgent, '| Depth | When |', 'A `RETRY` run (it reads'))
       expect(depths).toContain('with `light`: the same phases the workflow lists, none dropped')
       expect(depths).not.toContain('one hunt')
@@ -716,18 +786,35 @@ describe('the review texts the board ships', () => {
   })
 
   describe('the review round reaches the phases, and a reused review is not rerun', () => {
-    it('feature-review takes round=<n>, puts it in every phase brief and on each span and report', () => {
+    it('feature-review takes round=<n>, puts it in every phase brief and on each report', () => {
       const f = flat(featureReview)
       expect(f).toContain('| `round=<n>` | the review round this run is')
-      expect(f).toContain("`start_span` / `end_span` with `agent` = the phase's agent name")
+      expect(f).toContain('every phase brief carries it in its brief block')
       expect(f).toContain('`write_run_report` with `round`')
+      expect(f).toContain('rounds past 20 are accepted everywhere, so never cap a round at 20')
       expect(f).toContain('| `1` when a board ticket is given and no round is |')
       expect(f).toContain(
-        'the review round (`ROUND`, from `round=`, 1 when not given), the full text of the contract',
+        'the review round (`ROUND`, from `round=`, 1 when not given), the `NOTES` path written above',
       )
       expect(f).toContain(
-        "the orchestrator of the review records the span with the phase agent's name and the round",
+        "every phase reads the notes before it runs commands; they carry the repo's vitest output line",
       )
+      expect(f).toContain(
+        "the review orchestrator records the run's report and phase under the phase's name and round",
+      )
+    })
+
+    it('every phase brief carries one block with the ids and the report template text inline', () => {
+      const f = flat(featureReview)
+      expect(f).toContain('**The brief block.**')
+      for (const label of ['projectId:', 'ticketId:', 'runId:', 'round:', 'agentName:', 'reportTemplate:'])
+        expect(f).toContain(label)
+      expect(f).toContain('${CLAUDE_SKILL_DIR}/../../run-reports/<agent>.md')
+      expect(f).toContain("Never put a template path in a phase's brief")
+      expect(f).toContain('The phase agent starts no span of its own')
+      expect(f).toContain('The hand-off opens the run')
+      expect(f).toContain('A second write with the same `runId` replaces the first report')
+      expect(f).toContain('a report with no non-empty section is refused')
     })
 
     it('the ticket agent passes round=<n>, and the runner delegation passes it on', async () => {
@@ -815,18 +902,18 @@ describe('the review texts the board ships', () => {
     )
   })
 
-  it('todo-review-ticket ends the cycle at a round that survives, and loops on a round that does not until one is clean', async () => {
+  it('todo-review-ticket ends the cycle at a round that survives, and loops on a round that does not until the stop rule ends it', async () => {
     const wf = await workflowText('standard', 'mid')
     expect(wf).toContain('A surviving round ends the cycle')
-    expect(wf).toContain('until a round is clean')
-    expect(wf).toContain('The count is the budget shown, not a stop')
-    // As a rule of every workflow, the ticket agent never asks for a review round, whatever the count.
+    expect(wf).toContain('until the stop rule ends the cycle')
+    expect(wf).toContain('The count is the budget shown, and the ceiling is budget plus three rounds')
+    // As a rule of every workflow, the ticket agent never asks for a review round, at any round.
     expect(flat(ticketAgent)).toContain('**Review never asks.**')
     expect(flat(ticketAgent)).toContain('`ask_decision`')
     expect(flat(ticketAgent)).toContain('the BLOCKER line of your result carries it')
   })
 
-  it('a round that does not survive goes back to the builder until a round is clean: no budget card and no Unreviewed fix line', async () => {
+  it('a round that does not survive goes back to the builder until the stop rule ends the cycle: no budget card and no Unreviewed fix line', async () => {
     const budgetOf = (text: string) =>
       text.slice(text.indexOf('**The budget**'), text.indexOf('**Who runs each phase.**'))
     for (const [preset, level] of [
@@ -838,11 +925,13 @@ describe('the review texts the board ships', () => {
     ] as const) {
       const text = await workflowText(preset, level)
       const at = `${preset} ${level}`
-      expect(budgetOf(text), at).toContain('the end rule above decides whether the cycle goes on')
+      expect(budgetOf(text), at).toContain('the stop rule above ends the cycle, at the ceiling at the latest')
       expect(budgetOf(text), at).toContain(
-        'The review never asks and never posts a decision card, whatever the count',
+        'The review never asks and never posts a decision card, at any round',
       )
-      expect(budgetOf(text), at).toContain('The count is the budget shown, not a stop')
+      expect(budgetOf(text), at).toContain(
+        'The count is the budget shown, and the ceiling is budget plus three rounds',
+      )
       expect(budgetOf(text), at).toContain('A surviving round ends the cycle at every level.')
       expect(budgetOf(text), at).toContain('a `deep` review earns no extra round')
       expect(text, at).not.toContain('the budget asks the human nothing')
@@ -892,7 +981,7 @@ describe('the review texts the board ships', () => {
 
   it('the summary carries Readings I chose and no unreviewed-fix line, at any level', async () => {
     const mid = await workflowText('standard', 'mid')
-    expect(mid).toContain('**Readings I chose** is a section of its own, listed last')
+    expect(mid).toContain('**Readings I chose** is its first section, right after that line')
   })
 
   it('the hand-off stands on the gate and the intent check, with no card for the budget', async () => {
@@ -918,13 +1007,13 @@ describe('the review texts the board ships', () => {
   it('mid runs one build-and-review round: a round that does not survive goes back to the builder, and the count does not stop the loop', async () => {
     const text = await workflowText('standard', 'mid')
     expect(text).toContain('Review: up to 1 round.')
-    expect(text).toContain('the end rule above decides whether the cycle goes on')
+    expect(text).toContain('the stop rule above ends the cycle, at the ceiling at the latest')
     // No other sentence gives mid a second round.
     for (const phrase of [
       'mid two',
       'mid, two',
       'mid gets',
-      'two rounds',
+      'up to two rounds',
       'a second round',
       'another round',
     ]) {
@@ -942,13 +1031,13 @@ describe('the review texts the board ships', () => {
       'Round 1 is the first build with its gate and its review; every later round is a fix pass, each followed by the gate and a review',
     )
     expect(text).toContain('A surviving round ends the cycle: go on to the next step.')
-    expect(text).toContain('The count is the budget shown, not a stop')
+    expect(text).toContain('The count is the budget shown, and the ceiling is budget plus three rounds')
     expect(text).toContain('a `deep` review earns no extra round')
     expect(text).not.toContain('fourth')
     expect(text).not.toContain('round 4')
   })
 
-  it('max runs up to ten rounds: round 1 the first build, later rounds fix passes, and the loop runs until a round is clean', async () => {
+  it('max runs up to ten rounds: round 1 the first build, later rounds fix passes, and the loop runs until the stop rule ends it', async () => {
     const text = await workflowText('standard', 'max')
     // The counts are the workflow's: the agent file's description no longer lists them.
     expect(ticketAgent).not.toMatch(/^description: .*max up to ten/m)
@@ -956,11 +1045,11 @@ describe('the review texts the board ships', () => {
     expect(text).toContain('rounds: 10. Each round runs these phases')
     expect(text).toContain('the rounds are the count shown, not a quota')
     expect(text).toContain('A surviving round ends the cycle at every level.')
-    // Running out of the count is no stop: the loop runs until a round is clean.
+    // The ceiling ends the loop: the stop rule, not the count alone, decides.
     const budget = text.slice(text.indexOf('**The budget**'), text.indexOf('**The effort**'))
-    expect(budget).toContain('the end rule above decides whether the cycle goes on')
-    expect(budget).toContain('The review never asks and never posts a decision card, whatever the count')
-    expect(budget).toContain('The count is the budget shown, not a stop')
+    expect(budget).toContain('the stop rule above ends the cycle, at the ceiling at the latest')
+    expect(budget).toContain('The review never asks and never posts a decision card, at any round')
+    expect(budget).toContain('The count is the budget shown, and the ceiling is budget plus three rounds')
     expect(budget).not.toContain('before round')
     expect(budget).not.toContain('check in with the human')
     // Max is for work built from scratch, and a feature is never max.
@@ -993,7 +1082,9 @@ describe('the review texts the board ships', () => {
     expect(text).toContain('When the workflow has no review for this ticket')
     expect(text).toContain('the builder codes and verifies itself')
     expect(text).toContain('Its return gives the evidence per criterion')
-    expect(flat(ticketAgent)).toContain('For a ticket the workflow gives no review (a low ticket)')
+    expect(flat(ticketAgent)).toContain(
+      'For a ticket the workflow gives no review (a ticket of low complexity)',
+    )
   })
 
   it("low survives on the gate and the builder's evidence, a criterion without evidence is a gate return, and the preview and hand-off follow as for any ticket", async () => {
@@ -1075,7 +1166,7 @@ describe('the review texts the board ships', () => {
     )
     expect(byName.builder).not.toContain('(ship as is, keep going, or drop)')
     expect(byName.builder).toContain(
-      'until a round is clean (as the review step defines it); running out of the count does not stop that loop',
+      "until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds, whatever the round found).",
     )
     expect(byName.builder).toContain(
       'With no review, its checks return the build, again after each return with no card and no cap',
@@ -1091,7 +1182,7 @@ describe('the review texts the board ships', () => {
     const { DEFAULT_AGENTS } = await import('./defaultAgents')
     const builder = flat(DEFAULT_AGENTS.find((a) => a.name === 'builder')!.instructions)
     expect(builder).toContain(
-      'on a ticket with no spec step, the build itself asks, before it writes any code, its two-readings points',
+      'on a ticket with no spec step, the build itself asks, before it writes any code, its decisive questions',
     )
   })
 
@@ -1110,11 +1201,13 @@ describe('the review texts the board ships', () => {
     expect(byName.runner).toContain(
       "except a low ticket's build, which goes to hand-off on the project's checks and the builder's evidence, with no runner",
     )
-    // A round that does not survive goes back to the builder, whatever the count: the review never asks.
+    // A round that does not survive goes back to the builder until the stop rule ends the cycle: the review never asks.
     expect(byName.runner).not.toContain('(ship as is, keep going, or drop)')
     expect(byName.runner).toContain('every other round goes back to **builder** with the findings')
-    expect(byName.runner).toContain('a clean round (no confirmed or plausible finding')
-    expect(byName.runner).toContain('whatever the count: the review never asks.')
+    expect(byName.runner).toContain('a clean round (no reproduced or traced finding')
+    expect(byName.runner).toContain(
+      "until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds): the review never asks.",
+    )
     for (const [name, text] of Object.entries(byName)) expect(text, name).not.toContain('three fix rounds')
   })
 
@@ -1429,6 +1522,23 @@ describe('the review texts the board ships', () => {
     expect(review).toContain('the ticket closest to hand-off')
     expect(review).toContain('never waits on one it does not need')
     expect(review).toContain('Fill every free ticket slot with the pending ticket closest to hand-off')
+  })
+
+  it('gates a parent of five or more lanes behind a pilot of its first two and one question card', () => {
+    const review = flat(todoReview)
+    expect(review).toContain(
+      'When a ticket has five or more lanes to run, start at most its first two as a pilot',
+    )
+    expect(review).toContain('leave the other N = total − 2 waiting')
+    expect(review).toContain('with fewer than five, there is no pilot gate and its lanes start as before')
+    expect(review).toContain('Is this what you meant, before I build the other N?')
+    expect(review).toContain('"Yes — build the other N" recommended')
+    expect(review).toContain('Change direction first')
+    expect(review).toContain('with the answer in their briefs, its words as the human gave them')
+    expect(review).toContain('so no lane rediscovers them')
+    expect(review).toContain('or to move a parent with a pilot card to `blocked`')
+    expect(review).toContain("lane's work is finished and moved to `done`")
+    expect(review).toContain('Approving the parent closes its non-closed lanes into the done stage')
   })
 
   it('takes a slot only around a heavy run in each phase: verify and merge yes, hunt and refute never', () => {

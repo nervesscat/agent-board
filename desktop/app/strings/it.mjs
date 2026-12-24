@@ -24,6 +24,8 @@ export default {
   noOutput: '(nessun output)',
   exitedSignal: 'È stata terminata da {{signal}} alle {{time}}.',
   exitedCode: 'È terminata con codice {{code}} alle {{time}}.',
+  tooOld:
+    'Questo Linux è troppo vecchio per CrossBoard. La board richiede glibc {{needed}} o successiva, e questo sistema ha glibc {{system}}, quindi non può avviarsi qui. Installa CrossBoard su una versione più recente di Linux, con glibc {{needed}} o successiva.',
   exited: 'È terminata alle {{time}}.',
   reasonCode: 'codice di uscita {{code}}',
   reasonSignal: 'segnale {{signal}}',
@@ -38,6 +40,8 @@ export default {
     'La bacheca gira su un altro computer: controlla che questo sia online e che la bacheca sia in esecuzione lì. L’app riprova da sola, e {{retry}} riprova subito.',
   updateAvailable: '{{name}} {{version}} è disponibile',
   updateNotifyLocal: 'Aprilo per vedere cosa è cambiato e installalo da Impostazioni, Aggiornamenti.',
+  updateNotifyDownload:
+    'Questa copia non può installare da sola gli aggiornamenti: scarica la nuova versione dalla pagina della release.',
   updateNotifyRemote:
     'Apri la pagina della versione per vedere cosa è cambiato. La bacheca che questa app mostra si aggiorna dove gira.',
 }

@@ -7,7 +7,9 @@ import { toast } from 'sonner'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
+import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
+import { SendBackStatsPanel } from '#/components/SendBackStats'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
@@ -67,6 +69,7 @@ function Agents() {
         )}
       </div>
       {project && <DefaultAgents projectId={id} agents={project.agents} kinds={project.kinds} />}
+      <SendBackStatsPanel projectId={id} />
       {adding && (
         <AgentForm
           projectId={id}
@@ -414,8 +417,13 @@ function AgentForm({
         </div>
       </div>
       <div className="space-y-2">
-        <Label>{t('projectAgents.instructions')}</Label>
-        <p className="text-xs text-muted-foreground">{t('projectAgents.instructionsText')}</p>
+        <div className="flex items-center gap-1.5">
+          <Label>{t('projectAgents.instructions')}</Label>
+          <InfoTip
+            label={t('infoTip.about', { name: t('projectAgents.instructions') })}
+            text={t('projectAgents.instructionsText')}
+          />
+        </div>
         <RichEditor
           value={instructions}
           onChange={setInstructions}
@@ -425,8 +433,13 @@ function AgentForm({
         />
       </div>
       <div className="space-y-2">
-        <Label>{t('projectAgents.delegate')}</Label>
-        <p className="text-xs text-muted-foreground">{t('projectAgents.delegateText')}</p>
+        <div className="flex items-center gap-1.5">
+          <Label>{t('projectAgents.delegate')}</Label>
+          <InfoTip
+            label={t('infoTip.about', { name: t('projectAgents.delegate') })}
+            text={t('projectAgents.delegateText')}
+          />
+        </div>
         <RichEditor
           value={delegation}
           onChange={setDelegation}
@@ -436,8 +449,13 @@ function AgentForm({
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="agent-report-template">{t('projectAgents.templateLabel')}</Label>
-        <p className="text-xs text-muted-foreground">{t('projectAgents.templateText')}</p>
+        <div className="flex items-center gap-1.5">
+          <Label htmlFor="agent-report-template">{t('projectAgents.templateLabel')}</Label>
+          <InfoTip
+            label={t('infoTip.about', { name: t('projectAgents.templateLabel') })}
+            text={t('projectAgents.templateText')}
+          />
+        </div>
         <Textarea
           id="agent-report-template"
           value={reportTemplate}

@@ -2,17 +2,20 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, max, ne
 
 import { db, schema } from '#/db'
 import { type StageKind, URGENT_TODO_DAYS, URGENT_TODO_TAGS } from '#/lib/constants'
+import { faultTagOf, leadKindOf } from '#/lib/kindWords'
 import { mergeLayout, shownIn } from '#/lib/layout'
-import { askingHuman } from '#/lib/needsYou'
+import { askingHuman, asksHuman } from '#/lib/needsYou'
 import { stageColumn } from '#/lib/stages'
 import { nextTask } from '#/lib/tasks'
 import { activityOf, STALE_MS } from '#/lib/workTimeline'
 import { dayBounds } from './activity'
 import { listActors } from './actors'
 import { today } from './daily'
+import { inlineExcerpt } from '#/lib/markdownExcerpt'
 import { gist, listHumanThreads, listTickets } from './features'
 import { pendingInstructionChanges } from './instructionsHistory'
 import { pendingWorkflowChanges } from './workflowHistory'
+import { moduleOn } from './modules'
 import { getProject } from './projects'
 import { refreshPrsInBackground } from './prs'
 import { listAgents } from './projectAgents'
@@ -36,6 +39,20 @@ const inProgress = (kind: StageKind | undefined) => !!kind && IN_PROGRESS.includ
 /** A stage that parks work for later instead of lining it up next (Backlog, Icebox, Someday…). */
 const BACKLOG = /backlog|icebox|someday|later|parking/i
 export const isBacklog = (s: Pick<Stage, 'key' | 'name'>) => BACKLOG.test(s.key) || BACKLOG.test(s.name)
+
+/**
+ * The top-level ticket of a ticket's family: the ticket itself when it is top-level, else its highest
+ * ancestor in `byId`. Needs you counts a family (a top-level ticket and its lanes, to any depth) once.
+ */
+export function familyRoot<T extends { id: number; parentId: number | null }>(t: T, byId: Map<number, T>): T {
+  let root = t
+  while (root.parentId) {
+    const parent = byId.get(root.parentId)
+    if (!parent) break
+    root = parent
+  }
+  return root
+}
 
 /** A ticket as `listTickets` reads it. */
 type Row = ReturnType<typeof listTickets>[number]
@@ -73,7 +90,7 @@ export function getSummary(projectId: number | undefined, opts: SummaryOptions =
   const projects = projectId
     ? [getProject(projectId)]
     : db.select().from(schema.projects).orderBy(asc(schema.projects.name)).all()
-  if (opts.refreshPrs) for (const p of projects) refreshPrsInBackground(p.id)
+  if (opts.refreshPrs) for (const p of projects) if (moduleOn(p.id, 'nav.prs')) refreshPrsInBackground(p.id)
   return {
     date,
     generatedAt: now.toISOString(),
@@ -83,6 +100,14 @@ export function getSummary(projectId: number | undefined, opts: SummaryOptions =
 
 export type Summary = ReturnType<typeof getSummary>
 export type ProjectSummary = Summary['projects'][number]
+
+/**
+ * A project summary's decision cards before a hidden PR queue takes its PR tickets' cards out of
+ * `needsYou.decisions`. Kept beside the summary, not in it: the decision-waiting alert reads them, so a
+ * PR's decision still reminds the human, and no REST or MCP output carries them.
+ */
+const decisionsBeforeLayout = new WeakMap<object, ProjectSummary['needsYou']['decisions']>()
+export const decisionsOfSummary = (summary: object) => decisionsBeforeLayout.get(summary) ?? []
 
 function projectSummary(project: schema.Project, ctx: { now: Date; date: string; humans: string[] }) {
   const { now, date, humans } = ctx
@@ -189,11 +214,22 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       isDraft: p.isDraft,
       updatedAt: p.updatedAt,
     }))
+  const prQueueHidden = !moduleOn(project.id, 'nav.prs')
   const threads = humans.length
     ? askingHuman(
-        listHumanThreads(project.id, humans).filter(
-          (th) => th.ticketId === null || byId.has(th.ticketId) || prTicketById.has(th.ticketId),
-        ),
+        // A thread the summary does not show is not built, since its title and last line parse markdown: one on
+        // a ticket that does not ask the human; while the PR queue is hidden, a PR's own ticket's and a PR review's.
+        listHumanThreads(project.id, humans, (last, ticketId) => {
+          if (
+            prQueueHidden &&
+            (last.parentType === 'review' || (ticketId !== null && prTicketById.has(ticketId)))
+          )
+            return false
+          return (
+            ticketId === null ||
+            ((byId.has(ticketId) || prTicketById.has(ticketId)) && asksHuman(kindOfTicket(ticketId)))
+          )
+        }),
         kindOfTicket,
       ).map(({ as: _as, ...th }) => ({
         ...th,
@@ -299,7 +335,12 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   // ticket entered (the work timeline's `stage.since`). A review ticket listed here is not in `reviews`.
   const todoStage = startStage(stages)
   const inTodo = (t: Row) => todoStage.kind === 'open' && t.status === todoStage.key
-  const urgentTags = new Set<string>(URGENT_TODO_TAGS.map((tag) => tag.toLowerCase()))
+  // The fault tag of the project's lead kind is urgent too: a revision in art is what a bug is in software.
+  const urgentTags = new Set<string>(
+    [...URGENT_TODO_TAGS, faultTagOf(leadKindOf(project.kinds, project.principalKind))].map((tag) =>
+      tag.toLowerCase(),
+    ),
+  )
   const waitLimitDays = (t: Row) =>
     inTodo(t) && t.tags.some((tag) => urgentTags.has(tag.trim().toLowerCase()))
       ? URGENT_TODO_DAYS
@@ -352,28 +393,67 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
             .find((line) => line !== '') ?? null,
         )
   }
-  const waitingLong = waiting
-    .map((w) => ({ ...w, lastSummary: summaryLine.get(w.ticketId) ?? null }))
+  // A family (a top-level ticket and its lanes) is listed once: when the ticket itself waits, its row
+  // is the family's; when only lanes do, the family's row points at the top-level ticket and carries
+  // the longest-waiting lane's facts, with the root's assignee when it has one.
+  const waitingFamilies = new Map<number, { root: Row; rows: typeof waiting }>()
+  for (const row of waiting) {
+    const root = familyRoot(byId.get(row.ticketId)!, byId)
+    const family = waitingFamilies.get(root.id)
+    if (family) family.rows.push(row)
+    else waitingFamilies.set(root.id, { root, rows: [row] })
+  }
+  const waitingLong = [...waitingFamilies.values()]
+    .map(({ root, rows }) => {
+      const own = rows.find((r) => r.ticketId === root.id)
+      if (own) return { ...own, lastSummary: summaryLine.get(own.ticketId) ?? null }
+      const rep = [...rows].sort(
+        (a, b) => Date.parse(a.since) - Date.parse(b.since) || a.ticketId - b.ticketId,
+      )[0]!
+      return {
+        ticketId: root.id,
+        title: root.title,
+        status: rep.status,
+        assignee: root.assignee || rep.assignee,
+        parent: null,
+        review: rep.review,
+        since: rep.since,
+        waitedMs: rep.waitedMs,
+        lastSummary: summaryLine.get(rep.ticketId) ?? null,
+      }
+    })
     .sort((a, b) => Date.parse(a.since) - Date.parse(b.since) || a.ticketId - b.ticketId)
-  const waitingIds = new Set(waitingLong.map((w) => w.ticketId))
+  const waitingRoots = new Set(waitingLong.map((w) => w.ticketId))
   // Not what is approved already: a ticket judged by the human, or one in the Approved stage (a lane
-  // is judged by moving there), which is listed as approved, to merge below.
-  const reviews = tickets
-    .filter(
-      (t) => kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved' && !waitingIds.has(t.id),
-    )
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      status: t.status,
-      parent: parentOf(t),
-      assignee: t.assignee,
-      prNumber: t.prNumber,
-      updatedAt: t.updatedAt,
+  // is judged by moving there), which is listed as approved, to merge below. A family waiting long is
+  // already listed there, once; among the rest a family is one entry too: the parent's own row when
+  // it is in review, else one lane's row under the parent.
+  const reviewFamilies = new Map<number, { root: Row; rows: Row[] }>()
+  for (const t of tickets) {
+    if (!(kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved')) continue
+    const root = familyRoot(t, byId)
+    if (waitingRoots.has(root.id)) continue
+    const family = reviewFamilies.get(root.id)
+    if (family) family.rows.push(t)
+    else reviewFamilies.set(root.id, { root, rows: [t] })
+  }
+  const reviews = [...reviewFamilies.values()].map(({ root, rows }) => {
+    const own = rows.find((r) => r.id === root.id)
+    const rep = own ?? rows[0]!
+    const timeline = timelines.get(rep.id)!.timeline
+    return {
+      id: root.id,
+      title: root.title,
+      status: rep.status,
+      parent: parentOf(root),
+      assignee: own ? root.assignee : root.assignee || rep.assignee,
+      prNumber: rep.prNumber,
+      updatedAt: rep.updatedAt,
       // The stage entered, so the row counts its wait from it and not from `updatedAt`.
-      stage: timelines.get(t.id)!.timeline.stage,
-      waitingOnHuman: timelines.get(t.id)!.timeline.waitingOnHuman,
-    }))
+      stage: timeline.stage,
+      waitingOnHuman: timeline.waitingOnHuman,
+    }
+  })
   // Open waits on the human on work still going. A ticket already asking with an open decision card
   // is listed once, as that card.
   const decided = new Set(decisions.map((d) => d.ticketId))
@@ -549,7 +629,8 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       .get()?.n ?? 0
 
   // Orchestrators' changes of the project's instructions, applied and waiting on the human's review.
-  const instructionChanges = pendingInstructionChanges(project.id).map((c) => ({
+  const instructionsShown = moduleOn(project.id, 'nav.instructions')
+  const instructionChanges = (instructionsShown ? pendingInstructionChanges(project.id) : []).map((c) => ({
     changeId: c.id,
     projectId: c.projectId,
     changedBy: c.changedBy,
@@ -572,12 +653,23 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     reviewed: c.state === 'accepted',
   }))
 
+  // A menu page the layout hides raises nothing here: its rows and its tickets' entries are left out.
+  const shownDecisions = prQueueHidden ? decisions.filter((d) => !d.prTicket) : decisions
+  // The PR queue's threads: a PR's own ticket's, and a PR review's (its review result, no ticket).
+  const shownThreads = prQueueHidden
+    ? threads.filter((th) => !th.prTicket && th.parentType !== 'review')
+    : threads
+  const shownPrs = prQueueHidden ? [] : prsToReview
+  const shownClosedPrs = prQueueHidden ? [] : closedPrs
+  const shownInstructionChanges = instructionsShown ? instructionChanges : []
+  const shownWorkflowChanges = moduleOn(project.id, 'nav.workflow') ? workflowChanges : []
+
   // --- next: the head of the first open column that lines work up (not a backlog) ---
   const open = stages.filter((s) => s.kind === 'open')
   const nextStage = open.find((s) => !isBacklog(s)) ?? open.at(-1) ?? null
   const column = nextStage ? stageColumn(top, nextStage.key) : []
 
-  return {
+  const summary = {
     // `overview`: the cards its Overview shows, in order (the project's layout), for Home too.
     project: {
       id: project.id,
@@ -587,26 +679,26 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     stages: stages.map(({ key, name, kind, color }) => ({ key, name, kind, color })),
     agents: listAgents(project.id).map((a) => ({ name: a.name, avatarUrl: a.avatarUrl })),
     needsYou: {
-      decisions,
+      decisions: shownDecisions,
       humanWaits,
-      prs: prsToReview,
-      threads,
+      prs: shownPrs,
+      threads: shownThreads,
       reviews,
       waitingLong,
       blockedTasks,
-      instructionChanges,
-      workflowChanges,
+      instructionChanges: shownInstructionChanges,
+      workflowChanges: shownWorkflowChanges,
       stalled,
       total:
-        decisions.length +
+        shownDecisions.length +
         humanWaits.length +
-        prsToReview.length +
-        threads.length +
+        shownPrs.length +
+        shownThreads.length +
         reviews.length +
         waitingLong.length +
         blockedTasks.length +
-        instructionChanges.length +
-        workflowChanges.length +
+        shownInstructionChanges.length +
+        shownWorkflowChanges.length +
         stalled.length,
     },
     // The tickets in an approved-kind stage: the human's go-ahead to merge, which an orchestrator merges without asking again.
@@ -621,7 +713,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     inProgress: progress.filter((t) => t.kind !== 'review' && t.kind !== 'approved'),
     // Lost contact: outside Needs you and its count (the facts are per agent, not per ticket).
     lostContact,
-    doneToday: { tickets: doneTickets, prs: closedPrs, activity },
+    doneToday: { tickets: doneTickets, prs: shownClosedPrs, activity },
     next: {
       stage: nextStage ? { key: nextStage.key, name: nextStage.name } : null,
       tickets: column.slice(0, 5).map((t) => ({
@@ -641,22 +733,13 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     // The project's report, while the board is reminding about it (due soon, or missing): null otherwise.
     reportDue: reportDueFor(project.id, now),
   }
+  decisionsBeforeLayout.set(summary, decisions)
+  return summary
 }
 
-/** Markdown as one line of plain text: line markers, emphasis and link targets dropped, cut to `max`. */
+/** Markdown as one inline flow, its formatting kept, cut to `max` visible characters. */
 export function excerpt(body: string, max = 200) {
-  const text = body
-    .split('\n')
-    .map((l) =>
-      l
-        .replace(/^\s*(?:#+|[-*+>]|\d+\.)\s+/, '')
-        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-        .replace(/\*\*|__|`/g, '')
-        .trim(),
-    )
-    .filter(Boolean)
-    .join(' ')
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text
+  return inlineExcerpt(body, max)
 }
 
 type Move = { from: Stage | null; to: Stage }

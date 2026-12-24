@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -131,6 +132,20 @@ describe('reportDueFor', () => {
     expect(due.reportDueFor(p, at('2026-10-05', '16:45'))).toBeNull()
     expect(due.reportDueFor(999_999, at('2026-10-05', '16:45'))).toBeNull()
   })
+
+  it('reads a row still stored with the cadence off as off: not due, and not in the list', () => {
+    const p = dailyProject('zz due legacy off')
+    const now = at('2026-10-06', '16:50')
+    expect(due.reportDueFor(p, now)).toMatchObject({ state: 'due' })
+    // Written before on/off had its own column, and never migrated: still on, its cadence off.
+    dbm.db
+      .update(dbm.schema.reportSettings)
+      .set({ cadence: 'off' as never, enabled: true })
+      .where(eq(dbm.schema.reportSettings.projectId, p))
+      .run()
+    expect(due.reportDueFor(p, now)).toBeNull()
+    expect(due.reportsDue(now).map((d) => d.projectId)).not.toContain(p)
+  })
 })
 
 describe('reportsDue', () => {
@@ -186,5 +201,44 @@ describe('reportDue over the API and MCP', () => {
     await reports.postReport(p, { body: 'Done.' }, 'claude')
     expect((await call(`/api/projects/${p}/inbox`, 'agent')).body.reportDue).toBeNull()
     expect(await mcp('check_inbox', { projectId: p })).toMatchObject({ reportDue: null })
+  })
+})
+
+describe('a project that hides its Daily page', () => {
+  const hideDaily = async (projectId: number, layout: unknown) => {
+    const projects = await import('./projects')
+    projects.updateProject(projectId, { layout: layout as never }, 'me')
+  }
+  const dailyHidden = [{ id: 'nav.daily', area: 'nav', hidden: true }]
+
+  it('is not reminded about, whatever the clock says, and comes back when the page is shown', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at('2026-10-07', '17:05'))
+    const hidden = dailyProject('daily hidden')
+    const other = dailyProject('daily shown')
+    await hideDaily(hidden, dailyHidden)
+
+    // Off the page: nothing from the reminder, on any read.
+    expect(due.reportDueFor(hidden, at('2026-10-07', '17:05'))).toBeNull()
+    expect(due.reportsDue(at('2026-10-07', '17:05')).map((d) => d.projectId)).not.toContain(hidden)
+    expect((await call(`/api/summary?projectId=${hidden}`)).body.projects[0].reportDue).toBeNull()
+    expect((await call(`/api/projects/${hidden}/inbox`, 'agent')).body.reportDue).toBeNull()
+    expect(await mcp('check_inbox', { projectId: hidden })).toMatchObject({ reportDue: null })
+    expect(
+      (await call('/api/report-due')).body.items.map((i: { projectId: number }) => i.projectId),
+    ).not.toContain(hidden)
+
+    // Another project with Daily on is unaffected.
+    expect(due.reportDueFor(other, at('2026-10-07', '17:05'))).toMatchObject({ state: 'missing' })
+    expect(
+      (await call('/api/report-due')).body.items.map((i: { projectId: number }) => i.projectId),
+    ).toContain(other)
+
+    // Shown again: the reminder is back on the next read, with nothing stale.
+    await hideDaily(hidden, null)
+    expect(due.reportDueFor(hidden, at('2026-10-07', '17:05'))).toMatchObject({
+      projectId: hidden,
+      state: 'missing',
+    })
   })
 })

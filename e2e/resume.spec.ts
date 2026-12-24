@@ -92,7 +92,7 @@ test('the Resume settings offer the presets, and a custom command and timeout pe
 }) => {
   await page.goto(`/settings?tab=project&project=${project.id}`)
   const section = page.getByRole('region', { name: 'Resume' })
-  const command = section.getByLabel('Resume command')
+  const command = section.getByLabel('Resume command', { exact: true })
   const timeout = section.getByLabel('Stop it after (minutes)')
   const save = section.getByRole('button', { name: 'Save', exact: true })
 

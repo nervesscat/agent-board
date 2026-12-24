@@ -23,6 +23,8 @@ export default {
   noOutput: '(tanpa output)',
   exitedSignal: 'Dihentikan oleh {{signal}} pukul {{time}}.',
   exitedCode: 'Keluar dengan kode {{code}} pukul {{time}}.',
+  tooOld:
+    'Linux ini terlalu lama untuk CrossBoard. Papan membutuhkan glibc {{needed}} atau yang lebih baru, dan sistem ini memiliki glibc {{system}}, jadi papan tidak bisa dijalankan di sini. Pasang CrossBoard di rilis Linux yang lebih baru dengan glibc {{needed}} atau yang lebih baru.',
   exited: 'Keluar pukul {{time}}.',
   reasonCode: 'kode keluar {{code}}',
   reasonSignal: 'sinyal {{signal}}',
@@ -37,6 +39,8 @@ export default {
     'Papan berjalan di mesin lain: pastikan mesin ini daring dan papan berjalan di sana. Aplikasi mencoba lagi sendiri, dan {{retry}} mencoba seketika.',
   updateAvailable: '{{name}} {{version}} tersedia',
   updateNotifyLocal: 'Buka untuk melihat perubahannya, lalu pasang dari Pengaturan, Pembaruan.',
+  updateNotifyDownload:
+    'Salinan ini tidak bisa memasang pembaruan sendiri: unduh versi baru dari halaman rilis.',
   updateNotifyRemote:
     'Buka halaman rilis untuk melihat perubahannya. Papan yang ditampilkan aplikasi ini diperbarui di tempat ia berjalan.',
 }

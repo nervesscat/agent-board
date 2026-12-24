@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { AssigneeSelect } from '#/components/AssigneeSelect'
 import { AnnotateImage, useAnnotations } from '#/components/AnnotateImage'
+import { InfoTip } from '#/components/InfoTip'
 import { ComplexitySelect } from '#/components/Complexity'
 import { WorkflowSelect } from '#/components/WorkflowSelect'
 import { PendingFiles, useFileDrop, useUploads } from '#/components/PendingFiles'
@@ -247,7 +248,15 @@ export function NewTicket({
           </div>
           <div className="space-y-2">
             {/* Not `tasks`: the ticket page's Tasks card has that id, and a lane is made on that page. */}
-            <Label htmlFor="new-ticket-tasks">{t('newTicket.initialTasks')}</Label>
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor="new-ticket-tasks">{t('newTicket.initialTasks')}</Label>
+              {phases.length > 0 && (
+                <InfoTip
+                  label={t('infoTip.about', { name: t('newTicket.initialTasks') })}
+                  text={t('newTicket.phases', { phases: phases.join(', '), first: phases[0] })}
+                />
+              )}
+            </div>
             <ListInput
               id="new-ticket-tasks"
               value={tasks}
@@ -259,11 +268,6 @@ export function NewTicket({
               <DelayedLoading label={t('loading.projectPhases')}>
                 <SkeletonText lines={2} />
               </DelayedLoading>
-            )}
-            {phases.length > 0 && (
-              <p className="text-xs text-muted-foreground">
-                {t('newTicket.phases', { phases: phases.join(', '), first: phases[0] })}
-              </p>
             )}
           </div>
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">

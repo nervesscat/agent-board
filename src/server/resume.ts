@@ -9,7 +9,9 @@ import { LEASE_TTL_MINUTES } from '#/lib/constants'
 import { RESUME_PRESETS, resumeCommandName } from '#/lib/resume'
 import {
   assemble,
+  TEMPLATE_CLI,
   chooseModelEffort,
+  modelPassed,
   commandLine,
   isTemplateId,
   templateList,
@@ -20,14 +22,16 @@ import { listActors } from './actors'
 import { postNotice } from './agentCards'
 import { logActivity } from './activity'
 import { WAIT_NOTE, hasWaiter, ticketHasWaiter, waitingUntil } from './answerWait'
-import { config, logsDir } from './config'
+import { addressFor } from './boardAddress'
+import { logsDir } from './config'
 import { resolveTool } from './hostTools'
 import { HttpError, notFound } from './http'
 import { listRepos, ticketRepo } from './repos'
 import { worktreeEnv } from './runs'
 import { lookupSession, savedSessionAge } from './resumeSession'
 import { approvalPatch, firstOfKind, kindOf, listStages, movePatch, projectWorkStage } from './stages'
-import { BOARD_MOVE, noteStageMove } from './workTimeline'
+import { BOARD_MOVE, heartbeat, noteStageMove } from './workTimeline'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * Resume: the board continues a ticket's work itself. An agent that asked a question has ended its turn,
@@ -438,10 +442,19 @@ function askingRunOf(ticket: schema.Ticket): { model: unknown; effort: unknown }
   if (!ticket.assignee) return null
   const columns = (db.all(sql`PRAGMA table_info(ticket_events)`) as { name: string }[]).map((c) => c.name)
   if (!columns.includes('model') || !columns.includes('effort')) return { model: null, effort: null }
+  // The asking agent's own run: a span it started, or a hand-off made TO it. A hand-off it made to one of its
+  // own agents records that agent's model and effort (the step's, by its role), never its own.
+  // The newest run that recorded its model or its effort; a subagent's hand-back to the asking agent records none,
+  // so it does not hide the run before it, and a newer run that recorded one of them is not passed over for an older one. A run that recorded neither still answers (its values are empty).
+  // A hand-back from one of its own subagents (`<asking agent>/<name>`) is that subagent's run, never the asking
+  // agent's, even when it carries the subagent's model and effort.
   const run = db.all(
     sql`SELECT model, effort FROM ticket_events
-        WHERE ticket_id = ${ticket.id} AND agent = ${ticket.assignee} AND kind IN ('span_start', 'handoff')
-        ORDER BY id DESC LIMIT 1`,
+        WHERE ticket_id = ${ticket.id}
+          AND ((kind = 'span_start' AND agent = ${ticket.assignee})
+            OR (kind = 'handoff' AND to_agent = ${ticket.assignee}
+              AND substr(from_agent, 1, length(${ticket.assignee}) + 1) <> ${ticket.assignee} || '/'))
+        ORDER BY (model <> '' OR effort <> '') DESC, id DESC LIMIT 1`,
   )[0] as { model: unknown; effort: unknown } | undefined
   return run ?? null
 }
@@ -457,7 +470,7 @@ interface Cause {
 function promptOf(ticket: schema.Ticket, project: schema.Project, cause: Cause, template = false): string {
   const stages = listStages(ticket.projectId)
   const lines = [
-    `You are continuing work on ticket #${ticket.id} "${ticket.title}" of the project "${project.name}" (project id ${project.id}) on the board at ${config.boardUrl}.`,
+    `You are continuing work on ticket #${ticket.id} "${ticket.title}" of the project "${project.name}" (project id ${project.id}) on the board at ${addressFor(true)}.`,
     `Your agent name on the board is ${ticket.assignee || '(none)'}: use it for every call you make there.`,
     '',
   ]
@@ -671,7 +684,7 @@ export function startResume(s: Start): schema.TicketResume {
     }
   }
   // A template: its model and effort are the asking run's, else the complexity's (src/lib/resumeTemplates.ts).
-  const picked = template ? chooseModelEffort(ticket.complexity, askingRunOf(ticket)) : null
+  const picked = template ? chooseModelEffort(ticket.complexity, askingRunOf(ticket), template) : null
   const launch = template && picked ? assemble(template, picked.model, picked.effort, session) : null
   const row = db
     .insert(schema.ticketResumes)
@@ -684,6 +697,7 @@ export function startResume(s: Start): schema.TicketResume {
       template: template ?? '',
       model: picked?.model ?? '',
       effort: picked?.effort ?? '',
+      cli: template ? TEMPLATE_CLI[template] : '',
       choice: picked?.choice ?? '',
       session: session ?? '',
       reason: session ? `resumed session ${session}` : freshNote,
@@ -694,16 +708,19 @@ export function startResume(s: Start): schema.TicketResume {
     fs.mkdirSync(path.dirname(logPathOf(row.id)), { recursive: true })
     const prompt = promptOf(ticket, project, { postId: s.postId ?? null, answer: s.answer }, launch !== null)
     fs.writeFileSync(promptPathOf(row.id), prompt)
-    const env = {
+    const env: Record<string, string | undefined> = {
       ...worktreeEnv(),
-      // A template's constants (its sandbox flag, the subagent model); the board's own values come last.
+      // A template's constants (its sandbox flag); the board's own values come last.
       ...launch?.env,
-      BOARD_URL: config.boardUrl,
+      BOARD_URL: addressFor(true),
       BOARD_PROJECT_ID: String(project.id),
       BOARD_TICKET_ID: String(ticket.id),
       BOARD_AGENT_NAME: ticket.assignee,
       BOARD_RESUME_PROMPT_FILE: promptPathOf(row.id),
     }
+    // Each subagent names its own model (ROLE_MODEL): a subagent-model variable inherited from the board's
+    // environment would override them, so it never reaches a resumed run.
+    delete env.CLAUDE_CODE_SUBAGENT_MODEL
     const proc = runner.spawn({
       command: launch ? commandLine(launch) : command,
       argv: launch ? { binary: launch.binary, args: launch.args } : undefined,
@@ -738,11 +755,30 @@ export function startResume(s: Start): schema.TicketResume {
       s.postId ?? null,
       `Continuing: the board started ${row.command}${picked ? ` (${picked.model}${launch?.effortPassed ? `, ${picked.effort} effort` : ''})` : ''}${path.basename(cwd) ? ` in ${path.basename(cwd)}` : ''}.`,
     )
+    // The run's facts, as the board started it: its beat for the agent carries them, so the agent's spans take them
+    // without the agent passing any (what the launch asked for is requested; the CLI's record replaces it when read).
+    // A record of the facts, never a condition of the run: the run is already started.
+    if (picked && ticket.assignee)
+      try {
+        heartbeat(
+          ticket.projectId,
+          ticket.id,
+          {
+            agent: ticket.assignee,
+            model: template ? modelPassed(template, picked.model) : picked.model,
+            effort: launch?.effortPassed ? picked.effort : '',
+            cli: template ? TEMPLATE_CLI[template] : '',
+          },
+          BOARD,
+        )
+      } catch {
+        // The ticket went away meanwhile: the agent's runs keep what they were given.
+      }
     logActivity({
       projectId: ticket.projectId,
       actor: BOARD,
       kind: 'ticket',
-      text: `resumed #${ticket.id} ${ticket.title} with ${row.command}`,
+      text: `resumed #${ticket.id} ${escapeMarkdown(ticket.title)} with ${escapeMarkdown(row.command)}`,
       refType: 'ticket',
       refId: ticket.id,
     })
@@ -873,7 +909,7 @@ function fail(rowId: number, cause: string, code: number | null): schema.TicketR
     projectId: ticket.projectId,
     actor: BOARD,
     kind: 'ticket',
-    text: `could not resume #${ticket.id} ${ticket.title}: ${reason}`,
+    text: `could not resume #${ticket.id} ${escapeMarkdown(ticket.title)}: ${escapeMarkdown(reason)}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -952,7 +988,7 @@ export function captureSession(
       since: Date.parse(card.createdAt) - CAPTURE_SLACK_MS,
       question: card.body,
     })
-    const picked = chooseModelEffort(ticket.complexity, askingRunOf(ticket))
+    const picked = chooseModelEffort(ticket.complexity, askingRunOf(ticket), template)
     const launch = assemble(template, picked.model, picked.effort)
     values = {
       command: launch.binary,
@@ -975,6 +1011,7 @@ export function captureSession(
         trigger: 'answer',
         state: 'stopped',
         template,
+        cli: template ? TEMPLATE_CLI[template] : '',
         command: '',
         ...values,
       })

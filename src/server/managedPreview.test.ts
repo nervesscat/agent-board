@@ -618,6 +618,21 @@ describe('stops by itself', () => {
     expect(mp.managedPreview(b.ws.id)!.reason).toMatch(/moved to Cancelled/)
   })
 
+  it("when a parent is approved, its lanes' previews stop", async () => {
+    useFake()
+    const parent = ticketWithWorktree()
+    features.updateTicket(parent.t.id, { status: 'review' }, 'enrique')
+    const lane = ticketWithWorktree(undefined, { parentId: parent.t.id })
+    await startRunning(parent.ws.id)
+    await startRunning(lane.ws.id)
+    features.setVerdict(parent.t.id, 'approved', 'enrique')
+    await vi.waitFor(() => expect(status(lane.ws.id)).toBe('stopped'))
+    expect(mp.managedPreview(lane.ws.id)!.reason).toBe('the ticket moved to Done')
+    expect(wsRow(lane.ws.id)!.previewUrl).toBe('')
+    // The parent is in Approved, not closed: its own preview keeps running.
+    expect(status(parent.ws.id)).toBe('running')
+  })
+
   it("when the ticket is archived, its lanes' previews too", async () => {
     useFake()
     const parent = ticketWithWorktree()

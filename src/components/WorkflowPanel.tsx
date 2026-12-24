@@ -2,6 +2,8 @@ import { ArrowDown, ArrowUp, MinusCircle, MousePointerClick, X } from 'lucide-re
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
+import { InfoTip } from '#/components/InfoTip'
+import { Markdown } from '#/components/Markdown'
 import { ChangedChip, Chip } from '#/components/WorkflowChips'
 import { RoundsEditor, type RoundsFlight } from '#/components/WorkflowReview'
 import { Dialog, DialogContent, DialogTitle } from '#/components/ui/dialog'
@@ -72,7 +74,7 @@ export function SidePanel({
     <aside
       data-panel="side"
       aria-labelledby={PANEL_TITLE}
-      className="flex max-h-[calc(100dvh-var(--top-bar)-2rem)] flex-col overflow-y-auto rounded-xl border bg-card p-4 shadow-xs"
+      className="motion-arrive flex max-h-[calc(100dvh-var(--top-bar)-2rem)] flex-col overflow-y-auto rounded-xl border bg-card p-4 shadow-xs"
     >
       <PanelBody
         node={node}
@@ -93,9 +95,10 @@ export function SheetPanel({ node, onClose, ...rest }: PanelProps) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         data-panel="sheet"
+        data-motion-edge="bottom"
         showCloseButton={false}
         finalFocus={() => document.querySelector<HTMLElement>(`[data-step="${node.id}"]`) ?? true}
-        className="top-auto bottom-0 left-0 max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none p-4 sm:max-w-none data-closed:slide-out-to-bottom data-open:slide-in-from-bottom"
+        className="motion-panel top-auto bottom-0 left-0 max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none p-4 sm:max-w-none data-closed:slide-out-to-bottom data-open:slide-in-from-bottom"
       >
         <PanelBody
           node={node}
@@ -185,9 +188,9 @@ function PanelBody({
 
       <section className="space-y-1">
         <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.whatItDoes')}</h3>
-        <p data-what className="text-sm leading-relaxed">
-          {node.step.what}
-        </p>
+        <div data-what className="text-sm leading-relaxed">
+          <Markdown>{node.step.what}</Markdown>
+        </div>
       </section>
 
       {node.kind === 'step' && (
@@ -195,12 +198,12 @@ function PanelBody({
           <h3 className="text-xs font-medium text-muted-foreground">
             {node.next ? t('workflowPanel.handoffTo', { next: node.next }) : t('workflowPanel.result')}
           </h3>
-          <p
+          <div
             data-handoff-text
             className="border-l-2 border-border pl-2.5 text-[0.8125rem] leading-relaxed wrap-anywhere text-foreground/85"
           >
-            {node.step.handoff}
-          </p>
+            <Markdown>{node.step.handoff}</Markdown>
+          </div>
         </section>
       )}
 
@@ -257,7 +260,15 @@ function TeamPicker({
     items[ref.picked] = t('workflowPanel.team.notInTeam', { name: ref.picked })
   return (
     <section className="space-y-1.5">
-      <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.team.title')}</h3>
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.team.title')}</h3>
+        {!ref.missing && (
+          <InfoTip
+            label={t('infoTip.about', { name: t('workflowPanel.team.title') })}
+            text={t(ref.picked === null ? 'workflowPanel.team.runsAsDefault' : 'workflowPanel.team.runsAs')}
+          />
+        )}
+      </div>
       <Select
         value={value}
         items={items}
@@ -274,13 +285,9 @@ function TeamPicker({
           ))}
         </SelectContent>
       </Select>
-      {ref.missing ? (
+      {ref.missing && (
         <p data-missing role="status" className="text-xs wrap-anywhere text-amber-700 dark:text-amber-400">
           {t('workflowPanel.team.missing', { picked: ref.picked })}
-        </p>
-      ) : (
-        <p className="text-xs wrap-anywhere text-muted-foreground">
-          {t(ref.picked === null ? 'workflowPanel.team.runsAsDefault' : 'workflowPanel.team.runsAs')}
         </p>
       )}
     </section>
@@ -373,10 +380,15 @@ function RemoveStep({ step, onRemove }: { step: ResolvedStep; onRemove: () => vo
       <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.inThisWorkflow')}</h3>
       {removable ? (
         <>
-          <button type="button" data-remove-step={step.id} className={MOVE_BUTTON} onClick={onRemove}>
-            <MinusCircle className="size-3.5" aria-hidden /> {t('workflowPanel.removeStep')}
-          </button>
-          <p className="text-xs text-muted-foreground">{t('workflowPanel.takesOut', { step: step.label })}</p>
+          <div className="flex items-center gap-1.5">
+            <button type="button" data-remove-step={step.id} className={MOVE_BUTTON} onClick={onRemove}>
+              <MinusCircle className="size-3.5" aria-hidden /> {t('workflowPanel.removeStep')}
+            </button>
+            <InfoTip
+              label={t('infoTip.about', { name: t('workflowPanel.removeStep') })}
+              text={t('workflowPanel.takesOut', { step: step.label })}
+            />
+          </div>
         </>
       ) : (
         <p data-remove-reason className="text-xs text-muted-foreground">
@@ -482,7 +494,13 @@ function EffortSelect({
   const value = step.effort ?? 'auto'
   return (
     <section className="space-y-1.5">
-      <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.effort')}</h3>
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.effort')}</h3>
+        <InfoTip
+          label={t('infoTip.about', { name: t('workflowPanel.effort') })}
+          text={t('workflowPanel.effortHint', { hint: autoEffortHint() })}
+        />
+      </div>
       <Select
         value={value}
         onValueChange={(v) => v && v !== value && onChange(v as WorkflowEffort)}
@@ -499,9 +517,6 @@ function EffortSelect({
           ))}
         </SelectContent>
       </Select>
-      <p className="text-xs text-muted-foreground">
-        {t('workflowPanel.effortHint', { hint: autoEffortHint() })}
-      </p>
     </section>
   )
 }
@@ -521,6 +536,15 @@ function ReviewSettings({
   flightOf: (level: Complexity) => RoundsFlight
 }) {
   const { t } = useTranslation()
+  const runsText =
+    review.runs.length > 1
+      ? t('workflowPanel.reviewRuns', {
+          total: review.runs.length,
+          runs: new Intl.ListFormat(currentLocale(), { type: 'conjunction' }).format(
+            review.runs.map((r) => r.label.toLowerCase()),
+          ),
+        })
+      : null
   return (
     <div className="flex flex-col gap-3 border-t pt-4">
       <RoundsEditor
@@ -530,24 +554,17 @@ function ReviewSettings({
         complexity={complexity}
         flightOf={flightOf}
         onChange={edits.setRounds}
+        help={
+          <>
+            {runsText !== null && <>{runsText} </>}
+            <Trans
+              i18nKey="workflowPanel.survival"
+              values={{ survival: survivalText(workflow.base, review) }}
+              components={{ strong: <span className="font-medium" /> }}
+            />
+          </>
+        }
       />
-      {review.runs.length > 1 && (
-        <p className="text-xs text-muted-foreground">
-          {t('workflowPanel.reviewRuns', {
-            total: review.runs.length,
-            runs: new Intl.ListFormat(currentLocale(), { type: 'conjunction' }).format(
-              review.runs.map((r) => r.label.toLowerCase()),
-            ),
-          })}
-        </p>
-      )}
-      <p className="text-xs text-muted-foreground">
-        <Trans
-          i18nKey="workflowPanel.survival"
-          values={{ survival: survivalText(workflow.base, review) }}
-          components={{ strong: <span className="font-medium" /> }}
-        />
-      </p>
     </div>
   )
 }

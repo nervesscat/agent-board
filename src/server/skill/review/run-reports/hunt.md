@@ -28,12 +28,16 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **round**: the review round the run belongs to (`round`); null outside a review.
 - **branch and head SHA**: `branch` and `headSha`: the branch worked and the commit it worked at.
 - **who briefed it**: `briefedBy`, the orchestrator or agent that started this run.
-- **run**: `runId`, the id the board answered when your run was recorded: the span start you began,
-  or the hand-off that briefed you (your brief gives it). With it the board takes your agent, round,
-  model, effort, start, end and duration from that run (`durationSource: measured`), and your
-  `durationMs` is kept as `reportedDurationMs`. Without it the duration is unknown
+- **the brief block**: your brief carries one block with `projectId`, `ticketId`, `runId`, `round`,
+  `agentName` and your report template's full text inline (never a path). Fill the report from it.
+- **run**: `runId`, the id in your brief block: the hand-off that briefed you, which opened the run.
+  `write_run_report` with it closes the run: the board takes your agent, round, model, effort, start, end
+  and duration from it (`durationSource: measured`), and your `durationMs` is kept as
+  `reportedDurationMs`. Start no span of your own. Without a `runId` the duration is unknown
   (`durationSource: unknown`): your `durationMs` is kept only as `reportedDurationMs`, and no start or
-  end is kept. Say in `brief` where a measured span would not be the whole story.
+  end is kept. Say in `brief` where the hand-off to this write would not be the whole story. One
+  report per run: a second write with the same `runId` replaces the first, and a report with no
+  non-empty section is refused.
 - **where the time went**: `time`, with `readingMs`, `runningMs`, `waitingMs` (locks, builds, another
   agent), `writingMs` and `otherMs`. They should add up to the duration; where the largest part went
   is worth a line.
@@ -59,13 +63,17 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **techniques** (`techniques`): the checklists you applied and how you chose them, the classes of bug
   you looked for, and how you chose where to look first.
 - **surfaces** (`surfaces`): what you covered (routes, files, layers) and what you did not, and why.
-- **candidates** (`candidates`): how each candidate was produced — a read, a probe, a test — and how
-  many candidates you dropped and why each was dropped.
+- **candidates** (`candidates`): how each candidate was produced and its evidence — a probe, test,
+  HTTP or browser run (`reproduced`) or a static read (`traced`) — and how many candidates you
+  dropped and why each was dropped.
 - **probes** (`probes`): on a UI change, each of the fixed browser probes (390 px width, long unbroken
-  strings, dark mode, keyboard focus, slow or failed saves, the golden rules' check): run in a browser or not, and for each one
-  not run, why; and which kept probes from `WORKDIR/probes/` you reran and which you added.
-- **counts**: `counts` with `candidates` produced, `dropped`, and `kept`, and `patchesWritten` (the
-  candidates that got a patch file) and `patchNone` (the candidates with `Patch: none: <reason>`).
+  strings, dark mode, keyboard focus, slow or failed saves, the golden rules' check): whether it ran in
+  a browser through the env phase's browser kit or not, and for each one not run, why; and which kept
+  probes from `WORKDIR/probes/` you reran and which you added.
+- **counts**: `counts` with `candidates` produced, `dropped`, and `kept`, `patchesWritten` (the
+  candidates that got a patch file), `patchNone` (the candidates with `Patch: none: <reason>`),
+  `reproduced` and `traced` (candidates by evidence type), and `browserProbesDone` and
+  `browserProbesNotDone` (the fixed browser probes that ran through the kit, and those that did not).
 
 ## Where it goes
 

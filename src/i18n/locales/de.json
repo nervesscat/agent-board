@@ -38,7 +38,8 @@
     "repositories": "Lade Repositories…",
     "roadmap": "Lade Roadmap…",
     "earlierVersions": "Lade frühere Versionen…",
-    "workspaces": "Lade Workspaces…"
+    "workspaces": "Lade Workspaces…",
+    "sendBackStats": "Lade Rücksendungen…"
   },
   "shell": {
     "home": "Start",
@@ -174,6 +175,10 @@
       "automatic": "Automatisch",
       "command": "Befehl",
       "label": "Einrichtung: automatisch oder Befehl"
+    },
+    "tailnet": {
+      "label": "Tailscale-Adresse verwenden",
+      "hint": "Befehle und Installationen verwenden {{address}}."
     },
     "mcp": {
       "intro": "Registriert den MCP-Server des Boards bei {{agent}} auf diesem Rechner, mit einem Token, das das Board dafür erstellt. Nichts zu kopieren.",
@@ -321,14 +326,16 @@
     "installed": "Installiert",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Neuester Release",
-    "unsupported": "Diese Kopie der App kann sich nicht selbst aktualisieren: Sie läuft aus einem entpackten Ordner, nicht aus ihrem Installer oder einem Paket. Installiere einen Release von GitHub, um hier Updates zu erhalten.",
+    "unsupported": "Diese Kopie läuft aus dem Quellcode, nicht aus einem installierten Build, und hat daher keine Version zum Prüfen. Installiere ein Release von GitHub, um hier Updates zu bekommen.",
     "checking": "Prüfe…",
     "checkNow": "Jetzt prüfen",
+    "checkFailed": "Die letzte Prüfung konnte den Release-Feed nicht erreichen, daher hat sich die neueste Version vielleicht geändert. Drücke Jetzt prüfen, um es erneut zu versuchen. Schlägt es weiter fehl, prüfe die Internetverbindung oder lade die neueste Version hier herunter:",
     "install": "Laden und installieren",
     "downloadAria": "Herunterladen",
     "downloading": "Lade {{version}}… {{percent}} %",
     "installing": "Installiere {{version}}: Das Board hält kurz an, und die App startet als neue Version neu.",
     "whatsNew": "Neu in {{version}}",
+    "noNotes": "Keine Versionshinweise.",
     "autoCheck": "Beim Start und alle sechs Stunden nach Updates suchen",
     "prereleases": "Vorabversionen einbeziehen (0.3.0-beta.1 und ähnliche)",
     "note": "Nichts wird geladen oder installiert, bis du „Laden und installieren“ drückst. Jeder Download wird vorher gegen die sha512 in den Metadaten des Releases geprüft.",
@@ -343,8 +350,11 @@
       "artwork": "Release-Grafik",
       "available": "CrossBoard {{version}} ist verfügbar",
       "skip": "Diese Version überspringen",
-      "installNow": "Jetzt installieren"
-    }
+      "installNow": "Jetzt installieren",
+      "download": "Herunterladen"
+    },
+    "download": "Herunterladen",
+    "byHand": "Diese Kopie kann Updates nicht selbst installieren: Sie läuft aus einem entpackten Ordner oder aus einem Ordner, in den die App nicht schreiben kann. Lade die neue Version herunter und installiere sie über dieser Kopie. Die Release-Seite listet alle Pakete auf."
   },
   "skills": {
     "install": "Skill installieren",
@@ -514,6 +524,22 @@
       "cancel": "Abbrechen",
       "removed": "Entfernt"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Laufende Features",
+      "music": "Laufende Stücke",
+      "art": "Laufende Werke",
+      "writing": "Laufende Entwürfe",
+      "video": "Laufende Videos",
+      "research": "Laufende Studien",
+      "lawyer": "Laufende Mandate",
+      "accountant": "Laufende Aufträge",
+      "cybersecurity": "Laufende Bewertungen",
+      "life": "Laufende Ziele"
+    },
+    "archiveTip": "Mit seinen Lanes vom Board nehmen; der Tab „Archiviert“ auf {{board}} holt es zurück",
+    "stagesDescription": "Die Spalten von {{board}}, von links nach rechts. Die Art ist das, wonach sich die Regeln des Boards richten (Übernehmen, Ablehnen, Lane-Fortschritt); Agents sehen Schlüssel, Name und Art jeder Stufe. Beim Umbenennen bleibt der Schlüssel."
   },
   "kinds": {
     "legend": "Wofür das Projekt da ist",
@@ -908,7 +934,8 @@
     "notificationsOn": "Benachrichtigungen in diesem Browser an",
     "notificationsBlocked": "Benachrichtigungen in diesem Browser blockiert",
     "notifyTip": "Eine Browser-Benachrichtigung, wenn ein Bericht fällig ist (solange ein Board-Tab offen ist)",
-    "notifyMe": "Benachrichtigen"
+    "notifyMe": "Benachrichtigen",
+    "settings": "Berichtseinstellungen"
   },
   "activityLog": {
     "region": "Aktivität",
@@ -952,7 +979,7 @@
   "generateReport": {
     "wrote": "claude hat den Bericht geschrieben",
     "loading": "Lade…",
-    "off": "Berichte sind aus: Lege zuerst in den Berichtseinstellungen einen Rhythmus fest",
+    "off": "Berichte sind aus: Schalte sie zuerst ein",
     "file": "Die Berichte dieses Projekts sind Dateien: claude schreibt nur Textberichte",
     "none": "Für diesen Tag wird kein Bericht verlangt",
     "fix": "{{problem}}. Lösung: {{fix}}.",
@@ -985,7 +1012,7 @@
   "reportCard": {
     "region": "Bericht",
     "title": "Bericht",
-    "off": "Berichte sind für dieses Projekt aus: Lege in den Berichtseinstellungen fest, wie oft einer fällig ist.",
+    "off": "Berichte sind für dieses Projekt aus.",
     "notAsked": "Am {{date}} wird kein Bericht verlangt.",
     "due": "fällig {{date}}",
     "replace": "ersetzen",
@@ -1005,6 +1032,18 @@
     "posting": "Poste…",
     "replaceButton": "Ersetzen",
     "postButton": "Posten"
+  },
+  "reportSwitch": {
+    "label": "Bericht",
+    "on": "An",
+    "off": "Aus",
+    "failedOn": "Der Bericht konnte nicht eingeschaltet werden.",
+    "failedOff": "Der Bericht konnte nicht ausgeschaltet werden.",
+    "retry": "Erneut versuchen",
+    "turnedOff": "Bericht ausgeschaltet",
+    "undo": "Rückgängig",
+    "turnOn": "Einschalten",
+    "notice": "Der Bericht ist aus, daher wird dieser Zeitplan nicht verwendet."
   },
   "reportSettings": {
     "region": "Berichtseinstellungen",
@@ -1067,7 +1106,6 @@
     "tip": "Schicht heute {{span}}; jetzt {{now}}, {{where}}. Der Bericht ist an ihrem Ende fällig.",
     "label": "Schicht {{span}}, jetzt {{now}}: {{where}}",
     "cadence": {
-      "off": "Aus",
       "daily": "Täglich",
       "weekly": "Wöchentlich"
     },
@@ -1583,6 +1621,7 @@
       "unsettled": "Befunde, die sich nicht klären ließen, und warum",
       "asked": "Was der Mensch verlangte, in seinen Worten",
       "compared": "Wie jede Forderung mit dem Ergebnis verglichen wurde",
+      "pushbacks": "Wahrscheinliche Einwände",
       "conflicts": "Der Merge, seine Konflikte, und wie sie gelesen wurden"
     },
     "label": "{{agent}} Runde {{round}}",
@@ -1610,6 +1649,14 @@
     "difficultyShort": "Schwierigkeit {{n}}/5",
     "cycle": "Zyklus {{cycle}}",
     "unverified": "Nicht geprüft"
+  },
+  "runFacts": {
+    "unknown": "Unbekannt",
+    "requested": "angefordert",
+    "requestedAbout": "Über „angefordert“",
+    "requestedInfo": "Der Starter oder der Agent hat angegeben, womit der Lauf lief: Modell, Aufwand oder CLI. Das Board hat es nicht aus dem eigenen Protokoll der CLI gelesen.",
+    "ranOn": "Lief mit",
+    "runOn": "Lief mit"
   },
   "projectAgents": {
     "title": "Team",
@@ -1701,6 +1748,7 @@
   "projectSwitcher": {
     "project": "Projekt",
     "select": "Projekt wählen",
+    "all": "Alle Projekte",
     "projects": "Projekte",
     "repos_one": "{{count}} Repo",
     "repos_other": "{{count}} Repos",
@@ -1910,6 +1958,7 @@
   },
   "projectNav": {
     "homeText": "Alle Projekte auf einen Blick: was auf dich wartet, was in Arbeit ist, was heute erledigt wurde und was als Nächstes kommt.",
+    "homeProjectText": "Was auf Sie wartet, was läuft, was heute fertig wurde und was als Nächstes kommt, in diesem Projekt.",
     "overviewText": "Was dich braucht, was sich bewegt, was als Nächstes kommt.",
     "page": "Projektseite",
     "toggle": {
@@ -2168,6 +2217,7 @@
     "promptClosed": "Die Passkey-Abfrage wurde geschlossen oder ist abgelaufen. Versuche es erneut."
   },
   "ticketBoard": {
+    "reviewRound": "Runde {{round}}",
     "stage": "Stufe",
     "archiveTip_one": "Das {{count}} Ticket in {{stage}} archivieren",
     "archiveTip_other": "Die {{count}} Tickets in {{stage}} archivieren",
@@ -2223,6 +2273,7 @@
     "retry": "Wiederholen",
     "searchTickets": "Tickets suchen",
     "searchPlaceholder": "Nach Name oder Thread suchen",
+    "laneTagHint": "Nur Lanes tragen „{{tag}}“. Lanes stehen in der Liste.",
     "clearSearchAria": "Suche zurücksetzen"
   },
   "needs": {
@@ -2245,7 +2296,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} bestätigt · {{plausible}} plausibel · {{unverified}} ungeprüft",
+    "counts": "{{reproduced}} reproduziert · {{traced}} nachverfolgt · {{unverified}} ungeprüft",
     "title": "Review-Ergebnis"
   },
   "thread": {
@@ -2369,11 +2420,9 @@
     "lastHeard": "Zuletzt gehört {{time}}",
     "worked": "Gearbeitet",
     "waited": "Gewartet",
-    "onYou": "Bei dir",
     "defs": {
       "worked": "Gearbeitet: Zeit, in der ein Agent Arbeit offen hatte und auf keine Person wartete.",
-      "waited": "Gewartet: Zeit, in der sich am Ticket nichts bewegte und auf keine Person gewartet wurde.",
-      "onYou": "Bei dir: Zeit, in der auf eine Person gewartet wurde (ein menschliches Warten oder eine blockierte Stufe)."
+      "waited": "Gewartet: Zeit, in der sich am Ticket nichts bewegte und auf keine Person gewartet wurde."
     }
   },
   "workTimeline": {
@@ -2519,25 +2568,42 @@
       "blocked": "Blockiert",
       "review": "Braucht Review"
     },
-    "timeAxis": "Zeitachse, jede Zeile:",
-    "window": {
-      "today": "Heute",
-      "24h": "24 Std.",
-      "7d": "7 T.",
-      "fit": "Alle Zeilen einpassen"
+    "filters": {
+      "filterButton": "Tickets filtern",
+      "panelTitle": "Filter",
+      "search": "Tickets suchen",
+      "clearSearch": "Suche leeren",
+      "stage": "Phase",
+      "tag": "Tag",
+      "assignee": "Zuständig",
+      "complexity": "Komplexität",
+      "repo": "Repository",
+      "updated": "Aktualisiert",
+      "anyTime": "Jederzeit",
+      "last24h": "Letzte 24 Stunden",
+      "last7d": "Letzte 7 Tage",
+      "last30d": "Letzte 30 Tage",
+      "customRange": "Eigener Zeitraum",
+      "from": "Von",
+      "to": "Bis",
+      "searchTags": "Tags suchen",
+      "searchPeople": "Zuständige suchen",
+      "searchRepos": "Repositorys suchen",
+      "noOptions": "Keine Treffer",
+      "noMatch": "Kein Ticket passt zu diesen Filtern.",
+      "reset": "Filter zurücksetzen",
+      "removeFilter": "Filter entfernen: {{field}} {{value}}",
+      "showing_one": "{{shown}} von {{total}} Ticket wird angezeigt",
+      "showing_other": "{{shown}} von {{total}} Tickets werden angezeigt"
     },
-    "range": "{{start}} bis jetzt",
     "stat": {
       "tickets_one": "Ticket",
       "tickets_other": "Tickets",
       "lanes_one": "Lane",
       "lanes_other": "Lanes",
-      "workingNow": "arbeiten gerade",
       "blocked": "blockiert",
-      "inReview": "im Review",
-      "noWord": "kein Lebenszeichen"
+      "inReview": "im Review"
     },
-    "projectWork": "Projektarbeit, jedes Ticket und jede Lane:",
     "empty": {
       "all": "Kein Ticket ist in Arbeit, blockiert oder im Review.",
       "blocked": "Nichts ist blockiert.",
@@ -2547,7 +2613,6 @@
     "lanes_other": "{{count}} Lanes",
     "unassigned": "Nicht zugewiesen",
     "progress": "{{done}} von {{total}} erledigt",
-    "workTimeline": "Arbeitsverlauf",
     "noTasks": "Noch keine Aufgaben.",
     "tasks": "Aufgaben",
     "step": {
@@ -2745,10 +2810,12 @@
     "markBlocked": "Als blockiert markieren",
     "tasks": "Aufgaben",
     "noTasks": "Noch keine Aufgaben. Füge die Phasen hinzu, mit denen ein neues Ticket beginnt: Implementation, dann die der Übergabe (Pushed, PR, CI, Preview, Summary, Merged). Die konkreten Schritte kommen als Teilaufgaben unter Implementation. Das Board hakt Pushed, PR, CI, Preview, Summary und Merged selbst ab.",
+    "noTasksNoGit": "Noch keine Aufgaben. Ein neues Ticket beginnt mit Implementation, dann Summary. Die konkreten Schritte kommen als Teilaufgaben unter Implementation.",
     "subtasksOf": "Teilaufgaben von {{name}}",
     "newSubtaskOf": "Neue Teilaufgabe von {{name}}",
     "add": "Hinzufügen",
     "addPhase": "Phase hinzufügen: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Phase hinzufügen: Implementation, Summary…",
     "all": "Alle",
     "nounLane": "Lane",
     "laneOf": "Lane {{n}} von {{count}}",
@@ -3026,7 +3093,7 @@
     },
     "maximum": {
       "label": "Maximal",
-      "description": "Gründlich plus eine zweite, unabhängige Spec, ein zweites volles Review jeder Runde durch einen anderen Agent, der das erste nie sieht, und hoher Aufwand bei jedem Agent."
+      "description": "Gründlich plus eine zweite, unabhängige Spec, ein zweites volles Review jeder Runde durch einen anderen Agent, der das erste nie sieht, und hoher Aufwand bei jedem Agent außer der Absichtsprüfung, die der Komplexität des Tickets folgt, und den mechanischen Prüfungen, die mit niedrigem Aufwand laufen."
     },
     "content": {
       "label": "Inhalt",
@@ -3107,9 +3174,9 @@
       "always": "Fest: Ohne diesen Schritt kann das Ticket nicht übergeben werden."
     },
     "survival": {
-      "light": "der Review-Durchgang keinen Befund reproduzieren konnte und die Belege des Build-Schritts jedes Akzeptanzkriterium abdecken",
-      "standard": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
-      "thoroughIntent": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
+      "light": "der Review-Durchgang keinen Befund reproduzieren konnte und die Belege des Build-Schritts jedes Akzeptanzkriterium abdecken (OFF-HOST accepted)",
+      "standard": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
+      "thoroughIntent": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
       "maximum": "beide Reviews bestehen ({{standard}}) und der Abgleich keinen Befund offen lässt",
       "maximumIntent": "beide Reviews bestehen ({{standard}}), der Abgleich keinen Befund offen lässt und die Absichtsprüfung am Ende der Runde übereinstimmt"
     },
@@ -3247,8 +3314,48 @@
     "reason": {
       "none": "Kein Grund",
       "defect": "Fehler",
-      "changed-mind": "Meinung geändert",
+      "misread": "Missverstanden",
       "new-ask": "Neuer Wunsch"
-    }
+    },
+    "checks": {
+      "intent": "Absichtsprüfung",
+      "review": "Review",
+      "flagged": "Markiert",
+      "notFlagged": "Nicht markiert",
+      "notRecorded": "Nicht erfasst"
+    },
+    "relayed": "Aus dem Chat weitergegeben von {{by}}: “{{text}}”"
+  },
+  "infoTip": {
+    "about": "Über {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Warum dieses Ticket zurückschicken?",
+    "text": "Der Grund wird mit dem Wechsel gespeichert und bleibt in der Ticket-Historie.",
+    "defect": "Fehler",
+    "misread": "Missverstanden",
+    "newAsk": "Neuer Wunsch",
+    "defectHint": "Auf den ersten Blick sichtbar",
+    "misreadHint": "Die Anfrage wurde zu eng gelesen",
+    "newAskHint": "Erst nach dem Ergebnis gefragt",
+    "cancel": "Abbrechen"
+  },
+  "sendBackStats": {
+    "title": "Rücksendungen pro Woche",
+    "info": "Pro Woche: zum Review übergebene Tickets, Zurücksendungen nach Grund und der Anteil der Zurücksendungen wegen Fehler oder Missverständnis, die die letzte Absichtsprüfung oder die letzte Review-Runde markiert hatte, dazu die Review-Runden und Arbeitsstunden pro übergebenem Ticket.",
+    "week": "Woche",
+    "handedOff": "Übergeben",
+    "sentBack": "Zurückgeschickt",
+    "defect": "Fehler",
+    "misread": "Missverstanden",
+    "newAsk": "Neuer Wunsch",
+    "none": "Kein Grund",
+    "flagged": "Markiert",
+    "flaggedShare": "{{flagged}} von {{recorded}}",
+    "rounds": "Runden/Ticket",
+    "hours": "Stunden/Ticket",
+    "empty": "Noch keine Übergaben oder Rücksendungen.",
+    "error": "Die Rücksendungszahlen konnten nicht gelesen werden.",
+    "retry": "Wiederholen"
   }
 }

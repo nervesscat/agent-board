@@ -23,6 +23,8 @@ export default {
   noOutput: '(không có đầu ra)',
   exitedSignal: 'Nó bị dừng bởi {{signal}} lúc {{time}}.',
   exitedCode: 'Nó thoát với mã {{code}} lúc {{time}}.',
+  tooOld:
+    'Linux này quá cũ cho CrossBoard. Bảng cần glibc {{needed}} trở lên, còn hệ thống này có glibc {{system}}, nên bảng không thể khởi động ở đây. Hãy cài CrossBoard trên bản Linux mới hơn, có glibc {{needed}} trở lên.',
   exited: 'Nó thoát lúc {{time}}.',
   reasonCode: 'mã thoát {{code}}',
   reasonSignal: 'tín hiệu {{signal}}',
@@ -37,6 +39,8 @@ export default {
     'Board chạy trên máy khác: hãy kiểm tra máy này đã online và board đang chạy ở đó. Ứng dụng tự thử lại, và {{retry}} thử ngay.',
   updateAvailable: '{{name}} {{version}} đã có',
   updateNotifyLocal: 'Mở để xem có gì thay đổi, và cài đặt từ Cài đặt, Cập nhật.',
+  updateNotifyDownload:
+    'Bản này không tự cài được bản cập nhật: hãy tải bản phát hành mới từ trang phát hành.',
   updateNotifyRemote:
     'Mở trang phát hành để xem có gì thay đổi. Bảng mà ứng dụng này hiển thị được cập nhật ở nơi nó chạy.',
 }

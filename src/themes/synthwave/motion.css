@@ -18,6 +18,24 @@
  * their edge fade, which is a mask and not motion.
  */
 
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: the durations above (90 ms a tip
+   going, 120 ms out and pointer feedback, 180 ms in, 240 ms for what changes size or place) on the
+   theme's two curves. What arrives comes on in place at the strike's 0.97; nothing slides or bounces. */
+[data-theme='synthwave'] {
+  --motion-instant: 90ms;
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  --motion-ease-enter: var(--sw-ease);
+  --motion-ease-exit: var(--sw-ease-exit);
+  --motion-ease-move: var(--sw-ease);
+  --motion-ease-standard: var(--sw-ease);
+  --motion-ease-spring: var(--sw-ease);
+  --motion-shift: 0px;
+  --motion-scale-from: 0.97;
+  --motion-press: 1;
+}
+
 /* How far below its place the sun still is while the page opens. */
 @property --sw-sunrise {
   syntax: '<length>';
@@ -441,7 +459,9 @@
 }
 
 /* Without motion: no load sequence, no strike, no pulse, no breathing; overlays, tips and rows appear
-   and go at once (the default theme's zooms and fades are off too), and states change at once. */
+   and go at once (the default theme's zooms and fades are off too), and states change at once.
+   One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='synthwave']
     :where(

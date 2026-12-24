@@ -46,7 +46,7 @@ const findingInput = z.object({
   id: z.string().min(1).max(40),
   title: z.string().min(1).max(200),
   severity: z.enum(['major', 'medium', 'minor']),
-  verdict: z.enum(['confirmed', 'plausible']),
+  verdict: z.enum(['reproduced', 'traced']),
   origin: z.enum(['original-build', 'previous-fix', 'pre-existing']),
   finder: z.enum(['hunt-a', 'hunt-b', 'verify']),
   round: z.number().int().min(1).optional(),

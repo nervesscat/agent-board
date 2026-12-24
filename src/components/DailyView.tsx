@@ -1,3 +1,4 @@
+import { Tip } from '#/components/ui/tooltip'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -23,10 +24,15 @@ export function DailyView({
   projectId,
   date,
   onDate,
+  focusSwitch,
+  onSwitchFocused,
 }: {
   projectId: number
   date: string
   onDate: (date: string) => void
+  /** Put keyboard focus on the report's on/off switch once (the URL's `?focus=report`). */
+  focusSwitch?: boolean
+  onSwitchFocused?: () => void
 }) {
   const { t } = useTranslation()
   const { data, error, isPlaceholderData } = useQuery({
@@ -52,31 +58,43 @@ export function DailyView({
           )}
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('daily.previousDay')}
-            onClick={() => onDate(shiftDate(date, -1))}
-          >
-            <ChevronLeft />
-          </Button>
+          <Tip content={t('daily.previousDay')}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('daily.previousDay')}
+              onClick={() => onDate(shiftDate(date, -1))}
+            >
+              <ChevronLeft />
+            </Button>
+          </Tip>
           <DatePicker value={date} onChange={onDate} />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('daily.nextDay')}
-            onClick={() => onDate(shiftDate(date, 1))}
-            disabled={date >= localDate()}
-          >
-            <ChevronRight />
-          </Button>
+          {/* The label is on the wrapper: a disabled button takes no pointer, so shows no tooltip. */}
+          <Tip content={t('daily.nextDay')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('daily.nextDay')}
+                onClick={() => onDate(shiftDate(date, 1))}
+                disabled={date >= localDate()}
+              >
+                <ChevronRight />
+              </Button>
+            </span>
+          </Tip>
         </div>
       </div>
 
       <SettingsChangeNotice projectId={projectId} />
       {/* The report beside its calendar; stacked on a phone. */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <ReportCard projectId={projectId} date={date} />
+        <ReportCard
+          projectId={projectId}
+          date={date}
+          focusSwitch={focusSwitch}
+          onSwitchFocused={onSwitchFocused}
+        />
         <ReportCalendar projectId={projectId} date={date} onDate={onDate} />
       </div>
       <ReportSettingsPanel projectId={projectId} />
