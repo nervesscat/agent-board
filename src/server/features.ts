@@ -16,6 +16,7 @@ import { type Beside, columnOrder, isClosed, placeInColumn, positionBy, stageCol
 import { nextTask, treeTasks } from '#/lib/tasks'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
 import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
+import { BOARD_NAME } from '#/lib/roles'
 import { excerptMarkdown, markdownWindow } from '#/lib/markdownExcerpt'
 import { logActivity } from './activity'
 import { reconcileTicket } from './autoPhases'
@@ -2780,7 +2781,11 @@ function openThreads(
   const agents = listAgents(projectId)
   const postTab = new Map(updates.map((u) => [u.id, u.tab]))
   const out = []
-  for (const [key, list] of threads) {
+  for (const [key, all] of threads) {
+    // The board's notes under a post (a run it started under a card) are no word of anyone waiting for the human: the
+    // thread goes by the last word of a person or an agent. Its own posts are kept: a notice of the board is a post.
+    const list = all.filter((c) => c.parentType === 'ticket' || c.author !== BOARD_NAME)
+    if (!list.length) continue
     // The posts still open: not one a listed name answered, and for the human not a decided card. The thread goes by the
     // last of them, so an earlier question still waiting is not hidden by a later one that was answered.
     const open = list.filter(

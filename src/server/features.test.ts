@@ -2488,3 +2488,28 @@ describe('a tag cut to the longest the board keeps', () => {
     expect(features.getTicketFull(t.id).tags).toEqual(spaced)
   })
 })
+
+describe('threads that follow a board note', () => {
+  let pid: number
+  beforeAll(async () => {
+    const { db, schema } = await import('#/db')
+    pid = db.insert(schema.projects).values({ name: 'board notes' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: pid, name: 'app', repoPath: '/r/board-notes' }).run()
+  })
+
+  it("does not count the board's note under an answered card as a word waiting on the human", () => {
+    const t = features.createTicket(pid, { title: 'resume after a card', assignee: 'claude' }, 'enrique')
+    const card = features.askDecision(
+      t.id,
+      { body: 'Which colour?', options: [{ label: 'red' }, { label: 'blue' }] },
+      'claude',
+    )
+    features.decide(card.id, 0, '', 'enrique')
+    features.addComment({ parentType: 'update', parentId: card.id, body: 'Decided: **red**' }, 'enrique')
+    features.addComment(
+      { parentType: 'update', parentId: card.id, body: 'Continuing: the board started true in app-x.' },
+      'board',
+    )
+    expect(features.listHumanThreads(pid, ['enrique']).filter((th) => th.ticketId === t.id)).toEqual([])
+  })
+})
