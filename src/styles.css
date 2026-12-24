@@ -490,3 +490,46 @@ button:focus-visible .trash-icon .trash-icon-lid {
     visibility: visible;
   }
 }
+
+/*
+ * A page as the server sent it, until the app takes it over in the browser (`data-ready` on <html>, set by
+ * __root.tsx): its heading is there, its content is not, and no placeholder can be drawn yet. On a slow line, or a
+ * phone that has a lot to read, that lasts for seconds, so after a moment the bar of a page on its way (LoadingBar)
+ * runs along the top of it. It takes no room: its margins give back what it adds.
+ */
+html:not([data-ready]) main::before {
+  content: '';
+  display: block;
+  height: 2px;
+  margin: -1.5rem 0 calc(1.5rem - 2px);
+  border-radius: 9999px;
+  background:
+    linear-gradient(var(--primary), var(--primary)) no-repeat 0 0 / 33.3% 100%,
+    var(--muted);
+  opacity: 0;
+  animation: first-paint-show 0.2s ease-out 0.4s forwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-ready]) main::before {
+    animation:
+      first-paint-show 0.2s ease-out 0.4s forwards,
+      first-paint-run var(--motion-loop) var(--motion-ease-move) 0.4s infinite;
+  }
+}
+@keyframes first-paint-show {
+  to {
+    opacity: 0.7;
+  }
+}
+@keyframes first-paint-run {
+  from {
+    background-position:
+      -50% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      150% 0,
+      0 0;
+  }
+}
