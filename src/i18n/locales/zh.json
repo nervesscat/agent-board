@@ -3197,6 +3197,7 @@
     "description": "此 ticket 的运行报告，可筛选和排序。打开一份可查看全文。",
     "back": "返回报告",
     "none": "还没有运行报告。",
+    "noneText": "每个处理 ticket 一部分的智能体完成后都会写一份：做了什么、发现了什么、花了多长时间。",
     "noMatch": "没有符合这些筛选条件的报告。",
     "count_other": "{{count}}份报告中的{{shown}}份",
     "clearFilters": "清除筛选",

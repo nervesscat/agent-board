@@ -3197,6 +3197,7 @@
     "description": "Các báo cáo lượt chạy của ticket này, có bộ lọc và sắp xếp. Mở một báo cáo để xem đầy đủ.",
     "back": "Quay lại báo cáo",
     "none": "Chưa có báo cáo lượt chạy.",
+    "noneText": "Mỗi agent làm một phần của ticket viết một báo cáo khi xong: đã làm gì, tìm thấy gì và mất bao lâu.",
     "noMatch": "Không có báo cáo nào khớp các bộ lọc này.",
     "count_other": "{{shown}} trên {{count}} báo cáo",
     "clearFilters": "Xóa bộ lọc",

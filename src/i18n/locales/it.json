@@ -3283,6 +3283,7 @@
     "description": "I report delle esecuzioni di questo ticket, con filtri e ordinamento. Aprendone uno lo vedi per intero.",
     "back": "Torna ai report",
     "none": "Ancora nessun report delle esecuzioni.",
+    "noneText": "Ogni agente che lavora su una parte del ticket ne scrive uno quando ha finito: cosa ha fatto, cosa ha trovato e quanto tempo ha impiegato.",
     "noMatch": "Nessun report corrisponde a questi filtri.",
     "count_one": "{{shown}} di {{count}} report",
     "count_other": "{{shown}} di {{count}} report",

@@ -3283,6 +3283,7 @@
     "description": "Die Run-Berichte dieses Tickets, mit Filtern und Sortierung. Ein Klick zeigt einen vollständig.",
     "back": "Zurück zu den Berichten",
     "none": "Noch keine Run-Berichte.",
+    "noneText": "Jeder Agent, der an einem Teil des Tickets arbeitet, schreibt am Ende einen: was er getan hat, was er gefunden hat und wie lange es gedauert hat.",
     "noMatch": "Kein Bericht passt zu diesen Filtern.",
     "count_one": "{{shown}} von {{count}} Bericht",
     "count_other": "{{shown}} von {{count}} Berichten",

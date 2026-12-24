@@ -3283,6 +3283,7 @@
     "description": "Os relatórios de execução deste ticket, com filtros e ordenação. Abrir um o mostra por inteiro.",
     "back": "Voltar aos relatórios",
     "none": "Nenhum relatório de execução ainda.",
+    "noneText": "Cada agente que trabalha em uma parte do ticket escreve um ao terminar: o que fez, o que encontrou e quanto tempo levou.",
     "noMatch": "Nenhum relatório corresponde a estes filtros.",
     "count_one": "{{shown}} de {{count}} relatório",
     "count_other": "{{shown}} de {{count}} relatórios",

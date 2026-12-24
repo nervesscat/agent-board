@@ -3283,6 +3283,7 @@
     "description": "The run reports of this ticket, with filters and a sort. Opening one shows it in full.",
     "back": "Back to reports",
     "none": "No run reports yet.",
+    "noneText": "Each agent that works a part of the ticket writes one when it is done: what it did, what it found and how long it took.",
     "noMatch": "No report matches these filters.",
     "count_one": "{{shown}} of {{count}} report",
     "count_other": "{{shown}} of {{count}} reports",

@@ -3285,6 +3285,7 @@
     "description": "Los informes de ejecución de este ticket, con filtros y orden. Al abrir uno se muestra completo.",
     "back": "Volver a los informes",
     "none": "Aún no hay informes de ejecución.",
+    "noneText": "Cada agente que trabaja en una parte del ticket escribe uno al terminar: qué hizo, qué encontró y cuánto tardó.",
     "noMatch": "Ningún informe coincide con estos filtros.",
     "count_one": "{{shown}} de {{count}} informe",
     "count_other": "{{shown}} de {{count}} informes",

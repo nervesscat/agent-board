@@ -3458,6 +3458,7 @@
     "description": "Raporty uruchomień tego zgłoszenia, z filtrami i sortowaniem. Otwarcie raportu pokazuje go w całości.",
     "back": "Wróć do raportów",
     "none": "Brak raportów uruchomień.",
+    "noneText": "Każdy agent, który pracuje nad częścią zgłoszenia, pisze na koniec jeden: co zrobił, co znalazł i ile to trwało.",
     "noMatch": "Żaden raport nie pasuje do tych filtrów.",
     "count_one": "{{shown}} z {{count}} raportu",
     "count_other": "{{shown}} z {{count}} raportu",

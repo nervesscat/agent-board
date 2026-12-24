@@ -3283,6 +3283,7 @@
     "description": "Bu ticket'ın çalıştırma raporları; filtreler ve sıralamayla. Birini açmak onu tam olarak gösterir.",
     "back": "Raporlara dön",
     "none": "Henüz çalıştırma raporu yok.",
+    "noneText": "ticket'ın bir bölümünde çalışan her ajan bitirince bir tane yazar: ne yaptığını, ne bulduğunu ve ne kadar sürdüğünü.",
     "noMatch": "Bu filtrelere uyan rapor yok.",
     "count_one": "{{count}} rapordan {{shown}}",
     "count_other": "{{count}} rapordan {{shown}}",

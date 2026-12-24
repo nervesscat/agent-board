@@ -3285,6 +3285,7 @@
     "description": "Les rapports d’exécution de ce ticket, avec filtres et tri. En ouvrir un l’affiche en entier.",
     "back": "Retour aux rapports",
     "none": "Aucun rapport d’exécution pour l’instant.",
+    "noneText": "Chaque agent qui travaille sur une partie du ticket en écrit un quand il a fini : ce qu’il a fait, ce qu’il a trouvé et le temps que cela a pris.",
     "noMatch": "Aucun rapport ne correspond à ces filtres.",
     "count_one": "{{shown}} sur {{count}} rapport",
     "count_other": "{{shown}} sur {{count}} rapports",

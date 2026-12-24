@@ -139,7 +139,13 @@ function ReportList({
     unrated: t('runReportsWindow.rating.unrated'),
   }
 
-  if (!reports.length) return <p className="text-sm text-muted-foreground">{t('runReportsWindow.none')}</p>
+  if (!reports.length)
+    return (
+      <div className="space-y-1 text-sm">
+        <p>{t('runReportsWindow.none')}</p>
+        <p className="text-muted-foreground">{t('runReportsWindow.noneText')}</p>
+      </div>
+    )
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">

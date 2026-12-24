@@ -3197,6 +3197,7 @@
     "description": "Laporan eksekusi tiket ini, dengan filter dan urutan. Membukanya menampilkan laporan lengkap.",
     "back": "Kembali ke laporan",
     "none": "Belum ada laporan eksekusi.",
+    "noneText": "Setiap agen yang mengerjakan satu bagian tiket menulis satu saat selesai: apa yang dikerjakan, apa yang ditemukan, dan berapa lama.",
     "noMatch": "Tidak ada laporan yang cocok dengan filter ini.",
     "count_other": "{{shown}} dari {{count}} laporan",
     "clearFilters": "Hapus filter",
