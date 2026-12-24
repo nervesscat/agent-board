@@ -86,7 +86,7 @@ export function parseConfig(text) {
     if (!m) throw new SettingsError(`line ${i + 1} is not KEY=value: ${line}`)
     let value = m[2]
     // A quoted value may be followed by a comment, as .env allows; an empty value followed by one is empty.
-    const quoted = /^(['"])(.*?)\1(?:\s+#.*)?$/.exec(value)
+    const quoted = /^(['"])(.*?)\1(?:\s*#.*)?$/.exec(value)
     if (quoted) value = quoted[2]
     else value = value.replace(/^#.*$/, '').replace(/\s+#.*$/, '')
     values[m[1]] = value

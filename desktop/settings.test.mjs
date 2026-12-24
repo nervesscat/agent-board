@@ -171,6 +171,20 @@ describe('parseConfig', () => {
     expect(parseConfig(text)).toEqual(parseEnv(text))
   })
 
+  it('reads a quoted value followed by a comment with no space before the # as .env does', () => {
+    const text = [
+      'DATA_DIR="/mnt/big disk/board"# the big disk',
+      "QUOTED='a # b'# c",
+      'PORT="47200"#mine',
+    ].join('\n')
+    expect(parseConfig(text)).toEqual({
+      DATA_DIR: '/mnt/big disk/board',
+      QUOTED: 'a # b',
+      PORT: '47200',
+    })
+    expect(parseConfig(text)).toEqual(parseEnv(text))
+  })
+
   it('refuses a line that is not KEY=value, saying which', () => {
     expect(() => parseConfig('PORT=1\nnot a setting')).toThrow(/line 2 is not KEY=value/)
   })
