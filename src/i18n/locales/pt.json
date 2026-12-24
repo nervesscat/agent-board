@@ -3439,5 +3439,11 @@
   },
   "undo": {
     "removed": "Removido: {{name}}"
+  },
+  "pageError": {
+    "title": "Esta página parou de funcionar",
+    "text": "O resto do quadro continua funcionando. Recarregue esta página. Se acontecer de novo, copie os detalhes para um agente ou para quem cuida do quadro.",
+    "reload": "Recarregar",
+    "details": "Detalhes"
   }
 }

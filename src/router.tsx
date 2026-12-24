@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { createRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 
+import { PageError } from './components/PageError'
 import { initialLanguage } from './i18n/initial'
 import { createI18n, shared, showLanguage } from './i18n'
 import { ApiError, NoAnswerError } from './lib/api'
@@ -40,6 +41,9 @@ export function getRouter() {
     basepath: import.meta.env.BASE_URL,
     context: { queryClient, i18n },
     scrollRestoration: true,
+    // An error in a page is caught where the page is: without this it takes the top bar, the menu and the style
+    // sheet with it, and leaves the router's own words on a white page.
+    defaultErrorComponent: PageError,
     // A text value that looks like a number (?tag=1.0) keeps its spelling: see parseSearch.
     parseSearch,
     // A page brings its own #anchor into view once its data has drawn it (src/lib/reveal.ts). The

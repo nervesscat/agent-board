@@ -3618,5 +3618,11 @@
   },
   "undo": {
     "removed": "Usunięto: {{name}}"
+  },
+  "pageError": {
+    "title": "Ta strona przestała działać",
+    "text": "Reszta tablicy nadal działa. Wczytaj tę stronę ponownie. Jeśli to się powtórzy, skopiuj szczegóły dla agenta lub osoby, która opiekuje się tablicą.",
+    "reload": "Wczytaj ponownie",
+    "details": "Szczegóły"
   }
 }

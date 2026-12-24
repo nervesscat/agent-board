@@ -3441,5 +3441,11 @@
   },
   "undo": {
     "removed": "Retiré : {{name}}"
+  },
+  "pageError": {
+    "title": "Cette page a cessé de fonctionner",
+    "text": "Le reste du tableau fonctionne toujours. Rechargez cette page. Si cela recommence, copiez les détails pour un agent ou la personne qui s’occupe du tableau.",
+    "reload": "Recharger",
+    "details": "Détails"
   }
 }

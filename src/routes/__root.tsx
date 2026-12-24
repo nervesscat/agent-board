@@ -23,6 +23,7 @@ import { GettingStartedEntry, GettingStartedMenuItem } from '#/components/Gettin
 import { HostToolsBanner } from '#/components/HostToolsBanner'
 import { NotFound } from '#/components/NotFound'
 import { NotificationCenter } from '#/components/NotificationCenter'
+import { PageError } from '#/components/PageError'
 import { PageTitle } from '#/components/PageTitle'
 import { PreviewWindows } from '#/components/PreviewWindow'
 import { ProjectSwitcher } from '#/components/ProjectSwitcher'
@@ -73,6 +74,12 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   shellComponent: RootDocument,
   component: App,
   notFoundComponent: () => <NotFound what="page" />,
+  // The top bar itself broke: there is nothing around it to stand in.
+  errorComponent: (props) => (
+    <main className="mx-auto max-w-7xl p-4">
+      <PageError {...props} />
+    </main>
+  ),
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {

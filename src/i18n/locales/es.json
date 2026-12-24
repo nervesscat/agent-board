@@ -3441,5 +3441,11 @@
   },
   "undo": {
     "removed": "Quitado: {{name}}"
+  },
+  "pageError": {
+    "title": "Esta página ha dejado de funcionar",
+    "text": "El resto del tablero sigue funcionando. Vuelve a cargar esta página. Si se repite, copia los detalles para un agente o para quien cuide del tablero.",
+    "reload": "Volver a cargar",
+    "details": "Detalles"
   }
 }

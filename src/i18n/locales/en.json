@@ -3439,5 +3439,11 @@
   },
   "undo": {
     "removed": "Removed: {{name}}"
+  },
+  "pageError": {
+    "title": "This page stopped working",
+    "text": "The rest of the board still works. Load this page again. If it stops again, copy the details for an agent or whoever looks after the board.",
+    "reload": "Load again",
+    "details": "Details"
   }
 }

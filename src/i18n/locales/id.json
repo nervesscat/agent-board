@@ -3351,5 +3351,11 @@
   },
   "undo": {
     "removed": "Dihapus: {{name}}"
+  },
+  "pageError": {
+    "title": "Halaman ini berhenti bekerja",
+    "text": "Bagian papan lainnya tetap berfungsi. Muat ulang halaman ini. Jika terulang, salin detailnya untuk agen atau orang yang mengurus papan.",
+    "reload": "Muat ulang",
+    "details": "Detail"
   }
 }

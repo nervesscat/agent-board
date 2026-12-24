@@ -3351,5 +3351,11 @@
   },
   "undo": {
     "removed": "Đã gỡ: {{name}}"
+  },
+  "pageError": {
+    "title": "Trang này đã ngừng hoạt động",
+    "text": "Phần còn lại của board vẫn hoạt động. Hãy tải lại trang này. Nếu lại xảy ra, hãy sao chép chi tiết cho một agent hoặc người phụ trách board.",
+    "reload": "Tải lại",
+    "details": "Chi tiết"
   }
 }
