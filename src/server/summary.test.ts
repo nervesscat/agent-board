@@ -1159,6 +1159,20 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
     expect(take(pid).needsYou.waitingLong.map((w) => w.ticketId)).toEqual([six.id, five.id])
   })
 
+  it('leaves out lanes under a cancelled ticket, in review or in To do, whatever their wait', () => {
+    const pid = project('waiting closed')
+    const dropped = ticket(pid, 'Dropped', { status: 'cancelled' })
+    inStage(pid, 'Four days in review', 'review', 4, { parentId: dropped.id })
+    inStage(pid, 'Two days in review', 'review', 2, { parentId: dropped.id })
+    inStage(pid, 'Five days in To do', 'todo', 5, { parentId: dropped.id })
+    const finished = ticket(pid, 'Finished', { status: 'done' })
+    inStage(pid, 'Lane under a finished ticket', 'review', 4, { parentId: finished.id })
+    const s = take(pid).needsYou
+    expect(s.waitingLong).toEqual([])
+    expect(s.reviews).toEqual([])
+    expect(s.total).toBe(0)
+  })
+
   it('follows the project’s setting: lowering it lists the tickets waiting past the new number', () => {
     const pid = project('waiting setting')
     const t = inStage(pid, 'Two and a half days', 'review', 2.5)

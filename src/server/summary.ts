@@ -346,6 +346,8 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       ? URGENT_TODO_DAYS
       : project.waitingLongDays
   const waiting = tickets.flatMap((t) => {
+    // A cancelled or done ticket, or a lane under one, asks nothing (as in blocked tasks above).
+    if (closed(t)) return []
     const inReview = kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved'
     if (!inReview && !inTodo(t)) return []
     const { since } = timelines.get(t.id)!.timeline.stage
@@ -430,7 +432,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   // it is in review, else one lane's row under the parent.
   const reviewFamilies = new Map<number, { root: Row; rows: Row[] }>()
   for (const t of tickets) {
-    if (!(kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved')) continue
+    if (!(kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved') || closed(t)) continue
     const root = familyRoot(t, byId)
     if (waitingRoots.has(root.id)) continue
     const family = reviewFamilies.get(root.id)
