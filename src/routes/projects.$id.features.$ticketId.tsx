@@ -1270,15 +1270,25 @@ function OtherRepos({
   const { t: tr } = useTranslation()
   const others = t.repos.filter((r) => !r.primary)
   const addable = repos.filter((r) => !t.repos.some((x) => x.repoId === r.id))
-  const save = (next: TicketFull['repos']) => onSave({ repos: next.map(repoInput) })
   // A branch typed by hand saves once typing stops, as the primary's does.
   const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({})
+  // The list the next save sends: every change made here, on top of the board's (a change saved a moment
+  // ago may not be in the ticket read yet). It is read again from the board only while no change waits.
+  const list = useRef(t.repos)
+  useEffect(() => {
+    if (!Object.keys(timers.current).length) list.current = t.repos
+  }, [t.repos])
+  const save = (next: TicketFull['repos']) => {
+    list.current = next
+    onSave({ repos: next.map(repoInput) })
+  }
   const [typed, setTyped] = useState<Record<number, string>>({})
   const setBranch = (repoId: number, branch: string) => {
     setTyped((b) => ({ ...b, [repoId]: branch }))
     clearTimeout(timers.current[repoId])
     timers.current[repoId] = setTimeout(() => {
-      save(t.repos.map((r) => (r.repoId === repoId ? { ...r, branch } : r)))
+      delete timers.current[repoId]
+      save(list.current.map((r) => (r.repoId === repoId ? { ...r, branch } : r)))
       setTyped(({ [repoId]: _done, ...rest }) => rest)
     }, 700)
   }
@@ -1303,7 +1313,13 @@ function OtherRepos({
                 type="button"
                 className="ml-auto text-muted-foreground hover:text-foreground"
                 aria-label={tr('ticketPage.removeNamed', { name: r.name })}
-                onClick={() => save(t.repos.filter((x) => x.repoId !== r.repoId))}
+                onClick={() => {
+                  // A branch still waiting to be saved for this repo is dropped: it must not put the repo back.
+                  clearTimeout(timers.current[r.repoId])
+                  delete timers.current[r.repoId]
+                  setTyped(({ [r.repoId]: _gone, ...rest }) => rest)
+                  save(list.current.filter((x) => x.repoId !== r.repoId))
+                }}
               >
                 <X className="size-3.5" />
               </button>
@@ -1324,7 +1340,7 @@ function OtherRepos({
           onValueChange={(v) => {
             if (v)
               save([
-                ...t.repos,
+                ...list.current,
                 { repoId: Number(v), name: '', branch: '', baseBranch: '', prNumber: null, primary: false },
               ])
           }}
