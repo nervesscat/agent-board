@@ -195,7 +195,17 @@ const ListItemWithParagraphs = ListItem.extend({
     return { ...parsed, content }
   },
   renderMarkdown(node, h, ctx) {
-    return indentFirstBlock(node, this.parent?.(node, h, ctx) ?? '', h, ctx)
+    let output = indentFirstBlock(node, this.parent?.(node, h, ctx) ?? '', h, ctx)
+    // The library does not indent the lines of an item's first paragraph after the first, so one that starts like a
+    // numbered step would read back as the next step. It goes under the step's text, as the item's other lines do.
+    if (ctx?.parentType === 'orderedList') {
+      const width = /^\S+\s/.exec(output)?.[0].length ?? 0
+      output = output
+        .split('\n')
+        .map((line, i) => (i && /^\d+[.)](?:[ \t]|$)/.test(line) ? ' '.repeat(width) + line : line))
+        .join('\n')
+    }
+    return output
   },
 })
 

@@ -1203,6 +1203,16 @@ describe('RichEditor numbered items with bullets or paragraphs under them', () =
     for (let i = 0; i < 3; i++) saved = roundTrip(saved)
     expect(saved).toBe(once)
   })
+
+  it.each([
+    ['a line that starts with a number', '1. We support Node\n   22. and later.\n2. Then stop.\n3. End.', 3],
+    ['lines that start with numbers and dots', '1. a\n   3. b\n   4. c\n2. d', 2],
+    ['a list from 0', '0. a\n   0. b\n   1. c\n1. d', 2],
+  ])('keeps %s inside its step, and the other steps numbered as they are', (_name, md, steps) => {
+    expect(roundTrip(md)).toBe(md)
+    const [list] = markdown.parse(md).content ?? []
+    expect(list?.content?.length).toBe(steps)
+  })
 })
 
 /**
