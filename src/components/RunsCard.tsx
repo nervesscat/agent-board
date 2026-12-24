@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { openPreview } from '#/components/PreviewWindow'
 import { Pressed, PreviewActions, PreviewBadge } from '#/components/Preview'
+import { InfoTip } from '#/components/InfoTip'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
@@ -151,8 +152,10 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
   const runsList = repos.flatMap((r) => r.runs)
   const canStartAll = runsList.some((x) => !runActive(x.state) && x.cannotStart === null)
   const canStopAll = runsList.some((x) => runActive(x.state)) || orphaned.length > 0 || alsoRunning.length > 0
-  // Whether any of them has a worktree to go from.
-  const usable = runsList.some((x) => x.workspaceId !== null)
+  // For one run, its own buttons are the ones for all.
+  const several = runsList.length + orphaned.length + alsoRunning.length > 1
+  // How many run on the board is news only once no other can start.
+  const full = !!data && canStartAll && data.inUse >= data.limit
   // Whether an agent added a worktree of the repo at all: one the board refuses says why it is not used.
   const primary = repos.find((r) => r.primary)?.repoId
   const added = (repoId: number) => t.workspaces.some((w) => (w.repoId ?? primary) === repoId)
@@ -160,7 +163,7 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
     <section className="rounded-lg border p-3" aria-label={tr('runsSettings.title')}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-medium">{tr('runsSettings.title')}</h2>
-        {(canStartAll || canStopAll) && (
+        {(canStartAll || canStopAll) && several && (
           <div className="ml-auto flex flex-wrap gap-1.5">
             <Tip content={tr('runsCard.startAllTip')}>
               <Button
@@ -187,8 +190,8 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
           </div>
         )}
       </div>
-      {data && usable && (
-        <p className="mb-2 text-[11px] text-muted-foreground">
+      {full && (
+        <p className="mb-2 text-xs text-muted-foreground">
           {tr('runsCard.inUse', { inUse: data.inUse, limit: data.limit })}
         </p>
       )}
@@ -196,40 +199,23 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
         {anyRuns &&
           repos.map((repo) => (
             <div key={repo.repoId} className="space-y-2" role="group" aria-label={repo.name}>
-              <h3 className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
-                <span className="truncate">{repo.name}</span>
-                {repos.length > 1 && repo.primary && (
-                  <span className="font-normal text-muted-foreground">{tr('runsCard.primary')}</span>
-                )}
-              </h3>
-              {repo.workspace ? (
+              {/* The repo is the ticket's own, named in its details: it is said here only to tell several apart. */}
+              {repos.length > 1 && <h3 className="truncate text-xs font-medium">{repo.name}</h3>}
+              {/* So is the branch, unless the runs go from a worktree of another one. */}
+              {repo.workspace?.branch && repo.workspace.branch !== repo.branch && (
                 <Tip
                   content={tr('runsCard.workspaceTip', {
                     name: repo.workspace.name,
                     path: repo.workspace.path,
                   })}
                 >
-                  <span className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-muted-foreground">
+                  <span className="inline-flex max-w-full min-w-0 items-center gap-1 font-mono text-xs text-muted-foreground">
                     <GitBranch className="size-3 shrink-0" />
-                    <span className="truncate">{repo.workspace.branch || repo.workspace.name}</span>
+                    <span className="truncate">{repo.workspace.branch}</span>
                   </span>
                 </Tip>
-              ) : (
-                repo.runs.length > 0 && (
-                  <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                    {added(repo.repoId)
-                      ? tr('runsCard.badWorktree', { reason: repo.workspaceProblem })
-                      : tr('runsCard.noWorktree')}
-                  </p>
-                )
               )}
-              {repo.runs.length ? (
-                <ul className={repo.workspace ? 'space-y-3' : 'space-y-1'}>
-                  {repo.runs.map((r) => (
-                    <RunRow key={r.id} run={r} ticketId={t.id} ticketTitle={t.title} onChange={changed} />
-                  ))}
-                </ul>
-              ) : (
+              {!repo.runs.length ? (
                 <p className="text-xs text-muted-foreground">
                   <Trans
                     i18nKey="runsCard.noRuns"
@@ -243,6 +229,20 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
                         />
                       ),
                     }}
+                  />
+                </p>
+              ) : repo.workspace ? (
+                <RepoRuns runs={repo.runs} t={t} onChange={changed} />
+              ) : added(repo.repoId) ? (
+                <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                  {tr('runsCard.badWorktree', { reason: repo.workspaceProblem })}
+                </p>
+              ) : (
+                <p className="flex items-center gap-0.5 text-xs text-muted-foreground">
+                  {tr('runsCard.noWorktree')}
+                  <InfoTip
+                    label={tr('infoTip.about', { name: tr('runsSettings.title') })}
+                    text={tr('runsCard.noWorktreeTip')}
                   />
                 </p>
               )}
@@ -301,15 +301,54 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
   )
 }
 
+/** A repo's runs. Why none of them can start is said once, over them, when it is the same for all (a finished ticket). */
+function RepoRuns({
+  runs,
+  t,
+  onChange,
+}: {
+  runs: TicketRun[]
+  t: TicketFull
+  onChange: () => Promise<void>
+}) {
+  const { t: tr } = useTranslation()
+  const same = runs.every((r) => !runActive(r.state) && r.cannotStart === runs[0]!.cannotStart)
+  const reason = same ? runs[0]!.cannotStart : null
+  return (
+    <>
+      {reason && (
+        <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          {tr('runsCard.cannotStart', { reason })}
+        </p>
+      )}
+      <ul className="space-y-3">
+        {runs.map((r) => (
+          <RunRow
+            key={r.id}
+            run={r}
+            ticketId={t.id}
+            ticketTitle={t.title}
+            saysWhy={!reason}
+            onChange={onChange}
+          />
+        ))}
+      </ul>
+    </>
+  )
+}
+
 function RunRow({
   run,
   ticketId,
   ticketTitle,
+  saysWhy,
   onChange,
 }: {
   run: TicketRun
   ticketId: number
   ticketTitle: string
+  /** Whether the row says itself why it cannot start: off where the list says it for all of them. */
+  saysWhy: boolean
   onChange: () => Promise<void>
 }) {
   const { t } = useTranslation()
@@ -333,85 +372,43 @@ function RunRow({
       {label}
     </a>
   )
-  const type = run.type === 'preview' ? t('runsSettings.typePreview') : t('runsSettings.typeJob')
-  const name = (
-    <>
-      <span className="font-medium">{run.name}</span>
-      {run.name.toLowerCase() !== type.toLowerCase() && (
-        <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">
-          {type}
-        </Badge>
-      )}
-    </>
-  )
-  // With no worktree to go from there is nothing to press, nor a state to tell: only what would run.
-  if (run.workspaceId === null)
-    return (
-      <li className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" aria-label={run.name}>
-        {name}
-      </li>
-    )
+  // A run that is not going needs no word for it: its Start says so. A screen reader still hears the state.
+  const news = active || s?.status === 'failed'
+  // Where it answers and since when: for who asks, on the word that says it runs.
+  const running =
+    s?.status === 'running'
+      ? `${t(s.port ? 'runsCard.onPort' : 'runsCard.runningPlain', { port: s.port })}${s.runningAt ? t('runsCard.since', { since: sinceClock(s.runningAt) }) : ''}`
+      : undefined
   return (
     <li className="space-y-1.5 text-sm" aria-label={run.name}>
-      <div className="flex flex-wrap items-center gap-2">
-        {name}
-        <span
-          className={cn(
-            'ml-auto inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px]',
-            status.className,
-          )}
-          data-testid="run-status"
-        >
-          {(s?.status === 'building' || s?.status === 'starting') && (
-            <Loader2 className="size-3 animate-spin" />
-          )}
-          {status.label}
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {s?.status === 'running' && (s.url || s.proxyUrl) && (
-          <>
-            {(() => {
-              const tab = previewTab({
-                ticketId,
-                title: ticketTitle,
-                workspaceId: s.workspaceId,
-                runId: run.id,
-                label: run.name,
-                run: s,
-              })
-              return tab ? (
-                <Tip content={t('runsCard.openTip')}>
-                  <Button size="sm" data-testid="run-open" onClick={() => openPreview(tab)}>
-                    <AppWindow /> {t('runsCard.open')}
-                  </Button>
-                </Tip>
-              ) : null
-            })()}
-            {previewBrowserUrl(s) && (
-              <a
-                href={previewBrowserUrl(s)!}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                data-testid="run-open-browser"
-              >
-                {t('runsCard.openBrowser')} <ExternalLink />
-              </a>
-            )}
-            {previewOpenLinks(s).through && (
-              <a
-                href={previewOpenLinks(s).through!}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-muted-foreground underline-offset-2 hover:underline"
-                data-testid="run-through-board"
-              >
-                {t('runsCard.throughBoard')}
-              </a>
-            )}
-          </>
+      <div className="flex min-h-7 flex-wrap items-center gap-2">
+        <span className="min-w-0 font-medium wrap-anywhere">{run.name}</span>
+        {/* A job has no link to open: worth a word. A preview is what a run usually is. */}
+        {run.type !== 'preview' && (
+          <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">
+            {t('runsSettings.typeJob')}
+          </Badge>
         )}
+        <Tip content={running}>
+          <span
+            className={
+              news
+                ? cn(
+                    'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring',
+                    active && 'ml-auto',
+                    status.className,
+                  )
+                : 'sr-only'
+            }
+            tabIndex={running ? 0 : undefined}
+            data-testid="run-status"
+          >
+            {(s?.status === 'building' || s?.status === 'starting') && (
+              <Loader2 className="size-3 animate-spin" />
+            )}
+            {status.label}
+          </span>
+        </Tip>
         {!active && (
           <Tip
             content={
@@ -420,7 +417,7 @@ function RunRow({
             }
           >
             {/* A span keeps the tooltip on a disabled button. */}
-            <span>
+            <span className="ml-auto">
               <Button
                 variant="outline"
                 size="sm"
@@ -432,38 +429,79 @@ function RunRow({
             </span>
           </Tip>
         )}
-        {active && (
-          <>
+      </div>
+      {active && (
+        <div className="flex flex-wrap items-center gap-2">
+          {s?.status === 'running' && (s.url || s.proxyUrl) && (
+            <>
+              {(() => {
+                const tab = previewTab({
+                  ticketId,
+                  title: ticketTitle,
+                  workspaceId: s.workspaceId,
+                  runId: run.id,
+                  label: run.name,
+                  run: s,
+                })
+                return tab ? (
+                  <Tip content={t('runsCard.openTip')}>
+                    <Button size="sm" data-testid="run-open" onClick={() => openPreview(tab)}>
+                      <AppWindow /> {t('runsCard.open')}
+                    </Button>
+                  </Tip>
+                ) : null
+              })()}
+              {previewBrowserUrl(s) && (
+                <a
+                  href={previewBrowserUrl(s)!}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                  data-testid="run-open-browser"
+                >
+                  {t('runsCard.openBrowser')} <ExternalLink />
+                </a>
+              )}
+              {previewOpenLinks(s).through && (
+                <a
+                  href={previewOpenLinks(s).through!}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                  data-testid="run-through-board"
+                >
+                  {t('runsCard.throughBoard')}
+                </a>
+              )}
+            </>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={action.isPending}
+            onClick={() => action.mutate('stop')}
+          >
+            <Pressed busy={pressed('stop')} icon={Square} /> {t('runsCard.stop')}
+          </Button>
+          <Tip content={t('runsCard.restartTip')}>
             <Button
               variant="outline"
               size="sm"
               disabled={action.isPending}
-              onClick={() => action.mutate('stop')}
+              onClick={() => action.mutate('restart')}
             >
-              <Pressed busy={pressed('stop')} icon={Square} /> {t('runsCard.stop')}
+              <Pressed busy={pressed('restart')} icon={RotateCw} /> {t('runsCard.restart')}
             </Button>
-            <Tip content={t('runsCard.restartTip')}>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={action.isPending}
-                onClick={() => action.mutate('restart')}
-              >
-                <Pressed busy={pressed('restart')} icon={RotateCw} /> {t('runsCard.restart')}
-              </Button>
-            </Tip>
-          </>
-        )}
-      </div>
-      {!active && run.cannotStart && (
+          </Tip>
+        </div>
+      )}
+      {!active && saysWhy && run.cannotStart && (
         <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
           {t('runsCard.cannotStart', { reason: run.cannotStart })}
         </p>
       )}
       {s && (
         <div className="text-xs text-muted-foreground">
-          {s.status === 'running' &&
-            `${t(s.port ? 'runsCard.onPort' : 'runsCard.runningPlain', { port: s.port })}${s.runningAt ? t('runsCard.since', { since: sinceClock(s.runningAt) }) : ''} · `}
           {s.status === 'failed' && <span className="text-destructive">{s.reason} · </span>}
           {s.status === 'stopped' && s.reason && (
             <>
@@ -474,7 +512,8 @@ function RunRow({
           {log('build', t('runsCard.buildLog'))} · {log('server', t('runsCard.runLog'))}
         </div>
       )}
-      {s && s.tail.length > 0 && (
+      {/* The log's last lines where they are what there is to see: why it failed, and what a job is doing. */}
+      {s && s.tail.length > 0 && (s.status === 'failed' || run.type !== 'preview') && (
         <pre
           className="max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap"
           aria-label={t('runsCard.logAria', { name: run.name })}

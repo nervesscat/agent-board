@@ -38,9 +38,9 @@ test('the Runs card offers Start for a worktree of the repo, and the board refus
       data: { title: 'Try it out', status: 'in_progress', branch: `e2e-${project.id}-preview` },
     }),
   )
-  const workspace = (name: string, at: string) =>
-    ok<{ id: number }>(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name, path: at } }))
-  const good = await workspace('worktree', worktree)
+  const workspace = (name: string, at: string, branch = '') =>
+    ok<{ id: number }>(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name, path: at, branch } }))
+  const good = await workspace('worktree', worktree, `e2e-${project.id}-preview`)
   const bad = await workspace('plain folder', plain)
   const relative = await workspace('relative', 'wt-somewhere')
 
@@ -60,19 +60,28 @@ test('the Runs card offers Start for a worktree of the repo, and the board refus
   const card = page.getByRole('region', { name: 'Runs' })
   await expect(card.getByRole('listitem')).toHaveCount(1)
   await expect(card.getByRole('button', { name: 'Start', exact: true })).toBeEnabled()
+  // The repo and the branch are the ticket's own, named in its details: the card does not say them again, nor how
+  // many run on the board while there is room for more.
   const branch = card.locator('span[data-slot="tooltip-trigger"]', {
     has: page.locator('svg.lucide-git-branch'),
   })
-  await expect(branch).toBeVisible()
+  await expect(branch).toHaveCount(0)
+  await expect(card).not.toContainText(project.repos[0]!.name)
+  await expect(card).not.toContainText('running on this board')
+  // From a worktree of another branch than the ticket's, it says which.
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { branch: `e2e-${project.id}-other` } }))
+  await page.reload()
+  await expect(branch).toContainText(`e2e-${project.id}-preview`)
   await expectTooltip(branch, `workspace worktree in ${worktree}`)
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { branch: `e2e-${project.id}-preview` } }))
 
-  // Nothing starts on a finished ticket: the run stays listed, its Start off with the reason.
+  // Nothing starts on a finished ticket: the run stays listed, its Start off, and the reason is said once.
   await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'done' } }))
   expect((await preview(good.id)).cannotStart).toBe('the ticket is done')
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Try it out')
   await expect(card.getByRole('button', { name: 'Start', exact: true })).toBeDisabled()
-  await expect(card).toContainText('Cannot start: the ticket is done')
+  await expect(card.getByText('Cannot start: the ticket is done')).toHaveCount(1)
 })
 
 test('with no worktree yet the Runs card says so in plain words, with nothing to press', async ({
@@ -86,10 +95,14 @@ test('with no worktree yet the Runs card says so in plain words, with nothing to
   )
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.getByRole('region', { name: 'Runs' })
-  await expect(card).toContainText('Nothing to start yet: no agent has added its worktree for this ticket.')
-  // What will run is named; there is no state to tell and nothing to press.
-  await expect(card.getByRole('listitem')).toHaveCount(1)
-  await expect(card.getByRole('button')).toHaveCount(0)
+  await expect(card.getByText('Nothing to start yet')).toBeVisible()
+  // Why is behind its icon; there is no run to name, no state to tell and nothing to press.
+  await expectTooltip(
+    card.getByRole('button', { name: 'About Runs', exact: true }),
+    'No agent has added a worktree, its copy of the code, to this ticket.',
+  )
+  await expect(card.getByRole('listitem')).toHaveCount(0)
+  await expect(card.getByRole('button')).toHaveCount(1)
   await expect(card.getByTestId('run-status')).toHaveCount(0)
   await expect(card).not.toContainText('add_workspace')
 
@@ -97,6 +110,6 @@ test('with no worktree yet the Runs card says so in plain words, with nothing to
   await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'gone', path: '/nowhere/at-all' } }))
   await page.reload()
   await expect(card).toContainText(
-    'Its worktree cannot be used: /nowhere/at-all does not exist on this machine.',
+    'The worktree cannot be used: /nowhere/at-all does not exist on this machine.',
   )
 })

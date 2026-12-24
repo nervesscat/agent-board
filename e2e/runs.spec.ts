@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import type { RunConfig, TicketFull, TicketRuns, Workspace } from '#/lib/api'
 import { AGENT, e2eEnv, git } from './env'
-import { BOARD_RUNS, expect, ok, test } from './fixtures'
+import { BOARD_RUNS, expect, expectTooltip, ok, test } from './fixtures'
 
 /*
  * Runs for real, with stand-ins for what a project would run: a preview that is a Node one-liner
@@ -111,6 +111,9 @@ test(
       // The preview: running with an Open link that answers.
       await previewRow.getByRole('button', { name: 'Start', exact: true }).click()
       await expect(previewRow.getByTestId('run-status')).toHaveText('Running', { timeout: 30_000 })
+      // Its port and since when are for who asks: in the tooltip of the word, not on the card.
+      await expect(previewRow).not.toContainText(/On :\d+/)
+      await expectTooltip(previewRow.getByTestId('run-status'), /^On :471\d\d, since /)
       const open = previewRow.getByRole('link', { name: 'Open in browser' })
       const url = await open.getAttribute('href')
       expect(url).toMatch(/^http:\/\/127\.0\.0\.1:471\d\d$/)
