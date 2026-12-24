@@ -21,6 +21,9 @@ import type { TimelineSpan } from './workTimeline'
  * 3. else the report is before the span, the nearest first.
  * Pairs that score alike go to the report whose author's last name segment is the span agent's (`opencode/
  * hunt-2` wrote it, `opencode/hunt-2` worked the span), then to the earlier span with the earlier report.
+ * A report that names its run (its runRef, the run's key: the hand-off's id when the span was started with one,
+ * else the span's own id) belongs to that span and no other: it opens that span whatever its round or agent,
+ * before any other pairing. A report with no runRef is paired as above.
  * A span or report left unpaired has no match: a span left over has no report.
  */
 
@@ -57,7 +60,7 @@ function scoreOf(report: RunReport, start: number, end: number): Score {
  * `now` ends an open span.
  */
 export function reportsForSpans(
-  spans: Pick<TimelineSpan, 'id' | 'agent' | 'round' | 'start' | 'end' | 'open'>[],
+  spans: Pick<TimelineSpan, 'id' | 'agent' | 'round' | 'start' | 'end' | 'open' | 'runRef'>[],
   reports: RunReport[],
   now: number = Date.now(),
 ): Map<number, RunReport> {
@@ -70,13 +73,18 @@ export function reportsForSpans(
     author: number
     start: number
     made: number
+    named: number
   }[] = []
   for (const span of spans) {
     const kind = kindOf(span.agent, known)
     const start = Date.parse(span.start)
     const end = span.open ? Math.max(now, start) : Date.parse(span.end)
+    const key = span.runRef ?? span.id
     for (const report of reports) {
-      if (report.round !== span.round || kindOf(report.agent, known) !== kind) continue
+      // A report that names a run is that run's: its span is the one with that key.
+      const named = report.runRef !== null
+      if (named ? report.runRef !== key : report.round !== span.round || kindOf(report.agent, known) !== kind)
+        continue
       pairs.push({
         span,
         report,
@@ -84,11 +92,13 @@ export function reportsForSpans(
         author: lastSegment(report.author) === lastSegment(span.agent) ? 1 : 0,
         start,
         made: Date.parse(report.createdAt),
+        named: named ? 1 : 0,
       })
     }
   }
   pairs.sort(
     (x, y) =>
+      y.named - x.named ||
       y.score[0] - x.score[0] ||
       y.score[1] - x.score[1] ||
       y.author - x.author ||

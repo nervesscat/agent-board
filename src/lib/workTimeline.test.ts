@@ -183,6 +183,15 @@ describe('totals', () => {
 })
 
 describe('buildTimeline', () => {
+  it('keys each span by the run its reports name: the hand-off it started with, else its own id', () => {
+    const own = event('span_start', '10:00', { phase: 'build' })
+    const h = event('handoff', '10:10', { toAgent: 'hunt-2' })
+    const briefed = event('span_start', '10:20', { phase: 'review', round: 1, agent: 'hunt-2', refId: h.id })
+    const spans = build([own, h, briefed], '11:00').spans
+    expect(spans.find((s) => s.id === own.id)!.runRef).toBe(own.id)
+    expect(spans.find((s) => s.id === briefed.id)!.runRef).toBe(h.id)
+  })
+
   it('builds the fixture from events, closing spans and waits by their start', () => {
     const a = event('span_start', '10:00', { phase: 'build' })
     const b = event('span_start', '10:30', { phase: 'review', round: 2, agent: 'reviewer' })

@@ -55,6 +55,8 @@ export type TimelineSpan = {
   facts?: RunFacts
   /** Started by a hand-off: a helper's run, not the ticket agent's own. */
   briefed?: boolean
+  /** The key of the run its reports name (their runRef): the hand-off's id when it was started with one, else the span's id. */
+  runRef?: number
 }
 export type TimelineWait = {
   id: number
@@ -395,6 +397,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
         ...endOf(e),
         facts: runFactsOf(e, e.refId === null ? undefined : handoffById.get(e.refId)),
         briefed: e.refId !== null,
+        runRef: e.refId ?? e.id,
       })
     else if (e.kind === 'wait_start')
       waits.push({
