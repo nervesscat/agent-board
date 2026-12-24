@@ -537,6 +537,10 @@ export async function updateRepo(
       tx.delete(schema.originRefs).where(eq(schema.originRefs.repoId, id)).run()
       tx.delete(schema.originRefMoves).where(eq(schema.originRefMoves.repoId, id)).run()
       tx.delete(schema.originLooks).where(eq(schema.originLooks.repoId, id)).run()
+      // Another GitHub repo: the PRs the repo had are that one's, not the new checkout's, so their rows (holds,
+      // notes, merge states) go; a ticket that named one keeps its own fields, and a refresh brings the new PRs in.
+      // The same GitHub repo in another checkout keeps them.
+      if (set.githubRepo !== before.githubRepo) tx.delete(schema.prs).where(eq(schema.prs.repoId, id)).run()
     }
     return r
   })

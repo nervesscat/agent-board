@@ -883,6 +883,42 @@ describe('the queue', () => {
     expect(queue.find((p) => p.number === 2)!.latestReview).toMatchObject({ sha: 'ffffff0', fresh: false })
   })
 
+  it('drops the PRs of a repo whose path now points at another GitHub repo, and keeps them when it is another checkout of the same one', async () => {
+    const { db, schema } = await import('#/db')
+    const repos = await import('./repos')
+    const { projectId } = await queueProject('repointed-repo')
+    const repo = db.select().from(schema.repos).where(eq(schema.repos.projectId, projectId)).get()!
+    found = [ghPr(1), ghPr(2)]
+    await prs.refreshPrs(projectId)
+    await prs.setPrHold((await storedPr(projectId, 1)).row.id, true, 'wait for legal', 'enrique')
+    // A second checkout of the same GitHub repo: its PRs are the same, and so are the rows.
+    const same = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-same-'))
+    fs.mkdirSync(path.join(same, '.git'))
+    githubNames = { [same]: 'acme/app' }
+    await repos.updateRepo(repo.id, { repoPath: same }, 'enrique')
+    expect((await storedPr(projectId, 1)).row.holdNote).toBe('wait for legal')
+    // Renamed on GitHub, same checkout: the same PRs, still its own.
+    await repos.updateRepo(repo.id, { githubRepo: 'acme/app-renamed' }, 'enrique')
+    expect((await storedPr(projectId, 1)).row.holdNote).toBe('wait for legal')
+    // Another GitHub repo: the old PRs are not its, and its own come in at the refresh.
+    const right = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-right-'))
+    fs.mkdirSync(path.join(right, '.git'))
+    githubNames = { [right]: 'acme/right' }
+    foundIn = {
+      [right]: [
+        ghPr(1, { title: 'right one' }),
+        ghPr(2, { title: 'right two', mergedAt: new Date().toISOString() }),
+      ],
+    }
+    await repos.updateRepo(repo.id, { repoPath: right }, 'enrique')
+    const queue = await prs.listPrs(projectId, { refresh: true })
+    expect(queue.map((p) => `${p.number}:${p.title}:${p.status}`).sort()).toEqual([
+      '1:right one:pending',
+      '2:right two:done',
+    ])
+    expect(queue.find((p) => p.number === 1)!.holdNote).toBe('')
+  })
+
   it('says a repo folder that is gone is gone, not that gh is missing', async () => {
     const { db, schema } = await import('#/db')
     const host = await import('./hostTools')
