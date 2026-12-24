@@ -656,6 +656,16 @@ export interface MissingRunReport {
  * `runner`) owes no report for them. The one such span that stays a run is a phase agent's own, a
  * `merge` agent's `merge` span. Enforcement is a flag: a move to review goes through and answers with this.
  */
+/**
+ * A hand-off back up to the agent it came from: the sender is one of the receiver's sub-agents (`orch/runner/hunt`
+ * handing to `orch/runner`). The board asks an agent to record that return, and it is no run of its own.
+ */
+const handsBackUp = (h: { from: string; to: string }) => {
+  const from = h.from.trim().toLowerCase()
+  const to = h.to.trim().toLowerCase()
+  return to !== '' && from.startsWith(`${to}/`)
+}
+
 export function missingReports(ticketId: number): MissingRunReport[] {
   const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
   if (!t) return []
@@ -697,7 +707,7 @@ export function missingReports(ticketId: number): MissingRunReport[] {
   }
   for (const h of timeline.handoffs) {
     const kind = runKindOf(h.to, known)
-    if (!kind || runs.has(h.id)) continue
+    if (!kind || runs.has(h.id) || handsBackUp(h)) continue
     runs.set(h.id, { kind, span: null, start: h.at, cycle: cycleOf(h.at), round: null, covered: false })
   }
   if (!runs.size) return []

@@ -24,6 +24,7 @@ let dbm: typeof import('#/db')
 let features: typeof import('./features')
 let needs: typeof import('./needs')
 let missingReviewPhases: typeof import('./runReports').missingReviewPhases
+let missingReports: typeof import('./runReports').missingReports
 let stages: typeof import('./stages')
 let work: typeof import('./workTimeline')
 let agentsModule: typeof import('./agents')
@@ -34,7 +35,7 @@ beforeAll(async () => {
   dbm = await import('#/db')
   features = await import('./features')
   needs = await import('./needs')
-  missingReviewPhases = (await import('./runReports')).missingReviewPhases
+  ;({ missingReports, missingReviewPhases } = await import('./runReports'))
   stages = await import('./stages')
   work = await import('./workTimeline')
   agentsModule = await import('./agents')
@@ -521,6 +522,21 @@ describe('the hand-off opens the run, and the report closes it', () => {
     }
     const listed = await tool('list_run_reports', { projectId: pid, ticketId: t.id, agent: 'runner' })
     expect(listed).toHaveLength(2)
+  })
+
+  it('takes a hand-back up to the runner as no run of its own, and a new brief to it as one', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'hand back')
+    work.handoff(pid, t.id, { to: 'claude/runner-1' }, 'claude')
+    work.handoff(pid, t.id, { to: 'claude/runner-1/hunt-1' }, 'claude/runner-1')
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'hunt-1', round: null })
+    // The hunt hands back to the runner, which records it: no run of its own.
+    work.handoff(pid, t.id, { to: 'claude/runner-1' }, 'claude/runner-1/hunt-1')
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'runner', round: null })
+    expect(missingReports(t.id)).toEqual([])
+    // A brief to the runner from the orchestrator is a run of its own: two runs, one report, so it is flagged.
+    work.handoff(pid, t.id, { to: 'claude/runner-1' }, 'claude')
+    expect(missingReports(t.id)).toEqual([expect.objectContaining({ agent: 'runner', runs: 2, reports: 1 })])
   })
 
   it('does not fold a runner-like name that is not the runner role into the runner kind', async () => {
