@@ -2148,8 +2148,10 @@ export function updateTask(id: number, patch: { done?: boolean; text?: string } 
       if (task.parentId) settleParent(task.parentId)
       else db.update(schema.tasks).set(ticked(done)).where(eq(schema.tasks.parentId, id)).run()
     } else if (patch.text !== undefined && !task.parentId && autoPhaseOf(task) && !autoPhaseOf(r)) {
-      // Reworded out of a phase's name, it is an ordinary task again: done exactly when its steps are.
+      // Reworded out of a phase's name, it is an ordinary task again: done exactly when its steps are. The
+      // answer is the row as settled, not as it was written.
       settleParent(id)
+      return getTask(id)
     }
     return r
   })

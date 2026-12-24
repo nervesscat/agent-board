@@ -407,10 +407,23 @@ describe('the phases the board ticks', () => {
     expect(await byText('Summary')).toMatchObject({ done: true, auto: true })
     expect(await byText('record the demo')).toMatchObject({ done: false })
 
-    // Reworded away from the phase's name, it is an ordinary task: done exactly when its step is.
-    await tool('update_task', { taskId: summary.id, text: 'Summary and demo' })
+    // Reworded away from the phase's name, it is an ordinary task: done exactly when its step is. The answer
+    // of the call says so too, over MCP ...
+    const answer = await tool('update_task', { taskId: summary.id, text: 'Summary and demo' })
+    expect(answer).toMatchObject({ text: 'Summary and demo', done: false })
     expect(await byText('Summary and demo')).toMatchObject({ done: false, auto: false })
     expect(await byText('record the demo')).toMatchObject({ done: false })
+
+    // ... and over REST, on another ticket's phase.
+    const other = await created(p, { title: 'reword open over REST' })
+    const otherSummary = other.tasks.find((x) => x.text === 'Summary')!
+    await tool('add_tasks', { ticketId: other.id, tasks: ['record the demo'], parentTaskId: otherSummary.id })
+    await tool('set_ticket_summary', { ticketId: other.id, body: 'the change, reviewed' })
+    const res = await call('PATCH', `/api/tasks/${otherSummary.id}`, { text: 'Summary and demo' })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ text: 'Summary and demo', done: false })
+    const after = (await call('GET', `/api/tickets/${other.id}`)).body as Ticket
+    expect(after.tasks.find((x) => x.text === 'Summary and demo')).toMatchObject({ done: false, auto: false })
   })
 
   it('are the top-level Pushed, PR, CI, Preview, Summary and Merged, by name in any case: auto on every read', async () => {
