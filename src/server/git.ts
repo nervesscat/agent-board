@@ -146,6 +146,10 @@ export interface GhPr {
   url: string
   author: { login: string }
   headRefName: string
+  /** The owner of the repository the head branch is in: a fork's owner for a PR from a fork. */
+  headRepositoryOwner?: { login: string } | null
+  /** The head branch is in another repository than the base's (a PR from a fork). */
+  isCrossRepository?: boolean
   baseRefName: string
   headRefOid: string
   isDraft: boolean
@@ -174,7 +178,7 @@ export interface MyGhPr extends GhPr {
 }
 
 const PR_FIELDS =
-  'number,title,url,author,headRefName,baseRefName,headRefOid,isDraft,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup,updatedAt,mergedAt,reviews,reviewRequests,comments'
+  'number,title,url,author,headRefName,headRepositoryOwner,isCrossRepository,baseRefName,headRefOid,isDraft,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup,updatedAt,mergedAt,reviews,reviewRequests,comments'
 
 /** How many PRs one search returns: open ones, and the recently merged ones. */
 const OPEN_LIMIT = 100

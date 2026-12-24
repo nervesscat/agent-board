@@ -959,6 +959,40 @@ describe('PR tickets', () => {
     ])
   })
 
+  it("does not take a stranger's PR from a fork for a ticket with the same branch name, and keeps a PR from my own fork or named by number", async () => {
+    const { db, schema } = await import('#/db')
+    const features = await import('./features')
+    const { projectId } = await queueProject('pr-tickets-fork-head')
+    const byBranch = features.createTicket(projectId, { title: 'by branch', branch: 'dev' }, 'claude')
+    const mine = features.createTicket(projectId, { title: 'mine', branch: 'mine' }, 'claude')
+    const byNumber = features.createTicket(projectId, { title: 'by number', prNumber: 9 }, 'claude')
+    const fork = (number: number, headRefName: string, owner: string, over: Partial<MyGhPr> = {}) =>
+      ghPr(number, { headRefName, isCrossRepository: true, headRepositoryOwner: { login: owner }, ...over })
+    found = [fork(7, 'dev', 'ana'), fork(8, 'mine', 'enrique'), fork(9, 'other', 'ana')]
+    let queue = await prs.listPrs(projectId, { refresh: true })
+    const row = (n: number) => queue.find((p) => p.number === n)!
+    // A stranger's fork is another branch: PR 7 gets its own ticket, and the ticket with its branch name none.
+    expect((await storedPr(projectId, 7)).ticket).toMatchObject({ title: 'PR #7: pr 7', status: 'todo' })
+    expect(row(7).ticket).toMatchObject({ title: 'PR #7: pr 7' })
+    expect(row(7).tickets).toEqual([])
+    // My own fork's PR still names the ticket on its branch, and a PR named by number still links.
+    expect(row(8).ticket).toEqual({ id: mine.id, title: 'mine', status: 'todo' })
+    expect(row(9).ticket).toEqual({ id: byNumber.id, title: 'by number', status: 'todo' })
+    expect(row(9).tickets.map((t) => t.id)).toEqual([byNumber.id])
+    // Merged: the stranger's merge stamps no ticket by branch; the one named by number is stamped.
+    const mergedAt = new Date().toISOString()
+    found = [
+      fork(7, 'dev', 'ana', { mergedAt }),
+      fork(8, 'mine', 'enrique', { mergedAt }),
+      fork(9, 'other', 'ana', { mergedAt }),
+    ]
+    queue = await prs.listPrs(projectId, { refresh: true })
+    const stored = (id: number) => db.select().from(schema.tickets).where(eq(schema.tickets.id, id)).get()!
+    expect(stored(byBranch.id).mergedAt).toBeNull()
+    expect(stored(mine.id).mergedAt).toBe(mergedAt)
+    expect(stored(byNumber.id).mergedAt).toBe(mergedAt)
+  })
+
   it('follows its PR: a refresh, a hold and its release, merged to done, closed to cancelled, and a PR that only leaves the searches keeps its stage', async () => {
     const features = await import('./features')
     const { projectId } = await queueProject('pr-tickets-stages')

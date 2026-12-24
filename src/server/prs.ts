@@ -677,6 +677,19 @@ interface FetchedRepoPrs {
   fetchedAt: string
 }
 
+/**
+ * The head a PR is stored with. A PR from a fork of someone else is stored as `owner:branch`, as GitHub names it: its
+ * branch is in that fork, so a branch of this repo with the same name is not its. My own fork keeps the plain name, as
+ * a person's work on a branch of their fork is theirs to link. A fork whose owner GitHub no longer names keeps it too.
+ */
+export function storedHeadRef(
+  pr: Pick<GhPr, 'headRefName' | 'isCrossRepository' | 'headRepositoryOwner'>,
+  me: string | null,
+) {
+  const owner = pr.headRepositoryOwner?.login
+  return pr.isCrossRepository && owner && owner !== me ? `${owner}:${pr.headRefName}` : pr.headRefName
+}
+
 /** Ask GitHub for the repo's PRs and who I am. Reads only: nothing is stored here. */
 async function fetchRepoPrs(repo: schema.Repo): Promise<FetchedRepoPrs> {
   const [ghPrs, me] = await Promise.all([
@@ -738,7 +751,7 @@ async function applyRepoPrs(
       title: pr.title,
       url: pr.url,
       author: pr.author.login,
-      headRef: pr.headRefName,
+      headRef: storedHeadRef(pr, me),
       baseRef: pr.baseRefName,
       headSha: pr.headRefOid,
       isDraft: pr.isDraft,
