@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import Database from 'better-sqlite3'
 import { and, count, eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { RUN_REPORT_COUNTS } from '#/lib/runReports'
 import { REVIEW_ROUND_RECORDS } from '#/lib/workflow'
@@ -2903,12 +2905,15 @@ describe('a run and the board’s record of it', () => {
     expect(cleared.missingRunReports).toEqual([])
   })
 
-  it('refuses a model or effort outside its list, names the allowed values, and keeps the run’s own', async () => {
+  it('refuses a model that is not a CLI model id or an effort outside its list, names the allowed values, and keeps the run’s own', async () => {
     const pid = newProject()
     const t = newTicket(pid)
-    expect(await tool('handoff', { projectId: pid, ticketId: t.id, to: 'hunt', model: 'gpt-4' })).toEqual({
-      error: expect.stringMatching(/model must be one of: opus, sonnet, haiku/),
-    })
+    // Any CLI's model id is a model (gpt-4 is one); a value with spaces or shell text is not.
+    expect(await tool('handoff', { projectId: pid, ticketId: t.id, to: 'hunt', model: 'gpt 4; rm' })).toEqual(
+      {
+        error: expect.stringMatching(/model must be a CLI model id: letters, digits/),
+      },
+    )
     expect(
       await tool('start_span', {
         projectId: pid,
@@ -3402,5 +3407,976 @@ describe('the review flags of a workflow with no review (A12)', () => {
       'refute',
       'merge',
     ])
+  })
+})
+
+describe("a run's facts: the CLI, the model and the effort", () => {
+  const KEYS = ['CLAUDE_CONFIG_DIR', 'XDG_DATA_HOME'] as const
+  const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]])) as Record<string, string | undefined>
+  let home = ''
+  beforeAll(() => {
+    home = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-run-facts-'))
+    process.env.CLAUDE_CONFIG_DIR = path.join(home, 'claude')
+    process.env.XDG_DATA_HOME = path.join(home, 'xdg')
+  })
+  afterAll(() => {
+    for (const k of KEYS) {
+      if (saved[k] === undefined) delete process.env[k]
+      else process.env[k] = saved[k]
+    }
+    fs.rmSync(home, { recursive: true, force: true })
+  })
+
+  /**
+   * A working folder on disk with the workspace row the board keeps for the ticket. The ticket is the builder's, so its
+   * own spans (named builder) are the ones whose top-level record is read (see recordRunFacts).
+   */
+  function workFolder(ticketId: number, name = 'wt') {
+    const dir = fs.mkdtempSync(path.join(home, `${name}-`))
+    dbm.db.insert(dbm.schema.workspaces).values({ ticketId, name, path: dir }).run()
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ assignee: 'builder' })
+      .where(eq(dbm.schema.tickets.id, ticketId))
+      .run()
+    return dir
+  }
+  /** Claude Code's record folder for a working folder: its resolved path with each non-alphanumeric character as `-`. */
+  const claudeDirOf = (folder: string) =>
+    path.join(home, 'claude', 'projects', path.resolve(folder).replace(/[^A-Za-z0-9]/g, '-'))
+  const now = () => new Date().toISOString()
+  /** An assistant line of a Claude Code record, the way the CLI writes it. */
+  const assistant = (folder: string, model: string, sidechain = false) => ({
+    type: 'assistant',
+    isSidechain: sidechain,
+    cwd: folder,
+    sessionId: 'session',
+    timestamp: now(),
+    message: { model, role: 'assistant' },
+  })
+  function writeFile(file: string, lines: unknown[]) {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, lines.map((l) => JSON.stringify(l)).join('\n') + '\n')
+  }
+  const sessionFile = (folder: string) => path.join(claudeDirOf(folder), `${randomUUID()}.jsonl`)
+  const eventOf = (id: number) =>
+    dbm.db.select().from(dbm.schema.ticketEvents).where(eq(dbm.schema.ticketEvents.id, id)).get()!
+
+  const report = (pid: number, ticketId: number, agent: string, runId: number, round?: number) =>
+    tool('write_run_report', {
+      projectId: pid,
+      ticketId,
+      agent,
+      runId,
+      ...(round === undefined ? {} : { round }),
+      sections: { brief: 'Run.' },
+    })
+
+  it('refuses a model that is not a CLI model id, a CLI it does not name and an effort outside its list', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const base = { projectId: pid, ticketId: t.id, phase: 'build', agent: 'builder' }
+    expect(await tool('start_span', { ...base, model: 'opus; rm -rf' })).toEqual({
+      error: expect.stringMatching(/model must be a CLI model id/),
+    })
+    expect(await tool('start_span', { ...base, cli: 'gemini' })).toEqual({
+      error: expect.stringMatching(/cli must be one of: claude, codex, opencode/),
+    })
+    expect(await tool('start_span', { ...base, effort: 'max' })).toEqual({
+      error: expect.stringMatching(/effort must be one of: low, medium, high/),
+    })
+    // Every CLI's model id, and the aliases, are accepted as sent.
+    for (const model of [
+      'opus',
+      'claude-haiku-5-5',
+      'gpt-5-codex',
+      'anthropic/claude-haiku-5-5',
+      'deepseek-v4.1-flash',
+    ]) {
+      expect(await tool('start_span', { ...base, model }), model).toMatchObject({
+        spanId: expect.any(Number),
+      })
+    }
+  })
+
+  it('a launcher beat carries the facts to the agent’s next run, and fills its open run only where it has none', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    // The launcher starts the agent: its beat says what it was started with.
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      model: 'claude-haiku-5-5',
+      effort: 'high',
+      cli: 'claude',
+    })
+    // The agent's span names no facts: it takes the launcher's, each marked as requested.
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+    })
+    expect(eventOf(span.spanId)).toMatchObject({
+      model: 'claude-haiku-5-5',
+      modelSource: 'requested',
+      effort: 'high',
+      effortSource: 'requested',
+      cli: 'claude',
+      cliSource: 'requested',
+    })
+    // A span the agent sent a model for keeps it: a later beat does not overwrite it.
+    const sent = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 1,
+      agent: 'builder',
+      model: 'sonnet',
+    })
+    await tool('heartbeat', { projectId: pid, ticketId: t.id, agent: 'builder', model: 'opus' })
+    expect(eventOf(sent.spanId)).toMatchObject({ model: 'sonnet', modelSource: 'requested' })
+    // A launcher that beats after an open span began fills the facts it has: the empty ones only.
+    const late = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'verify',
+      agent: 'verifier',
+    })
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'verifier',
+      cli: 'codex',
+      effort: 'low',
+    })
+    expect(eventOf(late.spanId)).toMatchObject({
+      cli: 'codex',
+      cliSource: 'requested',
+      effort: 'low',
+      model: '',
+    })
+  })
+
+  it('a helper’s run never takes the briefing agent’s facts: its own as sent, else unknown', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      model: 'claude-opus-5-5',
+      cli: 'claude',
+    })
+    const brief = await tool('handoff', { projectId: pid, ticketId: t.id, from: 'builder', to: 'hunt' })
+    const helper = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 1,
+      agent: 'hunt',
+      runId: brief.runId,
+    })
+    expect(eventOf(helper.spanId)).toMatchObject({ model: '', modelSource: '', cli: '', cliSource: '' })
+    const r = await report(pid, t.id, 'hunt', brief.runId, 1)
+    expect(r).toMatchObject({ model: '', modelSource: '', cli: '', cliSource: '' })
+    // A helper briefed with its own model reads that model, as requested.
+    const other = await tool('handoff', {
+      projectId: pid,
+      ticketId: t.id,
+      from: 'builder',
+      to: 'refute',
+      model: 'haiku',
+    })
+    const helperSpan = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 1,
+      agent: 'refute',
+      runId: other.runId,
+    })
+    expect(eventOf(helperSpan.spanId)).toMatchObject({ model: '', modelSource: '' })
+    expect(await report(pid, t.id, 'refute', other.runId, 1)).toMatchObject({
+      model: 'haiku',
+      modelSource: 'requested',
+    })
+  })
+
+  it('a report keeps the run’s facts, never the model its body names, and a bare run reads unknown', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    const r = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      runId: span.runId,
+      model: 'haiku',
+      effort: 'low',
+      cli: 'codex',
+      sections: { brief: 'Run.' },
+    })
+    expect(r).toMatchObject({ model: 'opus', modelSource: 'requested', effort: '', cli: '', cliSource: '' })
+    const bare = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      model: 'opus',
+      sections: { brief: 'Run.' },
+    })
+    expect(bare).toMatchObject({ model: '', modelSource: '', effort: '', cli: '', cliSource: '' })
+  })
+
+  it('reads the model and the CLI from the Claude Code record of the ticket agent’s own run, beating what was requested', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'own')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+      effort: 'high',
+      cli: 'claude',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'claude-haiku-5-5',
+      modelSource: 'recorded',
+      cli: 'claude',
+      cliSource: 'recorded',
+      effort: 'high',
+      effortSource: 'requested',
+    })
+  })
+
+  it('does not read a record of another working folder', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const mine = workFolder(t.id, 'mine')
+    const other = newTicket(pid)
+    const elsewhere = workFolder(other.id, 'elsewhere')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    writeFile(sessionFile(elsewhere), [assistant(elsewhere, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(mine).toBeTruthy()
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'opus',
+      modelSource: 'requested',
+    })
+  })
+
+  it('a helper reads its own sub-agent record, matched by the runId its brief names, never the parent’s', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'helper')
+    const parent = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    const sessionId = randomUUID()
+    writeFile(path.join(claudeDirOf(folder), `${sessionId}.jsonl`), [assistant(folder, 'claude-opus-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: parent.spanId, agent: 'builder' })
+    const brief = await tool('handoff', {
+      projectId: pid,
+      ticketId: t.id,
+      from: 'builder',
+      to: 'hunt',
+      model: 'haiku',
+    })
+    const helper = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 1,
+      agent: 'hunt',
+      runId: brief.runId,
+    })
+    // The sub-agent's transcript: its brief names the runId, and its own lines name the model it ran on.
+    const user = {
+      type: 'user',
+      isSidechain: true,
+      cwd: folder,
+      sessionId,
+      message: { role: 'user', content: `Hunt the change. runId: ${brief.runId}` },
+    }
+    writeFile(path.join(claudeDirOf(folder), sessionId, 'subagents', 'agent-h1.jsonl'), [
+      user,
+      assistant(folder, 'claude-sonnet-5-5', true),
+      assistant(folder, 'claude-sonnet-5-5', true),
+    ])
+    // Another helper's transcript, whose brief names another runId, is not this helper's.
+    writeFile(path.join(claudeDirOf(folder), sessionId, 'subagents', 'agent-h2.jsonl'), [
+      { ...user, message: { role: 'user', content: 'Hunt another change. runId: 9999999' } },
+      assistant(folder, 'claude-opus-5-5', true),
+    ])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: helper.spanId, agent: 'hunt' })
+    expect(await report(pid, t.id, 'hunt', brief.runId, 1)).toMatchObject({
+      model: 'claude-sonnet-5-5',
+      modelSource: 'recorded',
+      cli: 'claude',
+      cliSource: 'recorded',
+    })
+    // The parent's own run keeps its own record.
+    expect(await report(pid, t.id, 'builder', parent.runId)).toMatchObject({
+      model: 'claude-opus-5-5',
+      modelSource: 'recorded',
+    })
+  })
+
+  it('a helper whose record cannot be matched reads its own requested value, or unknown, never the parent’s recorded one', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'unmatched')
+    const parent = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-opus-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: parent.spanId, agent: 'builder' })
+    const bare = await tool('handoff', { projectId: pid, ticketId: t.id, from: 'builder', to: 'hunt' })
+    await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 1,
+      agent: 'hunt',
+      runId: bare.runId,
+    })
+    expect(await report(pid, t.id, 'hunt', bare.runId, 1)).toMatchObject({ model: '', modelSource: '' })
+  })
+
+  it('a record of another CLI than the one the run was asked to run in is not this run’s', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'other-cli')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'gpt-5-codex',
+      cli: 'codex',
+    })
+    // A Claude Code session of the same folder ran during the run: it is not the Codex run's record.
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'gpt-5-codex',
+      modelSource: 'requested',
+      cli: 'codex',
+      cliSource: 'requested',
+    })
+  })
+
+  it('a run that asked for no CLI and no model reads no record of its folder: which CLI ran it is unknown', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'nothing-asked')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: '',
+      modelSource: '',
+      cli: '',
+      cliSource: '',
+    })
+  })
+
+  it('two records that name the same model settle the model, and not the CLI', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'both-readers')
+    // Its own data folder: the store of the other tests is not this one.
+    const dataHome = path.join(home, 'xdg-both')
+    const before = process.env.XDG_DATA_HOME
+    process.env.XDG_DATA_HOME = dataHome
+    try {
+      const storeDir = path.join(dataHome, 'opencode')
+      fs.mkdirSync(storeDir, { recursive: true })
+      const store = new Database(path.join(storeDir, 'opencode.db'))
+      store.exec(
+        fs.readFileSync(path.join(process.cwd(), 'src/server/opencode-2.2.7-session.fixture.sql'), 'utf8'),
+      )
+      const span = await tool('start_span', {
+        projectId: pid,
+        ticketId: t.id,
+        phase: 'build',
+        agent: 'builder',
+        model: 'claude-haiku-5-5',
+      })
+      const at = Date.now()
+      store
+        .prepare(
+          `INSERT INTO session_v2 (id, project_id, slug, directory, version, time_created, time_updated)
+           VALUES ('ses_both_readers', 'global', 'both', ?, '2.2.7', ?, ?)`,
+        )
+        .run(folder, at, at)
+      store
+        .prepare(
+          `INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data)
+           VALUES ('msg_both', 'ses_both_readers', 'assistant', 1, ?, ?, ?)`,
+        )
+        .run(at, at, JSON.stringify({ model: { id: 'claude-haiku-5-5', providerID: 'anthropic' } }))
+      store.close()
+      writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+      await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+      // The model is the same in both records; which CLI ran is not settled, so no CLI is recorded.
+      expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+        model: 'claude-haiku-5-5',
+        modelSource: 'recorded',
+        cli: '',
+        cliSource: '',
+      })
+    } finally {
+      if (before === undefined) delete process.env.XDG_DATA_HOME
+      else process.env.XDG_DATA_HOME = before
+    }
+  })
+
+  it('a Codex run reads the model its rollout names, when it asked for Codex', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'codex')
+    const codexHome = path.join(home, 'codex-home')
+    const before = process.env.CODEX_HOME
+    process.env.CODEX_HOME = codexHome
+    try {
+      const span = await tool('start_span', {
+        projectId: pid,
+        ticketId: t.id,
+        phase: 'build',
+        agent: 'builder',
+        cli: 'codex',
+      })
+      const day = path.join(codexHome, 'sessions', '2026', '12', '22')
+      const id = randomUUID()
+      writeFile(path.join(day, `rollout-2026-12-22T10-00-00-${id}.jsonl`), [
+        { type: 'session_meta', payload: { cwd: folder } },
+        { type: 'turn_context', timestamp: now(), payload: { model: 'gpt-5-codex' } },
+      ])
+      await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+      expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+        model: 'gpt-5-codex',
+        modelSource: 'recorded',
+        cli: 'codex',
+        cliSource: 'recorded',
+      })
+    } finally {
+      if (before === undefined) delete process.env.CODEX_HOME
+      else process.env.CODEX_HOME = before
+    }
+  })
+
+  it('a report that is refused records nothing: the run keeps the facts it had', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'refused')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    // Another agent's report of this run is refused, and must not record the run's record.
+    expect(
+      await tool('write_run_report', {
+        projectId: pid,
+        ticketId: t.id,
+        agent: 'hunt',
+        runId: span.runId,
+        sections: { brief: 'Run.' },
+      }),
+    ).toMatchObject({
+      error: expect.stringMatching(/is a run of builder, not of hunt/),
+    })
+    expect(eventOf(span.spanId)).toMatchObject({ model: 'opus', modelSource: 'requested' })
+  })
+
+  it('a beat never fills a helper’s run, which takes only what its hand-off and its own span gave it', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const brief = await tool('handoff', { projectId: pid, ticketId: t.id, from: 'builder', to: 'hunt' })
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 1,
+      agent: 'hunt',
+      runId: brief.runId,
+    })
+    // The helper's own beat, with facts: a helper's run is not a launched agent's, so the beat leaves it as it is.
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'hunt',
+      model: 'claude-haiku-5-5',
+      cli: 'claude',
+    })
+    expect(eventOf(span.spanId)).toMatchObject({ model: '', modelSource: '', cli: '' })
+  })
+
+  it('a launcher beat that fills an open run refreshes the reports already written for it', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+    })
+    const early = await report(pid, t.id, 'builder', span.runId)
+    expect(early).toMatchObject({ model: '', modelSource: '' })
+    // The launcher's beat arrives after the span began: the open run takes its facts, and so do its reports.
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      model: 'claude-haiku-5-5',
+      cli: 'claude',
+    })
+    expect(await tool('get_run_report', { projectId: pid, reportId: early.id })).toMatchObject({
+      model: 'claude-haiku-5-5',
+      modelSource: 'requested',
+      cli: 'claude',
+      cliSource: 'requested',
+    })
+  })
+
+  it('a helper’s report written while its run is open keeps the hand-off’s facts when the span ends', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const brief = await tool('handoff', {
+      projectId: pid,
+      ticketId: t.id,
+      from: 'builder',
+      to: 'hunt',
+      model: 'haiku',
+      cli: 'codex',
+    })
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 1,
+      agent: 'hunt',
+      runId: brief.runId,
+    })
+    const early = await report(pid, t.id, 'hunt', brief.runId, 1)
+    expect(early).toMatchObject({
+      model: 'haiku',
+      modelSource: 'requested',
+      cli: 'codex',
+      cliSource: 'requested',
+    })
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'hunt' })
+    expect(await tool('get_run_report', { projectId: pid, reportId: early.id })).toMatchObject({
+      model: 'haiku',
+      modelSource: 'requested',
+      cli: 'codex',
+      cliSource: 'requested',
+    })
+  })
+
+  it('a report written while its run was open takes the run’s record once the run ends', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'open-report')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'haiku',
+    })
+    // Written while the run is open: no record is there yet, so the report keeps what was requested.
+    const early = await report(pid, t.id, 'builder', span.runId)
+    expect(early).toMatchObject({ model: 'haiku', modelSource: 'requested' })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await tool('get_run_report', { projectId: pid, reportId: early.id })).toMatchObject({
+      model: 'claude-haiku-5-5',
+      modelSource: 'recorded',
+    })
+  })
+
+  it('a record’s model replaces a requested alias of its own model, but not another family’s', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'alias')
+    const alias = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    const other = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'verify',
+      agent: 'builder',
+      model: 'gpt-5-codex',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-opus-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: alias.spanId, agent: 'builder' })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: other.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', alias.runId)).toMatchObject({
+      model: 'claude-opus-5-5',
+      modelSource: 'recorded',
+    })
+    expect(await report(pid, t.id, 'builder', other.runId)).toMatchObject({
+      model: 'gpt-5-codex',
+      modelSource: 'requested',
+    })
+  })
+
+  it('a requested model of another tier of the same family gives way to the record, as the CLI ran it', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'tier')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'claude-haiku-5-5',
+      modelSource: 'recorded',
+    })
+  })
+
+  it('an OpenCode run is not read from a Claude Code record of its folder', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'cli-hint')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      cli: 'opencode',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: '',
+      cli: 'opencode',
+      cliSource: 'requested',
+    })
+  })
+
+  it('an OpenCode store of another storage version gives no recorded model, and no error', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'version')
+    // Its own data folder: the store of the other tests is not this one.
+    const dataHome = path.join(home, 'xdg-version')
+    const before = process.env.XDG_DATA_HOME
+    process.env.XDG_DATA_HOME = dataHome
+    const storeDir = path.join(dataHome, 'opencode')
+    fs.mkdirSync(storeDir, { recursive: true })
+    const store = new Database(path.join(storeDir, 'opencode.db'))
+    store.exec(
+      fs.readFileSync(path.join(process.cwd(), 'src/server/opencode-2.2.7-session.fixture.sql'), 'utf8'),
+    )
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      cli: 'opencode',
+      model: 'opus',
+    })
+    const at = Date.now()
+    store
+      .prepare(
+        `INSERT INTO session_v2 (id, project_id, slug, directory, version, time_created, time_updated) VALUES (?, 'global', 'v', ?, '2.2.8', ?, ?)`,
+      )
+      .run('ses_version_2_2_8', folder, at, at)
+    store
+      .prepare(
+        `INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data) VALUES ('msg_v8', 'ses_version_2_2_8', 'assistant', 1, ?, ?, ?)`,
+      )
+      .run(at, at, JSON.stringify({ model: { id: 'deepseek-v4.1-flash', providerID: 'opencode-go' } }))
+    store.close()
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    try {
+      expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+        model: 'opus',
+        modelSource: 'requested',
+      })
+    } finally {
+      if (before === undefined) delete process.env.XDG_DATA_HOME
+      else process.env.XDG_DATA_HOME = before
+    }
+  })
+
+  it('a name never sets the CLI: an agent named for Codex reads unknown until a record or a sent value says so', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'codex-reviewer',
+    })
+    expect(eventOf(span.spanId)).toMatchObject({ cli: '', cliSource: '' })
+  })
+
+  it('reads the model from the OpenCode store of the ticket agent’s own run', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'opencode')
+    const storeDir = path.join(home, 'xdg', 'opencode')
+    fs.mkdirSync(storeDir, { recursive: true })
+    const store = new Database(path.join(storeDir, 'opencode.db'))
+    // The 2.2.7 store as the reader knows it: its own fixture's tables, one session in the folder, one assistant reply.
+    store.exec(
+      fs.readFileSync(path.join(process.cwd(), 'src/server/opencode-2.2.7-session.fixture.sql'), 'utf8'),
+    )
+    const sessionId = 'ses_worktree_run'
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      cli: 'opencode',
+    })
+    const at = Date.now()
+    store
+      .prepare(
+        `INSERT INTO session_v2 (id, project_id, slug, directory, version, time_created, time_updated)
+         VALUES (?, 'global', 'worktree', ?, '2.2.7', ?, ?)`,
+      )
+      .run(sessionId, folder, at, at)
+    store
+      .prepare(
+        `INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data)
+         VALUES ('msg_worktree_reply', ?, 'assistant', 1, ?, ?, ?)`,
+      )
+      .run(
+        sessionId,
+        at,
+        at,
+        JSON.stringify({ model: { id: 'deepseek-v4.1-flash', providerID: 'opencode-go' } }),
+      )
+    store.close()
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'opencode-go/deepseek-v4.1-flash',
+      modelSource: 'recorded',
+      cli: 'opencode',
+      cliSource: 'recorded',
+    })
+  })
+
+  it.each(['claude', 'codex', 'opencode'] as const)(
+    '%s runs read back their CLI, model and effort on the report',
+    async (cli) => {
+      const pid = newProject()
+      const t = newTicket(pid)
+      const span = await tool('start_span', {
+        projectId: pid,
+        ticketId: t.id,
+        phase: 'build',
+        agent: 'builder',
+        cli,
+        model: 'gpt-5-codex',
+        effort: 'medium',
+      })
+      expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+        cli,
+        cliSource: 'requested',
+        model: 'gpt-5-codex',
+        modelSource: 'requested',
+        effort: 'medium',
+        effortSource: 'requested',
+      })
+    },
+  )
+
+  it('an agent’s span other than the ticket agent’s own never takes the top-level record of the folder', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'sub')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'orch/builder-1',
+      model: 'opus',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'orch/builder-1' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'opus',
+      modelSource: 'requested',
+    })
+  })
+
+  it('two records that name different models for one run settle neither: the run keeps what was requested', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'two')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-sonnet-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'opus',
+      modelSource: 'requested',
+    })
+  })
+
+  it('an empty fact is no value, as a field left out: a beat or a span with empty fields is accepted', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    expect(
+      await tool('heartbeat', {
+        projectId: pid,
+        ticketId: t.id,
+        agent: 'builder',
+        model: '',
+        effort: '',
+        cli: '',
+      }),
+    ).toMatchObject({ at: expect.any(String) })
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: '',
+      cli: '',
+    })
+    expect(eventOf(span.spanId)).toMatchObject({ model: '', modelSource: '', cli: '', cliSource: '' })
+  })
+
+  it('a later beat that names only some facts keeps the earlier ones, each from the newest beat that named it', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      model: 'claude-haiku-5-5',
+      effort: 'high',
+    })
+    await tool('heartbeat', { projectId: pid, ticketId: t.id, agent: 'builder', cli: 'codex' })
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+    })
+    expect(eventOf(span.spanId)).toMatchObject({
+      model: 'claude-haiku-5-5',
+      effort: 'high',
+      cli: 'codex',
+      cliSource: 'requested',
+    })
+  })
+
+  it('a launcher’s facts reach only the runs of its own lease: an older beat is a run that has ended', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      model: 'claude-haiku-5-5',
+      cli: 'claude',
+    })
+    // The beat is older than the lease: the run it was sent for has ended.
+    const beat = dbm.db
+      .select({ id: dbm.schema.ticketEvents.id })
+      .from(dbm.schema.ticketEvents)
+      .where(and(eq(dbm.schema.ticketEvents.ticketId, t.id), eq(dbm.schema.ticketEvents.kind, 'heartbeat')))
+      .get()!
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: new Date(Date.now() - 60 * MIN).toISOString() })
+      .where(eq(dbm.schema.ticketEvents.id, beat.id))
+      .run()
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+    })
+    expect(eventOf(span.spanId)).toMatchObject({ model: '', cli: '' })
+  })
+
+  it('a report read back names a stored legacy fact as requested, and an unknown one as unknown', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    const written = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      runId: span.runId,
+      sections: { brief: 'Run.' },
+    })
+    // A row written before the sources were kept: the value with no source.
+    dbm.db
+      .update(dbm.schema.runReports)
+      .set({ modelSource: '', effortSource: '', cliSource: '' })
+      .where(eq(dbm.schema.runReports.id, written.id))
+      .run()
+    expect(await tool('get_run_report', { projectId: pid, reportId: written.id })).toMatchObject({
+      model: 'opus',
+      modelSource: 'requested',
+      effortSource: '',
+      cliSource: '',
+    })
   })
 })

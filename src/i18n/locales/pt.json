@@ -1657,6 +1657,14 @@
     "cycle": "ciclo {{cycle}}",
     "unverified": "Não verificado"
   },
+  "runFacts": {
+    "unknown": "Desconhecido",
+    "requested": "solicitado",
+    "requestedAbout": "Sobre «solicitado»",
+    "requestedInfo": "O lançador ou o agente indicou o modelo, o esforço ou a CLI usados. O quadro não os leu do registo da própria CLI.",
+    "ranOn": "Executado com",
+    "runOn": "Executado com"
+  },
   "projectAgents": {
     "title": "Equipe",
     "text": "Os papéis em que os agentes trabalham. Atribua um ticket para reservá-lo a um deles.",
@@ -1751,6 +1759,7 @@
   "projectSwitcher": {
     "project": "Projeto",
     "select": "Selecionar um projeto",
+    "all": "Todos os projetos",
     "projects": "Projetos",
     "repos_one": "{{count}} repositório",
     "repos_other": "{{count}} repositórios",
@@ -1963,6 +1972,7 @@
   },
   "projectNav": {
     "homeText": "Todos os projetos num relance: o que espera você, o que está em andamento, o que foi concluído hoje e o que vem a seguir.",
+    "homeProjectText": "O que espera por você, o que está em andamento, o que foi concluído hoje e o que vem a seguir neste projeto.",
     "overviewText": "O que precisa de você, o que está andando, o que vem a seguir.",
     "page": "Página do projeto",
     "toggle": {
@@ -2586,6 +2596,34 @@
       "all": "Todos",
       "blocked": "Bloqueados",
       "review": "Precisam de revisão"
+    },
+    "filters": {
+      "filterButton": "Filtrar tickets",
+      "panelTitle": "Filtros",
+      "search": "Pesquisar tickets",
+      "clearSearch": "Limpar pesquisa",
+      "stage": "Etapa",
+      "tag": "Etiqueta",
+      "assignee": "Responsável",
+      "complexity": "Complexidade",
+      "repo": "Repositório",
+      "updated": "Atualizado",
+      "anyTime": "Qualquer momento",
+      "last24h": "Últimas 24 horas",
+      "last7d": "Últimos 7 dias",
+      "last30d": "Últimos 30 dias",
+      "customRange": "Período personalizado",
+      "from": "De",
+      "to": "Até",
+      "searchTags": "Pesquisar etiquetas",
+      "searchPeople": "Pesquisar responsáveis",
+      "searchRepos": "Pesquisar repositórios",
+      "noOptions": "Nenhuma correspondência",
+      "noMatch": "Nenhum ticket corresponde a estes filtros.",
+      "reset": "Redefinir filtros",
+      "removeFilter": "Remover filtro: {{field}} {{value}}",
+      "showing_one": "Mostrando {{shown}} de {{total}} ticket",
+      "showing_other": "Mostrando {{shown}} de {{total}} tickets"
     },
     "stat": {
       "tickets_one": "ticket",

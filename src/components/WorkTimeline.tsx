@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RunReportView, runReportLabel } from '#/components/RunReport'
+import { type RunFactsView, RunFactsLine, latestFacts } from '#/components/RunFacts'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { shared } from '#/i18n'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
@@ -355,6 +356,21 @@ export type SpanReports = {
 }
 
 /** A work span's bar: a button named for the report it opens and the story of the span, opening the chart's dialog. */
+/** A span bar's tooltip: its label, and the run's facts on a second line when one of them is known. */
+function SegmentTip({ label, facts }: { label: string; facts?: RunFactsView }) {
+  const known = facts && (facts.model || facts.cli || facts.effort)
+  return (
+    <span className="block">
+      <Markdown inline>{label}</Markdown>
+      {known && (
+        <span className="mt-0.5 block">
+          <RunFactsLine facts={facts} inverted />
+        </span>
+      )}
+    </span>
+  )
+}
+
 function SpanSegment({
   item,
   chart,
@@ -373,7 +389,7 @@ function SpanSegment({
   const label = spanLabel(s, chart.going, tr)
   const plain = plainText(label)
   return (
-    <Tip interactive content={<Markdown inline>{label}</Markdown>}>
+    <Tip interactive content={<SegmentTip label={label} facts={s.facts} />}>
       <button
         type="button"
         aria-label={
@@ -455,6 +471,7 @@ function SpanDialog({
                   s.by !== s.agent ? `${s.agent}${tr('workTimeline.label.via', { by: s.by })}` : s.agent,
                 ],
                 [tr('workTimeline.fact.work'), phaseName(s, tr)],
+                [tr('runFacts.runOn'), <RunFactsLine facts={s.facts ?? {}} />],
                 [tr('workTimeline.fact.started'), stamp(s.start)],
                 [tr('workTimeline.fact.ended'), endedWhen(s, live, tr)],
                 [
@@ -560,6 +577,8 @@ export function WorkTimelineBar({
 
   const chart = buildChart(timeline, now, win, width, tr)
   const { axis, rows, marks, bands } = chart
+  // What the ticket was last worked on with: its newest run that names a model or a CLI.
+  const latest = latestFacts(timeline.spans)
   const openedSpan = timeline.spans.find((x) => x.id === opened) ?? null
   const h = lanePx(compact)
   // Where now is on the track: its right end, or earlier when the axis ends in empty track (nothing but collapsed blocks).
@@ -621,6 +640,11 @@ export function WorkTimelineBar({
       <p id={summaryId} className="sr-only">
         {chart.summary}
       </p>
+      {!compact && latest && (
+        <p className="pb-1">
+          <RunFactsLine facts={latest} label={tr('runFacts.ranOn')} />
+        </p>
+      )}
       <div className="pb-1">
         {marks.length > 0 || bands.length > 0 || chart.created ? (
           <Row

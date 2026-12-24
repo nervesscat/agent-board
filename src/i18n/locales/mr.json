@@ -1633,7 +1633,7 @@
     },
     "label": "{{agent}} फेरी {{round}}",
     "notReported": "नोंद नाही",
-    "effort": "{{effort}} effort",
+    "effort": "{{effort}} प्रयत्न",
     "briefedBy": "<actor /> कडून ब्रीफ",
     "duration": "कालावधी",
     "durationMeasured": "कालावधी (मोजलेला)",
@@ -1656,6 +1656,14 @@
     "difficultyShort": "अवघडपणा {{n}}/5",
     "cycle": "चक्र {{cycle}}",
     "unverified": "पडताळणी झालेली नाही"
+  },
+  "runFacts": {
+    "unknown": "अज्ञात",
+    "requested": "विनंती केलेले",
+    "requestedAbout": "“विनंती केलेले” बद्दल",
+    "requestedInfo": "लाँचर किंवा एजंटने मॉडेल, प्रयत्न किंवा CLI सांगितले. बोर्डने हे CLI च्या स्वतःच्या नोंदीवरून वाचलेले नाही.",
+    "ranOn": "चालले",
+    "runOn": "चालले"
   },
   "projectAgents": {
     "title": "टीम",
@@ -1751,6 +1759,7 @@
   "projectSwitcher": {
     "project": "प्रोजेक्ट",
     "select": "प्रोजेक्ट निवडा",
+    "all": "सर्व प्रकल्प",
     "projects": "प्रोजेक्ट",
     "repos_one": "{{count}} रेपो",
     "repos_other": "{{count}} रेपो",
@@ -1963,6 +1972,7 @@
   },
   "projectNav": {
     "homeText": "प्रत्येक प्रोजेक्ट एका नजरेत: तुमच्यासाठी काय थांबले आहे, काय सुरू आहे, आज काय पूर्ण झाले आणि पुढे काय.",
+    "homeProjectText": "या प्रकल्पात तुमच्यासाठी काय थांबले आहे, काय सुरू आहे, आज काय पूर्ण झाले आणि पुढे काय आहे.",
     "overviewText": "काय तुमच्यासाठी, काय सुरू, पुढे काय.",
     "page": "प्रोजेक्ट पान",
     "toggle": {
@@ -2586,6 +2596,34 @@
       "all": "सर्व",
       "blocked": "अडकलेले",
       "review": "रिव्ह्यू हवा"
+    },
+    "filters": {
+      "filterButton": "ticket फिल्टर करा",
+      "panelTitle": "फिल्टर",
+      "search": "ticket शोधा",
+      "clearSearch": "शोध साफ करा",
+      "stage": "टप्पा",
+      "tag": "टॅग",
+      "assignee": "जबाबदार व्यक्ती",
+      "complexity": "जटिलता",
+      "repo": "रिपॉझिटरी",
+      "updated": "अद्ययावत",
+      "anyTime": "कधीही",
+      "last24h": "गेले 24 तास",
+      "last7d": "गेले 7 दिवस",
+      "last30d": "गेले 30 दिवस",
+      "customRange": "निवडलेला कालावधी",
+      "from": "पासून",
+      "to": "पर्यंत",
+      "searchTags": "टॅग शोधा",
+      "searchPeople": "जबाबदार व्यक्ती शोधा",
+      "searchRepos": "रिपॉझिटरी शोधा",
+      "noOptions": "जुळणारे नाही",
+      "noMatch": "या फिल्टरशी जुळणारा ticket नाही.",
+      "reset": "फिल्टर रीसेट करा",
+      "removeFilter": "फिल्टर काढा: {{field}} {{value}}",
+      "showing_one": "{{total}} पैकी {{shown}} ticket दाखवत आहे",
+      "showing_other": "{{total}} पैकी {{shown}} ticket दाखवत आहे"
     },
     "stat": {
       "tickets_one": "ticket",

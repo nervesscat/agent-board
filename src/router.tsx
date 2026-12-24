@@ -7,6 +7,7 @@ import { createI18n, shared, showLanguage } from './i18n'
 import { ApiError, NoAnswerError } from './lib/api'
 import { ASK_AGAIN_MS } from './lib/connection'
 import { followHistory } from './lib/reveal'
+import { parseSearch } from './lib/searchParams'
 import { routeTree } from './routeTree.gen'
 
 export function getRouter() {
@@ -39,6 +40,8 @@ export function getRouter() {
     basepath: import.meta.env.BASE_URL,
     context: { queryClient, i18n },
     scrollRestoration: true,
+    // A text value that looks like a number (?tag=1.0) keeps its spelling: see parseSearch.
+    parseSearch,
     // A page brings its own #anchor into view once its data has drawn it (src/lib/reveal.ts). The
     // router's own jump, as soon as the route renders, could land on the previous page's element of
     // the same id while the next one loads.

@@ -1657,6 +1657,14 @@
     "cycle": "döngü {{cycle}}",
     "unverified": "Doğrulanmadı"
   },
+  "runFacts": {
+    "unknown": "Bilinmiyor",
+    "requested": "istendi",
+    "requestedAbout": "“istendi” hakkında",
+    "requestedInfo": "Çalıştırıcı ya da ajan modeli, çabayı veya CLI'ı belirtti. Pano bunu CLI'ın kendi kaydından okumadı.",
+    "ranOn": "Çalıştırıldığı",
+    "runOn": "Çalıştırıldığı"
+  },
   "projectAgents": {
     "title": "Ekip",
     "text": "Ajanların çalıştığı roller. Bir ticket'ı birine ayırmak için ona ata.",
@@ -1751,6 +1759,7 @@
   "projectSwitcher": {
     "project": "Proje",
     "select": "Proje seç",
+    "all": "Tüm projeler",
     "projects": "Projeler",
     "repos_one": "{{count}} repo",
     "repos_other": "{{count}} repo",
@@ -1963,6 +1972,7 @@
   },
   "projectNav": {
     "homeText": "Tüm projeler bir bakışta: seni bekleyenler, süren işler, bugün biten işler ve sıradakiler.",
+    "homeProjectText": "Bu projede sizi bekleyenler, devam edenler, bugün tamamlananlar ve sırada ne olduğu.",
     "overviewText": "Seni bekleyenler, ilerleyenler, sıradakiler.",
     "page": "Proje sayfası",
     "toggle": {
@@ -2586,6 +2596,34 @@
       "all": "Tümü",
       "blocked": "Engelli",
       "review": "İnceleme bekleyen"
+    },
+    "filters": {
+      "filterButton": "Biletleri filtrele",
+      "panelTitle": "Filtreler",
+      "search": "Biletlerde ara",
+      "clearSearch": "Aramayı temizle",
+      "stage": "Aşama",
+      "tag": "Etiket",
+      "assignee": "Sorumlu",
+      "complexity": "Karmaşıklık",
+      "repo": "Depo",
+      "updated": "Güncelleme",
+      "anyTime": "Herhangi bir zaman",
+      "last24h": "Son 24 saat",
+      "last7d": "Son 7 gün",
+      "last30d": "Son 30 gün",
+      "customRange": "Özel aralık",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "searchTags": "Etiketlerde ara",
+      "searchPeople": "Sorumlularda ara",
+      "searchRepos": "Depolarda ara",
+      "noOptions": "Eşleşme yok",
+      "noMatch": "Bu filtrelere uyan bilet yok.",
+      "reset": "Filtreleri sıfırla",
+      "removeFilter": "Filtreyi kaldır: {{field}} {{value}}",
+      "showing_one": "{{total}} biletten {{shown}} tanesi gösteriliyor",
+      "showing_other": "{{total}} biletten {{shown}} tanesi gösteriliyor"
     },
     "stat": {
       "tickets_one": "ticket",

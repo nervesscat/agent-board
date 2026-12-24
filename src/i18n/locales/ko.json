@@ -1613,6 +1613,14 @@
     "cycle": "사이클 {{cycle}}",
     "unverified": "미검증"
   },
+  "runFacts": {
+    "unknown": "알 수 없음",
+    "requested": "요청됨",
+    "requestedAbout": "‘요청됨’ 설명",
+    "requestedInfo": "실행을 시작한 런처나 에이전트가 모델, 노력 수준 또는 CLI를 지정했습니다. 보드는 CLI 자체 기록에서 이를 읽지 않았습니다.",
+    "ranOn": "사용",
+    "runOn": "사용"
+  },
   "projectAgents": {
     "title": "팀",
     "text": "에이전트가 맡는 역할이에요. 티켓을 배정하면 해당 에이전트 전용이 돼요.",
@@ -1705,6 +1713,7 @@
   "projectSwitcher": {
     "project": "프로젝트",
     "select": "프로젝트 선택",
+    "all": "모든 프로젝트",
     "projects": "프로젝트",
     "repos_other": "저장소 {{count}}개",
     "tickets_other": "티켓 {{count}}개",
@@ -1909,6 +1918,7 @@
   },
   "projectNav": {
     "homeText": "모든 프로젝트를 한눈에: 확인이 필요한 것, 진행 중인 것, 오늘 완료한 것, 다음 할 일이에요.",
+    "homeProjectText": "이 프로젝트에서 나를 기다리는 일, 진행 중인 일, 오늘 끝난 일과 다음 일입니다.",
     "overviewText": "확인이 필요한 것, 진행 중인 것, 다음 할 일이에요.",
     "page": "프로젝트 페이지",
     "toggle": {
@@ -2521,6 +2531,33 @@
       "all": "전체",
       "blocked": "차단됨",
       "review": "리뷰 필요"
+    },
+    "filters": {
+      "filterButton": "티켓 필터",
+      "panelTitle": "필터",
+      "search": "티켓 검색",
+      "clearSearch": "검색 지우기",
+      "stage": "단계",
+      "tag": "태그",
+      "assignee": "담당자",
+      "complexity": "복잡도",
+      "repo": "저장소",
+      "updated": "업데이트",
+      "anyTime": "전체 기간",
+      "last24h": "최근 24시간",
+      "last7d": "최근 7일",
+      "last30d": "최근 30일",
+      "customRange": "직접 지정",
+      "from": "시작",
+      "to": "종료",
+      "searchTags": "태그 검색",
+      "searchPeople": "담당자 검색",
+      "searchRepos": "저장소 검색",
+      "noOptions": "일치 항목 없음",
+      "noMatch": "이 필터와 일치하는 티켓이 없습니다.",
+      "reset": "필터 초기화",
+      "removeFilter": "필터 제거: {{field}} {{value}}",
+      "showing_other": "{{total}}개 중 {{shown}}개 표시 중"
     },
     "stat": {
       "tickets_other": "티켓",

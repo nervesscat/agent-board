@@ -1745,6 +1745,14 @@
     "cycle": "cykl {{cycle}}",
     "unverified": "Niesprawdzone"
   },
+  "runFacts": {
+    "unknown": "Nieznany",
+    "requested": "zażądano",
+    "requestedAbout": "O „zażądano”",
+    "requestedInfo": "Program uruchamiający lub agent podał model, wysiłek albo CLI. Tablica nie odczytała tego z własnego zapisu CLI.",
+    "ranOn": "Działał na",
+    "runOn": "Działał na"
+  },
   "projectAgents": {
     "title": "Zespół",
     "text": "Role, w jakich pracują agenci. Przypisz zgłoszenie, aby zarezerwować je dla jednego z nich.",
@@ -1843,6 +1851,7 @@
   "projectSwitcher": {
     "project": "Projekt",
     "select": "Wybierz projekt",
+    "all": "Wszystkie projekty",
     "projects": "Projekty",
     "repos_one": "{{count}} repozytorium",
     "repos_other": "{{count}} repozytorium",
@@ -2071,6 +2080,7 @@
   },
   "projectNav": {
     "homeText": "Każdy projekt w skrócie: co czeka na ciebie, co jest w toku, co zrobiono dziś i co dalej.",
+    "homeProjectText": "Co czeka na Ciebie, co jest w toku, co zostało dziś zrobione i co jest dalej w tym projekcie.",
     "overviewText": "Co czeka na ciebie, co się rusza, co dalej.",
     "page": "Strona projektu",
     "toggle": {
@@ -2716,6 +2726,36 @@
       "all": "Wszystkie",
       "blocked": "Zablokowane",
       "review": "Do recenzji"
+    },
+    "filters": {
+      "filterButton": "Filtruj zgłoszenia",
+      "panelTitle": "Filtry",
+      "search": "Szukaj zgłoszeń",
+      "clearSearch": "Wyczyść wyszukiwanie",
+      "stage": "Etap",
+      "tag": "Tag",
+      "assignee": "Osoba odpowiedzialna",
+      "complexity": "Złożoność",
+      "repo": "Repozytorium",
+      "updated": "Zaktualizowano",
+      "anyTime": "Dowolny czas",
+      "last24h": "Ostatnie 24 godziny",
+      "last7d": "Ostatnie 7 dni",
+      "last30d": "Ostatnie 30 dni",
+      "customRange": "Własny zakres",
+      "from": "Od",
+      "to": "Do",
+      "searchTags": "Szukaj tagów",
+      "searchPeople": "Szukaj osób",
+      "searchRepos": "Szukaj repozytoriów",
+      "noOptions": "Brak dopasowań",
+      "noMatch": "Żadne zgłoszenie nie pasuje do tych filtrów.",
+      "reset": "Resetuj filtry",
+      "removeFilter": "Usuń filtr: {{field}} {{value}}",
+      "showing_one": "Pokazano {{shown}} z {{total}} zgłoszenia",
+      "showing_few": "Pokazano {{shown}} z {{total}} zgłoszeń",
+      "showing_many": "Pokazano {{shown}} z {{total}} zgłoszeń",
+      "showing_other": "Pokazano {{shown}} z {{total}} zgłoszeń"
     },
     "stat": {
       "tickets_one": "zgłoszenie",

@@ -1657,6 +1657,14 @@
     "cycle": "cycle {{cycle}}",
     "unverified": "Not verified"
   },
+  "runFacts": {
+    "unknown": "Unknown",
+    "requested": "requested",
+    "requestedAbout": "About requested",
+    "requestedInfo": "The launcher or the agent said what it ran on: its model, effort or CLI. The board has not read it from the CLI's own record.",
+    "ranOn": "Ran on",
+    "runOn": "Ran on"
+  },
   "projectAgents": {
     "title": "Team",
     "text": "The roles agents work as. Assign a ticket to reserve it for one.",
@@ -1751,6 +1759,7 @@
   "projectSwitcher": {
     "project": "Project",
     "select": "Select a project",
+    "all": "All projects",
     "projects": "Projects",
     "repos_one": "{{count}} repo",
     "repos_other": "{{count}} repos",
@@ -1963,6 +1972,7 @@
   },
   "projectNav": {
     "homeText": "Every project at a glance: what waits on you, what is in progress, what got done today and what is next.",
+    "homeProjectText": "What waits on you, what is in progress, what got done today and what is next in this project.",
     "overviewText": "What needs you, what is moving, what is next.",
     "page": "Project page",
     "toggle": {
@@ -2586,6 +2596,34 @@
       "all": "All",
       "blocked": "Blocked",
       "review": "Needs review"
+    },
+    "filters": {
+      "filterButton": "Filter tickets",
+      "panelTitle": "Filters",
+      "search": "Search tickets",
+      "clearSearch": "Clear search",
+      "stage": "Stage",
+      "tag": "Tag",
+      "assignee": "Assignee",
+      "complexity": "Complexity",
+      "repo": "Repository",
+      "updated": "Updated",
+      "anyTime": "Any time",
+      "last24h": "Last 24 hours",
+      "last7d": "Last 7 days",
+      "last30d": "Last 30 days",
+      "customRange": "Custom range",
+      "from": "From",
+      "to": "To",
+      "searchTags": "Search tags",
+      "searchPeople": "Search assignees",
+      "searchRepos": "Search repositories",
+      "noOptions": "No matches",
+      "noMatch": "No ticket matches these filters.",
+      "reset": "Reset filters",
+      "removeFilter": "Remove filter: {{field}} {{value}}",
+      "showing_one": "Showing {{shown}} of {{total}} ticket",
+      "showing_other": "Showing {{shown}} of {{total}} tickets"
     },
     "stat": {
       "tickets_one": "ticket",

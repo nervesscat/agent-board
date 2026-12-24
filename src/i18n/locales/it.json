@@ -1657,6 +1657,14 @@
     "cycle": "ciclo {{cycle}}",
     "unverified": "Non verificato"
   },
+  "runFacts": {
+    "unknown": "Sconosciuto",
+    "requested": "richiesto",
+    "requestedAbout": "Info su «richiesto»",
+    "requestedInfo": "Il lanciatore o l’agente ha indicato modello, sforzo o CLI usati. La board non li ha letti dal registro della CLI.",
+    "ranOn": "Eseguito con",
+    "runOn": "Eseguito con"
+  },
   "projectAgents": {
     "title": "Team",
     "text": "I ruoli con cui lavorano gli agenti. Assegna un ticket per riservarlo a uno di loro.",
@@ -1751,6 +1759,7 @@
   "projectSwitcher": {
     "project": "Progetto",
     "select": "Seleziona un progetto",
+    "all": "Tutti i progetti",
     "projects": "Progetti",
     "repos_one": "{{count}} repository",
     "repos_other": "{{count}} repository",
@@ -1963,6 +1972,7 @@
   },
   "projectNav": {
     "homeText": "Ogni progetto a colpo d'occhio: cosa aspetta te, cosa è in corso, cosa è stato fatto oggi e cosa viene dopo.",
+    "homeProjectText": "Cosa aspetta te, cosa è in corso, cosa è stato completato oggi e cosa viene dopo in questo progetto.",
     "overviewText": "Cosa serve a te, cosa si muove, cosa viene dopo.",
     "page": "Pagina del progetto",
     "toggle": {
@@ -2586,6 +2596,34 @@
       "all": "Tutti",
       "blocked": "Bloccati",
       "review": "Da rivedere"
+    },
+    "filters": {
+      "filterButton": "Filtra i ticket",
+      "panelTitle": "Filtri",
+      "search": "Cerca ticket",
+      "clearSearch": "Cancella la ricerca",
+      "stage": "Fase",
+      "tag": "Etichetta",
+      "assignee": "Responsabile",
+      "complexity": "Complessità",
+      "repo": "Repository",
+      "updated": "Aggiornato",
+      "anyTime": "Qualsiasi momento",
+      "last24h": "Ultime 24 ore",
+      "last7d": "Ultimi 7 giorni",
+      "last30d": "Ultimi 30 giorni",
+      "customRange": "Intervallo personalizzato",
+      "from": "Da",
+      "to": "A",
+      "searchTags": "Cerca etichette",
+      "searchPeople": "Cerca responsabili",
+      "searchRepos": "Cerca repository",
+      "noOptions": "Nessuna corrispondenza",
+      "noMatch": "Nessun ticket corrisponde a questi filtri.",
+      "reset": "Reimposta i filtri",
+      "removeFilter": "Rimuovi filtro: {{field}} {{value}}",
+      "showing_one": "Mostrato {{shown}} di {{total}} ticket",
+      "showing_other": "Mostrati {{shown}} di {{total}} ticket"
     },
     "stat": {
       "tickets_one": "ticket",

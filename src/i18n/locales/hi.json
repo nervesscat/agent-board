@@ -1657,6 +1657,14 @@
     "cycle": "चक्र {{cycle}}",
     "unverified": "सत्यापित नहीं"
   },
+  "runFacts": {
+    "unknown": "अज्ञात",
+    "requested": "अनुरोधित",
+    "requestedAbout": "“अनुरोधित” के बारे में",
+    "requestedInfo": "लॉन्चर या एजेंट ने मॉडल, प्रयास या CLI बताया। बोर्ड ने इसे CLI के अपने रिकॉर्ड से नहीं पढ़ा।",
+    "ranOn": "चला",
+    "runOn": "चला"
+  },
   "projectAgents": {
     "title": "टीम",
     "text": "वे भूमिकाएँ जिनमें एजेंट काम करते हैं। ticket किसी एक के लिए आरक्षित करने को उसे असाइन करें।",
@@ -1751,6 +1759,7 @@
   "projectSwitcher": {
     "project": "प्रोजेक्ट",
     "select": "प्रोजेक्ट चुनें",
+    "all": "सभी प्रोजेक्ट",
     "projects": "प्रोजेक्ट",
     "repos_one": "{{count}} रेपो",
     "repos_other": "{{count}} रेपो",
@@ -1963,6 +1972,7 @@
   },
   "projectNav": {
     "homeText": "हर प्रोजेक्ट एक नज़र में: किस पर आपकी बारी है, क्या जारी है, आज क्या पूरा हुआ और आगे क्या है।",
+    "homeProjectText": "इस प्रोजेक्ट में आपके सामने क्या है, क्या चल रहा है, आज क्या पूरा हुआ और आगे क्या है।",
     "overviewText": "किस पर आपकी बारी है, क्या चल रहा है, आगे क्या है।",
     "page": "प्रोजेक्ट पेज",
     "toggle": {
@@ -2586,6 +2596,34 @@
       "all": "सभी",
       "blocked": "अटके",
       "review": "रिव्यू चाहिए"
+    },
+    "filters": {
+      "filterButton": "टिकट फ़िल्टर करें",
+      "panelTitle": "फ़िल्टर",
+      "search": "टिकट खोजें",
+      "clearSearch": "खोज साफ़ करें",
+      "stage": "चरण",
+      "tag": "टैग",
+      "assignee": "ज़िम्मेदार",
+      "complexity": "जटिलता",
+      "repo": "रिपॉज़िटरी",
+      "updated": "अपडेट किया गया",
+      "anyTime": "कभी भी",
+      "last24h": "पिछले 24 घंटे",
+      "last7d": "पिछले 7 दिन",
+      "last30d": "पिछले 30 दिन",
+      "customRange": "कस्टम अवधि",
+      "from": "से",
+      "to": "तक",
+      "searchTags": "टैग खोजें",
+      "searchPeople": "ज़िम्मेदार खोजें",
+      "searchRepos": "रिपॉज़िटरी खोजें",
+      "noOptions": "कोई मिलान नहीं",
+      "noMatch": "इन फ़िल्टरों से कोई ticket मेल नहीं खाता।",
+      "reset": "फ़िल्टर रीसेट करें",
+      "removeFilter": "फ़िल्टर हटाएँ: {{field}} {{value}}",
+      "showing_one": "{{total}} में से {{shown}} ticket दिखाया जा रहा है",
+      "showing_other": "{{total}} में से {{shown}} ticket दिखाए जा रहे हैं"
     },
     "stat": {
       "tickets_one": "ticket",

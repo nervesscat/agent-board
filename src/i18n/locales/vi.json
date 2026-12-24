@@ -1613,6 +1613,14 @@
     "cycle": "chu kỳ {{cycle}}",
     "unverified": "Chưa được kiểm chứng"
   },
+  "runFacts": {
+    "unknown": "Không rõ",
+    "requested": "đã yêu cầu",
+    "requestedAbout": "Về “đã yêu cầu”",
+    "requestedInfo": "Trình khởi chạy hoặc tác tử cho biết mô hình, nỗ lực hoặc CLI đã dùng. Bảng chưa đọc điều này từ bản ghi riêng của CLI.",
+    "ranOn": "Chạy bằng",
+    "runOn": "Chạy bằng"
+  },
   "projectAgents": {
     "title": "Nhóm",
     "text": "Các vai trò mà agent đảm nhận. Giao một ticket để dành riêng nó cho một agent.",
@@ -1705,6 +1713,7 @@
   "projectSwitcher": {
     "project": "Dự án",
     "select": "Chọn dự án",
+    "all": "Tất cả dự án",
     "projects": "Dự án",
     "repos_other": "{{count}} repo",
     "tickets_other": "{{count}} ticket",
@@ -1909,6 +1918,7 @@
   },
   "projectNav": {
     "homeText": "Mọi dự án trong một cái nhìn: việc chờ bạn, việc đang làm, việc đã xong hôm nay và việc tiếp theo.",
+    "homeProjectText": "Những việc đang chờ bạn, việc đang làm, việc đã xong hôm nay và việc tiếp theo trong dự án này.",
     "overviewText": "Việc cần bạn, việc đang chạy, việc tiếp theo.",
     "page": "Trang dự án",
     "toggle": {
@@ -2521,6 +2531,33 @@
       "all": "Tất cả",
       "blocked": "Bị chặn",
       "review": "Cần review"
+    },
+    "filters": {
+      "filterButton": "Lọc ticket",
+      "panelTitle": "Bộ lọc",
+      "search": "Tìm ticket",
+      "clearSearch": "Xóa tìm kiếm",
+      "stage": "Giai đoạn",
+      "tag": "Thẻ",
+      "assignee": "Người phụ trách",
+      "complexity": "Độ phức tạp",
+      "repo": "Kho mã",
+      "updated": "Cập nhật",
+      "anyTime": "Mọi lúc",
+      "last24h": "24 giờ qua",
+      "last7d": "7 ngày qua",
+      "last30d": "30 ngày qua",
+      "customRange": "Khoảng tùy chọn",
+      "from": "Từ",
+      "to": "Đến",
+      "searchTags": "Tìm thẻ",
+      "searchPeople": "Tìm người phụ trách",
+      "searchRepos": "Tìm kho mã",
+      "noOptions": "Không có kết quả",
+      "noMatch": "Không có ticket nào khớp với bộ lọc này.",
+      "reset": "Đặt lại bộ lọc",
+      "removeFilter": "Bỏ bộ lọc: {{field}} {{value}}",
+      "showing_other": "Đang hiện {{shown}} trên {{total}} ticket"
     },
     "stat": {
       "tickets_other": "ticket",
