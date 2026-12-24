@@ -120,7 +120,7 @@ export const markdownReader = new Marked().use({
       // A picture that links somewhere is one picture with its address, not a link around text.
       const [picture] = token?.tokens ?? []
       if (!token || token.tokens?.length !== 1 || picture?.type !== 'image') return token
-      return { ...picture, type: 'image', raw: token.raw, link: token.href } as Tokens.Image
+      return { ...picture, type: 'image', raw: token.raw, link: token.href } as unknown as Tokens.Image
     },
   },
 }) as unknown as typeof marked
