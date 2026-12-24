@@ -99,6 +99,28 @@ describe('pnpm dev: the board’s data', () => {
     expect(fs.existsSync(path.join(tree, 'data', 'dev', 'board.db'))).toBe(false)
   })
 
+  it('copies again after a first copy stopped partway, rather than keeping what it made', () => {
+    const live = tmp('partial')
+    boardData(live)
+    // An upload the copy cannot read: the first run stops after the database and the first upload.
+    const locked = path.join(live, 'uploads', 'b.txt')
+    fs.writeFileSync(locked, 'locked')
+    fs.chmodSync(locked, 0o000)
+    const { tree } = checkouts(`DATA_DIR=${live}\n`)
+    try {
+      const first = pnpmDev(tree)
+      expect(first.status).not.toBe(0)
+      expect(fs.existsSync(path.join(tree, 'data', 'dev', 'board.db'))).toBe(false)
+    } finally {
+      fs.chmodSync(locked, 0o644)
+    }
+    const second = pnpmDev(tree)
+    expect(second.status, second.stdout + second.stderr).toBe(0)
+    expect(second.stdout).toContain('Copying the live data')
+    expect(fs.readFileSync(path.join(tree, 'data', 'dev', 'uploads', 'b.txt'), 'utf8')).toBe('locked')
+    expect(fs.readFileSync(path.join(tree, 'data', 'dev', 'uploads', 'a.txt'), 'utf8')).toBe('upload')
+  })
+
   it('copies from the checkout’s data folder when its .env sets no DATA_DIR', () => {
     const { main, tree } = checkouts('PORT=47100\n')
     boardData(path.join(main, 'data'))

@@ -74,13 +74,19 @@ const dev = path.join('data', 'dev')
 if (process.argv.includes('--fresh')) fs.rmSync(dev, { recursive: true, force: true })
 if (!fs.existsSync(path.join(dev, 'board.db')) && fs.existsSync(path.join(live, 'board.db'))) {
   console.log(`Copying the live data from ${live} into ${dev}...`)
-  fs.mkdirSync(dev, { recursive: true })
+  // The copy is made beside data/dev and moved into place once whole: a run stopped partway leaves no half
+  // copy there, so the next run copies again.
+  const staging = `${dev}.copying`
+  fs.rmSync(staging, { recursive: true, force: true })
+  fs.mkdirSync(staging, { recursive: true })
   // A backup, not a file copy: the live database is in WAL mode and may be open.
   const db = new Database(path.join(live, 'board.db'), { readonly: true })
-  await db.backup(path.join(dev, 'board.db'))
+  await db.backup(path.join(staging, 'board.db'))
   db.close()
   if (fs.existsSync(path.join(live, 'uploads')))
-    fs.cpSync(path.join(live, 'uploads'), path.join(dev, 'uploads'), { recursive: true })
+    fs.cpSync(path.join(live, 'uploads'), path.join(staging, 'uploads'), { recursive: true })
+  fs.rmSync(dev, { recursive: true, force: true })
+  fs.renameSync(staging, dev)
 }
 
 const copied = fs.existsSync(path.join(dev, 'board.db'))
