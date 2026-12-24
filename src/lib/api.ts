@@ -244,7 +244,8 @@ export const get = <T>(url: string) => request<T>(url, jsonInit('GET'))
 export const post = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('POST', body))
 export const patch = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('PATCH', body))
 export const put = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('PUT', body))
-export const del = <T>(url: string) => request<T>(url, jsonInit('DELETE'))
+// Goes through even as the page is closed: what was removed a moment before (undoable) is asked for then.
+export const del = <T>(url: string) => request<T>(url, { ...jsonInit('DELETE'), keepalive: true })
 
 /**
  * Sends a file; with `annotations`, the document the canvas drew on it, so the attachment keeps both

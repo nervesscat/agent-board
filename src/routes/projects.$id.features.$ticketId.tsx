@@ -158,6 +158,7 @@ import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, 
 import { scrolledAway } from '#/lib/scrolledAway'
 import { tickTask } from '#/lib/tasks'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { undoableDelete } from '#/lib/undoable'
 
 export const Route = createFileRoute('/projects/$id/features/$ticketId')({
   component: TicketPage,
@@ -1163,11 +1164,16 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
       }
     })
   }
+  const detachKey = ['ticket-detach', t.id]
   const detach = useMutation({
-    mutationFn: (attachmentId: number) => del(`/api/tickets/${t.id}/attachments/${attachmentId}`),
-    onSuccess: onChange,
+    mutationKey: detachKey,
+    mutationFn: (file: { id: number; name: string }) =>
+      undoableDelete(file.name, `/api/tickets/${t.id}/attachments/${file.id}`),
+    onSuccess: (gone) => (gone ? onChange() : undefined),
     onError,
   })
+  const detached = usePending<{ id: number }>(detachKey)
+  const attachments = t.attachments.filter((a) => !detached.some(({ id }) => id === a.id))
   // A picture opens the canvas before it is attached; the rest go straight on.
   const annotate = useAnnotations(accept)
   const drop = useFileDrop(annotate.add)
@@ -1296,11 +1302,11 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
           {tr('instructions.empty')}
         </button>
       )}
-      {t.attachments.length > 0 && (
+      {attachments.length > 0 && (
         <div className="mt-3 border-t pt-3">
-          <Attachments items={t.attachments} />
+          <Attachments items={attachments} />
           <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {t.attachments.map((a) => (
+            {attachments.map((a) => (
               <li key={a.id} className="inline-flex items-center gap-1">
                 <span className="max-w-48 truncate">{a.name}</span>
                 <Tip content={tr('ticketPage.removeNamed', { name: a.name })}>
@@ -1308,7 +1314,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
                     type="button"
                     aria-label={tr('ticketPage.removeNamed', { name: a.name })}
                     className="inline-flex size-6 items-center justify-center hover:text-destructive"
-                    onClick={() => detach.mutate(a.id)}
+                    onClick={() => detach.mutate({ id: a.id, name: a.name })}
                   >
                     <X className="size-3" />
                   </button>
@@ -1681,17 +1687,17 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }
   })
   const remove = useMutation({
     mutationKey: [...key, 'remove'],
-    mutationFn: (id: number) => del(`/api/tasks/${id}`),
-    onSuccess: onChange,
+    mutationFn: (task: { id: number; text: string }) => undoableDelete(task.text, `/api/tasks/${task.id}`),
+    onSuccess: (gone) => (gone ? onChange() : undefined),
     onError,
   })
   // What was typed, ticked and removed here shows at once, before the board has answered.
   const added = usePending<AddedTask>([...key, 'add'])
   const ticks = usePending<{ id: number; done: boolean }>([...key, 'tick'])
-  const removed = usePending<number>([...key, 'remove'])
+  const removed = usePending<{ id: number }>([...key, 'remove'])
   const tasks = ticks
     .reduce((list, v) => tickTask(list, v.id, v.done), t.tasks)
-    .filter((task) => !removed.some((id) => id === task.id || id === task.parentId))
+    .filter((task) => !removed.some(({ id }) => id === task.id || id === task.parentId))
   const doneOf = (list: TicketFull['tasks']) => list.filter((task) => task.done).length
   const progress = {
     done: t.progress.done + doneOf(tasks) - doneOf(t.tasks),
@@ -1814,7 +1820,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={() => remove.mutate(task.id)}
+                onClick={() => remove.mutate({ id: task.id, text: task.text })}
                 aria-label={tr('ticketPage.removeNamed', { name: task.text })}
               >
                 <X className="size-3.5 text-muted-foreground" />
@@ -3458,11 +3464,14 @@ function WorkspacesPanel({
   onChange: () => Promise<void>
 }) {
   const { t: tr } = useTranslation()
+  const key = ['ticket-workspaces', t.id]
   const remove = useMutation({
-    mutationFn: (id: number) => del(`/api/workspaces/${id}`),
-    onSuccess: onChange,
+    mutationKey: key,
+    mutationFn: (w: { id: number; name: string }) => undoableDelete(w.name, `/api/workspaces/${w.id}`),
+    onSuccess: (gone) => (gone ? onChange() : undefined),
     onError: (err: unknown) => toast.error(errorMessage(err)),
   })
+  const removed = usePending<{ id: number }>(key)
   return (
     <section className="rounded-lg border p-3">
       <h2 className="mb-2 text-sm font-medium">{tr('ticketPage.workspaces')}</h2>
@@ -3475,8 +3484,9 @@ function WorkspacesPanel({
         {tr(t.lanes.length > 0 ? 'ticketPage.workspacesDescLanes' : 'ticketPage.workspacesDesc')}
       </p>
       <ul className="space-y-2">
-        {(git?.workspaces ?? t.workspaces.map((w) => ({ ...w, info: null, worktree: null, lane: null }))).map(
-          (w) => (
+        {(git?.workspaces ?? t.workspaces.map((w) => ({ ...w, info: null, worktree: null, lane: null })))
+          .filter((w) => !removed.some(({ id }) => id === w.id))
+          .map((w) => (
             <li key={w.id} className="group text-sm">
               <div className="flex items-center gap-2">
                 <span className="font-medium">{w.name}</span>
@@ -3488,7 +3498,7 @@ function WorkspacesPanel({
                   <button
                     type="button"
                     className="ml-auto inline-flex size-6 items-center justify-center focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
-                    onClick={() => remove.mutate(w.id)}
+                    onClick={() => remove.mutate({ id: w.id, name: w.name })}
                     aria-label={tr('ticketPage.removeTask')}
                   >
                     <X className="size-3.5 text-muted-foreground" />
@@ -3519,8 +3529,7 @@ function WorkspacesPanel({
                 </Tip>
               )}
             </li>
-          ),
-        )}
+          ))}
       </ul>
       {t.workspaces.length === 0 && !git?.workspaces.length && (
         <p className="text-xs text-muted-foreground">{tr('ticketPage.noneYet')}</p>

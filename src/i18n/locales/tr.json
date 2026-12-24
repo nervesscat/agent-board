@@ -3432,5 +3432,8 @@
     "report": "Yazdıkların henüz gönderilmedi.",
     "files": "Eklediğin dosyalar henüz gönderilmedi.",
     "picture": "Görselin üzerine çizdiklerin ve yazdıkların henüz eklenmedi."
+  },
+  "undo": {
+    "removed": "Kaldırıldı: {{name}}"
   }
 }

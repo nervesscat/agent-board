@@ -3432,5 +3432,8 @@
     "report": "Was du geschrieben hast, ist noch nicht gepostet.",
     "files": "Die Dateien, die du hinzugefügt hast, sind noch nicht gesendet.",
     "picture": "Was du auf das Bild gezeichnet und geschrieben hast, ist noch nicht angehängt."
+  },
+  "undo": {
+    "removed": "Entfernt: {{name}}"
   }
 }

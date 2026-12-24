@@ -3434,5 +3434,8 @@
     "report": "Ce que vous avez écrit n’est pas encore publié.",
     "files": "Les fichiers que vous avez ajoutés ne sont pas encore envoyés.",
     "picture": "Ce que vous avez dessiné et écrit sur l’image n’est pas encore joint."
+  },
+  "undo": {
+    "removed": "Retiré : {{name}}"
   }
 }

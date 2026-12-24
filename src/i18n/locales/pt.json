@@ -3432,5 +3432,8 @@
     "report": "O que você escreveu ainda não foi publicado.",
     "files": "Os arquivos que você adicionou ainda não foram enviados.",
     "picture": "O que você desenhou e escreveu na imagem ainda não foi anexado."
+  },
+  "undo": {
+    "removed": "Removido: {{name}}"
   }
 }

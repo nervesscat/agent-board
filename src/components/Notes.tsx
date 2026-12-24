@@ -14,9 +14,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
-import { del, errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
+import { errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
 import { hasGitSide } from '#/lib/kinds'
+import { usePending } from '#/lib/pending'
 import { useProjects } from '#/lib/project'
+import { undoableDelete } from '#/lib/undoable'
 
 /**
  * The project's notes: the short facts the human and every agent must not rediscover (a command, a
@@ -58,7 +60,6 @@ export function Notes({ p }: { p: ProjectSummary }) {
     queryFn: () => get<ProjectNote[]>(`/api/projects/${projectId}/notes`),
     refetchInterval: 30_000,
   })
-  const notes = data ?? []
   // The examples are a developer's: a project of another kind is told what a note is, and shown none.
   const kinds = useProjects().data?.find((row) => row.id === projectId)?.kinds
   const examples = kinds !== undefined && hasGitSide(kinds)
@@ -82,11 +83,16 @@ export function Notes({ p }: { p: ProjectSummary }) {
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  const removing = ['note-remove', projectId]
   const remove = useMutation({
-    mutationFn: (noteId: number) => del<{ ok: true }>(`/api/projects/${projectId}/notes/${noteId}`),
-    onSuccess: changed,
+    mutationKey: removing,
+    mutationFn: (note: ProjectNote) =>
+      undoableDelete(note.label, `/api/projects/${projectId}/notes/${note.id}`),
+    onSuccess: (gone) => (gone ? changed() : undefined),
     onError: (err) => toast.error(errorMessage(err)),
   })
+  const removed = usePending<ProjectNote>(removing)
+  const notes = (data ?? []).filter((note) => !removed.some(({ id }) => id === note.id))
 
   const adding = writing[NEW] !== undefined
   const shown = notes.filter((note, i) => i < SHOWN || writing[note.id])
@@ -96,12 +102,12 @@ export function Notes({ p }: { p: ProjectSummary }) {
       key={note.id}
       note={note}
       fields={managing === inDialog ? writing[note.id] : undefined}
-      saving={change.isPending || remove.isPending}
+      saving={change.isPending}
       onWrite={(fields) => write(note.id, fields)}
       onStop={() => stop(note.id)}
       onSave={(input) => change.mutate({ noteId: note.id, ...input })}
       onPin={() => change.mutate({ noteId: note.id, pinned: !pinned(note) })}
-      onDelete={() => remove.mutate(note.id)}
+      onDelete={() => remove.mutate(note)}
     />
   )
   const newNote = adding && (

@@ -3345,5 +3345,8 @@
     "report": "Yang Anda tulis belum dikirim.",
     "files": "File yang Anda tambahkan belum dikirim.",
     "picture": "Tanda dan catatan Anda pada gambar belum dilampirkan."
+  },
+  "undo": {
+    "removed": "Dihapus: {{name}}"
   }
 }

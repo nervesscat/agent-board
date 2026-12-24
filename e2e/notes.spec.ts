@@ -73,7 +73,8 @@ test('the human adds, edits and deletes a note on the Overview, and the empty st
   await expect(notes(page)).toContainText(
     'A note is one short fact that every agent reads before working here',
   )
-  expect(await list(human, project.id)).toEqual([])
+  // The board is asked once the time to undo it has passed (e2e/undo.spec.ts).
+  await expect.poll(() => list(human, project.id)).toEqual([])
   await page.reload()
   await expect(notes(page)).toContainText(
     'A note is one short fact that every agent reads before working here',
@@ -107,7 +108,7 @@ test('the manage dialog lists every note and edits and deletes there; a pinned n
   // Delete one there: it leaves the dialog and the API.
   await dialog.getByRole('button', { name: 'Delete N5' }).click()
   await expect(dialog.getByRole('listitem').filter({ hasText: 'N5' })).toHaveCount(0)
-  expect((await list(human, project.id)).map((n) => n.label)).not.toContain('N5')
+  await expect.poll(async () => (await list(human, project.id)).map((n) => n.label)).not.toContain('N5')
 
   // Pin N4 from the card: it goes above every unpinned note, over the API and after a reload.
   await dialog.getByRole('button', { name: 'Close' }).click()

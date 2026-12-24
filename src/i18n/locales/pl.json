@@ -3609,5 +3609,8 @@
     "report": "To, co napisano, nie jest jeszcze opublikowane.",
     "files": "Dodane pliki nie zostały jeszcze wysłane.",
     "picture": "To, co narysowano i napisano na obrazie, nie jest jeszcze dołączone."
+  },
+  "undo": {
+    "removed": "Usunięto: {{name}}"
   }
 }
