@@ -3353,7 +3353,8 @@
   },
   "pageError": {
     "title": "Halaman ini berhenti bekerja",
-    "text": "Bagian papan lainnya tetap berfungsi. Muat ulang halaman ini. Jika terulang, salin detailnya untuk agen atau orang yang mengurus papan.",
+    "rest": "Bagian papan lainnya tetap berfungsi.",
+    "text": "Muat ulang halaman ini. Jika terulang, salin detailnya untuk agen atau orang yang mengurus papan.",
     "reload": "Muat ulang",
     "details": "Detail"
   }

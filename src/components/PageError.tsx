@@ -16,16 +16,19 @@ function detailsOf(error: unknown, href: string) {
 /**
  * What stands in place of a page that broke while it was drawn. The router catches the error where that page is, so
  * the top bar and the menu around it keep working: it says so, offers the page again and the way out, and keeps
- * what broke for whoever can repair it.
+ * what broke for whoever can repair it. `alone`: it was the top bar itself, so nothing around it is left to vouch for.
  */
-export function PageError({ error }: ErrorComponentProps) {
+export function PageError({ error, alone = false }: ErrorComponentProps & { alone?: boolean }) {
   const { t } = useTranslation()
   const href = useLocation({ select: (l) => l.href })
   return (
     <div role="alert" className="max-w-2xl space-y-4">
       <div>
         <h1 className="text-xl font-semibold tracking-tight">{t('pageError.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('pageError.text')}</p>
+        <p className="text-sm text-muted-foreground">
+          {!alone && `${t('pageError.rest')} `}
+          {t('pageError.text')}
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         {/* Loaded afresh, not drawn again: an old tab after an update needs the new page. */}

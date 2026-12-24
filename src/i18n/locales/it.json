@@ -3441,7 +3441,8 @@
   },
   "pageError": {
     "title": "Questa pagina ha smesso di funzionare",
-    "text": "Il resto della bacheca funziona ancora. Ricarica questa pagina. Se succede di nuovo, copia i dettagli per un agente o per chi si occupa della bacheca.",
+    "rest": "Il resto della bacheca funziona ancora.",
+    "text": "Ricarica questa pagina. Se succede di nuovo, copia i dettagli per un agente o per chi si occupa della bacheca.",
     "reload": "Ricarica",
     "details": "Dettagli"
   }

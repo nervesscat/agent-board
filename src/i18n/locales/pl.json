@@ -3620,7 +3620,8 @@
   },
   "pageError": {
     "title": "Ta strona przestała działać",
-    "text": "Reszta tablicy nadal działa. Wczytaj tę stronę ponownie. Jeśli to się powtórzy, skopiuj szczegóły dla agenta lub osoby, która opiekuje się tablicą.",
+    "rest": "Reszta tablicy nadal działa.",
+    "text": "Wczytaj tę stronę ponownie. Jeśli to się powtórzy, skopiuj szczegóły dla agenta lub osoby, która opiekuje się tablicą.",
     "reload": "Wczytaj ponownie",
     "details": "Szczegóły"
   }

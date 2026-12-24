@@ -77,7 +77,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   // The top bar itself broke: there is nothing around it to stand in.
   errorComponent: (props) => (
     <main className="mx-auto max-w-7xl p-4">
-      <PageError {...props} />
+      <PageError {...props} alone />
     </main>
   ),
 })

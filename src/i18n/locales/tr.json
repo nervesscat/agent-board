@@ -3441,7 +3441,8 @@
   },
   "pageError": {
     "title": "Bu sayfa çalışmayı durdurdu",
-    "text": "Panonun geri kalanı çalışıyor. Bu sayfayı yeniden yükle. Yine olursa ayrıntıları bir ajan ya da panoyla ilgilenen kişi için kopyala.",
+    "rest": "Panonun geri kalanı çalışıyor.",
+    "text": "Bu sayfayı yeniden yükle. Yine olursa ayrıntıları bir ajan ya da panoyla ilgilenen kişi için kopyala.",
     "reload": "Yeniden yükle",
     "details": "Ayrıntılar"
   }
