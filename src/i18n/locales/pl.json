@@ -3274,7 +3274,7 @@
   },
   "workflowReads": {
     "title": "Co czytają agenci",
-    "hint": "tekst, który get_workflow zwraca dla tego przepływu pracy",
+    "hint": "tekst, który agent dostaje dla tego przepływu",
     "textLabel": "Tekst przepływu pracy"
   },
   "workflowSelect": {
@@ -3285,7 +3285,7 @@
   },
   "workflowTags": {
     "title": "Tagi wybierające przepływ pracy",
-    "empty": "Żaden tag jeszcze nie wybiera przepływu pracy. Agenci ustawiają tę mapę przez set_workflow_tags: zgłoszenie z jednym z tagów i bez własnego przepływu pracy używa przepływu, na który wskazuje tag, a jeśli nie ma takiego, przepływu projektu.",
+    "empty": "Żaden tag nie wybiera jeszcze przepływu pracy. Poproś agenta o powiązanie tagu z jednym z nich: zgłoszenia z tym tagiem będą go używać, chyba że wskazują własny.",
     "tag": "Tag",
     "workflow": "Przepływ pracy",
     "notOne": "Nie jest jednym z przepływów pracy projektu"

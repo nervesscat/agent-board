@@ -3019,7 +3019,7 @@
   },
   "workflowReads": {
     "title": "智能体读到的内容",
-    "hint": "get_workflow 为此工作流返回的文本",
+    "hint": "智能体为此工作流收到的文本",
     "textLabel": "工作流文本"
   },
   "workflowSelect": {
@@ -3030,7 +3030,7 @@
   },
   "workflowTags": {
     "title": "用于选择工作流的标签",
-    "empty": "目前还没有标签选择工作流。智能体通过 set_workflow_tags 设置此映射：带有其中某个标签且没有自己工作流的 ticket，会跟随该标签对应的工作流，否则跟随项目的工作流。",
+    "empty": "目前还没有标签选择工作流。可以让智能体把某个标签关联到一个工作流：带有该标签的 ticket 就会遵循它，除非自己指定了别的。",
     "tag": "标签",
     "workflow": "工作流",
     "notOne": "不是本项目的工作流"

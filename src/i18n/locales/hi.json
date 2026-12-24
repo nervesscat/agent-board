@@ -3103,7 +3103,7 @@
   },
   "workflowReads": {
     "title": "एजेंट क्या पढ़ते हैं",
-    "hint": "वह टेक्स्ट जो get_workflow इस workflow के लिए देता है",
+    "hint": "इस workflow के लिए एजेंट को मिलने वाला टेक्स्ट",
     "textLabel": "Workflow टेक्स्ट"
   },
   "workflowSelect": {
@@ -3114,7 +3114,7 @@
   },
   "workflowTags": {
     "title": "वे टैग जो workflow चुनते हैं",
-    "empty": "अभी तक कोई टैग workflow नहीं चुनता। एजेंट set_workflow_tags से यह मैप सेट करते हैं: जिस ticket पर इनमें से कोई टैग हो और उसका अपना workflow न हो, वह टैग से जुड़े workflow को फ़ॉलो करता है, नहीं तो प्रोजेक्ट के workflow को।",
+    "empty": "अभी तक कोई टैग workflow नहीं चुनता। किसी एजेंट से एक टैग को workflow से जोड़ने को कहें: तब उस टैग वाले ticket वही workflow अपनाएँगे, जब तक उनका अपना न हो।",
     "tag": "टैग",
     "workflow": "workflow",
     "notOne": "प्रोजेक्ट के workflows में से नहीं है"

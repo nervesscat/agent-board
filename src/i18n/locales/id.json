@@ -3019,7 +3019,7 @@
   },
   "workflowReads": {
     "title": "Yang dibaca agen",
-    "hint": "teks yang disajikan get_workflow untuk alur kerja ini",
+    "hint": "teks yang diterima agen untuk alur kerja ini",
     "textLabel": "Teks alur kerja"
   },
   "workflowSelect": {
@@ -3030,7 +3030,7 @@
   },
   "workflowTags": {
     "title": "Tag yang memilih alur kerja",
-    "empty": "Belum ada tag yang memilih alur kerja. Agen mengatur peta ini lewat set_workflow_tags: tiket dengan salah satu tag dan tanpa alur kerja sendiri mengikuti alur kerja yang dipetakan tag itu, jika tidak, alur kerja proyek.",
+    "empty": "Belum ada tag yang memilih alur kerja. Minta agen menautkan sebuah tag ke salah satunya: tiket dengan tag itu lalu mengikuti alur kerja tersebut, kecuali punya sendiri.",
     "tag": "Tag",
     "workflow": "Alur kerja",
     "notOne": "Bukan salah satu alur kerja proyek"

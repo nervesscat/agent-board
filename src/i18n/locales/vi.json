@@ -3019,7 +3019,7 @@
   },
   "workflowReads": {
     "title": "Những gì agent đọc",
-    "hint": "văn bản get_workflow trả về cho quy trình này",
+    "hint": "văn bản agent nhận cho quy trình này",
     "textLabel": "Văn bản quy trình"
   },
   "workflowSelect": {
@@ -3030,7 +3030,7 @@
   },
   "workflowTags": {
     "title": "Thẻ chọn quy trình",
-    "empty": "Chưa có thẻ nào chọn quy trình. Agent đặt bảng này qua set_workflow_tags: ticket có một trong các thẻ và không có quy trình riêng sẽ theo quy trình mà thẻ trỏ tới, nếu không thì theo quy trình của dự án.",
+    "empty": "Chưa có thẻ nào chọn quy trình. Hãy nhờ một agent gắn thẻ với một quy trình: các ticket có thẻ đó sẽ theo quy trình này, trừ khi có quy trình riêng.",
     "tag": "Thẻ",
     "workflow": "Quy trình",
     "notOne": "Không thuộc quy trình của dự án"

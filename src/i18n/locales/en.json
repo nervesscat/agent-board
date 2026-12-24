@@ -3103,7 +3103,7 @@
   },
   "workflowReads": {
     "title": "What agents read",
-    "hint": "the text get_workflow serves for this workflow",
+    "hint": "the text an agent gets for this workflow",
     "textLabel": "Workflow text"
   },
   "workflowSelect": {
@@ -3114,7 +3114,7 @@
   },
   "workflowTags": {
     "title": "Tags that pick a workflow",
-    "empty": "No tag picks a workflow yet. Agents set this map through set_workflow_tags: a ticket with one of the tags and no workflow of its own follows the workflow the tag maps to, else the project's.",
+    "empty": "No tag picks a workflow yet. Ask an agent to link a tag to one: its tickets then follow that workflow, unless they name their own.",
     "tag": "Tag",
     "workflow": "Workflow",
     "notOne": "Not one of the project's workflows"

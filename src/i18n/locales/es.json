@@ -3105,7 +3105,7 @@
   },
   "workflowReads": {
     "title": "Lo que leen los agentes",
-    "hint": "el texto que sirve get_workflow para este flujo de trabajo",
+    "hint": "el texto que recibe un agente para este flujo de trabajo",
     "textLabel": "Texto del flujo de trabajo"
   },
   "workflowSelect": {
@@ -3116,7 +3116,7 @@
   },
   "workflowTags": {
     "title": "Etiquetas que eligen un flujo de trabajo",
-    "empty": "Ninguna etiqueta elige todavía un flujo de trabajo. Los agentes configuran este mapa con set_workflow_tags: un ticket con una de las etiquetas y sin flujo de trabajo propio sigue el flujo al que apunta la etiqueta; si no, el del proyecto.",
+    "empty": "Ninguna etiqueta elige todavía un flujo de trabajo. Pide a un agente que vincule una etiqueta con uno: sus tickets lo seguirán, salvo que indiquen uno propio.",
     "tag": "Etiqueta",
     "workflow": "Flujo de trabajo",
     "notOne": "No es uno de los flujos de trabajo del proyecto"

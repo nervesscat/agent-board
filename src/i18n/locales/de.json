@@ -3103,7 +3103,7 @@
   },
   "workflowReads": {
     "title": "Was Agents lesen",
-    "hint": "der Text, den get_workflow für diesen Workflow liefert",
+    "hint": "der Text, den ein Agent für diesen Workflow bekommt",
     "textLabel": "Workflow-Text"
   },
   "workflowSelect": {
@@ -3114,7 +3114,7 @@
   },
   "workflowTags": {
     "title": "Tags, die einen Workflow wählen",
-    "empty": "Noch kein Tag wählt einen Workflow. Agenten setzen diese Zuordnung über set_workflow_tags: Ein Ticket mit einem der Tags und ohne eigenen Workflow folgt dem Workflow, dem das Tag zugeordnet ist, sonst dem des Projekts.",
+    "empty": "Noch wählt kein Tag einen Workflow. Bitte einen Agent, ein Tag mit einem zu verknüpfen: Tickets mit diesem Tag folgen dann diesem Workflow, außer sie nennen einen eigenen.",
     "tag": "Tag",
     "workflow": "Workflow",
     "notOne": "Keiner der Workflows des Projekts"

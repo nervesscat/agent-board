@@ -3103,7 +3103,7 @@
   },
   "workflowReads": {
     "title": "Ajanların okuduğu",
-    "hint": "get_workflow'un bu iş akışı için sunduğu metin",
+    "hint": "bir ajanın bu iş akışı için aldığı metin",
     "textLabel": "İş akışı metni"
   },
   "workflowSelect": {
@@ -3114,7 +3114,7 @@
   },
   "workflowTags": {
     "title": "İş akışını seçen etiketler",
-    "empty": "Henüz hiçbir etiket bir iş akışı seçmiyor. Ajanlar bu eşleşmeyi set_workflow_tags ile ayarlar: etiketlerden biri olan ve kendi iş akışı olmayan bir ticket, etiketin eşleştiği iş akışını takip eder, yoksa projenin iş akışını.",
+    "empty": "Henüz hiçbir etiket bir iş akışı seçmiyor. Bir ajandan bir etiketi bir iş akışına bağlamasını iste: o etiketli ticket'lar, kendi iş akışları yoksa, onu izler.",
     "tag": "Etiket",
     "workflow": "İş akışı",
     "notOne": "Projenin iş akışlarından biri değil"

@@ -3105,7 +3105,7 @@
   },
   "workflowReads": {
     "title": "Ce que lisent les agents",
-    "hint": "le texte que renvoie get_workflow pour ce workflow",
+    "hint": "le texte qu’un agent reçoit pour ce workflow",
     "textLabel": "Texte du workflow"
   },
   "workflowSelect": {
@@ -3116,7 +3116,7 @@
   },
   "workflowTags": {
     "title": "Étiquettes qui choisissent un workflow",
-    "empty": "Aucune étiquette ne choisit encore de workflow. Les agents définissent cette correspondance avec set_workflow_tags : un ticket avec l’une des étiquettes et sans workflow propre suit le workflow auquel l’étiquette correspond, sinon celui du projet.",
+    "empty": "Aucune étiquette ne choisit encore de workflow. Demandez à un agent d’en associer une à un workflow : ses tickets le suivront, sauf s’ils en nomment un autre.",
     "tag": "Étiquette",
     "workflow": "Workflow",
     "notOne": "Ne fait pas partie des workflows du projet"
