@@ -2799,23 +2799,32 @@ function openThreads(
     if (opts.discussion && last.parentType === 'ticket' && decisions.has(last.id)) continue
     if (last.parentType === 'ticket' && answeredHere.has(last.id)) continue
     const spoke = list.some((c) => isMe(c.author))
-    if (!isMe(last.author) && (spoke || subject.owners.some(isMe))) {
+    const named = mentions(last.body)
+    const lower = (s: string) => s.toLowerCase()
+    // A project agent the last word names, other than the connected one and the one who wrote it, is asked whoever
+    // the post is by: a mention wins over an agent that only spoke there or owns the post.
+    const mentioned = opts.agents
+      ? agents.find(
+          (a) => named.includes(lower(a.name)) && !isMe(a.name) && lower(last.author) !== lower(a.name),
+        )
+      : undefined
+    if (!isMe(last.author) && (spoke || subject.owners.some(isMe)) && !mentioned) {
       if (wanted()) out.push(entry(isMe, null))
       continue
     }
     if (!opts.agents) continue
     // Else it may wait on one of the project's agents: mentioned last, or it spoke there, or it is its subject.
-    const named = mentions(last.body)
-    const lower = (s: string) => s.toLowerCase()
-    const agent = agents.find((a) => {
-      const n = lower(a.name)
-      if (lower(last.author) === n) return false
-      return (
-        named.includes(n) ||
-        list.some((c) => lower(c.author) === n) ||
-        subject.owners.some((o) => lower(o) === n)
-      )
-    })
+    const agent =
+      mentioned ??
+      agents.find((a) => {
+        const n = lower(a.name)
+        if (lower(last.author) === n) return false
+        return (
+          named.includes(n) ||
+          list.some((c) => lower(c.author) === n) ||
+          subject.owners.some((o) => lower(o) === n)
+        )
+      })
     if (agent && wanted()) out.push(entry((name) => name === agent.name, agent.name))
   }
   return out.sort((a, b) => b.last.createdAt.localeCompare(a.last.createdAt))

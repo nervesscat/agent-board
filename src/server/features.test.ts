@@ -2349,3 +2349,43 @@ describe('the replies of a deleted ticket or project', () => {
     expect(db.select().from(schema.projects).where(eq(schema.projects.id, big)).all()).toEqual([])
   }, 120000)
 })
+
+describe('a reply that asks an agent by its name', () => {
+  let pid: number
+  beforeAll(async () => {
+    const { db, schema } = await import('#/db')
+    pid = db.insert(schema.projects).values({ name: 'ask by name' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: pid, name: 'app', repoPath: '/r/ask' }).run()
+    const agents = await import('./projectAgents')
+    agents.createAgent(pid, { name: 'Builder' }, 'enrique')
+    agents.createAgent(pid, { name: 'Writer' }, 'enrique')
+  })
+
+  it('gives the thread to the agent the reply names, not to an earlier agent that owns the post', () => {
+    const t = features.createTicket(pid, { title: 'docs' }, 'enrique')
+    // codex posts as Builder: Builder owns the post, and comes first by name.
+    const post = features.postUpdate(t.id, 'built the form', [], 'codex', { as: 'Builder' })
+    features.addComment(
+      { parentType: 'update', parentId: post.id, body: '@Writer please write the docs for this' },
+      'enrique',
+    )
+    expect(features.listOpenThreads(pid, 'codex').filter((th) => th.parentId === post.id)).toMatchObject([
+      { parentType: 'update', parentId: post.id, as: 'Writer', last: { author: 'enrique' } },
+    ])
+  })
+
+  it('gives a reply under a post the connected agent made as itself to the agent it names', () => {
+    const t = features.createTicket(pid, { title: 'own post' }, 'enrique')
+    const own = features.postUpdate(t.id, 'my own note', [], 'codex')
+    features.addComment({ parentType: 'update', parentId: own.id, body: '@Writer over to you' }, 'enrique')
+    expect(features.listOpenThreads(pid, 'codex').filter((th) => th.parentId === own.id)).toMatchObject([
+      { as: 'Writer' },
+    ])
+    // A reply that names no agent under the connected agent's own post stays its own, as before.
+    const plain = features.postUpdate(t.id, 'another note', [], 'codex')
+    features.addComment({ parentType: 'update', parentId: plain.id, body: 'thanks' }, 'enrique')
+    expect(features.listOpenThreads(pid, 'codex').filter((th) => th.parentId === plain.id)).toMatchObject([
+      { as: null },
+    ])
+  })
+})
