@@ -8,7 +8,7 @@
 //   pnpm move-uploads --delete-local  # copy, then remove each checked local file
 //   pnpm move-uploads --dry-run       # say what would happen
 //
-// Reads S3_* and DATA_DIR from the environment or .env, like the board.
+// Reads S3_* and DATA_DIR from the environment or .env, like the board (a ~ in DATA_DIR is the home folder).
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -22,24 +22,21 @@ import {
 } from '@aws-sdk/client-s3'
 import Database from 'better-sqlite3'
 
+import { homePath, readDotenv } from './dotenv.mjs'
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
 const args = new Set(process.argv.slice(2))
 const dryRun = args.has('--dry-run')
 const deleteLocal = args.has('--delete-local')
 
+// The board's .env, read as the board reads it (dotenv.mjs): quotes, inline comments and ${NAME} expanded.
+const dotenv = readDotenv()
 function env(key, fallback = '') {
-  if (process.env[key]) return process.env[key]
-  const line = fs.existsSync('.env')
-    ? fs
-        .readFileSync('.env', 'utf8')
-        .split(/\r?\n/)
-        .find((l) => l.startsWith(`${key}=`))
-    : undefined
-  return line?.slice(key.length + 1).trim() || fallback
+  return process.env[key] || dotenv[key] || fallback
 }
 
-const dataDir = path.resolve(env('DATA_DIR', './data'))
+const dataDir = path.resolve(homePath(env('DATA_DIR', './data')))
 const bucket = env('S3_BUCKET')
 if (!bucket) {
   console.error(
