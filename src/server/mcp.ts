@@ -382,16 +382,11 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         return fail(err)
       }
     }) as unknown as ToolCallback<S & { agentName: typeof AGENT_NAME }>
-    server.registerTool(
-      name,
-      {
-        description: shownDescription,
-        inputSchema: strict
-          ? z.object({ ...shownShape, agentName: AGENT_NAME }).strict()
-          : { ...shownShape, agentName: AGENT_NAME },
-      },
-      cb,
-    )
+    const registered = { ...shownShape, agentName: AGENT_NAME }
+    // The SDK takes a strict object or a raw shape alike (the same parameters either way); the cast only keeps the
+    // handler's argument type, which the shape gives.
+    const inputSchema = strict ? (z.object(registered).strict() as unknown as typeof registered) : registered
+    server.registerTool(name, { description: shownDescription, inputSchema }, cb)
   }
 
   tool(
