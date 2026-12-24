@@ -73,7 +73,7 @@ export function Notes({ p }: { p: ProjectSummary }) {
       key={note.id}
       note={note}
       saving={change.isPending || remove.isPending}
-      onSave={(input) => change.mutate({ noteId: note.id, ...input })}
+      onSave={(input) => change.mutateAsync({ noteId: note.id, ...input })}
       onPin={() => change.mutate({ noteId: note.id, pinned: !pinned(note) })}
       onDelete={() => remove.mutate(note.id)}
     />
@@ -177,7 +177,7 @@ function NoteRow({
 }: {
   note: ProjectNote
   saving: boolean
-  onSave: (input: { label: string; body: string }) => void
+  onSave: (input: { label: string; body: string }) => Promise<unknown>
   onPin: () => void
   onDelete: () => void
 }) {
@@ -190,8 +190,13 @@ function NoteRow({
           label={note.label}
           body={note.body}
           busy={saving}
-          onSubmit={(input) => {
-            onSave(input)
+          onSubmit={async (input) => {
+            // The form closes once the save is answered: a save that fails keeps the text, so Save can be pressed again.
+            try {
+              await onSave(input)
+            } catch {
+              return
+            }
             setEditing(false)
           }}
           onCancel={() => setEditing(false)}

@@ -359,7 +359,12 @@ function TicketPage() {
   const sections: Record<AreaId<'ticket.main'>, ReactNode> = {
     'ticket.instructions': (
       <div id="instructions" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <Instructions key={t.id} t={t} onSave={(body) => save({ body })} onChange={invalidate} />
+        <Instructions
+          key={t.id}
+          t={t}
+          onSave={(body) => update.mutateAsync({ body, ticketId: String(t.id) })}
+          onChange={invalidate}
+        />
       </div>
     ),
     'ticket.tasks': <Tasks t={t} onChange={invalidate} />,
@@ -1035,7 +1040,7 @@ function Instructions({
   onChange,
 }: {
   t: TicketFull
-  onSave: (body: string) => void
+  onSave: (body: string) => Promise<unknown>
   onChange: () => void
 }) {
   const { t: tr } = useTranslation()
@@ -1079,8 +1084,15 @@ function Instructions({
     setBody(t.body)
     setEditing(true)
   }
-  const save = () => {
-    if (body !== t.body) onSave(body)
+  // The editor closes once the save is answered: a save that fails keeps the text, so Save can be pressed again.
+  const save = async () => {
+    if (body !== t.body) {
+      try {
+        await onSave(body)
+      } catch {
+        return
+      }
+    }
     setEditing(false)
   }
   return (
