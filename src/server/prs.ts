@@ -845,10 +845,13 @@ async function applyRepoPrs(
       db.update(schema.prs).set(set).where(eq(schema.prs.id, row.id)).run()
       changes.push({ repo, before: row, after })
     } else db.update(schema.prs).set({ fetchedAt }).where(eq(schema.prs.id, row.id)).run()
-    return { after, changed }
+    return { after, changed, wasMerged: !!row.mergedAt }
   })
   const gone = goneNow.filter((g) => g.changed).map((g) => g.after)
   left.push(...gone)
+  // A PR that left the lists merged, and no search listed it: its merge is on its tickets' timelines, as the
+  // merges the searches see are (noteMergeEvent). Only the first time the board sees it merged.
+  for (const g of goneNow) if (g.changed && !g.wasMerged && g.after.mergedAt) noteMergeEvent(repo, g.after)
   for (const row of [...merged, ...gone.filter((row) => row.mergedAt)]) stampMergeTime(repo, row)
   // A branch whose open PR ended (merged, or closed without a merge) no longer holds its tickets: the merged
   // PRs on it stamp them now, since no refresh would stamp a merged PR the board stored before. A PR GitHub

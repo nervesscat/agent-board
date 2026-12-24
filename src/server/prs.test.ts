@@ -32,6 +32,9 @@ function gitCheckout(origin?: string) {
   if (origin) execFileSync('git', ['-C', dir, 'remote', 'add', 'origin', origin])
   return dir
 }
+
+// The merge time GitHub gives a PR a refresh asks about (a PR that left the lists).
+let mergedAts: Record<number, string> = {}
 // A checkout whose next search waits for its promise, once: a test holds one refresh's read while another runs.
 let holdNext = new Map<string, Promise<void>>()
 // How many searches each checkout has had.
@@ -63,7 +66,7 @@ vi.mock('./git', async (original) => {
     prStateOf: async (_repoPath: string, number: number) => {
       // GitHub's answer about a PR that left the queue: held back while a test says so.
       if (stateHold) await stateHold
-      return states[number] ? { state: states[number]!, mergedAt: null } : null
+      return states[number] ? { state: states[number]!, mergedAt: mergedAts[number] ?? null } : null
     },
   }
 })
@@ -80,6 +83,7 @@ afterEach(() => {
   stateHold = null
   states = {}
   githubNames = {}
+  mergedAts = {}
   vi.useRealTimers()
 })
 
@@ -835,6 +839,32 @@ describe('the queue', () => {
     })
     const queue = await prs.listPrs(projectId, { refresh: true })
     expect(queue.map((p) => p.number)).toEqual([1])
+  })
+
+  it('records the merge of a PR that left the queue unseen on its ticket timeline, once, as the merges seen in the lists', async () => {
+    const features = await import('./features')
+    const workTimeline = await import('./workTimeline')
+    const { projectId } = await queueProject('merge-event-left-queue')
+    const mine = features.createTicket(projectId, { title: 'mine', prNumber: 1 }, 'claude')
+    const ana = features.createTicket(projectId, { title: "ana's", prNumber: 2 }, 'claude')
+    const closed = features.createTicket(projectId, { title: 'closed', prNumber: 3 }, 'claude')
+    found = [ghPr(1), theirs(2), ghPr(3)]
+    await prs.refreshPrs(projectId)
+    // Two merged and one closed, and no search lists them any more: GitHub's state for each is all the refresh learns.
+    found = []
+    const mergedAt = new Date().toISOString()
+    states = { 1: 'MERGED', 2: 'MERGED', 3: 'CLOSED' }
+    mergedAts = { 1: mergedAt, 2: mergedAt }
+    await prs.refreshPrs(projectId)
+    await prs.refreshPrs(projectId)
+    const merges = (ticketId: number) =>
+      workTimeline
+        .ticketTimeline(ticketId)
+        .events.filter((e) => e.kind === 'merge')
+        .map((e) => e.note)
+    expect(merges(mine.id)).toEqual(['PR #1 merged'])
+    expect(merges(ana.id)).toEqual(['PR #2 merged'])
+    expect(merges(closed.id)).toEqual([])
   })
 
   it('says a repo folder that is gone is gone, not that gh is missing', async () => {
