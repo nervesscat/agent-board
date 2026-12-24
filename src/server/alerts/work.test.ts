@@ -957,6 +957,31 @@ describe('33: work only on this machine', () => {
     expect(await check('work-only-here', pid, 6 * HOUR)).toEqual([])
   })
 
+  it('judges a merged ticket against its own base when another ticket on another base shares its branch', async () => {
+    const repoPath = checkout()
+    branchWithCommit(repoPath, 'feat/shared')
+    git(repoPath, 'push', '-q', 'origin', 'feat/shared')
+    git(repoPath, 'merge', '-q', '--no-ff', '-m', 'merge feat/shared', 'feat/shared')
+    git(repoPath, 'push', '-q', 'origin', 'main')
+    git(repoPath, 'push', '-q', 'origin', '--delete', 'feat/shared')
+    const pid = newProject()
+    const repo = repoOf(pid, repoPath)
+    // Merged into main and gone from origin; a lane on the same branch, on a base that is not there (the
+    // later ticket, so its base was the one the map kept).
+    const merged = ticket(pid, {
+      status: 'review',
+      repoId: repo.id,
+      branch: 'feat/shared',
+      baseBranch: 'main',
+    })
+    ticket(pid, { status: 'review', repoId: repo.id, branch: 'feat/shared', baseBranch: 'release' })
+
+    expect(await check('work-only-here', pid)).toEqual([])
+    push.dropListings(repoPath)
+    const found = await check('work-only-here', pid, work.UNPUSHED_HOURS * HOUR + 5 * MIN)
+    expect(found.map((a) => a.subject)).not.toContain(String(merged.id))
+  })
+
   it('keeps the original start through a read git could not answer', async () => {
     const repoPath = checkout()
     branchWithCommit(repoPath, 'feat/flaky')

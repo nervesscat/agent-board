@@ -8,7 +8,7 @@ import { today } from '../daily'
 import { decide, getPost, postUpdate } from '../features'
 import { notFound } from '../http'
 import { getPr, prForTicket, setPrHold } from '../prs'
-import { pushStates, unpushed } from '../push'
+import { type Push, pushStates, unpushed } from '../push'
 import { ticketRepo } from '../repos'
 import { readReportSettings } from '../reports'
 import { kindOf, listStages, startStage } from '../stages'
@@ -630,13 +630,22 @@ const onlyHere: AlertType = {
     const keep = new Set<string>()
     const found: AlertCandidate[] = []
     for (const { repoPath, tickets: here } of byRepo.values()) {
-      const states = await pushStates(
-        repoPath,
-        here.map((t) => t.branch),
-        new Map(here.map((t) => [t.branch, t.baseBranch])),
+      // A branch can serve tickets on other bases (a lane on its ticket's branch): each base is read on its own.
+      const bases = [...new Set(here.map((t) => t.baseBranch))]
+      const pushes = new Map<number, Push>()
+      await Promise.all(
+        bases.map(async (base) => {
+          const onBase = here.filter((t) => t.baseBranch === base)
+          const states = await pushStates(
+            repoPath,
+            onBase.map((t) => t.branch),
+            new Map(onBase.map((t) => [t.branch, base])),
+          )
+          for (const t of onBase) pushes.set(t.id, states.get(t.branch)!)
+        }),
       )
       for (const t of here) {
-        const push = states.get(t.branch)
+        const push = pushes.get(t.id)
         const key = `${projectId}:${t.id}:${t.branch}`
         const known = unpushedSince.get(key)
         // Git could not say (a transient failure): no information, so the clock and the alert stay as they were.
