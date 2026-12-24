@@ -1972,7 +1972,7 @@
   },
   "projectNav": {
     "homeText": "Tüm projeler bir bakışta: seni bekleyenler, süren işler, bugün biten işler ve sıradakiler.",
-    "homeProjectText": "Bu projede sizi bekleyenler, devam edenler, bugün tamamlananlar ve sırada ne olduğu.",
+    "homeProjectText": "Bu projede seni bekleyenler, süren işler, bugün biten işler ve sıradakiler.",
     "overviewText": "Seni bekleyenler, ilerleyenler, sıradakiler.",
     "page": "Proje sayfası",
     "toggle": {
@@ -2598,9 +2598,9 @@
       "review": "İnceleme bekleyen"
     },
     "filters": {
-      "filterButton": "Biletleri filtrele",
+      "filterButton": "ticket'ları filtrele",
       "panelTitle": "Filtreler",
-      "search": "Biletlerde ara",
+      "search": "ticket'larda ara",
       "clearSearch": "Aramayı temizle",
       "stage": "Aşama",
       "tag": "Etiket",
@@ -2619,11 +2619,11 @@
       "searchPeople": "Sorumlularda ara",
       "searchRepos": "Depolarda ara",
       "noOptions": "Eşleşme yok",
-      "noMatch": "Bu filtrelere uyan bilet yok.",
+      "noMatch": "Bu filtrelere uyan ticket yok.",
       "reset": "Filtreleri sıfırla",
       "removeFilter": "Filtreyi kaldır: {{field}} {{value}}",
-      "showing_one": "{{total}} biletten {{shown}} tanesi gösteriliyor",
-      "showing_other": "{{total}} biletten {{shown}} tanesi gösteriliyor"
+      "showing_one": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor",
+      "showing_other": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor"
     },
     "stat": {
       "tickets_one": "ticket",

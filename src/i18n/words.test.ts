@@ -13,6 +13,7 @@ const NOT_OURS: Record<string, RegExp> = {
   mr: /तिकीट|तिकिट|प्रकल्प/,
   ta: /முகவர்|டிக்கெட்/,
   te: /టికెట్|టిక్కెట్/,
+  tr: /bilet/i,
   vi: /tác nhân/i,
   zh: /工单|代理/,
 }

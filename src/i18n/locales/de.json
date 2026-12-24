@@ -1972,7 +1972,7 @@
   },
   "projectNav": {
     "homeText": "Alle Projekte auf einen Blick: was auf dich wartet, was in Arbeit ist, was heute erledigt wurde und was als Nächstes kommt.",
-    "homeProjectText": "Was auf Sie wartet, was läuft, was heute fertig wurde und was als Nächstes kommt, in diesem Projekt.",
+    "homeProjectText": "Was in diesem Projekt auf dich wartet, was in Arbeit ist, was heute erledigt wurde und was als Nächstes kommt.",
     "overviewText": "Was dich braucht, was sich bewegt, was als Nächstes kommt.",
     "page": "Projektseite",
     "toggle": {

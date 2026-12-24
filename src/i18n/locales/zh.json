@@ -1617,7 +1617,7 @@
     "unknown": "未知",
     "requested": "已请求",
     "requestedAbout": "关于“已请求”",
-    "requestedInfo": "启动程序或代理指定了模型、强度或 CLI，看板尚未从 CLI 自身的运行记录中读取。",
+    "requestedInfo": "启动程序或智能体指定了模型、强度或 CLI，看板尚未从 CLI 自身的运行记录中读取。",
     "ranOn": "使用",
     "runOn": "使用"
   },

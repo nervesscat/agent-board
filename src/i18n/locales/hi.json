@@ -2598,9 +2598,9 @@
       "review": "रिव्यू चाहिए"
     },
     "filters": {
-      "filterButton": "टिकट फ़िल्टर करें",
+      "filterButton": "ticket फ़िल्टर करें",
       "panelTitle": "फ़िल्टर",
-      "search": "टिकट खोजें",
+      "search": "ticket खोजें",
       "clearSearch": "खोज साफ़ करें",
       "stage": "चरण",
       "tag": "टैग",
