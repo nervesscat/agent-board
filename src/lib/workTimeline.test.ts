@@ -192,6 +192,72 @@ describe('buildTimeline', () => {
     expect(spans.find((s) => s.id === briefed.id)!.runRef).toBe(h.id)
   })
 
+  it('keeps the time worked in a stage that was deleted later: the move says what the stage was', () => {
+    // The stage Building is gone from the project; its move in was stored as active, and that is what counts.
+    const span = event('span_start', '10:00', { phase: 'build' })
+    const events = [
+      event('stage', '09:00', { toStage: 'todo', toKind: 'open' }),
+      event('stage', '09:30', { fromStage: 'todo', toStage: 'building', fromKind: 'open', toKind: 'active' }),
+      span,
+      ...[
+        '10:05',
+        '10:10',
+        '10:15',
+        '10:20',
+        '10:25',
+        '10:30',
+        '10:35',
+        '10:40',
+        '10:45',
+        '10:50',
+        '10:55',
+        '11:00',
+      ].map((time) => event('heartbeat', time)),
+      event('span_end', '11:00', { refId: span.id }),
+      event('stage', '11:00', {
+        fromStage: 'building',
+        toStage: 'review',
+        fromKind: 'active',
+        toKind: 'review',
+      }),
+    ]
+    const deleted = stages.filter((s) => s.key !== 'building')
+    const t = buildTimeline(events, {
+      now: ms('12:00'),
+      stages: deleted,
+      ticket: ticket({ status: 'review' }),
+    })
+    expect(t.totals.workingMs).toBe(60 * MIN)
+  })
+
+  it('counts a stage by the kind it had at the move, when its kind was changed later', () => {
+    const span = event('span_start', '10:00', { phase: 'build' })
+    const beats = ['10:10', '10:20', '10:30', '10:40', '10:50', '11:00'].map((time) =>
+      event('heartbeat', time),
+    )
+    const events = [
+      event('stage', '09:00', { toStage: 'todo', toKind: 'open' }),
+      event('stage', '09:30', { fromStage: 'todo', toStage: 'building', fromKind: 'open', toKind: 'active' }),
+      span,
+      ...beats,
+      event('span_end', '11:00', { refId: span.id }),
+      event('stage', '11:00', {
+        fromStage: 'building',
+        toStage: 'review',
+        fromKind: 'active',
+        toKind: 'review',
+      }),
+    ]
+    // Building is still a stage, but now a review one.
+    const changed = stages.map((s) => (s.key === 'building' ? { ...s, kind: 'review' as const } : s))
+    const t = buildTimeline(events, {
+      now: ms('12:00'),
+      stages: changed,
+      ticket: ticket({ status: 'review' }),
+    })
+    expect(t.totals.workingMs).toBe(60 * MIN)
+  })
+
   it('builds the fixture from events, closing spans and waits by their start', () => {
     const a = event('span_start', '10:00', { phase: 'build' })
     const b = event('span_start', '10:30', { phase: 'review', round: 2, agent: 'reviewer' })

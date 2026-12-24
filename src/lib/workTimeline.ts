@@ -30,6 +30,8 @@ export type TimelineEvent = {
   note: string
   fromStage: string
   toStage: string
+  /** On a stage event: the kind of the stage it moved to, taken at the move ('' on the moves stored before it was kept). */
+  toKind?: string
   at: string
   /** On a span start or a hand-off: the run's facts (see RunFacts); left out on the other kinds. */
   model?: string
@@ -329,6 +331,9 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const now = +o.now
   const sorted = [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id)
   const kindOfKey = (key: string) => o.stages.find((s) => s.key === key)?.kind
+  // A move's stage kind is the one taken at the move, so a stage deleted or changed later still counts as it was;
+  // only a move stored without one reads the project's stages as they are now.
+  const kindOfMove = (e: TimelineEvent) => e.toKind || kindOfKey(e.toStage)
   const nameOfKey = (key: string) => o.stages.find((s) => s.key === key)?.name
   // A status no stage has any more reads as the first stage, as everywhere on the board.
   const ticketKind = kindOfKey(o.ticket.status) ?? o.stages[0]?.kind ?? 'open'
@@ -361,7 +366,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   ].sort((a, b) => a.t - b.t)
   // Open work runs to now only in an active stage, unarchived, with the lease live and a signal since the
   // ticket last left one. Otherwise it closes at the last signal, not at the move that took it out.
-  const leftActive = sorted.filter((e) => e.kind === 'stage' && kindOfKey(e.toStage) !== 'active').at(-1)
+  const leftActive = sorted.filter((e) => e.kind === 'stage' && kindOfMove(e) !== 'active').at(-1)
   const running =
     ticketKind === 'active' &&
     !o.ticket.archivedAt &&
@@ -420,7 +425,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // no longer has is not blocked, and nothing before the first recorded move counts.
   const stretchesIn = (kind: StageKind) =>
     stageMoves.flatMap((e, i) => {
-      if (kindOfKey(e.toStage) !== kind || endMs === null) return []
+      if (kindOfMove(e) !== kind || endMs === null) return []
       const next = stageMoves[i + 1]
       const b = next ? Date.parse(next.at) : endMs
       return b > Date.parse(e.at) ? [{ start: e.at, end: iso(b), name: nameOfKey(e.toStage) }] : []
@@ -467,7 +472,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const awayFromActive: Interval[] = []
   let leftAt: number | null = null
   for (const e of stageMoves) {
-    const active = kindOfKey(e.toStage) === 'active'
+    const active = kindOfMove(e) === 'active'
     if (!active && leftAt === null) leftAt = Date.parse(e.at)
     else if (active && leftAt !== null) {
       awayFromActive.push([leftAt, Date.parse(e.at)])
