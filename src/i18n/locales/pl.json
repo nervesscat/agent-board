@@ -206,8 +206,8 @@
       "restart": "Aby go wczytać, uruchom nową sesję: {{agent}}."
     },
     "install": {
-      "title": "2. Zainstaluj umiejętności",
-      "text": "Instaluje na tym komputerze, na którym działa tablica: umiejętność tablicy i umiejętność <code>/session</code> dla {{agent}} oraz umiejętności przeglądu w <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
+      "title": "2. Zainstaluj skille",
+      "text": "Instaluje na tym komputerze, na którym działa tablica: skill tablicy i skill <code>/session</code> dla {{agent}} oraz skille recenzji w <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
       "textCodex": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.agents/skills</code> dla {{agent}}, skille recenzji tam też, a pakiet recenzji do <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
       "textOpencode": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.config/opencode/skills</code> dla {{agent}}, a skille recenzji do <code>~/.claude</code>, które {{agent}} też czyta. Pliki o tej samej nazwie są zastępowane."
     },
@@ -433,10 +433,10 @@
     "filesInstalled_many": "{{count}} instalowanych plików",
     "differ_few": "Różni się lub brakuje: {{count}} z {{total}} plików",
     "differ_many": "Różni się lub brakuje: {{count}} z {{total}} plików",
-    "installedAll": "Umiejętności zainstalowano o <time>{{at}}</time>",
-    "installedAllAria": "Umiejętności zainstalowano",
-    "failedAll": "Nie udało się zainstalować umiejętności (HTTP {{status}})",
-    "failedAllAria": "Nie udało się zainstalować umiejętności"
+    "installedAll": "Skille zainstalowano o <time>{{at}}</time>",
+    "installedAllAria": "Skille zainstalowano",
+    "failedAll": "Nie udało się zainstalować skilli (HTTP {{status}})",
+    "failedAllAria": "Nie udało się zainstalować skilli"
   },
   "skillDiff": {
     "description": "Co zmieniłoby polecenie instalacji: linie z - są w zainstalowanej kopii i znikną, linie z + pochodzą z kopii serwowanej przez tablicę. Z pominięciem zakończeń linii.",
@@ -539,7 +539,7 @@
       "delete": "Usuń",
       "deleteFolder": "Usuń {{name}}",
       "deleteTitle": "Usunąć folder {{name}}?",
-      "deleteDescription": "Folder znika z listy. Zadania, które go wskazywały, przestają go wskazywać. Pliki w nim zostają tam, gdzie są.",
+      "deleteDescription": "Folder znika z listy. Zgłoszenia, które go wskazywały, przestają go wskazywać. Pliki w nim zostają tam, gdzie są.",
       "cancel": "Anuluj",
       "removed": "Usunięto"
     }

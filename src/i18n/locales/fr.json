@@ -130,7 +130,7 @@
     "turnOff": "Désactiver",
     "checkAgain": "Revérifier",
     "title": "Connecter un agent",
-    "intro": "Connecter une CLI : le tableau crée son jeton quand vous cliquez sur Connecter ou copiez l'une de ses commandes, et le skill s'installe sur cette machine avec un bouton (ou avec la ligne, sur une autre machine). La CLI par défaut se règle dans <goto>Paramètres</goto>.",
+    "intro": "Connecter une CLI : le tableau crée son token quand vous cliquez sur Connecter ou copiez l'une de ses commandes, et le skill s'installe sur cette machine avec un bouton (ou avec la ligne, sur une autre machine). La CLI par défaut se règle dans <goto>Paramètres</goto>.",
     "step1": {
       "title": "1. Connecter le serveur MCP",
       "command": "À exécuter une fois dans un terminal ; il enregistre le serveur pour tous les dépôts.",
@@ -169,9 +169,9 @@
     "generate": {
       "agentName": "Nom de l’agent",
       "nameInvalid": "Nommez d'abord l'agent : une lettre ou un chiffre, puis des lettres, chiffres, « . », « _ » ou « - », 40 caractères au plus.",
-      "newOrchestrator": "Les commandes portent un nouveau jeton d'orchestrateur pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
-      "newWorker": "Les commandes portent un nouveau jeton de worker pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
-      "intro": "Le nom est celui de l'agent sur le tableau : un nom aléatoire est proposé, ou tapez le vôtre. Le tableau crée son jeton la première fois que vous copiez la ligne MCP de cet agent ou cliquez sur Connecter ; chaque copie suivante porte ce même jeton. Par défaut, c'est un <strong>orchestrateur</strong>, qui peut aussi modifier les consignes des projets ; dans Paramètres, Jetons d'agent, vous pouvez en faire un worker. Un jeton ouvre une session pendant 1 an, sauf révocation, et n'est affiché qu'une fois."
+      "newOrchestrator": "Les commandes portent un nouveau token d'orchestrateur pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
+      "newWorker": "Les commandes portent un nouveau token de worker pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
+      "intro": "Le nom est celui de l'agent sur le tableau : un nom aléatoire est proposé, ou tapez le vôtre. Le tableau crée son token la première fois que vous copiez la ligne MCP de cet agent ou cliquez sur Connecter ; chaque copie suivante porte ce même token. Par défaut, c'est un <strong>orchestrateur</strong>, qui peut aussi modifier les instructions des projets ; dans Paramètres, Tokens d’agent, vous pouvez en faire un worker. Un token ouvre une session pendant 1 an, sauf révocation, et n'est affiché qu'une fois."
     },
     "mode": {
       "automatic": "Automatique",
@@ -183,7 +183,7 @@
       "hint": "Les commandes et installations utilisent {{address}}."
     },
     "mcp": {
-      "intro": "Enregistre le serveur MCP du tableau auprès de {{agent}} sur cette machine, avec un jeton que le tableau crée pour lui. Rien à copier.",
+      "intro": "Enregistre le serveur MCP du tableau auprès de {{agent}} sur cette machine, avec un token que le tableau crée pour lui. Rien à copier.",
       "connect": "Connecter",
       "connected": "Connecté : {{agent}} sur cette machine a le serveur MCP du tableau.",
       "already": "Déjà connecté : {{agent}} sur cette machine a le serveur MCP du tableau à cette adresse. Rien n'a changé.",
@@ -199,7 +199,7 @@
     },
     "install": {
       "title": "2. Installer les skills",
-      "text": "Installe sur cette machine, où tourne le board : le skill du board et le skill <code>/session</code> pour {{agent}}, et les skills de revue dans <code>~/.claude</code>. Les fichiers de même nom sont remplacés.",
+      "text": "Installe sur cette machine, où tourne le tableau : le skill du tableau et le skill <code>/session</code> pour {{agent}}, et les skills de revue dans <code>~/.claude</code>. Les fichiers de même nom sont remplacés.",
       "textCodex": "Installé sur cette machine, où tourne le tableau : le skill du tableau et celui de <code>/session</code> dans <code>~/.agents/skills</code> pour {{agent}}, les skills de revue aussi là, et le paquet de revue dans <code>~/.claude</code>. Les fichiers de même nom sont remplacés.",
       "textOpencode": "Installé sur cette machine, où tourne le tableau : le skill du tableau et celui de <code>/session</code> dans <code>~/.config/opencode/skills</code> pour {{agent}}, et les skills de revue dans <code>~/.claude</code>, que {{agent}} lit aussi. Les fichiers de même nom sont remplacés."
     },
@@ -211,7 +211,7 @@
       "not": "Pas encore connecté. Cliquez sur Connecter pour le configurer sur cette machine.",
       "other": "Une autre entrée du tableau est configurée à une autre adresse. Elle reste inchangée : retirez-la pour connecter ici.",
       "disabled": "Configuré ici, mais désactivé. Cliquez sur Connecter pour l'activer.",
-      "stale": "Configuré ici, mais son jeton ne connecte plus. Cliquez sur Connecter pour le remplacer."
+      "stale": "Configuré ici, mais son token ne connecte plus. Cliquez sur Connecter pour le remplacer."
     }
   },
   "tokens": {
@@ -3256,7 +3256,7 @@
     "noChanges": "Aucune modification.",
     "off": "La reprise est désactivée.",
     "templateTitle": "Gabarit",
-    "templateIntro": "Un gabarit est une ligne de commande fixe fournie par le tableau. Un agent peut en choisir un avec son jeton, et le tableau choisit le modèle et l’effort de chaque exécution. Une commande ci-dessus l’emporte sur le gabarit.",
+    "templateIntro": "Un gabarit est une ligne de commande fixe fournie par le tableau. Un agent peut en choisir un avec son token, et le tableau choisit le modèle et l’effort de chaque exécution. Une commande ci-dessus l’emporte sur le gabarit.",
     "templateActive": "Actif : {{name}}, choisi par {{by}} le {{at}}.",
     "templateNone": "Aucun gabarit défini : une réponse ne lance aucune exécution.",
     "templateOff": "Désactiver",

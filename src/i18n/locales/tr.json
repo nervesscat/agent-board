@@ -130,7 +130,7 @@
     "turnOff": "Kapat",
     "checkAgain": "Yeniden kontrol et",
     "title": "Ajan bağla",
-    "intro": "Bir CLI bağlayın: pano, Bağlan düğmesine bastığınızda veya komutlarından birini kopyaladığınızda kendi belirtecini oluşturur; beceri bu makineye bir düğmeyle (başka bir makinedeyse satırla) kurulur. Varsayılan CLI <goto>Ayarlar</goto> bölümünde seçilir.",
+    "intro": "Bir CLI bağla: pano, Bağlan'a bastığında ya da komutlarından birini kopyaladığında onun token'ını oluşturur; skill bu makineye bir düğmeyle (başka bir makinedeyse satırla) kurulur. Varsayılan CLI <goto>Ayarlar</goto> bölümünde seçilir.",
     "step1": {
       "title": "1. MCP sunucusunu bağla",
       "command": "Terminalde bir kez çalıştır; sunucuyu tüm repolar için kaydeder.",
@@ -169,9 +169,9 @@
     "generate": {
       "agentName": "Ajan adı",
       "nameInvalid": "Önce ajana ad verin: bir harf ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
-      "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orkestratör belirteci taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacınız olanı şimdi kopyalayın. Sayfadan ayrılırsanız kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
-      "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir işçi belirteci taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacınız olanı şimdi kopyalayın. Sayfadan ayrılırsanız kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
-      "intro": "Ad, panodaki ajanın adıdır: rastgele bir ad doldurulur ya da kendi adınızı yazın. Pano, bu ajanın MCP satırını ilk kopyaladığınızda ya da Bağlan'a bastığınızda belirteci oluşturur; sonraki her kopya aynı belirteci taşır. Varsayılan olarak bir <strong>orkestratördür</strong>; proje talimatlarını da değiştirebilir. Ayarlar, Ajan belirteçleri bölümünde işçiye çevrilebilir. Belirteç iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
+      "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orchestrator token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala. Sayfadan ayrılırsan kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
+      "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir worker token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala. Sayfadan ayrılırsan kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
+      "intro": "Ad, panodaki ajanın adıdır: rastgele bir ad doldurulur ya da kendi adını yaz. Pano, bu ajanın MCP satırını ilk kopyaladığında ya da Bağlan'a bastığında token'ı oluşturur; sonraki her kopya aynı token'ı taşır. Varsayılan olarak bir <strong>orchestrator</strong>'dır; proje talimatlarını da değiştirebilir. Ayarlar, Ajan token'ları bölümünde worker yapabilirsin. Token iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
     },
     "mode": {
       "automatic": "Otomatik",
@@ -183,7 +183,7 @@
       "hint": "Komutlar ve kurulumlar {{address}} adresini kullanır."
     },
     "mcp": {
-      "intro": "Bu makinedeki {{agent}} için panonun MCP sunucusunu kaydeder; pano onun için bir belirteç oluşturur. Kopyalanacak bir şey yok.",
+      "intro": "Bu makinedeki {{agent}} için panonun MCP sunucusunu kaydeder; pano onun için bir token oluşturur. Kopyalanacak bir şey yok.",
       "connect": "Bağlan",
       "connected": "Bağlandı: bu makinedeki {{agent}}, panonun MCP sunucusuna sahip.",
       "already": "Zaten bağlı: bu makinedeki {{agent}}, bu adreste panonun MCP sunucusuna sahip. Hiçbir şey değişmedi.",
@@ -198,10 +198,10 @@
       "restart": "Yüklemek için {{agent}} için yeni bir oturum başlatın."
     },
     "install": {
-      "title": "2. Becerileri kur",
-      "text": "Tahtanın çalıştığı bu makineye kurar: {{agent}} için tahta becerisini ve <code>/session</code> becerisini, ayrıca inceleme becerilerini <code>~/.claude</code> içine. Aynı adlı dosyaların yerine yazılır.",
-      "textCodex": "Panonun çalıştığı bu makineye kurulur: pano becerisi ve <code>/session</code> becerisi {{agent}} için <code>~/.agents/skills</code> içine, inceleme becerileri de oraya, inceleme paketi <code>~/.claude</code> içine. Aynı adlı dosyalar değiştirilir.",
-      "textOpencode": "Panonun çalıştığı bu makineye kurulur: pano becerisi ve <code>/session</code> becerisi {{agent}} için <code>~/.config/opencode/skills</code> içine, inceleme becerileri <code>~/.claude</code> içine ({{agent}} de okur). Aynı adlı dosyalar değiştirilir."
+      "title": "2. Skill'leri kur",
+      "text": "Panonun çalıştığı bu makineye kurar: {{agent}} için pano skill'ini ve <code>/session</code> skill'ini, ayrıca inceleme skill'lerini <code>~/.claude</code> içine. Aynı adlı dosyalar değiştirilir.",
+      "textCodex": "Panonun çalıştığı bu makineye kurulur: pano skill'i ve <code>/session</code> skill'i {{agent}} için <code>~/.agents/skills</code> içine, inceleme skill'leri de oraya, inceleme paketi <code>~/.claude</code> içine. Aynı adlı dosyalar değiştirilir.",
+      "textOpencode": "Panonun çalıştığı bu makineye kurulur: pano skill'i ve <code>/session</code> skill'i {{agent}} için <code>~/.config/opencode/skills</code> içine, inceleme skill'leri <code>~/.claude</code> içine ({{agent}} de okur). Aynı adlı dosyalar değiştirilir."
     },
     "status": {
       "checking": "Bu makinedeki {{agent}} kontrol ediliyor…",
@@ -211,7 +211,7 @@
       "not": "Henüz bağlı değil. Bu makinede ayarlamak için Bağlan'a basın.",
       "other": "Başka bir adreste ayarlanmış başka bir pano girişi var. Olduğu gibi bırakıldı: burada bağlamak için onu kaldırın.",
       "disabled": "Burada ayarlı, ama kapalı. Açmak için Bağlan'a basın.",
-      "stale": "Burada ayarlı, ama belirteci artık oturum açmıyor. Değiştirmek için Bağlan'a basın."
+      "stale": "Burada ayarlı, ama token'ı artık oturum açmıyor. Değiştirmek için Bağlan'a bas."
     }
   },
   "tokens": {
@@ -417,10 +417,10 @@
     "differ_one": "{{total}} dosyadan {{count}} tanesi farklı ya da eksik",
     "differ_other": "{{total}} dosyadan {{count}} tanesi farklı ya da eksik",
     "notUpToDate": "Güncel olmayan dosyalar",
-    "installedAll": "Beceriler <time>{{at}}</time> itibarıyla kuruldu",
-    "installedAllAria": "Beceriler kuruldu",
-    "failedAll": "Beceriler kurulamadı (HTTP {{status}})",
-    "failedAllAria": "Beceriler kurulamadı"
+    "installedAll": "Skill'ler <time>{{at}}</time> itibarıyla kuruldu",
+    "installedAllAria": "Skill'ler kuruldu",
+    "failedAll": "Skill'ler kurulamadı (HTTP {{status}})",
+    "failedAllAria": "Skill'ler kurulamadı"
   },
   "skillDiff": {
     "description": "Kurulum satırının neyi değiştireceği: - ile işaretli satırlar kurulu kopyadadır ve gider, + ile işaretli satırlar panonun sunduğu kopyadan gelir. Satır sonları hariç.",
@@ -3254,7 +3254,7 @@
     "noChanges": "Değişiklik yok.",
     "off": "Devam ettirme kapalı.",
     "templateTitle": "Şablon",
-    "templateIntro": "Şablon, panonun sunduğu sabit bir komut satırıdır. Bir ajan kendi belirteciyle bir şablon seçebilir; pano her çalıştırma için modeli ve çabayı seçer. Yukarıdaki bir komut şablondan önce gelir.",
+    "templateIntro": "Şablon, panonun sunduğu sabit bir komut satırıdır. Bir ajan kendi token'ıyla bir şablon seçebilir; pano her çalıştırma için modeli ve eforu seçer. Yukarıdaki bir komut şablondan önce gelir.",
     "templateActive": "Etkin: {{name}}, {{by}} tarafından {{at}} tarihinde seçildi.",
     "templateNone": "Şablon ayarlı değil: bir yanıt hiçbir çalıştırmayı başlatmaz.",
     "templateOff": "Kapalı",

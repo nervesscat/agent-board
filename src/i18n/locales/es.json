@@ -199,7 +199,7 @@
     },
     "install": {
       "title": "2. Instalar las skills",
-      "text": "Se instala en este equipo, donde corre el board: la skill del board y la skill <code>/session</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan.",
+      "text": "Se instala en este equipo, donde corre el tablero: la skill del tablero y la skill <code>/session</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan.",
       "textCodex": "Se instala en esta máquina, donde corre el tablero: la skill del tablero y la de <code>/session</code> en <code>~/.agents/skills</code> para {{agent}}, las skills de revisión allí también y el paquete de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan.",
       "textOpencode": "Se instala en esta máquina, donde corre el tablero: la skill del tablero y la de <code>/session</code> en <code>~/.config/opencode/skills</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>, que {{agent}} también lee. Los archivos con el mismo nombre se reemplazan."
     },

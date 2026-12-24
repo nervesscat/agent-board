@@ -194,8 +194,8 @@
       "restart": "请开启一个新的 {{agent}} 会话以加载它。"
     },
     "install": {
-      "title": "2. 安装技能",
-      "text": "在看板运行的这台机器上安装：{{agent}} 的看板技能和 <code>/session</code> 技能，以及审查技能，放入 <code>~/.claude</code>。同名文件会被替换。",
+      "title": "2. 安装 skill",
+      "text": "在看板运行的这台机器上安装：{{agent}} 的看板 skill 和 <code>/session</code> skill，以及评审 skill，放入 <code>~/.claude</code>。同名文件会被替换。",
       "textCodex": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.agents/skills</code>，审查类 skill 也装在那里，审查套件装入 <code>~/.claude</code>。同名文件会被替换。",
       "textOpencode": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.config/opencode/skills</code>，审查类 skill 装入 <code>~/.claude</code>（{{agent}} 也会读取）。同名文件会被替换。"
     },
@@ -409,10 +409,10 @@
     "usesGlobal": "使用 <code>~/.claude</code> 中安装的副本。",
     "differ_other": "{{total}}个文件中有{{count}}个不同或缺失",
     "notUpToDate": "文件未更新",
-    "installedAll": "技能已于 <time>{{at}}</time> 安装",
-    "installedAllAria": "技能已安装",
-    "failedAll": "无法安装技能（HTTP {{status}}）",
-    "failedAllAria": "无法安装技能"
+    "installedAll": "skill 已于 <time>{{at}}</time> 安装",
+    "installedAllAria": "skill 已安装",
+    "failedAll": "无法安装 skill（HTTP {{status}}）",
+    "failedAllAria": "无法安装 skill"
   },
   "skillDiff": {
     "description": "这条安装命令将带来的变化：以 - 标记的行在已安装的副本中，会被移除；以 + 标记的行来自看板提供的副本。不计行尾差异。",
@@ -3192,8 +3192,8 @@
     },
     "chosen": "模型 {{model}}，投入 {{effort}}",
     "whyRun": "来自提出问题的那次运行",
-    "whyComplexity": "来自任务复杂度对照表",
-    "whyUnrecorded": "未记录该运行的模型：来自任务复杂度对照表",
+    "whyComplexity": "来自 ticket 复杂度对照表",
+    "whyUnrecorded": "未记录该运行的模型：来自 ticket 复杂度对照表",
     "noEffort": "该 CLI 没有投入程度设置",
     "session": "已继续会话 {{id}}",
     "pendingWaiting": "实时等待至 {{time}}",
