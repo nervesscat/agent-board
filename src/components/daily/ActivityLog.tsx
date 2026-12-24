@@ -146,7 +146,7 @@ export function ActivityLog({
         {[...hours].map(([hour, items]) => (
           <AccordionItem key={hour} value={hour}>
             <AccordionTrigger>
-              <span className="font-mono text-xs">{hourLabel(items[0]!.createdAt)}</span>
+              <span className="shrink-0 font-mono text-xs">{hourLabel(items[0]!.createdAt)}</span>
               <span className="shrink-0 text-xs font-normal text-muted-foreground">
                 {t('activityLog.actions', { count: items.length })}
               </span>

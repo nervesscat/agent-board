@@ -84,6 +84,21 @@ test('every hour starts closed under the day’s counts; each opens on its own, 
   await expect(activity.getByRole('button', { name: 'Close all' })).toBeDisabled()
 })
 
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('an hour keeps its time on one line, however many did something in it', async ({ page, project }) => {
+    seedDay(project.id)
+    await page.goto(`/projects/${project.id}/daily`)
+    const button = hour(page, '10:00')
+    await button.getByText(/^by /).evaluate((el) => {
+      el.textContent = `${el.textContent}, ${'opencode/builder, '.repeat(4)}board`
+    })
+    const time = (await button.getByText(/^10:00/).boundingBox())!
+    expect(time.height).toBeLessThan(24)
+  })
+})
+
 test('a long line wraps in its own column, beside who did it, not under them', async ({ page, project }) => {
   seedDay(project.id)
   await page.goto(`/projects/${project.id}/daily`)
