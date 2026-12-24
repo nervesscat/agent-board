@@ -175,6 +175,12 @@ function hourLabel(iso: string) {
   return clock(at.toISOString())
 }
 
+/**
+ * What was done, beside who did it: it wraps in a column of its own, or under them where there is no room for one.
+ * A long word (a URL, a path) breaks anywhere rather than widen the page on a phone.
+ */
+const DONE = 'min-w-0 wrap-anywhere sm:flex-1 sm:basis-72'
+
 function ActivityLine({ line: a, withProject }: { line: Line; withProject: boolean }) {
   const { t } = useTranslation()
   return (
@@ -182,11 +188,10 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
       <span className="font-mono text-[11px] text-muted-foreground">{clock(a.createdAt)}</span>
       <Actor name={a.actor} />
       {withProject && a.project && <span className="text-xs text-muted-foreground">[{a.project}]</span>}
-      {/* A long word (a URL, a path) breaks anywhere rather than widen the page on a phone. */}
       {a.refType === 'review' && a.refId ? (
         <ReviewResultButton
           resultId={a.refId}
-          className="min-w-0 text-left wrap-anywhere hover:underline"
+          className={cn(DONE, 'text-left hover:underline')}
           tip={t('activityLog.openReview')}
         >
           <Markdown inline links="text">
@@ -205,14 +210,14 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
           to="/projects/$id/instructions"
           params={{ id: String(a.projectId) }}
           hash="instructions-history"
-          className="min-w-0 wrap-anywhere hover:underline"
+          className={cn(DONE, 'hover:underline')}
         >
           <Markdown inline links="text">
             {a.text}
           </Markdown>
         </Link>
       ) : (
-        <Markdown inline className="min-w-0 wrap-anywhere">
+        <Markdown inline className={DONE}>
           {a.text}
         </Markdown>
       )}
