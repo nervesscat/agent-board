@@ -37,13 +37,11 @@ const variants = cva(
   },
 )
 
-type Variants = VariantProps<typeof variants>
-
 /**
  * A button's classes, for a link that looks like one. Merged here, not left to whoever uses them: the base has a
  * clear border and a variant its own, and side by side the clear one wins, so the link had no frame.
  */
-const buttonVariants = (props?: Variants & { className?: string }) => cn(variants(props))
+const buttonVariants = (props?: Parameters<typeof variants>[0]) => cn(variants(props))
 
 /**
  * `pending`: busy with a request of its own (or one it has to wait for). It is disabled and takes no
@@ -59,7 +57,7 @@ function Button({
   disabled,
   focusableWhenDisabled,
   ...props
-}: ButtonPrimitive.Props & Variants & { pending?: boolean }) {
+}: ButtonPrimitive.Props & VariantProps<typeof variants> & { pending?: boolean }) {
   return (
     <ButtonPrimitive
       data-slot="button"
