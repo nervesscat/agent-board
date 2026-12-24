@@ -452,6 +452,20 @@ test('keyboard focus reaches a day and draws its ring', async ({ page, project, 
   expect(await page.evaluate(() => getComputedStyle(document.activeElement!).boxShadow)).not.toBe('none')
 })
 
+test('the date picker starts its week on the day the report calendar beside it does', async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'daily' } }))
+  await page.goto(`/projects/${project.id}/daily`)
+  const first = (scope: Locator) => scope.getByRole('columnheader', { includeHidden: true }).first()
+  const reports = page.getByRole('region', { name: 'Report calendar' })
+  await expect(first(reports)).toHaveText('Mo')
+  await page.getByRole('button', { name: /^\w{3}, \w{3} \d+, \d{4}$/ }).click()
+  await expect(first(page.locator('[data-slot=popover-content]'))).toHaveText('Mo')
+})
+
 test('the date picker calendar sits on its popover: see-through in every look, light and dark', async ({
   page,
   project,
