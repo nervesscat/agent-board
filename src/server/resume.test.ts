@@ -520,6 +520,20 @@ describe('resume: failure', () => {
     expect(notices()[0]!.title).toMatch(new RegExp(`^The board could not resume #${ticket.id} L+$`))
   })
 
+  it('cuts a title with an emoji to the length the notice takes, without splitting the emoji', async () => {
+    setCommand(commandFor(outFile(), '3'))
+    const { ticket, post } = asked('Which database?')
+    // An emoji is two UTF-16 units: the notice counts its title in those, not in characters.
+    features.updateTicket(ticket.id, { title: '\u{1F680} ' + 'L'.repeat(180) }, HUMAN)
+    const before = notices().length
+    features.decide(post.id, 0, '', HUMAN)
+    const row = rowsOf(ticket.id)[0]!
+    await until(() => rowState(row.id).state === 'failed')
+    expect(notices()).toHaveLength(before + 1)
+    const head = `The board could not resume #${ticket.id} `
+    expect(notices()[0]!.title).toBe(`${head}\u{1F680} ${'L'.repeat(200 - head.length - 3)}`)
+  })
+
   it('records the board as the one that moved it when a failed resume blocks the ticket again', async () => {
     const { ticket } = await failed(commandFor(outFile(), '3'))
     const { stageHistoryOf } = await import('./stageHistory')
