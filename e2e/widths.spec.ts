@@ -122,6 +122,32 @@ test.describe('on a touch screen', () => {
       ).toBe(1)
   })
 
+  test('the example text of an empty editor stays inside its box: an agent’s instructions and notes', async ({
+    page,
+    project,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.goto(`/projects/${project.id}/agents`)
+    await page.getByRole('button', { name: 'New agent', exact: true }).click()
+    const editors = page.locator('.tiptap')
+    await expect(editors).toHaveCount(2)
+    // The text is drawn by the style sheet, so a copy of it says how tall it is.
+    const spills = await editors.evaluateAll((boxes) =>
+      boxes.map((box) => {
+        const line = box.querySelector<HTMLElement>('p.is-editor-empty')!
+        const style = getComputedStyle(line, '::before')
+        const copy = document.createElement('div')
+        copy.textContent = line.dataset.placeholder!
+        copy.style.cssText = `position:absolute;width:${line.clientWidth}px;font:${style.font};line-height:${style.lineHeight}`
+        document.body.append(copy)
+        const bottom = line.getBoundingClientRect().top + copy.offsetHeight
+        copy.remove()
+        return Math.round(bottom - box.getBoundingClientRect().bottom)
+      }),
+    )
+    for (const spill of spills) expect(spill).toBeLessThanOrEqual(0)
+  })
+
   test('the buttons of a list in a project’s settings are wide enough for a fingertip', async ({
     page,
     project,
