@@ -778,6 +778,17 @@ export function timelinesFor(
       (lanes.get(id) ?? []).some((lane) => !closedLane(lane) && blockedNext(lane.id, seen))
     )
   }
+  // When the blocked step that holds a ticket was tagged: its own, or a lane's blocked step it waits on (the earliest).
+  const blockedSince = (id: number, seen = new Set<number>()): string | null => {
+    if (seen.has(id)) return null
+    seen.add(id)
+    const next = nextTask(ownTasks.get(id) ?? [])
+    const own = next?.blocked ? next.blockedAt : null
+    const lanesTagged = (lanes.get(id) ?? [])
+      .filter((lane) => !closedLane(lane) && blockedNext(lane.id))
+      .map((lane) => blockedSince(lane.id, seen))
+    return [own, ...lanesTagged].filter((x): x is string => !!x).sort()[0] ?? null
+  }
   // The latest progress post on a ticket or any of its lanes: what a parent's day-long quiet counts from.
   const progressPosts = family.size
     ? db
@@ -817,7 +828,11 @@ export function timelinesFor(
         ticket: t,
         stallMinutes,
         posts: posts.get(t.id) ?? [],
-        waiting: { decision: deciding.has(t.id), blockedTask: blockedNext(t.id) },
+        waiting: {
+          decision: deciding.has(t.id),
+          blockedTask: blockedNext(t.id),
+          blockedSince: blockedSince(t.id),
+        },
         decisions: cards.get(t.id) ?? [],
         progressAt: progressAt(t.id),
       })

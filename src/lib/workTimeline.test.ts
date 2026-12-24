@@ -192,6 +192,43 @@ describe('buildTimeline', () => {
     expect(spans.find((s) => s.id === briefed.id)!.runRef).toBe(h.id)
   })
 
+  it('says a ticket waits on a decision card since the card was posted, not since the last heartbeat', () => {
+    const beats = ['09:20', '09:40', '10:00', '10:20', '10:40', '11:00'].map((time) =>
+      event('heartbeat', time),
+    )
+    const events = [event('span_start', '09:00', { phase: 'build' }), ...beats]
+    const t = buildTimeline(events, {
+      now: ms('11:01'),
+      stages,
+      ticket: ticket(),
+      stallMinutes: 30,
+      waiting: { decision: true },
+      decisions: [{ at: at('09:10'), decidedAt: null }],
+    })
+    expect(t.liveness).toMatchObject({ state: 'waiting', since: at('09:10') })
+  })
+
+  it('says it waits since the earliest card still open, and since the blocked step was tagged', () => {
+    const beats = ['09:20', '10:00', '11:00'].map((time) => event('heartbeat', time))
+    const events = [event('span_start', '09:00', { phase: 'build' }), ...beats]
+    const opts = { now: ms('11:01'), stages, ticket: ticket(), stallMinutes: 30 }
+    const twoCards = buildTimeline(events, {
+      ...opts,
+      waiting: { decision: true },
+      decisions: [
+        { at: at('09:50'), decidedAt: null },
+        { at: at('09:10'), decidedAt: null },
+        { at: at('09:30'), decidedAt: at('09:40') },
+      ],
+    })
+    expect(twoCards.liveness).toMatchObject({ state: 'waiting', since: at('09:10') })
+    const blocked = buildTimeline(events, {
+      ...opts,
+      waiting: { blockedTask: true, blockedSince: at('09:05') },
+    })
+    expect(blocked.liveness).toMatchObject({ state: 'waiting', since: at('09:05') })
+  })
+
   it('keeps the time worked in a stage that was deleted later: the move says what the stage was', () => {
     // The stage Building is gone from the project; its move in was stored as active, and that is what counts.
     const span = event('span_start', '10:00', { phase: 'build' })

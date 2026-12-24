@@ -229,8 +229,8 @@ export type TimelineOptions = {
   stallMinutes: number
   /** Its posts: an agent's refreshes the lease, a human's proves a person spoke, not that the run is alive. */
   posts?: TimelinePost[]
-  /** Why it waits on the human outside its events: an undecided decision card, or a blocked next step. */
-  waiting?: { decision?: boolean; blockedTask?: boolean }
+  /** Why it waits on the human outside its events: an undecided decision card, or a blocked next step (and when it was tagged, if known). */
+  waiting?: { decision?: boolean; blockedTask?: boolean; blockedSince?: string | null }
   /** Its decision cards: when each was posted and when it was answered (null: still waiting for an answer). */
   decisions?: { at: string; decidedAt: string | null }[]
   /** The last progress post on the ticket or its lanes, when the caller already read them for the family. */
@@ -318,6 +318,11 @@ export function isStalled(p: {
 }
 
 const iso = (ms: number) => new Date(ms).toISOString()
+/** The earliest of the given times, null when none is set. */
+const earliestOf = (...times: (string | null | undefined)[]) => {
+  const ms = times.filter((t): t is string => !!t).map((t) => Date.parse(t))
+  return ms.length ? iso(Math.min(...ms)) : null
+}
 const latest = (...times: (string | null | undefined)[]) =>
   times.filter((t): t is string => !!t).reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a))
 /** A span or wait its agent has not ended: still open, or closed at the last signal (`autoClosed`). */
@@ -598,9 +603,14 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
         state,
         agent: livenessAgent,
         phase: latestSpan?.phase ?? lastEvent?.phase ?? '',
+        // A waiting ticket has waited since its earliest reason: a human wait, an open card, a blocked step.
         since:
           state === 'waiting'
-            ? (waits.find((w) => unended(w) && w.reason === 'human')?.start ?? lastSignalAt)
+            ? (earliestOf(
+                waits.find((w) => unended(w) && w.reason === 'human')?.start,
+                ...(o.decisions ?? []).filter((d) => !d.decidedAt).map((d) => d.at),
+                o.waiting?.blockedSince,
+              ) ?? lastSignalAt)
             : (latestSpan?.start ?? lastSignalAt),
         lastSignalAt,
         lastWordAt: livenessWord,

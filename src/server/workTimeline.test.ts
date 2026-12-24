@@ -685,6 +685,18 @@ describe('the stalled flag', () => {
     expect(summary.lostContact).toEqual([])
   })
 
+  it('says a ticket waits on its blocked step since the step was tagged, not since its last heartbeat', async () => {
+    const pid = newProject()
+    const t = activeTicket(pid, 'blocked since')
+    const [task] = features.addTasks(t.id, ['Get the API key'], AGENT)
+    features.updateTask(task!.id, { blocked: true, blockedReason: 'the human gets the key' }, AGENT)
+    const tagged = new Date(Date.now() - 90 * MIN).toISOString()
+    dbm.db.update(dbm.schema.tasks).set({ blockedAt: tagged }).where(eq(dbm.schema.tasks.id, task!.id)).run()
+    await tool('heartbeat', { projectId: pid, ticketId: t.id, note: 'still here' })
+    const work = (await tool('get_ticket', { ticketId: t.id })).work
+    expect(work.liveness).toMatchObject({ state: 'waiting', since: tagged })
+  })
+
   it('keeps working past a plain post on Main, and waits on a card even with block: false', async () => {
     const pid = newProject()
     const post = activeTicket(pid, 'look-post')
