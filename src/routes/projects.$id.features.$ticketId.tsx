@@ -232,6 +232,11 @@ function TicketPage() {
   // A move from review back to work asks why before it is saved: one click, kept with the send-back.
   const [sendBackTo, setSendBackTo] = useState<string | null>(null)
   const [sendBackError, setSendBackError] = useState<string | null>(null)
+  // The question is about the ticket it was asked on: another ticket shown (Back, or the step to the next) closes it.
+  useEffect(() => {
+    setSendBackTo(null)
+    setSendBackError(null)
+  }, [ticketId])
   const sendBackMove = useMutation({
     mutationFn: (v: { status: string; sendBackReason: SendBackReason }) =>
       patch(`/api/tickets/${ticketId}`, v),
@@ -368,7 +373,8 @@ function TicketPage() {
         />
       </div>
     ),
-    'ticket.tasks': <Tasks t={t} onChange={invalidate} />,
+    // Keyed by ticket, as the activity is: a phase typed for one ticket does not follow to the next.
+    'ticket.tasks': <Tasks key={t.id} t={t} onChange={invalidate} />,
     'ticket.timeline': (
       <div id="timeline" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
         <WorkTimelineCard key={t.id} t={t} />
@@ -377,7 +383,7 @@ function TicketPage() {
     ),
     'ticket.lanes': (
       <div id="lanes" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <Lanes t={t} filter={filter} onFilter={setFilter} />
+        <Lanes key={t.id} t={t} filter={filter} onFilter={setFilter} />
       </div>
     ),
     'ticket.activity': (
