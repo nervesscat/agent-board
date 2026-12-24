@@ -24,3 +24,12 @@ test('the first stop of a page skips the top bar and the menu, to the page’s h
   await heading.click()
   await expect(heading).not.toBeFocused()
 })
+
+test('from a tab, Tab goes to the first control of what it shows', async ({ page, project }) => {
+  await page.goto(`/settings?tab=project&project=${project.id}`)
+  const first = page.getByRole('checkbox', { name: 'Software' })
+  await expect(first).toBeVisible()
+  await page.getByRole('tab', { name: /^This project/ }).focus()
+  await page.keyboard.press('Tab')
+  await expect(first).toBeFocused()
+})
