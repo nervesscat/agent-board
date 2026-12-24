@@ -56,7 +56,8 @@ const FENCED_CODE =
  * blocks, where blank lines are part of the code. It also writes an empty list item as a marker and a
  * space; a marker alone reads back as a list, one with a space after it does not, so the space goes. A heading of
  * spaces alone is written with its spaces as entities: a heading with nothing in it does not read back, and a line of
- * spaces does not either. A `**` after punctuation with a letter or digit behind it does not close bold (markdown wants a
+ * spaces does not either. A link address with a space in it (typed in the Link dialog, or read from `<docs/My Spec.md>`) is
+ * written with the space as `%20`, since a space ends the address between the brackets. A `**` after punctuation with a letter or digit behind it does not close bold (markdown wants a
  * space or punctuation there), so the letter is written as a character reference: the bold ends, and the text reads the same.
  */
 export function tidy(markdown: string): string {
@@ -84,11 +85,15 @@ export function tidy(markdown: string): string {
             (_line, hashes: string, spaces: string) => `${hashes} ${'&#32;'.repeat(spaces.length)}`,
           ),
         (text) =>
-          text.replace(
-            /([!-/:-@[-`{-~])\*\*([\p{L}\p{N}])/gu,
-            (_mark, punctuation: string, next: string) =>
-              `${punctuation}**&#x${next.codePointAt(0)!.toString(16)};`,
-          ),
+          text
+            .replace(/\]\(([^()"<>\n]*)\)/g, (link, address: string) =>
+              address.includes(' ') ? `](${address.replace(/ /g, '%20')})` : link,
+            )
+            .replace(
+              /([!-/:-@[-`{-~])\*\*([\p{L}\p{N}])/gu,
+              (_mark, punctuation: string, next: string) =>
+                `${punctuation}**&#x${next.codePointAt(0)!.toString(16)};`,
+            ),
       )
     })
     .join('')

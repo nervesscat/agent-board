@@ -170,6 +170,21 @@ describe('RichEditor markdown', () => {
     expect(roundTrip(md)).toBe(md)
   })
 
+  it('writes a link whose address has a space so that the whole address reads back', () => {
+    const doc = schema.node('doc', null, [
+      schema.node('paragraph', null, [
+        schema.text('the spec', [schema.marks.link.create({ href: 'https://example.com/docs/My Spec.md' })]),
+        schema.text(' first.'),
+      ]),
+    ])
+    const saved = tidy(markdown.serialize(doc.toJSON()))
+    expect(saved).toBe('[the spec](https://example.com/docs/My%20Spec.md) first.')
+    expect(Node.fromJSON(schema, markdown.parse(saved)).child(0).child(0).marks[0]?.attrs.href).toBe(
+      'https://example.com/docs/My%20Spec.md',
+    )
+    expect(roundTrip(saved)).toBe(saved)
+  })
+
   it('keeps a line broken with Shift+Enter as a hard break inside one paragraph', () => {
     const doc = schema.node('doc', null, [
       schema.node('paragraph', null, [
