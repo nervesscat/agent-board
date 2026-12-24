@@ -423,8 +423,10 @@ async function withClaimLock(locks, fn, { owner, now, sleep, isAlive, pollMs, de
 }
 
 /** The holder.txt lines of each slot of this repo that is held, for the message that gives up. */
-export function holderLines(locks, repo, full = false) {
-  const names = full ? [fullName(repo)] : slotNames(repo)
+export function holderLines(locks, repo) {
+  // Each kind of claim waits on the other (a full run waits for every numbered slot, a numbered run while the
+  // full folder exists), so the holders of both are named, whichever kind gave up.
+  const names = [...slotNames(repo), fullName(repo)]
   return names.map((name) => {
     const slot = readSlot(path.join(locks, name))
     if (slot === null) return `  ${name}: free`
@@ -515,7 +517,7 @@ export async function claim({
   const queueDir = path.join(locks, `queue-${repo}`)
   fs.mkdirSync(locks, { recursive: true })
   const stop = listenForStop()
-  const gaveUp = () => ({ ok: false, holders: holderLines(locks, repo, full), signal: stop.name })
+  const gaveUp = () => ({ ok: false, holders: holderLines(locks, repo), signal: stop.name })
   // Waits for a slot: the slot taken (a folder with its holder), or null when the wait ends without one.
   // The queue file is removed and the wait end is posted on every path, before this returns.
   const waitForSlot = async () => {

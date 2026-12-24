@@ -206,6 +206,37 @@ describe('claim', () => {
     expect(fs.readdirSync(path.join(locks, 'queue-1'))).toEqual([])
   })
 
+  it('a claim that gives up names the holder that keeps it waiting, whichever kind of claim it is', async () => {
+    const giveUp = (locks, full) => {
+      let clock = Date.now()
+      return claim({
+        locks,
+        repo: '1',
+        holder: '7 smoke',
+        pid: process.pid,
+        full,
+        timeoutMs: 3 * MIN,
+        pollMs: MIN,
+        now: () => clock,
+        sleep: async (ms) => {
+          clock += ms
+        },
+      })
+    }
+    // A full run waits for the numbered slot that is held.
+    const numbered = newLocks()
+    holdSlot(numbered, 'tests-1-1', { holder: '3 build' })
+    const full = await giveUp(numbered, true)
+    expect(full.ok).toBe(false)
+    expect(full.holders.join('\n')).toContain('#3 build')
+    // A numbered run waits for the full folder, while its own slots are free.
+    const fullHeld = newLocks()
+    holdSlot(fullHeld, 'tests-1-full', { holder: '5 e2e' })
+    const waiting = await giveUp(fullHeld, false)
+    expect(waiting.ok).toBe(false)
+    expect(waiting.holders.join('\n')).toContain('#5 e2e')
+  })
+
   it('claim records the wait on the ticket: wait_start, then wait_end with its waitId', async () => {
     const locks = newLocks()
     holdSlot(locks, 'tests-1-1')
