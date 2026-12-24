@@ -613,7 +613,7 @@ function TicketPage() {
                       {tr('ticketPage.deleteKeepLanes')}
                     </AlertDialogAction>
                   )}
-                  <AlertDialogAction onClick={() => remove.mutate(false)}>
+                  <AlertDialogAction variant="destructive" onClick={() => remove.mutate(false)}>
                     {t.lanes.length > 0 ? tr('ticketPage.deleteWithLanes') : tr('postTools.delete')}
                   </AlertDialogAction>
                 </AlertDialogFooter>

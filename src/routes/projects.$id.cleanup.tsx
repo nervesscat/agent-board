@@ -781,6 +781,7 @@ function Cleanup() {
                 <AlertDialogFooter>
                   <AlertDialogCancel>{tr('cleanup.keep')}</AlertDialogCancel>
                   <AlertDialogAction
+                    variant="destructive"
                     onClick={() => {
                       setConfirmSweep(false)
                       sweep.mutate()

@@ -373,7 +373,7 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t('projectSwitcher.keep')}</AlertDialogCancel>
-              <AlertDialogAction onClick={() => remove.mutate()}>
+              <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                 {t('projectSwitcher.delete')}
               </AlertDialogAction>
             </AlertDialogFooter>

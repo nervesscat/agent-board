@@ -142,7 +142,9 @@ export function PostActions({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('postTools.keep')}</AlertDialogCancel>
-            <AlertDialogAction onClick={onDelete}>{t('postTools.delete')}</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={onDelete}>
+              {t('postTools.delete')}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

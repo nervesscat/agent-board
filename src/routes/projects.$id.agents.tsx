@@ -271,7 +271,7 @@ function AgentCard({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t('projectAgents.keep')}</AlertDialogCancel>
-              <AlertDialogAction onClick={() => remove.mutate()}>
+              <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                 {t('projectAgents.removeAction')}
               </AlertDialogAction>
             </AlertDialogFooter>

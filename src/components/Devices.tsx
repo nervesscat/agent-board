@@ -164,7 +164,7 @@ export function Devices() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>{t('connect.keep')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => revokePasskey.mutate(p.id)}>
+                    <AlertDialogAction variant="destructive" onClick={() => revokePasskey.mutate(p.id)}>
                       {t('connect.revoke')}
                     </AlertDialogAction>
                   </AlertDialogFooter>
