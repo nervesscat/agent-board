@@ -3531,17 +3531,20 @@ export async function deleteComment(id: number, actor: string, opts: { human?: b
   // Checked before the delete: a comment on a thread that no longer exists is not removed.
   const projectId = commentProject(c.parentType, c.parentId)
   mayChange(c, actor, opts.human ?? false)
-  await removeFiles(
-    or(
-      eq(schema.attachments.commentId, id),
-      inArray(
-        schema.attachments.commentId,
-        db.select({ id: schema.comments.id }).from(schema.comments).where(eq(schema.comments.replyTo, id)),
-      ),
-    ),
-  )
-  db.delete(schema.comments).where(eq(schema.comments.replyTo, id)).run()
-  db.delete(schema.comments).where(eq(schema.comments.id, id)).run()
+  // The replies nested under it at any depth go too, and their files: one left pointing at a reply that is gone is
+  // shown nowhere.
+  const gone = [id]
+  for (let i = 0; i < gone.length; i++)
+    gone.push(
+      ...db
+        .select({ id: schema.comments.id })
+        .from(schema.comments)
+        .where(eq(schema.comments.replyTo, gone[i]!))
+        .all()
+        .map((r) => r.id),
+    )
+  await removeFiles(inArray(schema.attachments.commentId, gone))
+  db.delete(schema.comments).where(inArray(schema.comments.id, gone)).run()
   logActivity({
     projectId,
     actor,
