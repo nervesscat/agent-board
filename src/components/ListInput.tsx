@@ -70,8 +70,9 @@ export function ListInput({
     onChange(next)
     setFocusAfterMove({ index: to, dir })
   }
+  // Room for a pointer beside its neighbour, and for a fingertip where there is one.
   const iconButton =
-    'mt-0.5 shrink-0 rounded-sm text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-30'
+    'inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-30 pointer-coarse:size-9'
   return (
     <div className="space-y-2">
       {value.length > 0 && (
@@ -79,46 +80,52 @@ export function ListInput({
           {value.map((item, i) => (
             // Two items may read the same, and an item here has no id of its own yet.
             <li key={i} className="flex items-start gap-2 text-sm">
-              <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-muted-foreground/50" />
-              <span className="min-w-0 flex-1 wrap-anywhere">{item}</span>
-              {reorderable && (
-                <>
-                  <Tip content={t('lists.moveUp')}>
-                    <button
-                      type="button"
-                      data-move={`up-${i}`}
-                      className={iconButton}
-                      disabled={i === 0}
-                      onClick={() => move(i, 'up')}
-                      aria-label={t('lists.moveItemUp', { item })}
-                    >
-                      <ChevronUp className="size-3.5" />
-                    </button>
-                  </Tip>
-                  <Tip content={t('lists.moveDown')}>
-                    <button
-                      type="button"
-                      data-move={`down-${i}`}
-                      className={iconButton}
-                      disabled={i === value.length - 1}
-                      onClick={() => move(i, 'down')}
-                      aria-label={t('lists.moveItemDown', { item })}
-                    >
-                      <ChevronDown className="size-3.5" />
-                    </button>
-                  </Tip>
-                </>
-              )}
-              <Tip content={t('lists.remove')}>
-                <button
-                  type="button"
-                  className={iconButton}
-                  onClick={() => onChange(value.filter((_, j) => j !== i))}
-                  aria-label={t('lists.removeItem', { item })}
-                >
-                  <X className="size-3.5" />
-                </button>
-              </Tip>
+              <span
+                aria-hidden
+                className="mt-2 size-1.5 shrink-0 rounded-full bg-muted-foreground/50 pointer-coarse:mt-4"
+              />
+              <span className="min-w-0 flex-1 wrap-anywhere pointer-coarse:py-2">{item}</span>
+              {/* As tall as the line it stands on, so a list keeps its height with a mouse. */}
+              <span className="-my-0.5 flex shrink-0 pointer-coarse:my-0">
+                {reorderable && (
+                  <>
+                    <Tip content={t('lists.moveUp')}>
+                      <button
+                        type="button"
+                        data-move={`up-${i}`}
+                        className={iconButton}
+                        disabled={i === 0}
+                        onClick={() => move(i, 'up')}
+                        aria-label={t('lists.moveItemUp', { item })}
+                      >
+                        <ChevronUp className="size-3.5" />
+                      </button>
+                    </Tip>
+                    <Tip content={t('lists.moveDown')}>
+                      <button
+                        type="button"
+                        data-move={`down-${i}`}
+                        className={iconButton}
+                        disabled={i === value.length - 1}
+                        onClick={() => move(i, 'down')}
+                        aria-label={t('lists.moveItemDown', { item })}
+                      >
+                        <ChevronDown className="size-3.5" />
+                      </button>
+                    </Tip>
+                  </>
+                )}
+                <Tip content={t('lists.remove')}>
+                  <button
+                    type="button"
+                    className={iconButton}
+                    onClick={() => onChange(value.filter((_, j) => j !== i))}
+                    aria-label={t('lists.removeItem', { item })}
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </Tip>
+              </span>
             </li>
           ))}
         </ul>

@@ -564,7 +564,8 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     href={pr.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-muted-foreground hover:text-foreground"
+                    // Wide enough to press, with the margin that gives the row its room back.
+                    className="-m-1.5 inline-flex size-6.5 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:-m-2.5 pointer-coarse:size-8.5"
                     aria-label={tr('overview.openOnGithub')}
                     onClick={() => dismiss(needKeys.pr(pr))}
                   >
@@ -1036,7 +1037,7 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
                             href={t.preview.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-foreground hover:underline"
+                            className="-my-1 inline-flex items-center gap-1 py-1 text-foreground hover:underline"
                           >
                             <ExternalLink className="size-3" /> {tr('overview.preview')}
                           </a>

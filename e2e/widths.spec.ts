@@ -121,4 +121,19 @@ test.describe('on a touch screen', () => {
         await button.getAttribute('aria-label').then((label) => label ?? 'button'),
       ).toBe(1)
   })
+
+  test('the buttons of a list in a project’s settings are wide enough for a fingertip', async ({
+    page,
+    project,
+  }) => {
+    await page.goto(`/settings?tab=project&project=${project.id}#default-phases`)
+    const phases = page.locator('#default-phases')
+    const buttons = phases.getByRole('listitem').first().getByRole('button')
+    await expect(buttons).toHaveCount(3)
+    const boxes = await Promise.all((await buttons.all()).map(async (b) => (await b.boundingBox())!))
+    for (const box of boxes) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(36)
+    // Side by side, none over the next.
+    expect(boxes[1]!.x).toBeGreaterThanOrEqual(boxes[0]!.x + boxes[0]!.width)
+    expect(boxes[2]!.x).toBeGreaterThanOrEqual(boxes[1]!.x + boxes[1]!.width)
+  })
 })
