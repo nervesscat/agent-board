@@ -288,6 +288,7 @@ function NoteForm({
           maxLength={LABEL_MAX}
           aria-label={t('notes.labelAria')}
           placeholder={t('notes.exampleLabel')}
+          disabled={busy}
           onChange={(e) => setLabel(e.target.value)}
         />
         <p className="text-right text-xs text-muted-foreground tabular-nums">
@@ -300,6 +301,7 @@ function NoteForm({
           maxLength={BODY_MAX}
           aria-label={t('notes.bodyAria')}
           placeholder="pnpm release 0.2.5" // i18n-ignore: a command
+          disabled={busy}
           onChange={(e) => setBody(e.target.value)}
         />
         <p className="text-right text-xs text-muted-foreground tabular-nums">

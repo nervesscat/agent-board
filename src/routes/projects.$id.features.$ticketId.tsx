@@ -1046,6 +1046,8 @@ function Instructions({
   const { t: tr } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  // A save on its way: the editor is locked until the board answers.
+  const [saving, setSaving] = useState(false)
   const [body, setBody] = useState(t.body)
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
   // last one has landed.
@@ -1084,13 +1086,18 @@ function Instructions({
     setBody(t.body)
     setEditing(true)
   }
-  // The editor closes once the save is answered: a save that fails keeps the text, so Save can be pressed again.
+  // The editor is locked while the save is on its way, so nothing typed then can be lost when it closes. It
+  // closes once the save is answered: a save that fails keeps the text, so Save can be pressed again.
   const save = async () => {
+    if (saving) return
     if (body !== t.body) {
+      setSaving(true)
       try {
         await onSave(body)
       } catch {
         return
+      } finally {
+        setSaving(false)
       }
     }
     setEditing(false)
@@ -1139,24 +1146,32 @@ function Instructions({
       </div>
       {editing ? (
         <div className="space-y-2">
-          <RichEditor
-            value={body}
-            onChange={setBody}
-            onFiles={(files) => annotate.add(files)}
-            onAttach={() => fileInput.current?.click()}
-            attaching={attaching > 0}
-            onSubmit={save}
-            onCancel={() => setEditing(false)}
-            autoFocus
-            minHeight="min-h-40"
-            label={tr('ticketPage.instructions')}
-            placeholder={tr('ticketPage.instructionsPlaceholder')}
-          />
+          <div inert={saving}>
+            <RichEditor
+              value={body}
+              onChange={setBody}
+              onFiles={(files) => annotate.add(files)}
+              onAttach={() => fileInput.current?.click()}
+              attaching={attaching > 0}
+              onSubmit={save}
+              onCancel={() => setEditing(false)}
+              autoFocus
+              minHeight="min-h-40"
+              label={tr('ticketPage.instructions')}
+              placeholder={tr('ticketPage.instructionsPlaceholder')}
+            />
+          </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={saving}
+              onClick={() => setEditing(false)}
+            >
               {tr('instructions.cancel')}
             </Button>
-            <Button type="button" size="sm" onClick={save}>
+            <Button type="button" size="sm" disabled={saving} onClick={save}>
               {tr('instructions.save')}
             </Button>
           </div>
