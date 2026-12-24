@@ -521,6 +521,8 @@ const prWaiting: AlertType = {
           eq(schema.prs.projectId, projectId),
           eq(schema.prs.open, true),
           eq(schema.prs.waitingOn, 'me'),
+          // A PR that only shows under All PRs (involvesMe false) is nobody's to review here: no other reader counts it.
+          eq(schema.prs.involvesMe, true),
           eq(schema.prs.isDraft, false),
         ),
       )

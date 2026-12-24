@@ -808,6 +808,16 @@ describe('28: a PR waiting on you in the PR queue', () => {
     expect(found[0]!.buttons!.some((b) => b.kind === 'action')).toBe(false)
   })
 
+  it('is not raised for a PR that only shows under All PRs: no other reader counts it, however quiet', async () => {
+    const pid = newProject()
+    const repo = repoOf(pid)
+    const mine = prRow(pid, repo.id, { updatedAt: ago(10 * HOUR) })
+    // A stranger's PR the queue found by its plain open list: stored as waiting on me, but not involving me.
+    prRow(pid, repo.id, { updatedAt: ago(10 * HOUR), author: 'ana', waitingOn: 'me', involvesMe: false })
+    const found = await check('pr-waiting-on-you', pid)
+    expect(ids(found)).toEqual([String(mine.id)])
+  })
+
   it('offers Release the hold on a held PR, and the button releases it', async () => {
     const pid = newProject()
     const repo = repoOf(pid)
