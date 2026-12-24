@@ -96,9 +96,10 @@ const vite = [
 async function waitUp() {
   for (let i = 0; i < 120; i++) {
     try {
-      // The board sends a browser to /setup or /login before anyone signs in; any answer means it is up.
-      await fetch(`http://${host}:${port}/`, { signal: AbortSignal.timeout(2000) })
-      return true
+      // The board sends a browser to /setup or /login before anyone signs in, so any answer below 500 means it is up.
+      // A 500 is the dev server's error page: its server code failed to load (a bad DATA_DIR, a bad CLAUDE_ARGS).
+      const res = await fetch(`http://${host}:${port}/`, { signal: AbortSignal.timeout(2000) })
+      if (res.status < 500) return true
     } catch {
       await sleep(500)
     }
