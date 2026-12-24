@@ -22,15 +22,27 @@ interface Node {
   position?: { start: { offset?: number }; end: { offset?: number } }
 }
 
+/** The node types that are code, a link, a picture or a link's definition: their text is left as written. */
+const SKIPPED = new Set([
+  'code',
+  'inlineCode',
+  'link',
+  'linkReference',
+  'definition',
+  'image',
+  'imageReference',
+  'html',
+])
+
 /**
  * The places in the markdown that are code or a link (their text, their address, their label), by offset: as
  * the parser reads them, so a fence of any length or tilde, an indented block, a code span, an autolinked
- * address and a link's label are all found, not guessed at.
+ * address, a reference link with its definition, a picture and a link's label are all found, not guessed at.
  */
 function codeAndLinkSpans(md: string): [number, number][] {
   const spans: [number, number][] = []
   const walk = (node: Node) => {
-    if (node.type === 'code' || node.type === 'inlineCode' || node.type === 'link' || node.type === 'html') {
+    if (SKIPPED.has(node.type)) {
       const start = node.position?.start.offset
       const end = node.position?.end.offset
       if (start !== undefined && end !== undefined) spans.push([start, end])

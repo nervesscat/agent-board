@@ -114,6 +114,21 @@ describe('agent mentions', () => {
     }
   })
 
+  it('leaves an agent name in a reference link, its definition or a picture address alone', () => {
+    project.agents = [playwright]
+    const docs = html('[the docs][pw]\n\n[pw]: https://www.npmjs.com/package/@playwright/test')
+    expect(docs).not.toContain(chip)
+    expect(docs).toContain('href="https://www.npmjs.com/package/@playwright/test"')
+    expect(text(docs)).toBe('the docs')
+    const words = html('[The @playwright docs][pw]\n\n[pw]: https://playwright.dev')
+    expect(words).not.toContain(chip)
+    expect(words).toContain('href="https://playwright.dev"')
+    expect(text(words)).toBe('The @playwright docs')
+    const picture = html('![shot](https://x.dev/@playwright/a.png)')
+    expect(picture).not.toContain(chip)
+    expect(picture).toContain('src="https://x.dev/@playwright/a.png"')
+  })
+
   it('still links a mention next to code and a link', () => {
     project.agents = [playwright]
     const out = html('`pnpm` and [docs](https://example.com) for @playwright')
