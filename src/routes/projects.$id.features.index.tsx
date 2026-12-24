@@ -411,8 +411,7 @@ function Features() {
           {/* The board's stage buttons: shown only while the board is on screen and scrolls sideways. */}
           {view === 'board' &&
             (isLoading ? <StageScrollPlaceholder /> : <StageScroll scroller={boardScroller} />)}
-          {/* Keyed by project: the repo and stage picked for one project are not another's. */}
-          <NewTicket key={id} projectId={id} />
+          <NewTicket projectId={id} />
         </div>
       </div>
       {/* The search of the List and the Archived tickets keeps its own row under the header. */}

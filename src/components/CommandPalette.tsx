@@ -834,7 +834,6 @@ export function CommandPalette() {
       </Dialog>
       {projectId !== null && (
         <NewTicket
-          key={projectId}
           projectId={String(projectId)}
           open={newTicketOpen}
           onOpenChange={setNewTicketOpen}

@@ -87,6 +87,16 @@ export function NewTicket({
   const [complexity, setComplexity] = useState<Complexity>(DEFAULT_COMPLEXITY)
   // The ticket's own workflow; none follows the project's.
   const [workflow, setWorkflow] = useState<string | null>(null)
+  // The repository, stage, workflow and assignee picked are the project's own: when the project changes (the
+  // page stays mounted) they start over, as the draft (title, text, tasks, tags, files) is kept.
+  const [pickedIn, setPickedIn] = useState(projectId)
+  if (pickedIn !== projectId) {
+    setPickedIn(projectId)
+    setPicked('')
+    setStage('')
+    setWorkflow(null)
+    setAssignee('')
+  }
   // Sent as the stage's key: the kind `open` would resolve to To do. None until the stages have loaded.
   const status = parent ? undefined : stage || newTicketStage(project?.stages ?? [])?.key
   // A ticket waits for its stage, so that leaving it alone always means Backlog.
