@@ -76,7 +76,7 @@ import { isOtherTicket } from '#/lib/delayedFlag'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { PrState } from '#/components/PrState'
 import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
-import { useEntryChoice, useEntryFlag } from '#/lib/remembered'
+import { carryEntryChoices, historyKey, useEntryChoice, useEntryFlag } from '#/lib/remembered'
 import { leftAfterSending } from '#/lib/sentDraft'
 import { PushBadge, PushDot, RefreshPush } from '#/components/PushDot'
 import { Tag, compareTags } from '#/components/Tag'
@@ -181,8 +181,9 @@ function TicketPage() {
   const [kept, setKept] = useState<{ ticketId: string; layout: Layout } | null>(null)
   const layout = kept?.ticketId === ticketId ? kept.layout : live
   if (layout && kept?.ticketId !== ticketId) setKept({ ticketId, layout })
-  const setFilter = (f: LaneFilter) =>
-    navigate({
+  const setFilter = async (f: LaneFilter) => {
+    const before = historyKey()
+    await navigate({
       to: '/projects/$id/features/$ticketId',
       params: { id, ticketId },
       search: laneSearch(f),
@@ -191,6 +192,9 @@ function TicketPage() {
       resetScroll: false,
       state: true,
     })
+    // The same page on a new entry: the activity tab and the open sections it keeps come along.
+    carryEntryChoices(before)
+  }
   const key = ['ticket', ticketId]
   // Fold the lanes' updates into this ticket's feed.
   const [laneFeed, setLaneFeed] = useState(false)
