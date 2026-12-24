@@ -37,11 +37,10 @@ export function ReviewResultView({ r }: { r: ReviewResult }) {
   const { data: project } = useProject(r.projectId)
   const repo = repoLabel(project, r.repoId)
   const counts = reviewCounts(r.counts as Record<string, number>)
-  // Three zeros say it in the review's own words: said plainly when it counted, and found nothing to stop it.
-  const clean =
-    r.verdict.startsWith('SHIP') &&
-    Object.keys(r.counts as object).length > 0 &&
-    !(counts.reproduced || counts.traced || counts.unverified)
+  // One that posted no counts has none to show: zeros would say that it looked and found nothing.
+  const counted = Object.keys(r.counts as object).length > 0
+  // Three zeros say it in the review's own words: said plainly when nothing it found stops the PR.
+  const clean = r.verdict.startsWith('SHIP') && !(counts.reproduced || counts.traced || counts.unverified)
   const checks = reviewChecks(r.checks as Record<string, string>)
   return (
     <div className="min-w-0 space-y-4">
@@ -54,15 +53,17 @@ export function ReviewResultView({ r }: { r: ReviewResult }) {
         <Tip content={r.sha}>
           <span className="font-mono text-xs text-muted-foreground">{shortSha(r.sha)}</span>
         </Tip>
-        <span className="min-w-0 break-words text-xs text-muted-foreground">
-          {clean
-            ? t('reviewResult.clean')
-            : t('reviewResult.counts', {
-                reproduced: counts.reproduced,
-                traced: counts.traced,
-                unverified: counts.unverified,
-              })}
-        </span>
+        {counted && (
+          <span className="min-w-0 break-words text-xs text-muted-foreground">
+            {clean
+              ? t('reviewResult.clean')
+              : t('reviewResult.counts', {
+                  reproduced: counts.reproduced,
+                  traced: counts.traced,
+                  unverified: counts.unverified,
+                })}
+          </span>
+        )}
         <Tip content={stamp(r.createdAt)}>
           <span className="ml-auto text-xs text-muted-foreground">
             <Actor name={r.author} /> · {ago(r.createdAt)}
