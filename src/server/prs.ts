@@ -10,6 +10,7 @@ import {
   mergeConflicts,
   prMerged,
   prStateOf,
+  repoNameWithOwner,
   type GhCheck,
   type GhPr,
   type MyGhPr,
@@ -383,11 +384,22 @@ export function refreshPrs(projectId: number, opts: { explicit?: boolean } = {})
  * fails because gh is missing or signed out, the error says that and the fix, not what the spawn said.
  * Then the PRs' own tickets follow, for every project, one without a GitHub repo included.
  */
+/**
+ * A repo with no GitHub name stored is asked for it again: a repo added while gh was signed out, or out of reach, has
+ * none stored, and a repo with no GitHub remote is simply still without one. Stored when GitHub answers now.
+ */
+async function withGithubRepo(repo: schema.Repo): Promise<schema.Repo> {
+  if (repo.githubRepo) return repo
+  const githubRepo = await repoNameWithOwner(repo.repoPath)
+  if (!githubRepo) return repo
+  return db.update(schema.repos).set({ githubRepo }).where(eq(schema.repos.id, repo.id)).returning().get()
+}
+
 async function runRefresh(projectId: number, explicit: boolean) {
   getProject(projectId)
   // The project's own refresh: nothing is asked of GitHub while it hides the PR queue.
   if (!explicit && !moduleOn(projectId, 'nav.prs')) return
-  const repos = listRepos(projectId).filter((r) => r.githubRepo)
+  const repos = (await Promise.all(listRepos(projectId).map(withGithubRepo))).filter((r) => r.githubRepo)
   // Every repo's GitHub read finishes before any row is written, so a layout save hiding the page while
   // they are in flight drops the whole answer: no PR row writes, no ticket moves, no alerts.
   const fetched = await Promise.allSettled(repos.map((r) => fetchRepoPrs(r)))

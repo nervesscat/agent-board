@@ -22,6 +22,8 @@ let failing = new Set<string>()
 // gh is not on the PATH: every search fails the way Node's spawn does.
 let ghMissing = false
 let states: Record<number, 'OPEN' | 'CLOSED' | 'MERGED'> = {}
+// The GitHub name each checkout's `gh repo view` answers; a checkout not here cannot be seen (gh signed out).
+let githubNames: Record<string, string> = {}
 // A checkout whose next search waits for its promise, once: a test holds one refresh's read while another runs.
 let holdNext = new Map<string, Promise<void>>()
 // How many searches each checkout has had.
@@ -46,6 +48,7 @@ vi.mock('./git', async (original) => {
       return foundIn[repoPath] ?? found
     },
     currentGithubLogin: async (repoPath: string) => (loginFailing.has(repoPath) ? null : 'enrique'),
+    repoNameWithOwner: async (repoPath: string) => githubNames[repoPath] ?? null,
     prMerged: async () => false,
     prStateOf: async (_repoPath: string, number: number) =>
       states[number] ? { state: states[number]!, mergedAt: null } : null,
@@ -62,6 +65,7 @@ afterEach(() => {
   realGh = new Set()
   loginFailing = new Set()
   states = {}
+  githubNames = {}
   vi.useRealTimers()
 })
 
@@ -593,6 +597,51 @@ describe('the queue', () => {
     failing = new Set(['/r/ok', '/r/broken'])
     await expect(prs.listPrs(projectId, { refresh: true })).rejects.toThrow('gh pr list failed')
   })
+  it('finds the GitHub name of a repo added while gh was signed out, at the refresh after signing in', async () => {
+    const { db, schema } = await import('#/db')
+    const projectId = db.insert(schema.projects).values({ name: 'added signed out' }).returning().get().id
+    db.insert(schema.repos)
+      .values({
+        projectId,
+        name: 'app',
+        repoPath: '/r/added-signed-out',
+        baseBranch: 'main',
+        githubRepo: null,
+      })
+      .run()
+    foundIn = { '/r/added-signed-out': [ghPr(1)] }
+    expect(await prs.listPrs(projectId, { refresh: true })).toEqual([])
+    githubNames = { '/r/added-signed-out': 'acme/app' }
+    const queue = await prs.listPrs(projectId, { refresh: true })
+    expect(queue.map((p) => p.number)).toEqual([1])
+    expect(
+      db.select().from(schema.repos).where(eq(schema.repos.projectId, projectId)).get()!.githubRepo,
+    ).toBe('acme/app')
+  })
+
+  it("keeps a repo's GitHub name when its path is changed while gh cannot reach GitHub", async () => {
+    const { db, schema } = await import('#/db')
+    const repos = await import('./repos')
+    const projectId = db.insert(schema.projects).values({ name: 'path edit signed out' }).returning().get().id
+    const repo = db
+      .insert(schema.repos)
+      .values({
+        projectId,
+        name: 'shop',
+        repoPath: '/r/shop-old',
+        baseBranch: 'main',
+        githubRepo: 'acme/shop',
+      })
+      .returning()
+      .get()
+    // A checkout at the new path, with no GitHub answer for it (gh is out of reach).
+    const moved = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-moved-'))
+    fs.mkdirSync(path.join(moved, '.git'))
+    githubNames = {}
+    const updated = await repos.updateRepo(repo.id, { repoPath: moved }, 'enrique')
+    expect(updated).toMatchObject({ repoPath: moved, githubRepo: 'acme/shop' })
+  })
+
   it('says a repo folder that is gone is gone, not that gh is missing', async () => {
     const { db, schema } = await import('#/db')
     const host = await import('./hostTools')

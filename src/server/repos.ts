@@ -413,8 +413,9 @@ export async function updateRepo(
   const repath = !!patch.repoPath && patch.repoPath !== before.repoPath
   if (patch.repoPath && repath) {
     assertRepo(patch.repoPath)
-    // A slug the caller checked is stored as given, not looked up again with gh.
-    set.githubRepo = patch.githubRepo ?? (await repoNameWithOwner(patch.repoPath))
+    // A slug the caller checked is stored as given, not looked up again with gh. When gh cannot say (signed out,
+    // or GitHub out of reach), the name the repo has is kept: a failed lookup says nothing about the new checkout.
+    set.githubRepo = patch.githubRepo ?? ((await repoNameWithOwner(patch.repoPath)) || before.githubRepo)
   }
   const moved = patch.projectId !== undefined && patch.projectId !== before.projectId
   // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.
