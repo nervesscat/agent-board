@@ -539,6 +539,41 @@ describe('the port of a server that is being killed', () => {
     expect(state(ws.id, web.id)!.reason).toBe('the server did not answer within 90s')
     expect(f.killed).toContain(f.calls.at(-1)!.pid)
   })
+
+  it('a start while a stop is still killing the server waits until its port is free', async () => {
+    const f = useFake()
+    const repo = addRepo('stop-then-start')
+    const web = run(repo, { name: 'Web', port: 47162 })
+    const { ws } = ticketIn(repo)
+    await running(ws.id, web.id)
+    const pid = f.calls.at(-1)!.pid
+    // The server holds its port until the test lets it go, as one still dying does.
+    const killNow = f.killTree.bind(f)
+    let gone = () => {}
+    f.killTree = (p) => {
+      if (p !== pid) return killNow(p)
+      return new Promise<void>((resolve) => {
+        f.busy.add(47162)
+        gone = () => {
+          f.busy.delete(47162)
+          f.killTreeSync(p)
+          resolve()
+        }
+      })
+    }
+    const stopping = runs.stopRun(ws.id, web.id, 'stopped by the test', 'enrique')
+    expect(status(ws.id, web.id)).toBe('stopped')
+    runs.startRun(ws.id, web.id, 'enrique')
+    await vi.waitFor(() => expect(['starting', 'failed']).toContain(status(ws.id, web.id)), {
+      timeout: 30000,
+    })
+    expect(status(ws.id, web.id)).toBe('starting')
+    gone()
+    await stopping
+    await vi.waitFor(() => expect(status(ws.id, web.id)).toBe('running'), { timeout: 30000 })
+    expect(state(ws.id, web.id)!.port).toBe(47162)
+    expect(f.killed).toContain(pid)
+  })
 })
 
 describe('what may start', () => {

@@ -1082,16 +1082,17 @@ function wentWithTheBoard(e: Entry): boolean {
   return true
 }
 
-/** The processes of failed runs being killed, per run: the next start of the run waits for them to be gone. */
+/** The processes of stopped or failed runs being killed, per run: the next start of the run waits for them to be gone. */
 const dying = new Map<string, Promise<void>>()
 
-/** Kills a failed run's process without waiting here: its port is held until it is gone (dying). */
-function killInBackground(e: Entry, pid: number) {
+/** Kills a run's process tree; until it is gone, the port is held, so the next start of the run waits for it (dying). */
+function killTracked(e: Entry, pid: number): Promise<void> {
   const key = keyOfEntry(e)
-  const gone: Promise<void> = runner.killTree(pid).finally(() => {
+  const gone: Promise<void> = Promise.all([dying.get(key), runner.killTree(pid)]).then(() => {
     if (dying.get(key) === gone) dying.delete(key)
   })
   dying.set(key, gone)
+  return gone
 }
 
 function fail(e: Entry, reason: string, from: 'build' | 'server' | null) {
@@ -1109,7 +1110,7 @@ function fail(e: Entry, reason: string, from: 'build' | 'server' | null) {
     tail: from ? tailOf(e.logs[from]) : [],
     tailLog: from,
   })
-  if (pid) killInBackground(e, pid)
+  if (pid) void killTracked(e, pid)
   save()
   notePreview(e, `failed: ${reason}`)
 }
@@ -1132,7 +1133,7 @@ export async function stopRun(workspaceId: number, runId: number, reason: string
     tail: [],
     tailLog: null,
   })
-  if (pid) await runner.killTree(pid)
+  if (pid) await killTracked(e, pid)
   e.port = null
   if (url) clearUrl(workspaceId, url)
   save()
