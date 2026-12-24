@@ -90,12 +90,14 @@ describe('a row of filters that look like tabs (ChipToggles)', () => {
   it('takes the colour of the look’s own tabs: they are buttons, so a rule for tabs alone leaves them paler', () => {
     const found: string[] = []
     for (const look of LOOKS) {
-      const css = cssOf(look.slug)
       // The looks that set the text of a tab that is not chosen.
-      const rules =
-        css.match(
-          /[^{}]*\[role='tab'\][^{}]*(?::not\(\[data-active\]|\[aria-selected='false'\])[^{}]*\{[^}]*\bcolor:/g,
-        ) ?? []
+      const rules = cssOf(look.slug)
+        .split('}')
+        .filter(
+          (rule) =>
+            rule.includes("[role='tab']") && /:not\(\[data-active\]|\[aria-selected='false'\]/.test(rule),
+        )
+        .filter((rule) => /\{[^{]*\bcolor:/.test(rule))
       for (const rule of rules) {
         found.push(look.slug)
         expect(rule, look.slug).toContain('[aria-pressed')
