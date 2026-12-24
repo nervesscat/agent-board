@@ -63,6 +63,20 @@ describe('text matching', () => {
     expect(scoreItem(page('Command palette'), 'palcmd')).toBeNull()
   })
 
+  it('does not find a word whose letters only happen to be somewhere in a sentence', () => {
+    const rows: PaletteItem[] = [
+      { ...page('Stop preview'), subtitle: "Stop the ticket's previews and jobs" },
+      { ...page('Workflow'), subtitle: 'The steps agents follow for a ticket, as a tree' },
+      page('Switch to Sandbox'),
+      page('Switch to Website relaunch for the Hamburg office: phase two'),
+    ]
+    for (const word of ['stock', 'tax', 'cart', 'refund', 'login', 'button'])
+      expect(rankItems(rows, word), word).toEqual([])
+    // A word typed short, or with a slip, still finds its title.
+    expect(scoreItem(page('Settings'), 'settngs')).not.toBeNull()
+    expect(scoreItem(page('New ticket'), 'nwt')).not.toBeNull()
+  })
+
   it('looks at keywords and the second line too', () => {
     const item: PaletteItem = {
       key: 'setting:stages',

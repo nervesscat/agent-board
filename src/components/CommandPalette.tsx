@@ -24,6 +24,8 @@ import {
   groupItems,
   rankItems,
 } from '#/lib/commandPalette'
+import { shared } from '#/i18n'
+import { LANGUAGE_NAME, type Language } from '#/i18n/languages'
 import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import { useProjects } from '#/lib/project'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
@@ -202,9 +204,13 @@ const GLOBAL_PAGES: { key: string; to: '/' | '/daily' | '/agents' | '/settings';
   },
 ]
 
+type SectionText = { title: string; subtitle: string; keywords: string[] }
+
 type Section = {
   key: string
-  id: SettingText
+  /** Its words, in `palette.setting`; or, where the section's own say it as shortly, those (`text`). */
+  id?: SettingText
+  text?: (t: TFunction) => SectionText
   hash: string
   /** The page the section lives on; the settings page unless the section moved elsewhere. */
   path?: ProjectPath
@@ -214,11 +220,37 @@ type Section = {
   signInOnly?: boolean
 }
 
+const sectionText = (section: Section, t: TFunction): SectionText =>
+  section.text?.(t) ?? {
+    title: t(`palette.setting.${section.id!}.title`),
+    subtitle: t(`palette.setting.${section.id!}.subtitle`),
+    keywords: words(t(`palette.setting.${section.id!}.keywords`)),
+  }
+
 const BOARD_SETTINGS: Section[] = [
   {
     key: 'theme',
     id: 'theme',
     hash: 'theme',
+  },
+  {
+    key: 'look',
+    text: (t) => ({
+      title: t('settings.board.look.title'),
+      subtitle: t('settings.board.look.colour'),
+      keywords: words(t('palette.setting.theme.keywords')),
+    }),
+    hash: 'look',
+  },
+  {
+    key: 'language',
+    // Found by the name of each language in that language too: the reader may not read the one shown.
+    text: (t) => ({
+      title: t('settings.board.language.title'),
+      subtitle: LANGUAGE_NAME[shared.language as Language] ?? '',
+      keywords: Object.values(LANGUAGE_NAME),
+    }),
+    hash: 'language',
   },
   {
     key: 'default-agent',
@@ -271,6 +303,11 @@ const PROJECT_SETTINGS: Section[] = [
     path: PROJECT_PATHS.instructions,
   },
   {
+    key: 'kinds',
+    text: (t) => ({ title: t('projectSettings.kinds.title'), subtitle: t('kinds.legend'), keywords: [] }),
+    hash: 'kinds',
+  },
+  {
     key: 'default-phases',
     id: 'defaultPhases',
     hash: 'default-phases',
@@ -286,6 +323,15 @@ const PROJECT_SETTINGS: Section[] = [
     hash: 'stalled-tickets',
   },
   {
+    key: 'waiting-too-long',
+    text: (t) => ({
+      title: t('projectSettings.waitingLong.title'),
+      subtitle: t('projectSettings.waitingLong.label'),
+      keywords: [],
+    }),
+    hash: 'waiting-too-long',
+  },
+  {
     key: 'notifications',
     id: 'notifications',
     hash: 'notifications',
@@ -299,6 +345,11 @@ const PROJECT_SETTINGS: Section[] = [
     key: 'runs',
     id: 'runs',
     hash: 'runs',
+  },
+  {
+    key: 'resume',
+    text: (t) => ({ title: t('resumeSettings.title'), subtitle: t('resumeSettings.command'), keywords: [] }),
+    hash: 'resume',
   },
   {
     key: 'layout',
@@ -527,13 +578,24 @@ export function CommandPalette() {
         run: () => navigate({ to: page.to, params: { id: String(projectId) } }),
       })
     }
+    // A view of the board's page with no page of its own, which nothing else says is there.
+    staticItems.push({
+      key: `page:${projectId}:archived`,
+      kind: 'page',
+      title: t('ticketList.archived'),
+      subtitle: boardLabel(leadKindOf(project?.kinds, project?.principalKind), t),
+      run: () =>
+        navigate({
+          to: '/projects/$id/features',
+          params: { id: String(projectId) },
+          search: { view: 'archived' },
+        }),
+    })
     for (const section of PROJECT_SETTINGS) {
       staticItems.push({
         key: `setting:${projectId}:${section.key}`,
         kind: 'setting',
-        title: t(`palette.setting.${section.id}.title`),
-        subtitle: t(`palette.setting.${section.id}.subtitle`),
-        keywords: words(t(`palette.setting.${section.id}.keywords`)),
+        ...sectionText(section, t),
         run: () =>
           section.path
             ? navigate({ to: section.path, params: { id: String(projectId) }, hash: section.hash })
@@ -599,9 +661,7 @@ export function CommandPalette() {
     staticItems.push({
       key: `setting:global:${section.key}`,
       kind: 'setting',
-      title: t(`palette.setting.${section.id}.title`),
-      subtitle: t(`palette.setting.${section.id}.subtitle`),
-      keywords: words(t(`palette.setting.${section.id}.keywords`)),
+      ...sectionText(section, t),
       run: () => navigate({ to: '/settings', hash: section.hash }),
     })
   }
@@ -610,9 +670,7 @@ export function CommandPalette() {
     staticItems.push({
       key: `setting:global:connect-${section.key}`,
       kind: 'setting',
-      title: t(`palette.setting.${section.id}.title`),
-      subtitle: t(`palette.setting.${section.id}.subtitle`),
-      keywords: words(t(`palette.setting.${section.id}.keywords`)),
+      ...sectionText(section, t),
       run: () => navigate({ to: '/agents', hash: section.hash }),
     })
   }
@@ -817,7 +875,7 @@ export function CommandPalette() {
               </p>
             )}
           </div>
-          <div className="flex items-center gap-4 border-t px-3 py-2 text-[11px] text-muted-foreground">
+          <div className="pointer-coarse:hidden flex items-center gap-4 border-t px-3 py-2 text-[11px] text-muted-foreground">
             <span>
               <kbd className="rounded border bg-muted px-1">↑</kbd>{' '}
               <kbd className="rounded border bg-muted px-1">↓</kbd> {t('palette.toMove')}

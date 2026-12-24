@@ -197,6 +197,32 @@ test('pages, settings and actions are searchable, recents come back when the box
   await expect(page.getByRole('option')).toHaveCount(0)
 })
 
+test('the language is found by its own name in any language, the archive by its name, and a word finds nothing it is not in', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}/features`)
+  const options = page.getByRole('option')
+  await openPalette(page)
+  await box(page).fill('deutsch')
+  await expect(options).toHaveCount(1)
+  await expect(options).toContainText('Language')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/settings#language$/)
+  await expect(page.locator('#language')).toBeInViewport()
+
+  await page.goto(`/projects/${project.id}/features`)
+  await openPalette(page)
+  // "refund" is in none of the pages, letter by letter in several of their sentences.
+  await box(page).fill('refund')
+  await expect(page.getByText('No matches for “refund”.')).toBeVisible()
+  await box(page).fill('archive')
+  await expect(options.filter({ hasText: 'Archived' })).toHaveCount(1)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/view=archived/)
+  await expect(page.getByRole('tab', { name: 'Archived' })).toHaveAttribute('aria-selected', 'true')
+})
+
 test('a section the page does not draw with sign-in off is not offered', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/features`)
   await openPalette(page)

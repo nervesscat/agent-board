@@ -14,7 +14,17 @@ export interface SettingsSearch {
 
 /** The ids of each tab's sections, in page order: the one list that says which tab a link's #hash is on. */
 export const SETTINGS_SECTIONS: Record<SettingsTab, readonly string[]> = {
-  board: ['default-agent', 'theme', 'language', 'previews', 'updates', 'agent-roles', 'tailnet', 'devices'],
+  board: [
+    'default-agent',
+    'theme',
+    'look',
+    'language',
+    'previews',
+    'updates',
+    'agent-roles',
+    'tailnet',
+    'devices',
+  ],
   project: [
     'kinds',
     'default-phases',
@@ -24,6 +34,7 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, readonly string[]> = {
     'notifications',
     'stages',
     'runs',
+    'resume',
     'layout',
     // Not a section here any more: an old link into it is sent to the Instructions page by the project tab.
     'instructions-history',
