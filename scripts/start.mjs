@@ -101,8 +101,10 @@ async function waitUp() {
       const res = await fetch(`http://${host}:${port}/`, { signal: AbortSignal.timeout(2000) })
       if (res.status < 500) return true
     } catch {
-      await sleep(500)
+      // Nothing answers yet: the wait is below.
     }
+    // Every try waits, a 500 too: a board still loading answers 500 at once, and 120 quick tries end the wait in seconds.
+    await sleep(500)
   }
   return false
 }

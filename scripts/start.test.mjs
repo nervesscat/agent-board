@@ -32,9 +32,10 @@ const freePort = () =>
 /**
  * A throwaway main checkout: the real start script, a stand-in pnpm for the install, and a stand-in vite that
  * answers each request with the next status in `answers` (the last one again after them), as the board's dev
- * server does while the board's own server code is not loaded yet, or when it throws.
+ * server does while the board's own server code is not loaded yet, or when it throws. With `errorMs`, it answers
+ * 500 for that many milliseconds after it starts, whatever `answers` says.
  */
-function checkout(answers) {
+function checkout(answers, { errorMs = 0 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'start-test-'))
   dirs.push(dir)
   spawnSync('git', ['init', '-q', dir])
@@ -49,9 +50,11 @@ const args = process.argv.slice(2)
 const host = args[args.indexOf('--host') + 1]
 const port = Number(args[args.indexOf('--port') + 1])
 const answers = ${JSON.stringify(answers)}
+const errorMs = ${errorMs}
+const started = Date.now()
 let seen = 0
 http.createServer((req, res) => {
-  const status = answers[Math.min(seen++, answers.length - 1)]
+  const status = Date.now() - started < errorMs ? 500 : answers[Math.min(seen++, answers.length - 1)]
   res.writeHead(status, { 'content-type': 'text/plain' })
   res.end('vite')
 }).listen(port, host)
@@ -83,6 +86,13 @@ describe('pnpm start: a board that did not come up', () => {
 
   it('waits through the 500s of a board still starting, and says it is up once it answers', async () => {
     const dir = checkout([500, 500, 200])
+    const r = startBoard(dir, await freePort())
+    expect(r.status, r.stdout + r.stderr).toBe(0)
+    expect(r.stdout).toContain('Up, with hot reload')
+  }, 60_000)
+
+  it('waits through a board that answers 500 for seconds before it loads, and says it is up once it answers', async () => {
+    const dir = checkout([200], { errorMs: 15_000 })
     const r = startBoard(dir, await freePort())
     expect(r.status, r.stdout + r.stderr).toBe(0)
     expect(r.stdout).toContain('Up, with hot reload')
