@@ -3314,7 +3314,7 @@
     "autoLevel": "Auto: {{level}}",
     "autoEffortHint": "Auto podąża za zgłoszeniem: niski dla niskiej złożoności, średni dla średniej i wysokiej, wysoki dla maks.",
     "separator": ", ",
-    "you": "ty",
+    "you": "agent zgłoszenia",
     "skippedNoRounds": "Bez rund recenzji",
     "skippedOff": "Wyłączone",
     "changed": {

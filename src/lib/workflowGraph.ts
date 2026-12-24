@@ -116,7 +116,10 @@ function readAs(view: Omit<NodeView, 'name'>, numbered: boolean): string {
     view.changed && shared.t('workflowChips.changed'),
   ].filter((s): s is string => Boolean(s))
   const title = view.number === null ? view.label : `${view.number}${numbered ? '.' : ''} ${view.label}`
-  const agent = view.agent === null ? [] : [shared.t('workflowView.name.agent', { name: view.agent })]
+  // "ticket agent" says what it is; a Team agent's name does not.
+  const self = view.agent === shared.t('workflowView.you')
+  const agent =
+    view.agent === null ? [] : [self ? view.agent : shared.t('workflowView.name.agent', { name: view.agent })]
   return [title, ...agent, ...states].join(shared.t('workflowView.separator'))
 }
 
@@ -124,7 +127,7 @@ function readAs(view: Omit<NodeView, 'name'>, numbered: boolean): string {
 export const pickedName = (team: TeamAgentRef): string | null =>
   team.picked === null ? (team.holder ? team.name : null) : team.missing ? team.picked : team.name
 
-/** Who runs a node when no Team agent does: `you` is the ticket agent (a word), a role (`/feature-review`) is a name. */
+/** Who runs a node when no Team agent does: the ticket agent (`you` to it, in words here), or a role (`/feature-review`), a name. */
 const agentLabelText = (node: Pick<ResolvedStep, 'agent' | 'agentLabel'>): string =>
   node.agent === 'you' ? shared.t('workflowView.you') : node.agentLabel
 

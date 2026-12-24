@@ -3058,7 +3058,7 @@
     "autoLevel": "자동: {{level}}",
     "autoEffortHint": "자동은 티켓을 따라요: 낮음 티켓은 낮음, 보통과 높음 티켓은 보통, 최대 티켓은 높음",
     "separator": ", ",
-    "you": "당신",
+    "you": "티켓 에이전트",
     "skippedNoRounds": "리뷰 라운드 없음",
     "skippedOff": "꺼짐",
     "changed": {

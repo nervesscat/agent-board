@@ -3143,7 +3143,7 @@
     "autoLevel": "ఆటో: {{level}}",
     "autoEffortHint": "ఆటో ticketను అనుసరిస్తుంది: తక్కువ ticketకు తక్కువ, మధ్యస్థం, ఎక్కువకు మధ్యస్థం, గరిష్ఠంకు ఎక్కువ",
     "separator": ", ",
-    "you": "మీరు",
+    "you": "ticket ఏజెంట్",
     "skippedNoRounds": "రివ్యూ రౌండ్‌లు లేవు",
     "skippedOff": "ఆఫ్",
     "changed": {

@@ -168,7 +168,9 @@ describe('what a node reads as', () => {
   it('names a step by its number, label and agent, with its state', () => {
     const w = resolved('standard')
     expect(stepView(w.steps.find((s) => s.id === 'build')!).name).toBe('3. Build, locked')
-    expect(stepView(w.steps.find((s) => s.id === 'claim')!).name).toBe('1. Read and claim, agent you, locked')
+    expect(stepView(w.steps.find((s) => s.id === 'claim')!).name).toBe(
+      '1. Read and claim, ticket agent, locked',
+    )
     expect(stepView(w.steps.find((s) => s.id === 'spec')!).name).toBe('2. Spec, skipped on low tickets')
   })
 

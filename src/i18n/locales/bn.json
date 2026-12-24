@@ -3143,7 +3143,7 @@
     "autoLevel": "অটো: {{level}}",
     "autoEffortHint": "অটো ticket অনুসরণ করে: কম ticket-এ কম, মাঝারি ও বেশিতে মাঝারি, সর্বোচ্চে বেশি",
     "separator": ", ",
-    "you": "আপনি",
+    "you": "ticket-এর এজেন্ট",
     "skippedNoRounds": "কোনো রিভিউ রাউন্ড নেই",
     "skippedOff": "বন্ধ",
     "changed": {

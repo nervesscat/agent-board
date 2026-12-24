@@ -3143,7 +3143,7 @@
     "autoLevel": "Auto: {{level}}",
     "autoEffortHint": "Auto segue il ticket: basso per un ticket di complessità bassa, medio per media e alta, alto per massima",
     "separator": ", ",
-    "you": "tu",
+    "you": "agente del ticket",
     "skippedNoRounds": "Nessun round di revisione",
     "skippedOff": "Disattivato",
     "changed": {

@@ -3058,7 +3058,7 @@
     "autoLevel": "自动：{{level}}",
     "autoEffortHint": "自动跟随 ticket：低复杂度用低，中和高用中，极高用高",
     "separator": "、",
-    "you": "你",
+    "you": "ticket 的智能体",
     "skippedNoRounds": "没有评审轮",
     "skippedOff": "已关闭",
     "changed": {

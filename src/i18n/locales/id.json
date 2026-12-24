@@ -3058,7 +3058,7 @@
     "autoLevel": "Otomatis: {{level}}",
     "autoEffortHint": "Otomatis mengikuti tiket: rendah untuk tiket low, sedang untuk mid dan high, tinggi untuk max",
     "separator": ", ",
-    "you": "Anda",
+    "you": "agen tiket",
     "skippedNoRounds": "Tanpa putaran tinjauan",
     "skippedOff": "Mati",
     "changed": {

@@ -3058,7 +3058,7 @@
     "autoLevel": "Tự động: {{level}}",
     "autoEffortHint": "Tự động theo ticket: thấp cho ticket mức thấp, trung bình cho mức vừa và cao, cao cho mức tối đa",
     "separator": ", ",
-    "you": "bạn",
+    "you": "agent của ticket",
     "skippedNoRounds": "Không có vòng review",
     "skippedOff": "Tắt",
     "changed": {

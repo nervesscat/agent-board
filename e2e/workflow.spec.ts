@@ -222,7 +222,7 @@ test('a node shows its number, agent, effort, lock and what the human changed; a
   await expect(build).not.toContainText('builder')
   await expect(build.locator('[data-agent-name]')).toHaveCount(0)
   await expect(build).toContainText('Auto: medium')
-  await expect(node(page, 'claim')).toContainText('you')
+  await expect(node(page, 'claim')).toContainText('ticket agent')
   // A step run by the ticket agent has no effort; the intent check follows the complexity (auto: medium at mid).
   await expect(node(page, 'gate')).not.toContainText('Auto')
   await expect(node(page, 'intent')).toContainText('Auto: medium')

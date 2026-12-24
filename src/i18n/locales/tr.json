@@ -3143,7 +3143,7 @@
     "autoLevel": "Otomatik: {{level}}",
     "autoEffortHint": "Otomatik ticket'ı izler: düşük ticket için düşük, orta ve yüksek için orta, maks için yüksek",
     "separator": ", ",
-    "you": "sen",
+    "you": "ticket ajanı",
     "skippedNoRounds": "İnceleme turu yok",
     "skippedOff": "Kapalı",
     "changed": {

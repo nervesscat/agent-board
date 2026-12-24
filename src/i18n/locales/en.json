@@ -3143,7 +3143,7 @@
     "autoLevel": "Auto: {{level}}",
     "autoEffortHint": "Auto follows the ticket: low for a low ticket, medium for mid and high, high for max",
     "separator": ", ",
-    "you": "you",
+    "you": "ticket agent",
     "skippedNoRounds": "No review rounds",
     "skippedOff": "Off",
     "changed": {

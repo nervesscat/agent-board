@@ -3143,7 +3143,7 @@
     "autoLevel": "Auto: {{level}}",
     "autoEffortHint": "Auto richtet sich nach dem Ticket: niedrig bei Niedrig, mittel bei Mittel und Hoch, hoch bei Max",
     "separator": ", ",
-    "you": "du",
+    "you": "Ticket-Agent",
     "skippedNoRounds": "Keine Review-Runden",
     "skippedOff": "Aus",
     "changed": {

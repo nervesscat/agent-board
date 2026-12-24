@@ -3143,7 +3143,7 @@
     "autoLevel": "ऑटो: {{level}}",
     "autoEffortHint": "ऑटो ticket नुसार चालते: कमी ticket साठी कमी, मध्यम आणि जास्त साठी मध्यम, कमाल साठी जास्त",
     "separator": ", ",
-    "you": "तुम्ही",
+    "you": "ticket एजंट",
     "skippedNoRounds": "रिव्ह्यू फेऱ्या नाहीत",
     "skippedOff": "बंद",
     "changed": {

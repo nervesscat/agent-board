@@ -3058,7 +3058,7 @@
     "autoLevel": "自動: {{level}}",
     "autoEffortHint": "自動はチケットに合わせます: 低のチケットは低、中と高は中、最大は高",
     "separator": "、",
-    "you": "あなた",
+    "you": "チケットのエージェント",
     "skippedNoRounds": "レビューラウンドなし",
     "skippedOff": "オフ",
     "changed": {
