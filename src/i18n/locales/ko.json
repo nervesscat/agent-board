@@ -2969,7 +2969,7 @@
     "sectionLabel": "{{label}} 워크플로",
     "projects": "프로젝트의",
     "summary_other": "{{complexity}} 티켓에 {{count}}단계 · 리뷰: {{rounds}}",
-    "summaryNoReview_other": "{{complexity}} 티켓의 {{count}}단계 · 검토 없음",
+    "summaryNoReview_other": "{{complexity}} 티켓에 {{count}}단계 · 리뷰 없음",
     "created": "워크플로를 만들었어요",
     "renamed": "이름을 바꿨어요",
     "deleted": "워크플로를 삭제했어요",
@@ -3008,7 +3008,7 @@
       "description": "담당 확보, 초안 작성과 자체 점검, 초안에 대한 사람의 검토 라운드, 요약과 전달. spec, PR, CI, 미리보기, 리뷰 단계는 없어요."
     },
     "custom": "커스텀",
-    "noReview": "검토 없음",
+    "noReview": "리뷰 없음",
     "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {

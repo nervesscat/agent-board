@@ -521,7 +521,7 @@
       "delete": "తీసివేయి",
       "deleteFolder": "{{name}} ని తీసివేయి",
       "deleteTitle": "ఫోల్డర్ {{name}} ని తీసివేయాలా?",
-      "deleteDescription": "అది జాబితా నుండి వెళ్ళిపోతుంది. దానిని పేర్కొన్న టికెట్లు ఇక పేర్కొనవు. అందులోని ఫైళ్లు ఉన్న చోటే ఉంటాయి.",
+      "deleteDescription": "అది జాబితా నుండి వెళ్ళిపోతుంది. దానిని పేర్కొన్న ticketలు ఇక పేర్కొనవు. అందులోని ఫైళ్లు ఉన్న చోటే ఉంటాయి.",
       "cancel": "రద్దు చేయి",
       "removed": "తీసివేయబడింది"
     }
@@ -3051,8 +3051,8 @@
     "projects": "ప్రాజెక్ట్‌ది",
     "summary_one": "{{complexity}} ticketకు {{count}} స్టెప్ · రివ్యూ: {{rounds}}",
     "summary_other": "{{complexity}} ticketకు {{count}} స్టెప్‌లు · రివ్యూ: {{rounds}}",
-    "summaryNoReview_one": "{{complexity}} టికెట్‌కు {{count}} దశ · సమీక్ష లేదు",
-    "summaryNoReview_other": "{{complexity}} టికెట్‌కు {{count}} దశలు · సమీక్ష లేదు",
+    "summaryNoReview_one": "{{complexity}} ticketకు {{count}} స్టెప్ · రివ్యూ లేదు",
+    "summaryNoReview_other": "{{complexity}} ticketకు {{count}} స్టెప్‌లు · రివ్యూ లేదు",
     "created": "వర్క్‌ఫ్లో సృష్టించబడింది",
     "renamed": "పేరు మార్చబడింది",
     "deleted": "వర్క్‌ఫ్లో తొలగించబడింది",
@@ -3092,7 +3092,7 @@
       "description": "క్లెయిమ్, డ్రాఫ్ట్ తయారుచేసి స్వయంగా తనిఖీ చేయడం, డ్రాఫ్ట్‌పై మానవ రౌండ్లు, సారాంశం మరియు హ్యాండాఫ్: spec, PR, CI, preview లేదా రివ్యూ ఫేజ్‌లు లేవు."
     },
     "custom": "కస్టమ్",
-    "noReview": "సమీక్ష లేదు",
+    "noReview": "రివ్యూ లేదు",
     "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
@@ -3230,8 +3230,8 @@
     },
     "chosen": "మోడల్ {{model}}, ప్రయత్నం {{effort}}",
     "whyRun": "ప్రశ్న అడిగిన రన్ నుండి",
-    "whyComplexity": "టికెట్ సంక్లిష్టత పట్టిక నుండి",
-    "whyUnrecorded": "రన్ మోడల్ నమోదు కాలేదు: టికెట్ సంక్లిష్టత పట్టిక నుండి",
+    "whyComplexity": "ticket సంక్లిష్టత పట్టిక నుండి",
+    "whyUnrecorded": "రన్ మోడల్ నమోదు కాలేదు: ticket సంక్లిష్టత పట్టిక నుండి",
     "noEffort": "ఈ CLIకి ప్రయత్న సెట్టింగ్ లేదు",
     "session": "సెషన్ {{id}} కొనసాగింది",
     "pendingWaiting": "{{time}} వరకు ప్రత్యక్షంగా వేచి ఉంది",

@@ -502,7 +502,7 @@
     "folders": {
       "title": "Thư mục",
       "description": "Các thư mục thường trên máy này, nơi lưu công việc của dự án, không dùng git. Agent làm việc trong thư mục mà ticket nêu, nếu không thì thư mục đầu tiên. Dự án phần mềm có repo thay cho chúng.",
-      "empty": "Chưa có thư mục nào: tác nhân giữ công việc trong thư mục làm việc được quản lý của dự án cho đến khi bạn thêm một thư mục.",
+      "empty": "Chưa có thư mục nào: agent giữ công việc trong thư mục làm việc được quản lý của dự án cho đến khi bạn thêm một thư mục.",
       "add": "Thêm thư mục",
       "name": "Tên",
       "namePlaceholder": "Masters",
@@ -2969,7 +2969,7 @@
     "sectionLabel": "Quy trình {{label}}",
     "projects": "của dự án",
     "summary_other": "{{count}} bước cho ticket mức {{complexity}} · review: {{rounds}}",
-    "summaryNoReview_other": "{{count}} bước cho ticket {{complexity}} · không có rà soát",
+    "summaryNoReview_other": "{{count}} bước cho ticket mức {{complexity}} · không review",
     "created": "Đã tạo quy trình",
     "renamed": "Đã đổi tên",
     "deleted": "Đã xóa quy trình",
@@ -3008,7 +3008,7 @@
       "description": "Nhận việc, một bản nháp được soạn và tự kiểm tra, các vòng người duyệt bản nháp, tóm tắt và bàn giao: không có spec, PR, CI, preview hay giai đoạn đánh giá."
     },
     "custom": "Tùy chỉnh",
-    "noReview": "không có rà soát",
+    "noReview": "không review",
     "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {

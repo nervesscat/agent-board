@@ -513,7 +513,7 @@
       "delete": "移除",
       "deleteFolder": "移除 {{name}}",
       "deleteTitle": "要移除文件夹 {{name}} 吗？",
-      "deleteDescription": "它将从列表中移除。指定过它的工单不再指定它。其中的文件保持原位。",
+      "deleteDescription": "它将从列表中移除。指定过它的 ticket 不再指定它。其中的文件保持原位。",
       "cancel": "取消",
       "removed": "已移除"
     }
@@ -2969,7 +2969,7 @@
     "sectionLabel": "{{label}}工作流",
     "projects": "项目的",
     "summary_other": "复杂度为{{complexity}}的 ticket 共{{count}}步 · 评审：{{rounds}}",
-    "summaryNoReview_other": "{{complexity}}工单 {{count}} 个步骤 · 无评审",
+    "summaryNoReview_other": "复杂度为{{complexity}}的 ticket 共{{count}}步 · 无评审",
     "created": "工作流已创建",
     "renamed": "已重命名",
     "deleted": "工作流已删除",
@@ -3210,7 +3210,7 @@
     "how": {
       "drag": "由 {{by}} 移动",
       "verdict": "依据 {{by}} 的裁定",
-      "agent": "由代理 {{by}} 移动",
+      "agent": "由智能体 {{by}} 移动",
       "board": "由看板移动",
       "boardFor": "由看板代 {{by}} 移动",
       "unrecorded": "未记录是谁移动的"

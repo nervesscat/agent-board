@@ -521,7 +521,7 @@
       "delete": "हटाएँ",
       "deleteFolder": "{{name}} हटाएँ",
       "deleteTitle": "फ़ोल्डर {{name}} हटाएँ?",
-      "deleteDescription": "यह सूची से हट जाता है। जिन टिकटों ने इसका नाम लिया था, वे अब इसका नाम नहीं लेंगे। इसकी फ़ाइलें जहाँ हैं वहीं रहेंगी।",
+      "deleteDescription": "यह सूची से हट जाता है। जिन ticket ने इसका नाम लिया था, वे अब इसका नाम नहीं लेंगे। इसकी फ़ाइलें जहाँ हैं वहीं रहेंगी।",
       "cancel": "रद्द करें",
       "removed": "हटाया गया"
     }
@@ -3051,8 +3051,8 @@
     "projects": "प्रोजेक्ट का",
     "summary_one": "{{complexity}} ticket के लिए {{count}} स्टेप · रिव्यू: {{rounds}}",
     "summary_other": "{{complexity}} ticket के लिए {{count}} स्टेप · रिव्यू: {{rounds}}",
-    "summaryNoReview_one": "{{complexity}} टिकट के लिए {{count}} चरण · कोई समीक्षा नहीं",
-    "summaryNoReview_other": "{{complexity}} टिकट के लिए {{count}} चरण · कोई समीक्षा नहीं",
+    "summaryNoReview_one": "{{complexity}} ticket के लिए {{count}} स्टेप · कोई रिव्यू नहीं",
+    "summaryNoReview_other": "{{complexity}} ticket के लिए {{count}} स्टेप · कोई रिव्यू नहीं",
     "created": "workflow बनाया गया",
     "renamed": "नाम बदला गया",
     "deleted": "workflow हटाया गया",
@@ -3092,7 +3092,7 @@
       "description": "क्लेम, एक ड्राफ़्ट बनाया और खुद जाँचा गया, ड्राफ़्ट पर इंसानी राउंड, सारांश और हैंड-ऑफ़: कोई spec नहीं, कोई PR नहीं, CI, preview या रिव्यू फ़ेज़ नहीं।"
     },
     "custom": "कस्टम",
-    "noReview": "कोई समीक्षा नहीं",
+    "noReview": "कोई रिव्यू नहीं",
     "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
@@ -3230,8 +3230,8 @@
     },
     "chosen": "मॉडल {{model}}, प्रयास {{effort}}",
     "whyRun": "सवाल पूछने वाले रन से",
-    "whyComplexity": "टिकट की जटिलता की तालिका से",
-    "whyUnrecorded": "रन का मॉडल दर्ज नहीं है: टिकट की जटिलता की तालिका से",
+    "whyComplexity": "ticket की जटिलता की तालिका से",
+    "whyUnrecorded": "रन का मॉडल दर्ज नहीं है: ticket की जटिलता की तालिका से",
     "noEffort": "इस CLI में प्रयास सेटिंग नहीं है",
     "session": "सत्र {{id}} फिर से शुरू हुआ",
     "pendingWaiting": "{{time}} तक सीधे प्रतीक्षा में",
