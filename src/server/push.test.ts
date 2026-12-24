@@ -169,6 +169,25 @@ describe('fetchRepo', () => {
     expect(await state('feat/theirs')).toBe('none')
   })
 
+  it('counts only a fetch of origin as origin being checked, not another remote’s', async () => {
+    const { fetchRepo, fetchStatus } = await import('./push')
+    const upstream = path.join(tmp, 'upstream.git')
+    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', upstream], { stdio: 'ignore' })
+    git('remote', 'add', 'upstream', upstream)
+    git('push', '-q', 'upstream', 'main')
+    await fetchRepo(repo, { force: true })
+    const checked = fetchStatus(repo).checkedAt
+    expect(checked).toEqual(expect.any(String))
+    // Another remote is fetched by hand: origin was not, so its check time stays.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    git('fetch', '-q', 'upstream')
+    expect(fetchStatus(repo).checkedAt).toBe(checked)
+    // A fetch of origin by hand is one.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    git('fetch', '-q', 'origin')
+    expect(Date.parse(fetchStatus(repo).checkedAt!)).toBeGreaterThan(Date.parse(checked!))
+  })
+
   it('keeps a failed fetch as the error, without throwing', async () => {
     const { fetchRepo, fetchStatus } = await import('./push')
     const lonely = path.join(tmp, 'lonely')

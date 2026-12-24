@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -150,14 +151,42 @@ function repoState(repoPath: string): RepoState {
   return s
 }
 
+/** origin's URL in this checkout, read a minute at a time: a fetch writes the URL it read from, not the remote's name. */
+const originUrls = new Map<string, { url: string | null; at: number }>()
+function originUrlOf(repoPath: string): string | null {
+  const hit = originUrls.get(repoPath)
+  if (hit && Date.now() - hit.at < 60_000) return hit.url
+  let url: string | null = null
+  try {
+    url =
+      execFileSync('git', ['-C', repoPath, 'remote', 'get-url', 'origin'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim() || null
+  } catch {
+    url = null
+  }
+  originUrls.set(repoPath, { url, at: Date.now() })
+  return url
+}
+
 /**
- * The last fetch of anyone (a `git fetch` or `git pull` by hand too), from FETCH_HEAD in the checkout.
- * A failed fetch leaves it empty, so an empty one says nothing.
+ * The last fetch of origin (a `git fetch` or `git pull` of it by hand too), from FETCH_HEAD in the checkout.
+ * A fetch of another remote writes the same file, so only one that read origin's URL counts. A failed
+ * fetch leaves it empty, so an empty one says nothing.
  */
 function fetchHeadTime(repoPath: string): number | null {
   try {
-    const st = fs.statSync(path.join(repoPath, '.git', 'FETCH_HEAD'))
-    return st.size ? st.mtimeMs : null
+    const file = path.join(repoPath, '.git', 'FETCH_HEAD')
+    const st = fs.statSync(file)
+    if (!st.size) return null
+    // git writes the URL without a trailing slash or `.git` (`of /x/origin` for `/x/origin.git`).
+    const origin = originUrlOf(repoPath)
+      ?.replace(/\/+$/, '')
+      .replace(/\/?\.git$/, '')
+    if (!origin) return null
+    const lines = fs.readFileSync(file, 'utf8').split('\n')
+    return lines.some((l) => l.endsWith(` of ${origin}`)) ? st.mtimeMs : null
   } catch {
     return null
   }
