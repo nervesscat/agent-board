@@ -9,11 +9,18 @@ import https from 'node:https'
 export function malformedPath(url: string | undefined): boolean {
   const path = (url ?? '').split(/[?#]/, 1)[0] ?? ''
   if (!path.includes('%')) return false
+  return decodeOrNull(path) === null
+}
+
+/**
+ * The decoded path, or null when it does not decode. The result is returned and used: a build drops a call whose
+ * value nothing reads (it takes decodeURI for pure), and then no bad path would ever be caught.
+ */
+function decodeOrNull(path: string): string | null {
   try {
-    decodeURI(path)
-    return false
+    return decodeURI(path)
   } catch {
-    return true
+    return null
   }
 }
 
