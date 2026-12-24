@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { DailyView } from '#/components/DailyView'
 import { localDate } from '#/lib/format'
+import { useNow } from '#/lib/useNow'
 
 // ?date=YYYY-MM-DD is the day shown; absent (or not a day), today. Today is left out of the URL.
 // ?focus=report puts keyboard focus on the report's on/off switch once, then leaves the URL.
@@ -28,7 +29,8 @@ function ProjectDaily() {
   const { id } = Route.useParams()
   const { date, focus } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const today = localDate()
+  // Read again each minute: a page left open past midnight moves on to the new day, as its address has no date.
+  const today = localDate(new Date(useNow(60_000)))
   // Dropped once used, so Back and a reload do not move focus again.
   const dropFocus = useCallback(
     () => void navigate({ search: (s) => ({ ...s, focus: undefined }), replace: true }),
