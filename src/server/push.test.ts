@@ -188,6 +188,37 @@ describe('fetchRepo', () => {
     expect(Date.parse(fetchStatus(repo).checkedAt!)).toBeGreaterThan(Date.parse(checked!))
   })
 
+  it('reads a fetch of origin by hand as origin being checked when origin is an ssh address', async () => {
+    const { fetchRepo, fetchStatus } = await import('./push')
+    // A stand-in for ssh: it runs the command it is given in tmp, where origin is.
+    const fakeSsh = path.join(tmp, 'fake-ssh')
+    fs.writeFileSync(fakeSsh, `#!/bin/sh\nfor last; do :; done\ncd '${tmp}' && exec sh -c "$last"\n`, {
+      mode: 0o755,
+    })
+    const before = process.env.GIT_SSH_COMMAND
+    process.env.GIT_SSH_COMMAND = fakeSsh
+    try {
+      // git writes an ssh origin without its user: `host:path`, or `ssh://host/path`.
+      for (const [dir, url] of [
+        ['scp', 'git@example.test:origin.git'],
+        ['ssh-url', `ssh://git@example.test${origin}`],
+      ] as const) {
+        const checkout = path.join(tmp, dir)
+        execFileSync('git', ['clone', '-q', origin, checkout], { stdio: 'ignore' })
+        gitIn(checkout, 'remote', 'set-url', 'origin', url)
+        await fetchRepo(checkout, { force: true })
+        const checked = fetchStatus(checkout).checkedAt
+        expect(checked).toEqual(expect.any(String))
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        gitIn(checkout, 'fetch', '-q', 'origin')
+        expect(Date.parse(fetchStatus(checkout).checkedAt!)).toBeGreaterThan(Date.parse(checked!))
+      }
+    } finally {
+      if (before === undefined) delete process.env.GIT_SSH_COMMAND
+      else process.env.GIT_SSH_COMMAND = before
+    }
+  }, 60_000)
+
   it('keeps a failed fetch as the error, without throwing', async () => {
     const { fetchRepo, fetchStatus } = await import('./push')
     const lonely = path.join(tmp, 'lonely')

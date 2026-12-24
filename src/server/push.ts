@@ -180,11 +180,15 @@ function fetchHeadTime(repoPath: string): number | null {
     const file = path.join(repoPath, '.git', 'FETCH_HEAD')
     const st = fs.statSync(file)
     if (!st.size) return null
-    // git writes the URL without a trailing slash or `.git` (`of /x/origin` for `/x/origin.git`).
-    const origin = originUrlOf(repoPath)
-      ?.replace(/\/+$/, '')
+    // git writes the URL without a user or password, a trailing slash or `.git`: `of /x/origin` for
+    // `/x/origin.git`, `of host:path` for `git@host:path`, `of ssh://host/path` for `ssh://git@host/path`.
+    const url = originUrlOf(repoPath)
+    if (!url) return null
+    const origin = url
+      .replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/]*@/i, '$1')
+      .replace(/^[^/:@]+@(?=[^/:]+:)/, '')
+      .replace(/\/+$/, '')
       .replace(/\/?\.git$/, '')
-    if (!origin) return null
     const lines = fs.readFileSync(file, 'utf8').split('\n')
     return lines.some((l) => l.endsWith(` of ${origin}`)) ? st.mtimeMs : null
   } catch {
