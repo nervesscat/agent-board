@@ -165,6 +165,10 @@ const TicketPatch = z.object({
   prNumber: z.number().int().positive().nullable().optional(),
   // The tickets whose branches must be merged into this one's base before it can be done; replaces the list.
   needs: z.array(z.number().int()).max(50).optional(),
+  // One need taken on and one taken off, against the list as it stands when the write lands (the ticket
+  // page's way: a need another writer set meanwhile stays). Not with needs.
+  needsAdd: z.array(z.number().int()).max(50).optional(),
+  needsRemove: z.array(z.number().int()).max(50).optional(),
   // The repos its work spans, each with its branch (base, PR); the first is the primary, the one repoId,
   // branch, baseBranch and prNumber above are. Replaces the list; an empty one is refused, in the words
   // the rest of its checks use (ticketRepos.ts).

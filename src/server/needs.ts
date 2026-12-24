@@ -157,8 +157,7 @@ export function checkNeeds(subject: Pick<Subject, 'id' | 'projectId'>, ids: numb
 
 /**
  * Replace what a ticket needs (checked as `checkNeeds` does); `[]` clears it. The needs the board added
- * (`auto`) are its own: a human's list that keeps one leaves its row as it is (the UI sends every id on
- * each edit), an agent's list never removes one, and the human removing any need is remembered
+ * (`auto`) are its own: a human's list that keeps one leaves its row as it is, an agent's list never removes one, and the human removing any need is remembered
  * (`ticket_need_dismissals`), so the board does not add it again for the same commits. An agent that
  * names a need the board added has declared it: the row stays and is the agent's from then on (not
  * `auto`), so a rebase never drops it. `ids` is what the caller itself named, not merged with the
@@ -926,7 +925,11 @@ type Patch = Parameters<typeof features.updateTicket>[1]
 export async function changeTicket(
   id: number,
   input: Patch & {
+    /** The whole list of needs: replaces it. */
     needs?: number[]
+    /** One need taken on, and one taken off, the list as it stands when the write lands (the ticket page's way). */
+    needsAdd?: number[]
+    needsRemove?: number[]
     force?: boolean
     position?: number
     /** The human's reason when the move sends the ticket back from review (`updateTicket`). */
@@ -935,7 +938,9 @@ export async function changeTicket(
   actor: string,
   opts: { agent: boolean; who?: Changer },
 ) {
-  const { needs, force, position, sendBackReason, ...patch } = input
+  const { needs: wholeList, needsAdd, needsRemove, force, position, sendBackReason, ...patch } = input
+  if (wholeList !== undefined && (needsAdd || needsRemove))
+    throw new HttpError(400, 'needs: a whole list, or a change to the list (needsAdd, needsRemove), not both')
   const before = features.getTicket(id)
   if (position !== undefined) features.checkPlacement(before, position)
   // An agent never puts a ticket in Approved: the orchestrator reads that stage as the human's go-ahead.
@@ -943,7 +948,14 @@ export async function changeTicket(
     refuseAgentApproved(before.projectId, patch.status, before.status)
   // From Approved an agent may still not close the work of a project with no software kind.
   if (opts.agent) refuseAgentDone(before.projectId, patch.status, before.status)
+  // The list the write sets: the whole list given, or the list as it stands now with the change made to it.
+  const listNow = (): number[] | undefined =>
+    wholeList ??
+    (needsAdd || needsRemove
+      ? [...needIds(id).filter((x) => !needsRemove?.includes(x)), ...(needsAdd ?? [])]
+      : undefined)
   // An agent's list leaves the needs the board added as they are: they count for the move too.
+  const needs = listNow()
   const named = needs !== undefined ? checkNeeds(before, needs) : undefined
   const ids = named !== undefined ? [...new Set([...named, ...(opts.agent ? autoIds(id) : [])])] : needIds(id)
   // Judged against the primary the write produces: a swap or a reordered list brings that repo's base.
@@ -964,7 +976,9 @@ export async function changeTicket(
   // as they were.
   const row = db.transaction(
     () => {
-      if (needs !== undefined) setNeeds(id, named ?? ids, actor, { agent: opts.agent })
+      // A change is made to the list read here, as the write lands: a need another writer set meanwhile stays.
+      const now = listNow()
+      if (now !== undefined) setNeeds(id, checkNeeds(before, now), actor, { agent: opts.agent })
       if (sendBackReason && patch.status === undefined)
         throw new HttpError(
           400,

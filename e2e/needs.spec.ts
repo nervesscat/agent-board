@@ -311,3 +311,24 @@ test('a refusal toast on one ticket forces that ticket, even after the page has 
   await expect.poll(async () => (await api.getTicket(a.id)).status).toBe('done')
   expect((await api.getTicket(b.id)).status).toBe('in_progress')
 })
+
+test('adding a need on the ticket page keeps a need an agent declared meanwhile', async ({
+  page,
+  api,
+  agent,
+  project,
+}) => {
+  test.setTimeout(120_000)
+  const first = await api.ticket({ title: 'First need', status: 'todo' })
+  const second = await api.ticket({ title: 'Second need', status: 'todo' })
+  const t = await api.ticket({ title: 'Needs two', status: 'in_progress' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const details = page.getByRole('region', { name: 'Details' })
+  await details.locator('#needs').click()
+  // While the list is open, an agent declares the first need.
+  await ok(agent.patch(`/api/tickets/${t.id}`, { data: { needs: [first.id] } }))
+  await page.getByRole('option', { name: `#${second.id} Second need` }).click()
+  await expect
+    .poll(async () => (await api.getTicket(t.id)).needs.map((n) => n.id).sort((a, b) => a - b))
+    .toEqual([first.id, second.id])
+})

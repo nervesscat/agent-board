@@ -1602,7 +1602,7 @@ function Details({
               )}
             </Label>
           </Tip>
-          <NeedsField t={t} onSave={(needs) => onSave({ needs })} />
+          <NeedsField t={t} onSave={(change) => onSave(change)} />
         </div>
       )}
     </section>

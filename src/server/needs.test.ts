@@ -167,6 +167,27 @@ describe('with needs', () => {
   })
 })
 
+describe("a change to a ticket's needs", () => {
+  it('adds or takes off one need of the list as it is now, so a need another writer set meanwhile stays', async () => {
+    // The page read the ticket with no needs; an agent declares one before the human's change lands.
+    const mine = ticket('mine', 'feat/none-yet')
+    const declared = ticket('declared', 'feat/none-yet-2')
+    const added = ticket('added', 'feat/landed')
+    await needs.changeTicket(mine.id, { needs: [declared.id] }, 'claude', agent)
+    await needs.changeTicket(mine.id, { needsAdd: [added.id] }, 'claude', human)
+    expect(needs.needIds(mine.id).sort((x, y) => x - y)).toEqual([declared.id, added.id])
+    await needs.changeTicket(mine.id, { needsRemove: [added.id] }, 'claude', human)
+    expect(needs.needIds(mine.id)).toEqual([declared.id])
+    // The same checks as a whole list: not itself, and no cycle.
+    await expect(needs.changeTicket(mine.id, { needsAdd: [mine.id] }, 'claude', human)).rejects.toThrow(
+      /itself/,
+    )
+    await expect(
+      needs.changeTicket(mine.id, { needsAdd: [declared.id] }, 'claude', human),
+    ).resolves.toBeDefined()
+  })
+})
+
 describe('merged', () => {
   it('reads the need from git: in the base, done and landed, done and deleted, stacked', async () => {
     const met = async (need: number, on: { baseBranch?: string } = {}) => {
