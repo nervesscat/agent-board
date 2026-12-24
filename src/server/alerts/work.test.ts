@@ -818,6 +818,17 @@ describe('28: a PR waiting on you in the PR queue', () => {
     expect(ids(found)).toEqual([String(mine.id)])
   })
 
+  it('is not raised for a PR I asked for changes on: the author has not pushed, so it is their turn', async () => {
+    const pid = newProject()
+    const repo = repoOf(pid)
+    const mine = prRow(pid, repo.id, { updatedAt: ago(10 * HOUR), reviewStage: 'reviewed' })
+    // My own standing request for changes puts it on hold in the queue, though no hold is set on the board.
+    prRow(pid, repo.id, { updatedAt: ago(10 * HOUR), reviewStage: 'on_hold', myReview: 'changes_requested' })
+    const found = await check('pr-waiting-on-you', pid)
+    expect(ids(found)).toEqual([])
+    expect(mine.id).toBeGreaterThan(0)
+  })
+
   it('offers Release the hold on a held PR, and the button releases it', async () => {
     const pid = newProject()
     const repo = repoOf(pid)

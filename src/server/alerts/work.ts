@@ -528,8 +528,9 @@ const prWaiting: AlertType = {
       )
       .all()
       .flatMap((pr): AlertCandidate[] => {
-        // Reviewed already, and not held: the author's turn, not the human's.
-        if (pr.reviewStage === 'reviewed' && !pr.hold) return []
+        // Not pending and not held on the board: the author's turn, not the human's. That is an approval, or
+        // a request for changes of the human's own that has not been answered by a push (on hold in the queue).
+        if (pr.reviewStage !== 'pending' && !pr.hold) return []
         const quiet = ctx.now() - Date.parse(pr.updatedAt)
         if (!(quiet > PR_WAIT_HOURS * HOUR_MS)) return []
         return [
