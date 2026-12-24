@@ -224,9 +224,15 @@ test('muting a kind from the panel hides it here, and the project settings switc
   await seed(human, project, { title: 'Noisy alert' })
   await page.goto(`/projects/${project.id}`)
   await bellOf(page).click()
-  const mute = () =>
-    itemOf(page, 'Noisy alert').getByRole('button', { name: 'Mute this kind in this project' }).click()
-  await mute()
+  const muteButton = itemOf(page, 'Noisy alert').getByRole('button', {
+    name: 'Mute this kind in this project',
+  })
+  const sent: string[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'PUT' && r.url().includes('/alert-mutes/')) sent.push(r.url())
+  })
+  // A double click mutes once: its second click may land on the next card, which came up under the pointer.
+  await muteButton.dblclick()
   await expect(itemOf(page, 'Noisy alert')).toHaveCount(0)
   // A press too many is taken back from the toast, which also says where the kind is turned on again later.
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Muted "Test alert" in this project' })
@@ -237,8 +243,12 @@ test('muting a kind from the panel hides it here, and the project settings switc
   await expect(toast).toHaveCount(0)
   if (!(await itemOf(page, 'Noisy alert').isVisible())) await bellOf(page).click()
   await expect(itemOf(page, 'Noisy alert')).toBeVisible()
-  await mute()
-  await expect(itemOf(page, 'Noisy alert')).toHaveCount(0)
+  expect(sent).toHaveLength(1)
+  // Pressed until it is taken: one within a second of the last mute is held to be the end of a double click.
+  await expect(async () => {
+    if (await muteButton.isVisible()) await muteButton.click()
+    await expect(itemOf(page, 'Noisy alert')).toHaveCount(0, { timeout: 1_000 })
+  }).toPass()
   await page.keyboard.press('Escape')
 
   await page.goto(`/settings?tab=project&project=${project.id}`)

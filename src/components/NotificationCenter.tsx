@@ -2,7 +2,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { Bell, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { type MouseEventHandler, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -223,6 +223,8 @@ export function NotificationCenter() {
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // The next card comes up under the pointer: a double click's second click must not mute its kind too.
+  const oneMute = useRepeatGuard()
   const act = useMutation({
     mutationFn: ({ item, button }: { item: FeedItem; button: AlertButton }) =>
       post<{ ok: boolean; resolved: boolean; message: string | null }>(
@@ -304,9 +306,9 @@ export function NotificationCenter() {
         busy={act.isPending || snooze.isPending}
         onDismiss={dismissOf(item)}
         onSnooze={(ms) => snooze.mutate({ item, ms })}
-        onMute={() =>
-          mute.mutate({ at: projectId!, type: item.type!, name: item.typeLabel ?? item.type!, muted: true })
-        }
+        onMute={oneMute(() =>
+          mute.mutate({ at: projectId!, type: item.type!, name: item.typeLabel ?? item.type!, muted: true }),
+        )}
         onAction={(button) => act.mutate({ item, button })}
       />
     )
@@ -682,7 +684,7 @@ function AlertCardView({
   busy: boolean
   onDismiss: OnDismiss
   onSnooze: (ms: number) => void
-  onMute: () => void
+  onMute: MouseEventHandler
   onAction: (button: AlertButton) => void
 }) {
   const { t } = useTranslation()
