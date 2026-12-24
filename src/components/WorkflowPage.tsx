@@ -196,10 +196,12 @@ export function WorkflowPage({
   if (error) return <Empty>{errorMessage(error)}</Empty>
   if (!data || !current || !workflow || !viewed) return <WorkflowSkeleton />
 
-  /** The preset's tweak as the last save left it, changed by `build`, saved in place of it. */
+  /** The preset's tweak as it is saved now, changed by `build`, saved in place of it. */
   const edit = (build: (tweak: PresetTweak | null) => PresetTweak) =>
-    run(() => {
-      const latest = qc.getQueryData<WorkflowOverview>(key)?.presets.find((p) => p.id === viewed)
+    run(async () => {
+      // Read again just before the save: a change another client made since this page read the workflow is kept.
+      const now = await get<WorkflowOverview>(`/api/projects/${projectId}/workflow`)
+      const latest = now.presets.find((p) => p.id === viewed)
       return put<WorkflowOverview>(
         `/api/projects/${projectId}/workflow/${viewed}`,
         tweakBody(build(latest?.tweaks ?? null)),
