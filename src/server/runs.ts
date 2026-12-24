@@ -933,6 +933,12 @@ async function go(e: Entry, run: RunConfig) {
   // A checkout of the board is built and started for the path the board proxies it at: its Vite base, its
   // router's basepath and Nitro's baseURL read it. A plain preview keeps '/'.
   const previewBase = e.previewBase ?? undefined
+  // A copy another start of this folder is still making writes into it (a stopped run's copy is not cancelled):
+  // it ends before this start clears the folder.
+  if (e.dataDir) {
+    const dir = e.dataDir
+    await Promise.all([...kept.settling].filter(([o]) => o !== e && o.dataDir === dir).map(([, s]) => s))
+  }
   if (e.dataDir) await fs.promises.rm(e.dataDir, { recursive: true, force: true })
   await fs.promises.rm(path.dirname(e.logs.build), { recursive: true, force: true })
   await fs.promises.mkdir(path.dirname(e.logs.build), { recursive: true })

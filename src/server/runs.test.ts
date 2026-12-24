@@ -308,6 +308,37 @@ describe('the logs of two runs that copy the live data into one worktree', () =>
   }, 120000)
 })
 
+describe('a restart while the live data is being copied', () => {
+  it('the next start waits for the copy the stopped one is still making, before it clears the folder', async () => {
+    useFake()
+    const repo = addRepo('copy-restart')
+    const web = run(repo, { name: 'Web', type: 'job', copyData: true, start: 'web-server' })
+    const a = ticketIn(repo)
+    // A copy that takes a while: it is still writing into the folder when the run is restarted.
+    const copies: string[] = []
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    fake.copyData = async (dest: string) => {
+      copies.push(dest)
+      await gate
+      fs.mkdirSync(dest, { recursive: true })
+      fs.writeFileSync(path.join(dest, 'board.db'), 'a copy')
+    }
+    runs.startRun(a.ws.id, web.id, 'claude')
+    await vi.waitFor(() => expect(copies).toHaveLength(1), { timeout: 30000 })
+    await runs.restartRun(a.ws.id, web.id, 'enrique')
+    await new Promise((r) => setTimeout(r, 200))
+    // The second start has not begun its copy: the first one still writes into the folder it would clear.
+    expect(copies).toHaveLength(1)
+    release()
+    await vi.waitFor(() => expect(['running', 'failed']).toContain(status(a.ws.id, web.id)), {
+      timeout: 30000,
+    })
+    expect(state(a.ws.id, web.id)!.reason ?? null).toBeNull()
+    expect(status(a.ws.id, web.id)).toBe('running')
+  }, 120000)
+})
+
 describe('a configured run', () => {
   it('runs exactly its commands through the shell in the worktree, with its env and its port', async () => {
     useFake()
