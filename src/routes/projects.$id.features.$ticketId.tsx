@@ -352,7 +352,8 @@ function TicketPage() {
   if (!t) return null
 
   // The fields on screen are this ticket's: a save names it (the page can show a previous ticket while the next loads).
-  const save = (p: Record<string, unknown>) => update.mutate({ ...p, ticketId: String(t.id) })
+  const save = (p: Record<string, unknown>, opts?: RepoSaveAnswer) =>
+    update.mutate({ ...p, ticketId: String(t.id) }, opts)
   const kind = stageOf(stages, t.status).kind
   // null: a section with nothing to show on this ticket. It is left out of its column, so a column
   // with nothing left to show is not drawn and the other one takes the page's width.
@@ -396,7 +397,7 @@ function TicketPage() {
         </DelayedLoading>
       ) : null,
     'ticket.resume': resume.shown ? <ResumeCard t={t} onChange={invalidate} /> : null,
-    'ticket.details': <Details key={t.id} t={t} git={gitSide} onSave={(p) => save(p)} />,
+    'ticket.details': <Details key={t.id} t={t} git={gitSide} onSave={(p, opts) => save(p, opts)} />,
     'ticket.branch': gitSide ? <BranchPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} /> : null,
     'ticket.workspaces': gitSide ? (
       <WorkspacesPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} onChange={invalidate} />
@@ -1246,6 +1247,9 @@ function Instructions({
   )
 }
 
+/** Told when the board has answered a save (its error is set when it refused it). */
+type RepoSaveAnswer = { onSettled: (data: unknown, error: unknown) => void }
+
 /** A repo of the ticket as a write of its repos gives it back: what it has now. */
 const repoInput = (r: TicketFull['repos'][number]) => ({
   repoId: r.repoId,
@@ -1265,7 +1269,7 @@ function OtherRepos({
 }: {
   t: TicketFull
   repos: { id: number; name: string }[]
-  onSave: (p: Record<string, unknown>) => void
+  onSave: (p: Record<string, unknown>, opts: RepoSaveAnswer) => void
 }) {
   const { t: tr } = useTranslation()
   const others = t.repos.filter((r) => !r.primary)
@@ -1273,14 +1277,35 @@ function OtherRepos({
   // A branch typed by hand saves once typing stops, as the primary's does.
   const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({})
   // The list the next save sends: every change made here, on top of the board's (a change saved a moment
-  // ago may not be in the ticket read yet). It is read again from the board only while no change waits.
+  // ago may not be in the ticket read yet). It is read again from the board only while nothing waits: no
+  // branch waiting for its save and no save on its way.
   const list = useRef(t.repos)
+  const board = useRef(t.repos)
+  const sending = useRef(0)
+  const refused = useRef(false)
+  const idle = () => !sending.current && !Object.keys(timers.current).length
   useEffect(() => {
-    if (!Object.keys(timers.current).length) list.current = t.repos
+    board.current = t.repos
+    if (idle()) list.current = t.repos
   }, [t.repos])
   const save = (next: TicketFull['repos']) => {
     list.current = next
-    onSave({ repos: next.map(repoInput) })
+    sending.current += 1
+    onSave(
+      { repos: next.map(repoInput) },
+      {
+        onSettled: (_data, error) => {
+          sending.current -= 1
+          // A save the board refused left the ticket as it was: the list goes back to the board's, so a later
+          // save does not send a repo or branch that is not there.
+          if (error) refused.current = true
+          if (refused.current && idle()) {
+            refused.current = false
+            list.current = board.current
+          }
+        },
+      },
+    )
   }
   const [typed, setTyped] = useState<Record<number, string>>({})
   const setBranch = (repoId: number, branch: string) => {
@@ -1371,7 +1396,7 @@ function Details({
   t: TicketFull
   /** Whether the project has a git side: its repository, branch, base branch and needs show only then. */
   git?: boolean
-  onSave: (p: Record<string, unknown>) => void
+  onSave: (p: Record<string, unknown>, opts?: RepoSaveAnswer) => void
 }) {
   const { t: tr } = useTranslation()
   const { data: project } = useProject(t.projectId)
