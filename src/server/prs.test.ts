@@ -907,6 +907,58 @@ describe('PR tickets', () => {
     expect(byNumber(9).tickets).toEqual([])
   })
 
+  it("gives no ticket to a PR a feature ticket names in another of its repos, and posts that PR's reviews on it", async () => {
+    const { db, schema } = await import('#/db')
+    const features = await import('./features')
+    const reviews = await import('./reviews')
+    const { projectId, repoId } = await queueProject('pr-tickets-other-repo')
+    const webId = db
+      .insert(schema.repos)
+      .values({
+        projectId,
+        name: 'web',
+        repoPath: '/r/pr-tickets-other-repo-web',
+        baseBranch: 'main',
+        githubRepo: 'acme/web',
+      })
+      .returning()
+      .get().id
+    const spans = features.createTicket(
+      projectId,
+      {
+        title: 'spans both',
+        repos: [
+          { repoId, branch: 'feat/1', prNumber: 1 },
+          { repoId: webId, branch: 'feat/2', prNumber: 2 },
+        ],
+      },
+      'claude',
+    )
+    foundIn = { '/r/pr-tickets-other-repo': [ghPr(1)], '/r/pr-tickets-other-repo-web': [ghPr(2)] }
+    const queue = await prs.listPrs(projectId, { refresh: true })
+    expect((await storedPr(projectId, 1)).ticket).toBeUndefined()
+    expect((await storedPr(projectId, 2)).ticket).toBeUndefined()
+    expect(queue.find((p) => p.number === 1)!.ticket).toEqual({
+      id: spans.id,
+      title: 'spans both',
+      status: 'todo',
+    })
+    expect(queue.find((p) => p.number === 2)!.ticket).toEqual({
+      id: spans.id,
+      title: 'spans both',
+      status: 'todo',
+    })
+    expect(queue.find((p) => p.number === 2)!.tickets.map((t) => t.id)).toEqual([spans.id])
+    reviews.postResult(
+      projectId,
+      { prNumber: 2, repoId: webId, sha: HEAD, verdict: 'FIX FIRST', summaryMd: 'Two findings.' },
+      'claude',
+    )
+    expect(features.getTicketFull(spans.id).updates.map((u) => u.body)).toEqual([
+      'Review of PR #2 at a1b2c3d: FIX FIRST\n\nTwo findings.',
+    ])
+  })
+
   it('follows its PR: a refresh, a hold and its release, merged to done, closed to cancelled, and a PR that only leaves the searches keeps its stage', async () => {
     const features = await import('./features')
     const { projectId } = await queueProject('pr-tickets-stages')

@@ -1,9 +1,10 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { StageKind } from '#/lib/constants'
 import { logActivity } from './activity'
 import { listRepos } from './repos'
+import { ticketRepoRows } from './ticketRepos'
 import {
   approvalPatch,
   firstOfKind,
@@ -52,22 +53,35 @@ export const prTicketTitle = (pr: Pick<schema.Pr, 'number' | 'title'>) =>
   `PR #${pr.number}: ${pr.title}`.slice(0, 80)
 
 type Pr = Pick<schema.Pr, 'id' | 'projectId' | 'repoId' | 'number' | 'headRef'>
-type Named = Pick<schema.Ticket, 'repoId' | 'prNumber' | 'branch' | 'prId'>
+type Named = Pick<schema.Ticket, 'id' | 'repoId' | 'prNumber' | 'branch' | 'prId'>
+
+/** A ticket's repo rows (`ticket_repos`): its other repos name a PR as its primary does. */
+type RepoRow = Pick<schema.TicketRepo, 'ticketId' | 'repoId' | 'position' | 'prNumber' | 'branch'>
+
+/** The ticket_repos rows of these tickets, for `featureTicketsOf`. */
+export const repoRowsOf = (tickets: Pick<schema.Ticket, 'id'>[]) => ticketRepoRows(tickets.map((t) => t.id))
 
 /**
- * The feature tickets that name a PR: by its number, or by its branch when they name no PR, in the PR's repo
+ * The feature tickets that name a PR, in any of their repos: by its number, or by its branch when they name no PR
  * (a feature ticket that names another PR does not claim this one by its branch). A PR's own ticket is not one.
  */
 export function featureTicketsOf<T extends Named>(
   tickets: T[],
   repos: schema.Repo[],
   pr: Pick<Pr, 'repoId' | 'number' | 'headRef'>,
+  rows: RepoRow[],
 ): T[] {
+  const names = (prNumber: number | null, branch: string) =>
+    prNumber === pr.number || (prNumber === null && !!branch && branch === pr.headRef)
+  const inOtherRepos = new Set(
+    rows
+      .filter((r) => r.position > 0 && r.repoId === pr.repoId && names(r.prNumber, r.branch))
+      .map((r) => r.ticketId),
+  )
   return tickets.filter(
     (t) =>
       !t.prId &&
-      (t.repoId ?? repos[0]?.id) === pr.repoId &&
-      (t.prNumber === pr.number || (t.prNumber === null && !!t.branch && t.branch === pr.headRef)),
+      (((t.repoId ?? repos[0]?.id) === pr.repoId && names(t.prNumber, t.branch)) || inOtherRepos.has(t.id)),
   )
 }
 
@@ -82,7 +96,9 @@ const projectTicketRows = (projectId: number) =>
 function ownTicketOf(pr: Pr): schema.Ticket | undefined {
   const tickets = projectTicketRows(pr.projectId)
   const own = prTicketOf(tickets, pr.id)
-  return own && !featureTicketsOf(tickets, listRepos(pr.projectId), pr).length ? own : undefined
+  return own && !featureTicketsOf(tickets, listRepos(pr.projectId), pr, repoRowsOf(tickets)).length
+    ? own
+    : undefined
 }
 
 /** Whether a PR has a ticket of its own that a change of its status moves (see `ownTicketOf`). */
@@ -111,10 +127,22 @@ export function openPrTickets(projectId: number, statusOf: (pr: schema.Pr) => Pr
         .all()
       if (!open.length) return
       const tickets = tx.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
+      const rows = tickets.length
+        ? tx
+            .select()
+            .from(schema.ticketRepos)
+            .where(
+              inArray(
+                schema.ticketRepos.ticketId,
+                tickets.map((t) => t.id),
+              ),
+            )
+            .all()
+        : []
       const repos = listRepos(projectId)
       const stages = listStages(projectId)
       for (const pr of open) {
-        if (prTicketOf(tickets, pr.id) || featureTicketsOf(tickets, repos, pr).length) continue
+        if (prTicketOf(tickets, pr.id) || featureTicketsOf(tickets, repos, pr, rows).length) continue
         const stage = prTicketStage(stages, statusOf(pr)) ?? startStage(stages)
         const row = tx
           .insert(schema.tickets)
@@ -189,9 +217,10 @@ export function cancelSupersededPrTickets(t: schema.Ticket, actor: string) {
   if (!cancel) return []
   const repos = listRepos(t.projectId)
   const tickets = projectTicketRows(t.projectId)
+  const rows = repoRowsOf([t])
   const cancelled: { id: number; number: number }[] = []
   for (const pr of db.select().from(schema.prs).where(eq(schema.prs.projectId, t.projectId)).all()) {
-    if (!featureTicketsOf([t], repos, pr).length) continue
+    if (!featureTicketsOf([t], repos, pr, rows).length) continue
     const own = prTicketOf(tickets, pr.id)
     const kind = own ? kindOf(stages, own.status) : undefined
     if (!own || kind === 'done' || kind === 'cancelled') continue
@@ -229,6 +258,11 @@ export function ticketForPr(projectId: number, repoId: number, number: number): 
       and(eq(schema.prs.projectId, projectId), eq(schema.prs.repoId, repoId), eq(schema.prs.number, number)),
     )
     .get()
-  const named = featureTicketsOf(tickets, repos, { repoId, number, headRef: pr?.headRef ?? '' })
+  const named = featureTicketsOf(
+    tickets,
+    repos,
+    { repoId, number, headRef: pr?.headRef ?? '' },
+    repoRowsOf(tickets),
+  )
   return named.find((t) => t.prNumber === number) ?? named[0] ?? (pr ? prTicketOf(tickets, pr.id) : undefined)
 }

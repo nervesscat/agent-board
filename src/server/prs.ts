@@ -27,6 +27,7 @@ import {
   movePrTicket,
   openPrTickets,
   prTicketOf,
+  repoRowsOf,
   type PrTicketStatus,
 } from './prTickets'
 import { getRepo, listRepos, ticketRepo } from './repos'
@@ -825,7 +826,7 @@ async function applyRepoPrs(
 /** A merge the board saw first now, on the work timeline of the PR's tickets and of its own ticket. */
 function noteMergeEvent(repo: schema.Repo, pr: schema.Pr) {
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
-  const named = featureTicketsOf(tickets, listRepos(repo.projectId), pr)
+  const named = featureTicketsOf(tickets, listRepos(repo.projectId), pr, repoRowsOf(tickets))
   const own = prTicketOf(tickets, pr.id)
   for (const t of own ? [...named, own] : named)
     noteBoardEvent(t.id, 'merge', { note: `PR #${pr.number} merged` })
@@ -841,9 +842,11 @@ function stampMergeTime(repo: schema.Repo, pr: schema.Pr) {
   const rows = ticketRepoRows(tickets.map((t) => t.id)).filter((r) => r.repoId === repo.id && r.position > 0)
   // A branch with an open PR belongs to that PR: this merge does not stamp the tickets that name it by branch.
   const branchOpen = openOnBranch(repo.id, pr.headRef)
+  const repos = listRepos(repo.projectId)
   const named = new Set(
-    featureTicketsOf(tickets, listRepos(repo.projectId), pr)
-      .filter((t) => t.prNumber !== null || !branchOpen)
+    featureTicketsOf(tickets, repos, pr, rows)
+      // Named by branch while the branch's PR is open: not this merge's. Named by number here or in another repo: it is.
+      .filter((t) => !branchOpen || (t.prNumber === pr.number && (t.repoId ?? repos[0]?.id) === pr.repoId))
       .map((t) => t.id),
   )
   for (const r of rows)
@@ -928,7 +931,7 @@ async function stopMergedPreviews(repo: schema.Repo, left: schema.Pr[], explicit
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
   const rows = ticketRepoRows(tickets.map((t) => t.id)).filter((r) => r.repoId === repo.id && r.position > 0)
   for (const pr of left) {
-    const named = new Set(featureTicketsOf(tickets, repos, pr).map((t) => t.id))
+    const named = new Set(featureTicketsOf(tickets, repos, pr, rows).map((t) => t.id))
     for (const r of rows)
       if (r.prNumber === pr.number || (r.prNumber === null && !!r.branch && r.branch === pr.headRef))
         named.add(r.ticketId)
@@ -976,6 +979,7 @@ export async function listPrs(projectId: number, opts: { refresh?: boolean; invo
   const repos = listRepos(projectId)
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
   const mergeAfter = mergeOrder(projectId, tickets, repos)
+  const repoRows = repoRowsOf(tickets)
   const merges = await Promise.all(
     rows.map((pr) =>
       prMerge(
@@ -986,7 +990,7 @@ export async function listPrs(projectId: number, opts: { refresh?: boolean; invo
   )
   return rows.map((pr, i) => {
     const r = latestResult(results, pr.number, pr.repoId)
-    const from = featureTicketsOf(tickets, repos, pr)
+    const from = featureTicketsOf(tickets, repos, pr, repoRows)
     // The ticket the card opens: the feature ticket that names the PR, else the PR's own ticket.
     const opens = from.find((t) => t.prNumber === pr.number) ?? from[0] ?? prTicketOf(tickets, pr.id)
     return {

@@ -1524,6 +1524,66 @@ describe('PR tickets', () => {
     expect(features.getTicketFull(ownOf(seven).id).updates).toEqual([])
   })
 
+  it('are taken over by a feature ticket that names their PR in another of its repos, made, edited or claimed', async () => {
+    const { db, schema } = await import('#/db')
+    const prTickets = await import('./prTickets')
+    const pid = db.insert(schema.projects).values({ name: 'takeover other repo' }).returning().get().id
+    const [app, web] = ['app', 'web'].map(
+      (name) =>
+        db
+          .insert(schema.repos)
+          .values({ projectId: pid, name, repoPath: `/r/takeover-other-${name}` })
+          .returning()
+          .get().id,
+    )
+    const now = new Date().toISOString()
+    const stored = (repoId: number, number: number) =>
+      db
+        .insert(schema.prs)
+        .values({
+          projectId: pid,
+          repoId,
+          number,
+          title: `pr ${number}`,
+          url: `https://github.com/acme/web/pull/${number}`,
+          author: 'ana',
+          headRef: `feat/${number}`,
+          baseRef: 'main',
+          headSha: 'abc7def0123',
+          updatedAt: now,
+          fetchedAt: now,
+        })
+        .returning()
+        .get()
+    const made = stored(web!, 2)
+    const edited = stored(web!, 3)
+    const claimed = stored(web!, 4)
+    prTickets.openPrTickets(pid, () => 'pending')
+    const ownOf = (pr: { id: number }) =>
+      db.select().from(schema.tickets).where(eq(schema.tickets.prId, pr.id)).get()!
+
+    // Its primary is app, with no PR of its own: the PR in web is named by the ticket's other repo alone.
+    features.createTicket(
+      pid,
+      { title: 'made', repos: [{ repoId: app! }, { repoId: web!, prNumber: 2 }] },
+      'claude',
+    )
+    expect(ownOf(made)).toMatchObject({ status: 'cancelled' })
+
+    const edit = features.createTicket(pid, { title: 'edited', repoId: app! }, 'claude')
+    features.updateTicket(edit.id, { repos: [{ repoId: app! }, { repoId: web!, prNumber: 3 }] }, 'claude')
+    expect(ownOf(edited)).toMatchObject({ status: 'cancelled' })
+
+    const claim = features.createTicket(pid, { title: 'claimed', repoId: app! }, 'claude')
+    features.claimTicket(claim.id, 'claude', {
+      repos: [
+        { repoId: app!, branch: 'feat/5' },
+        { repoId: web!, branch: 'feat/4' },
+      ],
+    })
+    expect(ownOf(claimed)).toMatchObject({ status: 'cancelled' })
+  })
+
   it("cannot be deleted: the next refresh would open its PR's ticket again", async () => {
     const { db, schema } = await import('#/db')
     const prTickets = await import('./prTickets')

@@ -802,7 +802,7 @@ export function createTicket(
           refType: 'ticket',
           refId: row.id,
         })
-        if (row.prNumber || row.branch) takeOverPrTickets(row, actor)
+        if (row.prNumber || row.branch || input.repos) takeOverPrTickets(row, actor)
         return shownTicket(row)
       },
       { behavior: 'immediate' },
@@ -1095,7 +1095,10 @@ export function updateTicket(
     refType: 'ticket',
     refId: id,
   })
-  if (!row.prId && (patch.prNumber !== undefined || patch.branch !== undefined || patch.repoId !== undefined))
+  if (
+    !row.prId &&
+    (patch.prNumber !== undefined || patch.branch !== undefined || patch.repoId !== undefined || repos)
+  )
     takeOverPrTickets(row, actor)
   // The human sends a blocked or review ticket back to work: the board continues it (resume.ts). A
   // relayed send-back is the human's too.
@@ -1328,7 +1331,7 @@ export function claimTicket(
       refType: 'ticket',
       refId: id,
     })
-  if (!row.prId && opts.branch !== undefined) takeOverPrTickets(row, assignee)
+  if (!row.prId && (opts.branch !== undefined || others.length)) takeOverPrTickets(row, assignee)
   return shownTicket(row)
 }
 
