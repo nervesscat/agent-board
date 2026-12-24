@@ -861,6 +861,7 @@
     "pageTitle": "Instrucciones",
     "pageDescription": "Lo que lee cada agente antes de trabajar aquí. Cada cambio se guarda abajo.",
     "reposLine": "Repositorios: <goto>página Repositorios</goto>. Renombra o elimina el proyecto: menú del proyecto → Gestionar proyectos.",
+    "foldersLine": "Carpetas: <goto>página Carpetas</goto>. Renombra o elimina el proyecto: menú del proyecto → Gestionar proyectos.",
     "sectionLabel": "Instrucciones del proyecto",
     "edit": "editar",
     "placeholder": "Cómo ejecutar los repositorios, las convenciones a seguir, lo que nunca se debe hacer.",
@@ -1793,6 +1794,7 @@
     "description": "Escríbelo como se lo explicarías a un colega: los agentes lo leen antes de empezar.",
     "needsRepo": "Añade antes un repositorio: la carpeta con el código de este proyecto. ¿Aquí no hay código? <kinds>Cambia para qué es el proyecto</kinds>.",
     "laneDescription": "Una parte en paralelo de <parent>{{title}}</parent>, con su propio branch, asignado, tareas y novedades.",
+    "laneDescriptionNoCode": "Una parte en paralelo de <parent>{{title}}</parent>, con su propio asignado, tareas y novedades.",
     "title": "Título",
     "instructions": "Instrucciones",
     "instructionsPlaceholder": "Qué hacer, cómo saber que está hecho y qué no hacer nunca. Pega o suelta archivos para adjuntarlos.",
@@ -2069,6 +2071,11 @@
         "title": "Flujo de trabajo",
         "subtitle": "Los pasos que siguen los agentes en un ticket, como un árbol",
         "keywords": "pasos, presets, rondas de revisión, entrega, traspaso, delegación, orden, workflow, steps, review rounds, hand-off, delegation, order"
+      },
+      "folders": {
+        "title": "Carpetas",
+        "subtitle": "Dónde se guarda el trabajo del proyecto",
+        "keywords": "folders, files, directory, path, archivos, directorio"
       }
     },
     "setting": {
@@ -2863,6 +2870,7 @@
     "lanesCancelled": "{{count}} cancelados",
     "allTasks": "todas las tareas {{done}}/{{total}}",
     "noLanes": "No hay lanes. Divide este ticket en lanes cuando partes de él se ejecuten en paralelo: cada lane tiene su propio branch, asignado, tareas y novedades.",
+    "noLanesNoCode": "No hay lanes. Divide este ticket en lanes cuando partes de él se ejecuten en paralelo: cada lane tiene su propio asignado, tareas y novedades.",
     "filterStage": "Etapa",
     "filterTags": "Etiquetas",
     "showing": "mostrando {{shown}} de {{total}}",

@@ -861,6 +861,7 @@
     "pageTitle": "Talimatlar",
     "pageDescription": "Her ajanın burada çalışmadan önce okuduğu metin. Her değişiklik aşağıda saklanır.",
     "reposLine": "Repolar: <goto>Repolar sayfası</goto>. Projeyi yeniden adlandırmak ya da silmek için: proje menüsü → Projeleri yönet.",
+    "foldersLine": "Klasörler: <goto>Klasörler sayfası</goto>. Projeyi yeniden adlandırmak ya da silmek için: proje menüsü → Projeleri yönet.",
     "sectionLabel": "Proje talimatları",
     "edit": "düzenle",
     "placeholder": "Repoların nasıl çalıştırılacağı, uyulacak kurallar, asla yapılmaması gerekenler.",
@@ -1793,6 +1794,7 @@
     "description": "Bir meslektaşına görev verir gibi yaz: ajanlar başlamadan önce bunu okur.",
     "needsRepo": "Önce bir repo ekle: bu projenin kodunun olduğu klasör. Burada kod yok mu? <kinds>Projenin ne için olduğunu değiştir</kinds>.",
     "laneDescription": "<parent>{{title}}</parent> ticket'ının paralel bir parçası; kendi branch'i, atananı, görevleri ve güncellemeleri var.",
+    "laneDescriptionNoCode": "<parent>{{title}}</parent> ticket'ının paralel bir parçası; kendi atananı, görevleri ve güncellemeleri var.",
     "title": "Başlık",
     "instructions": "Talimatlar",
     "instructionsPlaceholder": "Ne yapılacak, bittiği nasıl anlaşılacak, asla ne yapılmayacak. Eklemek için dosyaları yapıştır ya da bırak.",
@@ -2069,6 +2071,11 @@
         "title": "İş akışı",
         "subtitle": "Ajanların bir ticket için izlediği adımlar, ağaç olarak",
         "keywords": "adımlar, hazır ayarlar, inceleme turları, devir, devretme, sıra, workflow, steps, presets"
+      },
+      "folders": {
+        "title": "Klasörler",
+        "subtitle": "Projenin işinin tutulduğu yer",
+        "keywords": "folders, files, directory, path, dosyalar, dizin"
       }
     },
     "setting": {
@@ -2861,6 +2868,7 @@
     "lanesCancelled": "{{count}} iptal edildi",
     "allTasks": "tüm görevler {{done}}/{{total}}",
     "noLanes": "Lane yok. Bir ticket'ın parçaları paralel yürüyorsa onu lane'lere böl: her lane'in kendi branch'i, atananı, görevleri ve güncellemeleri olur.",
+    "noLanesNoCode": "Lane yok. Bir ticket'ın parçaları paralel yürüyorsa onu lane'lere böl: her lane'in kendi atananı, görevleri ve güncellemeleri olur.",
     "filterStage": "Aşama",
     "filterTags": "Etiketler",
     "showing": "{{total}} içinden {{shown}} gösteriliyor",

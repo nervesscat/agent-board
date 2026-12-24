@@ -883,6 +883,7 @@
     "pageTitle": "Instrukcje",
     "pageDescription": "To, co każdy agent czyta, zanim zacznie tu pracować. Każda zmiana jest zachowana poniżej.",
     "reposLine": "Repozytoria: <goto>strona Repozytoria</goto>. Zmiana nazwy lub usunięcie projektu: menu projektu → Zarządzaj projektami.",
+    "foldersLine": "Foldery: <goto>strona Foldery</goto>. Zmiana nazwy lub usunięcie projektu: menu projektu → Zarządzaj projektami.",
     "sectionLabel": "Instrukcje projektu",
     "edit": "edytuj",
     "placeholder": "Jak uruchamiać repozytoria, jakich konwencji przestrzegać, czego nigdy nie robić.",
@@ -1893,6 +1894,7 @@
     "description": "Napisz je tak, jak wprowadzał(a)byś kolegę w zadanie: agenci czytają to, zanim zaczną.",
     "needsRepo": "Najpierw dodaj repozytorium: folder z kodem tego projektu. Nie ma tu kodu? <kinds>Zmień, do czego służy projekt</kinds>.",
     "laneDescription": "Równoległa część <parent>{{title}}</parent>, z własną gałęzią, osobą przypisaną, zadaniami i aktualizacjami.",
+    "laneDescriptionNoCode": "Równoległa część <parent>{{title}}</parent>, z własną osobą przypisaną, zadaniami i aktualizacjami.",
     "title": "Tytuł",
     "instructions": "Instrukcje",
     "instructionsPlaceholder": "Co zrobić, po czym poznać, że jest zrobione, czego nigdy nie robić. Wklej lub upuść pliki, aby je dołączyć.",
@@ -2179,6 +2181,11 @@
         "title": "Przepływ pracy",
         "subtitle": "Kroki, które agenci wykonują dla zgłoszenia, jako drzewo",
         "keywords": "workflow, kroki, presety, rundy recenzji, przekazanie, delegowanie, kolejność"
+      },
+      "folders": {
+        "title": "Foldery",
+        "subtitle": "Gdzie leży praca projektu",
+        "keywords": "folders, files, directory, path, pliki, katalog"
       }
     },
     "setting": {
@@ -3014,6 +3021,7 @@
     "lanesCancelled": "anulowane: {{count}}",
     "allTasks": "wszystkie zadania {{done}}/{{total}}",
     "noLanes": "Brak ścieżek. Podziel to zgłoszenie na ścieżki, gdy jego części biegną równolegle: każda ścieżka dostaje własną gałąź, osobę przypisaną, zadania i aktualizacje.",
+    "noLanesNoCode": "Brak ścieżek. Podziel to zgłoszenie na ścieżki, gdy jego części biegną równolegle: każda ścieżka dostaje własną osobę przypisaną, zadania i aktualizacje.",
     "filterStage": "Etap",
     "filterTags": "Tagi",
     "showing": "pokazano {{shown}} z {{total}}",

@@ -861,6 +861,7 @@
     "pageTitle": "Instruções",
     "pageDescription": "O que todo agente lê antes de trabalhar aqui. Cada alteração fica guardada abaixo.",
     "reposLine": "Repositórios: <goto>página Repositórios</goto>. Para renomear ou excluir o projeto: menu do projeto → Gerenciar projetos.",
+    "foldersLine": "Pastas: <goto>página Pastas</goto>. Para renomear ou excluir o projeto: menu do projeto → Gerenciar projetos.",
     "sectionLabel": "Instruções do projeto",
     "edit": "editar",
     "placeholder": "Como executar os repositórios, as convenções a seguir, o que nunca fazer.",
@@ -1793,6 +1794,7 @@
     "description": "Escreva como você faria o briefing de um colega: os agentes leem isto antes de começar.",
     "needsRepo": "Adicione antes um repositório: a pasta com o código deste projeto. Não há código aqui? <kinds>Mude para que serve o projeto</kinds>.",
     "laneDescription": "Uma parte paralela de <parent>{{title}}</parent>, com branch, responsável, tarefas e atualizações próprios.",
+    "laneDescriptionNoCode": "Uma parte paralela de <parent>{{title}}</parent>, com responsável, tarefas e atualizações próprios.",
     "title": "Título",
     "instructions": "Instruções",
     "instructionsPlaceholder": "O que fazer, como saber que está pronto, o que nunca fazer. Cole ou solte arquivos para anexá-los.",
@@ -2069,6 +2071,11 @@
         "title": "Workflow",
         "subtitle": "Os passos que os agentes seguem em um ticket, como uma árvore",
         "keywords": "workflow, fluxo de trabalho, passos, presets, rodadas de revisão, entrega, delegação, ordem"
+      },
+      "folders": {
+        "title": "Pastas",
+        "subtitle": "Onde fica o trabalho do projeto",
+        "keywords": "folders, files, directory, path, arquivos, diretório"
       }
     },
     "setting": {
@@ -2861,6 +2868,7 @@
     "lanesCancelled": "{{count}} canceladas",
     "allTasks": "todas as tarefas {{done}}/{{total}}",
     "noLanes": "Sem lanes. Divida este ticket em lanes quando partes dele rodarem em paralelo: cada lane tem seu próprio branch, responsável, tarefas e atualizações.",
+    "noLanesNoCode": "Sem lanes. Divida este ticket em lanes quando partes dele rodarem em paralelo: cada lane tem seu próprio responsável, tarefas e atualizações.",
     "filterStage": "Etapa",
     "filterTags": "Tags",
     "showing": "mostrando {{shown}} de {{total}}",

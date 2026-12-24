@@ -850,6 +850,7 @@
     "pageTitle": "지침",
     "pageDescription": "모든 에이전트가 여기서 작업하기 전에 읽는 내용이에요. 모든 변경은 아래에 보관돼요.",
     "reposLine": "저장소: <goto>저장소 페이지</goto>. 프로젝트 이름 변경이나 삭제: 프로젝트 메뉴 → 프로젝트 관리.",
+    "foldersLine": "폴더: <goto>폴더 페이지</goto>. 프로젝트 이름 변경이나 삭제: 프로젝트 메뉴 → 프로젝트 관리.",
     "sectionLabel": "프로젝트 지침",
     "edit": "편집",
     "placeholder": "저장소 실행 방법, 따를 규칙, 절대 하지 말아야 할 것.",
@@ -1743,6 +1744,7 @@
     "description": "동료에게 브리핑하듯 쓰세요. 에이전트는 시작하기 전에 이것을 읽어요.",
     "needsRepo": "먼저 저장소를 추가하세요. 이 프로젝트의 코드가 있는 폴더예요. 코드가 없나요? <kinds>프로젝트의 용도를 바꾸세요</kinds>.",
     "laneDescription": "<parent>{{title}}</parent>의 병렬 부분으로, 자체 브랜치, 담당자, 작업, 업데이트를 가져요.",
+    "laneDescriptionNoCode": "<parent>{{title}}</parent>의 병렬 부분으로, 자체 담당자, 작업, 업데이트를 가져요.",
     "title": "제목",
     "instructions": "지침",
     "instructionsPlaceholder": "할 일, 끝났는지 아는 방법, 절대 하지 말아야 할 것. 파일은 붙여넣거나 끌어 놓아 첨부하세요.",
@@ -2014,6 +2016,11 @@
         "title": "워크플로",
         "subtitle": "에이전트가 티켓에 따르는 단계를 트리로",
         "keywords": "단계, 프리셋, 리뷰 라운드, 인계, 위임, 순서, workflow"
+      },
+      "folders": {
+        "title": "폴더",
+        "subtitle": "프로젝트 작업이 저장되는 곳",
+        "keywords": "folders, files, directory, path, 파일, 디렉터리"
       }
     },
     "setting": {
@@ -2784,6 +2791,7 @@
     "lanesCancelled": "{{count}}개 취소됨",
     "allTasks": "전체 작업 {{done}}/{{total}}",
     "noLanes": "레인이 없어요. 티켓의 일부가 병렬로 진행되면 레인으로 나누세요. 각 레인은 자체 브랜치, 담당자, 작업, 업데이트를 가져요.",
+    "noLanesNoCode": "레인이 없어요. 티켓의 일부가 병렬로 진행되면 레인으로 나누세요. 각 레인은 자체 담당자, 작업, 업데이트를 가져요.",
     "filterStage": "단계",
     "filterTags": "태그",
     "showing": "{{total}}개 중 {{shown}}개 표시",

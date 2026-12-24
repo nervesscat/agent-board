@@ -285,7 +285,11 @@ export function NewTicket({
             <DialogDescription>
               {parent ? (
                 <Trans
-                  i18nKey="newTicket.laneDescription"
+                  i18nKey={
+                    hasGitSide(project?.kinds)
+                      ? 'newTicket.laneDescription'
+                      : 'newTicket.laneDescriptionNoCode'
+                  }
                   values={{ title: parent.title }}
                   components={{ parent: <span className="text-foreground" /> }}
                 />

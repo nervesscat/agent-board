@@ -861,6 +861,7 @@
     "pageTitle": "Instructions",
     "pageDescription": "What every agent reads before working here. Every change is kept below.",
     "reposLine": "Repos: <goto>Repositories page</goto>. Rename or delete the project: project menu → Manage projects.",
+    "foldersLine": "Folders: <goto>Folders page</goto>. Rename or delete the project: project menu → Manage projects.",
     "sectionLabel": "Project instructions",
     "edit": "edit",
     "placeholder": "How to run the repos, the conventions to follow, what never to do.",
@@ -1793,6 +1794,7 @@
     "description": "Write it the way you would brief a colleague: agents read this before they start.",
     "needsRepo": "Add a repository first: the folder with this project's code. No code here? <kinds>Change what the project is for</kinds>.",
     "laneDescription": "A parallel piece of <parent>{{title}}</parent>, with its own branch, assignee, tasks and updates.",
+    "laneDescriptionNoCode": "A parallel piece of <parent>{{title}}</parent>, with its own assignee, tasks and updates.",
     "title": "Title",
     "instructions": "Instructions",
     "instructionsPlaceholder": "What to do, how to know it is done, what never to do. Paste or drop files to attach them.",
@@ -2069,6 +2071,11 @@
         "title": "Workflow",
         "subtitle": "The steps agents follow for a ticket, as a tree",
         "keywords": "steps, presets, review rounds, hand-off, delegation, order"
+      },
+      "folders": {
+        "title": "Folders",
+        "subtitle": "Where the project's work is kept",
+        "keywords": "folders, files, directory, path"
       }
     },
     "setting": {
@@ -2861,6 +2868,7 @@
     "lanesCancelled": "{{count}} cancelled",
     "allTasks": "all tasks {{done}}/{{total}}",
     "noLanes": "No lanes. Split this ticket into lanes when parts of it run in parallel: each lane gets its own branch, assignee, tasks and updates.",
+    "noLanesNoCode": "No lanes. Split this ticket into lanes when parts of it run in parallel: each lane gets its own assignee, tasks and updates.",
     "filterStage": "Stage",
     "filterTags": "Tags",
     "showing": "showing {{shown}} of {{total}}",

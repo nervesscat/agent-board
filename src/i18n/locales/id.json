@@ -850,6 +850,7 @@
     "pageTitle": "Instruksi",
     "pageDescription": "Yang dibaca setiap agen sebelum bekerja di sini. Setiap perubahan disimpan di bawah.",
     "reposLine": "Repo: <goto>halaman Repositori</goto>. Ganti nama atau hapus proyek: menu proyek → Kelola proyek.",
+    "foldersLine": "Folder: <goto>halaman Folder</goto>. Ganti nama atau hapus proyek: menu proyek → Kelola proyek.",
     "sectionLabel": "Instruksi proyek",
     "edit": "ubah",
     "placeholder": "Cara menjalankan repo, konvensi yang diikuti, yang tidak boleh dilakukan.",
@@ -1743,6 +1744,7 @@
     "description": "Tulis seperti Anda memberi brief ke rekan kerja: agen membaca ini sebelum mulai.",
     "needsRepo": "Tambahkan repositori dulu: folder berisi kode proyek ini. Tidak ada kode di sini? <kinds>Ubah kegunaan proyek ini</kinds>.",
     "laneDescription": "Bagian paralel dari <parent>{{title}}</parent>, dengan branch, penerima tugas, tugas, dan pembaruannya sendiri.",
+    "laneDescriptionNoCode": "Bagian paralel dari <parent>{{title}}</parent>, dengan penerima tugas, tugas, dan pembaruannya sendiri.",
     "title": "Judul",
     "instructions": "Instruksi",
     "instructionsPlaceholder": "Apa yang dikerjakan, bagaimana tahu sudah selesai, apa yang tidak boleh dilakukan. Tempel atau lepas file untuk melampirkannya.",
@@ -2014,6 +2016,11 @@
         "title": "Alur kerja",
         "subtitle": "Langkah yang diikuti agen untuk sebuah tiket, berupa pohon",
         "keywords": "langkah, preset, putaran tinjauan, serah terima, delegasi, urutan, steps, presets, review rounds, hand-off, delegation, order"
+      },
+      "folders": {
+        "title": "Folder",
+        "subtitle": "Tempat pekerjaan proyek disimpan",
+        "keywords": "folders, files, directory, path, berkas, direktori"
       }
     },
     "setting": {
@@ -2784,6 +2791,7 @@
     "lanesCancelled": "{{count}} dibatalkan",
     "allTasks": "semua tugas {{done}}/{{total}}",
     "noLanes": "Tanpa lane. Pecah tiket ini menjadi lane saat bagiannya berjalan paralel: setiap lane punya branch, penerima tugas, tugas, dan pembaruan sendiri.",
+    "noLanesNoCode": "Tanpa lane. Pecah tiket ini menjadi lane saat bagiannya berjalan paralel: setiap lane punya penerima tugas, tugas, dan pembaruan sendiri.",
     "filterStage": "Tahap",
     "filterTags": "Tag",
     "showing": "menampilkan {{shown}} dari {{total}}",

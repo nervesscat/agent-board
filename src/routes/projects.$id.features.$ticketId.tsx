@@ -429,7 +429,7 @@ function TicketPage() {
     ),
     'ticket.lanes': (
       <div id="lanes" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <Lanes t={t} filter={filter} onFilter={setFilter} />
+        <Lanes t={t} git={gitSide} filter={filter} onFilter={setFilter} />
       </div>
     ),
     'ticket.activity': (
@@ -2205,10 +2205,13 @@ function StepNav({
 
 function Lanes({
   t,
+  git,
   filter: wanted,
   onFilter,
 }: {
   t: TicketFull
+  /** Whether the project has code: a lane of one without has no branch. */
+  git: boolean
   filter: LaneFilter
   onFilter: (f: LaneFilter) => void
 }) {
@@ -2269,7 +2272,9 @@ function Lanes({
         </div>
       </div>
       {t.lanes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{tr('ticketPage.noLanes')}</p>
+        <p className="text-sm text-muted-foreground">
+          {tr(git ? 'ticketPage.noLanes' : 'ticketPage.noLanesNoCode')}
+        </p>
       ) : (
         <>
           <div className="mb-3 space-y-1.5">

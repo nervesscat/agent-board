@@ -861,6 +861,7 @@
     "pageTitle": "Anweisungen",
     "pageDescription": "Was jeder Agent liest, bevor er hier arbeitet. Jede Änderung bleibt unten erhalten.",
     "reposLine": "Repos: <goto>Seite Repositories</goto>. Projekt umbenennen oder löschen: Projektmenü → Projekte verwalten.",
+    "foldersLine": "Ordner: <goto>Seite Ordner</goto>. Projekt umbenennen oder löschen: Projektmenü → Projekte verwalten.",
     "sectionLabel": "Projektanweisungen",
     "edit": "bearbeiten",
     "placeholder": "Wie die Repos laufen, welche Konventionen gelten, was nie getan werden darf.",
@@ -1793,6 +1794,7 @@
     "description": "Schreibe es, wie du eine Kollegin oder einen Kollegen briefen würdest: Agents lesen das, bevor sie anfangen.",
     "needsRepo": "Füge zuerst ein Repository hinzu: den Ordner mit dem Code dieses Projekts. Hier gibt es keinen Code? <kinds>Ändere, wofür das Projekt da ist</kinds>.",
     "laneDescription": "Ein paralleler Teil von <parent>{{title}}</parent>, mit eigenem Branch, Bearbeiter, eigenen Aufgaben und Beiträgen.",
+    "laneDescriptionNoCode": "Ein paralleler Teil von <parent>{{title}}</parent>, mit eigenem Bearbeiter, eigenen Aufgaben und Beiträgen.",
     "title": "Titel",
     "instructions": "Anweisungen",
     "instructionsPlaceholder": "Was zu tun ist, woran man erkennt, dass es fertig ist, was nie geschehen darf. Füge Dateien ein oder ziehe sie hierher, um sie anzuhängen.",
@@ -2069,6 +2071,11 @@
         "title": "Workflow",
         "subtitle": "Die Schritte, denen Agents bei einem Ticket folgen, als Baum",
         "keywords": "schritte, presets, review-runden, übergabe, delegation, reihenfolge, steps, hand-off"
+      },
+      "folders": {
+        "title": "Ordner",
+        "subtitle": "Wo die Arbeit des Projekts liegt",
+        "keywords": "folders, files, directory, path, Dateien, Verzeichnis"
       }
     },
     "setting": {
@@ -2861,6 +2868,7 @@
     "lanesCancelled": "{{count}} abgebrochen",
     "allTasks": "alle Aufgaben {{done}}/{{total}}",
     "noLanes": "Keine Lanes. Teile dieses Ticket in Lanes, wenn Teile parallel laufen: Jede Lane bekommt eigenen Branch, Bearbeiter, eigene Aufgaben und Beiträge.",
+    "noLanesNoCode": "Keine Lanes. Teile dieses Ticket in Lanes, wenn Teile parallel laufen: Jede Lane bekommt eigenen Bearbeiter, eigene Aufgaben und Beiträge.",
     "filterStage": "Stufe",
     "filterTags": "Tags",
     "showing": "zeige {{shown}} von {{total}}",

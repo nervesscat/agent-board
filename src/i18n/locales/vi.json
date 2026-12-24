@@ -850,6 +850,7 @@
     "pageTitle": "Hướng dẫn",
     "pageDescription": "Những gì mọi agent đọc trước khi làm việc ở đây. Mọi thay đổi được giữ bên dưới.",
     "reposLine": "Repo: <goto>trang Repo</goto>. Đổi tên hoặc xóa dự án: menu dự án → Quản lý dự án.",
+    "foldersLine": "Thư mục: <goto>trang Thư mục</goto>. Đổi tên hoặc xóa dự án: menu dự án → Quản lý dự án.",
     "sectionLabel": "Hướng dẫn của dự án",
     "edit": "sửa",
     "placeholder": "Cách chạy các repo, quy ước cần theo, điều không bao giờ được làm.",
@@ -1743,6 +1744,7 @@
     "description": "Hãy viết như giao việc cho đồng nghiệp: agent đọc nội dung này trước khi bắt đầu.",
     "needsRepo": "Hãy thêm repo trước: thư mục chứa mã của dự án này. Ở đây không có mã? <kinds>Đổi mục đích của dự án</kinds>.",
     "laneDescription": "Một phần song song của <parent>{{title}}</parent>, với branch, người được giao, tác vụ và cập nhật riêng.",
+    "laneDescriptionNoCode": "Một phần song song của <parent>{{title}}</parent>, với người được giao, tác vụ và cập nhật riêng.",
     "title": "Tiêu đề",
     "instructions": "Hướng dẫn",
     "instructionsPlaceholder": "Việc cần làm, cách biết là xong, điều không bao giờ được làm. Dán hoặc thả tệp để đính kèm.",
@@ -2014,6 +2016,11 @@
         "title": "Quy trình",
         "subtitle": "Các bước agent làm theo cho một ticket, dạng cây",
         "keywords": "bước, preset, vòng review, bàn giao, giao việc, thứ tự, workflow, steps"
+      },
+      "folders": {
+        "title": "Thư mục",
+        "subtitle": "Nơi lưu công việc của dự án",
+        "keywords": "folders, files, directory, path, tệp"
       }
     },
     "setting": {
@@ -2784,6 +2791,7 @@
     "lanesCancelled": "{{count}} đã hủy",
     "allTasks": "mọi tác vụ {{done}}/{{total}}",
     "noLanes": "Không có lane. Hãy tách ticket này thành các lane khi các phần của nó chạy song song: mỗi lane có branch, người được giao, tác vụ và cập nhật riêng.",
+    "noLanesNoCode": "Không có lane. Hãy tách ticket này thành các lane khi các phần của nó chạy song song: mỗi lane có người được giao, tác vụ và cập nhật riêng.",
     "filterStage": "Cột",
     "filterTags": "Tag",
     "showing": "hiện {{shown}} trên {{total}}",

@@ -861,6 +861,7 @@
     "pageTitle": "Instructions",
     "pageDescription": "Ce que chaque agent lit avant de travailler ici. Chaque modification est conservée ci-dessous.",
     "reposLine": "Dépôts : <goto>page Dépôts</goto>. Renommer ou supprimer le projet : menu du projet → Gérer les projets.",
+    "foldersLine": "Dossiers : <goto>page Dossiers</goto>. Renommer ou supprimer le projet : menu du projet → Gérer les projets.",
     "sectionLabel": "Instructions du projet",
     "edit": "modifier",
     "placeholder": "Comment exécuter les dépôts, les conventions à suivre, ce qu’il ne faut jamais faire.",
@@ -1793,6 +1794,7 @@
     "description": "Rédigez-le comme un brief pour un collègue : les agents le lisent avant de commencer.",
     "needsRepo": "Ajoutez d’abord un dépôt : le dossier qui contient le code de ce projet. Pas de code ici ? <kinds>Changez à quoi sert le projet</kinds>.",
     "laneDescription": "Une partie parallèle de <parent>{{title}}</parent>, avec sa propre branche, son assigné, ses tâches et ses mises à jour.",
+    "laneDescriptionNoCode": "Une partie parallèle de <parent>{{title}}</parent>, avec son assigné, ses tâches et ses mises à jour.",
     "title": "Titre",
     "instructions": "Instructions",
     "instructionsPlaceholder": "Quoi faire, comment savoir que c’est fini, ce qu’il ne faut jamais faire. Collez ou déposez des fichiers pour les joindre.",
@@ -2069,6 +2071,11 @@
         "title": "Workflow",
         "subtitle": "Les étapes que suivent les agents pour un ticket, sous forme d’arbre",
         "keywords": "étapes, préréglages, tours de revue, remise, délégation, ordre, workflow, steps, presets"
+      },
+      "folders": {
+        "title": "Dossiers",
+        "subtitle": "Où est gardé le travail du projet",
+        "keywords": "folders, files, directory, path, fichiers, répertoire"
       }
     },
     "setting": {
@@ -2863,6 +2870,7 @@
     "lanesCancelled": "{{count}} annulées",
     "allTasks": "toutes les tâches {{done}}/{{total}}",
     "noLanes": "Aucune lane. Découpez ce ticket en lanes quand certaines parties tournent en parallèle : chaque lane a sa propre branche, son assigné, ses tâches et ses mises à jour.",
+    "noLanesNoCode": "Aucune lane. Découpez ce ticket en lanes quand certaines parties tournent en parallèle : chaque lane a son assigné, ses tâches et ses mises à jour.",
     "filterStage": "Étape",
     "filterTags": "Tags",
     "showing": "{{shown}} affichés sur {{total}}",

@@ -14,6 +14,9 @@ import { ShiftClock } from '#/components/daily/ShiftClock'
 import { Button } from '#/components/ui/button'
 import { get, type DailyPayload } from '#/lib/api'
 import { localDate, shiftDate } from '#/lib/format'
+import { hasGitSide } from '#/lib/kinds'
+import { useProject } from '#/lib/project'
+import { useHydrated } from '#/lib/useHydrated'
 
 /**
  * One day of a project: its report for the period first (with its calendar, its settings and its
@@ -35,6 +38,9 @@ export function DailyView({
   onSwitchFocused?: () => void
 }) {
   const { t } = useTranslation()
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const { data: known } = useProject(String(projectId))
+  const project = useHydrated() ? known : undefined
   const { data, error, isPlaceholderData } = useQuery({
     queryKey: ['daily', date, projectId],
     queryFn: () => get<DailyPayload>(`/api/daily?date=${date}&projectId=${projectId}`),
@@ -52,7 +58,8 @@ export function DailyView({
           <p className="text-sm text-muted-foreground">{t('daily.subtitle')}</p>
           {projectId !== undefined && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <PushedTodayBadge projectId={projectId} />
+              {/* Nothing is ever pushed from a project with no code. */}
+              {project && hasGitSide(project.kinds) && <PushedTodayBadge projectId={projectId} />}
               <ShiftClock projectId={projectId} />
             </div>
           )}

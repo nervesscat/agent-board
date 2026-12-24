@@ -14,6 +14,7 @@ import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, patch } from '#/lib/api'
+import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { useHydrated } from '#/lib/useHydrated'
@@ -27,6 +28,7 @@ function InstructionsPage() {
   // Read after mount: the project may answer before React has hydrated this page, whose server had none.
   const hydrated = useHydrated()
   const p = hydrated ? data : undefined
+  const git = hasGitSide(p?.kinds)
   // A link into the history (#instructions-history) lands on it on an in-app navigation too.
   useReveal(useAnchor(), { page: id, ready: p !== undefined })
   return (
@@ -61,11 +63,11 @@ function InstructionsPage() {
         </ul>
         <p className="text-xs text-muted-foreground">
           <Trans
-            i18nKey="instructions.reposLine"
+            i18nKey={git ? 'instructions.reposLine' : 'instructions.foldersLine'}
             components={{
               goto: (
                 <Link
-                  to="/projects/$id/repositories"
+                  to={git ? '/projects/$id/repositories' : '/projects/$id/folders'}
                   params={{ id }}
                   className="underline hover:text-foreground"
                 />

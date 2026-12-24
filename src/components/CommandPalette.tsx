@@ -26,6 +26,7 @@ import {
 } from '#/lib/commandPalette'
 import { shared } from '#/i18n'
 import { LANGUAGE_NAME, type Language } from '#/i18n/languages'
+import { hasGitSide } from '#/lib/kinds'
 import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import { useProjects } from '#/lib/project'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
@@ -63,6 +64,7 @@ const PROJECT_PATHS = {
   daily: '/projects/$id/daily',
   cleanup: '/projects/$id/cleanup',
   repositories: '/projects/$id/repositories',
+  folders: '/projects/$id/folders',
   instructions: '/projects/$id/instructions',
 } as const
 
@@ -85,6 +87,7 @@ type PageText =
   | 'daily'
   | 'cleanup'
   | 'repositories'
+  | 'folders'
   | 'instructions'
   | 'home'
   | 'dailyGlobal'
@@ -113,7 +116,10 @@ type SettingText =
 /** The words an item is found by, from the comma-separated text. */
 const words = (text: string) => text.split(',').map((word) => word.trim())
 
-const PROJECT_PAGES: { key: string; to: ProjectPath; id: PageText }[] = [
+/** What only a project with code has (its `git` side), and what only one without has (its `folders`). */
+type Side = 'git' | 'folders'
+
+const PROJECT_PAGES: { key: string; to: ProjectPath; id: PageText; side?: Side }[] = [
   {
     key: 'overview',
     to: PROJECT_PATHS.overview,
@@ -133,16 +139,19 @@ const PROJECT_PAGES: { key: string; to: ProjectPath; id: PageText }[] = [
     key: 'prs',
     to: PROJECT_PATHS.prs,
     id: 'prs',
+    side: 'git',
   },
   {
     key: 'reviews',
     to: PROJECT_PATHS.reviews,
     id: 'reviews',
+    side: 'git',
   },
   {
     key: 'previews',
     to: PROJECT_PATHS.previews,
     id: 'previews',
+    side: 'git',
   },
   {
     key: 'gallery',
@@ -168,11 +177,19 @@ const PROJECT_PAGES: { key: string; to: ProjectPath; id: PageText }[] = [
     key: 'cleanup',
     to: PROJECT_PATHS.cleanup,
     id: 'cleanup',
+    side: 'git',
   },
   {
     key: 'repositories',
     to: PROJECT_PATHS.repositories,
     id: 'repositories',
+    side: 'git',
+  },
+  {
+    key: 'folders',
+    to: PROJECT_PATHS.folders,
+    id: 'folders',
+    side: 'folders',
   },
   {
     key: 'instructions',
@@ -218,6 +235,8 @@ type Section = {
   humanOnly?: boolean
   /** The page draws it only while sign-in is on (a board with sign-in off has no passkeys). */
   signInOnly?: boolean
+  /** The page draws it only in a project of this side. */
+  side?: Side
 }
 
 const sectionText = (section: Section, t: TFunction): SectionText =>
@@ -345,6 +364,7 @@ const PROJECT_SETTINGS: Section[] = [
     key: 'runs',
     id: 'runs',
     hash: 'runs',
+    side: 'git',
   },
   {
     key: 'resume',
@@ -564,7 +584,9 @@ export function CommandPalette() {
   // The pages, settings and actions of where the box was opened.
   const staticItems: Entry[] = []
   if (projectId !== null) {
+    const side: Side = hasGitSide(project?.kinds) ? 'git' : 'folders'
     for (const page of PROJECT_PAGES) {
+      if (page.side && page.side !== side) continue
       staticItems.push({
         key: `page:${projectId}:${page.key}`,
         kind: 'page',
@@ -592,6 +614,7 @@ export function CommandPalette() {
         }),
     })
     for (const section of PROJECT_SETTINGS) {
+      if (section.side && section.side !== side) continue
       staticItems.push({
         key: `setting:${projectId}:${section.key}`,
         kind: 'setting',
@@ -611,37 +634,38 @@ export function CommandPalette() {
       run: () => setNewTicketOpen(true),
     })
     if (ticketId !== null) {
-      staticItems.push(
-        {
-          key: `action:copy-ticket-link:${projectId}:${ticketId}`,
-          kind: 'action',
-          title: t('palette.copyLink'),
-          subtitle: t('palette.copyLinkText'),
-          keywords: words(t('palette.keywords.copyLink')),
-          run: () => {
-            void copyText(
-              `${window.location.origin}/projects/${projectId}/features/${ticketId}`,
-              t('palette.linkCopied'),
-            )
+      staticItems.push({
+        key: `action:copy-ticket-link:${projectId}:${ticketId}`,
+        kind: 'action',
+        title: t('palette.copyLink'),
+        subtitle: t('palette.copyLinkText'),
+        keywords: words(t('palette.keywords.copyLink')),
+        run: () => {
+          void copyText(
+            `${window.location.origin}/projects/${projectId}/features/${ticketId}`,
+            t('palette.linkCopied'),
+          )
+        },
+      })
+      if (side === 'git')
+        staticItems.push(
+          {
+            key: `action:start-preview:${projectId}:${ticketId}`,
+            kind: 'action',
+            title: t('palette.startPreview'),
+            subtitle: t('palette.startPreviewText'),
+            keywords: words(t('palette.keywords.startPreview')),
+            run: () => startStop.mutate('start'),
           },
-        },
-        {
-          key: `action:start-preview:${projectId}:${ticketId}`,
-          kind: 'action',
-          title: t('palette.startPreview'),
-          subtitle: t('palette.startPreviewText'),
-          keywords: words(t('palette.keywords.startPreview')),
-          run: () => startStop.mutate('start'),
-        },
-        {
-          key: `action:stop-preview:${projectId}:${ticketId}`,
-          kind: 'action',
-          title: t('palette.stopPreview'),
-          subtitle: t('palette.stopPreviewText'),
-          keywords: words(t('palette.keywords.stopPreview')),
-          run: () => startStop.mutate('stop'),
-        },
-      )
+          {
+            key: `action:stop-preview:${projectId}:${ticketId}`,
+            kind: 'action',
+            title: t('palette.stopPreview'),
+            subtitle: t('palette.stopPreviewText'),
+            keywords: words(t('palette.keywords.stopPreview')),
+            run: () => startStop.mutate('stop'),
+          },
+        )
     }
   }
   for (const page of GLOBAL_PAGES) {

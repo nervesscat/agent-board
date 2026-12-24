@@ -861,6 +861,7 @@
     "pageTitle": "Istruzioni",
     "pageDescription": "Ciò che ogni agente legge prima di lavorare qui. Ogni modifica è conservata qui sotto.",
     "reposLine": "Repository: <goto>pagina Repository</goto>. Rinomina o elimina il progetto: menu del progetto → Gestisci progetti.",
+    "foldersLine": "Cartelle: <goto>pagina Cartelle</goto>. Rinomina o elimina il progetto: menu del progetto → Gestisci progetti.",
     "sectionLabel": "Istruzioni del progetto",
     "edit": "modifica",
     "placeholder": "Come eseguire i repository, le convenzioni da seguire, cosa non fare mai.",
@@ -1793,6 +1794,7 @@
     "description": "Scrivilo come faresti il brief a un collega: gli agenti lo leggono prima di iniziare.",
     "needsRepo": "Aggiungi prima un repository: la cartella con il codice di questo progetto. Qui non c’è codice? <kinds>Cambia a cosa serve il progetto</kinds>.",
     "laneDescription": "Una parte parallela di <parent>{{title}}</parent>, con un proprio branch, assegnatario, attività e aggiornamenti.",
+    "laneDescriptionNoCode": "Una parte parallela di <parent>{{title}}</parent>, con un proprio assegnatario, attività e aggiornamenti.",
     "title": "Titolo",
     "instructions": "Istruzioni",
     "instructionsPlaceholder": "Cosa fare, come capire che è finito, cosa non fare mai. Incolla o trascina file per allegarli.",
@@ -2069,6 +2071,11 @@
         "title": "Workflow",
         "subtitle": "I passaggi che gli agenti seguono per un ticket, ad albero",
         "keywords": "passaggi, preset, round di revisione, consegna, delega, ordine, steps, workflow"
+      },
+      "folders": {
+        "title": "Cartelle",
+        "subtitle": "Dove si trova il lavoro del progetto",
+        "keywords": "folders, files, directory, path, file, percorso"
       }
     },
     "setting": {
@@ -2861,6 +2868,7 @@
     "lanesCancelled": "{{count}} annullate",
     "allTasks": "tutte le attività {{done}}/{{total}}",
     "noLanes": "Nessuna lane. Dividi questo ticket in lane quando parti di esso procedono in parallelo: ogni lane ha il proprio branch, assegnatario, attività e aggiornamenti.",
+    "noLanesNoCode": "Nessuna lane. Dividi questo ticket in lane quando parti di esso procedono in parallelo: ogni lane ha il proprio assegnatario, attività e aggiornamenti.",
     "filterStage": "Colonna",
     "filterTags": "Tag",
     "showing": "mostrate {{shown}} di {{total}}",
