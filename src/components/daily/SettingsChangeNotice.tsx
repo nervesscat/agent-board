@@ -48,7 +48,7 @@ function Notice({ projectId, change }: { projectId: number; change: ReportSettin
           : t('reportSettings.revertedToast', { field }),
       )
       void qc.invalidateQueries({ queryKey: ['report-settings-change', change.id] })
-      refreshReports(qc, projectId)
+      void refreshReports(qc, projectId)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })

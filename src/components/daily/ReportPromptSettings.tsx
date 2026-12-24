@@ -114,8 +114,8 @@ function PromptForm({
   const [format, setFormat] = useState<ReportFormat>(settings.format)
   const save = useMutation({
     mutationFn: () => patch(`/api/projects/${projectId}/report-settings`, { prompt, format }),
-    onSuccess: () => {
-      refreshReports(qc, projectId)
+    onSuccess: async () => {
+      await refreshReports(qc, projectId)
       onDone()
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -188,8 +188,8 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
   const [draft, setDraft] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: (template: string) => patch(`/api/projects/${projectId}/report-settings`, { template }),
-    onSuccess: () => {
-      refreshReports(qc, projectId)
+    onSuccess: async () => {
+      await refreshReports(qc, projectId)
       setDraft(null)
     },
     onError: (err) => toast.error(errorMessage(err)),

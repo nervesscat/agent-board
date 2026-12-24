@@ -5,7 +5,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { openPreview } from '#/components/PreviewWindow'
-import { PreviewActions, PreviewBadge } from '#/components/Preview'
+import { Pressed, PreviewActions, PreviewBadge } from '#/components/Preview'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
@@ -121,9 +121,10 @@ export const previewCheck = (w: Pick<Workspace, 'id' | 'previewUrl'>) => ({
 export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit; onChange: () => void }) {
   const { t: tr } = useTranslation()
   const { data, refetch, links, anyRuns } = useTicketRuns(t, git)
-  const changed = () => {
-    void refetch()
+  // Resolves once the runs are read again: until then a row is busy, not back in the state it had.
+  const changed = async () => {
     onChange()
+    await refetch()
   }
   const checks = useQueries({ queries: links.map(previewCheck) })
   const all = useMutation({
@@ -139,7 +140,7 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
           }),
         )
       else if (what === 'stop' && !results.length) toast.info(tr('runsCard.nothingRunning'))
-      changed()
+      return changed()
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -168,7 +169,8 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
                 disabled={all.isPending || !canStartAll}
                 onClick={() => all.mutate('start')}
               >
-                <Play /> {tr('runsCard.startAll')}
+                <Pressed busy={all.isPending && all.variables === 'start'} icon={Play} />{' '}
+                {tr('runsCard.startAll')}
               </Button>
             </Tip>
             <Tip content={tr('runsCard.stopAllTip')}>
@@ -178,7 +180,8 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
                 disabled={all.isPending || !canStopAll}
                 onClick={() => all.mutate('stop')}
               >
-                <Square /> {tr('runsCard.stopAll')}
+                <Pressed busy={all.isPending && all.variables === 'stop'} icon={Square} />{' '}
+                {tr('runsCard.stopAll')}
               </Button>
             </Tip>
           </div>
@@ -307,11 +310,12 @@ function RunRow({
   run: TicketRun
   ticketId: number
   ticketTitle: string
-  onChange: () => void
+  onChange: () => Promise<void>
 }) {
   const { t } = useTranslation()
   const s = run.state
   const active = runActive(s)
+  const pressed = (what: 'start' | 'stop' | 'restart') => action.isPending && action.variables === what
   const action = useMutation({
     mutationFn: (what: 'start' | 'stop' | 'restart') =>
       post(`/api/workspaces/${run.workspaceId}/runs/${run.id}/${what}`),
@@ -423,7 +427,7 @@ function RunRow({
                 disabled={action.isPending || run.cannotStart !== null}
                 onClick={() => action.mutate('start')}
               >
-                <Play /> {t('runsCard.start')}
+                <Pressed busy={pressed('start')} icon={Play} /> {t('runsCard.start')}
               </Button>
             </span>
           </Tip>
@@ -436,7 +440,7 @@ function RunRow({
               disabled={action.isPending}
               onClick={() => action.mutate('stop')}
             >
-              <Square /> {t('runsCard.stop')}
+              <Pressed busy={pressed('stop')} icon={Square} /> {t('runsCard.stop')}
             </Button>
             <Tip content={t('runsCard.restartTip')}>
               <Button
@@ -445,7 +449,7 @@ function RunRow({
                 disabled={action.isPending}
                 onClick={() => action.mutate('restart')}
               >
-                <RotateCw /> {t('runsCard.restart')}
+                <Pressed busy={pressed('restart')} icon={RotateCw} /> {t('runsCard.restart')}
               </Button>
             </Tip>
           </>
@@ -493,7 +497,7 @@ function OrphanedRow({
 }: {
   run: OrphanedRun | AlsoRunning
   hint: string
-  onChange: () => void
+  onChange: () => Promise<void>
 }) {
   const stop = useMutation({
     mutationFn: () => post(`/api/workspaces/${run.workspace.id}/runs/${run.runId}/stop`),
@@ -521,7 +525,7 @@ function OrphanedRow({
         </span>
       </div>
       <Button variant="outline" size="sm" disabled={stop.isPending} onClick={() => stop.mutate()}>
-        <Square /> {t('runsCard.stop')}
+        <Pressed busy={stop.isPending} icon={Square} /> {t('runsCard.stop')}
       </Button>
       <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
         {run.reason}: {hint}.
@@ -543,7 +547,7 @@ function LinkRow({
   projectId: number
   ticketId: number
   ticketTitle: string
-  onChange: () => void
+  onChange: () => Promise<void>
 }) {
   const { t } = useTranslation()
   return (

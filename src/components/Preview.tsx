@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AppWindow, ExternalLink, Loader2, Play, RotateCw, Square } from 'lucide-react'
+import { AppWindow, ExternalLink, Loader2, type LucideIcon, Play, RotateCw, Square } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -33,6 +33,10 @@ import type { Settings } from '#/server/agents'
 export const previewActive = (m: ManagedPreview | null | undefined) =>
   !!m && (m.status === 'building' || m.status === 'starting' || m.status === 'running')
 
+/** The icon of a button that was pressed, turning until what it did is on the page. */
+export const Pressed = ({ busy, icon: Icon }: { busy: boolean; icon: LucideIcon }) =>
+  busy ? <Loader2 className="animate-spin" /> : <Icon />
+
 const STEP_LABEL = {
   install: 'previews.step.install',
   build: 'previews.step.build',
@@ -65,7 +69,8 @@ export function PreviewActions({
   cannotStart: string | null | undefined
   /** null: the board may stop the server behind the link; undefined or a reason: no Stop for it. */
   linkStop?: string | null
-  onChange: () => void
+  /** Reads the row again: its buttons stay busy until that is done. */
+  onChange: () => Promise<unknown>
   /** The ticket the preview belongs to, for the window's title, and the workspace and run under it. */
   ticketId?: number | null
   ticketTitle?: string
@@ -82,14 +87,15 @@ export function PreviewActions({
     mutationFn: () => post<LinkStopped>(`/api/workspaces/${workspaceId}/preview/stop-link`),
     onSuccess: (r) => {
       if (!r.freed) toast.warning(t('previews.stoppedStillListening', { port: r.port }))
-      onChange()
+      return onChange()
     },
     // Refused (it changed since the page looked): the toast says why, and the row asks again.
     onError: (err) => {
       toast.error(errorMessage(err))
-      onChange()
+      return onChange()
     },
   })
+  const pressed = (what: 'start' | 'stop' | 'restart') => action.isPending && action.variables === what
   const active = previewActive(managed)
   // The board-run preview, when it is the one whose link the row shows (a workspace has several runs; the
   // board's `managed` is its first preview run, so a second one's link is just a link here): its run id
@@ -127,7 +133,7 @@ export function PreviewActions({
       {!active && url && linkStop === null && (
         <Tip content={t('previews.stopLinkTip')}>
           <Button variant="outline" size="sm" disabled={stopLink.isPending} onClick={() => stopLink.mutate()}>
-            <Square /> {t('runsCard.stop')}
+            <Pressed busy={stopLink.isPending} icon={Square} /> {t('runsCard.stop')}
           </Button>
         </Tip>
       )}
@@ -139,7 +145,7 @@ export function PreviewActions({
             disabled={action.isPending}
             onClick={() => action.mutate('start')}
           >
-            <Play /> {t('runsCard.start')}
+            <Pressed busy={pressed('start')} icon={Play} /> {t('runsCard.start')}
           </Button>
         </Tip>
       )}
@@ -152,7 +158,7 @@ export function PreviewActions({
               disabled={action.isPending}
               onClick={() => action.mutate('stop')}
             >
-              <Square /> {t('runsCard.stop')}
+              <Pressed busy={pressed('stop')} icon={Square} /> {t('runsCard.stop')}
             </Button>
           </Tip>
           <Tip content={t('previews.restartTip')}>
@@ -162,7 +168,7 @@ export function PreviewActions({
               disabled={action.isPending}
               onClick={() => action.mutate('restart')}
             >
-              <RotateCw /> {t('runsCard.restart')}
+              <Pressed busy={pressed('restart')} icon={RotateCw} /> {t('runsCard.restart')}
             </Button>
           </Tip>
         </>

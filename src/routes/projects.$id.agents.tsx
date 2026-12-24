@@ -131,8 +131,8 @@ function DefaultAgents({
   const add = useMutation({
     mutationFn: () =>
       post<{ added: string[]; kept: string[] }>(`/api/projects/${projectId}/agents/defaults`, {}),
-    onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ['project', projectId] })
+    onSuccess: async (r) => {
+      await qc.invalidateQueries({ queryKey: ['project', projectId] })
       toast.success(t('projectAgents.added', { names: r.added.join(', ') }))
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -200,11 +200,13 @@ function AgentCard({
   const remove = useMutation({
     mutationFn: () => del(`/api/agents/${agent.id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['project', projectId] })
       qc.invalidateQueries({ queryKey: ticketsKey(projectId) })
+      return qc.invalidateQueries({ queryKey: ['project', projectId] })
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // Removed: gone at once, and back if the board refuses.
+  if (remove.isPending) return null
   if (editing) return <AgentForm projectId={projectId} agent={agent} onDone={() => setEditing(false)} />
   return (
     <li className="rounded-lg border p-4">
@@ -385,9 +387,10 @@ function AgentForm({
       }
       return agent ? patch(`/api/agents/${agent.id}`, body) : post(`/api/projects/${projectId}/agents`, body)
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['project', projectId] })
+    // The form stays until the page has what was saved.
+    onSuccess: async () => {
       qc.invalidateQueries({ queryKey: ticketsKey(projectId) })
+      await qc.invalidateQueries({ queryKey: ['project', projectId] })
       onDone()
     },
     onError: (err) => toast.error(errorMessage(err)),

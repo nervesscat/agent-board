@@ -223,9 +223,9 @@ function PeriodReport({
           draft={draft}
           autoFocus={writing === 'asked'}
           onCancel={() => setWriting(false)}
-          onPosted={() => {
+          onPosted={async () => {
+            await refreshReports(qc, projectId)
             setWriting(false)
-            refreshReports(qc, projectId)
           }}
         />
       )}
@@ -266,7 +266,7 @@ function PostReport({
   draft: string
   autoFocus: boolean
   onCancel: () => void
-  onPosted: () => void
+  onPosted: () => Promise<void>
 }) {
   const { t } = useTranslation()
   const [body, setBody] = useDraft(draft)
@@ -278,9 +278,9 @@ function PostReport({
       const attachmentIds = await uploadAll(files)
       return post(`/api/projects/${projectId}/reports`, { period: period.period, body, attachmentIds })
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await onPosted()
       setBody('')
-      onPosted()
     },
     onError: (err) => toast.error(errorMessage(err)),
   })

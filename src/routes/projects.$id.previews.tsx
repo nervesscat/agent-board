@@ -192,7 +192,7 @@ function Previews() {
                     p={p}
                     projectId={id}
                     stage={stages.length ? stageOf(stages, p.ticket.status) : null}
-                    onChange={() => void refetch()}
+                    onChange={refetch}
                   />
                 ))}
               </ul>
@@ -389,7 +389,7 @@ function PreviewItem({
   p: ProjectPreview
   projectId: string
   stage: StageLike | null
-  onChange: () => void
+  onChange: () => Promise<unknown>
 }) {
   const { t: tr } = useTranslation()
   const { workspace: w, ticket: t } = p

@@ -31,6 +31,7 @@ import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
 import { formatNumber } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
+import { usePending } from '#/lib/pending'
 import { currentProjectId, useProjects } from '#/lib/project'
 import { useRepeatGuard } from '#/lib/useRepeatGuard'
 import { cn } from 'cn'
@@ -157,19 +158,30 @@ export function NotificationCenter() {
   }, [data, projectId])
 
   const queryClient = useQueryClient()
+  /** Resolves once the panel has been read again: what was pressed in it is busy until then. */
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: feedKey })
     // The Cleanup page follows the same jobs.
     void queryClient.invalidateQueries({ queryKey: ['jobs', projectId] })
+    return queryClient.invalidateQueries({ queryKey: feedKey })
   }
   const dismissItem = useMutation({
+    mutationKey: ['notification-dismiss', projectId ?? null],
     mutationFn: (item: FeedItem) => dismiss(item, projectId),
     onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
+  // Those on their way out fade at once and keep their place until they are gone, so a second click of a double
+  // click does not land on the next one.
+  const leaving = new Set(
+    usePending<FeedItem | FeedItem[]>(['notification-dismiss', projectId ?? null])
+      .flat()
+      .map((item) => item.key),
+  )
+  const dismissOf = (item: FeedItem) => (leaving.has(item.key) ? null : () => dismissItem.mutate(item))
   // Clear finished: the board jobs and tracked cards that have ended. A notice and an alert stay.
   const clear = useMutation({
-    mutationFn: () => Promise.all(finished.map((item) => dismiss(item, projectId))),
+    mutationKey: ['notification-dismiss', projectId ?? null],
+    mutationFn: (ended: FeedItem[]) => Promise.all(ended.map((item) => dismiss(item, projectId))),
     onSuccess: refresh,
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -192,7 +204,7 @@ export function NotificationCenter() {
     onSuccess: (item) => {
       toast.success(shared.t('notifications.muted', { name: item.typeLabel ?? item.type }))
       void queryClient.invalidateQueries({ queryKey: ['alert-types', projectId] })
-      refresh()
+      return refresh()
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -209,7 +221,7 @@ export function NotificationCenter() {
         else if (answer.resolved) toast.success(answer.message)
         else toast(answer.message)
       }
-      refresh()
+      return refresh()
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -245,7 +257,7 @@ export function NotificationCenter() {
           flip={item.key}
           job={item.job}
           severity={item.severity}
-          onDismiss={() => dismissItem.mutate(item)}
+          onDismiss={dismissOf(item)}
           onRetry={(kept) => retry.mutate({ projectId: item.job!.projectId, items: kept })}
           retrying={retry.isPending}
         />
@@ -257,7 +269,7 @@ export function NotificationCenter() {
           flip={item.key}
           card={item.card}
           severity={item.severity}
-          onDismiss={() => dismissItem.mutate(item)}
+          onDismiss={dismissOf(item)}
         />
       )
     if (item.source === 'tracked' && item.card?.kind === 'tracked')
@@ -267,7 +279,7 @@ export function NotificationCenter() {
           flip={item.key}
           card={item.card}
           severity={item.severity}
-          onDismiss={() => dismissItem.mutate(item)}
+          onDismiss={dismissOf(item)}
         />
       )
     return (
@@ -275,7 +287,7 @@ export function NotificationCenter() {
         key={item.key}
         item={item}
         busy={act.isPending || snooze.isPending}
-        onDismiss={() => dismissItem.mutate(item)}
+        onDismiss={dismissOf(item)}
         onSnooze={(ms) => snooze.mutate({ item, ms })}
         onMute={() => mute.mutate(item)}
         onAction={(button) => act.mutate({ item, button })}
@@ -314,7 +326,7 @@ export function NotificationCenter() {
               size="sm"
               className="ml-auto h-7 px-2 text-xs"
               disabled={clear.isPending}
-              onClick={() => clear.mutate()}
+              onClick={() => clear.mutate(finished)}
             >
               {t('notifications.clearFinished')}
             </Button>
@@ -323,7 +335,10 @@ export function NotificationCenter() {
         {items.length === 0 ? (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('notifications.empty')}</p>
         ) : (
-          <ul ref={list} className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto">
+          <ul
+            ref={list}
+            className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto [&>li:has([data-leaving])>*]:opacity-50"
+          >
             {plain.map(view)}
             {grouped &&
               alertsByGroup(alerts).flatMap(({ group, alerts: inGroup }) => [
@@ -396,7 +411,10 @@ function CardTitle({ card }: { card: { title: string; href: string | null } }) {
   )
 }
 
-function Dismiss({ label, onDismiss }: { label: string; onDismiss: () => void }) {
+/** `onDismiss` is null once it was pressed, until its row is gone. */
+type OnDismiss = (() => void) | null
+
+function Dismiss({ label, onDismiss }: { label: string; onDismiss: OnDismiss }) {
   const { t } = useTranslation()
   return (
     <Tip content={t('notifications.dismiss', { label })} hoverOnly>
@@ -405,7 +423,9 @@ function Dismiss({ label, onDismiss }: { label: string; onDismiss: () => void })
         size="icon"
         className="-my-1 size-6 shrink-0"
         aria-label={t('notifications.dismiss', { label })}
-        onClick={onDismiss}
+        disabled={onDismiss === null}
+        data-leaving={onDismiss === null || undefined}
+        onClick={onDismiss ?? undefined}
       >
         <X className="size-3.5" />
       </Button>
@@ -425,7 +445,7 @@ function JobCard({
   severity: AlertSeverity
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
-  onDismiss: () => void
+  onDismiss: OnDismiss
   onRetry: (items: DeleteItem[]) => void
   retrying: boolean
 }) {
@@ -515,7 +535,7 @@ function TrackedCardView({
   severity: AlertSeverity
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
-  onDismiss: () => void
+  onDismiss: OnDismiss
 }) {
   const { t } = useTranslation()
   return (
@@ -590,7 +610,7 @@ function NoticeCardView({
   severity: AlertSeverity
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
-  onDismiss: () => void
+  onDismiss: OnDismiss
 }) {
   const { t } = useTranslation()
   return (
@@ -643,7 +663,7 @@ function AlertCardView({
 }: {
   item: FeedItem
   busy: boolean
-  onDismiss: () => void
+  onDismiss: OnDismiss
   onSnooze: (ms: number) => void
   onMute: () => void
   onAction: (button: AlertButton) => void

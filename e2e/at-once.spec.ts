@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test'
 
-import type { TicketFull } from '#/lib/api'
+import type { ProjectAgent, TicketFull } from '#/lib/api'
 
 import { expect, ok, test } from './fixtures'
 
@@ -140,4 +140,32 @@ test('what is typed after Post, while the post is on its way, stays in the box',
   await expect(box).toHaveText('Then the ribbon.')
   await page.reload()
   await expect(box).toHaveText('Then the ribbon.')
+})
+
+test('a form that was saved stays until the page has the new text: the old one is not seen again', async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(human.post(`/api/projects/${project.id}/agents/defaults`, { data: {} }))
+  const [first] = await ok<ProjectAgent[]>(human.get(`/api/projects/${project.id}/agents`))
+  await page.goto(`/projects/${project.id}/agents`)
+  const old = page.getByText(`@${first!.name}`, { exact: true })
+  const name = page.getByLabel('Name', { exact: true })
+  await page
+    .getByRole('listitem')
+    .filter({ has: old })
+    .getByRole('button', { name: 'Edit', exact: true })
+    .click()
+  await name.fill('packer')
+  const release = await hold(page, 'GET', `**/api/projects/${project.id}`)
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.ok())
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await saved
+  await expect(name).toHaveValue('packer')
+  await expect(old).toHaveCount(0)
+  release()
+  await expect(page.getByText('@packer', { exact: true })).toBeVisible()
+  await expect(name).toHaveCount(0)
+  await expect(old).toHaveCount(0)
 })

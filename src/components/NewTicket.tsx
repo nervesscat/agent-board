@@ -206,14 +206,17 @@ export function NewTicket({
         tasks: addTasks(tasks, taskText),
         attachmentIds: files.ids,
       }),
-    onSuccess: (created) => {
-      qc.invalidateQueries({ queryKey: ticketsKey(projectId) })
+    // The window stays until the page behind it has the ticket.
+    onSuccess: async (created) => {
       // Its tags are the project's used ones now, offered under the next ticket's field.
       qc.invalidateQueries({ queryKey: ['project', projectId] })
       // The projects' ticket counts: Getting started's last step ticks on the first one.
       qc.invalidateQueries({ queryKey: ['projects'] })
-      if (parent) qc.invalidateQueries({ queryKey: ['ticket', String(parent.id)] })
       if (!parent && repos.length > 1) remember(lastRepoKey(projectId), repoId)
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ticketsKey(projectId) }),
+        parent && qc.invalidateQueries({ queryKey: ['ticket', String(parent.id)] }),
+      ])
       setOpen(false)
       clear()
       setBefore(null)

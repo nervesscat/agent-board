@@ -73,7 +73,7 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
     // On/off as stored goes with it: a cadence alone would turn the report on.
     mutationFn: () =>
       patch(`/api/projects/${projectId}/report-settings`, { ...next, enabled: settings.enabled }),
-    onSuccess: () => refreshReports(qc, projectId),
+    onSuccess: () => void refreshReports(qc, projectId),
     onError: (err) => toast.error(errorMessage(err)),
   })
 

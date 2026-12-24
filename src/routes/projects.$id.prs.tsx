@@ -376,8 +376,8 @@ function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: s
   const [note, setNote] = useState(pr.holdNote)
   const hold = useMutation({
     mutationFn: (v: { hold: boolean; holdNote: string }) => patch<PrRow>(`/api/prs/${pr.id}`, v),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['prs', projectId] })
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['prs', projectId] })
       setHoldOpen(false)
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -467,7 +467,12 @@ function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: s
             </Link>
           )}
           {pr.hold ? (
-            <Button variant="ghost" size="sm" onClick={() => hold.mutate({ hold: false, holdNote: '' })}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={hold.isPending}
+              onClick={() => hold.mutate({ hold: false, holdNote: '' })}
+            >
               <PlayCircle data-icon="inline-start" /> {tr('prQueue.release')}
             </Button>
           ) : (
