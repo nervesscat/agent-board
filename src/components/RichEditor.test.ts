@@ -1257,6 +1257,28 @@ describe('RichEditor code blocks that hold fence lines', () => {
     const [block] = markdown.parse(roundTrip('````md\n' + sample + '\n````')).content ?? []
     expect(block?.content?.[0]?.text).toBe(sample)
   })
+
+  it.each([
+    [
+      'a code block in a quote, then one with no language',
+      '> ```sh\n> pnpm dev\n> ```\n\nPut this in the file:\n\n```\nimport a\n\n\ndef f():\n    pass\n```',
+      '> ```sh\n> pnpm dev\n> ```\n\nPut this in the file:\n\n```\nimport a\n\n\ndef f():\n    pass\n```',
+    ],
+    [
+      'a tilde block in a quote, then one with no language',
+      '> ~~~sh\n> pnpm dev\n> ~~~\n\n```\na\n\n\nb\n```',
+      '> ```sh\n> pnpm dev\n> ```\n\n```\na\n\n\nb\n```',
+    ],
+    [
+      'a list in a quote with a code block in it, then code with a bare dash',
+      '> - Run:\n>   ```sh\n>   pnpm test\n>   ```\n\n```\n- \n\n\nx\n```',
+      '> - Run:\n>   ```sh\n>   pnpm test\n>   ```\n\n```\n- \n\n\nx\n```',
+    ],
+  ])('keeps the code after a code block in a quote as written: %s', (_name, md, saved) => {
+    expect(roundTrip(md)).toBe(saved)
+    expect(roundTrip(saved)).toBe(saved)
+    expect(codeBlockTexts(md).length).toBe(2)
+  })
 })
 
 /**

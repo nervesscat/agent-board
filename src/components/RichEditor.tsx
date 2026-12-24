@@ -42,9 +42,10 @@ import { cn } from '#/lib/utils'
 
 /**
  * A fenced code block: its opening fence, then its lines, then a closing fence of the same kind and length. The opening
- * fence need not start its line (a list item's does not), and a longer or shorter fence inside the block does not close it.
+ * fence need not start its line (a list item's does not), a closing fence may carry the quote markers of a block in a quote,
+ * and a longer or shorter fence inside the block does not close it.
  */
-const FENCED_CODE = /(`{3,}|~{3,})[^\n]*\n(?:[\s\S]*?\n)?[ \t]*\1[ \t]*(?=\n|$)/g
+const FENCED_CODE = /(`{3,}|~{3,})[^\n]*\n(?:[\s\S]*?\n)?[ \t>]*\1[ \t]*(?=\n|$)/g
 
 /**
  * The serializer leaves extra blank lines around tables and at the end. Collapse them, outside code
