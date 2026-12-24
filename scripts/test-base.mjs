@@ -29,20 +29,34 @@ function git(args, { allowFail = false } = {}) {
   return result
 }
 
-/** This checkout's node_modules, hardlinked into the worktree when the platform's cp can. */
-function linkNodeModules(from, to) {
-  const copied = spawnSync('cp', ['-al', from, to], { stdio: 'ignore' })
-  if (copied.status === 0) return
+/**
+ * Runs a command and resolves with how it ended. It waits without blocking the event loop, so a stop signal that
+ * arrives meanwhile is handled at once (a synchronous wait would hold it until the command was done).
+ */
+function runCommand(file, args, options = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(file, args, { stdio: 'ignore', ...options })
+    child.on('error', (error) => resolve({ status: null, signal: null, error }))
+    child.on('exit', (status, signal) => resolve({ status, signal, error: null }))
+  })
+}
+
+/**
+ * This checkout's node_modules, hardlinked into the worktree when the platform's cp can. A cp that a stop signal
+ * ended is a stop: nothing is copied then.
+ */
+async function linkNodeModules(from, to) {
+  const copied = await runCommand('cp', ['-al', from, to])
+  if (copied.status === 0 || copied.signal) return copied
   fs.rmSync(to, { recursive: true, force: true })
-  fs.cpSync(from, to, { recursive: true, verbatimSymlinks: true })
+  await fs.promises.cp(from, to, { recursive: true, verbatimSymlinks: true })
+  return copied
 }
 
 /** Runs the same `tsr generate` that `pnpm generate-routes` runs, in the base worktree. */
 function generateRoutes(cwd) {
   const tsr = path.join(repoRoot, 'node_modules', '@tanstack', 'router-cli', 'bin', 'tsr.cjs')
-  const result = spawnSync(process.execPath, [tsr, 'generate'], { cwd, stdio: 'inherit' })
-  if (result.error) throw result.error
-  if (result.status !== 0) throw new Error(`tsr generate failed (exit ${result.status ?? 1})`)
+  return runCommand(process.execPath, [tsr, 'generate'], { cwd, stdio: 'inherit' })
 }
 
 const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP']
@@ -71,12 +85,26 @@ export async function runTestBase({ sha, test, extra }) {
     },
   ])
   for (const [signal, stop] of stops) process.on(signal, stop)
+  // The exit code of a run a stop ended: the signal's, as a shell reports it.
+  const endedBy = (signal) => 128 + os.constants.signals[signal]
   try {
-    git(['worktree', 'add', '--detach', worktree, commit])
+    // A stop during the set-up ends it where it is: each step is checked before the next one starts.
+    const made = git(['worktree', 'add', '--detach', worktree, commit], { allowFail: true })
+    if (made.signal) return endedBy(made.signal)
+    if (made.status !== 0) throw new Error(`git worktree add failed: ${(made.stderr || '').trim()}`)
     added = true
-    linkNodeModules(path.join(repoRoot, 'node_modules'), path.join(worktree, 'node_modules'))
-    if (!fs.existsSync(path.join(worktree, 'src', 'routeTree.gen.ts'))) generateRoutes(worktree)
-    if (stopped) return 128 + os.constants.signals[stopped]
+    const linked = await linkNodeModules(
+      path.join(repoRoot, 'node_modules'),
+      path.join(worktree, 'node_modules'),
+    )
+    if (stopped || linked.signal) return endedBy(stopped ?? linked.signal)
+    if (!fs.existsSync(path.join(worktree, 'src', 'routeTree.gen.ts'))) {
+      const generated = await generateRoutes(worktree)
+      if (stopped || generated.signal) return endedBy(stopped ?? generated.signal)
+      if (generated.error) throw generated.error
+      if (generated.status !== 0) throw new Error(`tsr generate failed (exit ${generated.status ?? 1})`)
+    }
+    if (stopped) return endedBy(stopped)
     console.log(`test:base: ${test} at ${commit.slice(0, 12)} (${sha})`)
     return await new Promise((resolve, reject) => {
       running = spawn(

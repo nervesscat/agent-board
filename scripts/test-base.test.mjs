@@ -65,4 +65,44 @@ describe('test:base when it is stopped', () => {
       fs.rmSync(tmp, { recursive: true, force: true })
     }
   }, 400_000)
+
+  it('a stop during the set-up ends the run at once, without copying node_modules in full', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-base-setup-'))
+    let child = null
+    try {
+      child = spawn(process.execPath, [SCRIPT, 'HEAD', 'scripts/board-beat.test.mjs'], {
+        cwd: REPO,
+        detached: true,
+        env: { ...process.env, TMPDIR: tmp },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      let out = ''
+      child.stdout.on('data', (chunk) => (out += chunk))
+      child.stderr.on('data', (chunk) => (out += chunk))
+      const exited = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ code, signal })))
+      // The set-up links node_modules into the worktree with cp, and that is when the stop comes.
+      // The script makes its own folder under TMPDIR, with the worktree in it.
+      const linkingNodeModules = () =>
+        fs.readdirSync(tmp).some((dir) => fs.existsSync(path.join(tmp, dir, 'worktree', 'node_modules')))
+      const started = Date.now()
+      while (!linkingNodeModules() && Date.now() - started < 300_000)
+        await new Promise((r) => setTimeout(r, 5))
+      expect(linkingNodeModules(), out).toBe(true)
+      process.kill(-child.pid, 'SIGINT')
+      // A full copy of node_modules takes minutes: the run must end well before that.
+      const ended = await Promise.race([exited, new Promise((r) => setTimeout(() => r(null), 60_000))])
+      expect(ended, `still running 60 s after the stop; output: ${out}`).not.toBeNull()
+      expect(ended).toEqual({ code: 130, signal: null })
+      expect(out).not.toContain('test:base: scripts/board-beat.test.mjs')
+      const worktrees = spawnSync('git', ['worktree', 'list', '--porcelain'], {
+        cwd: REPO,
+        encoding: 'utf8',
+      }).stdout
+      expect(worktrees).not.toContain(tmp)
+      expect(fs.readdirSync(tmp)).toEqual([])
+    } finally {
+      if (child?.exitCode === null && child.signalCode === null) process.kill(-child.pid, 'SIGKILL')
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  }, 400_000)
 })
