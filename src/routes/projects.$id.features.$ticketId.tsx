@@ -77,6 +77,7 @@ import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { PrState } from '#/components/PrState'
 import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
 import { useEntryChoice, useEntryFlag } from '#/lib/remembered'
+import { leftAfterSending } from '#/lib/sentDraft'
 import { PushBadge, PushDot, RefreshPush } from '#/components/PushDot'
 import { Tag, compareTags } from '#/components/Tag'
 import { TicketLine } from '#/components/TicketLine'
@@ -1624,8 +1625,9 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
     mutationFn: (v: { text: string; parentTaskId?: number }) =>
       post(`/api/tickets/${t.id}/tasks`, { tasks: [v.text], parentTaskId: v.parentTaskId }),
     onSuccess: (_data, v) => {
-      if (v.parentTaskId) setSubtext('')
-      else setText('')
+      // What was typed after the send stays in the field.
+      if (v.parentTaskId) setSubtext((s) => leftAfterSending(s, v.text))
+      else setText((s) => leftAfterSending(s, v.text))
       onChange()
     },
     onError,
@@ -2379,19 +2381,20 @@ function Activity({
   }, [anchor, linkedTab])
 
   const send = useMutation({
-    mutationFn: async () => {
-      const attachmentIds = await uploadAll(files)
+    mutationFn: async (sent: { body: string; files: File[] }) => {
+      const attachmentIds = await uploadAll(sent.files)
       // Said outright: the API makes a post progress unless told otherwise, as agents post.
-      return post(`/api/tickets/${t.id}/updates`, { body, attachmentIds, progress: false, tab })
+      return post(`/api/tickets/${t.id}/updates`, { body: sent.body, attachmentIds, progress: false, tab })
     },
-    onSuccess: () => {
-      setBody('')
-      setFiles([])
+    // What was typed after the send stays in the box, and the files added after it stay too.
+    onSuccess: (_data, sent) => {
+      setBody((b) => leftAfterSending(b, sent.body))
+      setFiles((f) => f.filter((x) => !sent.files.includes(x)))
       onChange()
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  const submit = () => body.trim() && !send.isPending && send.mutate()
+  const submit = () => body.trim() && !send.isPending && send.mutate({ body, files })
 
   // The summary's versions are behind the summary card, not in the feed; a lane's newest one shows
   // in it as a post, marked with its lane.

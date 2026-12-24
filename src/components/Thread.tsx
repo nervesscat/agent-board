@@ -17,6 +17,7 @@ import { Button } from '#/components/ui/button'
 import { del, errorMessage, get, patch, post, uploadAll, type CommentRow } from '#/lib/api'
 import { ago } from '#/lib/format'
 import { useProjectAgents } from '#/lib/project'
+import { leftAfterSending } from '#/lib/sentDraft'
 
 export type Parent = 'ticket' | 'update' | 'review'
 
@@ -148,13 +149,14 @@ export function Thread({
   const ask = agents.length ? t('thread.ask', { name: agents[0]!.name }) : ''
 
   const send = useMutation({
-    mutationFn: async () => {
-      const attachmentIds = await uploadAll(files)
-      return post('/api/comments', { parentType, parentId, replyTo, body, attachmentIds })
+    mutationFn: async (sent: { body: string; files: File[] }) => {
+      const attachmentIds = await uploadAll(sent.files)
+      return post('/api/comments', { parentType, parentId, replyTo, body: sent.body, attachmentIds })
     },
-    onSuccess: () => {
-      setBody('')
-      setFiles([])
+    // What was typed after the send stays in the box, and the files added after it stay too.
+    onSuccess: (_data, sent) => {
+      setBody((b) => leftAfterSending(b, sent.body))
+      setFiles((f) => f.filter((x) => !sent.files.includes(x)))
       setReplyTo(null)
       qc.invalidateQueries({ queryKey: key })
       qc.invalidateQueries({ queryKey: ['daily'] })
@@ -181,7 +183,7 @@ export function Thread({
         className={cn('space-y-2 rounded-md', drop.className)}
         onSubmit={(e) => {
           e.preventDefault()
-          if (body.trim()) send.mutate()
+          if (body.trim()) send.mutate({ body, files })
         }}
       >
         {replyTo && (
@@ -197,7 +199,7 @@ export function Thread({
           onChange={setBody}
           onFiles={annotate.add}
           onAttach={() => fileInput.current?.click()}
-          onSubmit={() => body.trim() && !send.isPending && send.mutate()}
+          onSubmit={() => body.trim() && !send.isPending && send.mutate({ body, files })}
           minHeight={compact ? 'min-h-12' : 'min-h-20'}
           label={t('thread.reply')}
           placeholder={compact ? t('thread.placeholderCompact', { ask }) : t('thread.placeholder', { ask })}
