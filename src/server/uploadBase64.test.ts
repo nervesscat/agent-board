@@ -36,4 +36,21 @@ describe('base64 uploads', () => {
     ).rejects.toMatchObject({ status: 400 })
     await expect(uploads.saveBase64('junk.png', '***', 'ana')).rejects.toMatchObject({ status: 400 })
   })
+
+  it('refuses base64 with characters lost from the middle, which the padding gives away, with a 400', async () => {
+    // 20 bytes: 28 characters with one '=' of padding. Losing one character from the middle leaves 27.
+    const text = png.toString('base64')
+    expect(text.endsWith('=')).toBe(true)
+    await expect(
+      uploads.saveBase64('lost.png', text.slice(0, 10) + text.slice(11), 'ana'),
+    ).rejects.toMatchObject({
+      status: 400,
+    })
+    // 61 bytes: 84 characters with '==' of padding. Losing two from the middle leaves 82, not a multiple of 4.
+    const longer = Buffer.concat([png, Buffer.alloc(41, 1)]).toString('base64')
+    expect(longer.endsWith('==')).toBe(true)
+    await expect(
+      uploads.saveBase64('lost-two.png', longer.slice(0, 20) + longer.slice(22), 'ana'),
+    ).rejects.toMatchObject({ status: 400 })
+  })
 })

@@ -161,7 +161,11 @@ export async function saveFromPaths(given: string[], actor: string) {
 export async function saveBase64(name: string, data: string, actor: string, mime?: string) {
   const prefix = /^data:([^;,]*)(?:;[^,]*)?;base64,/i.exec(data)
   const text = (prefix ? data.slice(prefix[0].length) : data).replace(/\s+/g, '')
-  if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(text) || text.length % 4 === 1)
+  // The padding counts toward the length, not the data: 4n+1 data characters can never be base64, and padding
+  // is there only to make the length a multiple of 4.
+  const body = text.replace(/=+$/, '')
+  const padded = body.length !== text.length
+  if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(text) || body.length % 4 === 1 || (padded && text.length % 4 !== 0))
     throw new HttpError(400, 'base64 is not base64 text: send the file as base64, or as a data URL')
   const bytes = Buffer.from(text, 'base64')
   if (!bytes.length) throw new HttpError(400, 'base64 has no bytes to store')
