@@ -1035,8 +1035,8 @@ async function go(e: Entry, run: RunConfig) {
     }
     await new Promise((r) => setTimeout(r, 500))
   }
+  // Failing first: the exit of the server it kills must find the run failed, not still starting.
   if (!current(e)) return
-  if (e.pid) await runner.killTree(e.pid)
   fail(e, `the server did not answer within ${READY_MS / 1000}s`, 'server')
 }
 

@@ -520,6 +520,27 @@ http.createServer((q, s) => s.end('ok ' + hold.length)).listen(+process.env.PORT
   }, 120000)
 })
 
+describe('the port of a server that is being killed', () => {
+  it('a preview whose server never answers fails with that reason, not as exited, while the kill runs', async () => {
+    const f = useFake()
+    f.answers = async () => false
+    const repo = addRepo('never-answers')
+    const web = run(repo, { name: 'Web', port: 47161 })
+    const { ws } = ticketIn(repo)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    try {
+      runs.startRun(ws.id, web.id, 'claude')
+      await vi.waitFor(() => expect(status(ws.id, web.id)).toBe('starting'))
+      await vi.advanceTimersByTimeAsync(100_000)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(status(ws.id, web.id)).toBe('failed')
+    expect(state(ws.id, web.id)!.reason).toBe('the server did not answer within 90s')
+    expect(f.killed).toContain(f.calls.at(-1)!.pid)
+  })
+})
+
 describe('what may start', () => {
   it('a preview and a job of one worktree run side by side; the same run twice from it is refused', async () => {
     useFake()
