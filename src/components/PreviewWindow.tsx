@@ -24,6 +24,7 @@ import { Button, buttonVariants } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { get, type RunState, type WorkspacePreview } from '#/lib/api'
+import { inDesktopApp } from '#/lib/machine'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from '#/lib/utils'
 import {
@@ -85,11 +86,6 @@ export function usePreviewWindows(): PreviewWindowsState {
 /** Opens a preview in the window, or switches to it when it is already open. */
 export function openPreview(tab: PreviewTab) {
   set(openTab(state, tab))
-}
-
-/** Whether the page runs inside the desktop app, whose build can embed a real browser view. */
-function inDesktop() {
-  return typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
 }
 
 const DEVICE_ICON: Record<DeviceSize, LucideIcon> = {
@@ -168,7 +164,7 @@ export function PreviewWindows() {
   // The desktop app's embedded browser view is made after mount, so the server's page (an iframe) and
   // the first client render agree.
   const [desktop, setDesktop] = useState(false)
-  useEffect(() => setDesktop(inDesktop()), [])
+  useEffect(() => setDesktop(inDesktopApp()), [])
   // Whether the preview still runs: asked while the window shows it, never to change it. A run's tab
   // asks for that run by id (the workspace's answer is its first preview run, not necessarily this one);
   // a link an agent set asks for the link's own answer.
@@ -303,7 +299,10 @@ export function PreviewWindows() {
           <p className="truncate text-sm font-medium" data-testid="preview-title">
             {tab.title}
           </p>
-          <p className="truncate text-[11px] text-muted-foreground">{tab.subtitle}</p>
+          {/* Which run it is, when it is called something else than a preview. */}
+          {tab.subtitle !== tr('runsSettings.typePreview') && (
+            <p className="truncate text-[11px] text-muted-foreground">{tab.subtitle}</p>
+          )}
         </div>
         {(health === 'building' || slowPending) && (
           <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-hidden />

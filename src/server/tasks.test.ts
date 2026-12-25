@@ -4,6 +4,8 @@ import path from 'node:path'
 
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { tickTask } from '#/lib/tasks'
+
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-test-'))
 process.env.DATA_DIR = tmp
@@ -364,5 +366,33 @@ describe('over REST and MCP', () => {
     expect(done(t.id)).toEqual({ a: false, b: true, b1: true, b2: true, c: false })
     expect((await tool('remove_task', { taskId: b.id })).error).toBe(false)
     expect(tasks(t.id).map((r) => r.text)).toEqual(['a', 'c'])
+  })
+})
+
+describe('a tick drawn by the ticket page before the answer (tickTask)', () => {
+  it('is what the board then says, for a task, a subtask, the last one, a blocked one and a phase of its own', () => {
+    const t = ticket('drawn first', [
+      { text: 'a', subtasks: ['a1', 'a2'] },
+      { text: 'b', blocked: true, blockedReason: 'the key' },
+      { text: 'Pushed', subtasks: ['p1'] },
+    ])
+    const drawn = (list: ReturnType<typeof tasks>) =>
+      list.map((x) => [x.text, x.done, x.blocked, x.blockedReason])
+    const steps: [string, boolean][] = [
+      ['a1', true],
+      ['a2', true],
+      ['a1', false],
+      ['a', true],
+      ['a', false],
+      ['b', true],
+      ['b', false],
+      ['p1', true],
+    ]
+    for (const [text, to] of steps) {
+      const before = tasks(t.id)
+      const { id } = byText(t.id, text)
+      features.updateTask(id, { done: to }, 'claude')
+      expect(drawn(tickTask(before, id, to)), `${text} ${to}`).toEqual(drawn(tasks(t.id)))
+    }
   })
 })

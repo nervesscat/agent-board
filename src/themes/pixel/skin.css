@@ -125,13 +125,6 @@
   & [data-slot='tabs-list'] :is([data-slot='tabs-trigger'], button):not([data-active]) {
     color: var(--muted-foreground);
   }
-  & span.text-\[11px\].opacity-70 {
-    opacity: 1;
-    color: var(--muted-foreground);
-  }
-  & span.font-mono.opacity-80 {
-    opacity: 1;
-  }
   /* At night a filled chip takes the hue's mid tone, too light for white text: ink instead. */
   &.dark .text-white[class*='dark:bg-'][class*='-500'] {
     color: var(--px-ink);

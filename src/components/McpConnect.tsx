@@ -8,13 +8,12 @@ import { Button } from '#/components/ui/button'
 import { AGENT_TOKEN_NAME } from '#/lib/agents'
 import { ApiError, errorMessage, post } from '#/lib/api'
 import type { AgentClient } from '#/lib/constants'
-import { stamp } from '#/lib/format'
 import type { McpConnectResult, McpStatus } from '#/server/mcpConnect'
 
 /**
- * Where the board's MCP server is set up in this CLI on the board's machine, read when the page opens and after
- * each change: connected (and the file it is in), not connected yet, another entry at another address, or the CLI
- * not installed. It changes nothing; Connect does.
+ * Whether the board's MCP server is set up in this CLI on the board's machine, read when the page opens and after
+ * each change: connected (the file it is in behind an icon), not connected yet, another entry at another address, or
+ * the CLI not installed. It changes nothing; Connect does.
  */
 export function McpStatusLine({
   status,
@@ -38,17 +37,21 @@ export function McpStatusLine({
   if (status.cli === 'missing') return <p className={box}>{t('connect.status.missing', { agent })}</p>
   if (status.entry === 'connected')
     return (
-      <p className={box}>
-        {status.file ? (
-          <Trans
-            i18nKey="connect.status.connectedIn"
-            values={{ file: status.file }}
-            components={{ code: <code className="rounded bg-muted px-1" /> }}
+      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+        <p>{t('connect.status.connected')}</p>
+        {status.file && (
+          <InfoTip
+            label={t('infoTip.about', { name: t('connect.step1.title') })}
+            text={
+              <Trans
+                i18nKey="connect.status.connectedIn"
+                values={{ file: status.file }}
+                components={{ code: <code /> }}
+              />
+            }
           />
-        ) : (
-          t('connect.status.connected', { agent })
         )}
-      </p>
+      </div>
     )
   if (status.entry === 'stale') return <p className={box}>{t('connect.status.stale')}</p>
   if (status.entry === 'disabled') return <p className={box}>{t('connect.status.disabled')}</p>
@@ -111,15 +114,6 @@ export function McpConnectButton({
       onDone?.()
     },
   })
-  const where = result?.file ? (
-    <p className="text-xs opacity-80 [overflow-wrap:anywhere]">
-      <Trans
-        i18nKey="connect.mcp.where"
-        values={{ file: result.file }}
-        components={{ code: <code className="rounded bg-black/10 px-1 dark:bg-white/10" /> }}
-      />
-    </p>
-  ) : null
   const press = () => {
     if (pressing.current || !valid) return
     pressing.current = true
@@ -173,9 +167,7 @@ export function McpConnectButton({
           />
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-medium">{t('connect.mcp.connected', { agent })}</p>
-            {where}
             <p className="text-xs">{t('connect.mcp.restart', { agent })}</p>
-            <p className="text-xs opacity-80">{t('connect.mcp.at', { at: stamp(result.at) })}</p>
           </div>
         </div>
       )}
@@ -193,7 +185,6 @@ export function McpConnectButton({
           />
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-medium">{t('connect.mcp.already', { agent })}</p>
-            <p className="text-xs opacity-80">{t('connect.mcp.at', { at: stamp(result.at) })}</p>
           </div>
         </div>
       )}

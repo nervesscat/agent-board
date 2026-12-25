@@ -29,12 +29,12 @@ test('the human edits the prompt and the template on the Daily page; both stay a
 
   const template = settings.getByRole('group', { name: 'Template', exact: true })
   await expect(template).toContainText('the default')
-  await expect(template).toContainText('Done · In progress · Blocked / needs you · Pushed today · Next')
+  for (const h of ['Done', 'In progress', 'Blocked / needs you', 'Pushed today', 'Next'])
+    await expect(template).toContainText(`## ${h}`)
   await template.getByRole('button', { name: 'edit' }).click()
   await template
     .getByRole('textbox', { name: 'Report template' })
     .fill('## Shipped\n\n## Risks\n\n## Next week\n')
-  await expect(template).toContainText('Shipped · Risks · Next week')
   await template.getByRole('button', { name: 'Save' }).click()
   await expect(template.getByRole('textbox', { name: 'Report template' })).toBeHidden()
 

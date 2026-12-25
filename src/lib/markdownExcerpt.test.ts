@@ -10,7 +10,7 @@ vi.mock('react-i18next', async (importOriginal) => {
 })
 
 import { Markdown } from '#/components/Markdown'
-import { excerptMarkdown, inlineExcerpt, markdownWindow } from './markdownExcerpt'
+import { excerptMarkdown, inlineExcerpt, markdownWindow, pastHeadings } from './markdownExcerpt'
 import { plainText } from './markdownPlain'
 
 describe('excerptMarkdown', () => {
@@ -111,6 +111,53 @@ describe('excerptMarkdown', () => {
     expect(plain.length).toBeLessThanOrEqual(120)
     expect(plain).not.toMatch(/[\uD800-\uDFFF]/)
     expect(plain).toBe(`${'a'.repeat(118)}…`)
+  })
+})
+
+describe('pastHeadings', () => {
+  it('starts a post at what it says, past its headings and a bold label', () => {
+    expect(pastHeadings('## What it does\n\nThe page lists the stores.')).toBe('The page lists the stores.')
+    expect(pastHeadings('**What it does**\nThe page lists the stores.\n\n**Try it**\nOpen it.')).toBe(
+      'The page lists the stores.\n\n**Try it**\nOpen it.',
+    )
+    expect(pastHeadings('**What it does.** The page lists the stores.')).toBe('The page lists the stores.')
+    expect(pastHeadings('**What it does**: The page lists the stores.')).toBe('The page lists the stores.')
+  })
+
+  it('keeps a heading that says something itself: a question, a statement, a verdict', () => {
+    for (const post of [
+      '**Can I delete the old orders table in production?**\n\nIt has 3 rows and nothing reads it.',
+      '## Shall I ship it tonight?\n\nThe checks are green.',
+      '## 出荷してもいいですか？\n\nテストは通りました。',
+      '**Blocked on the API key**\n\nThe payment test cannot run without it.',
+      '## Round 1: SHIP\n\nNo problems found.',
+      '**I need your OK.** The migration drops two tables.',
+      '**What about the key?**\nIt runs out tomorrow.',
+      // Whatever its form: no spaces, no closing mark, two words, or opening like a name does.
+      '**需要你批准删除旧订单表**\n\n它有三行，没有任何代码读取它。',
+      '## 古い注文テーブルを削除してもいいですか\n\n3行だけで、どこからも読まれていません。',
+      '## Deploy failed\n\nThe token had expired, so I made a new one.',
+      '**When you merge this, the old orders are deleted**\n\nThe migration takes two minutes.',
+      '**What I need is the key**\n\nThe old one ran out.',
+      '## Which one do you want\n\nBoth pass the tests.',
+      '## ❌ Status\n\nThe build does not start.',
+      '## Zusammenfassung\n\nDie Seite zeigt die Läden.',
+    ])
+      expect(pastHeadings(post)).toBe(post)
+    // Past the one that names, up to the one that says.
+    expect(pastHeadings('## Summary\n\n**May I delete it?**\n\nIt is old.')).toBe(
+      '**May I delete it?**\n\nIt is old.',
+    )
+    expect(pastHeadings('## **Where it stands**\n\nTwo lanes left.')).toBe('Two lanes left.')
+    expect(pastHeadings('# Hand-off\n## How to test it:\n1. Open the page.')).toBe('1. Open the page.')
+  })
+
+  it('keeps bold words that are part of the sentence, and a post that is only a heading', () => {
+    expect(pastHeadings('**Adding** the paged endpoint')).toBe('**Adding** the paged endpoint')
+    expect(pastHeadings('**Four stores.**')).toBe('**Four stores.**')
+    expect(pastHeadings('**Where it stands:** two lanes left.')).toBe('**Where it stands:** two lanes left.')
+    expect(pastHeadings('## Round 1: SHIP')).toBe('## Round 1: SHIP')
+    expect(pastHeadings('')).toBe('')
   })
 })
 

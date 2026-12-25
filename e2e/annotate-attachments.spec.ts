@@ -107,6 +107,50 @@ test('a picture in a new ticket goes through the canvas, and the ticket keeps th
   expect(bytes.subarray(1, 4).toString('ascii')).toBe('PNG')
 })
 
+test('a photo that is drawn on stays a photo: a JPEG of about its size, not a PNG of ten times', async ({
+  page,
+  project,
+  human,
+}) => {
+  const dialog = await openNewTicket(page, project.id, 'A photo of the poster')
+  // Grain, as a camera leaves it: what a PNG cannot pack and a JPEG can.
+  const grain = Buffer.from(
+    await page.evaluate(async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1200
+      canvas.height = 900
+      const ctx = canvas.getContext('2d')!
+      const image = ctx.createImageData(canvas.width, canvas.height)
+      for (let i = 0, seed = 7; i < image.data.length; i += 4) {
+        seed = (seed * 48271) % 2147483647
+        const light = 110 + (i / image.data.length) * 90 + (seed % 14)
+        image.data.set([light, light * 0.9, light * 0.75, 255], i)
+      }
+      ctx.putImageData(image, 0, 0)
+      const blob = await new Promise<Blob>((done) => canvas.toBlob((b) => done(b!), 'image/jpeg', 0.92))
+      return [...new Uint8Array(await blob.arrayBuffer())]
+    }),
+  )
+  const chooser = page.waitForEvent('filechooser')
+  await dialog.getByRole('button', { name: 'attach' }).click()
+  await (await chooser).setFiles({ name: 'IMG_0412.jpeg', mimeType: 'image/jpeg', buffer: grain })
+  const canvas = canvasOf(page)
+  await expect(canvas).toBeVisible()
+  await draw(page, canvas, 'Box', [60, 60], [180, 140])
+  await canvas.getByRole('button', { name: 'Attach', exact: true }).click()
+  await expect(dialog.getByRole('img', { name: 'IMG_0412.jpg' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toBeHidden()
+
+  const [row] = await ok<TicketRow[]>(human.get(`/api/projects/${project.id}/tickets`))
+  const [attached] = (await ok<TicketFull>(human.get(`/api/tickets/${row!.id}`))).attachments
+  expect(attached!).toMatchObject({ name: 'IMG_0412.jpg', mime: 'image/jpeg' })
+  expect(attached!.annotations!.items).toHaveLength(1)
+  const bytes = await served(page, attached!.url)
+  expect([...bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff])
+  expect(bytes.length).toBeLessThan(grain.length * 1.6)
+})
+
 test('each tool leaves its colour on the flattened picture', async ({ page, project, human }) => {
   const dialog = await openNewTicket(page, project.id, 'Every tool')
   await pickWith(page, dialog.getByRole('button', { name: 'attach' }), {
@@ -207,7 +251,7 @@ test("a picture attached to a ticket's instructions opens the canvas", async ({ 
   await canvas.getByRole('button', { name: 'Attach', exact: true }).click()
   await expect(canvas).toBeHidden()
 
-  await expect(instructions.getByRole('listitem').filter({ hasText: 'screen.png' })).toBeVisible()
+  await expect(instructions.getByRole('button', { name: 'Remove screen.png' })).toBeVisible()
   await expect
     .poll(async () => (await api.getTicket(t.id)).attachments.map((a) => a.annotations?.items[0]?.note))
     .toEqual(['the header is missing'])
@@ -565,10 +609,12 @@ test("a batch on a ticket's instructions is stored in the order it was picked, h
   await expect(canvas).toBeVisible()
   await attachOriginal(page)
 
-  // The list under the instructions has them in pick order, and so does the ticket.
+  // Under the instructions they are in pick order, each with its ×, and so are they on the ticket.
   const listed = () =>
-    instructions.locator('ul > li').evaluateAll((els) => els.map((el) => el.textContent?.trim()))
-  await expect.poll(listed).toEqual(['big.png', 'notes.md'])
+    instructions
+      .getByRole('button', { name: /^Remove / })
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+  await expect.poll(listed).toEqual(['Remove big.png', 'Remove notes.md'])
   await expect
     .poll(async () => (await api.getTicket(t.id)).attachments.map((a) => a.name))
     .toEqual(['big.png', 'notes.md'])

@@ -152,7 +152,6 @@ function RoundsField({
     <div className={cn('space-y-1 rounded-md border p-1.5', current && 'border-primary/50 bg-primary/5')}>
       <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
         {t(`complexity.label.${level}`)}
-        {value !== fallback && <span className="ml-auto text-primary">{t('workflowReview.changed')}</span>}
       </Label>
       <Input
         id={id}
@@ -189,7 +188,8 @@ function RoundsField({
           if (e.key === 'Enter') commit(e.currentTarget.value)
         }}
       />
-      <p className="text-[11px] text-muted-foreground">
+      {/* What it was, once it is another number. */}
+      <p className="text-[11px] text-muted-foreground empty:hidden">
         {error ? (
           <span id={`${id}-error`} role="alert" className="text-destructive">
             {error}
@@ -199,7 +199,7 @@ function RoundsField({
             {t('workflowReview.notSaved', { reason: failure })}
           </span>
         ) : (
-          <>{t('workflowReview.default', { value: fallback })}</>
+          value !== fallback && t('workflowReview.default', { value: fallback })
         )}
       </p>
     </div>

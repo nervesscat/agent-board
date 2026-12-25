@@ -101,15 +101,14 @@ export const canvasOf = (page: Page) => page.getByRole('dialog', { name: 'Annota
 export async function attachOriginal(page: Page) {
   const canvas = canvasOf(page)
   await canvas.waitFor()
-  // The picture on the canvas, by the name in its description; '' when it has none (on its way out).
+  // The picture on the canvas, by its name, which is the whole description; '' when it has none (on its way out).
   const name = async () => {
     if (!(await canvas.count())) return null
     const text = await canvas
       .locator('[data-slot="dialog-description"]')
       .innerText()
       .catch(() => '')
-    const at = text.indexOf(':')
-    return at > 0 ? text.slice(0, at + 1) : ''
+    return text.trim()
   }
   const was = await name()
   // A canvas on its way out shows no name, which is not the next picture: that reads as unchanged

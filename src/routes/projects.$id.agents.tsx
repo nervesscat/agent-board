@@ -1,14 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ImagePlus, Lock, Pencil, Plus, Sparkles, X } from 'lucide-react'
+import { ChevronRight, ImagePlus, Lock, Pencil, Plus, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
+import { ChipTabs } from '#/components/Chips'
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
-import { DelayedLoading, SkeletonCard } from '#/components/Loading'
+import { DelayedLoading } from '#/components/Loading'
 import { SendBackStatsPanel } from '#/components/SendBackStats'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
@@ -26,14 +28,19 @@ import {
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
+import { Skeleton } from '#/components/ui/skeleton'
+import { TabsContent } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { RichEditor } from '#/components/RichEditor'
+import { AGENT_NAME, agentNameOf } from '#/lib/agents'
 import { del, errorMessage, get, patch, post, type ProjectAgent, type TicketRow, upload } from '#/lib/api'
 import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
+import { cn } from '#/lib/utils'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { useHydrated } from '#/lib/useHydrated'
 
 export const Route = createFileRoute('/projects/$id/agents')({
   component: Agents,
@@ -42,7 +49,10 @@ export const Route = createFileRoute('/projects/$id/agents')({
 function Agents() {
   const { t: tr } = useTranslation()
   const { id } = Route.useParams()
-  const { data: project, error: projectError } = useProject(id)
+  const { data, error: projectError } = useProject(id)
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const hydrated = useHydrated()
+  const project = hydrated ? data : undefined
   // Every ticket, lanes included: an agent can hold a lane as much as a top-level ticket.
   const { data: tickets } = useQuery(ticketsQuery(id, 'all'))
   const [adding, setAdding] = useState(false)
@@ -57,10 +67,13 @@ function Agents() {
     tickets?.filter((t) => t.assignee.toLowerCase() === a.name.toLowerCase())
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-1">
           <h1 className="text-xl font-semibold tracking-tight">{tr('projectAgents.title')}</h1>
-          <p className="text-sm text-muted-foreground">{tr('projectAgents.text')}</p>
+          <InfoTip
+            label={tr('infoTip.about', { name: tr('projectAgents.title') })}
+            text={tr('projectAgents.text')}
+          />
         </div>
         {!adding && (
           <Button className="w-full shrink-0 sm:w-auto" onClick={() => setAdding(true)}>
@@ -68,8 +81,8 @@ function Agents() {
           </Button>
         )}
       </div>
+      {/* What there is to add comes first; once it is all there, it is gone. */}
       {project && <DefaultAgents projectId={id} agents={project.agents} kinds={project.kinds} />}
-      <SendBackStatsPanel projectId={id} />
       {adding && (
         <AgentForm
           projectId={id}
@@ -79,25 +92,41 @@ function Agents() {
       )}
       {!project ? (
         !projectError && (
-          <DelayedLoading label={tr('loading.agents')} className="space-y-3">
-            <SkeletonCard lines={4} />
-            <SkeletonCard lines={4} />
+          <DelayedLoading label={tr('loading.agents')} className="divide-y rounded-lg border">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex h-13 items-center gap-3 px-4">
+                <Skeleton className="size-8 rounded-full" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+            ))}
           </DelayedLoading>
         )
       ) : project.agents.length === 0 && !adding ? (
         <Empty>{tr('projectAgents.empty')}</Empty>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y rounded-lg border">
           {project.agents.map((a) => (
-            <AgentCard key={a.id} projectId={id} agent={a} reserved={reservedFor(a)} />
+            <AgentRow key={a.id} projectId={id} agent={a} reserved={reservedFor(a)} />
           ))}
         </ul>
       )}
+      {/* Under the agents: it stays out of sight until they are there, or it would stand in their place and jump away. */}
+      <div hidden={!project && !projectError}>
+        <SendBackStatsPanel projectId={id} />
+      </div>
     </div>
   )
 }
 
-/** The build and review cycle as agents, one click away, and where the skills that run it install. */
+/** The default agents of the project's kind that it does not have. */
+function missingDefaults(agents: readonly ProjectAgent[], kinds: readonly string[]): string[] {
+  const have = new Set(agents.map((a) => a.name.toLowerCase()))
+  // A project with no software kind has its maker, not the review cycle.
+  const names: readonly string[] = hasGitSide(kinds) ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES
+  return names.filter((n) => !have.has(n))
+}
+
+/** The build and review cycle as agents (a project with no code: its maker), one click away while any is missing. */
 function DefaultAgents({
   projectId,
   agents,
@@ -109,68 +138,52 @@ function DefaultAgents({
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const have = new Set(agents.map((a) => a.name.toLowerCase()))
-  // A project with no software kind has its maker, not the review cycle.
   const software = hasGitSide(kinds)
-  const names: readonly string[] = software ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES
-  const missing = names.filter((n) => !have.has(n))
+  const missing = missingDefaults(agents, kinds)
   const add = useMutation({
     mutationFn: () =>
       post<{ added: string[]; kept: string[] }>(`/api/projects/${projectId}/agents/defaults`, {}),
-    onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ['project', projectId] })
+    onSuccess: async (r) => {
+      await qc.invalidateQueries({ queryKey: ['project', projectId] })
       toast.success(t('projectAgents.added', { names: r.added.join(', ') }))
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  if (!missing.length) return null
   return (
-    <section className="space-y-3 rounded-lg border p-4" aria-label={t('projectAgents.defaults.title')}>
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-48 flex-1 space-y-1">
-          <h2 className="text-sm font-medium">{t('projectAgents.defaults.title')}</h2>
-          {!software ? (
-            <p className="text-xs text-muted-foreground">
+    <section
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-4 py-3"
+      aria-label={t('projectAgents.defaults.title')}
+    >
+      <div className="flex items-center gap-1">
+        <h2 className="text-sm font-medium">{t('projectAgents.defaults.title')}</h2>
+        <InfoTip
+          label={t('infoTip.about', { name: t('projectAgents.defaults.title') })}
+          text={
+            software ? (
+              t('projectAgents.defaults.software')
+            ) : (
               <Trans
                 i18nKey="projectAgents.defaults.files"
                 values={{ path: `/api/mcp?project=${projectId}` }}
                 components={{ code: <code className="font-mono" /> }}
               />
-            </p>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              <Trans i18nKey="projectAgents.defaults.software" components={{ strong: <strong /> }} />
-            </p>
-          )}
-        </div>
-        {missing.length > 0 ? (
-          <Button
-            className="shrink-0"
-            variant="outline"
-            disabled={add.isPending}
-            onClick={() => add.mutate()}
-          >
-            <Sparkles data-icon="inline-start" />
-            {missing.length === names.length
-              ? t('projectAgents.defaults.addAll')
-              : t('projectAgents.defaults.addNames', { names: missing.join(', ') })}
-          </Button>
-        ) : (
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {t('projectAgents.defaults.allAdded')}
-          </span>
-        )}
-      </div>
-      <p className="border-t pt-3 text-xs text-muted-foreground">
-        <Trans
-          i18nKey="projectAgents.defaults.skills"
-          components={{ goto: <Link to="/agents" className="underline hover:text-foreground" /> }}
+            )
+          }
         />
-      </p>
+      </div>
+      <Button variant="outline" disabled={add.isPending} onClick={() => add.mutate()}>
+        <Sparkles data-icon="inline-start" />
+        {missing.length === (software ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES).length
+          ? t('projectAgents.defaults.addAll')
+          : t('projectAgents.defaults.addNames', { names: missing.join(', ') })}
+      </Button>
     </section>
   )
 }
 
-function AgentCard({
+/** An agent by its name; what it works by opens under it. */
+function AgentRow({
   projectId,
   agent,
   reserved,
@@ -183,28 +196,45 @@ function AgentCard({
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
+  const [open, setOpen] = useState(false)
   const remove = useMutation({
     mutationFn: () => del(`/api/agents/${agent.id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['project', projectId] })
       qc.invalidateQueries({ queryKey: ticketsKey(projectId) })
+      return qc.invalidateQueries({ queryKey: ['project', projectId] })
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  if (editing) return <AgentForm projectId={projectId} agent={agent} onDone={() => setEditing(false)} />
+  // Removed: gone at once, and back if the board refuses.
+  if (remove.isPending) return null
+  if (editing)
+    return (
+      <li>
+        <AgentForm projectId={projectId} agent={agent} onDone={() => setEditing(false)} />
+      </li>
+    )
   return (
-    <li className="rounded-lg border p-4">
-      <div className="flex items-start gap-3">
-        <AgentAvatar agent={agent} className="size-10 text-base" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{agent.name}</span>
-            <code className="rounded bg-muted px-1 text-xs text-muted-foreground">@{agent.name}</code>
-          </div>
-          {reserved === undefined ? (
-            <div className="mt-1 h-4" />
-          ) : reserved.length > 0 ? (
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+    <li className="px-4 py-2.5">
+      <div className="flex items-center gap-3">
+        <AgentAvatar agent={agent} className="size-8 text-sm" />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="inline-flex max-w-full items-center gap-1 rounded-sm text-left font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <span className="min-w-0 wrap-anywhere">{agent.name}</span>
+            <ChevronRight
+              className={cn(
+                'size-4 shrink-0 text-muted-foreground transition-transform',
+                open && 'rotate-90',
+              )}
+              aria-hidden
+            />
+          </button>
+          {!!reserved?.length && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
               <Lock className="size-3" />
               {reserved.map((tk) => (
                 <Link
@@ -217,8 +247,6 @@ function AgentCard({
                 </Link>
               ))}
             </div>
-          ) : (
-            <div className="mt-1 text-xs text-muted-foreground">{t('projectAgents.noReserved')}</div>
           )}
         </div>
         <Tip content={t('runsSettings.edit')}>
@@ -255,69 +283,48 @@ function AgentCard({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t('projectAgents.keep')}</AlertDialogCancel>
-              <AlertDialogAction onClick={() => remove.mutate()}>
+              <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
                 {t('projectAgents.removeAction')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       </div>
-      <AgentText
-        title={t('projectAgents.instructions')}
-        hint={t('projectAgents.instructionsHint')}
-        text={agent.instructions}
-      />
-      <AgentText
-        title={t('projectAgents.delegate')}
-        hint={t('projectAgents.delegateHint')}
-        text={agent.delegation}
-        empty={t('projectAgents.delegateEmpty')}
-      />
-      <AgentText
-        title={t('projectAgents.report')}
-        hint={t('projectAgents.reportHint')}
-        text={agent.reportTemplate}
-      />
+      {open && <AgentTexts agent={agent} />}
     </li>
   )
 }
 
-/** One of the agent's texts; a long one starts folded, so a page of agents stays readable. */
-function AgentText({
-  title,
-  hint,
-  text,
-  empty,
-}: {
-  title: string
-  hint: string
-  text: string
-  empty?: string
-}) {
+/** What an agent works by: its three texts, one at a time. */
+function AgentTexts({ agent }: { agent: ProjectAgent }) {
   const { t } = useTranslation()
-  const heading = (
-    <>
-      {title} <span className="font-normal">· {hint}</span>
-    </>
-  )
-  if (!text)
-    return (
-      <div className="mt-3 border-t pt-3">
-        <h3 className="mb-1 text-xs font-medium text-muted-foreground">{heading}</h3>
-        <p className="text-sm text-muted-foreground">{empty ?? t('projectAgents.nothingYet')}</p>
-      </div>
-    )
+  const [tab, setTab] = useState<'instructions' | 'delegate' | 'report'>('instructions')
+  const texts = {
+    instructions: { text: agent.instructions, empty: t('projectAgents.nothingYet') },
+    delegate: { text: agent.delegation, empty: t('projectAgents.delegateEmpty') },
+    report: { text: agent.reportTemplate, empty: t('projectAgents.nothingYet') },
+  }
   return (
-    <details className="group mt-3 border-t pt-3" open={text.length <= 1200}>
-      <summary className="mb-1 cursor-pointer text-xs font-medium text-muted-foreground select-none">
-        {heading}
-        <span className="font-normal group-open:hidden">
-          {' '}
-          · {t('projectAgents.lines', { count: text.split('\n').length })}
-        </span>
-      </summary>
-      <Markdown>{text}</Markdown>
-    </details>
+    <div className="pt-3 pb-1.5 sm:pl-11">
+      <ChipTabs
+        value={tab}
+        onChange={setTab}
+        listClassName="max-w-full overflow-x-auto"
+        chips={[
+          { key: 'instructions', label: t('projectAgents.instructions') },
+          { key: 'delegate', label: t('projectAgents.delegate') },
+          { key: 'report', label: t('projectAgents.report') },
+        ]}
+      >
+        <TabsContent value={tab} className="pt-1">
+          {texts[tab].text ? (
+            <Markdown>{texts[tab].text}</Markdown>
+          ) : (
+            <p className="text-muted-foreground">{texts[tab].empty}</p>
+          )}
+        </TabsContent>
+      </ChipTabs>
+    </div>
   )
 }
 
@@ -345,9 +352,21 @@ function AgentForm({
   useEffect(() => {
     if (!agent && defaultTemplate) setReportTemplate((current) => current || defaultTemplate)
   }, [agent, defaultTemplate])
+  // Long, and seldom changed: folded until it is asked for.
+  const [templateOpen, setTemplateOpen] = useState(false)
   const [avatar, setAvatar] = useState<{ id: number; url: string } | null>(
     agent?.avatarId ? { id: agent.avatarId, url: agent.avatarUrl! } : null,
   )
+  // What it will be called: the spaces of the name typed as hyphens. A name in other letters is refused beside it.
+  const called = agentNameOf(name)
+  const refused = called !== '' && !AGENT_NAME.test(called)
+  const nameField = useRef<HTMLInputElement>(null)
+  const changed =
+    called !== (agent?.name ?? '') ||
+    instructions !== (agent?.instructions ?? '') ||
+    delegation !== (agent?.delegation ?? '') ||
+    reportTemplate !== (agent?.reportTemplate ?? defaultTemplate ?? '') ||
+    (avatar?.id ?? null) !== (agent?.avatarId ?? null)
   const file = useRef<HTMLInputElement>(null)
   const pick = useMutation({
     mutationFn: (f: File) => upload(f),
@@ -357,7 +376,7 @@ function AgentForm({
   const save = useMutation({
     mutationFn: () => {
       const body = {
-        name,
+        name: called,
         instructions,
         delegation,
         reportTemplate,
@@ -365,22 +384,28 @@ function AgentForm({
       }
       return agent ? patch(`/api/agents/${agent.id}`, body) : post(`/api/projects/${projectId}/agents`, body)
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['project', projectId] })
+    // The form stays until the page has what was saved.
+    onSuccess: async () => {
       qc.invalidateQueries({ queryKey: ticketsKey(projectId) })
+      await qc.invalidateQueries({ queryKey: ['project', projectId] })
       onDone()
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  const { cancel, question } = useDiscardChanges(changed && !save.isPending, onDone, {
+    why: t('discardChanges.form'),
+  })
   return (
     <form
-      className="space-y-4 rounded-lg border p-4"
+      // An agent's own row is its frame; a new one has none yet.
+      className={cn('space-y-4 p-4', !agent && 'rounded-lg border')}
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (refused) nameField.current?.focus()
+        else save.mutate()
       }}
     >
-      <div className="flex items-end gap-4">
+      <div className="flex items-start gap-4">
         <div className="space-y-2">
           <Label>{t('projectAgents.picture')}</Label>
           <div className="relative">
@@ -428,6 +453,7 @@ function AgentForm({
         <div className="flex-1 space-y-2">
           <Label htmlFor="agent-name">{t('runsSettings.name')}</Label>
           <Input
+            ref={nameField}
             id="agent-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -435,9 +461,16 @@ function AgentForm({
             required
             autoFocus
             maxLength={40}
-            pattern="[A-Za-z0-9][A-Za-z0-9_\-]*"
-            title={t('projectAgents.nameRule')}
+            aria-invalid={refused || undefined}
+            aria-describedby="agent-name-note"
           />
+          <p id="agent-name-note" role="status" className="text-xs text-muted-foreground empty:hidden">
+            {refused ? (
+              <span className="text-destructive">{t('projectAgents.nameRule')}</span>
+            ) : (
+              called !== name.trim() && t('projectAgents.called', { name: `@${called}` })
+            )}
+          </p>
         </div>
       </div>
       <div className="space-y-2">
@@ -474,28 +507,45 @@ function AgentForm({
       </div>
       <div className="space-y-2">
         <div className="flex items-center gap-1.5">
-          <Label htmlFor="agent-report-template">{t('projectAgents.templateLabel')}</Label>
+          <button
+            type="button"
+            aria-expanded={templateOpen}
+            onClick={() => setTemplateOpen(!templateOpen)}
+            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {t('projectAgents.templateLabel')}
+            <ChevronRight
+              className={cn(
+                'size-4 shrink-0 text-muted-foreground transition-transform',
+                templateOpen && 'rotate-90',
+              )}
+              aria-hidden
+            />
+          </button>
           <InfoTip
             label={t('infoTip.about', { name: t('projectAgents.templateLabel') })}
             text={t('projectAgents.templateText')}
           />
         </div>
-        <Textarea
-          id="agent-report-template"
-          value={reportTemplate}
-          onChange={(e) => setReportTemplate(e.target.value)}
-          className="min-h-40 font-mono text-xs"
-          placeholder={t('projectAgents.templatePlaceholder')}
-        />
+        {templateOpen && (
+          <Textarea
+            aria-label={t('projectAgents.templateLabel')}
+            value={reportTemplate}
+            onChange={(e) => setReportTemplate(e.target.value)}
+            className="max-h-96 min-h-40 font-mono text-xs"
+            placeholder={t('projectAgents.templatePlaceholder')}
+          />
+        )}
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onDone}>
+        <Button type="button" variant="ghost" onClick={cancel}>
           {t('runsSettings.cancel')}
         </Button>
         <Button type="submit" disabled={save.isPending || pick.isPending || !name.trim()}>
           {agent ? t('connect.save') : t('projectAgents.add')}
         </Button>
       </div>
+      {question}
     </form>
   )
 }

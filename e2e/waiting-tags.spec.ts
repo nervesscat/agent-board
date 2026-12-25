@@ -80,6 +80,9 @@ test('on an Ongoing features card the time shares the icon and tags row, with no
     status: 'in_progress',
     tags: ['Ongoing features', 'UI'],
   })
+  // One task done, so the card has its progress bar.
+  const first = (await api.getTicket(t.id)).tasks.find((task) => !task.auto)!
+  await ok(agent.patch(`/api/tasks/${first.id}`, { data: { done: true } }))
   await ok(
     agent.post(`/api/tickets/${t.id}/decisions`, {
       data: {

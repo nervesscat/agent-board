@@ -84,7 +84,7 @@ export async function checkCleanup(ctx: AlertContext): Promise<AlertCandidate[]>
     {
       severity: 'info',
       title: 'Finished tickets left work to clean up',
-      body: `Tickets that are done or cancelled still have ${parts.join(', ')}. The Cleanup page checks what landed and removes it.`,
+      body: `They still have ${parts.join(', ')}.`,
       buttons: [{ id: 'open', label: 'Open Cleanup', kind: 'link', href: `/projects/${projectId}/cleanup` }],
     },
   ]
@@ -105,9 +105,7 @@ export function checkReportDue(ctx: AlertContext): AlertCandidate[] {
       subject: `${due.cadence}:${due.period}`,
       severity: 'info',
       title: `${capital(reportOf(due.cadence, due.period))} is ${missing ? 'missing' : 'due soon'}`,
-      body: missing
-        ? `It was due at ${clock(due.dueAt)} and has not been written yet.`
-        : `It is due at ${clock(due.dueAt)}.`,
+      body: missing ? `It was due at ${clock(due.dueAt)}.` : `It is due at ${clock(due.dueAt)}.`,
       buttons: [
         { id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${projectId}/daily` },
         { id: 'settings', label: 'Report settings', kind: 'link', href: reportSettingsHref(projectId) },
@@ -145,7 +143,7 @@ export function checkReportFailed(ctx: AlertContext): AlertCandidate[] {
       subject: error.period,
       severity: 'warning',
       title: `${capital(reportOf(cadence, error.period))} could not be generated`,
-      body: `${capital(reportOf(cadence, error.period))} could not be generated: ${escapeMarkdown(error.message)}`,
+      body: escapeMarkdown(error.message),
       buttons: [
         { id: 'retry', label: 'Try again', kind: 'action', primary: true },
         { id: 'write', label: 'Write it by hand', kind: 'link', href: daily },

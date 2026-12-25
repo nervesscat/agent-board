@@ -4,6 +4,7 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/bricolage-grotesque';
 @import './styles/motion.css';
+@import './styles/high-contrast.css';
 @import './themes/terminal/theme.css';
 @import './themes/editorial/index.css';
 @import './themes/blueprint/theme.css';
@@ -87,7 +88,8 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  /* 4.6:1 on `--muted`, where most small grey text sits, and 5.1:1 on white. */
+  --muted-foreground: oklch(0.54 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -353,6 +355,17 @@
   max-width: 40ch;
 }
 
+/* A checklist in rendered markdown: the box is the mark of its line, so it stands where the dot of another list does
+   and there is no dot beside it. The words line up with the lists around it, the wrapped ones too. */
+.prose :where(li.task-list-item) {
+  list-style: none;
+}
+.prose :where(li.task-list-item > input:first-child, li.task-list-item > p:first-child > input:first-child) {
+  /* The box is 13 px wide, and a space follows it. */
+  margin-inline: -1.4em calc(1.12em - 13px);
+  vertical-align: -0.1em;
+}
+
 /* The rich text editor (TipTap): the placeholder of an empty editor, and checklists drawn as
    checkboxes beside their text rather than as bullets. */
 .tiptap p.is-editor-empty:first-child::before {
@@ -487,5 +500,48 @@ button:focus-visible .trash-icon .trash-icon-lid {
   }
   50% {
     visibility: visible;
+  }
+}
+
+/*
+ * A page as the server sent it, until the app takes it over in the browser (`data-ready` on <html>, set by
+ * __root.tsx): its heading is there, its content is not, and no placeholder can be drawn yet. On a slow line, or a
+ * phone that has a lot to read, that lasts for seconds, so after a moment the bar of a page on its way (LoadingBar)
+ * runs along the top of it. It takes no room: its margins give back what it adds.
+ */
+html:not([data-ready]) main::before {
+  content: '';
+  display: block;
+  height: 2px;
+  margin: -1.5rem 0 calc(1.5rem - 2px);
+  border-radius: 9999px;
+  background:
+    linear-gradient(var(--primary), var(--primary)) no-repeat 0 0 / 33.3% 100%,
+    var(--muted);
+  opacity: 0;
+  animation: first-paint-show 0.2s ease-out 0.4s forwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-ready]) main::before {
+    animation:
+      first-paint-show 0.2s ease-out 0.4s forwards,
+      first-paint-run var(--motion-loop) var(--motion-ease-move) 0.4s infinite;
+  }
+}
+@keyframes first-paint-show {
+  to {
+    opacity: 0.7;
+  }
+}
+@keyframes first-paint-run {
+  from {
+    background-position:
+      -50% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      150% 0,
+      0 0;
   }
 }

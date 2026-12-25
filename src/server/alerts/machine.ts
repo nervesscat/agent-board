@@ -279,7 +279,7 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
       // The board can do without claude (it only writes the board's own reports): info, as the tools check says.
       severity: claude.optional ? 'info' : 'warning',
       title: 'The claude CLI was not found on this machine',
-      body: `${escapeMarkdown(claude.problem ?? 'claude was not found')}. Without it ${claude.breaks} does not work.`,
+      body: `Without it ${claude.breaks} does not work.`,
       details: claude.fix ? [`To fix: ${escapeMarkdown(claude.fix)}`] : undefined,
       buttons: [checkAgain],
     })
@@ -303,8 +303,8 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
       severity: 'problem',
       title: 'claude on this machine is not signed in',
       body:
-        'A report could not be written because claude refused to sign in. Run claude on this machine and ' +
-        'sign in again; reports and any agent started from here fail until then.',
+        'Run claude on this machine and sign in again. Until then reports and any agent started from here ' +
+        'fail.',
       details: failed.map((f) => `${escapeMarkdown(f.project.name)}: ${escapeMarkdown(f.error.message)}`),
       buttons: [
         checkAgain,
@@ -358,7 +358,7 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
         subject: 'gh-missing',
         severity: 'problem',
         title: 'The GitHub CLI was not found on this machine',
-        body: `${escapeMarkdown(gh.problem ?? 'gh was not found')}. Without it ${gh.breaks} do not work.`,
+        body: `Without it ${gh.breaks} do not work.`,
         details: gh.fix ? [`To fix: ${escapeMarkdown(gh.fix)}`] : undefined,
         buttons: [checkAgain],
       },
@@ -369,7 +369,7 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
         subject: 'gh-signed-out',
         severity: 'problem',
         title: 'The GitHub CLI is not signed in',
-        body: `${escapeMarkdown(gh.problem ?? 'gh is not signed in')}. Without it ${gh.breaks} do not work.`,
+        body: `Without it ${gh.breaks} do not work.`,
         details: gh.fix ? [`To fix: ${escapeMarkdown(gh.fix)}`] : undefined,
         buttons: [checkAgain],
       },
@@ -383,8 +383,8 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
       severity: 'problem',
       title: 'GitHub refused the board: the PR queue cannot refresh',
       body:
-        'The last refresh of the PR queue failed with a sign-in or permission error. The gh login may have ' +
-        'expired, or its token lacks a scope: run gh auth login (or gh auth refresh) on this machine.',
+        'The gh login may have expired, or its token lacks a scope: run gh auth login (or gh auth refresh) ' +
+        'on this machine.',
       details: failures.map((f) => `${escapeMarkdown(name(f.projectId))}: ${escapeMarkdown(f.message)}`),
       buttons: [checkAgain],
     },
@@ -435,13 +435,7 @@ function leftoverAlerts(ctx: AlertContext): AlertCandidate[] {
       subject: runSubject(run),
       severity: 'warning',
       title: `${ticketLabel(ticket)}: its ${kind} ${run.runName} is still running`,
-      body:
-        `The board started it ${span(now - Date.parse(run.startedAt))} ago and ${why}. It keeps using the ` +
-        'CPU, memory and a port until it is stopped.',
-      details: [
-        `Status: ${run.status}${run.port ? `, port ${run.port}` : ''}`,
-        `Worktree: ${escapeMarkdown(run.path)}`,
-      ],
+      body: `It started ${span(now - Date.parse(run.startedAt))} ago, and ${why}.`,
       buttons: [
         { id: 'stop', label: 'Stop it', kind: 'action', primary: true },
         { id: 'ticket', label: 'Open the ticket', kind: 'link', href: ticketHref(projectId, ticket.id) },
@@ -487,6 +481,9 @@ const leftover: AlertType = {
 
 // --- 11: resources ---
 
+/** What usually loads this machine or fills its memory. */
+const STRAINED = 'Look for previews or test boards left running.'
+
 function resourceAlerts(ctx: AlertContext): AlertCandidate[] {
   const now = ctx.now()
   const out: AlertCandidate[] = []
@@ -500,9 +497,8 @@ function resourceAlerts(ctx: AlertContext): AlertCandidate[] {
           fraction < DISK_CRITICAL_FRACTION || disk.free < DISK_CRITICAL_BYTES ? 'problem' : 'warning',
         title: `The disk is ${fraction < DISK_FULL_FRACTION || disk.free < DISK_FREE_BYTES ? 'almost full' : 'running low'}: ${gigabytes(disk.free)} free`,
         body:
-          `The volume of the board's data folder has ${gigabytes(disk.free)} free of ${gigabytes(disk.total)} ` +
-          `(${percent(fraction)}). Attachments, previews and the database stop working when it is full. ` +
-          'The Cleanup page of each project lists the branches and worktrees to delete. No link here: this alert shows in every project.',
+          'Attachments, previews and the database stop working when it is full. ' +
+          "Each project's Cleanup page lists what can go.",
         details: [`Data folder: ${escapeMarkdown(config.dataDir)}`],
       })
   }
@@ -524,16 +520,14 @@ function resourceAlerts(ctx: AlertContext): AlertCandidate[] {
       subject: 'load',
       severity: 'warning',
       title: `The machine is overloaded: load ${latest.load.toFixed(1)} per core`,
-      body:
-        `The load has been over ${LOAD_PER_CORE} per core for the last ${SUSTAINED_CHECKS} checks. ` +
-        'Something may be spinning: look for previews or test boards left running.',
+      body: STRAINED,
     })
   if (latest && sustained((s) => s.memory < MEMORY_FREE_FRACTION))
     out.push({
       subject: 'memory',
       severity: 'warning',
       title: `The machine is short of memory: ${percent(latest.memory)} free`,
-      body: `Less than ${percent(MEMORY_FREE_FRACTION)} of the memory has been free for the last ${SUSTAINED_CHECKS} checks.`,
+      body: STRAINED,
     })
   return out
 }
@@ -577,9 +571,7 @@ function restartedAlerts(ctx: AlertContext): AlertCandidate[] {
         subject: runSubject(run),
         severity: 'info',
         title: `${ticketLabel(ticket)}: its preview stopped when the board restarted`,
-        body:
-          `The preview ${escapeMarkdown(run.runName)} was running until ${when(run.stoppedAt ?? run.startedAt)}, when the board ` +
-          'restarted, and nothing starts it again by itself. The ticket is still in review.',
+        body: 'The ticket is still in review, and nothing starts it again by itself.',
         buttons: [
           { id: 'restart', label: 'Restart the preview', kind: 'action', primary: true },
           { id: 'ticket', label: 'Open the ticket', kind: 'link', href: ticketHref(projectId, ticket.id) },
@@ -685,9 +677,7 @@ function migrationAlerts(): AlertCandidate[] {
       subject: `migrated:${newest.at}`,
       severity: 'info',
       title: `The board applied ${plural(fresh.length, 'database migration')} when it started`,
-      body:
-        'The database changed shape since you last looked. The board keeps no backup of its database: ' +
-        'copy data/board.db if you want one from before.',
+      body: 'The board keeps no backup of its database: copy data/board.db to have one.',
       details: fresh.map((m) => escapeMarkdown(m.name)),
       buttons: [{ id: 'seen', label: 'Got it', kind: 'action', primary: true }],
     },
@@ -722,10 +712,7 @@ function onePasskeyAlerts(): AlertCandidate[] {
     {
       severity: beyond ? 'warning' : 'info',
       title: 'You have only one passkey',
-      body:
-        `If the device holding ${escapeMarkdown(passkeys[0]!.name)} is lost, nothing else signs you in.` +
-        (beyond ? ' The board can be reached from other devices, so this matters more.' : '') +
-        ' Add a second passkey on another device.',
+      body: `If the device holding ${escapeMarkdown(passkeys[0]!.name)} is lost, nothing else signs you in.`,
       buttons: [{ id: 'add', label: 'Add a passkey', kind: 'link', href: '/settings#devices' }],
     },
   ]
@@ -758,9 +745,7 @@ function newDeviceAlerts(ctx: AlertContext): AlertCandidate[] {
       subject: `passkey:${p.id}`,
       severity: 'warning' as const,
       title: `New sign-in from ${p.name}`,
-      body:
-        `A device that had not signed in before, ${escapeMarkdown(p.name)} (on ${escapeMarkdown(p.rpId)}), signed in at ${when(p.createdAt)}. ` +
-        'If it was not you, sign it out and remove its passkey in Devices.',
+      body: `On ${escapeMarkdown(p.rpId)}, at ${when(p.createdAt)}. If it was not you, sign it out and remove its passkey in Devices.`,
       buttons: [
         { id: 'sign-out', label: 'Sign out this device', kind: 'action' as const, primary: true },
         { id: 'devices', label: 'Open Devices', kind: 'link' as const, href: '/settings#devices' },
@@ -870,9 +855,7 @@ function limitAlerts(ctx: AlertContext): AlertCandidate[] {
       subject: runSubject(refused),
       severity: 'warning',
       title: `The preview of ${ticketLabel(ticket)} did not start: the limit is reached`,
-      body:
-        `The board runs at most ${plural(limit, 'preview')} at once and ${inUse.length} are in use. ` +
-        'Stop one, or raise the limit in Settings.',
+      body: `The board runs ${plural(limit, 'preview')} at once. Stop one, or raise the limit in Settings.`,
       details: inUse.map((r) => escapeMarkdown(label(r))),
       buttons: [
         { id: 'stop-oldest', label: 'Stop the oldest and start this one', kind: 'action', primary: true },

@@ -68,7 +68,8 @@ test('the human adds, changes and removes the folders of a project with no softw
   await section.getByRole('textbox', { name: 'Name' }).fill('Relative')
   await section.getByRole('textbox', { name: 'Absolute path' }).fill('music/relative')
   await section.getByRole('button', { name: 'Add folder' }).click()
-  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'absolute path' })).toBeVisible()
+  // Said in the form, under its fields, and gone once the path is changed.
+  await expect(section.getByRole('alert')).toContainText('absolute path')
   await section.getByRole('button', { name: 'Cancel' }).click()
   expect(await folders()).toHaveLength(1)
 
@@ -79,6 +80,25 @@ test('the human adds, changes and removes the folders of a project with no softw
   await expect(section.getByText('No folders yet')).toBeVisible()
   expect(await folders()).toEqual([])
   expect((await ok<Project>(human.get(`/api/projects/${music.id}`))).name).toBe('Studio folders')
+})
+
+test('with no folder yet, the page says where the agents keep the files, and copies the path', async ({
+  page,
+  context,
+  human,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const project = await ok<{ id: number; workFolder: string }>(
+    human.post('/api/projects', { data: { name: `Cover ${Date.now()}`, kinds: ['art'] } }),
+  ).then((p) => ok<{ id: number; workFolder: string }>(human.get(`/api/projects/${p.id}`)))
+  expect(fs.existsSync(project.workFolder)).toBe(true)
+  await page.goto(`/projects/${project.id}/folders`)
+  const folders = page.getByRole('region', { name: 'Folders' })
+  await expect(folders).toContainText('No folders yet')
+  await expect(folders.getByText(project.workFolder, { exact: true })).toBeVisible()
+  await folders.getByRole('button', { name: 'Copy the path' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(project.workFolder)
+  await human.delete(`/api/projects/${project.id}`)
 })
 
 test('Settings no longer has a Folders section for a project with no software kind', async ({
@@ -283,7 +303,7 @@ test('a folder name is up to 80 characters as the server counts them: 80 emoji a
   await section.getByRole('textbox', { name: 'Absolute path' }).fill(folderOn(testInfo, 'emoji-81'))
   await section.getByRole('button', { name: 'Add folder' }).click()
   await expect(
-    page.locator('[data-sonner-toast]').filter({ hasText: 'give the folder a name: 1 to 80 characters' }),
+    section.getByRole('alert').filter({ hasText: 'give the folder a name: 1 to 80 characters' }),
   ).toBeVisible()
   await section.getByRole('button', { name: 'Cancel' }).click()
   expect(await folders()).toHaveLength(1)

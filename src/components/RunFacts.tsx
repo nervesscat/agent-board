@@ -18,20 +18,16 @@ export type RunFactsView = {
  * A run's model, effort and CLI in one quiet line. An unknown model reads "Unknown", never a guess from the agent's
  * name. When any of the three is only requested (a launcher or the agent said so, and the board did not read it from
  * the CLI's own record), the line carries the word "requested" once, and its explanation sits behind an info icon.
- * `compact` keeps the word without the icon, for a row that is itself a button (a button cannot hold another control):
- * the explanation is then read by a screen reader, and the row opens the run's full line.
  */
 export function RunFactsLine({
   facts,
   label,
-  compact = false,
   inverted = false,
   className,
 }: {
   facts: RunFactsView
   /** Words before the line, such as "Ran on". */
   label?: string
-  compact?: boolean
   /** On the tooltip's own surface, whose colours are inverted: the line takes the surface's text colour. */
   inverted?: boolean
   className?: string
@@ -45,7 +41,6 @@ export function RunFactsLine({
     factSource(effort, facts.effortSource ?? ''),
     factSource(cli, facts.cliSource ?? ''),
   ].includes('requested')
-  const word = <span data-fact="requested">{t('runFacts.requested')}</span>
   // The effort in the words the app uses for it (Low, Medium, High, and each language's own).
   const effortWord = effort ? t(`workflowView.effort.${effort}`, { defaultValue: effort }) : ''
   return (
@@ -61,27 +56,48 @@ export function RunFactsLine({
       <span data-fact="model" className={cn('break-all', model && !inverted && 'text-foreground')}>
         {model ? modelLabel(model) : t('runFacts.unknown')}
       </span>
-      {requested &&
-        (compact ? (
-          <span>
-            {word}
-            <span className="sr-only"> {t('runFacts.requestedInfo')}</span>
-          </span>
-        ) : (
-          // On the inverted surface the icon keeps the surface's text colour at rest and on hover (its own hover colour is the
-          // surface's background there, and would vanish).
-          <span
-            className={cn(
-              'inline-flex items-center gap-0.5',
-              inverted && '[&_button]:!text-background/85 [&_button:hover]:!text-background',
-            )}
-          >
-            {word}
-            <InfoTip label={t('runFacts.requestedAbout')} text={t('runFacts.requestedInfo')} />
-          </span>
-        ))}
+      {requested && (
+        // On the inverted surface the icon keeps the surface's text colour at rest and on hover (its own hover colour is the
+        // surface's background there, and would vanish).
+        <span
+          className={cn(
+            'inline-flex items-center gap-0.5',
+            inverted && '[&_button]:!text-background/85 [&_button:hover]:!text-background',
+          )}
+        >
+          <span data-fact="requested">{t('runFacts.requested')}</span>
+          <InfoTip label={t('runFacts.requestedAbout')} text={t('runFacts.requestedInfo')} />
+        </span>
+      )}
       {effort && <span data-fact="effort">{t('runReport.effort', { effort: effortWord })}</span>}
       {cli && <span data-fact="cli">{cliLabel(cli)}</span>}
+    </span>
+  )
+}
+
+/** What a ticket was last worked on with, for a card's header: the model, and the rest behind its info icon. */
+export function RanOn({ facts }: { facts: RunFactsView }) {
+  const { t } = useTranslation()
+  const { model = '', effort = '', cli = '' } = facts
+  const name = model ? modelLabel(model) : cliLabel(cli)
+  const requested = [
+    factSource(model, facts.modelSource ?? ''),
+    factSource(effort, facts.effortSource ?? ''),
+    factSource(cli, facts.cliSource ?? ''),
+  ].includes('requested')
+  const rest = [
+    `${t('runFacts.ranOn')} ${name}`,
+    effort && t('runReport.effort', { effort: t(`workflowView.effort.${effort}`, { defaultValue: effort }) }),
+    model && cliLabel(cli),
+    requested && t('runFacts.requestedInfo'),
+  ]
+  return (
+    <span
+      data-testid="ran-on"
+      className="inline-flex min-w-0 items-center gap-0.5 text-xs text-muted-foreground"
+    >
+      <span className="min-w-0 truncate">{name}</span>
+      <InfoTip label={t('infoTip.about', { name })} text={rest.filter(Boolean).join('\n')} />
     </span>
   )
 }

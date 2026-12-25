@@ -49,11 +49,11 @@ export function ComplexitySelect({
   )
 }
 
-/** A ticket's review level on its card: a chip that says what the level does to the review on hover. */
+/** A ticket's review level on its card: a chip that says on hover what the levels mean. */
 export function ComplexityChip({ level, className = '' }: { level: Complexity; className?: string }) {
   const { t } = useTranslation()
   return (
-    <Tip content={t(`complexity.levelHint.${level}`)}>
+    <Tip content={t('complexity.workflowHint')}>
       <span
         className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[11px] leading-none font-medium ${CHIP_COLOR[level]} ${className}`}
       >

@@ -20,6 +20,12 @@ describe('addTags', () => {
     expect(addTags(['UI'], ' High ,Forms ')).toEqual(['UI', 'High', 'Forms'])
   })
 
+  it('takes the commas of a Japanese, a Chinese and an Arabic keyboard for the comma', () => {
+    expect(addTags([], '高、フォーム')).toEqual(['高', 'フォーム'])
+    expect(addTags([], '高优先级，表单')).toEqual(['高优先级', '表单'])
+    expect(addTags([], 'عالٍ، نماذج')).toEqual(['عالٍ', 'نماذج'])
+  })
+
   it('leaves out empty parts', () => {
     expect(addTags([], '')).toEqual([])
     expect(addTags([], ', ,')).toEqual([])

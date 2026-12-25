@@ -4,6 +4,7 @@ import { db, schema } from '#/db'
 import { excerptMarkdown } from '#/lib/markdownExcerpt'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { nextTask } from '#/lib/tasks'
+import { listActors } from './actors'
 import { gist, listTickets } from './features'
 import { listRepos } from './repos'
 import { moduleOn } from './modules'
@@ -57,10 +58,12 @@ export interface LiveNowEntry {
   /** The phase and round of the open span that started last, null when nothing is open. */
   phase: string | null
   round: number | null
-  /** The latest agent event (a heartbeat too), or the ticket's last signal when it has none. */
+  /** The latest agent event (a heartbeat too) or agent post; when there is none, when the work began. */
   lastHeardAt: string
-  /** The agent that event names, or the assignee when no event names one. */
+  /** The agent it was, or the assignee when nothing names one. */
   lastHeardBy: string
+  /** Whether an agent has been heard from at all: without one, the two above are the start and the assignee. */
+  heard: boolean
   silentMinutes: number
   /** The open wait it is on, the earliest started; null when it runs without one. */
   waitingFor: { reason: string; note: string; agent: string; on: string | null; since: string } | null
@@ -84,6 +87,7 @@ export interface RecentlyActiveEntry {
   lastSignalAt: string
   lastHeardAt: string
   lastHeardBy: string
+  heard: boolean
   silentMinutes: number
   stalled: boolean
   /** One line: its summary's first line, else its newest progress post's gist, else ''. */
@@ -170,13 +174,15 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     return p ? { id: p.id, title: p.title } : null
   }
   const timelines = timelinesFor(tickets, now)
+  const humans = new Set(listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : [])))
   const timelineOf = (t: Row) => timelines.get(t.id)!.timeline
-  /** When a ticket was last heard from, and by which agent: the latest event, else its last signal. */
+  /** When a ticket was last heard from, and by which agent: the latest event or post, else its last signal. */
   const heardAt = (t: Row) => {
     const { timeline } = timelines.get(t.id)!
     return {
-      at: timeline.lastHeard?.at ?? timeline.lastSignalAt,
-      by: timeline.lastHeard?.agent ?? t.assignee,
+      at: timeline.lastWordAt ?? timeline.lastSignalAt,
+      by: timeline.lastWordBy || t.assignee,
+      heard: timeline.lastWordAt !== null,
     }
   }
   const silent = (at: string) => Math.max(0, Math.floor((now.getTime() - Date.parse(at)) / 60_000))
@@ -206,8 +212,10 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
       if (w.agent) agents.add(w.agent)
       if (w.on) agents.add(w.on)
     }
-    // The agent the last event names is on it too; only when nothing names one is the assignee all the board has.
+    // The agent the last event names is on it too, else the one that posted; only when nothing names one is the
+    // assignee all the board has.
     if (timeline.lastHeard?.agent) agents.add(timeline.lastHeard.agent)
+    else if (timeline.lastWordBy) agents.add(timeline.lastWordBy)
     if (!agents.size && t.assignee) agents.add(t.assignee)
     return {
       spans,
@@ -219,7 +227,7 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     }
   }
 
-  // --- live now: an open span or wait, or an agent event (a heartbeat too) inside the window ---
+  // --- live now: an open span or wait, or an agent event (a heartbeat too), post or claim inside the window ---
   // A stalled or lost ticket is silence, not work in flight: it goes to recentlyActive whatever is still
   // open. Lost is an open span whose agent went silent (its lease ran out): the agent is gone, so it is
   // not live work either. Finished work is out too: a span an agent left open on a done or cancelled
@@ -230,10 +238,19 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     const timeline = timelineOf(t)
     const { spans, waits, wait, agents, phase, round } = holding(t, timeline)
     const heard = timeline.lastHeard
+    const state = timeline.liveness?.state
+    // An agent that claims and posts and records no events is at work as well: the ticket's own state says so. A
+    // ticket a person took is that person's, and one that waits on the human is not worked.
+    const taken = timeline.lastWordAt !== null || (t.assignee !== '' && !humans.has(t.assignee))
+    const claimed =
+      taken && (state === 'working' || state === 'idle') && Date.parse(timeline.lastSignalAt) >= windowStart
     const live =
       !timeline.stalled &&
-      timeline.liveness?.state !== 'lost' &&
-      (spans.length > 0 || waits.length > 0 || (heard !== null && Date.parse(heard.at) >= windowStart))
+      state !== 'lost' &&
+      (spans.length > 0 ||
+        waits.length > 0 ||
+        claimed ||
+        (heard !== null && Date.parse(heard.at) >= windowStart))
     if (!live) continue
     const heardFrom = heardAt(t)
     liveNow.push({
@@ -247,6 +264,7 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
       round,
       lastHeardAt: heardFrom.at,
       lastHeardBy: heardFrom.by,
+      heard: heardFrom.heard,
       silentMinutes: silent(heardFrom.at),
       waitingFor: wait
         ? { reason: wait.reason, note: wait.note, agent: wait.agent, on: wait.on, since: wait.start }
@@ -281,6 +299,7 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
         lastSignalAt: timeline.lastSignalAt,
         lastHeardAt: heardFrom.at,
         lastHeardBy: heardFrom.by,
+        heard: heardFrom.heard,
         silentMinutes: silent(heardFrom.at),
         stalled: !!timeline.stalled,
         state: '',

@@ -8,10 +8,13 @@ import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
+import { Tip } from '#/components/ui/tooltip'
+import { TitleTip } from '#/components/TitleTip'
 import { errorMessage, get, patch, put } from '#/lib/api'
 import { stamp } from '#/lib/format'
 import { useProject } from '#/lib/project'
 import { RESUME_COMMAND_MAX, RESUME_PRESETS, RESUME_TIMEOUT, resumeCommandProblem } from '#/lib/resume'
+import { useUnsaved } from '#/lib/unsaved'
 
 /**
  * The project's resume: a template the board ships (an agent may pick it) or a free-text command only the
@@ -64,12 +67,17 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  const changed =
+    !!p && (command.trim() !== p.resumeCommand || minutesText !== String(p.resumeTimeoutMinutes))
+  useUnsaved(t('resumeSettings.title'), changed && !save.isPending)
   if (!p) return null
   return (
     <section id="resume" aria-label={t('resumeSettings.title')} className="max-w-3xl scroll-mt-16 space-y-3">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">{t('resumeSettings.title')}</h2>
-      </div>
+      <TitleTip
+        heading={t('resumeSettings.title')}
+        about={t('resumeSettings.about')}
+        className="text-xl font-semibold tracking-tight"
+      />
       <div
         className="flex flex-wrap items-center gap-2"
         role="group"
@@ -86,9 +94,9 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
               onClick={() => setCommand(preset.command)}
             >
               {preset.name}
-              {found !== undefined && (
-                <Badge variant={found ? 'secondary' : 'outline'} className="ml-1">
-                  {found ? t('resumeSettings.found') : t('resumeSettings.notFound')}
+              {found === false && (
+                <Badge variant="outline" className="ml-1">
+                  {t('resumeSettings.notFound')}
                 </Badge>
               )}
             </Button>
@@ -121,9 +129,9 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
             onChange={(e) => setCommand(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="space-y-1">
-            <Label htmlFor="resume-timeout">{t('resumeSettings.timeout')}</Label>
+        <div className="space-y-1">
+          <Label htmlFor="resume-timeout">{t('resumeSettings.timeout')}</Label>
+          <div className="flex flex-wrap items-center gap-2">
             <Input
               id="resume-timeout"
               type="number"
@@ -136,20 +144,18 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
               aria-invalid={!timeoutOk}
               onChange={(e) => setMinutesText(e.target.value)}
             />
+            <Button type="submit" size="sm" disabled={!dirty || !!problem || !timeoutOk || save.isPending}>
+              {save.isPending ? t('resumeSettings.saving') : t('resumeSettings.save')}
+            </Button>
+            <span className="text-xs text-muted-foreground" aria-live="polite">
+              {problem ??
+                (!timeoutOk
+                  ? t('resumeSettings.timeoutProblem', { min: RESUME_TIMEOUT.min, max: RESUME_TIMEOUT.max })
+                  : dirty
+                    ? t('resumeSettings.unsaved')
+                    : !command.trim() && !p.resumeTemplate && t('resumeSettings.off'))}
+            </span>
           </div>
-          <Button type="submit" size="sm" disabled={!dirty || !!problem || !timeoutOk || save.isPending}>
-            {save.isPending ? t('resumeSettings.saving') : t('resumeSettings.save')}
-          </Button>
-          <span className="text-xs text-muted-foreground" aria-live="polite">
-            {problem ??
-              (!timeoutOk
-                ? t('resumeSettings.timeoutProblem', { min: RESUME_TIMEOUT.min, max: RESUME_TIMEOUT.max })
-                : dirty
-                  ? t('resumeSettings.unsaved')
-                  : command.trim()
-                    ? t('resumeSettings.noChanges')
-                    : t('resumeSettings.off'))}
-          </span>
         </div>
       </form>
       <div className="space-y-2 rounded-lg border p-3">
@@ -165,46 +171,51 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
           role="group"
           aria-label={t('resumeSettings.templateTitle')}
         >
-          {templates?.map((tpl) => (
-            <Button
-              key={tpl.id}
-              type="button"
-              variant={p.resumeTemplate === tpl.id ? 'secondary' : 'outline'}
-              size="sm"
-              aria-pressed={p.resumeTemplate === tpl.id}
-              disabled={pickTemplate.isPending}
-              onClick={() => pickTemplate.mutate(tpl.id)}
-            >
-              {tpl.name}
-              <Badge variant={tpl.found ? 'secondary' : 'outline'} className="ml-1">
-                {tpl.found ? t('resumeSettings.found') : t('resumeSettings.notFound')}
-              </Badge>
-            </Button>
-          ))}
+          {templates?.map((tpl) => {
+            const on = p.resumeTemplate === tpl.id
+            return (
+              <Tip
+                key={tpl.id}
+                content={
+                  on &&
+                  p.resumeTemplateBy &&
+                  t('ticketPage.summaryBy', { name: p.resumeTemplateBy, when: stamp(p.resumeTemplateAt) })
+                }
+              >
+                <Button
+                  type="button"
+                  variant={on ? 'secondary' : 'outline'}
+                  size="sm"
+                  aria-pressed={on}
+                  disabled={pickTemplate.isPending}
+                  onClick={() => pickTemplate.mutate(tpl.id)}
+                >
+                  {tpl.name}
+                  {!tpl.found && (
+                    <Badge variant="outline" className="ml-1">
+                      {t('resumeSettings.notFound')}
+                    </Badge>
+                  )}
+                </Button>
+              </Tip>
+            )
+          })}
           <Button
             type="button"
-            variant="outline"
+            variant={p.resumeTemplate ? 'outline' : 'secondary'}
             size="sm"
-            disabled={!p.resumeTemplate || pickTemplate.isPending}
-            onClick={() => pickTemplate.mutate(null)}
+            aria-pressed={!p.resumeTemplate}
+            disabled={pickTemplate.isPending}
+            onClick={() => p.resumeTemplate && pickTemplate.mutate(null)}
           >
             {t('resumeSettings.templateOff')}
           </Button>
         </div>
-        <p className="text-xs" aria-live="polite">
-          {p.resumeTemplate && templates?.some((tpl) => tpl.id === p.resumeTemplate)
-            ? t('resumeSettings.templateActive', {
-                name: templates.find((tpl) => tpl.id === p.resumeTemplate)?.name,
-                by: p.resumeTemplateBy,
-                at: stamp(p.resumeTemplateAt),
-              })
-            : t('resumeSettings.templateNone')}
-          {p.resumeTemplate && p.resumeCommand.trim() && (
-            <span className="block text-amber-700 dark:text-amber-400">
-              {t('resumeSettings.templateCommandWins')}
-            </span>
-          )}
-        </p>
+        {p.resumeTemplate && p.resumeCommand.trim() && (
+          <p role="status" className="text-xs text-amber-700 dark:text-amber-400">
+            {t('resumeSettings.templateCommandWins')}
+          </p>
+        )}
       </div>
     </section>
   )

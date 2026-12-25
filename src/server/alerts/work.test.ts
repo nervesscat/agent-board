@@ -224,7 +224,7 @@ describe('7: a ticket stalled', () => {
         subject: String(t.id),
         severity: 'problem',
         title: expect.stringContaining('Lost contact'),
-        details: [expect.stringContaining('build')],
+        body: expect.stringContaining('(build)'),
       },
     ])
   })
@@ -575,6 +575,16 @@ describe('27: the Needs-you digest', () => {
       )
     return t
   }
+
+  it('counts a ticket in review and its newest post as one thing, as the list does', async () => {
+    const pid = newProject()
+    const t = ticket(pid, { status: 'review' })
+    features.setSummary(t.id, { body: 'Ready for a look.' }, 'claude')
+    const [card] = await check('needs-you-digest', pid, at(18, 10))
+    // The title says it all.
+    expect(card!.title).toBe('Waiting on you: 1 review')
+    expect(card!.body).toBeUndefined()
+  })
 
   it('is one card once the workday has started, counting what waits', async () => {
     const pid = newProject()

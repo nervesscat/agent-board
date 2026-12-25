@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "Ana sayfa",
+    "skip": "İçeriğe geç",
     "pages": "Sayfalar",
     "connect": "Bağlan",
     "settings": "Ayarlar",
@@ -82,36 +83,24 @@
       },
       "previews": {
         "title": "Preview'lar",
-        "text": "Panonun tüm projelerde aynı anda derleyip çalıştırdığı preview sayısı (1 ile 32 arası). Her biri, verinin kendi kopyasıyla çalışan eksiksiz bir panodur; sınırı aşan başlatma reddedilir. Projenin Preview'lar sayfası kaç tanesinin kullanımda olduğunu gösterir."
+        "text": "Panonun tüm projelerde aynı anda derleyip çalıştırdığı preview sayısı (1 ile 32 arası)."
       },
       "theme": {
         "title": "Tema",
-        "text": "Varsayılan olarak sistemini izler. Seçim panoda değil, bu tarayıcıda saklanır.",
         "system": "Sistem",
         "light": "Açık",
         "dark": "Koyu"
       },
       "look": {
         "title": "Görünüm",
-        "text": "Pano görünümlerinden biriyle gösterilir. Varsayılan, panonun her zamanki hali; bir görünüm bu tarayıcıdaki tüm panonun renklerini, yazı tipini ve hareketini değiştirir. Seçim bu tarayıcıda tutulur, panoda değil.",
         "default": "Varsayılan",
-        "defaultText": "Varsayılan haliyle pano.",
-        "current": "Geçerli",
         "colour": "Ana renk",
-        "colourDefault": "Görünümün kendi rengi",
         "colourReset": "Görünümün rengini kullan",
-        "colourText": "Düğmeler ve rozetler her görünümde bu rengi alır, varsayılan görünümde de.",
-        "sample": {
-          "todo": "Yapılacak",
-          "progress": "Devam ediyor",
-          "ticket": "Kart başlığı",
-          "badge": "Rozet",
-          "button": "Düğme"
-        }
+        "sample": "Kart başlığı"
       },
       "language": {
         "title": "Dil",
-        "text": "Tarih ve sayılar dahil tüm arayüzün dili. Panoda saklanır, böylece oturum açtığın her cihazda seni izler. İnsanların ve ajanların yazdıkları olduğu gibi kalır.",
+        "text": "Panoda saklanır, böylece oturum açtığın her cihazda seni izler. İnsanların ve ajanların yazdıkları olduğu gibi kalır.",
         "search": "Dil ara",
         "none": "Eşleşen dil yok",
         "failed": "Bu dil yüklenemedi. Sayfayı yeniden yükle ve yeniden dene."
@@ -129,7 +118,6 @@
     "turnOff": "Kapat",
     "checkAgain": "Yeniden kontrol et",
     "title": "Ajan bağla",
-    "intro": "Bir CLI bağlayın: pano, Bağlan düğmesine bastığınızda veya komutlarından birini kopyaladığınızda kendi belirtecini oluşturur; beceri bu makineye bir düğmeyle (başka bir makinedeyse satırla) kurulur. Varsayılan CLI <goto>Ayarlar</goto> bölümünde seçilir.",
     "step1": {
       "title": "1. MCP sunucusunu bağla",
       "command": "Terminalde bir kez çalıştır; sunucuyu tüm repolar için kaydeder.",
@@ -145,8 +133,8 @@
       "skillCopied": "SKILL.md kopyalandı",
       "copySkill": "SKILL.md'yi kopyala",
       "previewSkill": "SKILL.md önizle",
-      "session": "Ayrıca panoyla oturum açan skill'i, <code>/session</code>'ı kurar: sana kısa bir özet verir, andığın her ticket'ı devreder ve seni bekleyenleri hep aynı biçimde bildirir.",
-      "goldenRules": "Ayrıca <code>/golden-rules</code>'u kurar: ajanların, bir insanın gördüğü veya kullandığı her şeyi yaparken ya da incelerken uyduğu kurallar. “Skill'i kur” düğmesi bunu da yazar."
+      "session": "Ayrıca panoyla oturum açan skill'i, <code>/session</code>'ı kurar.",
+      "goldenRules": "Ayrıca <code>/golden-rules</code>'u kurar: ajanların, bir insanın gördüğü veya kullandığı her şeyi yaparken ya da incelerken uyduğu kurallar."
     },
     "step3": {
       "title": "3. İnceleme skill'lerini kur (Claude Code)"
@@ -157,20 +145,20 @@
       "readFailed": "OpenCode yapılandırması okunamadı",
       "readFailedText": "Dosyayı düzelt, sonra yeniden kontrol et. Yapılandırma okunana kadar çok katmanlı devretme kapalı kalır.",
       "on": "Çok katmanlı devretme açık (derinlik {{depth}})",
-      "readFrom": "<code>{{source}}</code> kaynağından okundu. Sistem genelindeki yapılandırma, genel ve proje dosyalarından önceliklidir.",
+      "readFrom": "<code>{{source}}</code> kaynağından okundu.",
       "off": "Çok katmanlı devretme kapalı: alt ajanlar başka alt ajan başlatamaz",
-      "offText": "Bunu <code>{{source}}</code> dosyasına ekle (varsa <code>experimental</code> bloğunun içine), sonra OpenCode'u yeniden başlat. <code>experimental</code> bloğu tanımlayan son yapılandırma dosyası belirleyicidir; sistem genelindeki yapılandırma genel ve proje dosyalarından önceliklidir, bu yüzden sonraki bir dosya önceki bir derinliği ezebilir. Pano yalnızca dosyaları okur.",
+      "offText": "Bunu <code>{{source}}</code> dosyasına ekle (varsa <code>experimental</code> bloğunun içine), sonra OpenCode'u yeniden başlat.",
       "copySnippet": "Parçayı kopyala",
       "deprecated": "<code>{{source}}</code> içindeki üst düzey <code>subagent_depth</code> artık OpenCode tarafından okunmuyor; yalnızca <code>experimental.subagent_depth</code> geçerli.",
-      "autoText": "Alt ajanlar başka alt ajanları başlatamaz. Pano bunu OpenCode'un genel yapılandırmasında açar, dosyanın geri kalanını olduğu gibi bırakır. Sonra yeni bir OpenCode oturumu başlatın.",
+      "autoText": "Pano bunu OpenCode'un genel yapılandırmasında açar, dosyanın geri kalanını olduğu gibi bırakır. Sonra yeni bir OpenCode oturumu başlatın.",
       "turnOn": "Aç"
     },
     "generate": {
       "agentName": "Ajan adı",
-      "nameInvalid": "Önce ajana ad verin: bir harf ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
-      "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orkestratör belirteci taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacınız olanı şimdi kopyalayın. Sayfadan ayrılırsanız kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
-      "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir işçi belirteci taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacınız olanı şimdi kopyalayın. Sayfadan ayrılırsanız kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
-      "intro": "Ad, panodaki ajanın adıdır: rastgele bir ad doldurulur ya da kendi adınızı yazın. Pano, bu ajanın MCP satırını ilk kopyaladığınızda ya da Bağlan'a bastığınızda belirteci oluşturur; sonraki her kopya aynı belirteci taşır. Varsayılan olarak bir <strong>orkestratördür</strong>; proje talimatlarını da değiştirebilir. Ayarlar, Ajan belirteçleri bölümünde işçiye çevrilebilir. Belirteç iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
+      "nameInvalid": "Önce ajana ad verin: bir harf (a–z) ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
+      "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orchestrator token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala.",
+      "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir worker token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala.",
+      "intro": "Varsayılan olarak bir <strong>orchestrator</strong>'dır; proje talimatlarını da değiştirebilir. Ayarlar, Ajan token'ları bölümünde worker yapabilirsin. Token iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
     },
     "mode": {
       "automatic": "Otomatik",
@@ -182,40 +170,38 @@
       "hint": "Komutlar ve kurulumlar {{address}} adresini kullanır."
     },
     "mcp": {
-      "intro": "Bu makinedeki {{agent}} için panonun MCP sunucusunu kaydeder; pano onun için bir belirteç oluşturur. Kopyalanacak bir şey yok.",
+      "intro": "Bu makinedeki {{agent}} için panonun MCP sunucusunu kaydeder; pano onun için bir token oluşturur. Kopyalanacak bir şey yok.",
       "connect": "Bağlan",
       "connected": "Bağlandı: bu makinedeki {{agent}}, panonun MCP sunucusuna sahip.",
       "already": "Zaten bağlı: bu makinedeki {{agent}}, bu adreste panonun MCP sunucusuna sahip. Hiçbir şey değişmedi.",
-      "at": "{{at}} itibarıyla yanıtlandı",
       "connectedAria": "MCP sunucusu bağlandı",
       "alreadyAria": "MCP sunucusu zaten bağlıydı",
       "failed": "MCP sunucusu bağlanamadı",
       "failedAria": "MCP sunucusu bağlanamadı",
       "failedHint": "Yukarıdaki nedeni düzeltin, sonra Yeniden dene'ye basın.",
       "retry": "Yeniden dene",
-      "where": "<code>{{file}}</code> dosyasına yazıldı.",
       "restart": "Yüklemek için {{agent}} için yeni bir oturum başlatın."
     },
     "install": {
-      "title": "2. Becerileri kur",
-      "text": "Tahtanın çalıştığı bu makineye kurar: {{agent}} için tahta becerisini ve <code>/session</code> becerisini, ayrıca inceleme becerilerini <code>~/.claude</code> içine. Aynı adlı dosyaların yerine yazılır.",
-      "textCodex": "Panonun çalıştığı bu makineye kurulur: pano becerisi ve <code>/session</code> becerisi {{agent}} için <code>~/.agents/skills</code> içine, inceleme becerileri de oraya, inceleme paketi <code>~/.claude</code> içine. Aynı adlı dosyalar değiştirilir.",
-      "textOpencode": "Panonun çalıştığı bu makineye kurulur: pano becerisi ve <code>/session</code> becerisi {{agent}} için <code>~/.config/opencode/skills</code> içine, inceleme becerileri <code>~/.claude</code> içine ({{agent}} de okur). Aynı adlı dosyalar değiştirilir."
+      "title": "2. Skill'leri kur",
+      "text": "Panonun çalıştığı bu makineye kurar: {{agent}} için pano skill'ini ve <code>/session</code> skill'ini, ayrıca inceleme skill'lerini <code>~/.claude</code> içine.",
+      "textCodex": "Panonun çalıştığı bu makineye kurulur: pano skill'i ve <code>/session</code> skill'i {{agent}} için <code>~/.agents/skills</code> içine, inceleme skill'leri de oraya, inceleme paketi <code>~/.claude</code> içine.",
+      "textOpencode": "Panonun çalıştığı bu makineye kurulur: pano skill'i ve <code>/session</code> skill'i {{agent}} için <code>~/.config/opencode/skills</code> içine, inceleme skill'leri <code>~/.claude</code> içine ({{agent}} de okur).",
+      "replaces": "Aynı adlı dosyalar değiştirilir."
     },
     "status": {
       "checking": "Bu makinedeki {{agent}} kontrol ediliyor…",
       "missing": "{{agent}} bu makinede henüz kurulu değil: burada kurun, sonra bağlayın.",
-      "connected": "Bağlandı: panonun MCP sunucusu bu makinedeki {{agent}} için ayarlı.",
+      "connected": "Bağlandı.",
       "connectedIn": "Bağlandı: panonun MCP sunucusu <code>{{file}}</code> dosyasında.",
-      "not": "Henüz bağlı değil. Bu makinede ayarlamak için Bağlan'a basın.",
+      "not": "Henüz bağlı değil.",
       "other": "Başka bir adreste ayarlanmış başka bir pano girişi var. Olduğu gibi bırakıldı: burada bağlamak için onu kaldırın.",
       "disabled": "Burada ayarlı, ama kapalı. Açmak için Bağlan'a basın.",
-      "stale": "Burada ayarlı, ama belirteci artık oturum açmıyor. Değiştirmek için Bağlan'a basın."
+      "stale": "Burada ayarlı, ama token'ı artık oturum açmıyor. Değiştirmek için Bağlan'a bas."
     }
   },
   "tokens": {
     "title": "Ajan token'ları",
-    "listText": "Bu sayfanın oluşturduğu token'lar, her biri rolüyle: projelerin talimatlarını da değiştiren bir orchestrator ya da bir worker (ikisi de Ayarlar, Ajan token'ları'ndan seçilir; yeni token orchestrator olur). Birini geçersiz kıl; onu kullanan ajanın oturumu bir sonraki isteğinde kapanır.",
     "none": "Henüz yok.",
     "meta": "oluşturma {{made}} · {{used}} · bitiş {{at}}",
     "metaExpired": "oluşturma {{made}} · {{used}} · doldu {{at}}",
@@ -223,23 +209,21 @@
     "neverUsed": "hiç kullanılmadı",
     "revokeAria": "Geçersiz kıl: {{name}}, {{when}} oluşturuldu",
     "revokeTitle": "{{name}} için token geçersiz kılınsın mı?",
-    "revokeText": "Onu kullanan ajanın sonraki isteği reddedilir. Yenisiyle bağlamak için satırlarından birini yeniden kopyalayın.",
+    "revokeText": "Onu kullanan ajanın sonraki isteği reddedilir.",
     "identities": {
-      "text": "Kim kim: her ajan token'ı panoda bir kimliktir; worker yapmazsan orchestrator'dır. Onun altında kendini tanıtan alt ajanları da onunla birlikte listelenir, hep worker olarak; uzun liste kapalı başlar, kalanı için göz düğmesi vardır.",
       "empty": "Henüz ajan token'ı yok: Ajan bağla sayfası üretir.",
       "agentAria": "Ajan {{name}}",
-      "orchestratorTip": "Orchestrator projelerin talimatlarını da değiştirir; her değişiklik sen inceleyene ya da geri alana kadar Seni bekliyor listende durur. Kim olduğunu söyleyen alt ajanları (<token>/<name>) worker kalır.",
+      "orchestratorTip": "Orchestrator projelerin talimatlarını da değiştirir; her değişiklik sen inceleyene ya da geri alana kadar Seni bekliyor listende durur.",
       "orchestrator": "Orchestrator",
       "orchestratorAria": "{{name}}: orchestrator",
       "nowOrchestrator": "{{name}} artık orchestrator",
       "nowWorker": "{{name}} artık worker",
       "revokeAria": "Geçersiz kıl: {{name}}",
-      "revokeText": "Onu kullanan ajan ve altında çalışan her alt ajan sonraki isteklerinden itibaren reddedilir. Yenisiyle bağlamak için Ajan bağla bölümünde satırlarından birini yeniden kopyalayın.",
+      "revokeText": "Onu kullanan ajan ve altında çalışan her alt ajan sonraki isteklerinden itibaren reddedilir.",
       "hide": "Ajanları gizle",
       "show_one": "{{count}} ajanı göster",
       "show_other": "{{count}} ajanı göster",
-      "workingUnder": "Çalıştığı token: {{token}}",
-      "seen": "görüldü {{when}}"
+      "workingUnder": "Çalıştığı token: {{token}}"
     }
   },
   "devices": {
@@ -247,8 +231,9 @@
     "title": "Cihazlar",
     "add": "Cihaz ekle",
     "signOut": "Oturumu kapat",
-    "text": "Panoda oturum açan passkey'ler. Passkey, oluşturulduğu adreste çalışır: bu makinede (localhost) ya da diğer cihazların için panonun tailnet adında.",
+    "text": "Passkey, oluşturulduğu adreste çalışır: bu makinede (localhost) ya da diğer cihazların için panonun tailnet adında.",
     "link": "Bu bağlantıyı yeni cihazda aç ve orada bir passkey oluştur. Bir kez çalışır, {{until}} tarihine kadar.",
+    "linkHere": "Bu bağlantı yalnızca bu bilgisayarda, başka bir tarayıcıda açılır. Bir kez çalışır, {{until}} tarihine kadar. Telefon veya başka bir bilgisayar için önce <goto>{{section}}</goto> bölümünü ayarla.",
     "copyLinkAria": "Bağlantıyı kopyala: {{where}}",
     "passkeys": "Passkey'ler",
     "passkeyMeta": "{{where}} · eklendi {{added}} · son kullanım {{used}}",
@@ -266,9 +251,9 @@
   },
   "tailnet": {
     "title": "Diğer cihazlar (tailnet)",
-    "text": "Panoyu diğer cihazlarından ve bulut ajanlarından tailnet üzerinden, HTTPS ile aç. Buradan etkinleştir; düzenlenecek dosya yok. Cihazların kendi passkey'leriyle oturum açar (aşağıda, Cihazlar).",
+    "text": "Panoyu diğer cihazlarından ve bulut ajanlarından tailnet üzerinden, HTTPS ile aç. Cihazların kendi passkey'leriyle oturum açar (aşağıda, Cihazlar).",
     "signInOff": "Bu panoda oturum açma kapalı (BOARD_ENV={{env}}): yalnızca bu makinede yanıt verir, tailnet üzerinden asla; bu yüzden giriş burada kaydedilemez.",
-    "fromEnv": "config.env (ya da .env) içinde ayarlı: <code>PUBLIC_ORIGIN={{origin}}</code>. Bu ayardan önceliklidir, bu yüzden giriş burada salt okunurdur. Ayarlar'dan değiştirmek için oradaki satırı kaldır.",
+    "fromEnv": "config.env (ya da .env) içinde ayarlı: <code>PUBLIC_ORIGIN={{origin}}</code>. Ayarlar'dan değiştirmek için oradaki satırı kaldır.",
     "funnel": "Tailscale Funnel açık: panoyu internete açar, pano bunu reddeder. Kapat (<code>tailscale funnel off</code> ya da <code>tailscale serve reset</code>); o zamana kadar kaydetme reddedilir.",
     "unserved": "Kayıtlı giriş sunulmuyor: {{reason}}.",
     "tailscale": "Tailscale",
@@ -296,9 +281,7 @@
     "use": "https://{{name}} kullan",
     "turnOffTitle": "Tailnet girişi kapatılsın mı?",
     "turnOffText": "Pano {{origin}} adresinde yanıt vermeyi bırakır. O ad üzerinden oturum açmış tarayıcıların oturumu kapanır (passkey'leri listede kalır).",
-    "hint": "Yalnızca https, bir ana makine adı; port ve yol yok. Panonun veritabanına kaydedilir ve yeniden başlatmadan hemen uygulanır.",
-    "servedConfig": "Şu an sunulan: {{origin}} (config.env'de ayarlı).",
-    "servedSetting": "Şu an sunulan: {{origin}} (bu ayardan).",
+    "hint": "Yalnızca https, bir ana makine adı; port ve yol yok.",
     "servedNone": "Şu an sunulan: hiçbir şey; pano yalnızca bu makinede yanıt verir.",
     "entranceOff": "Giriş kapalı",
     "test": "Girişi sına",
@@ -314,23 +297,24 @@
     "serveOther": "Bu makinenin 443 portu şu an {{target}} sunuyor. https://{{name}} adresini bunun yerine panoya yönlendirmek için şunu burada çalıştır:",
     "serveNotSet": "Serve henüz kurulu değil. Panoyu https://{{name}} adresinde açmak için şunu burada çalıştır:",
     "copyServe": "Serve komutunu kopyala",
-    "neverRuns": "Pano bunu asla kendisi çalıştırmaz. Sonra yeniden kontrol et. Durdurmak için: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Sonra yeniden kontrol et. Durdurmak için: <code>tailscale serve --https=443 off</code>.",
+    "served": "Şu an sunulan: {{origin}}."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} hazır (kurulu: {{installed}})",
     "badgeAria": "Güncelleme var",
     "badge": "Güncelle",
     "title": "Güncellemeler",
-    "server": "Bu pano masaüstü uygulamasının içinde çalışmıyor, bu yüzden güncellemeleri kendisi kurmaz. Güncellemek için checkout'unda <code>main</code> üzerinde <code>git pull</code>, ardından <code>pnpm start</code> çalıştırın; bir sunucuda yeni sürümü derleyip sunucuyu yeniden başlatın (README: \"Running it\").",
-    "checkOff": "Bu pano yeni sürümleri denetlemiyor: <code>AGENT_BOARD_UPDATE_CHECK=off</code> ayarlı ya da <code>AGENT_BOARD_UPDATE_FEED</code> olmadan çalışan bir test veya geliştirme panosu.",
+    "server": "Güncellemek için checkout'unda <code>main</code> üzerinde <code>git pull</code>, ardından <code>pnpm start</code> çalıştırın; bir sunucuda yeni sürümü derleyip sunucuyu yeniden başlatın.",
+    "checkOff": "Bu pano yeni sürümleri denetlemiyor.",
     "releasePage": "Sürüm sayfası",
     "installed": "Kurulu",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "En yeni sürüm",
-    "unsupported": "Bu uygulama kopyası kurulu bir sürümden değil, kaynak koddan çalışıyor; bu yüzden denetlenecek bir sürüm yok. Burada güncelleme almak için GitHub'dan bir sürüm kurun.",
+    "unsupported": "Bu uygulama kopyası kaynak koddan çalışıyor. Burada güncelleme almak için GitHub'dan bir sürüm kurun.",
     "checking": "Denetleniyor…",
     "checkNow": "Şimdi denetle",
-    "checkFailed": "Son denetim sürüm akışına ulaşamadı, bu yüzden en yeni sürüm değişmiş olabilir. Yeniden denemek için Şimdi denetle düğmesine basın. Yine başarısız olursa internet bağlantınızı kontrol edin ya da en yeni sürümü buradan indirin:",
+    "checkFailed": "Son denetim sürüm akışına ulaşamadı. Yine başarısız olursa internet bağlantınızı kontrol edin ya da en yeni sürümü buradan indirin:",
     "install": "İndir ve kur",
     "downloadAria": "İndir",
     "downloading": "{{version}} indiriliyor… %{{percent}}",
@@ -339,7 +323,7 @@
     "noNotes": "Sürüm notu yok.",
     "autoCheck": "Güncellemeleri başlangıçta ve altı saatte bir denetle",
     "prereleases": "Ön sürümleri dahil et (0.3.0-beta.1 gibi)",
-    "note": "İndir ve kur'a basana kadar hiçbir şey indirilmez ya da kurulmaz. Her indirme önce sürümün meta verisindeki sha512 ile doğrulanır.",
+    "note": "İndir ve kur'a basana kadar hiçbir şey indirilmez ya da kurulmaz.",
     "notChecked": "Henüz denetlenmedi",
     "none": "Daha yeni yok (denetlendi {{when}})",
     "unknown": "Bilinmiyor (denetlendi {{when}})",
@@ -355,13 +339,12 @@
       "download": "İndir"
     },
     "download": "İndir",
-    "byHand": "Bu kopya güncellemeleri kendisi kuramaz: açılmamış bir klasörden ya da uygulamanın yazamadığı bir klasörden çalışıyor. Yeni sürümü indirin ve bu kopyanın üzerine kurun. Sürüm sayfasında her paket var."
+    "byHand": "Bu kopya güncellemeleri kendisi kuramaz. Yeni sürümü indirin ve bu kopyanın üzerine kurun.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> ayarlı ya da <code>AGENT_BOARD_UPDATE_FEED</code> olmadan çalışan bir test veya geliştirme panosu."
   },
   "skills": {
     "install": "Skill'i kur",
     "update": "Skill'i güncelle",
-    "installedBoard": "Pano skill'i kuruldu: <time>{{at}}</time>",
-    "installedReview": "İnceleme skill'leri kuruldu: <time>{{at}}</time>",
     "installedBoardAria": "Pano skill'i kuruldu",
     "installedReviewAria": "İnceleme skill'leri kuruldu",
     "installedFiles": "Kurulan dosyalar",
@@ -381,7 +364,7 @@
       "outdated": "eski",
       "missing": "eksik"
     },
-    "intro": "<code>/todo-review</code> To do ticket'larını devre kadar yürütür, <code>/review-queue</code> PR kuyruğunu inceler; ikisi de bu ajanlara devreder. <code>/feature-review</code> ise her değişiklikte çalıştırdıkları incelemedir. Tek satır üçünü de ajanlarıyla birlikte <code>~/.claude</code> içine kurar (Claude Code; OpenCode da skill'lerini okur), aynı adlı dosyaların üzerine yazar. <code>/golden-rules</code>'u da içerir: arayüzleri yaparken ve incelerken uydukları kurallar.",
+    "intro": "<code>/todo-review</code> To do ticket'larını devre kadar yürütür, <code>/review-queue</code> PR kuyruğunu inceler; ikisi de bu ajanlara devreder.",
     "placeholderNote": "Bir satır kopyalanana kadar <code>{{placeholder}}</code> taşır: pano o zaman bu sayfadaki her kurulum satırı için yaklaşık on dakika geçerli bir indirme token'ı üretir.",
     "filesInstalled_one": "Kurduğu {{count}} dosya",
     "filesInstalled_other": "Kurduğu {{count}} dosya",
@@ -401,13 +384,11 @@
       "unreachable": "Klasör okunamıyor"
     },
     "onMachine": "Bu makinede",
-    "globalText": "Panonun çalıştığı makinedeki <code>~/.claude</code> kopyası; Claude Code, kendi kopyası olmayan her repoda bunu kullanır. Yukarıdaki satır onu günceller.",
-    "globalHomeText": "Panonun çalıştığı makinede <code>~/.claude</code> yerine <code>CLAUDE_HOME</code>'un gösterdiği klasördeki kopya. Yukarıdaki satır <code>~/.claude</code> içine kurar: bu kopyanın dosyaları o klasöre kuran kendi satırı vardır.",
+    "globalText": "Panonun çalıştığı makinedeki <code>~/.claude</code> kopyası; Claude Code, kendi kopyası olmayan her repoda bunu kullanır.",
+    "globalHomeText": "Panonun çalıştığı makinede <code>~/.claude</code> yerine <code>CLAUDE_HOME</code>'un gösterdiği klasördeki kopya.",
     "claudeOnMachine": "Bu makinedeki ~/.claude",
-    "noneGlobal": "İnceleme skill'leri henüz burada kurulu değil: yukarıdaki satır onları kurar.",
-    "noneHome": "İnceleme skill'leri henüz burada kurulu değil: bu satır onları kurar.",
     "inRepos": "Repolarında",
-    "reposText": "Bir repo kendi <code>.claude</code> klasöründe kendi kopyasını taşıyabilir; Claude Code orada <code>~/.claude</code> içindekinin yerine onu kullanır. Eski bir kopyanın, bu dosyaları o reponun <code>.claude</code> klasörüne kuran bir satırı vardır; aynı adlı dosyaların üzerine yazar, kalanlara dokunmaz.",
+    "reposText": "Bir repo kendi <code>.claude</code> klasöründe kendi kopyasını taşıyabilir; Claude Code orada <code>~/.claude</code> içindekinin yerine onu kullanır.",
     "noReposProject": "Bu projede henüz repo yok.",
     "noReposBoard": "Panoda henüz repo yok.",
     "repoLabel": "{{project}} içinde {{repo}}",
@@ -415,13 +396,12 @@
     "differ_one": "{{total}} dosyadan {{count}} tanesi farklı ya da eksik",
     "differ_other": "{{total}} dosyadan {{count}} tanesi farklı ya da eksik",
     "notUpToDate": "Güncel olmayan dosyalar",
-    "installedAll": "Beceriler <time>{{at}}</time> itibarıyla kuruldu",
-    "installedAllAria": "Beceriler kuruldu",
-    "failedAll": "Beceriler kurulamadı (HTTP {{status}})",
-    "failedAllAria": "Beceriler kurulamadı"
+    "installedAllAria": "Skill'ler kuruldu",
+    "failedAll": "Skill'ler kurulamadı (HTTP {{status}})",
+    "failedAllAria": "Skill'ler kurulamadı"
   },
   "skillDiff": {
-    "description": "Kurulum satırının neyi değiştireceği: - ile işaretli satırlar kurulu kopyadadır ve gider, + ile işaretli satırlar panonun sunduğu kopyadan gelir. Satır sonları hariç.",
+    "description": "Kurulum satırının neyi değiştireceği: - ile işaretli satırlar kurulu kopyadadır ve gider, + ile işaretli satırlar panonun sunduğu kopyadan gelir.",
     "unreadable": "Kurulu kopya metin olarak okunamıyor ({{reason}}): <code>{{path}}</code>",
     "noChanges": "Değişiklik yok: kurulu kopya panonunkiyle güncel.",
     "changes": "Değişiklikler"
@@ -437,7 +417,7 @@
       "breaks": {
         "git": "ticket branch'i ile commit durumu, merge denetimleri ve temizlik",
         "gh": "PR kuyruğu, CI durumu ve PR ticket'ları",
-        "claude": "panonun kendi rapor üretimi (Raporlar → Üret)",
+        "claude": "panonun kendi rapor üretimi (Günlük → claude ile üret)",
         "node": "yönetilen preview'lar",
         "pnpm": "yönetilen preview'lar",
         "ghTooOld": "panonun gh oturumu denetimi"
@@ -468,18 +448,16 @@
     "saving": "Kaydediliyor…"
   },
   "projectSettings": {
-    "intro": "Bu projenin işleyişi: yeni ticket'ların neyle başladığı, sunduğu etiketler, bir ticket'ın ne zaman durmuş sayıldığı, gösterdiği uyarılar, aşamaları, çalıştırmaları ve sayfalarının gösterdikleri. Ajanlarının talimatları kendi sayfasındadır.",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
     "unsaved": "Kaydedilmemiş değişiklikler.",
-    "noChanges": "Değişiklik yok.",
     "kinds": {
       "title": "Türler",
       "description": "Projenin ne için olduğu. Yazılım türü olmayan bir proje repolarını, PR'larını, CI'ını, preview'larını ve Temizlik'i gizler; repoları ve PR'ları saklanmaya devam eder."
     },
     "phases": {
       "title": "Varsayılan fazlar",
-      "description": "Her yeni ticket'ın sırayla başladığı üst düzey görevler. Oluşturulurken verilen görevler ilkinin altına girer; lane bunlarsız başlar. Ajanlar her birini bitirince işaretler, uymayanları kaldırır ya da yeniden adlandırır. Ticket'ları görevsiz başlatmak için boş bırak.",
+      "description": "Her yeni ticket'ın sırayla başladığı üst düzey görevler. Ticket'ları görevsiz başlatmak için boş bırak.",
       "empty": "Faz yok: yeni ticket'lar görevsiz başlar.",
       "new": "Yeni faz",
       "list": "Varsayılan fazlar",
@@ -489,7 +467,7 @@
     },
     "tags": {
       "title": "Etiket önerileri",
-      "description": "Bir ticket'ın etiketlerinin altında çip olarak sunulan etiketler; ardından ticket'larının zaten taşıdığı etiketler gelir. Ajanlar bunları <code>get_project</code> içinde okur ve yeniden kullanır. Yalnızca kullanımdaki etiketleri sunmak için boş bırak.",
+      "description": "Bir ticket'ın etiketlerinin altında çip olarak sunulan etiketler; ardından ticket'larının zaten taşıdığı etiketler gelir.",
       "empty": "Öneri yok: yalnızca kullanımdaki etiketler sunulur.",
       "new": "Yeni etiket",
       "placeholder": "Etiket ekle",
@@ -498,19 +476,20 @@
     },
     "stall": {
       "title": "Durmuş ticket'lar",
-      "description": "Bir ticket'ın nasıl göründüğünü iki saat belirler. Kira, ajanın heartbeat'inin ya da gönderisinin canlı tuttuğu süredir: on dakika sürer ve açık bir span varken biterse ticket <lost>Bağlantı koptu</lost> görünür: ajan gitmiştir, seni beklemiyor. Açık hiçbir şeyi olmayan ticket, hiçbir ajanın sözü (heartbeat, span, bekleme, devir) ve panonun onda gördüğü hiçbir şey (bir push, PR'ı, preview'ı) bu süre boyunca gelmediyse <stalled>Durmuş</stalled> görünür. Bu ayar o sessizlik eşiğini belirler ve önce o geçerlidir: on dakikadan kısa bir eşik, sessiz bir ticket'ı kira bitmeden işaretler. Kiranın on dakikası sabit kalır.",
+      "description": "Bu süre boyunca hiçbir ajan bir şey söylemezse ticket takılmış sayılır. Bir adımın ortasında duran ajan, burada ne yazarsa yazsın, on dakika sonra Bağlantı koptu olarak görünür.",
       "label": "Durma süresi (dakika)",
       "invalid": "{{min}} ile {{max}} arasında bir tam sayı."
     },
     "waitingLong": {
       "title": "Çok uzun süredir bekliyor",
-      "description": "Seni bekliyor, bir inceleme aşamasında ya da To do'da bu gün sayısından uzun süredir duran ticket'ları, en eskisi önce, ne kadar beklediğiyle ve özetinin son satırıyla listeler. To do'da Bug ya da Security etiketli bir ticket, bu ayar ne olursa olsun bir gün sonra listelenir.",
+      "description": "İncelemede veya To do'da bundan uzun bekleyen ticket “Seni bekliyor” kartında listelenir. To do'daki hata ve güvenlik ticket'ları bir gün sonra listelenir.",
       "label": "Şu kadar gün sonra listelenir (gün)"
     },
     "folders": {
       "title": "Klasörler",
-      "description": "Bu projenin işinin tutulduğu düz klasörler: bu makinedeki dosyalar, git olmadan. Bir kart, üzerinde çalıştığı klasörü adıyla belirtir; ajanlar bu listeyi get_project ile okur ve kendi kartlarının adını verdiği klasörde, yoksa ilkinde çalışır. Bir yazılım türü olan proje bunun yerine depolarını tutar.",
-      "empty": "Henüz klasör yok: siz bir tane ekleyene kadar ajanlar işlerini projenin yönetilen çalışma klasöründe tutar.",
+      "description": "Bu makinede, projenin işinin tutulduğu düz klasörler; git yoktur. Ajan, ticket'ının belirttiği klasörde, yoksa ilkinde çalışır.",
+      "empty": "Henüz klasör yok. Sen bir tane ekleyene kadar ajanlar bu projenin dosyalarını burada tutar:",
+      "copyPath": "Yolu kopyala",
       "add": "Klasör ekle",
       "name": "Ad",
       "namePlaceholder": "Masters",
@@ -521,7 +500,7 @@
       "delete": "Kaldır",
       "deleteFolder": "{{name}} klasörünü kaldır",
       "deleteTitle": "{{name}} klasörü kaldırılsın mı?",
-      "deleteDescription": "Listeden çıkar. Adını veren kartlar artık onu anmaz. İçindeki dosyalar olduğu yerde kalır.",
+      "deleteDescription": "Listeden çıkar. Adını veren ticket'lar artık onu anmaz. İçindeki dosyalar olduğu yerde kalır.",
       "cancel": "İptal",
       "removed": "Kaldırıldı"
     }
@@ -540,11 +519,12 @@
       "life": "Süren hedefler"
     },
     "archiveTip": "Lane'leriyle birlikte panodan kaldır; {{board}} üzerindeki Arşivlenen sekmesi onu geri getirir",
-    "stagesDescription": "{{board}} sütunları, soldan sağa. Türü panonun kuralları belirler (üstlenme, reddetme, lane ilerlemesi); ajanlar her aşamanın anahtarını, adını ve türünü görür. Yeniden adlandırma anahtarı korur."
+    "stagesDescription": "{{board}} sütunları, soldan sağa. Tür, bir aşamanın ne anlama geldiğini panoya söyler: seni bekliyor, incelemede, bitti."
   },
   "kinds": {
     "legend": "Projenin ne için olduğu",
     "hint": "Yazılım; repoları, branch'leri, PR'ları, CI'ı, preview'ları ve Temizlik'i ekler. Diğer türler işlerini git dışında tutar: pano kullandıklarını gösterir.",
+    "pickOne": "En az birini seç.",
     "label": {
       "software": "Yazılım",
       "music": "Müzik",
@@ -559,8 +539,7 @@
     },
     "principal": {
       "legend": "Ana tür",
-      "hint": "Öncü tür: sunduğu iş akışları projenin varsayılanlarıdır. Yazılım olmayan öncü bir türün varsayılanlarına diğer türlerinin adımları eklenir; yazılım öncü türünün varsayılanı Standard olarak kalır.",
-      "radio": "Öncü"
+      "hint": "Öncü tür: sunduğu iş akışları projenin varsayılanlarıdır. Yazılım olmayan öncü bir türün varsayılanlarına diğer türlerinin adımları eklenir; yazılım öncü türünün varsayılanı Standard olarak kalır."
     }
   },
   "lists": {
@@ -585,11 +564,9 @@
   },
   "stagesEditor": {
     "title": "Aşamalar",
-    "description": "Özellik panosunun sütunları, soldan sağa. Panonun kuralları türe göre işler (üstlenme, reddetme, lane ilerlemesi); ajanlar her aşamanın anahtarını, adını ve türünü görür. Yeniden adlandırma anahtarı korur.",
+    "description": "Özellik panosunun sütunları, soldan sağa. Tür, bir aşamanın ne anlama geldiğini panoya söyler: seni bekliyor, incelemede, bitti.",
     "moveEarlier": "{{name}} aşamasını öne al",
     "moveLater": "{{name}} aşamasını geri al",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} ticket",
     "newPlaceholder": "Yeni aşama, ör. QA",
     "add": "Aşama ekle",
     "moveAnyway": "Yine de taşı",
@@ -627,6 +604,7 @@
     },
     "colour": "Renk",
     "stageName": "Aşama adı",
+    "kindName": "Tür",
     "firstActive": "İlk aktif aşama ({{name}})",
     "firstActiveNone": "İlk aktif aşama (yok)",
     "workStarts": "İş şurada başlar",
@@ -638,19 +616,19 @@
     "holdsNone": "İçinde ticket yok.",
     "moveTo": "Şuraya taşı…",
     "cancel": "İptal",
-    "deleteConfirm": "Sil"
+    "deleteConfirm": "Sil",
+    "keyTip": "Ajanlar buna {{key}} der"
   },
   "runsSettings": {
     "title": "Çalıştırmalar",
-    "description": "Panonun bir ticket'ın her repodaki worktree'sinden, ticket'ın Çalıştırmalar kartından ya da bir ajan isteyince başlattıkları: bir <strong>preview</strong> bir portta yanıt verir ve açılacak bir bağlantı alır, bir <strong>job</strong> bağlantısız bir arka plan worker'ıdır. Her biri worktree'de önce kurulumunu (yalnızca lockfile değiştiyse), sonra derlemesini, sonra başlatma komutunu çalıştırır. Ajanlar bunları başlatıp durdurur, ekleyip değiştirip silebilir de: her değişiklik projenin etkinliğinde ajanın adıyla görünür.",
+    "description": "Panonun bir ticket için başlatabildikleri: <strong>önizleme</strong> açılacak bir bağlantı alır, <strong>iş</strong> arka planda çalışır.",
     "noRepos": "Projede henüz repo yok.",
     "removed": "Kaldırıldı",
     "groupLabel": "{{name}} çalıştırmaları",
     "add": "Çalıştırma ekle",
-    "none": "Çalıştırma yok: bu repodaki ticket'ların başlatacağı bir şey yok.",
+    "none": "Çalıştırma yok.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "port {{port}} · sağlık {{path}}",
     "portAuto": "otomatik",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
@@ -684,11 +662,15 @@
     "addVar": "Değişken ekle",
     "copyData": "Önce canlı panonun verisini data/preview içine kopyala (DATA_DIR olarak)",
     "save": "Kaydet",
-    "saving": "Kaydediliyor…"
+    "saving": "Kaydediliyor…",
+    "healthPathTip": "Pano, preview'un çalıştığını görmek için bu yolu açar.",
+    "variables": "Değişkenler",
+    "withData": "Canlı verinin bir kopyasıyla",
+    "fixedPort": "port {{port}}"
   },
   "layoutEditor": {
     "title": "Düzen",
-    "description": "Bu projede neyin nerede görüneceği: menüsünün sayfaları, Genel bakış'ın kartları (ve Ana sayfadaki bloğunun kartları) ve ticket sayfasının bölümleri. Gizlemek için bir kutucuğu kapat, taşımak için sürükle ya da oklarını kullan; ticket bölümünü diğer sütuna taşıyabilirsin. Gizli bir sayfa bağlantısıyla yine açılır. <lock/> Kilitliler taşınır ama hep görünür.",
+    "description": "Gizlemek için bir kutucuğu kapat, taşımak için sürükle ya da oklarını kullan; ticket bölümünü diğer sütuna taşıyabilirsin. Gizli bir sayfa bağlantısıyla yine açılır. <lock/> Kilitliler taşınır ama hep görünür.",
     "area": {
       "nav": "Proje menüsü",
       "overview": "Genel bakış kartları",
@@ -708,7 +690,6 @@
     "hiddenCount_one": "{{count}} gizli.",
     "hiddenCount_other": "{{count}} gizli.",
     "reset": "Varsayılana dön",
-    "shown": "{{total}} içinden {{shown}} görünüyor",
     "dropHere": "Buraya bırak",
     "empty": "Boş: bölümleri buraya sürükle",
     "moveUp": "Yukarı taşı",
@@ -783,6 +764,7 @@
     "moves": "PR'ları, ticket'ları ve inceleme sonuçları onunla taşınır.",
     "path": "Repo yolu",
     "pathPlaceholder": "/home/you/code/… ya da C:\\code\\…",
+    "pickCheckout": "Projenin ana klasörünü seç: içinde .git klasörü olanı.",
     "name": "Ad",
     "namePlaceholder": "GitHub'dan ya da klasörden",
     "baseBranch": "Ana branch",
@@ -843,26 +825,23 @@
     "reverted": "Proje talimatları geri alındı",
     "historyTitle": "Talimat geçmişi",
     "historyDescription": "Senin ya da bir orchestrator'ın yaptığı her değişiklik, öncesindeki metinle birlikte. Orchestrator değişikliği hemen uygulanır ve incelemeni bekler.",
-    "noChanges": "Henüz değişiklik yok.",
     "changeBy": "Değişikliği yapan: {{name}}",
     "aRevert": "bir geri alma",
     "revertedBy": "{{name}} geri aldı, {{when}}",
     "reviewedBy": "{{name}} inceledi, {{when}}",
     "hideChange": "Değişikliği gizle",
     "showChange": "Değişikliği göster",
+    "changedMeanwhile": "Sen düzenlerken bu metin değişti. Kaydedersen yenisinin yerine seninki geçer.",
     "reviewed": "İncelendi",
     "revertTip": "Talimatları bu değişiklikten önceki hâline döndür",
     "revertBlocked": "Talimatlar o zamandan beri yine değişti: önce sonraki değişikliği geri al",
     "revert": "Geri al",
     "diffLabel": "Talimatlarda ne değişti",
     "pageTitle": "Talimatlar",
-    "pageDescription": "Her ajanın burada çalışmadan önce okuduğu metin. Her değişiklik aşağıda saklanır.",
-    "reposLine": "Repolar: <goto>Repolar sayfası</goto>. Projeyi yeniden adlandırmak ya da silmek için: proje menüsü → Projeleri yönet.",
+    "pageDescription": "Her ajanın burada çalışmadan önce okuduğu metin.",
     "sectionLabel": "Proje talimatları",
-    "edit": "düzenle",
+    "edit": "Düzenle",
     "placeholder": "Repoların nasıl çalıştırılacağı, uyulacak kurallar, asla yapılmaması gerekenler.",
-    "unsavedHint": "Kaydedilmemiş değişiklikler. Ctrl/⌘+Enter kaydeder.",
-    "noChangesHint": "Değişiklik yok.",
     "cancel": "İptal",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
@@ -871,17 +850,16 @@
     "discardTitle": "Değişikliklerin atılsın mı?",
     "discardDescription": "Proje talimatlarında kaydedilmemiş değişiklikler var. Ajanlar kayıtlı olanları okumaya devam eder.",
     "keepEditing": "Düzenlemeye devam et",
-    "discard": "At"
+    "discard": "At",
+    "saveHint": "Ctrl/⌘+Enter kaydeder."
   },
   "repositories": {
     "title": "Repolar",
-    "description": "Bu projenin okuduğu checkout'lar.",
     "new": "Yeni repo",
-    "baseLine": "ana {{branch}} · <path>{{path}}</path>",
     "empty": "Bu projede henüz repo yok. Birini ekle: yerel bir git checkout'unun yolu."
   },
   "folders": {
-    "software": "Bu projenin Yazılım türü var, bu yüzden işi klasörler yerine depolarda tutulur."
+    "software": "Bu projenin Yazılım türü var, bu yüzden işi klasörler yerine repolarda tutulur."
   },
   "reports": {
     "status": {
@@ -917,7 +895,7 @@
   },
   "daily": {
     "title": "Günlük",
-    "subtitle": "Dönemin raporu ve saat saat yapılanlar.",
+    "loadError": "Bu gün yüklenemedi: {{error}}",
     "previousDay": "Önceki gün",
     "nextDay": "Sonraki gün",
     "opening": "Günlük açılıyor…"
@@ -928,8 +906,8 @@
     "notifyTitleMissing": "{{project}}: rapor eksik",
     "notifyBodyDaily": "{{label}} için günlük rapor: son saat {{time}}.",
     "notifyBodyWeekly": "{{label}} için haftalık rapor: son saat {{time}}.",
-    "missing": ": rapor eksik, vardiya {{time}} anında bitti",
-    "due": ": rapor teslimine {{left}} var, saat {{time}}",
+    "missing": ": rapor eksik",
+    "due": ": rapor teslimine {{left}} var",
     "leftMinutes": "{{count}} dk",
     "leftHours": "{{hours}} sa",
     "leftHoursMinutes": "{{hours}} sa {{minutes}} dk",
@@ -947,7 +925,6 @@
     "contributors_one": "{{count}} katılımcıdan",
     "contributors_other": "{{count}} katılımcıdan",
     "contributorsTitle": "Katılımcılar",
-    "by": "yapan: {{names}}",
     "openAll": "Tümünü aç",
     "closeAll": "Tümünü kapat",
     "openReview": "İnceleme sonucunu aç",
@@ -1005,30 +982,24 @@
   },
   "reportCalendar": {
     "region": "Rapor takvimi",
-    "counts": "{{done}} bitti · {{missing}} eksik",
     "openMissing": "{{period}} dönemini aç, en yakın eksik rapor",
-    "nothingMissing": "Eksik yok",
     "nextMissing": "Sıradaki eksik",
     "dayLabel": "{{day}}: {{status}}"
   },
   "reportCard": {
     "region": "Rapor",
     "title": "Rapor",
-    "off": "Bu proje için raporlar kapalı.",
     "notAsked": "{{date}} için rapor istenmiyor.",
     "due": "son {{date}}",
-    "replace": "değiştir",
-    "post": "raporu gönder",
-    "versions_one": "{{count}} sürüm",
-    "versions_other": "{{count}} sürüm",
+    "replace": "Değiştir",
+    "post": "Raporu gönder",
     "version": "sürüm {{n}}",
-    "none": "{{label}} için henüz rapor yok.",
     "history": "Geçmiş ({{count}})",
     "earlier": "Önceki sürümler",
     "forLabel": "Rapor: {{label}}",
     "placeholderFile": "Rapor dosyasını ekle; hakkında bir satır isteğe bağlı.",
     "placeholderText": "Rapor, prompt'un istediği gibi. Eklemek için dosyaları yapıştır ya da bırak.",
-    "attach": "ekle",
+    "attach": "Ekle",
     "cancel": "İptal",
     "attachFirst": "Önce rapor dosyasını ekle",
     "posting": "Gönderiliyor…",
@@ -1057,18 +1028,15 @@
     "formatText": "Metin",
     "formatFile": "Dosya (ör. PDF)",
     "prompt": "Prompt",
-    "promptKindFile": "dosya",
-    "promptKindText": "metin",
-    "edit": "düzenle",
+    "edit": "Düzenle",
     "clickToEdit": "Düzenlemek için tıkla",
-    "noPrompt": "Henüz rapor prompt'u yok. Raporun neyi nasıl içermesi gerektiğini, kısa metin mi dosya mı olduğunu yazmak için tıkla.",
+    "noPrompt": "Henüz rapor prompt'u yok. Raporun neyi içermesi gerektiğini yazmak için tıkla.",
     "promptLabel": "Rapor prompt'u",
-    "promptPlaceholder": "Raporun ne söylemesi gerektiği ve nasıl: kim okuyor, üslup, neyin vurgulanacağı, kısa metin mi PDF mi.",
+    "promptPlaceholder": "Raporun ne söylemesi gerektiği ve nasıl.",
     "as": "Biçim",
     "cancel": "İptal",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
-    "sections": "Üretilen raporun bölümleri şunlardır, bu sırayla: {{headings}}.",
     "noHeadings": "Başlık yok: üretilen rapor buna göre denetlenmez.",
     "template": "Şablon",
     "theDefault": "varsayılan",
@@ -1098,7 +1066,8 @@
     "showTheChange": "Değişikliği göster",
     "accept": "Kabul et",
     "revert": "Geri al",
-    "laterChange": "{{field}} o zamandan beri yine değişti: önce o değişikliği geri al"
+    "laterChange": "{{field}} o zamandan beri yine değişti: önce o değişikliği geri al",
+    "templateAbout": "Üretilen raporda şablonun başlıkları bu sırayla yer alır."
   },
   "shift": {
     "notWorkday": "iş günü değil",
@@ -1139,7 +1108,6 @@
     "actions": {
       "local": {
         "row": "Branch'i sil",
-        "all": "Uygun tüm yerel branch'leri sil",
         "title_one": "{{count}} yerel branch silinsin mi?",
         "title_other": "{{count}} yerel branch silinsin mi?",
         "confirm_one": "{{count}} yerel branch'i sil",
@@ -1148,7 +1116,6 @@
       },
       "remote": {
         "row": "Origin'den sil",
-        "all": "Origin'deki uygun tüm branch'leri sil",
         "title_one": "Origin'deki {{count}} branch silinsin mi?",
         "title_other": "Origin'deki {{count}} branch silinsin mi?",
         "confirm_one": "Origin'deki {{count}} branch'i sil",
@@ -1157,12 +1124,11 @@
       },
       "worktrees": {
         "row": "Worktree + branch'i kaldır",
-        "all": "Uygun tüm worktree'leri branch'leriyle kaldır",
         "title_one": "{{count}} branch'in worktree'si ve branch kaldırılsın mı?",
         "title_other": "{{count}} branch'in worktree'leri ve branch'ler kaldırılsın mı?",
         "confirm_one": "Worktree'yi kaldır, {{count}} branch'i sil",
         "confirm_other": "Worktree'leri kaldır, {{count}} branch'i sil",
-        "what": "Her worktree klasörü gider (node_modules gibi yok sayılan dosyalar da), sonra yerel branch. İçindeki bir bağlantı bağlantı olarak gider: gösterdiği worktree dışındaki klasör kalır. Origin kendi kopyasını tutar."
+        "what": "Her worktree klasörü, node_modules gibi yok sayılan dosyalarla birlikte gider, sonra yerel dal. Origin kopyasını korur."
       }
     },
     "previewState": {
@@ -1183,7 +1149,6 @@
     },
     "noReasonGiven": "neden belirtilmedi",
     "title": "Temizlik",
-    "intro": "Temizlenecek biten işler, base'ine göre denetlenmiş.",
     "refresh": "Yenile",
     "agentsNote": "Ajanlar base'e ulaşmış yerel branch'leri silebilir (<tool>cleanup_delete</tool>); worktree'leri kaldırmak ve origin'deki branch'leri silmek bu sayfadan senin elinde kalır.",
     "deleteOff": "Silme kapalı: {{reason}}.",
@@ -1211,15 +1176,13 @@
       },
       "kept": {
         "title": "Saklananlar",
-        "hint": "Süren bir ticket'ın ya da açık bir PR'ın, bir base'in, reponun ana branch'inin, ana checkout'un branch'inin ya da origin'in varsayılan branch'inin kullandığı: buradan asla silinmez."
+        "hint": "Hâlâ kullanımda: bir ticket, açık bir PR ya da başka dalların temeli olarak. Buradan asla silinmez."
       },
       "other": {
         "title": "Karşılaştırılacak bir şey yok",
         "hint": "Branch'siz kayıtlı workspace'ler ya da karşılaştırılacak base'i olmayan bir branch."
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace kayıtlı",
-    "workspacesRegistered_other": "{{count}} workspace kayıtlı",
     "previewStop": "preview {{state}}: ticket'tan durdur",
     "notLocal": "yerel değil",
     "worktreeKept": "{{path}}: saklandı, {{reason}}",
@@ -1231,14 +1194,13 @@
       "branch": "Branch",
       "reach": "Durum",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Origin'deki branch"
     },
     "remote": {
       "title": "Origin'de kalan branch'ler",
-      "intro": "Son fetch'e göre; pano birini silmeden önce origin'i yeniden çeker. Her biri, kendi commit'lerine göre ve base'lerin origin'deki kopyalarıyla karşılaştırılarak ya da başı tam bu commit olan merge edilmiş bir PR ile değerlendirilir."
+      "intro": "İşi birleşmiş origin dalları, son fetch'e göre. Pano birini silmeden önce yeniden bakar."
     },
-    "prMerged": "PR #{{number}} bu commit'te merge edildi",
+    "prMerged": "PR #{{number}} merge edildi",
     "prWasMerged": "PR #{{number}} bu commit'te merge edilmişti",
     "untracked": {
       "title": "Takipsiz worktree'ler",
@@ -1247,8 +1209,7 @@
     "detached": "ayrık {{sha}}",
     "uploads": {
       "title": "Bağlanmamış yüklemeler",
-      "intro": "Bir günden önce yüklenmiş ve panoda hiçbir şeyin kullanmadığı dosyalar: oluşturulmadan kapatılan bir Yeni ticket penceresi, göndermeden önce bir gönderiden çıkarılan dosya. Pano bunları her saat siler; bir günden yeni dosyalara dokunulmaz.",
-      "introRecent": "Bir günden önce yüklenmiş ve panoda hiçbir şeyin kullanmadığı dosyalar: oluşturulmadan kapatılan bir Yeni ticket penceresi, göndermeden önce bir gönderiden çıkarılan dosya. Pano bunları her saat siler; bir günden yeni dosyalara dokunulmaz (şu an {{recent}}).",
+      "intro": "Panoda hiçbir şeyin kullanmadığı dosyalar, örneğin göndermeden önce gönderiden çıkarılan biri. Pano bunları yüklendikten bir gün sonra siler.",
       "summary_one": "{{count}} dosya, {{size}}",
       "summary_other": "{{count}} dosya, {{size}}",
       "deleteNow": "Şimdi sil",
@@ -1268,7 +1229,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "preview'ını durdurur ({{state}})",
     "stopsServer": "bu worktree'den çalışıyorsa :{{port}} üzerindeki sunucuyu durdurur",
-    "confirmChecked": "Her biri gitmeden hemen önce yeniden denetlenir, bir şey değiştiyse saklanır; hiçbir şey zorlanmaz. Geri yükleme komutları sonrasında gösterilir.",
+    "confirmChecked": "Geri yükleme komutları sonrasında gösterilir.",
     "toDelete": "Silinecek",
     "toDeleteEdited": "Silinecek, düzenlenmiş",
     "editedOnTheWay": "Girerken düzenlenmiş: bu commit'ler base'ten farklı, ama merge etmek hiçbir şey eklemez",
@@ -1313,7 +1274,6 @@
     },
     "page": {
       "title": "Galeri",
-      "intro": "Projenin ticket'larındaki tüm dosyalar.",
       "filters": "Filtreler",
       "fileType": "Dosya türü",
       "from": "Başlangıç",
@@ -1338,16 +1298,12 @@
       "copy": "Görseli kopyala"
     },
     "attachments": {
-      "notesOn": "Notlar: {{name}}",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "Notlar: {{name}}"
     },
     "grid": {
       "open": "Aç: {{name}}",
       "inLaneTip": "Lane {{lane}} içinde",
       "inLane": "lane {{lane}} içinde",
-      "openTicket": "Ticket'ı aç",
-      "replyTip": "Birlikte geldiği yanıt",
-      "postTip": "Birlikte geldiği gönderi",
       "openThread": "Konuşmayı aç"
     },
     "pending": {
@@ -1370,13 +1326,13 @@
       "loadFailed": "Bu dosya yüklenemedi.",
       "empty": "(boş dosya)",
       "cut": "İlk {{limit}} karakter gösteriliyor. Gerisi için dosyayı indir."
-    }
+    },
+    "dropOnPage": "Gönderine eklemek için bırak"
   },
   "annotate": {
     "cannotDraw": "bu tarayıcı görseli çizemiyor",
     "couldNotSave": "görsel kaydedilemedi",
     "title": "Görseli işaretle",
-    "description": "{{name}}: üzerine çiz ve her işaretin ne anlama geldiğini yaz. Görsel burada göründüğü gibi eklenir, notlar da onunla gider.",
     "toolbar": "Çizim araçları",
     "tool": {
       "select": {
@@ -1444,7 +1400,8 @@
       "title": "Yamalar farklı, ama branch'i merge etmek base'te hiçbir şeyi değiştirmez. Silmek güvenli."
     },
     "unique": {
-      "label": "özgün iş",
+      "label_one": "{{count}} commit <branch>{{into}}</branch> içinde yok",
+      "label_other": "{{count}} commit <branch>{{into}}</branch> içinde yok",
       "title": "Branch'te base'in henüz sahip olmadığı değişiklikler var. Sakla."
     }
   },
@@ -1470,10 +1427,11 @@
     "stopAllTip": "Ticket'ın derlenen ya da çalışan her çalıştırmasını durdur",
     "stopAll": "Tümünü durdur",
     "inUse": "Panoda {{limit}} çalıştırmadan {{inUse}} tanesi sürüyor",
-    "primary": "birincil",
     "workspaceTip": "workspace {{name}}, {{path}} içinde",
     "workspaceTipNoPath": "workspace {{name}}",
-    "noRuns": "Çalıştırma yok: insan bunları projenin ayarlarında ekler.",
+    "noRuns": "Henüz çalıştırma yok: <settings>projenin ayarlarından</settings> ekle.",
+    "noWorktree": "Henüz başlatılacak bir şey yok",
+    "badWorktree": "Worktree kullanılamıyor: {{reason}}.",
     "orphaned": "Artık bu ticket'ta değil",
     "orphanedHint": "durdurulabilir, buradan yeniden başlatılamaz",
     "alsoRunning": "Ayrıca çalışıyor",
@@ -1492,10 +1450,11 @@
     "cannotStart": "Başlatılamıyor: {{reason}}",
     "onPort": ":{{port}} üzerinde",
     "runningPlain": "Çalışıyor",
-    "since": ", {{time}} beri",
+    "since": ", {{since}}",
     "buildLog": "derleme günlüğü",
     "runLog": "çalıştırma günlüğü",
-    "logAria": "{{name}} günlüğü"
+    "logAria": "{{name}} günlüğü",
+    "noWorktreeTip": "Hiçbir ajan bu ticket için bir worktree, yani kodun kendi kopyasını eklemedi."
   },
   "previews": {
     "step": {
@@ -1506,36 +1465,27 @@
     },
     "group": {
       "running": "Çalışıyor",
-      "runningHint": "Panonun derleyip çalıştırdığı ya da bu makinede yanıt veren bir bağlantı.",
-      "stopped": "Çalışmıyor",
-      "stoppedHint": "Durmuş, başarısız, yanıt vermeyen bir bağlantı ya da panonun denetlemediği, bu makine dışındaki bir bağlantı."
+      "stopped": "Çalışmıyor"
     },
-    "subtitle": "Çalışsın çalışmasın tüm preview'lar.",
-    "empty": "Henüz preview yok. Bir ajan bir ticket'ın workspace'ine preview bağlantısı kaydedince ya da pano worktree'sinden birini çalıştırınca burada görünür.",
+    "empty": "Henüz preview yok. Siz ya da bir ajan bir ticket'ta başlatınca burada görünür.",
     "noneIn": "{{name}} içinde preview yok.",
     "showAll": "Tüm aşamaları göster",
     "allStages": "Tüm aşamalar",
     "stage": "Aşama",
-    "stageTip": "Bu aşamadaki ticket'ların preview'larını gösterir",
     "nothingToStop": "Durdurulacak bir şey yok",
     "couldNotStop_one": "{{count}} durdurulamadı: {{list}}",
     "couldNotStop_other": "{{count}} durdurulamadı: {{list}}",
     "stoppedCount_one": "{{count}} durduruldu",
     "stoppedCount_other": "{{count}} durduruldu",
-    "barTip": "Panonun tüm projelerde derlediği ya da çalıştırdığı preview'lar ve aynı anda en fazla kaç tane çalıştırdığı",
-    "bar": "Panonun çalıştırdığı preview'lar: <strong>{{limit}} içinden {{inUse}} kullanımda</strong> <muted>(tüm pano)</muted>",
+    "barTip": "Panonun çalıştırdığı preview'lar, tüm projelerden",
+    "bar": "{{limit}} içinden {{inUse}} kullanımda",
     "stopAllTitle": "Bu projenin çalışan tüm preview'ları durdurulsun mu?",
-    "stopAllDescription": "Panonun çalıştırdığı preview'lar durur ve portlarını boşaltır. Bağlantılar, pano sunucularının workspace'in worktree'sinden çalıştığını anlayabildiğinde durur; diğerleri çalışmaya devam eder ve bildirim nedenini söyler. Bağlantılar sayfada kalır.",
+    "stopAllDescription": "Panonun durduramadığı bir sunucunun bağlantısı çalışmaya devam eder.",
     "keepThem": "Sakla",
     "uncheckedLink": "Pano yalnızca bu makinedeki bağlantıları denetler",
-    "throughBoard": "Pano üzerinden:",
-    "openThrough": "Pano üzerinden aç",
     "linkNotStopped": "Pano bunu durdurmaz: {{reason}}",
     "stoppedStillListening": "Durduruldu, ama :{{port}} üzerinde hâlâ bir şey dinliyor",
-    "stopLinkTip": "Bu bağlantının arkasındaki sunucuyu durdur (workspace'in worktree'sinden çalışır) ve portunu boşalt",
-    "startTip": "Bu worktree'yi derle ve canlı verinin yeni bir kopyasıyla boş bir portta çalıştır",
-    "stopTip": "Preview'ı durdur ve portunu boşalt",
-    "restartTip": "Durdur, yeniden derle ve verinin yeni bir kopyasıyla başlat",
+    "stopLinkTip": "Bu bağlantının arkasındaki sunucuyu durdur",
     "answered": "{{time}} anında HTTP {{status}} ile yanıt verdi",
     "notRunning": "Çalışmıyor",
     "noAnswer": "{{time}} anında yanıt yok",
@@ -1544,13 +1494,8 @@
     "checkingTitle": "Yanıt verip vermediği denetleniyor",
     "fullLog": "tam günlük",
     "log": "günlük",
-    "serverLog": "sunucu günlüğü",
     "building": "Derleniyor…",
     "buildingStep": "Derleniyor… {{step}}",
-    "startingOn": ":{{port}} üzerinde başlatılıyor…",
-    "startingOnStep": ":{{port}} üzerinde başlatılıyor… {{step}}",
-    "runBy": "Pano :{{port}} üzerinde çalıştırıyor",
-    "runBySince": "Pano :{{port}} üzerinde çalıştırıyor, {{time}} beri",
     "failed": "Başarısız: {{reason}}",
     "stoppedReason": "Durduruldu: {{reason}}",
     "stopAllRuns": "Tümünü durdur"
@@ -1649,7 +1594,6 @@
     "dialogTitle": "Çalıştırma raporu: {{label}}",
     "dialogTitleEmpty": "Çalıştırma raporu",
     "round": "tur {{round}}",
-    "difficultyShort": "zorluk {{n}}/5",
     "cycle": "döngü {{cycle}}",
     "unverified": "Doğrulanmadı"
   },
@@ -1657,7 +1601,7 @@
     "unknown": "Bilinmiyor",
     "requested": "istendi",
     "requestedAbout": "“istendi” hakkında",
-    "requestedInfo": "Çalıştırıcı ya da ajan modeli, çabayı veya CLI'ı belirtti. Pano bunu CLI'ın kendi kaydından okumadı.",
+    "requestedInfo": "Ajanın ya da çalıştırıcısının bildirdiği. Pano bunu doğrulamadı.",
     "ranOn": "Çalıştırıldığı",
     "runOn": "Çalıştırıldığı"
   },
@@ -1669,53 +1613,44 @@
     "added": "Eklendi: {{names}}",
     "defaults": {
       "title": "Varsayılan ajanlar",
-      "files": "Maker işin dosyalarını projenin klasöründe üretir ve ticket'a ekler; insan onları onaylar ya da ticket'ı geri gönderir. Sonra düzenle. Bu projede çalışan bir ajan, panonun adresinde <code>{{path}}</code> yoluna bağlanır (Ajan bağla sayfasındakiyle aynı MCP, bu projenin metni ve araçlarıyla).",
-      "software": "Derleme ve inceleme döngüsü: <strong>spec</strong> kabul ölçütlerini yazar, <strong>builder</strong> kodu yazar, <strong>runner</strong> onu inceler ve incelemenin fazları (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) onu kırmaya çalışır; bulgular builder'a geri döner. Sonra <strong>intent</strong> sonucu insanın kendi sözleriyle karşılaştırır. Her biri kendi talimatları ve orchestrator'ın devrederken kullandığı notlarla gelir. Sonra hepsini düzenleyebilirsin.",
+      "files": "Maker işin dosyalarını projenin klasöründe üretir ve ticket'a ekler; insan onları onaylar ya da ticket'ı geri gönderir. Bu projede çalışan bir ajan, panonun adresinde <code>{{path}}</code> yoluna bağlanır.",
+      "software": "Spec'i yazar, değişikliği yapar, inceler ve söylediklerinle karşılaştırırlar. Onları çalıştıran skill'ler Ajan bağla sayfasında kurulur.",
       "addAll": "Varsayılan ajanları ekle",
-      "addNames": "Ekle: {{names}}",
-      "allAdded": "Hepsi eklendi",
-      "skills": "Bu döngüyü yürüten skill'ler ve ajanın MCP bağlantısı <goto>Ajan bağla</goto> sayfasında kurulur."
+      "addNames": "Ekle: {{names}}"
     },
-    "noReserved": "ona ayrılmış ticket yok",
     "remove": "{{name}} ajanını kaldır",
     "removeTitle": "{{name}} kaldırılsın mı?",
     "removeReserved_one": "Ona ayrılmış {{count}} ticket ortak olur ve atanmamış kalır.",
     "removeReserved_other": "Ona ayrılmış {{count}} ticket ortak olur ve atanmamış kalır.",
-    "removeKept": "Daha önce gönderdikleri adını taşımaya devam eder.",
+    "removeKept": "Talimatları da onunla silinir. Paylaştıkları kalır.",
     "keep": "Sakla",
     "removeAction": "Kaldır",
     "instructions": "Talimatlar",
-    "instructionsHint": "ajanın çalışma ilkeleri",
     "delegate": "Ne zaman devredilir",
-    "delegateHint": "orchestrator'ın karar verirken dayandığı",
     "delegateEmpty": "Henüz devretme notu yok: orchestrator onu ne zaman çağıracağını bilmez.",
     "report": "Çalıştırma raporu",
-    "reportHint": "her çalıştırmanın geri vermeden önce doldurduğu şablon",
     "nothingYet": "Henüz bir şey yok.",
-    "lines_one": "{{count}} satır",
-    "lines_other": "{{count}} satır",
     "picture": "Resim",
     "choosePicture": "Resim seç",
     "removePicture": "Resmi kaldır",
     "namePlaceholder": "reviewer, frontend, qa…",
-    "nameRule": "Harf, rakam, - ve _; böylece @ad konuşmalarda çalışır",
+    "nameRule": "a–z harfleri, rakam, - ve _; böylece @ad konuşmalarda çalışır",
+    "called": "Adı {{name}} olacak",
     "instructionsText": "Ajanın çalışma ilkeleri: kim olduğu, nasıl çalıştığı, asla yapmadıkları. Orchestrator alt ajanı bununla görevlendirir.",
     "instructionsPlaceholder": "Sen Tester'sın. Her kabul ölçütünü çalışan preview'a karşı denetlersin…",
     "delegateText": "Orchestrator'ın karar verirken dayandığı metin: işi bu ajana ne zaman vereceği, ona ne vereceği, ne döndürdüğü ve sonra ne geldiği.",
-    "delegatePlaceholder": "Builder bir adımı bitirince, preview bağlantısı ve kabul ölçütleriyle. Ölçüt başına PASS / FAIL döndürür. Hepsi geçerse sıra Breaker'da; bir hata varsa Builder'a geri.",
+    "delegatePlaceholder": "Builder bir adımı bitirince, preview bağlantısı ve kabul ölçütleriyle.",
     "templateLabel": "Çalıştırma raporu şablonu",
-    "templateText": "Bu ajanın her çalıştırmasının geri vermeden önce doldurduğu, çalıştırma başına bir rapor. Her raporun taşıdığı ortak kısımla başlar (kimlik, zaman, görev tanımı, adımlar, puanlar, sorunlar, eksikler); bu ajanın yaptığını ekle. Pano onu ajanla birlikte saklar.",
+    "templateText": "Bu ajanın her çalıştırmasının geri vermeden önce doldurduğu, çalıştırma başına bir rapor.",
     "templatePlaceholder": "## Kural …",
     "add": "Ajan ekle"
   },
   "gettingStarted": {
     "agentEmpty": "Henüz proje yok. İlkini insan, Ana sayfadaki Başlarken'den oluşturur.",
     "title": "Başlarken · {{done}} / {{total}}",
-    "intro": "Bu panoda bir ajanın çalışabilmesi için dört adım. Her biri bitince kendiliğinden işaretlenir.",
     "entryTip": "Bu panoda çalışmaya başlama adımları",
     "entryAria": "Başlarken, {{total}} adımdan {{done}} tamamlandı",
     "entryShort": "Başlarken ·",
-    "popoverIntro": "Her adım bitince kendiliğinden işaretlenir.",
     "dismissTip": "Başlarken'i kalıcı olarak gizle",
     "dismissAria": "Başlarken'i kapat",
     "menuItem": "Başlarken · {{done}}/{{total}}",
@@ -1730,23 +1665,24 @@
     "state": {
       "done": "Bitti",
       "checking": "Denetleniyor…",
-      "notDone": "Bitmedi"
+      "notDone": "Bitmedi",
+      "notNeeded": "Gerekmiyor"
     },
     "couldNotCheck": "Bu adım denetlenemedi: {{error}}",
     "tools": {
-      "hint": "Pano PATH'indeki <code>git</code> ve <code>gh</code>'yi (oturum açık) çalıştırır; <code>claude</code> isteğe bağlıdır, yalnızca panonun kendi raporları için (Raporlar → Üret); <code>node</code> ve <code>pnpm</code> yalnızca preview'lar için.",
       "missing": "<problem>{{problem}}</problem>. Çözüm: {{fix}}."
     },
     "project": {
-      "hint": "Bir proje, ajanların çalıştığı checkout'ları bir araya getirir. İlk reposu checkout'un klasörünü, GitHub reposunu ve ana branch'ini alır.",
+      "hint": "Yazılım projesinin bir repoya da ihtiyacı var: bu makinede kodunun olduğu klasör.",
       "addRepo": "Projeye repo ekle: {{name}}",
       "new": "Yeni proje"
     },
     "agent": {
-      "hint": "Ajan bağla bölümünde ajanın belirteci, MCP satırı kopyalandığında ya da Bağlan'a basıldığında oluşturulur; komutları terminalinizde çalıştırın: panonun MCP sunucusunu bağlayın ve pano becerisini kurun."
+      "hint": "Bu makinedeki Claude Code, Codex ya da OpenCode'u iki düğmeyle bağla."
     },
     "ticket": {
-      "hint": "Yapılacakları projenin Özellikler sayfasında bir ticket olarak yaz. Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
+      "hint": "Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
+      "hintNoCode": "Sonra projenin klasöründe <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
       "write": "Ticket yaz",
       "createFirst": "Önce bir proje oluştur (2. adım)."
     },
@@ -1766,10 +1702,8 @@
     "newProject": "Yeni proje…",
     "manage": "Projeleri yönet…",
     "newTitle": "Yeni proje",
-    "newDescription": "Bir proje repoları bir araya getirir. Repolarını Repolar sayfasından ekle.",
     "name": "Ad",
     "create": "Oluştur",
-    "manageDescription": "Bir projeyi yeniden adlandır ya da sil. Repolarını Repolar sayfasında ekle, taşı ya da kaldır.",
     "renamed": "Yeni ad: {{name}}",
     "nameOf": "Ad: {{name}}",
     "rename": "Yeniden adlandır",
@@ -1777,18 +1711,15 @@
     "deleteTitle": "{{name}} silinsin mi?",
     "deleteText": "Onunla gider: {{repos}}, {{tickets}}, {{openPrs}}, incelemeleri ve günlük kaydı. Diskteki checkout'lara dokunulmaz. Bir repoyu saklamak için önce başka bir projeye taşı.",
     "keep": "Sakla",
-    "delete": "Sil",
-    "noRepos": "repo yok",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "Sil"
   },
   "newTicket": {
     "newTicket": "Yeni ticket",
     "newLane": "Yeni lane",
-    "description": "Bir meslektaşına görev verir gibi yaz: ajanlar başlamadan önce bunu okur.",
-    "laneDescription": "<parent>{{title}}</parent> ticket'ının paralel bir parçası; kendi branch'i, atananı, görevleri ve güncellemeleri var.",
+    "needsRepo": "Önce bir repo ekle: bu projenin kodunun olduğu klasör. Burada kod yok mu? <kinds>Projenin ne için olduğunu değiştir</kinds>.",
     "title": "Başlık",
     "instructions": "Talimatlar",
-    "instructionsPlaceholder": "Ne yapılacak, bittiği nasıl anlaşılacak, asla ne yapılmayacak. Eklemek için dosyaları yapıştır ya da bırak.",
+    "instructionsPlaceholder": "Ne yapılacak, bittiği nasıl anlaşılacak, asla ne yapılmayacak.",
     "initialTasks": "İlk görevler",
     "phases": "Projenin fazlarıyla başlar: {{phases}}. Buraya yazılan görevler {{first}} altına girer.",
     "stage": "Aşama",
@@ -1800,18 +1731,17 @@
     "branchesOff": "Aynı repodaysa <branch>{{branch}}</branch> üzerinden dallanır.",
     "uploading": "Yükleniyor…",
     "create": "Oluştur",
-    "workflow": "İş akışı"
+    "startOver": "Baştan başla",
+    "workflow": "İş akışı",
+    "partOf": "<parent>{{title}}</parent> içinden bir parça."
   },
   "notes": {
     "title": "Notlar",
     "manageAll": "Tümünü yönet ({{count}})",
     "add": "Not ekle",
     "dialogTitle": "Notlar ({{count}})",
-    "dialogDescription": "Her biri kısa bir bilgi, sabitlenenler önde. Bir notu yazarı, bir orchestrator ya da insan değiştirebilir.",
-    "empty": "Not, sonraki oturumun yeniden keşfetmemesi gereken kısa bir bilgidir: bir komut, bir yol, bir kural, bir hatırlatma. Her birini tek bilgiyle sınırla, asla belge yazma.",
+    "empty": "Not, her ajanın burada çalışmaya başlamadan önce okuduğu kısa bir bilgidir: bir tarih, bir yol, bir kural, bir hatırlatma.",
     "exampleLabel": "Sürüm komutu",
-    "exampleLabel2": "Preview portları",
-    "exampleBody2": "47101 ve üstü, çalıştırma başına bir",
     "unpinTip": "Bu notun sabitlemesini kaldır",
     "pinTip": "Bu notu diğerlerinin üstüne sabitle",
     "unpin": "Sabitlemeyi kaldır: {{label}}",
@@ -1835,7 +1765,6 @@
     "projectAgentVia": "{{name}} (projenin ajanlarından biri, {{chain}} üzerinden gönderdi)",
     "via": "{{via}} üzerinden",
     "tip": "{{chain}}: {{how}}",
-    "under": "{{parent}} altında",
     "by": "yapan: <actor/>"
   },
   "postTools": {
@@ -1852,7 +1781,8 @@
     "deletePostTitle": "Bu gönderi silinsin mi?",
     "deleteReplyTitle": "Bu yanıt silinsin mi?",
     "deleteText": "Yanıtları ve dosyaları onunla gider. Bu geri alınamaz.",
-    "keep": "Sakla"
+    "keep": "Sakla",
+    "unsaved": "Bu metinde kaydedilmemiş değişiklikler var."
   },
   "pickers": {
     "unassigned": "Atanmamış",
@@ -1888,8 +1818,7 @@
     "ci": {
       "passing": "CI geçiyor",
       "failing": "CI başarısız",
-      "pending": "CI çalışıyor",
-      "none": "CI yok"
+      "pending": "CI çalışıyor"
     },
     "review": {
       "APPROVED": "onaylandı",
@@ -1903,10 +1832,7 @@
     "githubAt": "{{title}} GitHub'ın {{when}} tarihli bilgisi.",
     "githubLast": "{{title}} GitHub'ın son yenilemedeki bilgisi.",
     "checks": "{{pass}} geçti · {{failed}} başarısız · {{pending}} çalışıyor · {{skipped}} atlandı",
-    "noChecks": "Head commit'inde denetim yok.",
-    "draft": "taslak",
-    "failed": "başarısız:",
-    "mergeConflicts": "merge çakışmaları"
+    "draft": "taslak"
   },
   "pushDot": {
     "pushed": "push edildi",
@@ -1959,14 +1885,14 @@
     "codeBlock": "Kod bloğu",
     "link": "Bağlantı",
     "linkTo": "Bağlantı adresi",
+    "linkSave": "Bağlantıyı kaydet",
+    "linkRemove": "Bağlantıyı kaldır",
+    "linkWrong": "Bir adres yaz, örneğin example.org",
     "attaching": "Dosyalar ekleniyor…",
     "attach": "Dosya ekle",
     "formatting": "Biçimlendirme"
   },
   "projectNav": {
-    "homeText": "Tüm projeler bir bakışta: seni bekleyenler, süren işler, bugün biten işler ve sıradakiler.",
-    "homeProjectText": "Bu projede sizi bekleyenler, devam edenler, bugün tamamlananlar ve sırada ne olduğu.",
-    "overviewText": "Seni bekleyenler, ilerleyenler, sıradakiler.",
     "page": "Proje sayfası",
     "toggle": {
       "expanded": "Kenar çubuğunu daralt",
@@ -2060,6 +1986,11 @@
         "title": "İş akışı",
         "subtitle": "Ajanların bir ticket için izlediği adımlar, ağaç olarak",
         "keywords": "adımlar, hazır ayarlar, inceleme turları, devir, devretme, sıra, workflow, steps, presets"
+      },
+      "folders": {
+        "title": "Klasörler",
+        "subtitle": "Projenin işinin tutulduğu yer",
+        "keywords": "folders, files, directory, path, dosyalar, dizin"
       }
     },
     "setting": {
@@ -2185,7 +2116,8 @@
     "switchTo": "Geç: {{name}}",
     "currentProject": "Geçerli proje",
     "openOverview": "Genel bakışını aç",
-    "searchTip": "Panoda ara (Ctrl+F)",
+    "searchTip": "Panoda ara ({{keys}})",
+    "ctrl": "Ctrl",
     "search": "Panoda ara",
     "description": "Ticket, sayfa, ayar ve eylem ara. Gezinmek için yukarı ve aşağı tuşları, çalıştırmak için Enter, kapatmak için Escape.",
     "placeholder": "Ticket, sayfa, ayar ve eylem ara…",
@@ -2194,17 +2126,15 @@
     "searching": "Aranıyor…",
     "noMatches": "“{{query}}” için eşleşme yok.",
     "type": "Panoda aramak için yaz.",
-    "toMove": "gezinmek için",
-    "toOpen": "açmak için",
-    "toClose": "kapatmak için",
-    "anywhere": "her yerde"
+    "findHere": "bir daha: bu sayfada ara"
   },
   "signIn": {
     "finishTitle": "Kurulumu ana makinede bitir",
     "finishBody": "Bu panonun henüz hesabı yok. Hesap, panonun çalıştığı makinede oluşturulur: orada {{url}} adresini aç. Sonra bu cihazı panodan aldığın bir bağlantıyla eklemek için buraya dön.",
     "setupTitle": "Kurulum",
     "setupHeading": "CrossBoard'u kur",
-    "setupIntro": "Bu makinede panonun hesabını ve ilk passkey'ini oluştur. Diğer cihazlar sonra Ayarlar'dan, tek kullanımlık bir bağlantıyla eklenir.",
+    "setupIntro": "Bu makinede panonun hesabını ve ilk passkey'ini oluştur.",
+    "passkeyHelp": "Passkey ile bu cihazın parmak izi, yüz tanıma ya da PIN'iyle oturum açarsın. Parola yok.",
     "nameLabel": "Panodaki adın",
     "deviceLabel": "Bu cihaz",
     "deviceDefault": "Bu bilgisayar",
@@ -2212,16 +2142,15 @@
     "createPasskey": "Passkey oluştur",
     "loginTitle": "Oturum aç",
     "loginHeading": "Oturum aç",
-    "loginWelcomeMachine": "Tekrar hoş geldin, {{name}}. Bu makinenin passkey'iyle oturum aç.",
-    "loginWelcomeDevice": "Tekrar hoş geldin, {{name}}. Bu cihazın passkey'iyle oturum aç.",
     "loginButton": "Passkey ile oturum aç",
     "enrollTitle": "Cihaz ekle",
     "enrollNeedsLinkHeading": "Cihaz ekle",
     "enrollNeedsLink": "Bu sayfa panodan bir bağlantı gerektirir: oturum açık bir cihazda Ayarlar, Cihazlar'ı aç ve Cihaz ekle'ye bas.",
     "enrollHeading": "Bu cihazı ekle",
-    "enrollIntro": "Bu cihazda {{name}} için bir passkey oluştur. Bağlantı 15 dakika boyunca bir kez çalışır.",
+    "enrollIntro": "Bu cihazda {{name}} için bir passkey oluştur.",
     "noPasskeys": "Bu tarayıcı burada passkey kullanamıyor.",
-    "promptClosed": "Passkey penceresi kapandı ya da zaman aşımına uğradı. Yeniden dene."
+    "promptClosed": "Passkey penceresi kapandı ya da zaman aşımına uğradı. Yeniden dene.",
+    "loginWelcome": "Tekrar hoş geldin, {{name}}."
   },
   "ticketBoard": {
     "reviewRound": "Tur {{round}}",
@@ -2231,7 +2160,7 @@
     "archiveAll": "Tümünü arşivle",
     "archiveTitle_one": "{{count}} ticket arşivlensin mi?",
     "archiveTitle_other": "{{count}} ticket arşivlensin mi?",
-    "archiveDescription": "{{stage}} aşamasındaki her ticket lane'leriyle birlikte panodan kalkar. Arşivlenenler altında durur, her biri geri yüklenebilir ve sayfaları yine açılır.",
+    "archiveDescription": "{{stage}} içindeki her ticket, lane'leriyle birlikte. Her biri Arşivlenen sekmesinden geri alınabilir.",
     "cancel": "İptal",
     "archive": "Arşivle",
     "decisions_one": "karar gerekli",
@@ -2246,10 +2175,9 @@
     "hitInstructions": "Talimatlar",
     "hitPost": "Gönderi",
     "hitReply": "Yanıt",
-    "noTickets": "Ticket yok.",
+    "noneMatch": "Filtrelere uyan ticket yok.",
+    "empty": "Henüz ticket yok. Ne yapılmasını istediğini “{{button}}” ile yaz, bir ajan üstlenebilir.",
     "nothingArchived": "Arşivlenen yok.",
-    "archived": "arşivlendi {{when}}",
-    "archivedBy": "arşivlendi {{when}}, yapan: <actor/>",
     "restore": "Geri yükle"
   },
   "ticketList": {
@@ -2261,6 +2189,7 @@
     "list": "Liste",
     "archived": "Arşivlenen",
     "noMatch": "“{{query}}” ile eşleşen ticket yok.",
+    "loadError": "Ticket'lar yüklenemedi: {{error}}",
     "clearSearch": "Aramayı temizle",
     "state": "Durum",
     "clearState": "Durum filtresini temizle",
@@ -2297,14 +2226,22 @@
     "noOthers": "Başka ticket yok",
     "includes": "<goto>{{ref}}</goto> ticket'ından merge edilmemiş iş içerir",
     "addAsNeed": "Bağımlılık olarak ekle",
-    "autoTitle": "Pano ekledi: bu ticket'ın branch'i, o ticket'ın merge edilmemiş commit'lerini içeriyor. Branch artık içermediğinde kalkar; burada kaldırırsan kalıcı olur (aynı commit'ler için yeniden eklenmez).",
+    "autoTitle": "Pano ekledi: bu ticket'ın branch'i, o ticket'ın merge edilmemiş commit'lerini içeriyor.",
     "addedByBoard": "Pano ekledi",
     "cannotBeDoneUnsure": "Pano bu commit'lerin kime ait olduğundan emin olamadı, bu yüzden bağımlılık eklemedi. #{{id}}, #{{need}} ticket'ının branch'i base'ine merge edilene kadar bitemez."
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}} yeniden üretildi · {{traced}} izlendi · {{unverified}} doğrulanmadı",
-    "title": "İnceleme sonucu"
+    "clean": "Sorun bulunmadı",
+    "title": "İnceleme sonucu",
+    "check": {
+      "reliable": "Güvenilir",
+      "works": "Çalışıyor",
+      "base": "Son ana branch ile uyumlu"
+    },
+    "yes": "evet",
+    "no": "hayır"
   },
   "thread": {
     "replyActions": "Yanıt eylemleri",
@@ -2320,7 +2257,7 @@
   },
   "prQueue": {
     "title": "PR kuyruğu",
-    "subtitle": "İncelenecek PR'lar ve kendi PR'ların, inceleme durumuna göre.",
+    "loadError": "PR'lar yüklenemedi: {{error}}",
     "filters": {
       "me": {
         "label": "İncelenecek",
@@ -2350,7 +2287,6 @@
       "others": "Başkalarını bekleyen {{stage}} bir şey yok.",
       "all": "Açık PR'lar arasında {{stage}} bir şey yok."
     },
-    "refresh": "Yenile",
     "mergeAfterTip": "Ticket'ı önce bunların merge edilmesini gerektiriyor:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (#{{ticketId}} {{title}} ticket'ından)",
     "mergeAfter": "şundan sonra merge et: <refs/>",
@@ -2367,11 +2303,10 @@
     "forYourReview": "senin incelemen için",
     "yourPr": "senin PR'ın",
     "fromTicket": "#{{id}} {{title}} ticket'ından",
-    "reviewFresh": "bu SHA'da incelendi",
-    "reviewStale": "inceleme daha eski bir SHA için",
+    "reviewFresh": "Şu anki haliyle incelendi",
+    "reviewStale": "Bu incelemeden sonra yeni commit'ler geldi",
     "openTicket": "Ticket'ı aç",
-    "release": "bırak",
-    "hold": "beklemeye al",
+    "release": "Beklemeden çıkar",
     "holdTitle": "#{{number}} beklemeye alınsın mı",
     "holdText": "Senin ve ajanlar için bir not. GitHub'a dokunulmaz.",
     "holdPlaceholder": "Neden bekliyor…",
@@ -2393,25 +2328,26 @@
       "lost": "Bağlantı koptu · {{duration}}",
       "noWord": "{{duration}} haber yok",
       "quiet": "{{duration}} sessiz",
-      "working": "Şimdi çalışıyor · son haber {{duration}}"
+      "working": "Şimdi çalışıyor · son haber {{duration}}",
+      "approved": "Açık iş yok · onaylandı, merge bekliyor"
     },
     "unit": {
       "m": "{{count}}dk",
       "h": "{{count}}sa",
       "d": "{{count}}g"
     },
-    "since": "{{time}} beri",
+    "since": "{{time}} saatinden beri",
     "minutes": "{{count}} dk",
-    "lastWord": "son haber {{count}} dk önce",
+    "lastWord": "son haber {{duration}} önce",
     "noWordYet": "henüz haber yok",
     "why": {
-      "inStage": "{{stage}} aşamasında, {{time}} beri hiçbir ajandan haber yok",
-      "waitingOn": "{{on}} bekleniyor, {{time}} beri kimseden haber yok",
-      "nothingOpen": "{{time}} beri açık bir şey yok",
+      "inStage": "{{stage}} aşamasında, {{since}} hiçbir ajandan haber yok",
+      "waitingOn": "{{on}} bekleniyor, {{since}} kimseden haber yok",
+      "nothingOpen": "{{since}} açık bir şey yok",
       "work": "iş",
-      "ended": "{{time}} anında biten {{phase}} sonrası açık bir şey yok",
-      "endedQuote": "{{time}} anında biten {{phase}} sonrası açık bir şey yok ('{{quote}}')",
-      "noProgress": "{{time}} beri ilerleme gönderisi yok"
+      "ended": "{{phase}} bittiğinden beri ({{time}}) açık bir şey yok",
+      "endedQuote": "{{phase}} bittiğinden beri ({{time}}, '{{quote}}') açık bir şey yok",
+      "noProgress": "{{since}} ilerleme gönderisi yok"
     },
     "verb": {
       "spec": "Spec yazıyor",
@@ -2423,8 +2359,6 @@
       "merge": "Merge ediyor",
       "work": "Çalışıyor"
     },
-    "nobodyHeard": "Henüz kimseden haber yok",
-    "lastHeard": "Son haber {{time}}",
     "worked": "Çalıştı",
     "waited": "Bekledi",
     "defs": {
@@ -2435,17 +2369,15 @@
   "workTimeline": {
     "noWork": "Henüz kayıtlı iş yok.",
     "now": "şimdi",
-    "board": "Pano",
     "unnamed": "adsız",
     "work": "iş",
-    "theHuman": "insan",
     "running": "çalışıyor",
     "neverClosed": "hiç kapanmadı",
     "phaseRound": "{{phase}} tur {{round}}",
     "phaseRoundShort": "{{phase}} t{{round}}",
     "delegatedTo": "devredilen: {{on}}",
     "subAgentOf": "{{name}}, {{parent}} ajanının alt ajanı",
-    "created": "işten {{count}} dk önce oluşturuldu",
+    "created": "işten {{duration}} önce oluşturuldu",
     "notToScaleNote": "Bu süre gerçek uzunluğunda değil, kısa bir blok olarak gösterilir.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {
@@ -2489,7 +2421,6 @@
       "on": "Beklenen",
       "duration": "Süre",
       "who": "Kim",
-      "work": "İş",
       "from": "Kimden",
       "to": "Kime",
       "at": "Zaman",
@@ -2501,6 +2432,7 @@
       "noAgentWork": "Kayıtlı ajan işi yok.",
       "worked": "{{duration}} çalıştı",
       "waited": "{{target}} için {{duration}} bekledi",
+      "waitedYou": "seni {{duration}} bekledi",
       "delegated": "devretti: {{on}}",
       "clause": "{{agent}}: {{parts}}",
       "workBy_one": "{{over}} içinde {{count}} ajanın işi: {{clauses}}.{{live}}{{scale}}",
@@ -2518,7 +2450,9 @@
     },
     "story": {
       "waitingFor": "bekleme: {{who}} · {{duration}}",
+      "waitingForYou": "seni bekliyor · {{duration}}",
       "waitedFor": "bekledi: {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "seni bekledi · {{duration}}{{note}}",
       "started": "{{phase}} başladı{{note}}",
       "ended": "{{phase}} bitti{{note}}",
       "handoff": "işin devri{{from}}, devralan: {{to}}{{note}}",
@@ -2546,7 +2480,7 @@
     "stretch": {
       "start": "Başlamayı bekliyor",
       "blocked": "Engelli",
-      "human": "İnsanı bekliyor",
+      "human": "Seni bekliyor",
       "review": "İncelemede",
       "merge": "Merge bekliyor",
       "decision": "Karar bekliyor"
@@ -2554,7 +2488,7 @@
     "skipped": {
       "start": "başlamayı bekledi, {{duration}}",
       "blocked": "engelli, {{duration}}",
-      "human": "insanı bekledi, {{duration}}",
+      "human": "seni bekledi, {{duration}}",
       "review": "incelemede, {{duration}}",
       "merge": "merge bekledi, {{duration}}"
     },
@@ -2569,22 +2503,21 @@
   },
   "roadmap": {
     "title": "Yol haritası",
-    "subtitle": "Yoldaki her ticket: biten, şimdiki, sıradaki.",
     "filter": {
       "all": "Tümü",
       "blocked": "Engelli",
       "review": "İnceleme bekleyen"
     },
     "filters": {
-      "filterButton": "Biletleri filtrele",
+      "filterButton": "ticket'ları filtrele",
       "panelTitle": "Filtreler",
-      "search": "Biletlerde ara",
+      "search": "ticket'larda ara",
       "clearSearch": "Aramayı temizle",
       "stage": "Aşama",
       "tag": "Etiket",
-      "assignee": "Sorumlu",
+      "assignee": "Atanan",
       "complexity": "Karmaşıklık",
-      "repo": "Depo",
+      "repo": "Repo",
       "updated": "Güncelleme",
       "anyTime": "Herhangi bir zaman",
       "last24h": "Son 24 saat",
@@ -2594,22 +2527,14 @@
       "from": "Başlangıç",
       "to": "Bitiş",
       "searchTags": "Etiketlerde ara",
-      "searchPeople": "Sorumlularda ara",
-      "searchRepos": "Depolarda ara",
+      "searchPeople": "Atananlarda ara",
+      "searchRepos": "Repolarda ara",
       "noOptions": "Eşleşme yok",
-      "noMatch": "Bu filtrelere uyan bilet yok.",
+      "noMatch": "Bu filtrelere uyan ticket yok.",
       "reset": "Filtreleri sıfırla",
       "removeFilter": "Filtreyi kaldır: {{field}} {{value}}",
-      "showing_one": "{{total}} biletten {{shown}} tanesi gösteriliyor",
-      "showing_other": "{{total}} biletten {{shown}} tanesi gösteriliyor"
-    },
-    "stat": {
-      "tickets_one": "ticket",
-      "tickets_other": "ticket",
-      "lanes_one": "lane",
-      "lanes_other": "lane",
-      "blocked": "engelli",
-      "inReview": "incelemede"
+      "showing_one": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor",
+      "showing_other": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor"
     },
     "empty": {
       "all": "Sürmekte, engelli ya da incelemede ticket yok.",
@@ -2620,7 +2545,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "Atanmamış",
     "progress": "{{total}} içinden {{done}} bitti",
-    "noTasks": "Henüz görev yok.",
     "tasks": "Görevler",
     "step": {
       "done": "bitti",
@@ -2633,37 +2557,25 @@
   "overview": {
     "loadError": "Özet yüklenemedi: {{error}}",
     "projectOverview": "{{name}}: genel bakış",
-    "headline": {
-      "waiting": "{{count}} seni bekliyor",
-      "inProgress": "{{count}} sürüyor",
-      "doneToday": "{{count}} bugün bitti"
-    },
     "allHidden": "Bu genel bakışın tüm kartları gizli. <goto>Düzen ayarlarında yeniden göster</goto>.",
     "showFewer": "Daha az göster",
     "viewAll": "{{count}} öğenin tümünü gör",
-    "unassigned": "atanmamış",
     "projectAgent": "{{name}} (projenin ajanlarından biri)",
-    "sinceDate": "{{date}} beri",
+    "sinceDate": "{{date}} tarihinden beri",
     "laneOf": "#{{id}} lane'i",
+    "itsLane": "lane'i <lane>{{title}}</lane>",
     "draft": "taslak",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "GitHub'da aç",
-    "option_one": "{{count}} seçenek",
-    "option_other": "{{count}} seçenek",
-    "lane_one": "{{count}} lane",
-    "lane_other": "{{count}} lane",
     "previewOf": "Preview: {{workspace}}",
     "preview": "Preview",
     "needsYou": {
       "title": "Seni bekliyor",
       "empty": "Seni bekleyen bir şey yok.",
       "decide": "Karar ver: {{question}}",
-      "asked": "{{options}} · soran: {{author}}, {{ago}}",
-      "waitingOnYou": "Seni bekliyor: {{since}} · {{agent}}",
       "reviewPr": "PR #{{number}} {{title}} incele",
-      "prBy": "yazan: {{author}} · güncellendi {{ago}}",
-      "newReplies": "{{count}} yeni · ",
+      "newReplies": "{{count}} yeni",
       "blocked": "engelli",
       "instructionsChanged": "Proje talimatları değişti",
       "changedBy": "yapan: <actor/>",
@@ -2676,15 +2588,13 @@
       "workflowRevertBlockedTip": "İş akışı bundan sonra yeniden değişti: önce sonraki değişikliği geri al",
       "workflowReviewed": "İş akışı değişikliği incelendi olarak işaretlendi",
       "workflowReverted": "İş akışı değişikliği geri alındı",
-      "last": "son",
       "waitingDays_one": "{{count}} gündür bekliyor",
       "waitingDays_other": "{{count}} gündür bekliyor"
     },
     "lost": {
       "title": "Bağlantı koptu",
       "empty": "Bağlantısı kopan yok.",
-      "lastHeardTip": "Son haber: {{when}}",
-      "lastHeard": "son haber {{duration}} önce"
+      "lastHeardTip": "Son haber: {{when}}"
     },
     "inProgress": {
       "title": "Sürüyor",
@@ -2694,22 +2604,18 @@
       "title": "Bugün biten",
       "empty": "Bugün henüz biten yok.",
       "closedTip": "Merge edildi ya da kapandı: inceleme kuyruğundan çıktı",
-      "closed": "kapandı {{time}}",
-      "activity_one": "Bugün {{count}} olay oldu: Günlük",
-      "activity_other": "Bugün {{count}} olay oldu: Günlük"
+      "all": "Bugünün tamamı"
     },
     "carryingOver": {
       "title": "Devredenler",
       "startedTip": "Üzerindeki iş {{when}} başladı",
-      "days_one": "{{count}} gündür sürüyor",
-      "days_other": "{{count}} gündür sürüyor",
       "emptyShown": "Bugünden önceden kalan engelli ya da incelemede bir şey yok."
     }
   },
   "notifications": {
     "title": "Bildirimler",
     "clearFinished": "Bitenleri temizle",
-    "empty": "Çalışan bir şey yok",
+    "empty": "Bildirim yok",
     "dismiss": "Kapat: {{label}}",
     "of": "{{total}} içinden {{done}}",
     "starting": "Başlatılıyor…",
@@ -2717,16 +2623,14 @@
     "failed": "{{title}} başarısız oldu",
     "finished": "{{title}} bitti",
     "finishedWith": "{{title}} bitti · {{summary}}",
-    "failedLine": "Başarısız · {{elapsed}} · {{reason}}",
-    "succeededLine": "Başarılı · {{elapsed}}",
     "retryKept": "Saklananları yeniden dene",
     "youAsked": "{{actor}} · Sen istedin: {{request}}",
     "stale": "{{since}} süredir güncelleme yok · durmuş olabilir",
     "trackedFailed": "Başarısız · {{reason}}",
     "succeeded": "Başarılı",
-    "notice": "Bildirim",
     "cannotWait": "Beklenemiyor: {{reason}}",
     "muted": "Bu projede \"{{name}}\" sessize alındı",
+    "mutedWhere": "Bu projenin ayarlarında, {{section}} altında yeniden açabilirsin.",
     "new": "Yeni",
     "snooze": "Ertele",
     "snoozeFor": "Erteleme süresi",
@@ -2754,10 +2658,10 @@
     "archivedByLane": "Arşivleyen: {{name}}, {{when}}; bağlı olduğu ticket'la birlikte",
     "someone": "biri",
     "archivedBadge": "Arşivlendi",
-    "decisionNeeded": "karar gerekli",
     "archiveTip": "Lane'leriyle birlikte panodan kaldır; özellikler sayfasındaki Arşivlenen onu geri getirir",
     "deleteTitle": "Bu ticket silinsin mi?",
-    "deleteBody": "Görevleri, güncellemeleri, ekleri ve konuşması onunla gider.",
+    "deleteTicket": "Ticket'ı sil",
+    "deleteBody": "Görevleri, güncellemeleri, ekleri ve konuşması onunla gider. Bu geri alınamaz.",
     "deleteLanes_one": "{{count}} lane'i var: onu da sil ya da sakla ve bir üst düzeye taşı.",
     "deleteLanes_other": "{{count}} lane'i var: onları da sil ya da sakla ve bir üst düzeye taşı.",
     "deleteKeepLanes": "Sil, lane'leri sakla",
@@ -2772,7 +2676,7 @@
     "attaching": "ekleniyor…",
     "attach": "ekle",
     "edit": "düzenle",
-    "instructionsPlaceholder": "Ne yapılacak, bittiği nasıl anlaşılacak, asla ne yapılmayacak. Eklemek için dosyaları yapıştır ya da bırak.",
+    "instructionsPlaceholder": "Ne yapılacak, bittiği nasıl anlaşılacak, asla ne yapılmayacak.",
     "showLess": "Daha az göster",
     "showFull": "Tüm talimatları göster",
     "removeNamed": "Kaldır: {{name}}",
@@ -2812,29 +2716,26 @@
     "addSubtaskTo": "Alt görev ekle: {{name}}",
     "removeTask": "kaldır",
     "removeTaskSubtasks": "kaldır, alt görevleriyle birlikte",
-    "blockedPlaceholder": "İnsanın ne yapması gerektiği (isteğe bağlı)",
+    "blockedPlaceholder": "Ne yapman gerektiği (isteğe bağlı)",
     "whyBlocked": "{{name}} neden engelli",
     "markBlocked": "Engelli işaretle",
     "tasks": "Görevler",
-    "noTasks": "Henüz görev yok. Yeni bir ticket'ın başladığı fazları ekle: Implementation, sonra devrin fazları (Pushed, PR, CI, Preview, Summary, Merged). Somut adımlar Implementation altına alt görev olarak girer. Pano Pushed, PR, CI, Preview, Summary ve Merged'ı kendisi işaretler.",
-    "noTasksNoGit": "Henüz görev yok. Yeni bir ticket Implementation, sonra Summary fazıyla başlar. Somut adımlar Implementation altına alt görev olarak girer.",
+    "noTasks": "Henüz görev yok.",
     "subtasksOf": "Alt görevler: {{name}}",
     "newSubtaskOf": "Yeni alt görev: {{name}}",
     "add": "Ekle",
-    "addPhase": "Faz ekle: Implementation, Pushed, PR…",
-    "addPhaseNoGit": "Faz ekle: Implementation, Summary…",
+    "addPhase": "Faz ekle…",
     "all": "Tümü",
     "nounLane": "lane",
     "laneOf": "lane {{n}} / {{count}}",
     "filtered": "(filtreli)",
     "nounTicketIn": "{{stage}} aşamasındaki ticket",
-    "stageOf": "{{stage}} içinde {{n}} / {{count}}",
+    "stageOf": "<stage>{{stage}}</stage> içinde {{n}} / {{count}}",
     "previousNoun": "Önceki {{noun}}",
     "nextNoun": "Sonraki {{noun}}",
     "stepKeysTip": "[ ve ] geri ve ileri gider",
     "lanesCancelled": "{{count}} iptal edildi",
     "allTasks": "tüm görevler {{done}}/{{total}}",
-    "noLanes": "Lane yok. Bir ticket'ın parçaları paralel yürüyorsa onu lane'lere böl: her lane'in kendi branch'i, atananı, görevleri ve güncellemeleri olur.",
     "filterStage": "Aşama",
     "filterTags": "Etiketler",
     "showing": "{{total}} içinden {{shown}} gösteriliyor",
@@ -2849,8 +2750,8 @@
     "newCount_one": "{{count}} yeni",
     "newCount_other": "{{count}} yeni",
     "newPost": "Yeni gönderi",
-    "postPlaceholder": "Bir gönderi yaz: soru, yanıt, ilerleme. Ekran görüntülerini ve kayıtları yapıştır ya da bırak.",
-    "agentsPlaceholder": "Ajanların kaydına yaz: üzerinde çalışacak kişiye bir not. Dosyaları yapıştır ya da bırak.",
+    "postPlaceholder": "Bir gönderi yaz…",
+    "agentsPlaceholder": "Ajanların kaydına yaz…",
     "posting": "Gönderiliyor…",
     "post": "Gönder",
     "postInAgents": "Ajanlar'a gönder",
@@ -2891,32 +2792,30 @@
     "decidedBy": "karar veren: <actor/> {{when}} ·",
     "change": "değiştir",
     "decisionNeededHere": "Kararın gerekli",
+    "stillWaiting": "Gönderildi. Ajan hâlâ kararını bekliyor: bir seçenek seç.",
     "recommended": "önerilen",
     "saidInChat": "Sohbette söylediğin:",
     "agentNotePlaceholder": "Ajan için bir not (isteğe bağlı)",
     "agentNote": "Ajan için not",
     "decide": "Karar ver",
-    "vsBase": "base'e göre +{{ahead}} / −{{behind}} ·",
-    "branchNotInCheckout": "branch henüz checkout'ta yok",
+    "vsBase": "{{base}} dalından {{ahead}} ileride, {{behind}} geride",
     "reviewOlder": "inceleme daha eski bir SHA için",
     "latestReview": "son inceleme",
     "branchIn": "Branch: {{name}}",
     "base": "base {{name}}",
-    "noBranch": "Henüz branch yok: yukarıdan birini seç ya da ajan ayarlasın.",
     "workspaces": "Workspace'ler",
     "workspacesDesc": "Ajanların bu ticket için açtığı worktree'ler, alt branch'ler ve alt ajan sandbox'ları.",
     "workspacesDescLanes": "Ajanların bu ticket ve lane'leri için açtığı worktree'ler, alt branch'ler ve alt ajan sandbox'ları.",
-    "noneYet": "Henüz yok.",
     "breadcrumb": "Gezinti yolu",
     "scrollSideUp": "Yan sütunu yukarı kaydır",
     "scrollSideDown": "Yan sütunu aşağı kaydır",
     "workflow": "İş akışı",
-    "workflowOwn": "Şu iş akışını izler: {{workflow}}. Bu ticket'ta ayarlandı.",
-    "workflowProject": "Projenin iş akışını izler ({{workflow}}).",
     "workflowSteps": "Adımlara bak",
     "lanesProgress": "{{done}}/{{total}} bitti",
     "workflowDeleted": "Bu ticket'a atanan iş akışı silindiği için projenin iş akışını ({{workflow}}) takip ediyor.",
-    "workflowNotOffered": "Bu ticket'ta ayarlı iş akışı artık projeye sunulmuyor, bu yüzden proje iş akışını ({{workflow}}) takip ediyor."
+    "workflowNotOffered": "Bu ticket'ta ayarlı iş akışı artık projeye sunulmuyor, bu yüzden proje iş akışını ({{workflow}}) takip ediyor.",
+    "lanesAbout": "Bir ticket'ın parçaları paralel yürüyorsa onu lane'lere böl: her lane'in kendi atananı, görevleri ve güncellemeleri olur.",
+    "summaryBy": "{{name}}, {{when}}"
   },
   "complexity": {
     "label": {
@@ -2925,13 +2824,7 @@
       "high": "Yüksek",
       "max": "Maks"
     },
-    "workflowHint": "Düşük: Standart iş akışında spec ve inceleme yok. Orta, Yüksek ve Maks: projenin iş akışının belirlediği inceleme turları (Standart: bir, üç, en fazla on). Maks, sıfırdan yazılan işler içindir; mevcut bir kod tabanındaki özellik ne kadar zor olursa olsun asla maks değildir.",
-    "levelHint": {
-      "low": "Düşük: projenin iş akışının belirlediği inceleme turları (Standart: yok).",
-      "mid": "Orta: projenin iş akışının belirlediği inceleme turları (Standart: bir).",
-      "high": "Yüksek: projenin iş akışının belirlediği inceleme turları (Standart: en fazla üç).",
-      "max": "Maks: projenin iş akışının belirlediği inceleme turları (Standart: en fazla on); sıfırdan yazılan bir site ya da uygulama, yeni bir ürün ya da bağımsız bir servis için; geçen ilk turda durur. Mevcut bir kod tabanındaki özellik ne kadar zor olursa olsun en fazla yüksektir."
-    }
+    "workflowHint": "Sana gelmeden önce ne kadar incelendiği. Standart iş akışında: Düşük hiç, Orta bir tur, Yüksek en fazla üç, Maks en fazla on."
   },
   "agentsAtWork": {
     "title": "Çalışan ajanlar",
@@ -2944,6 +2837,7 @@
     "blocked": "Engelli",
     "quiet": "sessiz",
     "lastHeard": "son haber {{time}}",
+    "notHeard": "henüz haber yok",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — ajan {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
@@ -2954,8 +2848,7 @@
   },
   "notificationSettings": {
     "title": "Bildirimler",
-    "intro": "Zilin bu proje için gösterebileceği uyarılar. Birini kapatırsan burada görünmez; pano onu izlemeye devam eder, diğer projeler kendi seçimini korur.",
-    "none": "Henüz uyarı yok",
+    "intro": "Birini kapatırsan burada görünmez; pano onu izlemeye devam eder, diğer projeler kendi seçimini korur.",
     "show": "Göster: {{label}}"
   },
   "alerts": {
@@ -2980,7 +2873,7 @@
       "picked": "Bu adım için seçilen ekip ajanı. Talimatları Ekip sayfasında yazılıdır."
     },
     "agentMissing": "ajan yok",
-    "missingTip": "Bu adım için {{picked}} seçilmişti, ama ekipte artık bu adda bir ajan yok: bu ajan geri gelene ya da başka biri seçilene kadar adım varsayılan ajanla çalışır.",
+    "missingTip": "Takımda artık {{picked}} yok: bu adımı varsayılan ajan çalıştırıyor.",
     "locked": "Kilitli",
     "lockedAboveLow": "Düşükten yukarıda kilitli",
     "skippedOnLow": "Düşükte atlanır",
@@ -2990,14 +2883,13 @@
   "workflowCustom": {
     "name": "Ad",
     "new": "Yeni iş akışı",
-    "newDescription": "Bu projedeki bir iş akışının, tek başına değiştirdiğin bir kopyası: adım ekle ve çıkar, sırasını değiştir, her birini kimin çalıştıracağını seç. İçindeki inceleme, kopyalandığı ön ayarla birlikte gelir.",
+    "newDescription": "Değiştirebileceğin bir kopya: adımlarını ekle, çıkar ve taşı.",
     "startFrom": "Başlangıç",
     "create": "İş akışı oluştur",
     "rename": "Yeniden adlandır",
     "renameTitle": "İş akışını yeniden adlandır",
-    "renameDescription": "Ticket'lar ve proje, onu yeni adıyla takip etmeye devam eder.",
     "deleteTitle": "{{name}} iş akışı silinsin mi?",
-    "deleteDescription": "Proje bunu takip ediyorsa {{standard}} iş akışına döner ve bunu adlandıran ticket'lar bunun yerine projenin iş akışını takip eder. Ön ayarlar etkilenmez. Bu geri alınamaz.",
+    "deleteDescription": "Proje onu izliyorsa {{standard}} iş akışına döner. Onu seçen ticket'lar projeninkini izler. Bu geri alınamaz.",
     "deleteWorkflow": "İş akışını sil",
     "addStep": "Adım ekle",
     "allIn": "Tüm türler zaten ekli"
@@ -3017,9 +2909,9 @@
     "noRoundsOn": "İnceleme turu yok: {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Ne yaptığını görmek, kimin çalıştıracağını, eforunu, çalışıp çalışmayacağını ve sıradaki yerini değiştirmek için grafikte bir adım seç.",
-    "runnerAgents": "Ticket ajanı /feature-review'ı kendisi çalıştırır. Fazları, faz düğümlerinde seçilen kendi Ekip ajanlarını çalıştırır.",
-    "selfAgent": "Bunu ticket ajanı kendisi yapar: seçilecek Ekip ajanı yok.",
+    "idle": "Görmek veya değiştirmek için bir adım seç.",
+    "runnerAgents": "Her aşamanın kendi ajanı vardır: seçmek için bir aşama seç.",
+    "selfAgent": "Bunu ticket'ın kendi ajanı yapar.",
     "whatItDoes": "Ne yapar",
     "handoffTo": "Sonraki adıma devir: {{next}}",
     "result": "Sonuç",
@@ -3027,57 +2919,44 @@
       "title": "Ekip ajanı",
       "default": "Varsayılan",
       "notInTeam": "{{name}} (Ekip'te yok)",
-      "missing": "Bu adım için {{picked}} seçilmişti, ama ekipte artık bu adda bir ajan yok. Bu ajan geri gelene ya da başka biri seçilene kadar adım varsayılan ajanla çalışır. Seçimi kaldırmak için Varsayılan'ı seçin.",
+      "missing": "Takımda artık {{picked}} yok, bu adımı varsayılan ajan çalıştırıyor. Başka birini ya da Varsayılan'ı seç.",
       "runsAs": "Bu adım için seçilen ekip ajanıyla çalışır. Talimatları Ekip sayfasında yazılıdır.",
       "runsAsDefault": "Varsayılan ajanla çalışır. Talimatları Ekip sayfasında yazılıdır."
     },
-    "placeInOrder": "Sıradaki yeri",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
     "moveUpTip": "Yukarı taşı: {{step}} daha erken çalışır",
     "moveDownTip": "Aşağı taşı: {{step}} daha geç çalışır",
-    "runs": "Çalışır",
     "run": "Çalıştır: {{step}}",
     "alsoRunOnLow": "Düşük ticket'larda da çalıştır: {{step}}",
-    "aboveLowNote": "Bu anahtar yalnızca düşük bir ticket'ta da çalışıp çalışmayacağına karar verir.",
     "effort": "Efor",
-    "effortHint": "Agent aracının eforu olarak iletilir. {{hint}}.",
-    "reviewRuns": "Her turda {{total}} ayrı /feature-review çalıştırır: {{runs}}; her biri kendi ajan adıyla çalışır ve diğerinin bulgularını hiç görmez.",
-    "survival": "<strong>Bir tur şu durumda geçer:</strong> {{survival}}.",
-    "inThisWorkflow": "Bu iş akışında",
+    "survival": "İnceleme, bir tur düzeltilecek bir şey bulmayana kadar, en fazla bu kadar tur tekrarlanır.",
     "removeStep": "Adımı kaldır",
-    "takesOut": "{{step}} adımını bu iş akışından çıkar. Grafiğin üstündeki Adım ekle'den tekrar ekleyebilirsin.",
-    "alwaysFirst": "{{step}} adımı her zaman ilk adımdır, bu yüzden kaldırılamaz.",
-    "alwaysLast": "{{step}} adımı her zaman son adımdır, bu yüzden kaldırılamaz.",
-    "lockedStep": "{{step}} adımı kilitli, bu yüzden kaldırılamaz."
+    "takesOut": "{{step}} adımını bu iş akışından çıkar. Grafiğin üstündeki Adım ekle'den tekrar ekleyebilirsin."
   },
   "workflowPage": {
     "title": "İş akışı",
-    "intro": "Bir ticket'ın To do'dan devire kadar nasıl ilerlediği: ajanının sırayla çalıştırdığı adımlar, her birini kimin çalıştırdığı ve her birinin sonrakine ne devrettiği. Proje tek bir iş akışını izler; bir ticket kendi sayfasında başka birini seçebilir. Ajanlar bunu panodan okur, bu yüzden burada yapılan değişiklik sonraki çalıştırmalarından itibaren geçerli olur.",
-    "graphShows": "Grafik, karmaşıklığı {{complexity}} olan bir ticket'ı gösterir.",
-    "projectFollows": "Proje bu iş akışını izliyor",
+    "intro": "Bir ajanın bir ticket için To do'dan devire kadar izlediği adımlar. Buradaki değişiklik sonraki çalıştırmasından itibaren geçerlidir.",
     "use": "Bu iş akışını kullan",
     "resetThis": "Bu iş akışını sıfırla",
     "resetTitle": "{{label}} iş akışı sıfırlansın mı?",
-    "resetBody": "Sırası, anahtarları, eforları, Ekip ajanları ve inceleme turları {{label}} hazır ayarının varsayılanlarına döner. Diğer hazır ayarlar içlerinde yapılan değişiklikleri korur.",
+    "resetBody": "Yapılan tüm değişiklikler geri alınır: sıra, anahtarlar, çabalar, ajanlar ve inceleme turları.",
     "cancel": "İptal",
     "reset": "Sıfırla",
     "sectionLabel": "{{label}} iş akışı",
-    "projects": "projenin",
-    "summary_one": "{{count}} adım · karmaşıklık {{complexity}} · inceleme: {{rounds}}",
-    "summary_other": "{{count}} adım · karmaşıklık {{complexity}} · inceleme: {{rounds}}",
-    "summaryNoReview_one": "{{complexity}} iş için {{count}} adım · inceleme yok",
-    "summaryNoReview_other": "{{complexity}} iş için {{count}} adım · inceleme yok",
+    "summary_one": "{{count}} adım · inceleme: {{rounds}}",
+    "summary_other": "{{count}} adım · inceleme: {{rounds}}",
+    "summaryNoReview_one": "{{count}} adım · inceleme yok",
+    "summaryNoReview_other": "{{count}} adım · inceleme yok",
     "created": "İş akışı oluşturuldu",
     "renamed": "Yeniden adlandırıldı",
     "deleted": "İş akışı silindi",
-    "fellBack": "Projenin takip ettiği iş akışı silindiği için proje artık {{standard}} iş akışını takip ediyor. Bunu adlandıran ticket'lar projenin iş akışını takip eder. Bu bildirimi kapatmak için {{standard}} iş akışını koru ya da aşağıdan başka bir iş akışı seçip Bu iş akışını kullan'a bas.",
-    "fellBackNotOffered": "Projenin takip ettiği iş akışı artık projeye sunulmadığı için proje şimdi {{standard}} iş akışını takip ediyor. Bunu adlandıran ticket'lar projenin iş akışını takip eder. Bu bildirimi kapatmak için {{standard}} iş akışını koru ya da aşağıdan başka bir iş akışı seçip Bu iş akışını kullan'a bas.",
-    "notOwn": "Bu iş akışı projenin değil (silinmiş olabilir), bu yüzden projenin kendi iş akışı gösteriliyor.",
+    "fellBack": "Bu projenin izlediği iş akışı silindi: artık {{standard}} iş akışını izliyor. Onu koru veya aşağıdan başka birini seç.",
+    "fellBackNotOffered": "Bu projenin izlediği iş akışı artık sunulmuyor: artık {{standard}} iş akışını izliyor. Onu koru veya aşağıdan başka birini seç.",
+    "notOwn": "Bu projede o iş akışı yok. İzlediği iş akışı bu.",
     "keepStandard": "{{label}} kalsın",
-    "customNote": "Kendi iş akışın, {{base}} iş akışından kopyalandı. Listelenen türlerde adım ekle, kilitli olmayanları kaldır ve her adımın izin verdiği sınırlar içinde taşı. İçindeki inceleme (aşamaları ve ne çalıştırdıkları) {{base}} ile birlikte gelir.",
-    "notOffered": "Bu iş akışı bu projeye sunulmuyor, bu yüzden burada yalnızca yeniden adlandırılabilir ya da silinebilir.",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
+    "customNote": "Adımlarını ekle, çıkar ve taşı. İncelemesinin ne çalıştırdığı {{base}} iş akışından gelir.",
+    "notOffered": "Bu projeye sunulmuyor: burada yalnızca adını değiştirebilir veya silebilirsin."
   },
   "workflowPresets": {
     "group": "Hazır iş akışları",
@@ -3088,51 +2967,56 @@
     "stats_other": "{{count}} adım · inceleme turları {{rounds}}",
     "light": {
       "label": "Hafif",
-      "description": "Yapım, kontrol, tek inceleme geçişi, niyet kontrolü ve devir: spec adımı, çalışma hazırlığı ve ayrı geçiş yok."
+      "description": "Spec yok, her turda tek inceleme. En hızlısı."
     },
     "standard": {
       "label": "Standart",
-      "description": "Tam döngü: spec, yapım, kontrol; ardından çalışma hazırlığı, kriter kontrolü, iki bağımsız geçiş, çürütme ve taban kontrolünden oluşan inceleme turları; sonra niyet kontrolü, PR, CI, preview ve devir."
+      "description": "Önce bir spec, sonra biri hiçbir şey bulmayana kadar inceleme turları."
     },
     "thorough": {
       "label": "Kapsamlı",
-      "description": "Standart, artı özel bir test yazma geçişi, güvenlik kontrol listesiyle üçüncü bir geçiş, her inceleme turunun sonunda niyet kontrolü ve düşükten yukarıdaki her seviyede bir inceleme turu daha."
+      "description": "Standart; ayrıca testleri yazan bir geçiş, güvenlik için bir geçiş ve bir inceleme turu daha."
     },
     "maximum": {
       "label": "Maksimum",
-      "description": "Kapsamlı, artı ikinci bir bağımsız spec, her turun ilkini hiç görmeyen farklı bir ajanla ikinci tam incelemesi ve niyet kontrolü ile mekanik kontroller dışında her ajanda yüksek efor; niyet kontrolü ticket'ın karmaşıklığını izler, mekanik kontroller düşük eforla çalışır."
+      "description": "Kapsamlı; ayrıca ikinci bir spec ve her turda ikinci bir inceleme. En yavaşı."
     },
     "content": {
       "label": "İçerik",
-      "description": "Üstlenme, bir taslak oluşturup kendi kendine kontrol etme, taslak üzerinde insan turları, özet ve devir: spec, PR, CI, preview veya inceleme aşaması yok."
+      "description": "Kod içermeyen işler için: bir taslak, sonra seninle turlar."
     },
     "custom": "Özel",
     "noReview": "inceleme yok",
-    "customOf": "Your own, copied from {{preset}}."
+    "customOf": "{{preset}} iş akışından kopyalandı.",
+    "noCode": {
+      "light": "Brief yok, seninle daha az tur. En hızlısı.",
+      "standard": "Önce bir brief, sonra seninle turlar.",
+      "thorough": "Standart; ayrıca her turdan sonra senin sözlerinle karşılaştırma.",
+      "maximum": "Kapsamlı; ayrıca işe daha çok emek ve en çok tur. En yavaşı."
+    }
   },
   "workflowReview": {
     "legend": "Karmaşıklığa göre inceleme turları",
-    "changed": "değişti",
     "notSaved": "Kaydedilmedi: {{reason}}",
     "default": "varsayılan {{value}}"
   },
   "workflowReads": {
     "title": "Ajanların okuduğu",
-    "hint": "get_workflow'un bu iş akışı için sunduğu metin",
     "textLabel": "İş akışı metni"
   },
   "workflowSelect": {
     "project": "Projenin iş akışı ({{label}})",
     "projectUnnamed": "Projenin iş akışı",
-    "hint": "Ajanının takip ettiği iş akışı: projenin kendi iş akışı ya da yalnızca bu ticket için projenin başka bir iş akışı. Projenin iş akışını değiştirmek, birini adlandıran bir ticket'ı taşımaz.",
+    "hint": "Ajanının izlediği adımlar: projenin iş akışı ya da yalnızca bu ticket için başka biri.",
     "deleted": "Silinen iş akışı (projenin takip eder)"
   },
   "workflowTags": {
     "title": "İş akışını seçen etiketler",
-    "empty": "Henüz hiçbir etiket bir iş akışı seçmiyor. Ajanlar bu eşleşmeyi set_workflow_tags ile ayarlar: etiketlerden biri olan ve kendi iş akışı olmayan bir ticket, etiketin eşleştiği iş akışını takip eder, yoksa projenin iş akışını.",
+    "empty": "Henüz yok. Bir ajandan bir etiketi bir iş akışına bağlamasını iste.",
     "tag": "Etiket",
     "workflow": "İş akışı",
-    "notOne": "Projenin iş akışlarından biri değil"
+    "notOne": "Projenin iş akışlarından biri değil",
+    "about": "Bu etiketlerden birini taşıyan ticket, kendi iş akışı yoksa o iş akışını izler."
   },
   "workflowView": {
     "noRounds": "inceleme turu yok",
@@ -3158,7 +3042,7 @@
     "autoLevel": "Otomatik: {{level}}",
     "autoEffortHint": "Otomatik ticket'ı izler: düşük ticket için düşük, orta ve yüksek için orta, maks için yüksek",
     "separator": ", ",
-    "you": "sen",
+    "you": "ticket ajanı",
     "skippedNoRounds": "İnceleme turu yok",
     "skippedOff": "Kapalı",
     "changed": {
@@ -3180,13 +3064,6 @@
       "rounds": "Kilitli: devirden önce insan taslağı inceler.",
       "always": "Kilitli: ticket onsuz devredilemez."
     },
-    "survival": {
-      "light": "inceleme geçişi hiçbir bulguyu yeniden üretemedi ve yapım adımının kanıtları her kabul ölçütünü kapsıyor (OFF-HOST accepted)",
-      "standard": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için)",
-      "thoroughIntent": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için) ve turun sonundaki niyet kontrolü örtüşüyor",
-      "maximum": "iki inceleme de geçiyor ({{standard}}) ve uzlaştırma hiçbir bulguyu açık bırakmıyor",
-      "maximumIntent": "iki inceleme de geçiyor ({{standard}}), uzlaştırma hiçbir bulguyu açık bırakmıyor ve turun sonundaki niyet kontrolü örtüşüyor"
-    },
     "move": {
       "after": "{{step}}, {{other}} adımından sonra gelmeli",
       "stayFirst": "{{step}} ilk adım kalmalı",
@@ -3201,14 +3078,12 @@
   },
   "ticketLine": {
     "openedBy": "Açan: {{name}} ({{role}}), {{when}}",
-    "updated": "Güncellendi: {{when}}",
-    "opened": "Açıldı: {{when}}"
+    "updated": "Güncellendi: {{when}}"
   },
   "resumeSettings": {
     "title": "Devam ettirme",
-    "intro": "Soru soran bir ajan turunu bitirir. Buraya bir komut yazarsan, panodaki bir karar kartını yanıtladığında ya da bir ticket'ı engelli ya da inceleme aşamasından aktif bir aşamaya geri taşıdığında pano işe kendisi devam eder: komutu bu makinede, ticket'ın worktree'sinde çalıştırır; soru ve yanıtın (ya da son sözlerin) standart girdisinde ve <code>BOARD_RESUME_PROMPT_FILE</code> adlı dosyadadır; <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code> ve <code>BOARD_AGENT_NAME</code> ayarlıdır. Canlı ajanı olan ya da zaten devam ettirilen bir ticket için hiçbir şey başlatılmaz. Pano kullanıcısının yetkileriyle çalışır ve yalnızca sen ayarlayabilirsin. Boş bırakmak kapatır.",
+    "intro": "Bu makinede, ticket'ın worktree'sinde çalışır; soruyu ve yanıtını standart girdisinden ve <code>BOARD_RESUME_PROMPT_FILE</code> ile adı verilen dosyadan alır. Boş: kapalı.",
     "presets": "Hazır ayarlar",
-    "found": "bulundu",
     "notFound": "bulunamadı",
     "command": "Devam ettirme komutu",
     "commandPlaceholder": "claude -p (boş: kapalı)",
@@ -3217,22 +3092,19 @@
     "saving": "Kaydediliyor…",
     "timeoutProblem": "{{min}} ile {{max}} arasında bir tam sayı.",
     "unsaved": "Kaydedilmemiş değişiklikler var.",
-    "noChanges": "Değişiklik yok.",
     "off": "Devam ettirme kapalı.",
     "templateTitle": "Şablon",
-    "templateIntro": "Şablon, panonun sunduğu sabit bir komut satırıdır. Bir ajan kendi belirteciyle bir şablon seçebilir; pano her çalıştırma için modeli ve çabayı seçer. Yukarıdaki bir komut şablondan önce gelir.",
-    "templateActive": "Etkin: {{name}}, {{by}} tarafından {{at}} tarihinde seçildi.",
-    "templateNone": "Şablon ayarlı değil: bir yanıt hiçbir çalıştırmayı başlatmaz.",
+    "templateIntro": "Şablon, panonun sunduğu sabit bir komut satırıdır. Yukarıdaki bir komut şablondan önce gelir.",
     "templateOff": "Kapalı",
-    "templateCommandWins": "Yukarıda bir komut ayarlı: o çalışır, şablon kullanılmaz."
+    "templateCommandWins": "Yukarıda bir komut ayarlı: o çalışır, şablon kullanılmaz.",
+    "about": "Bir soruyu yanıtladığında veya bir ticket'ı işe geri gönderdiğinde, pano ajanını yanıtınla yeniden başlatır."
   },
   "resumeCard": {
     "title": "Devam ettir",
     "resume": "Devam ettir",
     "retry": "Yeniden dene",
     "started": "Pano işi yeniden başlattı",
-    "empty": "Bu ticket'ı henüz devam ettiren olmadı.",
-    "setInSettings": "İnsan bunu projenin ayarlarında belirler.",
+    "off": "Bu projede kapalı: <settings>aç</settings>.",
     "failed": "Pano devam ettiremedi: {{reason}}",
     "log": "Günlük",
     "state": {
@@ -3241,17 +3113,19 @@
       "succeeded": "Bitti",
       "failed": "Başarısız",
       "skipped": "Başlamadı",
-      "fresh": "Baştan başlatıldı"
+      "fresh": "Baştan başlatıldı",
+      "saved": "Yanıtın için kaydedildi"
     },
     "chosen": "model {{model}}, çaba {{effort}}",
     "whyRun": "soruyu soran çalıştırmadan",
-    "whyComplexity": "görevin karmaşıklığı tablosundan",
-    "whyUnrecorded": "çalıştırmanın modeli kaydedilmedi: görevin karmaşıklığı tablosundan",
+    "whyComplexity": "ticket'ın karmaşıklığı tablosundan",
+    "whyUnrecorded": "çalıştırmanın modeli kaydedilmedi: ticket'ın karmaşıklığı tablosundan",
     "noEffort": "bu CLI bir çaba ayarı almıyor",
     "session": "{{id}} oturumu sürdürüldü",
     "pendingWaiting": "{{time}} saatine kadar canlı bekliyor",
     "pendingStopped": "durdu, oturum kaydedildi: {{id}}",
-    "template": "Şablon: {{name}}"
+    "template": "Şablon: {{name}}",
+    "about": "Sen yanıtlayınca pano ajanı yeniden başlatabilir."
   },
   "runReportsWindow": {
     "reports": "Raporlar",
@@ -3260,6 +3134,7 @@
     "description": "Bu ticket'ın çalıştırma raporları; filtreler ve sıralamayla. Birini açmak onu tam olarak gösterir.",
     "back": "Raporlara dön",
     "none": "Henüz çalıştırma raporu yok.",
+    "noneText": "ticket'ın bir bölümünde çalışan her ajan bitirince bir tane yazar.",
     "noMatch": "Bu filtrelere uyan rapor yok.",
     "count_one": "{{count}} rapordan {{shown}}",
     "count_other": "{{count}} rapordan {{shown}}",
@@ -3305,7 +3180,6 @@
     "moves": "Aşamalar arası geçişler",
     "sendBacks": "Geri göndermeler: {{count}}",
     "merged": "Birleştirildi {{at}}",
-    "empty": "Kayıtlı aşama geçişi yok.",
     "moved": "{{from}} → {{to}}",
     "created": "{{to}} içinde oluşturuldu",
     "how": {
@@ -3331,14 +3205,19 @@
       "notFlagged": "İşaretlenmedi",
       "notRecorded": "Kaydedilmedi"
     },
-    "relayed": "Sohbetten {{by}} tarafından iletildi: “{{text}}”"
+    "relayed": "Sohbetten {{by}} tarafından iletildi: “{{text}}”",
+    "made": {
+      "drag": "oluşturan: {{by}}",
+      "agent": "{{by}} ajanı oluşturdu",
+      "board": "pano oluşturdu",
+      "boardFor": "pano {{by}} için oluşturdu"
+    }
   },
   "infoTip": {
     "about": "{{name}} hakkında"
   },
   "sendBackDialog": {
     "title": "Bu ticket neden geri gönderiliyor?",
-    "text": "Gerekçe taşımayla birlikte kaydedilir ve ticket geçmişinde kalır.",
     "defect": "Hata",
     "misread": "Yanlış anlaşıldı",
     "newAsk": "Yeni istek",
@@ -3349,7 +3228,7 @@
   },
   "sendBackStats": {
     "title": "Haftalık geri gönderimler",
-    "info": "Haftalık: incelemeye devredilen ticket’lar, gerekçeye göre geri gönderimler ve son niyet kontrolünün veya inceleme turunun işaretlediği kusur ya da yanlış anlama kaynaklı geri gönderimlerin oranı; ayrıca devredilen ticket başına inceleme turu ve çalışma saati.",
+    "info": "İşin incelemeden kaç kez ve neden döndüğü. İşaretlendi: son kontrolün kaç hatayı ve yanlış anlamayı önceden belirttiği.",
     "week": "Hafta",
     "handedOff": "Devredilen",
     "sentBack": "Geri gönderildi",
@@ -3361,8 +3240,56 @@
     "flaggedShare": "{{recorded}} kayıttan {{flagged}}",
     "rounds": "Tur/ticket",
     "hours": "Saat/ticket",
-    "empty": "Henüz devir veya geri gönderim yok.",
     "error": "Geri gönderim sayıları okunamadı.",
     "retry": "Yeniden dene"
+  },
+  "notFound": {
+    "page": "Bu sayfa yok",
+    "pageText": "Adres eski ya da yanlış yazılmış olabilir.",
+    "project": "Bu proje yok",
+    "projectText": "Silinmiş olabilir ya da adres yanlıştır.",
+    "ticket": "Bu ticket yok",
+    "ticketText": "Silinmiş olabilir ya da adres yanlıştır."
+  },
+  "connection": {
+    "lost": "CrossBoard yanıt vermiyor",
+    "old": "Bu sayfa güncel değil ({{time}}). Yeniden deneniyor…"
+  },
+  "lookText": {
+    "aero": "2000'lerin sonundaki masaüstü tarzında, parlak yarı saydam paneller ve yumuşak renk geçişleri.",
+    "blueprint": "Mavi kâğıtta teknik çizim: ızgara çizgileri, eş aralıklı yazılar ve ince çizgiler.",
+    "botanic": "Camlı bir sera: gündüz öğle ışığı, gece ay ışığı.",
+    "brutalist": "Kalın siyah kenarlıklar, düz renk blokları ve sert, kaydırılmış gölgeler.",
+    "chalk": "Koyu tahtada tebeşir çizgileri, elle çizilmiş kenarlar.",
+    "clay": "Oyun matında oyun hamuru: yumuşak, kabarık parçalar ve bastırılmış çukurlar.",
+    "deco": "1920'lerden bir lobi: fildişi ya da lacivert lake, pirinç çizgiler.",
+    "editorial": "Basılı bir dergi sayfası: tırnaklı yazı, kâğıt tonu ve tek vurgu rengi.",
+    "midcentury": "1950'lerden bir oda: ceviz büfe, hardal ve petrol mavisi, sürgülü kapılar.",
+    "pixel": "İri piksel sanatı, atari salonu renkleri ve adım adım animasyon.",
+    "retro-os": "Eski bir masaüstü sisteminin kabartmalı pencereleri ve gri çubukları.",
+    "riso": "Risograf baskı bir fanzin: gazete kâğıdı ve iki mürekkep tamburu.",
+    "synthwave": "Neon bir gün batımı, perspektifli bir ızgara ve parlayan kenarlar.",
+    "terminal": "Siyah üzerinde yeşil fosfor, VT323 ve Iosevka yazıları, köşeli kenarlar ve adım adım hareket.",
+    "zen": "Sakin kâğıt ve mürekkep, bolca boşluk ve yavaş, yumuşak hareket."
+  },
+  "sectionIndex": {
+    "title": "Bu sayfada"
+  },
+  "discardChanges": {
+    "form": "Doldurdukların henüz kaydedilmedi.",
+    "report": "Yazdıkların henüz gönderilmedi.",
+    "files": "Eklediğin dosyalar henüz gönderilmedi.",
+    "picture": "Görselin üzerine çizdiklerin ve yazdıkların henüz eklenmedi.",
+    "sections": "Henüz kaydedilmedi: {{names}}."
+  },
+  "undo": {
+    "removed": "Kaldırıldı: {{name}}"
+  },
+  "pageError": {
+    "title": "Bu sayfa çalışmayı durdurdu",
+    "rest": "Panonun geri kalanı çalışıyor.",
+    "text": "Bu sayfayı yeniden yükle. Yine olursa ayrıntıları bir ajan ya da panoyla ilgilenen kişi için kopyala.",
+    "reload": "Yeniden yükle",
+    "details": "Ayrıntılar"
   }
 }

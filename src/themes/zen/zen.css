@@ -411,7 +411,7 @@
 [data-theme='zen'] [data-slot='tabs-trigger']:not([data-active]):hover {
   color: var(--foreground);
 }
-[data-theme='zen'] :is(.text-\[11px\].opacity-70, .text-xs.opacity-80) {
+[data-theme='zen'] .text-xs.opacity-80 {
   opacity: 1;
 }
 

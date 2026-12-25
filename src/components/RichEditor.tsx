@@ -6,9 +6,11 @@ import { Lexer } from 'marked'
 import { TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
-import { type Node, type ResolvedPos } from '@tiptap/pm/model'
+import { closeHistory } from '@tiptap/pm/history'
+import { Fragment, type Node, type ResolvedPos, Slice } from '@tiptap/pm/model'
 import { AllSelection, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { findWrapping, liftTarget } from '@tiptap/pm/transform'
+import { type EditorView } from '@tiptap/pm/view'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import {
@@ -16,7 +18,6 @@ import {
   Code,
   Heading2,
   Italic,
-  Link2,
   List,
   ListChecks,
   ListOrdered,
@@ -29,7 +30,10 @@ import {
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { LinkButton } from '#/components/LinkButton'
 import { Tip } from '#/components/ui/tooltip'
+import { linksItself } from '#/lib/address'
+import { editorLanguage, hasFormatting, kindOfPaste, withAddresses, withWordLists } from '#/lib/pasted'
 import { cn } from '#/lib/utils'
 
 /**
@@ -230,7 +234,7 @@ const BlockquoteWithBlankLine = Blockquote.extend({
 export function richExtensions(placeholder = '') {
   return [
     StarterKit.configure({
-      link: { openOnClick: false, autolink: true },
+      link: { openOnClick: false, autolink: true, shouldAutoLink: linksItself, defaultProtocol: 'https' },
       paragraph: false,
       listItem: false,
       orderedList: false,
@@ -305,6 +309,8 @@ export function RichEditor({
     extensions: richExtensions(placeholder),
     content: value,
     contentType: 'markdown',
+    // They read `__init__` in a pasted text as a bold "init". What a paste is, `takeText` decides.
+    enablePasteRules: false,
     // The server render has no editor; it appears once the page is live.
     immediatelyRender: false,
     autofocus: autoFocus ? 'end' : false,
@@ -336,7 +342,12 @@ export function RichEditor({
         }
         return false
       },
-      handlePaste: (_view, event) => takeFiles(event, event.clipboardData?.files),
+      handlePaste: (view, event) => {
+        // A step of its own to take back, not part of the words typed just before it.
+        view.dispatch(closeHistory(view.state.tr))
+        return takeFiles(event, event.clipboardData?.files) || takeText(view, event.clipboardData)
+      },
+      transformPastedHTML: withWordLists,
       handleDrop: (_view, event) => takeFiles(event, (event as DragEvent).dataTransfer?.files),
     },
     onUpdate: ({ editor }) => {
@@ -353,6 +364,54 @@ export function RichEditor({
     event.preventDefault()
     event.stopPropagation()
     handlers.current.onFiles(files)
+    return true
+  }
+
+  /**
+   * A pasted text goes in as it was copied: markdown formatted, a trace or a program as a code block, the rest letter
+   * by letter. What a document or a page says about its own formatting is kept by the editor itself (false here).
+   */
+  function takeText(view: EditorView, data: DataTransfer | null): boolean {
+    const text = (data?.getData('text/plain') ?? '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '')
+    const { selection, schema, tr } = view.state
+    if (!editor || !text.trim() || selection.$from.parent.type.spec.code) return false
+    const html = data!.getData('text/html')
+    const language = editorLanguage(html, data!.getData('vscode-editor-data'))
+    if (language === null && hasFormatting(html)) return false
+    // An address over selected words makes them a link: the link's own paste does that.
+    if (!selection.empty && /^https?:\/\/\S+$/.test(text)) return false
+    // Ctrl+Shift+V (the browser's "paste as plain text") is the way to say: letters, whatever they look like.
+    const plain = (view as unknown as { input: { shiftKey: boolean } }).input.shiftKey
+    const several = text.includes('\n')
+    const kind = plain ? 'text' : language && several && language !== 'markdown' ? 'code' : kindOfPaste(text)
+    if (kind === 'markdown') return editor.commands.insertContent(text, { contentType: 'markdown' })
+    if (kind === 'code') {
+      const last = selection.$to.after(1) === view.state.doc.content.size
+      return editor.commands.insertContent([
+        { type: 'codeBlock', attrs: { language: language || null }, content: [{ type: 'text', text }] },
+        // Somewhere to go on writing, when the code ends the text.
+        ...(last ? [{ type: 'paragraph' }] : []),
+      ])
+    }
+    const line = (words: string) =>
+      withAddresses(words).map((part) =>
+        schema.text(part.text, part.href ? [schema.marks.link!.create({ href: part.href })] : []),
+      )
+    const paragraphs = text.split(/\n{2,}/).map((block) =>
+      schema.nodes.paragraph!.create(
+        null,
+        block
+          .split('\n')
+          .flatMap((words, i) => [...(i ? [schema.nodes.hardBreak!.create()] : []), ...line(words)]),
+      ),
+    )
+    // Open at both ends: the first line goes on from the caret, and what follows the caret goes on after the last.
+    view.dispatch(
+      tr
+        .replaceSelection(new Slice(Fragment.from(paragraphs), 1, 1))
+        .setMeta('preventAutolink', true)
+        .scrollIntoView(),
+    )
     return true
   }
 
@@ -875,6 +934,12 @@ function caretToggle(style: BlockStyle): (chain: ChainedCommands) => ChainedComm
   }
 }
 
+const toolClass = (on: boolean) =>
+  cn(
+    'rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground',
+    on && 'bg-muted text-foreground',
+  )
+
 function Toolbar({
   editor,
   onAttach,
@@ -902,11 +967,6 @@ function Toolbar({
     }),
   })
   const chain = () => editor.chain().focus()
-  const link = () => {
-    if (state.link) return chain().unsetLink().run()
-    const href = window.prompt(t('editor.linkTo'))?.trim()
-    if (href) chain().extendMarkRange('link').setLink({ href }).run()
-  }
   const buttons = [
     { label: t('editor.bold'), icon: Bold, on: state.bold, run: () => chain().toggleBold().run() },
     { label: t('editor.italic'), icon: Italic, on: state.italic, run: () => chain().toggleItalic().run() },
@@ -953,7 +1013,6 @@ function Toolbar({
       on: state.codeBlock,
       run: () => toggleBlock(editor, 'code'),
     },
-    { label: t('editor.link'), icon: Link2, on: state.link, run: link },
   ]
   const attachLabel = attaching ? t('editor.attaching') : t('editor.attach')
   return (
@@ -985,15 +1044,13 @@ function Toolbar({
             // Keep the selection in the text while clicking a button.
             onMouseDown={(e) => e.preventDefault()}
             onClick={b.run}
-            className={cn(
-              'rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground',
-              b.on && 'bg-muted text-foreground',
-            )}
+            className={toolClass(b.on)}
           >
             <b.icon className="size-3.5" />
           </button>
         </Tip>
       ))}
+      <LinkButton editor={editor} on={state.link} className={toolClass(state.link)} />
     </div>
   )
 }

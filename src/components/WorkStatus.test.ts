@@ -2,12 +2,13 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { LANGUAGES, shared } from '#/i18n'
 import { timelineFromActivity } from '#/lib/activityTimeline'
 import { clock } from '#/lib/format'
-import type { WorkTimelineLike } from '#/lib/workStatus'
+import { type WorkTimelineLike, workLine } from '#/lib/workStatus'
 import type { Liveness, Stalled, WorkTotals } from '#/lib/workTimeline'
 
-import { LastHeard, WorkLine, WorkSummary } from './WorkStatus'
+import { LastNote, WorkLine, WorkMark, WorkSummary } from './WorkStatus'
 
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const NOW = Date.parse(at('12:30'))
@@ -53,23 +54,20 @@ const text = (markup: string) =>
 const name = (markup: string) => markup.match(/aria-label="([^"]*)"/)?.[1]?.replace(/&#x27;/g, "'") ?? ''
 
 describe('WorkLine', () => {
-  it('words a working ticket on its agent’s last word, with the per-agent detail under it', () => {
+  it('words a working ticket on its agent’s last word, and leaves the per-agent detail to the tooltip', () => {
     const out = html(
       createElement(WorkLine, {
         timeline: timeline({ liveness: liveness(), progressAt: at('12:18') }),
         now: NOW,
-        detail: true,
       }),
     )
-    expect(name(out)).toContain('Working now · last word 12m')
-    expect(text(out)).toContain('claude · build · 43 min · last word 12 min ago')
+    expect(name(out)).toBe('Working now · last word 12m')
+    expect(text(out)).toBe('12m')
     expect(out).toContain('data-testid="work-line"')
     expect(out).toContain('data-state="working"')
-    // The agent, phase and span age live in the detail, not in the line.
-    expect(text(out)).not.toContain('Working now · claude')
   })
 
-  it('words a human wait as Waiting on you, in amber, with no invented measure', () => {
+  it('words a human wait as Waiting on you, in amber, with since when it waits', () => {
     const out = html(
       createElement(WorkLine, {
         timeline: timeline({
@@ -91,7 +89,8 @@ describe('WorkLine', () => {
         now: NOW,
       }),
     )
-    expect(name(out)).toBe('Waiting on you')
+    expect(name(out)).toBe(`Waiting on you · since ${clock(at('12:09'))}`)
+    expect(text(out)).toBe('Waiting on you 21m')
     expect(out).toContain('text-amber-700')
     expect(out).toContain('dark:text-amber-400')
     expect(out).toContain('data-state="waiting"')
@@ -115,7 +114,7 @@ describe('WorkLine', () => {
     expect(text(out)).not.toContain('Stalled')
   })
 
-  it('words a lost run as Lost contact with its detail, and never as a stall', () => {
+  it('words a lost run as Lost contact, and never as a stall', () => {
     const out = html(
       createElement(WorkLine, {
         timeline: timeline({
@@ -135,13 +134,11 @@ describe('WorkLine', () => {
           progressAt: at('12:18'),
         }),
         now: NOW,
-        detail: true,
       }),
     )
-    expect(name(out)).toContain('Lost contact · 46m')
-    expect(text(out)).toContain('claude · build · 46 min · last word 12 min ago')
+    expect(name(out)).toBe('Lost contact · 46m')
+    expect(text(out)).toBe('Lost contact 46m')
     expect(out).toContain('data-state="lost"')
-    expect(text(out)).not.toContain('No word')
   })
 
   it('words the neutral gap as Nothing open, and draws nothing for a row that is not live', () => {
@@ -175,6 +172,65 @@ describe('WorkLine', () => {
     expect(out).toContain('data-state="your-turn"')
   })
 
+  describe('in words, where a person has to act', () => {
+    const lost = timeline({ liveness: liveness({ state: 'lost', since: at('11:44') }) })
+    const stalled = timeline({
+      liveness: liveness({ state: 'stalled', lastSignalAt: at('11:43'), spans: [] }),
+      stalled: { since: at('11:43'), minutes: 47, lastAgent: 'claude', lastBy: '', lastFrom: 'event' },
+    })
+    const blocked = timeline({ stage: { key: 'blocked', kind: 'blocked', since: at('10:00') } })
+    const review = timeline({ stage: { key: 'review', kind: 'review', since: at('10:30') } })
+    const words = (t: WorkTimelineLike, more: Partial<Parameters<typeof WorkLine>[0]> = {}) =>
+      text(html(createElement(WorkLine, { timeline: t, now: NOW, ...more })))
+
+    it('says the state’s short name and its time beside the icon', () => {
+      expect(words(lost)).toBe('Lost contact 46m')
+      expect(words(stalled)).toBe('No word 47m')
+      expect(words(review)).toBe('Your turn 2h')
+      expect(words(blocked)).toMatch(/^Waiting on you/)
+    })
+
+    it('keeps the states that ask nothing of anyone to an icon and a time', () => {
+      expect(words(timeline({ liveness: liveness() }))).toBe('12m')
+      expect(words(timeline({ progressAt: '2026-10-18T10:00:00.000Z' }))).toBe('2d')
+      expect(words(timeline({ liveness: liveness({ state: 'idle', spans: [] }) }))).toBe('')
+    })
+
+    it('names it without the time on a card, which has its own', () => {
+      expect(words(lost, { variant: 'badge' })).toBe('Lost contact')
+      expect(words(timeline({ liveness: liveness() }), { variant: 'badge' })).toBe('')
+    })
+
+    it('leaves the wait on a person to what stands beside it, when that says so already', () => {
+      expect(words(blocked, { variant: 'badge', told: true })).toBe('')
+      expect(words(review, { told: true })).toBe('2h')
+      expect(words(lost, { told: true })).toBe('Lost contact 46m')
+    })
+
+    it('leaves the icon out where the row has it in a column of its own', () => {
+      const out = html(createElement(WorkLine, { timeline: stalled, now: NOW, variant: 'words' }))
+      expect(text(out)).toBe('No word 47m')
+      expect(out).not.toContain('<svg')
+      expect(html(createElement(WorkMark, { timeline: stalled, now: NOW }))).toContain('<svg')
+    })
+
+    it('is not there at all where it would draw nothing: no empty stop for the keyboard', () => {
+      expect(
+        html(createElement(WorkLine, { timeline: blocked, now: NOW, variant: 'words', told: true })),
+      ).toBe('')
+    })
+
+    it('has its time in every language, not only where the units are letters', async () => {
+      await shared.changeLanguage('de')
+      try {
+        expect(words(lost)).toBe('Kontakt verloren 46 Min.')
+        expect(words(timeline({ liveness: liveness() }))).toBe('12 Min.')
+      } finally {
+        await shared.changeLanguage('en')
+      }
+    })
+  })
+
   describe('on the server clock', () => {
     afterEach(() => vi.useRealTimers())
 
@@ -202,9 +258,41 @@ describe('WorkLine', () => {
   })
 })
 
-describe('LastHeard', () => {
-  it('gives the time, the agent and what it said', () => {
-    const t = timeline({
+describe('the time beside a state’s icon', () => {
+  const states = {
+    'no-word': timeline({ liveness: liveness({ state: 'stalled', lastSignalAt: at('04:30'), spans: [] }) }),
+    'your-turn': timeline({ stage: { key: 'review', kind: 'review', since: '2026-10-18T12:30:00.000Z' } }),
+    lost: timeline({ liveness: liveness({ state: 'lost', since: at('11:40') }) }),
+    quiet: timeline({ progressAt: '2026-10-17T12:00:00.000Z', liveness: liveness({ spans: [] }) }),
+    working: timeline({ liveness: liveness() }),
+  }
+  afterEach(() => shared.changeLanguage('en'))
+
+  it('is there in English, as short as it goes', () => {
+    const shown = Object.values(states).map((t) =>
+      text(html(createElement(WorkLine, { timeline: t, now: NOW }))),
+    )
+    expect(shown).toEqual(['No word 8h', 'Your turn 2d', 'Lost contact 50m', '3d', '12m'])
+  })
+
+  it.each(LANGUAGES)('is there in %s, in its own units', async (language) => {
+    await shared.changeLanguage(language)
+    for (const [state, t] of Object.entries(states)) {
+      const out = html(createElement(WorkLine, { timeline: t, now: NOW }))
+      const { measure } = workLine(t, NOW, null, shared.t)!
+      expect(out).toContain(`data-state="${state}"`)
+      expect(measure, `${state}: ${name(out)}`).toMatch(/\d/)
+      expect(text(out)).toContain(measure)
+      // The same time as in the line a screen reader reads.
+      expect(name(out)).toContain(measure)
+    }
+  })
+})
+
+describe('LastNote', () => {
+  const said = (note: string, kind: 'active' | 'review' | 'done' = 'active') =>
+    timeline({
+      stage: { key: kind, kind, since: at('10:00') },
       lastHeard: {
         at: at('12:23'),
         agent: 'claude/builder-1',
@@ -212,41 +300,25 @@ describe('LastHeard', () => {
         kind: 'heartbeat',
         phase: 'build',
         reason: '',
-        note: 'builder adding paged tags endpoint',
+        note,
       },
     })
-    expect(text(html(createElement(LastHeard, { timeline: t })))).toBe(
-      `Last heard ${clock(at('12:23'))} · claude/builder-1: builder adding paged tags endpoint`,
-    )
-  })
+  const note = (t: WorkTimelineLike) => html(createElement(LastNote, { timeline: t }))
 
-  it('renders what the agent said as markdown', () => {
-    const t = timeline({
-      lastHeard: {
-        at: at('12:23'),
-        agent: 'claude',
-        by: 'claude',
-        kind: 'heartbeat',
-        phase: 'build',
-        reason: '',
-        note: '**Adding** the [tags](https://example.com/t) endpoint',
-      },
-    })
-    const out = html(createElement(LastHeard, { timeline: t }))
-    expect(text(out)).toBe(`Last heard ${clock(at('12:23'))} · claude: Adding the tags endpoint`)
+  it('gives what the agent said it is doing, and nothing around it', () => {
+    const out = note(said('**Adding** the paged endpoint'))
+    expect(text(out)).toBe('Adding the paged endpoint')
     expect(out).toContain('<strong>Adding</strong>')
-    expect(out).toContain('href="https://example.com/t"')
   })
 
-  it('gives the time alone when the event named no agent', () => {
-    const t = timeline({
-      lastHeard: { at: at('12:23'), agent: '', by: '', kind: 'heartbeat', phase: '', reason: '', note: 'x' },
-    })
-    expect(text(html(createElement(LastHeard, { timeline: t })))).toBe(`Last heard ${clock(at('12:23'))}`)
+  it('draws nothing when the agent said nothing: its phase is in the chart', () => {
+    expect(note(said(''))).toBe('')
+    expect(note(timeline())).toBe('')
   })
 
-  it('says nobody was heard from when there is no agent event', () => {
-    expect(text(html(createElement(LastHeard, { timeline: timeline() })))).toBe('Nobody heard from yet')
+  it('draws nothing once the ticket is out of work: an old note is no news there', () => {
+    expect(note(said('Adding the paged endpoint', 'review'))).toBe('')
+    expect(note(said('Adding the paged endpoint', 'done'))).toBe('')
   })
 })
 

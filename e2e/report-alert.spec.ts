@@ -152,7 +152,7 @@ test('after the shift ended without a report the banner says it is missing', asy
   await remind(human, project, 'missing')
   try {
     await page.goto('/')
-    await expect(reminder(page, project)).toContainText('report missing, the shift ended at')
+    await expect(reminder(page, project)).toContainText(/: report missing$/)
     await expect(reminder(page, project)).not.toContainText('due in')
   } finally {
     await quiet(human, project)
@@ -204,7 +204,11 @@ test('notifications are asked for only from Notify me, and come once per project
     expect(await shown()).toEqual([])
 
     await banner(page).getByRole('button', { name: 'Notify me' }).click()
-    await expect(banner(page)).toContainText('Notifications on in this browser')
+    // Answered: a toast says so, and there is nothing left to press.
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Notifications on in this browser' }),
+    ).toBeVisible()
+    await expect(banner(page).getByRole('button', { name: 'Notify me' })).toHaveCount(0)
     expect(await asked()).toBe(1)
     await expect.poll(shown).toEqual([`${project.name}: report due`])
 

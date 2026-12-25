@@ -2,7 +2,7 @@ import fs from 'node:fs'
 
 import type { Locator, Page } from '@playwright/test'
 
-import { expect, expectTooltip, seededProject, test } from './fixtures'
+import { expect, expectTooltip, ok, seededProject, test } from './fixtures'
 
 /** The top bar's home link: the CrossBoard mark and wordmark. */
 const homeLink = (page: Page) =>
@@ -28,12 +28,25 @@ const near = (actual: number[], expected: number[], label: string) =>
     expect(Math.abs(v - expected[i]), `${label}: ${actual} vs ${expected}`).toBeLessThanOrEqual(3),
   )
 
-test('the tab is titled CrossBoard on every page', async ({ page, api, project }) => {
+test('the tab names the page and its project, then CrossBoard, and follows a new page and a new name', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
   const t = await api.ticket({ title: 'A ticket to open', status: 'todo' })
-  for (const url of ['/', `/projects/${project.id}`, `/projects/${project.id}/features/${t.id}`]) {
-    await page.goto(url)
-    await expect(page, url).toHaveTitle('CrossBoard')
-  }
+  await page.goto('/')
+  await expect(page).toHaveTitle('CrossBoard')
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await expect(page).toHaveTitle(`#${t.id} A ticket to open · ${project.name} · CrossBoard`)
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { title: 'A ticket renamed' } }))
+  await expect(page).toHaveTitle(`#${t.id} A ticket renamed · ${project.name} · CrossBoard`, {
+    timeout: 15_000,
+  })
+  await page.getByRole('link', { name: 'Workflow', exact: true }).first().click()
+  await expect(page).toHaveTitle(`Workflow · ${project.name} · CrossBoard`)
+  await page.getByRole('banner').getByRole('link', { name: 'Settings' }).click()
+  await expect(page).toHaveTitle('Settings · CrossBoard')
 })
 
 test('the top bar links home with the CrossBoard lockup', async ({ page }) => {

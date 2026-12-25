@@ -2,14 +2,11 @@ import { shared } from '#/i18n'
 
 import type { Complexity } from './constants'
 import {
-  ROUND_INTENT_ID,
   WORKFLOW_STEPS,
   isWorkflowStep,
-  type ResolvedReview,
   type ResolvedStep,
   type ResolvedSubStep,
   type WorkflowEffort,
-  type WorkflowPresetId,
 } from './workflow'
 
 /**
@@ -104,22 +101,6 @@ export function lockReasonText(step: Pick<ResolvedStep, 'id' | 'lock' | 'lockRea
     default:
       return step.lock === 'always' ? shared.t('workflowView.lockReason.always') : step.lockReason
   }
-}
-
-/**
- * When a round of the review survives, in a sentence: the same rule as `ResolvedReview.survival` (which stays
- * English, for the served text), in the interface's language. The round-end intent check is a clause of the
- * rule only while the resolved review has it as a phase.
- */
-export function survivalText(preset: WorkflowPresetId, review: Pick<ResolvedReview, 'phases'>): string {
-  const intent = review.phases.some((p) => p.id === ROUND_INTENT_ID)
-  const standard = shared.t('workflowView.survival.standard')
-  if (preset === 'light') return shared.t('workflowView.survival.light')
-  if (preset === 'maximum')
-    return shared.t(intent ? 'workflowView.survival.maximumIntent' : 'workflowView.survival.maximum', {
-      standard,
-    })
-  return intent ? shared.t('workflowView.survival.thoroughIntent') : standard
 }
 
 /** One entry of a review round's list: a phase, or phases that run side by side. */

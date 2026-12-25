@@ -102,7 +102,7 @@ async function tools(page: Page) {
 
 const checklist = (page: Page) => page.getByRole('list', { name: 'Getting started steps' })
 const entry = (page: Page) => page.getByRole('button', { name: /^Getting started, \d of 4 done$/ })
-const stepState = (page: Page, title: string, state: 'Done' | 'Not done') =>
+const stepState = (page: Page, title: string, state: 'Done' | 'Not done' | 'Not needed') =>
   expect(checklist(page).getByRole('listitem', { name: `${title}: ${state}` })).toBeVisible()
 
 /**
@@ -161,6 +161,31 @@ test('a failed /api/me leaves no step loading', async ({ page }) => {
   await expect(checklist(page)).not.toContainText('Checking…')
 })
 
+test('a first project with no code needs no tools, and leads to its Overview, not to repositories', async ({
+  page,
+}) => {
+  await tools(page)
+  await page.goto(`${origin}/`)
+  await page.getByRole('button', { name: 'New project' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New project' })
+  await dialog.getByLabel('Name', { exact: true }).fill('Winter EP')
+  await dialog.getByRole('checkbox', { name: 'Software' }).click()
+  await dialog.getByRole('checkbox', { name: 'Music' }).click()
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(page).toHaveURL(/\/projects\/\d+$/)
+  const projectId = Number(/projects\/(\d+)/.exec(page.url())![1])
+  await expect(entry(page)).toHaveAccessibleName('Getting started, 2 of 4 done')
+  await entry(page).click()
+  await stepState(page, 'Tools on this machine', 'Not needed')
+  await stepState(page, 'Create a project and add its first repository', 'Done')
+  await expect(checklist(page)).toContainText("in the project's folder")
+  // And where that is.
+  const { workFolder } = await ok<{ workFolder: string }>(human.get(`/api/projects/${projectId}`))
+  await expect(checklist(page).getByText(workFolder, { exact: true })).toBeVisible()
+  await expect(checklist(page)).not.toContainText('gh is not signed in')
+  expect((await human.delete(`/api/projects/${projectId}`)).ok()).toBe(true)
+})
+
 test('a fresh board walks the steps to 4 of 4, and the entry stays gone after', async ({ page }) => {
   const { repoPath } = e2eEnv()
   const state = await tools(page)
@@ -180,7 +205,7 @@ test('a fresh board walks the steps to 4 of 4, and the entry stays gone after', 
 
   // 2. The first project, made from the checklist, lands on its Repositories page.
   await page.getByRole('button', { name: 'New project' }).click()
-  await page.getByPlaceholder('Name').fill('First')
+  await page.getByLabel('Name', { exact: true }).fill('First')
   await page.getByRole('button', { name: 'Create' }).click()
   await expect(page).toHaveURL(/\/projects\/\d+\/repositories$/)
   const projectId = Number(/projects\/(\d+)/.exec(page.url())![1])
@@ -218,15 +243,21 @@ test('a fresh board walks the steps to 4 of 4, and the entry stays gone after', 
   // Home's card is for phones: on a wide screen the entry stands for it.
   await expect(page.getByText('Getting started · 3 of 4')).toBeHidden()
 
-  // 4. A first ticket, from the project's Features page.
+  // 4. A first ticket, written right there, in the stage an agent asked for the next ticket looks in.
   await entry(page).click()
-  await checklist(page).getByRole('link', { name: 'Write a ticket' }).click()
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/features`))
-  await page.getByRole('button', { name: 'New ticket' }).click()
+  await checklist(page).getByRole('button', { name: 'Write a ticket' }).click()
+  await expect(page.getByRole('dialog', { name: 'New ticket' }).getByLabel('Stage')).toContainText('To do')
   await page.getByRole('dialog').getByLabel('Title').fill('Say hello')
   await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(entry(page)).toHaveCount(0)
+  // It opens the ticket it made, and an agent's search for the next one finds it.
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/features/\\d+$`))
+  await expect(page.getByRole('heading', { level: 1, name: /Say hello/ })).toBeVisible()
+  const next = await ok<{ title: string }[]>(
+    human.get(`/api/projects/${projectId}/tickets?status=todo&assignee=`),
+  )
+  expect(next.map((t) => t.title)).toEqual(['Say hello'])
   await shot(page, '3-done-4of4-desktop')
   await page.setViewportSize({ width: 390, height: 844 })
   await shot(page, '3-done-4of4-phone')
@@ -236,7 +267,7 @@ test('a fresh board walks the steps to 4 of 4, and the entry stays gone after', 
   const tokens = await ok<{ id: number }[]>(human.get('/api/agent-tokens'))
   for (const t of tokens) expect((await human.delete(`/api/agent-tokens/${t.id}`)).ok()).toBe(true)
   await reloadSettled(page)
-  await expect(page.getByRole('heading', { level: 1, name: 'Ongoing features' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /Say hello/ })).toBeVisible()
   await expect(entry(page)).toHaveCount(0)
   // The same facts in a browser that never saw 4 of 4: the entry shows, at 3 of 4.
   const fresh = await page.context().browser()!.newPage()

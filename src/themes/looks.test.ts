@@ -69,4 +69,40 @@ describe('the default look tokens the picker puts on its Default card', () => {
     expect(DEFAULT_LOOK_LIGHT['--radius']).toBe('10px')
     expect(DEFAULT_LOOK_DARK['--spacing']).toBe('4px')
   })
+
+  it('has grey text that reads on its grey chips and on the page, light and dark (4.5:1)', async () => {
+    const { DEFAULT_LOOK_DARK, DEFAULT_LOOK_LIGHT } = await import('../components/lookTokens')
+    // A grey is oklch(L 0 0), and the luminance of a grey is L cubed.
+    const luminance = (grey: string | undefined) => {
+      const lightness = /^oklch\(([\d.]+) 0 0\)$/.exec(grey ?? '')
+      expect(lightness, `${grey} is a grey`).not.toBeNull()
+      return Number(lightness![1]) ** 3
+    }
+    for (const look of [DEFAULT_LOOK_LIGHT, DEFAULT_LOOK_DARK] as Record<string, string>[])
+      for (const ground of ['--muted', '--background']) {
+        const [a, b] = [luminance(look['--muted-foreground']), luminance(look[ground])].sort((x, y) => y - x)
+        expect((a! + 0.05) / (b! + 0.05), ground).toBeGreaterThanOrEqual(4.5)
+      }
+  })
+})
+
+describe('a row of filters that look like tabs (ChipToggles)', () => {
+  it('takes the colour of the look’s own tabs: they are buttons, so a rule for tabs alone leaves them paler', () => {
+    const found: string[] = []
+    for (const look of LOOKS) {
+      // The looks that set the text of a tab that is not chosen.
+      const rules = cssOf(look.slug)
+        .split('}')
+        .filter(
+          (rule) =>
+            rule.includes("[role='tab']") && /:not\(\[data-active\]|\[aria-selected='false'\]/.test(rule),
+        )
+        .filter((rule) => /\{[^{]*\bcolor:/.test(rule))
+      for (const rule of rules) {
+        found.push(look.slug)
+        expect(rule, look.slug).toContain('[aria-pressed')
+      }
+    }
+    expect(found).toEqual(expect.arrayContaining(['aero', 'clay', 'midcentury', 'synthwave']))
+  })
 })

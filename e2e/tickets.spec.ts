@@ -10,7 +10,7 @@ type Box = { top: number; bottom: number; mid: number }
 /**
  * One reading of a row that holds an author (`Actor`), taken at a single moment so that nothing moving on
  * the page in between can skew it: the author's icon or avatar, the glyphs of its name, what follows the
- * name (its role's badge, or `via`), and the glyphs of every other text in the row, in order. Glyph boxes
+ * name (`via`), and the glyphs of every other text in the row, in order. Glyph boxes
  * of two texts in the same font have the same bottom exactly when they share a baseline. A text that wraps
  * is measured on its first line.
  */
@@ -29,7 +29,8 @@ const measure = (row: Locator) =>
     const name = [...actor.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!
     // The bot or person glyph, the avatar's picture or the avatar's initial on its colour.
     const icon = actor.querySelector('svg, img, span[aria-hidden]')!
-    const after = actor.children[1]
+    // What follows the name to the eye: the role is there for a screen reader alone.
+    const after = [...actor.children].slice(1).find((c) => !c.classList.contains('sr-only'))
     const texts: ({ text: string } & Box)[] = []
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -42,8 +43,6 @@ const measure = (row: Locator) =>
       after: after && {
         box: box(after.getBoundingClientRect()),
         glyphs: glyphs(after)!,
-        // The role's badge (Human, Orchestrator, Agent): centred on the text, not on its baseline.
-        badge: after.hasAttribute('data-role'),
       },
       texts,
     }
@@ -94,11 +93,11 @@ test('creates a ticket from the New ticket dialog', async ({ page, project, huma
   const card = page.locator('[data-column="backlog"]').getByRole('link', { name: /Fix the login form/ })
   await expect(card).toBeVisible()
   await expect(card).toContainText('High')
-  // The two tasks typed, under Implementation, and the default phases: 9 in all.
-  await expect(card).toContainText('0/9')
-
   const [row] = await ok<TicketRow[]>(human.get(`/api/projects/${project.id}/tickets`))
   expect(row).toMatchObject({ title: 'Fix the login form', status: 'backlog', createdBy: 'enrique' })
+  // The two tasks typed, under Implementation, and the default phases: 9 in all. The card counts them once one is done.
+  expect(row!.rollup).toMatchObject({ done: 0, total: 9 })
+  await expect(card).not.toContainText('0/9')
   expect(row!.tags.sort()).toEqual(['Forms', 'High'])
   const full = await ok<{ body: string; tasks: { text: string }[] }>(human.get(`/api/tickets/${row!.id}`))
   expect(full.body).toBe('The submit button does nothing on Safari.')
@@ -254,7 +253,11 @@ test('steps to the previous and next ticket in a stage, by button and by [ and ]
   const url = (id: number) => new RegExp(`/projects/${project.id}/features/${id}$`)
 
   await page.goto(`/projects/${project.id}/features/${second!.id}`)
-  await expect(page.getByText('2 of 3 in In progress')).toBeVisible()
+  // The place among them is a number to the eye; of what, a screen reader hears and the tooltip says.
+  const place = page.getByText('2 / 3', { exact: true })
+  await expect(place).toBeVisible()
+  await expect(page.getByText('2 of 3 in In progress')).toBeAttached()
+  await expectTooltip(place, '2 of 3 in In progress\n[ and ] step back and forward')
 
   await page.getByRole('link', { name: 'Next ticket in In progress' }).click()
   await expect(page).toHaveURL(url(first!.id))
@@ -462,14 +465,13 @@ test('the line under the title is icons and short values on one line: author, op
   ]) {
     await page.goto(`/projects/${project.id}/features/${ticket.id}`)
     const facts = page.locator('[data-fact] > [aria-hidden]')
-    await expect(facts).toHaveCount(3)
+    await expect(facts).toHaveCount(2)
     const author = facts.first()
     await expect(author).toContainText(name)
     await expectTooltip(author.locator('span[data-slot="tooltip-trigger"]'), title)
-    // No role badge on the line, and no "opened by" or "updated" words: what shows is the name and two times.
+    // No role badge on the line, and no "opened by" or "updated" words: what shows is the name and when it changed.
     await expect(author.getByText(/^(Human|Orchestrator|Agent|Board)$/)).toHaveCount(0)
     await expect(facts.nth(1)).toHaveText(/^(just now|\d+ (min|h|d) ago)$/)
-    await expect(facts.nth(2)).toHaveText(/^(just now|\d+ (min|h|d) ago)$/)
 
     // Each fact's glyphs and its icon share one line: centred on each other, within a pixel.
     const mids = await facts.evaluateAll(async (els) => {
@@ -514,7 +516,8 @@ test('an author in the header of a post or a reply stays centred on it, on a pho
     await page.goto(`/projects/${project.id}/features/${t.id}`)
     // Progress and project agents' posts: in the agents' tab.
     await openFeedTab(page, 'Agents')
-    const article = (body: string) => page.getByRole('article').filter({ hasText: body })
+    // The post itself: the newest one also stands in for the summary, in a card of its own.
+    const article = (body: string) => page.locator('article[id^="post-"]').filter({ hasText: body })
     // The thread stays open as the reader left it, through a reload: open it only when it is closed.
     const reply = article('From the agent itself.').getByRole('button', { name: /^(1 reply|hide replies)$/ })
     if ((await reply.getAttribute('aria-expanded')) !== 'true') await reply.click()
@@ -539,10 +542,37 @@ test('an author in the header of a post or a reply stays centred on it, on a pho
       const author = await measure(header)
       const label = `${width}px, ${what}`
       aligned(`${label}: the icon centred on the name`, author.icon.mid, author.name.mid)
-      if (author.after?.badge)
-        aligned(`${label}: the badge centred on the name`, author.after.box.mid, author.name.mid)
-      else if (author.after)
+      if (author.after)
         aligned(`${label}: "via" on the baseline of the name`, author.after.glyphs.bottom, author.name.bottom)
     }
+  }
+})
+
+test('a project with no tickets says what goes on its board, and filters that keep none say that instead', async ({
+  page,
+  project,
+  api,
+}) => {
+  const yet = page.getByText(/^No tickets yet\. .*“New ticket”/)
+  const none = page.getByText('No tickets match the filters.')
+  await page.goto(`/projects/${project.id}/features?view=board`)
+  // In the first column alone, and not counted as a ticket there.
+  await expect(page.locator('[data-column="backlog"]')).toContainText('No tickets yet.')
+  await expect(yet).toHaveCount(1)
+  await page.goto(`/projects/${project.id}/features?view=list`)
+  await expect(yet).toBeVisible()
+
+  await api.ticket({ title: 'Tagged', tags: ['Bug'], status: 'todo' })
+  for (const view of ['board', 'list']) {
+    await page.goto(`/projects/${project.id}/features?view=${view}&tag=Bug`)
+    await expect(page.getByText('Tagged')).toBeVisible()
+    await expect(yet).toHaveCount(0)
+    await expect(none).toHaveCount(0)
+    await page.goto(`/projects/${project.id}/features?view=${view}&tag=Bug&state=lost`)
+    await expect(none).toBeVisible()
+    await expect(yet).toHaveCount(0)
+    await page.getByRole('button', { name: 'Reset filters' }).click()
+    await expect(page.getByText('Tagged')).toBeVisible()
+    await expect(none).toHaveCount(0)
   }
 })

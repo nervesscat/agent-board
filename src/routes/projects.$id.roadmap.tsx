@@ -18,6 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type RoadmapTicket } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
 import { useProject } from '#/lib/project'
 import { forget, recall, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
@@ -207,7 +208,6 @@ function Roadmap() {
   const blocked = tickets.filter((t) => isBlocked(t) || t.lanes.some(isBlocked))
   const review = tickets.filter((t) => t.stage.kind === 'review')
   const shown = choice.show === 'blocked' ? blocked : choice.show === 'review' ? review : tickets
-  const every = shown.flatMap((t) => [t, ...t.lanes])
   const filtering = isFiltering(choice) || q.trim() !== ''
   // An en dash, not a 0, until the tickets are known: while they load, and while their request fails.
   const n = (count: number) => (data && !error ? count : '–')
@@ -261,10 +261,7 @@ function Roadmap() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{tr('roadmap.title')}</h1>
-          <p className="text-sm text-muted-foreground">{tr('roadmap.subtitle')}</p>
-        </div>
+        <h1 className="text-xl font-semibold tracking-tight">{tr('roadmap.title')}</h1>
         <ChipTabs
           chips={[
             { key: 'all', label: tr('roadmap.filter.all'), count: n(tickets.length) },
@@ -333,20 +330,6 @@ function Roadmap() {
           </Button>
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-xs text-muted-foreground">
-        <div className="flex flex-wrap gap-4">
-          <Stat n={n(shown.length)} label={tr('roadmap.stat.tickets', { count: shown.length })} />
-          <Stat
-            n={n(every.length - shown.length)}
-            label={tr('roadmap.stat.lanes', { count: every.length - shown.length })}
-          />
-          <Stat n={n(every.filter(isBlocked).length)} label={tr('roadmap.stat.blocked')} amber />
-          <Stat
-            n={n(shown.filter((t) => t.stage.kind === 'review').length)}
-            label={tr('roadmap.stat.inReview')}
-          />
-        </div>
-      </div>
       {/* A refetch that fails keeps the rows it had: the error is a line above them, and the rows stay. */}
       {error && data && (
         <p role="alert" className="text-sm break-words text-destructive">
@@ -358,15 +341,10 @@ function Roadmap() {
       ) : isLoading ? (
         <DelayedLoading label={tr('loading.roadmap')}>
           <div className="overflow-hidden rounded-lg border bg-card" aria-hidden>
-            <div className="hidden h-8 items-center gap-6 border-b px-5 md:flex md:pl-[316px]">
-              {Array.from({ length: 5 }, (_, i) => (
-                <Skeleton key={i} className="h-3 w-12" />
-              ))}
-            </div>
             {Array.from({ length: 4 }, (_, i) => (
               <div
                 key={i}
-                className="grid grid-cols-1 border-b last:border-b-0 md:grid-cols-[300px_minmax(0,1fr)]"
+                className="grid grid-cols-1 border-b last:border-b-0 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[45%_minmax(0,1fr)]"
               >
                 <div className="space-y-2 px-4 py-3.5 md:border-r">
                   <Skeleton className="h-4 w-2/3" />
@@ -396,7 +374,16 @@ function Roadmap() {
               : tr('roadmap.empty.review')}
         </Empty>
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card" data-testid="roadmap">
+        <div
+          className="overflow-hidden rounded-lg border bg-card"
+          data-testid="roadmap"
+          // The second click of a double click on Reset lands on the row that moved up under it: it opens nothing.
+          onClickCapture={(e) => {
+            if (e.detail < 2) return
+            e.preventDefault()
+            e.stopPropagation()
+          }}
+        >
           {shown.map((t) => (
             <TicketRows key={t.row.id} projectId={id} ticket={t} lanes={t.lanes} />
           ))}
@@ -784,8 +771,9 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key !== 'Escape' || !text) return
+          // Held back in the middle of a word too: Chrome empties a search field on Escape by itself.
           e.preventDefault()
-          clear()
+          if (!composing(e)) clear()
         }}
         className="h-8 pr-9 pl-8 max-sm:h-11 [&::-webkit-search-cancel-button]:hidden"
       />
@@ -802,19 +790,6 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
         </Tip>
       )}
     </div>
-  )
-}
-
-function Stat({ n, label, amber = false }: { n: number | string; label: string; amber?: boolean }) {
-  return (
-    <span>
-      <b
-        className={`font-semibold tabular-nums ${amber && typeof n === 'number' && n ? 'text-amber-700 dark:text-amber-400' : 'text-foreground'}`}
-      >
-        {n}
-      </b>{' '}
-      {label}
-    </span>
   )
 }
 
@@ -909,7 +884,7 @@ function Row({
   const indent = lane ? 40 + lane.depth * 14 : 16
   return (
     <div
-      className={`grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] ${lane ? 'max-md:ml-4 max-md:border-l-2' : ''}`}
+      className={`grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[45%_minmax(0,1fr)] ${lane ? 'max-md:ml-4 max-md:border-l-2' : ''}`}
     >
       <div
         className={`relative flex min-w-0 flex-col justify-center pr-4 md:border-r ${lane ? 'py-2' : 'py-3.5'}`}
@@ -925,7 +900,7 @@ function Row({
         >
           <span className="shrink-0 font-mono text-xs text-muted-foreground">#{row.id}</span>
           <Tip content={row.title}>
-            <span className={`line-clamp-2 min-w-0 ${lane ? 'text-[13px]' : 'font-medium'}`}>
+            <span className={`line-clamp-2 min-w-0 wrap-anywhere ${lane ? 'text-[13px]' : 'font-medium'}`}>
               {row.title}
             </span>
           </Tip>
@@ -933,27 +908,15 @@ function Row({
         <div
           className={`flex flex-wrap items-center gap-2 text-xs text-muted-foreground ${lane ? 'mt-1' : 'mt-1.5'}`}
         >
-          {row.assignee ? (
-            <Actor name={row.assignee} className="font-normal" />
-          ) : (
-            <span>{tr('roadmap.unassigned')}</span>
-          )}
+          {row.assignee && <Actor name={row.assignee} className="font-normal" />}
           <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${stageBadge(stage)}`}>
             {stage.name}
           </span>
           {children}
           {total > 0 && (
             <Tip content={tr('roadmap.progress', { done, total })}>
-              <span className="ml-auto inline-flex items-center gap-1.5">
-                <span className="h-1 w-11 overflow-hidden rounded-full bg-muted">
-                  <span
-                    className="block h-full rounded-full bg-muted-foreground"
-                    style={{ width: `${(100 * done) / total}%` }}
-                  />
-                </span>
-                <span className="font-mono tabular-nums">
-                  {done}/{total}
-                </span>
+              <span className="ml-auto font-mono tabular-nums">
+                {done}/{total}
               </span>
             </Tip>
           )}
@@ -963,7 +926,7 @@ function Row({
         <div className="md:hidden">
           <Steps groups={groups} />
         </div>
-        <div className="hidden md:block">
+        <div className="hidden h-full md:block">
           <Track groups={groups} lane={Boolean(lane)} />
         </div>
       </div>
@@ -971,85 +934,66 @@ function Row({
   )
 }
 
+/** A step with the task it is a part of, whose name its own is read under. */
+type PartStep = Step & { part: string | null }
+
+const stepsOf = (groups: StepGroup[]): PartStep[] =>
+  groups.flatMap((g) => g.steps.map((s) => ({ ...s, part: g.caption })))
+
+/** Where a ticket is and what comes next are said by name; what is done or comes later is a dot. */
+const isNamed = (s: Step) => s.state === 'now' || s.state === 'next' || s.state === 'blocked'
+
 /** The tasks left to right; it scrolls sideways, starting with the current step in view. */
 function Track({ groups, lane }: { groups: StepGroup[]; lane: boolean }) {
   const { t: tr } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
-  const key = groups.map((g) => g.steps.map((s) => `${s.id}:${s.state}`).join()).join('|')
+  const steps = stepsOf(groups)
+  const key = steps.map((s) => `${s.id}:${s.state}`).join()
   useEffect(() => {
     const track = ref.current
     const current = track?.querySelector<HTMLElement>('[data-state="now"], [data-state="blocked"]')
     if (track && current)
       track.scrollLeft = Math.max(0, current.offsetLeft - track.clientWidth / 2 + current.offsetWidth / 2)
   }, [key])
-  if (!groups.length)
-    return (
-      <div className="flex items-center px-5 py-3 text-xs text-muted-foreground">{tr('roadmap.noTasks')}</div>
-    )
-  let index = 0
+  if (!steps.length) return null
   return (
     <div
       ref={ref}
-      className={`scroll-rail relative flex items-start overflow-x-auto overscroll-x-contain ${lane ? 'px-5 pt-5 pb-2' : 'px-5 pt-6.5 pb-3'}`}
+      className={`scroll-rail relative flex h-full items-center overflow-x-auto overscroll-x-contain px-5 ${lane ? 'py-2' : 'py-3'}`}
     >
-      {groups.map((g) => {
-        const steps = (
-          <ol className="flex shrink-0 items-start">
-            {g.steps.map((s) => (
-              <StepItem key={s.id} step={s} first={index++ === 0} lane={lane} />
-            ))}
-          </ol>
-        )
-        if (!g.caption) return <div key={g.steps[0]!.id}>{steps}</div>
-        const groupDone = g.steps.filter((s) => s.state === 'done').length
-        return (
-          <div key={`g${g.steps[0]!.id}`} className="flex shrink-0 flex-col">
-            {steps}
-            <div className="relative mx-2.5 mt-2 border-t border-muted-foreground/30 pt-0.5 text-center text-[10.5px] tracking-wide text-muted-foreground before:absolute before:-top-[5px] before:left-0 before:h-[5px] before:border-l before:border-muted-foreground/30 after:absolute after:-top-[5px] after:right-0 after:h-[5px] after:border-l after:border-muted-foreground/30">
-              {g.caption} · {groupDone}/{g.steps.length}
-            </div>
-          </div>
-        )
-      })}
+      <ol className="flex shrink-0 items-start" aria-label={tr('roadmap.tasks')}>
+        {steps.map((s, i) => (
+          <StepItem key={s.id} step={s} first={i === 0} next={steps[i + 1]} lane={lane} />
+        ))}
+      </ol>
     </div>
   )
 }
 
-/** The same tasks as `Track`, stacked on a phone: a status dot, the step, its state and a reason. */
+/** On a phone: where the ticket is, what comes next and what is blocked, one under the other. The count says the rest. */
 function Steps({ groups }: { groups: StepGroup[] }) {
   const { t: tr } = useTranslation()
-  if (!groups.length)
-    return <div className="px-5 py-3 text-xs text-muted-foreground">{tr('roadmap.noTasks')}</div>
+  const steps = stepsOf(groups).filter(isNamed)
+  if (!steps.length) return null
   return (
-    <div className="space-y-3 px-5 py-3" aria-label={tr('roadmap.tasks')}>
-      {groups.map((g) => (
-        <div key={g.steps[0]!.id}>
-          {g.caption && (
-            <div className="mb-1 text-[10.5px] tracking-wide text-muted-foreground uppercase">
-              {g.caption}
+    <ol className="space-y-2 px-5 py-3" aria-label={tr('roadmap.tasks')}>
+      {steps.map((s) => (
+        <li key={s.id} className="flex items-start gap-2.5">
+          <Dot state={s.state} small />
+          <div className="min-w-0 flex-1">
+            <div className={`text-sm leading-snug ${LABEL[s.state]}`}>
+              {s.text}
+              <span className="sr-only">, {tr(`roadmap.step.${s.state}`)}</span>
             </div>
-          )}
-          <ol className="space-y-2">
-            {g.steps.map((s) => (
-              <li key={s.id} className="flex items-start gap-2.5">
-                <Dot state={s.state} small />
-                <div className="min-w-0 flex-1">
-                  <div className={`text-sm leading-snug ${LABEL[s.state]}`}>{s.text}</div>
-                  {s.state === 'blocked' && s.blockedReason && (
-                    <div className="mt-0.5 text-[11px] leading-tight break-words text-amber-700 dark:text-amber-300">
-                      <Markdown inline>{s.blockedReason}</Markdown>
-                    </div>
-                  )}
-                </div>
-                <span className="shrink-0 text-[10.5px] tracking-wide text-muted-foreground uppercase">
-                  {tr(`roadmap.step.${s.state}`)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
+            {s.state === 'blocked' && s.blockedReason && (
+              <div className="mt-0.5 text-xs leading-tight break-words text-amber-700 dark:text-amber-300">
+                <Markdown inline>{s.blockedReason}</Markdown>
+              </div>
+            )}
+          </div>
+        </li>
       ))}
-    </div>
+    </ol>
   )
 }
 
@@ -1070,65 +1014,91 @@ function LaneLink({ spine, last, dot }: { spine: number; last: boolean; dot: str
         <span className={`absolute top-[calc(50%-11px)] bottom-0 border-l ${line}`} style={{ left: spine }} />
       )}
       <span
-        className={`absolute top-[calc(50%-11px)] size-1.5 -translate-y-1/2 rounded-full ring-[3px] ring-card ${dot}`}
+        className={`absolute top-[calc(50%-11px)] size-1.5 -translate-y-1/2 rounded-full ring-[3px] ring-card forced-color-adjust-none ${dot}`}
         style={{ left: spine + 10 }}
       />
     </span>
   )
 }
 
-const FLAG: Partial<Record<StepState, string>> = {
-  now: 'text-brand bg-brand/12',
-  next: 'text-muted-foreground bg-muted',
-  blocked: 'text-amber-700 bg-amber-500/20 dark:text-amber-300 dark:bg-amber-400/15',
-}
 const LABEL: Record<StepState, string> = {
   done: 'text-muted-foreground',
   now: 'font-semibold text-foreground',
   next: 'text-foreground',
-  later: 'text-muted-foreground/70',
+  later: 'text-muted-foreground',
   blocked: 'font-medium text-amber-700 dark:text-amber-300',
 }
 
-function StepItem({ step, first, lane }: { step: Step; first: boolean; lane: boolean }) {
+/** The line into a step is solid up to where the ticket is, dashed after. */
+const reached = (s: Step) => s.state === 'done' || s.state === 'now' || s.state === 'blocked'
+const line = (s: Step) =>
+  reached(s) ? 'border-muted-foreground' : 'border-dashed border-muted-foreground/30'
+
+function StepItem({
+  step,
+  first,
+  next,
+  lane,
+}: {
+  step: PartStep
+  first: boolean
+  next: PartStep | undefined
+  lane: boolean
+}) {
   const { t: tr } = useTranslation()
-  // The line into a step is solid up to where the ticket is, dashed after.
-  const reached = step.state === 'done' || step.state === 'now' || step.state === 'blocked'
+  const named = isNamed(step)
+  const name = step.part ? `${step.part}: ${step.text}` : step.text
   const tip =
     step.blocked && step.blockedReason ? (
       <span>
-        {step.text}: <Markdown inline>{step.blockedReason}</Markdown>
+        {name}: <Markdown inline>{step.blockedReason}</Markdown>
       </span>
     ) : (
-      step.text
+      name
     )
+  // Each step draws its half of the line on both its sides: a dot alone is narrower than one with its name.
+  const half = `absolute ${lane ? 'top-[7px] border-t-[1.5px]' : 'top-[9px] border-t-2'}`
+  const gap = lane ? '10px' : '12px'
+  const width = !named
+    ? lane
+      ? 'w-7'
+      : 'w-9'
+    : step.state === 'blocked'
+      ? 'w-48'
+      : lane
+        ? 'w-[84px]'
+        : 'w-[92px]'
   return (
     <Tip content={tip} interactive>
-      <li
-        data-state={step.state}
-        className={`relative flex shrink-0 flex-col items-center ${lane ? 'w-[84px]' : 'w-[92px]'}`}
-      >
+      <li data-state={step.state} className={`relative flex shrink-0 flex-col items-center ${width}`}>
         {!first && (
           <span
             aria-hidden
-            className={`absolute right-[calc(50%+12px)] left-[calc(-50%+12px)] ${lane ? 'top-[7px] border-t-[1.5px]' : 'top-[9px] border-t-2'} ${reached ? 'border-muted-foreground' : 'border-dashed border-muted-foreground/30'}`}
+            className={`left-0 ${half} ${line(step)}`}
+            style={{ right: `calc(50% + ${gap})` }}
           />
         )}
-        {FLAG[step.state] && (
+        {next && (
           <span
-            className={`absolute rounded-full px-1.5 font-semibold tracking-wider whitespace-nowrap uppercase ${lane ? '-top-[17px] text-[9.5px] leading-[13px]' : '-top-[19px] text-[10px] leading-[15px]'} ${FLAG[step.state]}`}
-          >
-            {tr(`roadmap.step.${step.state}`)}
-          </span>
+            aria-hidden
+            className={`right-0 ${half} ${line(next)}`}
+            style={{ left: `calc(50% + ${gap})` }}
+          />
         )}
         <Dot state={step.state} small={lane} />
-        <span
-          className={`mt-1.5 line-clamp-2 text-center leading-tight ${lane ? 'max-w-20 text-[11.5px]' : 'max-w-[88px] text-xs'} ${LABEL[step.state]}`}
-        >
-          {step.text}
+        {/* Two lines, and one word wider than the step ("Implementation" in bold) runs past it, never cut. */}
+        {named && (
+          <span
+            className={`mt-1.5 line-clamp-2 overflow-x-visible overflow-y-clip text-center leading-tight ${step.state === 'blocked' ? 'max-w-44' : lane ? 'max-w-20' : 'max-w-[88px]'} ${lane ? 'text-[11.5px]' : 'text-xs'} ${LABEL[step.state]}`}
+          >
+            {step.text}
+          </span>
+        )}
+        <span className="sr-only">
+          {named ? tr(`roadmap.step.${step.state}`) : `${name}, ${tr(`roadmap.step.${step.state}`)}`}
         </span>
         {step.state === 'blocked' && step.blockedReason && (
-          <span className="mt-0.5 max-w-[88px] text-center text-[11px] leading-tight break-words text-amber-700 dark:text-amber-300">
+          <span className="mt-0.5 line-clamp-3 max-w-44 text-center text-[11px] leading-tight break-words text-amber-700 dark:text-amber-300">
             <Markdown inline>{step.blockedReason}</Markdown>
           </span>
         )}

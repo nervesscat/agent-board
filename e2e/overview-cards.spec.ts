@@ -143,8 +143,8 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
   const rowLine = row.getByTestId('work-line')
   await expect(rowLine).toHaveAttribute('data-state', 'no-word')
   await expect(rowLine).toHaveAccessibleName(/No word \d+m/)
-  await expectTooltip(rowLine, /nothing open since the build ended at \d{1,2}:\d{2}\s*[AP]M/)
-  await expect(row).toContainText(/last\s*claude/)
+  await expectTooltip(rowLine, /nothing open since the build ended \((\w+ \d+, )?\d{1,2}:\d{2}\s*[AP]M\)/)
+  await expect(row).toContainText('claude')
   await expect(row).not.toContainText('silent')
   // A review ticket's row carries its turn, counted from the stage it entered.
   const turnRow = needsYou
@@ -152,13 +152,13 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
     .filter({ has: page.getByRole('link', { name: new RegExp(`#${turn.t.id} Waiting for a look`) }) })
   await expect(turnRow.getByTestId('work-line')).toHaveAttribute('data-state', 'your-turn')
   await expect(turnRow.getByTestId('work-line')).toHaveAccessibleName(/Your turn · waiting 2d/)
-  // In progress: the one line, a line on when an agent was last heard, and the per-agent detail.
+  // In progress: the same one line, with nothing that says it a second time under it.
   const progress = section(page, 'In progress')
     .getByRole('listitem')
     .filter({ hasText: `#${t.id} Ship the importer` })
   await expect(progress.getByTestId('work-line')).toHaveAttribute('data-state', 'no-word')
   await expect(progress.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-  await expect(progress.getByTestId('last-heard')).toContainText(/Last heard \d+ min ago/)
+  await expect(progress).not.toContainText(/last heard|last word/i)
   // A live agent with no progress post in over a day reads Quiet, and a lane's post lifts it out.
   const quietRow = section(page, 'In progress')
     .getByRole('listitem')
@@ -212,8 +212,9 @@ test('In progress says what a ticket waits on and since when, when a person has 
     .getByRole('listitem')
     .filter({ hasText: `#${t.id} Approve the copy` })
   await expect(row.getByTestId('work-line')).toHaveAttribute('data-state', 'waiting')
-  await expect(row.getByTestId('work-line')).toHaveAccessibleName(/Waiting on you/)
-  await expect(row.getByText(/^since \d{1,2}:\d{2}\s*[AP]M$/).first()).toBeVisible()
+  // Its name and how long are in sight, since when is behind them.
+  await expect(row.getByTestId('work-line')).toHaveText(/^ Waiting on you \d+m$/)
+  await expectTooltip(row.getByTestId('work-line'), /^Waiting on you\nsince \d{1,2}:\d{2}\s*[AP]M$/)
 })
 
 test('Needs you lists a ticket whose agent is waiting on the human, and links to it', async ({
@@ -232,13 +233,35 @@ test('Needs you lists a ticket whose agent is waiting on the human, and links to
 
   await page.goto(`/projects/${project.id}`)
   const needsYou = section(page, 'Needs you')
-  const link = needsYou.getByRole('link', { name: /Waiting on you since/ })
-  await expect(link).toContainText(/Waiting on you since \d{1,2}:\d{2}\s*[AP]M/)
-  await expect(link).toContainText('claude: needs the copy approved')
-  await expect(needsYou).toContainText(`#${t.id} Approve the copy`)
+  // What the agent waits for is the row; who waits and since when is behind the time.
+  const link = needsYou.getByRole('link', { name: 'needs the copy approved' })
+  const row = needsYou
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: 'needs the copy approved' }) })
+  await expect(row).toContainText(`#${t.id} Approve the copy`)
+  await expectTooltip(row.getByText(/^(just now|\d+ min ago)$/), /^By claude, .+[AP]M$/)
   await expect(link).toHaveAttribute('href', new RegExp(`/projects/${project.id}/features/${t.id}`))
   await link.click()
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}`))
+})
+
+test('a ticket handed over while its agent still waits on the human says how long it has been in review', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await create(human, project, { title: 'Approve the copy', status: 'in_progress' })
+  await record(agent, project, t.id, { kind: 'wait_start', reason: 'human', note: 'needs the copy approved' })
+  await ok(agent.patch(`/api/tickets/${t.id}`, { data: { status: 'review' } }))
+
+  await page.goto(`/projects/${project.id}`)
+  const row = section(page, 'Needs you')
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: `#${t.id} Approve the copy`, exact: true }) })
+  await expect(row).toContainText('In review')
+  await expect(row.getByTestId('work-line')).toHaveAttribute('data-state', 'your-turn')
+  await expect(row.getByTestId('work-line')).toHaveText(/^\s*\d+m$/)
 })
 
 test('Needs you keeps threads only on tickets being worked, not on done or lined-up ones', async ({
@@ -276,6 +299,26 @@ test('Needs you keeps threads only on tickets being worked, not on done or lined
   await expect(needsYou.locator('li')).toHaveCount(1)
 })
 
+test('a ticket a person moves into work is not shown as worked until an agent takes it', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await create(human, project, { title: 'Moved by hand', status: 'todo' })
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'in_progress' } }))
+
+  await page.goto(`/projects/${project.id}/features?view=board`)
+  const line = page.getByRole('link', { name: new RegExp(`#${t.id} Moved by hand`) }).getByTestId('work-line')
+  await expect(line).toHaveAccessibleName('Nothing open')
+  await expect(line).toHaveAttribute('data-state', 'nothing')
+
+  await ok(agent.post(`/api/tickets/${t.id}/claim`, { data: { branch: 'feat/by-hand' } }))
+  await page.reload()
+  await expect(line).toHaveAttribute('data-state', 'working')
+  await expect(line).toHaveAccessibleName('Working now · no word yet')
+})
+
 test('a busy card with no other badge shows what it is doing now, as icon and time', async ({
   page,
   project,
@@ -298,8 +341,8 @@ test('Carrying over is a full row of its own and caps the same way, at desktop a
   project,
   api,
 }) => {
-  // Twelve blocked tickets started yesterday: enough to run past the phone cap, and the desktop height.
-  for (let i = 1; i <= 12; i++) {
+  // Twenty blocked tickets started yesterday: enough to run past the phone cap, and the desktop height.
+  for (let i = 1; i <= 20; i++) {
     const t = await api.ticket({ title: `Carried over ${i}`, status: 'blocked' })
     startedAt(t.id, yesterdayNoon())
   }
@@ -314,10 +357,10 @@ test('Carrying over is a full row of its own and caps the same way, at desktop a
   const inProgress = section(page, 'In progress')
   const doneToday = section(page, 'Done today')
   const lost = section(page, 'Lost contact')
-  await expect(carrying).toContainText('Carried over 12')
+  await expect(carrying).toContainText('Carried over 20')
   await expect(carrying).not.toContainText('Still being worked')
   // One line per carried-over ticket, the same one every row draws.
-  await expect(carrying.getByTestId('work-line')).toHaveCount(12)
+  await expect(carrying.getByTestId('work-line')).toHaveCount(20)
 
   // Its own row, below every other card.
   const box = (await carrying.boundingBox())!

@@ -143,3 +143,29 @@ test(
     }
   },
 )
+
+test('a new ticket opens on the repository of the last one made', async ({ page, human }) => {
+  const created = await ok<{ id: number }>(
+    human.post('/api/projects', { data: { name: `Last repo ${Date.now()}` } }),
+  )
+  for (const name of ['shop-api', 'shop-web'])
+    await ok<Repo>(
+      human.post('/api/repos', {
+        data: { projectId: created.id, repoPath: scratchRepo(name, 'work').repoPath, name },
+      }),
+    )
+  await page.goto(`/projects/${created.id}/features`)
+  const open = page.getByRole('button', { name: 'New ticket' })
+  const dialog = page.getByRole('dialog')
+  const repo = dialog.getByRole('combobox', { name: 'Repository' })
+  await open.click()
+  await expect(repo).toContainText('shop-api')
+  await repo.click()
+  await page.getByRole('option', { name: 'shop-web' }).click()
+  await dialog.getByLabel('Title').fill('In the shop itself')
+  await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await page.reload()
+  await open.click()
+  await expect(repo).toContainText('shop-web')
+})

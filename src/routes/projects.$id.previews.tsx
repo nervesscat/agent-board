@@ -1,8 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
-import { GitBranch, Layers, RefreshCw, Square } from 'lucide-react'
+import { GitBranch, Layers, Square } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
@@ -10,12 +10,15 @@ import { z } from 'zod'
 import { Empty } from '#/components/Empty'
 import { Loading } from '#/components/Loading'
 import {
+  answersOn,
   ManagedLine,
   PreviewActions,
   PreviewBadge,
   PreviewLimitEditor,
+  PreviewLog,
   previewActive,
 } from '#/components/Preview'
+import { RefreshButton } from '#/components/RefreshButton'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,7 +30,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
-import { Badge, CountBadge } from '#/components/ui/badge'
+import { CountBadge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
@@ -35,6 +38,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, post, type ProjectPreview, type ProjectPreviews, type StopAll } from '#/lib/api'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
+import { useHydrated } from '#/lib/useHydrated'
 import { previewOpenLinks } from '#/lib/previewLinks'
 import { useProject } from '#/lib/project'
 import { recall, remember, whenArrived } from '#/lib/remembered'
@@ -49,7 +53,8 @@ import {
 import { type StageLike, stageBadge, stageOf } from '#/lib/stages'
 
 // ?stage= is the stage whose previews show, `_all` for every stage (none, or a stage the project no
-// longer has: the one this browser remembers for the project, else its first review stage). The router
+// longer has: the one this browser remembers for the project, else its first review stage, else, with none
+// of its previews there, every stage). The router
 // JSON-parses it, so a key such as `2026` or `true` arrives as a number or a boolean (`stageInSearch`).
 export const Route = createFileRoute('/projects/$id/previews')({
   component: Previews,
@@ -62,16 +67,8 @@ export const Route = createFileRoute('/projects/$id/previews')({
 const stageKey = (projectId: string) => `previews.stage.${projectId}`
 
 const GROUPS = [
-  {
-    key: 'running',
-    title: 'previews.group.running',
-    hint: 'previews.group.runningHint',
-  },
-  {
-    key: 'stopped',
-    title: 'previews.group.stopped',
-    hint: 'previews.group.stoppedHint',
-  },
+  { key: 'running', title: 'previews.group.running' },
+  { key: 'stopped', title: 'previews.group.stopped' },
 ] as const
 
 function Previews() {
@@ -80,7 +77,9 @@ function Previews() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const project = useProject(id)
-  const stages = project.data?.stages ?? []
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const hydrated = useHydrated()
+  const stages = (hydrated && project.data?.stages) || []
   const inUrl = stageInSearch(stages, search.stage)
   // Polled only while the page is in view, faster while the board builds or starts one, as on a ticket.
   const { data, isLoading, isFetching, refetch, error } = useQuery({
@@ -99,7 +98,7 @@ function Previews() {
   // (src/lib/remembered.ts): the filter is known once the stages are and, unless the URL names one of
   // them, once the remembered stage is read. Until then a skeleton shows, on the server as in the
   // browser, rather than a list the filter would then change.
-  const stagesKnown = !project.isPending
+  const stagesKnown = hydrated && !project.isPending
   const storageKey = stageKey(id)
   const stageKeys = [ALL_STAGES, ...stages.map((s) => s.key)]
   const urlNamesStage = isStageFilter(stages, inUrl)
@@ -121,8 +120,16 @@ function Previews() {
     })
   }, [storageKey, stagesKnown, urlNamesStage, inUrl, stageKeys.join()])
   const recalled = remembered?.key === storageKey ? remembered.value : null
-  const known = stagesKnown && (urlNamesStage || recalled !== null)
-  const filter = resolveStageFilter(stages, inUrl, recalled)
+  // None until the previews have loaded, rather than a 0 for every stage.
+  const counts = data && countByStage(previews.map((p) => p.ticket.status))
+  // The default goes by the previews as they first came: the filter does not change by itself under the reader.
+  const [first, setFirst] = useState<{ project: string; counts: Map<string, number> } | null>(null)
+  if (counts && first?.project !== id) setFirst({ project: id, counts })
+  const firstCounts = first?.project === id ? first.counts : undefined
+  const picked = urlNamesStage || isStageFilter(stages, recalled)
+  const known =
+    stagesKnown && (urlNamesStage || recalled !== null) && (picked || firstCounts !== undefined || !!error)
+  const filter = resolveStageFilter(stages, inUrl, recalled, firstCounts)
   const pickStage = (key: string) => {
     navigate({ search: (s) => ({ ...s, stage: key }), replace: true })
     remember(storageKey, key)
@@ -130,28 +137,20 @@ function Previews() {
     setRemembered({ key: storageKey, value: key })
   }
 
-  // None until the previews have loaded, rather than a 0 for every stage.
-  const counts = data && countByStage(previews.map((p) => p.ticket.status))
   const shown = previews.filter((p) => inStageFilter(filter, p.ticket.status))
   const filterName = filter === ALL_STAGES ? t('previews.allStages') : stageOf(stages, filter).name
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{t('settings.board.previews.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('previews.subtitle')}</p>
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className="text-xl font-semibold tracking-tight">{t('settings.board.previews.title')}</h1>
+        <div className="flex min-w-0 items-center gap-2">
           {known ? (
             <StageFilter stages={stages} value={filter} counts={counts} onChange={pickStage} />
           ) : (
             <Skeleton className="h-7 w-48" />
           )}
-          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
-            <RefreshCw data-icon="inline-start" className={spinning ? 'motion-safe:animate-spin' : ''} />{' '}
-            {t('cleanup.refresh')}
-          </Button>
+          <RefreshButton busy={isFetching} spinning={spinning} onClick={() => void refetch()} />
         </div>
       </div>
       {data && (
@@ -184,7 +183,6 @@ function Previews() {
               <h2 className="text-sm font-medium">
                 {t(g.title)} <span className="text-muted-foreground">· {items.length}</span>
               </h2>
-              <p className="text-xs text-muted-foreground">{t(g.hint)}</p>
               <ul className="space-y-2">
                 {items.map((p) => (
                   <PreviewItem
@@ -192,7 +190,7 @@ function Previews() {
                     p={p}
                     projectId={id}
                     stage={stages.length ? stageOf(stages, p.ticket.status) : null}
-                    onChange={() => void refetch()}
+                    onChange={refetch}
                   />
                 ))}
               </ul>
@@ -213,7 +211,6 @@ function PreviewsLoading() {
     <Loading label={t('loading.previews')} className="space-y-1.5">
       <div aria-hidden className="space-y-1.5">
         <Skeleton className="h-5 w-24" />
-        <Skeleton className="h-4 w-2/3" />
         <ul className="space-y-2">
           {Array.from({ length: 3 }, (_, i) => (
             <li key={i} className="space-y-2 rounded-lg border p-3">
@@ -222,7 +219,6 @@ function PreviewsLoading() {
                 <Skeleton className="h-4 w-16" />
                 <Skeleton className="ml-auto h-5 w-20" />
               </div>
-              <Skeleton className="h-4 w-1/2" />
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-7 w-24" />
             </li>
@@ -262,20 +258,21 @@ function StageFilter({
     )
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <Label htmlFor="previews-stage">{t('previews.stage')}</Label>
+      {/* The stage picked says what it filters by: the label is only read out. */}
+      <Label htmlFor="previews-stage" className="sr-only">
+        {t('previews.stage')}
+      </Label>
       <Select value={value} onValueChange={(v) => v && onChange(v)} items={items}>
-        <Tip content={t('previews.stageTip')}>
-          <SelectTrigger id="previews-stage" size="sm" className="max-w-60 min-w-36">
-            <SelectValue>
-              {(v: string) => (
-                <>
-                  <span className="truncate">{options.find((o) => o.key === v)?.name ?? v}</span>
-                  {count(v)}
-                </>
-              )}
-            </SelectValue>
-          </SelectTrigger>
-        </Tip>
+        <SelectTrigger id="previews-stage" size="sm" className="max-w-60 min-w-36">
+          <SelectValue>
+            {(v: string) => (
+              <>
+                <span className="truncate">{options.find((o) => o.key === v)?.name ?? v}</span>
+                {count(v)}
+              </>
+            )}
+          </SelectValue>
+        </SelectTrigger>
         {/* Below the trigger, from the top of the list: laid over it, near the top of the page, the
             list would open scrolled to the stage picked. */}
         <SelectContent alignItemWithTrigger={false} align="start">
@@ -336,16 +333,7 @@ function PreviewsBar({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border px-3 py-2 text-sm">
       <Tip content={t('previews.barTip')}>
-        <span>
-          <Trans
-            i18nKey="previews.bar"
-            values={{ inUse, limit }}
-            components={{
-              strong: <span className="font-medium" />,
-              muted: <span className="text-muted-foreground" />,
-            }}
-          />
-        </span>
+        <span className="font-medium">{t('previews.bar', { inUse, limit })}</span>
       </Tip>
       <PreviewLimitEditor key={limit} id="previews-limit" limit={limit} />
       {anyRunning && (
@@ -389,14 +377,21 @@ function PreviewItem({
   p: ProjectPreview
   projectId: string
   stage: StageLike | null
-  onChange: () => void
+  onChange: () => Promise<unknown>
 }) {
   const { t: tr } = useTranslation()
-  const { workspace: w, ticket: t } = p
+  const { workspace: w, ticket: t, managed: m } = p
   // A link that answers, not a preview the board runs: whether the board may stop the server behind it.
-  const link = !previewActive(p.managed) && !!p.check?.running
-  // The board's own preview of the workspace: its link on this machine, or the proxied path on the tailnet.
-  const links = p.managed?.proxyUrl ? previewOpenLinks(p.managed) : null
+  const link = !previewActive(m) && !!p.check?.running
+  // The proxied path beside the link on this machine. Elsewhere Open in browser goes through the board itself.
+  const through = m?.proxyUrl ? previewOpenLinks(m).through : null
+  // What the state's word says on hover: where the board's own runs, or why a link has no Stop.
+  const about =
+    m?.status === 'running'
+      ? answersOn(m, tr)
+      : link && p.linkStop
+        ? tr('previews.linkNotStopped', { reason: p.linkStop })
+        : undefined
   return (
     <li className="min-w-0 space-y-1.5 rounded-lg border p-3 text-sm">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -418,43 +413,12 @@ function PreviewItem({
           url={p.url}
           check={p.check}
           unchecked={tr('previews.uncheckedLink')}
+          about={about}
+          dot
           className="ml-auto"
         />
       </div>
-      {p.url && (
-        <Tip content={p.url}>
-          <div className="truncate font-mono text-xs text-muted-foreground">{p.url}</div>
-        </Tip>
-      )}
-      {p.managed && <ManagedLine m={p.managed} workspaceId={w.id} />}
-      {links?.through && (
-        <p className="text-xs">
-          {tr('previews.throughBoard')}{' '}
-          <a
-            href={links.through}
-            target="_blank"
-            rel="noreferrer"
-            className="font-mono break-all hover:underline"
-            data-testid="preview-through-board"
-          >
-            {links.through}
-          </a>
-        </p>
-      )}
-      {links && !links.through && links.open && (
-        <p className="text-xs">
-          <a
-            href={links.open}
-            target="_blank"
-            rel="noreferrer"
-            className="font-mono break-all hover:underline"
-            data-testid="preview-through-board"
-          >
-            {tr('previews.openThrough')}
-          </a>
-        </p>
-      )}
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <Tip
           content={
             w.path
@@ -466,25 +430,41 @@ function PreviewItem({
             <GitBranch className="size-3 shrink-0" /> <span className="truncate">{w.branch || w.name}</span>
           </span>
         </Tip>
-        {w.agent && <Badge variant="secondary">{w.agent}</Badge>}
+        {/* A link says where it goes, also beside an old run of the board's. The board's own answers on this machine:
+            Open is enough. */}
+        {p.url && p.url !== m?.url && (
+          <Tip content={p.url}>
+            <span className="min-w-0 truncate font-mono">{p.url}</span>
+          </Tip>
+        )}
       </div>
-      {link && p.linkStop && (
-        <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-          {tr('previews.linkNotStopped', { reason: p.linkStop })}
-        </p>
-      )}
+      {m && <ManagedLine m={m} workspaceId={w.id} />}
       <div className="flex flex-wrap items-center gap-2 empty:hidden">
         <PreviewActions
           workspaceId={w.id}
           url={p.url}
-          managed={p.managed}
+          managed={m}
           cannotStart={p.cannotStart}
           linkStop={link ? p.linkStop : undefined}
           onChange={onChange}
           ticketId={t.id}
           ticketTitle={t.title}
-          label={p.managed ? `${w.name} · ${p.managed.runName}` : w.name}
+          label={m ? `${w.name} · ${m.runName}` : w.name}
         />
+        {through && (
+          <a
+            href={through}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+            data-testid="preview-through-board"
+          >
+            {tr('runsCard.throughBoard')}
+          </a>
+        )}
+        {m?.status === 'running' && (
+          <PreviewLog workspaceId={w.id} name="server" label={tr('runsCard.runLog')} />
+        )}
       </div>
     </li>
   )

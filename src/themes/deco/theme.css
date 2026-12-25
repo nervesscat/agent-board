@@ -371,10 +371,6 @@
 [data-theme='deco'] .text-foreground\/60:not([data-active], :hover) {
   color: var(--muted-foreground);
 }
-/* A post's time is already in the muted ink: dimming it again takes it under 4.5:1. */
-[data-theme='deco'] .text-\[11px\].opacity-70 {
-  opacity: 1;
-}
 /* An outline button's edge is what says it is a button: the stronger of the two brass lines. */
 [data-theme='deco'] :is(button, a).border-border {
   border-color: var(--input);

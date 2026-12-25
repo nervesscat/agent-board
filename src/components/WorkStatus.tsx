@@ -17,13 +17,12 @@ import { useTranslation } from 'react-i18next'
 import { Markdown } from '#/components/Markdown'
 import { spokenDuration } from '#/components/WorkTimeline'
 import { Tip } from '#/components/ui/tooltip'
-import { clock } from '#/lib/format'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import {
-  lastHeard,
   onServerClock,
   workLine,
   workShares,
+  workStateName,
   type WorkLineState,
   type WorkTimelineLike,
 } from '#/lib/workStatus'
@@ -46,23 +45,26 @@ export const WORK_STATE_ICON: Record<WorkLineState, { Icon: LucideIcon; tone: st
   nothing: { Icon: CircleDashed, tone: 'text-muted-foreground' },
 }
 
-/** The duration a line ends with (`40m`, `2d`), which a surface with room keeps beside the icon. */
-const measureOf = (text: string) => text.match(/(\d+[mhd])$/)?.[1] ?? ''
+/** The states a person has to act on: these are said in words beside the icon. The others are an icon and a time. */
+const SAID: ReadonlySet<WorkLineState> = new Set(['waiting', 'your-turn', 'lost', 'no-word'])
 
 /**
  * One ticket's work-state line, as its state's icon: one element per ticket row (`data-testid="work-line"`,
- * `data-state` one of the seven). Its accessible name is the line's text, and its tooltip the full line,
- * the per-agent detail and the why, opened by focus, hover or a tap. A state with nothing to add to its
- * line has no tooltip and is not a keyboard stop. The clock correction to the server's happens once,
- * inside: a caller passes the server's own time or nothing, never a time already put on it.
+ * `data-state` one of the seven), with how long it has been so beside it. A state that needs a person says its
+ * short name too ("Lost contact 2h"): nobody has to know the icon to see that something is wrong. Its accessible
+ * name is the line's text, and its tooltip the full line, the per-agent detail and the why, opened by focus, hover
+ * or a tap. A state with nothing to add to its line has no tooltip and is not a keyboard stop. The clock correction
+ * to the server's happens once, inside: a caller passes the server's own time or nothing, never a time already put
+ * on it.
  */
 export function WorkLine({
   timeline,
   now,
   stage = null,
   variant = 'inline',
-  detail = false,
+  more = '',
   tooltip = true,
+  told = false,
   className = '',
 }: {
   timeline: WorkTimelineLike
@@ -70,12 +72,17 @@ export function WorkLine({
   now?: Date | number
   /** The active stage's name when it is not the project's default one: the why then names it. */
   stage?: string | null
-  /** `badge` for a card or a list row (the icon alone), `inline` for a line (the icon and its duration). */
-  variant?: 'inline' | 'badge'
-  /** Draw the per-agent lines under the icon: the ticket page, In progress and the Roadmap have room. */
-  detail?: boolean
+  /**
+   * `inline` for a line, with how long it has been so; `badge` for a card or a list row, which has its own time;
+   * `words` for a row that draws the icon in its own column (`WorkMark`).
+   */
+  variant?: 'inline' | 'badge' | 'words'
+  /** One more line for the tooltip, after the state's own. */
+  more?: string
   /** Off, the icon has no tooltip and is not a keyboard stop. */
   tooltip?: boolean
+  /** What stands beside it says in words that a person is waited on (the stage's name, a decision badge): it stays an icon. */
+  told?: boolean
   className?: string
 }) {
   const { t } = useTranslation()
@@ -119,15 +126,20 @@ export function WorkLine({
   if (!line) return null
   // The line's why already carries the per-agent detail where it has nothing else to say (a working or
   // a lost run); a state whose why says something else (a stall, a quiet day) keeps the detail beside
-  // it. Either way the detail is in the tooltip once, and on screen once where the surface has room.
-  const why = [line.why, ...line.detail.filter((d) => !line.why.includes(d))].filter(Boolean).join('\n')
+  // it. Either way the detail is in the tooltip once.
+  const why = [line.why, ...line.detail.filter((d) => !line.why.includes(d)), more].filter(Boolean).join('\n')
   const tipped = tooltip
   const { Icon, tone } = WORK_STATE_ICON[line.state]
-  const measure = variant === 'inline' ? measureOf(line.text) : ''
+  const measure = variant === 'badge' ? '' : line.measure
+  const isTold = told && (line.state === 'waiting' || line.state === 'your-turn')
+  const name = SAID.has(line.state) && !isTold ? workStateName(line.state, t) : ''
+  // The row draws the icon, and what stands beside it says the state: with no time to add there is nothing to show.
+  if (variant === 'words' && !name && !measure) return null
   const icon = (
     <span
       role="img"
-      aria-label={line.text}
+      // The other states' lines hold their time.
+      aria-label={line.state === 'waiting' && line.detail[0] ? `${line.text} · ${line.detail[0]}` : line.text}
       data-testid="work-line"
       data-state={line.state}
       // Every state's icon is a keyboard stop: focus opens its tooltip, the full line and what it adds.
@@ -150,13 +162,16 @@ export function WorkLine({
         e.preventDefault()
         e.stopPropagation()
       }}
-      className={`rounded-sm text-sm font-medium tabular-nums outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring ${tone}`}
+      className={`rounded-sm font-medium whitespace-nowrap tabular-nums outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring ${variant === 'badge' ? 'text-xs' : ''} ${tone}`}
     >
-      <Icon
-        aria-hidden
-        className={`inline-block size-4 align-[-0.125em] ${line.state === 'working' ? 'motion-safe:animate-pulse' : ''}`}
-      />
-      {measure && <span className="ml-1">{measure}</span>}
+      {variant !== 'words' && (
+        <Icon
+          aria-hidden
+          className={`inline-block size-4 align-[-0.25em] ${line.state === 'working' ? 'motion-safe:animate-pulse' : ''}`}
+        />
+      )}
+      {name && ` ${name}`}
+      {measure && <span className={name ? 'font-normal' : undefined}>{` ${measure}`}</span>}
     </span>
   )
   const shown = tipped ? (
@@ -171,43 +186,28 @@ export function WorkLine({
   ) : (
     icon
   )
-  if (!detail || !line.detail.length) return <span className={className}>{shown}</span>
-  return (
-    <div className={`${className} grid gap-0.5`}>
-      <div>{shown}</div>
-      {line.detail.map((d) => (
-        <p key={d} className="text-xs text-muted-foreground tabular-nums">
-          <Markdown inline>{d}</Markdown>
-        </p>
-      ))}
-    </div>
-  )
+  return <span className={className}>{shown}</span>
 }
 
-/** The last agent heard from and when, as one line; the time alone when the event named no agent. */
-export function LastHeard({ timeline, className = '' }: { timeline: WorkTimelineLike; className?: string }) {
+/** The state's icon alone, for the icon column of a row whose words `WorkLine` says (`variant="words"`). */
+export function WorkMark({ timeline, now }: { timeline: WorkTimelineLike; now: Date | number }) {
   const { t } = useTranslation()
-  const h = lastHeard(timeline)
-  if (!h)
-    return (
-      <p data-testid="last-heard" className={`${className} text-xs text-muted-foreground`}>
-        {t('workStatus.nobodyHeard')}
-      </p>
-    )
+  const line = workLine(timeline, now, null, t)
+  if (!line) return null
+  const { Icon, tone } = WORK_STATE_ICON[line.state]
+  return <Icon aria-hidden className={tone} />
+}
+
+/**
+ * What the agent last said it is doing, in its own words, while the ticket is in an active stage. Who said it and
+ * when are in the state icon's tooltip. Nothing when it said nothing: the phase alone is in the chart.
+ */
+export function LastNote({ timeline }: { timeline: WorkTimelineLike }) {
+  const note = timeline.stage?.kind === 'active' ? timeline.lastHeard?.note : ''
+  if (!note) return null
   return (
-    <p data-testid="last-heard" className={`${className} text-xs text-muted-foreground tabular-nums`}>
-      {t('workStatus.lastHeard', { time: clock(h.at) })}
-      {h.agent && (
-        <>
-          {` · ${h.agent}`}
-          {h.summary && (
-            <>
-              {': '}
-              <Markdown inline>{h.summary}</Markdown>
-            </>
-          )}
-        </>
-      )}
+    <p data-testid="last-note" className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
+      <Markdown inline>{note}</Markdown>
     </p>
   )
 }
@@ -236,8 +236,14 @@ export function WorkSummary({ totals, className = '' }: { totals: Totals; classN
           </span>
         </span>
       </Tip>
-      <div aria-hidden className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-foreground/70 dark:bg-foreground/60" style={{ width: `${s.worked}%` }} />
+      <div
+        aria-hidden
+        className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:outline"
+      >
+        <div
+          className="h-full bg-foreground/70 dark:bg-foreground/60 forced-colors:bg-[CanvasText]!"
+          style={{ width: `${s.worked}%` }}
+        />
         <div
           className="h-full bg-muted-foreground/40"
           style={{ width: `${s.waited}%`, backgroundImage: STRIPES }}

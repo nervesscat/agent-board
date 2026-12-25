@@ -1,4 +1,5 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
+import { useRouterState } from '@tanstack/react-router'
 import {
   ChevronLeftIcon,
   MinusIcon,
@@ -18,6 +19,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { viewKind } from '#/lib/fileKinds'
 import { formatNumber } from '#/lib/format'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
+import { useWindow } from '#/lib/windows'
 
 /**
  * Anything on the page marked with `data-gallery-src` opens in a full-screen viewer on click, and the
@@ -88,6 +90,10 @@ export function Gallery() {
   }, [])
 
   const open = index !== null
+  useWindow(open, () => setIndex(null))
+  // A picture is of the page it was opened on: it does not stay over another one.
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  useEffect(() => setIndex(null), [pathname])
   const many = items.length > 1
   const step = (by: number) => setIndex((i) => (i === null ? i : (i + by + items.length) % items.length))
 
@@ -167,55 +173,59 @@ export function Gallery() {
                   </Tip>
                 </div>
               </header>
-              <div
-                className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 sm:px-16"
-                onClick={(e) => e.target === e.currentTarget && setIndex(null)}
-                onPointerDown={(e) => {
-                  if (e.pointerType === 'touch') swipeFrom.current = e.clientX
-                }}
-                onPointerUp={(e) => {
-                  const from = swipeFrom.current
-                  swipeFrom.current = null
-                  if (from === null || !many) return
-                  const dx = e.clientX - from
-                  if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1)
-                }}
-              >
-                <Viewer key={item.src} item={item} zoomKeys={zoomKeys} />
+              <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+                <div
+                  className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 sm:px-16"
+                  onClick={(e) => e.target === e.currentTarget && setIndex(null)}
+                  onPointerDown={(e) => {
+                    if (e.pointerType === 'touch') swipeFrom.current = e.clientX
+                  }}
+                  onPointerUp={(e) => {
+                    const from = swipeFrom.current
+                    swipeFrom.current = null
+                    if (from === null || !many) return
+                    const dx = e.clientX - from
+                    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1)
+                  }}
+                >
+                  <Viewer key={item.src} item={item} zoomKeys={zoomKeys} />
+                  {many && (
+                    <>
+                      <Tip content={t('files.viewer.previous')} hoverOnly>
+                        <button
+                          type="button"
+                          aria-label={t('files.viewer.previous')}
+                          onClick={() => step(-1)}
+                          className={`${arrow} left-2 sm:left-4`}
+                        >
+                          <ChevronLeftIcon className="size-6" />
+                        </button>
+                      </Tip>
+                      <Tip content={t('files.viewer.next')} hoverOnly>
+                        <button
+                          type="button"
+                          aria-label={t('files.viewer.next')}
+                          onClick={() => step(1)}
+                          className={`${arrow} right-2 sm:right-4`}
+                        >
+                          <ChevronRightIcon className="size-6" />
+                        </button>
+                      </Tip>
+                    </>
+                  )}
+                </div>
+                {/* Beside the picture, or under it where the window is narrow: over it they hid the marks they explain. */}
                 {item.notes && item.notes.length > 0 && (
-                  <div className="absolute top-4 left-4 max-h-[50%] w-64 overflow-auto rounded-md bg-black/60 p-3 text-xs text-white/90 ring-1 ring-white/15">
-                    <ol aria-label={t('files.viewer.notes')} className="space-y-0.5">
-                      {item.notes.map((note, i) => (
-                        <li key={i}>
-                          <span className="tabular-nums">{i + 1}.</span> {note}
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
-                {many && (
-                  <>
-                    <Tip content={t('files.viewer.previous')} hoverOnly>
-                      <button
-                        type="button"
-                        aria-label={t('files.viewer.previous')}
-                        onClick={() => step(-1)}
-                        className={`${arrow} left-2 sm:left-4`}
-                      >
-                        <ChevronLeftIcon className="size-6" />
-                      </button>
-                    </Tip>
-                    <Tip content={t('files.viewer.next')} hoverOnly>
-                      <button
-                        type="button"
-                        aria-label={t('files.viewer.next')}
-                        onClick={() => step(1)}
-                        className={`${arrow} right-2 sm:right-4`}
-                      >
-                        <ChevronRightIcon className="size-6" />
-                      </button>
-                    </Tip>
-                  </>
+                  <ol
+                    aria-label={t('files.viewer.notes')}
+                    className="max-h-[30%] shrink-0 space-y-1.5 overflow-auto px-4 pb-4 text-sm wrap-anywhere text-white/90 sm:px-16 lg:max-h-none lg:w-64 lg:px-4"
+                  >
+                    {item.notes.map((note, i) => (
+                      <li key={i} className="pl-4 -indent-4">
+                        <span className="tabular-nums">{i + 1}.</span> {note}
+                      </li>
+                    ))}
+                  </ol>
                 )}
               </div>
             </>

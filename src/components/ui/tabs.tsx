@@ -112,6 +112,8 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-content"
+      // No stop of its own for Tab: it draws no focus ring, so the focus would be nowhere for one press.
+      tabIndex={-1}
       data-motion-arrive={arrives || undefined}
       className={cn('flex-1 text-sm outline-none', className)}
       {...props}

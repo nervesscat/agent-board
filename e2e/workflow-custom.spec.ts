@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import type { TicketFull, WorkflowEffective, WorkflowOverview } from '#/lib/api'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /**
  * The project's own workflows on the Workflow page: duplicate a preset into one, name it, rename it, delete
@@ -57,7 +57,7 @@ test('a workflow made from a preset sits after the five cards, with its steps an
   await expect(buttons).toHaveCount(7)
   await expect(buttons.nth(5)).toContainText('Our flow')
   await expect(buttons.nth(5)).toContainText('Custom')
-  await expect(buttons.nth(5)).toContainText('copied from Light')
+  await expect(buttons.nth(5)).toContainText('Copied from Light')
   await expect(buttons.nth(5)).toHaveAttribute('aria-pressed', 'true')
   // Its graph is Light's: no spec step, one reviewer.
   expect(await labels(page)).toEqual([
@@ -137,6 +137,23 @@ test('a workflow is renamed, and the four presets have no way to be renamed or d
   expect((await overview(human, project.id)).presets.find((p) => p.id === id)!.label).toBe('Our renamed flow')
 })
 
+test('a step that is added comes into view, marked, with the focus on it and the step before it still in sight', async ({
+  page,
+  project,
+}) => {
+  await open(page, project.id)
+  await create(page, 'Our flow', 'Standard')
+  await page.getByRole('combobox', { name: 'Add a step' }).click()
+  await page.getByRole('option', { name: 'Test-writing pass' }).click()
+  await expect(node(page, 'tests')).toHaveAttribute('data-revealed', '')
+  await expect(node(page, 'tests')).toBeInViewport({ ratio: 1 })
+  await expect(node(page, 'build')).toBeInViewport({ ratio: 1 })
+  await expect(node(page, 'tests')).toBeFocused()
+  // From there the keyboard opens its settings.
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-panel="side"]').getByRole('combobox', { name: 'Effort' })).toBeVisible()
+})
+
 test('a step of a kind it lacks is added where it belongs, and a step that is not locked is removed (C4, C5)', async ({
   page,
   project,
@@ -195,11 +212,11 @@ test('a step of a kind it lacks is added where it belongs, and a step that is no
   await expect(page.getByRole('option')).toContainText(['Spec', 'Second spec (independent)', 'Preview'])
   await page.keyboard.press('Escape')
 
-  // A locked step says it cannot go and has no button for it.
+  // A locked step says why it stays and has no button to remove it.
   for (const locked of ['build', 'gate', 'intent', 'push', 'pr', 'summary', 'claim', 'handoff']) {
     await node(page, locked).click()
     await expect(panel.getByRole('button', { name: 'Remove step', exact: true })).toHaveCount(0)
-    await expect(panel.locator('[data-remove-reason]')).toContainText('cannot be removed')
+    await expect(panel.locator('[data-lock-reason]')).toContainText(/^Locked/)
   }
   // The review goes too, with its phases, and nothing on the page asks for it.
   await node(page, 'review').click()
@@ -209,8 +226,7 @@ test('a step of a kind it lacks is added where it belongs, and a step that is no
   // Nothing on the page counts review rounds for a workflow that has no review: not the header, not its card.
   await expect(page.locator('[data-summary]')).toContainText('no review')
   await expect(page.locator('[data-summary]')).not.toContainText('round')
-  await expect(cards(page).locator('[data-preset][aria-pressed="true"]')).toContainText('no review')
-  await expect(cards(page).locator('[data-preset][aria-pressed="true"]')).not.toContainText('review rounds')
+  await expectTooltip(cards(page).locator('[data-preset][aria-pressed="true"]'), 'no review')
   await page.reload()
   expect(await labels(page)).not.toContain('Review')
   await expect(page.locator('[data-summary]')).toContainText('no review')
@@ -257,7 +273,7 @@ test('a step that has settings saved is removed too, and so is the review with i
   await expect(node(page, 'review')).toBeVisible()
   // With the review back, the header and the card count rounds again.
   await expect(page.locator('[data-summary]')).toContainText('review: ')
-  await expect(cards(page).locator(`[data-preset="${id}"]`)).toContainText('review rounds')
+  await expectTooltip(cards(page).locator(`[data-preset="${id}"]`), /^\d+ steps · review rounds /)
   const back = (await overview(human, project.id)).presets.find((p) => p.id === id)!
   expect(back.rounds).toEqual(back.defaultRounds)
   expect(back.tweaks).not.toHaveProperty('rounds')
@@ -305,7 +321,7 @@ test('the project follows a workflow of its own, a ticket names one, and deletin
   await open(page, project.id)
   const id = await create(page, 'Our flow', 'Thorough')
   await page.getByRole('button', { name: 'Use this workflow' }).click()
-  await expect(page.getByText('The project follows this workflow')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Use this workflow' })).toHaveCount(0)
   expect((await overview(human, project.id)).active).toBe(id)
   await expect(cards(page).locator(`[data-preset="${id}"]`)).toContainText('Active')
 
@@ -326,8 +342,12 @@ test('the project follows a workflow of its own, a ticket names one, and deletin
     'Our flow',
   ])
   await page.getByRole('option', { name: 'Our flow', exact: true }).click()
-  const line = page.locator('[data-workflow-line]')
-  await expect(line).toContainText('Follows the Our flow workflow, set on this ticket')
+  await expect(select).toContainText('Our flow')
+  await expect(page.getByRole('link', { name: 'See the steps' })).toHaveAttribute(
+    'href',
+    new RegExp(`preset=${id}`),
+  )
+  await expect(page.locator('[data-workflow-line]')).toHaveCount(0)
   await expect
     .poll(async () => (await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))).workflowPreset)
     .toBe(id)
@@ -357,7 +377,7 @@ test('the project follows a workflow of its own, a ticket names one, and deletin
   )
   expect([row.workflowPreset, row.workflowFellBack]).toEqual(['standard', { id }])
   // The notice is not a dead end: keeping Standard clears it, and it stays cleared on a reload.
-  await expect(page.locator('[data-workflow-notice]')).toContainText('Keep Standard to dismiss this')
+  await expect(page.locator('[data-workflow-notice]')).toContainText('Keep it, or pick another below')
   await page.locator('[data-keep-standard]').click()
   await expect(page.locator('[data-workflow-notice]')).toHaveCount(0)
   expect((await overview(human, project.id)).fellBack).toBe(null)
@@ -457,7 +477,7 @@ test('a name of sixty characters with no break wraps where it is shown: the page
     }, within)
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  await expect(page.locator('[data-workflow-line]')).toContainText(`Follows the ${long} workflow`)
+  await expect(page.getByRole('combobox', { name: 'Workflow' })).toContainText(long)
   expect(await scrollsSideways(page), 'the Details card').toBe(false)
   expect(await pickerInside(page, 'main'), 'the Details picker inside the page').toBe(true)
 

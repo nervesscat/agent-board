@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Check, X } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,6 +13,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type ReviewResult } from '#/lib/api'
 import { ago, shortSha, stamp } from '#/lib/format'
 import { repoLabel, useProject } from '#/lib/project'
+import { reviewChecks } from '#/lib/reviewChecks'
 import { cn } from '#/lib/utils'
 
 export function verdictTone(v: string): 'default' | 'destructive' | 'secondary' {
@@ -19,6 +21,9 @@ export function verdictTone(v: string): 'default' | 'destructive' | 'secondary' 
   if (v.startsWith('COULD NOT') || v.startsWith('STALE')) return 'secondary'
   return 'destructive'
 }
+
+/** A verdict on an older commit than the PR's: outlined and grey reads as outdated, and still reads. */
+export const VERDICT_OUTDATED = 'border border-dashed bg-transparent text-muted-foreground'
 
 /** The counts a review result shows: the new evidence words, falling back to rows written before them. */
 export function reviewCounts(counts: Record<string, number>) {
@@ -35,7 +40,11 @@ export function ReviewResultView({ r }: { r: ReviewResult }) {
   const { data: project } = useProject(r.projectId)
   const repo = repoLabel(project, r.repoId)
   const counts = reviewCounts(r.counts as Record<string, number>)
-  const checks = r.checks as Record<string, string>
+  // One that posted no counts has none to show: zeros would say that it looked and found nothing.
+  const counted = Object.keys(r.counts as object).length > 0
+  // Three zeros say it in the review's own words: said plainly when nothing it found stops the PR.
+  const clean = r.verdict.startsWith('SHIP') && !(counts.reproduced || counts.traced || counts.unverified)
+  const checks = reviewChecks(r.checks as Record<string, string>)
   return (
     <div className="min-w-0 space-y-4">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -47,30 +56,45 @@ export function ReviewResultView({ r }: { r: ReviewResult }) {
         <Tip content={r.sha}>
           <span className="font-mono text-xs text-muted-foreground">{shortSha(r.sha)}</span>
         </Tip>
-        <span className="min-w-0 break-words text-xs text-muted-foreground">
-          {t('reviewResult.counts', {
-            reproduced: counts.reproduced,
-            traced: counts.traced,
-            unverified: counts.unverified,
-          })}
-        </span>
+        {counted && (
+          <span className="min-w-0 break-words text-xs text-muted-foreground">
+            {clean
+              ? t('reviewResult.clean')
+              : t('reviewResult.counts', {
+                  reproduced: counts.reproduced,
+                  traced: counts.traced,
+                  unverified: counts.unverified,
+                })}
+          </span>
+        )}
         <Tip content={stamp(r.createdAt)}>
           <span className="ml-auto text-xs text-muted-foreground">
             <Actor name={r.author} /> · {ago(r.createdAt)}
           </span>
         </Tip>
       </div>
-      {Object.keys(checks).length > 0 && (
-        <div className="flex flex-wrap gap-2 text-xs">
-          {Object.entries(checks).map(([k, v]) => (
-            <span
-              key={k}
-              className={`rounded px-1.5 py-0.5 ${v === 'YES' ? 'bg-muted' : 'bg-destructive/10 text-destructive'}`}
+      {checks.length > 0 && (
+        <ul className="flex flex-wrap gap-2 text-xs">
+          {checks.map((c) => (
+            <li
+              key={c.name}
+              className={cn(
+                'inline-flex items-center gap-1 rounded px-1.5 py-0.5',
+                c.good === false ? 'bg-destructive/10 text-destructive' : 'bg-muted',
+              )}
             >
-              {k}: {v}
-            </span>
+              {c.good === true && (
+                <Check
+                  role="img"
+                  aria-label={t('reviewResult.yes')}
+                  className="size-3 text-emerald-600 dark:text-emerald-400"
+                />
+              )}
+              {c.good === false && <X role="img" aria-label={t('reviewResult.no')} className="size-3" />}
+              {c.label ? t(c.label) : `${c.name}: ${c.value}`}
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       <Markdown>{r.summaryMd}</Markdown>
       <div className="border-t pt-3">
@@ -81,7 +105,16 @@ export function ReviewResultView({ r }: { r: ReviewResult }) {
 }
 
 /** A dialog with one review result, loaded by id; `resultId` null keeps it closed. */
-export function ReviewResultDialog({ resultId, onClose }: { resultId: number | null; onClose: () => void }) {
+export function ReviewResultDialog({
+  resultId,
+  onClose,
+  inAddress,
+}: {
+  resultId: number | null
+  onClose: () => void
+  /** The address names the result, so the browser's Back closes it by itself. */
+  inAddress?: boolean
+}) {
   const { t } = useTranslation()
   // Keeps showing the last result while the dialog animates closed.
   const [last, setLast] = useState(resultId)
@@ -93,7 +126,7 @@ export function ReviewResultDialog({ resultId, onClose }: { resultId: number | n
     enabled: shownId !== null,
   })
   return (
-    <Dialog open={resultId !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={resultId !== null} onOpenChange={(open) => !open && onClose()} inAddress={inAddress}>
       <DialogContent className="max-h-[85vh] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{t('reviewResult.title')}</DialogTitle>

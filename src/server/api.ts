@@ -146,6 +146,18 @@ const SendBackReason = z.enum(SEND_BACK_REASONS, {
 const SendBackCheck = z.enum(SEND_BACK_CHECKS, {
   error: `a send-back check is one of ${SEND_BACK_CHECKS.join(', ')}`,
 })
+/**
+ * Refuses to put a text in the place of one its writer has not seen. `was` is what the page showed as saved when it
+ * was sent; a caller that leaves it out (an agent) writes as before.
+ */
+function refuseUnseen(was: string | undefined, now: string, what: string) {
+  if (was !== undefined && was !== now)
+    throw new HttpError(
+      409,
+      `${what} changed since this page read them: look at them first`,
+      'changed-meanwhile',
+    )
+}
 const TicketPatch = z.object({
   title: z.string().min(1).max(200).optional(),
   body: z.string().max(50_000).optional(),
@@ -518,11 +530,13 @@ const DefaultPhases = z.array(z.string().trim().min(1).max(500)).max(20).nullabl
 const LAYOUT_PASS_BUDGET_MS = 3_000
 
 api.patch('/api/projects/:id', async ({ request, params, actor }) => {
-  const body = await readJson(
+  const { instructionsWas, ...body } = await readJson(
     request,
     z.object({
       name: z.string().min(1).max(100).optional(),
       instructions: Instructions.optional(),
+      // The instructions the page showed as it sent new ones: refused when they are others by now.
+      instructionsWas: z.string().optional(),
       defaultPhases: DefaultPhases.optional(),
       tagSuggestions: projects.TagSuggestions.optional(),
       stallMinutes: z.number().int().min(STALL_MINUTES.min).max(STALL_MINUTES.max).optional(),
@@ -561,6 +575,8 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
     throw new HttpError(403, "only the human sets the project's layout")
   // Instructions: the human's or an orchestrator's, with their history (as the PUT below).
   const projectId = id(params)
+  if (body.instructions !== undefined)
+    refuseUnseen(instructionsWas, projects.getProject(projectId).instructions, 'the instructions')
   const saved = projects.updateProject(projectId, body, actor, callerInfo(request))
   // A layout save reaches the alerts at once: a menu page it hides resolves its rows, and one it shows
   // again starts them as new, not at the evaluator's next run up to a minute later. Each check is
@@ -785,21 +801,23 @@ const NotePatch = z.object({
   body: z.string().optional(),
   // Above the unpinned notes (true) or back after them (false); the board keeps the position.
   pinned: z.boolean().optional(),
+  // The note the page showed as it sent the new text: refused when it is another by now.
+  was: NoteBody.optional(),
 })
 api.get('/api/projects/:id/notes', ({ params }) => json(notes.listNotes(id(params))))
 api.post('/api/projects/:id/notes', async ({ request, params }) =>
   json(notes.createNote(id(params), await readJson(request, NoteBody), callerInfo(request)), 201),
 )
-api.patch('/api/projects/:id/notes/:noteId', async ({ request, params }) =>
-  json(
-    notes.updateNote(
-      id(params),
-      id(params, 'noteId'),
-      await readJson(request, NotePatch),
-      callerInfo(request),
-    ),
-  ),
-)
+api.patch('/api/projects/:id/notes/:noteId', async ({ request, params }) => {
+  const { was, ...change } = await readJson(request, NotePatch)
+  const [projectId, noteId] = [id(params), id(params, 'noteId')]
+  const now = was && notes.listNotes(projectId).find((note) => note.id === noteId)
+  if (was && now) {
+    refuseUnseen(was.label, now.label, "the note's words")
+    refuseUnseen(was.body, now.body, "the note's words")
+  }
+  return json(notes.updateNote(projectId, noteId, change, callerInfo(request)))
+})
 api.delete('/api/projects/:id/notes/:noteId', ({ request, params }) => {
   notes.deleteNote(id(params), id(params, 'noteId'), callerInfo(request))
   return json({ ok: true })
@@ -1032,24 +1050,27 @@ api.get('/api/tickets/:id', async ({ request, params, url }) =>
 // An agent cannot reassign a ticket reserved for one of the project's agents; the human can. A move to a
 // done stage is a 409 (code: needs) while what it needs is not merged; force: true is the human's way past.
 // position (1-based) places it in its stage's column, the new stage's when status comes with it.
-api.patch('/api/tickets/:id', async ({ request, params, actor }) =>
-  json(
-    await needs.changeTicket(
-      id(params),
-      await readJson(
-        request,
-        TicketPatch.extend({
-          force: z.boolean().optional(),
-          position: z.number().int().positive().optional(),
-          // The human's reason for a move from a review stage back to work (a send-back); with any other move a 400.
-          sendBackReason: SendBackReason.optional(),
-        }),
-      ),
-      actor,
-      { agent: isAgent(request), who: callerInfo(request) },
-    ),
-  ),
-)
+api.patch('/api/tickets/:id', async ({ request, params, actor }) => {
+  const { bodyWas, ...change } = await readJson(
+    request,
+    TicketPatch.extend({
+      force: z.boolean().optional(),
+      position: z.number().int().positive().optional(),
+      // The human's reason for a move from a review stage back to work (a send-back); with any other move a 400.
+      sendBackReason: SendBackReason.optional(),
+      // The instructions the page showed as it sent new ones: refused when they are others by now.
+      bodyWas: z.string().optional(),
+    }),
+  )
+  if (change.body !== undefined)
+    refuseUnseen(bodyWas, features.getTicket(id(params)).body, 'the instructions')
+  return json(
+    await needs.changeTicket(id(params), change, actor, {
+      agent: isAgent(request),
+      who: callerInfo(request),
+    }),
+  )
+})
 // The reason of one of the ticket's send-backs, the human's pick (null clears it); any other value is a 400.
 api.put('/api/tickets/:id/send-backs/:sendBackId', async ({ request, params, actor }) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human gives a send-back its reason')
@@ -2024,13 +2045,17 @@ api.get('/api/daily', ({ url }) => {
 // --- reports: how a project's reports are made and when they are due, and the reports per period ---
 api.get('/api/projects/:id/report-settings', ({ params }) => json(reports.getReportSettings(id(params))))
 // Agents may change them too; a change of the prompt or template by an agent waits on the human.
-api.patch('/api/projects/:id/report-settings', async ({ request, params, actor }) =>
-  json(
-    reports.setReportSettings(id(params), await readJson(request, reports.ReportSettingsPatch), actor, {
-      agent: isAgent(request),
-    }),
-  ),
-)
+api.patch('/api/projects/:id/report-settings', async ({ request, params, actor }) => {
+  const { promptWas, templateWas, ...change } = await readJson(
+    request,
+    // The texts the page showed as it sent new ones: refused when they are others by now.
+    reports.ReportSettingsPatch.extend({ promptWas: z.string(), templateWas: z.string() }).partial(),
+  )
+  const now = reports.getReportSettings(id(params))
+  if (change.prompt !== undefined) refuseUnseen(promptWas, now.prompt, "the prompt's words")
+  if (change.template !== undefined) refuseUnseen(templateWas, now.template, "the template's words")
+  return json(reports.setReportSettings(id(params), change, actor, { agent: isAgent(request) }))
+})
 // Every change of the prompt or the template, newest first; ?field=prompt|template keeps one.
 api.get('/api/projects/:id/report-settings/changes', async ({ params, url }) => {
   const field = url.searchParams.get('field')

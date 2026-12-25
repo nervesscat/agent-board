@@ -114,7 +114,14 @@ function Edge({ from, to, label }: { from: string; to: string; label?: string })
   )
 }
 
-/** A node card: its number, label, who runs it, its effort and what state it is in. One button; the whole card selects it. */
+/** The page's id of a node, to bring it into view. */
+export const stepId = (id: string) => `step-${id}`
+
+/**
+ * A node card: its number and label, and what sets it apart: a Team agent picked for it, an effort of its own, that it
+ * does not run, that a person changed it. What most steps share (the ticket agent runs it, its effort follows the
+ * ticket) goes without saying: the panel has it. One button; the whole card selects it.
+ */
 function Node({
   view,
   selected,
@@ -131,9 +138,11 @@ function Node({
   const { t } = useTranslation()
   const on = selected === view.id
   const off = view.skipped !== null
+  const picked = view.team !== null && view.agent !== null
   return (
     <button
       type="button"
+      id={stepId(view.id)}
       data-step={view.id}
       data-skipped={off || undefined}
       data-changed={view.changed ? '' : undefined}
@@ -142,7 +151,8 @@ function Node({
       aria-current={on ? 'true' : undefined}
       onClick={(e) => onSelect(view.id, e.detail === 0)}
       className={cn(
-        'relative z-[1] flex w-full min-w-0 flex-col gap-2 rounded-xl border bg-card text-left shadow-xs transition-colors outline-none hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50',
+        // Brought into view, it stands below the top bar with the step before it still showing.
+        'relative z-[1] flex w-full min-w-0 scroll-mt-[calc(var(--top-bar)+8rem)] flex-col gap-2 rounded-xl border bg-card text-left shadow-xs transition-colors outline-none hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50',
         compact ? 'p-2.5' : 'p-3',
         off && 'border-dashed bg-card/60 opacity-70 shadow-none',
         on && 'border-primary shadow-md ring-2 ring-primary/60',
@@ -185,13 +195,14 @@ function Node({
           </Tip>
         )}
       </span>
-      <span className="flex flex-wrap items-center gap-1">
-        <AgentChip agent={view.agent} team={view.team} plain />
-        {view.effort !== null && <Chip tone="effort">{view.effort}</Chip>}
-        {view.skipped && <Chip tone="skipped">{view.skipped}</Chip>}
-        {!view.skipped && view.skipsOnLow && <Chip tone="skipped">{t('workflowChips.skippedOnLow')}</Chip>}
-        {view.changed && <ChangedChip what={view.changed} plain />}
-      </span>
+      {(picked || view.effort !== null || view.skipped || view.changed) && (
+        <span className="flex flex-wrap items-center gap-1">
+          {picked && <AgentChip agent={view.agent} team={view.team} plain />}
+          {view.effort !== null && <Chip tone="effort">{view.effort}</Chip>}
+          {view.skipped && <Chip tone="skipped">{view.skipped}</Chip>}
+          {view.changed && <ChangedChip what={view.changed} plain />}
+        </span>
+      )}
     </button>
   )
 }

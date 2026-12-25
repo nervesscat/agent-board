@@ -17,6 +17,8 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { LAYOUT_ICONS } from '#/components/layoutIcons'
+import { SaveState } from '#/components/SaveState'
+import { TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
@@ -37,6 +39,7 @@ import {
   sameLayout,
 } from '#/lib/layout'
 import { forgetShownPages } from '#/lib/needsYou'
+import { useUnsaved } from '#/lib/unsaved'
 import { cn } from '#/lib/utils'
 
 /** How each area reads in the editor: the key of its list's name, and of the words that place an element in it. */
@@ -95,6 +98,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  useUnsaved(t('layoutEditor.title'), dirty && !save.isPending)
 
   const root = useRef<HTMLDivElement>(null)
   // After a move, the control to focus on the moved tile: the same one, or the other arrow when the
@@ -165,18 +169,18 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
     />
   )
 
-  const hidden = items.filter((it) => it.hidden).length
   return (
     <section id="layout" aria-label={t('layoutEditor.title')} className="max-w-5xl scroll-mt-16 space-y-3">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">{t('layoutEditor.title')}</h2>
-        <p className="text-sm text-muted-foreground">
+      <TitleTip
+        heading={t('layoutEditor.title')}
+        about={
           <Trans
             i18nKey="layoutEditor.description"
             components={{ lock: <Lock className="inline size-3 align-[-1px]" aria-hidden /> }}
           />
-        </p>
-      </div>
+        }
+        className="text-xl font-semibold tracking-tight"
+      />
       <div ref={root} className="grid gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <Panel icon={PanelLeft} name={t('layoutEditor.menu')} items={inArea(items, 'nav')}>
           {area('nav')}
@@ -207,10 +211,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <span className="mr-auto text-xs text-muted-foreground" aria-live="polite">
-          {dirty ? t('projectSettings.unsaved') : t('projectSettings.noChanges')}
-          {hidden > 0 && ` ${t('layoutEditor.hiddenCount', { count: hidden })}`}
-        </span>
+        <SaveState dirty={dirty} className="mr-auto" />
         <Button
           type="button"
           variant="ghost"
@@ -233,7 +234,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
   )
 }
 
-/** One of the three pictures: a page's frame with its name and how many of its elements show. */
+/** One of the three pictures: a page's frame with its name and how many of its elements are hidden, if any. */
 function Panel({
   icon: Icon,
   name,
@@ -246,15 +247,17 @@ function Panel({
   children: ReactNode
 }) {
   const { t } = useTranslation()
-  const shown = items.filter((it) => !it.hidden).length
+  const hidden = items.filter((it) => it.hidden).length
   return (
     <div className="min-w-0 rounded-xl border bg-muted/30 p-3 shadow-xs">
       <div className="mb-2 flex items-center gap-2 px-0.5 text-xs font-medium text-muted-foreground">
         <Icon className="size-3.5" />
         <span className="uppercase tracking-wide">{name}</span>
-        <span className="ml-auto font-normal tabular-nums">
-          {t('layoutEditor.shown', { shown, total: items.length })}
-        </span>
+        {hidden > 0 && (
+          <span className="ml-auto font-normal tabular-nums">
+            {t('layoutEditor.hiddenCount', { count: hidden })}
+          </span>
+        )}
       </div>
       {children}
     </div>

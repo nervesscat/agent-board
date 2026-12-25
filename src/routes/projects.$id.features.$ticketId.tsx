@@ -10,6 +10,7 @@ import {
 import {
   Archive,
   ArchiveRestore,
+  ArrowDown,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -42,14 +43,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
 import type { TFunction } from 'i18next'
 import { toast } from 'sonner'
 import { Trans, useTranslation } from 'react-i18next'
-
-import { currentLocale } from '#/i18n'
 
 import { Actor, useActorKinds } from '#/components/Actor'
 import { AnnotateImage, useAnnotations } from '#/components/AnnotateImage'
@@ -61,13 +62,17 @@ import { BranchSelect } from '#/components/BranchSelect'
 import { StatusSelect } from '#/components/StatusSelect'
 import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty } from '#/components/Empty'
+import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { NeedsField, NeedsStatus, toastRefusal } from '#/components/Needs'
 import { NewTicket } from '#/components/NewTicket'
+import { NotFound } from '#/components/NotFound'
 import { hasGitSide } from '#/lib/kinds'
 import { cn } from '#/lib/utils'
-import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
+import { PathText } from '#/components/PathText'
+import { PendingFiles, UnsentFiles, useFileDrop } from '#/components/PendingFiles'
 import { ResumeCard, useTicketResume } from '#/components/ResumeCard'
 import { RunsCard, useTicketRuns } from '#/components/RunsCard'
 import { DelayedLoading, SkeletonCard, SkeletonText } from '#/components/Loading'
@@ -77,13 +82,15 @@ import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { PrState } from '#/components/PrState'
 import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
 import { useEntryChoice, useEntryFlag } from '#/lib/remembered'
-import { PushBadge, PushDot, RefreshPush } from '#/components/PushDot'
+import { PushBadge, PushDot, RefreshPush, checkedText } from '#/components/PushDot'
 import { Tag, compareTags } from '#/components/Tag'
 import { TicketLine } from '#/components/TicketLine'
+import { TicketResults } from '#/components/TicketResults'
 import { TrashIcon } from '#/components/TrashIcon'
-import { TagsInput, useTagChoices } from '#/components/TagsInput'
+import { TagsInput, useTagChoices, useTagExample } from '#/components/TagsInput'
 import { ReachBadge } from '#/components/ReachBadge'
-import { ReviewResultButton } from '#/components/ReviewResult'
+import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
+import { ReviewResultButton, VERDICT_OUTDATED } from '#/components/ReviewResult'
 import { ActionButton, EditBox, Edited, PostActions } from '#/components/PostTools'
 import { Thread } from '#/components/Thread'
 import {
@@ -113,6 +120,7 @@ import {
   del,
   errorMessage,
   get,
+  isMissing,
   patch,
   post,
   put,
@@ -123,7 +131,9 @@ import {
   type TicketRow,
   type UpdateRow,
 } from '#/lib/api'
-import { ago, agoLong, clock, shortSha, stamp } from '#/lib/format'
+import { useDraft } from '#/lib/draft'
+import { ago, agoLong, shortSha, stamp } from '#/lib/format'
+import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import {
   laneStageOrder,
   type LaneFilter,
@@ -142,12 +152,26 @@ import {
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
 import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
+import { usePending } from '#/lib/pending'
+import { useTakesPageDrops } from '#/lib/pageDrop'
+import { composing } from '#/lib/composing'
 import { useProject, useStages } from '#/lib/project'
-import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
+import { useProjectFrame } from '#/lib/projectFrame'
+import {
+  type Anchor,
+  anchorId,
+  cameBack,
+  revealAgain,
+  revealElement,
+  useAnchor,
+  useReveal,
+} from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
+import { tickTask } from '#/lib/tasks'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { undoableDelete } from '#/lib/undoable'
 
 export const Route = createFileRoute('/projects/$id/features/$ticketId')({
   component: TicketPage,
@@ -159,6 +183,27 @@ export const Route = createFileRoute('/projects/$id/features/$ticketId')({
  * a ticket lands where it was, as Back does (the router keeps that place for Back itself).
  */
 const leftAt = new Map<string, number>()
+
+/**
+ * The fields of a change that the board gives back as they were sent, so the page can draw them before its answer.
+ * The others (the ticket's repositories, what it needs) come back in another shape: they show once read.
+ */
+const AS_SENT = [
+  'title',
+  'tags',
+  'status',
+  'complexity',
+  'assignee',
+  'branch',
+  'baseBranch',
+  'folderId',
+  'workflowPreset',
+] as const satisfies readonly (keyof TicketFull)[]
+
+const withChange = (t: TicketFull, change: Partial<TicketFull>): TicketFull => ({
+  ...t,
+  ...Object.fromEntries(AS_SENT.filter((field) => field in change).map((field) => [field, change[field]])),
+})
 
 function TicketPage() {
   const { id, ticketId } = Route.useParams()
@@ -194,7 +239,7 @@ function TicketPage() {
   // Fold the lanes' updates into this ticket's feed.
   const [laneFeed, setLaneFeed] = useState(false)
   const {
-    data: t,
+    data: read,
     error,
     dataUpdatedAt: readAt,
   } = useQuery({
@@ -203,13 +248,32 @@ function TicketPage() {
     placeholderData: keepPreviousData,
     refetchInterval: 10_000,
   })
+  // What was changed here and not read back yet shows at once.
+  const sent = usePending<Partial<TicketFull>>(['ticket-change', ticketId])
+  const t = useMemo(
+    () => (read && read.id === Number(ticketId) ? sent.reduce(withChange, read) : read),
+    [read, sent, ticketId],
+  )
+  // A ticket under another project's address (its number typed by hand, a link with the wrong project) goes to
+  // its own project, whose menu, stages and lanes it has.
+  const elsewhere = t && t.id === Number(ticketId) && t.projectId !== Number(id) ? t.projectId : undefined
+  useEffect(() => {
+    if (elsewhere === undefined) return
+    void navigate({
+      to: '/projects/$id/features/$ticketId',
+      params: { id: String(elsewhere), ticketId },
+      search: true,
+      hash: true,
+      replace: true,
+    })
+  }, [elsewhere, navigate, ticketId])
   const { data: ticketGit, error: ticketGitError } = useQuery({
     queryKey: ['ticket-git', ticketId],
     queryFn: () => get<TicketGit>(`/api/tickets/${ticketId}/git`),
     refetchInterval: 30_000,
   })
+  /** Reads what a change may have touched; resolves once the ticket itself has been read again. */
   const invalidate = () => {
-    qc.invalidateQueries({ queryKey: key })
     qc.invalidateQueries({ queryKey: ticketsKey(id) })
     qc.invalidateQueries({ queryKey: ['ticket-git', ticketId] })
     // Its repos, and with them its runs, may have changed.
@@ -218,9 +282,11 @@ function TicketPage() {
     qc.invalidateQueries({ queryKey: ['ticket-resume'] })
     // The tags the project's tickets carry, offered under every tags field.
     qc.invalidateQueries({ queryKey: ['project', id] })
+    return qc.invalidateQueries({ queryKey: key })
   }
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const update = useMutation({
+    mutationKey: ['ticket-change', ticketId],
     mutationFn: (p: Record<string, unknown>) => patch(`/api/tickets/${ticketId}`, p),
     onSuccess: invalidate,
     // A move to done refused for a need not merged yet comes with the human's way past it.
@@ -232,17 +298,20 @@ function TicketPage() {
   const sendBackMove = useMutation({
     mutationFn: (v: { status: string; sendBackReason: SendBackReason }) =>
       patch(`/api/tickets/${ticketId}`, v),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await invalidate()
       setSendBackTo(null)
       setSendBackError(null)
-      invalidate()
     },
     // The dialog stays open with the error, so a refused move can be retried or cancelled.
     onError: (err) => setSendBackError(errorMessage(err)),
   })
+  // The ticket deleted from this page, which stays as it was until the next one is there.
+  const [deleted, setDeleted] = useState<string | null>(null)
   const remove = useMutation({
     mutationFn: (keepLanes: boolean) => del(`/api/tickets/${ticketId}${keepLanes ? '?keepLanes=1' : ''}`),
     onSuccess: () => {
+      setDeleted(ticketId)
       invalidate()
       const parent = t?.ancestors.at(-1)
       if (parent)
@@ -254,8 +323,8 @@ function TicketPage() {
   // The archive is the human's: a finished top-level ticket comes off the board, its lanes with it.
   const archive = useMutation({
     mutationFn: (to: 'archive' | 'restore') => post(`/api/tickets/${ticketId}/${to}`),
-    onSuccess: (_d, to) => {
-      invalidate()
+    onSuccess: async (_d, to) => {
+      await invalidate()
       toast.success(to === 'archive' ? tr('ticketPage.archivedToast') : tr('ticketPage.restoredToast'))
     },
     onError,
@@ -278,10 +347,14 @@ function TicketPage() {
   // A link's #anchor (a post, a reply, the hand-off) is brought into view once this
   // ticket is drawn: not while the previous ticket stays on screen until it loads. Stepping to another
   // ticket, the location (and its anchor) is the next one's before this route's params are.
-  const anchor = useAnchor()
+  const linked = useAnchor()
+  // How many times the link at the top was followed with the page on its post already: a new anchor each time.
+  const [again, setAgain] = useState(0)
+  const anchor = useMemo(() => linked && { ...linked, again }, [linked, again])
   const linkedTo = useLocation({ select: (l) => l.pathname.split('/').at(-1) })
   const drawn = t !== undefined && String(t.id) === ticketId && ticketId === linkedTo
   useReveal(anchor, { page: ticketId, ready: drawn && layout !== undefined })
+  useEffect(() => (anchor?.again ? revealAgain(anchor, qc) : undefined), [anchor, qc])
   // Before a move, the window still shows the ticket being left: its scroll is kept for it.
   const router = useRouter()
   useEffect(
@@ -323,6 +396,7 @@ function TicketPage() {
   // A state, not a ref: after the skeleton the page draws a new nav, and the observer must watch that one.
   const [crumbs, setCrumbs] = useState<HTMLElement | null>(null)
   const crumbsAway = useCrumbsAway(crumbs, t !== undefined, ticketId)
+  useShortHeader(crumbs, crumbsAway)
   useEffect(() => {
     if (!drawn || !anchor || anchoredPost === null || laneFeed || foldedFor.current === anchor.hash) return
     if (t.lanes.length && !t.updates.some((u) => u.id === anchoredPost)) {
@@ -342,7 +416,10 @@ function TicketPage() {
   // previous ticket (or of nothing), never its data under the next one's number.
   const slow = useDelayedFlag(isOtherTicket(t, ticketId) && !error)
 
-  if (error) return <p className="text-sm text-destructive">{errorMessage(error)}</p>
+  if (error && deleted !== ticketId) {
+    if (isMissing(error)) return <NotFound what="ticket" />
+    return <p className="text-sm text-destructive">{errorMessage(error)}</p>
+  }
   if (slow) return <TicketSkeleton layout={layout ?? defaultLayout()} />
   if (!t) return null
 
@@ -352,7 +429,7 @@ function TicketPage() {
   const sections: Record<AreaId<'ticket.main'>, ReactNode> = {
     'ticket.instructions': (
       <div id="instructions" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <Instructions key={t.id} t={t} onSave={(body) => update.mutate({ body })} onChange={invalidate} />
+        <Instructions key={t.id} t={t} onChange={invalidate} />
       </div>
     ),
     'ticket.tasks': <Tasks t={t} onChange={invalidate} />,
@@ -385,13 +462,18 @@ function TicketPage() {
       ) : null,
     'ticket.resume': resume.shown ? <ResumeCard t={t} onChange={invalidate} /> : null,
     'ticket.details': <Details key={t.id} t={t} git={gitSide} onSave={(p) => update.mutate(p)} />,
-    'ticket.branch': gitSide ? <BranchPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} /> : null,
-    'ticket.workspaces': gitSide ? (
-      <WorkspacesPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} onChange={invalidate} />
-    ) : null,
+    'ticket.branch':
+      gitSide && hasBranch(t) ? <BranchPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} /> : null,
+    // Agents add them: until one has, there is nothing here to read or to do.
+    'ticket.workspaces':
+      gitSide && (t.workspaces.length > 0 || !!git?.workspaces.length) ? (
+        <WorkspacesPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} onChange={invalidate} />
+      ) : null,
   }
   const main = layout ? shownIn(layout, 'ticket.main').filter((s) => sections[s] != null) : []
   const side = layout ? shownIn(layout, 'ticket.side').filter((s) => sections[s] != null) : []
+  // The questions still open, newest first, as the feed lists them on top.
+  const asked = t.updates.filter((u) => u.decision && !u.decidedAt)
   // The selector's tabs, in the order the page draws its sections rather than in a list of their own:
   // the summary rides on top of the main column when the ticket has one, and Instructions has no tab
   // (it is the ticket's own text, at the top, not something to jump to).
@@ -424,7 +506,7 @@ function TicketPage() {
             Its padding keeps the title off the top bar's edge; the margins take it back at rest. */}
       <header
         ref={measureHeader}
-        className="sticky top-[calc(3rem+1px+env(safe-area-inset-top))] z-10 -mb-2 -mt-6 flex flex-wrap items-start gap-3 bg-background pb-2 pt-6"
+        className="sticky top-[calc(3rem+1px+env(safe-area-inset-top))] z-10 -mb-2 -mt-6 flex flex-wrap items-start gap-3 bg-background pb-2 pt-6 max-sm:data-short:[&_h1]:line-clamp-2"
       >
         {/* The page's breadcrumbs, on a line above the title, while the page's own are scrolled away. The
               header's top padding is the page's gap above it (the margin takes it back at rest), so this
@@ -439,6 +521,7 @@ function TicketPage() {
         <div className="min-w-48 flex-1">
           <InlineTitle key={t.id} t={t} onSave={(title) => update.mutate({ title })} />
           <TicketLine createdBy={t.createdBy} createdAt={t.createdAt} updatedAt={t.updatedAt}>
+            <TicketResults t={t} git={git} runs={runs} />
             <InlineTags key={t.id} t={t} projectId={id} onSave={(tags) => update.mutate({ tags })} />
           </TicketLine>
         </div>
@@ -466,76 +549,105 @@ function TicketPage() {
             </Button>
           )}
           <NeedsStatus t={t} />
-          {t.updates.some((u) => u.decision && !u.decidedAt) && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-1 text-xs text-amber-700 dark:text-amber-400">
-              <Scale className="size-3.5" /> {tr('ticketPage.decisionNeeded')}
-            </span>
-          )}
-          <StatusSelect
-            stages={stages}
-            value={t.status}
-            onChange={(status) => {
-              if (isSendBackMove(stages, t.status, status)) {
-                setSendBackError(null)
-                setSendBackTo(status)
-              } else update.mutate({ status })
-            }}
-            // At a phone's width a stage name at the character limit is wider than the row: the picker
-            // gives way with the rest of the header rather than widening the page.
-            className="min-w-0"
-          />
-          <div className="flex items-center gap-1.5">
-            <Label htmlFor="complexity" className="text-xs font-normal text-muted-foreground">
-              {tr('newTicket.complexity')}
-            </Label>
-            <ComplexitySelect
-              id="complexity"
-              value={t.complexity}
-              onChange={(complexity) => update.mutate({ complexity })}
-            />
-          </div>
-          {!t.archivedAt && !t.parentId && isClosed(kind) && (
-            <Tip content={boardSentence(lead, tr, 'ticketPage.archiveTip', 'kindWords.archiveTip')}>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={archive.isPending}
-                onClick={() => archive.mutate('archive')}
+          {asked[0] && (
+            <Tip content={<Markdown inline>{asked[0].body}</Markdown>}>
+              <Link
+                to="/projects/$id/features/$ticketId"
+                params={{ id, ticketId }}
+                search
+                hash={`post-${asked[0].id}`}
+                resetScroll={false}
+                onClick={() => anchor?.hash === `post-${asked[0]!.id}` && setAgain((n) => n + 1)}
+                className="inline-flex h-7 items-center gap-1 rounded-md bg-amber-500/10 px-2 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-500/20 dark:text-amber-400"
               >
-                <Archive /> {tr('ticketBoard.archive')}
-              </Button>
+                <Scale className="size-3.5" /> {tr('ticketBoard.decisions', { count: asked.length })}
+                <ArrowDown className="size-3.5" />
+              </Link>
             </Tip>
           )}
-          {/* A PR's ticket cannot be deleted: it is archived instead. */}
-          {!t.prId && (
-            // Keyed by the ticket: this page is reused when a delete returns to the parent, and the dialog
-            // must not carry the lane's open state over to it.
-            <AlertDialog key={t.id}>
-              <AlertDialogTrigger render={<Button variant="ghost" size="icon-sm" />}>
-                <TrashIcon />
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{tr('ticketPage.deleteTitle')}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {tr('ticketPage.deleteBody')}
-                    {t.lanes.length > 0 && ` ${tr('ticketPage.deleteLanes', { count: t.lanes.length })}`}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{tr('ticketBoard.cancel')}</AlertDialogCancel>
-                  {t.lanes.length > 0 && (
-                    <AlertDialogAction variant="outline" onClick={() => remove.mutate(true)}>
-                      {tr('ticketPage.deleteKeepLanes')}
-                    </AlertDialogAction>
-                  )}
-                  <AlertDialogAction onClick={() => remove.mutate(false)}>
-                    {t.lanes.length > 0 ? tr('ticketPage.deleteWithLanes') : tr('postTools.delete')}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
+          {/* The ticket's own controls keep together: where a phone has no room for them beside the chips above,
+                they go to a line of their own, the stage first if need be, and none is left alone on one. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <StatusSelect
+              label={tr('ticketBoard.stage')}
+              stages={stages}
+              value={t.status}
+              onChange={(status) => {
+                if (isSendBackMove(stages, t.status, status)) {
+                  setSendBackError(null)
+                  setSendBackTo(status)
+                } else update.mutate({ status })
+              }}
+              // At a phone's width a stage name at the character limit is wider than the row: the picker
+              // gives way with the rest of the header rather than widening the page.
+              className="min-w-0"
+            />
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                {/* On a phone the header stays on screen over the page: this word would cost it a row. */}
+                <Label
+                  htmlFor="complexity"
+                  className="text-xs font-normal text-muted-foreground max-sm:sr-only"
+                >
+                  {tr('newTicket.complexity')}
+                </Label>
+                <ComplexitySelect
+                  id="complexity"
+                  value={t.complexity}
+                  onChange={(complexity) => update.mutate({ complexity })}
+                />
+              </div>
+              {!t.archivedAt && !t.parentId && isClosed(kind) && (
+                <Tip content={boardSentence(lead, tr, 'ticketPage.archiveTip', 'kindWords.archiveTip')}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={archive.isPending}
+                    onClick={() => archive.mutate('archive')}
+                  >
+                    <Archive /> {tr('ticketBoard.archive')}
+                  </Button>
+                </Tip>
+              )}
+              {/* A PR's ticket cannot be deleted: it is archived instead. */}
+              {!t.prId && (
+                // Keyed by the ticket: this page is reused when a delete returns to the parent, and the dialog
+                // must not carry the lane's open state over to it.
+                <AlertDialog key={t.id}>
+                  <Tip content={tr('ticketPage.deleteTicket')}>
+                    <AlertDialogTrigger
+                      render={
+                        <Button variant="ghost" size="icon-sm" aria-label={tr('ticketPage.deleteTicket')} />
+                      }
+                    >
+                      <TrashIcon />
+                    </AlertDialogTrigger>
+                  </Tip>
+                  {/* Its three buttons, on one line where they fit. */}
+                  <AlertDialogContent className={cn(t.lanes.length > 0 && 'data-[size=default]:sm:max-w-lg')}>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{tr('ticketPage.deleteTitle')}</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {tr('ticketPage.deleteBody')}
+                        {t.lanes.length > 0 && ` ${tr('ticketPage.deleteLanes', { count: t.lanes.length })}`}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>{tr('ticketBoard.cancel')}</AlertDialogCancel>
+                      {t.lanes.length > 0 && (
+                        <AlertDialogAction variant="outline" onClick={() => remove.mutate(true)}>
+                          {tr('ticketPage.deleteKeepLanes')}
+                        </AlertDialogAction>
+                      )}
+                      <AlertDialogAction variant="destructive" onClick={() => remove.mutate(false)}>
+                        {t.lanes.length > 0 ? tr('ticketPage.deleteWithLanes') : tr('postTools.delete')}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
+          </div>
         </div>
         {/* The section selector and the step controls share this row, riding in the sticky header: the
               page can scroll past the breadcrumb, but its sections and going to the previous or next
@@ -600,8 +712,8 @@ function TicketPage() {
 type CrumbsProps = { projectId: string; t: TicketFull; filter: LaneFilter }
 
 /**
- * The path to the ticket: Ongoing features, the tickets it is a lane of, the ticket. At the top of the page,
- * and again in the floating header (`compact`) while the page's own is scrolled away.
+ * The path to the ticket: Ongoing features and the tickets it is a lane of. The ticket itself is the title under it.
+ * At the top of the page, and again in the floating header (`compact`) while the page's own is scrolled away.
  */
 function Breadcrumbs({
   projectId,
@@ -612,7 +724,7 @@ function Breadcrumbs({
 }: CrumbsProps & { compact?: boolean; ref?: Ref<HTMLElement> }) {
   const { t: tr } = useTranslation()
   const { data: project } = useProject(projectId)
-  const lead = leadKindOf(project?.kinds, project?.principalKind)
+  const { lead } = useProjectFrame(project)
   return (
     <nav
       ref={ref}
@@ -644,8 +756,6 @@ function Breadcrumbs({
           </Link>
         </span>
       ))}
-      <ChevronRight className="size-3.5 shrink-0" />
-      <span className={cn('shrink-0', !compact && 'text-foreground')}>#{t.id}</span>
     </nav>
   )
 }
@@ -685,6 +795,35 @@ function useCrumbsAway(crumbs: HTMLElement | null, drawn: boolean, ticketId: str
     }
   }, [crumbs, drawn, ticketId])
   return away
+}
+
+/**
+ * On a phone the header that stays over the page shows two lines of a long title (`data-short`), so the page keeps
+ * most of the screen. What the header gives up stays as its margin: the page under it does not move.
+ */
+function useShortHeader(crumbs: HTMLElement | null, short: boolean) {
+  useLayoutEffect(() => {
+    const header = crumbs?.parentElement?.querySelector('header')
+    if (!header || !short) return
+    const whole = () => {
+      delete header.dataset.short
+      header.style.marginBottom = ''
+    }
+    const fit = () => {
+      whole()
+      const height = header.offsetHeight
+      header.dataset.short = ''
+      const given = height - header.offsetHeight
+      if (given) header.style.marginBottom = `calc(${getComputedStyle(header).marginBottom} + ${given}px)`
+    }
+    fit()
+    const resized = new ResizeObserver(fit)
+    resized.observe(header)
+    return () => {
+      resized.disconnect()
+      whole()
+    }
+  }, [crumbs, short])
 }
 
 /**
@@ -884,17 +1023,20 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
         onChange={(e) => setValue(e.target.value)}
         onBlur={() => done(true)}
         onKeyDown={(e) => {
+          if (composing(e)) return
           // A held Enter that opened the field must not close it again through its repeats.
           if (e.key === 'Enter' && e.repeat) return
           if (e.key === 'Enter' || e.key === 'Escape') returnFocus.current = true
           if (e.key === 'Enter') done(true)
           if (e.key === 'Escape') done(false)
         }}
-        className="h-9 text-lg font-semibold"
+        // As the title it stands in for, at every width (a field is `md:text-sm`), and no taller than its line.
+        className="-my-0.5 h-8 text-xl font-semibold tracking-tight md:text-xl"
       />
     )
   return (
-    <h1 className="text-xl font-semibold tracking-tight">
+    // A title may be one long word: an address, a path.
+    <h1 className="text-xl font-semibold tracking-tight wrap-anywhere">
       <span className="text-muted-foreground">#{t.id}</span>{' '}
       {/* A span with the button's role, not a button: browsers draw a button as an inline-block, which drops a
             title too wide for the line under the #id, while a span wraps its text in the heading's own flow.
@@ -952,6 +1094,7 @@ function InlineTags({
   const [value, setValue] = useState<string[]>([])
   const [text, setText] = useState('')
   const choices = useTagChoices(projectId, value)
+  const example = useTagExample(projectId, tr('ticketPage.tagsPlaceholder'))
   const focusText = useCallback((el: HTMLDivElement | null) => el?.querySelector('input')?.focus(), [])
   const done = (save: boolean) => {
     setEditing(false)
@@ -971,7 +1114,7 @@ function InlineTags({
           done(true)
         }}
         onKeyDown={(e) => {
-          if (e.defaultPrevented || e.nativeEvent.isComposing) return
+          if (e.defaultPrevented || composing(e)) return
           // Enter in the text saves; Enter on a suggested chip is the chip's own, and adds its tag.
           if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !text.trim()) {
             e.preventDefault()
@@ -986,7 +1129,7 @@ function InlineTags({
           onChange={setValue}
           text={text}
           onTextChange={setText}
-          placeholder={tr('ticketPage.tagsPlaceholder')}
+          placeholder={example}
           choices={choices}
           className="min-h-6 text-xs md:text-xs"
         />
@@ -1017,19 +1160,11 @@ function InlineTags({
  * the files that go with them: attach (in the editor's toolbar while editing), paste or drop to add, ×
  * to remove. Files are kept as soon as they are added; the text when saved.
  */
-function Instructions({
-  t,
-  onSave,
-  onChange,
-}: {
-  t: TicketFull
-  onSave: (body: string) => void
-  onChange: () => void
-}) {
+function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
-  const [editing, setEditing] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  const [body, setBody] = useState(t.body)
+  // An agent may rewrite the instructions while a person has them open: src/lib/sharedText.ts.
+  const { editing, text: body, setText: setBody, from, edit: open, close, dirty } = useSharedText(t.body)
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
   // last one has landed.
   const [attaching, setAttaching] = useState(0)
@@ -1055,21 +1190,35 @@ function Instructions({
       }
     })
   }
+  const detachKey = ['ticket-detach', t.id]
   const detach = useMutation({
-    mutationFn: (attachmentId: number) => del(`/api/tickets/${t.id}/attachments/${attachmentId}`),
-    onSuccess: onChange,
+    mutationKey: detachKey,
+    mutationFn: (file: { id: number; name: string }) =>
+      undoableDelete(file.name, `/api/tickets/${t.id}/attachments/${file.id}`),
+    onSuccess: (gone) => (gone ? onChange() : undefined),
     onError,
   })
+  const detached = usePending<{ id: number }>(detachKey)
+  const attachments = t.attachments.filter((a) => !detached.some(({ id }) => id === a.id))
   // A picture opens the canvas before it is attached; the rest go straight on.
   const annotate = useAnnotations(accept)
   const drop = useFileDrop(annotate.add)
-  const open = () => {
-    setBody(t.body)
-    setEditing(true)
-  }
+  // The editor stays, with its text, until the board has it: a save it refuses loses nothing.
+  const saving = useMutation({
+    mutationFn: (text: string) => patch(`/api/tickets/${t.id}`, { body: text, bodyWas: t.body }),
+    onSuccess: async () => {
+      // Back to reading once the saved text is the one shown.
+      await onChange()
+      close()
+    },
+    // Changed since this page last read it: read again, and the notice over the editor says so.
+    onError: (err) => (wasChangedMeanwhile(err) ? onChange() : onError(err)),
+  })
+  const { cancel, question } = useDiscardChanges(dirty && !saving.isPending, close)
   const save = () => {
-    if (body !== t.body) onSave(body)
-    setEditing(false)
+    if (saving.isPending) return
+    if (dirty) saving.mutate(body)
+    else close()
   }
   return (
     <section
@@ -1079,9 +1228,9 @@ function Instructions({
     >
       <div className="mb-2 flex items-center gap-3">
         <h2 className="text-sm font-medium">{tr('ticketPage.instructions')}</h2>
-        {/* The attach and edit buttons show while the card is hovered, or when one of them has keyboard focus;
-            their labels are for screen readers only. */}
-        <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+        {/* The attach and edit buttons show while the card is hovered, or when one of them has keyboard focus,
+            and always on a touch screen; their labels are for screen readers only. */}
+        <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground transition-opacity focus-within:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100">
           <input
             ref={fileInput}
             type="file"
@@ -1122,20 +1271,22 @@ function Instructions({
             onAttach={() => fileInput.current?.click()}
             attaching={attaching > 0}
             onSubmit={save}
-            onCancel={() => setEditing(false)}
+            onCancel={cancel}
             autoFocus
             minHeight="min-h-40"
             label={tr('ticketPage.instructions')}
             placeholder={tr('ticketPage.instructionsPlaceholder')}
           />
+          <ChangedMeanwhile from={from} saved={t.body} mine={body} />
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={cancel}>
               {tr('instructions.cancel')}
             </Button>
-            <Button type="button" size="sm" onClick={save}>
-              {tr('instructions.save')}
+            <Button type="button" size="sm" onClick={save} disabled={saving.isPending}>
+              {saving.isPending ? tr('instructions.saving') : tr('instructions.save')}
             </Button>
           </div>
+          {question}
         </div>
       ) : t.body ? (
         <>
@@ -1170,30 +1321,17 @@ function Instructions({
           )}
         </>
       ) : (
-        <button type="button" onClick={open} className="text-sm text-muted-foreground hover:text-foreground">
+        <button
+          type="button"
+          onClick={open}
+          className="text-left text-sm text-muted-foreground hover:text-foreground"
+        >
           {tr('instructions.empty')}
         </button>
       )}
-      {t.attachments.length > 0 && (
+      {attachments.length > 0 && (
         <div className="mt-3 border-t pt-3">
-          <Attachments items={t.attachments} />
-          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {t.attachments.map((a) => (
-              <li key={a.id} className="inline-flex items-center gap-1">
-                <span className="max-w-48 truncate">{a.name}</span>
-                <Tip content={tr('ticketPage.removeNamed', { name: a.name })}>
-                  <button
-                    type="button"
-                    aria-label={tr('ticketPage.removeNamed', { name: a.name })}
-                    className="hover:text-destructive"
-                    onClick={() => detach.mutate(a.id)}
-                  >
-                    <X className="size-3" />
-                  </button>
-                </Tip>
-              </li>
-            ))}
-          </ul>
+          <Attachments items={attachments} onRemove={({ id, name }) => detach.mutate({ id, name })} />
         </div>
       )}
       <AnnotateImage
@@ -1449,24 +1587,10 @@ function Details({
       {git && repos.length > 1 && !t.prId && <OtherRepos t={t} repos={repos} onSave={onSave} />}
       {git && (
         <div className="space-y-1">
-          <Label htmlFor="workflow" className="text-xs text-muted-foreground">
-            {tr('ticketPage.workflow')}
-          </Label>
-          <WorkflowSelect
-            id="workflow"
-            projectId={t.projectId}
-            value={t.workflowPreset}
-            onChange={(preset) => onSave({ workflowPreset: preset })}
-            className="w-full"
-          />
-          <p className="text-xs text-muted-foreground wrap-anywhere" data-workflow-line>
-            {workflowPick.kind === 'own'
-              ? tr('ticketPage.workflowOwn', { workflow: workflowPick.label })
-              : workflowPick.kind === 'deleted'
-                ? tr('ticketPage.workflowDeleted', { workflow: workflows.activeLabel })
-                : workflowPick.kind === 'notOffered'
-                  ? tr('ticketPage.workflowNotOffered', { workflow: workflows.activeLabel })
-                  : tr('ticketPage.workflowProject', { workflow: workflows.activeLabel })}{' '}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-muted-foreground">
+            <Label htmlFor="workflow" className="text-xs">
+              {tr('ticketPage.workflow')}
+            </Label>
             <Link
               to="/projects/$id/workflow"
               params={{ id: String(t.projectId) }}
@@ -1478,35 +1602,55 @@ function Details({
             >
               {tr('ticketPage.workflowSteps')}
             </Link>
-          </p>
+          </div>
+          <WorkflowSelect
+            id="workflow"
+            projectId={t.projectId}
+            value={t.workflowPreset}
+            onChange={(preset) => onSave({ workflowPreset: preset })}
+            className="w-full"
+          />
+          {/* The picker names the workflow. Only one the ticket can no longer follow needs a sentence. */}
+          {(workflowPick.kind === 'deleted' || workflowPick.kind === 'notOffered') && (
+            <p className="text-xs text-muted-foreground wrap-anywhere" data-workflow-line>
+              {workflowPick.kind === 'deleted'
+                ? tr('ticketPage.workflowDeleted', { workflow: workflows.activeLabel })
+                : tr('ticketPage.workflowNotOffered', { workflow: workflows.activeLabel })}
+            </p>
+          )}
         </div>
       )}
       {git && (
         <div className="space-y-1">
-          <Tip content={tr('ticketPage.needsTip')}>
-            <Label htmlFor="needs" className="text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-0.5 text-xs text-muted-foreground">
+            <Label htmlFor="needs" className="text-xs">
               {tr('ticketPage.needs')}
-              {t.neededBy.length > 0 && (
-                <span className="ml-auto font-normal">
-                  {tr('ticketPage.neededBy')}{' '}
-                  {t.neededBy.map((n, i) => (
-                    <span key={n.id}>
-                      {i > 0 && ', '}
-                      <Tip content={n.title}>
-                        <Link
-                          to="/projects/$id/features/$ticketId"
-                          params={{ id: String(t.projectId), ticketId: String(n.id) }}
-                          className="hover:text-foreground hover:underline"
-                        >
-                          #{n.id}
-                        </Link>
-                      </Tip>
-                    </span>
-                  ))}
-                </span>
-              )}
             </Label>
-          </Tip>
+            <InfoTip
+              label={tr('infoTip.about', { name: tr('ticketPage.needs') })}
+              text={tr('ticketPage.needsTip')}
+              className="-my-1"
+            />
+            {t.neededBy.length > 0 && (
+              <span className="ml-auto">
+                {tr('ticketPage.neededBy')}{' '}
+                {t.neededBy.map((n, i) => (
+                  <span key={n.id}>
+                    {i > 0 && ', '}
+                    <Tip content={n.title}>
+                      <Link
+                        to="/projects/$id/features/$ticketId"
+                        params={{ id: String(t.projectId), ticketId: String(n.id) }}
+                        className="hover:text-foreground hover:underline"
+                      >
+                        #{n.id}
+                      </Link>
+                    </Tip>
+                  </span>
+                ))}
+              </span>
+            )}
+          </div>
           <NeedsField t={t} onSave={(needs) => onSave({ needs })} />
         </div>
       )}
@@ -1514,18 +1658,18 @@ function Details({
   )
 }
 
+/** A task typed on this page, on its way to the board: a top-level one, or a subtask of `parentTaskId`. */
+type AddedTask = { text: string; parentTaskId?: number }
+
 /**
  * The ticket's tasks, two levels: each top-level task with its subtasks indented under it, and a way
  * to add subtasks to a top-level task. The counter takes in tasks and subtasks alike. The top level
  * holds the phases (a new ticket starts with its project's: Implementation, then the hand-off's) and
- * the concrete steps go under Implementation, as the empty state and the add field say. Any task can
+ * the concrete steps go under Implementation: agents read it in their instructions. Any task can
  * be tagged blocked on the human, with what they must do; a task shows how many of its subtasks are.
  */
-function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
+function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
-  // A project with no software kind has no git phases to name: its hints list only its own.
-  const { data: project } = useProject(t.projectId)
-  const gitless = !hasGitSide(project?.kinds)
   const [text, setText] = useState('')
   // The task whose "add a subtask" field is open, and what is typed in it.
   const [subtaskOf, setSubtaskOf] = useState<number | null>(null)
@@ -1534,26 +1678,44 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
   const [blocking, setBlocking] = useState<number | null>(null)
   const [reason, setReason] = useState('')
   const onError = (err: unknown) => toast.error(errorMessage(err))
+  const key = ['ticket-tasks', t.id]
   const add = useMutation({
-    mutationFn: (v: { text: string; parentTaskId?: number }) =>
+    mutationKey: [...key, 'add'],
+    mutationFn: (v: AddedTask) =>
       post(`/api/tickets/${t.id}/tasks`, { tasks: [v.text], parentTaskId: v.parentTaskId }),
-    onSuccess: (_data, v) => {
-      if (v.parentTaskId) setSubtext('')
-      else setText('')
-      onChange()
+    onSuccess: onChange,
+    // Its field was emptied as it was sent, for the next one: a refused one comes back to it.
+    onError: (err, v) => {
+      toast.error(errorMessage(err), { description: v.text })
+      const back = (now: string) => now || v.text
+      if (v.parentTaskId) setSubtext(back)
+      else setText(back)
     },
-    onError,
   })
   const toggle = useMutation({
+    mutationKey: [...key, 'tick'],
     mutationFn: (v: { id: number; done: boolean }) => patch(`/api/tasks/${v.id}`, { done: v.done }),
     onSuccess: onChange,
     onError,
   })
   const remove = useMutation({
-    mutationFn: (id: number) => del(`/api/tasks/${id}`),
-    onSuccess: onChange,
+    mutationKey: [...key, 'remove'],
+    mutationFn: (task: { id: number; text: string }) => undoableDelete(task.text, `/api/tasks/${task.id}`),
+    onSuccess: (gone) => (gone ? onChange() : undefined),
     onError,
   })
+  // What was typed, ticked and removed here shows at once, before the board has answered.
+  const added = usePending<AddedTask>([...key, 'add'])
+  const ticks = usePending<{ id: number; done: boolean }>([...key, 'tick'])
+  const removed = usePending<{ id: number }>([...key, 'remove'])
+  const tasks = ticks
+    .reduce((list, v) => tickTask(list, v.id, v.done), t.tasks)
+    .filter((task) => !removed.some(({ id }) => id === task.id || id === task.parentId))
+  const doneOf = (list: TicketFull['tasks']) => list.filter((task) => task.done).length
+  const progress = {
+    done: t.progress.done + doneOf(tasks) - doneOf(t.tasks),
+    total: t.progress.total + tasks.length - t.tasks.length + added.length,
+  }
   // Tagging a done task reopens it, and ticking a blocked one clears the tag: the server keeps both.
   const tag = useMutation({
     mutationFn: (v: { id: number; blocked: boolean; reason?: string }) =>
@@ -1561,15 +1723,22 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
         `/api/tasks/${v.id}`,
         v.blocked && v.reason ? { blocked: true, blockedReason: v.reason } : { blocked: v.blocked },
       ),
-    onSuccess: (_data, v) => {
+    onSuccess: async (_data, v) => {
+      await onChange()
       if (v.blocked) setBlocking(null)
-      onChange()
     },
     onError,
   })
-  const pct = t.progress.total ? Math.round((100 * t.progress.done) / t.progress.total) : 0
+  const pct = progress.total ? Math.round((100 * progress.done) / progress.total) : 0
+  // One on its way has the shape of the row it becomes, whose buttons it does not have yet.
+  const addedRow = (v: AddedTask, i: number) => (
+    <li key={`added-${i}-${v.text}`} aria-busy className="flex h-8 items-center gap-2 text-sm opacity-60">
+      <Checkbox checked={false} disabled aria-label={v.text} />
+      <span className="truncate">{v.text}</span>
+    </li>
+  )
   const row = (task: TicketFull['tasks'][number], subtask: boolean) => {
-    const blockedSubtasks = subtask ? 0 : t.tasks.filter((s) => s.parentId === task.id && s.blocked).length
+    const blockedSubtasks = subtask ? 0 : tasks.filter((s) => s.parentId === task.id && s.blocked).length
     // A phase the board ticks from git, GitHub, the previews or the posts: no tick by hand.
     const auto = task.auto ? autoPhaseOf(task) : null
     return (
@@ -1601,7 +1770,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
               {tr('ticketPage.subtasksBlocked', { count: blockedSubtasks })}
             </span>
           )}
-          <span className="ml-auto flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
+          <span className="ml-auto flex items-center gap-1 focus-within:opacity-100 pointer-fine:md:opacity-0 pointer-fine:md:group-hover:opacity-100">
             {/* Tagging a done phase blocked would untick it by hand. */}
             {!(auto && task.done) && (
               <Tip
@@ -1655,7 +1824,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
             )}
             <Tip
               content={
-                subtask || !t.tasks.some((s) => s.parentId === task.id)
+                subtask || !tasks.some((s) => s.parentId === task.id)
                   ? tr('ticketPage.removeTask')
                   : tr('ticketPage.removeTaskSubtasks')
               }
@@ -1664,7 +1833,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={() => remove.mutate(task.id)}
+                onClick={() => remove.mutate({ id: task.id, text: task.text })}
                 aria-label={tr('ticketPage.removeNamed', { name: task.text })}
               >
                 <X className="size-3.5 text-muted-foreground" />
@@ -1690,7 +1859,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') setBlocking(null)
+                if (e.key === 'Escape' && !composing(e)) setBlocking(null)
               }}
               maxLength={500}
               placeholder={tr('ticketPage.blockedPlaceholder')}
@@ -1723,27 +1892,38 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-medium">{tr('ticketPage.tasks')}</h2>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {t.progress.done}/{t.progress.total} · {pct}%
-        </span>
+        {progress.total > 0 && (
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {progress.done}/{progress.total}
+          </span>
+        )}
       </div>
-      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
-      </div>
-      {t.tasks.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {tr(gitless ? 'ticketPage.noTasksNoGit' : 'ticketPage.noTasks')}
-        </p>
+      {progress.total > 0 && (
+        <div
+          role="progressbar"
+          aria-label={tr('ticketPage.tasks')}
+          aria-valuenow={pct}
+          className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted forced-colors:outline"
+        >
+          <div
+            className="h-full bg-primary transition-all forced-colors:bg-[CanvasText]"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      )}
+      {tasks.length + added.length === 0 && (
+        <p className="text-sm text-muted-foreground">{tr('ticketPage.noTasks')}</p>
       )}
       <ul className="space-y-1.5">
-        {t.tasks
+        {tasks
           .filter((task) => !task.parentId)
           .map((task) => {
-            const subtasks = t.tasks.filter((s) => s.parentId === task.id)
+            const subtasks = tasks.filter((s) => s.parentId === task.id)
+            const addedHere = added.filter((v) => v.parentTaskId === task.id)
             return (
               <li key={task.id} className="text-sm">
                 {row(task, false)}
-                {subtasks.length > 0 && (
+                {subtasks.length + addedHere.length > 0 && (
                   <ul
                     className="mt-1.5 ml-6 space-y-1.5"
                     aria-label={tr('ticketPage.subtasksOf', { name: task.text })}
@@ -1751,6 +1931,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
                     {subtasks.map((s) => (
                       <li key={s.id}>{row(s, true)}</li>
                     ))}
+                    {addedHere.map(addedRow)}
                   </ul>
                 )}
                 {subtaskOf === task.id && (
@@ -1758,7 +1939,9 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
                     className="mt-1.5 ml-6 flex gap-2"
                     onSubmit={(e) => {
                       e.preventDefault()
-                      if (subtext.trim()) add.mutate({ text: subtext, parentTaskId: task.id })
+                      if (!subtext.trim()) return
+                      add.mutate({ text: subtext.trim(), parentTaskId: task.id })
+                      setSubtext('')
                     }}
                   >
                     <Input
@@ -1766,7 +1949,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
                       value={subtext}
                       onChange={(e) => setSubtext(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Escape') setSubtaskOf(null)
+                        if (e.key === 'Escape' && !composing(e)) setSubtaskOf(null)
                       }}
                       placeholder={tr('ticketPage.addSubtask')}
                       aria-label={tr('ticketPage.newSubtaskOf', { name: task.text })}
@@ -1789,18 +1972,22 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
               </li>
             )
           })}
+        {added.filter((v) => !v.parentTaskId).map(addedRow)}
       </ul>
       <form
         className="mt-3 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (text.trim()) add.mutate({ text })
+          if (!text.trim()) return
+          add.mutate({ text: text.trim() })
+          setText('')
         }}
       >
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={tr(gitless ? 'ticketPage.addPhaseNoGit' : 'ticketPage.addPhase')}
+          placeholder={tr('ticketPage.addPhase')}
+          aria-label={tr('ticketPage.addPhase')}
           className="h-8"
         />
         <Button type="submit" size="sm" variant="outline" disabled={!text.trim()}>
@@ -1862,7 +2049,7 @@ function FilterRow<K extends string>({
   )
 }
 
-/** "‹ 3 of 12 ›" among the parent's lanes, in the list's order and under its filter. */
+/** "‹ 3 / 12 ›" among the parent's lanes, in the list's order and under its filter. */
 function LaneNav({
   projectId,
   lanes,
@@ -1884,6 +2071,7 @@ function LaneNav({
       next={next}
       search={laneSearch(filter)}
       noun={tr('ticketPage.nounLane')}
+      short={index >= 0 ? `${index + 1} / ${count}` : String(count)}
     >
       {index >= 0 ? tr('ticketPage.laneOf', { n: index + 1, count }) : tr('ticketBoard.lanes', { count })}
       {filtered && ` ${tr('ticketPage.filtered')}`}
@@ -1899,7 +2087,7 @@ declare module '@tanstack/react-router' {
 }
 
 /**
- * "‹ 3 of 7 in In progress ›" among the top-level tickets in a board column, in its order: the list the
+ * "‹ 3 / 7 ›" among the top-level tickets in a board column, in its order: the list the
  * reader stepped here through, else this ticket's column. The list holds on through stage changes, like
  * the lanes do: a ticket moved out of its stage, this one too, keeps its place in it until the reader
  * leaves the steps. This ticket's own stage and place come from whichever was read last, its page or
@@ -1941,8 +2129,14 @@ function StageNav({
       next={around.next}
       state={{ stepList: list }}
       noun={tr('ticketPage.nounTicketIn', { stage: stage.name })}
+      short={`${around.index + 1} / ${around.count}`}
     >
-      {tr('ticketPage.stageOf', { n: around.index + 1, count: around.count, stage: stage.name })}
+      {/* The stage's name stands out as a name: all in one weight, "4 of 8 in In progress" reads as a slip. */}
+      <Trans
+        i18nKey="ticketPage.stageOf"
+        values={{ n: around.index + 1, count: around.count, stage: stage.name }}
+        components={{ stage: <b /> }}
+      />
     </StepNav>
   )
 }
@@ -1960,8 +2154,9 @@ const keepsKeys = (el: EventTarget | null) =>
     ))
 
 /**
- * "‹ label ›": links to the previous and next ticket, each titled with its ticket, greyed out at the
- * ends. `[` and `]` follow them too, unless the reader is typing.
+ * "‹ 4 / 8 ›": links to the previous and next ticket, each titled with its ticket, greyed out at the ends, around the
+ * place among them (`short`). What the place is in (`children`: "4 of 8 in In progress") and the keys are in the
+ * tooltip, and a screen reader hears it. `[` and `]` follow the links too, unless the reader is typing.
  */
 function StepNav({
   projectId,
@@ -1970,6 +2165,7 @@ function StepNav({
   search = {},
   state,
   noun,
+  short,
   children,
 }: {
   projectId: string
@@ -1979,6 +2175,7 @@ function StepNav({
   /** History state for the page stepped to. */
   state?: HistoryState
   noun: string
+  short: string
   children: ReactNode
 }) {
   const navigate = useNavigate()
@@ -2024,14 +2221,29 @@ function StepNav({
   return (
     <span className="ml-auto inline-flex min-w-0 items-center gap-2 text-xs">
       {step(prev, 'prev')}
-      <Tip content={tr('ticketPage.stepKeysTip')}>
-        <span className="min-w-0 tabular-nums wrap-anywhere">{children}</span>
+      <Tip
+        content={
+          <span className="block">
+            {children}
+            <br />
+            {tr('ticketPage.stepKeysTip')}
+          </span>
+        }
+      >
+        <span className="shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">
+          <span className="sr-only">{children}</span>
+          <span aria-hidden>{short}</span>
+        </span>
       </Tip>
       {step(next, 'next')}
     </span>
   )
 }
 
+/**
+ * The ticket's lanes: each with its stage, its title and tags, who has it, the last thing said on it, how far it is
+ * and when it changed. Its branch is on its own page.
+ */
 function Lanes({
   t,
   filter: wanted,
@@ -2080,28 +2292,37 @@ function Lanes({
   const stagger = useStagger(laneList, lanes.length > 0)
   useFlip(laneList, lanes.map((l) => l.id).join(','))
   return (
-    <section className="rounded-lg border p-4">
-      <div className="mb-3 flex items-center gap-3">
+    <section className="space-y-3 rounded-lg border p-4">
+      <div className="flex items-center gap-2">
         <h2 className="inline-flex items-center gap-1.5 text-sm font-medium">
           <Layers className="size-4 text-muted-foreground" /> {tr('layoutEditor.element.ticket.lanes')}
         </h2>
+        <InfoTip
+          label={tr('infoTip.about', { name: tr('layoutEditor.element.ticket.lanes') })}
+          text={tr('ticketPage.lanesAbout')}
+          className="-ml-1.5"
+        />
         {t.lanes.length > 0 && (
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {tr('ticketPage.lanesProgress', { done, total: t.lanes.length - cancelled })}
-            {cancelled > 0 && ` · ${tr('ticketPage.lanesCancelled', { count: cancelled })}`}
-            {t.rollup.total > t.progress.total &&
-              ` · ${tr('ticketPage.allTasks', { done: t.rollup.done, total: t.rollup.total })}`}
-          </span>
+          <Tip
+            content={
+              t.rollup.total > t.progress.total &&
+              tr('ticketPage.allTasks', { done: t.rollup.done, total: t.rollup.total })
+            }
+          >
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {tr('ticketPage.lanesProgress', { done, total: t.lanes.length - cancelled })}
+              {cancelled > 0 && ` · ${tr('ticketPage.lanesCancelled', { count: cancelled })}`}
+            </span>
+          </Tip>
         )}
         <div className="ml-auto">
           <NewTicket projectId={String(t.projectId)} parent={t} />
         </div>
       </div>
-      {t.lanes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{tr('ticketPage.noLanes')}</p>
-      ) : (
+      {/* With none, the heading and its button say all there is to say. */}
+      {t.lanes.length > 0 && (
         <>
-          <div className="mb-3 space-y-1.5">
+          <div className="space-y-1.5">
             <FilterRow
               label={tr('ticketPage.filterStage')}
               chips={stageChips}
@@ -2160,7 +2381,7 @@ function Lanes({
                     </span>
                   </Tip>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm leading-snug">
+                    <div className="text-sm leading-snug wrap-anywhere">
                       <span className="text-muted-foreground">#{l.id}</span>{' '}
                       <span className={kindOf(l) === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
                         {l.title}
@@ -2174,21 +2395,14 @@ function Lanes({
                       )}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      {l.assignee && <Actor name={l.assignee} truncate short />}
-                      {l.branch && (
-                        <span className="inline-flex min-w-0 items-center gap-1 font-mono">
-                          <GitBranch className="size-3 shrink-0" />{' '}
-                          <span className="truncate">{l.branch}</span>
-                        </span>
-                      )}
+                      {l.assignee && <Actor name={l.assignee} truncate short bare />}
                       {l.lanes.total > 0 && (
                         <span className="inline-flex items-center gap-1">
                           <Layers className="size-3" /> {tr('ticketBoard.lanes', { count: l.lanes.total })}
                         </span>
                       )}
                       {l.lastUpdate && (
-                        <span className="min-w-0 break-words">
-                          {l.lastUpdate.author}:{' '}
+                        <span className="line-clamp-1 min-w-0 wrap-anywhere">
                           <Markdown inline links="text">
                             {l.lastUpdate.text}
                           </Markdown>
@@ -2268,44 +2482,54 @@ function Activity({
   onLaneFeed,
 }: {
   t: TicketFull
-  onChange: () => void
+  onChange: () => Promise<void>
   laneFeed: boolean
   onLaneFeed: (v: boolean) => void
 }) {
   const { t: tr } = useTranslation()
-  const [body, setBody] = useState('')
+  const stillWaiting = useStillWaiting()
+  const [body, setBody, bodySent] = useDraft(`post.${t.id}`)
   const [files, setFiles] = useState<File[]>([])
   const [tab, setTab] = useEntryChoice<FeedTab>(`feed.tab.${t.id}`, 'main', FEED_TABS)
   const fileInput = useRef<HTMLInputElement>(null)
   // A picture opens the canvas before it joins the post's files; the rest go straight in.
   const annotate = useAnnotations((added) => setFiles((prev) => [...prev, ...added]))
   const drop = useFileDrop(annotate.add)
+  // One let go beside the form is for it as well, wherever the page is scrolled: the form comes to show it.
+  const form = useRef<HTMLFormElement>(null)
+  useTakesPageDrops((dropped) => {
+    form.current?.scrollIntoView({ block: 'center' })
+    annotate.add(dropped)
+  })
 
   // A link to a post (or to a reply under one) in the other tab opens that tab, once per link.
   const anchor = useContext(ShownAnchor)
   const anchored = anchorId(anchor?.holder ?? anchor?.target, 'post')
   const linkedTab = anchored === null ? undefined : t.updates.find((u) => u.id === anchored)?.tab
-  const shownFor = useRef<string | null>(null)
+  const shownFor = useRef<Anchor | null>(null)
   useEffect(() => {
-    if (!anchor || !linkedTab || shownFor.current === anchor.hash) return
-    shownFor.current = anchor.hash
+    if (!anchor || !linkedTab || shownFor.current === anchor) return
+    shownFor.current = anchor
     setTab(linkedTab)
   }, [anchor, linkedTab])
 
   const send = useMutation({
-    mutationFn: async () => {
-      const attachmentIds = await uploadAll(files)
+    mutationFn: async (sent: { body: string; files: File[] }) => {
+      const attachmentIds = await uploadAll(sent.files)
       // Said outright: the API makes a post progress unless told otherwise, as agents post.
-      return post(`/api/tickets/${t.id}/updates`, { body, attachmentIds, progress: false, tab })
+      return post(`/api/tickets/${t.id}/updates`, { body: sent.body, attachmentIds, progress: false, tab })
     },
-    onSuccess: () => {
-      setBody('')
-      setFiles([])
-      onChange()
+    // What was sent stays in the box until it is in the feed; what was typed or added after it stays there.
+    onSuccess: async (_data, sent) => {
+      await onChange()
+      bodySent(sent.body)
+      setFiles((now) => now.filter((file) => !sent.files.includes(file)))
+      const question = t.updates.find((u) => isOpenQuestion(u) && !u.lane)
+      if (question) stillWaiting(question.id)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  const submit = () => body.trim() && !send.isPending && send.mutate()
+  const submit = () => body.trim() && !send.isPending && send.mutate({ body, files })
 
   // The summary's versions are behind the summary card, not in the feed; a lane's newest one shows
   // in it as a post, marked with its lane.
@@ -2318,9 +2542,8 @@ function Activity({
     .sort((a, b) => lastActivity(b).localeCompare(lastActivity(a)) || b.id - a.id)
   const agents = shown.filter((u) => u.tab === 'agents')
   // Open decisions on top, newest first among them; the rest keep their order.
-  const open = (u: UpdateRow) => u.decision && !u.decidedAt
   const list = tab === 'main' ? main : agents
-  const feed = [...list.filter(open), ...list.filter((u) => !open(u))]
+  const feed = [...list.filter(isOpenQuestion), ...list.filter((u) => !isOpenQuestion(u))]
   const fresh = useNewAgentPosts(t, agents, tab === 'agents')
 
   return (
@@ -2357,6 +2580,7 @@ function Activity({
         )}
       </div>
       <form
+        ref={form}
         {...drop.props}
         className={cn('mb-4 space-y-2 rounded-lg border p-3', drop.className)}
         onSubmit={(e) => {
@@ -2387,6 +2611,7 @@ function Activity({
             }}
           />
           <PendingFiles files={files} onChange={setFiles} />
+          <UnsentFiles files={send.isPending ? [] : files} drop={() => setFiles([])} />
           <Button type="submit" size="sm" className="ml-auto" disabled={!body.trim() || send.isPending}>
             {send.isPending
               ? tr('ticketPage.posting')
@@ -2625,13 +2850,19 @@ function SummaryCard({ t }: { t: TicketFull }) {
         <h3 className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
           <ScrollText className="size-4" /> {tr('ticketPage.summary')}
         </h3>
-        <Actor name={s.by} via={s.via} className="text-foreground" />
-        <Tip content={stamp(s.at)}>
+        <Tip content={tr('ticketPage.summaryBy', { name: s.by, when: stamp(s.at) })}>
           <span className="min-w-0 break-words">
             {when}
             {s.change && `: ${s.change}`}
           </span>
         </Tip>
+        {s.fallback && (
+          <InfoTip
+            label={tr('infoTip.about', { name: tr('ticketPage.summary') })}
+            text={tr('ticketPage.noSummary')}
+            className="-my-1 -ml-1.5"
+          />
+        )}
         {s.versions > 1 && (
           <Tip content={tr('ticketPage.history', { count: s.versions - 1 })}>
             <Button
@@ -2648,7 +2879,6 @@ function SummaryCard({ t }: { t: TicketFull }) {
           </Tip>
         )}
       </div>
-      {s.fallback && <p className="mt-1 text-xs text-muted-foreground">{tr('ticketPage.noSummary')}</p>}
       <Markdown className="mt-2">{s.body}</Markdown>
       <Attachments items={s.attachments} />
       {/* The stand-in's replies are under the post itself, in Agents. */}
@@ -2770,10 +3000,10 @@ function Timeline({
 
 /**
  * One row of a Timeline: how long ago on the left (the exact time on hover), a dot on the rail. The
- * two lines run top to bottom down the rail from beside the dot, so the post keeps the width; a long
- * one makes its row taller rather than spill into the next. Their column is as wide as the two lines,
- * 2.25rem at least: wider when a browser's minimum font size makes them bigger than the rem sizes. Its
- * padding is pt/pb: py pads the block axis, which runs sideways in vertical text.
+ * words run top to bottom down the rail from beside the dot, so the post keeps the width; long ones
+ * make their row taller rather than spill into the next. Their column is as wide as the line, 1.25rem
+ * at least: wider when a browser's minimum font size makes it bigger than the rem sizes. Its padding
+ * is pt/pb: py pads the block axis, which runs sideways in vertical text.
  */
 function TimelineRow({
   flip,
@@ -2788,11 +3018,10 @@ function TimelineRow({
   children: ReactNode
 }) {
   useContext(TimelineMinute)
-  const today = new Date(at).toDateString() === new Date().toDateString()
   return (
     <li
       data-flip={flip}
-      className="group grid grid-cols-[minmax(2.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(2.25rem,max-content)_1.5rem_minmax(0,1fr)]"
+      className="group grid grid-cols-[minmax(1.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(1.25rem,max-content)_1.5rem_minmax(0,1fr)]"
     >
       <Tip content={stamp(at)}>
         <time
@@ -2801,16 +3030,6 @@ function TimelineRow({
           className="pt-3 pb-3 text-xs whitespace-nowrap text-muted-foreground [writing-mode:vertical-rl]"
         >
           {agoLong(at)}
-          <span className="block text-[11px] opacity-70" suppressHydrationWarning>
-            {today
-              ? clock(at)
-              : new Date(at).toLocaleString(currentLocale(), {
-                  month: 'short',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-          </span>
         </time>
       </Tip>
       <div className="relative">
@@ -2827,20 +3046,50 @@ function TimelineRow({
   )
 }
 
+/** A decision card nobody has answered yet: the agent that asked goes on only once an option is picked. */
+const isOpenQuestion = (u: UpdateRow) => u.decision !== null && !u.decidedAt
+
+const STILL_WAITING = 'still-waiting'
+
 /**
- * One post: who, progress or not, the text and files, then its actions as icons, and its replies behind
- * the first of them, opening right under the row.
+ * Said after words were sent on a ticket whose question is still open: written as a post or a reply they look like
+ * the answer, and the agent would go on waiting for the option. Its button brings the card back into view.
  */
-function PostCard({ u, projectId, onChange }: { u: UpdateRow; projectId: string; onChange: () => void }) {
+function useStillWaiting() {
   const { t: tr } = useTranslation()
+  const client = useQueryClient()
+  return (postId: number) =>
+    toast(tr('ticketPage.stillWaiting'), {
+      id: STILL_WAITING,
+      duration: 7_000,
+      action: { label: tr('ticketPage.decide'), onClick: () => revealElement(`post-${postId}`, client) },
+    })
+}
+
+/**
+ * One post: who, the text and files, then its actions as icons, and its replies behind the first of them, opening
+ * right under the row. A progress post in Main says that it is one; in Agents nearly all are.
+ */
+function PostCard({
+  u,
+  projectId,
+  onChange,
+}: {
+  u: UpdateRow
+  projectId: string
+  onChange: () => Promise<void>
+}) {
+  const { t: tr } = useTranslation()
+  const stillWaiting = useStillWaiting()
   const [thread, setThread] = useEntryFlag(`post.thread.${u.id}`)
   const [editing, setEditing] = useState(false)
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const edit = useMutation({
     mutationFn: (p: { body?: string; progress?: boolean }) => patch(`/api/updates/${u.id}`, p),
-    onSuccess: () => {
+    // Back to reading once the changed text is the one shown.
+    onSuccess: async () => {
+      await onChange()
       setEditing(false)
-      onChange()
     },
     onError,
   })
@@ -2853,6 +3102,8 @@ function PostCard({ u, projectId, onChange }: { u: UpdateRow; projectId: string;
   }, [opensFor])
   const replies = u.thread.count
   const count = tr('ticketPage.replies', { count: replies })
+  // Deleted: gone at once, and back if the board refuses.
+  if (remove.isPending) return null
   return (
     // A link lands on it as #post-<id>, below the stuck header.
     <article
@@ -2874,7 +3125,9 @@ function PostCard({ u, projectId, onChange }: { u: UpdateRow; projectId: string;
               </span>
             </Tip>
           ) : (
-            u.progress && (
+            // In Agents every post is a step of the work: the word is news only in Main.
+            u.progress &&
+            u.tab === 'main' && (
               <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium">
                 {tr('ticketPage.progress')}
               </span>
@@ -2944,7 +3197,12 @@ function PostCard({ u, projectId, onChange }: { u: UpdateRow; projectId: string;
       </div>
       {thread && (
         <div className="mx-3 mb-3 border-t pt-3">
-          <Thread parentType="update" parentId={u.id} compact />
+          <Thread
+            parentType="update"
+            parentId={u.id}
+            compact
+            onSent={isOpenQuestion(u) ? () => stillWaiting(u.id) : undefined}
+          />
         </div>
       )}
     </article>
@@ -2961,7 +3219,7 @@ type DecideResult = {
   archive: { archived: number[]; already: number[]; skipped: { id: number; why: string }[] } | null
 }
 
-function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
+function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
   const options = u.decision!
   const decided = u.decidedOption !== null && u.decidedAt !== null
@@ -2969,16 +3227,21 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
   const relayed = decided && u.relayedBy !== ''
   const [changing, setChanging] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
-  const [note, setNote] = useState('')
+  // The reminder that an option is waited for has done its work, and stands over the button that sends it.
+  const pick = (option: number) => {
+    setPicked(option)
+    toast.dismiss(STILL_WAITING)
+  }
+  const [note, setNote] = useDraft(`note.${u.id}`)
   const optionRefs = useRef<(HTMLDivElement | null)[]>([])
   const choosing = !decided || changing
   const decide = useMutation({
     mutationFn: () => put<DecideResult>(`/api/updates/${u.id}/decision`, { option: picked, note }),
-    onSuccess: (res) => {
+    onSuccess: async (res) => {
+      await onChange()
       setChanging(false)
       setPicked(null)
       setNote('')
-      onChange()
       // An agent's archive request answered Archive: what came off the board, and what could not. Those
       // archived already are as asked: the reply under the card lists them, no toast.
       const ids = (list: number[]) => list.map((id) => `#${id}`).join(', ')
@@ -3050,13 +3313,13 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
                 }
                 onClick={(e) => {
                   if (!choosing || (e.target instanceof Element && e.target.closest('a'))) return
-                  setPicked(i)
+                  pick(i)
                 }}
                 onKeyDown={(e) => {
                   if (!choosing || e.target !== e.currentTarget) return
                   if (e.key === ' ' || e.key === 'Enter') {
                     e.preventDefault()
-                    setPicked(i)
+                    pick(i)
                     return
                   }
                   const to =
@@ -3071,26 +3334,27 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
                             : null
                   if (to === null) return
                   e.preventDefault()
-                  setPicked(to)
+                  pick(to)
                   optionRefs.current[to]?.focus()
                 }}
                 className={cn(
                   'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   choosing ? 'cursor-pointer hover:border-foreground/40' : 'cursor-default',
                   selected && 'border-primary ring-2 ring-primary/30',
-                  !choosing && !chosen && 'opacity-50',
+                  !choosing && !chosen && 'text-muted-foreground',
                 )}
               >
                 <span className="flex w-full items-center gap-2 font-medium">
                   {chosen && !choosing && <Check className="size-4 text-primary" />}
                   <Markdown inline>{o.label}</Markdown>
-                  {o.recommended && (
+                  {/* Once decided, an option not taken is its name: what spoke for it was for the choice. */}
+                  {o.recommended && choosing && (
                     <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
                       {tr('ticketPage.recommended')}
                     </span>
                   )}
                 </span>
-                {o.detail && (
+                {o.detail && (choosing || chosen) && (
                   <span className="text-xs break-words text-muted-foreground">
                     <Markdown inline>{o.detail}</Markdown>
                   </span>
@@ -3113,16 +3377,24 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
             onChange={(e) => setNote(e.target.value)}
             placeholder={tr('ticketPage.agentNotePlaceholder')}
             aria-label={tr('ticketPage.agentNote')}
-            className="h-8 min-w-48 flex-1 text-sm"
+            // On a phone it has the row to itself, with the buttons under it at a thumb's width.
+            className="h-8 min-w-48 flex-1 text-sm max-sm:basis-full"
           />
           {changing && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setChanging(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="max-sm:flex-1"
+              onClick={() => setChanging(false)}
+            >
               {tr('ticketBoard.cancel')}
             </Button>
           )}
           <Button
             type="button"
             size="sm"
+            className="max-sm:flex-1"
             disabled={picked === null || decide.isPending}
             onClick={() => decide.mutate()}
           >
@@ -3134,28 +3406,64 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
   )
 }
 
-/** Where a branch's head is: its last commit, how far from the base, how far it has gone. */
-function Info({ info }: { info: TicketGit['info'] }) {
+/** What stands behind a branch's icon: how far it is from its base, its last commit, and when origin was read. */
+const branchFacts = (tr: TFunction, base: string, info: TicketGit['info']) =>
+  [
+    info.ahead != null
+      ? tr('ticketPage.vsBase', { ahead: info.ahead, behind: info.behind, base })
+      : tr('ticketPage.base', { name: base }),
+    info.sha && `${shortSha(info.sha)} ${info.subject} · ${ago(info.authoredAt)}`,
+    checkedText(info.push, tr),
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+/** A branch of the ticket: its name, whether it is on origin, and what of it its base still lacks. */
+function BranchState({
+  name,
+  base,
+  info,
+  refresh,
+}: {
+  name: string
+  base: string
+  /** Its git state, once read; without it the name stands alone. */
+  info?: TicketGit['info']
+  /** The project whose checkouts the refresh button fetches; without it there is no button. */
+  refresh?: number
+}) {
   const { t: tr } = useTranslation()
-  return info.exists ? (
-    <div className="text-xs text-muted-foreground">
-      <span className="font-mono">{shortSha(info.sha!)}</span> {info.subject}
-      <div>
-        {info.ahead != null && <>{tr('ticketPage.vsBase', { ahead: info.ahead, behind: info.behind })} </>}
-        {ago(info.authoredAt)}
+  return (
+    <>
+      <div className="flex min-w-0 items-center gap-1 font-mono text-sm">
+        <GitBranch className="size-3.5 shrink-0" /> <span className="min-w-0 wrap-anywhere">{name}</span>
       </div>
-      {info.reach && <ReachBadge reach={info.reach} className="mt-1" />}
-    </div>
-  ) : (
-    <div className="text-xs text-muted-foreground">{tr('ticketPage.branchNotInCheckout')}</div>
+      {info && (
+        <div className="flex min-w-0 items-center gap-0.5">
+          <PushBadge push={info.push} />
+          <InfoTip
+            label={tr('infoTip.about', { name })}
+            text={branchFacts(tr, base, info)}
+            className="-my-1"
+          />
+          {refresh !== undefined && <RefreshPush projectId={refresh} className="-my-1 ml-auto" />}
+        </div>
+      )}
+      {/* "merged into main" says it already where the branch is gone from origin. */}
+      {info?.reach && info.push.state !== 'merged' && (
+        <div>
+          <ReachBadge reach={info.reach} />
+        </div>
+      )}
+    </>
   )
 }
 
-/** A PR of the ticket's: its link, where it is in the queue, its latest review. */
+/** A PR of the ticket's: its link, whether it is on hold or out of the queue, its latest review. */
 function PrLine({ pr }: { pr: NonNullable<TicketFull['pr']> }) {
   const { t: tr } = useTranslation()
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+    <div className="flex flex-wrap items-center gap-2 text-xs">
       {pr.url ? (
         <a
           href={pr.url}
@@ -3169,11 +3477,17 @@ function PrLine({ pr }: { pr: NonNullable<TicketFull['pr']> }) {
       ) : (
         <span className="font-medium">{tr('reviewResult.pr', { number: pr.number })}</span>
       )}
-      {pr.queue && <span className="text-muted-foreground">{tr(`prQueue.tabs.${pr.queue.status}`)}</span>}
+      {/* Whether it waits for a review is the verdict's to say; that it is on hold or out of the queue is news. */}
+      {(pr.queue?.status === 'on_hold' || pr.queue?.status === 'done') && (
+        <span className="text-muted-foreground">{tr(`prQueue.tabs.${pr.queue.status}`)}</span>
+      )}
       {pr.latestReview && (
         <ReviewResultButton
           resultId={pr.latestReview.id}
-          className={`rounded bg-muted px-1 hover:underline ${pr.latestReview.fresh === false ? 'opacity-60' : ''}`}
+          className={cn(
+            'rounded bg-muted px-1 hover:underline',
+            pr.latestReview.fresh === false && VERDICT_OUTDATED,
+          )}
           tip={pr.latestReview.fresh === false ? tr('ticketPage.reviewOlder') : tr('ticketPage.latestReview')}
         >
           {pr.latestReview.verdict}
@@ -3183,84 +3497,71 @@ function PrLine({ pr }: { pr: NonNullable<TicketFull['pr']> }) {
   )
 }
 
-/** The ticket's branch: its git state and its PR; one panel per repo when it spans several. */
+/** Whether there is anything to say of the ticket's branch: until it has one, or a PR, its field in the details does. */
+const hasBranch = (t: TicketFull) =>
+  Boolean(t.branch || t.pr) || t.repos.some((r) => r.branch || r.prNumber !== null)
+
+/** The ticket's branch: its git state and its PR; one panel per repo with a branch when it spans several. */
 function BranchPanel({ t, git, gitFailed }: { t: TicketFull; git?: TicketGit; gitFailed?: boolean }) {
   const { t: tr } = useTranslation()
   if ((git?.repos.length ?? 0) > 1)
     return (
       <>
-        {git!.repos.map((r) => (
-          <section
-            key={r.repo.id}
-            className="rounded-lg border p-3"
-            aria-label={tr('ticketPage.branchIn', { name: r.repo.name })}
-          >
-            <h2 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-              {tr('ticketPage.branch')}
-              <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">
-                {r.repo.name}
-              </span>
-            </h2>
-            {r.branch ? (
-              <>
-                <div className="inline-flex items-center gap-1 font-mono text-sm">
-                  <GitBranch className="size-3.5" /> {r.branch}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {tr('ticketPage.base', { name: r.baseBranch })}
-                </div>
-                <div className="flex min-w-0 items-center gap-1">
-                  <PushBadge push={r.info.push} />
-                  {r.primary && <RefreshPush projectId={t.projectId} className="-my-1" />}
-                </div>
-                <Info info={r.info} />
-              </>
-            ) : (
-              <p className="text-xs text-muted-foreground">{tr('ticketPage.noBranch')}</p>
-            )}
-            {r.pr && <PrLine pr={r.pr} />}
-            {r.pr?.queue?.open && <PrState pr={r.pr.queue} className="mt-1.5" />}
-          </section>
-        ))}
+        {git!.repos
+          .filter((r) => r.branch || r.pr)
+          .map((r) => (
+            <section
+              key={r.repo.id}
+              className="space-y-1.5 rounded-lg border p-3"
+              aria-label={tr('ticketPage.branchIn', { name: r.repo.name })}
+            >
+              <h2 className="flex items-center gap-1.5 text-sm font-medium">
+                {tr('ticketPage.branch')}
+                <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">
+                  {r.repo.name}
+                </span>
+              </h2>
+              {r.branch && (
+                <BranchState
+                  name={r.branch}
+                  base={r.baseBranch}
+                  info={r.info}
+                  refresh={r.primary ? t.projectId : undefined}
+                />
+              )}
+              {r.pr && <PrLine pr={r.pr} />}
+              {r.pr?.queue?.open && <PrState pr={r.pr.queue} />}
+            </section>
+          ))}
       </>
     )
   return (
-    <section className="rounded-lg border p-3">
-      <h2 className="mb-2 flex items-center text-sm font-medium">
-        {tr('ticketPage.branch')}
-        {git?.repo && (
-          <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">{git.repo.name}</span>
-        )}
-      </h2>
-      {t.branch ? (
-        <>
-          <div className="inline-flex items-center gap-1 font-mono text-sm">
-            <GitBranch className="size-3.5" /> {t.branch}
-          </div>
-          <div className="text-xs text-muted-foreground">{tr('ticketPage.base', { name: t.baseBranch })}</div>
-          {git?.repo && (
-            <div className="flex min-w-0 items-center gap-1">
-              <PushBadge push={git.info.push} />
-              <RefreshPush projectId={t.projectId} className="-my-1" />
-            </div>
-          )}
-          {git && <Info info={git.info} />}
-          {!git && !gitFailed && (
-            <DelayedLoading label={tr('loading.branchState')} className="mt-1">
-              <SkeletonText lines={2} />
-            </DelayedLoading>
-          )}
-        </>
-      ) : (
-        <p className="text-xs text-muted-foreground">{tr('ticketPage.noBranch')}</p>
+    <section className="space-y-1.5 rounded-lg border p-3" aria-label={tr('ticketPage.branch')}>
+      <h2 className="text-sm font-medium">{tr('ticketPage.branch')}</h2>
+      {t.branch && (
+        <BranchState
+          name={t.branch}
+          base={t.baseBranch}
+          info={git?.repo ? git.info : undefined}
+          refresh={t.projectId}
+        />
+      )}
+      {t.branch && !git && !gitFailed && (
+        <DelayedLoading label={tr('loading.branchState')}>
+          <SkeletonText lines={2} />
+        </DelayedLoading>
       )}
       {t.pr && <PrLine pr={t.pr} />}
-      {t.pr?.queue?.open && <PrState pr={t.pr.queue} className="mt-1.5" />}
+      {t.pr?.queue?.open && <PrState pr={t.pr.queue} />}
     </section>
   )
 }
 
-/** The worktrees, sub-branches and sandboxes opened for the ticket and its lanes. */
+/**
+ * The worktrees, sub-branches and sandboxes opened for the ticket and its lanes: each by its name and its folder. The
+ * one of the ticket's own branch is its folder alone, and has an agent's name when it is not the assignee's: the rest is
+ * in the Branch card. One on another branch says what is not in its base.
+ */
 function WorkspacesPanel({
   t,
   git,
@@ -3270,40 +3571,61 @@ function WorkspacesPanel({
   t: TicketFull
   git?: TicketGit
   gitFailed?: boolean
-  onChange: () => void
+  onChange: () => Promise<void>
 }) {
   const { t: tr } = useTranslation()
+  const key = ['ticket-workspaces', t.id]
   const remove = useMutation({
-    mutationFn: (id: number) => del(`/api/workspaces/${id}`),
-    onSuccess: onChange,
+    mutationKey: key,
+    mutationFn: (w: { id: number; name: string }) => undoableDelete(w.name, `/api/workspaces/${w.id}`),
+    onSuccess: (gone) => (gone ? onChange() : undefined),
     onError: (err: unknown) => toast.error(errorMessage(err)),
   })
+  const removed = usePending<{ id: number }>(key)
+  const primary = t.repos.find((r) => r.primary)?.repoId
+  const own = (repoId: number | null) => t.repos.find((r) => r.repoId === (repoId ?? primary))?.branch
   return (
-    <section className="rounded-lg border p-3">
-      <h2 className="mb-2 text-sm font-medium">{tr('ticketPage.workspaces')}</h2>
+    <section className="rounded-lg border p-3" aria-label={tr('ticketPage.workspaces')}>
+      <div className="mb-1.5 flex items-center gap-0.5">
+        <h2 className="text-sm font-medium">{tr('ticketPage.workspaces')}</h2>
+        <InfoTip
+          label={tr('infoTip.about', { name: tr('ticketPage.workspaces') })}
+          text={tr(t.lanes.length > 0 ? 'ticketPage.workspacesDescLanes' : 'ticketPage.workspacesDesc')}
+        />
+      </div>
       {!git && !gitFailed && (
         <DelayedLoading label={tr('loading.workspaces')} className="mb-2">
           <SkeletonText lines={1} />
         </DelayedLoading>
       )}
-      <p className="mb-2 text-xs text-muted-foreground">
-        {tr(t.lanes.length > 0 ? 'ticketPage.workspacesDescLanes' : 'ticketPage.workspacesDesc')}
-      </p>
-      <ul className="space-y-2">
-        {(git?.workspaces ?? t.workspaces.map((w) => ({ ...w, info: null, worktree: null, lane: null }))).map(
-          (w) => (
+      <ul className="space-y-2.5">
+        {(git?.workspaces ?? t.workspaces.map((w) => ({ ...w, info: null, worktree: null, lane: null })))
+          .filter((w) => !removed.some(({ id }) => id === w.id))
+          .map((w) => ({
+            w,
+            folder: !w.lane && w.name === w.branch && w.branch === own(w.repoId) && w.worktree,
+          }))
+          .map(({ w, folder }) => (
             <li key={w.id} className="group text-sm">
               <div className="flex items-center gap-2">
-                <span className="font-medium">{w.name}</span>
-                {w.agent && <Badge variant="secondary">{w.agent}</Badge>}
+                {/* Its branch's dot, here when the branch names it and beside the branch when it has another name. */}
+                {w.info && w.branch === w.name && !folder && <PushDot push={w.info.push} />}
+                {folder ? (
+                  <PathText path={folder.path} className="font-mono text-xs" />
+                ) : (
+                  <span className="min-w-0 font-medium wrap-anywhere">{w.name}</span>
+                )}
+                {w.agent && !(folder && w.agent === t.assignee) && (
+                  <Badge variant="secondary">{w.agent}</Badge>
+                )}
                 {(git?.repos.length ?? 0) > 1 && 'repo' in w && w.repo && (
                   <span className="font-mono text-[11px] text-muted-foreground">{w.repo.name}</span>
                 )}
                 <Tip content={tr('ticketPage.removeTask')}>
                   <button
                     type="button"
-                    className="ml-auto opacity-0 group-hover:opacity-100"
-                    onClick={() => remove.mutate(w.id)}
+                    className="ml-auto inline-flex size-6 items-center justify-center focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+                    onClick={() => remove.mutate({ id: w.id, name: w.name })}
                     aria-label={tr('ticketPage.removeTask')}
                   >
                     <X className="size-3.5 text-muted-foreground" />
@@ -3319,27 +3641,24 @@ function WorkspacesPanel({
                   <Layers className="size-3 shrink-0" /> <span className="truncate">{w.lane.title}</span>
                 </Link>
               )}
-              {w.branch && (
+              {w.branch && w.branch !== w.name && (
                 <div className="flex min-w-0 items-center gap-1.5 font-mono text-xs">
                   {w.info && <PushDot push={w.info.push} />}
                   <span className="truncate">{w.branch}</span>
                 </div>
               )}
-              {w.info && <Info info={w.info} />}
-              {w.worktree && (
-                <Tip content={w.worktree.path}>
-                  <div className="truncate font-mono text-[11px] text-muted-foreground">
-                    {w.worktree.path}
-                  </div>
-                </Tip>
+              {w.info?.reach && (w.lane || w.branch !== own(w.repoId)) && (
+                <ReachBadge reach={w.info.reach} className="mt-1" />
+              )}
+              {w.worktree && !folder && (
+                <PathText
+                  path={w.worktree.path}
+                  className="mt-1 font-mono text-[11px] text-muted-foreground"
+                />
               )}
             </li>
-          ),
-        )}
+          ))}
       </ul>
-      {t.workspaces.length === 0 && !git?.workspaces.length && (
-        <p className="text-xs text-muted-foreground">{tr('ticketPage.noneYet')}</p>
-      )}
     </section>
   )
 }

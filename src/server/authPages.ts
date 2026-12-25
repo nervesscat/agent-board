@@ -82,6 +82,7 @@ body { margin: 0; min-height: 100dvh; display: grid; place-items: center; paddin
   background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
 main { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--border);
   border-radius: 12px; padding: 24px; }
+main > img { display: block; margin: 0 0 12px; }
 h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.02em; }
 p { margin: 0 0 16px; color: var(--muted); }
 label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 500; }
@@ -169,6 +170,8 @@ form?.addEventListener('submit', async (event) => {
       err && err.name === 'NotAllowedError' ? texts.promptClosed
       : (err && err.message) || String(err)
     button.disabled = false
+    // A button that was off has lost the focus: Enter tries again.
+    button.focus()
   }
 })
 `
@@ -195,6 +198,7 @@ function page(language: Language, title: string, body: string, status = 200): Re
 </head>
 <body>
 <main>
+<img src="/favicon.svg" width="36" height="36" alt="">
 ${body}
 </main>
 <script type="application/json" id="texts">${jsonForScript(texts)}</script>
@@ -246,9 +250,10 @@ function setupPage(request: Request, site: SignInSite): Response {
     t('signIn.setupTitle'),
     `<h1>${escape(t('signIn.setupHeading'))}</h1>
 <p>${escape(t('signIn.setupIntro'))}</p>
+<p>${escape(t('signIn.passkeyHelp'))}</p>
 <form id="form" data-flow="setup" data-next="/">
 <label for="name">${escape(t('signIn.nameLabel'))}</label>
-<input id="name" name="name" required maxlength="80" value="${escape(lastHuman() ?? '')}" autocomplete="off">
+<input id="name" name="name" required maxlength="80" value="${escape(lastHuman() ?? '')}" autocomplete="off" autofocus>
 <label for="device">${escape(t('signIn.deviceLabel'))}</label>
 <input id="device" name="device" required maxlength="60" value="${escape(t('signIn.deviceDefault'))}" autocomplete="off">
 <button type="submit">${escape(t('signIn.createPasskey'))}</button>
@@ -265,12 +270,11 @@ async function loginPage(request: Request, site: SignInSite): Promise<Response> 
   if (elsewhere) return elsewhere
   const language = languageOfRequest(request.headers)
   const t = translator(language)
-  const welcome = site.rpId === LOCAL_RP_ID ? 'signIn.loginWelcomeMachine' : 'signIn.loginWelcomeDevice'
   return page(
     language,
     t('signIn.loginTitle'),
     `<h1>${escape(t('signIn.loginHeading'))}</h1>
-<p>${t(welcome, { name: escape(getAccount()!.name) })}</p>
+<p>${t('signIn.loginWelcome', { name: escape(getAccount()!.name) })}</p>
 <form id="form" data-flow="login" data-next="${escape(next)}">
 <button type="submit" autofocus>${escape(t('signIn.loginButton'))}</button>
 <p id="message" role="alert"></p>
@@ -297,9 +301,10 @@ function enrollPage(request: Request, site: SignInSite): Response {
     t('signIn.enrollTitle'),
     `<h1>${escape(t('signIn.enrollHeading'))}</h1>
 <p>${t('signIn.enrollIntro', { name: escape(getAccount()!.name) })}</p>
+<p>${escape(t('signIn.passkeyHelp'))}</p>
 <form id="form" data-flow="enrol" data-code="${escape(code)}" data-next="/">
 <label for="device">${escape(t('signIn.deviceLabel'))}</label>
-<input id="device" name="device" required maxlength="60" placeholder="${escape(t('signIn.devicePlaceholder'))}" autocomplete="off">
+<input id="device" name="device" required maxlength="60" placeholder="${escape(t('signIn.devicePlaceholder'))}" autocomplete="off" autofocus>
 <button type="submit">${escape(t('signIn.createPasskey'))}</button>
 <p id="message" role="alert"></p>
 </form>`,

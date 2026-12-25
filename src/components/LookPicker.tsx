@@ -1,13 +1,13 @@
-import { Check } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
-import { InfoTip } from '#/components/InfoTip'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
+import { Tip } from '#/components/ui/tooltip'
 import { applyPrimary, readLook, readPrimary, setLook, setPrimary } from '#/lib/look'
 import { LOOKS, type Look } from '#/themes'
 
@@ -75,13 +75,7 @@ export function LookPicker() {
 
   return (
     <section id="look" className="scroll-mt-16 space-y-3">
-      <div className="flex items-center gap-1.5">
-        <h2 className="text-sm font-medium">{t('settings.board.look.title')}</h2>
-        <InfoTip
-          label={t('infoTip.about', { name: t('settings.board.look.title') })}
-          text={t('settings.board.look.text')}
-        />
-      </div>
+      <h2 className="text-sm font-medium">{t('settings.board.look.title')}</h2>
 
       <div className="space-y-2">
         <Label htmlFor="look-colour" className="text-sm">
@@ -119,30 +113,29 @@ export function LookPicker() {
                   setDraft('')
                   pickColour(hex)
                 }}
-                className={`size-6 rounded-full border shadow-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${primary === hex ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
+                className={`size-6 rounded-full border shadow-xs forced-color-adjust-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${primary === hex ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
                 style={{ backgroundColor: hex }}
               />
             ))}
           </div>
-          <span className="text-sm text-muted-foreground">
-            {primary ? primary.toUpperCase() : t('settings.board.look.colourDefault')}
-          </span>
           {primary && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setDraft('')
-                pickColour(null)
-                field.current?.focus()
-              }}
-            >
-              {t('settings.board.look.colourReset')}
-            </Button>
+            <>
+              <span className="text-sm text-muted-foreground">{primary.toUpperCase()}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setDraft('')
+                  pickColour(null)
+                  field.current?.focus()
+                }}
+              >
+                {t('settings.board.look.colourReset')}
+              </Button>
+            </>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">{t('settings.board.look.colourText')}</p>
       </div>
 
       <div
@@ -153,7 +146,6 @@ export function LookPicker() {
         <LookCard
           selected={look === ''}
           label={t('settings.board.look.default')}
-          description={t('settings.board.look.defaultText')}
           onPick={() => pick('')}
           dark={dark}
         />
@@ -176,11 +168,12 @@ function ThemeCard({
   dark: boolean
   onPick: (slug: string) => void
 }) {
+  const { t } = useTranslation()
   return (
     <LookCard
       selected={selected}
       label={look.label}
-      description={look.description}
+      description={t(`lookText.${look.slug}`)}
       onPick={() => onPick(look.slug)}
       dark={dark}
       slug={look.slug}
@@ -190,7 +183,7 @@ function ThemeCard({
 
 /**
  * One card: a button that is a radio in its group, so it is one Tab stop per card and takes Space and Enter.
- * The name and the line are its labels, and the miniature is decoration (hidden from the reader).
+ * The name is its label, the line about the look its tooltip, and the miniature is decoration (hidden from the reader).
  */
 function LookCard({
   selected,
@@ -202,34 +195,29 @@ function LookCard({
 }: {
   selected: boolean
   label: string
-  description: string
+  description?: string
   onPick: () => void
   dark: boolean
   slug?: string
 }) {
-  const { t } = useTranslation()
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      aria-label={label}
-      data-look={slug ?? 'default'}
-      onClick={onPick}
-      className={`flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2 text-left text-card-foreground transition-colors hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${selected ? 'border-primary ring-2 ring-primary' : ''}`}
-    >
-      <Miniature slug={slug} dark={dark} />
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="truncate text-sm font-medium">{label}</span>
-        {selected && (
-          <Badge variant="secondary" className="shrink-0 gap-1">
-            <Check className="size-3" aria-hidden />
-            {t('settings.board.look.current')}
-          </Badge>
-        )}
-      </span>
-      <span className="text-xs text-muted-foreground">{description}</span>
-    </button>
+    <Tip content={description}>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={selected}
+        aria-label={label}
+        data-look={slug ?? 'default'}
+        onClick={onPick}
+        className={`flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2 text-left text-card-foreground transition-colors hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${selected ? 'border-primary ring-2 ring-primary' : ''}`}
+      >
+        <Miniature slug={slug} dark={dark} />
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-medium">{label}</span>
+          {selected && <Check className="size-3.5 shrink-0" aria-hidden />}
+        </span>
+      </button>
+    </Tip>
   )
 }
 
@@ -292,40 +280,30 @@ function defaultScene(dark: boolean): CSSProperties {
   } as CSSProperties
 }
 
-/** What the miniature draws: two columns, a ticket card with a badge, and a button, in the card's look. */
+/**
+ * What the miniature draws, in the card's look: two columns, a ticket card with a badge and one with a button. One
+ * title shows the letters; the rest is shapes, as the same words on every card would only be read again.
+ */
 function Scene({ slug, dark }: { slug?: string; dark: boolean }) {
   const { t } = useTranslation()
+  const card = 'space-y-1.5 rounded-md border bg-card p-1.5 text-card-foreground shadow-sm'
   return (
     <div
       data-theme={slug}
-      className={`${dark ? 'dark ' : ''}bg-background text-foreground grid min-h-28 grid-cols-2 gap-2 p-2 text-[11px] leading-tight`}
+      className={`${dark ? 'dark ' : ''}bg-background text-foreground grid min-h-20 grid-cols-2 gap-2 p-2 text-[11px] leading-tight`}
       style={slug ? undefined : defaultScene(dark)}
     >
-      <div className="space-y-1.5 rounded-md bg-muted/60 p-1.5">
-        <div className="text-[10px] font-medium text-muted-foreground">
-          {t('settings.board.look.sample.todo')}
-        </div>
-        <div
-          data-slot="card"
-          className="space-y-1 rounded-md border bg-card p-1.5 text-card-foreground shadow-sm"
-        >
-          <div className="font-medium">{t('settings.board.look.sample.ticket')}</div>
-          <Badge variant="secondary" className="h-4 px-1.5 text-[9px]">
-            {t('settings.board.look.sample.badge')}
-          </Badge>
+      <div className="rounded-md bg-muted/60 p-1.5">
+        <div data-slot="card" className={card}>
+          <div className="font-medium">{t('settings.board.look.sample')}</div>
+          <Badge variant="secondary" className="h-4 w-9" />
         </div>
       </div>
-      <div className="space-y-1.5 rounded-md bg-muted/60 p-1.5">
-        <div className="text-[10px] font-medium text-muted-foreground">
-          {t('settings.board.look.sample.progress')}
-        </div>
-        <div
-          data-slot="card"
-          className="space-y-1.5 rounded-md border bg-card p-1.5 text-card-foreground shadow-sm"
-        >
-          <div className="font-medium">{t('settings.board.look.sample.ticket')}</div>
-          <Button size="sm" className="h-5 px-2 text-[10px]">
-            {t('settings.board.look.sample.button')}
+      <div className="rounded-md bg-muted/60 p-1.5">
+        <div data-slot="card" className={card}>
+          <div className="my-1 h-1.5 w-3/4 rounded-full bg-muted-foreground/40" />
+          <Button size="sm" className="h-5 px-2">
+            <Plus className="size-3" />
           </Button>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Empty } from '#/components/Empty'
+import { InfoTip } from '#/components/InfoTip'
 import {
   AddStepSelect,
   DeleteWorkflowButton,
@@ -15,7 +16,7 @@ import {
 import { ComplexityPicker, PresetSwitcher } from '#/components/WorkflowPresets'
 import { TagMap } from '#/components/WorkflowTags'
 import { WhatAgentsRead, readsKey } from '#/components/WorkflowReads'
-import { WorkflowGraph } from '#/components/WorkflowGraph'
+import { WorkflowGraph, stepId } from '#/components/WorkflowGraph'
 import { IdlePanel, SheetPanel, SidePanel, type WorkflowEdits } from '#/components/WorkflowPanel'
 import type { RoundsFlight } from '#/components/WorkflowReview'
 import {
@@ -32,10 +33,12 @@ import {
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import type { Complexity } from '#/lib/constants'
 import { hasGitSide, principalOf } from '#/lib/kinds'
 import { levelDefFor } from '#/lib/workflowKinds'
 import { useProject } from '#/lib/project'
+import { revealElement } from '#/lib/reveal'
 import {
   addStep,
   addableSteps,
@@ -234,13 +237,16 @@ export function WorkflowPage({
           })
       : undefined,
   }
-  // A kind of step the custom workflow lacks put in, where the order allows it.
-  const addKind = (id: string) =>
-    edit((t) => {
+  // A kind of step the custom workflow lacks put in, where the order allows it: that may be far down the graph, so
+  // the page goes to it, marked, with the focus on it (Enter opens its settings).
+  const addKind = async (id: string) => {
+    const refused = await edit((t) => {
       const next = addStep(stepsOf(t), id)
       if (!next.ok) throw new Error(next.reason)
       return withOrder(t, next.order)
     })
+    if (refused === null) revealElement(stepId(id), qc, (el) => el.focus({ preventScroll: true }))
+  }
   const create = async (name: string, from: string) => {
     return run(
       () =>
@@ -320,9 +326,12 @@ export function WorkflowPage({
 
   return (
     <div className="max-w-6xl space-y-6">
-      <div className="space-y-1">
+      <div className="flex items-center gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{tr('workflowPage.title')}</h1>
-        <p className="text-sm text-muted-foreground">{tr('workflowPage.intro')}</p>
+        <InfoTip
+          label={tr('infoTip.about', { name: tr('workflowPage.title') })}
+          text={tr('workflowPage.intro')}
+        />
       </div>
 
       {(data.fellBack || missing) && (
@@ -359,20 +368,12 @@ export function WorkflowPage({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <ComplexityPicker value={complexity} onChange={onComplexity} />
-        <span className="text-xs text-muted-foreground">
-          {tr('workflowPage.graphShows', { complexity: tr(`workflowGraph.complexity.${complexity}`) })}
-        </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {current.offered &&
-            (isActive ? (
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                <Check className="size-3.5" aria-hidden /> {tr('workflowPage.projectFollows')}
-              </span>
-            ) : (
-              <Button type="button" size="sm" onClick={makeActive}>
-                <Check data-icon="inline-start" /> {tr('workflowPage.use')}
-              </Button>
-            ))}
+          {current.offered && !isActive && (
+            <Button type="button" size="sm" onClick={makeActive}>
+              <Check data-icon="inline-start" /> {tr('workflowPage.use')}
+            </Button>
+          )}
           {current.custom && <RenameWorkflowDialog name={current.label} onRename={rename} />}
           {current.custom && (
             <DeleteWorkflowButton
@@ -381,11 +382,9 @@ export function WorkflowPage({
               onDelete={removeWorkflow}
             />
           )}
-          {current.offered && (
+          {current.offered && current.tweaked && (
             <AlertDialog open={confirmingReset} onOpenChange={setConfirmingReset}>
-              <AlertDialogTrigger
-                render={<Button type="button" variant="outline" size="sm" disabled={!current.tweaked} />}
-              >
+              <AlertDialogTrigger render={<Button type="button" variant="outline" size="sm" />}>
                 <RotateCcw data-icon="inline-start" /> {tr('workflowPage.resetThis')}
               </AlertDialogTrigger>
               <AlertDialogContent>
@@ -394,9 +393,7 @@ export function WorkflowPage({
                     {tr('workflowPage.resetTitle', { label: presetLabel })}
                   </AlertDialogTitle>
                   <AlertDialogDescription className="wrap-anywhere">
-                    {current.custom
-                      ? tr('workflowPage.resetCustomBody', { label: current.label })
-                      : tr('workflowPage.resetBody', { label: presetLabel })}
+                    {tr('workflowPage.resetBody')}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -418,25 +415,21 @@ export function WorkflowPage({
 
       <section aria-label={tr('workflowPage.sectionLabel', { label: presetLabel })} className="space-y-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="text-base font-semibold wrap-anywhere">
-            {presetLabel}
-            {isActive && (
-              <span className="ml-2 text-xs font-normal text-muted-foreground">
-                {tr('workflowPage.projects')}
-              </span>
+          <div className="flex min-w-0 items-center gap-1">
+            <h2 className="min-w-0 text-base font-semibold wrap-anywhere">{presetLabel}</h2>
+            {current.custom && (
+              <InfoTip
+                label={tr('infoTip.about', { name: presetLabel })}
+                text={tr('workflowPage.customNote', {
+                  base: tr(`workflowPresets.${current.custom.base}.label`),
+                })}
+              />
             )}
-          </h2>
+          </div>
           <p className="text-xs text-muted-foreground" data-summary>
             {workflow.order.includes('review')
-              ? tr('workflowPage.summary', {
-                  count: workflow.numbered,
-                  complexity: tr(`workflowGraph.complexity.${complexity}`),
-                  rounds: roundsText(rounds),
-                })
-              : tr('workflowPage.summaryNoReview', {
-                  count: workflow.numbered,
-                  complexity: tr(`workflowGraph.complexity.${complexity}`),
-                })}
+              ? tr('workflowPage.summary', { count: workflow.numbered, rounds: roundsText(rounds) })
+              : tr('workflowPage.summaryNoReview', { count: workflow.numbered })}
           </p>
           {current.custom && current.offered && (
             <div className="ml-auto w-full sm:w-auto">
@@ -451,11 +444,6 @@ export function WorkflowPage({
             </div>
           )}
         </div>
-        {current.custom && (
-          <p className="text-xs text-muted-foreground" data-custom-note>
-            {tr('workflowPage.customNote', { base: tr(`workflowPresets.${current.custom.base}.label`) })}
-          </p>
-        )}
         {!current.offered && (
           <p className="text-xs text-muted-foreground" data-not-offered>
             {tr('workflowPage.notOffered')}
@@ -468,7 +456,8 @@ export function WorkflowPage({
           onKeyDownCapture={(e) => {
             // The read-only text under the graph is not the settings: Escape in it leaves them open.
             const inReads = e.target instanceof Element && e.target.closest('details') !== null
-            if (e.key === 'Escape' && wide && selected !== null && !inReads && !listOpen()) close()
+            if (e.key !== 'Escape' || composing(e)) return
+            if (wide && selected !== null && !inReads && !listOpen()) close()
           }}
         >
           <div className="min-w-0 rounded-xl border bg-muted/20 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:18px_18px] p-3 sm:p-4">
@@ -496,10 +485,7 @@ export function WorkflowPage({
 function WorkflowSkeleton() {
   return (
     <div className="max-w-6xl space-y-6">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-32" />
-        <Skeleton className="h-4 w-2/3" />
-      </div>
+      <Skeleton className="h-7 w-32" />
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-24" />

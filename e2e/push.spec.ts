@@ -49,7 +49,7 @@ test('a branch on origin shows a green dot, one that is not a red one', async ({
   }
   const dotOf = async (t: TicketFull) => {
     await page.goto(`/projects/${project.id}/features/${t.id}`)
-    const panel = page.getByRole('heading', { name: 'Workspaces' }).locator('..')
+    const panel = page.getByRole('region', { name: 'Workspaces', exact: true })
     await expect(panel).toContainText(t.branch!)
     return panel.getByRole('img')
   }

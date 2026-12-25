@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import type { CleanupReport, DailyPayload, JobState, TicketFull } from '#/lib/api'
 import { AGENT, commitFile, e2eEnv, git } from './env'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 const hasRef = (ref: string) => {
   try {
@@ -136,7 +136,7 @@ test('the human removes a worked branch with its worktree, after a dialog listin
   await expect(row('done')).toHaveCount(0)
 
   // Every eligible local branch at once: only the one that landed, listed before anything goes.
-  await page.getByRole('button', { name: /^Delete every eligible local branch \(1\)/ }).click()
+  await page.getByRole('button', { name: /^Delete 1 local branch$/ }).click()
   await expect(dialog).toContainText(`#${plain.id} Done, branch only`)
   await expect(dialog).toContainText(`${name('free')} @ ${free.slice(0, 7)} local`)
   await expect(dialog).not.toContainText(name('kept'))
@@ -210,7 +210,7 @@ test('a reason that names the branch does not say it twice', async ({ page, huma
 
   await page.goto(`/projects/${id}/cleanup`)
   // The page has read the branch as it is: its delete button is there.
-  const sweep = page.getByRole('button', { name: /^Delete every eligible local branch/ })
+  const sweep = page.getByRole('button', { name: /^Delete \d+ local branch(es)?$/ })
   await expect(sweep).toBeVisible()
   // The branch moves after that read: deleting it is refused, and the reason names the branch.
   const moved = repo.git('commit-tree', 'main^{tree}', '-p', sha, '-m', 'more work')
@@ -270,7 +270,7 @@ test('the last deletion says a shared reason once and lists every ticket it kept
   // A file turns up in the worktree after the page read it: the page offers the removal, the board
   // refuses it, and all three items stay for that one reason.
   fs.writeFileSync(path.join(tree, 'untracked.txt'), 'x\n')
-  await page.getByRole('button', { name: /^Remove every eligible worktree with its branch/ }).click()
+  await page.getByRole('button', { name: /^Remove worktrees and delete \d+ branch(es)?$/ }).click()
   const dialog = page.getByRole('alertdialog')
   await dialog.getByRole('button', { name: 'Remove worktrees and delete 3 branches' }).click()
 
@@ -352,7 +352,7 @@ test('a removal that fails part-way keeps the worktree it removed and its restor
 
   try {
     await page.goto(`/projects/${id}/cleanup`)
-    await page.getByRole('button', { name: /^Remove every eligible worktree with its branch/ }).click()
+    await page.getByRole('button', { name: /^Remove worktrees and delete \d+ branch(es)?$/ }).click()
     const dialog = page.getByRole('alertdialog')
     await dialog.getByRole('button', { name: 'Remove worktrees and delete 1 branch' }).click()
 
@@ -420,7 +420,7 @@ test('the bulk delete is a job: determinate progress, and the report refreshed b
   await page.goto(`/projects/${id}/cleanup`)
   const row = (branch: string) => page.locator(`tr[data-branch="${branch}"]`)
   const bulk = page.getByRole('button', {
-    name: new RegExp(`^Delete every eligible local branch \\(${BULK}\\)`),
+    name: `Delete ${BULK} local branches`,
   })
   await expect(bulk).toBeVisible()
   await bulk.click()
@@ -499,7 +499,7 @@ test('the toast and the top-bar card say the counts, and both retries send only 
       sent.push(r.postDataJSON() as (typeof sent)[number])
   })
   await page.goto(`/projects/${id}/cleanup`)
-  const bulk = page.getByRole('button', { name: /^Delete every eligible local branch \(2\)/ })
+  const bulk = page.getByRole('button', { name: /^Delete 2 local branches$/ })
   // The page has read the report: both branches are there to be asked for.
   await expect(bulk).toBeVisible()
   const moved = repo.git('commit-tree', 'main^{tree}', '-p', movedSeen, '-m', 'more work')
@@ -565,7 +565,7 @@ test('the toast and the top-bar card say the counts, and both retries send only 
 
   // With every item deleted, both say the deleted count alone and nothing offers a retry.
   await page.reload()
-  await page.getByRole('button', { name: /^Delete every eligible local branch \(1\)/ }).click()
+  await page.getByRole('button', { name: /^Delete 1 local branch$/ }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete 1 local branch' }).click()
   const last = page.getByRole('region', { name: 'Delete progress' })
   await expect(last.getByRole('status')).toContainText('1 of 1', { timeout: 60_000 })
@@ -684,9 +684,8 @@ test('an agent deletes landed local branches alone: a request with a worktree or
 
   // The Cleanup page says as much to the human.
   await page.goto(`/projects/${id}/cleanup`)
-  const intro = page.locator('p', { hasText: 'Agents may delete local branches that landed' })
-  await expect(intro).toContainText('cleanup_delete')
-  await expect(intro).toContainText(
-    'removing worktrees and deleting branches on origin stay yours, from this page',
+  await expectTooltip(
+    page.getByRole('button', { name: 'About Cleanup' }),
+    /^Agents may delete local branches that landed \(cleanup_delete\); removing worktrees and deleting branches on origin stay yours/,
   )
 })

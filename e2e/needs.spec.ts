@@ -2,7 +2,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import type { TicketFull, TicketGit } from '#/lib/api'
 import { commitFile, commitFiles, git } from './env'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /**
  * Drags a board card onto a column: the drag events a browser sends, with one DataTransfer (the Done
@@ -280,5 +280,10 @@ test('a branch that holds work of another the board cannot tell is its own gets 
   expect((await ok<TicketGit>(human.get(row(upper.id)))).includes).toEqual([])
   await page.reload()
   await expect(details.getByRole('button', { name: 'Add as a need' })).toHaveCount(0)
-  await expect(details.getByText('Add a ticket it needs merged first…')).toBeVisible()
+  await expect(details.getByText('Add a ticket…')).toBeVisible()
+  // What a need is stands behind the label's icon.
+  await expectTooltip(
+    details.getByRole('button', { name: 'About Needs', exact: true }),
+    "Tickets whose branches must be merged into this one's base before it can be done",
+  )
 })

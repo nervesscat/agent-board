@@ -1472,7 +1472,7 @@ test("Back from the project's Team, scrolled as the link is clicked, returns to 
   )
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/agents$`))
   await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible()
-  await expect(page.getByText('The roles agents work as.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'About Team' })).toBeVisible()
   await expectBackAt(page, project, left)
 })
 

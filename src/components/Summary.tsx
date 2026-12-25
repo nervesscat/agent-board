@@ -13,13 +13,12 @@ import {
   Hand,
   Hourglass,
   Inbox,
-  Layers,
   MessageSquare,
   Play,
   Scale,
   Workflow,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor, ClaimedActor } from '#/components/Actor'
@@ -37,27 +36,26 @@ import { cn } from 'cn'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { stallFor } from '#/components/StallLine'
-import { WorkLine } from '#/components/WorkStatus'
+import { WorkLine, WorkMark } from '#/components/WorkStatus'
 import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
-import {
-  errorMessage,
-  get,
-  post,
-  type CarryOver,
-  type ProjectSummary,
-  type SummaryPayload as Payload,
-} from '#/lib/api'
+import { errorMessage, get, post, type ProjectSummary, type SummaryPayload as Payload } from '#/lib/api'
 import { currentLocale, shared } from '#/i18n'
+import { heardAgo } from '#/lib/agentsAtWork'
 import { ago, clock, stamp } from '#/lib/format'
-import { needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
-import { escapeMarkdown } from '#/lib/markdownPlain'
+import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
-import { lastHeard, onServerClock, workDuration, type WorkTimelineLike } from '#/lib/workStatus'
+import { onServerClock, workDuration, workStateName } from '#/lib/workStatus'
 import type { Stalled } from '#/lib/workTimeline'
+
+/**
+ * Home with every project: a card stands only where it has something in it, and is as tall as that takes. A project's own
+ * Overview keeps every card, in its place.
+ */
+const EveryProject = createContext(false)
 
 /**
  * Where things stand, for one project (its Overview) or every project (Home, one block each): what
@@ -83,11 +81,11 @@ export function Summary({ projectId }: { projectId?: number }) {
   const projects = data.projects.map((p) => undismissed(p, dismissed))
   if (projectId) return <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
   return (
-    <div className="space-y-10">
-      <PhoneGettingStarted />
-      {projects.map((p) => (
-        <section key={p.project.id} className="space-y-3">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <EveryProject value={true}>
+      <div className="space-y-10">
+        <PhoneGettingStarted />
+        {projects.map((p) => (
+          <section key={p.project.id} className="space-y-3">
             <h2 className="text-lg font-semibold tracking-tight">
               <Tip content={tr('overview.projectOverview', { name: p.project.name })}>
                 <Link to="/projects/$id" params={{ id: String(p.project.id) }} className="hover:underline">
@@ -95,12 +93,11 @@ export function Summary({ projectId }: { projectId?: number }) {
                 </Link>
               </Tip>
             </h2>
-            <span className="text-xs text-muted-foreground">{headline(p)}</span>
-          </div>
-          <ProjectBlock p={p} now={now} dismiss={dismiss} />
-        </section>
-      ))}
-    </div>
+            <ProjectBlock p={p} now={now} dismiss={dismiss} />
+          </section>
+        ))}
+      </div>
+    </EveryProject>
   )
 }
 
@@ -130,16 +127,6 @@ export function SummarySkeleton() {
 /** What every Overview card is given: the project, the clock, and how to remember an opened entry. */
 type CardProps = { p: ProjectSummary; now: number; dismiss: (key: string) => void }
 
-/** The block's counts in one line, beside the project's name on Home. */
-const headline = (p: ProjectSummary) =>
-  [
-    p.needsYou.total ? shared.t('overview.headline.waiting', { count: p.needsYou.total }) : null,
-    shared.t('overview.headline.inProgress', { count: p.inProgress.length }),
-    shared.t('overview.headline.doneToday', { count: p.doneToday.tickets.length }),
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
 /** Each card of the block; which show and in what order is the project's layout. */
 const CARDS: Record<AreaId<'overview'>, (props: CardProps) => ReactNode> = {
   'overview.needsYou': NeedsYou,
@@ -148,10 +135,29 @@ const CARDS: Record<AreaId<'overview'>, (props: CardProps) => ReactNode> = {
   'overview.doneToday': DoneToday,
   'overview.lostContact': LostContact,
   'overview.carryingOver': CarryingOver,
-  'overview.notes': Notes,
+  'overview.notes': ProjectNotes,
 }
 
+/** Whether a card has nothing to say of a project. The agents' and the notes' read their own, and answer it themselves. */
+const NOTHING_IN: Partial<Record<AreaId<'overview'>, (p: ProjectSummary) => boolean>> = {
+  'overview.needsYou': (p) => !p.needsYou.total,
+  'overview.inProgress': (p) => !p.inProgress.length,
+  'overview.doneToday': (p) => !p.doneToday.tickets.length && !p.doneToday.prs.length,
+  'overview.lostContact': (p) => !p.lostContact.length,
+  'overview.carryingOver': (p) => !carriedOver(p).length,
+}
+
+/** The cards that stand side by side on a desktop, and the columns there are for as many of them. */
+const BESIDE: readonly AreaId<'overview'>[] = [
+  'overview.lostContact',
+  'overview.inProgress',
+  'overview.doneToday',
+]
+const COLUMNS = ['', '', 'lg:grid-cols-2', 'lg:grid-cols-3']
+
 function ProjectBlock({ p, now, dismiss }: CardProps) {
+  const { t: tr } = useTranslation()
+  const every = useContext(EveryProject)
   if (!p.project.overview.length)
     return (
       <Empty>
@@ -170,16 +176,27 @@ function ProjectBlock({ p, now, dismiss }: CardProps) {
         />
       </Empty>
     )
+  const cards = every ? p.project.overview.filter((card) => !NOTHING_IN[card]?.(p)) : p.project.overview
   return (
-    // On a desktop the first row is Needs you alone, the second Lost contact, In progress and Done today
-    // in that order, and Carrying over closes the block full width. A phone keeps the layout's order,
-    // stacked, so the order classes start at `lg`.
-    <div className="grid gap-4 lg:grid-cols-3">
-      {p.project.overview.map((card) => {
-        const Shown = CARDS[card]
-        return <Shown key={card} p={p} now={now} dismiss={dismiss} />
-      })}
-    </div>
+    <>
+      {every && !p.needsYou.total && !cards.some((card) => NOTHING_IN[card]) && (
+        <Quiet>{tr('overview.needsYou.empty')}</Quiet>
+      )}
+      {/* On a desktop the first row is Needs you alone, the second Lost contact, In progress and Done today
+          in that order, and Carrying over closes the block full width. A phone keeps the layout's order,
+          stacked, so the order classes start at `lg`. With every project the second row is shared by the ones it has. */}
+      <div
+        className={cn(
+          'grid gap-4 empty:hidden',
+          every ? COLUMNS[cards.filter((card) => BESIDE.includes(card)).length] : 'lg:grid-cols-3',
+        )}
+      >
+        {cards.map((card) => {
+          const Shown = CARDS[card]
+          return <Shown key={card} p={p} now={now} dismiss={dismiss} />
+        })}
+      </div>
+    </>
   )
 }
 
@@ -228,7 +245,7 @@ function Section({
   /** After the count: what among them needs attention. */
   extra?: ReactNode
   className?: string
-  /** A fixed height (a cap on a phone) with the content scrolling under the header. */
+  /** A fixed height (a cap on a phone, and with every project) with the content scrolling under the header. */
   scroll?: boolean
   children: ReactNode
 }) {
@@ -237,8 +254,9 @@ function Section({
   const [expanded, setExpanded] = useState(false)
   const shown = Math.min(count ?? 0, rows ?? count ?? 0)
   const more = scroll && shown > 3
+  const every = useContext(EveryProject)
   return (
-    <Card size="sm" className={cn(scroll && 'lg:max-h-[28rem] lg:h-[28rem]', className)}>
+    <Card size="sm" className={cn(scroll && ['lg:max-h-[28rem]', !every && 'lg:h-[28rem]'], className)}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           <Icon className="size-4 text-muted-foreground" /> {title}
@@ -278,6 +296,16 @@ function Section({
   )
 }
 
+/** How long ago, short; the moment, and who when the row does not name them, in its tooltip. */
+function When({ at, by = '' }: { at: string; by?: string }) {
+  const { t: tr } = useTranslation()
+  return (
+    <Tip content={by ? tr('ticketPage.summaryBy', { name: by, when: stamp(at) }) : stamp(at)}>
+      <span className="shrink-0">{ago(at)}</span>
+    </Tip>
+  )
+}
+
 const Quiet = ({ children }: { children: ReactNode }) => (
   <p className="text-sm text-muted-foreground">{children}</p>
 )
@@ -298,7 +326,8 @@ function Row({
     <li className="flex min-w-0 items-start gap-2.5">
       {icon && <span className="mt-0.5 shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span>}
       <div className="min-w-0 flex-1">
-        <div className="text-sm leading-snug">{title}</div>
+        {/* A title may be one long word: an address, a path. */}
+        <div className="text-sm leading-snug wrap-anywhere">{title}</div>
         {meta && (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
             {meta}
@@ -338,12 +367,12 @@ function TicketLink({
   )
 }
 
-/** Who holds it: one of the project's agents with its picture, anyone else as the board shows them. */
+/** Who holds it: one of the project's agents with its picture, anyone else by their icon; the tooltip says their role. Nobody: nothing. */
 function Who({ p, name }: { p: ProjectSummary; name: string }) {
   const { t: tr } = useTranslation()
-  if (!name) return <span>{tr('overview.unassigned')}</span>
+  if (!name) return null
   const agent = p.agents.find((a) => a.name.toLowerCase() === name.toLowerCase())
-  if (!agent) return <Actor name={name} />
+  if (!agent) return <Actor name={name} bare />
   return (
     <Tip content={tr('overview.projectAgent', { name: agent.name })}>
       <span className="inline-flex items-center gap-1 font-medium">
@@ -378,59 +407,21 @@ function since(iso: string) {
   })
 }
 
-function LastPost({ post }: { post: CarryOver['lastPost'] }) {
-  if (!post) return null
-  return (
-    <Tip interactive content={<Markdown inline>{post.text}</Markdown>}>
-      <p className="mt-1 border-l-2 pl-2 text-xs break-words text-muted-foreground">
-        <Markdown inline>{post.text}</Markdown>{' '}
-        <span className="whitespace-nowrap">
-          — {post.author}, {ago(post.createdAt)}
-        </span>
-      </p>
-    </Tip>
-  )
-}
-
 /** A stalled ticket's details, from the Needs you list that names it: its minutes counted on `now`. */
 function stalledOf(p: ProjectSummary, id: number, now: number): Stalled | null {
   const s = p.needsYou.stalled.find((x) => x.ticketId === id)
   return s ? stallFor(s, now) : null
 }
 
-/** When an agent was last heard from, relative, and what it said: one line under the now line. */
-function HeardLine({ timeline }: { timeline: WorkTimelineLike }) {
-  const { t: tr } = useTranslation()
-  const h = lastHeard(timeline)
-  if (!h)
-    return (
-      <p data-testid="last-heard" className="text-xs text-muted-foreground">
-        {tr('workStatus.nobodyHeard')}
-      </p>
-    )
-  return (
-    <p data-testid="last-heard" className="flex min-w-0 gap-x-1 text-xs text-muted-foreground tabular-nums">
-      <span className="shrink-0">{tr('workStatus.lastHeard', { time: ago(h.at) })}</span>
-      {h.agent && (
-        <span className="min-w-0 break-words">
-          {`· ${h.agent}`}
-          {h.summary && (
-            <>
-              {': '}
-              <Markdown inline>{h.summary}</Markdown>
-            </>
-          )}
-        </span>
-      )}
-    </p>
-  )
-}
-
 // --- the sections ---
 
 /** Right after Needs you: the order class is the same, and cards of one order keep the layout's order. */
 function Agents({ p }: CardProps) {
-  return <AgentsAtWork p={p} className="lg:order-1 lg:col-span-full" />
+  return <AgentsAtWork p={p} onlyFilled={useContext(EveryProject)} className="lg:order-1 lg:col-span-full" />
+}
+
+function ProjectNotes({ p }: CardProps) {
+  return <Notes p={p} onlyFilled={useContext(EveryProject)} />
 }
 
 /** A day in milliseconds: how a waiting ticket's wait is counted in days. */
@@ -452,6 +443,14 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
     total,
   } = p.needsYou
   const pid = String(p.project.id)
+  // The posts whose ticket has a row of its own here: said in that row, and opened with it.
+  const carried = carriedPosts(p.needsYou)
+  const ownRow = threads.filter((th) => th.ticketId === null || carried.get(th.ticketId) !== th)
+  const openTicket = (ticketId: number, key: string) => {
+    dismiss(key)
+    const post = carried.get(ticketId)
+    if (post) dismiss(needKeys.thread(post))
+  }
   const settle = useSettleInstructions(pid)
   const settleWorkflow = useSettleWorkflow(pid)
   return (
@@ -488,13 +487,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   <span className="truncate">
                     {d.prTicket ? d.ticketTitle : `#${d.ticketId} ${d.ticketTitle}`}
                   </span>
-                  <span>
-                    {tr('overview.needsYou.asked', {
-                      options: tr('overview.option', { count: d.options }),
-                      author: d.author,
-                      ago: ago(d.createdAt),
-                    })}
-                  </span>
+                  <When at={d.createdAt} by={d.author} />
                 </>
               }
             />
@@ -511,10 +504,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   onClick={() => dismiss(needKeys.humanWait(w))}
                 >
                   <Markdown inline links="text">
-                    {tr('overview.needsYou.waitingOnYou', {
-                      since: since(w.since),
-                      agent: escapeMarkdown(w.agent),
-                    }) + (w.note ? `: ${w.note}` : '')}
+                    {w.note || workStateName('waiting', tr)}
                   </Markdown>
                 </Link>
               }
@@ -524,6 +514,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     #{w.ticketId} {w.ticketTitle}
                   </span>
                   {w.parent && <span className="truncate">{tr('overview.laneOf', { id: w.parent.id })}</span>}
+                  <When at={w.since} by={w.agent} />
                 </>
               }
             />
@@ -547,7 +538,8 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                 <>
                   {pr.repo && <span className="rounded bg-muted px-1">{pr.repo}</span>}
                   {pr.isDraft && <span>{tr('overview.draft')}</span>}
-                  <span>{tr('overview.needsYou.prBy', { author: pr.author, ago: ago(pr.updatedAt) })}</span>
+                  <span>{pr.author}</span>
+                  <When at={pr.updatedAt} />
                 </>
               }
               side={
@@ -556,7 +548,8 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     href={pr.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-muted-foreground hover:text-foreground"
+                    // Wide enough to press, with the margin that gives the row its room back.
+                    className="-m-1.5 inline-flex size-6.5 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:-m-2.5 pointer-coarse:size-8.5"
                     aria-label={tr('overview.openOnGithub')}
                     onClick={() => dismiss(needKeys.pr(pr))}
                   >
@@ -566,7 +559,46 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
             />
           ))}
-          {threads.map((th) => (
+          {/* Handed over for a look, so right after the PRs: their newest post is in these rows. */}
+          {reviews.map((t) => (
+            <Row
+              key={`r${t.id}`}
+              icon={<Eye />}
+              title={
+                <TicketLink
+                  p={p}
+                  id={t.id}
+                  title={t.title}
+                  hash="tasks"
+                  onClick={() => openTicket(t.id, needKeys.review(t))}
+                />
+              }
+              {...stageAndWait(
+                t.lane && <ItsLane pid={pid} lane={t.lane} />,
+                <>
+                  {/* The row's own eye is the state's icon: here only how long it waits. */}
+                  <WorkLine
+                    timeline={{
+                      ...timelineFromActivity(null, null),
+                      // It waits since it came to this stage, also where the agent's own wait on the person is still open.
+                      stage: t.stage,
+                    }}
+                    now={now}
+                    variant="words"
+                    told
+                    className="text-xs"
+                  />
+                  <StageBadge p={p} status={t.status} />
+                </>,
+                <>
+                  {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
+                  {carried.has(t.id) && <NewestPost th={carried.get(t.id)!} timed={false} />}
+                </>,
+                !!t.parent || carried.has(t.id),
+              )}
+            />
+          ))}
+          {ownRow.map((th) => (
             <Row
               key={`t${th.parentType}${th.parentId}`}
               icon={<MessageSquare />}
@@ -602,17 +634,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   </Link>
                 )
               }
-              meta={
-                <>
-                  <span className="min-w-0 break-words">
-                    {th.last.author}: <Markdown inline>{th.last.text}</Markdown>
-                  </span>
-                  <span className="shrink-0">
-                    {th.waiting > 1 ? tr('overview.needsYou.newReplies', { count: th.waiting }) : ''}
-                    {ago(th.last.createdAt)}
-                  </span>
-                </>
-              }
+              meta={<NewestPost th={th} />}
             />
           ))}
           {blockedTasks.map((task) => (
@@ -675,11 +697,6 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
               meta={
                 <>
-                  {c.excerpt && (
-                    <span className="min-w-0 break-words">
-                      <Markdown inline>{c.excerpt}</Markdown>
-                    </span>
-                  )}
                   <span className="shrink-0">{ago(c.createdAt)}</span>
                   <span className="flex shrink-0 gap-1.5">
                     <Button
@@ -781,7 +798,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
             return (
               <Row
                 key={`s${s.ticketId}`}
-                icon={<AlertTriangle className="text-amber-600 dark:text-amber-400" />}
+                icon={<WorkMark timeline={timeline} now={now} />}
                 title={
                   <Link
                     to="/projects/$id/features/$ticketId"
@@ -793,21 +810,18 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                       timeline={timeline}
                       now={now}
                       stage={stallStage(p.stages, s.status)}
-                      variant="inline"
-                      className="inline"
+                      variant="words"
                     />
                     {`: #${s.ticketId} ${s.title}`}
                   </Link>
                 }
                 meta={
                   <>
-                    <StageBadge p={p} status={s.status} />
                     {s.parent && (
                       <span className="truncate">{tr('overview.laneOf', { id: s.parent.id })}</span>
                     )}
                     {s.lastAgent && (
                       <span className="min-w-0 wrap-anywhere">
-                        {tr('overview.needsYou.last')}{' '}
                         {s.lastFrom === 'assignee' ? (
                           // No event named anyone: the assignee, which nobody signed in recorded, so no badge.
                           <span data-testid="last-assignee" className="font-medium">
@@ -823,38 +837,6 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               />
             )
           })}
-          {reviews.map((t) => (
-            <Row
-              key={`r${t.id}`}
-              icon={<Eye />}
-              title={
-                <TicketLink
-                  p={p}
-                  id={t.id}
-                  title={t.title}
-                  hash="tasks"
-                  onClick={() => dismiss(needKeys.review(t))}
-                />
-              }
-              meta={
-                <>
-                  <StageBadge p={p} status={t.status} />
-                  {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
-                  {t.assignee && <Who p={p} name={t.assignee} />}
-                  {t.prNumber && <span>{tr('overview.pr', { number: t.prNumber })}</span>}
-                  <WorkLine
-                    timeline={{
-                      ...timelineFromActivity(null, null),
-                      stage: t.stage,
-                      waitingOnHuman: t.waitingOnHuman,
-                    }}
-                    now={now}
-                    variant="inline"
-                  />
-                </>
-              }
-            />
-          ))}
           {waitingLong.map((w) => (
             <Row
               key={`wl${w.ticketId}`}
@@ -865,29 +847,105 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   id={w.ticketId}
                   title={w.title}
                   hash="tasks"
-                  onClick={() => dismiss(needKeys.waitingLong(w))}
+                  onClick={() => openTicket(w.ticketId, needKeys.waitingLong(w))}
                 />
               }
-              meta={
+              {...stageAndWait(
+                w.lane && <ItsLane pid={pid} lane={w.lane} />,
                 <>
-                  <StageBadge p={p} status={w.status} />
-                  {w.parent && <span className="truncate">{tr('overview.laneOf', { id: w.parent.id })}</span>}
-                  {w.assignee && <Who p={p} name={w.assignee} />}
-                  <span>
-                    {tr('overview.needsYou.waitingDays', { count: Math.floor(w.waitedMs / WAITING_DAY_MS) })}
-                  </span>
-                  {w.lastSummary && (
-                    <span className="min-w-0 break-words">
-                      <Markdown inline>{w.lastSummary}</Markdown>
+                  <Tip
+                    content={tr('overview.needsYou.waitingDays', {
+                      count: Math.floor(w.waitedMs / WAITING_DAY_MS),
+                    })}
+                  >
+                    <span data-testid="waited" className="text-xs text-muted-foreground tabular-nums">
+                      {workDuration(w.waitedMs, tr)}
                     </span>
+                  </Tip>
+                  <StageBadge p={p} status={w.status} />
+                </>,
+                <>
+                  {w.parent && <span className="truncate">{tr('overview.laneOf', { id: w.parent.id })}</span>}
+                  {carried.has(w.ticketId) ? (
+                    <NewestPost th={carried.get(w.ticketId)!} timed={false} />
+                  ) : (
+                    w.lastSummary && (
+                      <span className="min-w-0 break-words">
+                        <Markdown inline>{w.lastSummary}</Markdown>
+                      </span>
+                    )
                   )}
-                </>
-              }
+                </>,
+                !!w.parent || carried.has(w.ticketId) || !!w.lastSummary,
+              )}
             />
           ))}
         </Rows>
       )}
     </Section>
+  )
+}
+
+/**
+ * Where a ticket's stage and its wait stand: at the end of the title's line, over what was said last. In a family's row
+ * they are the lane's, so they follow its name on the line under the title.
+ */
+const stageAndWait = (lane: ReactNode, both: ReactNode, rest: ReactNode, hasRest: boolean) =>
+  lane
+    ? {
+        meta: (
+          <>
+            {lane}
+            {both}
+            {rest}
+          </>
+        ),
+      }
+    : { side: both, meta: hasRest ? rest : undefined }
+
+/** The newest word waiting on the human: who wrote it, how it starts, how many are new, and when unless the row says so. */
+function NewestPost({
+  th,
+  timed = true,
+}: {
+  th: ProjectSummary['needsYou']['threads'][number]
+  timed?: boolean
+}) {
+  const { t: tr } = useTranslation()
+  return (
+    <>
+      <span className="min-w-0 break-words">
+        {th.last.author}: <Markdown inline>{th.last.text}</Markdown>
+      </span>
+      {th.waiting > 1 && (
+        <span className="shrink-0">{tr('overview.needsYou.newReplies', { count: th.waiting })}</span>
+      )}
+      {timed && <When at={th.last.createdAt} />}
+    </>
+  )
+}
+
+/**
+ * The lane a family's row speaks of, before its stage and its wait: the row is titled by the ticket the lane is part
+ * of, which can be in another stage.
+ */
+function ItsLane({ pid, lane }: { pid: string; lane: { id: number; title: string } }) {
+  return (
+    <span className="min-w-0 wrap-anywhere">
+      <Trans
+        i18nKey="overview.itsLane"
+        values={{ title: lane.title }}
+        components={{
+          lane: (
+            <Link
+              to="/projects/$id/features/$ticketId"
+              params={{ id: pid, ticketId: String(lane.id) }}
+              className="text-foreground hover:underline"
+            />
+          ),
+        }}
+      />
+    </span>
   )
 }
 
@@ -918,20 +976,20 @@ function LostContact({ p, now }: CardProps) {
                 key={l.ticketId}
                 icon={<AlertTriangle className="text-rose-600 dark:text-rose-400" />}
                 title={<TicketLink p={p} id={l.ticketId} title={l.title} />}
-                side={<StageBadge p={p} status={l.status} />}
                 meta={
                   <>
                     {l.parent && (
                       <span className="truncate">{tr('overview.laneOf', { id: l.parent.id })}</span>
                     )}
-                    <span className="min-w-0 wrap-anywhere">
-                      {l.agent} · {l.phase} · {since(l.since)}
-                    </span>
-                    <Tip content={tr('overview.lost.lastHeardTip', { when: stamp(heard) })}>
-                      <span className="tabular-nums">
-                        {tr('overview.lost.lastHeard', {
-                          duration: workDuration(now - Date.parse(heard), tr),
-                        })}
+                    <span className="min-w-0 wrap-anywhere">{l.agent}</span>
+                    <Tip
+                      content={[
+                        tr('overview.lost.lastHeardTip', { when: stamp(heard) }),
+                        `${l.phase} · ${since(l.since)}`,
+                      ].join('\n')}
+                    >
+                      <span data-testid="silent-for" className="tabular-nums">
+                        {heardAgo(heard, now)}
                       </span>
                     </Tip>
                   </>
@@ -945,7 +1003,32 @@ function LostContact({ p, now }: CardProps) {
   )
 }
 
-/** The Overview's in-progress rows: each ticket's now line, the agent's last word and how long on it. */
+/**
+ * The newest thing an agent said on a ticket: the note of its last event, or its last progress post when that came
+ * later. Two lines of it; all of it, with who said it and when, is in the tooltip.
+ */
+function LastSaid({ t }: { t: ProjectSummary['inProgress'][number] }) {
+  const heard = t.activity?.lastHeard
+  const note = heard?.note ? { text: heard.note, author: heard.agent, at: heard.at } : null
+  const post = t.lastPost && { text: t.lastPost.text, author: t.lastPost.author, at: t.lastPost.createdAt }
+  const said = note && post ? (note.at > post.at ? note : post) : (note ?? post)
+  if (!said) return null
+  return (
+    <Tip
+      interactive
+      content={<Markdown inline>{`${said.text}\n— ${said.author}, ${ago(said.at)}`}</Markdown>}
+    >
+      <p data-testid="last-said" className="line-clamp-2 text-xs wrap-anywhere text-muted-foreground">
+        <Markdown inline>{said.text}</Markdown>
+      </p>
+    </Tip>
+  )
+}
+
+/**
+ * The Overview's in-progress rows: the ticket, its state and who has it, what the agent last said, and how far it is.
+ * The rest (the phase, since when, its lanes) is on the state's tooltip and on the ticket.
+ */
 export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
   const { t: tr } = useTranslation()
   const items = p.inProgress
@@ -960,51 +1043,50 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
       {!items.length ? (
         <Quiet>{tr('overview.inProgress.empty')}</Quiet>
       ) : (
-        <Rows>
+        <ul className="space-y-4">
           {items.map((t) => {
             const timeline = timelineFromActivity(t.activity, t.stalled ? stalledOf(p, t.id, now) : null)
+            const asks = t.decisions > 0 || t.blockedNext
             return (
               <Row
                 key={t.id}
                 title={<TicketLink p={p} id={t.id} title={t.title} />}
-                side={<>{t.kind === 'blocked' && <StageBadge p={p} status={t.status} />}</>}
                 meta={
-                  <div className="w-full min-w-0">
-                    <WorkLine timeline={timeline} now={now} stage={stallStage(p.stages, t.status)} detail />
-                    <HeardLine timeline={timeline} />
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <div className="w-full min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      <WorkLine
+                        timeline={timeline}
+                        now={now}
+                        stage={stallStage(p.stages, t.status)}
+                        told={asks || t.kind === 'blocked'}
+                      />
                       <Who p={p} name={t.assignee} />
-                      <Tip content={new Date(t.since).toLocaleString(currentLocale())}>
-                        <span>{since(t.since)}</span>
-                      </Tip>
-                      {t.lanes > 0 && (
-                        <span className="inline-flex items-center gap-1">
-                          <Layers className="size-3" /> {tr('overview.lane', { count: t.lanes })}
-                        </span>
-                      )}
                       {t.decisions > 0 && <DecisionBadge n={t.decisions} />}
                       {t.blockedNext && <BlockedTasksBadge n={t.blockedTasks} />}
+                      {/* What it waits for says more than the name of the stage it waits in. */}
+                      {t.kind === 'blocked' && !asks && <StageBadge p={p} status={t.status} />}
                       {t.preview && (
                         <Tip content={tr('overview.previewOf', { workspace: t.preview.workspace })}>
                           <a
                             href={t.preview.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-foreground hover:underline"
+                            className="-my-1 inline-flex items-center gap-1 py-1 text-foreground hover:underline"
                           >
                             <ExternalLink className="size-3" /> {tr('overview.preview')}
                           </a>
                         </Tip>
                       )}
                     </div>
-                    {t.rollup.total > 0 && <Progress rollup={t.rollup} className="mt-1.5" />}
-                    <LastPost post={t.lastPost} />
+                    <LastSaid t={t} />
+                    {/* An empty bar says no more than no bar. */}
+                    {t.rollup.done > 0 && <Progress rollup={t.rollup} />}
                   </div>
                 }
               />
             )
           })}
-        </Rows>
+        </ul>
       )}
     </Section>
   )
@@ -1012,12 +1094,15 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
 
 function DoneToday({ p }: { p: ProjectSummary }) {
   const { t: tr } = useTranslation()
-  const { tickets, prs, activity } = p.doneToday
+  const { tickets, prs } = p.doneToday
+  // A PR closed today with its ticket done today is one thing done: the ticket's row carries it.
+  const done = new Set(tickets.map((t) => t.id))
+  const own = prs.filter((pr) => !pr.tickets.some((t) => done.has(t.id)))
   return (
     <Section
       icon={CheckCircle2}
       title={tr('overview.doneToday.title')}
-      count={tickets.length + prs.length}
+      count={tickets.length + own.length}
       scroll
       className="lg:order-4"
     >
@@ -1033,13 +1118,25 @@ function DoneToday({ p }: { p: ProjectSummary }) {
               meta={
                 <>
                   {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
-                  {t.assignee && <Who p={p} name={t.assignee} />}
-                  <span>{clock(t.doneAt)}</span>
+                  <DoneAt at={t.doneAt} by={t.assignee} />
+                  {prs
+                    .filter((pr) => pr.tickets.some((own) => own.id === t.id))
+                    .map((pr) => (
+                      <a
+                        key={pr.id}
+                        href={pr.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hover:text-foreground hover:underline"
+                      >
+                        {tr('overview.pr', { number: pr.number })}
+                      </a>
+                    ))}
                 </>
               }
             />
           ))}
-          {prs.map((pr) => (
+          {own.map((pr) => (
             <Row
               key={`p${pr.id}`}
               icon={<GitPullRequest className="text-violet-600 dark:text-violet-400" />}
@@ -1050,10 +1147,10 @@ function DoneToday({ p }: { p: ProjectSummary }) {
               }
               meta={
                 <>
-                  {pr.repo && <span className="rounded bg-muted px-1">{pr.repo}</span>}
                   <Tip content={tr('overview.doneToday.closedTip')}>
-                    <span>{tr('overview.doneToday.closed', { time: clock(pr.closedAt) })}</span>
+                    <span>{clock(pr.closedAt)}</span>
                   </Tip>
+                  {pr.repo && <span className="rounded bg-muted px-1">{pr.repo}</span>}
                   {pr.tickets.map((t) => (
                     <TicketLink key={t.id} p={p} id={t.id} title={t.title} />
                   ))}
@@ -1068,17 +1165,31 @@ function DoneToday({ p }: { p: ProjectSummary }) {
         params={{ id: String(p.project.id) }}
         className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
       >
-        {tr('overview.doneToday.activity', { count: activity })} <ArrowRight className="size-3" />
+        {tr('overview.doneToday.all')} <ArrowRight className="size-3" />
       </Link>
     </Section>
   )
 }
 
+/** The hour it was done; who did it and the whole moment are in its tooltip. */
+function DoneAt({ at, by }: { at: string; by: string }) {
+  const { t: tr } = useTranslation()
+  return (
+    <Tip content={by ? tr('ticketPage.summaryBy', { name: by, when: stamp(at) }) : stamp(at)}>
+      <span>{clock(at)}</span>
+    </Tip>
+  )
+}
+
+/** The summary carries every ticket from before today; Overview lists the Blocked and In review ones. */
+const carriedOver = (p: ProjectSummary) => {
+  const shown = carryingOverStages(p.stages)
+  return p.carryingOver.filter((t) => shown.has(t.status))
+}
+
 function CarryingOver({ p, now }: CardProps) {
   const { t: tr } = useTranslation()
-  // The summary carries every ticket from before today; Overview lists the Blocked and In review ones.
-  const shown = carryingOverStages(p.stages)
-  const items = p.carryingOver.filter((t) => shown.has(t.status))
+  const items = carriedOver(p)
   return (
     <Section
       icon={Clock}
@@ -1097,24 +1208,18 @@ function CarryingOver({ p, now }: CardProps) {
               <Row
                 key={t.id}
                 title={<TicketLink p={p} id={t.id} title={t.title} />}
-                side={<StageBadge p={p} status={t.status} />}
-                meta={
-                  <div className="w-full min-w-0">
-                    <WorkLine timeline={timeline} now={now} stage={stallStage(p.stages, t.status)} detail />
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <Who p={p} name={t.assignee} />
-                      <Tip
-                        content={tr('overview.carryingOver.startedTip', {
-                          when: new Date(t.since).toLocaleString(currentLocale()),
-                        })}
-                      >
-                        <span>
-                          {t.days ? tr('overview.carryingOver.days', { count: t.days }) : since(t.since)}
-                        </span>
-                      </Tip>
-                    </div>
-                    <LastPost post={t.lastPost} />
-                  </div>
+                side={
+                  <>
+                    <WorkLine
+                      timeline={timeline}
+                      now={now}
+                      stage={stallStage(p.stages, t.status)}
+                      told
+                      more={tr('overview.carryingOver.startedTip', { when: stamp(t.since) })}
+                      className="text-xs"
+                    />
+                    <StageBadge p={p} status={t.status} />
+                  </>
                 }
               />
             )

@@ -74,7 +74,7 @@ test('a stalled ticket shows on its card, in the list and in Needs you, linking 
   })
   await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
   await expectTooltip(row.getByTestId('work-line'), /nothing open since the build ended/)
-  await expect(row).toContainText(/last\s*claude/)
+  await expect(row).toContainText('claude')
   await expect(needsYou.getByRole('link', { name: /No word \d+m: .*All quiet/ })).toHaveCount(0)
   await link.click()
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}$`))
@@ -98,7 +98,7 @@ test('a stalled row names who recorded the last event: a claimed name gets no ba
     has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Claimed heartbeat`) }),
   })
   await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-  await expect(row).toContainText(new RegExp(`\\d+m: .*last ${HUMAN}\\s*by\\s*claude\\s*Agent`))
+  await expect(row).toContainText(new RegExp(`\\d+m: .*${HUMAN}\\s*by\\s*claude\\s*Agent`))
   await expect(row.getByTestId('claimed-name')).toHaveText(HUMAN)
   await expect(row.locator('[data-role="human"]')).toHaveCount(0)
   await expect(row.getByTestId('event-by').locator('[data-role="worker"]')).not.toHaveCount(0)
@@ -155,7 +155,7 @@ test("a stalled row names a worker's event under the name 'board' as a claim, wi
       has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Board-named heartbeat`) }),
     })
   await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-  await expect(row).toContainText(/\d+m: .*last board\s*by\s*claude\s*Agent/)
+  await expect(row).toContainText(/\d+m: .*board\s*by\s*claude\s*Agent/)
   await expect(row.getByTestId('claimed-name')).toHaveText('board')
   await expect(row.getByTestId('last-assignee')).toHaveCount(0)
   await expect(row.locator('[data-role="board"]')).toHaveCount(0)
@@ -188,7 +188,7 @@ test('a stalled row with no agent heard from names the assignee as plain text, w
         has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Assigned, silent`) }),
       })
     await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-    await expect(row).toContainText(new RegExp(`\\d+m: .*last ${name}$`))
+    await expect(row).toContainText(new RegExp(`\\d+m: .*${name}$`))
     await expect(row.getByTestId('last-assignee')).toHaveText(name)
     await expect(row.locator('[data-role]')).toHaveCount(0)
     await expect(row.getByTestId('event-by')).toHaveCount(0)
@@ -205,11 +205,13 @@ test('the human sets after how many minutes a ticket reads as stalled', async ({
 }) => {
   await page.goto(`/projects/${project.id}/settings`)
   const settings = page.getByRole('region', { name: 'Stalled tickets' })
-  // The settings copy names both clocks, the fixed lease and the human's stall threshold, behind the
+  // The settings copy names both clocks, the fixed ten minutes and the human's stall threshold, behind the
   // info icon beside the threshold.
   const about = settings.getByRole('button', { name: 'About Stalled after (minutes)', exact: true })
-  await expectTooltip(about, /Lost contact/)
-  await expectTooltip(about, /lease/i)
+  await expectTooltip(
+    about,
+    /An agent that stops in the middle of a step reads as Lost contact after ten minutes, whatever this says\./,
+  )
   const minutes = settings.getByLabel('Stalled after (minutes)', { exact: true })
   await expect(minutes).toHaveValue('30')
   await minutes.fill('45')
@@ -245,11 +247,14 @@ test('a run whose lease expired mid-span reads Lost contact, never Stalled and n
   await expect(card.getByTestId('work-line')).toHaveCount(1)
   await expect(card.getByRole('img', { name: /No word/ })).toHaveCount(0)
 
-  // The ticket card says whose span is open and when it last spoke, the detail under the one line.
+  // The ticket's card says it in its header; whose span is open and when it last spoke are in the icon's tooltip.
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const timeline = page.getByRole('region', { name: 'Timeline' })
   await expect(timeline.getByTestId('work-line')).toHaveAccessibleName(/Lost contact/)
-  await expect(timeline.getByText(/^claude · build · \d+ min · last word \d+ min ago$/)).toBeVisible()
+  await expectTooltip(
+    timeline.getByTestId('work-line'),
+    /^Lost contact · \d+m\nclaude · build · \d+ min · last word \d+ min ago$/,
+  )
 
   // Needs you is the human's turn: the ticket is in the Overview's Lost contact card instead.
   await page.goto(`/projects/${project.id}`)
@@ -258,8 +263,9 @@ test('a run whose lease expired mid-span reads Lost contact, never Stalled and n
   await expect(needsYou.getByRole('link', { name: /No word \d+m: .*Ship the importer/ })).toHaveCount(0)
   const lost = section(page, 'Lost contact')
   const row = lost.getByRole('listitem').filter({ hasText: `#${t.id} Ship the importer` })
-  await expect(row).toContainText(/claude · build · since .*/)
-  await expect(row).toContainText(/last heard \d+[mhd] ago/)
+  // Which agent and how long ago; the phase it stopped in and the exact times are behind the time.
+  await expect(row).toContainText(/claude\s*\d+ (min|h|d) ago$/)
+  await expectTooltip(row.getByTestId('silent-for'), /^Last heard .+\nbuild · since .+$/)
 })
 
 test('a long span kept alive by the agent’s posts reads Working, and stays out of Needs you', async ({

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { Bot, Lock } from 'lucide-react'
+import { Bot, Lock, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { RoleBadge, useWho } from '#/components/Actor'
+import { useWho } from '#/components/Actor'
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { ControlSkeleton } from '#/components/ControlSkeleton'
 import {
@@ -22,7 +22,7 @@ const NONE = '__none__'
 /**
  * Who a ticket goes to. One of the project's agents reserves it for that agent; a connected agent (an
  * agent token, or a sub-identity of one) or nobody leaves it shared, for any agent to pick up or take
- * over. A connected agent shows its role's badge, as `Actor` does.
+ * over. A connected agent has the icon of one, as `Actor` gives it.
  */
 export function AssigneeSelect({
   id,
@@ -50,8 +50,13 @@ export function AssigneeSelect({
     ...Object.fromEntries(connected.map((n) => [n, n])),
   }
   const current = agents.find((a) => a.name.toLowerCase() === value.toLowerCase())?.name ?? value
-  const who = useWho()
   const isConnected = (v: string) => v !== NONE && !isAgent(v)
+  // A ticket can be held by a person's name too: the icon says which it is.
+  const who = useWho()
+  const icon = (name: string) => {
+    const Icon = who(name).kind === 'human' ? User : Bot
+    return <Icon className="size-4 shrink-0 text-muted-foreground" />
+  }
   return (
     <Select
       value={current || NONE}
@@ -71,8 +76,8 @@ export function AssigneeSelect({
               )
             ) : isConnected(v) ? (
               <span className="flex min-w-0 items-center gap-1.5">
+                {icon(v)}
                 <span className="truncate">{v}</span>
-                <RoleBadge role={who(v).role} />
               </span>
             ) : (
               items[v]
@@ -99,9 +104,8 @@ export function AssigneeSelect({
             <SelectLabel>{t('pickers.connectedAgents')}</SelectLabel>
             {connected.map((n) => (
               <SelectItem key={n} value={n}>
-                <Bot className="text-muted-foreground" />
+                {icon(n)}
                 {n}
-                <RoleBadge role={who(n).role} />
               </SelectItem>
             ))}
           </SelectGroup>

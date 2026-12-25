@@ -20,6 +20,7 @@ import {
   shouldShow,
   type UpdateMemory,
 } from '#/lib/updateCard'
+import { focusOnce } from '#/lib/focusOnce'
 import type { UpdatesState } from '#/lib/updates'
 import { useHydrated } from '#/lib/useHydrated'
 import { REPEAT_MS, useOnceGuard } from '#/lib/useRepeatGuard'
@@ -44,23 +45,10 @@ function subscribeToDark(onChange: () => void) {
 const darkNow = () => document.documentElement.classList.contains('dark')
 const useDark = () => useSyncExternalStore(subscribeToDark, darkNow, () => false)
 
-/**
- * Moves focus to the page's main, the card's hand-off. main is not focusable otherwise (a click on the page's blank
- * content must leave focus on the body), so it takes a tabindex for as long as it holds this focus, and the tabindex
- * goes when main blurs.
- */
+/** Moves focus to the page's main, the card's hand-off. */
 function handFocusToPage() {
   const main = document.querySelector('main')
-  if (!main) return
-  const release = () => {
-    main.removeAttribute('tabindex')
-    main.removeEventListener('blur', release)
-  }
-  main.setAttribute('tabindex', '-1')
-  main.addEventListener('blur', release)
-  main.focus({ preventScroll: true })
-  // main could not take focus (not rendered): nothing is left focusable behind it.
-  if (document.activeElement !== main) release()
+  if (main) focusOnce(main, { preventScroll: true })
 }
 
 /**

@@ -1,4 +1,4 @@
-import { Bot, Lock, Pencil, User } from 'lucide-react'
+import { Bot, Lock, Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -55,7 +55,7 @@ export function Chip({
 }
 
 /**
- * Who runs a node: the ticket agent itself (`you`), or the Team agent the human picked for it, by its name, with
+ * Who runs a node: the ticket agent itself, or the Team agent the human picked for it, by its name, with
  * a badge when the pick is not in the Team any more. A Team node with no pick shows no agent at all: the page
  * names no default agent. `plain` leaves out the tooltips (and so the tab stops): on a node, which is itself one
  * button.
@@ -74,7 +74,7 @@ export function AgentChip({
   if (agent === null) return null
   if (!team)
     return (
-      <Chip tone="agent" icon={<User aria-hidden />} tip={plain ? undefined : t('workflowChips.selfTip')}>
+      <Chip tone="agent" icon={<Bot aria-hidden />} tip={plain ? undefined : t('workflowChips.selfTip')}>
         {agent}
       </Chip>
     )

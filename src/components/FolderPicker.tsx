@@ -4,21 +4,16 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading } from '#/components/Loading'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { ApiError, errorMessage, get, post, type DirListing } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import { crumbsOf } from '#/lib/folderCrumbs'
 import { lastFolder, nativeFolderPicker, rememberFolder } from '#/lib/folderPick'
 
@@ -269,17 +264,22 @@ export function FolderPicker({
         initialFocus={() => dialogRef.current}
       >
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {mode === 'folder' ? (
-              t('folderPicker.descriptionFolder')
-            ) : (
-              <Trans
-                i18nKey="folderPicker.description"
-                components={{ repo: <FolderGit2 className="inline size-3.5" /> }}
-              />
-            )}
-          </DialogDescription>
+          <div className="flex items-center gap-1.5">
+            <DialogTitle>{title}</DialogTitle>
+            <InfoTip
+              label={t('infoTip.about', { name: title })}
+              text={
+                mode === 'folder' ? (
+                  t('folderPicker.descriptionFolder')
+                ) : (
+                  <Trans
+                    i18nKey="folderPicker.description"
+                    components={{ repo: <FolderGit2 className="inline size-3.5" /> }}
+                  />
+                )
+              }
+            />
+          </div>
         </DialogHeader>
         <form
           className="flex gap-1.5"
@@ -384,7 +384,7 @@ export function FolderPicker({
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'ArrowDown') {
+              if (e.key === 'ArrowDown' && !composing(e)) {
                 e.preventDefault()
                 focusEntry(0)
               }

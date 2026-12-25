@@ -78,6 +78,7 @@ const timeline = (more: Partial<WorkTimeline> = {}): WorkTimeline => ({
   totals: { workingMs: 0, waitingMs: 0, blockedOnHumanMs: 0 },
   lastSignalAt: iso('10:00'),
   lastWordAt: iso('10:00'),
+  lastWordBy: 'orchestrator',
   liveness: null,
   lastHeard: null,
   stalled: null,
@@ -348,7 +349,7 @@ describe('the summary sentence', () => {
       end: iso('10:30'),
     })
     expect(buildChart(t, ms('10:30')).summary).toBe(
-      'Work by 1 agent over 30 min: builder worked 20 min, waited 10 min on the human. Still going.',
+      'Work by 1 agent over 30 min: builder worked 20 min, waited 10 min on you. Still going.',
     )
   })
 

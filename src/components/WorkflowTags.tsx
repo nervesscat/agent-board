@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { InfoTip } from '#/components/InfoTip'
 import { isWorkflowPreset } from '#/lib/workflow'
 
 /** A workflow the project lists: offered when its kinds offer it (or it is the project's own), else not. */
@@ -35,7 +36,14 @@ export function TagMap({
   const rows = Object.entries(tags)
   return (
     <section aria-label={t('workflowTags.title')} className="space-y-2">
-      <h2 className="text-sm font-medium">{t('workflowTags.title')}</h2>
+      <div className="flex items-center gap-1">
+        <h2 className="text-sm font-medium">{t('workflowTags.title')}</h2>
+        <InfoTip
+          label={t('infoTip.about', { name: t('workflowTags.title') })}
+          text={t('workflowTags.about')}
+          className="-my-1"
+        />
+      </div>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-tag-map-empty>
           {t('workflowTags.empty')}

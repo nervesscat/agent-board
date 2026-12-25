@@ -6,14 +6,15 @@ import { useTranslation } from 'react-i18next'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RunReportView, runReportLabel } from '#/components/RunReport'
-import { type RunFactsView, RunFactsLine, latestFacts } from '#/components/RunFacts'
+import { type RunFactsView, RunFactsLine } from '#/components/RunFacts'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { shared } from '#/i18n'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { nameParts, parentName, shortName } from '#/lib/actorName'
 import { get } from '#/lib/api'
-import { clock, stamp } from '#/lib/format'
+import { minutesInWords, spokenDuration } from '#/lib/durations'
+import { clockOn, stamp } from '#/lib/format'
 import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
 import type { RunReport } from '#/lib/runReports'
 import { reportsForSpans } from '#/lib/spanReport'
@@ -22,7 +23,6 @@ import {
   longDuration,
   axisFor,
   share,
-  spokenDuration,
   type AgentRow,
   type Band,
   type Chart,
@@ -79,8 +79,8 @@ const phaseShort = (s: Pick<TimelineSpan, 'phase' | 'round'>, tr: TFunction) =>
  * worked an open segment ends at the ticket's last event, as the bar draws it, so it gives that time
  * (its `open` suffix still says it was never closed).
  */
-const until = (seg: { open: boolean; end: string }, live: boolean, tr: TFunction) =>
-  seg.open && live ? tr('workTimeline.now') : clock(seg.end)
+const until = (seg: { open: boolean; start: string; end: string }, live: boolean, tr: TFunction) =>
+  seg.open && live ? tr('workTimeline.now') : clockOn(seg.end, seg.start)
 
 /** The board event's name where the chart's own table (WorkTimelineStyle) holds it in English only. */
 const markName = (kind: string, tr: TFunction) =>
@@ -93,9 +93,9 @@ export const spanLabel = (s: TimelineSpan, live: boolean, tr: TFunction = shared
     phase: escapeMarkdown(phaseName(s, tr)),
     agent: escapeMarkdown(s.agent),
     via: s.by !== s.agent ? tr('workTimeline.label.via', { by: escapeMarkdown(s.by) }) : '',
-    from: clock(s.start),
+    from: clockOn(s.start),
     to: until(s, live, tr),
-    duration: spokenDuration(Date.parse(s.end) - Date.parse(s.start), tr),
+    duration: longDuration(Date.parse(s.end) - Date.parse(s.start), tr),
     open: s.open ? tr('workTimeline.label.open') : '',
   })
 
@@ -103,9 +103,9 @@ export const waitLabel = (w: ChartWait, live: boolean, tr: TFunction = shared.t)
   tr('workTimeline.label.wait', {
     reason: escapeMarkdown(w.reason),
     agent: escapeMarkdown(w.agent),
-    from: clock(w.start),
+    from: clockOn(w.start),
     to: until(w, live, tr),
-    duration: spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr),
+    duration: longDuration(Date.parse(w.end) - Date.parse(w.start), tr),
     open: w.open ? tr('workTimeline.label.open') : '',
     note: w.note ? `: ${w.note}` : '',
   })
@@ -115,9 +115,9 @@ export const delegationLabel = (w: ChartWait, live: boolean, tr: TFunction = sha
   tr('workTimeline.label.delegation', {
     on: escapeMarkdown(w.on ?? ''),
     agent: escapeMarkdown(w.agent),
-    from: clock(w.start),
+    from: clockOn(w.start),
     to: until(w, live, tr),
-    duration: spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr),
+    duration: longDuration(Date.parse(w.end) - Date.parse(w.start), tr),
     open: w.open ? tr('workTimeline.label.open') : '',
     note: w.note ? `: ${w.note}` : '',
   })
@@ -126,7 +126,7 @@ export const handoffLabel = (h: { from: string; to: string; at: string; note: st
   tr('workTimeline.label.handoff', {
     from: escapeMarkdown(h.from),
     to: escapeMarkdown(h.to),
-    time: clock(h.at),
+    time: clockOn(h.at),
     note: h.note ? `: ${h.note}` : '',
   })
 
@@ -134,7 +134,7 @@ export const markLabel = (m: TimelineMark, tr: TFunction) =>
   tr('workTimeline.label.mark', {
     name: markName(m.kind, tr),
     note: m.note ? `: ${m.note}` : '',
-    time: clock(m.at),
+    time: clockOn(m.at),
   })
 
 /** A collapsed period's story: its real start, end and length, and that it is not drawn to scale. */
@@ -319,10 +319,10 @@ function WaitSegment({
         <Facts
           items={[
             [tr('workTimeline.fact.waiting'), w.agent],
-            [tr('workTimeline.fact.on'), w.reason === 'human' ? tr('workTimeline.theHuman') : w.reason],
+            [tr('workTimeline.fact.on'), w.reason === 'human' ? tr('workTimeline.story.you') : w.reason],
             [tr('workTimeline.fact.started'), stamp(w.start)],
             [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
-            [tr('workTimeline.fact.duration'), spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr)],
+            [tr('workTimeline.fact.duration'), longDuration(Date.parse(w.end) - Date.parse(w.start), tr)],
             [tr('workTimeline.fact.note'), <Markdown inline>{noteText(w.note)}</Markdown>],
           ]}
         />
@@ -470,14 +470,10 @@ function SpanDialog({
                   tr('workTimeline.fact.who'),
                   s.by !== s.agent ? `${s.agent}${tr('workTimeline.label.via', { by: s.by })}` : s.agent,
                 ],
-                [tr('workTimeline.fact.work'), phaseName(s, tr)],
                 [tr('runFacts.runOn'), <RunFactsLine facts={s.facts ?? {}} />],
                 [tr('workTimeline.fact.started'), stamp(s.start)],
                 [tr('workTimeline.fact.ended'), endedWhen(s, live, tr)],
-                [
-                  tr('workTimeline.fact.duration'),
-                  spokenDuration(Date.parse(s.end) - Date.parse(s.start), tr),
-                ],
+                [tr('workTimeline.fact.duration'), longDuration(Date.parse(s.end) - Date.parse(s.start), tr)],
               ]}
             />
             {loading ? (
@@ -577,8 +573,6 @@ export function WorkTimelineBar({
 
   const chart = buildChart(timeline, now, win, width, tr)
   const { axis, rows, marks, bands } = chart
-  // What the ticket was last worked on with: its newest run that names a model or a CLI.
-  const latest = latestFacts(timeline.spans)
   const openedSpan = timeline.spans.find((x) => x.id === opened) ?? null
   const h = lanePx(compact)
   // Where now is on the track: its right end, or earlier when the axis ends in empty track (nothing but collapsed blocks).
@@ -586,19 +580,24 @@ export function WorkTimelineBar({
   const shownBreaks = chart.breaks.filter((k) => !(live && k.left > nowLeft * 0.92))
   // The labels that fit: not within reach of the now label, a break mark or the track's edge, nor of the
   // label before them (a long one, with its date, takes room for more). A dropped label keeps its gridline.
-  const tickLabels: typeof axis.ticks = []
+  // The first label of a day names it, unless the day is today: an hour alone reads as today's.
+  const tickLabels: { at: number; text: string }[] = []
   let taken = -Infinity
+  let named = new Date(now).toDateString()
   for (const t of axis.ticks) {
     const first = t === axis.ticks[0]
-    const need = labelPx(t.label)
+    const day = new Date(t.at).toDateString()
+    const text = day === named ? t.label : t.dated
+    const need = labelPx(text)
     const x = share(axis, t.at) * width
     const from = first ? x : x - need / 2
     const to = first ? x + need : x + need / 2
     if (to > (live ? nowLeft * width - 30 : width) || from < 0 || from < taken + 8) continue
     // A break mark is about 10 px wide: no label runs under it, whichever way the label extends from its tick.
     if (shownBreaks.some((k) => from < k.left * width + 9 && to > k.left * width - 9)) continue
-    tickLabels.push(t)
+    tickLabels.push({ at: t.at, text })
     taken = to
+    named = day
   }
   const gridLines = (
     <>
@@ -640,22 +639,19 @@ export function WorkTimelineBar({
       <p id={summaryId} className="sr-only">
         {chart.summary}
       </p>
-      {!compact && latest && (
-        <p className="pb-1">
-          <RunFactsLine facts={latest} label={tr('runFacts.ranOn')} />
-        </p>
-      )}
       <div className="pb-1">
         {marks.length > 0 || bands.length > 0 || chart.created ? (
-          <Row
-            label={<span className="text-muted-foreground">{tr('workTimeline.board')}</span>}
-            height={RAIL_PX}
-          >
+          // No label: its chips and marks say themselves what they are, unlike a row of bars.
+          <Row label={null} height={RAIL_PX}>
             {chart.created && (
-              <Tip content={tr('workTimeline.created', { count: chart.created.minutes })}>
+              <Tip
+                content={tr('workTimeline.created', { duration: minutesInWords(chart.created.minutes, tr) })}
+              >
                 <button
                   type="button"
-                  aria-label={tr('workTimeline.created', { count: chart.created.minutes })}
+                  aria-label={tr('workTimeline.created', {
+                    duration: minutesInWords(chart.created.minutes, tr),
+                  })}
                   data-kind="created"
                   className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-card bg-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
                   style={{ left: keepInside(chart.created.left, 5) }}
@@ -764,10 +760,10 @@ export function WorkTimelineBar({
               className="absolute top-0 whitespace-nowrap text-[10.5px] text-muted-foreground tabular-nums"
               style={{
                 left: `${share(axis, t.at) * 100}%`,
-                transform: t === axis.ticks[0] ? 'none' : 'translateX(-50%)',
+                transform: t.at === axis.ticks[0]?.at ? 'none' : 'translateX(-50%)',
               }}
             >
-              {t.label}
+              {t.text}
             </span>
           ))}
           {shownBreaks.map((k) => (
@@ -793,11 +789,6 @@ export function WorkTimelineBar({
           )}
         </Row>
       </div>
-      {chart.created && (
-        <p className="text-[10.5px] text-muted-foreground">
-          {tr('workTimeline.created', { count: chart.created.minutes })}
-        </p>
-      )}
       {openedSpan && (
         <SpanDialog
           span={openedSpan}

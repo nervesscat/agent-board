@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -65,7 +66,9 @@ export function UpdateBadge() {
   return (
     <Tip content={t('updates.badgeTip', { version: data.newest.version, installed: data.installed })}>
       <Link to="/settings" hash="updates" className="shrink-0" aria-label={t('updates.badgeAria')}>
-        <Badge variant="secondary">{t('updates.badge')}</Badge>
+        <Badge data-bar-badge="" variant="secondary">
+          {t('updates.badge')}
+        </Badge>
       </Link>
     </Tip>
   )
@@ -79,11 +82,29 @@ export function Updates() {
   const { t } = useTranslation()
   const { data } = useUpdates()
   if (!data) return null
+  // How an update is done, for later: once a board in a checkout has one to do, the section says it in full below.
+  const about =
+    data.mode === 'checkout'
+      ? !data.newest && (
+          <>
+            {/* Why it does not check is for whoever set it up. */}
+            {data.status === 'off' && (
+              <span className="mb-1 block">
+                <Trans i18nKey="updates.checkOffWhy" components={{ code: <code /> }} />
+              </span>
+            )}
+            <Trans i18nKey="updates.server" components={{ code: <code /> }} />
+          </>
+        )
+      : data.status !== 'unsupported' && data.canInstall && t('updates.note')
   return (
     <section id="updates" className="scroll-mt-16 space-y-3" aria-labelledby="updates-title">
-      <h2 id="updates-title" className="text-sm font-medium">
-        {t('updates.title')}
-      </h2>
+      <div className="flex items-center gap-1">
+        <h2 id="updates-title" className="text-sm font-medium">
+          {t('updates.title')}
+        </h2>
+        {about && <InfoTip label={t('infoTip.about', { name: t('updates.title') })} text={about} />}
+      </div>
       {data.mode === 'checkout' ? (
         <CheckoutUpdatesSection state={data} />
       ) : (
@@ -128,9 +149,7 @@ function CheckoutUpdatesSection({ state }: { state: CheckoutUpdates }) {
         )}
       </dl>
       {off ? (
-        <p className="text-muted-foreground">
-          <Trans i18nKey="updates.checkOff" components={{ code: <code /> }} />
-        </p>
+        <p className="text-muted-foreground">{t('updates.checkOff')}</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -148,9 +167,11 @@ function CheckoutUpdatesSection({ state }: { state: CheckoutUpdates }) {
           {state.error}
         </p>
       )}
-      <p className="text-muted-foreground">
-        <Trans i18nKey="updates.server" components={{ code: <code /> }} />
-      </p>
+      {state.newest && (
+        <p>
+          <Trans i18nKey="updates.server" components={{ code: <code /> }} />
+        </p>
+      )}
     </div>
   )
 }
@@ -193,7 +214,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
       </dl>
       {/* A copy that cannot install keeps this paragraph's space in every state (the buttons do not move when a
           release is found), at the height of the longest translation at 390 px; it says why only when one is offered. */}
-      {byHand && <p className="min-h-30 text-muted-foreground">{offered ? t('updates.byHand') : null}</p>}
+      {byHand && <p className="min-h-20 text-muted-foreground">{offered ? t('updates.byHand') : null}</p>}
       {unsupported ? (
         <p className="text-muted-foreground">{t('updates.unsupported')}</p>
       ) : (
@@ -304,7 +325,6 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
             />
             <Label htmlFor="updates-prereleases">{t('updates.prereleases')}</Label>
           </div>
-          {!byHand && <p className="text-xs text-muted-foreground">{t('updates.note')}</p>}
         </div>
       )}
     </div>

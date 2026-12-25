@@ -21,8 +21,8 @@ async function openNewTicket(page: Page, projectId: number, title: string) {
   return dialog
 }
 
-/** Opens the annotate window on a tall picture, picked with the dialog's attach button. */
-async function openTall(page: Page, projectId: number, title: string) {
+/** Opens the annotate window on a tall picture, or one of the size given, picked with the dialog's attach button. */
+async function openTall(page: Page, projectId: number, title: string, size = TALL) {
   const dialog = await openNewTicket(page, projectId, title)
   const chooser = page.waitForEvent('filechooser')
   await dialog.getByRole('button', { name: 'attach' }).click()
@@ -31,7 +31,7 @@ async function openTall(page: Page, projectId: number, title: string) {
   ).setFiles({
     name: 'tall.png',
     mimeType: 'image/png',
-    buffer: png(TALL.width, [250, 250, 250], 0, TALL.height),
+    buffer: png(size.width, [250, 250, 250], 0, size.height),
   })
   const canvas = canvasOf(page)
   await expect(pictureOf(canvas)).toBeVisible()
@@ -92,9 +92,9 @@ async function attachAndCreate(
 /**
  * The window fits the screen with a tall picture: the picture shrinks to the room left and keeps its
  * shape, the toolbar and the buttons stay on screen without the page scrolling, and a drawn box lands at
- * the picture's own pixels (not the scaled ones).
+ * the picture's own pixels (not the scaled ones). `share` is how much of the window's height it has at the least.
  */
-function fitsTheScreen(name: string) {
+function fitsTheScreen(name: string, share: number) {
   test(name, async ({ page, project, human }) => {
     const { dialog, canvas } = await openTall(page, project.id, 'Tall picture')
 
@@ -105,6 +105,11 @@ function fitsTheScreen(name: string) {
     await inViewport(page, control(canvas, 'Attach'))
     await inViewport(page, control(canvas, 'Attach original'))
     await inViewport(page, pictureOf(canvas))
+
+    // Most of the window is the picture's: on a phone the tools are their icons, in two rows.
+    const all = (await canvasOf(page).boundingBox())!
+    const picture = (await pictureOf(canvas).boundingBox())!
+    expect(picture.height / all.height).toBeGreaterThan(share)
 
     // The picture is scaled, not cropped: its shape is the picture's own.
     // The client size leaves out the picture's border, so the ratio is the picture's own, to a pixel.
@@ -132,16 +137,80 @@ const FITS = 'fits the screen, keeps the shape, and maps a drawn box to the pict
 test.describe('an attach window with a tall picture', () => {
   test.describe('on a phone, 390 by 844', () => {
     test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
-    fitsTheScreen(FITS)
+    fitsTheScreen(FITS, 0.6)
   })
 
   test.describe('on a small phone, 375 by 667', () => {
     test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true })
-    fitsTheScreen(FITS)
+    fitsTheScreen(FITS, 0.5)
   })
 
   test.describe('on a desktop, 1280 by 720', () => {
     test.use({ viewport: { width: 1280, height: 720 } })
-    fitsTheScreen(FITS)
+    fitsTheScreen(FITS, 0.5)
+  })
+})
+
+/**
+ * A photo from a phone has eleven of its own pixels in each pixel of the screen, a sharp screen's
+ * screenshot three: a mark is as thick there as on a small picture, its text can be read, and a tap
+ * beside it still picks it.
+ */
+function drawsAsLarge(name: string, size: { width: number; height: number }) {
+  test(name, async ({ page, project, human }) => {
+    const { dialog, canvas } = await openTall(page, project.id, 'A large picture', size)
+    const shown = await pictureOf(canvas).evaluate((el) => el.getBoundingClientRect().width)
+    const k = size.width / shown
+    expect(k).toBeGreaterThan(2)
+
+    await drawBox(page, canvas, [size.width * 0.2, size.height * 0.2], [size.width * 0.5, size.height * 0.4])
+    await control(canvas, 'Text').click()
+    await canvas.getByRole('textbox', { name: 'Text' }).fill('Larger, please')
+    const place = await at(canvas, [size.width * 0.2, size.height * 0.6])
+    await page.mouse.click(place.x, place.y)
+
+    // A click with the pencil that slips by a pixel of the screen on the way is a dot of that size; a box
+    // that slips so is no box.
+    await control(canvas, 'Box').click()
+    const slip = await at(canvas, [size.width * 0.8, size.height * 0.8])
+    await page.mouse.move(slip.x, slip.y)
+    await page.mouse.down()
+    await page.mouse.move(slip.x + 2, slip.y + 2)
+    await page.mouse.up()
+
+    // Five pixels of the screen outside the box: near enough for a finger.
+    await control(canvas, 'Select').click()
+    const edge = await at(canvas, [size.width * 0.2, size.height * 0.3])
+    await page.mouse.click(edge.x - 5, edge.y)
+    await expect(canvas.getByRole('textbox', { name: 'Note' })).toBeEnabled()
+    await canvas.getByRole('textbox', { name: 'Note' }).fill('this box')
+
+    await control(canvas, 'Attach').click()
+    await expect(canvas).toBeHidden()
+    await dialog.getByRole('button', { name: 'Create' }).click()
+    await expect(dialog).toBeHidden()
+    const [row] = await ok<TicketRow[]>(human.get(`/api/projects/${project.id}/tickets`))
+    const ticket = await ok<TicketFull>(human.get(`/api/tickets/${row!.id}`))
+    const items = ticket.attachments[0]!.annotations!.items
+    expect(items.map((i) => [i.kind, i.note])).toEqual([
+      ['rect', 'this box'],
+      ['text', undefined],
+    ])
+    // The slider's 4, in pixels of the screen; text is four times that.
+    for (const item of items) expect(item.width / k).toBeCloseTo(4, 1)
+  })
+}
+
+const LARGE = 'marks are as thick, and picked as easily, as on a small one'
+
+test.describe('drawing on a large picture', () => {
+  test.describe('a photo, on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    drawsAsLarge(LARGE, { width: 4032, height: 3024 })
+  })
+
+  test.describe("a sharp screen's screenshot, on a desktop", () => {
+    test.use({ viewport: { width: 1280, height: 720 } })
+    drawsAsLarge(LARGE, { width: 2880, height: 1800 })
   })
 })

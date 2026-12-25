@@ -199,6 +199,25 @@ test('every other delete button gets the same red icon and lid', async ({ page, 
   await expectTrashButton(page, page.locator('header').locator('button:has(svg.trash-icon)'))
 })
 
+test('the window that asks draws the button that deletes in the same red', async ({ page, api, human }) => {
+  const t = await api.ticket({ title: 'Asked about', status: 'in_progress' })
+  await ok(
+    human.post(`/api/tickets/${t.id}/updates`, { data: { body: 'A post to delete', progress: false } }),
+  )
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+  const ask = page.getByRole('alertdialog')
+  const inRed = () =>
+    expect(ask.getByRole('button', { name: 'Delete', exact: true })).toHaveClass(/bg-destructive/)
+  await page.getByRole('button', { name: 'Delete ticket' }).click()
+  await inRed()
+  await page.keyboard.press('Escape')
+  await expect(ask).toHaveCount(0)
+  const post = page.getByRole('article').filter({ hasText: 'A post to delete' })
+  await post.hover()
+  await post.getByRole('button', { name: 'delete', exact: true }).click()
+  await inRed()
+})
+
 test('the cleanup bulk delete gets it too', async ({ page, project, human }) => {
   // A closed ticket whose branch landed in its base: the one the sweep offers.
   const prefix = `e2e-trash-${project.id}`
@@ -212,7 +231,7 @@ test('the cleanup bulk delete gets it too', async ({ page, project, human }) => 
   )
 
   await page.goto(`/projects/${project.id}/cleanup`)
-  const bulk = page.getByRole('button', { name: /^Delete every eligible local branch/ })
+  const bulk = page.getByRole('button', { name: /^Delete \d+ local branch(es)?$/ })
   await expect(bulk).toBeVisible()
   await expectTrashButton(page, bulk)
 })

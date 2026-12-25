@@ -93,6 +93,8 @@ test('a move from review back to work asks why, and a relayed send-back keeps th
   const row = panel.getByTestId(`send-back-week-${thisMonday()}`)
   await expect(row).toContainText('Defect 1 · Misread 1 · New ask 0 · No reason 0')
   await expect(row.getByTestId('send-back-flagged')).toHaveText('1 of 1')
+  // The project began this week: no row for the weeks before it.
+  await expect(panel.locator('[data-testid^="send-back-week-"]')).toHaveCount(1)
 
   // At a phone's width the table scrolls inside its card rather than widening the page.
   await page.setViewportSize({ width: 390, height: 844 })

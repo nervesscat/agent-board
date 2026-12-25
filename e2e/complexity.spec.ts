@@ -3,14 +3,8 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 import type { TicketFull, TicketRow } from '#/lib/api'
 import { expect, expectTooltip, ok, test } from './fixtures'
 
-const SELECT_HINT =
-  "Low: no spec or review in the Standard workflow. Mid, High and Max: the review rounds the project's workflow sets (Standard: one, three, up to ten). Max is for work built from scratch; a feature in an existing codebase is never max, however difficult."
-const CHIP_HINT = {
-  Low: "Low: the review rounds the project's workflow sets (Standard: none).",
-  Mid: "Mid: the review rounds the project's workflow sets (Standard: one).",
-  High: "High: the review rounds the project's workflow sets (Standard: up to three).",
-  Max: "Max: the review rounds the project's workflow sets (Standard: up to ten), for a whole site or app built from scratch, a new product or a standalone service, and it stops at the first round that survives. A feature in an existing codebase is at most high, however difficult.",
-} as const
+const HINT =
+  'How much review it gets before it reaches you. In the Standard workflow: Low none, Mid one round, High up to three, Max up to ten.'
 
 async function box(el: Locator) {
   const b = await el.boundingBox()
@@ -127,7 +121,7 @@ test('the Complexity control explains the four levels on hover, with a tooltip a
   const dialog = await openNewTicket(page, project.id)
   const level = dialog.getByRole('combobox', { name: 'Complexity' })
   expect(await level.getAttribute('title')).toBeNull()
-  await expectTooltip(level, SELECT_HINT)
+  await expectTooltip(level, HINT)
 })
 
 test('a ticket made in the dialog at a level is stored at it, and its card shows that chip', async ({
@@ -159,7 +153,7 @@ test('a ticket made in the dialog at a level is stored at it, and its card shows
   await expect(cardOf(page, 'Made max in the dialog').getByText('Max', { exact: true })).toBeVisible()
 })
 
-test('every ticket card shows its level as a chip with its own hint, and a busy card keeps the chip inside it', async ({
+test('a ticket card shows a level other than the usual one as a chip that says what it means, and a busy card keeps the chip inside it', async ({
   page,
   project,
   human,
@@ -182,7 +176,6 @@ test('every ticket card shows its level as a chip with its own hint, and a busy 
   await page.goto(`/projects/${project.id}/features?view=board`)
   for (const [title, level] of [
     ['Chip low card', 'Low'],
-    ['Chip mid card', 'Mid'],
     ['Chip busy card with every badge and tag', 'High'],
     ['Chip max card', 'Max'],
   ] as const) {
@@ -195,9 +188,12 @@ test('every ticket card shows its level as a chip with its own hint, and a busy 
     expect(k.x + k.width, `${title}: chip inside the card, right`).toBeLessThanOrEqual(c.x + c.width)
     expect(k.y, `${title}: chip inside the card, top`).toBeGreaterThanOrEqual(c.y)
     expect(k.y + k.height, `${title}: chip inside the card, bottom`).toBeLessThanOrEqual(c.y + c.height)
-    await expectTooltip(chip, CHIP_HINT[level])
+    await expectTooltip(chip, HINT)
   }
-  // Max reads as the top level: its chip is drawn differently from high's, and says what it is for.
+  // Mid is what a ticket gets when nobody chooses: its card says nothing.
+  await expect(cardOf(page, 'Chip mid card')).toBeVisible()
+  await expect(cardOf(page, 'Chip mid card').getByText('Mid', { exact: true })).toHaveCount(0)
+  // Max reads as the top level: its chip is drawn differently from high's.
   const maxChip = cardOf(page, 'Chip max card').getByText('Max', { exact: true })
   const highChip = cardOf(page, 'Chip busy card with every badge and tag').getByText('High', { exact: true })
   expect(await maxChip.getAttribute('class')).not.toBe(await highChip.getAttribute('class'))

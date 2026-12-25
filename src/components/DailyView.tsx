@@ -14,6 +14,9 @@ import { ShiftClock } from '#/components/daily/ShiftClock'
 import { Button } from '#/components/ui/button'
 import { get, type DailyPayload } from '#/lib/api'
 import { localDate, shiftDate } from '#/lib/format'
+import { hasGitSide } from '#/lib/kinds'
+import { useProject } from '#/lib/project'
+import { useHydrated } from '#/lib/useHydrated'
 
 /**
  * One day of a project: its report for the period first (with its calendar, its settings and its
@@ -35,6 +38,9 @@ export function DailyView({
   onSwitchFocused?: () => void
 }) {
   const { t } = useTranslation()
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const { data: known } = useProject(String(projectId))
+  const project = useHydrated() ? known : undefined
   const { data, error, isPlaceholderData } = useQuery({
     queryKey: ['daily', date, projectId],
     queryFn: () => get<DailyPayload>(`/api/daily?date=${date}&projectId=${projectId}`),
@@ -49,10 +55,10 @@ export function DailyView({
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight">{t('daily.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('daily.subtitle')}</p>
           {projectId !== undefined && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <PushedTodayBadge projectId={projectId} />
+              {/* Nothing is ever pushed from a project with no code. */}
+              {project && hasGitSide(project.kinds) && <PushedTodayBadge projectId={projectId} />}
               <ShiftClock projectId={projectId} />
             </div>
           )}
@@ -87,8 +93,8 @@ export function DailyView({
       </div>
 
       <SettingsChangeNotice projectId={projectId} />
-      {/* The report beside its calendar; stacked on a phone. */}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      {/* The report beside its calendar (it has one while it is on); stacked on a phone. */}
+      <div className="grid items-start gap-4 lg:[&:has(>:nth-child(2))]:grid-cols-[minmax(0,1fr)_20rem]">
         <ReportCard
           projectId={projectId}
           date={date}
@@ -102,7 +108,7 @@ export function DailyView({
       <ActivityLog
         activity={data?.activity}
         stale={isPlaceholderData}
-        failed={Boolean(error)}
+        failed={error}
         projectId={projectId}
         date={date}
       />

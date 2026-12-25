@@ -24,7 +24,16 @@ import { onServerClock } from '#/lib/workStatus'
  * ticket line beside it. Refreshed every 30 seconds, like the cards around
  * it, and light enough for many: the motion is CSS alone.
  */
-export function AgentsAtWork({ p, className }: { p: ProjectSummary; className?: string }) {
+export function AgentsAtWork({
+  p,
+  onlyFilled = false,
+  className,
+}: {
+  p: ProjectSummary
+  /** Among other projects: nothing is drawn while no agent is at work. */
+  onlyFilled?: boolean
+  className?: string
+}) {
   const { t } = useTranslation()
   const projectId = p.project.id
   const { data, isLoading, error } = useQuery({
@@ -35,6 +44,7 @@ export function AgentsAtWork({ p, className }: { p: ProjectSummary; className?: 
   // "Last heard" is counted on the server's clock from when this read was taken, as on the other cards.
   const now = onServerClock(Date.now(), useServerOffset(data?.now))
   const { pets, more, live } = petsOf(data, now)
+  if (onlyFilled && !pets.length && !error) return null
   return (
     <Card size="sm" className={className}>
       <CardHeader>
@@ -100,10 +110,9 @@ function PetLink({ projectId, pet, index }: { projectId: number; pet: Pet; index
           <span className="block break-words text-muted-foreground">
             {pet.agent && `${pet.agent} · `}
             <Markdown inline links="text">
-              {pet.phase}
+              {pet.doing}
             </Markdown>
           </span>
-          <span className="block truncate text-muted-foreground">{pet.since}</span>
         </span>
       </Link>
     </Tip>

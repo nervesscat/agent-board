@@ -16,10 +16,12 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { RoleBadge } from '#/components/Actor'
+import { InfoTip } from '#/components/InfoTip'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
-import { AGENT_TOKEN_NAME } from '#/lib/agents'
+import { Tip } from '#/components/ui/tooltip'
+import { AGENT_TOKEN_NAME, agentNameOf } from '#/lib/agents'
 import { del, errorMessage, get, post } from '#/lib/api'
 import { ago, stamp } from '#/lib/format'
 import type { AgentTokenRow, NewAgentToken } from '#/server/tokens'
@@ -102,10 +104,17 @@ export function AgentNameField({
   token: NewAgentToken | null
 }) {
   const { t } = useTranslation()
-  const valid = AGENT_TOKEN_NAME.test(name.trim())
+  const called = agentNameOf(name)
+  const valid = AGENT_TOKEN_NAME.test(called)
   return (
     <div className="space-y-2">
-      <Label htmlFor="agent-token-name">{t('connect.generate.agentName')}</Label>
+      <div className="flex items-center gap-1">
+        <Label htmlFor="agent-token-name">{t('connect.generate.agentName')}</Label>
+        <InfoTip
+          label={t('infoTip.about', { name: t('connect.generate.agentName') })}
+          text={<Trans i18nKey="connect.generate.intro" components={{ strong: <strong /> }} />}
+        />
+      </div>
       <Input
         id="agent-token-name"
         autoComplete="off"
@@ -116,7 +125,7 @@ export function AgentNameField({
         className="max-w-48 font-mono text-xs"
         aria-invalid={!valid}
       />
-      <p className="text-xs text-muted-foreground" role={token ? 'status' : undefined}>
+      <p className="text-xs text-muted-foreground empty:hidden" role="status">
         {token ? (
           <Trans
             i18nKey={
@@ -128,7 +137,7 @@ export function AgentNameField({
             components={{ strong: <strong /> }}
           />
         ) : (
-          <Trans i18nKey="connect.generate.intro" components={{ strong: <strong /> }} />
+          valid && called !== name.trim() && t('projectAgents.called', { name: called })
         )}
       </p>
     </div>
@@ -151,7 +160,6 @@ export function AgentTokenList() {
       <h2 id="agent-tokens-title" className="text-sm font-medium">
         {t('tokens.title')}
       </h2>
-      <p className="text-xs text-muted-foreground">{t('tokens.listText')}</p>
       {tokens.error && <p className="text-xs text-destructive">{errorMessage(tokens.error)}</p>}
       {tokens.data?.length === 0 && <p className="text-xs text-muted-foreground">{t('tokens.none')}</p>}
       {!!tokens.data?.length && (
@@ -169,13 +177,25 @@ export function AgentTokenList() {
                     {tk.name}
                     <RoleBadge role={tk.role} />
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {t(expired ? 'tokens.metaExpired' : 'tokens.meta', {
-                      made: ago(tk.createdAt),
-                      used,
-                      at: stamp(tk.expiresAt),
-                    })}
-                  </div>
+                  {expired ? (
+                    <div className="text-xs text-muted-foreground">
+                      {t('tokens.metaExpired', {
+                        made: ago(tk.createdAt),
+                        used,
+                        at: stamp(tk.expiresAt),
+                      })}
+                    </div>
+                  ) : (
+                    <Tip
+                      content={t('tokens.meta', {
+                        made: ago(tk.createdAt),
+                        used,
+                        at: stamp(tk.expiresAt),
+                      })}
+                    >
+                      <span className="text-xs text-muted-foreground">{used}</span>
+                    </Tip>
+                  )}
                 </div>
                 <AlertDialog>
                   <AlertDialogTrigger
@@ -196,7 +216,7 @@ export function AgentTokenList() {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>{t('connect.keep')}</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => revoke.mutate(tk.id)}>
+                      <AlertDialogAction variant="destructive" onClick={() => revoke.mutate(tk.id)}>
                         {t('connect.revoke')}
                       </AlertDialogAction>
                     </AlertDialogFooter>

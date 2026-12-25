@@ -37,15 +37,17 @@ test('the human adds, edits and deletes a note on the Overview, and the empty st
 }) => {
   await page.goto(`/projects/${project.id}`)
   const card = notes(page)
-  await expect(card).toContainText('A note is one short fact the next session must not rediscover')
-  await expect(card).toContainText('pnpm release 0.2.5')
-  await expect(card).toContainText('47101 and up, one per run')
+  await expect(card).toContainText('A note is one short fact that every agent reads before working here')
+  await expect(card.getByRole('listitem')).toHaveCount(0)
 
-  // Add: label and body are plain text, with the limits in view.
+  // Add: label and body are plain text; a limit shows once little of it is left.
   await card.getByRole('button', { name: 'Add note' }).click()
   await expect(card.getByLabel('Note label')).toBeVisible()
-  await expect(card).toContainText('/60')
-  await expect(card).toContainText('/500')
+  await expect(card).not.toContainText('/60')
+  await card.getByLabel('Note label').fill('x'.repeat(50))
+  await expect(card).toContainText('50/60')
+  await card.getByLabel('Note body').fill('x'.repeat(450))
+  await expect(card).toContainText('450/500')
   await card.getByLabel('Note label').fill('Release command')
   await card.getByLabel('Note body').fill('pnpm release 0.2.5')
   await card.getByRole('button', { name: 'Save note' }).click()
@@ -70,10 +72,15 @@ test('the human adds, edits and deletes a note on the Overview, and the empty st
 
   // Delete, and the empty state comes back after a reload too.
   await notes(page).getByRole('button', { name: 'Delete Release command' }).click()
-  await expect(notes(page)).toContainText('A note is one short fact the next session must not rediscover')
-  expect(await list(human, project.id)).toEqual([])
+  await expect(notes(page)).toContainText(
+    'A note is one short fact that every agent reads before working here',
+  )
+  // The board is asked once the time to undo it has passed (e2e/undo.spec.ts).
+  await expect.poll(() => list(human, project.id)).toEqual([])
   await page.reload()
-  await expect(notes(page)).toContainText('A note is one short fact the next session must not rediscover')
+  await expect(notes(page)).toContainText(
+    'A note is one short fact that every agent reads before working here',
+  )
 })
 
 test('the manage dialog lists every note and edits and deletes there; a pinned note comes first', async ({
@@ -103,7 +110,7 @@ test('the manage dialog lists every note and edits and deletes there; a pinned n
   // Delete one there: it leaves the dialog and the API.
   await dialog.getByRole('button', { name: 'Delete N5' }).click()
   await expect(dialog.getByRole('listitem').filter({ hasText: 'N5' })).toHaveCount(0)
-  expect((await list(human, project.id)).map((n) => n.label)).not.toContain('N5')
+  await expect.poll(async () => (await list(human, project.id)).map((n) => n.label)).not.toContain('N5')
 
   // Pin N4 from the card: it goes above every unpinned note, over the API and after a reload.
   await dialog.getByRole('button', { name: 'Close' }).click()
@@ -127,7 +134,7 @@ test('a first load that fails says so on the card instead of the empty state', a
   await page.goto(`/projects/${project.id}`)
   const card = notes(page)
   await expect(card).toContainText('the notes could not be read')
-  await expect(card).not.toContainText('A note is one short fact the next session must not rediscover')
+  await expect(card).not.toContainText('A note is one short fact that every agent reads before working here')
 })
 
 test('Notes is an Overview card the layout hides and moves like the others', async ({
@@ -170,4 +177,28 @@ test('Notes is an Overview card the layout hides and moves like the others', asy
   expect(titles.findIndex((t) => /^\s*Notes/.test(t))).toBeLessThan(
     titles.findIndex((t) => /^\s*Carrying over/.test(t)),
   )
+})
+
+test('a project with no software kind is told what a note is, with no developer examples', async ({
+  page,
+  human,
+}, info) => {
+  const { id } = await ok<{ id: number }>(
+    human.post('/api/projects', {
+      data: { name: `Notes of music ${info.workerIndex}.${Date.now()}`, kinds: ['music'] },
+    }),
+  )
+  try {
+    await page.goto(`/projects/${id}`)
+    const card = notes(page)
+    await expect(card).toContainText('A note is one short fact that every agent reads before working here')
+    await expect(card).not.toContainText('pnpm')
+    await expect(card).not.toContainText('Preview ports')
+    await card.getByRole('button', { name: 'Add note' }).click()
+    // The fields keep a hint that names them: they have no label of their own.
+    await expect(card.getByLabel('Note label')).toHaveAttribute('placeholder', 'Note label')
+    await expect(card.getByLabel('Note body')).toHaveAttribute('placeholder', 'Note body')
+  } finally {
+    await human.delete(`/api/projects/${id}`)
+  }
 })

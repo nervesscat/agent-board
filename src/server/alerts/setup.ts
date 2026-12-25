@@ -9,6 +9,7 @@ import { DAY_MS } from '#/lib/alerts'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
 import { AGENTS, repoClaudeDir, reviewSkillsInstall, sessionSkillInstall, skillInstall } from '#/lib/agents'
+import { hasGitSide } from '#/lib/kinds'
 import type { UpdatesState } from '#/lib/updates'
 import { addressFor, asBoardAddress } from '../boardAddress'
 import * as agents from '../agents'
@@ -246,7 +247,7 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
         {
           severity: 'warning',
           title: 'Skills were updated',
-          body: 'The skills installed on this machine are not the ones this board serves now. Agents follow the installed copy until it is updated.',
+          body: 'Agents follow the copy on this machine until you update it.',
           details: lines(details, 12),
           buttons: [
             { id: 'update', label: 'Update', kind: 'action', primary: true },
@@ -299,7 +300,7 @@ function repoSkillsOutdatedType(): AlertType {
           subject: String(repo.repoId),
           severity: 'warning',
           title: `Review skills in ${repo.repoName} were updated`,
-          body: `The copy in ${escapeMarkdown(repo.repoPath)}/.claude differs from the one this board serves. Agents working in the repo follow it.`,
+          body: 'Agents in this repo follow the old copy until it is updated.',
           details: lines(reviewFilesChanged(repo.files).map(escapeMarkdown)),
           buttons: [
             {
@@ -395,9 +396,8 @@ function boardUpdateType(edges: SetupEdges): AlertType {
           severity: 'info',
           title: `CrossBoard ${newest.version} is available`,
           body:
-            `This board runs ${state.installed}.${released} It does not run inside the desktop app, so it ` +
-            'does not update itself: update it where it runs (git pull on main in its checkout, then pnpm start; ' +
-            'or build the new release and restart its server).',
+            `This board runs ${state.installed}.${released} Update it where it runs: git pull on main, then ` +
+            'pnpm start. On a server, build the release and restart it.',
           buttons: [{ id: 'open', label: 'Open', kind: 'link', href: SETTINGS }],
         },
       ]
@@ -530,9 +530,9 @@ const tokenType: AlertType = {
         title: expired
           ? `The token for ${t.name} has expired`
           : `The token for ${t.name} expires in ${days} day${days === 1 ? '' : 's'}`,
-        body: `The token for ${escapeMarkdown(t.name)} ${expired ? 'expired' : 'expires'} on ${dayOf(t.expiresAt)}. ${
-          expired ? 'It no longer signs in' : 'After that it stops signing in'
-        } and its agent fails with an authentication error.`,
+        body: expired
+          ? `Since ${dayOf(t.expiresAt)} its agent cannot sign in.`
+          : `After ${dayOf(t.expiresAt)} its agent cannot sign in.`,
         buttons: [
           { id: 'generate', label: 'Generate new commands', kind: 'link', href: AGENTS_PAGE },
           { id: 'tokens', label: 'Open', kind: 'link', href: `${AGENTS_PAGE}#agent-tokens` },
@@ -639,7 +639,7 @@ function repoWithoutSkillsType(edges: SetupEdges): AlertType {
           subject: String(repo.repoId),
           severity: 'warning',
           title: `${repo.repoName} has no board skill`,
-          body: `Agents working in ${escapeMarkdown(repo.repoName)} will not know the board's rules.`,
+          body: "Agents working there do not know the board's rules.",
           buttons: [
             { id: 'copy', label: 'Copy install commands', kind: 'copy', text: install },
             { id: 'open', label: 'Open', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
@@ -685,6 +685,14 @@ export function toolFault(t: HostTool): { problem: string; fix: string } | null 
   return null
 }
 
+/** Whether any project has a git side: the tools serve nothing else (pull requests, branches, previews, cleanup). */
+const gitSideInUse = () =>
+  db
+    .select({ kinds: schema.projects.kinds })
+    .from(schema.projects)
+    .all()
+    .some((p) => hasGitSide(p.kinds))
+
 function hostToolType(edges: SetupEdges): AlertType {
   const faults = (result: HostTools | null) =>
     (result?.tools ?? []).flatMap((t) => {
@@ -701,7 +709,7 @@ function hostToolType(edges: SetupEdges): AlertType {
     description: 'git, node or pnpm is missing, does not run or is older than the board needs',
     scope: 'board',
     check: () =>
-      faults(edges.tools.last()).map(({ tool, problem, fix }) => ({
+      (gitSideInUse() ? faults(edges.tools.last()) : []).map(({ tool, problem, fix }) => ({
         subject: tool.name,
         // Optional tools only limit a feature; the others break previews or branch status.
         severity: tool.optional ? 'info' : 'problem',

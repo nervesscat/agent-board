@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import type { TicketFull } from '#/lib/api'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 const box = (page: Page) => page.getByRole('combobox', { name: 'Search the board' })
 const searchButton = (page: Page) => page.getByRole('button', { name: 'Search the board' })
@@ -43,6 +43,84 @@ test('Ctrl+F opens the palette, a ticket number finds its ticket, Enter opens it
   await page.keyboard.press('Escape')
   await expect(box(page)).toBeHidden()
   await expect(searchButton(page)).toBeFocused()
+})
+
+test('Ctrl+K opens it too, except in a text editor, where K is the editor’s own', async ({
+  page,
+  api,
+  project,
+}) => {
+  const ticket = await api.ticket({ title: 'Kiwi release checklist', status: 'in_progress' })
+  await page.goto(`/projects/${project.id}/features/${ticket.id}`)
+  await expect(page.getByRole('heading', { name: /Kiwi release checklist/ })).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await expect(box(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(box(page)).toBeHidden()
+
+  const editor = page.locator('[contenteditable="true"]').last()
+  await editor.click()
+  await page.keyboard.type('a word')
+  await page.keyboard.press('Control+k')
+  await expect(box(page)).toBeHidden()
+  await expect(page.getByRole('textbox', { name: 'Link to' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(editor).toBeFocused()
+  await expect(editor).toHaveText('a word')
+})
+
+test('Ctrl+F pressed again is the browser’s own search: it finds a word on a long page', async ({
+  page,
+  project,
+}) => {
+  // Whether each Ctrl+F was left to the browser, read once the page has had it.
+  await page.addInitScript(() => {
+    const left: boolean[] = []
+    Object.assign(window, { left })
+    document.addEventListener('DOMContentLoaded', () =>
+      window.addEventListener(
+        'keydown',
+        (e) => e.key === 'f' && e.ctrlKey && setTimeout(() => left.push(!e.defaultPrevented)),
+        true,
+      ),
+    )
+  })
+  await page.goto(`/projects/${project.id}/features`)
+  await expect(page.getByRole('heading', { name: 'Ongoing features' })).toBeVisible()
+  await page.keyboard.press('Control+f')
+  await expect(box(page)).toBeFocused()
+  await expect(page.getByRole('dialog', { name: 'Search the board' })).toContainText(
+    'Ctrl F again: find on this page',
+  )
+  await page.keyboard.press('Control+f')
+  await expect(box(page)).toBeHidden()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { left: boolean[] }).left))
+    .toEqual([false, true])
+  // And the next one is the board's again.
+  await page.keyboard.press('Control+f')
+  await expect(box(page)).toBeFocused()
+})
+
+test('on macOS the search is ⌘F or ⌘K, and says so', async ({ page, project }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'platform', { configurable: true, get: () => 'MacIntel' }),
+  )
+  await page.goto(`/projects/${project.id}/features`)
+  await expect(page.getByRole('heading', { name: 'Ongoing features' })).toBeVisible()
+  await expectTooltip(searchButton(page), 'Search the board (⌘F)')
+  await page.mouse.move(0, 0)
+  // There, Ctrl+K cuts the rest of a line in a field: it is left alone.
+  await page.keyboard.press('Control+k')
+  await expect(box(page)).toBeHidden()
+  await page.keyboard.press('Meta+k')
+  await expect(box(page)).toBeFocused()
+  // What F does next is said to whoever pressed it.
+  const dialog = page.getByRole('dialog', { name: 'Search the board' })
+  await expect(dialog).not.toContainText('find on this page')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Meta+f')
+  await expect(dialog).toContainText('⌘ F again: find on this page')
 })
 
 test('the palette finds a lane by its name and its number, and Enter opens the lane', async ({
@@ -159,6 +237,32 @@ test('pages, settings and actions are searchable, recents come back when the box
   await expect(page.getByRole('option')).toHaveCount(0)
 })
 
+test('the language is found by its own name in any language, the archive by its name, and a word finds nothing it is not in', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}/features`)
+  const options = page.getByRole('option')
+  await openPalette(page)
+  await box(page).fill('deutsch')
+  await expect(options).toHaveCount(1)
+  await expect(options).toContainText('Language')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/settings#language$/)
+  await expect(page.locator('#language')).toBeInViewport()
+
+  await page.goto(`/projects/${project.id}/features`)
+  await openPalette(page)
+  // "refund" is in none of the pages, letter by letter in several of their sentences.
+  await box(page).fill('refund')
+  await expect(page.getByText('No matches for “refund”.')).toBeVisible()
+  await box(page).fill('archive')
+  await expect(options.filter({ hasText: 'Archived' })).toHaveCount(1)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/view=archived/)
+  await expect(page.getByRole('tab', { name: 'Archived' })).toHaveAttribute('aria-selected', 'true')
+})
+
 test('a section the page does not draw with sign-in off is not offered', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/features`)
   await openPalette(page)
@@ -170,7 +274,7 @@ test('a section the page does not draw with sign-in off is not offered', async (
 
   // The rest of Settings is still there.
   await box(page).fill('settings')
-  await expect(page.getByRole('option').filter({ hasText: 'Board-wide preferences' })).toBeVisible()
+  await expect(page.getByRole('option', { name: 'Settings', exact: true })).toBeVisible()
 })
 
 test.describe('on a phone', () => {

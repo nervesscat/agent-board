@@ -20,8 +20,8 @@ const STATUSES = ['done', 'missing', 'upcoming', 'off'] as const
 
 /**
  * A month of the project's reports: each day (each week, for a weekly report) marked done, missing,
- * upcoming or off (not a workday, or before tracking began). A day opens on the page (`onDate`); the
- * month's missing count, and a jump to the nearest missing period, sit under it.
+ * upcoming or off (not a workday, or before tracking began). A day opens on the page (`onDate`); what the
+ * marks mean, with the month's counts, and a jump to the nearest missing period sit under it.
  */
 export function ReportCalendar({
   projectId,
@@ -102,7 +102,6 @@ export function ReportCalendar({
         onSelect={(d) => onDate(localDate(d))}
         month={new Date(`${month}T00:00:00`)}
         onMonthChange={(m) => setMonth(monthOf(localDate(m)))}
-        weekStartsOn={1}
         showOutsideDays={false}
         // A day still to come has nothing to open.
         disabled={{ after: new Date() }}
@@ -120,39 +119,25 @@ export function ReportCalendar({
         components={{ DayButton: StatusDay }}
         className="mx-auto p-0 [--cell-size:--spacing(9)]"
       />
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {list ? t('reportCalendar.counts', { done: counts.done, missing: counts.missing }) : '…'}
-        </p>
-        {/* On a wrapper: with nothing missing the button is disabled, and its tooltip says why. */}
-        <Tip
-          content={
-            nextMissing
-              ? t('reportCalendar.openMissing', { period: nextMissing })
-              : t('reportCalendar.nothingMissing')
-          }
-        >
-          <span className="inline-flex">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!nextMissing}
-              onClick={() => nextMissing && onDate(nextMissing)}
-            >
+      {/* What each mark means, with how many days of the month are done and missing. */}
+      <div className="mt-3 flex min-h-7 flex-wrap items-center justify-between gap-2">
+        <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-live="polite">
+          {STATUSES.map((s) => (
+            <li key={s} className="flex items-center gap-1">
+              <span aria-hidden className={cn('size-2 rounded-full', MARK[s])} />
+              {statusLabel(s, t)}
+              {list && (s === 'done' || s === 'missing') && <span className="tabular-nums">{counts[s]}</span>}
+            </li>
+          ))}
+        </ul>
+        {nextMissing && (
+          <Tip content={t('reportCalendar.openMissing', { period: nextMissing })}>
+            <Button type="button" variant="outline" size="sm" onClick={() => onDate(nextMissing)}>
               <SkipForward data-icon="inline-start" /> {t('reportCalendar.nextMissing')}
             </Button>
-          </span>
-        </Tip>
+          </Tip>
+        )}
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-hidden>
-        {STATUSES.map((s) => (
-          <li key={s} className="flex items-center gap-1">
-            <span className={cn('size-2 rounded-full', MARK[s])} />
-            {statusLabel(s, t)}
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }

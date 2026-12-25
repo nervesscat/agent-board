@@ -545,10 +545,6 @@ test('the Overview renders the last post, last heard and a pet’s wait note as 
     }),
   )
   await record(agent, project, t.id, { kind: 'span_start', phase: 'build' })
-  await record(agent, project, t.id, {
-    kind: 'heartbeat',
-    note: '**Last** [heard](https://example.com) note',
-  })
 
   const petTicket = await api.ticket({ title: 'Pet waits', status: 'in_progress' })
   await record(agent, project, petTicket.id, {
@@ -560,15 +556,20 @@ test('the Overview renders the last post, last heard and a pet’s wait note as 
   await page.goto(`/projects/${project.id}`)
   const inProgress = section(page, 'In progress')
   const row = inProgress.getByRole('listitem').filter({ hasText: 'Last post ticket' })
-  const heard = row.getByTestId('last-heard')
-  await expect(heard.locator('strong')).toHaveText('Last')
-  await expect(heard.locator('a')).toHaveAttribute('href', 'https://example.com')
-  await expectRendered(heard, 'Last heard')
-  await expectRendered(heard, 'Last heard note')
-  const post = row.locator('p').filter({ hasText: 'Last post update' })
-  await expect(post.locator('strong')).toHaveText('Last')
-  await expect(post.locator('a')).toHaveAttribute('href', 'https://example.com')
-  await expectRendered(post, 'Last post update')
+  // One text per row, the newest thing said on the ticket: the post, then the agent's note once it comes after it.
+  const said = row.getByTestId('last-said')
+  await expect(said.locator('strong')).toHaveText('Last')
+  await expect(said.locator('a')).toHaveAttribute('href', 'https://example.com')
+  await expectRendered(said, 'Last post update')
+  await record(agent, project, t.id, {
+    kind: 'heartbeat',
+    note: '**Last** [heard](https://example.com) note',
+  })
+  await page.reload()
+  await expect(said).toHaveCount(1)
+  await expect(said.locator('strong')).toHaveText('Last')
+  await expect(said.locator('a')).toHaveAttribute('href', 'https://example.com')
+  await expectRendered(said, 'Last heard note')
 
   const pet = section(page, 'Agents at work')
     .getByTestId('agent-pet')

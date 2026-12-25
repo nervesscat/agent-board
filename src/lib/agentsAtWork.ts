@@ -1,7 +1,7 @@
 import { shared } from '#/i18n'
 import type { LiveWorkPayload } from '#/lib/api'
 import { escapeMarkdown } from '#/lib/markdownPlain'
-import { gerund } from '#/lib/workStatus'
+import { gerund, workDuration } from '#/lib/workStatus'
 
 /**
  * The Overview's Agents at work card, as data: one character per agent on a ticket, from the live
@@ -17,7 +17,7 @@ export interface Pet {
   key: string
   ticketId: number
   title: string
-  /** "#12 Short title", cut at `TITLE_LIMIT` characters (the number is never cut). */
+  /** "#12 The title", whole: the page cuts it at the room there is. */
   short: string
   /** The agent's name; null when the board knows none. */
   agent: string | null
@@ -26,9 +26,11 @@ export interface Pet {
   state: PetState
   /** What it is doing: "Building", "Reviewing round 2", "Waiting: human", "Building, quiet". */
   phase: string
-  /** When it was last heard. */
+  /** What the card says beside the name: the phase, or how long a sleeping one has been quiet ("Quiet 2h"). */
+  doing: string
+  /** When it was last heard, or when the ticket's work began while it has not been. */
   at: string
-  /** "last heard 3 min ago". */
+  /** "last heard 3 min ago", "not heard from yet". */
   since: string
   /** The whole line, for a screen reader and the tooltip. */
   label: string
@@ -42,15 +44,11 @@ export interface Pets {
   live: number
 }
 
-export const TITLE_LIMIT = 28
 export const MAX_PETS = 24
 
 const RANK: Record<PetState, number> = { waiting: 0, working: 1, asleep: 2 }
 
 type Live = LiveWorkPayload['liveNow'][number] | LiveWorkPayload['recentlyActive'][number]
-
-const cut = (title: string) =>
-  title.length > TITLE_LIMIT ? `${title.slice(0, TITLE_LIMIT - 1).trimEnd()}…` : title
 
 /** "just now", "3 min ago", "2 h ago", "4 d ago": the time from `iso` to `now`, in the language shown. */
 export function heardAgo(iso: string, now: number): string {
@@ -94,16 +92,22 @@ export function petsOf(
             ? [phaseLabel(e.phase, e.round), shared.t('agentsAtWork.quiet')].filter(Boolean).join(', ')
             : phaseLabel(e.phase, e.round) || shared.t('workStatus.verb.work')
     for (const agent of e.agents.length ? e.agents : [null]) {
-      const since = shared.t('agentsAtWork.lastHeard', { time: heardAgo(e.lastHeardAt, now) })
+      const since = e.heard
+        ? shared.t('agentsAtWork.lastHeard', { time: heardAgo(e.lastHeardAt, now) })
+        : shared.t('agentsAtWork.notHeard')
       add({
         key: `${e.ticketId}:${agent ?? ''}`,
         ticketId: e.ticketId,
         title: e.title,
-        short: `#${e.ticketId} ${cut(e.title)}`,
+        short: `#${e.ticketId} ${e.title}`,
         agent,
         size: 'normal',
         state,
         phase,
+        doing:
+          state === 'asleep'
+            ? shared.t('workStatus.line.quiet', { duration: workDuration(now - Date.parse(e.lastHeardAt)) })
+            : phase,
         at: e.lastHeardAt,
         since,
         label: shared.t(agent ? 'agentsAtWork.labelAgent' : 'agentsAtWork.label', {

@@ -427,7 +427,7 @@ test('the ticket instructions have attach in the editor toolbar while editing, a
   await page.goto(`/projects/${t.projectId}/features/${t.id}`)
   const instructions = page.getByRole('region', { name: 'Instructions' })
   const attach = instructions.getByRole('button', { name: /attach/i })
-  const listed = (name: string) => instructions.getByRole('listitem').filter({ hasText: name })
+  const listed = (name: string) => instructions.getByRole('button', { name: `Remove ${name}`, exact: true })
   const attached = async () => (await api.getTicket(t.id)).attachments.map((a) => a.name)
 
   // Not editing: no editor, and attach in the header attaches to the ticket at once.
@@ -482,9 +482,10 @@ test('the ticket instructions have attach in the editor toolbar while editing, a
   await expect(editor).toHaveText('Old instructions. More.')
   expect((await api.getTicket(t.id)).body).toBe('Old instructions.')
 
-  // Cancel drops the edit and keeps the file.
+  // Cancel drops the edit, once asked, and keeps the file.
   await instructions.getByRole('button', { name: 'Cancel' }).click()
-  await expect(editor).toBeHidden()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Discard' }).click()
+  await expect(editor).toHaveCount(0)
   await expect(listed('from-toolbar.png')).toBeVisible()
   await expect(attach).toHaveCount(1)
   const saved = await api.getTicket(t.id)

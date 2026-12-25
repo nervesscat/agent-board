@@ -14,15 +14,22 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 
+import { BackClosesWindows } from '#/components/BackClosesWindows'
 import { CrossBoardMark } from '#/components/CrossBoardMark'
 import { CommandPalette } from '#/components/CommandPalette'
+import { ConnectionNotice } from '#/components/ConnectionNotice'
+import { UnsavedGuard } from '#/components/DiscardChanges'
 import { Gallery } from '#/components/Gallery'
 import { GettingStartedEntry, GettingStartedMenuItem } from '#/components/GettingStarted'
 import { HostToolsBanner } from '#/components/HostToolsBanner'
+import { NotFound } from '#/components/NotFound'
 import { NotificationCenter } from '#/components/NotificationCenter'
+import { PageError } from '#/components/PageError'
+import { PageTitle } from '#/components/PageTitle'
 import { PreviewWindows } from '#/components/PreviewWindow'
 import { ProjectSwitcher } from '#/components/ProjectSwitcher'
 import { ReportDueBanner } from '#/components/ReportDueBanner'
+import { StrayDrops } from '#/components/StrayDrops'
 import { UpdateCard } from '#/components/UpdateCard'
 import { UpdateBadge } from '#/components/Updates'
 import { Badge } from '#/components/ui/badge'
@@ -34,6 +41,7 @@ import { useLanguageOf } from '#/i18n/react'
 import { LanguageSync } from '#/i18n/LanguageSync'
 import { get, type Me } from '#/lib/api'
 import { LOOK_BOOT } from '#/lib/look'
+import { focusOnce } from '#/lib/focusOnce'
 import { usePageArrive } from '#/lib/motion'
 import { KEY_ENTRIES } from '#/lib/reveal'
 import { followTheme } from '#/lib/theme'
@@ -68,11 +76,20 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   }),
   shellComponent: RootDocument,
   component: App,
+  notFoundComponent: () => <NotFound what="page" />,
+  // The top bar itself broke: there is nothing around it to stand in.
+  errorComponent: (props) => (
+    <main className="mx-auto max-w-7xl p-4">
+      <PageError {...props} alone />
+    </main>
+  ),
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   // The page's own language, which follows the choice at once (the shell is above the provider).
   const language = useLanguageOf(Route.useRouteContext().i18n)
+  // The app has the page: the bar that stood for it since the first paint goes (src/styles.css, first-paint).
+  useEffect(() => document.documentElement.setAttribute('data-ready', ''), [])
   return (
     <html lang={language} suppressHydrationWarning>
       <head>
@@ -134,20 +151,23 @@ function Board() {
   return (
     <TooltipProvider delay={TOOLTIP_DELAY}>
       <LanguageSync />
+      <PageTitle />
+      <SkipLink />
       {/* Opaque and padded for the phone's safe area: this bar is what paints the strip behind the status
           bar (viewport-fit=cover above), so a translucent bar would let the page's canvas show through. */}
       <header className="sticky top-0 z-20 border-b bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
         {/* gap-2 under sm: at 360 px the lockup, the test mode badge, the switcher, the search button
             and the Pages menu fit only with the tighter gap. */}
-        <nav className="mx-auto flex h-12 max-w-7xl items-center gap-2 px-4 text-sm sm:gap-5">
+        <nav className="group/bar mx-auto flex h-12 max-w-7xl items-center gap-2 px-4 text-sm sm:gap-5">
           <Tip content={t('shell.home')}>
             <Link to="/" className="flex shrink-0 items-center gap-2">
               <CrossBoardMark className="size-[22px] shrink-0" />
               {/* Below 390 px the wordmark leaves the row (the mark alone links home, its name kept
-                  for screen readers): with the test mode badge, the switcher, the search button, the
-                  notifications and the Pages menu, the row would otherwise push the page wider than
-                  the screen at 360 and 375 px. */}
-              <span className="font-brand text-[17px] leading-none font-bold tracking-[-0.035em] whitespace-nowrap max-[389px]:sr-only">
+                  for screen readers): with the switcher, the search button, the notifications and the
+                  Pages menu, the row would otherwise push the page wider than the screen at 360 and
+                  375 px. With a badge in the row it does so on every phone: the room is the project's
+                  name's, which would be cut to nothing. */}
+              <span className="font-brand text-[17px] leading-none font-bold tracking-[-0.035em] whitespace-nowrap max-[389px]:sr-only max-sm:group-has-[[data-bar-badge]]/bar:sr-only">
                 CrossBoard
               </span>
             </Link>
@@ -194,10 +214,34 @@ function Board() {
         </Fragment>
       </main>
       <UpdateCard />
+      <ConnectionNotice />
       <Gallery />
       <PreviewWindows />
+      <UnsavedGuard />
+      <BackClosesWindows />
+      <StrayDrops />
       <Toaster />
     </TooltipProvider>
+  )
+}
+
+/**
+ * The first stop of Tab on every page: over the top bar and the project's menu, some twenty stops, to the page's own
+ * heading. It is seen only while it has the focus.
+ */
+function SkipLink() {
+  const { t } = useTranslation()
+  return (
+    <button
+      type="button"
+      className="sr-only rounded-lg bg-primary text-sm font-medium text-primary-foreground outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:px-2.5 focus-visible:py-1.5 focus-visible:ring-3 focus-visible:ring-ring/50"
+      onClick={() => {
+        const heading = document.querySelector<HTMLElement>('main h1') ?? document.querySelector('main')
+        if (heading) focusOnce(heading)
+      }}
+    >
+      {t('shell.skip')}
+    </button>
   )
 }
 
@@ -210,7 +254,7 @@ function AuthOffBadge() {
   if (!hydrated || !me?.authOff) return null
   return (
     <Tip content={t('shell.authOffTip', { env: me.boardEnv, actor: me.actor })}>
-      <Badge variant="destructive" className="shrink-0 uppercase">
+      <Badge data-bar-badge="" variant="destructive" className="shrink-0 uppercase">
         {me.boardEnv === 'test' ? t('shell.testMode') : t('shell.authOff')}
       </Badge>
     </Tip>

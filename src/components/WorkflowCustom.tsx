@@ -13,12 +13,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { InfoTip } from '#/components/InfoTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -136,7 +136,6 @@ export function NewWorkflowDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('workflowCustom.new')}</DialogTitle>
-          <DialogDescription>{t('workflowCustom.newDescription')}</DialogDescription>
         </DialogHeader>
         <NameForm
           initial=""
@@ -148,7 +147,14 @@ export function NewWorkflowDialog({
           }}
         >
           <div className="grid gap-1.5">
-            <Label htmlFor="workflow-from">{t('workflowCustom.startFrom')}</Label>
+            <div className="flex items-center gap-1">
+              <Label htmlFor="workflow-from">{t('workflowCustom.startFrom')}</Label>
+              <InfoTip
+                label={t('infoTip.about', { name: t('workflowCustom.startFrom') })}
+                text={t('workflowCustom.newDescription')}
+                className="-my-1.5"
+              />
+            </div>
             <Select value={source} items={items} onValueChange={(v) => v && setSource(v)}>
               <SelectTrigger id="workflow-from" className="w-full">
                 <SelectValue />
@@ -186,7 +192,6 @@ export function RenameWorkflowDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('workflowCustom.renameTitle')}</DialogTitle>
-          <DialogDescription>{t('workflowCustom.renameDescription')}</DialogDescription>
         </DialogHeader>
         <NameForm
           // A fresh form each time it opens: nothing typed before stays.

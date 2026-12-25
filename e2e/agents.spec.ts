@@ -18,7 +18,7 @@ import { goldenRulesSkillInstall } from '#/lib/agents'
 import { AGENT_CLIENTS } from '#/lib/constants'
 import { inDatabase } from './db'
 import { e2eEnv } from './env'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /** The setup mode switch on the page (Automatic is the default): its name in English. */
 const MODE = 'Setup mode: automatic or command'
@@ -34,6 +34,12 @@ async function command(page: Page) {
   await expect(mode).toBeVisible()
   if ((await mode.getAttribute('aria-checked')) !== 'true') await mode.click()
   await expect(mode).toHaveAttribute('aria-checked', 'true')
+}
+
+/** The files an install wrote, folded under its answer: opened, then listed. */
+async function installedFiles(answer: Locator) {
+  await answer.getByText(/^Installed files · \d+$/).click()
+  return answer.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
 }
 
 test('the shell picked for the install lines is kept in the URL, remembered, and shared by the page', async ({
@@ -100,7 +106,7 @@ test('the agent token is made by the first copy of its MCP line, under the name 
   })
   const shown = (text: string) => page.getByText(text, { exact: true })
   const tokens = page.getByRole('list', { name: 'Agent tokens' })
-  const name = page.getByLabel('Agent name')
+  const name = page.getByLabel('Agent name', { exact: true })
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
 
   await page.goto('/agents?shell=bash')
@@ -110,9 +116,10 @@ test('the agent token is made by the first copy of its MCP line, under the name 
   expect(mints).toHaveLength(0)
   await expect(page.getByRole('button', { name: 'Generate commands' })).toHaveCount(0)
   await expect(name).toHaveValue(RANDOM_NAME)
-  await expect(page.getByText('The name is the agent')).toContainText('1 year')
-  await expect(page.getByText('The name is the agent')).toContainText('shown only once')
-  await expect(page.getByText('The name is the agent')).toContainText('orchestrator')
+  await expectTooltip(
+    page.getByRole('button', { name: 'About Agent name' }),
+    /^It is an orchestrator by default, .*signs in for 1 year, unless revoked, and is shown only once\.$/,
+  )
   await expect(page.locator('main')).not.toContainText(/gate_|gate token|passkey gate/i)
 
   const names: string[] = []
@@ -162,10 +169,10 @@ test('the agent token is made by the first copy of its MCP line, under the name 
   expect(renamed.name).toBe('review-bot')
   await expect.poll(clipboard).toBe(mcpSetup('opencode', boardUrl, renamed.token).text)
   const row = tokens.getByRole('listitem').filter({ hasText: 'review-bot' })
-  await expect(row).toContainText('expires')
+  await expectTooltip(row.getByText('never used'), /^made just now · never used · expires .+/)
   await expect(tokens).not.toContainText(renamed.token)
   // A name no agent can go by is not sent: the copy says why and makes nothing.
-  await name.fill('two words')
+  await name.fill('two/words')
   await copyStep1(page).click()
   await expect(page.getByText('Name the agent first')).toBeVisible()
   expect(mints).toHaveLength(names.length + 1)
@@ -206,7 +213,10 @@ test('the session skill installs from its own line in section 2, which keeps one
     .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
   // One shell picker for the section, as before, and the session skill's line beside the board skill's.
   await expect(install.getByRole('tab')).toHaveCount(2)
-  await expect(install.getByText('/session', { exact: true })).toBeVisible()
+  // Each of the two says over its line what it installs, and has an icon of its own that says more.
+  await expect(install.getByText('/session', { exact: true }).first()).toBeVisible()
+  for (const name of ['/session', '/golden-rules'])
+    await expect(install.getByRole('button', { name: `About ${name}`, exact: true })).toBeVisible()
   const blocks = install.locator('div.space-y-1').filter({ has: page.locator('pre') })
   // The board skill's line, the session skill's and the golden rules skill's.
   await expect(blocks).toHaveCount(3)
@@ -258,14 +268,14 @@ test("a token that answers after the page moved to another CLI never fills that 
   await page.goto('/agents?shell=bash')
   await command(page)
   await page.getByRole('tab', { name: AGENTS.claude.label }).click()
-  await expect(page.getByLabel('Agent name')).toHaveValue(RANDOM_NAME)
+  await expect(page.getByLabel('Agent name', { exact: true })).toHaveValue(RANDOM_NAME)
   const answered = page.waitForResponse(
     (r) => new URL(r.url()).pathname === '/api/agent-tokens' && r.request().method() === 'POST',
   )
   await copyStep1(page).click()
   await atBoard
   await page.getByRole('tab', { name: AGENTS.codex.label }).click()
-  await expect(page.getByLabel('Agent name')).toHaveValue(RANDOM_NAME)
+  await expect(page.getByLabel('Agent name', { exact: true })).toHaveValue(RANDOM_NAME)
   release()
   const made = (await (await answered).json()) as { name: string; token: string }
 
@@ -463,11 +473,9 @@ test('the golden rules skill installs from its own line in section 2 for each CL
     .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
   // Still one shell picker for the section, and the new line right after the session skill's.
   await expect(install.getByRole('tab')).toHaveCount(2)
-  await expect(install.getByText('/golden-rules', { exact: true })).toBeVisible()
+  await expect(install.getByText('/golden-rules', { exact: true }).first()).toBeVisible()
   await expect(
-    install.getByText(
-      'the rules agents follow when they build or review anything a person sees or uses. Install skill writes it too.',
-    ),
+    install.getByText('the rules agents follow when they build or review anything a person sees or uses.'),
   ).toBeVisible()
   const blocks = install.locator('div.space-y-1').filter({ has: page.locator('pre') })
   await expect(blocks).toHaveCount(3)
@@ -508,12 +516,8 @@ test('the golden rules skill installs from its own line in section 2 for each CL
     }
   }
 
-  // The review skills, below, say they carry it and name its file among those they install.
+  // The review skills, below, name its file among those they install.
   const review = page.locator('section#review-skills')
-  await expect(
-    review.getByText('the rules they build and review interfaces by.', { exact: false }),
-  ).toBeVisible()
-  await expect(review.getByText('/golden-rules', { exact: true })).toBeVisible()
   const paths = await ok<string[]>(human.get('/api/agent-setup/review-skills?list'))
   expect(paths).toContain('skills/golden-rules/SKILL.md')
   await review.getByText(`${paths.length} files it installs`, { exact: true }).click()
@@ -696,7 +700,6 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     await expect(here).toContainText(
       'The copy in the folder CLAUDE_HOME names on the machine the board runs on',
     )
-    await expect(here).not.toContainText('The line above brings it up to date')
     await expect(page.getByText(reviewSkillsInstall('bash', boardUrl, ''), { exact: true })).toBeVisible()
 
     // Opened: the files that are not current and the line that installs into the folder checked.
@@ -733,9 +736,6 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     await expect(entry.getByText('Not installed', { exact: true })).toBeVisible()
     await expect(entry).not.toContainText('in the repo')
     await expect(entry).not.toContainText('Uses the ~/.claude install')
-    await expect(
-      entry.getByText('The review skills are not installed here yet: this line installs them.'),
-    ).toBeVisible()
     await expect(entry.getByRole('button')).toHaveCount(1)
     expect(fs.existsSync(claude)).toBe(false)
     await runShownLine(page, entry)
@@ -788,8 +788,8 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     const { token } = await copyInstallLine(page, drifted)
     await expect(line('powershell', token)).toBeVisible()
     await expect(
-      page.getByText(/replacing files of the same name and keeping the rest/),
-      'the list says what the line does',
+      drifted.getByText('Files of the same name are replaced.'),
+      'the line says what it overwrites',
     ).toBeVisible()
 
     // What the line does: the bundle extracted into the repo's .claude. Checked again, it is up to date
@@ -1205,7 +1205,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
       const step2 = page
         .locator('section')
         .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
-      await expect(step2).toContainText('Install skill writes it too.')
+      await expect(step2).toContainText('/golden-rules')
       const answered = page.waitForResponse(
         (r) =>
           new URL(r.url()).pathname === '/api/agent-setup/skill/install' && r.request().method() === 'POST',
@@ -1222,13 +1222,12 @@ test.describe('the review skills on the Connect an agent page: the copy it track
         { path: rules, action: 'created' },
       ])
       const card = step2.getByRole('status', { name: 'Installed the board skill' })
-      const listed = card.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
+      const listed = await installedFiles(card)
       await expect(listed).toHaveCount(2)
       await expect(listed.nth(0)).toContainText(file)
       await expect(listed.nth(0)).toContainText('created')
       await expect(listed.nth(1)).toContainText(rules)
       await expect(listed.nth(1)).toContainText('created')
-      await expect(card.locator('time')).toHaveAttribute('datetime', made.at)
       expect(fs.readFileSync(file, 'utf8')).toBe(served)
       expect(fs.readFileSync(rules, 'utf8')).toBe(servedRules)
       // The copy line stays beside it, for another machine, and the button reads Update skill now.
@@ -1261,8 +1260,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     const made = (await (await answered).json()) as { at: string; files: { path: string; action: string }[] }
     expect(made.files.map((f) => f.path)).toEqual(paths.map((p) => path.join(claudeHome, ...p.split('/'))))
     const card = step3.getByRole('status', { name: 'Installed the review skills' })
-    await expect(card.getByRole('listitem')).toHaveCount(paths.length)
-    await expect(card.locator('time')).toHaveAttribute('datetime', made.at)
+    await expect(await installedFiles(card)).toHaveCount(paths.length)
     for (const p of paths)
       expect(fs.readFileSync(path.join(claudeHome, ...p.split('/')), 'utf8'), p).toBe(served[p])
     // The status read again after the install turns the button into Update skill.
@@ -1313,7 +1311,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     }
   })
 
-  test("a project's Team page keeps the cycle and the default agents, and sends to Connect for the skills", async ({
+  test("a project's Team page offers the default agents while any is missing, and says where their skills install", async ({
     page,
     project,
   }) => {
@@ -1322,16 +1320,32 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     await page.goto(`/projects/${project.id}/agents`)
     await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible()
     const cycle = page.getByRole('region', { name: 'Default agents' })
-    await expect(cycle).toContainText('The build and review cycle:')
+    await expectTooltip(
+      cycle.getByRole('button', { name: 'About Default agents' }),
+      /^They write the spec, build the change, .*install on Connect an agent\.$/,
+    )
     // No install surface of its own: no name field, no token, no install line, no Track toggle.
-    await expect(page.getByLabel('Agent name')).toHaveCount(0)
+    await expect(page.getByLabel('Agent name', { exact: true })).toHaveCount(0)
     await expect(page.getByRole('tablist', { name: 'Track' })).toHaveCount(0)
     await expect(page.getByText(/mkdir -p|Join-Path/)).toHaveCount(0)
-    await expect(cycle.getByRole('link', { name: 'Connect an agent' })).toHaveAttribute('href', '/agents')
-    // The cycle's agents still add from here.
+    // The cycle's agents still add from here; with nothing left to add, the offer is gone.
     await cycle.getByRole('button', { name: 'Add the default agents' }).click()
-    await expect(cycle.getByText('All added')).toBeVisible()
-    await expect(page.getByText('@spec')).toBeVisible()
+    const spec = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Remove spec' }) })
+    await expect(spec).toBeVisible()
+    await expect(cycle).toHaveCount(0)
+    // An agent is its name; what it works by opens under it, its instructions first.
+    const name = spec.getByRole('button', { name: 'spec', exact: true })
+    await expect(name).toHaveAttribute('aria-expanded', 'false')
+    await expect(spec.getByRole('tab')).toHaveCount(0)
+    await name.click()
+    await expect(spec.getByRole('tabpanel', { name: 'Instructions' })).toBeVisible()
+    await spec.getByRole('tab', { name: 'When to delegate' }).click()
+    await expect(spec.getByRole('tabpanel', { name: 'When to delegate' })).toBeVisible()
+    await expect(spec.getByRole('tabpanel')).toHaveCount(1)
+    await name.click()
+    await expect(spec.getByRole('tab')).toHaveCount(0)
+    // Nothing was handed off yet: there are no figures to show.
+    await expect(page.getByTestId('send-back-stats')).toHaveCount(0)
     expect(errors).toEqual([])
   })
 
@@ -1449,7 +1463,7 @@ test('Automatic installs the board skill, the session skill and the review skill
   await install.click()
   const result = page.getByRole('status', { name: 'Installed the skills' })
   await expect(result).toBeVisible()
-  const files = result.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
+  const files = await installedFiles(result)
   await expect(files.nth(0)).toContainText('/skills/board/SKILL.md')
   await expect(files.nth(1)).toContainText('/skills/session/SKILL.md')
   await expect(files.filter({ hasText: '/skills/feature-review/SKILL.md' })).toHaveCount(1)
@@ -1508,6 +1522,8 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     opencode: path.join(home, '.config', 'opencode', 'skills', 'board', 'SKILL.md'),
   } as const
 
+  // Once connected, the icon beside it says which file it is in.
+  const where = page.getByRole('button', { name: 'About 1. Connect the MCP server' })
   await page.goto('/agents?shell=bash')
   await expect(page.getByRole('heading', { name: 'Connect an agent' })).toBeVisible()
   for (const client of AGENT_CLIENTS) {
@@ -1515,9 +1531,7 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     await page.getByRole('tab', { name: label }).click()
     // Automatic: no line to copy for this CLI, and its state read on the page before anything is pressed.
     await expect(page.getByText(/^(claude mcp add|mkdir -p|\[mcp_servers\.board\])/)).toHaveCount(0)
-    await expect(
-      page.getByText('Not connected yet. Press Connect to set it up on this machine.'),
-    ).toBeVisible()
+    await expect(page.getByText('Not connected yet.')).toBeVisible()
 
     await page.getByRole('button', { name: 'Connect', exact: true }).click()
     const connected = page.getByRole('status', { name: 'Connected the MCP server' })
@@ -1525,7 +1539,7 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     await expect(connected).toContainText(`Start a new ${label} session to load it.`)
     if (client !== 'claude') {
       // The file the entry went into is named, and it holds the board's entry with a token of its own.
-      await expect(connected).toContainText(configs[client])
+      await expectTooltip(where, `Connected: the board's MCP server is in ${configs[client]}.`)
       const text = fs.readFileSync(configs[client], 'utf8')
       expect(text).toContain(boardUrl + '/api/mcp')
       expect(text).toMatch(/Bearer [A-Za-z0-9_-]{20,}/)
@@ -1537,7 +1551,7 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     await install.click()
     const result = page.getByRole('status', { name: 'Installed the skills' })
     await expect(result).toBeVisible()
-    const files = result.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
+    const files = await installedFiles(result)
     await expect(files.filter({ hasText: boardSkill[client] })).toHaveCount(1)
     await expect(
       files.filter({
@@ -1554,7 +1568,8 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     await page.reload()
     await page.getByRole('tab', { name: label }).click()
     await expect(page.getByRole('button', { name: 'Update skill' })).toBeVisible()
-    if (client !== 'claude') await expect(page.getByText(configs[client]).first()).toBeVisible()
+    if (client !== 'claude')
+      await expectTooltip(where, `Connected: the board's MCP server is in ${configs[client]}.`)
     if (client === 'opencode') {
       // Its multilevel delegation is off until the page turns it on: one press, no file to edit.
       await expect(

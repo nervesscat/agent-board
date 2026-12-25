@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test'
 
 import { startedAt, yesterdayNoon } from './db'
-import { expect, ok, section, seedProject, test } from './fixtures'
+import { expect, expectTooltip, ok, section, seedProject, test } from './fixtures'
 
 test('Home and Overview sum up the work: what needs you, in progress, done today, lost contact, carrying over', async ({
   page,
@@ -30,7 +30,8 @@ test('Home and Overview sum up the work: what needs you, in progress, done today
       data: { parentType: 'ticket', parentId: today.id, body: 'Should the parser keep comments?' },
     }),
   )
-  // Another project's work, which this project's Overview leaves out.
+  // A project with nothing in it, and another's work, which this project's Overview leaves out.
+  const quiet = await seedProject(human, `Quiet project ${project.id}`)
   const other = await seedProject(human, `Second project ${project.id}`)
   await ok(
     human.post(`/api/projects/${other.id}/tickets`, { data: { title: 'Elsewhere', status: 'in_progress' } }),
@@ -55,10 +56,10 @@ test('Home and Overview sum up the work: what needs you, in progress, done today
   const inProgress = section(page, 'In progress')
   await expect(link(inProgress, today)).toBeVisible()
   await expect(link(inProgress, yesterday)).toBeVisible()
-  // Blocked on its decision, it is still in progress, marked as blocked.
+  // Blocked on its decision, it is still in progress, marked with what it waits for.
   await expect(link(inProgress, asking)).toBeVisible()
   await expect(inProgress.getByRole('listitem').filter({ hasText: 'Pick a storage' })).toContainText(
-    'Blocked',
+    'decision needed',
   )
   // In review waits on the human: it is under Needs you, not here.
   await expect(link(inProgress, review)).toHaveCount(0)
@@ -78,7 +79,8 @@ test('Home and Overview sum up the work: what needs you, in progress, done today
   await expect(link(carrying, yesterday)).toHaveCount(0)
   await expect(link(carrying, today)).toHaveCount(0)
   const carried = carrying.getByRole('listitem').filter({ hasText: 'Ready for a look' })
-  await expect(carried).toContainText('1 day in progress')
+  // How old the work is stands behind its state, with the rest of it.
+  await expectTooltip(carried.getByTestId('work-line'), /^Your turn · waiting .+\nWork on it started .+$/)
 
   // Once the human answers, it no longer waits on them.
   await ok(human.post('/api/comments', { data: { parentType: 'ticket', parentId: today.id, body: 'Yes.' } }))
@@ -114,8 +116,19 @@ test('Home and Overview sum up the work: what needs you, in progress, done today
   const mine = block(project.name)
   await expect(link(section(mine, 'In progress'), yesterday)).toBeVisible()
   await expect(link(section(mine, 'Done today'), shipped)).toBeVisible()
-  await expect(mine).toContainText('2 waiting on you · 3 in progress · 1 done today')
+  for (const [card, count] of [
+    ['Needs you', 2],
+    ['In progress', 3],
+    ['Done today', 1],
+  ] as const)
+    await expect(section(mine, card)).toContainText(new RegExp(`${card}\\s*${count}(?!\\d)`))
   await expect(mine.getByText('Elsewhere')).toHaveCount(0)
+  // Among every project a card stands only where it has something in it: nobody lost contact, so nothing says so, and
+  // a project where nothing goes on is its name and one line.
+  await expect(section(mine, 'Carrying over')).toBeVisible()
+  await expect(section(mine, 'Lost contact')).toHaveCount(0)
+  await expect(section(mine, 'Notes')).toHaveCount(0)
+  await expect(block(quiet.name)).toHaveText(`${quiet.name}Nothing waiting on you.`)
   await expect(
     section(block(other.name), 'In progress').getByRole('link', { name: /Elsewhere/ }),
   ).toBeVisible()

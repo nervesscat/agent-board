@@ -451,7 +451,7 @@ test('a ticket from the New ticket dialog starts with the project phases, the ty
   // On its page: Implementation with the typed tasks nested, then the hand-off's phases; 0 of 9.
   await page.goto(`/projects/${project.id}/features/${row!.id}`)
   const card = page.getByRole('region', { name: 'Tasks' })
-  await expect(card).toContainText('0/9 · 0%')
+  await expect(card).toContainText('0/9')
   await expect(
     card.getByRole('list', { name: 'Subtasks of Implementation' }).getByRole('listitem'),
   ).toHaveText(['Reproduce it', 'Fix it'])

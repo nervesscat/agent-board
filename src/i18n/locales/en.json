@@ -43,6 +43,7 @@
   },
   "shell": {
     "home": "Home",
+    "skip": "Skip to content",
     "pages": "Pages",
     "connect": "Connect",
     "settings": "Settings",
@@ -82,36 +83,24 @@
       },
       "previews": {
         "title": "Previews",
-        "text": "How many previews the board builds and runs at once, in every project (1 to 32). Each is a whole board with its own copy of the data; a start beyond the limit is refused. A project's Previews page shows how many are in use."
+        "text": "How many previews the board builds and runs at once, in every project (1 to 32)."
       },
       "theme": {
         "title": "Theme",
-        "text": "Follows your system by default. The choice is kept in this browser, not on the board.",
         "system": "System",
         "light": "Light",
         "dark": "Dark"
       },
       "look": {
         "title": "Look",
-        "text": "The board in one of its looks. The default is the board as it always was; a look changes its colours, type and motion everywhere on this browser. The choice is kept in this browser, not on the board.",
         "default": "Default",
-        "defaultText": "The board as it is by default.",
-        "current": "Current",
         "colour": "Primary colour",
-        "colourDefault": "The look’s own colour",
         "colourReset": "Use the look’s colour",
-        "colourText": "Buttons, badges and the marks of the board take this colour in every look that has a primary colour. The default look takes it as well.",
-        "sample": {
-          "todo": "To do",
-          "progress": "In progress",
-          "ticket": "Ticket title",
-          "badge": "Badge",
-          "button": "Button"
-        }
+        "sample": "Ticket title"
       },
       "language": {
         "title": "Language",
-        "text": "The language of the whole interface, dates and numbers included. It is kept on the board, so it follows you to every device you sign in from. What people and agents write stays as it was written.",
+        "text": "It is kept on the board, so it follows you to every device you sign in from. What people and agents write stays as it was written.",
         "search": "Search languages",
         "none": "No language matches",
         "failed": "Could not load that language. Reload the page and try again."
@@ -129,7 +118,6 @@
     "turnOff": "Turn off",
     "checkAgain": "Check again",
     "title": "Connect an agent",
-    "intro": "Connect a CLI: the board makes its token when you press Connect or copy one of its commands, and the skill installs on this machine with a button (or with the line, on another machine). The default CLI is set in <goto>Settings</goto>.",
     "step1": {
       "title": "1. Connect the MCP server",
       "command": "Run once in a terminal; it registers the server for every repo.",
@@ -145,8 +133,8 @@
       "skillCopied": "SKILL.md copied",
       "copySkill": "Copy SKILL.md",
       "previewSkill": "Preview SKILL.md",
-      "session": "Also installs <code>/session</code>, the skill that opens a session with the board: it gives you a short brief, delegates every ticket you name, and keeps one message shape with what needs you.",
-      "goldenRules": "Also installs <code>/golden-rules</code>, the rules agents follow when they build or review anything a person sees or uses. Install skill writes it too."
+      "session": "Also installs <code>/session</code>, the skill that opens a session with the board.",
+      "goldenRules": "Also installs <code>/golden-rules</code>, the rules agents follow when they build or review anything a person sees or uses."
     },
     "step3": {
       "title": "3. Install the review skills (Claude Code)"
@@ -157,20 +145,20 @@
       "readFailed": "Could not read the OpenCode config",
       "readFailedText": "Fix that file, then check again. Multilevel delegation stays off until the config can be read.",
       "on": "Multilevel delegation on (depth {{depth}})",
-      "readFrom": "Read from <code>{{source}}</code>. The system-wide config outranks global and project files.",
+      "readFrom": "Read from <code>{{source}}</code>.",
       "off": "Multilevel delegation is off: subagents cannot launch subagents",
-      "offText": "Add this to <code>{{source}}</code> (inside its <code>experimental</code> block if it has one), then restart OpenCode. The last config file that defines an <code>experimental</code> block decides; the system-wide config outranks global and project files, so a later one can override an earlier depth. The board only reads files.",
+      "offText": "Add this to <code>{{source}}</code> (inside its <code>experimental</code> block if it has one), then restart OpenCode.",
       "copySnippet": "Copy snippet",
       "deprecated": "The top-level <code>subagent_depth</code> in <code>{{source}}</code> is no longer read by OpenCode; only <code>experimental.subagent_depth</code> counts.",
-      "autoText": "Subagents cannot launch subagents. The board turns this on in OpenCode's global config, keeping the rest of that file. Then start a new OpenCode session.",
+      "autoText": "The board turns this on in OpenCode's global config, keeping the rest of that file. Then start a new OpenCode session.",
       "turnOn": "Turn on"
     },
     "generate": {
       "agentName": "Agent name",
-      "nameInvalid": "Name the agent first: a letter or digit, then letters, digits, \".\", \"_\" or \"-\", 40 at most.",
-      "newOrchestrator": "The commands carry a new orchestrator token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
-      "newWorker": "The commands carry a new worker token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
-      "intro": "The name is the agent's name on the board: a random one is filled in, or type your own. The board makes its token the first time you copy this agent's MCP line or press Connect; every later copy carries that token. It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. A token signs in for 1 year, unless revoked, and is shown only once."
+      "nameInvalid": "Name the agent first: a letter (a–z) or digit, then letters, digits, \".\", \"_\" or \"-\", 40 at most.",
+      "newOrchestrator": "The commands carry a new orchestrator token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now.",
+      "newWorker": "The commands carry a new worker token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now.",
+      "intro": "It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. A token signs in for 1 year, unless revoked, and is shown only once."
     },
     "mode": {
       "automatic": "Automatic",
@@ -186,28 +174,27 @@
       "connect": "Connect",
       "connected": "Connected: {{agent}} on this machine has the board's MCP server.",
       "already": "Already connected: {{agent}} on this machine has the board's MCP server at this address. Nothing changed.",
-      "at": "Answered at {{at}}",
       "connectedAria": "Connected the MCP server",
       "alreadyAria": "The MCP server was already connected",
       "failed": "Could not connect the MCP server",
       "failedAria": "Could not connect the MCP server",
       "failedHint": "Fix the reason above, then press Retry.",
       "retry": "Retry",
-      "where": "Written to <code>{{file}}</code>.",
       "restart": "Start a new {{agent}} session to load it."
     },
     "install": {
       "title": "2. Install the skills",
-      "text": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill for {{agent}}, and the review skills, into <code>~/.claude</code>. Files of the same name are replaced.",
-      "textCodex": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.agents/skills</code> for {{agent}}, the review skills there too, and the review bundle into <code>~/.claude</code>. Files of the same name are replaced.",
-      "textOpencode": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.config/opencode/skills</code> for {{agent}}, and the review skills into <code>~/.claude</code>, which {{agent}} reads too. Files of the same name are replaced."
+      "text": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill for {{agent}}, and the review skills, into <code>~/.claude</code>.",
+      "textCodex": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.agents/skills</code> for {{agent}}, the review skills there too, and the review bundle into <code>~/.claude</code>.",
+      "textOpencode": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.config/opencode/skills</code> for {{agent}}, and the review skills into <code>~/.claude</code>, which {{agent}} reads too.",
+      "replaces": "Files of the same name are replaced."
     },
     "status": {
       "checking": "Checking {{agent}} on this machine…",
       "missing": "{{agent}} is not installed on this machine yet: install it here, then connect.",
-      "connected": "Connected: the board's MCP server is set up for {{agent}} on this machine.",
+      "connected": "Connected.",
       "connectedIn": "Connected: the board's MCP server is in <code>{{file}}</code>.",
-      "not": "Not connected yet. Press Connect to set it up on this machine.",
+      "not": "Not connected yet.",
       "other": "Another board entry is set up at another address. It is left alone: remove it to connect here.",
       "disabled": "Set up here, but turned off. Press Connect to turn it on.",
       "stale": "Set up here, but its token no longer signs in. Press Connect to replace it."
@@ -215,7 +202,6 @@
   },
   "tokens": {
     "title": "Agent tokens",
-    "listText": "The tokens this page makes, each with its role: an orchestrator, which also changes the projects' instructions, or a worker (both set in Settings, Agent tokens; a new one is an orchestrator). Revoke one and the agent using it is signed out at its next request.",
     "none": "None yet.",
     "meta": "made {{made}} · {{used}} · expires {{at}}",
     "metaExpired": "made {{made}} · {{used}} · expired {{at}}",
@@ -223,23 +209,21 @@
     "neverUsed": "never used",
     "revokeAria": "Revoke {{name}}, made {{when}}",
     "revokeTitle": "Revoke {{name}}'s token?",
-    "revokeText": "The agent using it is refused from its next request on. Copy one of its lines again to connect it with a new one.",
+    "revokeText": "The agent using it is refused from its next request on.",
     "identities": {
-      "text": "Who is who: each agent token is an identity on the board, an orchestrator unless you make it a worker. Its subagents that name themselves under it are listed with it, always as workers; a long list starts folded, with an eye button for the rest.",
       "empty": "No agent tokens yet: Connect an agent makes them.",
       "agentAria": "Agent {{name}}",
-      "orchestratorTip": "An orchestrator also changes the projects' instructions; each change waits in your Needs you until you review or revert it. Its subagents that say who they are (<token>/<name>) stay workers.",
+      "orchestratorTip": "An orchestrator also changes the projects' instructions; each change waits in your Needs you until you review or revert it.",
       "orchestrator": "Orchestrator",
       "orchestratorAria": "{{name}}: orchestrator",
       "nowOrchestrator": "{{name}} is an orchestrator",
       "nowWorker": "{{name}} is a worker",
       "revokeAria": "Revoke {{name}}",
-      "revokeText": "The agent using it, and every subagent working under it, is refused from its next request on. Copy one of its lines on Connect an agent again to connect it with a new one.",
+      "revokeText": "The agent using it, and every subagent working under it, is refused from its next request on.",
       "hide": "Hide the agents",
       "show_one": "Show the {{count}} agents",
       "show_other": "Show the {{count}} agents",
-      "workingUnder": "Working under {{token}}",
-      "seen": "seen {{when}}"
+      "workingUnder": "Working under {{token}}"
     }
   },
   "devices": {
@@ -247,8 +231,9 @@
     "title": "Devices",
     "add": "Add a device",
     "signOut": "Sign out",
-    "text": "The passkeys that sign in to the board. A passkey works on the address it was made on: this machine (localhost), or the board's tailnet name for your other devices.",
+    "text": "A passkey works on the address it was made on: this machine (localhost), or the board's tailnet name for your other devices.",
     "link": "Open this link on the new device and create a passkey there. It works once, until {{until}}.",
+    "linkHere": "This link opens on this computer only, in another browser. It works once, until {{until}}. For a phone or another computer, turn on <goto>{{section}}</goto> first.",
     "copyLinkAria": "Copy the {{where}} link",
     "passkeys": "Passkeys",
     "passkeyMeta": "{{where}} · added {{added}} · last used {{used}}",
@@ -266,9 +251,9 @@
   },
   "tailnet": {
     "title": "Other devices (tailnet)",
-    "text": "Open the board from your other devices and cloud agents over your tailnet, with HTTPS. Turn it on here; no file to edit. Your devices then sign in with passkeys of their own (Devices, below).",
+    "text": "Open the board from your other devices and cloud agents over your tailnet, with HTTPS. Your devices then sign in with passkeys of their own (Devices, below).",
     "signInOff": "Sign-in is off on this board (BOARD_ENV={{env}}): it answers on this machine only, never through the tailnet, so the entrance cannot be saved here.",
-    "fromEnv": "Set in config.env (or .env): <code>PUBLIC_ORIGIN={{origin}}</code>. It wins over this setting, so the entrance is read-only here. Remove that line there to set it in Settings.",
+    "fromEnv": "Set in config.env (or .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Remove that line there to set it in Settings.",
     "funnel": "Tailscale Funnel is on: it puts the board on the internet, which the board refuses. Turn it off (<code>tailscale funnel off</code>, or <code>tailscale serve reset</code>); saving is refused until then.",
     "unserved": "The saved entrance is not served: {{reason}}.",
     "tailscale": "Tailscale",
@@ -296,9 +281,7 @@
     "use": "Use https://{{name}}",
     "turnOffTitle": "Turn the tailnet entrance off?",
     "turnOffText": "The board stops answering on {{origin}}. Browsers signed in through that name are signed out (their passkeys stay listed).",
-    "hint": "Only https, a host name, no port and no path. Saved in the board's database and applied at once, without a restart.",
-    "servedConfig": "Served now: {{origin}} (set in config.env).",
-    "servedSetting": "Served now: {{origin}} (from this setting).",
+    "hint": "Only https, a host name, no port and no path.",
     "servedNone": "Served now: nothing; the board answers on this machine only.",
     "entranceOff": "The entrance is off",
     "test": "Test the entrance",
@@ -314,23 +297,24 @@
     "serveOther": "Port 443 of this machine serves {{target}} now. To send https://{{name}} to the board instead, run this here:",
     "serveNotSet": "Serve is not set up yet. To open the board at https://{{name}} run this here:",
     "copyServe": "Copy the serve command",
-    "neverRuns": "The board never runs it. Then check again. To stop: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Then check again. To stop: <code>tailscale serve --https=443 off</code>.",
+    "served": "Served now: {{origin}}."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} is available ({{installed}} installed)",
     "badgeAria": "Update available",
     "badge": "Update",
     "title": "Updates",
-    "server": "This board does not run inside the desktop app, so it does not install updates itself. To update it, run <code>git pull</code> on <code>main</code> in its checkout, then <code>pnpm start</code>; on a server, build the new release and restart the server (README: \"Running it\").",
-    "checkOff": "This board does not check for new releases: <code>AGENT_BOARD_UPDATE_CHECK=off</code> is set, or it is a test or development board without <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "server": "To update this board, run <code>git pull</code> on <code>main</code> in its checkout, then <code>pnpm start</code>; on a server, build the new release and restart the server.",
+    "checkOff": "This board does not check for new releases.",
     "releasePage": "Release page",
     "installed": "Installed",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Newest release",
-    "unsupported": "This copy of the app runs from source, not from an installed build, so it has no release to check against. Install a release from GitHub to get updates here.",
+    "unsupported": "This copy of the app runs from source. Install a release from GitHub to get updates here.",
     "checking": "Checking…",
     "checkNow": "Check now",
-    "checkFailed": "The last check could not reach the release feed, so the newest release may have changed. Press Check now to try again. If it keeps failing, check the internet connection or get the newest release here:",
+    "checkFailed": "The last check could not reach the release feed. If it keeps failing, check the internet connection or get the newest release here:",
     "install": "Download and install",
     "downloadAria": "Download",
     "downloading": "Downloading {{version}}… {{percent}}%",
@@ -339,7 +323,7 @@
     "noNotes": "No release notes.",
     "autoCheck": "Check for updates at start and every six hours",
     "prereleases": "Include pre-releases (0.3.0-beta.1 and the like)",
-    "note": "Nothing is downloaded or installed until you press Download and install. Each download is checked against the sha512 in the release's metadata first.",
+    "note": "Nothing is downloaded or installed until you press Download and install.",
     "notChecked": "Not checked yet",
     "none": "None newer (checked {{when}})",
     "unknown": "Unknown (checked {{when}})",
@@ -355,13 +339,12 @@
       "download": "Download"
     },
     "download": "Download",
-    "byHand": "This copy cannot install updates itself: it runs from an unpacked folder, or from a folder the app cannot write to. Download the new release and install it over this copy. The release page lists every package."
+    "byHand": "This copy cannot install updates itself. Download the new release and install it over this copy.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> is set, or it is a test or development board without <code>AGENT_BOARD_UPDATE_FEED</code>."
   },
   "skills": {
     "install": "Install skill",
     "update": "Update skill",
-    "installedBoard": "Installed the board skill at <time>{{at}}</time>",
-    "installedReview": "Installed the review skills at <time>{{at}}</time>",
     "installedBoardAria": "Installed the board skill",
     "installedReviewAria": "Installed the review skills",
     "installedFiles": "Installed files",
@@ -381,7 +364,7 @@
       "outdated": "outdated",
       "missing": "missing"
     },
-    "intro": "<code>/todo-review</code> works the To do tickets to hand-off and <code>/review-queue</code> reviews the PR queue, both delegating to these agents. <code>/feature-review</code> is the review they run on each change. One line installs all three, with their agents, into <code>~/.claude</code> (Claude Code; OpenCode reads its skills too), replacing files of the same name. It also carries <code>/golden-rules</code>, the rules they build and review interfaces by.",
+    "intro": "<code>/todo-review</code> works the To do tickets to hand-off and <code>/review-queue</code> reviews the PR queue, both delegating to these agents.",
     "placeholderNote": "It carries <code>{{placeholder}}</code> until a line is copied: the board then mints a download token, good for about ten minutes, for every install line on this page.",
     "filesInstalled_one": "{{count}} files it installs",
     "filesInstalled_other": "{{count}} files it installs",
@@ -401,13 +384,11 @@
       "unreachable": "Can't read the folder"
     },
     "onMachine": "On this machine",
-    "globalText": "The copy in <code>~/.claude</code> on the machine the board runs on, which Claude Code uses in every repo without a copy of its own. The line above brings it up to date.",
-    "globalHomeText": "The copy in the folder <code>CLAUDE_HOME</code> names on the machine the board runs on, in place of <code>~/.claude</code>. The line above installs into <code>~/.claude</code>: this copy has a line of its own that installs the files into that folder.",
+    "globalText": "The copy in <code>~/.claude</code> on the machine the board runs on, which Claude Code uses in every repo without a copy of its own.",
+    "globalHomeText": "The copy in the folder <code>CLAUDE_HOME</code> names on the machine the board runs on, in place of <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude on this machine",
-    "noneGlobal": "The review skills are not installed here yet: the line above installs them.",
-    "noneHome": "The review skills are not installed here yet: this line installs them.",
     "inRepos": "In your repos",
-    "reposText": "A repo can carry its own copy in its <code>.claude</code> folder, which Claude Code uses there instead of the one in <code>~/.claude</code>. An outdated copy has a line that installs these files into that repo's <code>.claude</code>, replacing files of the same name and keeping the rest.",
+    "reposText": "A repo can carry its own copy in its <code>.claude</code> folder, which Claude Code uses there instead of the one in <code>~/.claude</code>.",
     "noReposProject": "No repos in this project yet.",
     "noReposBoard": "No repos on the board yet.",
     "repoLabel": "{{repo}} in {{project}}",
@@ -415,13 +396,12 @@
     "differ_one": "{{count}} of {{total}} files differ or are missing",
     "differ_other": "{{count}} of {{total}} files differ or are missing",
     "notUpToDate": "Files not up to date",
-    "installedAll": "Installed the skills at <time>{{at}}</time>",
     "installedAllAria": "Installed the skills",
     "failedAll": "Could not install the skills (HTTP {{status}})",
     "failedAllAria": "Could not install the skills"
   },
   "skillDiff": {
-    "description": "What the install line would change: lines marked - are in the installed copy and go, lines marked + come from the copy the board serves. Line endings aside.",
+    "description": "What the install line would change: lines marked - are in the installed copy and go, lines marked + come from the copy the board serves.",
     "unreadable": "The installed copy can't be read as text ({{reason}}): <code>{{path}}</code>",
     "noChanges": "No changes: the installed copy is up to date with the board's.",
     "changes": "Changes"
@@ -437,7 +417,7 @@
       "breaks": {
         "git": "ticket branch and commit status, merged checks and cleanup",
         "gh": "the PR queue, CI status and PR tickets",
-        "claude": "the board's own report generation (Reports → Generate)",
+        "claude": "the board's own report generation (Daily → Generate with claude)",
         "node": "managed previews",
         "pnpm": "managed previews",
         "ghTooOld": "the board's check that gh is signed in"
@@ -468,18 +448,16 @@
     "saving": "Saving…"
   },
   "projectSettings": {
-    "intro": "How this project works: what new tickets start with, the tags it offers, when a ticket counts as stalled, the alerts it shows, its stages, its runs and what its pages show. Its agents' instructions are on their own page.",
     "save": "Save",
     "saving": "Saving…",
     "unsaved": "Unsaved changes.",
-    "noChanges": "No changes.",
     "kinds": {
       "title": "Kinds",
       "description": "What the project is for. A project with no software kind hides its repositories, PRs, CI, previews and Cleanup; its repos and PRs stay stored."
     },
     "phases": {
       "title": "Default phases",
-      "description": "The top-level tasks every new ticket starts with, in order. The tasks given when it is created go under the first; a lane starts without them. Agents tick each as they finish it, and remove or reword the ones that do not fit. Leave it empty to start tickets with no tasks.",
+      "description": "The top-level tasks every new ticket starts with, in order. Leave it empty to start tickets with no tasks.",
       "empty": "No phases: new tickets start with no tasks.",
       "new": "New phase",
       "list": "Default phases",
@@ -489,7 +467,7 @@
     },
     "tags": {
       "title": "Tag suggestions",
-      "description": "The tags offered as chips under a ticket's tags, followed by the tags its tickets already carry. Agents read them in <code>get_project</code> and reuse them. Leave it empty to offer only the tags in use.",
+      "description": "The tags offered as chips under a ticket's tags, followed by the tags its tickets already carry.",
       "empty": "No suggestions: only the tags in use are offered.",
       "new": "New tag",
       "placeholder": "Add a tag",
@@ -498,19 +476,20 @@
     },
     "stall": {
       "title": "Stalled tickets",
-      "description": "Two clocks decide how a ticket reads. The lease is what an agent's heartbeat or post keeps alive: it lasts ten minutes, and when it runs out with a span still open the ticket reads as <lost>Lost contact</lost> — the agent is gone, not waiting on you. A ticket with nothing open reads as <stalled>Stalled</stalled> once no agent's word (a heartbeat, a span, a wait, a hand-off) and nothing the board has seen of it (a push, its PR, its preview) has come for this long. This dial sets that silence threshold, and it decides first: a threshold under ten minutes flags a silent ticket before the lease runs out. The lease's ten minutes stay fixed.",
+      "description": "A ticket reads as stalled when no agent has said anything about it for this long. An agent that stops in the middle of a step reads as Lost contact after ten minutes, whatever this says.",
       "label": "Stalled after (minutes)",
       "invalid": "A whole number from {{min}} to {{max}}."
     },
     "waitingLong": {
       "title": "Waiting too long",
-      "description": "Needs you lists a ticket that has sat in a review stage, or in To do, for longer than this many days, oldest first, with how long it has waited and its last summary line. A Bug or Security ticket in To do is listed after a day, whatever this is set to.",
+      "description": "Needs you lists a ticket that has waited in review or in To do for longer than this. Bugs and security tickets in To do are listed after one day.",
       "label": "Listed after (days)"
     },
     "folders": {
       "title": "Folders",
-      "description": "The plain folders this project's work is kept in: files on this machine, with no git. A ticket names the folder it works in; agents read this list in get_project and work in the folder their ticket names, else the first. A project with a software kind keeps its repositories instead.",
-      "empty": "No folders yet: agents keep their work in the project's managed work folder until you add one.",
+      "description": "Plain folders on this machine where this project’s work is kept, with no git. An agent works in the folder its ticket names, else in the first.",
+      "empty": "No folders yet. Until you add one, agents keep this project's files here:",
+      "copyPath": "Copy the path",
       "add": "Add folder",
       "name": "Name",
       "namePlaceholder": "Masters",
@@ -540,11 +519,12 @@
       "life": "Ongoing goals"
     },
     "archiveTip": "Take it off the board, with its lanes; the Archived tab on {{board}} brings it back",
-    "stagesDescription": "The columns of {{board}}, left to right. The kind is what the board's rules go by (claiming, disapproving, lane progress); agents see each stage's key, name and kind. Renaming keeps the key."
+    "stagesDescription": "The columns of {{board}}, left to right. A stage's kind tells the board what it means: waiting on you, in review, done."
   },
   "kinds": {
     "legend": "What the project is for",
     "hint": "Software adds the repositories, branches, PRs, CI, previews and Cleanup. Other kinds keep their work out of git: the board shows what they use.",
+    "pickOne": "Pick at least one.",
     "label": {
       "software": "Software",
       "music": "Music",
@@ -559,8 +539,7 @@
     },
     "principal": {
       "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults. A lead kind that is not software adds its other kinds' steps to its defaults; a software lead's default stays Standard.",
-      "radio": "Lead"
+      "hint": "The lead kind: the workflows it offers are the project's defaults. A lead kind that is not software adds its other kinds' steps to its defaults; a software lead's default stays Standard."
     }
   },
   "lists": {
@@ -585,11 +564,9 @@
   },
   "stagesEditor": {
     "title": "Stages",
-    "description": "The columns of the features board, left to right. The kind is what the board's rules go by (claiming, disapproving, lane progress); agents see each stage's key, name and kind. Renaming keeps the key.",
+    "description": "The columns of the features board, left to right. A stage's kind tells the board what it means: waiting on you, in review, done.",
     "moveEarlier": "Move {{name}} earlier",
     "moveLater": "Move {{name}} later",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} tickets",
     "newPlaceholder": "New stage, e.g. QA",
     "add": "Add stage",
     "moveAnyway": "Move them anyway",
@@ -627,6 +604,7 @@
     },
     "colour": "Colour",
     "stageName": "Stage name",
+    "kindName": "Kind",
     "firstActive": "First active stage ({{name}})",
     "firstActiveNone": "First active stage (none)",
     "workStarts": "Work starts in",
@@ -638,19 +616,19 @@
     "holdsNone": "No ticket is in it.",
     "moveTo": "Move them to…",
     "cancel": "Cancel",
-    "deleteConfirm": "Delete"
+    "deleteConfirm": "Delete",
+    "keyTip": "Agents call it {{key}}"
   },
   "runsSettings": {
     "title": "Runs",
-    "description": "What the board starts from a ticket's worktree of each repo, from the ticket's Runs card or when an agent asks: a <strong>preview</strong> answers on a port and gets a link to open, a <strong>job</strong> is a background worker with no link. Each runs its install (only when the lockfile changed), its build, then its start command, in the worktree. Agents start and stop them, and can add, change and delete them too: each change shows in the project's activity under the agent's name.",
+    "description": "What the board can start for a ticket: a <strong>preview</strong> gets a link to open, a <strong>job</strong> runs in the background.",
     "noRepos": "The project has no repos yet.",
     "removed": "Removed",
     "groupLabel": "Runs of {{name}}",
     "add": "Add run",
-    "none": "No runs: tickets of this repo have nothing to start.",
+    "none": "No runs.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "port {{port}} · health {{path}}",
     "portAuto": "auto",
     "moveUp": "Move up",
     "moveDown": "Move down",
@@ -684,11 +662,15 @@
     "addVar": "Add variable",
     "copyData": "Copy the live board's data into data/preview first (as DATA_DIR)",
     "save": "Save",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "healthPathTip": "The board opens this path to see that the preview is up.",
+    "variables": "Variables",
+    "withData": "With a copy of the live data",
+    "fixedPort": "port {{port}}"
   },
   "layoutEditor": {
     "title": "Layout",
-    "description": "What shows in this project, and where: the pages of its menu, the cards of its Overview (and of its block on Home) and the sections of a ticket's page. Switch a tile off to hide it, drag it or use its arrows to move it, and move a ticket section to the other column. A hidden page still opens by its link. <lock/> Locked ones move but always show.",
+    "description": "Switch a tile off to hide it, drag it or use its arrows to move it, and move a ticket section to the other column. A hidden page still opens by its link. <lock/> Locked ones move but always show.",
     "area": {
       "nav": "Project menu",
       "overview": "Overview cards",
@@ -708,7 +690,6 @@
     "hiddenCount_one": "{{count}} hidden.",
     "hiddenCount_other": "{{count}} hidden.",
     "reset": "Reset to default",
-    "shown": "{{shown}} of {{total}} shown",
     "dropHere": "Drop here",
     "empty": "Empty: drag sections here",
     "moveUp": "Move up",
@@ -783,6 +764,7 @@
     "moves": "Its PRs, tickets and review results move with it.",
     "path": "Repository path",
     "pathPlaceholder": "/home/you/code/… or C:\\code\\…",
+    "pickCheckout": "Choose the project's main folder: the one with a .git folder inside.",
     "name": "Name",
     "namePlaceholder": "from GitHub or the folder",
     "baseBranch": "Base branch",
@@ -843,26 +825,23 @@
     "reverted": "Reverted the project instructions",
     "historyTitle": "Instructions history",
     "historyDescription": "Every change, by you or an orchestrator, with the text before it. An orchestrator's change applies at once and waits on your review.",
-    "noChanges": "No changes yet.",
     "changeBy": "Change by {{name}}",
     "aRevert": "a revert",
     "revertedBy": "reverted by {{name}} {{when}}",
     "reviewedBy": "reviewed by {{name}} {{when}}",
     "hideChange": "Hide the change",
     "showChange": "Show the change",
+    "changedMeanwhile": "This text was changed while you were editing it. Saving puts yours in its place.",
     "reviewed": "Reviewed",
     "revertTip": "Put the instructions back as they were before this change",
     "revertBlocked": "The instructions changed again since: revert the later change first",
     "revert": "Revert",
     "diffLabel": "What changed in the instructions",
     "pageTitle": "Instructions",
-    "pageDescription": "What every agent reads before working here. Every change is kept below.",
-    "reposLine": "Repos: <goto>Repositories page</goto>. Rename or delete the project: project menu → Manage projects.",
+    "pageDescription": "What every agent reads before working here.",
     "sectionLabel": "Project instructions",
-    "edit": "edit",
+    "edit": "Edit",
     "placeholder": "How to run the repos, the conventions to follow, what never to do.",
-    "unsavedHint": "Unsaved changes. Ctrl/⌘+Enter saves.",
-    "noChangesHint": "No changes.",
     "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving…",
@@ -871,13 +850,12 @@
     "discardTitle": "Discard your changes?",
     "discardDescription": "The project instructions have unsaved changes. Agents keep reading the saved ones.",
     "keepEditing": "Keep editing",
-    "discard": "Discard"
+    "discard": "Discard",
+    "saveHint": "Ctrl/⌘+Enter saves."
   },
   "repositories": {
     "title": "Repositories",
-    "description": "Checkouts this project reads.",
     "new": "New repository",
-    "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "No repositories in this project yet. Add one: the path of a local git checkout."
   },
   "folders": {
@@ -917,7 +895,7 @@
   },
   "daily": {
     "title": "Daily",
-    "subtitle": "The period's report, and what got done hour by hour.",
+    "loadError": "Could not load this day: {{error}}",
     "previousDay": "Previous day",
     "nextDay": "Next day",
     "opening": "Opening Daily…"
@@ -928,8 +906,8 @@
     "notifyTitleMissing": "{{project}}: report missing",
     "notifyBodyDaily": "The daily report for {{label}} is due at {{time}}.",
     "notifyBodyWeekly": "The weekly report for {{label}} is due at {{time}}.",
-    "missing": ": report missing, the shift ended at {{time}}",
-    "due": ": report due in {{left}}, at {{time}}",
+    "missing": ": report missing",
+    "due": ": report due in {{left}}",
     "leftMinutes": "{{count}} min",
     "leftHours": "{{hours}} h",
     "leftHoursMinutes": "{{hours}} h {{minutes}} min",
@@ -947,7 +925,6 @@
     "contributors_one": "by {{count}} contributor",
     "contributors_other": "by {{count}} contributors",
     "contributorsTitle": "Contributors",
-    "by": "by {{names}}",
     "openAll": "Open all",
     "closeAll": "Close all",
     "openReview": "Open the review result",
@@ -1005,30 +982,24 @@
   },
   "reportCalendar": {
     "region": "Report calendar",
-    "counts": "{{done}} done · {{missing}} missing",
     "openMissing": "Open {{period}}, the nearest missing report",
-    "nothingMissing": "Nothing is missing",
     "nextMissing": "Next missing",
     "dayLabel": "{{day}}: {{status}}"
   },
   "reportCard": {
     "region": "Report",
     "title": "Report",
-    "off": "Reports are off for this project.",
     "notAsked": "No report is asked for on {{date}}.",
     "due": "due {{date}}",
-    "replace": "replace",
-    "post": "post the report",
-    "versions_one": "{{count}} version",
-    "versions_other": "{{count}} versions",
+    "replace": "Replace",
+    "post": "Post the report",
     "version": "version {{n}}",
-    "none": "No report for {{label}} yet.",
     "history": "History ({{count}})",
     "earlier": "Earlier versions",
     "forLabel": "Report for {{label}}",
     "placeholderFile": "Attach the report file; a line about it is optional.",
     "placeholderText": "The report, as the prompt asks. Paste or drop files to attach them.",
-    "attach": "attach",
+    "attach": "Attach",
     "cancel": "Cancel",
     "attachFirst": "Attach the report file first",
     "posting": "Posting…",
@@ -1057,18 +1028,15 @@
     "formatText": "Text",
     "formatFile": "A file (e.g. a PDF)",
     "prompt": "Prompt",
-    "promptKindFile": "a file",
-    "promptKindText": "text",
-    "edit": "edit",
+    "edit": "Edit",
     "clickToEdit": "Click to edit",
-    "noPrompt": "No report prompt yet. Click to say what the report must contain and how, and whether it is a short text or a file.",
+    "noPrompt": "No report prompt yet. Click to say what the report must contain.",
     "promptLabel": "Report prompt",
-    "promptPlaceholder": "What the report must say and how: who reads it, the tone, what to stress, a short text or a PDF.",
+    "promptPlaceholder": "What the report must say and how.",
     "as": "As",
     "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving…",
-    "sections": "A generated report has these sections, in this order: {{headings}}.",
     "noHeadings": "No headings: a generated report is not checked against it.",
     "template": "Template",
     "theDefault": "the default",
@@ -1098,7 +1066,8 @@
     "showTheChange": "Show the change",
     "accept": "Accept",
     "revert": "Revert",
-    "laterChange": "The {{field}} changed again since: revert that change first"
+    "laterChange": "The {{field}} changed again since: revert that change first",
+    "templateAbout": "A generated report has the template's headings, in this order."
   },
   "shift": {
     "notWorkday": "not a workday",
@@ -1139,7 +1108,6 @@
     "actions": {
       "local": {
         "row": "Delete branch",
-        "all": "Delete every eligible local branch",
         "title_one": "Delete {{count}} local branch?",
         "title_other": "Delete {{count}} local branches?",
         "confirm_one": "Delete {{count}} local branch",
@@ -1148,7 +1116,6 @@
       },
       "remote": {
         "row": "Delete on origin",
-        "all": "Delete every eligible branch on origin",
         "title_one": "Delete {{count}} branch on origin?",
         "title_other": "Delete {{count}} branches on origin?",
         "confirm_one": "Delete {{count}} branch on origin",
@@ -1157,12 +1124,11 @@
       },
       "worktrees": {
         "row": "Remove worktree + branch",
-        "all": "Remove every eligible worktree with its branch",
         "title_one": "Remove the worktrees of {{count}} branch, and the branches?",
         "title_other": "Remove the worktrees of {{count}} branches, and the branches?",
         "confirm_one": "Remove worktrees and delete {{count}} branch",
         "confirm_other": "Remove worktrees and delete {{count}} branches",
-        "what": "Each worktree folder goes (ignored files such as node_modules with it), then the local branch. A link in it goes as a link: a folder it leads to out of the worktree stays. Origin keeps its copy."
+        "what": "Each worktree folder goes, with ignored files such as node_modules, then the local branch. Origin keeps its copy."
       }
     },
     "previewState": {
@@ -1183,7 +1149,6 @@
     },
     "noReasonGiven": "no reason given",
     "title": "Cleanup",
-    "intro": "Finished work to clean up, checked against its base.",
     "refresh": "Refresh",
     "agentsNote": "Agents may delete local branches that landed (<tool>cleanup_delete</tool>); removing worktrees and deleting branches on origin stay yours, from this page.",
     "deleteOff": "Deleting is off: {{reason}}.",
@@ -1211,15 +1176,13 @@
       },
       "kept": {
         "title": "Kept",
-        "hint": "In use by a ticket in work or an open PR, a base, the repo's base branch, the main checkout's branch or origin's default branch: never deleted from here."
+        "hint": "Still in use: by a ticket, by an open PR, or as a branch others build on. Never deleted from here."
       },
       "other": {
         "title": "Nothing to compare",
         "hint": "Workspaces still registered without a branch, or a branch with no base to check against."
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace registered",
-    "workspacesRegistered_other": "{{count}} workspaces registered",
     "previewStop": "preview {{state}}: stop it on the ticket",
     "notLocal": "not local",
     "worktreeKept": "{{path}}: kept, {{reason}}",
@@ -1229,16 +1192,15 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branch",
-      "reach": "Reach",
+      "reach": "State",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Branch on origin"
     },
     "remote": {
       "title": "Branches left on origin",
-      "intro": "As of the last fetch; the board fetches origin again before it deletes one. Each is judged by its own commits against origin's copies of the bases, or by a merged PR whose head is that very commit."
+      "intro": "Branches on origin whose work has landed, as of the last fetch. The board looks again before it deletes one."
     },
-    "prMerged": "PR #{{number}} merged at this commit",
+    "prMerged": "PR #{{number}} merged",
     "prWasMerged": "PR #{{number}} was merged at this commit",
     "untracked": {
       "title": "Untracked worktrees",
@@ -1247,8 +1209,7 @@
     "detached": "detached {{sha}}",
     "uploads": {
       "title": "Unattached uploads",
-      "intro": "Files uploaded more than a day ago that nothing on the board uses: a New ticket window closed without creating, a file removed from a post before sending. The board deletes them every hour; files younger than a day are left alone.",
-      "introRecent": "Files uploaded more than a day ago that nothing on the board uses: a New ticket window closed without creating, a file removed from a post before sending. The board deletes them every hour; files younger than a day are left alone ({{recent}} now).",
+      "intro": "Files that nothing on the board uses, such as one removed from a post before it was sent. The board deletes them a day after they were uploaded.",
       "summary_one": "{{count}} file, {{size}}",
       "summary_other": "{{count}} files, {{size}}",
       "deleteNow": "Delete now",
@@ -1268,7 +1229,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "stops its preview ({{state}})",
     "stopsServer": "stops the server on :{{port}} if it runs from this worktree",
-    "confirmChecked": "Each is checked again just before it goes, and kept if anything changed; nothing is forced. The restore commands are shown afterwards.",
+    "confirmChecked": "The restore commands are shown afterwards.",
     "toDelete": "To delete",
     "toDeleteEdited": "To delete, edited",
     "editedOnTheWay": "Edited on the way in: these commits differ from the base, but merging would add nothing",
@@ -1313,7 +1274,6 @@
     },
     "page": {
       "title": "Gallery",
-      "intro": "Every file on the project's tickets.",
       "filters": "Filters",
       "fileType": "File type",
       "from": "From",
@@ -1338,16 +1298,12 @@
       "copy": "Copy image"
     },
     "attachments": {
-      "notesOn": "Notes on {{name}}",
-      "sizeKb": "{{kb}} KB"
+      "notesOn": "Notes on {{name}}"
     },
     "grid": {
       "open": "Open {{name}}",
       "inLaneTip": "In lane {{lane}}",
       "inLane": "in lane {{lane}}",
-      "openTicket": "Open ticket",
-      "replyTip": "The reply it came with",
-      "postTip": "The post it came with",
       "openThread": "Open thread"
     },
     "pending": {
@@ -1370,13 +1326,13 @@
       "loadFailed": "Could not load this file.",
       "empty": "(empty file)",
       "cut": "Showing the first {{limit}} characters. Download the file for the rest."
-    }
+    },
+    "dropOnPage": "Let go to attach it to your post"
   },
   "annotate": {
     "cannotDraw": "this browser cannot draw the picture",
     "couldNotSave": "the picture could not be saved",
     "title": "Annotate image",
-    "description": "{{name}}: draw on it and write what each mark means. The picture is attached as it looks here, and the notes go with it.",
     "toolbar": "Drawing tools",
     "tool": {
       "select": {
@@ -1444,7 +1400,8 @@
       "title": "The patches differ, but merging the branch would change nothing in the base. Safe to delete."
     },
     "unique": {
-      "label": "unique work",
+      "label_one": "{{count}} commit not in <branch>{{into}}</branch>",
+      "label_other": "{{count}} commits not in <branch>{{into}}</branch>",
       "title": "The branch still has changes the base does not. Keep it."
     }
   },
@@ -1469,11 +1426,12 @@
     "startAll": "Start all",
     "stopAllTip": "Stop every run of the ticket that builds or runs",
     "stopAll": "Stop all",
-    "inUse": "{{inUse}} of {{limit}} runs going on the board",
-    "primary": "primary",
+    "inUse": "{{inUse}} of {{limit}} running on this board",
     "workspaceTip": "workspace {{name}} in {{path}}",
     "workspaceTipNoPath": "workspace {{name}}",
-    "noRuns": "No runs: the human adds them in the project's settings.",
+    "noRuns": "No runs yet: add them in <settings>the project's settings</settings>.",
+    "noWorktree": "Nothing to start yet",
+    "badWorktree": "The worktree cannot be used: {{reason}}.",
     "orphaned": "No longer on this ticket",
     "orphanedHint": "it can be stopped, not started again from here",
     "alsoRunning": "Also running",
@@ -1492,10 +1450,11 @@
     "cannotStart": "Cannot start: {{reason}}",
     "onPort": "On :{{port}}",
     "runningPlain": "Running",
-    "since": ", since {{time}}",
+    "since": ", {{since}}",
     "buildLog": "build log",
     "runLog": "run log",
-    "logAria": "{{name}} log"
+    "logAria": "{{name}} log",
+    "noWorktreeTip": "No agent has added a worktree, its copy of the code, to this ticket."
   },
   "previews": {
     "step": {
@@ -1506,36 +1465,27 @@
     },
     "group": {
       "running": "Running",
-      "runningHint": "Built and run by the board, or a link on this machine that answers.",
-      "stopped": "Not running",
-      "stoppedHint": "Stopped, failed, a link that does not answer, or one off this machine the board does not check."
+      "stopped": "Not running"
     },
-    "subtitle": "Every preview, running or not.",
-    "empty": "No previews yet. One shows up here once an agent registers a preview link on a ticket's workspace, or the board runs one from its worktree.",
+    "empty": "No previews yet. One shows here once you or an agent starts it on a ticket.",
     "noneIn": "No previews in {{name}}.",
     "showAll": "Show all stages",
     "allStages": "All stages",
     "stage": "Stage",
-    "stageTip": "Shows the previews of the tickets in this stage",
     "nothingToStop": "Nothing to stop",
     "couldNotStop_one": "could not stop {{count}}: {{list}}",
     "couldNotStop_other": "could not stop {{count}}: {{list}}",
     "stoppedCount_one": "Stopped {{count}}",
     "stoppedCount_other": "Stopped {{count}}",
-    "barTip": "Previews the board builds or runs, in every project, and how many it runs at most at once",
-    "bar": "Board-run previews: <strong>{{inUse}} of {{limit}} in use</strong> <muted>(board-wide)</muted>",
+    "barTip": "Previews the board runs, of every project",
+    "bar": "{{inUse}} of {{limit}} in use",
     "stopAllTitle": "Stop every running preview of this project?",
-    "stopAllDescription": "The previews the board runs stop and free their ports. Links stop when the board can tell their server runs from the workspace's worktree; the others keep running, and the toast says why. The links stay on the page.",
+    "stopAllDescription": "A link whose server the board cannot stop keeps running.",
     "keepThem": "Keep them",
     "uncheckedLink": "The board checks links on this machine only",
-    "throughBoard": "Through the board:",
-    "openThrough": "Open through the board",
     "linkNotStopped": "The board will not stop it: {{reason}}",
     "stoppedStillListening": "Stopped, but something still listens on :{{port}}",
-    "stopLinkTip": "Stop the server behind this link (it runs from the workspace's worktree) and free its port",
-    "startTip": "Build this worktree and run it on a free port, with a fresh copy of the live data",
-    "stopTip": "Stop the preview and free its port",
-    "restartTip": "Stop it, build again and start it with a fresh copy of the data",
+    "stopLinkTip": "Stop the server behind this link",
     "answered": "Answered with HTTP {{status}} at {{time}}",
     "notRunning": "Not running",
     "noAnswer": "No answer at {{time}}",
@@ -1544,13 +1494,8 @@
     "checkingTitle": "Checking whether it answers",
     "fullLog": "full log",
     "log": "log",
-    "serverLog": "server log",
     "building": "Building…",
     "buildingStep": "Building… {{step}}",
-    "startingOn": "Starting on :{{port}}…",
-    "startingOnStep": "Starting on :{{port}}… {{step}}",
-    "runBy": "Run by the board on :{{port}}",
-    "runBySince": "Run by the board on :{{port}}, since {{time}}",
     "failed": "Failed: {{reason}}",
     "stoppedReason": "Stopped: {{reason}}",
     "stopAllRuns": "Stop all"
@@ -1649,7 +1594,6 @@
     "dialogTitle": "Run report: {{label}}",
     "dialogTitleEmpty": "Run report",
     "round": "round {{round}}",
-    "difficultyShort": "difficulty {{n}}/5",
     "cycle": "cycle {{cycle}}",
     "unverified": "Not verified"
   },
@@ -1657,7 +1601,7 @@
     "unknown": "Unknown",
     "requested": "requested",
     "requestedAbout": "About requested",
-    "requestedInfo": "The launcher or the agent said what it ran on: its model, effort or CLI. The board has not read it from the CLI's own record.",
+    "requestedInfo": "As the agent or its launcher said. The board has not checked it.",
     "ranOn": "Ran on",
     "runOn": "Ran on"
   },
@@ -1669,53 +1613,44 @@
     "added": "Added {{names}}",
     "defaults": {
       "title": "Default agents",
-      "files": "The maker makes the work's files in the project's folder and attaches them to the ticket; the human approves them or sends the ticket back. Edit it after. An agent that works this project connects to <code>{{path}}</code> on the board's address (the same MCP as the Connect an agent page, with this project's text and tools).",
-      "software": "The build and review cycle: <strong>spec</strong> writes the acceptance criteria, <strong>builder</strong> writes the code, <strong>runner</strong> reviews it, and the review's phases (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) try to break it; findings go back to the builder. <strong>intent</strong> then checks the result against the human's own words. Each comes with its instructions and the notes the orchestrator delegates by. Edit any of them after.",
+      "files": "The maker makes the work's files in the project's folder and attaches them to the ticket; the human approves them or sends the ticket back. An agent that works this project connects to <code>{{path}}</code> on the board's address.",
+      "software": "They write the spec, build the change, review it, and check it against your words. The skills that run them install on Connect an agent.",
       "addAll": "Add the default agents",
-      "addNames": "Add {{names}}",
-      "allAdded": "All added",
-      "skills": "The skills that run this cycle, and the agent's MCP connection, install on <goto>Connect an agent</goto>."
+      "addNames": "Add {{names}}"
     },
-    "noReserved": "no tickets reserved for it",
     "remove": "Remove {{name}}",
     "removeTitle": "Remove {{name}}?",
     "removeReserved_one": "Its {{count}} reserved ticket becomes shared and unassigned.",
     "removeReserved_other": "Its {{count}} reserved tickets become shared and unassigned.",
-    "removeKept": "What it already posted keeps its name.",
+    "removeKept": "Its instructions go with it. What it posted stays.",
     "keep": "Keep",
     "removeAction": "Remove",
     "instructions": "Instructions",
-    "instructionsHint": "what the agent works by",
     "delegate": "When to delegate",
-    "delegateHint": "what the orchestrator decides by",
     "delegateEmpty": "No delegation notes yet: the orchestrator will not know when to call it.",
     "report": "Run report",
-    "reportHint": "the template each run fills in before it hands back",
     "nothingYet": "Nothing yet.",
-    "lines_one": "{{count}} line",
-    "lines_other": "{{count}} lines",
     "picture": "Picture",
     "choosePicture": "Choose a picture",
     "removePicture": "Remove the picture",
     "namePlaceholder": "reviewer, frontend, qa…",
-    "nameRule": "Letters, digits, - and _, so @name works in threads",
+    "nameRule": "Letters a–z, digits, - and _, so @name works in threads",
+    "called": "Will be called {{name}}",
     "instructionsText": "What the agent works by: who it is, how it works, what it never does. The orchestrator briefs a subagent with this.",
     "instructionsPlaceholder": "You are the Tester. You check every acceptance criterion against the running preview…",
     "delegateText": "What the orchestrator decides by: when to hand work to this agent, what to give it, what it returns, and what comes next.",
-    "delegatePlaceholder": "After the Builder finishes a step, with the preview link and the acceptance criteria. Returns PASS / FAIL per criterion. All pass: the Breaker next; a failure: back to the Builder.",
+    "delegatePlaceholder": "After the Builder finishes a step, with the preview link and the acceptance criteria.",
     "templateLabel": "Run report template",
-    "templateText": "What a run of this agent fills in before it hands back, one report per run. It starts with the common part every report carries (identity, time, brief, steps, ratings, problems, gaps); add what this agent does. The board keeps it with the agent.",
+    "templateText": "What a run of this agent fills in before it hands back, one report per run.",
     "templatePlaceholder": "## The rule …",
     "add": "Add agent"
   },
   "gettingStarted": {
     "agentEmpty": "No projects yet. The human creates the first one from Getting started on Home.",
     "title": "Getting started · {{done}} of {{total}}",
-    "intro": "Four steps before an agent works on this board. Each ticks itself once it is done.",
     "entryTip": "The steps to start working on this board",
     "entryAria": "Getting started, {{done}} of {{total}} done",
     "entryShort": "Getting started ·",
-    "popoverIntro": "Each step ticks itself once it is done.",
     "dismissTip": "Hide Getting started for good",
     "dismissAria": "Dismiss Getting started",
     "menuItem": "Getting started · {{done}}/{{total}}",
@@ -1730,23 +1665,24 @@
     "state": {
       "done": "Done",
       "checking": "Checking…",
-      "notDone": "Not done"
+      "notDone": "Not done",
+      "notNeeded": "Not needed"
     },
     "couldNotCheck": "Could not check this step: {{error}}",
     "tools": {
-      "hint": "The board runs <code>git</code> and <code>gh</code> (signed in) on its PATH; <code>claude</code> is optional, only for the board's own reports (Reports → Generate); <code>node</code> and <code>pnpm</code> only for previews.",
       "missing": "<problem>{{problem}}</problem>. Fix: {{fix}}."
     },
     "project": {
-      "hint": "A project groups the checkouts agents work in. Its first repository takes the checkout's folder, its GitHub repo and its base branch.",
+      "hint": "A software project also needs a repository: the folder on this machine with its code.",
       "addRepo": "Add a repository to {{name}}",
       "new": "New project"
     },
     "agent": {
-      "hint": "On Connect an agent, the agent's token is made when you copy its MCP line or press Connect, and the commands run in your terminal: connect the board's MCP server and install the board skill."
+      "hint": "Connect Claude Code, Codex or OpenCode on this machine with two buttons."
     },
     "ticket": {
-      "hint": "Write what to do as a ticket on the project's Features page. Then, in your repo, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
+      "hint": "Then, in your repo, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Then, in the project's folder, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
       "write": "Write a ticket",
       "createFirst": "Create a project first (step 2)."
     },
@@ -1766,10 +1702,8 @@
     "newProject": "New project…",
     "manage": "Manage projects…",
     "newTitle": "New project",
-    "newDescription": "A project groups repositories. Add its repos from its Repositories page.",
     "name": "Name",
     "create": "Create",
-    "manageDescription": "Rename or delete a project. Add, move or remove its repos on its Repositories page.",
     "renamed": "Renamed to {{name}}",
     "nameOf": "Name of {{name}}",
     "rename": "Rename",
@@ -1777,18 +1711,15 @@
     "deleteTitle": "Delete {{name}}?",
     "deleteText": "Goes with it: {{repos}}, {{tickets}}, {{openPrs}}, and its reviews and daily log. The checkouts on disk are untouched. To keep a repo, move it to another project first.",
     "keep": "Keep",
-    "delete": "Delete",
-    "noRepos": "no repos",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "Delete"
   },
   "newTicket": {
     "newTicket": "New ticket",
     "newLane": "New lane",
-    "description": "Write it the way you would brief a colleague: agents read this before they start.",
-    "laneDescription": "A parallel piece of <parent>{{title}}</parent>, with its own branch, assignee, tasks and updates.",
+    "needsRepo": "Add a repository first: the folder with this project's code. No code here? <kinds>Change what the project is for</kinds>.",
     "title": "Title",
     "instructions": "Instructions",
-    "instructionsPlaceholder": "What to do, how to know it is done, what never to do. Paste or drop files to attach them.",
+    "instructionsPlaceholder": "What to do, how to know it is done, what never to do.",
     "initialTasks": "Initial tasks",
     "phases": "It starts with the project's phases: {{phases}}. The tasks typed here go under {{first}}.",
     "stage": "Stage",
@@ -1800,18 +1731,17 @@
     "branchesOff": "Branches off <branch>{{branch}}</branch> when it is in the same repo.",
     "uploading": "Uploading…",
     "create": "Create",
-    "workflow": "Workflow"
+    "startOver": "Start over",
+    "workflow": "Workflow",
+    "partOf": "Part of <parent>{{title}}</parent>."
   },
   "notes": {
     "title": "Notes",
     "manageAll": "Manage all ({{count}})",
     "add": "Add note",
     "dialogTitle": "Notes ({{count}})",
-    "dialogDescription": "One short fact each, pinned first. A note's author, an orchestrator or the human can change it.",
-    "empty": "A note is one short fact the next session must not rediscover — a command, a path, a rule, a reminder. Keep each to one fact, never a document.",
+    "empty": "A note is one short fact that every agent reads before working here: a date, a path, a rule, a reminder.",
     "exampleLabel": "Release command",
-    "exampleLabel2": "Preview ports",
-    "exampleBody2": "47101 and up, one per run",
     "unpinTip": "Unpin this note",
     "pinTip": "Pin this note above the others",
     "unpin": "Unpin {{label}}",
@@ -1835,7 +1765,6 @@
     "projectAgentVia": "{{name}} (one of the project's agents, posted via {{chain}})",
     "via": "via {{via}}",
     "tip": "{{chain}}: {{how}}",
-    "under": "under {{parent}}",
     "by": "by <actor/>"
   },
   "postTools": {
@@ -1852,7 +1781,8 @@
     "deletePostTitle": "Delete this post?",
     "deleteReplyTitle": "Delete this reply?",
     "deleteText": "Its replies and files go with it. This cannot be undone.",
-    "keep": "Keep"
+    "keep": "Keep",
+    "unsaved": "This text has unsaved changes."
   },
   "pickers": {
     "unassigned": "Unassigned",
@@ -1888,8 +1818,7 @@
     "ci": {
       "passing": "CI passing",
       "failing": "CI failing",
-      "pending": "CI running",
-      "none": "no CI"
+      "pending": "CI running"
     },
     "review": {
       "APPROVED": "approved",
@@ -1903,10 +1832,7 @@
     "githubAt": "{{title}} GitHub's word as of {{when}}.",
     "githubLast": "{{title}} GitHub's word as of the last refresh.",
     "checks": "{{pass}} passed · {{failed}} failed · {{pending}} running · {{skipped}} skipped",
-    "noChecks": "No checks on the head commit.",
-    "draft": "draft",
-    "failed": "failed:",
-    "mergeConflicts": "merge conflicts"
+    "draft": "draft"
   },
   "pushDot": {
     "pushed": "pushed",
@@ -1959,14 +1885,14 @@
     "codeBlock": "Code block",
     "link": "Link",
     "linkTo": "Link to",
+    "linkSave": "Save link",
+    "linkRemove": "Remove link",
+    "linkWrong": "Write an address, like example.org",
     "attaching": "Attaching files…",
     "attach": "Attach files",
     "formatting": "Formatting"
   },
   "projectNav": {
-    "homeText": "Every project at a glance: what waits on you, what is in progress, what got done today and what is next.",
-    "homeProjectText": "What waits on you, what is in progress, what got done today and what is next in this project.",
-    "overviewText": "What needs you, what is moving, what is next.",
     "page": "Project page",
     "toggle": {
       "expanded": "Shrink sidebar",
@@ -2060,6 +1986,11 @@
         "title": "Workflow",
         "subtitle": "The steps agents follow for a ticket, as a tree",
         "keywords": "steps, presets, review rounds, hand-off, delegation, order"
+      },
+      "folders": {
+        "title": "Folders",
+        "subtitle": "Where the project's work is kept",
+        "keywords": "folders, files, directory, path"
       }
     },
     "setting": {
@@ -2185,7 +2116,8 @@
     "switchTo": "Switch to {{name}}",
     "currentProject": "Current project",
     "openOverview": "Open its Overview",
-    "searchTip": "Search the board (Ctrl+F)",
+    "searchTip": "Search the board ({{keys}})",
+    "ctrl": "Ctrl",
     "search": "Search the board",
     "description": "Search tickets, pages, settings and actions. Use the up and down keys to move, Enter to run one, and Escape to close.",
     "placeholder": "Search tickets, pages, settings and actions…",
@@ -2194,17 +2126,15 @@
     "searching": "Searching…",
     "noMatches": "No matches for “{{query}}”.",
     "type": "Type to search the board.",
-    "toMove": "to move",
-    "toOpen": "to open",
-    "toClose": "to close",
-    "anywhere": "anywhere"
+    "findHere": "again: find on this page"
   },
   "signIn": {
     "finishTitle": "Finish setup on the host",
     "finishBody": "This board has no account yet. It is created on the machine the board runs on: open {{url}} there. Then come back here to add this device with a link from the board.",
     "setupTitle": "Set up",
     "setupHeading": "Set up CrossBoard",
-    "setupIntro": "Create the board's account and its first passkey, on this machine. Other devices are added later from Settings, with a one-time link.",
+    "setupIntro": "Create the board's account and its first passkey, on this machine.",
+    "passkeyHelp": "A passkey signs you in with this device's fingerprint, face or PIN. There is no password.",
     "nameLabel": "Your name on the board",
     "deviceLabel": "This device",
     "deviceDefault": "This computer",
@@ -2212,16 +2142,15 @@
     "createPasskey": "Create passkey",
     "loginTitle": "Sign in",
     "loginHeading": "Sign in",
-    "loginWelcomeMachine": "Welcome back, {{name}}. Sign in with a passkey of this machine.",
-    "loginWelcomeDevice": "Welcome back, {{name}}. Sign in with a passkey of this device.",
     "loginButton": "Sign in with a passkey",
     "enrollTitle": "Add a device",
     "enrollNeedsLinkHeading": "Add a device",
     "enrollNeedsLink": "This page needs a link from the board: on a device that is signed in, open Settings, Devices, and press Add a device.",
     "enrollHeading": "Add this device",
-    "enrollIntro": "Create a passkey for {{name}} on this device. The link works once, for 15 minutes.",
+    "enrollIntro": "Create a passkey for {{name}} on this device.",
     "noPasskeys": "This browser cannot use passkeys here.",
-    "promptClosed": "The passkey prompt was closed or timed out. Try again."
+    "promptClosed": "The passkey prompt was closed or timed out. Try again.",
+    "loginWelcome": "Welcome back, {{name}}."
   },
   "ticketBoard": {
     "reviewRound": "Round {{round}}",
@@ -2231,7 +2160,7 @@
     "archiveAll": "Archive all",
     "archiveTitle_one": "Archive {{count}} ticket?",
     "archiveTitle_other": "Archive {{count}} tickets?",
-    "archiveDescription": "Every ticket in {{stage}} comes off the board, with its lanes. They stay under Archived, where each can be restored, and their pages still open.",
+    "archiveDescription": "Every ticket in {{stage}}, with its lanes. Each can be restored under Archived.",
     "cancel": "Cancel",
     "archive": "Archive",
     "decisions_one": "decision needed",
@@ -2246,10 +2175,9 @@
     "hitInstructions": "Instructions",
     "hitPost": "Post",
     "hitReply": "Reply",
-    "noTickets": "No tickets.",
+    "noneMatch": "No tickets match the filters.",
+    "empty": "No tickets yet. Write what you want done with “{{button}}”, and an agent can pick it up.",
     "nothingArchived": "Nothing archived.",
-    "archived": "archived {{when}}",
-    "archivedBy": "archived {{when}} by <actor/>",
     "restore": "Restore"
   },
   "ticketList": {
@@ -2261,6 +2189,7 @@
     "list": "List",
     "archived": "Archived",
     "noMatch": "No tickets match “{{query}}”.",
+    "loadError": "Could not load the tickets: {{error}}",
     "clearSearch": "Clear the search",
     "state": "State",
     "clearState": "Clear the state filter",
@@ -2293,18 +2222,26 @@
     "badge": "needs {{list}}",
     "statusNotMerged": "Needs #{{id}} · not merged yet",
     "removeNeed": "Remove the need for #{{id}}",
-    "addPlaceholder": "Add a ticket it needs merged first…",
+    "addPlaceholder": "Add a ticket…",
     "noOthers": "No other tickets",
     "includes": "Includes unmerged work from <goto>{{ref}}</goto>",
     "addAsNeed": "Add as a need",
-    "autoTitle": "Added by the board: this ticket's branch holds that ticket's unmerged commits. It goes when the branch no longer does, and removing it here sticks (it is not added again for the same commits).",
+    "autoTitle": "Added by the board: this ticket's branch holds that ticket's unmerged commits.",
     "addedByBoard": "Added by the board",
     "cannotBeDoneUnsure": "The board cannot tell for sure whose these commits are, so it added no need. #{{id}} cannot be done until #{{need}}'s branch is merged into its base."
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}} reproduced · {{traced}} traced · {{unverified}} unverified",
-    "title": "Review result"
+    "clean": "No problems found",
+    "title": "Review result",
+    "check": {
+      "reliable": "Reliable",
+      "works": "Works and runs",
+      "base": "Fits the latest base branch"
+    },
+    "yes": "yes",
+    "no": "no"
   },
   "thread": {
     "replyActions": "Reply actions",
@@ -2320,7 +2257,7 @@
   },
   "prQueue": {
     "title": "PR queue",
-    "subtitle": "PRs to review and your own, by review state.",
+    "loadError": "Could not load the PRs: {{error}}",
     "filters": {
       "me": {
         "label": "To review",
@@ -2350,7 +2287,6 @@
       "others": "Nothing {{stage}} waiting on others.",
       "all": "Nothing {{stage}} among the open PRs."
     },
-    "refresh": "Refresh",
     "mergeAfterTip": "Its ticket needs these merged first:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (from #{{ticketId}} {{title}})",
     "mergeAfter": "merge after <refs/>",
@@ -2367,11 +2303,10 @@
     "forYourReview": "for your review",
     "yourPr": "your PR",
     "fromTicket": "from #{{id}} {{title}}",
-    "reviewFresh": "reviewed at this SHA",
-    "reviewStale": "review is for an older SHA",
+    "reviewFresh": "Reviewed as it is now",
+    "reviewStale": "New commits came after this review",
     "openTicket": "Open ticket",
-    "release": "release",
-    "hold": "hold",
+    "release": "Take off hold",
     "holdTitle": "Put #{{number}} on hold",
     "holdText": "A note for you and the agents. GitHub is not touched.",
     "holdPlaceholder": "Why it waits…",
@@ -2393,7 +2328,8 @@
       "lost": "Lost contact · {{duration}}",
       "noWord": "No word {{duration}}",
       "quiet": "Quiet {{duration}}",
-      "working": "Working now · last word {{duration}}"
+      "working": "Working now · last word {{duration}}",
+      "approved": "Nothing open · approved, waiting to merge"
     },
     "unit": {
       "m": "{{count}}m",
@@ -2402,16 +2338,16 @@
     },
     "since": "since {{time}}",
     "minutes": "{{count}} min",
-    "lastWord": "last word {{count}} min ago",
+    "lastWord": "last word {{duration}} ago",
     "noWordYet": "no word yet",
     "why": {
-      "inStage": "in {{stage}}, no agent heard from since {{time}}",
-      "waitingOn": "waiting on {{on}}, nobody heard from since {{time}}",
-      "nothingOpen": "nothing open since {{time}}",
+      "inStage": "in {{stage}}, no agent heard from {{since}}",
+      "waitingOn": "waiting on {{on}}, nobody heard from {{since}}",
+      "nothingOpen": "nothing open {{since}}",
       "work": "work",
-      "ended": "nothing open since the {{phase}} ended at {{time}}",
-      "endedQuote": "nothing open since the {{phase}} ended at {{time}} ('{{quote}}')",
-      "noProgress": "no progress post since {{time}}"
+      "ended": "nothing open since the {{phase}} ended ({{time}})",
+      "endedQuote": "nothing open since the {{phase}} ended ({{time}}, '{{quote}}')",
+      "noProgress": "no progress post {{since}}"
     },
     "verb": {
       "spec": "Specifying",
@@ -2423,8 +2359,6 @@
       "merge": "Merging",
       "work": "Working"
     },
-    "nobodyHeard": "Nobody heard from yet",
-    "lastHeard": "Last heard {{time}}",
     "worked": "Worked",
     "waited": "Waited",
     "defs": {
@@ -2435,17 +2369,15 @@
   "workTimeline": {
     "noWork": "No work recorded yet.",
     "now": "now",
-    "board": "Board",
     "unnamed": "unnamed",
     "work": "work",
-    "theHuman": "the human",
     "running": "running",
     "neverClosed": "never closed",
     "phaseRound": "{{phase}} round {{round}}",
     "phaseRoundShort": "{{phase}} r{{round}}",
     "delegatedTo": "delegated to {{on}}",
     "subAgentOf": "{{name}}, sub-agent of {{parent}}",
-    "created": "created {{count}} min before work",
+    "created": "created {{duration}} before work",
     "notToScaleNote": "This time is shown as a short block, not at its real length.",
     "alsoThenItem": "{{name}}, {{time}}",
     "duration": {
@@ -2489,7 +2421,6 @@
       "on": "On",
       "duration": "Duration",
       "who": "Who",
-      "work": "Work",
       "from": "From",
       "to": "To",
       "at": "At",
@@ -2501,6 +2432,7 @@
       "noAgentWork": "No agent work recorded.",
       "worked": "worked {{duration}}",
       "waited": "waited {{duration}} on {{target}}",
+      "waitedYou": "waited {{duration}} on you",
       "delegated": "{{on}}, delegated",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "Work by {{count}} agent over {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2518,7 +2450,9 @@
     },
     "story": {
       "waitingFor": "waiting for {{who}} · {{duration}}",
+      "waitingForYou": "waiting for you · {{duration}}",
       "waitedFor": "waited for {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "waited for you · {{duration}}{{note}}",
       "started": "started {{phase}}{{note}}",
       "ended": "ended {{phase}}{{note}}",
       "handoff": "handed the work{{from}} to {{to}}{{note}}",
@@ -2546,7 +2480,7 @@
     "stretch": {
       "start": "Waiting to start",
       "blocked": "Blocked",
-      "human": "Waiting on human",
+      "human": "Waiting on you",
       "review": "In review",
       "merge": "Waiting to merge",
       "decision": "Waiting for a decision"
@@ -2554,7 +2488,7 @@
     "skipped": {
       "start": "waiting to start {{duration}}",
       "blocked": "blocked {{duration}}",
-      "human": "waiting on the human {{duration}}",
+      "human": "waiting on you {{duration}}",
       "review": "in review {{duration}}",
       "merge": "waiting to merge {{duration}}"
     },
@@ -2569,7 +2503,6 @@
   },
   "roadmap": {
     "title": "Roadmap",
-    "subtitle": "Every ticket in flight: done, now, next.",
     "filter": {
       "all": "All",
       "blocked": "Blocked",
@@ -2603,14 +2536,6 @@
       "showing_one": "Showing {{shown}} of {{total}} ticket",
       "showing_other": "Showing {{shown}} of {{total}} tickets"
     },
-    "stat": {
-      "tickets_one": "ticket",
-      "tickets_other": "tickets",
-      "lanes_one": "lane",
-      "lanes_other": "lanes",
-      "blocked": "blocked",
-      "inReview": "in review"
-    },
     "empty": {
       "all": "No ticket is in progress, blocked or in review.",
       "blocked": "Nothing is blocked.",
@@ -2620,7 +2545,6 @@
     "lanes_other": "{{count}} lanes",
     "unassigned": "Unassigned",
     "progress": "{{done}} of {{total}} done",
-    "noTasks": "No tasks yet.",
     "tasks": "Tasks",
     "step": {
       "done": "done",
@@ -2633,37 +2557,25 @@
   "overview": {
     "loadError": "Could not load the summary: {{error}}",
     "projectOverview": "{{name}}: overview",
-    "headline": {
-      "waiting": "{{count}} waiting on you",
-      "inProgress": "{{count}} in progress",
-      "doneToday": "{{count}} done today"
-    },
     "allHidden": "Every card of this overview is hidden. <goto>Show them again in the layout settings</goto>.",
     "showFewer": "Show fewer",
     "viewAll": "View all {{count}}",
-    "unassigned": "unassigned",
     "projectAgent": "{{name}} (one of the project's agents)",
     "sinceDate": "since {{date}}",
     "laneOf": "lane of #{{id}}",
+    "itsLane": "its lane <lane>{{title}}</lane>",
     "draft": "draft",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "Open on GitHub",
-    "option_one": "{{count}} option",
-    "option_other": "{{count}} options",
-    "lane_one": "{{count}} lane",
-    "lane_other": "{{count}} lanes",
     "previewOf": "Preview of {{workspace}}",
     "preview": "Preview",
     "needsYou": {
       "title": "Needs you",
       "empty": "Nothing waiting on you.",
       "decide": "Decide: {{question}}",
-      "asked": "{{options}} · asked by {{author}} {{ago}}",
-      "waitingOnYou": "Waiting on you {{since}} · {{agent}}",
       "reviewPr": "Review PR #{{number}} {{title}}",
-      "prBy": "by {{author}} · updated {{ago}}",
-      "newReplies": "{{count}} new · ",
+      "newReplies": "{{count}} new",
       "blocked": "blocked",
       "instructionsChanged": "Project instructions changed",
       "changedBy": "by <actor/>",
@@ -2676,15 +2588,13 @@
       "workflowRevertBlockedTip": "The workflow changed again since: revert the later change first",
       "workflowReviewed": "Workflow change marked reviewed",
       "workflowReverted": "Workflow change reverted",
-      "last": "last",
       "waitingDays_one": "waiting {{count}} day",
       "waitingDays_other": "waiting {{count}} days"
     },
     "lost": {
       "title": "Lost contact",
       "empty": "No lost contact.",
-      "lastHeardTip": "Last heard {{when}}",
-      "lastHeard": "last heard {{duration}} ago"
+      "lastHeardTip": "Last heard {{when}}"
     },
     "inProgress": {
       "title": "In progress",
@@ -2694,22 +2604,18 @@
       "title": "Done today",
       "empty": "Nothing finished yet today.",
       "closedTip": "Merged or closed: it left the review queue",
-      "closed": "closed {{time}}",
-      "activity_one": "{{count}} thing happened today: Daily",
-      "activity_other": "{{count}} things happened today: Daily"
+      "all": "All of today"
     },
     "carryingOver": {
       "title": "Carrying over",
       "startedTip": "Work on it started {{when}}",
-      "days_one": "{{count}} day in progress",
-      "days_other": "{{count}} days in progress",
       "emptyShown": "Nothing blocked or in review from before today."
     }
   },
   "notifications": {
     "title": "Notifications",
     "clearFinished": "Clear finished",
-    "empty": "Nothing running",
+    "empty": "No notifications",
     "dismiss": "Dismiss {{label}}",
     "of": "{{done}} of {{total}}",
     "starting": "Starting…",
@@ -2717,16 +2623,14 @@
     "failed": "{{title}} failed",
     "finished": "{{title}} finished",
     "finishedWith": "{{title}} finished · {{summary}}",
-    "failedLine": "Failed · {{elapsed}} · {{reason}}",
-    "succeededLine": "Succeeded · {{elapsed}}",
     "retryKept": "Retry kept items",
     "youAsked": "{{actor}} · You asked: {{request}}",
     "stale": "No update for {{since}} · it may have stopped",
     "trackedFailed": "Failed · {{reason}}",
     "succeeded": "Succeeded",
-    "notice": "Notice",
     "cannotWait": "Cannot wait: {{reason}}",
     "muted": "Muted \"{{name}}\" in this project",
+    "mutedWhere": "You can turn it on again in this project's settings, under {{section}}.",
     "new": "New",
     "snooze": "Snooze",
     "snoozeFor": "Snooze for",
@@ -2754,10 +2658,10 @@
     "archivedByLane": "Archived by {{name}} {{when}}, with the ticket it is a lane of",
     "someone": "someone",
     "archivedBadge": "Archived",
-    "decisionNeeded": "decision needed",
     "archiveTip": "Take it off the board, with its lanes; Archived on the features page brings it back",
     "deleteTitle": "Delete this ticket?",
-    "deleteBody": "Tasks, updates, attachments and the thread go with it.",
+    "deleteTicket": "Delete ticket",
+    "deleteBody": "Tasks, updates, attachments and the thread go with it. This cannot be undone.",
     "deleteLanes_one": "It has {{count}} lane: delete them too, or keep them and move them up a level.",
     "deleteLanes_other": "It has {{count}} lanes: delete them too, or keep them and move them up a level.",
     "deleteKeepLanes": "Delete, keep lanes",
@@ -2772,7 +2676,7 @@
     "attaching": "attaching…",
     "attach": "attach",
     "edit": "edit",
-    "instructionsPlaceholder": "What to do, how to know it is done, what never to do. Paste or drop files to attach them.",
+    "instructionsPlaceholder": "What to do, how to know it is done, what never to do.",
     "showLess": "Show less",
     "showFull": "Show full instructions",
     "removeNamed": "Remove {{name}}",
@@ -2812,29 +2716,26 @@
     "addSubtaskTo": "Add a subtask to {{name}}",
     "removeTask": "remove",
     "removeTaskSubtasks": "remove, with its subtasks",
-    "blockedPlaceholder": "What the human must do (optional)",
+    "blockedPlaceholder": "What you have to do (optional)",
     "whyBlocked": "Why {{name}} is blocked",
     "markBlocked": "Mark blocked",
     "tasks": "Tasks",
-    "noTasks": "No tasks yet. Add the phases a new ticket starts with: Implementation, then the hand-off's (Pushed, PR, CI, Preview, Summary, Merged). The concrete steps go under Implementation as subtasks. The board ticks Pushed, PR, CI, Preview, Summary and Merged itself.",
-    "noTasksNoGit": "No tasks yet. A new ticket starts with Implementation, then Summary. The concrete steps go under Implementation as subtasks.",
+    "noTasks": "No tasks yet.",
     "subtasksOf": "Subtasks of {{name}}",
     "newSubtaskOf": "New subtask of {{name}}",
     "add": "Add",
-    "addPhase": "Add a phase: Implementation, Pushed, PR…",
-    "addPhaseNoGit": "Add a phase: Implementation, Summary…",
+    "addPhase": "Add a phase…",
     "all": "All",
     "nounLane": "lane",
     "laneOf": "lane {{n}} of {{count}}",
     "filtered": "(filtered)",
     "nounTicketIn": "ticket in {{stage}}",
-    "stageOf": "{{n}} of {{count}} in {{stage}}",
+    "stageOf": "{{n}} of {{count}} in <stage>{{stage}}</stage>",
     "previousNoun": "Previous {{noun}}",
     "nextNoun": "Next {{noun}}",
     "stepKeysTip": "[ and ] step back and forward",
     "lanesCancelled": "{{count}} cancelled",
     "allTasks": "all tasks {{done}}/{{total}}",
-    "noLanes": "No lanes. Split this ticket into lanes when parts of it run in parallel: each lane gets its own branch, assignee, tasks and updates.",
     "filterStage": "Stage",
     "filterTags": "Tags",
     "showing": "showing {{shown}} of {{total}}",
@@ -2849,8 +2750,8 @@
     "newCount_one": "{{count}} new",
     "newCount_other": "{{count}} new",
     "newPost": "New post",
-    "postPlaceholder": "Write a post: a question, an answer, progress. Paste or drop screenshots and recordings.",
-    "agentsPlaceholder": "Write in the agents' record: a note for whoever works it. Paste or drop files.",
+    "postPlaceholder": "Write a post…",
+    "agentsPlaceholder": "Write in the agents' record…",
     "posting": "Posting…",
     "post": "Post",
     "postInAgents": "Post in Agents",
@@ -2891,32 +2792,30 @@
     "decidedBy": "decided by <actor/> {{when}} ·",
     "change": "change",
     "decisionNeededHere": "Your decision is needed",
+    "stillWaiting": "Sent. The agent still waits for your decision: pick an option.",
     "recommended": "recommended",
     "saidInChat": "What you said in chat:",
     "agentNotePlaceholder": "A note for the agent (optional)",
     "agentNote": "Note for the agent",
     "decide": "Decide",
-    "vsBase": "+{{ahead}} / −{{behind}} vs base ·",
-    "branchNotInCheckout": "branch not in the checkout yet",
+    "vsBase": "{{ahead}} ahead of {{base}}, {{behind}} behind",
     "reviewOlder": "review is for an older SHA",
     "latestReview": "latest review",
     "branchIn": "Branch in {{name}}",
     "base": "base {{name}}",
-    "noBranch": "No branch yet: pick one above, or the agent sets it.",
     "workspaces": "Workspaces",
     "workspacesDesc": "Worktrees, sub-branches and subagent sandboxes the agents opened for this ticket.",
     "workspacesDescLanes": "Worktrees, sub-branches and subagent sandboxes the agents opened for this ticket and its lanes.",
-    "noneYet": "None yet.",
     "breadcrumb": "Breadcrumb",
     "scrollSideUp": "Scroll the side column up",
     "scrollSideDown": "Scroll the side column down",
     "workflow": "Workflow",
-    "workflowOwn": "Follows the {{workflow}} workflow, set on this ticket.",
-    "workflowProject": "Follows the project's workflow ({{workflow}}).",
     "workflowSteps": "See the steps",
     "lanesProgress": "{{done}}/{{total}} done",
     "workflowDeleted": "The workflow set on this ticket was deleted, so it follows the project's workflow ({{workflow}}).",
-    "workflowNotOffered": "The workflow set on this ticket is not offered to the project any more, so it follows the project's workflow ({{workflow}})."
+    "workflowNotOffered": "The workflow set on this ticket is not offered to the project any more, so it follows the project's workflow ({{workflow}}).",
+    "lanesAbout": "Split this ticket into lanes when parts of it run in parallel: each lane gets its own assignee, tasks and updates.",
+    "summaryBy": "By {{name}}, {{when}}"
   },
   "complexity": {
     "label": {
@@ -2925,13 +2824,7 @@
       "high": "High",
       "max": "Max"
     },
-    "workflowHint": "Low: no spec or review in the Standard workflow. Mid, High and Max: the review rounds the project's workflow sets (Standard: one, three, up to ten). Max is for work built from scratch; a feature in an existing codebase is never max, however difficult.",
-    "levelHint": {
-      "low": "Low: the review rounds the project's workflow sets (Standard: none).",
-      "mid": "Mid: the review rounds the project's workflow sets (Standard: one).",
-      "high": "High: the review rounds the project's workflow sets (Standard: up to three).",
-      "max": "Max: the review rounds the project's workflow sets (Standard: up to ten), for a whole site or app built from scratch, a new product or a standalone service, and it stops at the first round that survives. A feature in an existing codebase is at most high, however difficult."
-    }
+    "workflowHint": "How much review it gets before it reaches you. In the Standard workflow: Low none, Mid one round, High up to three, Max up to ten."
   },
   "agentsAtWork": {
     "title": "Agents at work",
@@ -2944,6 +2837,7 @@
     "blocked": "Blocked",
     "quiet": "quiet",
     "lastHeard": "last heard {{time}}",
+    "notHeard": "not heard from yet",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agent {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
@@ -2954,8 +2848,7 @@
   },
   "notificationSettings": {
     "title": "Notifications",
-    "intro": "The alerts the bell can show for this project. Switch one off to stop seeing it here; the board still watches for it, and other projects keep their own choice.",
-    "none": "No alerts yet",
+    "intro": "Switch one off to stop seeing it here; the board still watches for it, and other projects keep their own choice.",
     "show": "Show {{label}}"
   },
   "alerts": {
@@ -2980,7 +2873,7 @@
       "picked": "The Team agent picked for it. Its instructions are written on the Team page."
     },
     "agentMissing": "agent missing",
-    "missingTip": "{{picked}} was picked for it but the Team has no agent of that name now: the step runs the default agent until that agent is back or another is picked.",
+    "missingTip": "The Team has no {{picked}} any more: the default agent runs this step.",
     "locked": "Locked",
     "lockedAboveLow": "Locked above low",
     "skippedOnLow": "Skipped on low",
@@ -2990,14 +2883,13 @@
   "workflowCustom": {
     "name": "Name",
     "new": "New workflow",
-    "newDescription": "A copy of a workflow of this project that you change on its own: add and remove steps, reorder them, pick who runs each. The review inside it comes with the preset it was copied from.",
+    "newDescription": "A copy you can change: add, remove and move its steps.",
     "startFrom": "Start from",
     "create": "Create workflow",
     "rename": "Rename",
     "renameTitle": "Rename workflow",
-    "renameDescription": "Tickets and the project keep following it under its new name.",
     "deleteTitle": "Delete the {{name}} workflow?",
-    "deleteDescription": "The project, if it follows it, goes back to {{standard}}, and a ticket that names it follows the project's workflow instead. The presets are not touched. This cannot be undone.",
+    "deleteDescription": "If the project follows it, it goes back to {{standard}}. Tickets that name it follow the project's. This cannot be undone.",
     "deleteWorkflow": "Delete workflow",
     "addStep": "Add a step",
     "allIn": "Every kind is in"
@@ -3017,9 +2909,9 @@
     "noRoundsOn": "No review rounds on {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Select a step in the graph to see what it does and to change who runs it, its effort, whether it runs and its place in the order.",
-    "runnerAgents": "The ticket agent runs /feature-review itself. Its phases run their own Team agents, picked on the phase nodes.",
-    "selfAgent": "The ticket agent does this itself: there is no Team agent to pick.",
+    "idle": "Select a step to see or change it.",
+    "runnerAgents": "Each phase has its own agent: select a phase to pick it.",
+    "selfAgent": "The ticket's own agent does this.",
     "whatItDoes": "What it does",
     "handoffTo": "Hand-off to {{next}}",
     "result": "Result",
@@ -3027,57 +2919,44 @@
       "title": "Team agent",
       "default": "Default",
       "notInTeam": "{{name}} (not in the Team)",
-      "missing": "{{picked}} was picked for it, but the Team has no agent of that name now. The step runs the default agent until that agent is back or another is picked. Choose Default to clear the pick.",
+      "missing": "The Team has no {{picked}} any more, so the default agent runs this step. Pick another, or Default.",
       "runsAs": "Runs the Team agent picked for it. Its instructions are written on the Team page.",
       "runsAsDefault": "Runs the default agent. Its instructions are written on the Team page."
     },
-    "placeInOrder": "Place in the order",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "moveUpTip": "Move up: {{step}} runs earlier",
     "moveDownTip": "Move down: {{step}} runs later",
-    "runs": "Runs",
     "run": "Run {{step}}",
     "alsoRunOnLow": "Also run {{step}} on low tickets",
-    "aboveLowNote": "This switch only decides whether it also runs for a low ticket.",
     "effort": "Effort",
-    "effortHint": "Passed on as the Agent tool's effort. {{hint}}.",
-    "reviewRuns": "Runs {{total}} separate /feature-review runs each round: {{runs}}, each under its own agent name and never shown the other's findings.",
-    "survival": "<strong>A round survives when</strong> {{survival}}.",
-    "inThisWorkflow": "In this workflow",
+    "survival": "Review repeats until a round finds nothing to fix, up to this many rounds.",
     "removeStep": "Remove step",
-    "takesOut": "Takes {{step}} out of this workflow. Add it again from Add a step above the graph.",
-    "alwaysFirst": "{{step}} is always the first step, so it cannot be removed.",
-    "alwaysLast": "{{step}} is always the last step, so it cannot be removed.",
-    "lockedStep": "{{step}} is locked, so it cannot be removed."
+    "takesOut": "Takes {{step}} out of this workflow. Add it again from Add a step above the graph."
   },
   "workflowPage": {
     "title": "Workflow",
-    "intro": "How a ticket goes from To do to hand-off: the steps its agent runs, in order, who runs each and what each hands to the next. The project follows one workflow; a ticket can name another on its page. The agents read it from the board, so a change here is followed from their next run.",
-    "graphShows": "The graph shows a {{complexity}} ticket.",
-    "projectFollows": "The project follows this workflow",
+    "intro": "The steps an agent follows for a ticket, from To do to hand-off. A change here counts from its next run.",
     "use": "Use this workflow",
     "resetThis": "Reset this workflow",
     "resetTitle": "Reset the {{label}} workflow?",
-    "resetBody": "Its order, switches, efforts, Team agents and review rounds go back to what the {{label}} preset ships with. The other presets keep what was changed in them.",
+    "resetBody": "Every change made to it is undone: order, switches, efforts, agents and review rounds.",
     "cancel": "Cancel",
     "reset": "Reset",
     "sectionLabel": "{{label}} workflow",
-    "projects": "the project's",
-    "summary_one": "{{count}} step for a {{complexity}} ticket · review: {{rounds}}",
-    "summary_other": "{{count}} steps for a {{complexity}} ticket · review: {{rounds}}",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them.",
-    "summaryNoReview_one": "{{count}} step for a {{complexity}} ticket · no review",
-    "summaryNoReview_other": "{{count}} steps for a {{complexity}} ticket · no review",
+    "summary_one": "{{count}} step · review: {{rounds}}",
+    "summary_other": "{{count}} steps · review: {{rounds}}",
+    "summaryNoReview_one": "{{count}} step · no review",
+    "summaryNoReview_other": "{{count}} steps · no review",
     "created": "Workflow created",
     "renamed": "Renamed",
     "deleted": "Workflow deleted",
-    "fellBack": "The workflow this project followed was deleted, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
-    "fellBackNotOffered": "The workflow this project followed is no longer offered to the project, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
-    "notOwn": "That workflow is not one of this project's (it may have been deleted), so the project's own is shown.",
+    "fellBack": "The workflow this project followed was deleted: it follows {{standard}} now. Keep it, or pick another below.",
+    "fellBackNotOffered": "The workflow this project followed is no longer offered: it follows {{standard}} now. Keep it, or pick another below.",
+    "notOwn": "This project does not have that workflow. This is the one it follows.",
     "keepStandard": "Keep {{label}}",
-    "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows. The review inside it (its phases and what they run) comes with {{base}}.",
-    "notOffered": "This workflow is not offered to this project, so it can only be renamed or deleted here."
+    "customNote": "Add, remove and move its steps. What its review runs comes with {{base}}.",
+    "notOffered": "Not offered to this project: here you can only rename or delete it."
   },
   "workflowPresets": {
     "group": "Workflow presets",
@@ -3088,51 +2967,56 @@
     "stats_other": "{{count}} steps · review rounds {{rounds}}",
     "light": {
       "label": "Light",
-      "description": "Build, gate, one review pass, the intent check and the hand-off: no spec step, no setup, no separate passes."
+      "description": "No spec, and one review pass per round. The quickest."
     },
     "standard": {
       "label": "Standard",
-      "description": "The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes, a disproof and a base check; then the intent check, PR, CI, preview and hand-off."
+      "description": "A spec first, then review rounds until one finds nothing."
     },
     "thorough": {
       "label": "Thorough",
-      "description": "Standard plus a dedicated test-writing pass, a third pass with the security checklist, the intent check at the end of every review round, and one more review round at every level above low."
+      "description": "Standard, plus a pass that writes tests, one for security, and one more review round."
     },
     "maximum": {
       "label": "Maximum",
-      "description": "Thorough plus a second, independent spec, a second full review of every round by a different agent that never sees the first, and high effort on every agent but the intent check, which follows the complexity of the ticket, and the mechanical checks, which run at low."
+      "description": "Thorough, with a second spec and a second review of every round. The slowest."
     },
     "content": {
       "label": "Content",
-      "description": "Claim, a draft built and self-checked, human rounds on the draft, the summary and the hand-off: no spec, no pull request, CI, preview or review phases."
+      "description": "For work with no code: a draft, then rounds with you."
     },
     "custom": "Custom",
-    "customOf": "Your own, copied from {{preset}}.",
-    "noReview": "no review"
+    "customOf": "Copied from {{preset}}.",
+    "noReview": "no review",
+    "noCode": {
+      "light": "No brief, and fewer rounds with you. The quickest.",
+      "standard": "A brief first, then rounds with you.",
+      "thorough": "Standard, plus a check against your words after every round.",
+      "maximum": "Thorough, with more effort on the work and the most rounds. The slowest."
+    }
   },
   "workflowReview": {
     "legend": "Review rounds per complexity",
-    "changed": "changed",
     "notSaved": "Not saved: {{reason}}",
     "default": "default {{value}}"
   },
   "workflowReads": {
     "title": "What agents read",
-    "hint": "the text get_workflow serves for this workflow",
     "textLabel": "Workflow text"
   },
   "workflowSelect": {
     "project": "Project's workflow ({{label}})",
     "projectUnnamed": "Project's workflow",
-    "hint": "The workflow its agent follows: the project's own, or another of the project's workflows for this ticket alone. Changing the project's workflow does not move a ticket that names one.",
+    "hint": "The steps its agent follows: the project's workflow, or another one for this ticket alone.",
     "deleted": "Deleted workflow (follows the project's)"
   },
   "workflowTags": {
     "title": "Tags that pick a workflow",
-    "empty": "No tag picks a workflow yet. Agents set this map through set_workflow_tags: a ticket with one of the tags and no workflow of its own follows the workflow the tag maps to, else the project's.",
+    "empty": "None yet. Ask an agent to link a tag to a workflow.",
     "tag": "Tag",
     "workflow": "Workflow",
-    "notOne": "Not one of the project's workflows"
+    "notOne": "Not one of the project's workflows",
+    "about": "A ticket with one of these tags follows that workflow, unless it names its own."
   },
   "workflowView": {
     "noRounds": "no review rounds",
@@ -3158,7 +3042,7 @@
     "autoLevel": "Auto: {{level}}",
     "autoEffortHint": "Auto follows the ticket: low for a low ticket, medium for mid and high, high for max",
     "separator": ", ",
-    "you": "you",
+    "you": "ticket agent",
     "skippedNoRounds": "No review rounds",
     "skippedOff": "Off",
     "changed": {
@@ -3180,13 +3064,6 @@
       "rounds": "Locked: the human reviews the draft before the hand-off.",
       "always": "Locked: the ticket cannot be handed off without it."
     },
-    "survival": {
-      "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion (each shows execution of the real code, is OFF-HOST with who checks it, or is UNVERIFIED only for a reason in Escalation)",
-      "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
-      "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
-      "maximum": "both reviews survive ({{standard}}) and the reconciliation leaves no finding open",
-      "maximumIntent": "both reviews survive ({{standard}}), the reconciliation leaves no finding open and the intent check at the end of the round matches"
-    },
     "move": {
       "after": "{{step}} must come after {{other}}",
       "stayFirst": "{{step}} must stay first",
@@ -3201,14 +3078,12 @@
   },
   "ticketLine": {
     "openedBy": "Opened by {{name}} ({{role}}) on {{when}}",
-    "updated": "Updated on {{when}}",
-    "opened": "Opened on {{when}}"
+    "updated": "Updated on {{when}}"
   },
   "resumeSettings": {
     "title": "Resume",
-    "intro": "An agent that asks a question ends its turn. With a command here, the board continues the work itself when you answer a decision card on the board, or move a ticket from a blocked or review stage back to an active one: it runs the command on this machine, in the ticket's worktree, with the question and your answer (or your latest words) on its standard input and in the file named by <code>BOARD_RESUME_PROMPT_FILE</code>; <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code> and <code>BOARD_AGENT_NAME</code> are set. Nothing is started for a ticket with a live agent or one already resuming. It runs with the board user's rights, and only you can set it. Empty is off.",
+    "intro": "It runs on this machine, in the ticket's worktree, and gets the question and your answer on its standard input and in the file named by <code>BOARD_RESUME_PROMPT_FILE</code>. Empty is off.",
     "presets": "Presets",
-    "found": "found",
     "notFound": "not found",
     "command": "Resume command",
     "commandPlaceholder": "claude -p (empty: off)",
@@ -3217,22 +3092,19 @@
     "saving": "Saving…",
     "timeoutProblem": "A whole number from {{min}} to {{max}}.",
     "unsaved": "Unsaved changes.",
-    "noChanges": "No changes.",
     "off": "Resuming is off.",
     "templateTitle": "Template",
-    "templateIntro": "A template is a fixed command line the board ships. An agent can pick one with its token, and the board chooses the model and effort for each run. A command above wins over a template.",
-    "templateActive": "Active: {{name}}, picked by {{by}} on {{at}}.",
-    "templateNone": "No template is set: an answer starts no run.",
+    "templateIntro": "A template is a fixed command line the board ships. A command above wins over a template.",
     "templateOff": "Off",
-    "templateCommandWins": "A command is set above: it runs, and the template is not used."
+    "templateCommandWins": "A command is set above: it runs, and the template is not used.",
+    "about": "When you answer a question or send a ticket back to work, the board starts its agent again with your answer."
   },
   "resumeCard": {
     "title": "Resume",
     "resume": "Resume",
     "retry": "Retry",
     "started": "The board started the work again",
-    "empty": "Nothing has resumed this ticket yet.",
-    "setInSettings": "The human sets it in the project’s settings.",
+    "off": "Off in this project: <settings>turn it on</settings>.",
     "failed": "The board could not resume: {{reason}}",
     "log": "Log",
     "state": {
@@ -3241,7 +3113,8 @@
       "succeeded": "Finished",
       "failed": "Failed",
       "skipped": "Not started",
-      "fresh": "Started fresh"
+      "fresh": "Started fresh",
+      "saved": "Saved for your answer"
     },
     "chosen": "{{model}} model, {{effort}} effort",
     "whyRun": "from the run that asked",
@@ -3251,7 +3124,8 @@
     "session": "resumed session {{id}}",
     "pendingWaiting": "waiting live until {{time}}",
     "pendingStopped": "stopped with session saved: {{id}}",
-    "template": "Template: {{name}}"
+    "template": "Template: {{name}}",
+    "about": "The board can start the agent again once you answer."
   },
   "runReportsWindow": {
     "reports": "Reports",
@@ -3260,6 +3134,7 @@
     "description": "The run reports of this ticket, with filters and a sort. Opening one shows it in full.",
     "back": "Back to reports",
     "none": "No run reports yet.",
+    "noneText": "Each agent that works a part of the ticket writes one when it is done.",
     "noMatch": "No report matches these filters.",
     "count_one": "{{shown}} of {{count}} report",
     "count_other": "{{shown}} of {{count}} reports",
@@ -3305,7 +3180,6 @@
     "moves": "Moves between stages",
     "sendBacks": "Send-backs: {{count}}",
     "merged": "Merged {{at}}",
-    "empty": "No stage moves recorded.",
     "moved": "{{from}} → {{to}}",
     "created": "Created in {{to}}",
     "how": {
@@ -3331,14 +3205,19 @@
       "notFlagged": "Not flagged",
       "notRecorded": "Not recorded"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "Relayed from chat by {{by}}: “{{text}}”",
+    "made": {
+      "drag": "by {{by}}",
+      "agent": "by the agent {{by}}",
+      "board": "by the board",
+      "boardFor": "by the board for {{by}}"
+    }
   },
   "infoTip": {
     "about": "About {{name}}"
   },
   "sendBackDialog": {
     "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
     "defect": "Defect",
     "misread": "Misread",
     "newAsk": "New ask",
@@ -3349,7 +3228,7 @@
   },
   "sendBackStats": {
     "title": "Send-backs by week",
-    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
+    "info": "How often work came back from review, and why. Flagged: how many defects and misreads the last check had already pointed out.",
     "week": "Week",
     "handedOff": "Handed off",
     "sentBack": "Sent back",
@@ -3361,8 +3240,56 @@
     "flaggedShare": "{{flagged}} of {{recorded}}",
     "rounds": "Rounds/ticket",
     "hours": "Hours/ticket",
-    "empty": "No hand-offs or send-backs yet.",
     "error": "The send-back counts could not be read.",
     "retry": "Try again"
+  },
+  "notFound": {
+    "page": "This page does not exist",
+    "pageText": "The address may be old or mistyped.",
+    "project": "This project does not exist",
+    "projectText": "It may have been deleted, or the address is wrong.",
+    "ticket": "This ticket does not exist",
+    "ticketText": "It may have been deleted, or the address is wrong."
+  },
+  "connection": {
+    "lost": "CrossBoard does not answer",
+    "old": "This page is from {{time}}. Trying again…"
+  },
+  "lookText": {
+    "aero": "Glossy translucent panels and soft gradients, in the late-2000s desktop style.",
+    "blueprint": "Technical drawing on blue paper: grid lines, mono labels and hairline strokes.",
+    "botanic": "A greenhouse under glass: midday light by day, a moonlit conservatory by night.",
+    "brutalist": "Heavy black borders, flat colour blocks and hard offset shadows.",
+    "chalk": "Chalk strokes on a dark board, with hand-drawn edges.",
+    "clay": "Modelling clay on a play mat: soft, puffed pieces and pressed wells.",
+    "deco": "A 1920s lobby: ivory or navy lacquer with brass line work.",
+    "editorial": "A printed magazine page: serif type, paper tone and one spot ink.",
+    "midcentury": "A mid-century room: walnut sideboard, mustard and teal, sliding doors.",
+    "pixel": "Chunky pixel art, an arcade palette and stepped animation.",
+    "retro-os": "Beveled windows and grey chrome of an early desktop OS.",
+    "riso": "A risograph zine: newsprint stock and two drums of ink.",
+    "synthwave": "A neon sunset, a perspective grid and glowing edges.",
+    "terminal": "Green phosphor on black, VT323 and Iosevka type, square corners and stepped motion.",
+    "zen": "Quiet paper and ink, generous space and slow, soft motion."
+  },
+  "sectionIndex": {
+    "title": "On this page"
+  },
+  "discardChanges": {
+    "form": "What you filled in is not saved yet.",
+    "report": "What you wrote is not posted yet.",
+    "files": "The files you added are not sent yet.",
+    "picture": "What you drew and wrote on the picture is not attached yet.",
+    "sections": "Not saved yet: {{names}}."
+  },
+  "undo": {
+    "removed": "Removed: {{name}}"
+  },
+  "pageError": {
+    "title": "This page stopped working",
+    "rest": "The rest of the board still works.",
+    "text": "Load this page again. If it stops again, copy the details for an agent or whoever looks after the board.",
+    "reload": "Load again",
+    "details": "Details"
   }
 }

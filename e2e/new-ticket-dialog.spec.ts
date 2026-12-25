@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import type { TicketFull, TicketRow } from '#/lib/api'
+import { e2eEnv } from './env'
 import { attachOriginal, png, sendFile } from './files'
 import { type Api, expect, ok, test } from './fixtures'
 
@@ -177,10 +178,10 @@ async function expectBackspaceJoinUnderHeadingInSight(page: Page, dialog: Locato
   await expect(lines.nth(n)).toHaveText(`Line ${n + 1} of the instructions`)
   await expectCaretLineInSight(page, dialog, 'the line split again by undo')
 
-  // A narrower window wraps the heading over more lines: the room under it grows with it.
+  // A narrower window wraps the heading over one more line at least: the room under it grows with it.
   const was = await box(header(dialog))
   await page.setViewportSize({ width: 320, height: page.viewportSize()!.height })
-  await expect.poll(async () => (await box(header(dialog))).height).toBeGreaterThan(was.height + 20)
+  await expect.poll(async () => (await box(header(dialog))).height).toBeGreaterThanOrEqual(was.height + 20)
   // Once it has settled: the same height for ten frames in a row.
   await expect
     .poll(() =>
@@ -558,5 +559,72 @@ test.describe('on a phone', () => {
     expect(ticket.tasks).toHaveLength(TASKS.length + PHASES.length)
     expect(ticket.tags).toHaveLength(TAGS.length)
     expect(ticket.attachments).toHaveLength(FILES)
+  })
+})
+
+/** A project of its own as the New project dialog makes it: no repository yet. Gone when the test is done. */
+async function withNewProject(
+  human: APIRequestContext,
+  data: { name: string; kinds?: string[] },
+  run: (id: number) => Promise<void>,
+) {
+  const { id } = await ok<{ id: number }>(human.post('/api/projects', { data }))
+  try {
+    await run(id)
+  } finally {
+    await human.delete(`/api/projects/${id}`)
+  }
+}
+
+test('a software project with no repository says so as the dialog opens, adds one over it, and keeps the typed ticket', async ({
+  page,
+  human,
+}, info) => {
+  await withNewProject(human, { name: `No repository ${info.workerIndex}.${Date.now()}` }, async (id) => {
+    await page.goto(`/projects/${id}/features`)
+    await page.getByRole('button', { name: 'New ticket' }).click()
+    const dialog = page.getByRole('dialog', { name: 'New ticket' })
+    const create = dialog.getByRole('button', { name: 'Create' })
+    await expect(dialog.getByText('Add a repository first')).toBeVisible()
+    await expect(dialog.getByRole('link', { name: 'Change what the project is for' })).toHaveAttribute(
+      'href',
+      `/projects/${id}/settings`,
+    )
+    await dialog.getByLabel('Title').fill('Keep the cart')
+    await dialog.getByRole('textbox', { name: 'Instructions' }).fill('It is empty after lunch.')
+    await expect(create).toBeDisabled()
+
+    await dialog.getByRole('button', { name: 'Add repository' }).click()
+    const repo = page.getByRole('dialog', { name: 'New repository' })
+    await repo.getByLabel('Repository path', { exact: true }).fill(e2eEnv().repoPath)
+    await repo.getByRole('button', { name: 'Add repository' }).click()
+    await expect(repo).toBeHidden()
+
+    // The note goes, the ticket stays as typed, and the keyboard goes on from its title.
+    await expect(dialog.getByText('Add a repository first')).toHaveCount(0)
+    await expect(dialog.getByLabel('Title')).toBeFocused()
+    await expect(dialog.getByLabel('Title')).toHaveValue('Keep the cart')
+    await expect(dialog.getByRole('textbox', { name: 'Instructions' })).toHaveText('It is empty after lunch.')
+    // Adding the repository sent no ticket.
+    expect(await ok<TicketRow[]>(human.get(`/api/projects/${id}/tickets`))).toHaveLength(0)
+    await create.click()
+    await expect(dialog).toBeHidden()
+    const [row] = await ok<TicketRow[]>(human.get(`/api/projects/${id}/tickets`))
+    expect(row!.title).toBe('Keep the cart')
+  })
+})
+
+test('a project with no software kind takes a ticket without a repository', async ({ page, human }, info) => {
+  const name = `No software ${info.workerIndex}.${Date.now()}`
+  await withNewProject(human, { name, kinds: ['music'] }, async (id) => {
+    await page.goto(`/projects/${id}/features`)
+    await page.getByRole('button', { name: 'New ticket' }).click()
+    const dialog = page.getByRole('dialog', { name: 'New ticket' })
+    await dialog.getByLabel('Title').fill('Master the third track')
+    await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled()
+    await expect(dialog.getByText('Add a repository first')).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Create' }).click()
+    await expect(dialog).toBeHidden()
+    expect(await ok<TicketRow[]>(human.get(`/api/projects/${id}/tickets`))).toHaveLength(1)
   })
 })

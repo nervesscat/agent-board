@@ -1,16 +1,20 @@
 import { useRouter } from '@tanstack/react-router'
-import type { ComponentPropsWithoutRef } from 'react'
+import type { TFunction } from 'i18next'
+import { type ComponentPropsWithoutRef, useMemo } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import remarkGfm from 'remark-gfm'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
+import { CodeBlock } from '#/components/CodeBlock'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import type { ProjectAgent } from '#/lib/api'
 import { useProjectAgents } from '#/lib/project'
 
 const MENTION = '#agent:'
+const PLUGINS = [remarkGfm]
+const NO_AGENTS: ProjectAgent[] = []
 
 /**
  * `@name` of one of the project's agents becomes a link the renderer turns into a chip. Code (fenced or
@@ -68,7 +72,7 @@ export function Markdown(props: MarkdownProps) {
   return /@[A-Za-z0-9]/.test(props.children) ? (
     <MarkdownWithAgents {...props} />
   ) : (
-    <MarkdownContent {...props} agents={[]} />
+    <MarkdownContent {...props} agents={NO_AGENTS} />
   )
 }
 
@@ -77,15 +81,10 @@ function MarkdownWithAgents(props: MarkdownProps) {
   return <MarkdownContent {...props} agents={agents} />
 }
 
-function MarkdownContent({
-  children,
-  className = '',
-  inline = false,
-  links = 'anchors',
-  agents,
-}: MarkdownProps & { agents: ProjectAgent[] }) {
-  const { t } = useTranslation()
+type Drawn = { inline: boolean; links: 'anchors' | 'text'; agents: ProjectAgent[]; t: TFunction }
 
+/** What each element of a text is drawn with. */
+function componentsOf({ inline, links, agents, t }: Drawn): Components {
   const anchor: Components['a'] = ({ node: _n, children: label, ...props }) => {
     const agent =
       props.href?.startsWith(MENTION) && agents.find((a) => a.name === props.href!.slice(MENTION.length))
@@ -167,7 +166,14 @@ function MarkdownContent({
       )
     }
 
-  const inlineComponents: Components = {
+  if (!inline)
+    return {
+      a: anchor,
+      img: image,
+      table: table('div'),
+      pre: ({ node: _n, ...props }) => <CodeBlock {...props} />,
+    }
+  return {
     a: anchor,
     img: image,
     p: Paragraph,
@@ -201,13 +207,28 @@ function MarkdownContent({
       <span {...props} className="mx-1 inline-block h-px w-4 bg-border align-middle" />
     ),
   }
+}
 
-  const blockComponents: Components = {
-    a: anchor,
-    img: image,
-    table: table('div'),
-  }
-
+function MarkdownContent({
+  children,
+  className = '',
+  inline = false,
+  links = 'anchors',
+  agents,
+}: MarkdownProps & { agents: ProjectAgent[] }) {
+  const { t } = useTranslation()
+  // The same set for as long as what it draws with is the same. Made anew at each render it would be other
+  // elements to React, and the text would be built again whenever the page refreshes (the timeline does every
+  // second): what the reader selected, and the focus on a link in it, would go.
+  const components = useMemo(() => componentsOf({ inline, links, agents, t }), [inline, links, agents, t])
+  const text = useMemo(
+    () => (
+      <ReactMarkdown remarkPlugins={PLUGINS} components={components}>
+        {linkMentions(children, agents)}
+      </ReactMarkdown>
+    ),
+    [children, agents, components],
+  )
   const Wrapper = inline ? 'span' : 'div'
   return (
     <Wrapper
@@ -218,9 +239,7 @@ function MarkdownContent({
           : `prose prose-sm dark:prose-invert max-w-none break-words ${className}`
       }
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={inline ? inlineComponents : blockComponents}>
-        {linkMentions(children, agents)}
-      </ReactMarkdown>
+      {text}
     </Wrapper>
   )
 }

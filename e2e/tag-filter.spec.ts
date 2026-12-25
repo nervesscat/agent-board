@@ -154,27 +154,27 @@ test('the search narrows the tags in any casing, over every tag, and says when n
   await expect(search(page)).toBeFocused()
   await expect(page.getByRole('option', { name: 'Bug' })).toHaveCount(1)
 
-  // A tag found by the search.
+  // A tag found by the search: "All tags" is no match for it.
   await search(page).fill('bug')
-  await expect(options(page)).toHaveText(['All tags', 'Bug'])
+  await expect(options(page)).toHaveText(['Bug'])
 
   for (const text of ['mod', 'MOD']) {
     await search(page).fill(text)
-    await expect(page.getByRole('option', { name: 'All tags' })).toBeVisible()
     await expect(page.getByRole('option', { name: 'Module 1', exact: true })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'All tags' })).toHaveCount(0)
     await expect(page.getByRole('option', { name: 'Bug' })).toHaveCount(0)
     await expect(page.getByRole('option', { name: 'UI' })).toHaveCount(0)
     await expect(page.getByText('No tags match')).toHaveCount(0)
   }
 
   await search(page).fill('zzzz')
-  await expect(options(page)).toHaveText(['All tags'])
   await expect(page.getByText('No tags match')).toBeVisible()
+  await expect(options(page)).toHaveCount(0)
   await expect(page.locator('[data-slot="more-tags"]')).toHaveCount(0)
 
   // The last of the 50, never scrolled to, is found and filtered on.
   await search(page).fill('Module 50')
-  await expect(options(page)).toHaveText(['All tags', 'Module 50'])
+  await expect(options(page)).toHaveText(['Module 50'])
   await page.getByRole('option', { name: 'Module 50' }).click()
   await expect.poll(() => tagParam(page)).toBe('Module 50')
   await expect(page.getByText('Tagged')).toHaveCount(0)
@@ -198,14 +198,14 @@ test('a search longer than any tag says none match, without asking the server', 
   await search(page).fill(long)
   await expect(search(page)).toHaveValue(long)
   await expect(page.getByText('No tags match')).toBeVisible()
-  await expect(options(page)).toHaveText(['All tags'])
+  await expect(options(page)).toHaveCount(0)
   await expect(page.getByText("Couldn't load tags.")).toHaveCount(0)
   await expect(loading(page)).toHaveCount(0)
   // One character past the longest a tag can be is not asked either.
   await search(page).fill('x'.repeat(41))
   await expect(page.getByText('No tags match')).toBeVisible()
   await search(page).fill('bug')
-  await expect(options(page)).toHaveText(['All tags', 'Bug'])
+  await expect(options(page)).toHaveText(['Bug'])
   expect(asked).toEqual(['', 'bug'])
 })
 
@@ -224,14 +224,14 @@ test("a search's late answer never replaces a newer search's list", async ({ pag
   await search(page).fill('mod')
   await modAsked
   // Asked, not answered: no list for it yet, only that it is loading.
-  await expect(options(page)).toHaveText(['All tags'])
+  await expect(options(page)).toHaveCount(0)
   await expect(loading(page)).toBeVisible()
   const modAnswered = page.waitForResponse((r) => r.url().includes('/tags?') && searchOf(r.url()) === 'mod')
   await search(page).fill('bug')
-  await expect(options(page)).toHaveText(['All tags', 'Bug'])
+  await expect(options(page)).toHaveText(['Bug'])
   await modAnswered
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-  await expect(options(page)).toHaveText(['All tags', 'Bug'])
+  await expect(options(page)).toHaveText(['Bug'])
   await expect(search(page)).toHaveValue('bug')
 })
 
@@ -316,10 +316,9 @@ test('the tag filter works from the keyboard', async ({ page, project, api }) =>
   await expect(filter(page)).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(search(page)).toBeFocused()
+  // The first match is the highlighted one, ready for Enter.
   await page.keyboard.type('ui')
-  await expect(options(page)).toHaveText(['All tags', 'UI'])
-  await page.keyboard.press('ArrowDown')
-  await page.keyboard.press('ArrowDown')
+  await expect(options(page)).toHaveText(['UI'])
   await expect(page.getByRole('option', { name: 'UI' })).toHaveAttribute('data-highlighted', '')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/[?&]tag=UI/)
@@ -334,6 +333,41 @@ test('the tag filter works from the keyboard', async ({ page, project, api }) =>
   await page.keyboard.press('Enter')
   await expect(page).not.toHaveURL(/[?&]tag=/)
   await expect(page.getByText('Broken')).toBeVisible()
+})
+
+test('Enter pressed before the answer takes the first match when it comes; with no match it picks nothing', async ({
+  page,
+  project,
+  api,
+}) => {
+  await api.ticket({ title: 'Styled', status: 'todo', tags: ['UI'] })
+  await api.ticket({ title: 'Broken', status: 'todo', tags: ['Bug'] })
+  await page.route(TAGS, async (route) => {
+    if (searchOf(route.request().url())) await new Promise((r) => setTimeout(r, 600))
+    await route.continue()
+  })
+  await page.goto(`/projects/${project.id}/features?view=list`)
+  await filter(page).click()
+  await page.keyboard.type('zzzz')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('No tags match')).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(search(page)).toHaveValue('zzzz')
+  await expect(page).not.toHaveURL(/[?&]tag=/)
+
+  // An Enter meant for one search is not kept for the next one.
+  await search(page).fill('bug')
+  await page.keyboard.press('Enter')
+  await search(page).fill('ui')
+  await expect(options(page)).toHaveText(['UI'])
+  await expect(page).not.toHaveURL(/[?&]tag=/)
+
+  await search(page).fill('bug')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/[?&]tag=Bug/)
+  await expect(search(page)).toHaveCount(0)
+  await expect(page.getByText('Broken')).toBeVisible()
+  await expect(page.getByText('Styled')).toHaveCount(0)
 })
 
 test('the tag filter sits in the header row beside the view switch, never inside it', async ({

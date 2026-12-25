@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { FolderGit2, Plus } from 'lucide-react'
+import { FolderGit2, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 
 import { Empty } from '#/components/Empty'
 import { DelayedLoading } from '#/components/Loading'
@@ -27,12 +27,9 @@ function Repositories() {
   const repos = project?.repos ?? []
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('repositories.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('repositories.description')}</p>
-        </div>
-        <Button className="w-full sm:w-auto" onClick={() => setAdding(true)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold tracking-tight">{t('repositories.title')}</h1>
+        <Button onClick={() => setAdding(true)}>
           <Plus data-icon="inline-start" /> {t('repositories.new')}
         </Button>
       </div>
@@ -56,21 +53,24 @@ function Repositories() {
               }}
               className="group min-w-0 text-left"
             >
-              <Card className="h-full transition-colors group-hover:border-foreground/30">
+              {/* The whole card opens the repository's window: the pencil says so, and the card answers the pointer. */}
+              <Card className="h-full transition-shadow group-hover:ring-foreground/30">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <FolderGit2 className="size-4 text-muted-foreground" /> {r.name}
+                    <FolderGit2 className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 wrap-anywhere">{r.name}</span>
+                    <Pencil
+                      aria-hidden
+                      className="ml-auto size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
+                    />
                   </CardTitle>
-                  <CardDescription className="truncate font-mono text-xs">
-                    {r.githubRepo ?? r.repoPath}
-                  </CardDescription>
+                  {r.githubRepo && (
+                    <CardDescription className="truncate font-mono text-xs">{r.githubRepo}</CardDescription>
+                  )}
                 </CardHeader>
-                <CardContent className="truncate text-xs text-muted-foreground">
-                  <Trans
-                    i18nKey="repositories.baseLine"
-                    values={{ branch: r.baseBranch, path: r.repoPath }}
-                    components={{ path: <span className="font-mono" /> }}
-                  />
+                {/* The whole path, on as many lines as it takes: its end is what names the folder. */}
+                <CardContent className="font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground">
+                  {r.repoPath}
                 </CardContent>
               </Card>
             </button>

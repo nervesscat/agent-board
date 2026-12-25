@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { plainText } from './markdownPlain'
-import { MAX_PETS, TITLE_LIMIT, heardAgo, petsOf, phaseLabel } from './agentsAtWork'
+import { MAX_PETS, heardAgo, petsOf, phaseLabel } from './agentsAtWork'
 
 const NOW = Date.parse('2026-01-01T12:00:00Z')
 const minutesAgo = (m: number) => new Date(NOW - m * 60_000).toISOString()
@@ -19,6 +19,7 @@ const live = (over: Record<string, unknown> = {}) =>
     round: null,
     lastHeardAt: minutesAgo(3),
     lastHeardBy: 'builder',
+    heard: true,
     silentMinutes: 3,
     waitingFor: null,
     stalled: false,
@@ -79,12 +80,10 @@ describe('petsOf', () => {
     expect(petsOf(undefined, NOW).pets).toEqual([])
   })
 
-  it('cuts a long title but never the number', () => {
+  it('gives a long title whole after the number: only the page knows how much room there is', () => {
     const title = 'x'.repeat(80)
     const { pets } = petsOf({ liveNow: [live({ ticketId: 123, title })], recentlyActive: [] }, NOW)
-    expect(pets[0]!.short.startsWith('#123 ')).toBe(true)
-    expect(pets[0]!.short.length).toBe('#123 '.length + TITLE_LIMIT)
-    expect(pets[0]!.short.endsWith('…')).toBe(true)
+    expect(pets[0]!.short).toBe(`#123 ${title}`)
     expect(pets[0]!.label).toContain(title)
   })
 
@@ -123,6 +122,9 @@ describe('petsOf', () => {
     expect(r.pets.find((p) => p.ticketId === 4)!.phase).toBe('Blocked')
     expect(r.pets.find((p) => p.ticketId === 5)!.phase).toBe('Building, quiet')
     expect(r.pets.find((p) => p.ticketId === 8)!.phase).toBe('Building, quiet')
+    // The card says what one at work does, and of a sleeping one for how long.
+    expect(r.pets.find((p) => p.ticketId === 2)!.doing).toBe('Waiting: which one?')
+    expect(r.pets.find((p) => p.ticketId === 5)!.doing).toBe('Quiet 3m')
     expect(r.pets.some((p) => p.ticketId === 7)).toBe(false)
     expect(r.live).toBe(7)
   })
@@ -273,5 +275,9 @@ describe('petsOf', () => {
     expect(heardAgo(minutesAgo(-2), NOW)).toBe('just now')
     const r = petsOf({ liveNow: [live({ lastHeardAt: minutesAgo(0) })], recentlyActive: [] }, NOW)
     expect(r.pets[0]!.since).toBe('last heard just now')
+    // An agent that has the ticket and never spoke: its start is not a word of its own.
+    const silent = petsOf({ liveNow: [], recentlyActive: [quiet({ heard: false })] }, NOW).pets[0]!
+    expect(silent.since).toBe('not heard from yet')
+    expect(silent.label).toContain('quiet, not heard from yet')
   })
 })

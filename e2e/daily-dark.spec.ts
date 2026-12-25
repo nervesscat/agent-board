@@ -63,8 +63,9 @@ test("a project's Daily page in the dark: banner, header, notice, report, calend
     await standsOut(item.locator('svg').first(), MARK)
     // Its Report settings button's icon reads in the dark too.
     await standsOut(item.getByRole('link', { name: 'Report settings', exact: true }).locator('svg'), MARK)
-    // Notify me, or how the browser answered (a headless one says blocked).
-    await standsOut(banner.getByText(/Notify me|Notifications (on|blocked) in this browser/), TEXT)
+    // Notify me, where the browser has not answered yet (a headless one has: blocked).
+    const ask = banner.getByRole('button', { name: 'Notify me' })
+    if (await ask.count()) await standsOut(ask, TEXT)
     await shot(banner, 'banner-dark')
 
     // The header: the green pill (its dot and its words) and today's shift.
@@ -102,7 +103,6 @@ test("a project's Daily page in the dark: banner, header, notice, report, calend
 
     // The report: rendered, its versions, the earlier one, and claude writing a new one.
     const card = page.getByRole('region', { name: 'Report', exact: true })
-    await expect(card).toContainText('2 versions')
     await standsOut(card.getByRole('heading', { name: 'Done' }), TEXT)
     await standsOut(card.getByRole('listitem').filter({ hasText: 'Ship it' }), TEXT)
     await standsOut(card.getByText('done', { exact: true }), TEXT)
@@ -114,7 +114,7 @@ test("a project's Daily page in the dark: banner, header, notice, report, calend
     await expect(writing).toBeDisabled()
     await standsOut(writing, MARK)
     await shot(card, 'report-card-generating-dark')
-    await expect(card).toContainText('3 versions', { timeout: 30_000 })
+    await expect(card.getByRole('button', { name: 'History (2)' })).toBeVisible({ timeout: 30_000 })
     await expect(card).toContainText('written from a prompt of')
 
     // The calendar: today and yesterday done, the days before missing, each mark and number visible.
@@ -139,7 +139,7 @@ test("a project's Daily page in the dark: banner, header, notice, report, calend
       const mark = calendar.locator(`[data-status="${s}"]`).first()
       if (await mark.count()) await standsOut(mark, QUIET, s === 'off' ? 'borderTopColor' : 'backgroundColor')
     }
-    await standsOut(calendar.getByText(/\d+ done · \d+ missing/), TEXT)
+    await standsOut(calendar.getByRole('listitem').filter({ hasText: /^done\d+$/ }), TEXT)
     await shot(calendar, 'report-calendar-dark')
 
     // The settings: the prompt, the template and the shift's two clocks.

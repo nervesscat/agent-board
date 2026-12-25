@@ -7,9 +7,11 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Empty } from '#/components/Empty'
-import { InfoTip } from '#/components/InfoTip'
+import { TitleTip } from '#/components/TitleTip'
 import { DelayedLoading } from '#/components/Loading'
+import { CutPath, PathText } from '#/components/PathText'
 import { ReachBadge } from '#/components/ReachBadge'
+import { RefreshButton } from '#/components/RefreshButton'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -71,30 +73,31 @@ const groupOf = (r: Row): (typeof GROUPS)[number]['key'] => {
   return 'other'
 }
 
-/** Each action's words: on a row, for every eligible row at once, and in the dialog. */
+/** "Remove worktrees and delete 12 branches" is wider than a small phone in some languages: it folds there. */
+const ALL_BUTTON =
+  'max-w-full max-sm:h-auto max-sm:min-h-7 max-sm:py-1 max-sm:text-left max-sm:whitespace-normal'
+
+/** Each action's words: on a row, for every eligible row at once and on the dialog's button, and in the dialog. */
 const actionsOf = (
   tr: TFunction,
 ): Record<
   DeleteKind,
-  { row: string; all: string; title: (n: number) => string; confirm: (n: number) => string; what: string }
+  { row: string; title: (n: number) => string; confirm: (n: number) => string; what: string }
 > => ({
   local: {
     row: tr('cleanup.actions.local.row'),
-    all: tr('cleanup.actions.local.all'),
     title: (count) => tr('cleanup.actions.local.title', { count }),
     confirm: (count) => tr('cleanup.actions.local.confirm', { count }),
     what: tr('cleanup.actions.local.what'),
   },
   remote: {
     row: tr('cleanup.actions.remote.row'),
-    all: tr('cleanup.actions.remote.all'),
     title: (count) => tr('cleanup.actions.remote.title', { count }),
     confirm: (count) => tr('cleanup.actions.remote.confirm', { count }),
     what: tr('cleanup.actions.remote.what'),
   },
   worktrees: {
     row: tr('cleanup.actions.worktrees.row'),
-    all: tr('cleanup.actions.worktrees.all'),
     title: (count) => tr('cleanup.actions.worktrees.title', { count }),
     confirm: (count) => tr('cleanup.actions.worktrees.confirm', { count }),
     what: tr('cleanup.actions.worktrees.what'),
@@ -229,28 +232,23 @@ function Cleanup() {
   const busy = (branch: string, kind: DeleteKind) => remove.isPending || inRun(branch, kind)
   const busyAll = (kind: DeleteKind) => eligible(kind).some((t) => busy(t.branch.name, kind))
   const retry = results ? keptItems(results) : []
+  /** The stage a ticket was closed in, when it is not a Done one: that is where nearly all of them are. */
+  const closedAs = (t: Leftover) => {
+    const stage = stages.length ? stageOf(stages, t.status) : null
+    return stage && stage.kind !== 'done' ? stage.name : ''
+  }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{tr('cleanup.title')}</h1>
-          <p className="text-sm text-muted-foreground">{tr('cleanup.intro')}</p>
-        </div>
-        <Button
-          className="w-full sm:w-auto"
-          variant="outline"
-          size="sm"
-          onClick={() => refetch()}
-          disabled={isFetching}
-        >
-          <RefreshCw data-icon="inline-start" className={spinning ? 'motion-safe:animate-spin' : ''} />{' '}
-          {tr('cleanup.refresh')}
-        </Button>
+      <div className="flex items-start justify-between gap-3">
+        <TitleTip
+          as="h1"
+          heading={tr('cleanup.title')}
+          about={<Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />}
+          className="text-xl font-semibold tracking-tight"
+        />
+        <RefreshButton busy={isFetching} spinning={spinning} onClick={() => void refetch()} />
       </div>
-      <p className="text-xs text-muted-foreground">
-        <Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />
-      </p>
       {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
       {actionsOff && (
         <p className="rounded-lg border bg-muted/40 p-3 text-sm">
@@ -318,7 +316,6 @@ function Cleanup() {
         <DelayedLoading label={tr('loading.cleanup')}>
           <div aria-hidden className="space-y-1.5">
             <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-4 w-2/3" />
             <div className="space-y-2">
               {Array.from({ length: 4 }, (_, i) => (
                 <div key={i} className="flex items-center gap-3 rounded-lg border p-3">
@@ -345,10 +342,11 @@ function Cleanup() {
                       key={kind}
                       variant="outline"
                       size="sm"
+                      className={ALL_BUTTON}
                       disabled={busyAll(kind)}
                       onClick={() => ask(kind, eligible(kind))}
                     >
-                      <TrashIcon data-icon="inline-start" /> {ACTIONS[kind].all} ({eligible(kind).length})
+                      <TrashIcon data-icon="inline-start" /> {ACTIONS[kind].confirm(eligible(kind).length)}
                     </Button>
                   ),
               )}
@@ -358,12 +356,16 @@ function Cleanup() {
             const title = tr(`cleanup.group.${g.key}.title`)
             const items = rows.filter((r) => groupOf(r) === g.key)
             if (!items.length) return null
+            // A column with nothing in it is not drawn.
+            const trees = items.some((r) => r.branch?.worktrees.length)
             return (
               <section key={g.key} className="space-y-1.5">
-                <h2 className="text-sm font-medium">
-                  {title} <span className="text-muted-foreground">· {items.length}</span>
-                </h2>
-                <p className="text-xs text-muted-foreground">{tr(`cleanup.group.${g.key}.hint`)}</p>
+                <TitleTip
+                  heading={title}
+                  count={items.length}
+                  about={tr(`cleanup.group.${g.key}.hint`)}
+                  className="text-sm font-medium"
+                />
                 <div className="space-y-2 md:hidden">
                   {items.map(({ ticket: t, branch: b }) => (
                     <Card key={`${t.id}:${b?.name ?? ''}`} size="sm">
@@ -375,14 +377,10 @@ function Cleanup() {
                             params={{ id, ticketId: String(t.id) }}
                             className="min-w-0 hover:underline"
                           >
-                            {t.title}
+                            <span className="text-muted-foreground">#{t.id}</span> {t.title}
                           </Link>
                         </CardTitle>
-                        <CardDescription>
-                          #{t.id} · {stages.length ? stageOf(stages, t.status).name : t.status}
-                          {t.workspaces.length > 0 &&
-                            ` · ${tr('cleanup.workspacesRegistered', { count: t.workspaces.length })}`}
-                        </CardDescription>
+                        {closedAs(t) && <CardDescription>{closedAs(t)}</CardDescription>}
                       </CardHeader>
                       <CardContent className="space-y-2 text-xs">
                         {t.previews.map((p) => (
@@ -393,12 +391,7 @@ function Cleanup() {
                         <div className="flex flex-wrap items-center gap-2">
                           {b ? (
                             <>
-                              <span className="inline-flex items-center gap-1 font-mono">
-                                <GitBranch className="size-3" /> {b.name}
-                              </span>
-                              <span className="font-mono text-muted-foreground">
-                                {b.local ? shortSha(b.local) : tr('cleanup.notLocal')}
-                              </span>
+                              <BranchName branch={b} />
                               {b.reach && <ReachBadge reach={b.reach} />}
                             </>
                           ) : (
@@ -418,36 +411,35 @@ function Cleanup() {
                           >
                             <div className="flex items-center gap-1 truncate font-mono text-[11px]">
                               <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
-                              <span className="truncate">{w.main ? tr('cleanup.mainCheckout') : w.path}</span>
+                              {w.main ? (
+                                <span className="truncate">{tr('cleanup.mainCheckout')}</span>
+                              ) : (
+                                <CutPath path={w.path} />
+                              )}
                             </div>
                           </Tip>
                         ))}
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-                          <span className="font-mono text-muted-foreground">
-                            {b?.remote ? tr('cleanup.originSha', { sha: shortSha(b.remote) }) : ''}
-                          </span>
-                          <div className="flex flex-wrap items-center gap-1">
-                            {b?.restore && (
-                              <Tip content={tr('cleanup.copyRestore', { command: b.restore })}>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  aria-label={tr('cleanup.copyRestore', { command: b.restore })}
-                                  onClick={() => copy(b.restore!)}
-                                >
-                                  <Copy />
-                                </Button>
-                              </Tip>
-                            )}
-                            {b && !actionsOff && (
-                              <RowActions
-                                branch={b}
-                                busy={(kind) => busy(b.name, kind)}
-                                onAsk={(kind) => ask(kind, [{ ticket: t, branch: b }])}
-                              />
-                            )}
-                          </div>
+                        <div className="flex flex-wrap items-center justify-end gap-1">
+                          {b?.restore && (
+                            <Tip content={tr('cleanup.copyRestore', { command: b.restore })}>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={tr('cleanup.copyRestore', { command: b.restore })}
+                                onClick={() => copy(b.restore!)}
+                              >
+                                <Copy />
+                              </Button>
+                            </Tip>
+                          )}
+                          {b && !actionsOff && (
+                            <RowActions
+                              branch={b}
+                              busy={(kind) => busy(b.name, kind)}
+                              onAsk={(kind) => ask(kind, [{ ticket: t, branch: b }])}
+                            />
+                          )}
                         </div>
                       </CardContent>
                     </Card>
@@ -460,8 +452,7 @@ function Cleanup() {
                         <TableHead>{tr('cleanup.col.ticket')}</TableHead>
                         <TableHead>{tr('cleanup.col.branch')}</TableHead>
                         <TableHead>{tr('cleanup.col.reach')}</TableHead>
-                        <TableHead>{tr('cleanup.col.worktree')}</TableHead>
-                        <TableHead>{tr('cleanup.col.origin')}</TableHead>
+                        {trees && <TableHead>{tr('cleanup.col.worktree')}</TableHead>}
                         <TableHead className="w-8" />
                         <TableHead />
                       </TableRow>
@@ -476,13 +467,13 @@ function Cleanup() {
                               className="flex items-center gap-1 truncate font-medium hover:underline"
                             >
                               {t.parentId && <Layers className="size-3 shrink-0 text-muted-foreground" />}
-                              <span className="truncate">{t.title}</span>
+                              <span className="truncate">
+                                <span className="text-muted-foreground">#{t.id}</span> {t.title}
+                              </span>
                             </Link>
-                            <div className="text-xs text-muted-foreground">
-                              #{t.id} · {stages.length ? stageOf(stages, t.status).name : t.status}
-                              {t.workspaces.length > 0 &&
-                                ` · ${tr('cleanup.workspacesRegistered', { count: t.workspaces.length })}`}
-                            </div>
+                            {closedAs(t) && (
+                              <div className="text-xs text-muted-foreground">{closedAs(t)}</div>
+                            )}
                             {t.previews.map((p) => (
                               <div key={p.workspaceId} className="text-xs text-amber-700 dark:text-amber-400">
                                 {tr('cleanup.previewStop', { state: previewState(p, tr) })}
@@ -491,14 +482,7 @@ function Cleanup() {
                           </TableCell>
                           <TableCell>
                             {b ? (
-                              <>
-                                <div className="inline-flex items-center gap-1 font-mono text-xs">
-                                  <GitBranch className="size-3" /> {b.name}
-                                </div>
-                                <div className="font-mono text-[11px] text-muted-foreground">
-                                  {b.local ? shortSha(b.local) : tr('cleanup.notLocal')}
-                                </div>
-                              </>
+                              <BranchName branch={b} />
                             ) : (
                               <span className="text-xs text-muted-foreground">
                                 {t.workspaces.map((w) => w.name).join(', ')}
@@ -512,28 +496,29 @@ function Cleanup() {
                               <span className="text-xs text-muted-foreground">—</span>
                             )}
                           </TableCell>
-                          <TableCell className="max-w-64">
-                            {b?.worktrees.map((w) => (
-                              <Tip
-                                key={w.path}
-                                content={
-                                  w.protected
-                                    ? tr('cleanup.worktreeKept', { path: w.path, reason: w.protected })
-                                    : w.path
-                                }
-                              >
-                                <div className="flex items-center gap-1 truncate font-mono text-[11px]">
-                                  <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
-                                  <span className="truncate">
-                                    {w.main ? tr('cleanup.mainCheckout') : w.path}
-                                  </span>
-                                </div>
-                              </Tip>
-                            ))}
-                          </TableCell>
-                          <TableCell className="font-mono text-[11px] text-muted-foreground">
-                            {b?.remote ? shortSha(b.remote) : ''}
-                          </TableCell>
+                          {trees && (
+                            <TableCell className="max-w-64">
+                              {b?.worktrees.map((w) => (
+                                <Tip
+                                  key={w.path}
+                                  content={
+                                    w.protected
+                                      ? tr('cleanup.worktreeKept', { path: w.path, reason: w.protected })
+                                      : w.path
+                                  }
+                                >
+                                  <div className="flex items-center gap-1 truncate font-mono text-[11px]">
+                                    <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
+                                    {w.main ? (
+                                      <span className="truncate">{tr('cleanup.mainCheckout')}</span>
+                                    ) : (
+                                      <CutPath path={w.path} />
+                                    )}
+                                  </div>
+                                </Tip>
+                              ))}
+                            </TableCell>
+                          )}
                           <TableCell>
                             {b?.restore && (
                               <Tip content={tr('cleanup.copyRestore', { command: b.restore })}>
@@ -568,22 +553,24 @@ function Cleanup() {
           {remote.length > 0 && (
             <section className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-medium">
-                  {tr('cleanup.remote.title')}{' '}
-                  <span className="text-muted-foreground">· {remote.length}</span>
-                </h2>
+                <TitleTip
+                  heading={tr('cleanup.remote.title')}
+                  count={remote.length}
+                  about={tr('cleanup.remote.intro')}
+                  className="text-sm font-medium"
+                />
                 {!actionsOff && eligible('remote').length > 0 && (
                   <Button
                     variant="outline"
                     size="sm"
+                    className={ALL_BUTTON}
                     disabled={busyAll('remote')}
                     onClick={() => ask('remote', eligible('remote'))}
                   >
-                    <TrashIcon data-icon="inline-start" /> {ACTIONS.remote.all} ({eligible('remote').length})
+                    <TrashIcon data-icon="inline-start" /> {ACTIONS.remote.confirm(eligible('remote').length)}
                   </Button>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">{tr('cleanup.remote.intro')}</p>
               <div className="space-y-2 md:hidden">
                 {remote.map(({ ticket: t, branch: b }) => (
                   <Card key={`${t.id}:${b.name}`} size="sm">
@@ -591,8 +578,8 @@ function Cleanup() {
                       <CardTitle className="text-sm">
                         <span className="text-muted-foreground">#{t.id}</span> {t.title}
                       </CardTitle>
-                      <CardDescription className="font-mono">
-                        {b.name} · {shortSha(b.remote!)}
+                      <CardDescription>
+                        <OriginBranch branch={b} />
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-2 text-xs">
@@ -605,8 +592,8 @@ function Cleanup() {
                           <span className="text-muted-foreground">—</span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-                        {b.restoreRemote ? (
+                      <div className="flex flex-wrap items-center justify-end gap-1">
+                        {b.restoreRemote && (
                           <Tip content={tr('cleanup.copyRestore', { command: b.restoreRemote })}>
                             <Button
                               type="button"
@@ -618,8 +605,6 @@ function Cleanup() {
                               <Copy />
                             </Button>
                           </Tip>
-                        ) : (
-                          <span />
                         )}
                         {!actionsOff &&
                           (b.can.remote.ok ? (
@@ -653,14 +638,11 @@ function Cleanup() {
                   <TableBody>
                     {remote.map(({ ticket: t, branch: b }) => (
                       <TableRow key={`${t.id}:${b.name}`} data-origin-branch={b.name}>
-                        <TableCell className="max-w-72 truncate text-xs">
-                          #{t.id} {t.title}
+                        <TableCell className="max-w-72 truncate font-medium">
+                          <span className="text-muted-foreground">#{t.id}</span> {t.title}
                         </TableCell>
                         <TableCell>
-                          <div className="font-mono text-xs">{b.name}</div>
-                          <div className="font-mono text-[11px] text-muted-foreground">
-                            {shortSha(b.remote!)}
-                          </div>
+                          <OriginBranch branch={b} />
                         </TableCell>
                         <TableCell>
                           {b.mergedPr ? (
@@ -711,23 +693,17 @@ function Cleanup() {
           )}
           {!!data?.untracked.length && (
             <section className="space-y-1.5">
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-sm font-medium">
-                  {tr('cleanup.untracked.title')}{' '}
-                  <span className="text-muted-foreground">· {data.untracked.length}</span>
-                </h2>
-                <InfoTip
-                  label={tr('infoTip.about', { name: tr('cleanup.untracked.title') })}
-                  text={tr('cleanup.untracked.intro')}
-                />
-              </div>
+              <TitleTip
+                heading={tr('cleanup.untracked.title')}
+                count={data.untracked.length}
+                about={tr('cleanup.untracked.intro')}
+                className="text-sm font-medium"
+              />
               <ul className="space-y-1 rounded-lg border p-3">
                 {data.untracked.map((w) => (
                   <li key={w.path} className="flex flex-wrap items-center gap-2 font-mono text-xs">
                     <span className="text-muted-foreground">{w.repo}</span>
-                    <Tip content={w.path}>
-                      <span className="truncate">{w.path}</span>
-                    </Tip>
+                    <PathText path={w.path} />
                     <span className="text-muted-foreground">
                       {w.branch ?? (w.head ? tr('cleanup.detached', { sha: shortSha(w.head) }) : '')}
                     </span>
@@ -748,17 +724,11 @@ function Cleanup() {
       />
       {!!uploads?.count && (
         <section className="space-y-1.5">
-          <h2 className="text-sm font-medium">
-            {tr('cleanup.uploads.title')}{' '}
-            <span className="text-muted-foreground">
-              · {uploads.count} · {fileSize(uploads.bytes)}
-            </span>
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            {uploads.recent
-              ? tr('cleanup.uploads.introRecent', { recent: uploads.recent })
-              : tr('cleanup.uploads.intro')}
-          </p>
+          <TitleTip
+            heading={tr('cleanup.uploads.title')}
+            about={tr('cleanup.uploads.intro')}
+            className="text-sm font-medium"
+          />
           <div className="flex items-center gap-2 rounded-lg border p-3 text-sm">
             <Paperclip className="size-4 shrink-0 text-muted-foreground" />
             <span className="flex-1">
@@ -781,6 +751,7 @@ function Cleanup() {
                 <AlertDialogFooter>
                   <AlertDialogCancel>{tr('cleanup.keep')}</AlertDialogCancel>
                   <AlertDialogAction
+                    variant="destructive"
                     onClick={() => {
                       setConfirmSweep(false)
                       sweep.mutate()
@@ -797,6 +768,29 @@ function Cleanup() {
     </div>
   )
 }
+
+/** A branch by its name, with the commits it points at here and on origin in the tooltip; whether it is gone from here is said. */
+function BranchName({ branch: b }: { branch: Branch }) {
+  const { t: tr } = useTranslation()
+  const at = [b.local && shortSha(b.local), b.remote && tr('cleanup.originSha', { sha: shortSha(b.remote) })]
+  return (
+    <div className="flex flex-wrap items-center gap-x-2">
+      <Tip content={at.filter(Boolean).join('\n')}>
+        <span className="inline-flex items-center gap-1 font-mono text-xs">
+          <GitBranch className="size-3 shrink-0" /> {b.name}
+        </span>
+      </Tip>
+      {!b.local && <span className="text-[11px] text-muted-foreground">{tr('cleanup.notLocal')}</span>}
+    </div>
+  )
+}
+
+/** A branch on origin by its name, with the commit it points at in the tooltip. */
+const OriginBranch = ({ branch: b }: { branch: Branch }) => (
+  <Tip content={shortSha(b.remote!)}>
+    <span className="font-mono text-xs">{b.name}</span>
+  </Tip>
+)
 
 /** Why something stays: no control, only the reason. */
 function Kept({ reason }: { reason: string | null }) {
@@ -1083,7 +1077,7 @@ function Groups({ outcome, items }: { outcome: DeleteResult['outcome']; items: D
         <li key={g.key} className="space-y-1">
           <div className="space-y-0.5">
             <p className="break-words text-muted-foreground">{g.reason || tr('cleanup.noReasonGiven')}</p>
-            {g.advice && <p className="break-words text-muted-foreground/80">→ {g.advice}</p>}
+            {g.advice && <p className="break-words text-muted-foreground">→ {g.advice}</p>}
           </div>
           <ul className="space-y-1 pl-2">
             {g.buckets.map((b) => (

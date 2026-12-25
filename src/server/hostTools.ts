@@ -7,7 +7,7 @@ import { config } from './config'
 /**
  * The tools on this machine the board runs: `git` (ticket branch and commit status, merged checks,
  * cleanup), `gh` signed in (the PR queue, CI, PR tickets), `claude` (`CLAUDE_BIN` with `CLAUDE_ARGS`:
- * the board's own report generation, Reports → Generate) and `node` with `pnpm` (managed previews).
+ * the board's own report generation, Daily → Generate with claude) and `node` with `pnpm` (managed previews).
  * Each is looked up on the PATH the server was started with (with PATHEXT on Windows), never through a
  * login shell, so the answer is the same whether the board was started from a checkout or by another
  * program with its own PATH. Checked once as the server starts (`plugins/hostTools.ts`) and again on
@@ -60,7 +60,7 @@ export const PROBE_TIMEOUT_MS = 8_000
 const BREAKS: Record<ToolName, string> = {
   git: 'ticket branch and commit status, merged checks and cleanup',
   gh: 'the PR queue, CI status and PR tickets',
-  claude: "the board's own report generation (Reports → Generate)",
+  claude: "the board's own report generation (Daily → Generate with claude)",
   node: 'managed previews',
   pnpm: 'managed previews',
 }

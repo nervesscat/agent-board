@@ -1,8 +1,9 @@
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Copy, KeyRound, LogOut, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import {
@@ -16,6 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { InfoTip } from '#/components/InfoTip'
 import { Button } from '#/components/ui/button'
 import { del, errorMessage, get, post } from '#/lib/api'
 import { shared } from '#/i18n'
@@ -23,6 +25,9 @@ import { ago, stamp } from '#/lib/format'
 import type { EnrolLink, PasskeyRow, SessionRow } from '#/server/passkeys'
 
 const where = (rpId: string) => (rpId === 'localhost' ? shared.t('devices.thisMachine') : rpId)
+/** Where a link opens, in words: the board's answer names the place, not the words for it. */
+const placeOf = ({ where: place }: EnrolLink['links'][number]) =>
+  place === 'this machine' ? shared.t('devices.thisMachine') : place
 
 /**
  * The devices section of Settings: the passkeys that sign in to the board and the sessions they opened,
@@ -71,9 +76,12 @@ export function Devices() {
   return (
     <section className="space-y-3" aria-labelledby="devices-title">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="devices-title" className="text-sm font-medium">
-          {t('devices.title')}
-        </h2>
+        <div className="flex items-center gap-1">
+          <h2 id="devices-title" className="text-sm font-medium">
+            {t('devices.title')}
+          </h2>
+          <InfoTip label={t('infoTip.about', { name: t('devices.title') })} text={t('devices.text')} />
+        </div>
         <div className="flex gap-2">
           <Button
             size="sm"
@@ -88,24 +96,35 @@ export function Devices() {
           </Button>
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">{t('devices.text')}</p>
-
       {link && (
         <div className="space-y-2 rounded-md border p-3 text-sm" role="status">
-          <p>{t('devices.link', { until: stamp(link.expiresAt) })}</p>
+          <p>
+            {/* With no entrance the one link is this computer's own address: on a phone that is the phone. */}
+            {link.links.some((l) => l.where === 'tailnet') ? (
+              t('devices.link', { until: stamp(link.expiresAt) })
+            ) : (
+              <Trans
+                i18nKey="devices.linkHere"
+                values={{ until: stamp(link.expiresAt), section: t('tailnet.title') }}
+                components={{
+                  goto: <Link to="/settings" hash="tailnet" className="underline hover:text-foreground" />,
+                }}
+              />
+            )}
+          </p>
           {link.links.map((l) => (
             <div key={l.where} className="flex items-center gap-2">
-              <span className="w-24 shrink-0 text-xs text-muted-foreground">{l.where}</span>
+              <span className="w-24 shrink-0 text-xs text-muted-foreground">{placeOf(l)}</span>
               <Tip content={l.url}>
                 <code className="min-w-0 flex-1 truncate rounded bg-muted px-1.5 py-0.5 text-xs">
                   {l.url}
                 </code>
               </Tip>
-              <Tip content={t('devices.copyLinkAria', { where: l.where })}>
+              <Tip content={t('devices.copyLinkAria', { where: placeOf(l) })}>
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={t('devices.copyLinkAria', { where: l.where })}
+                  aria-label={t('devices.copyLinkAria', { where: placeOf(l) })}
                   onClick={() =>
                     navigator.clipboard.writeText(l.url).then(
                       () => toast.success(t('connect.copied')),
@@ -127,20 +146,16 @@ export function Devices() {
             <KeyRound className="size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               <div className="font-medium">{p.name}</div>
-              <div className="text-xs text-muted-foreground">
-                {p.sessions
-                  ? t('devices.passkeyMetaSessions', {
-                      count: p.sessions,
-                      where: where(p.rpId),
-                      added: ago(p.createdAt),
-                      used: ago(p.lastUsedAt ?? p.createdAt),
-                    })
-                  : t('devices.passkeyMeta', {
-                      where: where(p.rpId),
-                      added: ago(p.createdAt),
-                      used: ago(p.lastUsedAt ?? p.createdAt),
-                    })}
-              </div>
+              <Meta
+                where={where(p.rpId)}
+                at={p.lastUsedAt ?? p.createdAt}
+                all={t(p.sessions ? 'devices.passkeyMetaSessions' : 'devices.passkeyMeta', {
+                  count: p.sessions,
+                  where: where(p.rpId),
+                  added: ago(p.createdAt),
+                  used: ago(p.lastUsedAt ?? p.createdAt),
+                })}
+              />
             </div>
             {p.rpId === 'localhost' && localKeys <= 1 ? (
               <span className="text-xs text-muted-foreground">{t('devices.lastLocal')}</span>
@@ -164,7 +179,7 @@ export function Devices() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>{t('connect.keep')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => revokePasskey.mutate(p.id)}>
+                    <AlertDialogAction variant="destructive" onClick={() => revokePasskey.mutate(p.id)}>
                       {t('connect.revoke')}
                     </AlertDialogAction>
                   </AlertDialogFooter>
@@ -188,14 +203,16 @@ export function Devices() {
                   </span>
                 )}
               </div>
-              <div className="text-xs text-muted-foreground">
-                {t('devices.sessionMeta', {
+              <Meta
+                where={where(s.rpId)}
+                at={s.lastSeenAt}
+                all={t('devices.sessionMeta', {
                   where: where(s.rpId),
                   signedIn: ago(s.createdAt),
                   seen: ago(s.lastSeenAt),
                   until: stamp(s.expiresAt),
                 })}
-              </div>
+              />
             </div>
             {!s.current && (
               <Button
@@ -211,5 +228,16 @@ export function Devices() {
         ))}
       </ul>
     </section>
+  )
+}
+
+/** Where a passkey or a browser signs in, and when it last did; when it began and ends is in the tooltip. */
+function Meta({ where, at, all }: { where: string; at: string; all: string }) {
+  return (
+    <Tip content={all}>
+      <span className="text-xs text-muted-foreground">
+        {where} · {ago(at)}
+      </span>
+    </Tip>
   )
 }

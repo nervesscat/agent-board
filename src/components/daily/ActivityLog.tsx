@@ -12,8 +12,9 @@ import { SettingsChangeDiff } from '#/components/daily/SettingsChangeDiff'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '#/components/ui/accordion'
 import { Button } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
-import type { DailyPayload } from '#/lib/api'
-import { clock } from '#/lib/format'
+import { Tip } from '#/components/ui/tooltip'
+import { errorMessage, type DailyPayload } from '#/lib/api'
+import { clock, dayName } from '#/lib/format'
 import { remember } from '#/lib/remembered'
 import { cn } from '#/lib/utils'
 
@@ -38,7 +39,7 @@ const kindCount = (kind: string, n: number, t: TFunction) =>
 type Line = DailyPayload['activity'][number]
 
 /**
- * What everyone did on the day, with how many actions of each kind and by whom on top, then hour by
+ * What everyone did on the day, with how many actions (of each kind on hover) and by whom on top, then hour by
  * hour: each hour closed until opened, on its own or all at once. This browser remembers which hours
  * of a day were open. On the all-projects page each line names its project.
  */
@@ -53,8 +54,8 @@ export function ActivityLog({
   activity: DailyPayload['activity'] | undefined
   /** The activity shown is the previous day's, until this day's arrives. */
   stale?: boolean
-  /** The read failed: nothing is drawn, not a loading status. */
-  failed?: boolean
+  /** Why the read failed, said in the activity's place. */
+  failed?: unknown
   projectId?: number
   date: string
 }) {
@@ -62,12 +63,14 @@ export function ActivityLog({
   const [open, setOpen] = useOpenHours(projectId ?? 'all', date)
   // An empty previous day kept while this one loads is not this day's answer: no empty message yet.
   if (!activity || (stale && !activity.length))
-    return failed ? null : (
+    return failed ? (
+      <Empty>{t('daily.loadError', { error: errorMessage(failed) })}</Empty>
+    ) : (
       <DelayedLoading label={t('loading.activity')}>
         <SkeletonCard lines={5} />
       </DelayedLoading>
     )
-  if (!activity.length) return <Empty>{t('activityLog.empty', { date })}</Empty>
+  if (!activity.length) return <Empty>{t('activityLog.empty', { date: dayName(date) })}</Empty>
 
   const hours = new Map<string, Line[]>()
   for (const a of activity) {
@@ -78,6 +81,7 @@ export function ActivityLog({
   for (const a of activity) kinds.set(a.kind, (kinds.get(a.kind) ?? 0) + 1)
   const actors = new Set(activity.map((a) => a.actor))
   const shown = open.filter((h) => hours.has(h))
+  const ofEachKind = [...kinds].map(([k, n]) => kindCount(k, n, t)).join('\n')
 
   return (
     <section
@@ -86,12 +90,14 @@ export function ActivityLog({
       aria-busy={stale || undefined}
     >
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span>{t('activityLog.actions', { count: activity.length })}</span>
-        {[...kinds].map(([k, n]) => (
-          <span key={k} className="rounded bg-muted px-1.5 py-0.5">
-            {kindCount(k, n, t)}
+        <Tip content={ofEachKind}>
+          <span
+            tabIndex={0}
+            className="rounded outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {t('activityLog.actions', { count: activity.length })}
           </span>
-        ))}
+        </Tip>
         <Popover>
           <PopoverTrigger
             render={
@@ -113,26 +119,16 @@ export function ActivityLog({
             </ul>
           </PopoverContent>
         </Popover>
-        <div className="ml-auto flex gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            disabled={shown.length === hours.size}
-            onClick={() => setOpen([...hours.keys()])}
-          >
-            {t('activityLog.openAll')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            disabled={!shown.length}
-            onClick={() => setOpen([])}
-          >
-            {t('activityLog.closeAll')}
-          </Button>
-        </div>
+        {/* One button: it opens what is still closed, then closes the lot. */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="ml-auto"
+          onClick={() => setOpen(shown.length < hours.size ? [...hours.keys()] : [])}
+        >
+          {shown.length < hours.size ? t('activityLog.openAll') : t('activityLog.closeAll')}
+        </Button>
       </div>
 
       <Accordion
@@ -144,12 +140,13 @@ export function ActivityLog({
         {[...hours].map(([hour, items]) => (
           <AccordionItem key={hour} value={hour}>
             <AccordionTrigger>
-              <span className="font-mono text-xs">{hour}</span>
-              <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                {t('activityLog.actions', { count: items.length })}
+              <span className="shrink-0 font-mono text-xs">{hourLabel(items[0]!.createdAt)}</span>
+              <span className="min-w-6 shrink-0 text-right text-xs font-normal text-muted-foreground tabular-nums">
+                <span aria-hidden>{items.length}</span>
+                <span className="sr-only">{t('activityLog.actions', { count: items.length })}</span>
               </span>
               <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
-                {t('activityLog.by', { names: [...new Set(items.map((a) => a.actor))].join(', ') })}
+                {[...new Set(items.map((a) => a.actor))].join(', ')}
               </span>
             </AccordionTrigger>
             <AccordionContent>
@@ -166,6 +163,19 @@ export function ActivityLog({
   )
 }
 
+/** The full hour a line is in, written as the lines under it write their times. */
+function hourLabel(iso: string) {
+  const at = new Date(iso)
+  at.setMinutes(0, 0, 0)
+  return clock(at.toISOString())
+}
+
+/**
+ * What was done, beside who did it: it wraps in a column of its own, or under them where there is no room for one.
+ * A long word (a URL, a path) breaks anywhere rather than widen the page on a phone.
+ */
+const DONE = 'min-w-0 wrap-anywhere sm:flex-1 sm:basis-72'
+
 function ActivityLine({ line: a, withProject }: { line: Line; withProject: boolean }) {
   const { t } = useTranslation()
   return (
@@ -173,11 +183,10 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
       <span className="font-mono text-[11px] text-muted-foreground">{clock(a.createdAt)}</span>
       <Actor name={a.actor} />
       {withProject && a.project && <span className="text-xs text-muted-foreground">[{a.project}]</span>}
-      {/* A long word (a URL, a path) breaks anywhere rather than widen the page on a phone. */}
       {a.refType === 'review' && a.refId ? (
         <ReviewResultButton
           resultId={a.refId}
-          className="min-w-0 text-left wrap-anywhere hover:underline"
+          className={cn(DONE, 'text-left hover:underline')}
           tip={t('activityLog.openReview')}
         >
           <Markdown inline links="text">
@@ -196,14 +205,14 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
           to="/projects/$id/instructions"
           params={{ id: String(a.projectId) }}
           hash="instructions-history"
-          className="min-w-0 wrap-anywhere hover:underline"
+          className={cn(DONE, 'hover:underline')}
         >
           <Markdown inline links="text">
             {a.text}
           </Markdown>
         </Link>
       ) : (
-        <Markdown inline className="min-w-0 wrap-anywhere">
+        <Markdown inline className={DONE}>
           {a.text}
         </Markdown>
       )}

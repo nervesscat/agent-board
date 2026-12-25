@@ -5,20 +5,27 @@ import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 
 import { LAYOUT_ICONS } from '#/components/layoutIcons'
+import { NotFound } from '#/components/NotFound'
 import { Button } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
-import { visibleNavPages } from '#/lib/kinds'
-import { type AreaId, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
-import { leadKindOf } from '#/lib/kindWords'
+import { isMissing } from '#/lib/api'
+import { type AreaId, layoutLabel } from '#/lib/layout'
 import { usePageArrive } from '#/lib/motion'
 import { LAST_MODULE, encodeModule } from '#/lib/lastModule'
 import { rememberCurrentProject, useProject } from '#/lib/project'
+import { openingFrame, useProjectFrame } from '#/lib/projectFrame'
 import { remember } from '#/lib/remembered'
 import { nextSidebarMode, sidebarToggleLabel, useSidebarMode } from '#/lib/sidebar'
 import { useHydrated } from '#/lib/useHydrated'
 
-export const Route = createFileRoute('/projects/$id')({ component: ProjectLayout })
+export const Route = createFileRoute('/projects/$id')({
+  loader: ({ params, context }) => openingFrame(params.id, context.queryClient),
+  // Only for the opening: what the browser reads of the project comes after it, and wins.
+  staleTime: Infinity,
+  component: ProjectLayout,
+  notFoundComponent: () => <NotFound what="page" />,
+})
 
 /**
  * Where each page of the project's menu goes. Which pages show, in what order, with what label and
@@ -67,11 +74,10 @@ function ProjectLayout() {
   const { id } = Route.useParams()
   const navigate = Route.useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const { data } = useProject(id)
+  const { data, error } = useProject(id)
   // Read after mount: the project may answer before React has hydrated this page, and a sidebar drawn
   // from it would not match the one the server sent (which had no project yet).
   const hydrated = useHydrated()
-  // The defaults until the project has loaded.
   const project = hydrated ? data : undefined
   // A link that names no project (the old `/daily`) opens this one.
   useEffect(() => rememberCurrentProject(id), [id])
@@ -170,15 +176,13 @@ function ProjectLayout() {
       document.documentElement.removeEventListener('mouseleave', onLeave)
     }
   }, [hiddenNow, showPeek, openPeek, closePeekSoon])
-  // A project with no software kind has no git side: its git pages are hidden whatever its layout says.
-  const pages = visibleNavPages(shownIn(project?.layout ?? defaultLayout(), 'nav'), project?.kinds)
+  const { pages, lead } = useProjectFrame(project)
   // The page the URL is on, for the phone-sized picker. The Overview's URL starts every other page's.
   const current =
     pages.find((page) => {
       const to = MODULES[page].replace('$id', id)
       return page === 'nav.overview' ? pathname === to : pathname.startsWith(to)
     }) ?? pages[0]
-  const lead = leadKindOf(project?.kinds, project?.principalKind)
   const pageItems = Object.fromEntries(pages.map((page) => [page, layoutLabel(page, t, lead)]))
   const ToggleIcon = TOGGLE_ICON[mode]
   // The one toggle, inside the sidebar (its first row), so it goes where the sidebar goes: hidden with it, back
@@ -213,6 +217,8 @@ function ProjectLayout() {
   // the one of the page drawn (its match), not of the address, which changes before the new page is there.
   const page = useRef<HTMLElement>(null)
   usePageArrive(page, useRouterState({ select: (s) => s.matches.at(-1)?.pathname ?? s.location.pathname }))
+  // No menu then: every page of it would be a page of a project that is not there.
+  if (isMissing(error)) return <NotFound what="project" />
   return (
     <div className="flex flex-col gap-6 md:flex-row md:gap-0">
       {/* From md up the sidebar sticks below the sticky header (3rem + its 1px border) and main's
@@ -295,7 +301,7 @@ function ProjectLayout() {
             {toggle}
           </div>
           {pages.length > 0 && current && (
-            <div className="mb-2 px-2 md:hidden">
+            <div className="mb-2 md:hidden">
               <Select
                 value={current}
                 onValueChange={(v) => v && navigate({ to: MODULES[v as AreaId<'nav'>], params: { id } })}

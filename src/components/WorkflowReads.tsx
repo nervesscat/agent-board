@@ -44,7 +44,6 @@ export function WhatAgentsRead({
       <summary className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
         {t('workflowReads.title')}
-        <span className="text-xs font-normal text-muted-foreground">{t('workflowReads.hint')}</span>
       </summary>
       <div className="border-t p-3">
         {error ? (

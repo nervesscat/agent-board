@@ -122,10 +122,12 @@ test('the page offers the five presets with their descriptions, and picking one 
   const buttons = presets.getByRole('button')
   for (const [i, name] of ['Light', 'Standard', 'Thorough', 'Maximum', 'Content'].entries())
     await expect(buttons.nth(i)).toContainText(name)
-  await expect(buttons.nth(0)).toContainText('no spec step, no setup, no separate passes')
-  await expect(buttons.nth(1)).toContainText('The full cycle')
-  await expect(buttons.nth(2)).toContainText('third pass with the security checklist')
-  await expect(buttons.nth(3)).toContainText('second, independent spec')
+  await expect(buttons.nth(0)).toContainText('No spec, and one review pass per round')
+  await expect(buttons.nth(1)).toContainText('review rounds until one finds nothing')
+  await expect(buttons.nth(2)).toContainText('one for security')
+  await expect(buttons.nth(3)).toContainText('a second review of every round')
+  // How many steps and review rounds a card stands for is in its tooltip.
+  await expectTooltip(buttons.nth(1), /^12 steps · review rounds Low\s0, Mid\s1, High\s3, Max\s10$/)
   // Standard is the project's, and the graph shown.
   await expect(buttons.nth(1)).toContainText('Active')
   await expect(buttons.nth(0)).not.toContainText('Active')
@@ -158,7 +160,7 @@ test('Standard at Mid is twelve nodes in the order agents run them, joined top t
 }) => {
   await open(page, project.id)
   expect(await names(page)).toEqual(STANDARD.map((label, i) => `${i + 1}. ${label}`))
-  await expect(page.locator('[data-summary]')).toContainText('12 steps for a mid ticket')
+  await expect(page.locator('[data-summary]')).toHaveText('12 steps · review: 1 round')
   // The tree of the first version is gone: nodes are buttons in a named graph.
   await expect(page.getByRole('tree')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^3\. Build/ })).toBeVisible()
@@ -221,11 +223,12 @@ test('a node shows its number, agent, effort, lock and what the human changed; a
   // No Team agent is picked for Build, so its node names no agent and no default role.
   await expect(build).not.toContainText('builder')
   await expect(build.locator('[data-agent-name]')).toHaveCount(0)
-  await expect(build).toContainText('Auto: medium')
-  await expect(node(page, 'claim')).toContainText('you')
-  // A step run by the ticket agent has no effort; the intent check follows the complexity (auto: medium at mid).
-  await expect(node(page, 'gate')).not.toContainText('Auto')
-  await expect(node(page, 'intent')).toContainText('Auto: medium')
+  // What most steps share is not on them: the ticket agent runs it, its effort follows the ticket.
+  for (const id of ['claim', 'build', 'gate', 'intent']) {
+    await expect(node(page, id)).not.toContainText('ticket agent')
+    await expect(node(page, id)).not.toContainText('Auto')
+  }
+  await expect(node(page, 'claim')).toHaveAccessibleName(/ticket agent/)
 
   // Locked steps show a lock whose accessible name and tooltip are the reason.
   for (const id of ['claim', 'build', 'gate', 'push', 'pr', 'summary', 'handoff', 'intent']) {
@@ -239,11 +242,12 @@ test('a node shows its number, agent, effort, lock and what the human changed; a
     'Locked: nothing is delivered without the change being built.',
   )
 
-  // A step a low ticket skips says so at every complexity; at low it is dimmed and has no number.
-  await expect(node(page, 'spec')).toContainText('Skipped on low')
+  // A step a low ticket skips says so at low, where it is dimmed and has no number.
+  await expect(node(page, 'spec')).not.toContainText('Skipped on low')
   await expect(node(page, 'spec')).not.toHaveAttribute('data-skipped')
-  await expect(node(page, 'build')).not.toContainText('Skipped on low')
   await complexityTab(page, 'Low').click()
+  await expect(node(page, 'spec')).toContainText('Skipped on low')
+  await expect(node(page, 'build')).not.toContainText('Skipped on low')
   await expect(node(page, 'spec')).toHaveAttribute('data-skipped', 'true')
   await expect(node(page, 'spec')).toHaveCSS('opacity', '0.7')
   await expect(node(page, 'review')).toContainText('Skipped on low')
@@ -400,7 +404,7 @@ test('the complexity picker changes what the graph shows: the rounds, and the st
   ])
   await expect(node(page, 'build').locator('[data-number]')).toHaveText('2')
   await expect(node(page, 'handoff').locator('[data-number]')).toHaveText('10')
-  await expect(page.locator('[data-summary]')).toContainText('10 steps for a low ticket')
+  await expect(page.locator('[data-summary]')).toContainText('10 steps')
   // The choice is in the address, so a link can point at it.
   await expect(page).toHaveURL(/complexity=low/)
   await page.reload()
@@ -469,7 +473,7 @@ test('each preset has its own graph: Light, Thorough and Maximum (F7)', async ({
   expect((await box(node(page, 'review.reconcile'))).y).toBeGreaterThan(c.y + c.height - 2)
   for (const id of ['spec', 'spec2', 'build', 'tests', 'review'])
     await expect(node(page, id)).toContainText('High')
-  await expect(node(page, 'intent')).toContainText('Auto: medium')
+  await expect(node(page, 'intent')).not.toContainText('High')
   expect(await scrollsSideways(page)).toBe(false)
 })
 
@@ -598,7 +602,7 @@ test('the page offers no way to edit a hand-off or any text of a step, for every
   await page.getByRole('button', { name: 'Reset this workflow' }).click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog).toContainText('Reset the Standard workflow?')
-  await expect(dialog).toContainText('Team agents')
+  await expect(dialog).toContainText('order, switches, efforts, agents and review rounds')
   await expect(dialog).not.toContainText(/hand-off instruction/i)
 })
 
@@ -688,12 +692,13 @@ test("a step's effort is chosen from Auto, Low, Medium and High in its panel, an
   await saved(page)
   await complexityTab(page, 'Max').click()
   await expect(panel(page).getByRole('combobox', { name: 'Effort' })).toContainText('Auto: high')
-  await expect(node(page, 'build')).toContainText('Auto: high')
+  // Its node says an effort only while it has one of its own.
+  await expect(node(page, 'build')).not.toContainText('High')
   // The ticket agent's own steps run no agent, so they have no effort or Team agent to pick.
   for (const id of ['claim', 'gate', 'preview', 'push', 'pr', 'ci', 'summary', 'handoff']) {
     await select(page, id)
     await expect(panel(page).getByRole('combobox')).toHaveCount(0)
-    await expect(panel(page)).toContainText('The ticket agent does this itself')
+    await expect(panel(page)).toContainText("The ticket's own agent does this")
   }
 })
 
@@ -763,11 +768,11 @@ test('a Team agent renamed on the Team page is the agent the Build step runs on 
     }),
   )
   await page.goto(`/projects/${project.id}/agents`)
-  // The card of the agent named builder: its handle is shown as `@builder`, and only the card has an Edit button.
+  // The card of the agent named builder: only the card has an Edit button.
   const card = page
     .locator('li')
     .filter({ has: page.getByRole('button', { name: 'Edit', exact: true }) })
-    .filter({ hasText: '@builder' })
+    .filter({ has: page.getByRole('button', { name: 'Remove builder', exact: true }) })
   await card.getByRole('button', { name: 'Edit', exact: true }).click()
   await page.locator('#agent-name').fill('builder-x')
   await page.locator('form').getByRole('button', { name: 'Save', exact: true }).click()
@@ -832,7 +837,7 @@ test('a Team agent picked for a step survives an effort saved after it, and a pi
   await select(page, 'build')
   const warning = panel(page).locator('[data-missing]')
   await expect(warning).toContainText('acme-dev')
-  await expect(warning).toContainText('The step runs the default agent')
+  await expect(warning).toContainText('the default agent runs this step')
   // The missing name is still listed, so it can be seen and cleared.
   await panel(page).getByRole('combobox', { name: 'Team agent' }).click()
   await expect(page.getByRole('option', { name: 'acme-dev (not in the Team)' })).toBeVisible()
@@ -867,6 +872,10 @@ test('the panel renders a step’s hand-off as markdown: its code is a code elem
   await open(page, project.id)
   // The spec step's hand-off names `wait_for_answer` in code.
   const side = await select(page, 'spec')
+  // Folded: what a step hands on is read once in a while.
+  await expect(side.locator('[data-handoff-text]')).toBeHidden()
+  await side.getByText('Hand-off to Build').click()
+  await expect(side.locator('[data-handoff-text]')).toBeVisible()
   await expect(side.locator('[data-handoff-text] code')).toHaveText('wait_for_answer')
   await expect(side.locator('[data-handoff-text]')).not.toContainText('`')
 })
@@ -900,7 +909,7 @@ test('a phase of the review round has its Team agent to pick and nothing else to
   // The ticket agent's own phases have no Team agent to pick.
   const gate = await select(page, 'review.gate')
   await expect(gate.getByRole('combobox')).toHaveCount(0)
-  await expect(gate).toContainText('The ticket agent does this itself')
+  await expect(gate).toContainText("The ticket's own agent does this")
   // Maximum's two reviews are picked apart.
   await open(page, project.id, '?preset=maximum')
   await select(page, 'review.second.hunt-a')
@@ -920,13 +929,13 @@ test('the Review step has no Team agent to pick: the ticket agent runs /feature-
     human.post(`/api/projects/${project.id}/agents`, { data: { name: 'runner', instructions: 'Run.' } }),
   )
   await open(page, project.id)
-  // The node shows the skill, not a Team agent, even with an agent named like the role in the Team.
-  await expect(node(page, 'review')).toContainText('/feature-review')
+  // The node is named by the skill, not by a Team agent, even with an agent named like the role in the Team.
+  await expect(node(page, 'review')).toHaveAccessibleName(/\/feature-review/)
   await expect(node(page, 'review').locator('[data-agent-name]')).toHaveCount(0)
   const side = await select(page, 'review')
   await expect(side.getByRole('combobox', { name: 'Team agent' })).toHaveCount(0)
   await expect(side.locator('[data-review-agents]')).toContainText(
-    'Its phases run their own Team agents, picked on the phase nodes.',
+    'Each phase has its own agent: select a phase to pick it.',
   )
   // Its effort and round counts stay; the phases keep their pickers.
   await expect(side.getByRole('combobox', { name: 'Effort' })).toBeVisible()
@@ -970,7 +979,6 @@ test('the order is changed with Move up and Move down in the panel, refused wher
   const build = panel(page).getByRole('button', { name: 'Move up' })
   await expect(build).toHaveAttribute('aria-disabled', 'true')
   await expectTooltip(build, 'Build must come after Spec')
-  await expect(panel(page).locator('[data-move-reason]')).toContainText('Build must come after Spec')
   await build.click({ force: true })
   expect(await labels(page)).toEqual(expected)
   await select(page, 'claim')
@@ -1007,7 +1015,7 @@ test('the review rounds are four number fields from 0 to 12 in the Review node�
   await saved(page)
   await expect(page.locator('[data-loop-label]')).toHaveText('2 rounds')
   expect((await presetOf(human, project.id, 'standard')).rounds.mid).toBe(2)
-  await expect(group.getByText('changed', { exact: true })).toBeVisible()
+  await expect(group.getByText(/^default \d+$/)).toHaveCount(1)
 
   // Outside the range: the error is where it is typed, and nothing is saved.
   await mid.fill('13')
@@ -1100,7 +1108,6 @@ test('a refused save leaves every control on what the board holds, and the round
   // The preset's activation and the reset: nothing changes either.
   await page.locator('[data-preset="light"]').click()
   await page.getByRole('button', { name: 'Use this workflow' }).click()
-  await expect(page.getByText('The project follows this workflow')).toHaveCount(0)
   await expect(page.locator('[data-preset="standard"]').getByText('Active')).toBeVisible()
   await expect(page.locator('[data-preset="light"]').getByText('Active')).toHaveCount(0)
 
@@ -1396,13 +1403,14 @@ test("Reset this workflow clears only the viewed preset's changes, after a confi
   await expect(card('Standard')).not.toContainText('Tweaked')
   await expect(node(page, 'ci').getByText('changed', { exact: true })).toHaveCount(0)
   await expect(node(page, 'ci')).not.toHaveAttribute('data-skipped')
-  await expect(page.getByRole('button', { name: 'Reset this workflow' })).toBeDisabled()
+  // With nothing changed there is nothing to reset.
+  await expect(page.getByRole('button', { name: 'Reset this workflow' })).toHaveCount(0)
   // The other preset keeps its change.
   await expect(card('Light')).toContainText('Tweaked')
   expect((await presetOf(human, project.id, 'standard')).tweaked).toBe(false)
   expect((await presetOf(human, project.id, 'light')).tweaks).toEqual({ rounds: { mid: 3 } })
   await card('Light').click()
-  await expect(page.getByRole('button', { name: 'Reset this workflow' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Reset this workflow' })).toBeVisible()
   await select(page, 'review')
   await expect(roundsGroup(page).getByRole('spinbutton', { name: /^Mid/ })).toHaveValue('3')
 })
@@ -1774,6 +1782,8 @@ for (const scheme of ['light', 'dark'] as const)
         await page.setViewportSize({ width, height })
         await open(page, project.id, '?preset=thorough&complexity=high')
         const side = await select(page, 'review')
+        // All of what the step does in sight: the panel is then taller than any of these windows.
+        await side.getByRole('button', { name: 'Show more' }).click()
         const title = side.getByRole('heading', { level: 2 })
         const b = await box(bar)
         const edge = b.y + b.height
@@ -1833,9 +1843,9 @@ test('the ticket page sets its own workflow, which the project can change under 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const select = page.getByRole('combobox', { name: 'Workflow' })
   await expect(select).toContainText("Project's workflow (Standard)")
-  const line = page.locator('[data-workflow-line]')
-  await expect(line).toContainText("Follows the project's workflow (Standard)")
-  await expect(line.getByRole('link', { name: 'See the steps' })).toHaveAttribute(
+  // The picker says which workflow: no sentence says it again.
+  await expect(page.locator('[data-workflow-line]')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'See the steps' })).toHaveAttribute(
     'href',
     new RegExp(`/projects/${project.id}/workflow\\?.*preset=standard`),
   )
@@ -1850,7 +1860,7 @@ test('the ticket page sets its own workflow, which the project can change under 
   ])
   await page.getByRole('option', { name: 'Thorough', exact: true }).click()
   await expect(select).toContainText('Thorough')
-  await expect(line).toContainText('Follows the Thorough workflow, set on this ticket')
+  await expect(page.getByRole('link', { name: 'See the steps' })).toHaveAttribute('href', /preset=thorough/)
   await expect
     .poll(async () => (await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))).workflowPreset)
     .toBe('thorough')

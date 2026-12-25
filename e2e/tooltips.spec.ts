@@ -221,12 +221,9 @@ test(`${HOVER}: a ticket page`, async ({ page, api, human, project }) => {
   await expectTooltip(actor, new RegExp(`^Opened by ${HUMAN} \\(Human\\) on .+`))
   expect(await tagOf(actor)).toBe('span')
   await expect(line.locator('[data-fact]').getByRole('button')).toHaveCount(0)
-  // The times: the full date and time, and a screen reader hears it, not just "just now".
-  const opened = line.locator('[data-fact]').nth(1)
-  const updated = line.locator('[data-fact]').nth(2)
-  await expectTooltip(opened, /^Opened on .+\d/)
+  // The time it last changed: the full date and time, and a screen reader hears it, not just "just now".
+  const updated = line.locator('[data-fact]').nth(1)
   await expectTooltip(updated, /^Updated on .+\d/)
-  await expect(opened.locator('.sr-only')).toHaveText(/^Opened on .+\d/)
   await expect(updated.locator('.sr-only')).toHaveText(/^Updated on .+\d/)
 
   // The post's actions: the same buttons, by the same names, each with its tooltip.
@@ -296,8 +293,9 @@ test('keyboard focus opens the same tooltip as hover, and leaving or Escape clos
   human,
   project,
 }) => {
-  // The top bar's Home link, the first stop of the page.
+  // The top bar's Home link, the first stop of the page after Skip to content.
   await page.goto('/')
+  await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   const home = page.getByRole('banner').getByRole('link').first()
   await expect(home).toBeFocused()
@@ -514,7 +512,7 @@ test('a tooltip with nothing to say shows no bubble', async ({ page, project }) 
   await page.goto(`/projects/${project.id}/prs`)
   await expectNoTooltip(page.locator('[data-slot="tooltip-trigger"]').filter({ hasText: /^draft$/ }))
   await expectTooltip(
-    page.locator('[data-slot="tooltip-trigger"]').filter({ hasText: /^mergeable$/ }),
+    page.getByRole('img', { name: 'mergeable', exact: true }),
     /^No conflicts with the base\. GitHub's word as of .+\.$/,
   )
 })
@@ -524,11 +522,19 @@ test('a button disabled for a reason says why on hover, and stays disabled', asy
   human,
   project,
 }) => {
-  // Reports off: no report for claude to write.
+  // Reports that are files: claude writes none.
+  await ok(
+    human.patch(`/api/projects/${project.id}/report-settings`, {
+      data: { cadence: 'daily', format: 'file', workdays: [1, 2, 3, 4, 5, 6, 7] },
+    }),
+  )
   await page.goto(`/projects/${project.id}/daily`)
   const generate = page.getByRole('button', { name: 'Generate with claude' })
   await expect(generate).toBeDisabled()
-  await expectTooltip(generate.locator('..'), 'Reports are off: turn them on first')
+  await expectTooltip(
+    generate.locator('..'),
+    "This project's reports are files: claude only writes text reports",
+  )
   await expect(generate).toBeDisabled()
 
   // The gallery's zoom out, before any zoom.
@@ -656,11 +662,13 @@ test('the folder picker opened from the keyboard shows no tooltip, and one Escap
   await expect(repo).toBeVisible()
   await expect(browse).toBeFocused()
 
-  // Tab from there reaches its first control, and that tooltip shows: the person moved the focus.
+  // Tab from there reaches what it is about, then its first control, and that tooltip shows: the person moved the focus.
   await page.keyboard.press('Enter')
   await expect(picker).toBeFocused()
   const up = picker.getByRole('button', { name: 'Up one folder' })
   await expect(up).toBeEnabled()
+  await page.keyboard.press('Tab')
+  await expect(picker.getByRole('button', { name: 'About Choose the checkout' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(up).toBeFocused()
   await expect(tooltip(page)).toHaveText('Up one folder')
@@ -684,6 +692,88 @@ test.describe('on a touch screen', () => {
     expect(
       await page.evaluate(() => document.activeElement?.matches('input, textarea, [contenteditable]')),
     ).toBe(false)
+    await expect(tooltip(page)).toHaveCount(0)
+  })
+
+  test('a tap on what is no control shows its tooltip, until the next tap', async ({
+    page,
+    project,
+    human,
+    api,
+  }) => {
+    const t = await api.ticket({ title: 'Put away', status: 'done' })
+    await ok(human.post(`/api/tickets/${t.id}/archive`))
+    await page.goto(`/projects/${project.id}/features?view=archived`)
+    const row = page.getByRole('listitem').filter({ hasText: 'Put away' })
+    const time = row.getByText('just now')
+    await time.tap()
+    await expect(tooltip(page)).toHaveText(/^By enrique, .+[AP]M$/)
+    // It stays to be read, and a tap elsewhere closes it, as a second one on it does.
+    await page.waitForTimeout(PAST_THE_DELAY)
+    await expect(tooltip(page)).toBeVisible()
+    await page.getByRole('heading', { level: 1 }).tap()
+    await expect(tooltip(page)).toHaveCount(0)
+    await time.tap()
+    await expect(tooltip(page)).toBeVisible()
+    await time.tap()
+    await expect(tooltip(page)).toHaveCount(0)
+    // A link with one is followed at the first tap.
+    await row.getByRole('link', { name: /Put away/ }).tap()
+    await expect(page).toHaveURL(new RegExp(`/features/${t.id}$`))
+  })
+
+  test('a tap on a name says who it is, and one beside it what the line it stands in says', async ({
+    page,
+    project,
+    agent,
+  }) => {
+    // The name has a tooltip of its own, inside the one of its line, which is the date.
+    const result = await ok<ReviewResult>(
+      agent.post(`/api/projects/${project.id}/reviews/results`, {
+        data: { prNumber: 4, sha: 'abcdef0123456789', verdict: 'SHIP IT', summaryMd: 'Read on a phone.' },
+      }),
+    )
+    await page.goto(`/projects/${project.id}/prs?result=${result.id}`)
+    const line = page.getByRole('dialog', { name: 'Review result' }).getByText(/· just now$/)
+    const name = line.getByText(AGENT)
+    const time = async () => {
+      const { width, height } = (await line.boundingBox())!
+      await line.tap({ position: { x: width - 6, y: height / 2 } })
+    }
+    await name.tap()
+    await expect(tooltip(page)).toHaveText(/^claude \(Agent\)/)
+    await time()
+    await expect(tooltip(page)).toHaveText(/[AP]M$/)
+    await name.tap()
+    await expect(tooltip(page)).toHaveText(/^claude \(Agent\)/)
+    await name.tap()
+    await expect(tooltip(page)).toHaveCount(0)
+  })
+
+  test('a finger resting on an icon button shows its name and does not press it', async ({ page, api }) => {
+    const t = await api.ticket({ title: 'Held, then tapped' })
+    await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+    const card = page.getByRole('region', { name: 'Tasks' })
+    const add = card.getByRole('button', { name: 'Add a subtask to Implementation' })
+    await add.scrollIntoViewIfNeeded()
+    const box = (await add.boundingBox())!
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const touch = await page.context().newCDPSession(page)
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    await expect(tooltip(page)).toHaveText('Add a subtask')
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    // The finger comes back while it still stands: it goes, and comes again as the finger rests.
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    await page.waitForTimeout(PAST_THE_DELAY)
+    await expect(tooltip(page)).toHaveText('Add a subtask')
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    // It stays a moment for the eye, then goes, and nothing was opened.
+    await expect(tooltip(page)).toHaveCount(0)
+    const field = card.getByRole('textbox', { name: 'New subtask of Implementation' })
+    await expect(field).toHaveCount(0)
+    // A tap is still a tap: no tooltip, and it does what it says.
+    await add.tap()
+    await expect(field).toBeVisible()
     await expect(tooltip(page)).toHaveCount(0)
   })
 })
@@ -884,8 +974,8 @@ test('a truncated path or URL shows in full in its tooltip, wrapped on screen', 
     .filter({ hasText: 'Left a worktree' })
     .locator('div[data-slot="tooltip-trigger"]')
     .filter({ hasText: folder })
-  // Cut short on the page (the path's own text, beside the icon), whole in the tooltip.
-  const shown = cell.getByText(worktree, { exact: true })
+  // Cut short on the page (at the path's start, in the box around its text), whole in the tooltip.
+  const shown = cell.getByText(worktree, { exact: true }).locator('..')
   expect(await shown.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
   await expectTooltip(cell, worktree)
   await expectWrappedOnScreen(page)
@@ -935,6 +1025,29 @@ test('a card dragged to another column moves, and leaves no tooltip behind', asy
   await expect(anyTooltip(page)).toHaveCount(0)
 })
 
+test('a card being dragged raises no tooltip on the way, and has its own again after the drop', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Drag me past the chip', status: 'todo' })
+  const card = await board(page, project.id)
+  const from = (await card('todo', /Drag me past/).boundingBox())!
+  const to = (await page.locator('[data-column="in_progress"]').boundingBox())!
+  // Picked up on its title and pulled left: the pointer enters the complexity chip, which has a tooltip of its
+  // own, as the drag begins. No pointer event says that it leaves it.
+  await page.mouse.move(from.x + 60, from.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 28, from.y + 20)
+  await page.mouse.move(to.x + 120, to.y + 60, { steps: 8 })
+  await page.waitForTimeout(PAST_THE_DELAY)
+  await expect(anyTooltip(page)).toHaveCount(0)
+  await page.mouse.up()
+  await expect.poll(async () => (await api.getTicket(t.id)).status).toBe('in_progress')
+  await page.mouse.move(0, 0)
+  await expectTooltip(card('in_progress', /Drag me past/), 'Drag me past the chip')
+})
+
 test("the Previews page's hints are tooltips: the limit's use, a row's state, link and workspace", async ({
   page,
   api,
@@ -949,22 +1062,18 @@ test("the Previews page's hints are tooltips: the limit's use, a row's state, li
     }),
   )
   await page.goto(`/projects/${project.id}/previews`)
-  await expectTooltip(page.locator('#previews-stage'), 'Shows the previews of the tickets in this stage')
   // The stage filter starts on the review stage, where this ticket (in progress) is not: All stages lists it.
   await page.getByRole('combobox', { name: 'Stage' }).click()
   await page.getByRole('option', { name: /^All stages \d+$/ }).click()
   await expect(page.getByRole('listbox')).toHaveCount(0)
-  await expectTooltip(
-    page.getByText(/^Board-run previews: \d+ of \d+ in use \(board-wide\)$/),
-    'Previews the board builds or runs, in every project, and how many it runs at most at once',
-  )
+  await expectTooltip(page.getByText(/^\d+ of \d+ in use$/), 'Previews the board runs, of every project')
   const row = page.getByRole('listitem').filter({ hasText: 'Hosted elsewhere' })
   // A link off this machine is never checked, and its badge says why.
   await expectTooltip(
     row.getByText('Not checked', { exact: true }),
     'The board checks links on this machine only',
   )
-  await expectTooltip(row.locator('div[data-slot="tooltip-trigger"]').filter({ hasText: url }), url)
+  await expectTooltip(row.getByText(url, { exact: true }), url)
   await expectTooltip(row.getByText('feat/hosted', { exact: true }), 'workspace hosted in somewhere')
   expect(await nativeTitles(page)).toEqual([])
 })
@@ -2078,8 +2187,8 @@ test('a multi-line tooltip, opened in the band where its height decides the side
   await page.setViewportSize({ width: 1280, height: 720 })
   const card = (await board(page, project.id))('todo', /Multi-line/)
   await expect(card).toBeVisible()
-  // Test setup only, as in the flip test: the card is pinned at 60 px, so the band below the window's top
-  // edge lies on it (the card is about 106 px tall).
+  // Test setup only, as in the flip test: the card is pinned at 60 px and made tall enough, so the band below the
+  // window's top edge lies on it.
   await card.evaluate((el) => {
     const r = el.getBoundingClientRect()
     const style = (el as HTMLElement).style
@@ -2087,6 +2196,7 @@ test('a multi-line tooltip, opened in the band where its height decides the side
     style.top = '60px'
     style.left = `${r.left}px`
     style.width = `${r.width}px`
+    style.height = '120px'
     style.zIndex = '60'
   })
   const c = (await card.boundingBox())!
@@ -2159,6 +2269,7 @@ test('a tooltip opened by keyboard focus on a wide card, then entered by the poi
     style.top = '60px'
     style.left = `${r.left}px`
     style.width = `${r.width}px`
+    style.height = '120px'
     style.zIndex = '60'
   })
   const c = (await card.boundingBox())!

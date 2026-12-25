@@ -115,24 +115,25 @@ export type Activity = {
 }
 /**
  * Since when an active ticket has been silent, for how many whole minutes, and who was heard from last:
- * `lastAgent` is the name the latest event claims (free text, or the assignee when no agent recorded
- * one), `lastBy` who recorded that event as it signed in ('' for an older event or the assignee), and
- * `lastFrom` where the name came from: 'event' when an event claims it, 'assignee' when none did and it
- * is the ticket's assignee (then nobody signed in recorded it).
+ * `lastAgent` is the name the latest event claims (free text), the author of a post that came after it, or
+ * the assignee when no agent was heard from; `lastBy` who recorded it as it signed in ('' for an older event
+ * or the assignee), and `lastFrom` where the name came from: 'event' when an event claims it, 'post' when it
+ * wrote one, 'assignee' when neither did (then nobody signed in recorded it).
  */
 export type Stalled = {
   since: string
   minutes: number
   lastAgent: string
   lastBy: string
-  lastFrom: 'event' | 'assignee'
+  lastFrom: 'event' | 'post' | 'assignee'
 }
 
 /**
  * What a ticket (or lane) is doing, from its lease, its open spans and why it waits on the human:
  * `waiting` (the human's turn), `working` (a live lease, or a span younger than the TTL), `lost` (the
  * lease expired with a span still open: the agent is gone), `stalled` (nothing open, silence past the
- * project's `stallMinutes`) and the neutral `idle` in the gap between the TTL and `stallMinutes`.
+ * project's `stallMinutes`) and the neutral `idle`: in the gap between the TTL and `stallMinutes`, and
+ * before that while no agent has the ticket.
  */
 export type LivenessState = 'waiting' | 'working' | 'lost' | 'stalled' | 'idle'
 /** One open span as the state reports it: who works it, since when, and when that agent last spoke. */
@@ -186,6 +187,8 @@ export type WorkTimeline = {
   lastSignalAt: string
   /** The latest agent event or agent post: when the agent last said something. */
   lastWordAt: string | null
+  /** The agent that said it ('' when nobody has, or the event names none). */
+  lastWordBy: string
   /** Null for a ticket that cannot have a state: not in an active stage, archived, or a PR's own ticket. */
   liveness: Liveness | null
   stalled: Stalled | null
@@ -515,9 +518,13 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // Who was last heard from: any event but the board's own. A worker's event under the name 'board'
   // counts (it is a claim, shown with who recorded it), as it counts for the lease clock below.
   const lastEvent = [...sorted].reverse().find((e) => e.agent && !isBoardRecord(e.agent, e.by))
-  const lastAgent = lastEvent?.agent ?? o.ticket.assignee
-  const lastBy = lastEvent?.by ?? ''
-  const lastFrom: Stalled['lastFrom'] = lastEvent ? 'event' : 'assignee'
+  // A post after it is a later word, by whoever signed in and wrote it.
+  const latestPost = agentPosts.filter((p) => p.at === lastPostAt).at(-1)
+  const lastPost =
+    latestPost && !(lastEvent && Date.parse(lastEvent.at) >= Date.parse(latestPost.at)) ? latestPost : null
+  const lastAgent = lastPost?.agent ?? lastEvent?.agent ?? o.ticket.assignee
+  const lastBy = lastPost?.agent ?? lastEvent?.by ?? ''
+  const lastFrom: Stalled['lastFrom'] = lastPost ? 'post' : lastEvent ? 'event' : 'assignee'
   const lastHeard: LastHeard | null = lastEvent
     ? {
         at: lastEvent.at,
@@ -531,6 +538,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
     : null
 
   const lastWordAt = lastEvent || lastPostAt ? latest(lastEvent?.at, lastPostAt) : null
+  const lastWordBy = lastPost?.agent ?? lastEvent?.agent ?? ''
   const silence = (signal: string | null) =>
     signal ? Math.max(0, Math.floor((now - Date.parse(signal)) / 60_000)) : 0
 
@@ -544,6 +552,8 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // With nothing open the silence rule decides first: a stall threshold under the lease is the human's
   // dial, and the lease must not hide it. An open span keeps reading working (a live lease or a young
   // one) or lost (the lease ran out while it ran), never stalled.
+  // A ticket a person moved here, with no agent on it and none heard from, is not worked by anyone yet.
+  const taken = lastWordAt !== null || o.ticket.assignee !== ''
   const state: LivenessState = waitingByFacts
     ? 'waiting'
     : openSpans.length
@@ -552,7 +562,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
         : 'lost'
       : now - Date.parse(lastSignalAt) > o.stallMinutes * 60_000
         ? 'stalled'
-        : leaseLive
+        : leaseLive && taken
           ? 'working'
           : 'idle'
   const latestSpan = openSpans.reduce<TimelineSpan | null>(
@@ -609,6 +619,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
     totals: sums,
     lastSignalAt,
     lastWordAt,
+    lastWordBy,
     liveness,
     stalled: stalledNow
       ? {

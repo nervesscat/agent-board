@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
-import { ExternalLink, GitMerge, PauseCircle, PlayCircle, RefreshCw, Ticket } from 'lucide-react'
+import { ExternalLink, GitMerge, PauseCircle, PlayCircle, Ticket } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -8,8 +8,9 @@ import { z } from 'zod'
 
 import { ChipTabs } from '#/components/Chips'
 import { Empty } from '#/components/Empty'
-import { PrAlert, PrState } from '#/components/PrState'
-import { ReviewResultDialog, verdictTone } from '#/components/ReviewResult'
+import { PrState } from '#/components/PrState'
+import { RefreshButton } from '#/components/RefreshButton'
+import { ReviewResultDialog, VERDICT_OUTDATED, verdictTone } from '#/components/ReviewResult'
 import { Badge, CountBadge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import {
@@ -25,7 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, type PrRow } from '#/lib/api'
-import { ago, shortSha } from '#/lib/format'
+import { ago, shortSha, stamp } from '#/lib/format'
 import {
   inQueue,
   PR_FILTERS,
@@ -128,7 +129,7 @@ function PrQueue() {
     navigate({ search: (s) => ({ ...s, filter: 'me', reviewer: r }), replace: true })
     remember(REVIEWER_KEY, r)
   }
-  const { data, isLoading, isFetching, error } = useQuery({
+  const { data, isFetching, error } = useQuery({
     queryKey: key,
     queryFn: () => get<PrRow[]>(`/api/projects/${id}/prs`),
     refetchInterval: 60_000,
@@ -224,47 +225,52 @@ function PrQueue() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{tr('prQueue.title')}</h1>
-          <p className="text-sm text-muted-foreground">{tr('prQueue.subtitle')}</p>
-        </div>
+      {/* On a phone Refresh sits beside the name, over the filters: after them it took a row of its own. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
+        <h1 className="text-xl font-semibold tracking-tight">{tr('prQueue.title')}</h1>
         {/* The filter choices and Refresh sit top right on every filter, and wrap among themselves and,
             when they cannot sit beside the title, onto a line of their own: a phone shows no sideways scroll. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Tabs value={filter} onValueChange={(v) => pickFilter(v as PrFilter)} className="max-w-full">
+        <div className="contents sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:gap-2">
+          <Tabs
+            value={filter}
+            onValueChange={(v) => pickFilter(v as PrFilter)}
+            className="max-w-full max-sm:order-last max-sm:col-span-full"
+          >
             {/* Three choices with their counts do not fit one row of a phone: there they wrap onto a second. */}
             <TabsList className="max-w-full flex-wrap group-data-horizontal/tabs:h-auto sm:flex-nowrap sm:group-data-horizontal/tabs:h-8">
               {FILTERS.map((f) => (
                 <Tip key={f.key} content={tr(`prQueue.filters.${f.key}.title`)}>
                   <TabsTrigger value={f.key} className={NO_UNDERLINE}>
                     {tr(`prQueue.filters.${f.key}.label`)}
-                    <CountBadge className="ml-1">{waitingCount(data ?? [], f.key, reviewer)}</CountBadge>
+                    {/* Not read yet, or not at all, is no count: a 0 says that nothing waits. */}
+                    <CountBadge className="ml-1">
+                      {data ? waitingCount(data, f.key, reviewer) : '–'}
+                    </CountBadge>
                   </TabsTrigger>
                 </Tip>
               ))}
             </TabsList>
           </Tabs>
-          <Button
-            variant="outline"
-            size="sm"
+          <RefreshButton
+            busy={refresh.isPending || isFetching}
+            spinning={refresh.isPending}
             onClick={() => refresh.mutate()}
-            disabled={refresh.isPending || isFetching}
-          >
-            <RefreshCw data-icon="inline-start" className={refresh.isPending ? 'animate-spin' : ''} />{' '}
-            {tr('prQueue.refresh')}
-          </Button>
+          />
         </div>
       </div>
-      {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
-      {isLoading ? (
-        <Skeleton className="h-40" />
+      {error && data && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      {!data ? (
+        error ? (
+          <Empty>{tr('prQueue.loadError', { error: errorMessage(error) })}</Empty>
+        ) : (
+          <Skeleton className="h-40" />
+        )
       ) : (
         <ChipTabs
           chips={TABS.map((t) => ({
             ...t,
             label: tr(`prQueue.tabs.${t.key}`),
-            count: stageCount(data ?? [], filter, reviewer, t.key),
+            count: stageCount(data, filter, reviewer, t.key),
           }))}
           value={tab}
           onChange={pickTab}
@@ -292,7 +298,14 @@ function PrQueue() {
                 shown
                   .filter((p) => p.status === t.key)
                   .map((pr) => (
-                    <PrCard key={pr.id} pr={pr} projectId={id} repo={repoLabel(project, pr.repoId)} />
+                    <PrCard
+                      key={pr.id}
+                      pr={pr}
+                      projectId={id}
+                      repo={repoLabel(project, pr.repoId)}
+                      base={project?.repos.find((r) => r.id === pr.repoId)?.baseBranch}
+                      sided={filter !== 'all'}
+                    />
                   ))
               ) : (
                 <Empty>
@@ -304,6 +317,7 @@ function PrQueue() {
         </ChipTabs>
       )}
       <ReviewResultDialog
+        inAddress
         resultId={result ?? null}
         onClose={() => navigate({ search: (s) => ({ ...s, result: undefined }), replace: true })}
       />
@@ -328,7 +342,7 @@ function MergeAfter({ pr }: { pr: PrRow }) {
           .join('\n'),
       })}
     >
-      <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+      <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
         <GitMerge className="size-3" />{' '}
         <Trans
           i18nKey="prQueue.mergeAfter"
@@ -356,15 +370,30 @@ function MergeAfter({ pr }: { pr: PrRow }) {
   )
 }
 
-function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: string | null }) {
+function PrCard({
+  pr,
+  projectId,
+  repo,
+  base,
+  sided,
+}: {
+  pr: PrRow
+  projectId: string
+  /** Its repo's name, in a project of several. */
+  repo: string | null
+  /** The branch its repo merges into: a PR into another one says so. */
+  base: string | undefined
+  /** Whether the filter already says whose turn it is: the card then does not. */
+  sided: boolean
+}) {
   const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const [holdOpen, setHoldOpen] = useState(false)
   const [note, setNote] = useState(pr.holdNote)
   const hold = useMutation({
     mutationFn: (v: { hold: boolean; holdNote: string }) => patch<PrRow>(`/api/prs/${pr.id}`, v),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['prs', projectId] })
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['prs', projectId] })
       setHoldOpen(false)
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -375,95 +404,116 @@ function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: s
       id={`pr-${pr.id}`}
       className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border p-3"
     >
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <PrAlert pr={pr} />
-            <a href={pr.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-              #{pr.number} {pr.title}
-            </a>
-            <ExternalLink className="size-3 text-muted-foreground" />
-            {repo && <Badge variant="secondary">{repo}</Badge>}
-            <MergeAfter pr={pr} />
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-            <span>{pr.author}</span>
-            <span className="font-mono">
-              {pr.headRef} → {pr.baseRef}
-            </span>
-            <span className="font-mono">{shortSha(pr.headSha)}</span>
-            <span>{tr('prQueue.updated', { when: ago(pr.updatedAt) })}</span>
-            {pr.mergedAt && <span>{tr('prQueue.merged', { when: ago(pr.mergedAt) })}</span>}
-            {pr.myReview !== 'none' && (
-              <span>
-                ·{' '}
-                {tr('prQueue.myReview', {
-                  state: MY_REVIEW[pr.myReview] ? tr(MY_REVIEW[pr.myReview]!) : pr.myReview.replace('_', ' '),
-                })}
-              </span>
-            )}
+      {/* One text, the card's whole width: what follows a long title comes after its last word. */}
+      <div className="space-x-2 [overflow-wrap:anywhere] [&>*]:align-middle">
+        <Tip content={`${pr.headRef} → ${pr.baseRef} (${shortSha(pr.headSha)})`}>
+          <a href={pr.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
+            #{pr.number} {pr.title}
+          </a>
+        </Tip>
+        <ExternalLink className="inline size-3 text-muted-foreground" />
+        {repo && <Badge variant="secondary">{repo}</Badge>}
+        <MergeAfter pr={pr} />
+      </div>
+      <div className="flex items-end justify-between gap-3">
+        <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span>{pr.author}</span>
+          {pr.mergedAt ? (
+            <Tip content={stamp(pr.mergedAt)}>
+              <span>{tr('prQueue.merged', { when: ago(pr.mergedAt) })}</span>
+            </Tip>
+          ) : (
+            <Tip content={tr('prQueue.updated', { when: stamp(pr.updatedAt) })}>
+              <span>{ago(pr.updatedAt)}</span>
+            </Tip>
+          )}
+          {base !== undefined && pr.baseRef !== base && <span className="font-mono">→ {pr.baseRef}</span>}
+          {pr.myReview !== 'none' && pr.myReview !== 'pending' && (
             <span>
-              ·{' '}
+              {tr('prQueue.myReview', {
+                state: MY_REVIEW[pr.myReview] ? tr(MY_REVIEW[pr.myReview]!) : pr.myReview.replace('_', ' '),
+              })}
+            </span>
+          )}
+          {!sided && (
+            <span>
               {!pr.involvesMe
                 ? tr('prQueue.notInvolvingYou')
                 : pr.waitingOn === 'me'
                   ? tr('prQueue.forYourReview')
                   : tr('prQueue.yourPr')}
             </span>
-          </div>
-          {pr.open && <PrState pr={pr} className="mt-1.5" />}
-          {pr.tickets.length > 0 && (
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
-              {pr.tickets.map((t) => (
-                <Link
-                  key={t.id}
-                  to="/projects/$id/features/$ticketId"
-                  params={{ id: projectId, ticketId: String(t.id) }}
-                  className="text-muted-foreground hover:text-foreground hover:underline"
-                >
-                  {tr('prQueue.fromTicket', { id: t.id, title: t.title })}
-                </Link>
-              ))}
-            </div>
           )}
-          {pr.hold && pr.holdNote && <p className="mt-2 text-sm">{pr.holdNote}</p>}
-        </div>
-        <div className="flex items-center gap-1">
           {pr.latestReview && (
             <Tip content={pr.latestReview.fresh ? tr('prQueue.reviewFresh') : tr('prQueue.reviewStale')}>
               <Link to="/projects/$id/prs" params={{ id: projectId }} search={{ result: pr.latestReview.id }}>
                 <Badge
-                  variant={verdictTone(pr.latestReview.verdict)}
-                  className={pr.latestReview.fresh ? '' : 'opacity-60'}
+                  variant={pr.latestReview.fresh ? verdictTone(pr.latestReview.verdict) : 'outline'}
+                  className={pr.latestReview.fresh ? '' : VERDICT_OUTDATED}
                 >
                   {pr.latestReview.verdict}
                 </Badge>
               </Link>
             </Tip>
           )}
+          {pr.open && <PrState pr={pr} />}
+          {/* The tickets it came from. The one Open ticket goes to is named only where the PR is called something else. */}
+          {pr.tickets
+            .filter((t) => t.id !== pr.ticket?.id || t.title !== pr.title)
+            .map((t) => (
+              <Link
+                key={t.id}
+                to="/projects/$id/features/$ticketId"
+                params={{ id: projectId, ticketId: String(t.id) }}
+                className="[overflow-wrap:anywhere] hover:text-foreground hover:underline"
+              >
+                {tr('prQueue.fromTicket', { id: t.id, title: t.title })}
+              </Link>
+            ))}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
           {pr.ticket && (
-            <Link
-              to="/projects/$id/features/$ticketId"
-              params={{ id: projectId, ticketId: String(pr.ticket.id) }}
-              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-            >
-              <Ticket data-icon="inline-start" /> {tr('prQueue.openTicket')}
-            </Link>
+            <Tip content={tr('prQueue.openTicket')}>
+              <Link
+                to="/projects/$id/features/$ticketId"
+                params={{ id: projectId, ticketId: String(pr.ticket.id) }}
+                aria-label={tr('prQueue.openTicket')}
+                className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
+              >
+                <Ticket />
+              </Link>
+            </Tip>
           )}
           {pr.hold ? (
-            <Button variant="ghost" size="sm" onClick={() => hold.mutate({ hold: false, holdNote: '' })}>
-              <PlayCircle data-icon="inline-start" /> {tr('prQueue.release')}
-            </Button>
+            <Tip content={tr('prQueue.release')}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={tr('prQueue.release')}
+                disabled={hold.isPending}
+                onClick={() => hold.mutate({ hold: false, holdNote: '' })}
+              >
+                <PlayCircle />
+              </Button>
+            </Tip>
           ) : (
             // A merged PR has nothing left to wait for.
             pr.open && (
-              <Button variant="ghost" size="sm" onClick={() => setHoldOpen(true)}>
-                <PauseCircle data-icon="inline-start" /> {tr('prQueue.hold')}
-              </Button>
+              <Tip content={tr('prQueue.holdConfirm')}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={tr('prQueue.holdConfirm')}
+                  onClick={() => setHoldOpen(true)}
+                >
+                  <PauseCircle />
+                </Button>
+              </Tip>
             )
           )}
         </div>
       </div>
+      {pr.hold && pr.holdNote && <p className="mt-1 text-sm">{pr.holdNote}</p>}
       <Dialog open={holdOpen} onOpenChange={setHoldOpen}>
         <DialogContent>
           <DialogHeader>

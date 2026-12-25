@@ -144,6 +144,94 @@ test('an agent asks for a decision, the human picks an option, the ticket unbloc
   expect(replies.map((r) => r.body).join('\n')).toContain('Use the compose file')
 })
 
+test('what the reader holds in a text stays as the page refreshes: the focus on a link, a selected word', async ({
+  page,
+  api,
+  human,
+  agent,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Read me slowly', status: 'in_progress' })
+  await ok(
+    human.post(`/api/tickets/${t.id}/updates`, {
+      data: { body: 'Read [the notes](https://example.com/notes) first.', progress: false },
+    }),
+  )
+  await ok(
+    agent.post(`/api/projects/${project.id}/tickets/${t.id}/events`, {
+      data: { kind: 'handoff', to: 'builder', note: 'carefully' },
+    }),
+  )
+  await page.clock.install()
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  // The page asks the board again every ten seconds, and draws what it answers.
+  const refresh = async () => {
+    const answer = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/tickets/${t.id}` && r.ok())
+    await page.clock.runFor(11_000)
+    await answer
+  }
+  const link = page.getByRole('link', { name: 'the notes' })
+  await link.focus()
+  const element = await link.elementHandle()
+  await refresh()
+  await refresh()
+  await expect(link).toBeFocused()
+  expect(await element!.evaluate((el) => el.isConnected)).toBe(true)
+
+  // The timeline counts its minutes, and so is drawn again every second.
+  const card = page.getByRole('region', { name: 'Timeline' })
+  await card.getByRole('button', { name: 'Show more' }).click()
+  await card.getByText(/handed the work to builder/).dblclick()
+  const selected = () => page.evaluate(() => String(window.getSelection()).trim())
+  const word = await selected()
+  expect(word).not.toBe('')
+  await page.clock.runFor(3000)
+  expect(await selected()).toBe(word)
+})
+
+test('the question asked is one click from the top of the ticket, however often it is followed', async ({
+  page,
+  api,
+  agent,
+  human,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Pick a storage', status: 'in_progress' })
+  await ok(
+    human.patch(`/api/tickets/${t.id}`, {
+      data: { body: Array.from({ length: 40 }, (_, i) => `Paragraph ${i}`).join('\n\n') },
+    }),
+  )
+  await ok(
+    agent.post(`/api/tickets/${t.id}/decisions`, {
+      data: { body: 'Where should uploads live?', options: [{ label: 'Local disk' }, { label: 'MinIO' }] },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const link = page.getByRole('link', { name: 'decision needed' })
+  const card = page.getByRole('group', { name: 'Decision' })
+  await expect(card).not.toBeInViewport()
+  // What is asked shows on the link itself.
+  await expectTooltip(link, 'Where should uploads live?')
+  await link.click()
+  await expect(card).toBeInViewport()
+  await expect(card.getByRole('radio', { name: 'Local disk' })).toBeInViewport()
+
+  // Followed again after scrolling away, and with the agents' posts open instead: it lands there each time.
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(card).not.toBeInViewport()
+  await link.click()
+  await expect(card).toBeInViewport()
+  await page.getByRole('tab', { name: /^Agents/ }).click()
+  await expect(card).toHaveCount(0)
+  await link.click()
+  await expect(card).toBeInViewport()
+
+  await card.getByRole('radio', { name: 'MinIO' }).click()
+  await card.getByRole('button', { name: 'Decide' }).click()
+  await expect(link).toHaveCount(0)
+})
+
 test('only the human answers a decision', async ({ api, agent }) => {
   const t = await api.ticket({ title: 'Agents cannot decide' })
   const question = await ok<{ id: number }>(
@@ -272,8 +360,9 @@ test('the progress toggle flips a post both ways, with its own icon for each', a
   // A progress post: in the agents' tab.
   await openFeedTab(page, 'Agents')
   const post = page.locator('article:not([aria-label="Summary"])')
+  // Every post there is a step of the work: no word says so on each.
   const chip = authorRow(post).getByText('progress', { exact: true })
-  await expect(chip).toBeVisible()
+  await expect(chip).toHaveCount(0)
   await expect(post).not.toHaveClass(/bg-muted\/30/)
 
   const flip = async (from: string, to: string, progress: boolean) => {
@@ -291,7 +380,6 @@ test('the progress toggle flips a post both ways, with its own icon for each', a
   await expectIcon(not, 'Not progress: make it a plain post')
   await expect(not.locator('svg')).toHaveClass(/\blucide-flag-off\b/)
   await flip('not progress', 'mark progress', false)
-  await expect(chip).toHaveCount(0)
   await expect(post).toHaveClass(/bg-muted\/30/)
   const mark = post.getByRole('button', { name: 'mark progress', exact: true })
   await expectIcon(mark, 'Mark as progress')
@@ -299,8 +387,13 @@ test('the progress toggle flips a post both ways, with its own icon for each', a
   await expect(mark.locator('svg')).not.toHaveClass(/\blucide-flag-off\b/)
 
   await flip('mark progress', 'not progress', true)
-  await expect(chip).toBeVisible()
   await expect(post).not.toHaveClass(/bg-muted\/30/)
+
+  // Among the human's own posts it is news, and says so.
+  await ok(agent.patch(`/api/updates/${id}`, { data: { tab: 'main' } }))
+  await page.reload()
+  await openFeedTab(page, 'Main')
+  await expect(chip).toBeVisible()
 })
 
 test('the New post box has no progress switch, and what it posts is not progress', async ({ page, api }) => {

@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading } from '#/components/Loading'
 import { ProjectFolders } from '#/components/ProjectFolders'
 import { Button } from '#/components/ui/button'
@@ -23,9 +24,12 @@ function Folders() {
   const hydrated = useHydrated()
   return (
     <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('projectSettings.folders.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('projectSettings.folders.description')}</p>
+      <div className="flex items-center gap-1">
+        <h1 className="text-xl font-semibold tracking-tight">{t('projectSettings.folders.title')}</h1>
+        <InfoTip
+          label={t('infoTip.about', { name: t('projectSettings.folders.title') })}
+          text={t('projectSettings.folders.description')}
+        />
       </div>
       {!hydrated || isLoading ? (
         <DelayedLoading label={t('loading.folders')}>
@@ -47,7 +51,12 @@ function Folders() {
           </Button>
         </div>
       ) : project ? (
-        <ProjectFolders key={`folders-${id}`} projectId={id} folders={project.folders} />
+        <ProjectFolders
+          key={`folders-${id}`}
+          projectId={id}
+          folders={project.folders}
+          workFolder={project.workFolder}
+        />
       ) : isError ? (
         <p className="text-sm text-destructive">{errorMessage(error)}</p>
       ) : null}

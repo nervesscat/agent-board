@@ -479,7 +479,7 @@ test('the command palette opens Ongoing features with the stored tag, and no unf
   await page.keyboard.press('Control+f')
   await expect(box(page)).toBeFocused()
   await box(page).fill('Ongoing features')
-  await page.getByRole('option', { name: 'Board Ongoing features', exact: true }).click()
+  await page.getByRole('option', { name: 'Ongoing features', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features(\\?.*)?$`))
   await expect(page).toHaveURL(/tag=Retired/)
   await expect(filter(page)).toContainText('Retired')
@@ -561,6 +561,28 @@ test('keyboard only: Tab from the tag filter reaches Reset filters, and Enter ac
   await page.keyboard.press('Enter')
   await expect(page).not.toHaveURL(/tag=/)
   await expect(listed(page, 'Plain three')).toBeVisible()
+})
+
+test('a tag and a state picked leave the page name on its line and the board where it was', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seedTickets(api)
+  await page.goto(featuresOf(project.id))
+  const title = page.getByRole('heading', { level: 1, name: 'Ongoing features' })
+  const board = page.locator('[data-column]').first()
+  await expect(board).toBeVisible()
+  const place = async () => ({
+    title: (await title.boundingBox())!.height,
+    board: (await board.boundingBox())!.y,
+  })
+  const before = await place()
+  await pickTag(page, 'Retired')
+  await pickFirstState(page)
+  await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
+  await expect(page).toHaveURL(/tag=Retired.*state=|state=.*tag=Retired/)
+  expect(await place()).toEqual(before)
 })
 
 test('at 390 px the tag, the state and Reset filters do not overlap, and the page does not scroll sideways', async ({
@@ -1011,7 +1033,7 @@ test('a Gallery scrolled down comes back at the same place after a ticket and Ba
     )
   }
   await page.goto(`/projects/${project.id}/gallery`)
-  const link = page.getByRole('link', { name: 'Open ticket' }).nth(20)
+  const link = page.getByRole('link', { name: /^#\d+ Scroll shot/ }).nth(20)
   await expect(link).toBeAttached()
   await link.scrollIntoViewIfNeeded()
   const y = await page.evaluate(() => window.scrollY)
