@@ -858,7 +858,6 @@
   "repositories": {
     "title": "Repositori",
     "new": "Repositori baru",
-    "baseLine": "dasar {{branch}} · <path>{{path}}</path>",
     "empty": "Belum ada repositori di proyek ini. Tambahkan satu: path checkout git lokal."
   },
   "folders": {

@@ -869,7 +869,6 @@
   "repositories": {
     "title": "रिपॉझिटरी",
     "new": "नवीन रिपॉझिटरी",
-    "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "या प्रोजेक्टमध्ये अजून रिपॉझिटरी नाहीत. एक जोडा: स्थानिक git checkout चा पाथ."
   },
   "folders": {

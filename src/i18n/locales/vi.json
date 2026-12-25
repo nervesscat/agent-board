@@ -858,7 +858,6 @@
   "repositories": {
     "title": "Repo",
     "new": "Repo mới",
-    "baseLine": "gốc {{branch}} · <path>{{path}}</path>",
     "empty": "Dự án này chưa có repo. Hãy thêm một repo: đường dẫn của một checkout git cục bộ."
   },
   "folders": {

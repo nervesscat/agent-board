@@ -891,7 +891,6 @@
   "repositories": {
     "title": "Репозитории",
     "new": "Новый репозиторий",
-    "baseLine": "база {{branch}} · <path>{{path}}</path>",
     "empty": "В этом проекте пока нет репозиториев. Добавьте: путь к локальному git-checkout."
   },
   "folders": {

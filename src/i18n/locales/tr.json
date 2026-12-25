@@ -869,7 +869,6 @@
   "repositories": {
     "title": "Repolar",
     "new": "Yeni repo",
-    "baseLine": "ana {{branch}} · <path>{{path}}</path>",
     "empty": "Bu projede henüz repo yok. Birini ekle: yerel bir git checkout'unun yolu."
   },
   "folders": {

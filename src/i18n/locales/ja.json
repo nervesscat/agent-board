@@ -858,7 +858,6 @@
   "repositories": {
     "title": "リポジトリ",
     "new": "新しいリポジトリ",
-    "baseLine": "ベース {{branch}} · <path>{{path}}</path>",
     "empty": "このプロジェクトにはまだリポジトリがありません。ローカルのgitチェックアウトのパスを指定して追加してください。"
   },
   "folders": {

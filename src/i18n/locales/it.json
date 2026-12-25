@@ -869,7 +869,6 @@
   "repositories": {
     "title": "Repository",
     "new": "Nuovo repository",
-    "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Ancora nessun repository in questo progetto. Aggiungine uno: il percorso di un checkout git locale."
   },
   "folders": {

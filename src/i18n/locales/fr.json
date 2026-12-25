@@ -869,7 +869,6 @@
   "repositories": {
     "title": "Dépôts",
     "new": "Nouveau dépôt",
-    "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Aucun dépôt dans ce projet pour l’instant. Ajoutez-en un : le chemin d’un checkout git local."
   },
   "folders": {

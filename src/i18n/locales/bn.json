@@ -869,7 +869,6 @@
   "repositories": {
     "title": "রিপোজিটরি",
     "new": "নতুন রিপোজিটরি",
-    "baseLine": "বেস {{branch}} · <path>{{path}}</path>",
     "empty": "এই প্রজেক্টে এখনও কোনো রিপোজিটরি নেই। একটি যোগ করুন: একটি লোকাল git checkout-এর পাথ।"
   },
   "folders": {

@@ -869,7 +869,6 @@
   "repositories": {
     "title": "రిపోజిటరీలు",
     "new": "కొత్త రిపోజిటరీ",
-    "baseLine": "బేస్ {{branch}} · <path>{{path}}</path>",
     "empty": "ఈ ప్రాజెక్ట్‌లో ఇంకా రిపోజిటరీలు లేవు. ఒకటి జోడించండి: స్థానిక git checkout పాత్."
   },
   "folders": {

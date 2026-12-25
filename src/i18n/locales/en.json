@@ -869,7 +869,6 @@
   "repositories": {
     "title": "Repositories",
     "new": "New repository",
-    "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "No repositories in this project yet. Add one: the path of a local git checkout."
   },
   "folders": {

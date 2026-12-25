@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { FolderGit2, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 
 import { Empty } from '#/components/Empty'
 import { DelayedLoading } from '#/components/Loading'
@@ -27,11 +27,9 @@ function Repositories() {
   const repos = project?.repos ?? []
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{t('repositories.title')}</h1>
-        </div>
-        <Button className="w-full sm:w-auto" onClick={() => setAdding(true)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold tracking-tight">{t('repositories.title')}</h1>
+        <Button onClick={() => setAdding(true)}>
           <Plus data-icon="inline-start" /> {t('repositories.new')}
         </Button>
       </div>
@@ -71,12 +69,8 @@ function Repositories() {
                   )}
                 </CardHeader>
                 {/* The whole path, on as many lines as it takes: its end is what names the folder. */}
-                <CardContent className="text-xs [overflow-wrap:anywhere] text-muted-foreground">
-                  <Trans
-                    i18nKey="repositories.baseLine"
-                    values={{ branch: r.baseBranch, path: r.repoPath }}
-                    components={{ path: <span className="font-mono" /> }}
-                  />
+                <CardContent className="font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground">
+                  {r.repoPath}
                 </CardContent>
               </Card>
             </button>

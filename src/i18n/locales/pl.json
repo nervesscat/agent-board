@@ -891,7 +891,6 @@
   "repositories": {
     "title": "Repozytoria",
     "new": "Nowe repozytorium",
-    "baseLine": "baza {{branch}} · <path>{{path}}</path>",
     "empty": "Ten projekt nie ma jeszcze repozytoriów. Dodaj jedno: ścieżkę lokalnego checkoutu gita."
   },
   "folders": {

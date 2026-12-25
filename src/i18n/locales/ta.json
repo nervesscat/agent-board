@@ -869,7 +869,6 @@
   "repositories": {
     "title": "Repo கள்",
     "new": "புதிய repo",
-    "baseLine": "அடிப்படை {{branch}} · <path>{{path}}</path>",
     "empty": "இந்தத் திட்டத்தில் இன்னும் repo இல்லை. ஒன்றைச் சேர்க்கவும்: உள்ளூர் git checkout இன் பாதை."
   },
   "folders": {

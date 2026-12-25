@@ -858,7 +858,6 @@
   "repositories": {
     "title": "仓库",
     "new": "新仓库",
-    "baseLine": "基础分支 {{branch}} · <path>{{path}}</path>",
     "empty": "此项目还没有仓库。添加一个：本地 git checkout 的路径。"
   },
   "folders": {
