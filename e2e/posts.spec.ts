@@ -360,8 +360,9 @@ test('the progress toggle flips a post both ways, with its own icon for each', a
   // A progress post: in the agents' tab.
   await openFeedTab(page, 'Agents')
   const post = page.locator('article:not([aria-label="Summary"])')
+  // Every post there is a step of the work: no word says so on each.
   const chip = authorRow(post).getByText('progress', { exact: true })
-  await expect(chip).toBeVisible()
+  await expect(chip).toHaveCount(0)
   await expect(post).not.toHaveClass(/bg-muted\/30/)
 
   const flip = async (from: string, to: string, progress: boolean) => {
@@ -379,7 +380,6 @@ test('the progress toggle flips a post both ways, with its own icon for each', a
   await expectIcon(not, 'Not progress: make it a plain post')
   await expect(not.locator('svg')).toHaveClass(/\blucide-flag-off\b/)
   await flip('not progress', 'mark progress', false)
-  await expect(chip).toHaveCount(0)
   await expect(post).toHaveClass(/bg-muted\/30/)
   const mark = post.getByRole('button', { name: 'mark progress', exact: true })
   await expectIcon(mark, 'Mark as progress')
@@ -387,8 +387,13 @@ test('the progress toggle flips a post both ways, with its own icon for each', a
   await expect(mark.locator('svg')).not.toHaveClass(/\blucide-flag-off\b/)
 
   await flip('mark progress', 'not progress', true)
-  await expect(chip).toBeVisible()
   await expect(post).not.toHaveClass(/bg-muted\/30/)
+
+  // Among the human's own posts it is news, and says so.
+  await ok(agent.patch(`/api/updates/${id}`, { data: { tab: 'main' } }))
+  await page.reload()
+  await openFeedTab(page, 'Main')
+  await expect(chip).toBeVisible()
 })
 
 test('the New post box has no progress switch, and what it posts is not progress', async ({ page, api }) => {

@@ -131,7 +131,7 @@ import {
   type UpdateRow,
 } from '#/lib/api'
 import { useDraft } from '#/lib/draft'
-import { ago, agoLong, clockOn, shortSha, stamp } from '#/lib/format'
+import { ago, agoLong, shortSha, stamp } from '#/lib/format'
 import {
   laneStageOrder,
   type LaneFilter,
@@ -2827,13 +2827,19 @@ function SummaryCard({ t }: { t: TicketFull }) {
         <h3 className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
           <ScrollText className="size-4" /> {tr('ticketPage.summary')}
         </h3>
-        <Actor name={s.by} via={s.via} className="text-foreground" />
-        <Tip content={stamp(s.at)}>
+        <Tip content={tr('ticketPage.summaryBy', { name: s.by, when: stamp(s.at) })}>
           <span className="min-w-0 break-words">
             {when}
             {s.change && `: ${s.change}`}
           </span>
         </Tip>
+        {s.fallback && (
+          <InfoTip
+            label={tr('infoTip.about', { name: tr('ticketPage.summary') })}
+            text={tr('ticketPage.noSummary')}
+            className="-my-1 -ml-1.5"
+          />
+        )}
         {s.versions > 1 && (
           <Tip content={tr('ticketPage.history', { count: s.versions - 1 })}>
             <Button
@@ -2850,7 +2856,6 @@ function SummaryCard({ t }: { t: TicketFull }) {
           </Tip>
         )}
       </div>
-      {s.fallback && <p className="mt-1 text-xs text-muted-foreground">{tr('ticketPage.noSummary')}</p>}
       <Markdown className="mt-2">{s.body}</Markdown>
       <Attachments items={s.attachments} />
       {/* The stand-in's replies are under the post itself, in Agents. */}
@@ -2972,10 +2977,10 @@ function Timeline({
 
 /**
  * One row of a Timeline: how long ago on the left (the exact time on hover), a dot on the rail. The
- * two lines run top to bottom down the rail from beside the dot, so the post keeps the width; a long
- * one makes its row taller rather than spill into the next. Their column is as wide as the two lines,
- * 2.25rem at least: wider when a browser's minimum font size makes them bigger than the rem sizes. Its
- * padding is pt/pb: py pads the block axis, which runs sideways in vertical text.
+ * words run top to bottom down the rail from beside the dot, so the post keeps the width; long ones
+ * make their row taller rather than spill into the next. Their column is as wide as the line, 1.25rem
+ * at least: wider when a browser's minimum font size makes it bigger than the rem sizes. Its padding
+ * is pt/pb: py pads the block axis, which runs sideways in vertical text.
  */
 function TimelineRow({
   flip,
@@ -2993,7 +2998,7 @@ function TimelineRow({
   return (
     <li
       data-flip={flip}
-      className="group grid grid-cols-[minmax(2.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(2.25rem,max-content)_1.5rem_minmax(0,1fr)]"
+      className="group grid grid-cols-[minmax(1.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(1.25rem,max-content)_1.5rem_minmax(0,1fr)]"
     >
       <Tip content={stamp(at)}>
         <time
@@ -3002,9 +3007,6 @@ function TimelineRow({
           className="pt-3 pb-3 text-xs whitespace-nowrap text-muted-foreground [writing-mode:vertical-rl]"
         >
           {agoLong(at)}
-          <span className="block text-[11px]" suppressHydrationWarning>
-            {clockOn(at)}
-          </span>
         </time>
       </Tip>
       <div className="relative">
@@ -3022,8 +3024,8 @@ function TimelineRow({
 }
 
 /**
- * One post: who, progress or not, the text and files, then its actions as icons, and its replies behind
- * the first of them, opening right under the row.
+ * One post: who, the text and files, then its actions as icons, and its replies behind the first of them, opening
+ * right under the row. A progress post in Main says that it is one; in Agents nearly all are.
  */
 function PostCard({
   u,
@@ -3079,7 +3081,9 @@ function PostCard({
               </span>
             </Tip>
           ) : (
-            u.progress && (
+            // In Agents every post is a step of the work: the word is news only in Main.
+            u.progress &&
+            u.tab === 'main' && (
               <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium">
                 {tr('ticketPage.progress')}
               </span>
