@@ -33,7 +33,7 @@ import { useTranslation } from 'react-i18next'
 import { LinkButton } from '#/components/LinkButton'
 import { Tip } from '#/components/ui/tooltip'
 import { linksItself } from '#/lib/address'
-import { editorLanguage, hasFormatting, kindOfPaste, withAddresses } from '#/lib/pasted'
+import { editorLanguage, hasFormatting, kindOfPaste, withAddresses, withWordLists } from '#/lib/pasted'
 import { cn } from '#/lib/utils'
 
 /**
@@ -347,6 +347,7 @@ export function RichEditor({
         view.dispatch(closeHistory(view.state.tr))
         return takeFiles(event, event.clipboardData?.files) || takeText(view, event.clipboardData)
       },
+      transformPastedHTML: withWordLists,
       handleDrop: (_view, event) => takeFiles(event, (event as DragEvent).dataTransfer?.files),
     },
     onUpdate: ({ editor }) => {
