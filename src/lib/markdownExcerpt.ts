@@ -3,7 +3,7 @@ import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
 import { unified } from 'unified'
 
-import { plainText } from './markdownPlain'
+import { cellBreaks, plainText } from './markdownPlain'
 
 const parser = unified().use(remarkParse).use(remarkGfm)
 
@@ -708,7 +708,7 @@ const EXCERPT_MEMO_MAX_CHARS = 16_000
 const excerptMemo = new Map<string, string>()
 
 function excerptUncached(md: string, max: number): string {
-  const root = parser.parse(md) as Node
+  const root = cellBreaks(parser.parse(md) as Node)
   const definitions = definitionsOf(root)
   let first: Piece[] = []
   for (const node of candidates(root)) {
@@ -728,7 +728,7 @@ function excerptUncached(md: string, max: number): string {
  */
 export function inlineExcerpt(md: string, max = 200): string {
   if (typeof md !== 'string' || !md) return ''
-  const root = parser.parse(md) as Node
+  const root = cellBreaks(parser.parse(md) as Node)
   return serialize(cutPieces(piecesOf(root, definitionsOf(root)), max))
 }
 
@@ -740,7 +740,7 @@ const SNIPPET = 120
  * visible text. Link targets are not visible text; the caller handles a needle only in one.
  */
 export function markdownWindow(md: string, needle: string, width = SNIPPET): string | null {
-  const root = parser.parse(md) as Node
+  const root = cellBreaks(parser.parse(md) as Node)
   const pieces = piecesOf(root, definitionsOf(root))
   const plain = piecesText(pieces)
   const lower = plain.toLowerCase()

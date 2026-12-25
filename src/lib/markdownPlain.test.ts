@@ -35,6 +35,11 @@ describe('plainText', () => {
     expect(plainText('- one\n  - inner a\n  - inner b\n- two')).toBe('one inner a inner b two')
   })
 
+  it('reads a line break in a table cell as a space, and a <br> elsewhere as the words it is', () => {
+    expect(plainText('| a | b |\n| - | - |\n| first<br>second | **x<br/>y** |')).toBe('a b first second x y')
+    expect(plainText('Replace <br> here')).toBe('Replace <br> here')
+  })
+
   it('reduces a table to its cell text separated by spaces', () => {
     expect(plainText('| name | state |\n| --- | --- |\n| build | **done** |')).toBe('name state build done')
   })

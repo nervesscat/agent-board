@@ -17,6 +17,19 @@ interface Node {
   children?: Node[]
 }
 
+/**
+ * A parsed text with each `<br>` in a table cell made the line break it stands for. A cell is one line of markdown, so
+ * that tag is how the editor and agents write a second line in one. Any other HTML stays the words it is.
+ */
+export function cellBreaks<T extends Node>(tree: T, inCell = tree.type === 'tableCell'): T {
+  if (inCell && tree.type === 'html' && /^<br\s*\/?>$/i.test(tree.value ?? '')) {
+    tree.type = 'break'
+    delete tree.value
+  }
+  for (const child of tree.children ?? []) cellBreaks(child, inCell || child.type === 'tableCell')
+  return tree
+}
+
 /** The text of a parsed node, without any markdown syntax. */
 function textOf(node: Node): string {
   switch (node.type) {
@@ -47,7 +60,7 @@ function textOf(node: Node): string {
  */
 export function plainText(md: string): string {
   if (typeof md !== 'string' || !md) return ''
-  const tree = parser.parse(md) as Node
+  const tree = cellBreaks(parser.parse(md) as Node)
   return textOf(tree).replace(/\s+/g, ' ').trim()
 }
 

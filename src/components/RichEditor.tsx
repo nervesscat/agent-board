@@ -575,10 +575,60 @@ const FootnoteNote = Extension.create({
   },
 })
 
+/**
+ * The table, with the lines of a cell (Enter in it makes a paragraph) written as one text with line breaks: the library
+ * joins such paragraphs itself, without the paragraph's own writer. A break in a cell is saved as `<br>`, the one way
+ * markdown has for it, and the page draws it.
+ */
+const Tables = TableKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension) =>
+      extension.name === 'table'
+        ? extension.extend({
+            renderMarkdown(node: JSONContent, h: MarkdownRendererHelpers, ctx: RenderContext) {
+              const rows = node.content?.map((row) => ({ ...row, content: row.content?.map(cellAsOneText) }))
+              return this.parent?.({ ...node, content: rows }, h, ctx) ?? ''
+            },
+          })
+        : extension,
+    )
+  },
+})
+
+function cellAsOneText(cell: JSONContent): JSONContent {
+  const blocks = cell.content ?? []
+  if (blocks.length < 2 || blocks.some((block) => block.type !== 'paragraph')) return cell
+  const content = blocks.flatMap((block, i) => [
+    ...(i ? [{ type: 'hardBreak' }] : []),
+    ...(block.content ?? []),
+  ])
+  return { ...cell, content: [{ type: 'paragraph', content }] }
+}
+
+/**
+ * Italic or bold that goes on after the style around it ended (`**one *two*** _three_`) is written with underscores: the
+ * asterisks would run into the ones that end the other style, and the library's own way out is an HTML tag, which the
+ * page shows as text.
+ */
+const REOPENED: Record<string, { open: string; close: string }> = {
+  italic: { open: '_', close: '_' },
+  bold: { open: '__', close: '__' },
+}
+
+/** The starter kit, with the styles written as above. */
+const Kit = StarterKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension) => {
+      const htmlReopen = REOPENED[extension.name]
+      return htmlReopen ? extension.extend({ markdownOptions: { htmlReopen } }) : extension
+    })
+  },
+})
+
 /** What the editor understands; each one reads and writes its own markdown. */
 export function richExtensions(placeholder = '') {
   return [
-    StarterKit.configure({
+    Kit.configure({
       link: { openOnClick: false, autolink: true, shouldAutoLink: shouldAutoLinkAddress },
       paragraph: false,
       listItem: false,
@@ -595,7 +645,7 @@ export function richExtensions(placeholder = '') {
     Paragraph,
     Markdown.configure({ marked: markdownReader }),
     ImageWithLink,
-    TableKit,
+    Tables,
     TaskList,
     TaskItemWithParagraphs.configure({ nested: true }),
     Footnote,

@@ -22,6 +22,16 @@ const text = (markup: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+describe('Markdown in a table cell', () => {
+  it('draws a <br> as a line break, and shows any other tag, and a <br> outside a table, as written', () => {
+    const table = html('| a |\n| - |\n| first<br>**second<BR />third** `<br>` <b>x</b> |')
+    expect(table).toContain('first<br/>')
+    expect(table).toContain('second<br/>')
+    expect(table).toContain('<code>&lt;br&gt;</code> &lt;b&gt;x&lt;/b&gt;')
+    expect(html('Replace <br> here')).toContain('Replace &lt;br&gt; here')
+  })
+})
+
 describe('inline Markdown', () => {
   it('renders bold, a link, emphasis and inline code without raw marks', () => {
     const out = html('**bold** and [docs](https://example.com) and *em* and `code`', { inline: true })

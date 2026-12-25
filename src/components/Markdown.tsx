@@ -10,6 +10,7 @@ import { AgentAvatar } from '#/components/AgentAvatar'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import type { ProjectAgent } from '#/lib/api'
+import { cellBreaks } from '#/lib/markdownPlain'
 import { useProjectAgents } from '#/lib/project'
 
 const MENTION = '#agent:'
@@ -68,6 +69,11 @@ function linkMentions(md: string, agents: ProjectAgent[]): string {
     return agent ? `[@${agent}](${MENTION}${agent})` : whole
   })
 }
+
+/** HTML is shown as written, but for the line break of a table cell. */
+const remarkCellBreaks = () => (tree: Parameters<typeof cellBreaks>[0]) => void cellBreaks(tree)
+
+const remarkPlugins = [remarkGfm, remarkCellBreaks]
 
 type MarkdownProps = {
   children: string
@@ -259,7 +265,7 @@ function MarkdownContent({
       }
     >
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={remarkPlugins}
         remarkRehypeOptions={{ clobberPrefix: `md${footnotes}-` }}
         components={inline ? inlineComponents : blockComponents}
       >

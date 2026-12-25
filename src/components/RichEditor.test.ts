@@ -1,8 +1,11 @@
 import { Editor, getSchema, type JSONContent } from '@tiptap/core'
 import { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import { Markdown } from './Markdown'
 import {
   type BlockStyle,
   markdownReader,
@@ -142,6 +145,100 @@ describe('RichEditor markdown', () => {
     )
     expect(takesPastedFiles({ types: ['image/png'], files: [picture] })).toBe(true)
     expect(takesPastedFiles({ types: ['text/plain'], files: [] })).toBe(false)
+  })
+
+  /** What the page shows for a saved text. */
+  const page = (saved: string) => renderToStaticMarkup(createElement(Markdown, { children: saved }))
+  /** A text with marks: `['two', 'bold', 'italic']`. */
+  const styled = (...runs: [text: string, ...marks: string[]][]) =>
+    schema.node('paragraph', null, [
+      ...runs.map(([text, ...marks]) =>
+        schema.text(
+          text,
+          marks.map((mark) => schema.marks[mark].create()),
+        ),
+      ),
+    ])
+
+  it('writes styles that overlap in markdown, never as an HTML tag, which the page shows as text', () => {
+    const cases: [...Parameters<typeof styled>][] = [
+      [
+        ['one ', 'bold'],
+        ['two', 'bold', 'italic'],
+        [' three', 'italic'],
+      ],
+      [
+        ['one ', 'italic'],
+        ['two', 'bold', 'italic'],
+        [' three', 'bold'],
+      ],
+      [
+        ['one', 'bold'],
+        ['two', 'bold', 'italic'],
+        ['three', 'italic'],
+      ],
+      [['one', 'italic'], ['two', 'bold', 'italic'], ['three', 'bold'], [' four']],
+      [
+        ['one', 'strike'],
+        ['two', 'strike', 'italic'],
+        ['three', 'italic'],
+      ],
+      [
+        ['one', 'bold'],
+        ['two', 'bold', 'strike'],
+        ['three', 'strike'],
+      ],
+    ]
+    for (const runs of cases) {
+      const doc = schema.node('doc', null, [styled(...runs)])
+      const saved = tidy(markdown.serialize(doc.toJSON()))
+      expect(page(saved)).not.toMatch(/&lt;|\*|_|~/)
+      expect(Node.fromJSON(schema, markdown.parse(saved)).textContent, saved).toBe(doc.textContent)
+      expect(page(saved), saved).toContain(
+        runs[1][1] === 'strike' || runs[1][2] === 'strike' ? '<del>' : '<em>',
+      )
+      // An edit later on keeps them, too.
+      expect(page(roundTrip(saved)), saved).toBe(page(saved))
+    }
+    const [first] = cases
+    expect(page(tidy(markdown.serialize(styled(...first).toJSON())))).toContain(
+      '<strong>one <em>two</em></strong> <em>three</em>',
+    )
+  })
+
+  it('writes the lines of a table cell so that the page shows them as lines', () => {
+    const cell = (type: string, ...content: Node[]) => schema.node(type, null, content)
+    const line = (text: string) => schema.node('paragraph', null, text ? [schema.text(text)] : [])
+    const table = (...second: Node[]) =>
+      schema.node('doc', null, [
+        schema.node('table', null, [
+          schema.node('tableRow', null, [
+            cell('tableHeader', line('api')),
+            cell('tableHeader', line('notes')),
+          ]),
+          schema.node('tableRow', null, [cell('tableCell', line('x')), cell('tableCell', ...second)]),
+        ]),
+      ])
+    // Enter makes a paragraph in the cell, Shift+Enter a line break: the same two lines.
+    const entered = tidy(markdown.serialize(table(line('first'), line('see www.x.example/ab')).toJSON()))
+    const broken = tidy(
+      markdown.serialize(
+        table(
+          schema.node('paragraph', null, [
+            schema.text('first'),
+            schema.node('hardBreak'),
+            schema.text('see www.x.example/ab'),
+          ]),
+        ).toJSON(),
+      ),
+    )
+    expect(entered).toBe(broken)
+    expect(page(entered)).toContain('first<br/>')
+    expect(page(entered)).toContain('href="http://www.x.example/ab"')
+    expect(page(entered)).not.toContain('&lt;')
+    // The words `<br>` stay the words.
+    const words = tidy(markdown.serialize(table(line('use <br> here')).toJSON()))
+    expect(page(words)).toContain('use &lt;br&gt; here')
   })
 
   it('writes bold text that ends in punctuation so that a word after it is not part of the bold', () => {
