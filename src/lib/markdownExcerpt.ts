@@ -672,23 +672,38 @@ function candidates(root: Node): Node[] {
   return out
 }
 
-/** A line that is a heading alone ("## What it does", "**What it does**"): it names what follows it. */
-const HEADING_LINE = /^(#{1,6}\s.*|\*\*[^*]+\*\*:?|__[^_]+__:?)$/
-/**
- * A short label that opens a line, in bold, closed like one and followed by a sentence of its own: "**What it does.** The
- * page…". Bold words that the sentence goes on from are part of it.
- */
-const OPENING_LABEL =
-  /^(?:\*\*[^*\n]{1,40}[.:]\*\*|__[^_\n]{1,40}[.:]__|(?:\*\*[^*\n]{1,40}\*\*|__[^_\n]{1,40}__):)\s+(?=[^\s\p{Ll}])/u
+/** A line that is a heading alone: "## What it does", "**What it does**". */
+const HEADING_LINE = /^(?:#{1,6}\s+(.*?)\s*#*|\*\*([^*]+)\*\*:?|__([^_]+)__:?)$/
+/** Bold words that open a line and are closed like a label, with a sentence of its own after them: "**What it does.** The page…". */
+const OPENING_BOLD =
+  /^(?:\*\*([^*\n]{1,40}[.:])\*\*|__([^_\n]{1,40}[.:])__|\*\*([^*\n]{1,40})\*\*:|__([^_\n]{1,40})__:)\s+(?=[^\s\p{Ll}])/u
 
 /**
- * A post past the headings it opens with, so that a one-line preview shows what it says and not what it calls it.
- * As it is when nothing follows them.
+ * Whether the words of a heading only name what follows them: one or two of them ("Summary", "Try it"), or words that
+ * open like a question and ask none ("What it does", "Where it stands"). Any other heading says something itself ("Can
+ * I delete the old table?", "Blocked on the key", "Round 1: SHIP"): it is part of what the post says.
+ */
+function onlyNames(heading: string): boolean {
+  const words = heading.replace(/[*_`]/g, '').trim().replace(/[.:]$/, '')
+  if (/[.:!?…。！？؟।]/.test(words)) return false
+  return words.split(/\s+/).length <= 2 || /^(what|where|why|how|who|when|which)\b/i.test(words)
+}
+
+/**
+ * A post past the headings it opens with that only name what follows, so that a one-line preview shows what it says and
+ * not what it calls it. As it is when nothing follows them.
  */
 export function pastHeadings(md: string): string {
   const lines = md.split('\n')
-  const at = lines.findIndex((line) => line.trim() && !HEADING_LINE.test(line.trim()))
-  return at < 0 ? md : lines.slice(at).join('\n').trimStart().replace(OPENING_LABEL, '')
+  const at = lines.findIndex((line) => {
+    if (!line.trim()) return false
+    const heading = HEADING_LINE.exec(line.trim())
+    return !heading || !onlyNames(heading[1] ?? heading[2] ?? heading[3] ?? '')
+  })
+  if (at < 0) return md
+  const rest = lines.slice(at).join('\n').trimStart()
+  const bold = OPENING_BOLD.exec(rest)
+  return bold && onlyNames(bold[1] ?? bold[2] ?? bold[3] ?? bold[4]!) ? rest.slice(bold[0].length) : rest
 }
 
 const BARE_LABEL = /^[^.!?]{0,40}:$/

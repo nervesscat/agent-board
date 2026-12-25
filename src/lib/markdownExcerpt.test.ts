@@ -124,6 +124,24 @@ describe('pastHeadings', () => {
     expect(pastHeadings('**What it does**: The page lists the stores.')).toBe('The page lists the stores.')
   })
 
+  it('keeps a heading that says something itself: a question, a statement, a verdict', () => {
+    for (const post of [
+      '**Can I delete the old orders table in production?**\n\nIt has 3 rows and nothing reads it.',
+      '## Shall I ship it tonight?\n\nThe checks are green.',
+      '## 出荷してもいいですか？\n\nテストは通りました。',
+      '**Blocked on the API key**\n\nThe payment test cannot run without it.',
+      '## Round 1: SHIP\n\nNo problems found.',
+      '**I need your OK.** The migration drops two tables.',
+      '**What about the key?**\nIt runs out tomorrow.',
+    ])
+      expect(pastHeadings(post)).toBe(post)
+    // Past the one that names, up to the one that says.
+    expect(pastHeadings('## Summary\n\n**May I delete it?**\n\nIt is old.')).toBe(
+      '**May I delete it?**\n\nIt is old.',
+    )
+    expect(pastHeadings('## **Where it stands**\n\nTwo lanes left.')).toBe('Two lanes left.')
+  })
+
   it('keeps bold words that are part of the sentence, and a post that is only a heading', () => {
     expect(pastHeadings('**Adding** the paged endpoint')).toBe('**Adding** the paged endpoint')
     expect(pastHeadings('**Four stores.**')).toBe('**Four stores.**')
