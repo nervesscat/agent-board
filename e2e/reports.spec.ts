@@ -179,8 +179,8 @@ test.describe('the Report switch', () => {
 
     await toggle.click()
     await expect(toggle).not.toBeChecked()
-    // Off is the switch alone.
-    await expect(card).toHaveText('Report')
+    // Off is the switch with its word, and nothing else.
+    await expect(card).toHaveText(/^Report\s*Off$/)
     await expect(settings).not.toContainText('daily by 11:59 PM')
     await expect(calendar).toHaveCount(0)
     await expect(clock).toHaveCount(0)
