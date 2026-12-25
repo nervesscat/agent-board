@@ -343,7 +343,7 @@ function Roadmap() {
             {Array.from({ length: 4 }, (_, i) => (
               <div
                 key={i}
-                className="grid grid-cols-1 border-b last:border-b-0 md:grid-cols-[300px_minmax(0,1fr)]"
+                className="grid grid-cols-1 border-b last:border-b-0 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[45%_minmax(0,1fr)]"
               >
                 <div className="space-y-2 px-4 py-3.5 md:border-r">
                   <Skeleton className="h-4 w-2/3" />
@@ -873,7 +873,7 @@ function Row({
   const indent = lane ? 40 + lane.depth * 14 : 16
   return (
     <div
-      className={`grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] ${lane ? 'max-md:ml-4 max-md:border-l-2' : ''}`}
+      className={`grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[45%_minmax(0,1fr)] ${lane ? 'max-md:ml-4 max-md:border-l-2' : ''}`}
     >
       <div
         className={`relative flex min-w-0 flex-col justify-center pr-4 md:border-r ${lane ? 'py-2' : 'py-3.5'}`}
@@ -915,7 +915,7 @@ function Row({
         <div className="md:hidden">
           <Steps groups={groups} />
         </div>
-        <div className="hidden md:block">
+        <div className="hidden h-full md:block">
           <Track groups={groups} lane={Boolean(lane)} />
         </div>
       </div>
