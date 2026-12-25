@@ -251,7 +251,7 @@ test("a picture attached to a ticket's instructions opens the canvas", async ({ 
   await canvas.getByRole('button', { name: 'Attach', exact: true }).click()
   await expect(canvas).toBeHidden()
 
-  await expect(instructions.getByRole('listitem').filter({ hasText: 'screen.png' })).toBeVisible()
+  await expect(instructions.getByRole('button', { name: 'Remove screen.png' })).toBeVisible()
   await expect
     .poll(async () => (await api.getTicket(t.id)).attachments.map((a) => a.annotations?.items[0]?.note))
     .toEqual(['the header is missing'])
