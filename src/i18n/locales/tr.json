@@ -1971,6 +1971,9 @@
     "codeBlock": "Kod bloğu",
     "link": "Bağlantı",
     "linkTo": "Bağlantı adresi",
+    "linkSave": "Bağlantıyı kaydet",
+    "linkRemove": "Bağlantıyı kaldır",
+    "linkWrong": "Bir adres yaz, örneğin example.org",
     "attaching": "Dosyalar ekleniyor…",
     "attach": "Dosya ekle",
     "formatting": "Biçimlendirme"

@@ -1916,6 +1916,9 @@
     "codeBlock": "代码块",
     "link": "链接",
     "linkTo": "链接到",
+    "linkSave": "保存链接",
+    "linkRemove": "移除链接",
+    "linkWrong": "请输入一个地址，例如 example.org",
     "attaching": "正在附加文件…",
     "attach": "附加文件",
     "formatting": "格式"

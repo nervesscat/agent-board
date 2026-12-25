@@ -1916,6 +1916,9 @@
     "codeBlock": "Khối mã",
     "link": "Liên kết",
     "linkTo": "Liên kết tới",
+    "linkSave": "Lưu liên kết",
+    "linkRemove": "Gỡ liên kết",
+    "linkWrong": "Hãy nhập một địa chỉ, ví dụ example.org",
     "attaching": "Đang đính kèm tệp…",
     "attach": "Đính kèm tệp",
     "formatting": "Định dạng"

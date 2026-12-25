@@ -16,7 +16,6 @@ import {
   Code,
   Heading2,
   Italic,
-  Link2,
   List,
   ListChecks,
   ListOrdered,
@@ -29,6 +28,7 @@ import {
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { LinkButton } from '#/components/LinkButton'
 import { Tip } from '#/components/ui/tooltip'
 import { cn } from '#/lib/utils'
 
@@ -875,6 +875,12 @@ function caretToggle(style: BlockStyle): (chain: ChainedCommands) => ChainedComm
   }
 }
 
+const toolClass = (on: boolean) =>
+  cn(
+    'rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground',
+    on && 'bg-muted text-foreground',
+  )
+
 function Toolbar({
   editor,
   onAttach,
@@ -902,11 +908,6 @@ function Toolbar({
     }),
   })
   const chain = () => editor.chain().focus()
-  const link = () => {
-    if (state.link) return chain().unsetLink().run()
-    const href = window.prompt(t('editor.linkTo'))?.trim()
-    if (href) chain().extendMarkRange('link').setLink({ href }).run()
-  }
   const buttons = [
     { label: t('editor.bold'), icon: Bold, on: state.bold, run: () => chain().toggleBold().run() },
     { label: t('editor.italic'), icon: Italic, on: state.italic, run: () => chain().toggleItalic().run() },
@@ -953,7 +954,6 @@ function Toolbar({
       on: state.codeBlock,
       run: () => toggleBlock(editor, 'code'),
     },
-    { label: t('editor.link'), icon: Link2, on: state.link, run: link },
   ]
   const attachLabel = attaching ? t('editor.attaching') : t('editor.attach')
   return (
@@ -985,15 +985,13 @@ function Toolbar({
             // Keep the selection in the text while clicking a button.
             onMouseDown={(e) => e.preventDefault()}
             onClick={b.run}
-            className={cn(
-              'rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground',
-              b.on && 'bg-muted text-foreground',
-            )}
+            className={toolClass(b.on)}
           >
             <b.icon className="size-3.5" />
           </button>
         </Tip>
       ))}
+      <LinkButton editor={editor} on={state.link} className={toolClass(state.link)} />
     </div>
   )
 }

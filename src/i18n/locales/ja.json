@@ -1916,6 +1916,9 @@
     "codeBlock": "コードブロック",
     "link": "リンク",
     "linkTo": "リンク先",
+    "linkSave": "リンクを保存",
+    "linkRemove": "リンクを解除",
+    "linkWrong": "example.org のようなアドレスを入力してください",
     "attaching": "ファイルを添付中…",
     "attach": "ファイルを添付",
     "formatting": "書式"

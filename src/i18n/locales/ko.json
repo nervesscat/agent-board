@@ -1916,6 +1916,9 @@
     "codeBlock": "코드 블록",
     "link": "링크",
     "linkTo": "링크 대상",
+    "linkSave": "링크 저장",
+    "linkRemove": "링크 제거",
+    "linkWrong": "example.org 같은 주소를 입력하세요",
     "attaching": "파일 첨부 중…",
     "attach": "파일 첨부",
     "formatting": "서식"

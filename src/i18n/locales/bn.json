@@ -1971,6 +1971,9 @@
     "codeBlock": "কোড ব্লক",
     "link": "লিংক",
     "linkTo": "লিংক করুন",
+    "linkSave": "লিংক সংরক্ষণ করুন",
+    "linkRemove": "লিংক সরান",
+    "linkWrong": "একটি ঠিকানা লিখুন, যেমন example.org",
     "attaching": "ফাইল সংযুক্ত হচ্ছে…",
     "attach": "ফাইল সংযুক্ত করুন",
     "formatting": "ফরম্যাটিং"

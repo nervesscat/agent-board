@@ -1971,6 +1971,9 @@
     "codeBlock": "Bloque de código",
     "link": "Enlace",
     "linkTo": "Enlazar a",
+    "linkSave": "Guardar enlace",
+    "linkRemove": "Quitar enlace",
+    "linkWrong": "Escribe una dirección, como example.org",
     "attaching": "Adjuntando archivos…",
     "attach": "Adjuntar archivos",
     "formatting": "Formato"

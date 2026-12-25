@@ -1971,6 +1971,9 @@
     "codeBlock": "कोड ब्लॉक",
     "link": "लिंक",
     "linkTo": "लिंक का पता",
+    "linkSave": "लिंक सहेजें",
+    "linkRemove": "लिंक हटाएँ",
+    "linkWrong": "कोई पता लिखें, जैसे example.org",
     "attaching": "फ़ाइलें जुड़ रही हैं…",
     "attach": "फ़ाइलें जोड़ें",
     "formatting": "फ़ॉर्मैटिंग"
