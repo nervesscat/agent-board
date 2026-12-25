@@ -33,6 +33,16 @@ for (const { name, path, heading } of [
       expect(mismatches).toEqual([])
     })
 
+test('Previews opened on a stage, as a reload opens it, is drawn once', async ({ page, project }) => {
+  const mismatches: string[] = []
+  page.on('pageerror', (error) => MISMATCH.test(error.message) && mismatches.push(error.message))
+  for (const stage of ['_all', 'review']) {
+    await page.goto(`/projects/${project.id}/previews?stage=${stage}`)
+    await expect(page.locator('main').getByRole('combobox', { name: 'Stage' })).toBeVisible()
+  }
+  expect(mismatches).toEqual([])
+})
+
 test('the board of a project with no code is drawn once, under its own name', async ({ page, human }) => {
   const mismatches: string[] = []
   page.on('pageerror', (error) => MISMATCH.test(error.message) && mismatches.push(error.message))

@@ -35,6 +35,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, post, type ProjectPreview, type ProjectPreviews, type StopAll } from '#/lib/api'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
+import { useHydrated } from '#/lib/useHydrated'
 import { previewOpenLinks } from '#/lib/previewLinks'
 import { useProject } from '#/lib/project'
 import { recall, remember, whenArrived } from '#/lib/remembered'
@@ -81,7 +82,9 @@ function Previews() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const project = useProject(id)
-  const stages = project.data?.stages ?? []
+  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  const hydrated = useHydrated()
+  const stages = (hydrated && project.data?.stages) || []
   const inUrl = stageInSearch(stages, search.stage)
   // Polled only while the page is in view, faster while the board builds or starts one, as on a ticket.
   const { data, isLoading, isFetching, refetch, error } = useQuery({
@@ -100,7 +103,7 @@ function Previews() {
   // (src/lib/remembered.ts): the filter is known once the stages are and, unless the URL names one of
   // them, once the remembered stage is read. Until then a skeleton shows, on the server as in the
   // browser, rather than a list the filter would then change.
-  const stagesKnown = !project.isPending
+  const stagesKnown = hydrated && !project.isPending
   const storageKey = stageKey(id)
   const stageKeys = [ALL_STAGES, ...stages.map((s) => s.key)]
   const urlNamesStage = isStageFilter(stages, inUrl)
