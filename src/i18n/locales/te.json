@@ -1660,7 +1660,6 @@
   "gettingStarted": {
     "agentEmpty": "ఇంకా ప్రాజెక్ట్‌లు లేవు. మొదటిది మనిషి హోమ్‌లోని ప్రారంభించడం నుండి సృష్టిస్తాడు.",
     "title": "ప్రారంభించడం · {{total}}లో {{done}}",
-    "intro": "ప్రతిదీ పూర్తయ్యాక తనే టిక్ అవుతుంది.",
     "entryTip": "ఈ బోర్డ్‌లో పని మొదలుపెట్టే దశలు",
     "entryAria": "ప్రారంభించడం, {{total}}లో {{done}} పూర్తి",
     "entryShort": "ప్రారంభించడం ·",
@@ -1682,19 +1681,18 @@
     },
     "couldNotCheck": "ఈ దశను తనిఖీ చేయలేకపోయాం: {{error}}",
     "tools": {
-      "hint": "బోర్డ్ <code>git</code>, GitHub యొక్క <code>gh</code> (సైన్ ఇన్ అయి) వాడుతుంది. మిగతావి ఐచ్ఛికం: <code>claude</code> రోజువారీ నివేదిక రాస్తుంది, <code>node</code>, <code>pnpm</code> previewలను నడుపుతాయి.",
       "missing": "<problem>{{problem}}</problem>. పరిష్కారం: {{fix}}."
     },
     "project": {
-      "hint": "ప్రాజెక్ట్ తన ticketలను ఒకచోట ఉంచుతుంది. సాఫ్ట్‌వేర్ ప్రాజెక్ట్‌కు రిపోజిటరీ కూడా కావాలి: ఈ మెషీన్‌లో దాని కోడ్ ఉన్న ఫోల్డర్.",
+      "hint": "సాఫ్ట్‌వేర్ ప్రాజెక్ట్‌కు రిపోజిటరీ కూడా కావాలి: ఈ మెషీన్‌లో దాని కోడ్ ఉన్న ఫోల్డర్.",
       "addRepo": "{{name}}కు రిపోజిటరీ జోడించండి",
       "new": "కొత్త ప్రాజెక్ట్"
     },
     "agent": {
-      "hint": "ఈ మెషీన్‌లోని Claude Code, Codex లేదా OpenCodeను రెండు బటన్లతో కనెక్ట్ చేయండి. తర్వాత అది మీ ticketలను చదివి, అప్‌డేట్ చేయగలదు."
+      "hint": "ఈ మెషీన్‌లోని Claude Code, Codex లేదా OpenCodeను రెండు బటన్లతో కనెక్ట్ చేయండి."
     },
     "ticket": {
-      "hint": "ఏమి చేయాలో ticketగా రాయండి. తర్వాత మీ repoలో <code>claude</code> నడిపి <code>/board pick up the next ticket</code> అనండి.",
+      "hint": "తర్వాత మీ repoలో <code>claude</code> నడిపి <code>/board pick up the next ticket</code> అనండి.",
       "write": "ticket రాయండి",
       "createFirst": "ముందు ప్రాజెక్ట్ సృష్టించండి (దశ 2)."
     },

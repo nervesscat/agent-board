@@ -1660,7 +1660,6 @@
   "gettingStarted": {
     "agentEmpty": "Aucun projet pour l’instant. L’humain crée le premier depuis Premiers pas sur l’Accueil.",
     "title": "Premiers pas · {{done}} sur {{total}}",
-    "intro": "Chacune se coche toute seule une fois faite.",
     "entryTip": "Les étapes pour commencer à travailler sur ce tableau",
     "entryAria": "Premiers pas, {{done}} sur {{total}} faites",
     "entryShort": "Premiers pas ·",
@@ -1682,19 +1681,18 @@
     },
     "couldNotCheck": "Impossible de vérifier cette étape : {{error}}",
     "tools": {
-      "hint": "Le tableau utilise <code>git</code> et <code>gh</code>, l’outil de GitHub, connecté. Le reste est facultatif : <code>claude</code> écrit le rapport quotidien, <code>node</code> et <code>pnpm</code> lancent les previews.",
       "missing": "<problem>{{problem}}</problem>. Solution : {{fix}}."
     },
     "project": {
-      "hint": "Un projet réunit ses tickets. Un projet logiciel a aussi besoin d’un dépôt : le dossier de cette machine qui contient son code.",
+      "hint": "Un projet logiciel a aussi besoin d’un dépôt : le dossier de cette machine qui contient son code.",
       "addRepo": "Ajouter un dépôt à {{name}}",
       "new": "Nouveau projet"
     },
     "agent": {
-      "hint": "Connectez Claude Code, Codex ou OpenCode sur cette machine en deux boutons. Il peut ensuite lire et mettre à jour vos tickets."
+      "hint": "Connectez Claude Code, Codex ou OpenCode sur cette machine en deux boutons."
     },
     "ticket": {
-      "hint": "Écrivez ce qu’il faut faire sous forme de ticket. Puis, dans votre dépôt, lancez <code>claude</code> et dites <code>/board pick up the next ticket</code>.",
+      "hint": "Puis, dans votre dépôt, lancez <code>claude</code> et dites <code>/board pick up the next ticket</code>.",
       "write": "Écrire un ticket",
       "createFirst": "Créez d’abord un projet (étape 2)."
     },

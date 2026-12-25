@@ -1616,7 +1616,6 @@
   "gettingStarted": {
     "agentEmpty": "Belum ada proyek. Manusia membuat yang pertama dari Memulai di Beranda.",
     "title": "Memulai · {{done}} dari {{total}}",
-    "intro": "Masing-masing tercentang sendiri setelah selesai.",
     "entryTip": "Langkah untuk mulai bekerja di papan ini",
     "entryAria": "Memulai, {{done}} dari {{total}} selesai",
     "entryShort": "Memulai ·",
@@ -1638,19 +1637,18 @@
     },
     "couldNotCheck": "Tidak bisa memeriksa langkah ini: {{error}}",
     "tools": {
-      "hint": "Papan memakai <code>git</code> dan <code>gh</code> dari GitHub, sudah masuk. Sisanya opsional: <code>claude</code> menulis laporan harian, <code>node</code> dan <code>pnpm</code> menjalankan preview.",
       "missing": "<problem>{{problem}}</problem>. Solusi: {{fix}}."
     },
     "project": {
-      "hint": "Proyek menyatukan tiketnya. Proyek perangkat lunak juga butuh repositori: folder di mesin ini yang berisi kodenya.",
+      "hint": "Proyek perangkat lunak juga butuh repositori: folder di mesin ini yang berisi kodenya.",
       "addRepo": "Tambah repositori ke {{name}}",
       "new": "Proyek baru"
     },
     "agent": {
-      "hint": "Hubungkan Claude Code, Codex, atau OpenCode di mesin ini dengan dua tombol. Setelah itu ia bisa membaca dan memperbarui tiket Anda."
+      "hint": "Hubungkan Claude Code, Codex, atau OpenCode di mesin ini dengan dua tombol."
     },
     "ticket": {
-      "hint": "Tulis yang harus dikerjakan sebagai tiket. Lalu, di repo Anda, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
+      "hint": "Lalu, di repo Anda, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
       "write": "Tulis tiket",
       "createFirst": "Buat proyek dulu (langkah 2)."
     },

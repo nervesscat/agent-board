@@ -1660,7 +1660,6 @@
   "gettingStarted": {
     "agentEmpty": "No projects yet. The human creates the first one from Getting started on Home.",
     "title": "Getting started · {{done}} of {{total}}",
-    "intro": "Each ticks itself once it is done.",
     "entryTip": "The steps to start working on this board",
     "entryAria": "Getting started, {{done}} of {{total}} done",
     "entryShort": "Getting started ·",
@@ -1682,19 +1681,18 @@
     },
     "couldNotCheck": "Could not check this step: {{error}}",
     "tools": {
-      "hint": "The board uses <code>git</code> and GitHub's <code>gh</code>, signed in. The rest is optional: <code>claude</code> writes the daily report, <code>node</code> and <code>pnpm</code> run previews.",
       "missing": "<problem>{{problem}}</problem>. Fix: {{fix}}."
     },
     "project": {
-      "hint": "A project keeps its tickets together. A software project also needs a repository: the folder on this machine with its code.",
+      "hint": "A software project also needs a repository: the folder on this machine with its code.",
       "addRepo": "Add a repository to {{name}}",
       "new": "New project"
     },
     "agent": {
-      "hint": "Connect Claude Code, Codex or OpenCode on this machine with two buttons. It can then read and update your tickets."
+      "hint": "Connect Claude Code, Codex or OpenCode on this machine with two buttons."
     },
     "ticket": {
-      "hint": "Write what to do as a ticket. Then, in your repo, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
+      "hint": "Then, in your repo, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
       "write": "Write a ticket",
       "createFirst": "Create a project first (step 2)."
     },

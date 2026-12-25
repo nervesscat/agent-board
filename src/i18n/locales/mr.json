@@ -1660,7 +1660,6 @@
   "gettingStarted": {
     "agentEmpty": "अजून प्रोजेक्ट नाहीत. माणूस पहिला मुख्यपृष्ठावरील सुरुवात करा मधून बनवतो.",
     "title": "सुरुवात करा · {{total}} पैकी {{done}}",
-    "intro": "प्रत्येक पूर्ण झाली की आपोआप टिक होते.",
     "entryTip": "या बोर्डवर काम सुरू करण्याच्या पायऱ्या",
     "entryAria": "सुरुवात करा, {{total}} पैकी {{done}} पूर्ण",
     "entryShort": "सुरुवात करा ·",
@@ -1682,19 +1681,18 @@
     },
     "couldNotCheck": "ही पायरी तपासता आली नाही: {{error}}",
     "tools": {
-      "hint": "बोर्ड <code>git</code> आणि GitHub चे <code>gh</code> (साइन इन केलेले) वापरते. बाकीचे ऐच्छिक आहे: <code>claude</code> दैनिक अहवाल लिहितो, <code>node</code> आणि <code>pnpm</code> preview चालवतात.",
       "missing": "<problem>{{problem}}</problem>. उपाय: {{fix}}."
     },
     "project": {
-      "hint": "प्रोजेक्ट आपली ticket एकत्र ठेवतो. सॉफ्टवेअर प्रोजेक्टला रिपॉझिटरीही लागते: या मशीनवरील त्याचा कोड असलेले फोल्डर.",
+      "hint": "सॉफ्टवेअर प्रोजेक्टला रिपॉझिटरीही लागते: या मशीनवरील त्याचा कोड असलेले फोल्डर.",
       "addRepo": "{{name}} मध्ये रिपॉझिटरी जोडा",
       "new": "नवीन प्रोजेक्ट"
     },
     "agent": {
-      "hint": "दोन बटणांनी या मशीनवरील Claude Code, Codex किंवा OpenCode जोडा. मग तो तुमची ticket वाचू आणि अपडेट करू शकतो."
+      "hint": "दोन बटणांनी या मशीनवरील Claude Code, Codex किंवा OpenCode जोडा."
     },
     "ticket": {
-      "hint": "काय करायचे ते ticket म्हणून लिहा. मग तुमच्या रेपोत <code>claude</code> चालवा आणि <code>/board pick up the next ticket</code> म्हणा.",
+      "hint": "मग तुमच्या रेपोत <code>claude</code> चालवा आणि <code>/board pick up the next ticket</code> म्हणा.",
       "write": "ticket लिहा",
       "createFirst": "आधी प्रोजेक्ट बनवा (पायरी 2)."
     },

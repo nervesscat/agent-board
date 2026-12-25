@@ -1660,7 +1660,6 @@
   "gettingStarted": {
     "agentEmpty": "अभी कोई प्रोजेक्ट नहीं। इंसान पहला प्रोजेक्ट होम पर शुरुआत करें से बनाता है।",
     "title": "शुरुआत करें · {{total}} में से {{done}}",
-    "intro": "हर एक पूरा होने पर खुद टिक हो जाता है।",
     "entryTip": "इस बोर्ड पर काम शुरू करने के चरण",
     "entryAria": "शुरुआत करें, {{total}} में से {{done}} पूर्ण",
     "entryShort": "शुरुआत करें ·",
@@ -1682,19 +1681,18 @@
     },
     "couldNotCheck": "यह चरण जाँचा नहीं जा सका: {{error}}",
     "tools": {
-      "hint": "बोर्ड <code>git</code> और GitHub का <code>gh</code> (साइन इन किया हुआ) इस्तेमाल करता है। बाकी वैकल्पिक है: <code>claude</code> दैनिक रिपोर्ट लिखता है, <code>node</code> और <code>pnpm</code> preview चलाते हैं।",
       "missing": "<problem>{{problem}}</problem>। उपाय: {{fix}}।"
     },
     "project": {
-      "hint": "प्रोजेक्ट अपने ticket एक साथ रखता है। सॉफ़्टवेयर प्रोजेक्ट को एक रिपॉज़िटरी भी चाहिए: इस मशीन का वह फ़ोल्डर जिसमें उसका कोड है।",
+      "hint": "सॉफ़्टवेयर प्रोजेक्ट को एक रिपॉज़िटरी भी चाहिए: इस मशीन का वह फ़ोल्डर जिसमें उसका कोड है।",
       "addRepo": "{{name}} में रिपॉज़िटरी जोड़ें",
       "new": "नया प्रोजेक्ट"
     },
     "agent": {
-      "hint": "दो बटन से इस मशीन पर Claude Code, Codex या OpenCode जोड़ें। फिर वह आपके ticket पढ़ और अपडेट कर सकता है।"
+      "hint": "दो बटन से इस मशीन पर Claude Code, Codex या OpenCode जोड़ें।"
     },
     "ticket": {
-      "hint": "क्या करना है उसे ticket के रूप में लिखें। फिर अपने रेपो में <code>claude</code> चलाएँ और <code>/board pick up the next ticket</code> कहें।",
+      "hint": "फिर अपने रेपो में <code>claude</code> चलाएँ और <code>/board pick up the next ticket</code> कहें।",
       "write": "ticket लिखें",
       "createFirst": "पहले प्रोजेक्ट बनाएँ (चरण 2)।"
     },

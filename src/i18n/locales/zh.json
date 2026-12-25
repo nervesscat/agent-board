@@ -1616,7 +1616,6 @@
   "gettingStarted": {
     "agentEmpty": "还没有项目。人可以在“首页”的“开始使用”中创建第一个。",
     "title": "开始使用 · {{done}}/{{total}}",
-    "intro": "每完成一步就会自动勾选。",
     "entryTip": "开始使用此看板的步骤",
     "entryAria": "开始使用，已完成{{done}}/{{total}}",
     "entryShort": "开始使用 ·",
@@ -1638,19 +1637,18 @@
     },
     "couldNotCheck": "无法检查此步骤：{{error}}",
     "tools": {
-      "hint": "看板使用 <code>git</code> 和已登录的 GitHub 工具 <code>gh</code>。其余可选：<code>claude</code> 写日报，<code>node</code> 和 <code>pnpm</code> 运行 preview。",
       "missing": "<problem>{{problem}}</problem>。修复：{{fix}}。"
     },
     "project": {
-      "hint": "项目把它的 ticket 放在一起。软件项目还需要一个仓库：此设备上存放其代码的文件夹。",
+      "hint": "软件项目还需要一个仓库：此设备上存放其代码的文件夹。",
       "addRepo": "为 {{name}} 添加仓库",
       "new": "新项目"
     },
     "agent": {
-      "hint": "用两个按钮连接此设备上的 Claude Code、Codex 或 OpenCode。之后它就能读取和更新你的 ticket。"
+      "hint": "用两个按钮连接此设备上的 Claude Code、Codex 或 OpenCode。"
     },
     "ticket": {
-      "hint": "把要做的事写成 ticket。然后在你的仓库里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",
+      "hint": "然后在你的仓库里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",
       "write": "写 ticket",
       "createFirst": "请先创建项目（第 2 步）。"
     },

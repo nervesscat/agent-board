@@ -10,7 +10,7 @@ import { Empty } from '#/components/Empty'
 import { NewTicket } from '#/components/NewTicket'
 import { NewProject } from '#/components/ProjectSwitcher'
 import { Button } from '#/components/ui/button'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { type AgentTokenRow, errorMessage, get, type HostTools, type Me, post } from '#/lib/api'
@@ -26,7 +26,6 @@ import {
 import { hasGitSide } from '#/lib/kinds'
 import { useProjects } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
-import { cn } from 'cn'
 
 /**
  * The facts behind Getting started, from the queries other pages use (same keys, so a project, repo,
@@ -111,7 +110,6 @@ export function GettingStarted({ dismissable = false }: { dismissable?: boolean 
         <CardTitle id="getting-started-title" className="text-base">
           {t('gettingStarted.title', { done: o.done, total: o.steps.length })}
         </CardTitle>
-        <CardDescription>{t('gettingStarted.intro')}</CardDescription>
         {dismissable ? (
           <CardAction>
             <DismissButton onClick={() => o.remember('dismissed')} />
@@ -241,15 +239,13 @@ function Checklist({ o, onGo, onNewProject, onNewTicket }: { o: Onboarding } & A
           )}
           <div className="min-w-0 flex-1 space-y-1.5">
             <p className="text-sm font-medium">
-              {i + 1}. {t(`gettingStarted.titles.${s.id}`)}{' '}
-              <span
-                className={cn(
-                  'ml-1 text-xs font-normal',
-                  s.done ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground',
-                )}
-              >
-                {state(s, t)}
-              </span>
+              {i + 1}. {t(`gettingStarted.titles.${s.id}`)}
+              {/* Done or not is the mark's to say; that it is still being looked at is not. */}
+              {!s.done && s.pending && (
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                  {t('gettingStarted.state.checking')}
+                </span>
+              )}
             </p>
             {/* A step taken is its title alone, so what is left stands out. */}
             {!s.done && (
@@ -293,7 +289,7 @@ interface Actions {
 /** The project the first ticket goes to: one that can take it now (it has a repository), else the first. */
 const ticketProject = (o: Onboarding) => o.projects.find((p) => p.repos.length > 0) ?? o.projects[0]
 
-/** What a step not taken yet needs: a line on what it is, what stands in its way, and the control that takes it. */
+/** What a step not taken yet needs: a line on it or what stands in its way, and the control that takes it. */
 function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o: Onboarding } & Actions) {
   const { t } = useTranslation()
   const first = o.projects[0]
@@ -302,9 +298,6 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
     case 'tools':
       return (
         <>
-          <Hint>
-            <Trans i18nKey="gettingStarted.tools.hint" components={{ code: <code /> }} />
-          </Hint>
           <Failed step={step} o={o} />
           {missingTools(o.tools).map((tool) => (
             <Hint key={tool.name}>

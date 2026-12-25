@@ -1748,7 +1748,6 @@
   "gettingStarted": {
     "agentEmpty": "Brak projektów. Pierwszy tworzy człowiek w Pierwszych krokach na Starcie.",
     "title": "Pierwsze kroki · {{done}} z {{total}}",
-    "intro": "Każdy odhacza się sam po wykonaniu.",
     "entryTip": "Kroki, od których zaczyna się praca na tej tablicy",
     "entryAria": "Pierwsze kroki, gotowe {{done}} z {{total}}",
     "entryShort": "Pierwsze kroki ·",
@@ -1770,19 +1769,18 @@
     },
     "couldNotCheck": "Nie udało się sprawdzić tego kroku: {{error}}",
     "tools": {
-      "hint": "Tablica używa <code>git</code> i <code>gh</code> od GitHuba (po zalogowaniu). Reszta jest opcjonalna: <code>claude</code> pisze raport dzienny, <code>node</code> i <code>pnpm</code> uruchamiają podglądy.",
       "missing": "<problem>{{problem}}</problem>. Naprawa: {{fix}}."
     },
     "project": {
-      "hint": "Projekt trzyma razem swoje zgłoszenia. Projekt programistyczny potrzebuje też repozytorium: folderu z jego kodem na tym komputerze.",
+      "hint": "Projekt programistyczny potrzebuje też repozytorium: folderu z jego kodem na tym komputerze.",
       "addRepo": "Dodaj repozytorium do {{name}}",
       "new": "Nowy projekt"
     },
     "agent": {
-      "hint": "Połącz Claude Code, Codex lub OpenCode na tym komputerze dwoma przyciskami. Potem agent może czytać i aktualizować twoje zgłoszenia."
+      "hint": "Połącz Claude Code, Codex lub OpenCode na tym komputerze dwoma przyciskami."
     },
     "ticket": {
-      "hint": "Napisz, co zrobić, jako zgłoszenie. Potem w swoim repozytorium uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",
+      "hint": "Potem w swoim repozytorium uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",
       "write": "Napisz zgłoszenie",
       "createFirst": "Najpierw utwórz projekt (krok 2)."
     },

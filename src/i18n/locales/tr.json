@@ -1660,7 +1660,6 @@
   "gettingStarted": {
     "agentEmpty": "Henüz proje yok. İlkini insan, Ana sayfadaki Başlarken'den oluşturur.",
     "title": "Başlarken · {{done}} / {{total}}",
-    "intro": "Her biri bitince kendiliğinden işaretlenir.",
     "entryTip": "Bu panoda çalışmaya başlama adımları",
     "entryAria": "Başlarken, {{total}} adımdan {{done}} tamamlandı",
     "entryShort": "Başlarken ·",
@@ -1682,19 +1681,18 @@
     },
     "couldNotCheck": "Bu adım denetlenemedi: {{error}}",
     "tools": {
-      "hint": "Pano <code>git</code> ve GitHub'ın <code>gh</code> aracını (oturum açık) kullanır. Gerisi isteğe bağlıdır: <code>claude</code> günlük raporu yazar, <code>node</code> ve <code>pnpm</code> preview'ları çalıştırır.",
       "missing": "<problem>{{problem}}</problem>. Çözüm: {{fix}}."
     },
     "project": {
-      "hint": "Bir proje ticket'larını bir arada tutar. Yazılım projesinin bir repoya da ihtiyacı var: bu makinede kodunun olduğu klasör.",
+      "hint": "Yazılım projesinin bir repoya da ihtiyacı var: bu makinede kodunun olduğu klasör.",
       "addRepo": "Projeye repo ekle: {{name}}",
       "new": "Yeni proje"
     },
     "agent": {
-      "hint": "Bu makinedeki Claude Code, Codex ya da OpenCode'u iki düğmeyle bağla. Sonra ticket'larını okuyup güncelleyebilir."
+      "hint": "Bu makinedeki Claude Code, Codex ya da OpenCode'u iki düğmeyle bağla."
     },
     "ticket": {
-      "hint": "Yapılacakları bir ticket olarak yaz. Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
+      "hint": "Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
       "write": "Ticket yaz",
       "createFirst": "Önce bir proje oluştur (2. adım)."
     },

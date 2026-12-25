@@ -1616,7 +1616,6 @@
   "gettingStarted": {
     "agentEmpty": "プロジェクトはまだありません。人間がホームの「はじめに」で最初のプロジェクトを作成します。",
     "title": "はじめに · {{total}}件中{{done}}件",
-    "intro": "完了すると、それぞれ自動でチェックが付きます。",
     "entryTip": "このボードで作業を始めるためのステップ",
     "entryAria": "はじめに、{{total}}件中{{done}}件完了",
     "entryShort": "はじめに ·",
@@ -1638,19 +1637,18 @@
     },
     "couldNotCheck": "このステップを確認できませんでした: {{error}}",
     "tools": {
-      "hint": "ボードは <code>git</code> と、ログイン済みの GitHub の <code>gh</code> を使います。残りは任意です。<code>claude</code> は日次レポートを書き、<code>node</code> と <code>pnpm</code> はプレビューを実行します。",
       "missing": "<problem>{{problem}}</problem>。対処: {{fix}}。"
     },
     "project": {
-      "hint": "プロジェクトはチケットをまとめます。ソフトウェアのプロジェクトには、リポジトリ(このマシンにあるコードのフォルダー)も必要です。",
+      "hint": "ソフトウェアのプロジェクトには、リポジトリ(このマシンにあるコードのフォルダー)も必要です。",
       "addRepo": "{{name}} にリポジトリを追加",
       "new": "新しいプロジェクト"
     },
     "agent": {
-      "hint": "このマシンの Claude Code、Codex、OpenCode を2つのボタンで接続します。接続すると、チケットを読んで更新できるようになります。"
+      "hint": "このマシンの Claude Code、Codex、OpenCode を2つのボタンで接続します。"
     },
     "ticket": {
-      "hint": "やることをチケットに書きます。その後、リポジトリで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
+      "hint": "その後、リポジトリで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
       "write": "チケットを書く",
       "createFirst": "先にプロジェクトを作成してください(ステップ2)。"
     },

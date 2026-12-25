@@ -1660,7 +1660,6 @@
   "gettingStarted": {
     "agentEmpty": "Noch keine Projekte. Der Mensch erstellt das erste unter „Erste Schritte“ auf dem Start.",
     "title": "Erste Schritte · {{done}} von {{total}}",
-    "intro": "Jeder hakt sich selbst ab, sobald er erledigt ist.",
     "entryTip": "Die Schritte, um mit diesem Board zu arbeiten",
     "entryAria": "Erste Schritte, {{done}} von {{total}} erledigt",
     "entryShort": "Erste Schritte ·",
@@ -1682,19 +1681,18 @@
     },
     "couldNotCheck": "Dieser Schritt ließ sich nicht prüfen: {{error}}",
     "tools": {
-      "hint": "Das Board nutzt <code>git</code> und <code>gh</code> von GitHub, angemeldet. Der Rest ist optional: <code>claude</code> schreibt den Tagesbericht, <code>node</code> und <code>pnpm</code> führen Previews aus.",
       "missing": "<problem>{{problem}}</problem>. Lösung: {{fix}}."
     },
     "project": {
-      "hint": "Ein Projekt hält seine Tickets zusammen. Ein Software-Projekt braucht auch ein Repository: den Ordner mit seinem Code auf diesem Rechner.",
+      "hint": "Ein Software-Projekt braucht auch ein Repository: den Ordner mit seinem Code auf diesem Rechner.",
       "addRepo": "Repository zu {{name}} hinzufügen",
       "new": "Neues Projekt"
     },
     "agent": {
-      "hint": "Verbinde Claude Code, Codex oder OpenCode auf diesem Rechner mit zwei Buttons. Danach kann der Agent deine Tickets lesen und aktualisieren."
+      "hint": "Verbinde Claude Code, Codex oder OpenCode auf diesem Rechner mit zwei Buttons."
     },
     "ticket": {
-      "hint": "Schreibe als Ticket, was zu tun ist. Führe dann in deinem Repo <code>claude</code> aus und sage <code>/board pick up the next ticket</code>.",
+      "hint": "Führe dann in deinem Repo <code>claude</code> aus und sage <code>/board pick up the next ticket</code>.",
       "write": "Ticket schreiben",
       "createFirst": "Erstelle zuerst ein Projekt (Schritt 2)."
     },

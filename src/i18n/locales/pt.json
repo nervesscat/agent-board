@@ -1660,7 +1660,6 @@
   "gettingStarted": {
     "agentEmpty": "Nenhum projeto ainda. A pessoa cria o primeiro em Primeiros passos, no Início.",
     "title": "Primeiros passos · {{done}} de {{total}}",
-    "intro": "Cada um é marcado sozinho quando concluído.",
     "entryTip": "Os passos para começar a trabalhar neste quadro",
     "entryAria": "Primeiros passos, {{done}} de {{total}} concluídos",
     "entryShort": "Primeiros passos ·",
@@ -1682,19 +1681,18 @@
     },
     "couldNotCheck": "Não foi possível verificar este passo: {{error}}",
     "tools": {
-      "hint": "O quadro usa <code>git</code> e <code>gh</code>, do GitHub, conectado. O resto é opcional: <code>claude</code> escreve o relatório diário, <code>node</code> e <code>pnpm</code> executam os previews.",
       "missing": "<problem>{{problem}}</problem>. Solução: {{fix}}."
     },
     "project": {
-      "hint": "Um projeto reúne seus tickets. Um projeto de software também precisa de um repositório: a pasta desta máquina com o código dele.",
+      "hint": "Um projeto de software também precisa de um repositório: a pasta desta máquina com o código dele.",
       "addRepo": "Adicionar um repositório a {{name}}",
       "new": "Novo projeto"
     },
     "agent": {
-      "hint": "Conecte o Claude Code, o Codex ou o OpenCode nesta máquina com dois botões. Depois ele pode ler e atualizar seus tickets."
+      "hint": "Conecte o Claude Code, o Codex ou o OpenCode nesta máquina com dois botões."
     },
     "ticket": {
-      "hint": "Escreva o que fazer como um ticket. Depois, no seu repositório, execute <code>claude</code> e diga <code>/board pick up the next ticket</code>.",
+      "hint": "Depois, no seu repositório, execute <code>claude</code> e diga <code>/board pick up the next ticket</code>.",
       "write": "Escrever um ticket",
       "createFirst": "Crie antes um projeto (passo 2)."
     },

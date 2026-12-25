@@ -1660,7 +1660,6 @@
   "gettingStarted": {
     "agentEmpty": "Ancora nessun progetto. Il primo lo crea l'utente da Per iniziare nella Home.",
     "title": "Per iniziare · {{done}} di {{total}}",
-    "intro": "Ognuno si spunta da solo quando è fatto.",
     "entryTip": "I passaggi per iniziare a lavorare su questa bacheca",
     "entryAria": "Per iniziare, {{done}} di {{total}} fatti",
     "entryShort": "Per iniziare ·",
@@ -1682,19 +1681,18 @@
     },
     "couldNotCheck": "Impossibile controllare questo passaggio: {{error}}",
     "tools": {
-      "hint": "La bacheca usa <code>git</code> e <code>gh</code> di GitHub, con accesso effettuato. Il resto è facoltativo: <code>claude</code> scrive il report giornaliero, <code>node</code> e <code>pnpm</code> eseguono le preview.",
       "missing": "<problem>{{problem}}</problem>. Soluzione: {{fix}}."
     },
     "project": {
-      "hint": "Un progetto tiene insieme i suoi ticket. Un progetto software ha bisogno anche di un repository: la cartella di questo computer con il suo codice.",
+      "hint": "Un progetto software ha bisogno anche di un repository: la cartella di questo computer con il suo codice.",
       "addRepo": "Aggiungi un repository a {{name}}",
       "new": "Nuovo progetto"
     },
     "agent": {
-      "hint": "Connetti Claude Code, Codex o OpenCode su questo computer con due pulsanti. Poi potrà leggere e aggiornare i tuoi ticket."
+      "hint": "Connetti Claude Code, Codex o OpenCode su questo computer con due pulsanti."
     },
     "ticket": {
-      "hint": "Scrivi cosa fare come ticket. Poi, nel tuo repository, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",
+      "hint": "Poi, nel tuo repository, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",
       "write": "Scrivi un ticket",
       "createFirst": "Prima crea un progetto (passaggio 2)."
     },

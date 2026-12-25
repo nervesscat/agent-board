@@ -1660,7 +1660,6 @@
   "gettingStarted": {
     "agentEmpty": "এখনও কোনো প্রজেক্ট নেই। মানুষ হোমের শুরু করুন অংশ থেকে প্রথমটি বানায়।",
     "title": "শুরু করুন · {{total}}-এর {{done}}",
-    "intro": "প্রতিটি শেষ হলে নিজে টিক পড়ে।",
     "entryTip": "এই বোর্ডে কাজ শুরুর ধাপগুলো",
     "entryAria": "শুরু করুন, {{total}}-এর {{done}} সম্পন্ন",
     "entryShort": "শুরু করুন ·",
@@ -1682,19 +1681,18 @@
     },
     "couldNotCheck": "এই ধাপ দেখা যায়নি: {{error}}",
     "tools": {
-      "hint": "বোর্ড <code>git</code> এবং GitHub-এর <code>gh</code> (সাইন ইন করা) ব্যবহার করে। বাকিগুলো ঐচ্ছিক: <code>claude</code> দৈনিক রিপোর্ট লেখে, <code>node</code> ও <code>pnpm</code> preview চালায়।",
       "missing": "<problem>{{problem}}</problem>। সমাধান: {{fix}}।"
     },
     "project": {
-      "hint": "একটি প্রজেক্ট তার ticket-গুলোকে একসাথে রাখে। সফটওয়্যার প্রজেক্টের একটি রিপোজিটরিও লাগে: এই মেশিনের যে ফোল্ডারে তার কোড আছে।",
+      "hint": "সফটওয়্যার প্রজেক্টের একটি রিপোজিটরিও লাগে: এই মেশিনের যে ফোল্ডারে তার কোড আছে।",
       "addRepo": "{{name}}-এ একটি রিপোজিটরি যোগ করুন",
       "new": "নতুন প্রজেক্ট"
     },
     "agent": {
-      "hint": "দুটি বোতামে এই মেশিনের Claude Code, Codex বা OpenCode সংযুক্ত করুন। তারপর এটি আপনার ticket পড়তে ও আপডেট করতে পারে।"
+      "hint": "দুটি বোতামে এই মেশিনের Claude Code, Codex বা OpenCode সংযুক্ত করুন।"
     },
     "ticket": {
-      "hint": "কী করতে হবে তা একটি ticket হিসেবে লিখুন। তারপর আপনার repo-তে <code>claude</code> চালিয়ে <code>/board pick up the next ticket</code> বলুন।",
+      "hint": "তারপর আপনার repo-তে <code>claude</code> চালিয়ে <code>/board pick up the next ticket</code> বলুন।",
       "write": "ticket লিখুন",
       "createFirst": "আগে একটি প্রজেক্ট বানান (ধাপ 2)।"
     },
