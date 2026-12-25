@@ -1682,7 +1682,7 @@
     },
     "ticket": {
       "hint": "Poi, nel tuo repository, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",
-      "hintNoCode": "Scrivi cosa fare come ticket. Poi, nella cartella del progetto, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Poi, nella cartella del progetto, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",
       "write": "Scrivi un ticket",
       "createFirst": "Prima crea un progetto (passaggio 2)."
     },

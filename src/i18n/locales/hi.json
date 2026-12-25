@@ -1682,7 +1682,7 @@
     },
     "ticket": {
       "hint": "फिर अपने रेपो में <code>claude</code> चलाएँ और <code>/board pick up the next ticket</code> कहें।",
-      "hintNoCode": "क्या करना है उसे ticket के रूप में लिखें। फिर प्रोजेक्ट के फ़ोल्डर में <code>claude</code> चलाएँ और <code>/board pick up the next ticket</code> कहें।",
+      "hintNoCode": "फिर प्रोजेक्ट के फ़ोल्डर में <code>claude</code> चलाएँ और <code>/board pick up the next ticket</code> कहें।",
       "write": "ticket लिखें",
       "createFirst": "पहले प्रोजेक्ट बनाएँ (चरण 2)।"
     },

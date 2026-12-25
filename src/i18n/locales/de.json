@@ -1682,7 +1682,7 @@
     },
     "ticket": {
       "hint": "Führe dann in deinem Repo <code>claude</code> aus und sage <code>/board pick up the next ticket</code>.",
-      "hintNoCode": "Schreibe als Ticket, was zu tun ist. Führe dann im Ordner des Projekts <code>claude</code> aus und sage <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Führe dann im Ordner des Projekts <code>claude</code> aus und sage <code>/board pick up the next ticket</code>.",
       "write": "Ticket schreiben",
       "createFirst": "Erstelle zuerst ein Projekt (Schritt 2)."
     },

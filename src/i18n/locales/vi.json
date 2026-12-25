@@ -1639,7 +1639,7 @@
     },
     "ticket": {
       "hint": "Rồi, trong repo của bạn, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",
-      "hintNoCode": "Viết việc cần làm thành một ticket. Rồi, trong thư mục của dự án, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Rồi, trong thư mục của dự án, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",
       "write": "Viết ticket",
       "createFirst": "Hãy tạo dự án trước (bước 2)."
     },

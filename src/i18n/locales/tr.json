@@ -1682,7 +1682,7 @@
     },
     "ticket": {
       "hint": "Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
-      "hintNoCode": "Yapılacakları bir ticket olarak yaz. Sonra projenin klasöründe <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
+      "hintNoCode": "Sonra projenin klasöründe <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
       "write": "Ticket yaz",
       "createFirst": "Önce bir proje oluştur (2. adım)."
     },

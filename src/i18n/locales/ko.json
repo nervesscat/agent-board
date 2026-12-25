@@ -1639,7 +1639,7 @@
     },
     "ticket": {
       "hint": "그런 다음 저장소에서 <code>claude</code>를 실행하고 <code>/board pick up the next ticket</code>이라고 말하세요.",
-      "hintNoCode": "할 일을 티켓으로 쓰세요. 그런 다음 프로젝트 폴더에서 <code>claude</code>를 실행하고 <code>/board pick up the next ticket</code>이라고 말하세요.",
+      "hintNoCode": "그런 다음 프로젝트 폴더에서 <code>claude</code>를 실행하고 <code>/board pick up the next ticket</code>이라고 말하세요.",
       "write": "티켓 쓰기",
       "createFirst": "먼저 프로젝트를 만드세요(2단계)."
     },

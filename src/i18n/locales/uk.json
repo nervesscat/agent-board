@@ -1768,7 +1768,7 @@
     },
     "ticket": {
       "hint": "Потім у своєму репозиторії запустіть <code>claude</code> і скажіть <code>/board pick up the next ticket</code>.",
-      "hintNoCode": "Напишіть, що робити, як тікет. Потім у папці проєкту запустіть <code>claude</code> і скажіть <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Потім у папці проєкту запустіть <code>claude</code> і скажіть <code>/board pick up the next ticket</code>.",
       "write": "Написати тікет",
       "createFirst": "Спершу створіть проєкт (крок 2)."
     },

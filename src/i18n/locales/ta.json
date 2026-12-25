@@ -1682,7 +1682,7 @@
     },
     "ticket": {
       "hint": "பின்னர் உங்கள் repo-வில் <code>claude</code> இயக்கி <code>/board pick up the next ticket</code> என்று சொல்லுங்கள்.",
-      "hintNoCode": "செய்ய வேண்டியதை ticket-ஆக எழுதுங்கள். பின்னர் திட்டத்தின் கோப்புறையில் <code>claude</code> இயக்கி <code>/board pick up the next ticket</code> என்று சொல்லுங்கள்.",
+      "hintNoCode": "பின்னர் திட்டத்தின் கோப்புறையில் <code>claude</code> இயக்கி <code>/board pick up the next ticket</code> என்று சொல்லுங்கள்.",
       "write": "ticket எழுது",
       "createFirst": "முதலில் திட்டத்தை உருவாக்கவும் (படி 2)."
     },

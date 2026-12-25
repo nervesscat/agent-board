@@ -1682,7 +1682,7 @@
     },
     "ticket": {
       "hint": "తర్వాత మీ repoలో <code>claude</code> నడిపి <code>/board pick up the next ticket</code> అనండి.",
-      "hintNoCode": "ఏమి చేయాలో ticketగా రాయండి. తర్వాత ప్రాజెక్ట్ ఫోల్డర్‌లో <code>claude</code> నడిపి <code>/board pick up the next ticket</code> అనండి.",
+      "hintNoCode": "తర్వాత ప్రాజెక్ట్ ఫోల్డర్‌లో <code>claude</code> నడిపి <code>/board pick up the next ticket</code> అనండి.",
       "write": "ticket రాయండి",
       "createFirst": "ముందు ప్రాజెక్ట్ సృష్టించండి (దశ 2)."
     },

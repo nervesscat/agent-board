@@ -1639,7 +1639,7 @@
     },
     "ticket": {
       "hint": "然后在你的仓库里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",
-      "hintNoCode": "把要做的事写成 ticket。然后在项目的文件夹里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",
+      "hintNoCode": "然后在项目的文件夹里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",
       "write": "写 ticket",
       "createFirst": "请先创建项目（第 2 步）。"
     },
