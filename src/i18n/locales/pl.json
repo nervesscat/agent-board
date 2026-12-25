@@ -20,7 +20,7 @@
     "instructionsHistory": "Wczytywanie: historia instrukcji…",
     "instructions": "Wczytywanie: instrukcje…",
     "notes": "Wczytywanie: notatki…",
-    "reviewResult": "Wczytywanie: wynik przeglądu…",
+    "reviewResult": "Wczytywanie: wynik recenzji…",
     "changes": "Wczytywanie: zmiany…",
     "replies": "Wczytywanie: odpowiedzi…",
     "timeline": "Wczytywanie: oś czasu…",
@@ -522,7 +522,7 @@
     },
     "waitingLong": {
       "title": "Czeka zbyt długo",
-      "description": "Czeka na ciebie pokazuje zgłoszenia, które dłużej niż tyle dni leżą w etapie przeglądu lub w To do, od najstarszego, z czasem oczekiwania i ostatnią linią podsumowania. Zgłoszenie z tagiem Bug lub Security w To do pojawia się po jednym dniu, niezależnie od tego ustawienia.",
+      "description": "Czeka na ciebie pokazuje zgłoszenia, które dłużej niż tyle dni leżą w etapie recenzji lub w To do, od najstarszego, z czasem oczekiwania i ostatnią linią podsumowania. Zgłoszenie z tagiem Bug lub Security w To do pojawia się po jednym dniu, niezależnie od tego ustawienia.",
       "label": "Pokaż po (dniach)"
     },
     "folders": {
@@ -2753,7 +2753,7 @@
       "clearSearch": "Wyczyść wyszukiwanie",
       "stage": "Etap",
       "tag": "Tag",
-      "assignee": "Osoba odpowiedzialna",
+      "assignee": "Przypisane do",
       "complexity": "Złożoność",
       "repo": "Repozytorium",
       "updated": "Zaktualizowano",
@@ -3202,7 +3202,7 @@
   "workflowCustom": {
     "name": "Nazwa",
     "new": "Nowy przepływ pracy",
-    "newDescription": "Kopia przepływu pracy tego projektu, którą zmieniasz osobno: dodawaj i usuwaj kroki, zmieniaj ich kolejność, wybieraj, kto wykonuje każdy. Przegląd w środku idzie razem z presetem, z którego został skopiowany.",
+    "newDescription": "Kopia przepływu pracy tego projektu, którą zmieniasz osobno: dodawaj i usuwaj kroki, zmieniaj ich kolejność, wybieraj, kto wykonuje każdy. Recenzja w środku idzie razem z presetem, z którego został skopiowany.",
     "startFrom": "Zacznij od",
     "create": "Utwórz przepływ pracy",
     "rename": "Zmień nazwę",
@@ -3289,7 +3289,7 @@
     "fellBackNotOffered": "Przepływ pracy, którego używał projekt, nie jest już projektowi oferowany, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
     "notOwn": "Ten przepływ pracy nie należy do tego projektu (mógł zostać usunięty), więc pokazano przepływ własny projektu.",
     "keepStandard": "Zostaw: {{label}}",
-    "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok. Przegląd w środku (jego fazy i to, co uruchamiają) pochodzi z: {{base}}.",
+    "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok. Recenzja w środku (jego fazy i to, co uruchamiają) pochodzi z: {{base}}.",
     "notOffered": "Ten przepływ pracy nie jest oferowany temu projektowi, więc tutaj można go tylko przemianować lub usunąć.",
     "summary_few": "{{count}} kroki · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "summary_many": "{{count}} kroków · złożoność: {{complexity}} · recenzja: {{rounds}}",
@@ -3320,7 +3320,7 @@
     },
     "content": {
       "label": "Treść",
-      "description": "Przejęcie, szkic zbudowany i sprawdzony przez agenta, rundy ludzkie nad szkicem, podsumowanie i przekazanie: bez spec, PR, CI, podglądu i faz przeglądu."
+      "description": "Przejęcie, szkic zbudowany i sprawdzony przez agenta, rundy ludzkie nad szkicem, podsumowanie i przekazanie: bez spec, PR, CI, podglądu i faz recenzji."
     },
     "custom": "Własny",
     "stats_few": "{{count}} kroki · rundy recenzji {{rounds}}",

@@ -498,7 +498,7 @@
     },
     "waitingLong": {
       "title": "Chờ quá lâu",
-      "description": "Cần bạn liệt kê ticket đã nằm ở giai đoạn đánh giá hoặc To do lâu hơn số ngày này, cũ nhất trước, kèm thời gian đã chờ và dòng tóm tắt cuối. Ticket gắn thẻ Bug hoặc Security trong To do được liệt kê sau một ngày, bất kể cài đặt này.",
+      "description": "Cần bạn liệt kê ticket đã nằm ở cột review hoặc To do lâu hơn số ngày này, cũ nhất trước, kèm thời gian đã chờ và dòng tóm tắt cuối. Ticket có tag Bug hoặc Security trong To do được liệt kê sau một ngày, bất kể cài đặt này.",
       "label": "Hiện sau (ngày)"
     },
     "folders": {
@@ -2553,11 +2553,11 @@
       "panelTitle": "Bộ lọc",
       "search": "Tìm ticket",
       "clearSearch": "Xóa tìm kiếm",
-      "stage": "Giai đoạn",
-      "tag": "Thẻ",
-      "assignee": "Người phụ trách",
+      "stage": "Cột",
+      "tag": "Tag",
+      "assignee": "Người được giao",
       "complexity": "Độ phức tạp",
-      "repo": "Kho mã",
+      "repo": "Repo",
       "updated": "Cập nhật",
       "anyTime": "Mọi lúc",
       "last24h": "24 giờ qua",
@@ -2566,9 +2566,9 @@
       "customRange": "Khoảng tùy chọn",
       "from": "Từ",
       "to": "Đến",
-      "searchTags": "Tìm thẻ",
-      "searchPeople": "Tìm người phụ trách",
-      "searchRepos": "Tìm kho mã",
+      "searchTags": "Tìm tag",
+      "searchPeople": "Tìm người được giao",
+      "searchRepos": "Tìm repo",
       "noOptions": "Không có kết quả",
       "noMatch": "Không có ticket nào khớp với bộ lọc này.",
       "reset": "Đặt lại bộ lọc",
@@ -2950,7 +2950,7 @@
   "workflowCustom": {
     "name": "Tên",
     "new": "Quy trình mới",
-    "newDescription": "Một bản sao của quy trình trong dự án này, do bạn tự thay đổi: thêm và bỏ bước, sắp xếp lại, chọn ai chạy từng bước. Phần đánh giá bên trong đi kèm với preset đã được sao chép.",
+    "newDescription": "Một bản sao của quy trình trong dự án này, do bạn tự thay đổi: thêm và bỏ bước, sắp xếp lại, chọn ai chạy từng bước. Phần review bên trong đi kèm với preset đã được sao chép.",
     "startFrom": "Bắt đầu từ",
     "create": "Tạo quy trình",
     "rename": "Đổi tên",
@@ -3033,7 +3033,7 @@
     "fellBackNotOffered": "Quy trình mà dự án theo dõi không còn được cung cấp cho dự án nữa nên giờ dự án theo {{standard}}. Các ticket từng nêu tên nó theo quy trình của dự án. Giữ {{standard}} để đóng thông báo này, hoặc chọn quy trình khác bên dưới rồi bấm Dùng quy trình này.",
     "notOwn": "Quy trình này không thuộc dự án (có thể đã bị xóa) nên hiển thị quy trình của chính dự án.",
     "keepStandard": "Giữ {{label}}",
-    "customNote": "Quy trình riêng của bạn, sao chép từ {{base}}. Thêm bước thuộc các loại đã liệt kê, bỏ những bước không bị khóa, và di chuyển chúng trong giới hạn mỗi bước cho phép. Phần đánh giá bên trong (các giai đoạn và việc chúng chạy) đi kèm với {{base}}.",
+    "customNote": "Quy trình riêng của bạn, sao chép từ {{base}}. Thêm bước thuộc các loại đã liệt kê, bỏ những bước không bị khóa, và di chuyển chúng trong giới hạn mỗi bước cho phép. Phần review bên trong (các giai đoạn và việc chúng chạy) đi kèm với {{base}}.",
     "notOffered": "Quy trình này không được cung cấp cho dự án này, nên ở đây chỉ có thể đổi tên hoặc xóa.",
     "resetCustomBody": "Các bước, thứ tự, công tắc, effort, agent của Nhóm và vòng review của nó quay về như khi quy trình {{label}} được tạo. Tên của nó giữ nguyên, và các quy trình khác giữ những gì đã đổi trong chúng."
   },
@@ -3061,7 +3061,7 @@
     },
     "content": {
       "label": "Nội dung",
-      "description": "Nhận việc, một bản nháp được soạn và tự kiểm tra, các vòng người duyệt bản nháp, tóm tắt và bàn giao: không có spec, PR, CI, preview hay giai đoạn đánh giá."
+      "description": "Nhận việc, một bản nháp được soạn và tự kiểm tra, các vòng người duyệt bản nháp, tóm tắt và bàn giao: không có spec, PR, CI, preview hay giai đoạn review."
     },
     "custom": "Tùy chỉnh",
     "noReview": "không review",
@@ -3085,9 +3085,9 @@
     "deleted": "Quy trình đã xóa (theo quy trình của dự án)"
   },
   "workflowTags": {
-    "title": "Thẻ chọn quy trình",
-    "empty": "Chưa có thẻ nào chọn quy trình. Hãy nhờ một agent gắn thẻ với một quy trình: các ticket có thẻ đó sẽ theo quy trình này, trừ khi có quy trình riêng.",
-    "tag": "Thẻ",
+    "title": "Tag chọn quy trình",
+    "empty": "Chưa có tag nào chọn quy trình. Hãy nhờ một agent gắn một tag với một quy trình: các ticket có tag đó sẽ theo quy trình này, trừ khi có quy trình riêng.",
+    "tag": "Tag",
     "workflow": "Quy trình",
     "notOne": "Không thuộc quy trình của dự án"
   },

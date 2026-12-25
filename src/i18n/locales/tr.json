@@ -887,7 +887,7 @@
     "empty": "Bu projede henüz repo yok. Birini ekle: yerel bir git checkout'unun yolu."
   },
   "folders": {
-    "software": "Bu projenin Yazılım türü var, bu yüzden işi klasörler yerine depolarda tutulur."
+    "software": "Bu projenin Yazılım türü var, bu yüzden işi klasörler yerine repolarda tutulur."
   },
   "reports": {
     "status": {
@@ -2621,9 +2621,9 @@
       "clearSearch": "Aramayı temizle",
       "stage": "Aşama",
       "tag": "Etiket",
-      "assignee": "Sorumlu",
+      "assignee": "Atanan",
       "complexity": "Karmaşıklık",
-      "repo": "Depo",
+      "repo": "Repo",
       "updated": "Güncelleme",
       "anyTime": "Herhangi bir zaman",
       "last24h": "Son 24 saat",
@@ -2633,8 +2633,8 @@
       "from": "Başlangıç",
       "to": "Bitiş",
       "searchTags": "Etiketlerde ara",
-      "searchPeople": "Sorumlularda ara",
-      "searchRepos": "Depolarda ara",
+      "searchPeople": "Atananlarda ara",
+      "searchRepos": "Repolarda ara",
       "noOptions": "Eşleşme yok",
       "noMatch": "Bu filtrelere uyan ticket yok.",
       "reset": "Filtreleri sıfırla",

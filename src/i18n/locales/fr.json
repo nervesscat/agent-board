@@ -499,7 +499,7 @@
       "useDefaults": "Utiliser les valeurs par défaut"
     },
     "stall": {
-      "title": "Tickets bloqués",
+      "title": "Tickets au point mort",
       "description": "Deux horloges décident de l’état d’un ticket. Le bail est ce que le heartbeat ou la publication d’un agent maintient en vie : il dure dix minutes, et quand il expire alors qu’un span reste ouvert, le ticket apparaît comme <lost>Contact perdu</lost> — l’agent est parti, il ne vous attend pas. Un ticket sans rien d’ouvert apparaît comme <stalled>Au point mort</stalled> dès que ni un mot d’agent (un heartbeat, un span, une attente, une remise) ni rien que le tableau en ait vu (un push, sa PR, sa preview) n’est arrivé depuis aussi longtemps. Ce réglage fixe ce seuil de silence, et il passe en premier : un seuil inférieur à dix minutes signale un ticket silencieux avant l’expiration du bail. Les dix minutes du bail restent fixes.",
       "label": "Au point mort après (minutes)",
       "invalid": "Un nombre entier de {{min}} à {{max}}."
@@ -2142,7 +2142,7 @@
         "keywords": "tags, étiquettes, labels"
       },
       "stalledTickets": {
-        "title": "Tickets bloqués",
+        "title": "Tickets au point mort",
         "subtitle": "Quand un ticket est considéré comme au point mort",
         "keywords": "point mort, minutes, inactif, stall, idle"
       },
@@ -2620,8 +2620,8 @@
       "search": "Rechercher des tickets",
       "clearSearch": "Effacer la recherche",
       "stage": "Étape",
-      "tag": "Étiquette",
-      "assignee": "Responsable",
+      "tag": "Tag",
+      "assignee": "Assigné à",
       "complexity": "Complexité",
       "repo": "Dépôt",
       "updated": "Mis à jour",
@@ -2632,8 +2632,8 @@
       "customRange": "Période personnalisée",
       "from": "Du",
       "to": "Au",
-      "searchTags": "Rechercher des étiquettes",
-      "searchPeople": "Rechercher des responsables",
+      "searchTags": "Rechercher des tags",
+      "searchPeople": "Rechercher des assignés",
       "searchRepos": "Rechercher des dépôts",
       "noOptions": "Aucun résultat",
       "noMatch": "Aucun ticket ne correspond à ces filtres.",
@@ -3173,9 +3173,9 @@
     "deleted": "Workflow supprimé (suit celui du projet)"
   },
   "workflowTags": {
-    "title": "Étiquettes qui choisissent un workflow",
-    "empty": "Aucune étiquette ne choisit encore de workflow. Demandez à un agent d’en associer une à un workflow : ses tickets le suivront, sauf s’ils en nomment un autre.",
-    "tag": "Étiquette",
+    "title": "Tags qui choisissent un workflow",
+    "empty": "Aucun tag ne choisit encore de workflow. Demandez à un agent d’en associer un à un workflow : ses tickets le suivront, sauf s’ils en nomment un autre.",
+    "tag": "Tag",
     "workflow": "Workflow",
     "notOne": "Ne fait pas partie des workflows du projet"
   },

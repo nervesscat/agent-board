@@ -2556,7 +2556,7 @@
       "stage": "ステージ",
       "tag": "タグ",
       "assignee": "担当者",
-      "complexity": "複雑さ",
+      "complexity": "複雑度",
       "repo": "リポジトリ",
       "updated": "更新日",
       "anyTime": "いつでも",

@@ -196,8 +196,8 @@
     "install": {
       "title": "2. 安装 skill",
       "text": "在看板运行的这台机器上安装：{{agent}} 的看板 skill 和 <code>/session</code> skill，以及评审 skill，放入 <code>~/.claude</code>。同名文件会被替换。",
-      "textCodex": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.agents/skills</code>，审查类 skill 也装在那里，审查套件装入 <code>~/.claude</code>。同名文件会被替换。",
-      "textOpencode": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.config/opencode/skills</code>，审查类 skill 装入 <code>~/.claude</code>（{{agent}} 也会读取）。同名文件会被替换。"
+      "textCodex": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.agents/skills</code>，评审 skill 也装在那里，评审套件装入 <code>~/.claude</code>。同名文件会被替换。",
+      "textOpencode": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.config/opencode/skills</code>，评审 skill 装入 <code>~/.claude</code>（{{agent}} 也会读取）。同名文件会被替换。"
     },
     "status": {
       "checking": "正在检查本机的 {{agent}}…",
@@ -498,7 +498,7 @@
     },
     "waitingLong": {
       "title": "等待过久",
-      "description": "待你处理会列出在审核阶段或 To do 中等待超过这些天数的 ticket，最久的在前，并显示等待时长和摘要的最后一行。To do 中带有 Bug 或 Security 标签的 ticket 无论此设置为何，一天后即会列出。",
+      "description": "待你处理会列出在评审阶段或 To do 中等待超过这些天数的 ticket，最久的在前，并显示等待时长和摘要的最后一行。To do 中带有 Bug 或 Security 标签的 ticket 无论此设置为何，一天后即会列出。",
       "label": "超过几天后列出（天）"
     },
     "folders": {
@@ -2557,7 +2557,7 @@
       "tag": "标签",
       "assignee": "负责人",
       "complexity": "复杂度",
-      "repo": "代码库",
+      "repo": "仓库",
       "updated": "更新时间",
       "anyTime": "任何时间",
       "last24h": "最近 24 小时",
@@ -2568,7 +2568,7 @@
       "to": "到",
       "searchTags": "搜索标签",
       "searchPeople": "搜索负责人",
-      "searchRepos": "搜索代码库",
+      "searchRepos": "搜索仓库",
       "noOptions": "没有匹配项",
       "noMatch": "没有 ticket 符合这些筛选条件。",
       "reset": "重置筛选",
