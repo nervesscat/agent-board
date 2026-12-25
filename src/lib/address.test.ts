@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { addressOf } from './address'
+import { addressOf, linksItself } from './address'
 
 describe('addressOf', () => {
   it('keeps an address that is whole', () => {
@@ -40,5 +40,33 @@ describe('addressOf', () => {
     ])
       expect(addressOf(no), no).toBeNull()
     expect(addressOf('//example.org')).toBeNull()
+  })
+})
+
+describe('linksItself', () => {
+  it('is an address one can mean only as an address', () => {
+    for (const yes of [
+      'https://example.org/a',
+      'http://localhost:3000',
+      'www.example.net',
+      'example.org',
+      'docs.example.com/start?x=1',
+      'ana@example.net',
+    ])
+      expect(linksItself(yes), yes).toBe(true)
+  })
+
+  it('is not a file, a method or a package, whatever the web calls its countries', () => {
+    for (const no of [
+      'README.md',
+      'build.sh',
+      'main.py',
+      'index.rs',
+      'Array.map',
+      'socket.io',
+      'ASP.NET',
+      'v1.2.app',
+    ])
+      expect(linksItself(no), no).toBe(false)
   })
 })

@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next'
 
 import { LinkButton } from '#/components/LinkButton'
 import { Tip } from '#/components/ui/tooltip'
+import { linksItself } from '#/lib/address'
 import { editorLanguage, hasFormatting, kindOfPaste, withAddresses } from '#/lib/pasted'
 import { cn } from '#/lib/utils'
 
@@ -232,7 +233,7 @@ const BlockquoteWithBlankLine = Blockquote.extend({
 export function richExtensions(placeholder = '') {
   return [
     StarterKit.configure({
-      link: { openOnClick: false, autolink: true },
+      link: { openOnClick: false, autolink: true, shouldAutoLink: linksItself, defaultProtocol: 'https' },
       paragraph: false,
       listItem: false,
       orderedList: false,

@@ -115,3 +115,20 @@ test('what is no address is said beside the field, and Escape leaves the text an
   await page.keyboard.type('that')
   await expect(editor).toHaveText('Read that')
 })
+
+test('a file name typed in a text stays a file name, and an address becomes a link by itself', async ({
+  page,
+  api,
+}) => {
+  const t = await api.ticket({ title: 'Read the notes' })
+  const editor = await writing(page, t, 'Update README.md and build.sh ')
+  await page.keyboard.type('as example.org and https://example.org/a say ')
+  expect(await links(editor)).toEqual([
+    ['example.org', 'https://example.org'],
+    ['https://example.org/a', 'https://example.org/a'],
+  ])
+  await page.getByRole('button', { name: 'Post', exact: true }).click()
+  await expect(page.getByRole('article').getByRole('link')).toHaveCount(2)
+  // An agent reads the name as it was typed, not a link around it.
+  expect((await api.getTicket(t.id)).updates[0]!.body).toContain('Update README.md and build.sh as ')
+})

@@ -14,3 +14,13 @@ export function addressOf(typed: string): string | null {
   if (/^[\p{L}\p{N}_-]+(\.[\p{L}\p{N}_-]+)+(:\d+)?([/?#].*)?$/u.test(text)) return `https://${text}`
   return null
 }
+
+/**
+ * Whether an address becomes a link by itself as it is typed: a whole one, `www.`, a mail, and a bare name only where
+ * it can be nothing else. `README.md`, `build.sh`, `index.rs` and `Array.map` end like names of the web do too, and a
+ * link on them leads to a stranger's page.
+ */
+export const linksItself = (typed: string) =>
+  /^([a-z][a-z0-9+.-]*:\/\/|www\.|mailto:)/i.test(typed) ||
+  /^[^\s@/]+@[^\s@/]+$/.test(typed) ||
+  /^[^\s@/]+\.(com|org)([/?#:]|$)/i.test(typed)
