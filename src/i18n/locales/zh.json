@@ -2079,11 +2079,7 @@
     "results": "搜索结果",
     "searching": "搜索中…",
     "noMatches": "没有匹配“{{query}}”的结果。",
-    "type": "输入内容以搜索看板。",
-    "toMove": "移动",
-    "toOpen": "打开",
-    "toClose": "关闭",
-    "anywhere": "任意位置"
+    "type": "输入内容以搜索看板。"
   },
   "signIn": {
     "finishTitle": "在主机上完成设置",

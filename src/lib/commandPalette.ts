@@ -39,7 +39,7 @@ export interface PaletteItem {
   title: string
   /** The line above the subtitle: a lane's parent, by number and title. */
   parent?: string
-  /** The second line, when the item has one. */
+  /** What it is, in a few words: it is found by them, and they show where they tell something (`shownSubtitle`). */
   subtitle?: string
   /** Words the item is found by beyond its title. */
   keywords?: string[]
@@ -121,6 +121,29 @@ function oneText(text: string, q: string): number | null {
     return (wordStart ? 800 : 700) - Math.min(at, 100)
   }
   return null
+}
+
+/**
+ * What of an item's subtitle its row shows. A ticket's assignee and tags show when the query found them; a page, a
+ * setting or an action says what it is only where another row has the same name (the two Daily pages).
+ */
+export function shownSubtitle(
+  item: PaletteItem,
+  query: string,
+  items: readonly PaletteItem[],
+): string | undefined {
+  if (!item.subtitle) return undefined
+  if (item.kind !== 'ticket')
+    return items.some((other) => other.key !== item.key && other.title === item.title)
+      ? item.subtitle
+      : undefined
+  const words = normalizeQuery(query)
+    .split(' ')
+    .filter((word) => word.length > 1)
+  const found = item.subtitle
+    .split(' · ')
+    .filter((part) => words.some((word) => part.toLowerCase().includes(word)))
+  return found.join(' · ') || undefined
 }
 
 /**

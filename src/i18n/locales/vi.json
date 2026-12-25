@@ -2079,11 +2079,7 @@
     "results": "Kết quả tìm kiếm",
     "searching": "Đang tìm…",
     "noMatches": "Không có kết quả cho “{{query}}”.",
-    "type": "Gõ để tìm trên board.",
-    "toMove": "để di chuyển",
-    "toOpen": "để mở",
-    "toClose": "để đóng",
-    "anywhere": "mọi nơi"
+    "type": "Gõ để tìm trên board."
   },
   "signIn": {
     "finishTitle": "Hoàn tất thiết lập trên máy chủ",

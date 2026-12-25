@@ -2133,11 +2133,7 @@
     "results": "Resultados de la búsqueda",
     "searching": "Buscando…",
     "noMatches": "Sin coincidencias para “{{query}}”.",
-    "type": "Escribe para buscar en el tablero.",
-    "toMove": "para moverte",
-    "toOpen": "para abrir",
-    "toClose": "para cerrar",
-    "anywhere": "en cualquier página"
+    "type": "Escribe para buscar en el tablero."
   },
   "signIn": {
     "finishTitle": "Termina la configuración en el host",

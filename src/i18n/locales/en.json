@@ -2133,11 +2133,7 @@
     "results": "Search results",
     "searching": "Searching…",
     "noMatches": "No matches for “{{query}}”.",
-    "type": "Type to search the board.",
-    "toMove": "to move",
-    "toOpen": "to open",
-    "toClose": "to close",
-    "anywhere": "anywhere"
+    "type": "Type to search the board."
   },
   "signIn": {
     "finishTitle": "Finish setup on the host",

@@ -2133,11 +2133,7 @@
     "results": "Arama sonuçları",
     "searching": "Aranıyor…",
     "noMatches": "“{{query}}” için eşleşme yok.",
-    "type": "Panoda aramak için yaz.",
-    "toMove": "gezinmek için",
-    "toOpen": "açmak için",
-    "toClose": "kapatmak için",
-    "anywhere": "her yerde"
+    "type": "Panoda aramak için yaz."
   },
   "signIn": {
     "finishTitle": "Kurulumu ana makinede bitir",

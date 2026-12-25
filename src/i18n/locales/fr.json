@@ -2133,11 +2133,7 @@
     "results": "Résultats de recherche",
     "searching": "Recherche…",
     "noMatches": "Aucun résultat pour « {{query}} ».",
-    "type": "Saisissez pour rechercher dans le tableau.",
-    "toMove": "pour naviguer",
-    "toOpen": "pour ouvrir",
-    "toClose": "pour fermer",
-    "anywhere": "partout"
+    "type": "Saisissez pour rechercher dans le tableau."
   },
   "signIn": {
     "finishTitle": "Terminer la configuration sur l’hôte",

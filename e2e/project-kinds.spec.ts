@@ -98,16 +98,16 @@ test('a project with no software kind is not told of branches, repositories or p
   const offered = page.getByRole('option')
   for (const [typed, not] of [
     ['pr queue', 'PR queue'],
-    ['previews', 'The previews the board runs'],
+    ['previews', /^Previews$/],
     ['repositories', 'Repositories'],
     ['cleanup', 'Cleanup'],
-    ['runs', 'Previews and jobs the board runs'],
+    ['runs', /^Runs$/],
   ] as const) {
     await box.fill(typed)
     await expect(offered.filter({ hasText: not })).toHaveCount(0)
   }
   await box.fill('folders')
-  await expect(offered.first()).toContainText("Where the project's work is kept")
+  await expect(offered.first()).toHaveText('Folders')
 })
 
 test('a software project keeps its git pages in the menu', async ({ page, project }) => {

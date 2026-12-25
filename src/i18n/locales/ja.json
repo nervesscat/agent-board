@@ -2079,11 +2079,7 @@
     "results": "検索結果",
     "searching": "検索中…",
     "noMatches": "「{{query}}」に一致するものはありません。",
-    "type": "入力してボードを検索します。",
-    "toMove": "移動",
-    "toOpen": "開く",
-    "toClose": "閉じる",
-    "anywhere": "どこでも"
+    "type": "入力してボードを検索します。"
   },
   "signIn": {
     "finishTitle": "ホストでセットアップを完了",

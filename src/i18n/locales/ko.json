@@ -2079,11 +2079,7 @@
     "results": "검색 결과",
     "searching": "검색 중…",
     "noMatches": "“{{query}}” 검색 결과가 없어요.",
-    "type": "입력해서 보드를 검색하세요.",
-    "toMove": "이동",
-    "toOpen": "열기",
-    "toClose": "닫기",
-    "anywhere": "어디서나"
+    "type": "입력해서 보드를 검색하세요."
   },
   "signIn": {
     "finishTitle": "호스트에서 설정 완료",

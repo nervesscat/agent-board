@@ -80,7 +80,6 @@ test('on macOS the search is ⌘F or ⌘K, and says so', async ({ page, project 
   await expect(box(page)).toBeHidden()
   await page.keyboard.press('Meta+k')
   await expect(box(page)).toBeFocused()
-  await expect(page.getByRole('dialog', { name: 'Search the board' })).toContainText('⌘ F anywhere')
 })
 
 test('the palette finds a lane by its name and its number, and Enter opens the lane', async ({
@@ -234,7 +233,7 @@ test('a section the page does not draw with sign-in off is not offered', async (
 
   // The rest of Settings is still there.
   await box(page).fill('settings')
-  await expect(page.getByRole('option').filter({ hasText: 'Board-wide preferences' })).toBeVisible()
+  await expect(page.getByRole('option', { name: 'Settings', exact: true })).toBeVisible()
 })
 
 test.describe('on a phone', () => {

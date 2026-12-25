@@ -2133,11 +2133,7 @@
     "results": "Resultados da busca",
     "searching": "Buscando…",
     "noMatches": "Nenhum resultado para “{{query}}”.",
-    "type": "Digite para buscar no quadro.",
-    "toMove": "para mover",
-    "toOpen": "para abrir",
-    "toClose": "para fechar",
-    "anywhere": "em qualquer lugar"
+    "type": "Digite para buscar no quadro."
   },
   "signIn": {
     "finishTitle": "Conclua a configuração no host",

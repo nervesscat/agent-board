@@ -2079,11 +2079,7 @@
     "results": "Hasil pencarian",
     "searching": "Mencari…",
     "noMatches": "Tidak ada yang cocok untuk “{{query}}”.",
-    "type": "Ketik untuk mencari di papan.",
-    "toMove": "untuk bergerak",
-    "toOpen": "untuk membuka",
-    "toClose": "untuk menutup",
-    "anywhere": "di mana saja"
+    "type": "Ketik untuk mencari di papan."
   },
   "signIn": {
     "finishTitle": "Selesaikan penyiapan di host",

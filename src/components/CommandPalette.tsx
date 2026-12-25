@@ -23,6 +23,7 @@ import {
   type PaletteKind,
   groupItems,
   rankItems,
+  shownSubtitle,
 } from '#/lib/commandPalette'
 import { shared } from '#/i18n'
 import { LANGUAGE_NAME, type Language } from '#/i18n/languages'
@@ -828,12 +829,12 @@ export function CommandPalette() {
               const Icon = KIND_ICON[entry.kind]
               const group = groupOf(groups, entry)
               const newGroup = index === 0 || groupOf(groups, flat[index - 1]!) !== group
+              const about = shownSubtitle(entry, q, flat)
               return (
                 <div key={entry.key}>
                   {newGroup && (
                     <div className="flex items-center gap-2 px-2 pt-2 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                      <span>{group.label}</span>
-                      <span>{group.items.length}</span>
+                      {group.label}
                     </div>
                   )}
                   <div
@@ -863,12 +864,12 @@ export function CommandPalette() {
                           {entry.parent}
                         </div>
                       )}
-                      {entry.subtitle && (
+                      {about && (
                         <div
                           data-testid="palette-meta"
                           className="min-w-0 text-xs break-words text-muted-foreground"
                         >
-                          {entry.subtitle}
+                          {about}
                         </div>
                       )}
                     </div>
@@ -898,24 +899,6 @@ export function CommandPalette() {
                     : t('palette.type')}
               </p>
             )}
-          </div>
-          <div className="pointer-coarse:hidden flex items-center gap-4 border-t px-3 py-2 text-[11px] text-muted-foreground">
-            <span>
-              <kbd className="rounded border bg-muted px-1">↑</kbd>{' '}
-              <kbd className="rounded border bg-muted px-1">↓</kbd> {t('palette.toMove')}
-            </span>
-            <span>
-              <kbd className="rounded border bg-muted px-1">↵</kbd> {t('palette.toOpen')}
-            </span>
-            <span>
-              {/* i18n-ignore: key names */}
-              <kbd className="rounded border bg-muted px-1">esc</kbd> {t('palette.toClose')}
-            </span>
-            <span className="ml-auto hidden sm:inline">
-              {/* i18n-ignore: key names */}
-              <kbd className="rounded border bg-muted px-1">{onMac() ? '⌘' : t('palette.ctrl')}</kbd>{' '}
-              <kbd className="rounded border bg-muted px-1">F</kbd> {t('palette.anywhere')}
-            </span>
           </div>
         </DialogContent>
       </Dialog>

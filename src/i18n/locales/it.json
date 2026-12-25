@@ -2133,11 +2133,7 @@
     "results": "Risultati della ricerca",
     "searching": "Ricerca in corso…",
     "noMatches": "Nessun risultato per “{{query}}”.",
-    "type": "Scrivi per cercare nella bacheca.",
-    "toMove": "per spostarti",
-    "toOpen": "per aprire",
-    "toClose": "per chiudere",
-    "anywhere": "ovunque"
+    "type": "Scrivi per cercare nella bacheca."
   },
   "signIn": {
     "finishTitle": "Completa la configurazione sull'host",

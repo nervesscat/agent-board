@@ -2133,11 +2133,7 @@
     "results": "Suchergebnisse",
     "searching": "Suche…",
     "noMatches": "Keine Treffer für „{{query}}“.",
-    "type": "Tippe, um das Board zu durchsuchen.",
-    "toMove": "bewegen",
-    "toOpen": "öffnen",
-    "toClose": "schließen",
-    "anywhere": "überall"
+    "type": "Tippe, um das Board zu durchsuchen."
   },
   "signIn": {
     "finishTitle": "Einrichtung auf dem Host abschließen",
