@@ -62,6 +62,7 @@ import {
 import { isSendBackMove, positionBy, stageColumn, withPlacement } from '#/lib/stages'
 import { MAX_TAG_LENGTH, matchTags, tagChoices } from '#/lib/tags'
 import { type TicketsScope, keepSearchRows, ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { useHydrated } from '#/lib/useHydrated'
 import {
   WORK_LINE_STATES,
   workStateName,
@@ -285,7 +286,10 @@ function Features() {
   // A tag no live ticket carries, and the project does not offer, is dropped quietly once the list has
   // loaded: it would show an empty list. A tag the project offers stays, so a suggestion picked before
   // any ticket carries it still filters.
-  const { data: project } = useProject(id)
+  const { data: loaded } = useProject(id)
+  // Read after mount: the project may answer before React has hydrated this page (the layout around it asks
+  // first), and a heading drawn from it would not match the server's, which had no project yet.
+  const project = useHydrated() ? loaded : undefined
   // The Tags and State filters of the List reach the lanes too, unsearched: every ticket not archived, lanes
   // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
   const filtering = Boolean(tag || parseWorkStates(state).length)
@@ -671,7 +675,9 @@ function TagFilter({
 }) {
   const { t: tr } = useTranslation()
   const qc = useQueryClient()
-  const { data: project } = useProject(projectId)
+  const { data: loaded } = useProject(projectId)
+  // Read after mount, as the page's heading is: the server drew the tag as the address spells it.
+  const project = useHydrated() ? loaded : undefined
   // The tag picked, in the casing the project uses for it: what the trigger shows and the list holds.
   const tags = tagChoices(project?.tagSuggestions ?? [], project?.usedTags ?? [], [], project?.tagWeek)
   const current = tags.find((t) => t.toLowerCase() === value.toLowerCase()) ?? value
