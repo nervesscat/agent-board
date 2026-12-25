@@ -260,7 +260,7 @@ export function NewProject({
             onPrincipalChange={setLead}
           />
           <DialogFooter>
-            <Button type="submit" disabled={create.isPending}>
+            <Button type="submit" disabled={create.isPending || kinds.length === 0}>
               {t('projectSwitcher.create')}
             </Button>
           </DialogFooter>

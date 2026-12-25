@@ -114,7 +114,7 @@ function ProjectKinds({
         <Button
           type="button"
           size="sm"
-          disabled={!dirty || save.isPending}
+          disabled={!dirty || kinds.length === 0 || save.isPending}
           onClick={() => save.mutate({ kinds, principalKind: shownLead })}
         >
           {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}

@@ -547,6 +547,7 @@
   "kinds": {
     "legend": "Projenin ne için olduğu",
     "hint": "Yazılım; repoları, branch'leri, PR'ları, CI'ı, preview'ları ve Temizlik'i ekler. Diğer türler işlerini git dışında tutar: pano kullandıklarını gösterir.",
+    "pickOne": "En az birini seç.",
     "label": {
       "software": "Yazılım",
       "music": "Müzik",

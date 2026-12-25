@@ -539,6 +539,7 @@
   "kinds": {
     "legend": "Dự án dùng để làm gì",
     "hint": "Phần mềm thêm repo, branch, PR, CI, preview và Dọn dẹp. Các loại khác giữ công việc ngoài git: board hiển thị những gì chúng dùng.",
+    "pickOne": "Chọn ít nhất một loại.",
     "label": {
       "software": "Phần mềm",
       "music": "Âm nhạc",

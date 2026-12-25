@@ -539,6 +539,7 @@
   "kinds": {
     "legend": "Untuk apa proyek ini",
     "hint": "Software menambahkan repositori, branch, PR, CI, preview, dan Pembersihan. Jenis lain menjaga pekerjaannya di luar git: papan menampilkan yang mereka pakai.",
+    "pickOne": "Pilih setidaknya satu.",
     "label": {
       "software": "Software",
       "music": "Musik",

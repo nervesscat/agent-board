@@ -547,6 +547,7 @@
   "kinds": {
     "legend": "A cosa serve il progetto",
     "hint": "Software aggiunge repository, branch, PR, CI, preview e Cleanup. Gli altri tipi tengono il lavoro fuori da git: la bacheca mostra ciò che usano.",
+    "pickOne": "Scegline almeno uno.",
     "label": {
       "software": "Software",
       "music": "Musica",

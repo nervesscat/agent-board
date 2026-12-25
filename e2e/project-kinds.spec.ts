@@ -3,6 +3,8 @@ import path from 'node:path'
 
 import type { APIRequestContext } from '@playwright/test'
 
+import type { Project } from '#/lib/api'
+
 import { e2eEnv } from './env'
 import { expect, ok, test } from './fixtures'
 
@@ -366,6 +368,37 @@ test('deleting a software ticket repo does not reopen it when its approval is ta
   await ok(human.put(`/api/tickets/${t.id}/approval`, { data: { verdict: null } }))
   // Done stays done: a software ticket reopens only as a pull request review does.
   expect((await ok<{ stage: { kind: string } }>(human.get(`/api/tickets/${t.id}`))).stage.kind).toBe('done')
+})
+
+test('a new project’s kinds are picked in any order: Software can go before another kind is there', async ({
+  page,
+  human,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: 'New project…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New project' })
+  const name = `EP ${Date.now()}`
+  await dialog.getByLabel('Name', { exact: true }).fill(name)
+  await dialog.getByRole('checkbox', { name: 'Software' }).click()
+  await expect(dialog.getByRole('checkbox', { name: 'Software' })).not.toBeChecked()
+  await expect(dialog.getByRole('status')).toHaveText('Pick at least one.')
+  await expect(dialog.getByRole('button', { name: 'Create' })).toBeDisabled()
+  await dialog.getByRole('checkbox', { name: 'Music' }).click()
+  await expect(dialog.getByRole('status')).toBeHidden()
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toHaveCount(0)
+  const made = (await ok<Project[]>(human.get('/api/projects'))).find((p) => p.name === name)!
+  expect(made.kinds).toEqual(['music'])
+
+  // Its settings save none either.
+  await page.goto(`/settings?tab=project&project=${made.id}`)
+  const kinds = page.getByRole('region', { name: 'Kinds' })
+  await kinds.getByRole('checkbox', { name: 'Music' }).click()
+  await expect(kinds.getByRole('status')).toHaveText('Pick at least one.')
+  await expect(kinds.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await human.delete(`/api/projects/${made.id}`)
 })
 
 test('the kind picker offers all ten kinds, and a professional kind hides the git pages', async ({

@@ -547,6 +547,7 @@
   "kinds": {
     "legend": "What the project is for",
     "hint": "Software adds the repositories, branches, PRs, CI, previews and Cleanup. Other kinds keep their work out of git: the board shows what they use.",
+    "pickOne": "Pick at least one.",
     "label": {
       "software": "Software",
       "music": "Music",

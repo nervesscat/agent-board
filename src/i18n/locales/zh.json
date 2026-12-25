@@ -539,6 +539,7 @@
   "kinds": {
     "legend": "项目的用途",
     "hint": "软件会加入仓库、分支、PR、CI、preview 和清理。其他类型的工作不放进 git：看板只显示它们用到的内容。",
+    "pickOne": "请至少选择一种。",
     "label": {
       "software": "软件",
       "music": "音乐",

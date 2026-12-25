@@ -547,6 +547,7 @@
   "kinds": {
     "legend": "À quoi sert le projet",
     "hint": "Logiciel ajoute les dépôts, branches, PR, CI, previews et le Nettoyage. Les autres types gardent leur travail hors de git : le tableau affiche ce qu’ils utilisent.",
+    "pickOne": "Choisissez au moins un type.",
     "label": {
       "software": "Logiciel",
       "music": "Musique",

@@ -563,6 +563,7 @@
   "kinds": {
     "legend": "Do czego służy projekt",
     "hint": "Software dodaje repozytoria, gałęzie, PR, CI, podglądy i Porządki. Inne rodzaje trzymają swoją pracę poza gitem: tablica pokazuje to, czego używają.",
+    "pickOne": "Wybierz co najmniej jeden.",
     "label": {
       "software": "Software",
       "music": "Muzyka",

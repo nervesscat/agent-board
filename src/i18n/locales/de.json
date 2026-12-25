@@ -547,6 +547,7 @@
   "kinds": {
     "legend": "Wofür das Projekt da ist",
     "hint": "Software fügt die Repositories, Branches, PRs, CI, Previews und das Aufräumen hinzu. Andere Arten halten ihre Arbeit aus git heraus: Das Board zeigt, was sie nutzen.",
+    "pickOne": "Wähle mindestens eine.",
     "label": {
       "software": "Software",
       "music": "Musik",

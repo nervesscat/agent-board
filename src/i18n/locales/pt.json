@@ -547,6 +547,7 @@
   "kinds": {
     "legend": "Para que serve o projeto",
     "hint": "Software adiciona os repositórios, branches, PRs, CI, previews e Limpeza. Os outros tipos mantêm o trabalho fora do git: o quadro mostra o que eles usam.",
+    "pickOne": "Escolha pelo menos um.",
     "label": {
       "software": "Software",
       "music": "Música",
