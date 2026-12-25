@@ -306,6 +306,67 @@ describe('RichEditor markdown', () => {
     expect(roundTrip('File &rarr; Export')).toBe('File → Export')
   })
 
+  it('writes a link so that its whole address and title read back, whatever is in them', () => {
+    const cases: [href: string, title?: string, readBack?: string][] = [
+      ['docs/My Spec.md', undefined, 'docs/My%20Spec.md'],
+      ['https://x.example/My Spec (v2).md', undefined, 'https://x.example/My%20Spec%20(v2).md'],
+      ['https://x.example/a_(b)'],
+      ['https://x.example/a)b'],
+      ['https://x.example/a(b'],
+      ['https://x.example/?a=1&b=2&amp;c=3'],
+      ['https://x.example/a%20b'],
+      ['docs\\_files\\a.md'],
+      ['https://x.example/a', 'Say "hi" (now) &amp; \\ then'],
+      ['docs/My Spec.md', 'My title', 'docs/My%20Spec.md'],
+    ]
+    for (const [href, title = null, readBack = href] of cases) {
+      const doc = schema.node('doc', null, [
+        schema.node('paragraph', null, [
+          schema.text('See '),
+          schema.text('the spec', [schema.marks.link.create({ href, title })]),
+          schema.text(' first.'),
+        ]),
+      ])
+      const saved = tidy(markdown.serialize(doc.toJSON()))
+      const read = Node.fromJSON(schema, markdown.parse(saved)).child(0)
+      expect(read.textContent, saved).toBe('See the spec first.')
+      expect(read.child(1).marks[0].attrs, saved).toMatchObject({ href: readBack, title })
+      expect(roundTrip(saved)).toBe(saved)
+      const shown = page(saved)
+      expect(shown, saved).toMatch(/<a href="[^"]*"[^>]*>the spec<\/a> first\.<\/p>/)
+      if (title?.startsWith('Say'))
+        expect(shown).toContain('title="Say &quot;hi&quot; (now) &amp;amp; \\ then"')
+    }
+  })
+
+  it('keeps a working link as an agent wrote it: an address in <>, and codes in an address', () => {
+    const pageLink = (md: string) => /<a href="[^"]*"/.exec(page(md))?.[0]
+    for (const md of [
+      'See [the spec](<docs/My Spec.md>) first.',
+      'See [the spec](<docs/a (b.md> "A \\"title\\"") first.',
+      'See [it](https://x.example/?a=1&amp;b=2) first.',
+      'See [it][1] first.\n\n[1]: https://x.example/?a=1&amp;copy=2',
+      '[![shot](<my shot.png>)](<docs/My Spec.md>)',
+    ]) {
+      const saved = roundTrip(md)
+      expect(pageLink(saved), saved).toBe(pageLink(md))
+      expect(roundTrip(saved)).toBe(saved)
+    }
+    expect(roundTrip('![shot](<my shot.png>)')).toBe('![shot](my%20shot.png)')
+  })
+
+  it('keeps a link right after an exclamation mark a link, not a picture', () => {
+    const doc = schema.node('doc', null, [
+      schema.node('paragraph', null, [
+        schema.text('Look!'),
+        schema.text('here', [schema.marks.link.create({ href: 'https://x.example/a' })]),
+      ]),
+    ])
+    const saved = tidy(markdown.serialize(doc.toJSON()))
+    expect(Node.fromJSON(schema, markdown.parse(saved)).toJSON(), saved).toEqual(doc.toJSON())
+    expect(page(saved)).toContain('Look!<a ')
+  })
+
   it('keeps a line broken with Shift+Enter as a hard break inside one paragraph', () => {
     const doc = schema.node('doc', null, [
       schema.node('paragraph', null, [

@@ -58,8 +58,7 @@ const FENCED_CODE =
  * blocks, where blank lines are part of the code. It also writes an empty list item as a marker and a
  * space; a marker alone reads back as a list, one with a space after it does not, so the space goes. A heading of
  * spaces alone is written with its spaces as entities: a heading with nothing in it does not read back, and a line of
- * spaces does not either. A link address with a space in it (typed in the Link dialog, or read from `<docs/My Spec.md>`) is
- * written with the space as `%20`, since a space ends the address between the brackets. A `**` after punctuation with a letter or digit behind it does not close bold (markdown wants a
+ * spaces does not either. A `**` after punctuation with a letter or digit behind it does not close bold (markdown wants a
  * space or punctuation there), so the letter is written as a character reference: the bold ends, and the text reads the same.
  */
 export function tidy(markdown: string): string {
@@ -87,15 +86,11 @@ export function tidy(markdown: string): string {
             (_line, hashes: string, spaces: string) => `${hashes} ${'&#32;'.repeat(spaces.length)}`,
           ),
         (text) =>
-          text
-            .replace(/\]\(([^()"<>\n]*)\)/g, (link, address: string) =>
-              address.includes(' ') ? `](${address.replace(/ /g, '%20')})` : link,
-            )
-            .replace(
-              /([!-/:-@[-`{-~])\*\*([\p{L}\p{N}])/gu,
-              (_mark, punctuation: string, next: string) =>
-                `${punctuation}**&#x${next.codePointAt(0)!.toString(16)};`,
-            ),
+          text.replace(
+            /([!-/:-@[-`{-~])\*\*([\p{L}\p{N}])/gu,
+            (_mark, punctuation: string, next: string) =>
+              `${punctuation}**&#x${next.codePointAt(0)!.toString(16)};`,
+          ),
       )
     })
     .join('')
@@ -123,6 +118,15 @@ function decodeCode(code: string): string {
   return char
 }
 
+/** A link or a picture with the codes in its address and its title decoded, as the page has them. */
+function decodeTarget<T>(token: T): T {
+  const target = token as { href?: string; title?: string | null } | undefined
+  const decode = (text: string) => text.replace(/&(?:#\d{1,7}|#x[\da-f]{1,6}|[a-z][a-z\d]*);/gi, decodeCode)
+  if (target?.href) target.href = decode(target.href)
+  if (target?.title) target.title = decode(target.title)
+  return token
+}
+
 /**
  * The markdown reader of the editor: marked, on an instance of its own, so that what is read differently here stays here.
  * The tokenizer calls are the library's own, so the lexer's state for links stays as it is. The reader is typed as
@@ -139,8 +143,11 @@ export const markdownReader = new Marked().use({
         )
       return token
     },
+    reflink(src, links) {
+      return decodeTarget(Tokenizer.prototype.reflink.call(this as Tokenizer, src, links))
+    },
     link(src) {
-      const token = Tokenizer.prototype.link.call(this as Tokenizer, src)
+      const token = decodeTarget(Tokenizer.prototype.link.call(this as Tokenizer, src))
       // A picture that links somewhere is one picture with its address, not a link around text.
       const [picture] = token?.tokens ?? []
       if (!token || token.tokens?.length !== 1 || picture?.type !== 'image') return token
@@ -148,6 +155,29 @@ export const markdownReader = new Marked().use({
     },
   },
 }) as unknown as typeof marked
+
+/**
+ * The address of a link or a picture, and its title, as markdown reads them between `(` and `)`. A space ends an address
+ * there, so it is written as `%20`; a parenthesis without its pair, a backslash and a code (`&amp;`) are escaped, and so
+ * are the quotes in a title.
+ */
+function linkTarget(href?: string | null, title?: string | null): string {
+  const escapeCodes = (text: string) => text.replace(/\\/g, '\\\\').replace(/&(?=#?\w+;)/g, '&amp;')
+  let address = escapeCodes(href ?? '')
+    .replace(/\s/g, encodeURIComponent)
+    .replace(/^</, '%3C')
+  if (!hasPairedParentheses(address)) address = address.replace(/[()]/g, '\\$&')
+  return title ? `${address} "${escapeCodes(title).replace(/"/g, '\\"')}"` : address
+}
+
+function hasPairedParentheses(text: string): boolean {
+  let open = 0
+  for (const char of text) {
+    if (char === '(') open++
+    if (char === ')' && --open < 0) return false
+  }
+  return open === 0
+}
 
 /**
  * A picture, with the address it links to (`[![CI](/icon.svg)](https://ci.example.com/run/1)`) as its `href`. The link
@@ -166,10 +196,10 @@ const ImageWithLink = Image.extend({
       href: link ?? null,
     })
   },
-  renderMarkdown(node, h, ctx) {
-    const picture = this.parent?.(node, h, ctx) ?? ''
-    const href = node.attrs?.href
-    return href ? `[${picture}](${href})` : picture
+  renderMarkdown(node) {
+    const { src, alt, title, href } = node.attrs ?? {}
+    const picture = `![${alt ?? ''}](${linkTarget(src, title)})`
+    return href ? `[${picture}](${linkTarget(href)})` : picture
   },
 })
 
@@ -186,16 +216,23 @@ const bare = (text: string) =>
 const unbare = (text: string) =>
   text.replace(/[﷐-﷙]/g, (char) => ESCAPED_CHARS[char.charCodeAt(0) - STAND_IN])
 
+const linkOf = (node?: JSONContent): string | undefined =>
+  node?.marks?.find((mark) => mark.type === 'link')?.attrs?.href
+
 /**
- * The inline text of a paragraph. In a table cell a non-breaking space is written as its code: the table extension makes
- * one space of any other whitespace.
+ * The inline text of a paragraph or a heading. In a table cell a non-breaking space is written as its code: the table
+ * extension makes one space of any other whitespace.
  */
 function renderInline(content: JSONContent[], h: MarkdownRendererHelpers, inCell = false): string {
-  const children = content.map((node) =>
-    inCell && node.text && !hasMark(node, 'code')
-      ? { ...node, text: node.text.replaceAll(NBSP_CHAR, bare(EMPTY_PARAGRAPH_MARKDOWN)) }
-      : node,
-  )
+  const children = content.map((node, i, nodes) => {
+    if (!node.text || hasMark(node, 'code')) return node
+    let { text } = node
+    if (inCell) text = text.replaceAll(NBSP_CHAR, bare(EMPTY_PARAGRAPH_MARKDOWN))
+    // A `!` right before a link would make a picture of it.
+    if (text.endsWith('!') && linkOf(nodes[i + 1]) && linkOf(nodes[i + 1]) !== linkOf(node))
+      text = `${text.slice(0, -1)}${bare('\\')}!`
+    return { ...node, text }
+  })
   return unbare(h.renderChildren(children))
 }
 
@@ -615,12 +652,22 @@ const REOPENED: Record<string, { open: string; close: string }> = {
   bold: { open: '__', close: '__' },
 }
 
-/** The starter kit, with the styles written as above. */
+/** The starter kit, with the styles written as above, and the text of a heading written as the text of a paragraph is. */
 const Kit = StarterKit.extend({
   addExtensions() {
     return (this.parent?.() ?? []).map((extension) => {
       const htmlReopen = REOPENED[extension.name]
-      return htmlReopen ? extension.extend({ markdownOptions: { htmlReopen } }) : extension
+      if (htmlReopen) return extension.extend({ markdownOptions: { htmlReopen } })
+      if (extension.name === 'link')
+        return extension.extend({
+          renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers) =>
+            `[${h.renderChildren(node.content ?? [])}](${linkTarget(node.attrs?.href, node.attrs?.title)})`,
+        })
+      if (extension.name !== 'heading') return extension
+      return extension.extend({
+        renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers) =>
+          node.content ? `${'#'.repeat(node.attrs?.level ?? 1)} ${renderInline(node.content, h)}` : '',
+      })
     })
   },
 })
