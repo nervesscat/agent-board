@@ -63,8 +63,9 @@ test("a project's Daily page in the dark: banner, header, notice, report, calend
     await standsOut(item.locator('svg').first(), MARK)
     // Its Report settings button's icon reads in the dark too.
     await standsOut(item.getByRole('link', { name: 'Report settings', exact: true }).locator('svg'), MARK)
-    // Notify me, or how the browser answered (a headless one says blocked).
-    await standsOut(banner.getByText(/Notify me|Notifications (on|blocked) in this browser/), TEXT)
+    // Notify me, where the browser has not answered yet (a headless one has: blocked).
+    const ask = banner.getByRole('button', { name: 'Notify me' })
+    if (await ask.count()) await standsOut(ask, TEXT)
     await shot(banner, 'banner-dark')
 
     // The header: the green pill (its dot and its words) and today's shift.

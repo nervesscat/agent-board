@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next'
 import { AlarmClock, Bell, BellOff, Settings2, TriangleAlert } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
@@ -90,16 +91,18 @@ export function ReportDueBanner() {
                   )}
                   aria-hidden
                 />
-                <Link
-                  to="/projects/$id/daily"
-                  params={{ id: String(d.projectId) }}
-                  className="min-w-0 [overflow-wrap:anywhere] underline-offset-2 hover:underline"
-                >
-                  <span className="font-medium">{d.project}</span>
-                  {missing
-                    ? t('reportDue.missing', { time: clockOn(d.dueAt, now) })
-                    : t('reportDue.due', { left: left(Date.parse(d.dueAt) - now, t), time: clock(d.dueAt) })}
-                </Link>
+                <Tip content={t('reportCard.due', { date: clockOn(d.dueAt, now) })}>
+                  <Link
+                    to="/projects/$id/daily"
+                    params={{ id: String(d.projectId) }}
+                    className="min-w-0 [overflow-wrap:anywhere] underline-offset-2 hover:underline"
+                  >
+                    <span className="font-medium">{d.project}</span>
+                    {missing
+                      ? t('reportDue.missing')
+                      : t('reportDue.due', { left: left(Date.parse(d.dueAt) - now, t) })}
+                  </Link>
+                </Tip>
                 <Tip content={t('reportDue.settings')}>
                   <Link
                     to="/projects/$id/daily"
@@ -118,23 +121,23 @@ export function ReportDueBanner() {
             )
           })}
         </ul>
-        <NotifyMe />
+        <NotifyMe status={false} />
       </div>
     </section>
   )
 }
 
 /**
- * Asks the browser for notifications, only when clicked, and says how it stands once answered.
- * Nothing where the browser has no notifications.
+ * Asks the browser for notifications, only when clicked, and says how it stands once answered: in its
+ * place, or (without `status`: the banner) once, in a toast. Nothing where the browser has no notifications.
  */
-export function NotifyMe({ className }: { className?: string }) {
+export function NotifyMe({ className, status = true }: { className?: string; status?: boolean }) {
   const { t } = useTranslation()
   const permission = useNotificationPermission()
   const [asking, setAsking] = useState(false)
   if (permission === 'unsupported') return null
   if (permission !== 'default')
-    return (
+    return !status ? null : (
       <span className={cn('flex items-center gap-1 text-xs opacity-80', className)}>
         {permission === 'granted' ? (
           <>
@@ -158,7 +161,9 @@ export function NotifyMe({ className }: { className?: string }) {
         onClick={async () => {
           setAsking(true)
           try {
-            await Notification.requestPermission()
+            const answer = await Notification.requestPermission()
+            if (!status && answer === 'granted') toast.success(t('reportDue.notificationsOn'))
+            if (!status && answer === 'denied') toast.warning(t('reportDue.notificationsBlocked'))
           } finally {
             setAsking(false)
             for (const l of listeners) l()
