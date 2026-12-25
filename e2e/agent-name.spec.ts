@@ -16,7 +16,7 @@ test('an agent’s name may be typed with a space: the form says what it will be
   await name.fill('Mix engineer ')
   await expect(name).toHaveAccessibleDescription('Will be called @Mix-engineer')
   await page.getByRole('button', { name: 'Add agent' }).click()
-  await expect(page.getByText('@Mix-engineer', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mix-engineer', exact: true })).toBeVisible()
   await expect(name).toBeHidden()
   expect(await agents()).toEqual(['Mix-engineer'])
 
