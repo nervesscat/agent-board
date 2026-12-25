@@ -630,7 +630,7 @@
     "removed": "제거됨",
     "groupLabel": "{{name}}의 실행",
     "add": "실행 추가",
-    "none": "실행 없음: 이 저장소의 티켓에는 시작할 것이 없어요.",
+    "none": "실행 없음.",
     "typePreview": "미리보기",
     "typeJob": "작업",
     "fixedPort": "포트 {{port}}",
@@ -2920,7 +2920,6 @@
   },
   "workflowReview": {
     "legend": "복잡도별 리뷰 라운드",
-    "changed": "변경됨",
     "notSaved": "저장 안 됨: {{reason}}",
     "default": "기본값 {{value}}"
   },

@@ -640,7 +640,7 @@
     "removed": "Retirée",
     "groupLabel": "Exécutions de {{name}}",
     "add": "Ajouter une exécution",
-    "none": "Aucune exécution : les tickets de ce dépôt n’ont rien à lancer.",
+    "none": "Aucune exécution.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "port {{port}}",
@@ -2998,7 +2998,6 @@
   },
   "workflowReview": {
     "legend": "Tours de revue par complexité",
-    "changed": "modifié",
     "notSaved": "Non enregistré : {{reason}}",
     "default": "par défaut {{value}}"
   },

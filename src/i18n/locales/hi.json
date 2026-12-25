@@ -640,7 +640,7 @@
     "removed": "हटाया गया",
     "groupLabel": "{{name}} के रन",
     "add": "रन जोड़ें",
-    "none": "कोई रन नहीं: इस रेपो के ticket के पास शुरू करने को कुछ नहीं।",
+    "none": "कोई रन नहीं।",
     "typePreview": "Preview",
     "typeJob": "जॉब",
     "fixedPort": "पोर्ट {{port}}",
@@ -2997,7 +2997,6 @@
   },
   "workflowReview": {
     "legend": "जटिलता के अनुसार रिव्यू राउंड",
-    "changed": "बदला",
     "notSaved": "सहेजा नहीं गया: {{reason}}",
     "default": "डिफ़ॉल्ट {{value}}"
   },

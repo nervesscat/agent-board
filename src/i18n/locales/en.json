@@ -640,7 +640,7 @@
     "removed": "Removed",
     "groupLabel": "Runs of {{name}}",
     "add": "Add run",
-    "none": "No runs: tickets of this repo have nothing to start.",
+    "none": "No runs.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "port {{port}}",
@@ -2997,7 +2997,6 @@
   },
   "workflowReview": {
     "legend": "Review rounds per complexity",
-    "changed": "changed",
     "notSaved": "Not saved: {{reason}}",
     "default": "default {{value}}"
   },

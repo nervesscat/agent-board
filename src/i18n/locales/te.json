@@ -640,7 +640,7 @@
     "removed": "తీసివేయబడింది",
     "groupLabel": "{{name}} రన్‌లు",
     "add": "రన్ జోడించు",
-    "none": "రన్‌లు లేవు: ఈ repo tickets ప్రారంభించడానికి ఏమీ లేదు.",
+    "none": "రన్‌లు లేవు.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "పోర్ట్ {{port}}",
@@ -2997,7 +2997,6 @@
   },
   "workflowReview": {
     "legend": "సంక్లిష్టత వారీగా రివ్యూ రౌండ్‌లు",
-    "changed": "మార్చినది",
     "notSaved": "సేవ్ కాలేదు: {{reason}}",
     "default": "డిఫాల్ట్ {{value}}"
   },

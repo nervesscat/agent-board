@@ -640,7 +640,7 @@
     "removed": "Removido",
     "groupLabel": "Execuções de {{name}}",
     "add": "Adicionar execução",
-    "none": "Sem execuções: os tickets deste repositório não têm nada para iniciar.",
+    "none": "Sem execuções.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "porta {{port}}",
@@ -2997,7 +2997,6 @@
   },
   "workflowReview": {
     "legend": "Rodadas de revisão por complexidade",
-    "changed": "alterado",
     "notSaved": "Não salvo: {{reason}}",
     "default": "padrão {{value}}"
   },

@@ -640,7 +640,7 @@
     "removed": "Kaldırıldı",
     "groupLabel": "{{name}} çalıştırmaları",
     "add": "Çalıştırma ekle",
-    "none": "Çalıştırma yok: bu repodaki ticket'ların başlatacağı bir şey yok.",
+    "none": "Çalıştırma yok.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "port {{port}}",
@@ -2997,7 +2997,6 @@
   },
   "workflowReview": {
     "legend": "Karmaşıklığa göre inceleme turları",
-    "changed": "değişti",
     "notSaved": "Kaydedilmedi: {{reason}}",
     "default": "varsayılan {{value}}"
   },

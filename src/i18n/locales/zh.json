@@ -630,7 +630,7 @@
     "removed": "已移除",
     "groupLabel": "{{name}} 的运行项",
     "add": "添加运行项",
-    "none": "没有运行项：该仓库的 ticket 没有可启动的内容。",
+    "none": "没有运行项。",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "端口{{port}}",
@@ -2920,7 +2920,6 @@
   },
   "workflowReview": {
     "legend": "各复杂度的评审轮数",
-    "changed": "已更改",
     "notSaved": "未保存：{{reason}}",
     "default": "默认 {{value}}"
   },

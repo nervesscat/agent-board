@@ -630,7 +630,7 @@
     "removed": "Dihapus",
     "groupLabel": "Eksekusi {{name}}",
     "add": "Tambah eksekusi",
-    "none": "Tanpa eksekusi: tiket repo ini tidak punya apa pun untuk dijalankan.",
+    "none": "Tanpa eksekusi.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "port {{port}}",
@@ -2920,7 +2920,6 @@
   },
   "workflowReview": {
     "legend": "Putaran tinjauan per kompleksitas",
-    "changed": "diubah",
     "notSaved": "Tidak disimpan: {{reason}}",
     "default": "bawaan {{value}}"
   },

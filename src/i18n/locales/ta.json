@@ -640,7 +640,7 @@
     "removed": "நீக்கப்பட்டது",
     "groupLabel": "{{name}} இயக்கங்கள்",
     "add": "இயக்கத்தைச் சேர்",
-    "none": "இயக்கங்கள் இல்லை: இந்த repo-வின் tickets தொடங்க எதுவும் இல்லை.",
+    "none": "இயக்கங்கள் இல்லை.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "போர்ட் {{port}}",
@@ -2997,7 +2997,6 @@
   },
   "workflowReview": {
     "legend": "சிக்கலளவுக்கேற்ப மதிப்பாய்வுச் சுற்றுகள்",
-    "changed": "மாற்றப்பட்டது",
     "notSaved": "சேமிக்கப்படவில்லை: {{reason}}",
     "default": "இயல்புநிலை {{value}}"
   },

@@ -630,7 +630,7 @@
     "removed": "削除済み",
     "groupLabel": "{{name}} の実行",
     "add": "実行を追加",
-    "none": "実行なし: このリポジトリのチケットには起動するものがありません。",
+    "none": "実行なし。",
     "typePreview": "プレビュー",
     "typeJob": "ジョブ",
     "fixedPort": "ポート {{port}}",
@@ -2920,7 +2920,6 @@
   },
   "workflowReview": {
     "legend": "複雑度ごとのレビューラウンド",
-    "changed": "変更あり",
     "notSaved": "保存されていません: {{reason}}",
     "default": "既定 {{value}}"
   },

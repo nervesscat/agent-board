@@ -640,7 +640,7 @@
     "removed": "সরানো হয়েছে",
     "groupLabel": "{{name}}-এর রান",
     "add": "রান যোগ",
-    "none": "কোনো রান নেই: এই repo-র ticket-এ চালু করার কিছু নেই।",
+    "none": "কোনো রান নেই।",
     "typePreview": "Preview",
     "typeJob": "জব",
     "fixedPort": "পোর্ট {{port}}",
@@ -2997,7 +2997,6 @@
   },
   "workflowReview": {
     "legend": "জটিলতা অনুযায়ী রিভিউ রাউন্ড",
-    "changed": "বদলানো",
     "notSaved": "সংরক্ষণ হয়নি: {{reason}}",
     "default": "ডিফল্ট {{value}}"
   },

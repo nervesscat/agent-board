@@ -660,7 +660,7 @@
     "removed": "Usunięto",
     "groupLabel": "Uruchomienia {{name}}",
     "add": "Dodaj uruchomienie",
-    "none": "Brak uruchomień: zgłoszenia tego repozytorium nie mają co uruchamiać.",
+    "none": "Brak uruchomień.",
     "typePreview": "Podgląd",
     "typeJob": "Job",
     "fixedPort": "port {{port}}",
@@ -3151,7 +3151,6 @@
   },
   "workflowReview": {
     "legend": "Rundy recenzji według złożoności",
-    "changed": "zmienione",
     "notSaved": "Nie zapisano: {{reason}}",
     "default": "domyślnie {{value}}"
   },

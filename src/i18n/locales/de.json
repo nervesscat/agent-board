@@ -640,7 +640,7 @@
     "removed": "Entfernt",
     "groupLabel": "Runs von {{name}}",
     "add": "Run hinzufügen",
-    "none": "Keine Runs: Für Tickets dieses Repos gibt es nichts zu starten.",
+    "none": "Keine Runs.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "Port {{port}}",
@@ -2997,7 +2997,6 @@
   },
   "workflowReview": {
     "legend": "Review-Runden je Komplexität",
-    "changed": "geändert",
     "notSaved": "Nicht gespeichert: {{reason}}",
     "default": "Standard {{value}}"
   },

@@ -640,7 +640,7 @@
     "removed": "काढले",
     "groupLabel": "{{name}} चे रन",
     "add": "रन जोडा",
-    "none": "रन नाहीत: या रेपोच्या ticket ना सुरू करण्यासारखे काही नाही.",
+    "none": "रन नाहीत.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "पोर्ट {{port}}",
@@ -2997,7 +2997,6 @@
   },
   "workflowReview": {
     "legend": "गुंतागुंतीनुसार रिव्ह्यू फेऱ्या",
-    "changed": "बदलले",
     "notSaved": "जतन झाले नाही: {{reason}}",
     "default": "डिफॉल्ट {{value}}"
   },

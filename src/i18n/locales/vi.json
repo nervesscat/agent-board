@@ -630,7 +630,7 @@
     "removed": "Đã gỡ",
     "groupLabel": "Lượt chạy của {{name}}",
     "add": "Thêm lượt chạy",
-    "none": "Không có lượt chạy: ticket của repo này không có gì để khởi chạy.",
+    "none": "Không có lượt chạy.",
     "typePreview": "Preview",
     "typeJob": "Job",
     "fixedPort": "cổng {{port}}",
@@ -2920,7 +2920,6 @@
   },
   "workflowReview": {
     "legend": "Vòng review theo độ phức tạp",
-    "changed": "đã đổi",
     "notSaved": "Chưa lưu: {{reason}}",
     "default": "mặc định {{value}}"
   },

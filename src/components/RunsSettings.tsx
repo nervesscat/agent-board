@@ -129,9 +129,12 @@ function RepoRuns({ repo }: { repo: Repo }) {
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-x-2">
                   <span className="font-medium">{r.name}</span>
-                  <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">
-                    {r.type === 'preview' ? t('runsSettings.typePreview') : t('runsSettings.typeJob')}
-                  </Badge>
+                  {/* A preview is what a run usually is. */}
+                  {r.type !== 'preview' && (
+                    <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">
+                      {t('runsSettings.typeJob')}
+                    </Badge>
+                  )}
                   {/* A port of its own is worth knowing; the board finding a free one is what a preview does. */}
                   {r.port !== null && (
                     <span className="text-xs text-muted-foreground">
