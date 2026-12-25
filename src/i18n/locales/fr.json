@@ -2684,8 +2684,7 @@
     "lost": {
       "title": "Contact perdu",
       "empty": "Aucun contact perdu.",
-      "lastHeardTip": "Dernier signe {{when}}",
-      "lastHeard": "dernier signe il y a {{duration}}"
+      "lastHeardTip": "Dernier signe {{when}}"
     },
     "inProgress": {
       "title": "En cours",

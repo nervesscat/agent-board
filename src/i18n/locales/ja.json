@@ -2612,8 +2612,7 @@
     "lost": {
       "title": "連絡途絶",
       "empty": "連絡途絶はありません。",
-      "lastHeardTip": "最後の連絡: {{when}}",
-      "lastHeard": "最後の連絡は{{duration}}前"
+      "lastHeardTip": "最後の連絡: {{when}}"
     },
     "inProgress": {
       "title": "進行中",

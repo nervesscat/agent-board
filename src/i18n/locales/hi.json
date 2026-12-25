@@ -2683,8 +2683,7 @@
     "lost": {
       "title": "संपर्क टूटा",
       "empty": "किसी का संपर्क नहीं टूटा।",
-      "lastHeardTip": "आख़िरी बार सुना {{when}}",
-      "lastHeard": "आख़िरी बार {{duration}} पहले सुना"
+      "lastHeardTip": "आख़िरी बार सुना {{when}}"
     },
     "inProgress": {
       "title": "जारी",

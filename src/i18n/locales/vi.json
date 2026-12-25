@@ -2612,8 +2612,7 @@
     "lost": {
       "title": "Mất liên lạc",
       "empty": "Không có ai mất liên lạc.",
-      "lastHeardTip": "Tin cuối {{when}}",
-      "lastHeard": "tin cuối cách đây {{duration}}"
+      "lastHeardTip": "Tin cuối {{when}}"
     },
     "inProgress": {
       "title": "Đang làm",

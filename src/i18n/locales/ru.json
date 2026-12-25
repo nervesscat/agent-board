@@ -2825,8 +2825,7 @@
     "lost": {
       "title": "Связь потеряна",
       "empty": "Связь ни с кем не потеряна.",
-      "lastHeardTip": "Последняя весть {{when}}",
-      "lastHeard": "последняя весть {{duration}} назад"
+      "lastHeardTip": "Последняя весть {{when}}"
     },
     "inProgress": {
       "title": "В работе",

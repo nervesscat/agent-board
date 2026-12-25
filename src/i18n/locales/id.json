@@ -2612,8 +2612,7 @@
     "lost": {
       "title": "Kontak hilang",
       "empty": "Tidak ada kontak yang hilang.",
-      "lastHeardTip": "Terakhir terdengar {{when}}",
-      "lastHeard": "terakhir terdengar {{duration}} lalu"
+      "lastHeardTip": "Terakhir terdengar {{when}}"
     },
     "inProgress": {
       "title": "Dikerjakan",

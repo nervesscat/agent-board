@@ -2683,8 +2683,7 @@
     "lost": {
       "title": "संपर्क तुटला",
       "empty": "संपर्क तुटलेले कोणी नाही.",
-      "lastHeardTip": "शेवटचा निरोप {{when}}",
-      "lastHeard": "शेवटचा निरोप {{duration}} पूर्वी"
+      "lastHeardTip": "शेवटचा निरोप {{when}}"
     },
     "inProgress": {
       "title": "सुरू",

@@ -928,20 +928,20 @@ function LostContact({ p, now }: CardProps) {
                 key={l.ticketId}
                 icon={<AlertTriangle className="text-rose-600 dark:text-rose-400" />}
                 title={<TicketLink p={p} id={l.ticketId} title={l.title} />}
-                side={<StageBadge p={p} status={l.status} />}
                 meta={
                   <>
                     {l.parent && (
                       <span className="truncate">{tr('overview.laneOf', { id: l.parent.id })}</span>
                     )}
-                    <span className="min-w-0 wrap-anywhere">
-                      {l.agent} · {l.phase} · {since(l.since)}
-                    </span>
-                    <Tip content={tr('overview.lost.lastHeardTip', { when: stamp(heard) })}>
-                      <span className="tabular-nums">
-                        {tr('overview.lost.lastHeard', {
-                          duration: workDuration(now - Date.parse(heard), tr),
-                        })}
+                    <span className="min-w-0 wrap-anywhere">{l.agent}</span>
+                    <Tip
+                      content={[
+                        tr('overview.lost.lastHeardTip', { when: stamp(heard) }),
+                        `${l.phase} · ${since(l.since)}`,
+                      ].join('\n')}
+                    >
+                      <span data-testid="silent-for" className="tabular-nums">
+                        {workDuration(now - Date.parse(heard), tr)}
                       </span>
                     </Tip>
                   </>

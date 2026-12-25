@@ -2612,8 +2612,7 @@
     "lost": {
       "title": "失联",
       "empty": "没有失联。",
-      "lastHeardTip": "最近消息 {{when}}",
-      "lastHeard": "{{duration}}前有过消息"
+      "lastHeardTip": "最近消息 {{when}}"
     },
     "inProgress": {
       "title": "进行中",

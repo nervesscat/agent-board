@@ -261,8 +261,9 @@ test('a run whose lease expired mid-span reads Lost contact, never Stalled and n
   await expect(needsYou.getByRole('link', { name: /No word \d+m: .*Ship the importer/ })).toHaveCount(0)
   const lost = section(page, 'Lost contact')
   const row = lost.getByRole('listitem').filter({ hasText: `#${t.id} Ship the importer` })
-  await expect(row).toContainText(/claude · build · since .*/)
-  await expect(row).toContainText(/last heard \d+[mhd] ago/)
+  // Which agent and for how long; the phase it stopped in and the exact times are behind the time.
+  await expect(row).toContainText(/claude\s*\d+[mhd]$/)
+  await expectTooltip(row.getByTestId('silent-for'), /^Last heard .+\nbuild · since .+$/)
 })
 
 test('a long span kept alive by the agent’s posts reads Working, and stays out of Needs you', async ({

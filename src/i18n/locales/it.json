@@ -2683,8 +2683,7 @@
     "lost": {
       "title": "Contatto perso",
       "empty": "Nessun contatto perso.",
-      "lastHeardTip": "Ultimo segnale {{when}}",
-      "lastHeard": "ultimo segnale {{duration}} fa"
+      "lastHeardTip": "Ultimo segnale {{when}}"
     },
     "inProgress": {
       "title": "In corso",

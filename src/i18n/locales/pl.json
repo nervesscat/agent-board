@@ -2825,8 +2825,7 @@
     "lost": {
       "title": "Utracony kontakt",
       "empty": "Brak utraconego kontaktu.",
-      "lastHeardTip": "Ostatni sygnał {{when}}",
-      "lastHeard": "ostatni sygnał {{duration}} temu"
+      "lastHeardTip": "Ostatni sygnał {{when}}"
     },
     "inProgress": {
       "title": "W toku",
