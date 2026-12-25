@@ -462,6 +462,31 @@ test.describe('on a phone', () => {
     expect((await headerBox(page)).height).toBeLessThan(page.viewportSize()!.height / 3)
   })
 
+  test('the tab of the section being read stays in sight, both ways', async ({ page, api, human }) => {
+    await api.ticket({ title: 'An earlier ticket in the same stage', status: 'in_progress' })
+    const t = await longTicket(api, human, 'Read on a phone')
+    await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
+    const first = await selectedTab(page).textContent()
+    await expect(selectedTab(page)).toBeInViewport({ ratio: 1 })
+
+    // The strip is narrower than its tabs: the last one is past its edge until the page is there.
+    await expect(sectionTab(page, 'Activity')).not.toBeInViewport({ ratio: 1 })
+    await scrollTo(page, 'bottom')
+    await expect(selectedTab(page)).toHaveText('Activity')
+    await expect(selectedTab(page)).toBeInViewport({ ratio: 1 })
+    await scrollTo(page, 0)
+    await expect(selectedTab(page)).toHaveText(first!)
+    await expect(selectedTab(page)).toBeInViewport({ ratio: 1 })
+
+    // Moved by hand with the page still, the strip stays as the reader left it.
+    const strip = selectedTab(page).locator('xpath=ancestor::*[contains(@class,"overflow-x-auto")][1]')
+    await strip.evaluate((el) => (el.scrollLeft = el.scrollWidth))
+    const left = await strip.evaluate((el) => el.scrollLeft)
+    expect(left).toBeGreaterThan(0)
+    await page.waitForTimeout(600)
+    expect(await strip.evaluate((el) => el.scrollLeft)).toBe(left)
+  })
+
   test('a stage name at the character limit wraps in the steps instead of widening the page', async ({
     page,
     api,

@@ -15,7 +15,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { type CSSProperties, createElement, useEffect, useState, useSyncExternalStore } from 'react'
+import { type CSSProperties, createElement, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -24,6 +24,7 @@ import { Button, buttonVariants } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { get, type RunState, type WorkspacePreview } from '#/lib/api'
+import { useChosenInSight } from '#/lib/inSight'
 import { inDesktopApp } from '#/lib/machine'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from '#/lib/utils'
@@ -190,6 +191,9 @@ export function PreviewWindows() {
   // The frame area, measured so a device-width page can be scaled to fit it.
   const [frameArea, setFrameArea] = useState<HTMLDivElement | null>(null)
   const area = useBoxSize(frameArea)
+  // The row of open previews: the one on show is not past its edge.
+  const strip = useRef<HTMLDivElement>(null)
+  useChosenInSight(strip, tab?.key)
 
   if (!tab) return null
   const health = previewHealth(tab, preview.data)
@@ -266,6 +270,7 @@ export function PreviewWindows() {
     >
       {windows.tabs.length > 1 && (
         <div
+          ref={strip}
           role="tablist"
           aria-label={tr('previewWindow.openPreviews')}
           className="flex shrink-0 gap-1 overflow-x-auto border-b px-1.5 pt-1.5"

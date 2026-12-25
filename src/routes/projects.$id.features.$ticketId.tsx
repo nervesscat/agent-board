@@ -132,6 +132,7 @@ import {
 } from '#/lib/api'
 import { useDraft } from '#/lib/draft'
 import { ago, agoLong, clockOn, shortSha, stamp } from '#/lib/format'
+import { useChosenInSight } from '#/lib/inSight'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import {
   laneStageOrder,
@@ -2775,6 +2776,7 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
   }
   // A tab the layout no longer draws must not leave the strip with none selected.
   const current = items.some((i) => i.key === active) ? active : (items[0]?.key ?? '')
+  useChosenInSight(root, current)
   return (
     <div ref={root} className="-my-1 flex min-w-0 grow basis-40 overflow-x-auto py-1">
       <Tabs value={current} onValueChange={(v) => go(String(v))}>
