@@ -82,7 +82,7 @@ import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { PrState } from '#/components/PrState'
 import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
 import { useEntryChoice, useEntryFlag } from '#/lib/remembered'
-import { PushBadge, PushDot, RefreshPush } from '#/components/PushDot'
+import { PushBadge, PushDot, RefreshPush, checkedText } from '#/components/PushDot'
 import { Tag, compareTags } from '#/components/Tag'
 import { TicketLine } from '#/components/TicketLine'
 import { TicketResults } from '#/components/TicketResults'
@@ -449,10 +449,13 @@ function TicketPage() {
       ) : null,
     'ticket.resume': resume.shown ? <ResumeCard t={t} onChange={invalidate} /> : null,
     'ticket.details': <Details key={t.id} t={t} git={gitSide} onSave={(p) => update.mutate(p)} />,
-    'ticket.branch': gitSide ? <BranchPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} /> : null,
-    'ticket.workspaces': gitSide ? (
-      <WorkspacesPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} onChange={invalidate} />
-    ) : null,
+    'ticket.branch':
+      gitSide && hasBranch(t) ? <BranchPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} /> : null,
+    // Agents add them: until one has, there is nothing here to read or to do.
+    'ticket.workspaces':
+      gitSide && (t.workspaces.length > 0 || !!git?.workspaces.length) ? (
+        <WorkspacesPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} onChange={invalidate} />
+      ) : null,
   }
   const main = layout ? shownIn(layout, 'ticket.main').filter((s) => sections[s] != null) : []
   const side = layout ? shownIn(layout, 'ticket.side').filter((s) => sections[s] != null) : []
@@ -3328,28 +3331,67 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
   )
 }
 
-/** Where a branch's head is: its last commit, how far from the base, how far it has gone. */
-function Info({ info }: { info: TicketGit['info'] }) {
+/** What stands behind a branch's icon: how far it is from its base, its last commit, and when origin was read. */
+const branchFacts = (tr: TFunction, base: string, info: TicketGit['info']) =>
+  [
+    info.ahead != null
+      ? tr('ticketPage.vsBase', { ahead: info.ahead, behind: info.behind, base })
+      : tr('ticketPage.base', { name: base }),
+    info.sha && `${shortSha(info.sha)} ${info.subject} · ${ago(info.authoredAt)}`,
+    checkedText(info.push, tr),
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+/** A branch of the ticket: its name, whether it is on origin, and what of it its base still lacks. */
+function BranchState({
+  name,
+  base,
+  info,
+  refresh,
+}: {
+  name: string
+  base: string
+  /** Its git state, once read; without it the name stands alone. */
+  info?: TicketGit['info']
+  /** The project whose checkouts the refresh button fetches; without it there is no button. */
+  refresh?: number
+}) {
   const { t: tr } = useTranslation()
-  return info.exists ? (
-    <div className="text-xs text-muted-foreground">
-      <span className="font-mono">{shortSha(info.sha!)}</span> {info.subject}
-      <div>
-        {info.ahead != null && <>{tr('ticketPage.vsBase', { ahead: info.ahead, behind: info.behind })} </>}
-        {ago(info.authoredAt)}
+  return (
+    <>
+      <div className="flex min-w-0 items-center gap-1 font-mono text-sm">
+        <GitBranch className="size-3.5 shrink-0" /> <span className="min-w-0 wrap-anywhere">{name}</span>
       </div>
-      {info.reach && <ReachBadge reach={info.reach} className="mt-1" />}
-    </div>
-  ) : (
-    <div className="text-xs text-muted-foreground">{tr('ticketPage.branchNotInCheckout')}</div>
+      {info && (
+        <div className="flex min-w-0 items-center gap-0.5">
+          <PushBadge push={info.push} />
+          <InfoTip
+            label={tr('infoTip.about', { name })}
+            text={branchFacts(tr, base, info)}
+            className="-my-1"
+          />
+          {refresh !== undefined && <RefreshPush projectId={refresh} className="-my-1 ml-auto" />}
+        </div>
+      )}
+      {info && !info.exists && (
+        <p className="text-xs text-muted-foreground">{tr('ticketPage.branchNotInCheckout')}</p>
+      )}
+      {/* "merged into main" says it already where the branch is gone from origin. */}
+      {info?.reach && info.push.state !== 'merged' && (
+        <div>
+          <ReachBadge reach={info.reach} />
+        </div>
+      )}
+    </>
   )
 }
 
-/** A PR of the ticket's: its link, where it is in the queue, its latest review. */
+/** A PR of the ticket's: its link, whether it is on hold or out of the queue, its latest review. */
 function PrLine({ pr }: { pr: NonNullable<TicketFull['pr']> }) {
   const { t: tr } = useTranslation()
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+    <div className="flex flex-wrap items-center gap-2 text-xs">
       {pr.url ? (
         <a
           href={pr.url}
@@ -3363,7 +3405,10 @@ function PrLine({ pr }: { pr: NonNullable<TicketFull['pr']> }) {
       ) : (
         <span className="font-medium">{tr('reviewResult.pr', { number: pr.number })}</span>
       )}
-      {pr.queue && <span className="text-muted-foreground">{tr(`prQueue.tabs.${pr.queue.status}`)}</span>}
+      {/* Whether it waits for a review is the verdict's to say; that it is on hold or out of the queue is news. */}
+      {(pr.queue?.status === 'on_hold' || pr.queue?.status === 'done') && (
+        <span className="text-muted-foreground">{tr(`prQueue.tabs.${pr.queue.status}`)}</span>
+      )}
       {pr.latestReview && (
         <ReviewResultButton
           resultId={pr.latestReview.id}
@@ -3380,84 +3425,70 @@ function PrLine({ pr }: { pr: NonNullable<TicketFull['pr']> }) {
   )
 }
 
-/** The ticket's branch: its git state and its PR; one panel per repo when it spans several. */
+/** Whether there is anything to say of the ticket's branch: until it has one, or a PR, its field in the details does. */
+const hasBranch = (t: TicketFull) =>
+  Boolean(t.branch || t.pr) || t.repos.some((r) => r.branch || r.prNumber !== null)
+
+/** The ticket's branch: its git state and its PR; one panel per repo with a branch when it spans several. */
 function BranchPanel({ t, git, gitFailed }: { t: TicketFull; git?: TicketGit; gitFailed?: boolean }) {
   const { t: tr } = useTranslation()
   if ((git?.repos.length ?? 0) > 1)
     return (
       <>
-        {git!.repos.map((r) => (
-          <section
-            key={r.repo.id}
-            className="rounded-lg border p-3"
-            aria-label={tr('ticketPage.branchIn', { name: r.repo.name })}
-          >
-            <h2 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-              {tr('ticketPage.branch')}
-              <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">
-                {r.repo.name}
-              </span>
-            </h2>
-            {r.branch ? (
-              <>
-                <div className="inline-flex items-center gap-1 font-mono text-sm">
-                  <GitBranch className="size-3.5" /> {r.branch}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {tr('ticketPage.base', { name: r.baseBranch })}
-                </div>
-                <div className="flex min-w-0 items-center gap-1">
-                  <PushBadge push={r.info.push} />
-                  {r.primary && <RefreshPush projectId={t.projectId} className="-my-1" />}
-                </div>
-                <Info info={r.info} />
-              </>
-            ) : (
-              <p className="text-xs text-muted-foreground">{tr('ticketPage.noBranch')}</p>
-            )}
-            {r.pr && <PrLine pr={r.pr} />}
-            {r.pr?.queue?.open && <PrState pr={r.pr.queue} className="mt-1.5" />}
-          </section>
-        ))}
+        {git!.repos
+          .filter((r) => r.branch || r.pr)
+          .map((r) => (
+            <section
+              key={r.repo.id}
+              className="space-y-1.5 rounded-lg border p-3"
+              aria-label={tr('ticketPage.branchIn', { name: r.repo.name })}
+            >
+              <h2 className="flex items-center gap-1.5 text-sm font-medium">
+                {tr('ticketPage.branch')}
+                <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">
+                  {r.repo.name}
+                </span>
+              </h2>
+              {r.branch && (
+                <BranchState
+                  name={r.branch}
+                  base={r.baseBranch}
+                  info={r.info}
+                  refresh={r.primary ? t.projectId : undefined}
+                />
+              )}
+              {r.pr && <PrLine pr={r.pr} />}
+              {r.pr?.queue?.open && <PrState pr={r.pr.queue} />}
+            </section>
+          ))}
       </>
     )
   return (
-    <section className="rounded-lg border p-3">
-      <h2 className="mb-2 flex items-center text-sm font-medium">
-        {tr('ticketPage.branch')}
-        {git?.repo && (
-          <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">{git.repo.name}</span>
-        )}
-      </h2>
-      {t.branch ? (
-        <>
-          <div className="inline-flex items-center gap-1 font-mono text-sm">
-            <GitBranch className="size-3.5" /> {t.branch}
-          </div>
-          <div className="text-xs text-muted-foreground">{tr('ticketPage.base', { name: t.baseBranch })}</div>
-          {git?.repo && (
-            <div className="flex min-w-0 items-center gap-1">
-              <PushBadge push={git.info.push} />
-              <RefreshPush projectId={t.projectId} className="-my-1" />
-            </div>
-          )}
-          {git && <Info info={git.info} />}
-          {!git && !gitFailed && (
-            <DelayedLoading label={tr('loading.branchState')} className="mt-1">
-              <SkeletonText lines={2} />
-            </DelayedLoading>
-          )}
-        </>
-      ) : (
-        <p className="text-xs text-muted-foreground">{tr('ticketPage.noBranch')}</p>
+    <section className="space-y-1.5 rounded-lg border p-3" aria-label={tr('ticketPage.branch')}>
+      <h2 className="text-sm font-medium">{tr('ticketPage.branch')}</h2>
+      {t.branch && (
+        <BranchState
+          name={t.branch}
+          base={t.baseBranch}
+          info={git?.repo ? git.info : undefined}
+          refresh={t.projectId}
+        />
+      )}
+      {t.branch && !git && !gitFailed && (
+        <DelayedLoading label={tr('loading.branchState')}>
+          <SkeletonText lines={2} />
+        </DelayedLoading>
       )}
       {t.pr && <PrLine pr={t.pr} />}
-      {t.pr?.queue?.open && <PrState pr={t.pr.queue} className="mt-1.5" />}
+      {t.pr?.queue?.open && <PrState pr={t.pr.queue} />}
     </section>
   )
 }
 
-/** The worktrees, sub-branches and sandboxes opened for the ticket and its lanes. */
+/**
+ * The worktrees, sub-branches and sandboxes opened for the ticket and its lanes: each by its name and its folder. The
+ * git state of the ticket's own branch is the Branch card's; one on another branch says what is not in its base.
+ */
 function WorkspacesPanel({
   t,
   git,
@@ -3478,24 +3509,31 @@ function WorkspacesPanel({
     onError: (err: unknown) => toast.error(errorMessage(err)),
   })
   const removed = usePending<{ id: number }>(key)
+  const primary = t.repos.find((r) => r.primary)?.repoId
+  const own = (repoId: number | null) => t.repos.find((r) => r.repoId === (repoId ?? primary))?.branch
   return (
-    <section className="rounded-lg border p-3">
-      <h2 className="mb-2 text-sm font-medium">{tr('ticketPage.workspaces')}</h2>
+    <section className="rounded-lg border p-3" aria-label={tr('ticketPage.workspaces')}>
+      <div className="mb-1.5 flex items-center gap-0.5">
+        <h2 className="text-sm font-medium">{tr('ticketPage.workspaces')}</h2>
+        <InfoTip
+          label={tr('infoTip.about', { name: tr('ticketPage.workspaces') })}
+          text={tr(t.lanes.length > 0 ? 'ticketPage.workspacesDescLanes' : 'ticketPage.workspacesDesc')}
+        />
+      </div>
       {!git && !gitFailed && (
         <DelayedLoading label={tr('loading.workspaces')} className="mb-2">
           <SkeletonText lines={1} />
         </DelayedLoading>
       )}
-      <p className="mb-2 text-xs text-muted-foreground">
-        {tr(t.lanes.length > 0 ? 'ticketPage.workspacesDescLanes' : 'ticketPage.workspacesDesc')}
-      </p>
-      <ul className="space-y-2">
+      <ul className="space-y-2.5">
         {(git?.workspaces ?? t.workspaces.map((w) => ({ ...w, info: null, worktree: null, lane: null })))
           .filter((w) => !removed.some(({ id }) => id === w.id))
           .map((w) => (
             <li key={w.id} className="group text-sm">
               <div className="flex items-center gap-2">
-                <span className="font-medium">{w.name}</span>
+                {/* Its branch's dot, here when the branch names it and beside the branch when it has another name. */}
+                {w.info && w.branch === w.name && <PushDot push={w.info.push} />}
+                <span className="min-w-0 font-medium wrap-anywhere">{w.name}</span>
                 {w.agent && <Badge variant="secondary">{w.agent}</Badge>}
                 {(git?.repos.length ?? 0) > 1 && 'repo' in w && w.repo && (
                   <span className="font-mono text-[11px] text-muted-foreground">{w.repo.name}</span>
@@ -3520,13 +3558,15 @@ function WorkspacesPanel({
                   <Layers className="size-3 shrink-0" /> <span className="truncate">{w.lane.title}</span>
                 </Link>
               )}
-              {w.branch && (
+              {w.branch && w.branch !== w.name && (
                 <div className="flex min-w-0 items-center gap-1.5 font-mono text-xs">
                   {w.info && <PushDot push={w.info.push} />}
                   <span className="truncate">{w.branch}</span>
                 </div>
               )}
-              {w.info && <Info info={w.info} />}
+              {w.info?.reach && (w.lane || w.branch !== own(w.repoId)) && (
+                <ReachBadge reach={w.info.reach} className="mt-1" />
+              )}
               {w.worktree && (
                 <PathText
                   path={w.worktree.path}
@@ -3536,9 +3576,6 @@ function WorkspacesPanel({
             </li>
           ))}
       </ul>
-      {t.workspaces.length === 0 && !git?.workspaces.length && (
-        <p className="text-xs text-muted-foreground">{tr('ticketPage.noneYet')}</p>
-      )}
     </section>
   )
 }

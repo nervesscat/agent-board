@@ -125,6 +125,8 @@ test('a ticket of a project with no software kind shows no git panels, and softw
   const t = await ok<{ id: number }>(
     human.post(`/api/projects/${music.id}/tickets`, { data: { title: 'Mix the intro' } }),
   )
+  // A worktree on it: the Workspaces card shows only once there is one, whatever the kind.
+  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'intro' } }))
   await page.goto(`/projects/${music.id}/features/${t.id}`)
   const details = page.getByRole('region', { name: 'Details' })
   await expect(details).toBeVisible()
@@ -139,6 +141,15 @@ test('a ticket of a project with no software kind shows no git panels, and softw
   await page.reload()
   await expect(details.getByText('Base branch', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Workspaces', exact: true })).toBeVisible()
+
+  // A ticket with no branch, no PR and no worktree has no card that says it has none: its fields do.
+  const fresh = await ok<{ id: number }>(
+    human.post(`/api/projects/${music.id}/tickets`, { data: { title: 'Mix the outro' } }),
+  )
+  await page.goto(`/projects/${music.id}/features/${fresh.id}`)
+  await expect(details.getByText('Branch', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Branch', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Workspaces', exact: true })).toHaveCount(0)
 })
 
 test('a project with no software kind has a plain work folder under the data folder; software has none', async ({

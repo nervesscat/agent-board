@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import type { TicketFull, TicketGit } from '#/lib/api'
 import { commitFile, e2eEnv, git } from './env'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /** What the Branch and Workspaces cards said, at every change of the page from now on. */
 const recordCards = (page: Page) =>
@@ -12,9 +12,8 @@ const recordCards = (page: Page) =>
     const w = window as unknown as { frames_: { branch: string; workspaces: string }[] }
     w.frames_ = []
     const card = (title: string) =>
-      [...document.querySelectorAll('section')].find((s) =>
-        s.querySelector(':scope > h2')?.textContent?.startsWith(title),
-      )?.textContent ?? ''
+      [...document.querySelectorAll('section')].find((s) => s.getAttribute('aria-label') === title)
+        ?.textContent ?? ''
     const note = () => w.frames_.push({ branch: card('Branch'), workspaces: card('Workspaces') })
     new MutationObserver(note).observe(document.body, { subtree: true, childList: true, characterData: true })
     note()
@@ -89,13 +88,13 @@ test('the ticket page shows a ticket’s git state only under that ticket, and a
   await expect(branchCard).toContainText(a.sha, { timeout: 1_000 })
   const first = (await recorded(page)).find((f) => f.branch.includes(a.branch))
   expect(first?.branch).toContain(a.sha)
-  expect(first?.branch).toContain('vs base')
+  expect(first?.branch).toContain('ahead of main')
   expect(first?.workspaces).toContain(a.workspace)
   // The held request is still on its way when the test is over: let it go.
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
-test('a worktree on the ticket’s own branch is as far from the base as the ticket, and shows its last folder', async ({
+test('the Branch card says once how far the branch is, and a workspace adds its folder, or its own branch', async ({
   page,
   project,
   human,
@@ -113,16 +112,32 @@ test('a worktree on the ticket’s own branch is as far from the base as the tic
     }),
   )
   await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'worktree', branch, path: tree } }))
+  // A sub-branch of it, one commit further.
+  const part = `e2e-${project.id}-part`
+  const partSha = commitFile(sha, 'far-3.txt', 'far\n', 'third commit')
+  git('update-ref', `refs/heads/${part}`, partSha)
+  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'one part', branch: part } }))
+  const workspaces = async () =>
+    (await ok<TicketGit>(human.get(`/api/tickets/${t.id}/git`))).workspaces.map((w) => w.info)
   await expect
-    .poll(async () => (await ok<TicketGit>(human.get(`/api/tickets/${t.id}/git`))).workspaces[0]?.info?.sha)
-    .toBe(sha)
+    .poll(async () => (await workspaces()).map((info) => info?.sha).sort())
+    .toEqual([sha, partSha].sort())
+  // A worktree on the ticket's own branch is as far from the base as the ticket is.
+  expect((await workspaces()).find((info) => info?.sha === sha)).toMatchObject({ ahead: 2, behind: 0 })
+
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  const card = (title: string) =>
-    page.getByRole('heading', { level: 2, name: new RegExp(`^${title}`) }).locator('..')
-  for (const title of ['Branch', 'Workspaces']) {
-    await expect(card(title)).toContainText('+2 / −0 vs base')
-    await expect(card(title)).toContainText('2 commits not in main')
-  }
+  const card = (title: string) => page.getByRole('region', { name: title, exact: true })
+  // What the base lacks is in sight; how far it is and its last commit are behind the branch's icon.
+  await expect(card('Branch').getByText('2 commits not in main')).toBeVisible()
+  await expectTooltip(
+    card('Branch').getByRole('button', { name: `About ${branch}`, exact: true }),
+    new RegExp(`^2 ahead of main, 0 behind\\n${sha.slice(0, 7)} second commit · `),
+  )
+  // The worktree of that branch does not say it again; the one of another branch says its own.
+  const row = (name: string) => card('Workspaces').getByRole('listitem').filter({ hasText: name })
+  await expect(row('one part').getByText('3 commits not in main')).toBeVisible()
+  await expect(row('worktree')).toHaveCount(1)
+  await expect(row('worktree')).not.toContainText('not in main')
 
   // The path is too long for the card: its start goes, the folder that names the worktree stays.
   const shown = await card('Workspaces')

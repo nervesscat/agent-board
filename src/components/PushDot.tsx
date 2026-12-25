@@ -78,7 +78,7 @@ export function PushDot({ push, className }: { push: Push; className?: string })
   )
 }
 
-/** The dot with its label and when origin was last fetched, for the ticket page. */
+/** The dot with its label, for the ticket page; when origin was last fetched is in the dot's tooltip. */
 export function PushBadge({ push, className }: { push: Push; className?: string }) {
   const { t } = useTranslation()
   const { label, title } = pushText(push, t)
@@ -87,7 +87,6 @@ export function PushBadge({ push, className }: { push: Push; className?: string 
       <span className={cn('inline-flex min-w-0 items-center gap-1.5 text-xs', className)}>
         <PushDot push={push} />
         <span className={isUnpushed(push) ? 'font-medium text-red-700 dark:text-red-400' : ''}>{label}</span>
-        <span className="truncate text-muted-foreground">· {checkedText(push, t)}</span>
       </span>
     </Tip>
   )
