@@ -3392,8 +3392,7 @@
   },
   "ticketLine": {
     "openedBy": "Открыл {{name}} ({{role}}) {{when}}",
-    "updated": "Обновлён {{when}}",
-    "opened": "Открыт {{when}}"
+    "updated": "Обновлён {{when}}"
   },
   "resumeSettings": {
     "title": "Возобновление",

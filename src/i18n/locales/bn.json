@@ -3217,8 +3217,7 @@
   },
   "ticketLine": {
     "openedBy": "{{when}}-এ খুলেছেন {{name}} ({{role}})",
-    "updated": "{{when}}-এ আপডেট হয়েছে",
-    "opened": "{{when}}-এ খোলা হয়েছে"
+    "updated": "{{when}}-এ আপডেট হয়েছে"
   },
   "resumeSettings": {
     "title": "পুনরায় চালু",

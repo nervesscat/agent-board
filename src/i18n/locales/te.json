@@ -3217,8 +3217,7 @@
   },
   "ticketLine": {
     "openedBy": "{{name}} ({{role}}) {{when}} తెరిచారు",
-    "updated": "{{when}} అప్‌డేట్ అయింది",
-    "opened": "{{when}} తెరవబడింది"
+    "updated": "{{when}} అప్‌డేట్ అయింది"
   },
   "resumeSettings": {
     "title": "రెజ్యూమ్",

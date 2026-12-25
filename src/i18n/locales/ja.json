@@ -3131,8 +3131,7 @@
   },
   "ticketLine": {
     "openedBy": "{{name}}({{role}})が{{when}}に作成",
-    "updated": "{{when}}に更新",
-    "opened": "{{when}}に作成"
+    "updated": "{{when}}に更新"
   },
   "resumeSettings": {
     "title": "再開",

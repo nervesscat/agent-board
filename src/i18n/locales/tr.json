@@ -3217,8 +3217,7 @@
   },
   "ticketLine": {
     "openedBy": "Açan: {{name}} ({{role}}), {{when}}",
-    "updated": "Güncellendi: {{when}}",
-    "opened": "Açıldı: {{when}}"
+    "updated": "Güncellendi: {{when}}"
   },
   "resumeSettings": {
     "title": "Devam ettirme",

@@ -3131,8 +3131,7 @@
   },
   "ticketLine": {
     "openedBy": "Mở bởi {{name}} ({{role}}) vào {{when}}",
-    "updated": "Cập nhật vào {{when}}",
-    "opened": "Mở vào {{when}}"
+    "updated": "Cập nhật vào {{when}}"
   },
   "resumeSettings": {
     "title": "Tiếp tục",

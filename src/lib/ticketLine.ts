@@ -7,6 +7,3 @@ export const openedByText = (name: string, role: string, iso: string) =>
 
 /** What the updated time on the ticket's line says in full. */
 export const updatedText = (iso: string) => shared.t('ticketLine.updated', { when: stamp(iso) })
-
-/** What the opened time on the ticket's line says in full. */
-export const openedText = (iso: string) => shared.t('ticketLine.opened', { when: stamp(iso) })

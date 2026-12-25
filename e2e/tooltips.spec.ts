@@ -221,12 +221,9 @@ test(`${HOVER}: a ticket page`, async ({ page, api, human, project }) => {
   await expectTooltip(actor, new RegExp(`^Opened by ${HUMAN} \\(Human\\) on .+`))
   expect(await tagOf(actor)).toBe('span')
   await expect(line.locator('[data-fact]').getByRole('button')).toHaveCount(0)
-  // The times: the full date and time, and a screen reader hears it, not just "just now".
-  const opened = line.locator('[data-fact]').nth(1)
-  const updated = line.locator('[data-fact]').nth(2)
-  await expectTooltip(opened, /^Opened on .+\d/)
+  // The time it last changed: the full date and time, and a screen reader hears it, not just "just now".
+  const updated = line.locator('[data-fact]').nth(1)
   await expectTooltip(updated, /^Updated on .+\d/)
-  await expect(opened.locator('.sr-only')).toHaveText(/^Opened on .+\d/)
   await expect(updated.locator('.sr-only')).toHaveText(/^Updated on .+\d/)
 
   // The post's actions: the same buttons, by the same names, each with its tooltip.

@@ -254,7 +254,11 @@ test('steps to the previous and next ticket in a stage, by button and by [ and ]
   const url = (id: number) => new RegExp(`/projects/${project.id}/features/${id}$`)
 
   await page.goto(`/projects/${project.id}/features/${second!.id}`)
-  await expect(page.getByText('2 of 3 in In progress')).toBeVisible()
+  // The place among them is a number to the eye; of what, a screen reader hears and the tooltip says.
+  const place = page.getByText('2 / 3', { exact: true })
+  await expect(place).toBeVisible()
+  await expect(page.getByText('2 of 3 in In progress')).toBeAttached()
+  await expectTooltip(place, '2 of 3 in In progress\n[ and ] step back and forward')
 
   await page.getByRole('link', { name: 'Next ticket in In progress' }).click()
   await expect(page).toHaveURL(url(first!.id))
@@ -462,14 +466,13 @@ test('the line under the title is icons and short values on one line: author, op
   ]) {
     await page.goto(`/projects/${project.id}/features/${ticket.id}`)
     const facts = page.locator('[data-fact] > [aria-hidden]')
-    await expect(facts).toHaveCount(3)
+    await expect(facts).toHaveCount(2)
     const author = facts.first()
     await expect(author).toContainText(name)
     await expectTooltip(author.locator('span[data-slot="tooltip-trigger"]'), title)
-    // No role badge on the line, and no "opened by" or "updated" words: what shows is the name and two times.
+    // No role badge on the line, and no "opened by" or "updated" words: what shows is the name and when it changed.
     await expect(author.getByText(/^(Human|Orchestrator|Agent|Board)$/)).toHaveCount(0)
     await expect(facts.nth(1)).toHaveText(/^(just now|\d+ (min|h|d) ago)$/)
-    await expect(facts.nth(2)).toHaveText(/^(just now|\d+ (min|h|d) ago)$/)
 
     // Each fact's glyphs and its icon share one line: centred on each other, within a pixel.
     const mids = await facts.evaluateAll(async (els) => {

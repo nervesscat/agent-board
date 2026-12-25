@@ -2035,7 +2035,7 @@ function FilterRow<K extends string>({
   )
 }
 
-/** "‹ 3 of 12 ›" among the parent's lanes, in the list's order and under its filter. */
+/** "‹ 3 / 12 ›" among the parent's lanes, in the list's order and under its filter. */
 function LaneNav({
   projectId,
   lanes,
@@ -2057,6 +2057,7 @@ function LaneNav({
       next={next}
       search={laneSearch(filter)}
       noun={tr('ticketPage.nounLane')}
+      short={index >= 0 ? `${index + 1} / ${count}` : String(count)}
     >
       {index >= 0 ? tr('ticketPage.laneOf', { n: index + 1, count }) : tr('ticketBoard.lanes', { count })}
       {filtered && ` ${tr('ticketPage.filtered')}`}
@@ -2072,7 +2073,7 @@ declare module '@tanstack/react-router' {
 }
 
 /**
- * "‹ 3 of 7 in In progress ›" among the top-level tickets in a board column, in its order: the list the
+ * "‹ 3 / 7 ›" among the top-level tickets in a board column, in its order: the list the
  * reader stepped here through, else this ticket's column. The list holds on through stage changes, like
  * the lanes do: a ticket moved out of its stage, this one too, keeps its place in it until the reader
  * leaves the steps. This ticket's own stage and place come from whichever was read last, its page or
@@ -2114,15 +2115,14 @@ function StageNav({
       next={around.next}
       state={{ stepList: list }}
       noun={tr('ticketPage.nounTicketIn', { stage: stage.name })}
+      short={`${around.index + 1} / ${around.count}`}
     >
       {/* The stage's name stands out as a name: all in one weight, "4 of 8 in In progress" reads as a slip. */}
-      <span className="text-muted-foreground">
-        <Trans
-          i18nKey="ticketPage.stageOf"
-          values={{ n: around.index + 1, count: around.count, stage: stage.name }}
-          components={{ stage: <span className="font-medium text-foreground" /> }}
-        />
-      </span>
+      <Trans
+        i18nKey="ticketPage.stageOf"
+        values={{ n: around.index + 1, count: around.count, stage: stage.name }}
+        components={{ stage: <b /> }}
+      />
     </StepNav>
   )
 }
@@ -2140,8 +2140,9 @@ const keepsKeys = (el: EventTarget | null) =>
     ))
 
 /**
- * "‹ label ›": links to the previous and next ticket, each titled with its ticket, greyed out at the
- * ends. `[` and `]` follow them too, unless the reader is typing.
+ * "‹ 4 / 8 ›": links to the previous and next ticket, each titled with its ticket, greyed out at the ends, around the
+ * place among them (`short`). What the place is in (`children`: "4 of 8 in In progress") and the keys are in the
+ * tooltip, and a screen reader hears it. `[` and `]` follow the links too, unless the reader is typing.
  */
 function StepNav({
   projectId,
@@ -2150,6 +2151,7 @@ function StepNav({
   search = {},
   state,
   noun,
+  short,
   children,
 }: {
   projectId: string
@@ -2159,6 +2161,7 @@ function StepNav({
   /** History state for the page stepped to. */
   state?: HistoryState
   noun: string
+  short: string
   children: ReactNode
 }) {
   const navigate = useNavigate()
@@ -2204,8 +2207,19 @@ function StepNav({
   return (
     <span className="ml-auto inline-flex min-w-0 items-center gap-2 text-xs">
       {step(prev, 'prev')}
-      <Tip content={tr('ticketPage.stepKeysTip')}>
-        <span className="min-w-0 tabular-nums wrap-anywhere">{children}</span>
+      <Tip
+        content={
+          <span className="block">
+            {children}
+            <br />
+            {tr('ticketPage.stepKeysTip')}
+          </span>
+        }
+      >
+        <span className="shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">
+          <span className="sr-only">{children}</span>
+          <span aria-hidden>{short}</span>
+        </span>
       </Tip>
       {step(next, 'next')}
     </span>

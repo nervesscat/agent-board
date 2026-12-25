@@ -3217,8 +3217,7 @@
   },
   "ticketLine": {
     "openedBy": "{{name}} ({{role}}) ने {{when}} खोला",
-    "updated": "{{when}} को अपडेट हुआ",
-    "opened": "{{when}} को खोला गया"
+    "updated": "{{when}} को अपडेट हुआ"
   },
   "resumeSettings": {
     "title": "फिर शुरू करें",

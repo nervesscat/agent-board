@@ -3131,8 +3131,7 @@
   },
   "ticketLine": {
     "openedBy": "열림: {{name}}({{role}}), {{when}}",
-    "updated": "{{when}}에 업데이트됨",
-    "opened": "{{when}}에 열림"
+    "updated": "{{when}}에 업데이트됨"
   },
   "resumeSettings": {
     "title": "재개",

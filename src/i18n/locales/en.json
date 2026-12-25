@@ -3217,8 +3217,7 @@
   },
   "ticketLine": {
     "openedBy": "Opened by {{name}} ({{role}}) on {{when}}",
-    "updated": "Updated on {{when}}",
-    "opened": "Opened on {{when}}"
+    "updated": "Updated on {{when}}"
   },
   "resumeSettings": {
     "title": "Resume",

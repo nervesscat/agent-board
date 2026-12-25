@@ -3217,8 +3217,7 @@
   },
   "ticketLine": {
     "openedBy": "Aberto por {{name}} ({{role}}) em {{when}}",
-    "updated": "Atualizado em {{when}}",
-    "opened": "Aberto em {{when}}"
+    "updated": "Atualizado em {{when}}"
   },
   "resumeSettings": {
     "title": "Retomar",

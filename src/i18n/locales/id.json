@@ -3131,8 +3131,7 @@
   },
   "ticketLine": {
     "openedBy": "Dibuka oleh {{name}} ({{role}}) pada {{when}}",
-    "updated": "Diperbarui pada {{when}}",
-    "opened": "Dibuka pada {{when}}"
+    "updated": "Diperbarui pada {{when}}"
   },
   "resumeSettings": {
     "title": "Lanjutkan",

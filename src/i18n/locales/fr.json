@@ -3219,8 +3219,7 @@
   },
   "ticketLine": {
     "openedBy": "Ouvert par {{name}} ({{role}}) le {{when}}",
-    "updated": "Mis à jour le {{when}}",
-    "opened": "Ouvert le {{when}}"
+    "updated": "Mis à jour le {{when}}"
   },
   "resumeSettings": {
     "title": "Reprise",

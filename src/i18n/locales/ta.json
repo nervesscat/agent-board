@@ -3217,8 +3217,7 @@
   },
   "ticketLine": {
     "openedBy": "திறந்தவர் {{name}} ({{role}}), {{when}}",
-    "updated": "புதுப்பிப்பு {{when}}",
-    "opened": "திறக்கப்பட்டது {{when}}"
+    "updated": "புதுப்பிப்பு {{when}}"
   },
   "resumeSettings": {
     "title": "தொடர்",

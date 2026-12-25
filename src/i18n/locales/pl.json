@@ -3392,8 +3392,7 @@
   },
   "ticketLine": {
     "openedBy": "Otwarte przez {{name}} ({{role}}), {{when}}",
-    "updated": "Zaktualizowano: {{when}}",
-    "opened": "Otwarto: {{when}}"
+    "updated": "Zaktualizowano: {{when}}"
   },
   "resumeSettings": {
     "title": "Wznawianie",

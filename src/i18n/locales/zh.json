@@ -3131,8 +3131,7 @@
   },
   "ticketLine": {
     "openedBy": "{{name}}（{{role}}）创建于{{when}}",
-    "updated": "更新于{{when}}",
-    "opened": "创建于{{when}}"
+    "updated": "更新于{{when}}"
   },
   "resumeSettings": {
     "title": "恢复",
