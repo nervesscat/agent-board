@@ -581,7 +581,9 @@ describe('27: the Needs-you digest', () => {
     const t = ticket(pid, { status: 'review' })
     features.setSummary(t.id, { body: 'Ready for a look.' }, 'claude')
     const [card] = await check('needs-you-digest', pid, at(18, 10))
-    expect(card).toMatchObject({ title: 'Waiting on you: 1 review', body: '' })
+    // The title says it all.
+    expect(card!.title).toBe('Waiting on you: 1 review')
+    expect(card!.body).toBeUndefined()
   })
 
   it('is one card once the workday has started, counting what waits', async () => {
