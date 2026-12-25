@@ -678,16 +678,24 @@ const HEADING_LINE = /^(?:#{1,6}\s+(.*?)\s*#*|\*\*([^*]+)\*\*:?|__([^_]+)__:?)$/
 const OPENING_BOLD =
   /^(?:\*\*([^*\n]{1,40}[.:])\*\*|__([^_\n]{1,40}[.:])__|\*\*([^*\n]{1,40})\*\*:|__([^_\n]{1,40})__:)\s+(?=[^\s\p{Ll}])/u
 
+/** What the parts of a post are called: in the words the board's own instructions ask agents for, and the plain ones. */
+const PART_NAME = new RegExp(
+  `^(?:${[
+    'summary|overview|status|state|update|progress|results?|report|notes|details|changes|context|background',
+    'hand-?off|tl;dr|what (?:it|this|the change) does|what (?:changed|i did|was done)|where (?:it|this) stands',
+    'try it|what to (?:try|test)|how to (?:try|test)(?: it)?|how it (?:works|was tested)|how i tested it',
+    'why it happened|close cases checked|check these first|readings i chose|rules i bent|extras i added',
+  ].join('|')})$`,
+  'i',
+)
+
 /**
- * Whether the words of a heading only name what follows them: one or two of them ("Summary", "Try it"), or words that
- * open like a question and ask none ("What it does", "Where it stands"). Any other heading says something itself ("Can
- * I delete the old table?", "Blocked on the key", "Round 1: SHIP"): it is part of what the post says.
+ * Whether a heading only names what follows it. It has to be one of the names above: the form of any other does not tell
+ * a name from a sentence ("Try it" and "Deploy failed", "What it does" and "What I need is the key", or a whole question
+ * in Chinese, which has no spaces). A name shown costs a glance; a question left out is one the person never sees.
  */
-function onlyNames(heading: string): boolean {
-  const words = heading.replace(/[*_`]/g, '').trim().replace(/[.:]$/, '')
-  if (/[.:!?…。！？؟।]/.test(words)) return false
-  return words.split(/\s+/).length <= 2 || /^(what|where|why|how|who|when|which)\b/i.test(words)
-}
+const onlyNames = (heading: string) =>
+  PART_NAME.test(heading.replace(/[*_`]/g, '').trim().replace(/[.:]$/, ''))
 
 /**
  * A post past the headings it opens with that only name what follows, so that a one-line preview shows what it says and

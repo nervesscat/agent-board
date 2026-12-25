@@ -133,6 +133,15 @@ describe('pastHeadings', () => {
       '## Round 1: SHIP\n\nNo problems found.',
       '**I need your OK.** The migration drops two tables.',
       '**What about the key?**\nIt runs out tomorrow.',
+      // Whatever its form: no spaces, no closing mark, two words, or opening like a name does.
+      '**需要你批准删除旧订单表**\n\n它有三行，没有任何代码读取它。',
+      '## 古い注文テーブルを削除してもいいですか\n\n3行だけで、どこからも読まれていません。',
+      '## Deploy failed\n\nThe token had expired, so I made a new one.',
+      '**When you merge this, the old orders are deleted**\n\nThe migration takes two minutes.',
+      '**What I need is the key**\n\nThe old one ran out.',
+      '## Which one do you want\n\nBoth pass the tests.',
+      '## ❌ Status\n\nThe build does not start.',
+      '## Zusammenfassung\n\nDie Seite zeigt die Läden.',
     ])
       expect(pastHeadings(post)).toBe(post)
     // Past the one that names, up to the one that says.
@@ -140,6 +149,7 @@ describe('pastHeadings', () => {
       '**May I delete it?**\n\nIt is old.',
     )
     expect(pastHeadings('## **Where it stands**\n\nTwo lanes left.')).toBe('Two lanes left.')
+    expect(pastHeadings('# Hand-off\n## How to test it:\n1. Open the page.')).toBe('1. Open the page.')
   })
 
   it('keeps bold words that are part of the sentence, and a post that is only a heading', () => {
