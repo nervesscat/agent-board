@@ -354,9 +354,7 @@ describe('report generation failed (35)', () => {
         { id: 'settings', label: 'Report settings', kind: 'link', href: `/projects/${p}/daily?focus=report` },
       ],
     })
-    expect(c!.body).toMatch(
-      /^The weekly report for the week of Oct 5 could not be generated: claude exited with 3/,
-    )
+    expect(c!.body).toMatch(/^claude exited with 3/)
   })
 
   it('Try again runs the generation: the report is stored, the alert resolves and the check is empty', async () => {
@@ -405,6 +403,7 @@ describe('report generation failed (35)', () => {
       config.claudeBin = was
     }
     const [c] = housekeeping.checkReportFailed(ctxOf(p, now))
-    expect(c!.body).toMatch(/could not be generated: .*claude/i)
+    expect(c!.title).toMatch(/could not be generated$/)
+    expect(c!.body).toMatch(/claude/i)
   })
 })

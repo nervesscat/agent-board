@@ -1,12 +1,13 @@
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
-import { Bell, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
+import { AlarmClock, Bell, BellOff, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
 import { type MouseEventHandler, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { shared } from '#/i18n'
+import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '#/components/ui/popover'
@@ -43,9 +44,8 @@ import { cn } from 'cn'
  * every kind: the board's own jobs (jobs.ts), the tracked requests and important notices agents opened
  * (agentCards.ts), and the alerts the board raises itself (alerts/). A tracked request and a notice say
  * which agent made them and trace a tracked one back to the human's own words ("You asked: …"); a
- * notice is marked as its own kind, with no progress and no done or failed line. An alert has a
- * severity mark, a "New" dot until it has been seen, buttons, a snooze menu, a dismissal and a way to
- * mute its kind in this project.
+ * notice has no progress and no done or failed line. An alert has a severity mark, a "New" dot until it
+ * has been seen, buttons, a snooze menu, a dismissal and a way to mute its kind in this project.
  *
  * The badge counts what is new, running or a notice, coloured by the worst severity among them. While
  * anything runs or a notice waits the feed is polled once a second; idle, every five seconds, so a new
@@ -490,16 +490,19 @@ function JobCard({
         )}
         <Dismiss label={job.title} onDismiss={onDismiss} />
       </div>
-      <Progress
-        value={job.done}
-        max={Math.max(1, job.total)}
-        getAriaValueText={(formatted) => t('notifications.of', { done: formatted, total: job.total })}
-        className="gap-1.5"
-      >
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {t('notifications.of', { done: job.done, total: job.total })}
-        </span>
-      </Progress>
+      {/* Done says it all; a job that failed still shows how far it got. */}
+      {job.state !== 'succeeded' && (
+        <Progress
+          value={job.done}
+          max={Math.max(1, job.total)}
+          getAriaValueText={(formatted) => t('notifications.of', { done: formatted, total: job.total })}
+          className="gap-1.5"
+        >
+          <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+            {t('notifications.of', { done: job.done, total: job.total })}
+          </span>
+        </Progress>
+      )}
       {job.state === 'running' ? (
         <p className="text-xs text-muted-foreground" aria-live="polite">
           <Markdown inline>{job.step ?? t('notifications.starting')}</Markdown>
@@ -515,15 +518,11 @@ function JobCard({
         >
           {job.state === 'failed' ? (
             <Markdown inline>
-              {t('notifications.failedLine', {
-                elapsed: elapsed(job),
-                reason: job.reason ?? t('notifications.noReason'),
-              })}
+              {t('notifications.trackedFailed', { reason: job.reason ?? t('notifications.noReason') })}
             </Markdown>
           ) : (
             <Markdown inline>
-              {t('notifications.succeededLine', { elapsed: elapsed(job) }) +
-                (summaryOf(job) ? ` · ${summaryOf(job)}` : '')}
+              {t('notifications.succeeded') + (summaryOf(job) ? ` · ${summaryOf(job)}` : '')}
             </Markdown>
           )}
         </p>
@@ -569,7 +568,7 @@ function TrackedCardView({
           {t('notifications.youAsked', { actor: escapeMarkdown(card.actor), request: card.request })}
         </Markdown>
       </p>
-      {card.total > 0 && (
+      {card.total > 0 && card.state !== 'succeeded' && (
         <Progress
           value={card.done}
           max={card.total}
@@ -618,7 +617,7 @@ function TrackedCardView({
   )
 }
 
-/** An important notice: its own kind, its body and why it could not wait, and no progress at all. */
+/** An important notice: its body, why it could not wait behind the icon, and no progress at all. */
 function NoticeCardView({
   card,
   severity,
@@ -636,17 +635,16 @@ function NoticeCardView({
     <li data-flip={flip} className="flex flex-col gap-1.5 p-3">
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
-        <span className="mt-0.5 shrink-0 rounded-full bg-amber-100 px-1.5 text-[10px] leading-4 font-medium tracking-wide text-amber-900 uppercase dark:bg-amber-950 dark:text-amber-200">
-          {t('notifications.notice')}
-        </span>
         <CardTitle card={card} />
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
       <p className="text-xs break-words text-muted-foreground">
-        {card.actor} · <Markdown inline>{card.body}</Markdown>
-      </p>
-      <p className="text-xs break-words text-muted-foreground">
-        <Markdown inline>{t('notifications.cannotWait', { reason: card.reason })}</Markdown>
+        {card.actor} · <Markdown inline>{card.body}</Markdown>{' '}
+        <InfoTip
+          label={t('infoTip.about', { name: card.title })}
+          text={<Markdown inline>{t('notifications.cannotWait', { reason: card.reason })}</Markdown>}
+          className="align-middle"
+        />
       </p>
     </li>
   )
@@ -718,34 +716,39 @@ function AlertCardView({
           ))}
         </div>
       )}
-      {item.buttons.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+      {/* What to do about it, then what to do with the alert itself: snooze it, or mute its kind. */}
+      <div className="flex items-end gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
           {item.buttons.map((button) => (
             <AlertButtonView key={button.id} button={button} busy={busy} onAction={onAction} />
           ))}
         </div>
-      )}
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
         {item.snoozeOptions.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 px-1.5 text-xs text-muted-foreground"
-            aria-expanded={snoozing}
-            onClick={() => setSnoozing(!snoozing)}
-          >
-            {t('notifications.snooze')}
-          </Button>
+          <Tip content={t('notifications.snooze')}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground"
+              aria-label={t('notifications.snooze')}
+              aria-expanded={snoozing}
+              onClick={() => setSnoozing(!snoozing)}
+            >
+              <AlarmClock />
+            </Button>
+          </Tip>
         )}
         {item.mutable && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 px-1.5 text-xs text-muted-foreground"
-            onClick={onMute}
-          >
-            {t('notifications.mute')}
-          </Button>
+          <Tip content={t('notifications.mute')}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground"
+              aria-label={t('notifications.mute')}
+              onClick={onMute}
+            >
+              <BellOff />
+            </Button>
+          </Tip>
         )}
       </div>
       {snoozing && (
@@ -844,12 +847,6 @@ function summaryOf(job: JobState): string | null {
   } catch {
     return null
   }
-}
-
-/** How long the job took: `0.8 s`, `12 s`, `2.4 min`. Shown once it has finished. */
-function elapsed(job: JobState): string {
-  if (!job.finishedAt) return ''
-  return duration(Date.parse(job.finishedAt) - Date.parse(job.startedAt))
 }
 
 /** How long ago `at` was: `12 s`, `2.4 min`, `7.1 h`, `3 d`. The stale marker says it. */

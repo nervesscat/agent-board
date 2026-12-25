@@ -152,7 +152,6 @@ const decisionWaiting: AlertType = {
           severity: 'warning',
           title: `A decision on ${label(d.ticketId, d.ticketTitle)} has waited ${span(waited)}`,
           body: excerptMarkdown(d.question, 500),
-          details: [`Asked by ${escapeMarkdown(d.author)}, ${plural(d.options, 'option')}`],
           buttons: [openTicket(projectId, d.ticketId)],
         },
       ]
@@ -179,8 +178,7 @@ const ticketStalled: AlertType = {
         subject: String(s.ticketId),
         severity: 'warning',
         title: `${label(s.ticketId, s.title)} is stalled`,
-        body: `Nothing has been heard on it for ${span(now - Date.parse(s.lastSignalAt))}, past the project's stall time.`,
-        details: [`Last heard from ${escapeMarkdown(s.lastAgent || 'nobody')}`],
+        body: `No word for ${span(now - Date.parse(s.lastSignalAt))}${s.lastAgent ? `, the last from ${escapeMarkdown(s.lastAgent)}` : ''}.`,
         buttons: [openTicket(projectId, s.ticketId)],
       }),
     )
@@ -189,8 +187,12 @@ const ticketStalled: AlertType = {
         subject: String(l.ticketId),
         severity: 'problem',
         title: `Lost contact with ${l.agent || 'the agent'} on ${label(l.ticketId, l.title)}`,
-        body: `The agent started a step${l.phase ? ` (${escapeMarkdown(l.phase)})` : ''} and has not been heard from for ${span(now - Date.parse(l.lastSignalAt))}: it probably died mid-step.`,
-        details: l.spans.map((s) => `Open step: ${escapeMarkdown(s.phase)} by ${escapeMarkdown(s.agent)}`),
+        body: `No word for ${span(now - Date.parse(l.lastSignalAt))}, in the middle of a step${l.phase ? ` (${escapeMarkdown(l.phase)})` : ''}: it probably died.`,
+        // The step is in the body; several open at once are listed.
+        details:
+          l.spans.length > 1
+            ? l.spans.map((s) => `${escapeMarkdown(s.phase)}: ${escapeMarkdown(s.agent)}`)
+            : undefined,
         buttons: [openTicket(projectId, l.ticketId)],
       }),
     )
@@ -425,8 +427,8 @@ const archiveRequested: AlertType = {
       return {
         subject: String(post.id),
         severity: 'info',
-        title: `${post.author} asks to archive ${named.map((t) => label(t.id, t.title)).join(', ')}`,
-        body: 'Archive takes them off the board, their lanes with them; any can be restored from the Archived tab.',
+        title: `${post.author} asks to archive ${named.length > 1 ? plural(named.length, 'ticket') : label(first.id, first.title)}`,
+        body: 'Archived tickets leave the board with their lanes. You can restore them from the Archived tab.',
         details: named.map(
           (t) =>
             `${escapeMarkdown(label(t.id, t.title))} (${escapeMarkdown(stages.find((s) => s.key === t.status)?.name ?? t.status)})`,
@@ -498,7 +500,6 @@ const needsDigest: AlertType = {
         subject: today(at),
         severity: 'info',
         title: `Waiting on you: ${parts.join(', ')}`,
-        body: `${plural(total, 'thing')} in the Needs you list.`,
         buttons: [{ id: 'open', label: 'Open Needs you', kind: 'link', href: `/projects/${projectId}` }],
       },
     ]
@@ -539,11 +540,8 @@ const prWaiting: AlertType = {
             subject: String(pr.id),
             severity: 'info',
             title: `PR #${pr.number} ${pr.title} is waiting on you`,
-            body: `${pr.hold ? 'On hold' : 'Waiting for your review'}; nothing has happened on it for ${span(quiet)}.`,
-            details: [
-              `Author: ${escapeMarkdown(pr.author)}`,
-              ...(pr.hold && pr.holdNote ? [`Hold: ${escapeMarkdown(pr.holdNote)}`] : []),
-            ],
+            body: `${pr.hold ? 'On hold' : `By ${escapeMarkdown(pr.author)}`}. Nothing has happened on it for ${span(quiet)}.`,
+            details: pr.hold && pr.holdNote ? [`Hold: ${escapeMarkdown(pr.holdNote)}`] : undefined,
             buttons: [
               { id: 'open', label: 'Open the PR review', kind: 'link', href: `/projects/${projectId}/prs` },
               ...(pr.hold
@@ -655,7 +653,7 @@ const onlyHere: AlertType = {
           subject: String(t.id),
           severity: 'warning',
           title: `${label(t.id, t.title)} has ${plural(clock.ahead, 'commit')} only on this machine`,
-          body: `Branch ${escapeMarkdown(t.branch ?? '')} has not been on origin for ${span(now - clock.since)}: a disk or worktree failure would lose it.`,
+          body: `Not pushed for ${span(now - clock.since)}: a failed disk would lose it.`,
           buttons: [
             openTicket(projectId, t.id),
             { id: 'ask-push', label: 'Ask the agent to push', kind: 'action', primary: true },

@@ -341,11 +341,10 @@ test('an agent opens a tracked card that moves and ends in the panel, then a not
   await expect(item.getByRole('status')).toContainText('All 3 specs passed')
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: card.title })).toHaveCount(0)
 
-  // A notice is visibly its own kind: a label and the reason, with no bar and no done or failed line.
+  // A notice says why it could not wait behind its icon, and has no bar and no done or failed line.
   const notice = await postNotice(agent, project)
   await expect(panel.getByRole('listitem')).toHaveCount(2, { timeout: 15_000 })
   const noticeItem = panel.getByRole('listitem').filter({ hasText: notice.title })
-  await expect(noticeItem).toContainText('Notice')
   await expect(noticeItem).toContainText('Cannot wait: the disk will fill and nothing can build')
   await expect(noticeItem).toContainText('2% left')
   await expect(noticeItem.getByRole('progressbar')).toHaveCount(0)
