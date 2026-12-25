@@ -2502,12 +2502,6 @@
       "removeFilter": "Hapus filter: {{field}} {{value}}",
       "showing_other": "Menampilkan {{shown}} dari {{total}} tiket"
     },
-    "stat": {
-      "tickets_other": "tiket",
-      "lanes_other": "lane",
-      "blocked": "terblokir",
-      "inReview": "dalam tinjauan"
-    },
     "empty": {
       "all": "Tidak ada tiket yang dikerjakan, terblokir, atau dalam tinjauan.",
       "blocked": "Tidak ada yang terblokir.",
@@ -2516,7 +2510,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "Belum ditugaskan",
     "progress": "{{done}} dari {{total}} selesai",
-    "noTasks": "Belum ada tugas.",
     "tasks": "Tugas",
     "step": {
       "done": "selesai",

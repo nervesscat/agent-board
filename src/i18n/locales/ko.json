@@ -2502,12 +2502,6 @@
       "removeFilter": "필터 제거: {{field}} {{value}}",
       "showing_other": "{{total}}개 중 {{shown}}개 표시 중"
     },
-    "stat": {
-      "tickets_other": "티켓",
-      "lanes_other": "레인",
-      "blocked": "차단됨",
-      "inReview": "리뷰 중"
-    },
     "empty": {
       "all": "진행 중이거나 차단되었거나 리뷰 중인 티켓이 없어요.",
       "blocked": "차단된 것이 없어요.",
@@ -2516,7 +2510,6 @@
     "lanes_other": "레인 {{count}}개",
     "unassigned": "담당 없음",
     "progress": "{{total}}개 중 {{done}}개 완료",
-    "noTasks": "아직 작업이 없어요.",
     "tasks": "작업",
     "step": {
       "done": "완료",

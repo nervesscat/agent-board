@@ -2502,12 +2502,6 @@
       "removeFilter": "Bỏ bộ lọc: {{field}} {{value}}",
       "showing_other": "Đang hiện {{shown}} trên {{total}} ticket"
     },
-    "stat": {
-      "tickets_other": "ticket",
-      "lanes_other": "lane",
-      "blocked": "bị chặn",
-      "inReview": "đang review"
-    },
     "empty": {
       "all": "Không có ticket nào đang làm, bị chặn hoặc đang review.",
       "blocked": "Không có gì bị chặn.",
@@ -2516,7 +2510,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "Chưa giao",
     "progress": "xong {{done}} trên {{total}}",
-    "noTasks": "Chưa có tác vụ.",
     "tasks": "Tác vụ",
     "step": {
       "done": "xong",

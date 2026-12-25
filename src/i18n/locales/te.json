@@ -2566,14 +2566,6 @@
       "showing_one": "{{total}}లో {{shown}} ticket చూపిస్తోంది",
       "showing_other": "{{total}}లో {{shown}} tickets చూపిస్తోంది"
     },
-    "stat": {
-      "tickets_one": "ticket",
-      "tickets_other": "tickets",
-      "lanes_one": "lane",
-      "lanes_other": "lanes",
-      "blocked": "బ్లాక్",
-      "inReview": "రివ్యూలో"
-    },
     "empty": {
       "all": "ఏ ticket జరుగుతూ, బ్లాక్‌లో లేదా రివ్యూలో లేదు.",
       "blocked": "ఏదీ బ్లాక్ కాలేదు.",
@@ -2583,7 +2575,6 @@
     "lanes_other": "{{count}} lanes",
     "unassigned": "కేటాయించలేదు",
     "progress": "{{total}}లో {{done}} పూర్తి",
-    "noTasks": "ఇంకా టాస్క్‌లు లేవు.",
     "tasks": "టాస్క్‌లు",
     "step": {
       "done": "పూర్తి",

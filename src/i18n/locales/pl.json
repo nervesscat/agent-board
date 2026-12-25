@@ -2694,18 +2694,6 @@
       "showing_many": "Pokazano {{shown}} z {{total}} zgłoszeń",
       "showing_other": "Pokazano {{shown}} z {{total}} zgłoszeń"
     },
-    "stat": {
-      "tickets_one": "zgłoszenie",
-      "tickets_other": "zgłoszenia",
-      "lanes_one": "ścieżka",
-      "lanes_other": "ścieżki",
-      "blocked": "zablokowane",
-      "inReview": "w recenzji",
-      "tickets_few": "zgłoszenia",
-      "tickets_many": "zgłoszeń",
-      "lanes_few": "ścieżki",
-      "lanes_many": "ścieżek"
-    },
     "empty": {
       "all": "Żadne zgłoszenie nie jest w toku, zablokowane ani w recenzji.",
       "blocked": "Nic nie jest zablokowane.",
@@ -2715,7 +2703,6 @@
     "lanes_other": "{{count}} ścieżki",
     "unassigned": "Nieprzypisane",
     "progress": "gotowe: {{done}} z {{total}}",
-    "noTasks": "Brak zadań.",
     "tasks": "Zadania",
     "step": {
       "done": "gotowe",

@@ -2502,12 +2502,6 @@
       "removeFilter": "移除筛选：{{field}} {{value}}",
       "showing_other": "显示 {{total}} 个中的 {{shown}} 个 ticket"
     },
-    "stat": {
-      "tickets_other": "ticket",
-      "lanes_other": "lane",
-      "blocked": "已阻塞",
-      "inReview": "评审中"
-    },
     "empty": {
       "all": "没有 ticket 处于进行中、已阻塞或评审中。",
       "blocked": "没有被阻塞的内容。",
@@ -2516,7 +2510,6 @@
     "lanes_other": "{{count}}个 lane",
     "unassigned": "未指派",
     "progress": "已完成{{done}}/{{total}}",
-    "noTasks": "还没有任务。",
     "tasks": "任务",
     "step": {
       "done": "已完成",

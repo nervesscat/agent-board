@@ -2502,12 +2502,6 @@
       "removeFilter": "フィルターを削除: {{field}} {{value}}",
       "showing_other": "{{total}}件中 {{shown}}件を表示"
     },
-    "stat": {
-      "tickets_other": "チケット",
-      "lanes_other": "レーン",
-      "blocked": "ブロック",
-      "inReview": "レビュー中"
-    },
     "empty": {
       "all": "進行中、ブロック中、レビュー中のチケットはありません。",
       "blocked": "ブロック中のものはありません。",
@@ -2516,7 +2510,6 @@
     "lanes_other": "{{count}}レーン",
     "unassigned": "未割り当て",
     "progress": "{{total}}件中{{done}}件完了",
-    "noTasks": "タスクはまだありません。",
     "tasks": "タスク",
     "step": {
       "done": "完了",

@@ -2566,14 +2566,6 @@
       "showing_one": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor",
       "showing_other": "{{total}} ticket'tan {{shown}} tanesi gösteriliyor"
     },
-    "stat": {
-      "tickets_one": "ticket",
-      "tickets_other": "ticket",
-      "lanes_one": "lane",
-      "lanes_other": "lane",
-      "blocked": "engelli",
-      "inReview": "incelemede"
-    },
     "empty": {
       "all": "Sürmekte, engelli ya da incelemede ticket yok.",
       "blocked": "Engelli bir şey yok.",
@@ -2583,7 +2575,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "Atanmamış",
     "progress": "{{total}} içinden {{done}} bitti",
-    "noTasks": "Henüz görev yok.",
     "tasks": "Görevler",
     "step": {
       "done": "bitti",

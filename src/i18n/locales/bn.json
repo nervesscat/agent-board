@@ -2566,14 +2566,6 @@
       "showing_one": "{{total}}টির মধ্যে {{shown}}টি ticket দেখানো হচ্ছে",
       "showing_other": "{{total}}টির মধ্যে {{shown}}টি ticket দেখানো হচ্ছে"
     },
-    "stat": {
-      "tickets_one": "ticket",
-      "tickets_other": "ticket",
-      "lanes_one": "lane",
-      "lanes_other": "lane",
-      "blocked": "আটকে আছে",
-      "inReview": "রিভিউতে"
-    },
     "empty": {
       "all": "কোনো ticket চলছে না, আটকে নেই বা রিভিউতে নেই।",
       "blocked": "কিছুই আটকে নেই।",
@@ -2583,7 +2575,6 @@
     "lanes_other": "{{count}}টি lane",
     "unassigned": "দায়িত্বহীন",
     "progress": "{{total}}-এর {{done}}টি সম্পন্ন",
-    "noTasks": "এখনও কোনো কাজ নেই।",
     "tasks": "কাজ",
     "step": {
       "done": "সম্পন্ন",

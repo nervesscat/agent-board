@@ -2566,14 +2566,6 @@
       "showing_one": "{{shown}} ticket sur {{total}} affiché",
       "showing_other": "{{shown}} tickets sur {{total}} affichés"
     },
-    "stat": {
-      "tickets_one": "ticket",
-      "tickets_other": "tickets",
-      "lanes_one": "lane",
-      "lanes_other": "lanes",
-      "blocked": "bloqués",
-      "inReview": "en revue"
-    },
     "empty": {
       "all": "Aucun ticket n’est en cours, bloqué ou en revue.",
       "blocked": "Rien n’est bloqué.",
@@ -2583,7 +2575,6 @@
     "lanes_other": "{{count}} lanes",
     "unassigned": "Non assigné",
     "progress": "{{done}} sur {{total}} terminées",
-    "noTasks": "Aucune tâche pour l’instant.",
     "tasks": "Tâches",
     "step": {
       "done": "fait",

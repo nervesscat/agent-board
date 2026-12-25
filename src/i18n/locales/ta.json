@@ -2566,14 +2566,6 @@
       "showing_one": "{{total}}-இல் {{shown}} ticket காட்டப்படுகிறது",
       "showing_other": "{{total}}-இல் {{shown}} ticket-கள் காட்டப்படுகின்றன"
     },
-    "stat": {
-      "tickets_one": "ticket",
-      "tickets_other": "ticket-கள்",
-      "lanes_one": "lane",
-      "lanes_other": "lane-கள்",
-      "blocked": "தடைபட்டவை",
-      "inReview": "மதிப்பாய்வில்"
-    },
     "empty": {
       "all": "நடப்பில், தடைபட்ட அல்லது மதிப்பாய்வில் உள்ள ticket எதுவும் இல்லை.",
       "blocked": "எதுவும் தடைபடவில்லை.",
@@ -2583,7 +2575,6 @@
     "lanes_other": "{{count}} lane-கள்",
     "unassigned": "ஒதுக்கப்படவில்லை",
     "progress": "{{total}}-இல் {{done}} முடிந்தது",
-    "noTasks": "இன்னும் பணிகள் இல்லை.",
     "tasks": "பணிகள்",
     "step": {
       "done": "முடிந்தது",

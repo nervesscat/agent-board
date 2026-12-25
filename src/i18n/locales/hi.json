@@ -2566,14 +2566,6 @@
       "showing_one": "{{total}} में से {{shown}} ticket दिखाया जा रहा है",
       "showing_other": "{{total}} में से {{shown}} ticket दिखाए जा रहे हैं"
     },
-    "stat": {
-      "tickets_one": "ticket",
-      "tickets_other": "ticket",
-      "lanes_one": "lane",
-      "lanes_other": "lane",
-      "blocked": "अटके",
-      "inReview": "रिव्यू में"
-    },
     "empty": {
       "all": "कोई ticket जारी, अटका या रिव्यू में नहीं है।",
       "blocked": "कुछ अटका नहीं है।",
@@ -2583,7 +2575,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "बिना असाइन",
     "progress": "{{total}} में से {{done}} पूर्ण",
-    "noTasks": "अभी कोई टास्क नहीं।",
     "tasks": "टास्क",
     "step": {
       "done": "पूर्ण",
