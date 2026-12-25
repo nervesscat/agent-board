@@ -350,6 +350,8 @@ function Cleanup() {
             const title = tr(`cleanup.group.${g.key}.title`)
             const items = rows.filter((r) => groupOf(r) === g.key)
             if (!items.length) return null
+            // A column with nothing in it is not drawn.
+            const trees = items.some((r) => r.branch?.worktrees.length)
             return (
               <section key={g.key} className="space-y-1.5">
                 <TitleTip
@@ -413,29 +415,27 @@ function Cleanup() {
                             </div>
                           </Tip>
                         ))}
-                        <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-2">
-                          <div className="flex flex-wrap items-center gap-1">
-                            {b?.restore && (
-                              <Tip content={tr('cleanup.copyRestore', { command: b.restore })}>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  aria-label={tr('cleanup.copyRestore', { command: b.restore })}
-                                  onClick={() => copy(b.restore!)}
-                                >
-                                  <Copy />
-                                </Button>
-                              </Tip>
-                            )}
-                            {b && !actionsOff && (
-                              <RowActions
-                                branch={b}
-                                busy={(kind) => busy(b.name, kind)}
-                                onAsk={(kind) => ask(kind, [{ ticket: t, branch: b }])}
-                              />
-                            )}
-                          </div>
+                        <div className="flex flex-wrap items-center justify-end gap-1">
+                          {b?.restore && (
+                            <Tip content={tr('cleanup.copyRestore', { command: b.restore })}>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={tr('cleanup.copyRestore', { command: b.restore })}
+                                onClick={() => copy(b.restore!)}
+                              >
+                                <Copy />
+                              </Button>
+                            </Tip>
+                          )}
+                          {b && !actionsOff && (
+                            <RowActions
+                              branch={b}
+                              busy={(kind) => busy(b.name, kind)}
+                              onAsk={(kind) => ask(kind, [{ ticket: t, branch: b }])}
+                            />
+                          )}
                         </div>
                       </CardContent>
                     </Card>
@@ -448,7 +448,7 @@ function Cleanup() {
                         <TableHead>{tr('cleanup.col.ticket')}</TableHead>
                         <TableHead>{tr('cleanup.col.branch')}</TableHead>
                         <TableHead>{tr('cleanup.col.reach')}</TableHead>
-                        <TableHead>{tr('cleanup.col.worktree')}</TableHead>
+                        {trees && <TableHead>{tr('cleanup.col.worktree')}</TableHead>}
                         <TableHead className="w-8" />
                         <TableHead />
                       </TableRow>
@@ -490,27 +490,29 @@ function Cleanup() {
                               <span className="text-xs text-muted-foreground">—</span>
                             )}
                           </TableCell>
-                          <TableCell className="max-w-64">
-                            {b?.worktrees.map((w) => (
-                              <Tip
-                                key={w.path}
-                                content={
-                                  w.protected
-                                    ? tr('cleanup.worktreeKept', { path: w.path, reason: w.protected })
-                                    : w.path
-                                }
-                              >
-                                <div className="flex items-center gap-1 truncate font-mono text-[11px]">
-                                  <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
-                                  {w.main ? (
-                                    <span className="truncate">{tr('cleanup.mainCheckout')}</span>
-                                  ) : (
-                                    <CutPath path={w.path} />
-                                  )}
-                                </div>
-                              </Tip>
-                            ))}
-                          </TableCell>
+                          {trees && (
+                            <TableCell className="max-w-64">
+                              {b?.worktrees.map((w) => (
+                                <Tip
+                                  key={w.path}
+                                  content={
+                                    w.protected
+                                      ? tr('cleanup.worktreeKept', { path: w.path, reason: w.protected })
+                                      : w.path
+                                  }
+                                >
+                                  <div className="flex items-center gap-1 truncate font-mono text-[11px]">
+                                    <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
+                                    {w.main ? (
+                                      <span className="truncate">{tr('cleanup.mainCheckout')}</span>
+                                    ) : (
+                                      <CutPath path={w.path} />
+                                    )}
+                                  </div>
+                                </Tip>
+                              ))}
+                            </TableCell>
+                          )}
                           <TableCell>
                             {b?.restore && (
                               <Tip content={tr('cleanup.copyRestore', { command: b.restore })}>
@@ -569,8 +571,8 @@ function Cleanup() {
                       <CardTitle className="text-sm">
                         <span className="text-muted-foreground">#{t.id}</span> {t.title}
                       </CardTitle>
-                      <CardDescription className="font-mono">
-                        {b.name} · {shortSha(b.remote!)}
+                      <CardDescription>
+                        <OriginBranch branch={b} />
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-2 text-xs">
@@ -583,8 +585,8 @@ function Cleanup() {
                           <span className="text-muted-foreground">—</span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-                        {b.restoreRemote ? (
+                      <div className="flex flex-wrap items-center justify-end gap-1">
+                        {b.restoreRemote && (
                           <Tip content={tr('cleanup.copyRestore', { command: b.restoreRemote })}>
                             <Button
                               type="button"
@@ -596,8 +598,6 @@ function Cleanup() {
                               <Copy />
                             </Button>
                           </Tip>
-                        ) : (
-                          <span />
                         )}
                         {!actionsOff &&
                           (b.can.remote.ok ? (
@@ -635,10 +635,7 @@ function Cleanup() {
                           #{t.id} {t.title}
                         </TableCell>
                         <TableCell>
-                          <div className="font-mono text-xs">{b.name}</div>
-                          <div className="font-mono text-[11px] text-muted-foreground">
-                            {shortSha(b.remote!)}
-                          </div>
+                          <OriginBranch branch={b} />
                         </TableCell>
                         <TableCell>
                           {b.mergedPr ? (
@@ -780,6 +777,13 @@ function BranchName({ branch: b }: { branch: Branch }) {
     </div>
   )
 }
+
+/** A branch on origin by its name, with the commit it points at in the tooltip. */
+const OriginBranch = ({ branch: b }: { branch: Branch }) => (
+  <Tip content={shortSha(b.remote!)}>
+    <span className="font-mono text-xs">{b.name}</span>
+  </Tip>
+)
 
 /** Why something stays: no control, only the reason. */
 function Kept({ reason }: { reason: string | null }) {
