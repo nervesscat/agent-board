@@ -61,7 +61,7 @@ const FIXTURES: Record<(typeof WORK_LINE_STATES)[number], WorkTimelineLike> = {
 }
 
 const render = (t: WorkTimelineLike) =>
-  renderToStaticMarkup(createElement(WorkLine, { timeline: t, now: NOW, detail: true }))
+  renderToStaticMarkup(createElement(WorkLine, { timeline: t, now: NOW }))
 
 describe('the state-to-icon mapping', () => {
   it('maps each of the seven states to exactly one icon and one tone', () => {
