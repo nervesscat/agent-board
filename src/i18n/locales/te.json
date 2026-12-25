@@ -1319,9 +1319,6 @@
       "open": "{{name}} తెరువు",
       "inLaneTip": "lane {{lane}}లో",
       "inLane": "lane {{lane}}లో",
-      "openTicket": "ticket తెరువు",
-      "replyTip": "దానితో వచ్చిన జవాబు",
-      "postTip": "దానితో వచ్చిన పోస్ట్",
       "openThread": "థ్రెడ్ తెరువు"
     },
     "pending": {

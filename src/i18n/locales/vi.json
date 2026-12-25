@@ -1280,9 +1280,6 @@
       "open": "Mở {{name}}",
       "inLaneTip": "Trong lane {{lane}}",
       "inLane": "trong lane {{lane}}",
-      "openTicket": "Mở ticket",
-      "replyTip": "Phản hồi đi kèm nó",
-      "postTip": "Bài đăng đi kèm nó",
       "openThread": "Mở luồng"
     },
     "pending": {

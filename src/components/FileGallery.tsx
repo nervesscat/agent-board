@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { FileIcon, FileText, PlayIcon } from 'lucide-react'
+import { FileIcon, FileText, MessageSquare, PlayIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { COPY_IMAGE_OVERLAY, CopyImageButton } from '#/components/CopyImage'
 import { galleryItem } from '#/components/Gallery'
 import { ImageWithPlaceholder } from '#/components/ImageWithPlaceholder'
+import { buttonVariants } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import type { GalleryFile } from '#/lib/api'
 import { annotationNotes } from '#/lib/annotations'
@@ -58,45 +59,40 @@ function FileTile({ projectId, file: f }: { projectId: string; file: GalleryFile
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-2 text-xs">
-        <Tip content={f.name}>
+        <Tip content={`${f.name} · ${fileSize(f.size)}`}>
           <div data-slot="file-name" className="truncate text-sm font-medium">
             {f.name}
           </div>
         </Tip>
-        <div className="flex min-w-0 flex-wrap gap-x-1.5 text-muted-foreground">
-          <span>{fileSize(f.size)}</span>
-          <span aria-hidden>·</span>
-          <span className="min-w-0 truncate">{f.uploadedBy}</span>
-          <span aria-hidden>·</span>
-          <Tip content={stamp(f.createdAt)}>
-            <time dateTime={f.createdAt}>{ago(f.createdAt)}</time>
-          </Tip>
-        </div>
         <Tip content={name}>
-          <div className="truncate">{name}</div>
+          <Link
+            to="/projects/$id/features/$ticketId"
+            params={ticket}
+            className="truncate underline-offset-4 hover:underline"
+          >
+            {name}
+          </Link>
         </Tip>
         {lane && (
           <Tip content={t('files.grid.inLaneTip', { lane })}>
             <div className="truncate text-muted-foreground">{t('files.grid.inLane', { lane })}</div>
           </Tip>
         )}
-        <div className="mt-auto flex flex-wrap gap-x-3 pt-1">
-          <Link
-            to="/projects/$id/features/$ticketId"
-            params={ticket}
-            className="text-primary underline-offset-4 hover:underline"
-          >
-            {t('files.grid.openTicket')}
-          </Link>
+        <div className="mt-auto flex min-h-6 items-center justify-between gap-2 text-muted-foreground">
+          <Tip content={`${f.uploadedBy} · ${stamp(f.createdAt)}`}>
+            <time dateTime={f.createdAt}>{ago(f.createdAt)}</time>
+          </Tip>
+          {/* The post or the reply it came with. */}
           {f.anchor && (
-            <Tip content={f.source.kind === 'reply' ? t('files.grid.replyTip') : t('files.grid.postTip')}>
+            <Tip content={t('files.grid.openThread')}>
               <Link
                 to="/projects/$id/features/$ticketId"
                 params={ticket}
                 hash={f.anchor}
-                className="text-primary underline-offset-4 hover:underline"
+                aria-label={t('files.grid.openThread')}
+                className={buttonVariants({ variant: 'ghost', size: 'icon-xs' })}
               >
-                {t('files.grid.openThread')}
+                <MessageSquare />
               </Link>
             </Tip>
           )}

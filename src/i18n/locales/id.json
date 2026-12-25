@@ -1280,9 +1280,6 @@
       "open": "Buka {{name}}",
       "inLaneTip": "Di lane {{lane}}",
       "inLane": "di lane {{lane}}",
-      "openTicket": "Buka tiket",
-      "replyTip": "Balasan yang menyertainya",
-      "postTip": "Kiriman yang menyertainya",
       "openThread": "Buka utas"
     },
     "pending": {

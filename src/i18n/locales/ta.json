@@ -1319,9 +1319,6 @@
       "open": "{{name}} திற",
       "inLaneTip": "lane {{lane}} இல்",
       "inLane": "lane {{lane}} இல்",
-      "openTicket": "ticket திற",
-      "replyTip": "இது வந்த பதில்",
-      "postTip": "இது வந்த பதிவு",
       "openThread": "உரையாடலைத் திற"
     },
     "pending": {

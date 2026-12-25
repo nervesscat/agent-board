@@ -1280,9 +1280,6 @@
       "open": "{{name}} 열기",
       "inLaneTip": "레인 {{lane}}",
       "inLane": "레인 {{lane}}",
-      "openTicket": "티켓 열기",
-      "replyTip": "함께 올라온 답글",
-      "postTip": "함께 올라온 게시물",
       "openThread": "스레드 열기"
     },
     "pending": {

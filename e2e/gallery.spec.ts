@@ -129,13 +129,11 @@ test('the Gallery module lists the files with their size, uploader, time and tic
   await expect(tiles(page)).toHaveCount(5)
 
   const shot = tile(page, longName)
-  await expect(shot).toContainText(fileSize(image.size))
-  await expect(shot).toContainText(AGENT)
   await expect(shot).toContainText('just now')
   await expect(shot).toContainText(`#${t.id} Screens of the parser`)
-  // The name is cut short on the tile; the whole of it shows on hover, as does the exact time.
-  await expectTooltip(shot.getByText(longName, { exact: true }), longName)
-  await expectTooltip(shot.locator('time'), /\d/)
+  // The name is cut short on the tile; the whole of it shows on hover, with the size, as do who and when exactly.
+  await expectTooltip(shot.getByText(longName, { exact: true }), `${longName} · ${fileSize(image.size)}`)
+  await expectTooltip(shot.locator('time'), new RegExp(`^${AGENT} · .*\\d`))
 
   // An image is the file itself, loaded lazily; a video only its first frame, never playing.
   await expect(thumb(shot).locator('img')).toHaveAttribute('loading', 'lazy')
@@ -746,12 +744,12 @@ test("a tile links to its ticket, a lane's to the top-level ticket, and a thread
   await expectTooltip(laneTile.getByText(`in lane #${lane.id} The lane`), `In lane #${lane.id} The lane`)
   // Instructions have no post to land on: only the ticket.
   await expect(tile(page, 'brief.pdf').getByRole('link', { name: 'Open thread' })).toHaveCount(0)
-  await expect(tile(page, 'brief.pdf').getByRole('link', { name: 'Open ticket' })).toHaveAttribute(
+  await expect(tile(page, 'brief.pdf').getByRole('link', { name: `#${t.id} Deep thread` })).toHaveAttribute(
     'href',
     `/projects/${project.id}/features/${t.id}`,
   )
 
-  await laneTile.getByRole('link', { name: 'Open ticket' }).click()
+  await laneTile.getByRole('link', { name: `#${t.id} Deep thread` }).click()
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}$`))
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Deep thread')
 

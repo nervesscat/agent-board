@@ -1280,9 +1280,6 @@
       "open": "打开 {{name}}",
       "inLaneTip": "在 lane {{lane}} 中",
       "inLane": "在 lane {{lane}} 中",
-      "openTicket": "打开 ticket",
-      "replyTip": "它所属的回复",
-      "postTip": "它所属的动态",
       "openThread": "打开讨论串"
     },
     "pending": {

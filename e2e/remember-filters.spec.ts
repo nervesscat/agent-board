@@ -1033,7 +1033,7 @@ test('a Gallery scrolled down comes back at the same place after a ticket and Ba
     )
   }
   await page.goto(`/projects/${project.id}/gallery`)
-  const link = page.getByRole('link', { name: 'Open ticket' }).nth(20)
+  const link = page.getByRole('link', { name: /^#\d+ Scroll shot/ }).nth(20)
   await expect(link).toBeAttached()
   await link.scrollIntoViewIfNeeded()
   const y = await page.evaluate(() => window.scrollY)

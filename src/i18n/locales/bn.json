@@ -1319,9 +1319,6 @@
       "open": "{{name}} খুলুন",
       "inLaneTip": "lane {{lane}}-এ",
       "inLane": "lane {{lane}}-এ",
-      "openTicket": "ticket খুলুন",
-      "replyTip": "যে উত্তরের সাথে এসেছিল",
-      "postTip": "যে পোস্টের সাথে এসেছিল",
       "openThread": "থ্রেড খুলুন"
     },
     "pending": {

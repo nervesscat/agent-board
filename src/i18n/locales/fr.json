@@ -1319,9 +1319,6 @@
       "open": "Ouvrir {{name}}",
       "inLaneTip": "Dans la lane {{lane}}",
       "inLane": "dans la lane {{lane}}",
-      "openTicket": "Ouvrir le ticket",
-      "replyTip": "La réponse avec laquelle il est venu",
-      "postTip": "La publication avec laquelle il est venu",
       "openThread": "Ouvrir le fil"
     },
     "pending": {

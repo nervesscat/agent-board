@@ -1397,9 +1397,6 @@
       "open": "Otwórz {{name}}",
       "inLaneTip": "W ścieżce {{lane}}",
       "inLane": "w ścieżce {{lane}}",
-      "openTicket": "Otwórz zgłoszenie",
-      "replyTip": "Odpowiedź, z którą przyszedł",
-      "postTip": "Wpis, z którym przyszedł",
       "openThread": "Otwórz wątek"
     },
     "pending": {

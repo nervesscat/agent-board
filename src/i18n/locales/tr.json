@@ -1319,9 +1319,6 @@
       "open": "Aç: {{name}}",
       "inLaneTip": "Lane {{lane}} içinde",
       "inLane": "lane {{lane}} içinde",
-      "openTicket": "Ticket'ı aç",
-      "replyTip": "Birlikte geldiği yanıt",
-      "postTip": "Birlikte geldiği gönderi",
       "openThread": "Konuşmayı aç"
     },
     "pending": {

@@ -1280,9 +1280,6 @@
       "open": "{{name}} を開く",
       "inLaneTip": "レーン {{lane}} 内",
       "inLane": "レーン {{lane}} 内",
-      "openTicket": "チケットを開く",
-      "replyTip": "一緒に送られた返信",
-      "postTip": "一緒に送られた投稿",
       "openThread": "スレッドを開く"
     },
     "pending": {
