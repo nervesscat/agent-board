@@ -1579,6 +1579,69 @@ describe('after a restart', () => {
     await vi.waitFor(() => expect(pids.map(alive)).toEqual([false, false]), { timeout: 10_000 })
   })
 
+  it('runs the vite process ends as the board goes down are stopped, not failed, while the worker sees them exit', async () => {
+    /** Real processes, so their exits come from the system; ports and answers stay the fake's. */
+    class RealProcesses extends FakeRunner {
+      spawn(command: string, _args: string[], opts: { cwd: string; env: NodeJS.ProcessEnv; log: string }) {
+        const child = spawn(command, { cwd: opts.cwd, shell: true, detached: true, stdio: 'ignore' })
+        const exited = new Promise<number | null>((resolve) => child.once('exit', resolve))
+        return { pid: child.pid, exited }
+      }
+      killTreeSync(pid: number) {
+        killProcessTreeSync(pid)
+      }
+    }
+    const { endRunsLeftBehind, killProcessTreeSync } = await import('./runsLeftBehind')
+    const real = new RealProcesses()
+    runs.setPreviewRunner(real)
+    const repo = addRepo('agent-board-going-down')
+    const web = run(repo, { name: 'Web', start: 'sleep 1000' })
+    const job = run(repo, { name: 'Worker', type: 'job', start: 'sleep 1000', healthPath: '' })
+    const slow = run(repo, { name: 'Slow', type: 'job', build: 'sleep 1001', start: 'true', healthPath: '' })
+    const crash = run(repo, { name: 'Crash', type: 'job', start: 'sleep 1000', healthPath: '' })
+    const { t, ws } = ticketIn(repo)
+    setLimit(10)
+    for (const r of [web, job, slow, crash]) runs.startRun(ws.id, r.id, 'claude')
+    await vi.waitFor(() => expect(state(ws.id, web.id)?.port).toEqual(expect.any(Number)), {
+      timeout: 60_000,
+    })
+    real.up.add(`http://127.0.0.1:${state(ws.id, web.id)!.port}`)
+    await vi.waitFor(
+      () => {
+        for (const r of [web, job, crash]) expect(status(ws.id, r.id)).toBe('running')
+        expect(state(ws.id, slow.id)).toMatchObject({ status: 'building', pid: expect.any(Number) })
+      },
+      { timeout: 60_000 },
+    )
+
+    // A run that ends by itself, by the same signal, is still a failure.
+    killProcessTreeSync(state(ws.id, crash.id)!.pid!)
+    await vi.waitFor(() => expect(status(ws.id, crash.id)).toBe('failed'), { timeout: 10_000 })
+
+    // What the vite process does on SIGTERM and again on its exit, this worker still alive.
+    const file = path.join(process.env.DATA_DIR!, 'previews.json')
+    endRunsLeftBehind(file)
+    endRunsLeftBehind(file)
+    await vi.waitFor(() => expect(runs.activeRuns()).toEqual([]), { timeout: 10_000 })
+
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as { runId: number }[]
+    for (const r of [web, job, slow])
+      expect(saved.find((e) => e.runId === r.id)).toMatchObject({
+        status: 'stopped',
+        reason: runs.RESTARTED,
+        pid: null,
+        url: null,
+      })
+    expect(wsRow(ws.id).previewUrl).toBe('')
+    const notes = dbm.db
+      .select()
+      .from(dbm.schema.ticketEvents)
+      .where(eq(dbm.schema.ticketEvents.ticketId, t.id))
+      .all()
+      .map((e) => e.note)
+    expect(notes.filter((note) => note.includes('failed'))).toEqual([])
+  }, 90_000)
+
   it('does not end a remembered process id that may belong to another program by now', async () => {
     const other = spawn('sleep', ['1000'], { detached: true, stdio: 'ignore' })
     other.unref()

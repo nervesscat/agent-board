@@ -15,7 +15,7 @@ import { authMode, config, uploadsDir } from './config'
 import { toolProblem } from './hostTools'
 import { listeningAddresses, loopbackOf } from './listeners'
 import { HttpError, notFound } from './http'
-import { killProcessTreeSync, processStart } from './runsLeftBehind'
+import { endedWithTheBoard, killProcessTreeSync, processStart } from './runsLeftBehind'
 import { checkPreview } from './preview'
 import {
   deleteRunConfig,
@@ -920,6 +920,7 @@ async function go(e: Entry, run: RunConfig) {
     save()
     const code = await proc.exited
     if (!current(e)) return false
+    if (wentWithTheBoard(e)) return false
     holdPid(e, undefined)
     if (code === 0) return true
     fail(e, `${command} failed${code === null ? '' : ` (exit ${code})`}`, 'build')
@@ -959,7 +960,7 @@ async function go(e: Entry, run: RunConfig) {
   const what = run.type === 'preview' ? 'the server' : 'the job'
   void proc.exited.then((code) => {
     exited = code
-    if (current(e) && e.pid === proc.pid)
+    if (current(e) && e.pid === proc.pid && !wentWithTheBoard(e))
       fail(e, `${what} exited${code === null ? '' : ` (exit ${code})`}`, 'server')
   })
   if (run.type === 'job') {
@@ -1023,6 +1024,25 @@ function takePort(e: Entry, fixed: number | null): Promise<number | string> {
   })
   kept.portQueue = next.catch(() => {})
   return next
+}
+
+/** Marks a run stopped with the board, its process ended already. The caller saves. */
+function stoppedWithTheBoard(e: Entry) {
+  if (e.url) clearUrl(e.workspaceId, e.url)
+  Object.assign(e, { status: 'stopped', step: null, pid: null, port: null, url: null })
+  e.stoppedAt = new Date().toISOString()
+  e.reason = RESTARTED
+}
+
+/**
+ * Whether the run's process, which has just exited, was ended by the board going down: under `vite dev` the vite
+ * process ends the runs (runsLeftBehind.ts) while this worker still watches them. The run is then stopped, not failed.
+ */
+function wentWithTheBoard(e: Entry): boolean {
+  if (!e.pid || !endedWithTheBoard(stateFile(), e.pid, e.pidStart ?? null)) return false
+  stoppedWithTheBoard(e)
+  save()
+  return true
 }
 
 function fail(e: Entry, reason: string, from: 'build' | 'server' | null) {
@@ -1248,13 +1268,10 @@ export function runLog(workspaceId: number, runId: number, name: 'build' | 'serv
 /** The board is going down: every run goes with it (synchronously, there is no later). */
 export function stopAllRuns() {
   if (!kept.entries) return
-  const now = new Date().toISOString()
   for (const e of kept.entries.values()) {
     if (!isActive(e)) continue
     if (e.pid) runner.killTreeSync(e.pid)
-    if (e.url) clearUrl(e.workspaceId, e.url)
-    Object.assign(e, { status: 'stopped', step: null, pid: null, port: null, url: null, stoppedAt: now })
-    e.reason = RESTARTED
+    stoppedWithTheBoard(e)
   }
   save()
 }

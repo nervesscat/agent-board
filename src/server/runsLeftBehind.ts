@@ -51,9 +51,32 @@ const ACTIVE = new Set(['building', 'starting', 'running'])
 /** The file the board keeps its runs in, where the board's data is (config.ts DATA_DIR). */
 export const runsStateFile = () => path.join(expandPath(process.env.DATA_DIR || './data'), 'previews.json')
 
+interface Held {
+  pid: number
+  pidStart: string
+}
+
+/** Where a process that ends the runs of `file` names them first, for the worker that still watches them. */
+const endedFileOf = (file: string) => path.join(path.dirname(file), 'previews-ended.json')
+
+/** What this process ended so far: it may go over the runs more than once as it goes down. */
+const ended: Held[] = []
+
+/** Whether the board itself, going down, ended this process of a run of `file` (its exit is no failure then). */
+export function endedWithTheBoard(file: string, pid: number, pidStart: string | null): boolean {
+  try {
+    const named = JSON.parse(fs.readFileSync(endedFileOf(file), 'utf8')) as Held[]
+    return named.some((p) => p.pid === pid && p.pidStart === pidStart)
+  } catch {
+    return false
+  }
+}
+
 /**
  * Ends the runs `file` still has as active whose pid still has the start time they were saved with: the board
- * that started them is gone without ending them. Nothing is written back; the next board settles the entries.
+ * that started them is gone without ending them, or is going. Nothing is written back to `file`: Nitro's worker,
+ * alive a little longer than its runs, or the next board settles the entries. The processes are named in a file of
+ * their own before they are ended, so the worker does not take their exits for failures (endedWithTheBoard).
  */
 export function endRunsLeftBehind(file: string): void {
   let saved: unknown
@@ -63,11 +86,20 @@ export function endRunsLeftBehind(file: string): void {
     return
   }
   if (!Array.isArray(saved)) return
+  const ending: Held[] = []
   for (const e of saved as { status?: unknown; pid?: unknown; pidStart?: unknown }[]) {
     if (typeof e.status !== 'string' || !ACTIVE.has(e.status)) continue
     if (typeof e.pid !== 'number' || e.pid <= 0 || typeof e.pidStart !== 'string') continue
-    if (processStart(e.pid) === e.pidStart) killProcessTreeSync(e.pid)
+    if (processStart(e.pid) === e.pidStart) ending.push({ pid: e.pid, pidStart: e.pidStart })
   }
+  if (!ending.length) return
+  ended.push(...ending)
+  try {
+    fs.writeFileSync(endedFileOf(file), JSON.stringify(ended))
+  } catch (err) {
+    console.error('could not name the runs ended with the board:', err)
+  }
+  for (const { pid } of ending) killProcessTreeSync(pid)
 }
 
 const HOOKED = Symbol.for('agent-board.runsLeftBehind')
