@@ -2253,8 +2253,6 @@
     "noneMatch": "Filtrelere uyan ticket yok.",
     "empty": "Henüz ticket yok. Ne yapılmasını istediğini “{{button}}” ile yaz, bir ajan üstlenebilir.",
     "nothingArchived": "Arşivlenen yok.",
-    "archived": "arşivlendi {{when}}",
-    "archivedBy": "arşivlendi {{when}}, yapan: <actor/>",
     "restore": "Geri yükle"
   },
   "ticketList": {

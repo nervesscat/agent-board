@@ -2253,8 +2253,6 @@
     "noneMatch": "Keine Tickets passen zu den Filtern.",
     "empty": "Noch keine Tickets. Schreibe mit „{{button}}“, was getan werden soll, dann kann ein Agent es übernehmen.",
     "nothingArchived": "Nichts archiviert.",
-    "archived": "archiviert {{when}}",
-    "archivedBy": "archiviert {{when}} von <actor/>",
     "restore": "Wiederherstellen"
   },
   "ticketList": {

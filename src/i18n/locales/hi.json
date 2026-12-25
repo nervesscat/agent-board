@@ -2253,8 +2253,6 @@
     "noneMatch": "फ़िल्टर से कोई ticket मेल नहीं खाता।",
     "empty": "अभी कोई ticket नहीं। “{{button}}” से लिखें कि क्या करना है, फिर कोई एजेंट उसे उठा सकता है।",
     "nothingArchived": "कुछ आर्काइव नहीं।",
-    "archived": "आर्काइव किया {{when}}",
-    "archivedBy": "<actor/> ने आर्काइव किया {{when}}",
     "restore": "वापस लाएँ"
   },
   "ticketList": {

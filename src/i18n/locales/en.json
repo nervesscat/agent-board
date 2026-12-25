@@ -2253,8 +2253,6 @@
     "noneMatch": "No tickets match the filters.",
     "empty": "No tickets yet. Write what you want done with “{{button}}”, and an agent can pick it up.",
     "nothingArchived": "Nothing archived.",
-    "archived": "archived {{when}}",
-    "archivedBy": "archived {{when}} by <actor/>",
     "restore": "Restore"
   },
   "ticketList": {

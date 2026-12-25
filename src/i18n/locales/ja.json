@@ -2191,8 +2191,6 @@
     "noneMatch": "フィルターに一致するチケットはありません。",
     "empty": "まだチケットはありません。「{{button}}」でやってほしいことを書くと、エージェントが引き受けられます。",
     "nothingArchived": "アーカイブはありません。",
-    "archived": "{{when}}にアーカイブ",
-    "archivedBy": "<actor/> が{{when}}にアーカイブ",
     "restore": "復元"
   },
   "ticketList": {

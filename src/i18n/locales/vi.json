@@ -2191,8 +2191,6 @@
     "noneMatch": "Không có ticket nào khớp với bộ lọc.",
     "empty": "Chưa có ticket nào. Hãy viết việc bạn muốn làm bằng “{{button}}”, rồi một agent có thể nhận.",
     "nothingArchived": "Chưa lưu trữ gì.",
-    "archived": "đã lưu trữ {{when}}",
-    "archivedBy": "đã lưu trữ {{when}} bởi <actor/>",
     "restore": "Khôi phục"
   },
   "ticketList": {

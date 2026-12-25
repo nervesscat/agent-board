@@ -2253,8 +2253,6 @@
     "noneMatch": "Nessun ticket corrisponde ai filtri.",
     "empty": "Ancora nessun ticket. Scrivi cosa vuoi che si faccia con “{{button}}” e un agente potrà prenderlo.",
     "nothingArchived": "Nulla di archiviato.",
-    "archived": "archiviato {{when}}",
-    "archivedBy": "archiviato {{when}} da <actor/>",
     "restore": "Ripristina"
   },
   "ticketList": {

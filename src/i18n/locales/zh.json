@@ -2191,8 +2191,6 @@
     "noneMatch": "没有符合筛选条件的 ticket。",
     "empty": "还没有 ticket。用“{{button}}”写下要做的事，智能体就可以接手。",
     "nothingArchived": "没有已归档的内容。",
-    "archived": "归档于{{when}}",
-    "archivedBy": "{{when}}由 <actor/> 归档",
     "restore": "恢复"
   },
   "ticketList": {

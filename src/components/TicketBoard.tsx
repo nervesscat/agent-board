@@ -1,9 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, Hand, Layers, Scale } from 'lucide-react'
 import { type DragEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 
-import { Actor } from '#/components/Actor'
 import { Markdown } from '#/components/Markdown'
 import { ComplexityChip } from '#/components/Complexity'
 import { Empty } from '#/components/Empty'
@@ -26,7 +25,8 @@ import { Tip } from '#/components/ui/tooltip'
 import { WorkLine } from '#/components/WorkStatus'
 import type { TicketRow } from '#/lib/api'
 import { hasWork, stallStage, timelineFromActivity } from '#/lib/activityTimeline'
-import { ago } from '#/lib/format'
+import { DEFAULT_COMPLEXITY } from '#/lib/constants'
+import { ago, stamp } from '#/lib/format'
 import { type Dropped, useFlip, useStagger } from '#/lib/motion'
 import { useProject } from '#/lib/project'
 import { type StageLike, columnOrder, isClosed, stageBadge, stageColumn, stageOf } from '#/lib/stages'
@@ -218,7 +218,10 @@ export function TicketBoard({
                         >
                           {/* The chip is a word of the title: the second line wraps under it, at the card's edge. */}
                           <div className="line-clamp-2 min-w-0 font-medium leading-snug max-md:line-clamp-none">
-                            <ComplexityChip level={t.complexity} className="mr-1.5 align-middle" />
+                            {/* The level a new ticket gets by itself goes without saying. */}
+                            {t.complexity !== (t.repoId === null ? 'low' : DEFAULT_COMPLEXITY) && (
+                              <ComplexityChip level={t.complexity} className="mr-1.5 align-middle" />
+                            )}
                             <span className="text-muted-foreground">#{t.id}</span> {t.title}
                           </div>
                           {hasWork(kind) || t.tags.length > 0 ? (
@@ -255,8 +258,11 @@ export function TicketBoard({
                               {tr('ticketBoard.reviewRound', { round: t.reviewRound })}
                             </span>
                           )}
-                          {t.lanes.total > 0 && <LaneCount lanes={t.lanes} stages={stages} />}
-                          {t.rollup.total > 0 && <Progress rollup={t.rollup} className="mt-auto pt-2" />}
+                          {t.lanes.total > 0 && (
+                            <LaneCount lanes={t.lanes} stages={stages} className="mt-1.5" />
+                          )}
+                          {/* An empty bar says no more than no bar. */}
+                          {t.rollup.done > 0 && <Progress rollup={t.rollup} className="mt-auto pt-2" />}
                         </Link>
                       </Tip>
                       {line === column.length && i === column.length - 1 && <DropLine at="bottom-0" />}
@@ -602,19 +608,34 @@ function useScrollEdges(ref: React.RefObject<HTMLDivElement | null>) {
   return edges
 }
 
-/** "3 lanes · 1 in progress · 1 in review": lanes per stage, leaving out the ones still waiting. */
-function LaneCount({ lanes, stages }: { lanes: TicketRow['lanes']; stages: StageLike[] }) {
+/** A ticket's lanes: how many are done, "1/4 done"; in the tooltip how many are in each stage. */
+function LaneCount({
+  lanes,
+  stages,
+  className = '',
+}: {
+  lanes: TicketRow['lanes']
+  stages: StageLike[]
+  className?: string
+}) {
   const { t } = useTranslation()
-  const parts = stages
-    .filter((s) => s.kind !== 'open' && lanes.byStage[s.key])
+  const inKind = (kind: StageLike['kind']) =>
+    stages.reduce((n, s) => n + (s.kind === kind ? (lanes.byStage[s.key] ?? 0) : 0), 0)
+  const each = stages
+    .filter((s) => lanes.byStage[s.key])
     .map((s) => t('ticketBoard.laneStage', { count: lanes.byStage[s.key], stage: s.name.toLowerCase() }))
+  const all = [t('ticketBoard.lanes', { count: lanes.total }), ...each].join(' · ')
   return (
-    <div className="mt-1.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-      <Layers className="size-3 shrink-0" />
-      <span className="truncate">
-        {[t('ticketBoard.lanes', { count: lanes.total }), ...parts].join(' · ')}
+    <Tip content={all}>
+      <span
+        data-testid="lane-count"
+        className={`inline-flex w-fit items-center gap-1 text-xs tabular-nums text-muted-foreground ${className}`}
+      >
+        <Layers className="size-3 shrink-0" aria-hidden />
+        {t('ticketPage.lanesProgress', { done: inKind('done'), total: lanes.total - inKind('cancelled') })}
+        <span className="sr-only">{all}</span>
       </span>
-    </div>
+    </Tip>
   )
 }
 
@@ -739,19 +760,14 @@ export function TicketList({
                   </div>
                 )}
                 {t.lanes.total > 0 && (
-                  <div
-                    data-testid="row-meta"
-                    className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      <Layers className="size-3" /> {tr('ticketBoard.lanes', { count: t.lanes.total })}
-                    </span>
+                  <div data-testid="row-meta" className="mt-1">
+                    <LaneCount lanes={t.lanes} stages={stages} />
                   </div>
                 )}
                 <SearchHit ticket={t} />
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1 text-xs tabular-nums text-muted-foreground">
-                {t.rollup.total > 0 && (
+                {t.rollup.done > 0 && (
                   <span>
                     {t.rollup.done}/{t.rollup.total}
                   </span>
@@ -817,22 +833,18 @@ export function ArchivedList({
                 </div>
               )}
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                <span>
-                  {t.archivedBy ? (
-                    <Trans
-                      i18nKey="ticketBoard.archivedBy"
-                      values={{ when: ago(t.archivedAt) }}
-                      components={{ actor: <Actor name={t.archivedBy} /> }}
-                    />
-                  ) : (
-                    tr('ticketBoard.archived', { when: ago(t.archivedAt) })
-                  )}
-                </span>
-                {t.lanes.total > 0 && (
-                  <span className="inline-flex items-center gap-1">
-                    <Layers className="size-3" /> {tr('ticketBoard.lanes', { count: t.lanes.total })}
-                  </span>
+                {t.archivedAt && (
+                  <Tip
+                    content={
+                      t.archivedBy
+                        ? tr('ticketPage.summaryBy', { name: t.archivedBy, when: stamp(t.archivedAt) })
+                        : stamp(t.archivedAt)
+                    }
+                  >
+                    <span>{ago(t.archivedAt)}</span>
+                  </Tip>
                 )}
+                {t.lanes.total > 0 && <LaneCount lanes={t.lanes} stages={stages} />}
               </div>
               <SearchHit ticket={t} />
             </div>

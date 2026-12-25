@@ -93,11 +93,11 @@ test('creates a ticket from the New ticket dialog', async ({ page, project, huma
   const card = page.locator('[data-column="backlog"]').getByRole('link', { name: /Fix the login form/ })
   await expect(card).toBeVisible()
   await expect(card).toContainText('High')
-  // The two tasks typed, under Implementation, and the default phases: 9 in all.
-  await expect(card).toContainText('0/9')
-
   const [row] = await ok<TicketRow[]>(human.get(`/api/projects/${project.id}/tickets`))
   expect(row).toMatchObject({ title: 'Fix the login form', status: 'backlog', createdBy: 'enrique' })
+  // The two tasks typed, under Implementation, and the default phases: 9 in all. The card counts them once one is done.
+  expect(row!.rollup).toMatchObject({ done: 0, total: 9 })
+  await expect(card).not.toContainText('0/9')
   expect(row!.tags.sort()).toEqual(['Forms', 'High'])
   const full = await ok<{ body: string; tasks: { text: string }[] }>(human.get(`/api/tickets/${row!.id}`))
   expect(full.body).toBe('The submit button does nothing on Safari.')

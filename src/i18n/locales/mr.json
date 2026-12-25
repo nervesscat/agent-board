@@ -2253,8 +2253,6 @@
     "noneMatch": "फिल्टरशी जुळणारे ticket नाही.",
     "empty": "अजून ticket नाहीत. काय करायचे ते “{{button}}” ने लिहा, मग एजंट ते उचलू शकतो.",
     "nothingArchived": "काही संग्रहित नाही.",
-    "archived": "{{when}} संग्रहित",
-    "archivedBy": "{{when}} <actor/> ने संग्रहित",
     "restore": "पुनर्संचयित करा"
   },
   "ticketList": {

@@ -2367,8 +2367,6 @@
     "noneMatch": "Żadne zgłoszenie nie pasuje do filtrów.",
     "empty": "Nie ma jeszcze zgłoszeń. Napisz, co ma być zrobione, przyciskiem „{{button}}”, a agent będzie mógł to podjąć.",
     "nothingArchived": "Nic nie zarchiwizowano.",
-    "archived": "zarchiwizowano {{when}}",
-    "archivedBy": "zarchiwizowano {{when}} przez <actor/>",
     "restore": "Przywróć",
     "archiveTip_few": "Zarchiwizuj {{count}} zgłoszenia w {{stage}}",
     "archiveTip_many": "Zarchiwizuj {{count}} zgłoszeń w {{stage}}",

@@ -2253,8 +2253,6 @@
     "noneMatch": "ఫిల్టర్లకు సరిపోయే ticket లేదు.",
     "empty": "ఇంకా ticketలు లేవు. ఏమి చేయాలో “{{button}}”తో రాయండి, ఒక ఏజెంట్ దాన్ని తీసుకోగలదు.",
     "nothingArchived": "ఏదీ ఆర్కైవ్ కాలేదు.",
-    "archived": "ఆర్కైవ్ చేసింది {{when}}",
-    "archivedBy": "<actor/> {{when}} ఆర్కైవ్ చేశారు",
     "restore": "పునరుద్ధరించు"
   },
   "ticketList": {

@@ -159,7 +159,7 @@ test('a ticket made in the dialog at a level is stored at it, and its card shows
   await expect(cardOf(page, 'Made max in the dialog').getByText('Max', { exact: true })).toBeVisible()
 })
 
-test('every ticket card shows its level as a chip with its own hint, and a busy card keeps the chip inside it', async ({
+test('a ticket card shows a level other than the usual one as a chip with its own hint, and a busy card keeps the chip inside it', async ({
   page,
   project,
   human,
@@ -182,7 +182,6 @@ test('every ticket card shows its level as a chip with its own hint, and a busy 
   await page.goto(`/projects/${project.id}/features?view=board`)
   for (const [title, level] of [
     ['Chip low card', 'Low'],
-    ['Chip mid card', 'Mid'],
     ['Chip busy card with every badge and tag', 'High'],
     ['Chip max card', 'Max'],
   ] as const) {
@@ -197,6 +196,9 @@ test('every ticket card shows its level as a chip with its own hint, and a busy 
     expect(k.y + k.height, `${title}: chip inside the card, bottom`).toBeLessThanOrEqual(c.y + c.height)
     await expectTooltip(chip, CHIP_HINT[level])
   }
+  // Mid is what a ticket gets when nobody chooses: its card says nothing.
+  await expect(cardOf(page, 'Chip mid card')).toBeVisible()
+  await expect(cardOf(page, 'Chip mid card').getByText('Mid', { exact: true })).toHaveCount(0)
   // Max reads as the top level: its chip is drawn differently from high's, and says what it is for.
   const maxChip = cardOf(page, 'Chip max card').getByText('Max', { exact: true })
   const highChip = cardOf(page, 'Chip busy card with every badge and tag').getByText('High', { exact: true })

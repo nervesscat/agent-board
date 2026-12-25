@@ -2191,8 +2191,6 @@
     "noneMatch": "Tidak ada tiket yang cocok dengan filter.",
     "empty": "Belum ada tiket. Tulis yang ingin dikerjakan dengan “{{button}}”, lalu agen bisa mengambilnya.",
     "nothingArchived": "Tidak ada yang diarsipkan.",
-    "archived": "diarsipkan {{when}}",
-    "archivedBy": "diarsipkan {{when}} oleh <actor/>",
     "restore": "Pulihkan"
   },
   "ticketList": {
