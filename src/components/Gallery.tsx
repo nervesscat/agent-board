@@ -212,7 +212,7 @@ export function Gallery() {
                 {item.notes && item.notes.length > 0 && (
                   <ol
                     aria-label={t('files.viewer.notes')}
-                    className="max-h-[30%] shrink-0 space-y-1.5 overflow-auto px-4 pb-4 text-sm wrap-anywhere text-white/90 sm:px-16 lg:max-h-none lg:w-64 lg:pr-4 lg:pl-0"
+                    className="max-h-[30%] shrink-0 space-y-1.5 overflow-auto px-4 pb-4 text-sm wrap-anywhere text-white/90 sm:px-16 lg:max-h-none lg:w-64 lg:px-4"
                   >
                     {item.notes.map((note, i) => (
                       <li key={i} className="pl-4 -indent-4">
