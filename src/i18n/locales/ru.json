@@ -2797,19 +2797,14 @@
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "Открыть на GitHub",
-    "option_one": "{{count}} вариант",
-    "option_other": "{{count}} варианта",
     "previewOf": "Превью {{workspace}}",
     "preview": "Превью",
     "needsYou": {
       "title": "Ждёт вас",
       "empty": "Вас никто не ждёт.",
       "decide": "Решите: {{question}}",
-      "asked": "{{options}} · спросил {{author}} {{ago}}",
-      "waitingOnYou": "Ждёт вас {{since}} · {{agent}}",
       "reviewPr": "Ревью PR #{{number}} {{title}}",
-      "prBy": "от {{author}} · обновлён {{ago}}",
-      "newReplies": "{{count}} новых · ",
+      "newReplies": "{{count}} новых",
       "blocked": "заблокирован",
       "instructionsChanged": "Инструкции проекта изменены",
       "changedBy": "<actor/>",
@@ -2822,7 +2817,6 @@
       "workflowRevertBlockedTip": "Рабочий процесс изменили снова: сначала отмените более позднее изменение",
       "workflowReviewed": "Изменение процесса отмечено как просмотренное",
       "workflowReverted": "Изменение рабочего процесса отменено",
-      "last": "последний",
       "waitingDays_one": "ждёт {{count}} день",
       "waitingDays_few": "ждёт {{count}} дня",
       "waitingDays_many": "ждёт {{count}} дней",
@@ -2856,9 +2850,7 @@
       "emptyShown": "Нет заблокированного и ждущего ревью с прошлых дней.",
       "days_few": "{{count}} дня в работе",
       "days_many": "{{count}} дней в работе"
-    },
-    "option_few": "{{count}} варианта",
-    "option_many": "{{count}} вариантов"
+    }
   },
   "notifications": {
     "title": "Уведомления",

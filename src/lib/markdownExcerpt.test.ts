@@ -10,7 +10,7 @@ vi.mock('react-i18next', async (importOriginal) => {
 })
 
 import { Markdown } from '#/components/Markdown'
-import { excerptMarkdown, inlineExcerpt, markdownWindow } from './markdownExcerpt'
+import { excerptMarkdown, inlineExcerpt, markdownWindow, pastHeadings } from './markdownExcerpt'
 import { plainText } from './markdownPlain'
 
 describe('excerptMarkdown', () => {
@@ -111,6 +111,25 @@ describe('excerptMarkdown', () => {
     expect(plain.length).toBeLessThanOrEqual(120)
     expect(plain).not.toMatch(/[\uD800-\uDFFF]/)
     expect(plain).toBe(`${'a'.repeat(118)}…`)
+  })
+})
+
+describe('pastHeadings', () => {
+  it('starts a post at what it says, past its headings and a bold label', () => {
+    expect(pastHeadings('## What it does\n\nThe page lists the stores.')).toBe('The page lists the stores.')
+    expect(pastHeadings('**What it does**\nThe page lists the stores.\n\n**Try it**\nOpen it.')).toBe(
+      'The page lists the stores.\n\n**Try it**\nOpen it.',
+    )
+    expect(pastHeadings('**What it does.** The page lists the stores.')).toBe('The page lists the stores.')
+    expect(pastHeadings('**What it does**: The page lists the stores.')).toBe('The page lists the stores.')
+  })
+
+  it('keeps bold words that are part of the sentence, and a post that is only a heading', () => {
+    expect(pastHeadings('**Adding** the paged endpoint')).toBe('**Adding** the paged endpoint')
+    expect(pastHeadings('**Four stores.**')).toBe('**Four stores.**')
+    expect(pastHeadings('**Where it stands:** two lanes left.')).toBe('**Where it stands:** two lanes left.')
+    expect(pastHeadings('## Round 1: SHIP')).toBe('## Round 1: SHIP')
+    expect(pastHeadings('')).toBe('')
   })
 })
 

@@ -2587,18 +2587,14 @@
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "GitHubで開く",
-    "option_other": "{{count}}個の選択肢",
     "previewOf": "{{workspace}} のプレビュー",
     "preview": "プレビュー",
     "needsYou": {
       "title": "要対応",
       "empty": "対応待ちのものはありません。",
       "decide": "判断: {{question}}",
-      "asked": "{{options}} · {{author}} が{{ago}}に質問",
-      "waitingOnYou": "{{since}}から対応待ち · {{agent}}",
       "reviewPr": "PR #{{number}} {{title}} をレビュー",
-      "prBy": "{{author}} · {{ago}}に更新",
-      "newReplies": "新着 {{count}}件 · ",
+      "newReplies": "新着 {{count}}件",
       "blocked": "ブロック",
       "instructionsChanged": "プロジェクトの指示が変更されました",
       "changedBy": "<actor/> による",
@@ -2611,7 +2607,6 @@
       "workflowRevertBlockedTip": "その後ワークフローが再び変更されました。先に後の変更を元に戻してください",
       "workflowReviewed": "ワークフローの変更を確認済みにしました",
       "workflowReverted": "ワークフローの変更を元に戻しました",
-      "last": "最終",
       "waitingDays_other": "{{count}}日間待機中"
     },
     "lost": {

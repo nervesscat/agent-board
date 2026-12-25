@@ -11,7 +11,7 @@ import { activityOf, STALE_MS } from '#/lib/workTimeline'
 import { dayBounds } from './activity'
 import { listActors } from './actors'
 import { today } from './daily'
-import { inlineExcerpt } from '#/lib/markdownExcerpt'
+import { inlineExcerpt, pastHeadings } from '#/lib/markdownExcerpt'
 import { gist, listHumanThreads, listTickets } from './features'
 import { pendingInstructionChanges } from './instructionsHistory'
 import { pendingWorkflowChanges } from './workflowHistory'
@@ -733,17 +733,12 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   return summary
 }
 
-/** A line that is a heading alone ("## What it does", "**What it does**"): it names what follows it. */
-const HEADING_LINE = /^(#{1,6}\s.*|\*\*[^*]+\*\*:?|__[^_]+__:?)$/
-
 /** The first line of a post that says something: past its opening headings, or the heading when there is no more. */
-function firstLine(body: string): string | null {
-  const lines = body
+const firstLine = (body: string): string | null =>
+  pastHeadings(body)
     .split('\n')
     .map((line) => line.trim())
-    .filter(Boolean)
-  return lines.find((line) => !HEADING_LINE.test(line)) ?? lines[0] ?? null
-}
+    .find(Boolean) ?? null
 
 /** Markdown as one inline flow, its formatting kept, cut to `max` visible characters. */
 export function excerpt(body: string, max = 200) {

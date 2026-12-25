@@ -16,7 +16,7 @@ import { columnOrder, isClosed, placeInColumn, stageColumn } from '#/lib/stages'
 import { nextTask, treeTasks } from '#/lib/tasks'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
 import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
-import { excerptMarkdown, markdownWindow } from '#/lib/markdownExcerpt'
+import { excerptMarkdown, markdownWindow, pastHeadings } from '#/lib/markdownExcerpt'
 import { logActivity } from './activity'
 import { reconcileTicket } from './autoPhases'
 import { isHumanName, lastHuman, listActors } from './actors'
@@ -2759,7 +2759,7 @@ function openThreads(
         id: last.id,
         author: last.author,
         get text() {
-          return gist(last.body)
+          return gist(opts.discussion ? pastHeadings(last.body) : last.body)
         },
         createdAt: last.createdAt,
       },

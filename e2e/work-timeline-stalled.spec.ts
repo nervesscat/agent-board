@@ -74,7 +74,7 @@ test('a stalled ticket shows on its card, in the list and in Needs you, linking 
   })
   await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
   await expectTooltip(row.getByTestId('work-line'), /nothing open since the build ended/)
-  await expect(row).toContainText(/last\s*claude/)
+  await expect(row).toContainText('claude')
   await expect(needsYou.getByRole('link', { name: /No word \d+m: .*All quiet/ })).toHaveCount(0)
   await link.click()
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}$`))
@@ -98,7 +98,7 @@ test('a stalled row names who recorded the last event: a claimed name gets no ba
     has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Claimed heartbeat`) }),
   })
   await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-  await expect(row).toContainText(new RegExp(`\\d+m: .*last ${HUMAN}\\s*by\\s*claude\\s*Agent`))
+  await expect(row).toContainText(new RegExp(`\\d+m: .*${HUMAN}\\s*by\\s*claude\\s*Agent`))
   await expect(row.getByTestId('claimed-name')).toHaveText(HUMAN)
   await expect(row.locator('[data-role="human"]')).toHaveCount(0)
   await expect(row.getByTestId('event-by').locator('[data-role="worker"]')).not.toHaveCount(0)
@@ -155,7 +155,7 @@ test("a stalled row names a worker's event under the name 'board' as a claim, wi
       has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Board-named heartbeat`) }),
     })
   await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-  await expect(row).toContainText(/\d+m: .*last board\s*by\s*claude\s*Agent/)
+  await expect(row).toContainText(/\d+m: .*board\s*by\s*claude\s*Agent/)
   await expect(row.getByTestId('claimed-name')).toHaveText('board')
   await expect(row.getByTestId('last-assignee')).toHaveCount(0)
   await expect(row.locator('[data-role="board"]')).toHaveCount(0)
@@ -188,7 +188,7 @@ test('a stalled row with no agent heard from names the assignee as plain text, w
         has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Assigned, silent`) }),
       })
     await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-    await expect(row).toContainText(new RegExp(`\\d+m: .*last ${name}$`))
+    await expect(row).toContainText(new RegExp(`\\d+m: .*${name}$`))
     await expect(row.getByTestId('last-assignee')).toHaveText(name)
     await expect(row.locator('[data-role]')).toHaveCount(0)
     await expect(row.getByTestId('event-by')).toHaveCount(0)

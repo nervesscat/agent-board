@@ -2587,18 +2587,14 @@
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "Mở trên GitHub",
-    "option_other": "{{count}} lựa chọn",
     "previewOf": "Preview của {{workspace}}",
     "preview": "Preview",
     "needsYou": {
       "title": "Cần bạn",
       "empty": "Không có gì chờ bạn.",
       "decide": "Quyết định: {{question}}",
-      "asked": "{{options}} · hỏi bởi {{author}} {{ago}}",
-      "waitingOnYou": "Chờ bạn {{since}} · {{agent}}",
       "reviewPr": "Review PR #{{number}} {{title}}",
-      "prBy": "bởi {{author}} · cập nhật {{ago}}",
-      "newReplies": "{{count}} mới · ",
+      "newReplies": "{{count}} mới",
       "blocked": "bị chặn",
       "instructionsChanged": "Hướng dẫn của dự án đã đổi",
       "changedBy": "bởi <actor/>",
@@ -2611,7 +2607,6 @@
       "workflowRevertBlockedTip": "Quy trình đã thay đổi lại: hoàn tác thay đổi sau đó trước",
       "workflowReviewed": "Đã đánh dấu thay đổi quy trình là đã xem",
       "workflowReverted": "Đã hoàn tác thay đổi quy trình",
-      "last": "cuối",
       "waitingDays_other": "chờ {{count}} ngày"
     },
     "lost": {

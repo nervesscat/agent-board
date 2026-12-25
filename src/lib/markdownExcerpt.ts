@@ -672,6 +672,25 @@ function candidates(root: Node): Node[] {
   return out
 }
 
+/** A line that is a heading alone ("## What it does", "**What it does**"): it names what follows it. */
+const HEADING_LINE = /^(#{1,6}\s.*|\*\*[^*]+\*\*:?|__[^_]+__:?)$/
+/**
+ * A short label that opens a line, in bold, closed like one and followed by a sentence of its own: "**What it does.** The
+ * page…". Bold words that the sentence goes on from are part of it.
+ */
+const OPENING_LABEL =
+  /^(?:\*\*[^*\n]{1,40}[.:]\*\*|__[^_\n]{1,40}[.:]__|(?:\*\*[^*\n]{1,40}\*\*|__[^_\n]{1,40}__):)\s+(?=[^\s\p{Ll}])/u
+
+/**
+ * A post past the headings it opens with, so that a one-line preview shows what it says and not what it calls it.
+ * As it is when nothing follows them.
+ */
+export function pastHeadings(md: string): string {
+  const lines = md.split('\n')
+  const at = lines.findIndex((line) => line.trim() && !HEADING_LINE.test(line.trim()))
+  return at < 0 ? md : lines.slice(at).join('\n').trimStart().replace(OPENING_LABEL, '')
+}
+
 const BARE_LABEL = /^[^.!?]{0,40}:$/
 
 /**

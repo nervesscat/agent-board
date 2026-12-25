@@ -1,7 +1,7 @@
 import type { Project } from '#/lib/api'
 import type { Page } from '@playwright/test'
 
-import { expect, ok, section, test } from './fixtures'
+import { expect, expectTooltip, ok, section, test } from './fixtures'
 import { age } from './workTimeline'
 
 /**
@@ -54,7 +54,8 @@ test('a review ticket waiting 4 days is listed in Needs you with its link, its w
   await page.goto(`/projects/${project.id}`)
   const row = entry(page, waited)
   await expect(row).toBeVisible()
-  await expect(needsYou(page)).toContainText('waiting 4 days')
+  await expect(needsYou(page).getByTestId('waited')).toHaveText('4d')
+  await expectTooltip(needsYou(page).getByTestId('waited'), 'waiting 4 days')
   await expect(needsYou(page)).toContainText('Fix the importer retry')
   // The summary the agent wrote is also a post the human has not answered: it is in the ticket's one row, with who
   // wrote it, and opening the ticket files both away.
@@ -79,7 +80,7 @@ test('the human sets the days on the settings page, and the Overview lists work 
   age(review.id, 2 * DAY_MINUTES + 720)
   await page.goto(`/projects/${project.id}`)
   await expect(entry(page, review)).toBeVisible()
-  await expect(needsYou(page)).not.toContainText('waiting 2 days')
+  await expect(needsYou(page).getByTestId('waited')).toHaveCount(0)
 
   await page.goto(`/projects/${project.id}/settings`)
   const days = settings(page).getByLabel('Listed after (days)', { exact: true })
@@ -92,7 +93,7 @@ test('the human sets the days on the settings page, and the Overview lists work 
   expect((await ok<Project>(agent.get(`/api/projects/${project.id}`))).waitingLongDays).toBe(2)
 
   await page.goto(`/projects/${project.id}`)
-  await expect(needsYou(page)).toContainText('waiting 2 days')
+  await expect(needsYou(page).getByTestId('waited')).toHaveText('2d')
   await expect(entry(page, review)).toBeVisible()
 })
 
@@ -147,7 +148,7 @@ test("a ticket listed for its lane's wait names the lane, whose stage and wait i
     .getByRole('listitem')
     .filter({ has: page.getByRole('link', { name: `#${parent.id} Keep the cart` }) })
   // The ticket itself is in progress: the row says whose stage and wait these are, and leads there too.
-  await expect(row).toContainText(/its lane Merge the two carts\s*To do\s*waiting 4 days/)
+  await expect(row).toContainText(/its lane Merge the two carts\s*To do\s*4d/)
   await expect(row.getByRole('link', { name: 'Merge the two carts' })).toHaveAttribute(
     'href',
     `/projects/${project.id}/features/${lane.id}`,

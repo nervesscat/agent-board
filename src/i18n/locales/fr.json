@@ -2657,18 +2657,13 @@
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "Ouvrir sur GitHub",
-    "option_one": "{{count}} option",
-    "option_other": "{{count}} options",
     "previewOf": "Preview de {{workspace}}",
     "preview": "Preview",
     "needsYou": {
       "title": "À traiter",
       "empty": "Rien ne vous attend.",
       "decide": "Décider : {{question}}",
-      "asked": "{{options}} · demandé par {{author}} {{ago}}",
-      "waitingOnYou": "Vous attend {{since}} · {{agent}}",
       "reviewPr": "Revoir la PR #{{number}} {{title}}",
-      "prBy": "par {{author}} · mise à jour {{ago}}",
       "blocked": "bloqué",
       "instructionsChanged": "Instructions du projet modifiées",
       "changedBy": "par <actor/>",
@@ -2681,11 +2676,10 @@
       "workflowRevertBlockedTip": "Le flux de travail a encore changé : annulez d'abord le changement suivant",
       "workflowReviewed": "Modification du flux marquée comme relue",
       "workflowReverted": "Modification du flux de travail annulée",
-      "last": "dernière",
       "waitingDays_one": "en attente depuis {{count}} jour",
       "waitingDays_other": "en attente depuis {{count}} jours",
-      "newReplies_one": "{{count}} nouvelle · ",
-      "newReplies_other": "{{count}} nouvelles · "
+      "newReplies_one": "{{count}} nouvelle",
+      "newReplies_other": "{{count}} nouvelles"
     },
     "lost": {
       "title": "Contact perdu",

@@ -2587,18 +2587,14 @@
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "Buka di GitHub",
-    "option_other": "{{count}} opsi",
     "previewOf": "Preview {{workspace}}",
     "preview": "Preview",
     "needsYou": {
       "title": "Perlu Anda",
       "empty": "Tidak ada yang menunggu Anda.",
       "decide": "Putuskan: {{question}}",
-      "asked": "{{options}} · ditanyakan oleh {{author}} {{ago}}",
-      "waitingOnYou": "Menunggu Anda {{since}} · {{agent}}",
       "reviewPr": "Tinjau PR #{{number}} {{title}}",
-      "prBy": "oleh {{author}} · diperbarui {{ago}}",
-      "newReplies": "{{count}} baru · ",
+      "newReplies": "{{count}} baru",
       "blocked": "terblokir",
       "instructionsChanged": "Instruksi proyek berubah",
       "changedBy": "oleh <actor/>",
@@ -2611,7 +2607,6 @@
       "workflowRevertBlockedTip": "Alur kerja berubah lagi: batalkan perubahan yang lebih baru dulu",
       "workflowReviewed": "Perubahan alur kerja ditandai sudah ditinjau",
       "workflowReverted": "Perubahan alur kerja dibatalkan",
-      "last": "terakhir",
       "waitingDays_other": "menunggu {{count}} hari"
     },
     "lost": {

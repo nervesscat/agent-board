@@ -2797,19 +2797,14 @@
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "Otwórz na GitHubie",
-    "option_one": "{{count}} opcja",
-    "option_other": "{{count}} opcji",
     "previewOf": "Podgląd: {{workspace}}",
     "preview": "Podgląd",
     "needsYou": {
       "title": "Czeka na ciebie",
       "empty": "Nic na ciebie nie czeka.",
       "decide": "Zdecyduj: {{question}}",
-      "asked": "{{options}} · pyta {{author}} {{ago}}",
-      "waitingOnYou": "Czeka na ciebie {{since}} · {{agent}}",
       "reviewPr": "Zrecenzuj PR #{{number}} {{title}}",
-      "prBy": "od {{author}} · zaktualizowano {{ago}}",
-      "newReplies": "nowe: {{count}} · ",
+      "newReplies": "nowe: {{count}}",
       "blocked": "zablokowane",
       "instructionsChanged": "Zmieniono instrukcje projektu",
       "changedBy": "przez <actor/>",
@@ -2822,7 +2817,6 @@
       "workflowRevertBlockedTip": "Przepływ pracy zmieniono ponownie: najpierw cofnij późniejszą zmianę",
       "workflowReviewed": "Zmiana przepływu oznaczona jako przejrzana",
       "workflowReverted": "Zmiana przepływu pracy cofnięta",
-      "last": "ostatnia",
       "waitingDays_one": "czeka {{count}} dzień",
       "waitingDays_few": "czeka {{count}} dni",
       "waitingDays_many": "czeka {{count}} dni",
@@ -2856,9 +2850,7 @@
       "emptyShown": "Nic zablokowanego ani w recenzji sprzed dzisiaj.",
       "days_few": "{{count}} dni w toku",
       "days_many": "{{count}} dni w toku"
-    },
-    "option_few": "{{count}} opcje",
-    "option_many": "{{count}} opcji"
+    }
   },
   "notifications": {
     "title": "Powiadomienia",

@@ -2587,18 +2587,14 @@
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
     "openOnGithub": "在 GitHub 上打开",
-    "option_other": "{{count}}个选项",
     "previewOf": "{{workspace}} 的 preview",
     "preview": "Preview",
     "needsYou": {
       "title": "待你处理",
       "empty": "没有等你处理的事项。",
       "decide": "决定：{{question}}",
-      "asked": "{{options}} · {{ago}}由 {{author}} 提出",
-      "waitingOnYou": "等你{{since}} · {{agent}}",
       "reviewPr": "评审 PR #{{number}} {{title}}",
-      "prBy": "由 {{author}} · 更新于{{ago}}",
-      "newReplies": "{{count}}条新消息 · ",
+      "newReplies": "{{count}}条新消息",
       "blocked": "已阻塞",
       "instructionsChanged": "项目说明已更改",
       "changedBy": "由 <actor/>",
@@ -2611,7 +2607,6 @@
       "workflowRevertBlockedTip": "工作流之后又有更改：请先撤销之后的更改",
       "workflowReviewed": "工作流更改已标记为已审阅",
       "workflowReverted": "工作流更改已撤销",
-      "last": "最后",
       "waitingDays_other": "等待 {{count}} 天"
     },
     "lost": {

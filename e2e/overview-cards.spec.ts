@@ -144,7 +144,7 @@ test('a stalled ticket says why and since when, in the same words on Needs you, 
   await expect(rowLine).toHaveAttribute('data-state', 'no-word')
   await expect(rowLine).toHaveAccessibleName(/No word \d+m/)
   await expectTooltip(rowLine, /nothing open since the build ended \((\w+ \d+, )?\d{1,2}:\d{2}\s*[AP]M\)/)
-  await expect(row).toContainText(/last\s*claude/)
+  await expect(row).toContainText('claude')
   await expect(row).not.toContainText('silent')
   // A review ticket's row carries its turn, counted from the stage it entered.
   const turnRow = needsYou
@@ -232,10 +232,11 @@ test('Needs you lists a ticket whose agent is waiting on the human, and links to
 
   await page.goto(`/projects/${project.id}`)
   const needsYou = section(page, 'Needs you')
-  const link = needsYou.getByRole('link', { name: /Waiting on you since/ })
-  await expect(link).toContainText(/Waiting on you since \d{1,2}:\d{2}\s*[AP]M/)
-  await expect(link).toContainText('claude: needs the copy approved')
-  await expect(needsYou).toContainText(`#${t.id} Approve the copy`)
+  // What the agent waits for is the row; who waits and since when is behind the time.
+  const link = needsYou.getByRole('link', { name: 'needs the copy approved' })
+  const row = needsYou.getByRole('listitem').filter({ has: link })
+  await expect(row).toContainText(`#${t.id} Approve the copy`)
+  await expectTooltip(row.getByText(/^(just now|\d+ min ago)$/), /^By claude, .+[AP]M$/)
   await expect(link).toHaveAttribute('href', new RegExp(`/projects/${project.id}/features/${t.id}`))
   await link.click()
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}`))

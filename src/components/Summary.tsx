@@ -51,11 +51,10 @@ import {
 import { currentLocale, shared } from '#/i18n'
 import { ago, clock, stamp } from '#/lib/format'
 import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
-import { escapeMarkdown } from '#/lib/markdownPlain'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
-import { onServerClock, workDuration } from '#/lib/workStatus'
+import { onServerClock, workDuration, workStateName } from '#/lib/workStatus'
 import type { Stalled } from '#/lib/workTimeline'
 
 /**
@@ -264,6 +263,16 @@ function Section({
   )
 }
 
+/** How long ago, short; the moment, and who when the row does not name them, in its tooltip. */
+function When({ at, by = '' }: { at: string; by?: string }) {
+  const { t: tr } = useTranslation()
+  return (
+    <Tip content={by ? tr('ticketPage.summaryBy', { name: by, when: stamp(at) }) : stamp(at)}>
+      <span className="shrink-0">{ago(at)}</span>
+    </Tip>
+  )
+}
+
 const Quiet = ({ children }: { children: ReactNode }) => (
   <p className="text-sm text-muted-foreground">{children}</p>
 )
@@ -454,13 +463,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   <span className="truncate">
                     {d.prTicket ? d.ticketTitle : `#${d.ticketId} ${d.ticketTitle}`}
                   </span>
-                  <span>
-                    {tr('overview.needsYou.asked', {
-                      options: tr('overview.option', { count: d.options }),
-                      author: d.author,
-                      ago: ago(d.createdAt),
-                    })}
-                  </span>
+                  <When at={d.createdAt} by={d.author} />
                 </>
               }
             />
@@ -477,10 +480,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   onClick={() => dismiss(needKeys.humanWait(w))}
                 >
                   <Markdown inline links="text">
-                    {tr('overview.needsYou.waitingOnYou', {
-                      since: since(w.since),
-                      agent: escapeMarkdown(w.agent),
-                    }) + (w.note ? `: ${w.note}` : '')}
+                    {w.note || workStateName('waiting', tr)}
                   </Markdown>
                 </Link>
               }
@@ -490,6 +490,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     #{w.ticketId} {w.ticketTitle}
                   </span>
                   {w.parent && <span className="truncate">{tr('overview.laneOf', { id: w.parent.id })}</span>}
+                  <When at={w.since} by={w.agent} />
                 </>
               }
             />
@@ -513,7 +514,8 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                 <>
                   {pr.repo && <span className="rounded bg-muted px-1">{pr.repo}</span>}
                   {pr.isDraft && <span>{tr('overview.draft')}</span>}
-                  <span>{tr('overview.needsYou.prBy', { author: pr.author, ago: ago(pr.updatedAt) })}</span>
+                  <span>{pr.author}</span>
+                  <When at={pr.updatedAt} />
                 </>
               }
               side={
@@ -552,8 +554,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   {t.lane && <ItsLane pid={pid} lane={t.lane} />}
                   <StageBadge p={p} status={t.status} />
                   {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
-                  {t.assignee && <Who p={p} name={t.assignee} />}
-                  {t.prNumber && <span>{tr('overview.pr', { number: t.prNumber })}</span>}
+                  {/* The row's own eye is the state's icon: here only how long it waits. */}
                   <WorkLine
                     timeline={{
                       ...timelineFromActivity(null, null),
@@ -561,9 +562,10 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                       waitingOnHuman: t.waitingOnHuman,
                     }}
                     now={now}
+                    variant="words"
                     told
                   />
-                  {carried.has(t.id) && <NewestPost th={carried.get(t.id)!} />}
+                  {carried.has(t.id) && <NewestPost th={carried.get(t.id)!} timed={false} />}
                 </>
               }
             />
@@ -667,11 +669,6 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
               meta={
                 <>
-                  {c.excerpt && (
-                    <span className="min-w-0 break-words">
-                      <Markdown inline>{c.excerpt}</Markdown>
-                    </span>
-                  )}
                   <span className="shrink-0">{ago(c.createdAt)}</span>
                   <span className="flex shrink-0 gap-1.5">
                     <Button
@@ -792,13 +789,11 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                 }
                 meta={
                   <>
-                    <StageBadge p={p} status={s.status} />
                     {s.parent && (
                       <span className="truncate">{tr('overview.laneOf', { id: s.parent.id })}</span>
                     )}
                     {s.lastAgent && (
                       <span className="min-w-0 wrap-anywhere">
-                        {tr('overview.needsYou.last')}{' '}
                         {s.lastFrom === 'assignee' ? (
                           // No event named anyone: the assignee, which nobody signed in recorded, so no badge.
                           <span data-testid="last-assignee" className="font-medium">
@@ -832,12 +827,17 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   {w.lane && <ItsLane pid={pid} lane={w.lane} />}
                   <StageBadge p={p} status={w.status} />
                   {w.parent && <span className="truncate">{tr('overview.laneOf', { id: w.parent.id })}</span>}
-                  {w.assignee && <Who p={p} name={w.assignee} />}
-                  <span>
-                    {tr('overview.needsYou.waitingDays', { count: Math.floor(w.waitedMs / WAITING_DAY_MS) })}
-                  </span>
+                  <Tip
+                    content={tr('overview.needsYou.waitingDays', {
+                      count: Math.floor(w.waitedMs / WAITING_DAY_MS),
+                    })}
+                  >
+                    <span data-testid="waited" className="tabular-nums">
+                      {workDuration(w.waitedMs, tr)}
+                    </span>
+                  </Tip>
                   {carried.has(w.ticketId) ? (
-                    <NewestPost th={carried.get(w.ticketId)!} />
+                    <NewestPost th={carried.get(w.ticketId)!} timed={false} />
                   ) : (
                     w.lastSummary && (
                       <span className="min-w-0 break-words">
@@ -855,18 +855,24 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
   )
 }
 
-/** The newest word waiting on the human: who wrote it, how it starts, how many are new and when. */
-function NewestPost({ th }: { th: ProjectSummary['needsYou']['threads'][number] }) {
+/** The newest word waiting on the human: who wrote it, how it starts, how many are new, and when unless the row says so. */
+function NewestPost({
+  th,
+  timed = true,
+}: {
+  th: ProjectSummary['needsYou']['threads'][number]
+  timed?: boolean
+}) {
   const { t: tr } = useTranslation()
   return (
     <>
       <span className="min-w-0 break-words">
         {th.last.author}: <Markdown inline>{th.last.text}</Markdown>
       </span>
-      <span className="shrink-0">
-        {th.waiting > 1 ? tr('overview.needsYou.newReplies', { count: th.waiting }) : ''}
-        {ago(th.last.createdAt)}
-      </span>
+      {th.waiting > 1 && (
+        <span className="shrink-0">{tr('overview.needsYou.newReplies', { count: th.waiting })}</span>
+      )}
+      {timed && <When at={th.last.createdAt} />}
     </>
   )
 }
