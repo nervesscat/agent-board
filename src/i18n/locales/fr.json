@@ -156,7 +156,7 @@
       "offText": "Ajoutez ceci à <code>{{source}}</code> (dans son bloc <code>experimental</code> s’il en a un), puis redémarrez OpenCode.",
       "copySnippet": "Copier l’extrait",
       "deprecated": "Le <code>subagent_depth</code> de premier niveau dans <code>{{source}}</code> n’est plus lu par OpenCode ; seul <code>experimental.subagent_depth</code> compte.",
-      "autoText": "Les sous-agents ne peuvent pas lancer de sous-agents. Le tableau l'active dans la configuration globale d'OpenCode, en gardant le reste du fichier. Ouvrez ensuite une nouvelle session OpenCode.",
+      "autoText": "Le tableau l'active dans la configuration globale d'OpenCode, en gardant le reste du fichier. Ouvrez ensuite une nouvelle session OpenCode.",
       "turnOn": "Activer"
     },
     "generate": {

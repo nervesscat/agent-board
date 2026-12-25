@@ -156,7 +156,7 @@
       "offText": "Add this to <code>{{source}}</code> (inside its <code>experimental</code> block if it has one), then restart OpenCode.",
       "copySnippet": "Copy snippet",
       "deprecated": "The top-level <code>subagent_depth</code> in <code>{{source}}</code> is no longer read by OpenCode; only <code>experimental.subagent_depth</code> counts.",
-      "autoText": "Subagents cannot launch subagents. The board turns this on in OpenCode's global config, keeping the rest of that file. Then start a new OpenCode session.",
+      "autoText": "The board turns this on in OpenCode's global config, keeping the rest of that file. Then start a new OpenCode session.",
       "turnOn": "Turn on"
     },
     "generate": {

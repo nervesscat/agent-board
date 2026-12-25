@@ -156,7 +156,7 @@
       "offText": "Bunu <code>{{source}}</code> dosyasına ekle (varsa <code>experimental</code> bloğunun içine), sonra OpenCode'u yeniden başlat.",
       "copySnippet": "Parçayı kopyala",
       "deprecated": "<code>{{source}}</code> içindeki üst düzey <code>subagent_depth</code> artık OpenCode tarafından okunmuyor; yalnızca <code>experimental.subagent_depth</code> geçerli.",
-      "autoText": "Alt ajanlar başka alt ajanları başlatamaz. Pano bunu OpenCode'un genel yapılandırmasında açar, dosyanın geri kalanını olduğu gibi bırakır. Sonra yeni bir OpenCode oturumu başlatın.",
+      "autoText": "Pano bunu OpenCode'un genel yapılandırmasında açar, dosyanın geri kalanını olduğu gibi bırakır. Sonra yeni bir OpenCode oturumu başlatın.",
       "turnOn": "Aç"
     },
     "generate": {

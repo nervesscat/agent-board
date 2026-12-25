@@ -156,7 +156,7 @@
       "offText": "हे <code>{{source}}</code> मध्ये जोडा (त्यात <code>experimental</code> ब्लॉक असेल तर त्याच्या आत), मग OpenCode रीस्टार्ट करा.",
       "copySnippet": "स्निपेट कॉपी करा",
       "deprecated": "<code>{{source}}</code> मधील वरच्या स्तरावरचा <code>subagent_depth</code> आता OpenCode वाचत नाही; फक्त <code>experimental.subagent_depth</code> चालतो.",
-      "autoText": "सबएजंट इतर सबएजंट सुरू करू शकत नाहीत. बोर्ड हे OpenCode च्या जागतिक कॉन्फिगमध्ये चालू करतो, त्या फाइलमधील बाकी भाग तसाच ठेवून. मग OpenCode चे नवीन सत्र सुरू करा.",
+      "autoText": "बोर्ड हे OpenCode च्या जागतिक कॉन्फिगमध्ये चालू करतो, त्या फाइलमधील बाकी भाग तसाच ठेवून. मग OpenCode चे नवीन सत्र सुरू करा.",
       "turnOn": "चालू करा"
     },
     "generate": {

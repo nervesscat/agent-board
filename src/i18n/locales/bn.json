@@ -156,7 +156,7 @@
       "offText": "এটি <code>{{source}}</code>-এ যোগ করুন (তাতে <code>experimental</code> ব্লক থাকলে তার ভেতরে), তারপর OpenCode আবার চালু করুন।",
       "copySnippet": "স্নিপেট কপি",
       "deprecated": "<code>{{source}}</code>-এর শীর্ষ-স্তরের <code>subagent_depth</code> আর OpenCode পড়ে না; শুধু <code>experimental.subagent_depth</code> গণ্য হয়।",
-      "autoText": "সাবএজেন্ট অন্য সাবএজেন্ট চালু করতে পারে না। বোর্ড এটি OpenCode-এর গ্লোবাল কনফিগে চালু করে, ফাইলটির বাকি অংশ অপরিবর্তিত রেখে। তারপর OpenCode-এর একটি নতুন সেশন শুরু করুন।",
+      "autoText": "বোর্ড এটি OpenCode-এর গ্লোবাল কনফিগে চালু করে, ফাইলটির বাকি অংশ অপরিবর্তিত রেখে। তারপর OpenCode-এর একটি নতুন সেশন শুরু করুন।",
       "turnOn": "চালু করুন"
     },
     "generate": {

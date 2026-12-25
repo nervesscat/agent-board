@@ -164,7 +164,7 @@
       "offText": "Добавьте это в <code>{{source}}</code> (в блок <code>experimental</code>, если он там есть) и перезапустите OpenCode.",
       "copySnippet": "Копировать фрагмент",
       "deprecated": "OpenCode больше не читает <code>subagent_depth</code> верхнего уровня в <code>{{source}}</code>; учитывается только <code>experimental.subagent_depth</code>.",
-      "autoText": "Субагенты не могут запускать субагентов. Доска включает это в глобальной конфигурации OpenCode, сохраняя остальное содержимое файла. Затем начните новый сеанс OpenCode.",
+      "autoText": "Доска включает это в глобальной конфигурации OpenCode, сохраняя остальное содержимое файла. Затем начните новый сеанс OpenCode.",
       "turnOn": "Включить"
     },
     "generate": {

@@ -503,6 +503,14 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  /** The file it was read from. */
+  const readFrom = (
+    <Trans
+      i18nKey="connect.opencode.readFrom"
+      values={{ source: config.source }}
+      components={{ code: <code /> }}
+    />
+  )
   const again = (
     <Button
       type="button"
@@ -546,16 +554,7 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
           <p className="flex items-center gap-1.5 text-sm">
             <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
             <span>{t('connect.opencode.on', { depth: config.depth })}</span>
-            <InfoTip
-              label={t('infoTip.about', { name: t('connect.opencode.section') })}
-              text={
-                <Trans
-                  i18nKey="connect.opencode.readFrom"
-                  values={{ source: config.source }}
-                  components={{ code: <code /> }}
-                />
-              }
-            />
+            <InfoTip label={t('infoTip.about', { name: t('connect.opencode.section') })} text={readFrom} />
           </p>
           {config.error && (
             <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{config.error}</p>
@@ -591,7 +590,11 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
                 </Button>
                 <InfoTip
                   label={t('infoTip.about', { name: t('connect.opencode.turnOn') })}
-                  text={t('connect.opencode.autoText')}
+                  text={
+                    <>
+                      {t('connect.opencode.autoText')} {readFrom}
+                    </>
+                  }
                 />
               </div>
               {reason && (
