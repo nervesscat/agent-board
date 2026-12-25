@@ -148,11 +148,10 @@ export function useReportEnabled(projectId: number) {
 }
 
 /**
- * The report's on/off switch in the Report card's header, with its state in a word beside it. While a
- * change of the project is on its way (its own, Turn on's, or one made before the page left and came
- * back) the switch already shows it and takes no other; a refused change goes back,
- * with why beside it and a Retry. `autoFocus` puts keyboard focus on it once (the Daily page's
- * `?focus=report`), then `onFocused` says so.
+ * The report's on/off switch in the Report card's header. While a change of the project is on its way
+ * (its own, Turn on's, or one made before the page left and came back) the switch already shows it and
+ * takes no other; a refused change goes back, with why beside it and a Retry. `autoFocus` puts keyboard
+ * focus on it once (the Daily page's `?focus=report`), then `onFocused` says so.
  */
 export function ReportSwitch({
   projectId,
@@ -192,8 +191,8 @@ export function ReportSwitch({
 
   return (
     <>
-      {/* The whole row is the tap target (44 px tall); the state word says what the switch shows. */}
-      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs has-data-disabled:cursor-progress">
+      {/* The label makes the tap target 44 px tall around the switch. */}
+      <label className="inline-flex min-h-11 cursor-pointer items-center has-data-disabled:cursor-progress">
         <Switch
           ref={ref}
           aria-label={t('reportSwitch.label')}
@@ -201,9 +200,6 @@ export function ReportSwitch({
           disabled={changing || saving}
           onCheckedChange={(on) => set(on)}
         />
-        <span className={checked ? 'font-medium' : 'text-muted-foreground'}>
-          {checked ? t('reportSwitch.on') : t('reportSwitch.off')}
-        </span>
       </label>
       {failed && (
         <p role="alert" className="flex basis-full flex-wrap items-center gap-x-2 text-xs text-destructive">

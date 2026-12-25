@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Markdown } from '#/components/Markdown'
 import { RichEditor } from '#/components/RichEditor'
+import { TitleTip } from '#/components/TitleTip'
 import { refreshReports } from '#/components/daily/refresh'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -45,11 +46,6 @@ function PromptSettings({ projectId, settings }: { projectId: number; settings: 
     <div role="group" aria-label={t('reportSettings.prompt')} className="space-y-2">
       <div className="flex items-center gap-2">
         <h3 className="text-sm font-medium">{t('reportSettings.prompt')}</h3>
-        <span className="text-xs text-muted-foreground">
-          {settings.format === 'file'
-            ? t('reportSettings.promptKindFile')
-            : t('reportSettings.promptKindText')}
-        </span>
         {!editing && (
           <Button
             type="button"
@@ -168,17 +164,11 @@ function PromptForm({
   )
 }
 
-/** The sections a template asks for, as a line under it. */
-function Sections({ template }: { template: string }) {
+/** Said under a template with no headings: a report made from it is not held to any. */
+function NoHeadings({ template }: { template: string }) {
   const { t } = useTranslation()
-  const headings = templateHeadings(template)
-  return (
-    <p className="text-xs wrap-anywhere text-muted-foreground">
-      {headings.length
-        ? t('reportSettings.sections', { headings: headings.map((h) => h.text).join(' · ') })
-        : t('reportSettings.noHeadings')}
-    </p>
-  )
+  if (templateHeadings(template).length) return null
+  return <p className="text-xs wrap-anywhere text-muted-foreground">{t('reportSettings.noHeadings')}</p>
 }
 
 /** The markdown skeleton a generated report must fill: its headings, in order, are the sections. */
@@ -200,7 +190,12 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
   return (
     <div role="group" aria-label={t('reportSettings.template')} className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-medium">{t('reportSettings.template')}</h3>
+        <TitleTip
+          as="h3"
+          title={t('reportSettings.template')}
+          about={t('reportSettings.templateAbout')}
+          className="text-sm font-medium"
+        />
         {settings.templateIsDefault && <Badge variant="secondary">{t('reportSettings.theDefault')}</Badge>}
         {draft === null && (
           <Button
@@ -219,7 +214,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
           <pre className="max-h-64 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap wrap-anywhere">
             {settings.template}
           </pre>
-          <Sections template={settings.template} />
+          <NoHeadings template={settings.template} />
         </>
       ) : (
         <form
@@ -240,7 +235,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
             spellCheck={false}
             className="min-h-40 font-mono text-xs md:text-xs"
           />
-          <Sections template={draft} />
+          <NoHeadings template={draft} />
           <div className="flex flex-wrap gap-2">
             {draft !== DEFAULT_REPORT_TEMPLATE && (
               <Button

@@ -28,7 +28,7 @@ test('sets the report prompt and a daily cadence, posts today’s report; an age
   const card = page.getByRole('region', { name: 'Report', exact: true })
   const settings = page.getByRole('region', { name: 'Report settings' })
   const calendar = page.getByRole('region', { name: 'Report calendar' })
-  await expect(card).toContainText('Reports are off for this project')
+  await expect(card.getByRole('switch', { name: 'Report' })).not.toBeChecked()
   await expect(calendar).toHaveCount(0)
 
   // The prompt, then the schedule, each saved on its own.
@@ -48,7 +48,6 @@ test('sets the report prompt and a daily cadence, posts today’s report; an age
   await expect(toggle).not.toBeChecked()
   await toggle.click()
   await expect(toggle).toBeChecked()
-  await expect(card).toContainText('daily by 11:59 PM, text')
   await expect(settings).toContainText('daily by 11:59 PM, text')
 
   // Today is the only period (none before the report was turned on), not due yet.
@@ -56,14 +55,16 @@ test('sets the report prompt and a daily cadence, posts today’s report; an age
     calendar.getByRole('button', { name: `${monthDay}: ${status}`, exact: true })
   await expect(calendar.getByRole('button', { name: /: (done|missing)$/ })).toHaveCount(0)
   await expect(day('upcoming')).toBeVisible()
-  await expect(card).toContainText(`No report for ${label} yet.`)
+  await expect(card).toContainText(label)
+  await expect(card).toContainText('due 11:59 PM')
 
   await card.getByRole('button', { name: 'post the report' }).click()
   await card.getByRole('textbox', { name: `Report for ${label}` }).fill('Shipped the parser. Next: tests.')
   await card.getByRole('button', { name: 'Post', exact: true }).click()
   await expect(day('done')).toBeVisible()
   await expect(card).toContainText('Shipped the parser. Next: tests.')
-  await expect(calendar).toContainText('1 done · 0 missing')
+  await expect(calendar.getByRole('listitem').filter({ hasText: 'done' })).toHaveText('done1')
+  await expect(calendar.getByRole('listitem').filter({ hasText: 'missing' })).toHaveText('missing0')
 
   // An agent switches the report to a file and posts a PDF it uploaded: a newer version of today's.
   await ok(agent.patch(`/api/projects/${project.id}/report-settings`, { data: { format: 'file' } }))
@@ -77,7 +78,7 @@ test('sets the report prompt and a daily cadence, posts today’s report; an age
   )
 
   await page.reload()
-  await expect(card).toContainText('daily by 11:59 PM, a file')
+  await expect(settings).toContainText('daily by 11:59 PM, a file')
   await expect(day('done')).toBeVisible()
   const thumb = card.getByRole('link', { name: /report\.pdf/ })
   // pdf.js read it: the thumbnail counts its pages.
@@ -168,19 +169,19 @@ test.describe('the Report switch', () => {
     const calendar = page.getByRole('region', { name: 'Report calendar' })
     const clock = page.getByRole('img', { name: /^Shift / })
     const toggle = card.getByRole('switch', { name: 'Report' })
-    // Seen without unfolding anything, its state in a word beside it.
+    // Seen without unfolding anything; when it is due is on the settings' line, right below.
     await expect(toggle).toBeVisible()
     await expect(toggle).toBeChecked()
-    await expect(card.getByText('On', { exact: true })).toBeVisible()
-    await expect(card).toContainText('daily by 11:59 PM, text')
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await expect(settings).toContainText('daily by 11:59 PM, text')
     await expect(calendar).toBeVisible()
     await expect(clock).toBeVisible()
 
     await toggle.click()
     await expect(toggle).not.toBeChecked()
-    await expect(card.getByText('Off', { exact: true })).toBeVisible()
-    await expect(card).toContainText('Reports are off for this project.')
-    await expect(card).not.toContainText('daily by 11:59 PM')
+    // Off is the switch alone.
+    await expect(card).toHaveText('Report')
+    await expect(settings).not.toContainText('daily by 11:59 PM')
     await expect(calendar).toHaveCount(0)
     await expect(clock).toHaveCount(0)
     expect(sent).toEqual([{ enabled: false }])
@@ -310,7 +311,7 @@ test.describe('the Report switch', () => {
     release()
     await expect(toggle).toBeEnabled()
     await expect(toggle).not.toBeChecked()
-    await expect(card).toContainText('Reports are off for this project.')
+    await expect(card.getByRole('button', { name: 'Generate with claude' })).toHaveCount(0)
     expect(patches).toBe(1)
     await page.unroute(url)
 
@@ -330,7 +331,7 @@ test.describe('the Report switch', () => {
     await expect(alert).toContainText('Could not turn the report on.')
     await expect(alert).toContainText('the database is busy')
     await expect(toggle).not.toBeChecked()
-    await expect(card).toContainText('Reports are off for this project.')
+    await expect(card.getByRole('button', { name: 'Generate with claude' })).toHaveCount(0)
     await alert.getByRole('button', { name: 'Retry' }).click()
     await expect(toggle).toBeChecked()
     await expect(alert).toHaveCount(0)
@@ -1081,20 +1082,22 @@ test.describe('the Report switch', () => {
     }
     const card = (page: Page) => page.getByRole('region', { name: 'Report', exact: true })
     const toggle = (page: Page) => card(page).getByRole('switch', { name: 'Report' })
+    /** When the report is due, on the settings' line. */
+    const schedule = (page: Page) => page.getByRole('region', { name: 'Report settings' })
 
     /** The other project's Daily page first, so it is known when the page comes back to it. */
     async function fromOther(page: Page, project: Project, other: Project) {
       await page.goto(`/projects/${other.id}/daily`)
-      await expect(card(page)).toContainText('daily by 11:58 PM')
+      await expect(schedule(page)).toContainText('daily by 11:58 PM')
       await page.getByRole('button', { name: 'Project', exact: true }).click()
       await page.getByRole('button', { name: new RegExp(`^${escapeRe(project.name)}`) }).click()
       await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
-      await expect(card(page)).toContainText('daily by 11:59 PM')
+      await expect(schedule(page)).toContainText('daily by 11:59 PM')
     }
     async function backToOther(page: Page, other: Project) {
       await page.goBack()
       await expect(page).toHaveURL(new RegExp(`/projects/${other.id}/daily$`))
-      await expect(card(page)).toContainText('daily by 11:58 PM')
+      await expect(schedule(page)).toContainText('daily by 11:58 PM')
     }
 
     test('a refused change and its Retry stay with their project', async ({ page, project, human }) => {
@@ -1191,7 +1194,7 @@ test.describe('the Report switch', () => {
             }),
       )
       await page.goto(`/projects/${other.id}/daily`)
-      await expect(card(page)).toContainText('daily by 11:58 PM')
+      await expect(schedule(page)).toContainText('daily by 11:58 PM')
       await toggle(page).click()
       const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
       await expect(toast).toBeVisible()
@@ -1259,7 +1262,7 @@ test.describe('the Report switch', () => {
       await backToOther(page, other)
       await page.goForward()
       await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
-      await expect(card(page)).toContainText('daily by 11:59 PM')
+      await expect(schedule(page)).toContainText('daily by 11:59 PM')
       await expect(toggle(page)).not.toBeChecked()
       await expect(toggle(page)).toBeDisabled()
       await toggle(page).click({ force: true })
@@ -1304,7 +1307,7 @@ test.describe('the Report switch', () => {
       // A change that lands names its project too: its toast outlives the page it was made on.
       await page.unroute(`**/api/projects/${project.id}/report-settings`)
       await page.goForward()
-      await expect(card(page)).toContainText('daily by 11:59 PM')
+      await expect(schedule(page)).toContainText('daily by 11:59 PM')
       await toggle(page).click()
       const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
       await expect(toast).toContainText(project.name)
@@ -1326,7 +1329,7 @@ test.describe('the Report switch', () => {
       await expect(question).toContainText('Not saved yet: Schedule.')
       await question.getByRole('button', { name: 'Discard' }).click()
       await expect(page).toHaveURL(new RegExp(`/projects/${other.id}/daily$`))
-      await expect(card(page)).toContainText('daily by 11:58 PM')
+      await expect(schedule(page)).toContainText('daily by 11:58 PM')
       if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click()
       await expect(settings.locator('#report-alert-minutes')).toHaveValue('30')
       await expect(

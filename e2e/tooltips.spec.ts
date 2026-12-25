@@ -522,11 +522,19 @@ test('a button disabled for a reason says why on hover, and stays disabled', asy
   human,
   project,
 }) => {
-  // Reports off: no report for claude to write.
+  // Reports that are files: claude writes none.
+  await ok(
+    human.patch(`/api/projects/${project.id}/report-settings`, {
+      data: { cadence: 'daily', format: 'file', workdays: [1, 2, 3, 4, 5, 6, 7] },
+    }),
+  )
   await page.goto(`/projects/${project.id}/daily`)
   const generate = page.getByRole('button', { name: 'Generate with claude' })
   await expect(generate).toBeDisabled()
-  await expectTooltip(generate.locator('..'), 'Reports are off: turn them on first')
+  await expectTooltip(
+    generate.locator('..'),
+    "This project's reports are files: claude only writes text reports",
+  )
   await expect(generate).toBeDisabled()
 
   // The gallery's zoom out, before any zoom.

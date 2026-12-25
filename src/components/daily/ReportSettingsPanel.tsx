@@ -47,7 +47,10 @@ export function ReportSettingsPanel({ projectId }: { projectId: number }) {
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
         )}
         <span className="text-sm font-medium">{t('reportSettings.title')}</span>
-        <span className="text-xs text-muted-foreground">{describeSchedule(settings, t)}</span>
+        {/* Off is what the report's switch says, right above. */}
+        {settings.enabled && (
+          <span className="text-xs text-muted-foreground">{describeSchedule(settings, t)}</span>
+        )}
       </button>
       {drawn && (
         <div hidden={!open} className="space-y-6 border-t p-4">

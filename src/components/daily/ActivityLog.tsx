@@ -12,6 +12,7 @@ import { SettingsChangeDiff } from '#/components/daily/SettingsChangeDiff'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '#/components/ui/accordion'
 import { Button } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
+import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, type DailyPayload } from '#/lib/api'
 import { clock, dayName } from '#/lib/format'
 import { remember } from '#/lib/remembered'
@@ -38,7 +39,7 @@ const kindCount = (kind: string, n: number, t: TFunction) =>
 type Line = DailyPayload['activity'][number]
 
 /**
- * What everyone did on the day, with how many actions of each kind and by whom on top, then hour by
+ * What everyone did on the day, with how many actions (of each kind on hover) and by whom on top, then hour by
  * hour: each hour closed until opened, on its own or all at once. This browser remembers which hours
  * of a day were open. On the all-projects page each line names its project.
  */
@@ -80,6 +81,7 @@ export function ActivityLog({
   for (const a of activity) kinds.set(a.kind, (kinds.get(a.kind) ?? 0) + 1)
   const actors = new Set(activity.map((a) => a.actor))
   const shown = open.filter((h) => hours.has(h))
+  const ofEachKind = [...kinds].map(([k, n]) => kindCount(k, n, t)).join('\n')
 
   return (
     <section
@@ -88,12 +90,14 @@ export function ActivityLog({
       aria-busy={stale || undefined}
     >
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span>{t('activityLog.actions', { count: activity.length })}</span>
-        {[...kinds].map(([k, n]) => (
-          <span key={k} className="rounded bg-muted px-1.5 py-0.5">
-            {kindCount(k, n, t)}
+        <Tip content={ofEachKind}>
+          <span
+            tabIndex={0}
+            className="rounded outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {t('activityLog.actions', { count: activity.length })}
           </span>
-        ))}
+        </Tip>
         <Popover>
           <PopoverTrigger
             render={
@@ -115,26 +119,16 @@ export function ActivityLog({
             </ul>
           </PopoverContent>
         </Popover>
-        <div className="ml-auto flex gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            disabled={shown.length === hours.size}
-            onClick={() => setOpen([...hours.keys()])}
-          >
-            {t('activityLog.openAll')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            disabled={!shown.length}
-            onClick={() => setOpen([])}
-          >
-            {t('activityLog.closeAll')}
-          </Button>
-        </div>
+        {/* One button: it opens what is still closed, then closes the lot. */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="ml-auto"
+          onClick={() => setOpen(shown.length < hours.size ? [...hours.keys()] : [])}
+        >
+          {shown.length < hours.size ? t('activityLog.openAll') : t('activityLog.closeAll')}
+        </Button>
       </div>
 
       <Accordion
@@ -147,11 +141,12 @@ export function ActivityLog({
           <AccordionItem key={hour} value={hour}>
             <AccordionTrigger>
               <span className="shrink-0 font-mono text-xs">{hourLabel(items[0]!.createdAt)}</span>
-              <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                {t('activityLog.actions', { count: items.length })}
+              <span className="min-w-6 shrink-0 text-right text-xs font-normal text-muted-foreground tabular-nums">
+                <span aria-hidden>{items.length}</span>
+                <span className="sr-only">{t('activityLog.actions', { count: items.length })}</span>
               </span>
               <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
-                {t('activityLog.by', { names: [...new Set(items.map((a) => a.actor))].join(', ') })}
+                {[...new Set(items.map((a) => a.actor))].join(', ')}
               </span>
             </AccordionTrigger>
             <AccordionContent>

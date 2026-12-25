@@ -56,7 +56,7 @@ test('claude writes today’s report from the prompt on its stdin; the page show
 
   await page.goto(`/projects/${project.id}/daily`)
   const card = page.getByRole('region', { name: 'Report', exact: true })
-  await expect(card).toContainText(`No report for ${periodLabel('daily', today)} yet.`)
+  await expect(card).toContainText(periodLabel('daily', today))
   await card.getByRole('button', { name: 'Generate with claude' }).click()
   await expect(card.getByRole('button', { name: 'claude is writing…' })).toBeDisabled()
 
@@ -70,10 +70,10 @@ test('claude writes today’s report from the prompt on its stdin; the page show
   )
   expect(list.generating).toBe(today)
 
-  // It lands: the default template's sections, by claude, one version.
+  // It lands: the default template's sections, by claude.
   await expect(card.getByRole('heading', { name: 'Blocked / needs you' })).toBeVisible({ timeout: 30_000 })
   await expect(card.getByRole('button', { name: 'Generate with claude' })).toBeEnabled()
-  await expect(card).toContainText('1 version')
+  await expect(card).toContainText('claude')
   const [report] = await ok<ReportView[]>(human.get(`/api/projects/${project.id}/reports/${today}`))
   expect(report).toMatchObject({ author: 'claude', period: today })
   expect((await ok<ReportList>(human.get(`/api/projects/${project.id}/reports`))).generating).toBeNull()
@@ -100,7 +100,6 @@ test('a report that misses the template twice is not stored and the card says wh
   const error = card.getByRole('alert')
   await expect(error).toContainText('missing: Next')
   await expect(error).toContainText('did not fill the template twice')
-  await expect(card).toContainText('yet.')
   const list = await ok<ReportList>(human.get(`/api/projects/${project.id}/reports`))
   expect(list.generateError).toMatchObject({
     period: localDate(),
@@ -110,16 +109,15 @@ test('a report that misses the template twice is not stored and the card says wh
   await page.reload()
   await expect(card.getByRole('alert')).toContainText('missing: Next')
 
-  // Bad the first time, good the second: one version, the error gone.
+  // Bad the first time, good the second: the report, the error gone.
   await daily(human, project.id, `[fake-claude: bad-then-good] [fake-claude-log: ${log}]`)
   await card.getByRole('button', { name: 'Generate with claude' }).click()
   await expect(card.getByRole('heading', { name: 'Next' })).toBeVisible()
   await expect(card.getByRole('alert')).toHaveCount(0)
-  await expect(card).toContainText('1 version')
   expect(runs(log)).toHaveLength(2)
 })
 
-test('the button says why it is off: the report turned off, or a project whose reports are files', async ({
+test('the button is not there while the report is off, and says why it cannot write a file', async ({
   page,
   project,
   human,
@@ -127,15 +125,14 @@ test('the button says why it is off: the report turned off, or a project whose r
   await page.goto(`/projects/${project.id}/daily`)
   const card = page.getByRole('region', { name: 'Report', exact: true })
   const generate = card.getByRole('button', { name: 'Generate with claude' })
-  // The reason is on the disabled button's wrapper, in the shared tooltip.
-  const why = generate.locator('..')
-  await expect(generate).toBeDisabled()
-  await expectTooltip(why, /^Reports are off: turn them on first$/)
+  await expect(card.getByRole('switch', { name: 'Report' })).not.toBeChecked()
+  await expect(generate).toHaveCount(0)
 
   await daily(human, project.id, 'A PDF.', { format: 'file' })
   await page.reload()
   await expect(generate).toBeDisabled()
-  await expectTooltip(why, /^This project's reports are files/)
+  // The reason is on the disabled button's wrapper, in the shared tooltip.
+  await expectTooltip(generate.locator('..'), /^This project's reports are files/)
   const refused = await human.post(`/api/projects/${project.id}/reports/generate`, { data: {} })
   expect(refused.status()).toBe(400)
 })

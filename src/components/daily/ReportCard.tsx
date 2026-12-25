@@ -29,8 +29,8 @@ import {
 } from '#/lib/api'
 import type { ReportFormat } from '#/lib/constants'
 import { hasDraft, useDraft } from '#/lib/draft'
-import { dayName, stamp } from '#/lib/format'
-import { describeSchedule, periodLabel, type TrackedCadence } from '#/lib/reports'
+import { clockOn, dayName, stamp } from '#/lib/format'
+import { periodLabel, type TrackedCadence } from '#/lib/reports'
 import { cn } from '#/lib/utils'
 
 /**
@@ -90,7 +90,8 @@ export function ReportCard({
       {/* pr-9 keeps the header's line clear of the history button, floating in the card's top-right. */}
       <div
         className={cn(
-          'mb-2 flex flex-wrap items-center gap-x-3 gap-y-1',
+          'flex flex-wrap items-center gap-x-3 gap-y-1',
+          cadence && 'mb-2',
           period && period.versions > 1 && 'pr-9',
         )}
       >
@@ -105,16 +106,14 @@ export function ReportCard({
             onFocused={onSwitchFocused}
           />
         </div>
+        {/* When it is due is under Report settings, right below. Off, there is nothing to write. */}
         {settings.enabled && (
-          <span className="text-xs text-muted-foreground">{describeSchedule(settings, t)}</span>
+          <div className="ml-auto">
+            <GenerateReportButton projectId={projectId} period={period?.period ?? null} list={list} />
+          </div>
         )}
-        <div className="ml-auto">
-          <GenerateReportButton projectId={projectId} period={period?.period ?? null} list={list} />
-        </div>
       </div>
-      {!cadence ? (
-        <p className="text-sm text-muted-foreground">{t('reportCard.off')}</p>
-      ) : !list || (isPlaceholderData && !period) ? (
+      {!cadence ? null : !list || (isPlaceholderData && !period) ? (
         !listError && (
           <DelayedLoading label={t('loading.report')}>
             <SkeletonText lines={4} />
@@ -167,9 +166,11 @@ function PeriodReport({
       <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
         <span className="font-medium">{label}</span>
         <span className={cn('text-xs', status.text)}>{statusLabel(period.status, t)}</span>
-        <span className="text-xs text-muted-foreground">
-          {t('reportCard.due', { date: stamp(period.due) })}
-        </span>
+        {!report && (
+          <span className="text-xs text-muted-foreground">
+            {t('reportCard.due', { date: clockOn(period.due) })}
+          </span>
+        )}
         {!writing && (
           <Button
             type="button"
@@ -182,11 +183,7 @@ function PeriodReport({
           </Button>
         )}
       </div>
-      {report ? (
-        <ReportBody report={report} note={t('reportCard.versions', { count: period.versions })} />
-      ) : (
-        !writing && <p className="text-sm text-muted-foreground">{t('reportCard.none', { label })}</p>
-      )}
+      {report && <ReportBody report={report} />}
       {period.versions > 1 && (
         <div>
           {/* The card's section is the positioned ancestor: it floats in the card's top-right. */}
@@ -233,7 +230,7 @@ function PeriodReport({
   )
 }
 
-/** One version: who wrote it and when (and `note`, e.g. how many versions there are), then the report. */
+/** One version: who wrote it and when (and `note`, e.g. which version it is), then the report. */
 function ReportBody({ report, note }: { report: ReportView; note?: string }) {
   return (
     <div>

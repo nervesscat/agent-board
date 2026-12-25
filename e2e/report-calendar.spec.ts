@@ -42,8 +42,14 @@ const trackSince = (projectId: number, since: string) =>
 const calendarOf = (page: Page) => page.getByRole('region', { name: 'Report calendar' })
 const dayButton = (page: Page, day: string, status: string) =>
   calendarOf(page).getByRole('button', { name: `${named(day)}: ${status}`, exact: true })
-/** The footer's counts line, read whole: its text is matched exactly, never as a substring. */
-const footerOf = (page: Page) => calendarOf(page).locator('p[aria-live="polite"]')
+/** The legend under the grid, with the month's counts: its marks' words are matched exactly, never as a substring. */
+const legendOf = (page: Page) => calendarOf(page).locator('ul[aria-live="polite"]').getByRole('listitem')
+const legend = (done: number | string, missing: number | string) => [
+  `done${done}`,
+  `missing${missing}`,
+  'upcoming',
+  'off',
+]
 
 async function report(human: APIRequestContext, projectId: number, period: string, body: string) {
   await ok(human.post(`/api/projects/${projectId}/reports`, { data: { period, body } }))
@@ -92,7 +98,7 @@ test('a month of daily reports: done, missing and off days, a day opens, the jum
   // Every weekday of last month but that Monday is missing.
   let weekdays = 0
   for (let d = lastMonth; d <= lastMonthEnd; d = shiftDate(d, 1)) if (isoWeekday(d) <= 5) weekdays++
-  await expect(footerOf(page)).toHaveText(`1 done · ${weekdays - 1} missing`)
+  await expect(legendOf(page)).toHaveText(legend(1, weekdays - 1))
 
   // A day opens on the page: its report, and its activity.
   const card = page.getByRole('region', { name: 'Report', exact: true })
@@ -104,10 +110,11 @@ test('a month of daily reports: done, missing and off days, a day opens, the jum
 
   // The nearest missing period after the one on show is the Tuesday after it.
   await calendar.getByRole('button', { name: 'Next missing' }).click()
-  await expect(card).toContainText(`No report for ${periodLabel('daily', tuesday)} yet.`)
+  await expect(card).toContainText(periodLabel('daily', tuesday))
+  await expect(card.getByText('missing', { exact: true })).toBeVisible()
 })
 
-test('the jump to a missing report is off while nothing is missing', async ({ page, human }) => {
+test('the jump to a missing report shows only when one is missing', async ({ page, human }) => {
   const p = await seedProject(human, `nothing missing ${Date.now()}`)
   await ok(
     human.patch(`/api/projects/${p.id}/report-settings`, {
@@ -117,8 +124,8 @@ test('the jump to a missing report is off while nothing is missing', async ({ pa
   await page.goto(`/projects/${p.id}/daily`)
   const calendar = calendarOf(page)
   await expect(dayButton(page, today, 'upcoming')).toBeVisible()
-  await expect(footerOf(page)).toHaveText('0 done · 0 missing')
-  await expect(calendar.getByRole('button', { name: 'Next missing' })).toBeDisabled()
+  await expect(legendOf(page)).toHaveText(legend(0, 0))
+  await expect(calendar.getByRole('button', { name: 'Next missing' })).toHaveCount(0)
 })
 
 test('a whole month is listed, the days to come upcoming or off', async ({ project, human }) => {
@@ -398,15 +405,15 @@ async function todayMark(button: Locator) {
 }
 
 /**
- * The footer's counts are the marks the grid shows: one per day, in the month on show, whatever the
+ * The legend's counts are the marks the grid shows: one per day, in the month on show, whatever the
  * cadence (a weekly report marks its seven days, so its week counts seven).
  */
 async function expectCountsToMatchMarks(page: Page) {
   const calendar = calendarOf(page)
-  await expect(footerOf(page)).not.toHaveText('…')
+  await expect(legendOf(page).first()).toHaveText(/^done\d+$/)
   const done = await calendar.locator('i[data-status="done"]').count()
   const missing = await calendar.locator('i[data-status="missing"]').count()
-  await expect(footerOf(page)).toHaveText(`${done} done · ${missing} missing`)
+  await expect(legendOf(page)).toHaveText(legend(done, missing))
 }
 
 test('the counts of a daily month are the days the grid marks', async ({ page, project, human }) => {
@@ -433,7 +440,7 @@ test('the counts of a weekly month are the days the grid marks, not the weeks', 
   await expectCountsToMatchMarks(page)
   await calendarOf(page).getByRole('button', { name: 'Go to the Previous Month' }).click()
   await expectCountsToMatchMarks(page)
-  await expect(footerOf(page)).toHaveText(/^7 done · \d+ missing$/)
+  await expect(legendOf(page).first()).toHaveText('done7')
 })
 
 test('keyboard focus reaches a day and draws its ring', async ({ page, project, human }) => {

@@ -102,7 +102,6 @@ test("a project's Daily page in the dark: banner, header, notice, report, calend
 
     // The report: rendered, its versions, the earlier one, and claude writing a new one.
     const card = page.getByRole('region', { name: 'Report', exact: true })
-    await expect(card).toContainText('2 versions')
     await standsOut(card.getByRole('heading', { name: 'Done' }), TEXT)
     await standsOut(card.getByRole('listitem').filter({ hasText: 'Ship it' }), TEXT)
     await standsOut(card.getByText('done', { exact: true }), TEXT)
@@ -114,7 +113,7 @@ test("a project's Daily page in the dark: banner, header, notice, report, calend
     await expect(writing).toBeDisabled()
     await standsOut(writing, MARK)
     await shot(card, 'report-card-generating-dark')
-    await expect(card).toContainText('3 versions', { timeout: 30_000 })
+    await expect(card.getByRole('button', { name: 'History (2)' })).toBeVisible({ timeout: 30_000 })
     await expect(card).toContainText('written from a prompt of')
 
     // The calendar: today and yesterday done, the days before missing, each mark and number visible.
@@ -139,7 +138,7 @@ test("a project's Daily page in the dark: banner, header, notice, report, calend
       const mark = calendar.locator(`[data-status="${s}"]`).first()
       if (await mark.count()) await standsOut(mark, QUIET, s === 'off' ? 'borderTopColor' : 'backgroundColor')
     }
-    await standsOut(calendar.getByText(/\d+ done · \d+ missing/), TEXT)
+    await standsOut(calendar.getByRole('listitem').filter({ hasText: /^done\d+$/ }), TEXT)
     await shot(calendar, 'report-calendar-dark')
 
     // The settings: the prompt, the template and the shift's two clocks.

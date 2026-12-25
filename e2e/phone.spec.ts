@@ -161,9 +161,7 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
   await page.getByRole('region', { name: 'Activity' }).getByRole('button', { name: 'Open all' }).tap()
   await expect(page.getByText(/asked for a decision on/).first()).toBeVisible()
   expect(await scrollsSideways(page)).toBe(false)
-  await expect(page.getByRole('region', { name: 'Report', exact: true })).toContainText(
-    'daily by 5:00 PM, text',
-  )
+  await expect(page.getByRole('region', { name: 'Report settings' })).toContainText('daily by 5:00 PM, text')
   await expect(page.getByRole('region', { name: 'Report calendar' }).getByRole('grid')).toBeVisible()
   expect(await scrollsSideways(page)).toBe(false)
   // The settings, opened: the prompt and the schedule fit too.
@@ -266,7 +264,6 @@ test("a project's whole Daily page and the reports-due banner fit 390px and answ
     )
     const card = page.getByRole('region', { name: 'Report', exact: true })
     await expect(card.getByRole('heading', { name: 'Done' })).toBeVisible()
-    await expect(card).toContainText('2 versions')
     await expect(card.getByRole('button', { name: 'Generate with claude' })).toBeEnabled()
     const calendar = page.getByRole('region', { name: 'Report calendar' })
     await expect(calendar.getByRole('button', { name: `${named(today)}: done` })).toBeVisible()
