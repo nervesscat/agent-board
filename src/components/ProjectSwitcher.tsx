@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { Check, ChevronsUpDown, Plus, Settings2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -295,6 +295,8 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [name, setName] = useState(p.name)
+  const changed = name.trim() !== '' && name !== p.name
+  const field = useRef<HTMLInputElement>(null)
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['projects'] })
     qc.invalidateQueries({ queryKey: ['project', String(p.id)] })
@@ -327,19 +329,26 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
         className="flex items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (name.trim() && name !== p.name) rename.mutate()
+          if (!changed) return
+          // The button goes once the name is saved: the focus is back on the field by then.
+          field.current?.focus()
+          rename.mutate()
         }}
       >
         <Input
+          ref={field}
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="h-8"
           aria-label={t('projectSwitcher.nameOf', { name: p.name })}
           required
         />
-        <Button type="submit" size="sm" variant="outline" disabled={!name.trim() || name === p.name}>
-          {t('projectSwitcher.rename')}
-        </Button>
+        {/* Not in every row of the list: only where there is something to rename. */}
+        {changed && (
+          <Button type="submit" size="sm" variant="outline" disabled={rename.isPending}>
+            {t('projectSwitcher.rename')}
+          </Button>
+        )}
         <AlertDialog>
           <Tip content={t('projectSwitcher.deleteName', { name: p.name })}>
             <AlertDialogTrigger

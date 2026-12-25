@@ -676,3 +676,29 @@ test('the human adds the default agents; an agent gets 403 doing it', async ({ p
   const after = await ok<Project>(agent.get(`/api/projects/${project.id}`))
   expect(after.agents.map((a) => a.name).sort()).toEqual([...DEFAULT_AGENT_NAMES].sort())
 })
+
+test('the projects window offers Rename for a name that was changed, and renames it', async ({
+  page,
+  project,
+  human,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('button', { name: 'Project' }).click()
+  await page.getByRole('button', { name: /Manage projects/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Projects' })
+  const field = dialog.getByRole('textbox', { name: `Name of ${project.name}`, exact: true })
+  const rename = dialog.getByRole('button', { name: 'Rename', exact: true })
+  await expect(field).toHaveValue(project.name)
+  await expect(rename).toHaveCount(0)
+
+  const name = `${project.name} 2`
+  await field.fill(name)
+  await expect(rename).toHaveCount(1)
+  await rename.click()
+  const renamed = dialog.getByRole('textbox', { name: `Name of ${name}`, exact: true })
+  await expect(renamed).toHaveValue(name)
+  await expect(rename).toHaveCount(0)
+  expect((await ok<Project>(human.get(`/api/projects/${project.id}`))).name).toBe(name)
+  // The button is gone, and the focus with it to the field, not out of the window.
+  await expect(renamed).toBeFocused()
+})
