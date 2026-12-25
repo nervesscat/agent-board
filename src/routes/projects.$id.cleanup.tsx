@@ -638,8 +638,8 @@ function Cleanup() {
                   <TableBody>
                     {remote.map(({ ticket: t, branch: b }) => (
                       <TableRow key={`${t.id}:${b.name}`} data-origin-branch={b.name}>
-                        <TableCell className="max-w-72 truncate text-xs">
-                          #{t.id} {t.title}
+                        <TableCell className="max-w-72 truncate font-medium">
+                          <span className="text-muted-foreground">#{t.id}</span> {t.title}
                         </TableCell>
                         <TableCell>
                           <OriginBranch branch={b} />
