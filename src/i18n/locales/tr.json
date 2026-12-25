@@ -1376,7 +1376,8 @@
       "loadFailed": "Bu dosya yüklenemedi.",
       "empty": "(boş dosya)",
       "cut": "İlk {{limit}} karakter gösteriliyor. Gerisi için dosyayı indir."
-    }
+    },
+    "dropOnPage": "Gönderine eklemek için bırak"
   },
   "annotate": {
     "cannotDraw": "bu tarayıcı görseli çizemiyor",

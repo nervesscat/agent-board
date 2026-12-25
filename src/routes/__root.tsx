@@ -29,6 +29,7 @@ import { PageTitle } from '#/components/PageTitle'
 import { PreviewWindows } from '#/components/PreviewWindow'
 import { ProjectSwitcher } from '#/components/ProjectSwitcher'
 import { ReportDueBanner } from '#/components/ReportDueBanner'
+import { StrayDrops } from '#/components/StrayDrops'
 import { UpdateCard } from '#/components/UpdateCard'
 import { UpdateBadge } from '#/components/Updates'
 import { Badge } from '#/components/ui/badge'
@@ -217,6 +218,7 @@ function Board() {
       <PreviewWindows />
       <UnsavedGuard />
       <BackClosesWindows />
+      <StrayDrops />
       <Toaster />
     </TooltipProvider>
   )

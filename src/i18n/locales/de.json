@@ -1376,7 +1376,8 @@
       "loadFailed": "Diese Datei konnte nicht geladen werden.",
       "empty": "(leere Datei)",
       "cut": "Die ersten {{limit}} Zeichen werden gezeigt. Lade die Datei herunter für den Rest."
-    }
+    },
+    "dropOnPage": "Loslassen, um es an deinen Beitrag anzuhängen"
   },
   "annotate": {
     "cannotDraw": "dieser Browser kann das Bild nicht zeichnen",

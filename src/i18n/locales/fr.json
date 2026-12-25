@@ -1376,7 +1376,8 @@
       "loadFailed": "Impossible de charger ce fichier.",
       "empty": "(fichier vide)",
       "cut": "Affichage des {{limit}} premiers caractères. Téléchargez le fichier pour le reste."
-    }
+    },
+    "dropOnPage": "Relâchez pour le joindre à votre publication"
   },
   "annotate": {
     "cannotDraw": "ce navigateur ne peut pas dessiner l’image",

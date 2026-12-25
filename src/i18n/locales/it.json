@@ -1376,7 +1376,8 @@
       "loadFailed": "Impossibile caricare questo file.",
       "empty": "(file vuoto)",
       "cut": "Vengono mostrati i primi {{limit}} caratteri. Scarica il file per il resto."
-    }
+    },
+    "dropOnPage": "Rilascia per allegarlo al tuo post"
   },
   "annotate": {
     "cannotDraw": "questo browser non può disegnare l'immagine",

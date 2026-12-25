@@ -152,6 +152,7 @@ import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#
 import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { usePending } from '#/lib/pending'
+import { useTakesPageDrops } from '#/lib/pageDrop'
 import { useProject, useStages } from '#/lib/project'
 import {
   type Anchor,
@@ -2463,6 +2464,12 @@ function Activity({
   // A picture opens the canvas before it joins the post's files; the rest go straight in.
   const annotate = useAnnotations((added) => setFiles((prev) => [...prev, ...added]))
   const drop = useFileDrop(annotate.add)
+  // One let go beside the form is for it as well, wherever the page is scrolled: the form comes to show it.
+  const form = useRef<HTMLFormElement>(null)
+  useTakesPageDrops((dropped) => {
+    form.current?.scrollIntoView({ block: 'center' })
+    annotate.add(dropped)
+  })
 
   // A link to a post (or to a reply under one) in the other tab opens that tab, once per link.
   const anchor = useContext(ShownAnchor)
@@ -2542,6 +2549,7 @@ function Activity({
         )}
       </div>
       <form
+        ref={form}
         {...drop.props}
         className={cn('mb-4 space-y-2 rounded-lg border p-3', drop.className)}
         onSubmit={(e) => {
