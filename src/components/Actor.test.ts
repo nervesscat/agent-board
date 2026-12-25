@@ -22,7 +22,7 @@ describe('ClaimedActor', () => {
     expect(claimedShape('enrique', 'orch/builder-1')).toBe('claimed')
   })
 
-  it("shows the Board badge only on the board's own events", () => {
+  it("shows the board's icon only on the board's own events", () => {
     expect(claimedShape('board', 'board')).toBe('actor')
     // An older event with no recorder still reads as the board's.
     expect(claimedShape('board', '')).toBe('actor')
@@ -37,7 +37,7 @@ describe('ClaimedActor', () => {
     const [name, by] = claimed.split('data-testid="event-by"')
     expect(name).toContain('data-testid="claimed-name"')
     expect(name).toContain('>board</span>')
-    // No badge on the claimed part: only the recorder carries one, and it is the worker's.
+    // No role on the claimed part: only the recorder has one, and it is the worker's.
     expect(name).not.toContain('data-role')
     expect(claimed).not.toContain('data-role="board"')
     expect(by).toContain('data-role="worker"')
@@ -46,6 +46,17 @@ describe('ClaimedActor', () => {
 })
 
 describe('Actor', () => {
+  it('says what the name is by its icon, and its role to a screen reader alone', () => {
+    const worker = html('orch/builder-1', 'orch/builder-1')
+    expect(worker).toContain('lucide-bot')
+    expect(worker).toContain('<span class="sr-only">Agent</span>')
+    // Whom it works under is in the name already, and in the tooltip's chain.
+    expect(worker.replace(/<[^>]+>/g, '')).toBe('orch/builder-1Agent')
+    const board = html('board', 'board')
+    expect(board).toContain('lucide-cog')
+    expect(board).toContain('<span class="sr-only">Board</span>')
+  })
+
   it('stays inside its line: the root shrinks and the name breaks anywhere', () => {
     const out = html('orch/builder-1', 'orch/builder-1')
     const root = /<span class="([^"]*)" data-role="worker"/.exec(out)?.[1] ?? ''

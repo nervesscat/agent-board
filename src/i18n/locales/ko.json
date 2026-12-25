@@ -1788,7 +1788,6 @@
     "projectAgentVia": "{{name}}(프로젝트의 에이전트 중 하나, {{chain}} 경유 게시)",
     "via": "{{via}} 경유",
     "tip": "{{chain}}: {{how}}",
-    "under": "{{parent}} 아래",
     "by": "<actor/>"
   },
   "postTools": {

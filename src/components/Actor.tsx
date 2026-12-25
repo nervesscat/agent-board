@@ -39,7 +39,10 @@ const ROLE_STYLE: Record<WhoRole, string> = {
   board: 'text-muted-foreground outline-1 -outline-offset-1 outline-border outline-dashed',
 }
 
-/** The role as a small badge: Human, Orchestrator, Agent (a worker) or Board (the board itself). */
+/**
+ * The role as a small badge: Human, Orchestrator, Agent (a worker) or Board (the board itself). For the pages where
+ * the role is what a person comes to read or change (the agent tokens); beside a name, `Actor`'s icon tells it.
+ */
 export function RoleBadge({ role, className }: { role: WhoRole; className?: string }) {
   return (
     <span
@@ -81,8 +84,8 @@ const ROOT = 'inline-flex min-w-0 max-w-full items-baseline gap-1 font-medium wr
 
 /**
  * The name, or with `truncate` the name cut short with an ellipsis where its one line cannot fit, so
- * that what follows it (the role's badge) keeps its room: for a row that never wraps, such as a
- * ticket card's. The tooltip keeps the whole name and chain.
+ * that what follows it keeps its room: for a row that never wraps, such as a ticket card's. The tooltip keeps
+ * the whole name and chain.
  */
 const Name = ({ name, truncate }: { name: string; truncate?: boolean }) =>
   truncate ? (
@@ -94,10 +97,10 @@ const Name = ({ name, truncate }: { name: string; truncate?: boolean }) =>
   )
 
 /**
- * Who did it: one of the project's agents gets its picture (and the connected agent it posted `via`),
- * any other name a glyph and its role's badge (Human, Orchestrator, Agent, or Board for what the board
- * recorded itself); a worker sub-identity also
- * says whom it works under. The tooltip has the whole chain, the name first.
+ * Who did it: one of the project's agents gets its picture (and the connected agent it posted `via`), any other
+ * name the icon of what it is: a person, an agent, or the board for what it recorded itself. A person's icon is the
+ * stronger one. The role in words, and whom a sub-identity works under, are in the tooltip, and a screen reader
+ * hears the role after the name.
  */
 export function Actor({
   name,
@@ -110,11 +113,11 @@ export function Actor({
 }: {
   name: string
   via?: string
-  /** Cut the name short on its one line before the badge after it (see `Name`). */
+  /** Cut the name short on its one line, before what follows it (see `Name`). */
   truncate?: boolean
   /** On a card, show only the leaf of a sub-identity (`builder-832`); the tooltip keeps the whole chain. */
   short?: boolean
-  /** Just the picture and the name: no role badge, no "under"; the caller's `tip` says the rest. */
+  /** Just the picture and the name: no "via", and no role for a screen reader; the caller says the rest. */
   bare?: boolean
   /** What the tooltip says instead of the chain and how the name signs in. */
   tip?: string
@@ -157,16 +160,12 @@ export function Actor({
     >
       <span className={`${ROOT} ${className}`} data-role={me.role}>
         <Picture>
-          <Icon className="size-3.5 text-muted-foreground" />
+          <Icon
+            className={cn('size-3.5', me.role === 'human' ? 'text-foreground' : 'text-muted-foreground')}
+          />
         </Picture>
         <Name name={shown} truncate={truncate} />
-        {!bare && <RoleBadge role={me.role} />}
-        {!short && !bare && me.role === 'worker' && me.parent && (
-          // Kept on one line, cut short with an ellipsis where it cannot fit (the tooltip has the chain).
-          <span className="min-w-0 truncate font-normal text-muted-foreground">
-            {t('actor.under', { parent: me.parent })}
-          </span>
-        )}
+        {!bare && <span className="sr-only">{ROLE_LABEL[me.role]}</span>}
       </span>
     </Tip>
   )

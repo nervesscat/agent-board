@@ -1838,7 +1838,6 @@
     "projectAgentVia": "{{name}} (প্রজেক্টের এজেন্টদের একজন, {{chain}} হয়ে পোস্ট করা)",
     "via": "{{via}} হয়ে",
     "tip": "{{chain}}: {{how}}",
-    "under": "{{parent}}-এর অধীনে",
     "by": "<actor/>-এর"
   },
   "postTools": {

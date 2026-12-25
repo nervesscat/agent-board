@@ -11,8 +11,15 @@ type Playwright = { request: { newContext: (o: object) => Promise<APIRequestCont
 const as = (playwright: Playwright, baseURL: string | undefined, actor: string, headers = {}) =>
   playwright.request.newContext({ baseURL, extraHTTPHeaders: { 'X-Test-Actor': actor, ...headers } })
 
-/** The role badge inside a name as `Actor` shows it. */
+/** The role badge on an agent token's row. */
 const badge = (scope: ReturnType<Page['locator']>, text: string) => scope.getByText(text, { exact: true })
+
+/** A name as `Actor` shows it: the icon says what it is, and its role is heard, not drawn. */
+async function expectWho(actor: Locator, role: string, icon: 'bot' | 'user') {
+  await expect(actor.locator(`svg.lucide-${icon}`)).toBeVisible()
+  await expect(actor.locator('.sr-only')).toHaveText(role)
+  expect((await actor.locator('.sr-only').boundingBox())!.width).toBeLessThanOrEqual(1)
+}
 
 /** Whether the page itself scrolls sideways. */
 const scrollsSideways = (page: Page) =>
@@ -26,7 +33,7 @@ async function expectInside(inner: Locator, outer: Locator) {
   expect(a.x + a.width).toBeLessThanOrEqual(b.x + b.width + 1)
 }
 
-test('posts, replies and the assignee show who is who: Human, Orchestrator, Agent under its parent', async ({
+test('posts, replies and the assignee show who is who by their icon, with the role and the chain in the tooltip', async ({
   page,
   project,
   api,
@@ -76,12 +83,12 @@ test('posts, replies and the assignee show who is who: Human, Orchestrator, Agen
       page.locator(`span[data-slot="tooltip-trigger"][data-role]`).filter({ hasText: text })
     const orchActor = article.locator('span[data-slot="tooltip-trigger"][data-role="orchestrator"]').first()
     await expect(orchActor).toContainText(orchName)
-    await expect(badge(orchActor, 'Orchestrator')).toBeVisible()
+    await expectWho(orchActor, 'Orchestrator', 'bot')
     await expectTooltip(orchActor, new RegExp(`^${orchName} \\(Orchestrator\\): `))
 
     const workerActor = author(sub).first()
-    await expect(badge(workerActor, 'Agent')).toBeVisible()
-    await expect(workerActor).toContainText(`under ${orchName}`)
+    await expectWho(workerActor, 'Agent', 'bot')
+    await expect(workerActor).not.toContainText(`under ${orchName}`)
     await expectTooltip(
       workerActor,
       `${sub} (Agent) ← ${orchName} (Orchestrator): an agent, a worker under ${orchName}`,
@@ -89,17 +96,18 @@ test('posts, replies and the assignee show who is who: Human, Orchestrator, Agen
 
     const humanActor = article.locator('span[data-slot="tooltip-trigger"][data-role="human"]').first()
     await expect(humanActor).toContainText(HUMAN)
-    await expect(badge(humanActor, 'Human')).toBeVisible()
+    await expectWho(humanActor, 'Human', 'user')
     await expect(page.getByText('admin', { exact: true })).toHaveCount(0)
 
     const legacyPost = page.getByRole('article').filter({ hasText: 'An older post.' })
-    await expect(badge(legacyPost.locator('span[data-role]').first(), 'Orchestrator')).toBeVisible()
+    await expectWho(legacyPost.locator('span[data-role]').first(), 'Orchestrator', 'bot')
 
     // The assignee: in the ticket's Assignee field. The card previews the ticket alone: its number,
     // title, badges, tags and time, not who holds it, its repo or its branch.
     const field = page.locator('#assignee')
     await expect(field).toContainText(sub)
-    await expect(badge(field, 'Agent')).toBeVisible()
+    await expect(field.locator('svg.lucide-bot')).toBeVisible()
+    await expect(badge(field, 'Agent')).toHaveCount(0)
     await page.goto(`/projects/${project.id}/features?view=board`)
     const card = page.locator('[data-column="in_progress"]').getByRole('link', { name: /Who is who/ })
     await expect(card).toContainText('Who is who')
@@ -416,11 +424,10 @@ test.describe('on a phone', () => {
       const summary = page.getByRole('article', { name: 'Summary' })
       const field = page.locator('#assignee')
       await expect(actorIn(post)).toBeVisible()
-      await expect(actorIn(summary)).toBeVisible()
+      await expect(summary).toContainText('Where it stands.')
       await expect(field).toContainText(sub)
       expect(await scrollsSideways(page)).toBe(false)
       await expectInside(actorIn(post), post)
-      await expectInside(actorIn(summary), summary)
       await expectInside(field.getByText(sub, { exact: true }), field)
       // The whole chain is still in the tooltip.
       await expectTooltip(

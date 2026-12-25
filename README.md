@@ -189,8 +189,9 @@ install lines, for another machine, carry a short-lived download token minted wh
   `X-Agent-Name: <token name>/<name>` (MCP: the `agentName` argument every tool takes): up to 4 names
   and 80 characters, each a letter or digit, then letters, digits, `.`, `_` or `-`. The call is then
   that name, always a **worker**, its parent the name before the last `/`; any other value is a 400,
-  and the human's calls ignore it. Everywhere a name shows, it carries a badge (**Human**,
-  **Orchestrator**, **Agent**), a worker the name it works under, and a tooltip with the chain.
+  and the human's calls ignore it. Everywhere a name shows, its icon says
+  what it is (a person, an agent, or the board) and its tooltip its role (**Human**, **Orchestrator**, **Agent**) and
+  the chain it works under; the role stands as a badge on the agent tokens, where it is changed.
 
 Nothing secret is kept in plain text: sessions, enrolment links and tokens are stored as SHA-256
 hashes in `data/board.db`.

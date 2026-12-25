@@ -10,7 +10,7 @@ type Box = { top: number; bottom: number; mid: number }
 /**
  * One reading of a row that holds an author (`Actor`), taken at a single moment so that nothing moving on
  * the page in between can skew it: the author's icon or avatar, the glyphs of its name, what follows the
- * name (its role's badge, or `via`), and the glyphs of every other text in the row, in order. Glyph boxes
+ * name (`via`), and the glyphs of every other text in the row, in order. Glyph boxes
  * of two texts in the same font have the same bottom exactly when they share a baseline. A text that wraps
  * is measured on its first line.
  */
@@ -29,7 +29,8 @@ const measure = (row: Locator) =>
     const name = [...actor.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!
     // The bot or person glyph, the avatar's picture or the avatar's initial on its colour.
     const icon = actor.querySelector('svg, img, span[aria-hidden]')!
-    const after = actor.children[1]
+    // What follows the name to the eye: the role is there for a screen reader alone.
+    const after = [...actor.children].slice(1).find((c) => !c.classList.contains('sr-only'))
     const texts: ({ text: string } & Box)[] = []
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -42,8 +43,6 @@ const measure = (row: Locator) =>
       after: after && {
         box: box(after.getBoundingClientRect()),
         glyphs: glyphs(after)!,
-        // The role's badge (Human, Orchestrator, Agent): centred on the text, not on its baseline.
-        badge: after.hasAttribute('data-role'),
       },
       texts,
     }
@@ -542,9 +541,7 @@ test('an author in the header of a post or a reply stays centred on it, on a pho
       const author = await measure(header)
       const label = `${width}px, ${what}`
       aligned(`${label}: the icon centred on the name`, author.icon.mid, author.name.mid)
-      if (author.after?.badge)
-        aligned(`${label}: the badge centred on the name`, author.after.box.mid, author.name.mid)
-      else if (author.after)
+      if (author.after)
         aligned(`${label}: "via" on the baseline of the name`, author.after.glyphs.bottom, author.name.bottom)
     }
   }

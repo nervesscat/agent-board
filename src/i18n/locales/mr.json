@@ -1838,7 +1838,6 @@
     "projectAgentVia": "{{name}} (प्रोजेक्टच्या एजंटपैकी एक, {{chain}} मार्गे पोस्ट केले)",
     "via": "{{via}} मार्गे",
     "tip": "{{chain}}: {{how}}",
-    "under": "{{parent}} खाली",
     "by": "<actor/> कडून"
   },
   "postTools": {

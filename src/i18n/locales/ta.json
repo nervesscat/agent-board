@@ -1838,7 +1838,6 @@
     "projectAgentVia": "{{name}} (திட்டத்தின் ஏஜென்ட்களில் ஒன்று, {{chain}} வழியாக இட்டது)",
     "via": "{{via}} வழியாக",
     "tip": "{{chain}}: {{how}}",
-    "under": "{{parent}}-இன் கீழ்",
     "by": "<actor/> மூலம்"
   },
   "postTools": {

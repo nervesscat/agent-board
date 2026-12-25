@@ -1788,7 +1788,6 @@
     "projectAgentVia": "{{name}} (salah satu agen proyek, dikirim lewat {{chain}})",
     "via": "lewat {{via}}",
     "tip": "{{chain}}: {{how}}",
-    "under": "di bawah {{parent}}",
     "by": "oleh <actor/>"
   },
   "postTools": {

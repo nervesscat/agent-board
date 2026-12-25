@@ -1838,7 +1838,6 @@
     "projectAgentVia": "{{name}} (projenin ajanlarından biri, {{chain}} üzerinden gönderdi)",
     "via": "{{via}} üzerinden",
     "tip": "{{chain}}: {{how}}",
-    "under": "{{parent}} altında",
     "by": "yapan: <actor/>"
   },
   "postTools": {

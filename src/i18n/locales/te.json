@@ -1838,7 +1838,6 @@
     "projectAgentVia": "{{name}} (ప్రాజెక్ట్ ఏజెంట్లలో ఒకటి, {{chain}} ద్వారా పోస్ట్ చేసింది)",
     "via": "{{via}} ద్వారా",
     "tip": "{{chain}}: {{how}}",
-    "under": "{{parent}} కింద",
     "by": "<actor/> ద్వారా"
   },
   "postTools": {

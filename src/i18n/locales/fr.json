@@ -1838,7 +1838,6 @@
     "projectAgentVia": "{{name}} (un des agents du projet, publié via {{chain}})",
     "via": "via {{via}}",
     "tip": "{{chain}} : {{how}}",
-    "under": "sous {{parent}}",
     "by": "par <actor/>"
   },
   "postTools": {

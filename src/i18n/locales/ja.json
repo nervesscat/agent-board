@@ -1788,7 +1788,6 @@
     "projectAgentVia": "{{name}}(プロジェクトのエージェント、{{chain}} 経由で投稿)",
     "via": "{{via}} 経由",
     "tip": "{{chain}}: {{how}}",
-    "under": "{{parent}} 配下",
     "by": "<actor/> による"
   },
   "postTools": {

@@ -1788,7 +1788,6 @@
     "projectAgentVia": "{{name}}（项目的智能体之一，经由 {{chain}} 发布）",
     "via": "经由 {{via}}",
     "tip": "{{chain}}：{{how}}",
-    "under": "在 {{parent}} 名下",
     "by": "由 <actor/>"
   },
   "postTools": {
