@@ -96,7 +96,7 @@ test('a tick, a stage and a new title show before the board has answered, and a 
   // The last of its subtasks ticks the task, as the board will.
   await box('Ribbon').click()
   await expect(box('Wrap')).toBeChecked()
-  await expect(card).toContainText('3/3 · 100%')
+  await expect(card).toContainText('3/3')
   await stage.click()
   await page.getByRole('option', { name: 'Blocked', exact: true }).click()
   await expect(stage).toContainText('Blocked')
@@ -114,7 +114,7 @@ test('a tick, a stage and a new title show before the board has answered, and a 
     })
     .toEqual(['blocked', 'Gift wrap for an order', 3])
   await expect(stage).toContainText('Blocked')
-  await expect(card).toContainText('3/3 · 100%')
+  await expect(card).toContainText('3/3')
 
   await refuse(page, 'PATCH', /\/api\/tasks\/\d+$/, 'the disk is full')
   await box('Paper').click()

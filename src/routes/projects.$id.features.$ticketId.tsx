@@ -1658,14 +1658,11 @@ type AddedTask = { text: string; parentTaskId?: number }
  * The ticket's tasks, two levels: each top-level task with its subtasks indented under it, and a way
  * to add subtasks to a top-level task. The counter takes in tasks and subtasks alike. The top level
  * holds the phases (a new ticket starts with its project's: Implementation, then the hand-off's) and
- * the concrete steps go under Implementation, as the empty state and the add field say. Any task can
+ * the concrete steps go under Implementation: agents read it in their instructions. Any task can
  * be tagged blocked on the human, with what they must do; a task shows how many of its subtasks are.
  */
 function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
-  // A project with no software kind has no git phases to name: its hints list only its own.
-  const { data: project } = useProject(t.projectId)
-  const gitless = !hasGitSide(project?.kinds)
   const [text, setText] = useState('')
   // The task whose "add a subtask" field is open, and what is typed in it.
   const [subtaskOf, setSubtaskOf] = useState<number | null>(null)
@@ -1889,16 +1886,19 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-medium">{tr('ticketPage.tasks')}</h2>
         <span className="text-xs tabular-nums text-muted-foreground">
-          {progress.done}/{progress.total} · {pct}%
+          {progress.done}/{progress.total}
         </span>
       </div>
-      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted">
+      <div
+        role="progressbar"
+        aria-label={tr('ticketPage.tasks')}
+        aria-valuenow={pct}
+        className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted"
+      >
         <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
       </div>
       {tasks.length + added.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {tr(gitless ? 'ticketPage.noTasksNoGit' : 'ticketPage.noTasks')}
-        </p>
+        <p className="text-sm text-muted-foreground">{tr('ticketPage.noTasks')}</p>
       )}
       <ul className="space-y-1.5">
         {tasks
@@ -1972,7 +1972,8 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={tr(gitless ? 'ticketPage.addPhaseNoGit' : 'ticketPage.addPhase')}
+          placeholder={tr('ticketPage.addPhase')}
+          aria-label={tr('ticketPage.addPhase')}
           className="h-8"
         />
         <Button type="submit" size="sm" variant="outline" disabled={!text.trim()}>

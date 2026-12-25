@@ -45,7 +45,7 @@ test('a task can be tagged blocked on the human: chip, reason and its parent on 
   await expect(setupRow.getByText('blocked', { exact: true })).toHaveCount(0)
   await expect(deployRow).not.toContainText('blocked')
   // A blocked task still counts as open.
-  await expect(card).toContainText('0/4 · 0%')
+  await expect(card).toContainText('0/4')
 
   // The human tags a task from the card, with a reason.
   await card.getByRole('button', { name: 'Mark Deploy blocked', exact: true }).click()
