@@ -551,40 +551,78 @@ export function runtimeScript(prefix: string): string {
 })(${JSON.stringify(prefix)});`
 }
 
-/**
- * What a browser does not read as markup, so a tag inside it is no tag: a comment, a script's own text, and an
- * element whose content it never runs (a template, a noscript when scripts run) or reads as text (a title).
- */
-const NOT_MARKUP =
-  /<!--[\s\S]*?(?:-->|$)|<script\b[\s\S]*?(?:<\/script\s*>|$)|<(template|noscript|title|textarea|style|xmp|iframe|noembed|noframes)\b[\s\S]*?<\/\1\s*>/gi
+/** Between the tags of a head: white space, a comment, and what a browser reads as one (`<?xml …?>`, `<!…>`). */
+const HEAD_GAP = /[\t\n\f\r ]+|<!--(?:-?>|[\s\S]*?--!?>)|<\?[^>]*>|<!(?!--|doctype)[^>]*>/iy
+const DOCTYPE = /<!doctype[^>]*>/iy
+/** The start tags a head goes on after: its own and the page's, and the elements of a head that never run. */
+const HEAD_TAG =
+  /<(html|head|base|basefont|bgsound|link|meta|title|style|noscript|noframes)(?=[\t\n\f\r />])/iy
+/** One attribute, its value read as a browser does (a `>` in quotes is part of it), or the tag's end. */
+const ATTRIBUTE =
+  /[\t\n\f\r /]*(?:(>)|[^\t\n\f\r />][^\t\n\f\r />=]*(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r "'>][^\t\n\f\r >]*)?)?)/y
+const HEAD_STOP = /<script(?=[\t\n\f\r />])|<\/head(?=[\t\n\f\r />])/iy
+/** The end of an element whose content is text to a browser that runs scripts. */
+const TEXT_END: Record<string, RegExp> = {
+  title: /<\/title(?=[\t\n\f\r />])/gi,
+  style: /<\/style(?=[\t\n\f\r />])/gi,
+  noscript: /<\/noscript(?=[\t\n\f\r />])/gi,
+  noframes: /<\/noframes(?=[\t\n\f\r />])/gi,
+}
 
-/** The first match of `pattern` in the markup of `html`: outside the NOT_MARKUP parts, `skipped` being those. */
-function markupMatch(html: string, skipped: RegExpMatchArray[], pattern: RegExp) {
-  let from = 0
-  for (const next of [...skipped, null]) {
-    const found = pattern.exec(html.slice(from, next?.index ?? html.length))
-    if (found) return { index: from + found.index, length: found[0].length }
-    if (next) from = (next.index ?? 0) + next[0].length
-  }
-  return null
+/** The match of a sticky or global `pattern` from `at` on, with the index after it; null when there is none. */
+function matchAt(pattern: RegExp, html: string, at: number) {
+  pattern.lastIndex = at
+  const found = pattern.exec(html)
+  return found && { found, end: pattern.lastIndex }
+}
+
+/** The index after the tag whose name ends at `at`, or -1 when it never ends. */
+function tagEnd(html: string, at: number): number {
+  for (let next = matchAt(ATTRIBUTE, html, at); next; next = matchAt(ATTRIBUTE, html, next.end))
+    if (next.found[1]) return next.end
+  return -1
 }
 
 /**
- * The HTML with the runtime script, ahead of every script of the page: a head's script runs before the
- * page's others, and one that fetches would miss the prefix. Else it goes at the head's end, and a page with
- * neither goes after its doctype, which stays first (or the page is drawn in quirks mode). A comment or a
- * template holds no script that runs, so the runtime is never put in one.
+ * Where the runtime script goes: in the head, ahead of the page's first script there, else at the head's end. A
+ * page that leaves the head's end out gets it where the head starts: after its doctype (which stays first, or the
+ * page is drawn in quirks mode) and its html and head tags. The head is read tag by tag as a browser reads it, and
+ * only the head: what the body holds (a `<script` in a value or a template) is never taken for a place.
  */
+function runtimePlace(html: string): number {
+  let start = 0
+  let at = 0
+  for (;;) {
+    const gap = matchAt(HEAD_GAP, html, at)
+    if (gap) {
+      at = gap.end
+      continue
+    }
+    const doctype = matchAt(DOCTYPE, html, at)
+    if (doctype) {
+      start = at = doctype.end
+      continue
+    }
+    if (matchAt(HEAD_STOP, html, at)) return at
+    const tag = matchAt(HEAD_TAG, html, at)
+    if (!tag) return start
+    const name = tag.found[1]!.toLowerCase()
+    let end = tagEnd(html, tag.end)
+    const text = TEXT_END[name]
+    if (text && end >= 0) {
+      const close = matchAt(text, html, end)
+      end = close ? tagEnd(html, close.end) : -1
+    }
+    if (end < 0) return start
+    at = end
+    if (name === 'html' || name === 'head') start = at
+  }
+}
+
+/** The HTML with the runtime script, ahead of every script of the page (runtimePlace says where). */
 export function injectRuntime(html: string, prefix: string): string {
-  const script = `<script>${runtimeScript(prefix)}</script>`
-  const at = (i: number) => html.slice(0, i) + script + html.slice(i)
-  const skipped = [...html.matchAll(NOT_MARKUP)]
-  const firstScript = skipped.find((m) => /^<script\b/i.test(m[0]))
-  if (firstScript) return at(firstScript.index ?? 0)
-  const head = markupMatch(html, skipped, /<\/head\s*>/i)
-  if (head) return at(head.index)
-  const doctype = markupMatch(html, skipped, /<!doctype[^>]*>/i)
-  return at(doctype ? doctype.index + doctype.length : 0)
+  const at = runtimePlace(html)
+  return `${html.slice(0, at)}<script>${runtimeScript(prefix)}</script>${html.slice(at)}`
 }
 
 /** The upstream request, to the loopback address of the preview: its headers at once, then its body. */

@@ -1116,7 +1116,6 @@ describe('the body', () => {
     for (const [name, inert] of [
       ['commented-head', '<!-- <script src="old.js"></script> -->'],
       ['conditional-head', '<![endif]-->'],
-      ['template-body', '<template><script>1</script></template>'],
     ] as const) {
       const text = await page(name)
       const at = text.indexOf('<script>(function (p)')
@@ -1125,9 +1124,63 @@ describe('the body', () => {
       expect(text.match(/<script>\(function \(p\)/g), name).toHaveLength(1)
     }
 
+    // A template of the body is left as it is: the head's end comes before it.
+    const template = await page('template-body')
+    expect(template).toContain('<title>t</title><script>(function (p)')
+    expect(template).toContain('</script></head><body><template><script>1</script></template><script>fetch(')
+
     const hidden = await page('head-end-in-comment')
     expect(hidden.startsWith('<!doctype html><script>(function (p)')).toBe(true)
     expect(hidden).toContain('<!-- </head> -->')
+  })
+
+  it('reads the head as a browser does to place the runtime, and never takes text of the body for a place', () => {
+    const api = "<script>fetch('/api/data')</script>"
+    // `|` is where the runtime goes.
+    for (const page of [
+      // The body holds what looks like a script and is none: a value, nested templates.
+      `<!doctype html><html><head><title>t</title>|</head><body><input value="<script src=/w.js></script>">${api}</body></html>`,
+      `<html><head>|</head><body><template><template>a</template><script>1</script></template>${api}</body></html>`,
+      `<!doctype html>|<title>x</title><input value="<script src=/w.js></script>">${api}`,
+      // The head does too, or what looks like its end.
+      `<head><meta content="<script></script></head>"><title><script></head></title>|${api}</head><body>`,
+      `<head><meta content='>"<script>' name=a><link href=/a.css /><style>/*</head>*/</style>|</head><body>${api}`,
+      `<head><noscript><link href=/a.css><script></script></noscript>|<SCRIPT src=/a.js></SCRIPT></head>`,
+      `<head>|<template><template></template><script>1</script></template>${api}</head>`,
+      // The start of the head, when nothing says where it ends.
+      `<!doctype html><html lang="a>b" data-x='<head>'>|<body>${api}`,
+      `<?xml version="1.0"?>\n<!-- <!doctype x> -->\n<!DOCTYPE html>|\n<header>x</header>${api}`,
+      `<html><head prefix="og: x">|<div>${api}</div></head>`,
+      `<!doctype html>|<!-- never ends ${api}`,
+      `<!doctype html>|<title>never ends ${api}`,
+      `|${api}`,
+      '|just text',
+      '|',
+    ]) {
+      const [before, after] = page.split('|') as [string, string]
+      const text = proxy.injectRuntime(before + after, '/p/1/2/')
+      const script = `<script>${proxy.runtimeScript('/p/1/2/')}</script>`
+      expect(text.replace(script, () => '|')).toBe(page)
+    }
+  })
+
+  it('places the runtime at once in a large page of tags that never end', () => {
+    for (const piece of [
+      '<iframe src=x>',
+      '<noscript>',
+      '<title>',
+      '<!--',
+      '<template>',
+      '<meta a="',
+      '<link ',
+    ]) {
+      for (const start of ['<!doctype html><html><head>', '<!doctype html><body>']) {
+        const page = start + piece.repeat(Math.ceil(200_000 / piece.length))
+        const from = performance.now()
+        proxy.injectRuntime(page, '/p/1/2/')
+        expect(performance.now() - from, start + piece).toBeLessThan(1000)
+      }
+    }
   })
 
   it('decodes an HTML page by its charset, sends it as UTF-8, and refuses one bigger than the cap', async () => {
