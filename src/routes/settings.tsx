@@ -122,12 +122,12 @@ function Settings() {
           </TabsList>
           <SectionPicker {...index} className="mt-2 mb-4 lg:hidden" />
           {tab === 'board' && (
-            <TabsContent value="board">
+            <TabsContent value="board" className="lg:pt-4">
               <BoardSettings />
             </TabsContent>
           )}
           {tab === 'project' && project && (
-            <TabsContent value="project">
+            <TabsContent value="project" className="lg:pt-4">
               <ProjectSettings id={String(project.id)} />
             </TabsContent>
           )}
