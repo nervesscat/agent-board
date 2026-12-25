@@ -1088,21 +1088,18 @@
     "actions": {
       "local": {
         "row": "Hapus branch",
-        "all": "Hapus semua branch lokal yang memenuhi syarat",
         "title_other": "Hapus {{count}} branch lokal?",
         "confirm_other": "Hapus {{count}} branch lokal",
         "what": "Setiap branch dihapus dari checkout. Origin menyimpan salinannya."
       },
       "remote": {
         "row": "Hapus di origin",
-        "all": "Hapus semua branch di origin yang memenuhi syarat",
         "title_other": "Hapus {{count}} branch di origin?",
         "confirm_other": "Hapus {{count}} branch di origin",
         "what": "Setiap branch dihapus dari origin, untuk semua orang yang memakainya. Branch lokal tetap ada."
       },
       "worktrees": {
         "row": "Hapus worktree + branch",
-        "all": "Hapus semua worktree yang memenuhi syarat beserta branch-nya",
         "title_other": "Hapus worktree dari {{count}} branch, beserta branch-nya?",
         "confirm_other": "Hapus worktree dan hapus {{count}} branch",
         "what": "Setiap folder worktree hilang, bersama file yang diabaikan seperti node_modules, lalu branch lokal. Origin menyimpan salinannya."
@@ -1175,7 +1172,7 @@
       "title": "Branch tersisa di origin",
       "intro": "Branch di origin yang pekerjaannya sudah masuk, menurut fetch terakhir. Papan memeriksa lagi sebelum menghapusnya."
     },
-    "prMerged": "PR #{{number}} di-merge pada commit ini",
+    "prMerged": "PR #{{number}} sudah di-merge",
     "prWasMerged": "PR #{{number}} sudah di-merge pada commit ini",
     "untracked": {
       "title": "Worktree tak terlacak",

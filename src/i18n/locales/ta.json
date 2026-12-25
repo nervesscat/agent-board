@@ -1117,7 +1117,6 @@
     "actions": {
       "local": {
         "row": "branch அழி",
-        "all": "தகுதியான உள்ளூர் branch அனைத்தையும் அழி",
         "title_one": "{{count}} உள்ளூர் branch ஐ அழிக்கவா?",
         "title_other": "{{count}} உள்ளூர் branch களை அழிக்கவா?",
         "confirm_one": "{{count}} உள்ளூர் branch அழி",
@@ -1126,7 +1125,6 @@
       },
       "remote": {
         "row": "origin இல் அழி",
-        "all": "origin இல் தகுதியான branch அனைத்தையும் அழி",
         "title_one": "origin இல் {{count}} branch ஐ அழிக்கவா?",
         "title_other": "origin இல் {{count}} branch களை அழிக்கவா?",
         "confirm_one": "origin இல் {{count}} branch அழி",
@@ -1135,7 +1133,6 @@
       },
       "worktrees": {
         "row": "worktree + branch நீக்கு",
-        "all": "தகுதியான worktree அனைத்தையும் branch உடன் நீக்கு",
         "title_one": "{{count}} branch இன் worktree ஐயும் branch ஐயும் நீக்கவா?",
         "title_other": "{{count}} branch களின் worktree களையும் branch களையும் நீக்கவா?",
         "confirm_one": "worktree நீக்கி {{count}} branch அழி",
@@ -1212,7 +1209,7 @@
       "title": "origin இல் மிச்சமுள்ள branch கள்",
       "intro": "கடைசி fetch படி, வேலை சேர்ந்துவிட்ட origin கிளைகள். நீக்கும் முன் பலகை மீண்டும் பார்க்கும்."
     },
-    "prMerged": "PR #{{number}} இந்த commit இல் merge ஆனது",
+    "prMerged": "PR #{{number}} merge ஆனது",
     "prWasMerged": "PR #{{number}} இந்த commit இல் merge ஆனது",
     "untracked": {
       "title": "கண்காணிக்கப்படாத worktree கள்",

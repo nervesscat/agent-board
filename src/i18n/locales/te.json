@@ -1117,7 +1117,6 @@
     "actions": {
       "local": {
         "row": "branch తొలగించు",
-        "all": "అర్హమైన ప్రతి లోకల్ branchను తొలగించు",
         "title_one": "{{count}} లోకల్ branchను తొలగించాలా?",
         "title_other": "{{count}} లోకల్ branchలను తొలగించాలా?",
         "confirm_one": "{{count}} లోకల్ branch తొలగించు",
@@ -1126,7 +1125,6 @@
       },
       "remote": {
         "row": "originలో తొలగించు",
-        "all": "అర్హమైన ప్రతి origin branchను తొలగించు",
         "title_one": "originలో {{count}} branchను తొలగించాలా?",
         "title_other": "originలో {{count}} branchలను తొలగించాలా?",
         "confirm_one": "originలో {{count}} branch తొలగించు",
@@ -1135,7 +1133,6 @@
       },
       "worktrees": {
         "row": "worktree + branch తీసివేయి",
-        "all": "అర్హమైన ప్రతి worktreeను దాని branchతో తీసివేయి",
         "title_one": "{{count}} branch worktreeలను, branchలను తీసివేయాలా?",
         "title_other": "{{count}} branchల worktreeలను, branchలను తీసివేయాలా?",
         "confirm_one": "worktreeలు తీసివేసి {{count}} branch తొలగించు",
@@ -1212,7 +1209,7 @@
       "title": "originలో మిగిలిన branchలు",
       "intro": "చివరి fetch ప్రకారం, పని చేరిపోయిన origin branchలు. తొలగించే ముందు బోర్డ్ మళ్లీ చూస్తుంది."
     },
-    "prMerged": "PR #{{number}} ఈ commit వద్ద merge అయింది",
+    "prMerged": "PR #{{number}} merge అయింది",
     "prWasMerged": "PR #{{number}} ఈ commit వద్ద merge అయింది",
     "untracked": {
       "title": "ట్రాక్ కాని worktreeలు",

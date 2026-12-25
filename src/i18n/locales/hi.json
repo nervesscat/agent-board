@@ -1117,7 +1117,6 @@
     "actions": {
       "local": {
         "row": "branch मिटाएँ",
-        "all": "हर योग्य लोकल branch मिटाएँ",
         "title_one": "{{count}} लोकल branch मिटाएँ?",
         "title_other": "{{count}} लोकल branch मिटाएँ?",
         "confirm_one": "{{count}} लोकल branch मिटाएँ",
@@ -1126,7 +1125,6 @@
       },
       "remote": {
         "row": "origin पर मिटाएँ",
-        "all": "origin की हर योग्य branch मिटाएँ",
         "title_one": "origin की {{count}} branch मिटाएँ?",
         "title_other": "origin की {{count}} branch मिटाएँ?",
         "confirm_one": "origin की {{count}} branch मिटाएँ",
@@ -1135,7 +1133,6 @@
       },
       "worktrees": {
         "row": "worktree + branch हटाएँ",
-        "all": "हर योग्य worktree को उसकी branch सहित हटाएँ",
         "title_one": "{{count}} branch के worktree और branch हटाएँ?",
         "title_other": "{{count}} branch के worktree और branch हटाएँ?",
         "confirm_one": "worktree हटाएँ और {{count}} branch मिटाएँ",
@@ -1212,7 +1209,7 @@
       "title": "origin पर बची branch",
       "intro": "origin की वे branch जिनका काम पहुँच चुका है, पिछले fetch के अनुसार। हटाने से पहले बोर्ड फिर जाँचता है।"
     },
-    "prMerged": "PR #{{number}} इसी commit पर merge हुआ",
+    "prMerged": "PR #{{number}} merge हुआ",
     "prWasMerged": "PR #{{number}} इसी commit पर merge हुआ था",
     "untracked": {
       "title": "बिना ट्रैक के worktree",

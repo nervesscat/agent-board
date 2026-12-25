@@ -1117,7 +1117,6 @@
     "actions": {
       "local": {
         "row": "Branch löschen",
-        "all": "Alle geeigneten lokalen Branches löschen",
         "title_one": "{{count}} lokalen Branch löschen?",
         "title_other": "{{count}} lokale Branches löschen?",
         "confirm_one": "{{count}} lokalen Branch löschen",
@@ -1126,7 +1125,6 @@
       },
       "remote": {
         "row": "Auf origin löschen",
-        "all": "Alle geeigneten Branches auf origin löschen",
         "title_one": "{{count}} Branch auf origin löschen?",
         "title_other": "{{count}} Branches auf origin löschen?",
         "confirm_one": "{{count}} Branch auf origin löschen",
@@ -1135,7 +1133,6 @@
       },
       "worktrees": {
         "row": "Worktree + Branch entfernen",
-        "all": "Alle geeigneten Worktrees samt Branch entfernen",
         "title_one": "Worktree von {{count}} Branch und den Branch entfernen?",
         "title_other": "Worktrees von {{count}} Branches und die Branches entfernen?",
         "confirm_one": "Worktrees entfernen und {{count}} Branch löschen",
@@ -1212,7 +1209,7 @@
       "title": "Auf origin verbliebene Branches",
       "intro": "Branches auf origin, deren Arbeit gelandet ist, Stand des letzten Fetch. Das Board prüft noch einmal, bevor es einen löscht."
     },
-    "prMerged": "PR #{{number}} an diesem Commit gemergt",
+    "prMerged": "PR #{{number}} gemergt",
     "prWasMerged": "PR #{{number}} wurde an diesem Commit gemergt",
     "untracked": {
       "title": "Nicht erfasste Worktrees",

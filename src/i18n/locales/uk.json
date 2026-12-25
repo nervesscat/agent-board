@@ -1175,7 +1175,6 @@
     "actions": {
       "local": {
         "row": "Видалити гілку",
-        "all": "Видалити всі придатні локальні гілки",
         "title_one": "Видалити {{count}} локальну гілку?",
         "title_other": "Видалити {{count}} локальної гілки?",
         "confirm_one": "Видалити {{count}} локальну гілку",
@@ -1188,7 +1187,6 @@
       },
       "remote": {
         "row": "Видалити на origin",
-        "all": "Видалити всі придатні гілки на origin",
         "title_one": "Видалити {{count}} гілку на origin?",
         "title_other": "Видалити {{count}} гілки на origin?",
         "confirm_one": "Видалити {{count}} гілку на origin",
@@ -1201,7 +1199,6 @@
       },
       "worktrees": {
         "row": "Прибрати worktree і гілку",
-        "all": "Прибрати всі придатні worktree разом із гілками",
         "title_one": "Прибрати worktree {{count}} гілки й саму гілку?",
         "title_other": "Прибрати worktree {{count}} гілки й саму гілку?",
         "confirm_one": "Прибрати worktree і видалити {{count}} гілку",
@@ -1286,7 +1283,7 @@
       "title": "Гілки, що лишилися на origin",
       "intro": "Гілки на origin, чия робота вже влита, за останнім fetch. Дошка перевіряє ще раз, перш ніж видалити."
     },
-    "prMerged": "PR #{{number}} злито на цьому коміті",
+    "prMerged": "PR #{{number}} злито",
     "prWasMerged": "PR #{{number}} було злито на цьому коміті",
     "untracked": {
       "title": "Невідстежувані worktree",

@@ -1117,7 +1117,6 @@
     "actions": {
       "local": {
         "row": "branch हटवा",
-        "all": "पात्र सर्व स्थानिक branch हटवा",
         "title_one": "{{count}} स्थानिक branch हटवायची?",
         "title_other": "{{count}} स्थानिक branch हटवायच्या?",
         "confirm_one": "{{count}} स्थानिक branch हटवा",
@@ -1126,7 +1125,6 @@
       },
       "remote": {
         "row": "origin वर हटवा",
-        "all": "पात्र सर्व origin वरील branch हटवा",
         "title_one": "origin वरील {{count}} branch हटवायची?",
         "title_other": "origin वरील {{count}} branch हटवायच्या?",
         "confirm_one": "origin वरील {{count}} branch हटवा",
@@ -1135,7 +1133,6 @@
       },
       "worktrees": {
         "row": "worktree + branch काढा",
-        "all": "पात्र सर्व worktree त्यांच्या branch सह काढा",
         "title_one": "{{count}} branch चे worktree आणि branch काढायच्या?",
         "title_other": "{{count}} branch चे worktree आणि branch काढायच्या?",
         "confirm_one": "worktree काढा आणि {{count}} branch हटवा",
@@ -1212,7 +1209,7 @@
       "title": "origin वर मागे राहिलेल्या branch",
       "intro": "origin वरील ज्या branch चे काम पोहोचले आहे त्या, शेवटच्या fetch नुसार. हटवण्याआधी बोर्ड पुन्हा पाहतो."
     },
-    "prMerged": "PR #{{number}} या commit वर merge झाला",
+    "prMerged": "PR #{{number}} merge झाला",
     "prWasMerged": "PR #{{number}} या commit वर merge झाला होता",
     "untracked": {
       "title": "ट्रॅक नसलेले worktree",

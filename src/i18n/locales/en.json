@@ -1117,7 +1117,6 @@
     "actions": {
       "local": {
         "row": "Delete branch",
-        "all": "Delete every eligible local branch",
         "title_one": "Delete {{count}} local branch?",
         "title_other": "Delete {{count}} local branches?",
         "confirm_one": "Delete {{count}} local branch",
@@ -1126,7 +1125,6 @@
       },
       "remote": {
         "row": "Delete on origin",
-        "all": "Delete every eligible branch on origin",
         "title_one": "Delete {{count}} branch on origin?",
         "title_other": "Delete {{count}} branches on origin?",
         "confirm_one": "Delete {{count}} branch on origin",
@@ -1135,7 +1133,6 @@
       },
       "worktrees": {
         "row": "Remove worktree + branch",
-        "all": "Remove every eligible worktree with its branch",
         "title_one": "Remove the worktrees of {{count}} branch, and the branches?",
         "title_other": "Remove the worktrees of {{count}} branches, and the branches?",
         "confirm_one": "Remove worktrees and delete {{count}} branch",
@@ -1212,7 +1209,7 @@
       "title": "Branches left on origin",
       "intro": "Branches on origin whose work has landed, as of the last fetch. The board looks again before it deletes one."
     },
-    "prMerged": "PR #{{number}} merged at this commit",
+    "prMerged": "PR #{{number}} merged",
     "prWasMerged": "PR #{{number}} was merged at this commit",
     "untracked": {
       "title": "Untracked worktrees",

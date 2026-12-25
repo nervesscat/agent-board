@@ -1088,21 +1088,18 @@
     "actions": {
       "local": {
         "row": "Xóa branch",
-        "all": "Xóa mọi branch cục bộ đủ điều kiện",
         "title_other": "Xóa {{count}} branch cục bộ?",
         "confirm_other": "Xóa {{count}} branch cục bộ",
         "what": "Mỗi branch bị xóa khỏi checkout. Origin vẫn giữ bản của nó."
       },
       "remote": {
         "row": "Xóa trên origin",
-        "all": "Xóa mọi branch đủ điều kiện trên origin",
         "title_other": "Xóa {{count}} branch trên origin?",
         "confirm_other": "Xóa {{count}} branch trên origin",
         "what": "Mỗi branch bị xóa khỏi origin, với tất cả những ai làm việc với nó. Các branch cục bộ vẫn còn."
       },
       "worktrees": {
         "row": "Gỡ worktree + branch",
-        "all": "Gỡ mọi worktree đủ điều kiện cùng branch của chúng",
         "title_other": "Gỡ worktree của {{count}} branch, và các branch?",
         "confirm_other": "Gỡ worktree và xóa {{count}} branch",
         "what": "Mỗi thư mục worktree bị xóa, cùng các tệp bị bỏ qua như node_modules, rồi đến branch cục bộ. Origin giữ bản sao của nó."
@@ -1175,7 +1172,7 @@
       "title": "Branch còn lại trên origin",
       "intro": "Các branch trên origin đã được gộp, theo lần fetch cuối. Board kiểm tra lại trước khi xóa."
     },
-    "prMerged": "PR #{{number}} đã merge tại commit này",
+    "prMerged": "PR #{{number}} đã merge",
     "prWasMerged": "PR #{{number}} đã được merge tại commit này",
     "untracked": {
       "title": "Worktree không được theo dõi",

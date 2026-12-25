@@ -1175,7 +1175,6 @@
     "actions": {
       "local": {
         "row": "Удалить ветку",
-        "all": "Удалить все подходящие локальные ветки",
         "title_one": "Удалить {{count}} локальную ветку?",
         "title_other": "Удалить {{count}} локальной ветки?",
         "confirm_one": "Удалить {{count}} локальную ветку",
@@ -1188,7 +1187,6 @@
       },
       "remote": {
         "row": "Удалить в origin",
-        "all": "Удалить все подходящие ветки в origin",
         "title_one": "Удалить {{count}} ветку в origin?",
         "title_other": "Удалить {{count}} ветки в origin?",
         "confirm_one": "Удалить {{count}} ветку в origin",
@@ -1201,7 +1199,6 @@
       },
       "worktrees": {
         "row": "Убрать worktree и ветку",
-        "all": "Убрать все подходящие worktree вместе с ветками",
         "title_one": "Убрать worktree {{count}} ветки и сами ветки?",
         "title_other": "Убрать worktree {{count}} ветки и сами ветки?",
         "confirm_one": "Убрать worktree и удалить {{count}} ветку",
@@ -1286,7 +1283,7 @@
       "title": "Ветки, оставшиеся в origin",
       "intro": "Ветки на origin, чья работа уже влита, по последнему fetch. Доска проверяет ещё раз, прежде чем удалить."
     },
-    "prMerged": "PR #{{number}} влит на этом коммите",
+    "prMerged": "PR #{{number}} влит",
     "prWasMerged": "PR #{{number}} был влит на этом коммите",
     "untracked": {
       "title": "Неотслеживаемые worktree",

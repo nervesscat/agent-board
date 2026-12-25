@@ -1088,21 +1088,18 @@
     "actions": {
       "local": {
         "row": "ブランチを削除",
-        "all": "削除可能なローカルブランチをすべて削除",
         "title_other": "ローカルブランチ{{count}}件を削除しますか?",
         "confirm_other": "ローカルブランチ{{count}}件を削除",
         "what": "各ブランチはチェックアウトから削除されます。originのコピーは残ります。"
       },
       "remote": {
         "row": "originで削除",
-        "all": "削除可能なoriginのブランチをすべて削除",
         "title_other": "originのブランチ{{count}}件を削除しますか?",
         "confirm_other": "originのブランチ{{count}}件を削除",
         "what": "各ブランチはoriginから削除され、それを使うすべての人に影響します。ローカルブランチは残ります。"
       },
       "worktrees": {
         "row": "ワークツリーとブランチを削除",
-        "all": "削除可能なワークツリーをブランチごとすべて削除",
         "title_other": "{{count}}件のブランチのワークツリーとブランチを削除しますか?",
         "confirm_other": "ワークツリーを削除し、{{count}}件のブランチを削除",
         "what": "各ワークツリーのフォルダーを、node_modulesなどの無視ファイルごと削除し、続けてローカルブランチを削除します。originのコピーは残ります。"
@@ -1175,7 +1172,7 @@
       "title": "originに残っているブランチ",
       "intro": "作業が取り込み済みのorigin上のブランチです(最後のfetch時点)。削除の前にボードがもう一度確認します。"
     },
-    "prMerged": "PR #{{number}} がこのコミットでマージされました",
+    "prMerged": "PR #{{number}} はマージ済み",
     "prWasMerged": "PR #{{number}} はこのコミットでマージされました",
     "untracked": {
       "title": "未追跡のワークツリー",

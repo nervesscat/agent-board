@@ -1117,7 +1117,6 @@
     "actions": {
       "local": {
         "row": "Excluir branch",
-        "all": "Excluir todos os branches locais elegíveis",
         "title_one": "Excluir {{count}} branch local?",
         "title_other": "Excluir {{count}} branches locais?",
         "confirm_one": "Excluir {{count}} branch local",
@@ -1126,7 +1125,6 @@
       },
       "remote": {
         "row": "Excluir no origin",
-        "all": "Excluir todos os branches elegíveis no origin",
         "title_one": "Excluir {{count}} branch no origin?",
         "title_other": "Excluir {{count}} branches no origin?",
         "confirm_one": "Excluir {{count}} branch no origin",
@@ -1135,7 +1133,6 @@
       },
       "worktrees": {
         "row": "Remover worktree + branch",
-        "all": "Remover todos os worktrees elegíveis com seus branches",
         "title_one": "Remover os worktrees de {{count}} branch e os branches?",
         "title_other": "Remover os worktrees de {{count}} branches e os branches?",
         "confirm_one": "Remover worktrees e excluir {{count}} branch",
@@ -1212,7 +1209,7 @@
       "title": "Branches que sobraram no origin",
       "intro": "Branches no origin cujo trabalho já foi integrado, segundo o último fetch. O quadro confere de novo antes de excluir um."
     },
-    "prMerged": "PR #{{number}} mesclado neste commit",
+    "prMerged": "PR #{{number}} mesclado",
     "prWasMerged": "O PR #{{number}} foi mesclado neste commit",
     "untracked": {
       "title": "Worktrees sem registro",

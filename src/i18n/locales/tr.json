@@ -1117,7 +1117,6 @@
     "actions": {
       "local": {
         "row": "Branch'i sil",
-        "all": "Uygun tüm yerel branch'leri sil",
         "title_one": "{{count}} yerel branch silinsin mi?",
         "title_other": "{{count}} yerel branch silinsin mi?",
         "confirm_one": "{{count}} yerel branch'i sil",
@@ -1126,7 +1125,6 @@
       },
       "remote": {
         "row": "Origin'den sil",
-        "all": "Origin'deki uygun tüm branch'leri sil",
         "title_one": "Origin'deki {{count}} branch silinsin mi?",
         "title_other": "Origin'deki {{count}} branch silinsin mi?",
         "confirm_one": "Origin'deki {{count}} branch'i sil",
@@ -1135,7 +1133,6 @@
       },
       "worktrees": {
         "row": "Worktree + branch'i kaldır",
-        "all": "Uygun tüm worktree'leri branch'leriyle kaldır",
         "title_one": "{{count}} branch'in worktree'si ve branch kaldırılsın mı?",
         "title_other": "{{count}} branch'in worktree'leri ve branch'ler kaldırılsın mı?",
         "confirm_one": "Worktree'yi kaldır, {{count}} branch'i sil",
@@ -1212,7 +1209,7 @@
       "title": "Origin'de kalan branch'ler",
       "intro": "İşi birleşmiş origin dalları, son fetch'e göre. Pano birini silmeden önce yeniden bakar."
     },
-    "prMerged": "PR #{{number}} bu commit'te merge edildi",
+    "prMerged": "PR #{{number}} merge edildi",
     "prWasMerged": "PR #{{number}} bu commit'te merge edilmişti",
     "untracked": {
       "title": "Takipsiz worktree'ler",

@@ -1088,21 +1088,18 @@
     "actions": {
       "local": {
         "row": "删除分支",
-        "all": "删除所有可删除的本地分支",
         "title_other": "删除{{count}}个本地分支？",
         "confirm_other": "删除{{count}}个本地分支",
         "what": "每个分支都会从 checkout 中删除。origin 上的副本保留。"
       },
       "remote": {
         "row": "在 origin 上删除",
-        "all": "删除 origin 上所有可删除的分支",
         "title_other": "删除 origin 上的{{count}}个分支？",
         "confirm_other": "删除 origin 上的{{count}}个分支",
         "what": "每个分支都会从 origin 删除，所有使用它的人都会受影响。本地分支保留。"
       },
       "worktrees": {
         "row": "移除 worktree 和分支",
-        "all": "移除所有可移除的 worktree 及其分支",
         "title_other": "移除{{count}}个分支的 worktree 及这些分支？",
         "confirm_other": "移除 worktree 并删除{{count}}个分支",
         "what": "每个 worktree 文件夹（连同 node_modules 等被忽略的文件）会被删除，然后是本地分支。origin 保留其副本。"
@@ -1175,7 +1172,7 @@
       "title": "遗留在 origin 上的分支",
       "intro": "origin 上工作已合入的分支（以上次 fetch 为准）。删除前看板会再次检查。"
     },
-    "prMerged": "PR #{{number}}已在此 commit 合并",
+    "prMerged": "PR #{{number}} 已合并",
     "prWasMerged": "PR #{{number}}曾在此 commit 合并",
     "untracked": {
       "title": "未登记的 worktree",

@@ -1175,7 +1175,6 @@
     "actions": {
       "local": {
         "row": "Usuń gałąź",
-        "all": "Usuń każdą kwalifikującą się gałąź lokalną",
         "title_one": "Usunąć {{count}} gałąź lokalną?",
         "title_other": "Usunąć {{count}} gałęzi lokalnej?",
         "confirm_one": "Usuń {{count}} gałąź lokalną",
@@ -1188,7 +1187,6 @@
       },
       "remote": {
         "row": "Usuń na origin",
-        "all": "Usuń każdą kwalifikującą się gałąź na origin",
         "title_one": "Usunąć {{count}} gałąź na origin?",
         "title_other": "Usunąć {{count}} gałęzi na origin?",
         "confirm_one": "Usuń {{count}} gałąź na origin",
@@ -1201,7 +1199,6 @@
       },
       "worktrees": {
         "row": "Usuń worktree i gałąź",
-        "all": "Usuń każdy kwalifikujący się worktree razem z gałęzią",
         "title_one": "Usunąć worktree {{count}} gałęzi i samą gałąź?",
         "title_other": "Usunąć worktree dla gałęzi ({{count}}) i same gałęzie?",
         "confirm_one": "Usuń worktree i {{count}} gałąź",
@@ -1286,7 +1283,7 @@
       "title": "Gałęzie pozostałe na origin",
       "intro": "Gałęzie na origin, których praca już trafiła do bazy, według ostatniego fetch. Tablica sprawdza ponownie, zanim którąś usunie."
     },
-    "prMerged": "PR #{{number}} scalony na tym commicie",
+    "prMerged": "PR #{{number}} scalony",
     "prWasMerged": "PR #{{number}} został scalony na tym commicie",
     "untracked": {
       "title": "Nieśledzone worktree",

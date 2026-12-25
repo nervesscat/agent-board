@@ -231,7 +231,7 @@ test('the cleanup bulk delete gets it too', async ({ page, project, human }) => 
   )
 
   await page.goto(`/projects/${project.id}/cleanup`)
-  const bulk = page.getByRole('button', { name: /^Delete every eligible local branch/ })
+  const bulk = page.getByRole('button', { name: /^Delete \d+ local branch(es)?$/ })
   await expect(bulk).toBeVisible()
   await expectTrashButton(page, bulk)
 })

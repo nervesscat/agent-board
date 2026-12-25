@@ -1117,7 +1117,6 @@
     "actions": {
       "local": {
         "row": "branch মুছুন",
-        "all": "যোগ্য প্রতিটি লোকাল branch মুছুন",
         "title_one": "{{count}}টি লোকাল branch মুছবেন?",
         "title_other": "{{count}}টি লোকাল branch মুছবেন?",
         "confirm_one": "{{count}}টি লোকাল branch মুছুন",
@@ -1126,7 +1125,6 @@
       },
       "remote": {
         "row": "origin-এ মুছুন",
-        "all": "যোগ্য প্রতিটি origin branch মুছুন",
         "title_one": "origin-এর {{count}}টি branch মুছবেন?",
         "title_other": "origin-এর {{count}}টি branch মুছবেন?",
         "confirm_one": "origin-এর {{count}}টি branch মুছুন",
@@ -1135,7 +1133,6 @@
       },
       "worktrees": {
         "row": "worktree + branch সরান",
-        "all": "যোগ্য প্রতিটি worktree তার branch-সহ সরান",
         "title_one": "{{count}}টি branch-এর worktree ও branch সরাবেন?",
         "title_other": "{{count}}টি branch-এর worktree ও branch সরাবেন?",
         "confirm_one": "worktree সরান ও {{count}}টি branch মুছুন",
@@ -1212,7 +1209,7 @@
       "title": "origin-এ পড়ে থাকা branch",
       "intro": "origin-এর যেসব branch-এর কাজ মূল শাখায় পৌঁছেছে, শেষ fetch অনুযায়ী। মোছার আগে বোর্ড আবার দেখে নেয়।"
     },
-    "prMerged": "PR #{{number}} এই commit-এ merge হয়েছে",
+    "prMerged": "PR #{{number}} merge হয়েছে",
     "prWasMerged": "PR #{{number}} এই commit-এ merge হয়েছিল",
     "untracked": {
       "title": "ট্র্যাক না করা worktree",

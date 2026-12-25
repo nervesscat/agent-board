@@ -1117,7 +1117,6 @@
     "actions": {
       "local": {
         "row": "Eliminar branch",
-        "all": "Eliminar todos los branches locales elegibles",
         "title_one": "¿Eliminar {{count}} branch local?",
         "title_other": "¿Eliminar {{count}} branches locales?",
         "confirm_one": "Eliminar {{count}} branch local",
@@ -1126,7 +1125,6 @@
       },
       "remote": {
         "row": "Eliminar en origin",
-        "all": "Eliminar todos los branches elegibles en origin",
         "title_one": "¿Eliminar {{count}} branch en origin?",
         "title_other": "¿Eliminar {{count}} branches en origin?",
         "confirm_one": "Eliminar {{count}} branch en origin",
@@ -1135,7 +1133,6 @@
       },
       "worktrees": {
         "row": "Quitar worktree + branch",
-        "all": "Quitar todos los worktrees elegibles con su branch",
         "title_one": "¿Quitar los worktrees de {{count}} branch, y el branch?",
         "title_other": "¿Quitar los worktrees de {{count}} branches, y los branches?",
         "confirm_one": "Quitar worktrees y eliminar {{count}} branch",
@@ -1212,7 +1209,7 @@
       "title": "Branches que quedan en origin",
       "intro": "Ramas en origin cuyo trabajo ya se integró, según el último fetch. El tablero vuelve a mirar antes de eliminar una."
     },
-    "prMerged": "PR #{{number}} fusionado en este commit",
+    "prMerged": "PR #{{number}} fusionado",
     "prWasMerged": "El PR #{{number}} se fusionó en este commit",
     "untracked": {
       "title": "Worktrees sin seguimiento",

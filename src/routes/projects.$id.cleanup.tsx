@@ -73,34 +73,31 @@ const groupOf = (r: Row): (typeof GROUPS)[number]['key'] => {
   return 'other'
 }
 
-/** "Delete all eligible local branches (12)" is wider than a small phone in some languages: it folds there. */
+/** "Remove worktrees and delete 12 branches" is wider than a small phone in some languages: it folds there. */
 const ALL_BUTTON =
   'max-w-full max-sm:h-auto max-sm:min-h-7 max-sm:py-1 max-sm:text-left max-sm:whitespace-normal'
 
-/** Each action's words: on a row, for every eligible row at once, and in the dialog. */
+/** Each action's words: on a row, for every eligible row at once and on the dialog's button, and in the dialog. */
 const actionsOf = (
   tr: TFunction,
 ): Record<
   DeleteKind,
-  { row: string; all: string; title: (n: number) => string; confirm: (n: number) => string; what: string }
+  { row: string; title: (n: number) => string; confirm: (n: number) => string; what: string }
 > => ({
   local: {
     row: tr('cleanup.actions.local.row'),
-    all: tr('cleanup.actions.local.all'),
     title: (count) => tr('cleanup.actions.local.title', { count }),
     confirm: (count) => tr('cleanup.actions.local.confirm', { count }),
     what: tr('cleanup.actions.local.what'),
   },
   remote: {
     row: tr('cleanup.actions.remote.row'),
-    all: tr('cleanup.actions.remote.all'),
     title: (count) => tr('cleanup.actions.remote.title', { count }),
     confirm: (count) => tr('cleanup.actions.remote.confirm', { count }),
     what: tr('cleanup.actions.remote.what'),
   },
   worktrees: {
     row: tr('cleanup.actions.worktrees.row'),
-    all: tr('cleanup.actions.worktrees.all'),
     title: (count) => tr('cleanup.actions.worktrees.title', { count }),
     confirm: (count) => tr('cleanup.actions.worktrees.confirm', { count }),
     what: tr('cleanup.actions.worktrees.what'),
@@ -235,6 +232,11 @@ function Cleanup() {
   const busy = (branch: string, kind: DeleteKind) => remove.isPending || inRun(branch, kind)
   const busyAll = (kind: DeleteKind) => eligible(kind).some((t) => busy(t.branch.name, kind))
   const retry = results ? keptItems(results) : []
+  /** The stage a ticket was closed in, when it is not a Done one: that is where nearly all of them are. */
+  const closedAs = (t: Leftover) => {
+    const stage = stages.length ? stageOf(stages, t.status) : null
+    return stage && stage.kind !== 'done' ? stage.name : ''
+  }
 
   return (
     <div className="space-y-4">
@@ -344,7 +346,7 @@ function Cleanup() {
                       disabled={busyAll(kind)}
                       onClick={() => ask(kind, eligible(kind))}
                     >
-                      <TrashIcon data-icon="inline-start" /> {ACTIONS[kind].all} ({eligible(kind).length})
+                      <TrashIcon data-icon="inline-start" /> {ACTIONS[kind].confirm(eligible(kind).length)}
                     </Button>
                   ),
               )}
@@ -375,12 +377,10 @@ function Cleanup() {
                             params={{ id, ticketId: String(t.id) }}
                             className="min-w-0 hover:underline"
                           >
-                            {t.title}
+                            <span className="text-muted-foreground">#{t.id}</span> {t.title}
                           </Link>
                         </CardTitle>
-                        <CardDescription>
-                          #{t.id} · {stages.length ? stageOf(stages, t.status).name : t.status}
-                        </CardDescription>
+                        {closedAs(t) && <CardDescription>{closedAs(t)}</CardDescription>}
                       </CardHeader>
                       <CardContent className="space-y-2 text-xs">
                         {t.previews.map((p) => (
@@ -467,11 +467,13 @@ function Cleanup() {
                               className="flex items-center gap-1 truncate font-medium hover:underline"
                             >
                               {t.parentId && <Layers className="size-3 shrink-0 text-muted-foreground" />}
-                              <span className="truncate">{t.title}</span>
+                              <span className="truncate">
+                                <span className="text-muted-foreground">#{t.id}</span> {t.title}
+                              </span>
                             </Link>
-                            <div className="text-xs text-muted-foreground">
-                              #{t.id} · {stages.length ? stageOf(stages, t.status).name : t.status}
-                            </div>
+                            {closedAs(t) && (
+                              <div className="text-xs text-muted-foreground">{closedAs(t)}</div>
+                            )}
                             {t.previews.map((p) => (
                               <div key={p.workspaceId} className="text-xs text-amber-700 dark:text-amber-400">
                                 {tr('cleanup.previewStop', { state: previewState(p, tr) })}
@@ -565,7 +567,7 @@ function Cleanup() {
                     disabled={busyAll('remote')}
                     onClick={() => ask('remote', eligible('remote'))}
                   >
-                    <TrashIcon data-icon="inline-start" /> {ACTIONS.remote.all} ({eligible('remote').length})
+                    <TrashIcon data-icon="inline-start" /> {ACTIONS.remote.confirm(eligible('remote').length)}
                   </Button>
                 )}
               </div>

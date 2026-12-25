@@ -1088,21 +1088,18 @@
     "actions": {
       "local": {
         "row": "브랜치 삭제",
-        "all": "삭제 가능한 로컬 브랜치 모두 삭제",
         "title_other": "로컬 브랜치 {{count}}개를 삭제할까요?",
         "confirm_other": "로컬 브랜치 {{count}}개 삭제",
         "what": "각 브랜치가 체크아웃에서 삭제돼요. origin의 사본은 유지돼요."
       },
       "remote": {
         "row": "origin에서 삭제",
-        "all": "삭제 가능한 origin 브랜치 모두 삭제",
         "title_other": "origin의 브랜치 {{count}}개를 삭제할까요?",
         "confirm_other": "origin의 브랜치 {{count}}개 삭제",
         "what": "각 브랜치가 origin에서 삭제되어, 함께 작업하는 모든 사람에게 적용돼요. 로컬 브랜치는 유지돼요."
       },
       "worktrees": {
         "row": "워크트리 + 브랜치 제거",
-        "all": "제거 가능한 워크트리를 브랜치와 함께 모두 제거",
         "title_other": "브랜치 {{count}}개의 워크트리와 브랜치를 제거할까요?",
         "confirm_other": "워크트리 제거 및 브랜치 {{count}}개 삭제",
         "what": "각 워크트리 폴더가 node_modules 같은 무시된 파일과 함께 없어지고, 이어서 로컬 브랜치가 없어져요. origin의 사본은 남아요."
@@ -1175,7 +1172,7 @@
       "title": "origin에 남은 브랜치",
       "intro": "작업이 이미 반영된 origin의 브랜치예요(마지막 fetch 기준). 삭제하기 전에 보드가 다시 확인해요."
     },
-    "prMerged": "이 커밋에서 PR #{{number}} 병합됨",
+    "prMerged": "PR #{{number}} 병합됨",
     "prWasMerged": "PR #{{number}}: 이 커밋에서 병합된 적 있음",
     "untracked": {
       "title": "추적되지 않는 워크트리",
