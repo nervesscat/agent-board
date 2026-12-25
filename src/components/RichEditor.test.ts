@@ -185,6 +185,30 @@ describe('RichEditor markdown', () => {
     expect(roundTrip(saved)).toBe(saved)
   })
 
+  it('reads the codes of characters as the characters the page shows, and saves those', () => {
+    const cases: [md: string, text: string][] = [
+      ['File &rarr; Export &mdash; 5&nbsp;MB &copy;', 'File → Export — 5\xA0MB ©'],
+      ['# A &rarr; B', 'A → B'],
+      ['- [ ] a &rarr; b', 'a → b'],
+      ['- a\n\n  - b\n\n  c &rarr; d', 'abc → d'],
+      ['**a &rarr;** [b &rarr;](https://x.example/a)', 'a → b →'],
+      ['| a &rarr; b |\n| --- |\n| 5&nbsp;MB |', 'a → b5\xA0MB'],
+      // What the page shows as letters stays letters: an escaped code, a code in code, a name that is no code.
+      ['&amp;rarr; and \\&rarr;', '&rarr; and &rarr;'],
+      ['`&rarr;` and &nosuchname;', '&rarr; and &nosuchname;'],
+      ['&lt;b&gt; &amp; &quot;c&quot; &#8594;', '<b> & "c" →'],
+    ]
+    for (const [md, text] of cases) {
+      const saved = roundTrip(md)
+      for (const source of [md, saved]) {
+        const doc = Node.fromJSON(schema, markdown.parse(source))
+        expect(doc.textContent, source).toBe(text)
+      }
+      expect(roundTrip(saved)).toBe(saved)
+    }
+    expect(roundTrip('File &rarr; Export')).toBe('File → Export')
+  })
+
   it('keeps a line broken with Shift+Enter as a hard break inside one paragraph', () => {
     const doc = schema.node('doc', null, [
       schema.node('paragraph', null, [

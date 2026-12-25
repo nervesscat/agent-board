@@ -38,6 +38,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
 
 import { Tip } from '#/components/ui/tooltip'
 import { cn } from '#/lib/utils'
@@ -108,6 +110,19 @@ function outsideInlineCode(text: string, fix: (text: string) => string): string 
     .join('')
 }
 
+/** The character of an HTML code (`&rarr;`), as the page reads it: the same parser says. A name it does not know stays as it is. */
+const codeParser = unified().use(remarkParse)
+const codes = new Map<string, string>()
+function decodeCode(code: string): string {
+  let char = codes.get(code)
+  if (char === undefined) {
+    const [block] = codeParser.parse(code).children
+    const text = block?.type === 'paragraph' ? block.children[0] : undefined
+    codes.set(code, (char = text?.type === 'text' ? text.value : code))
+  }
+  return char
+}
+
 /**
  * The markdown reader of the editor: marked, on an instance of its own, so that what is read differently here stays here.
  * The tokenizer calls are the library's own, so the lexer's state for links stays as it is. The reader is typed as
@@ -115,6 +130,15 @@ function outsideInlineCode(text: string, fix: (text: string) => string): string 
  */
 export const markdownReader = new Marked().use({
   tokenizer: {
+    inlineText(src) {
+      const token = Tokenizer.prototype.inlineText.call(this as Tokenizer, src)
+      // The library decodes only a few codes (`&lt;`, `&amp;`, …); any other would stay as its letters.
+      if (token)
+        token.text = token.text.replace(/&[a-z][a-z\d]*;/gi, (code) =>
+          decodeCode(code).replace(/&/g, '&amp;'),
+        )
+      return token
+    },
     link(src) {
       const token = Tokenizer.prototype.link.call(this as Tokenizer, src)
       // A picture that links somewhere is one picture with its address, not a link around text.
@@ -153,6 +177,30 @@ const ImageWithLink = Image.extend({
 const EMPTY_PARAGRAPH_MARKDOWN = '&nbsp;'
 const NBSP_CHAR = '\xA0'
 
+/** The characters the serializer escapes in plain text, and the stand-ins (Unicode noncharacters) it leaves as they are. */
+const ESCAPED_CHARS = '\\`*_[]~&<>'
+const STAND_IN = 0xfdd0
+/** Text the serializer writes as it is: `renderInline` puts the characters back once the rest is escaped. */
+const bare = (text: string) =>
+  text.replace(/[\\`*_[\]~&<>]/g, (char) => String.fromCharCode(STAND_IN + ESCAPED_CHARS.indexOf(char)))
+const unbare = (text: string) =>
+  text.replace(/[﷐-﷙]/g, (char) => ESCAPED_CHARS[char.charCodeAt(0) - STAND_IN])
+
+/**
+ * The inline text of a paragraph. In a table cell a non-breaking space is written as its code: the table extension makes
+ * one space of any other whitespace.
+ */
+function renderInline(content: JSONContent[], h: MarkdownRendererHelpers, inCell = false): string {
+  const children = content.map((node) =>
+    inCell && node.text && !hasMark(node, 'code')
+      ? { ...node, text: node.text.replaceAll(NBSP_CHAR, bare(EMPTY_PARAGRAPH_MARKDOWN)) }
+      : node,
+  )
+  return unbare(h.renderChildren(children))
+}
+
+const hasMark = (node: JSONContent, type: string) => Boolean(node.marks?.some((mark) => mark.type === type))
+
 /**
  * The paragraph, read and written as the markdown library does, with one difference: a paragraph that follows a checklist
  * and starts with a space is written with `&#32;` in front. Read back, `- [ ] a` and then a line of ` b` loses the first
@@ -190,7 +238,8 @@ const Paragraph = EditorNode.create({
       const previousEmpty = !(Array.isArray(previous?.content) && previous.content.length)
       return previous?.type === 'paragraph' && previousEmpty ? EMPTY_PARAGRAPH_MARKDOWN : ''
     }
-    const text = h.renderChildren(content)
+    // The table writes its cells itself, so a paragraph in one has the table for its parent.
+    const text = renderInline(content, h, ctx?.parentType === 'table')
     // A paragraph of spaces alone reads back as nothing, so its spaces are written as entities (not in a task item,
     // where the reader drops the entity's `&`, see below).
     if (/^ +$/.test(text) && ctx?.parentType !== 'taskItem') return text.replace(/ /g, '&#32;')
