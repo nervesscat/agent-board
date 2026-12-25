@@ -467,8 +467,7 @@ function AgentForm({
         <RichEditor
           value={delegation}
           onChange={setDelegation}
-          // On a phone the example takes six lines in most languages.
-          minHeight="min-h-40 sm:min-h-28"
+          minHeight="min-h-28"
           label={t('projectAgents.delegate')}
           placeholder={t('projectAgents.delegatePlaceholder')}
         />
