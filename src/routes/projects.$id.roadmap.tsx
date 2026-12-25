@@ -1014,7 +1014,7 @@ function LaneLink({ spine, last, dot }: { spine: number; last: boolean; dot: str
         <span className={`absolute top-[calc(50%-11px)] bottom-0 border-l ${line}`} style={{ left: spine }} />
       )}
       <span
-        className={`absolute top-[calc(50%-11px)] size-1.5 -translate-y-1/2 rounded-full ring-[3px] ring-card ${dot}`}
+        className={`absolute top-[calc(50%-11px)] size-1.5 -translate-y-1/2 rounded-full ring-[3px] ring-card forced-color-adjust-none ${dot}`}
         style={{ left: spine + 10 }}
       />
     </span>

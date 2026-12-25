@@ -113,7 +113,7 @@ export function LookPicker() {
                   setDraft('')
                   pickColour(hex)
                 }}
-                className={`size-6 rounded-full border shadow-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${primary === hex ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
+                className={`size-6 rounded-full border shadow-xs forced-color-adjust-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${primary === hex ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
                 style={{ backgroundColor: hex }}
               />
             ))}

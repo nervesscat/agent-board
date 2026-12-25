@@ -642,8 +642,11 @@ function LaneCount({
 export function Progress({ rollup, className = '' }: { rollup: TicketRow['rollup']; className?: string }) {
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-primary" style={{ width: `${(100 * rollup.done) / rollup.total}%` }} />
+      <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted forced-colors:outline">
+        <div
+          className="h-full bg-primary forced-colors:bg-[CanvasText]"
+          style={{ width: `${(100 * rollup.done) / rollup.total}%` }}
+        />
       </div>
       <span className="text-xs tabular-nums text-muted-foreground">
         {rollup.done}/{rollup.total}

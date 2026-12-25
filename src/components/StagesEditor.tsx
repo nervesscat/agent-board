@@ -328,14 +328,17 @@ function ColorPick({ value, onChange }: { value: StageColor; onChange: (c: Stage
       >
         {/* The dot is the colour: its name is in the list and in the control's own name. */}
         <SelectValue>
-          {(c: StageColor) => <span className={`block size-3 rounded-full ${STAGE_DOT[c]}`} />}
+          {(c: StageColor) => (
+            <span className={`block size-3 rounded-full forced-color-adjust-none ${STAGE_DOT[c]}`} />
+          )}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {STAGE_COLORS.map((c) => (
           <SelectItem key={c} value={c}>
             <span className="inline-flex items-center gap-1.5">
-              <span className={`size-3 rounded-full ${STAGE_DOT[c]}`} /> {t(`stagesEditor.color.${c}`)}
+              <span className={`size-3 rounded-full forced-color-adjust-none ${STAGE_DOT[c]}`} />{' '}
+              {t(`stagesEditor.color.${c}`)}
             </span>
           </SelectItem>
         ))}
