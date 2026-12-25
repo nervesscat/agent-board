@@ -380,8 +380,6 @@
     "globalText": "Salinan di <code>~/.claude</code> pada mesin tempat papan berjalan, yang dipakai Claude Code di setiap repo yang tidak punya salinan sendiri.",
     "globalHomeText": "Salinan di folder yang disebut <code>CLAUDE_HOME</code> pada mesin tempat papan berjalan, sebagai ganti <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude di mesin ini",
-    "noneGlobal": "Skill tinjauan belum terpasang di sini: baris di atas memasangnya.",
-    "noneHome": "Skill tinjauan belum terpasang di sini: baris ini memasangnya.",
     "inRepos": "Di repo Anda",
     "reposText": "Sebuah repo bisa membawa salinannya sendiri di folder <code>.claude</code>, yang dipakai Claude Code di sana sebagai ganti yang ada di <code>~/.claude</code>.",
     "noReposProject": "Belum ada repo di proyek ini.",

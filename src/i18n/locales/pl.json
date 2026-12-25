@@ -399,8 +399,6 @@
     "globalText": "Kopia w <code>~/.claude</code> na komputerze, na którym działa tablica; Claude Code używa jej w każdym repozytorium bez własnej kopii.",
     "globalHomeText": "Kopia w folderze wskazanym przez <code>CLAUDE_HOME</code> na komputerze, na którym działa tablica, zamiast <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude na tym komputerze",
-    "noneGlobal": "Skille recenzji nie są tu jeszcze zainstalowane: instaluje je polecenie powyżej.",
-    "noneHome": "Skille recenzji nie są tu jeszcze zainstalowane: instaluje je to polecenie.",
     "inRepos": "W twoich repozytoriach",
     "reposText": "Repozytorium może mieć własną kopię w folderze <code>.claude</code>, której Claude Code używa tam zamiast tej z <code>~/.claude</code>.",
     "noReposProject": "Ten projekt nie ma jeszcze repozytoriów.",

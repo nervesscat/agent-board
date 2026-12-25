@@ -387,8 +387,6 @@
     "globalText": "Die Kopie in <code>~/.claude</code> auf dem Rechner, auf dem das Board läuft; Claude Code nutzt sie in jedem Repo ohne eigene Kopie.",
     "globalHomeText": "Die Kopie in dem Ordner, den <code>CLAUDE_HOME</code> nennt, auf dem Rechner, auf dem das Board läuft, anstelle von <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude auf diesem Rechner",
-    "noneGlobal": "Die Review-Skills sind hier noch nicht installiert: Die Zeile oben installiert sie.",
-    "noneHome": "Die Review-Skills sind hier noch nicht installiert: Diese Zeile installiert sie.",
     "inRepos": "In deinen Repos",
     "reposText": "Ein Repo kann eine eigene Kopie in seinem Ordner <code>.claude</code> haben, die Claude Code dort statt der aus <code>~/.claude</code> nutzt.",
     "noReposProject": "Noch keine Repos in diesem Projekt.",

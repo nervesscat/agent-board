@@ -387,8 +387,6 @@
     "globalText": "La copia de <code>~/.claude</code> en la máquina donde se ejecuta el tablero, que Claude Code usa en todos los repositorios sin copia propia.",
     "globalHomeText": "La copia de la carpeta que nombra <code>CLAUDE_HOME</code> en la máquina donde se ejecuta el tablero, en lugar de <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude en esta máquina",
-    "noneGlobal": "Las skills de revisión aún no están instaladas aquí: la línea de arriba las instala.",
-    "noneHome": "Las skills de revisión aún no están instaladas aquí: esta línea las instala.",
     "inRepos": "En tus repositorios",
     "reposText": "Un repositorio puede llevar su propia copia en su carpeta <code>.claude</code>, que Claude Code usa allí en lugar de la de <code>~/.claude</code>.",
     "noReposProject": "Aún no hay repositorios en este proyecto.",

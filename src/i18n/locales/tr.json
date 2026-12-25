@@ -387,8 +387,6 @@
     "globalText": "Panonun çalıştığı makinedeki <code>~/.claude</code> kopyası; Claude Code, kendi kopyası olmayan her repoda bunu kullanır.",
     "globalHomeText": "Panonun çalıştığı makinede <code>~/.claude</code> yerine <code>CLAUDE_HOME</code>'un gösterdiği klasördeki kopya.",
     "claudeOnMachine": "Bu makinedeki ~/.claude",
-    "noneGlobal": "İnceleme skill'leri henüz burada kurulu değil: yukarıdaki satır onları kurar.",
-    "noneHome": "İnceleme skill'leri henüz burada kurulu değil: bu satır onları kurar.",
     "inRepos": "Repolarında",
     "reposText": "Bir repo kendi <code>.claude</code> klasöründe kendi kopyasını taşıyabilir; Claude Code orada <code>~/.claude</code> içindekinin yerine onu kullanır.",
     "noReposProject": "Bu projede henüz repo yok.",

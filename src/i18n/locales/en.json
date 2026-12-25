@@ -387,8 +387,6 @@
     "globalText": "The copy in <code>~/.claude</code> on the machine the board runs on, which Claude Code uses in every repo without a copy of its own.",
     "globalHomeText": "The copy in the folder <code>CLAUDE_HOME</code> names on the machine the board runs on, in place of <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude on this machine",
-    "noneGlobal": "The review skills are not installed here yet: the line above installs them.",
-    "noneHome": "The review skills are not installed here yet: this line installs them.",
     "inRepos": "In your repos",
     "reposText": "A repo can carry its own copy in its <code>.claude</code> folder, which Claude Code uses there instead of the one in <code>~/.claude</code>.",
     "noReposProject": "No repos in this project yet.",

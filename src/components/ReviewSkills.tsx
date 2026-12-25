@@ -259,7 +259,6 @@ function GlobalSkills({
             path={data.global.path}
             status={data.global.status}
             statusLabel={t(GLOBAL_LABEL[data.global.status])}
-            none={installTo === null ? t('skills.noneGlobal') : t('skills.noneHome')}
             noneLine={installTo !== null}
             files={data.global.files}
             total={data.files.length}
@@ -368,8 +367,8 @@ function SkillsItem({
   path: string
   status: RepoSkillsRow['status']
   statusLabel: string
-  /** What a copy with none of the files means. */
-  none: ReactNode
+  /** What a copy with none of the files means, where its status does not say it. */
+  none?: ReactNode
   /** Whether a copy with none of the files shows the line too. */
   noneLine?: boolean
   files: RepoSkillsRow['files']
@@ -401,7 +400,7 @@ function SkillsItem({
           {statusLabel}
         </Badge>
       </div>
-      {status === 'none' && <p className="text-xs text-muted-foreground">{none}</p>}
+      {status === 'none' && none && <p className="text-xs text-muted-foreground">{none}</p>}
       {status === 'none' && noneLine && <CopyBlock text={line} onCopy={copy} />}
       {outdated && (
         <>

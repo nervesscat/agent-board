@@ -387,8 +387,6 @@
     "globalText": "বোর্ড যে মেশিনে চলে সেখানকার <code>~/.claude</code>-এর কপি, যা Claude Code নিজস্ব কপি নেই এমন প্রতিটি repo-তে ব্যবহার করে।",
     "globalHomeText": "বোর্ড যে মেশিনে চলে সেখানে <code>~/.claude</code>-এর বদলে <code>CLAUDE_HOME</code> যে ফোল্ডারের নাম দেয়, তার কপি।",
     "claudeOnMachine": "এই মেশিনের ~/.claude",
-    "noneGlobal": "রিভিউ skill এখানে এখনও ইনস্টল করা নেই: উপরের লাইনটি সেগুলো ইনস্টল করে।",
-    "noneHome": "রিভিউ skill এখানে এখনও ইনস্টল করা নেই: এই লাইনটি সেগুলো ইনস্টল করে।",
     "inRepos": "আপনার repo-গুলোতে",
     "reposText": "একটি repo নিজের <code>.claude</code> ফোল্ডারে নিজস্ব কপি রাখতে পারে, যা Claude Code সেখানে <code>~/.claude</code>-এরটির বদলে ব্যবহার করে।",
     "noReposProject": "এই প্রজেক্টে এখনও কোনো repo নেই।",

@@ -380,8 +380,6 @@
     "globalText": "看板所在机器上 <code>~/.claude</code> 中的副本，Claude Code 在没有自己副本的每个仓库中都会使用它。",
     "globalHomeText": "看板所在机器上 <code>CLAUDE_HOME</code> 所指文件夹中的副本，用来代替 <code>~/.claude</code>。",
     "claudeOnMachine": "本机的 ~/.claude",
-    "noneGlobal": "评审 skill 还没有安装在这里：上面的命令会安装它们。",
-    "noneHome": "评审 skill 还没有安装在这里：这行命令会安装它们。",
     "inRepos": "你的仓库",
     "reposText": "仓库可以在自己的 <code>.claude</code> 文件夹中带一份副本，Claude Code 在该仓库中会优先使用它，而不是 <code>~/.claude</code> 里的那份。",
     "noReposProject": "此项目还没有仓库。",

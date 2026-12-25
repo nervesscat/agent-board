@@ -380,8 +380,6 @@
     "globalText": "Bản trong <code>~/.claude</code> trên máy chạy board, mà Claude Code dùng ở mọi repo không có bản riêng.",
     "globalHomeText": "Bản trong thư mục mà <code>CLAUDE_HOME</code> chỉ tới trên máy chạy board, thay cho <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude trên máy này",
-    "noneGlobal": "Các skill review chưa được cài ở đây: dòng lệnh ở trên sẽ cài chúng.",
-    "noneHome": "Các skill review chưa được cài ở đây: dòng lệnh này sẽ cài chúng.",
     "inRepos": "Trong các repo của bạn",
     "reposText": "Một repo có thể mang bản riêng trong thư mục <code>.claude</code>, mà Claude Code dùng ở đó thay cho bản trong <code>~/.claude</code>.",
     "noReposProject": "Dự án này chưa có repo nào.",
