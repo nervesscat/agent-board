@@ -681,7 +681,10 @@
     "copyData": "Сначала скопировать данные рабочей доски в data/preview (как DATA_DIR)",
     "save": "Сохранить",
     "saving": "Сохранение…",
-    "fixedPort": "порт {{port}}"
+    "fixedPort": "порт {{port}}",
+    "healthPathTip": "Доска открывает этот путь, чтобы узнать, запущено ли превью.",
+    "variables": "Переменные",
+    "withData": "С копией рабочих данных"
   },
   "layoutEditor": {
     "title": "Раскладка",

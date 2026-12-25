@@ -681,7 +681,10 @@
     "copyData": "Najpierw skopiuj dane działającej tablicy do data/preview (jako DATA_DIR)",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
-    "fixedPort": "port {{port}}"
+    "fixedPort": "port {{port}}",
+    "healthPathTip": "Tablica otwiera tę ścieżkę, aby sprawdzić, czy podgląd działa.",
+    "variables": "Zmienne",
+    "withData": "Z kopią danych działającej tablicy"
   },
   "layoutEditor": {
     "title": "Układ",

@@ -663,7 +663,10 @@
     "copyData": "Copia prima i dati della bacheca reale in data/preview (come DATA_DIR)",
     "save": "Salva",
     "saving": "Salvataggio…",
-    "fixedPort": "porta {{port}}"
+    "fixedPort": "porta {{port}}",
+    "healthPathTip": "La bacheca apre questo percorso per vedere se la preview è attiva.",
+    "variables": "Variabili",
+    "withData": "Con una copia dei dati reali"
   },
   "layoutEditor": {
     "title": "Layout",

@@ -663,7 +663,10 @@
     "copyData": "Önce canlı panonun verisini data/preview içine kopyala (DATA_DIR olarak)",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
-    "fixedPort": "port {{port}}"
+    "fixedPort": "port {{port}}",
+    "healthPathTip": "Pano, preview'un çalıştığını görmek için bu yolu açar.",
+    "variables": "Değişkenler",
+    "withData": "Canlı verinin bir kopyasıyla"
   },
   "layoutEditor": {
     "title": "Düzen",

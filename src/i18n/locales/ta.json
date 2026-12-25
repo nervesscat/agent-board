@@ -663,7 +663,10 @@
     "copyData": "முதலில் நேரடிப் பலகையின் தரவை data/preview இல் நகலெடு (DATA_DIR ஆக)",
     "save": "சேமி",
     "saving": "சேமிக்கிறது…",
-    "fixedPort": "போர்ட் {{port}}"
+    "fixedPort": "போர்ட் {{port}}",
+    "healthPathTip": "preview இயங்குகிறதா என்று பார்க்க பலகை இந்தப் பாதையைத் திறக்கிறது.",
+    "variables": "மாறிகள்",
+    "withData": "நேரடித் தரவின் நகலுடன்"
   },
   "layoutEditor": {
     "title": "அமைப்பு",

@@ -663,7 +663,10 @@
     "copyData": "Copier d’abord les données du tableau réel dans data/preview (comme DATA_DIR)",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
-    "fixedPort": "port {{port}}"
+    "fixedPort": "port {{port}}",
+    "healthPathTip": "Le tableau ouvre ce chemin pour voir si la preview est en marche.",
+    "variables": "Variables",
+    "withData": "Avec une copie des données réelles"
   },
   "layoutEditor": {
     "title": "Disposition",

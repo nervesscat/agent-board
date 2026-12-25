@@ -663,7 +663,10 @@
     "copyData": "ముందుగా లైవ్ బోర్డ్ డేటాను data/previewలోకి కాపీ చేయి (DATA_DIRగా)",
     "save": "సేవ్",
     "saving": "సేవ్ అవుతోంది…",
-    "fixedPort": "పోర్ట్ {{port}}"
+    "fixedPort": "పోర్ట్ {{port}}",
+    "healthPathTip": "preview నడుస్తోందో లేదో చూడటానికి బోర్డ్ ఈ పాత్‌ను తెరుస్తుంది.",
+    "variables": "వేరియబుల్స్",
+    "withData": "లైవ్ డేటా కాపీతో"
   },
   "layoutEditor": {
     "title": "లేఅవుట్",

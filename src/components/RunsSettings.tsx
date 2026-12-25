@@ -19,6 +19,7 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Badge } from '#/components/ui/badge'
+import { InfoTip } from '#/components/InfoTip'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
@@ -285,11 +286,21 @@ function RunForm({
   )
   const id = (field: string) => `run-${run?.id ?? 'new'}-${repoId}-${field}`
   // `slug` names the field's input (its id); `label` is what is shown.
-  const field = (slug: string, label: string, value: string, set: (v: string) => void, placeholder = '') => (
+  const field = (
+    slug: string,
+    label: string,
+    value: string,
+    set: (v: string) => void,
+    placeholder = '',
+    about = '',
+  ) => (
     <div className="space-y-1">
-      <Label htmlFor={id(slug)} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
+      <span className="flex items-center gap-1">
+        <Label htmlFor={id(slug)} className="text-xs text-muted-foreground">
+          {label}
+        </Label>
+        {about && <InfoTip label={t('infoTip.about', { name: label })} text={about} className="-my-1.5" />}
+      </span>
       <Input
         id={id(slug)}
         value={value}
@@ -349,12 +360,24 @@ function RunForm({
       {preview && (
         <div className="grid gap-3 sm:grid-cols-2">
           {field('Port', t('runsSettings.port'), port, setPort, t('runsSettings.portAuto'))}
-          {field('Health path', t('runsSettings.healthPath'), healthPath, setHealthPath, '/')}
+          {field(
+            'Health path',
+            t('runsSettings.healthPath'),
+            healthPath,
+            setHealthPath,
+            '/',
+            t('runsSettings.healthPathTip'),
+          )}
         </div>
       )}
       <div className="space-y-1.5">
-        <div className="text-xs text-muted-foreground">
-          {preview ? t('runsSettings.envPreview') : t('runsSettings.env')}
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          {t('runsSettings.variables')}
+          <InfoTip
+            label={t('infoTip.about', { name: t('runsSettings.variables') })}
+            text={preview ? t('runsSettings.envPreview') : t('runsSettings.env')}
+            className="-my-1.5"
+          />
         </div>
         {env.map((e, i) => (
           <div key={i} className="flex items-center gap-1.5">
@@ -397,9 +420,16 @@ function RunForm({
       </div>
       <div className="flex items-center gap-2">
         <Switch id={id('copy')} checked={copyData} onCheckedChange={(v) => setCopyData(v)} />
-        <Label htmlFor={id('copy')} className="text-xs">
-          {t('runsSettings.copyData')}
-        </Label>
+        <span className="flex items-center gap-1">
+          <Label htmlFor={id('copy')} className="text-xs">
+            {t('runsSettings.withData')}
+          </Label>
+          <InfoTip
+            label={t('infoTip.about', { name: t('runsSettings.withData') })}
+            text={t('runsSettings.copyData')}
+            className="-my-1.5"
+          />
+        </span>
       </div>
       {problem && (
         <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">

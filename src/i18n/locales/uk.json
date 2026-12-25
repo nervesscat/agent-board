@@ -681,7 +681,10 @@
     "copyData": "Спершу скопіювати дані робочої дошки в data/preview (як DATA_DIR)",
     "save": "Зберегти",
     "saving": "Збереження…",
-    "fixedPort": "порт {{port}}"
+    "fixedPort": "порт {{port}}",
+    "healthPathTip": "Дошка відкриває цей шлях, щоб побачити, чи прев’ю запущено.",
+    "variables": "Змінні",
+    "withData": "З копією робочих даних"
   },
   "layoutEditor": {
     "title": "Макет",

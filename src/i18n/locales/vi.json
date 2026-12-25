@@ -654,7 +654,10 @@
     "copyData": "Sao chép dữ liệu của board thật vào data/preview trước (làm DATA_DIR)",
     "save": "Lưu",
     "saving": "Đang lưu…",
-    "fixedPort": "cổng {{port}}"
+    "fixedPort": "cổng {{port}}",
+    "healthPathTip": "Board mở đường dẫn này để biết preview đã chạy hay chưa.",
+    "variables": "Biến",
+    "withData": "Kèm bản sao dữ liệu thật"
   },
   "layoutEditor": {
     "title": "Bố cục",

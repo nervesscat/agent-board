@@ -654,7 +654,10 @@
     "copyData": "먼저 실제 보드의 데이터를 data/preview에 복사(DATA_DIR로)",
     "save": "저장",
     "saving": "저장 중…",
-    "fixedPort": "포트 {{port}}"
+    "fixedPort": "포트 {{port}}",
+    "healthPathTip": "보드가 이 경로를 열어 미리보기가 실행 중인지 확인해요.",
+    "variables": "변수",
+    "withData": "실제 데이터의 복사본 사용"
   },
   "layoutEditor": {
     "title": "레이아웃",

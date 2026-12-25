@@ -654,7 +654,10 @@
     "copyData": "先把正式看板的数据复制到 data/preview（作为 DATA_DIR）",
     "save": "保存",
     "saving": "保存中…",
-    "fixedPort": "端口{{port}}"
+    "fixedPort": "端口{{port}}",
+    "healthPathTip": "看板会打开此路径，以确认 preview 已经启动。",
+    "variables": "变量",
+    "withData": "使用正式数据的副本"
   },
   "layoutEditor": {
     "title": "布局",

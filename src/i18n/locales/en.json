@@ -663,7 +663,10 @@
     "copyData": "Copy the live board's data into data/preview first (as DATA_DIR)",
     "save": "Save",
     "saving": "Saving…",
-    "fixedPort": "port {{port}}"
+    "fixedPort": "port {{port}}",
+    "healthPathTip": "The board opens this path to see that the preview is up.",
+    "variables": "Variables",
+    "withData": "With a copy of the live data"
   },
   "layoutEditor": {
     "title": "Layout",

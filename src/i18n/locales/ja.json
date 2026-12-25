@@ -654,7 +654,10 @@
     "copyData": "先に稼働中のボードのデータを data/preview にコピーする(DATA_DIR として)",
     "save": "保存",
     "saving": "保存中…",
-    "fixedPort": "ポート {{port}}"
+    "fixedPort": "ポート {{port}}",
+    "healthPathTip": "ボードはこのパスを開いて、プレビューが動いているか確かめます。",
+    "variables": "変数",
+    "withData": "稼働中のデータのコピーを使う"
   },
   "layoutEditor": {
     "title": "レイアウト",

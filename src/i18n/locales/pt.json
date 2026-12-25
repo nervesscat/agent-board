@@ -663,7 +663,10 @@
     "copyData": "Copiar antes os dados do quadro real para data/preview (como DATA_DIR)",
     "save": "Salvar",
     "saving": "Salvando…",
-    "fixedPort": "porta {{port}}"
+    "fixedPort": "porta {{port}}",
+    "healthPathTip": "O quadro abre esse caminho para ver se o preview está no ar.",
+    "variables": "Variáveis",
+    "withData": "Com uma cópia dos dados reais"
   },
   "layoutEditor": {
     "title": "Layout",

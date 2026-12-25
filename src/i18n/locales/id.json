@@ -654,7 +654,10 @@
     "copyData": "Salin dulu data papan utama ke data/preview (sebagai DATA_DIR)",
     "save": "Simpan",
     "saving": "Menyimpan…",
-    "fixedPort": "port {{port}}"
+    "fixedPort": "port {{port}}",
+    "healthPathTip": "Papan membuka path ini untuk melihat apakah preview sudah berjalan.",
+    "variables": "Variabel",
+    "withData": "Dengan salinan data papan utama"
   },
   "layoutEditor": {
     "title": "Tata letak",

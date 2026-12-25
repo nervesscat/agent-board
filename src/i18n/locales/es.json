@@ -663,7 +663,10 @@
     "copyData": "Copiar antes los datos del tablero en vivo en data/preview (como DATA_DIR)",
     "save": "Guardar",
     "saving": "Guardando…",
-    "fixedPort": "puerto {{port}}"
+    "fixedPort": "puerto {{port}}",
+    "healthPathTip": "El tablero abre esta ruta para ver si el preview está en marcha.",
+    "variables": "Variables",
+    "withData": "Con una copia de los datos en vivo"
   },
   "layoutEditor": {
     "title": "Diseño",

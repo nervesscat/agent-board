@@ -663,7 +663,10 @@
     "copyData": "पहले लाइव बोर्ड का डेटा data/preview में कॉपी करें (DATA_DIR के रूप में)",
     "save": "सहेजें",
     "saving": "सहेजा जा रहा है…",
-    "fixedPort": "पोर्ट {{port}}"
+    "fixedPort": "पोर्ट {{port}}",
+    "healthPathTip": "preview चल रहा है या नहीं, यह देखने के लिए बोर्ड यह पाथ खोलता है।",
+    "variables": "वैरिएबल",
+    "withData": "लाइव डेटा की कॉपी के साथ"
   },
   "layoutEditor": {
     "title": "लेआउट",

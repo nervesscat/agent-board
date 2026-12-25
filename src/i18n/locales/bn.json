@@ -663,7 +663,10 @@
     "copyData": "আগে লাইভ বোর্ডের ডেটা data/preview-তে কপি করুন (DATA_DIR হিসেবে)",
     "save": "সংরক্ষণ",
     "saving": "সংরক্ষণ হচ্ছে…",
-    "fixedPort": "পোর্ট {{port}}"
+    "fixedPort": "পোর্ট {{port}}",
+    "healthPathTip": "preview চালু হয়েছে কি না দেখতে বোর্ড এই পাথটি খোলে।",
+    "variables": "ভেরিয়েবল",
+    "withData": "লাইভ ডেটার একটি কপি সহ"
   },
   "layoutEditor": {
     "title": "বিন্যাস",

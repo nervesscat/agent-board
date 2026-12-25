@@ -663,7 +663,10 @@
     "copyData": "आधी लाइव्ह बोर्डचा डेटा data/preview मध्ये कॉपी करा (DATA_DIR म्हणून)",
     "save": "जतन करा",
     "saving": "जतन होत आहे…",
-    "fixedPort": "पोर्ट {{port}}"
+    "fixedPort": "पोर्ट {{port}}",
+    "healthPathTip": "preview सुरू आहे का हे पाहण्यासाठी बोर्ड हा पाथ उघडतो.",
+    "variables": "व्हेरिएबल",
+    "withData": "लाइव्ह डेटाच्या प्रतीसह"
   },
   "layoutEditor": {
     "title": "मांडणी",
