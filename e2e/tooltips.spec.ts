@@ -692,6 +692,28 @@ test.describe('on a touch screen', () => {
     ).toBe(false)
     await expect(tooltip(page)).toHaveCount(0)
   })
+
+  test('a finger resting on an icon button shows its name and does not press it', async ({ page, api }) => {
+    const t = await api.ticket({ title: 'Held, then tapped' })
+    await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+    const card = page.getByRole('region', { name: 'Tasks' })
+    const add = card.getByRole('button', { name: 'Add a subtask to Implementation' })
+    await add.scrollIntoViewIfNeeded()
+    const box = (await add.boundingBox())!
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const touch = await page.context().newCDPSession(page)
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    await expect(tooltip(page)).toHaveText('Add a subtask')
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    // It stays a moment for the eye, then goes, and nothing was opened.
+    await expect(tooltip(page)).toHaveCount(0)
+    const field = card.getByRole('textbox', { name: 'New subtask of Implementation' })
+    await expect(field).toHaveCount(0)
+    // A tap is still a tap: no tooltip, and it does what it says.
+    await add.tap()
+    await expect(field).toBeVisible()
+    await expect(tooltip(page)).toHaveCount(0)
+  })
 })
 
 test.describe('on a phone, 390 by 664', () => {

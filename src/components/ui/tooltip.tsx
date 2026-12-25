@@ -147,6 +147,74 @@ const POINTER_PLACEMENT = {
 
 type Point = { x: number; y: number }
 
+/** How long a finger rests on a button before its tooltip shows, as long as the browser's own long press. */
+const LONG_PRESS_MS = 500
+/** How far the finger may slip meanwhile: further, it scrolls or drags. */
+const PRESS_SLOP_PX = 10
+/** How long the tooltip stays once the finger is gone. */
+const AFTER_PRESS_MS = 1500
+
+/**
+ * A finger resting on a button, for its tooltip: a touch screen has no hover, and an icon alone has no other name a
+ * person can see. The press that showed it is not one on the button: the click it may end in is swallowed. Only for a
+ * button: on a link a long press is the browser's.
+ */
+function useLongPress(on: boolean, show: (shown: boolean) => void) {
+  const press = React.useRef<{ x: number; y: number; timer: number; shown: boolean } | null>(null)
+  const hide = React.useRef(0)
+  React.useEffect(
+    () => () => {
+      window.clearTimeout(press.current?.timer)
+      window.clearTimeout(hide.current)
+    },
+    [],
+  )
+  const end = () => {
+    const p = press.current
+    if (!p) return
+    window.clearTimeout(p.timer)
+    if (!p.shown) press.current = null
+    else
+      hide.current = window.setTimeout(() => {
+        press.current = null
+        show(false)
+      }, AFTER_PRESS_MS)
+  }
+  return {
+    /** Whether the tooltip is a press's: the finger going away is not a pointer that left. */
+    holds: () => press.current?.shown === true,
+    handlers: {
+      onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+        window.clearTimeout(hide.current)
+        window.clearTimeout(press.current?.timer)
+        press.current = null
+        // A button that is off has its tooltip on a span around it.
+        if (!on || e.pointerType !== 'touch' || !e.currentTarget.matches('button, span:has(> button)')) return
+        const p = { x: e.clientX, y: e.clientY, timer: 0, shown: false }
+        p.timer = window.setTimeout(() => {
+          p.shown = true
+          show(true)
+        }, LONG_PRESS_MS)
+        press.current = p
+      },
+      onPointerUp: end,
+      onPointerCancel: end,
+      onContextMenu: (e: React.MouseEvent) => {
+        if (press.current) e.preventDefault()
+      },
+      onClickCapture: (e: React.MouseEvent) => {
+        if (!press.current?.shown) return
+        e.preventDefault()
+        e.stopPropagation()
+      },
+    },
+    moved: (e: React.PointerEvent) => {
+      const p = press.current
+      if (p && !p.shown && Math.hypot(e.clientX - p.x, e.clientY - p.y) > PRESS_SLOP_PX) end()
+    },
+  }
+}
+
 /** A zero-size box at a point on the screen, for a bubble to be placed against. */
 function atPoint(p: Point) {
   const rect = { x: p.x, y: p.y, left: p.x, right: p.x, top: p.y, bottom: p.y, width: 0, height: 0 }
@@ -154,8 +222,8 @@ function atPoint(p: Point) {
 }
 
 /**
- * The app's tooltip on one element, where a `title` would go: it shows `content` on hover and on
- * keyboard focus. The element stays what it is (a span stays a span, a link a link, a button is not
+ * The app's tooltip on one element, where a `title` would go: it shows `content` on hover, on
+ * keyboard focus, and while a finger rests on a button. The element stays what it is (a span stays a span, a link a link, a button is not
  * wrapped in another): it becomes the trigger through `render`, so it must take a ref and spread the
  * props it is given. With no `content` the tooltip is off and nothing shows. Like a native title it
  * closes as the pointer leaves the element, and never catches the pointer itself. Line breaks in the
@@ -330,6 +398,13 @@ function Tip({
     [],
   )
 
+  // A tip whose open state the caller holds is opened by the caller.
+  const press = useLongPress(!off && open === undefined && !hoverOnly, (next) => {
+    following.current = false
+    setPoint(null)
+    setShown(next)
+  })
+
   useReopenAfterScroll(scrolledAway, tipId, pointer, (at, trigger) => {
     startHover(at.y, at, trigger.getBoundingClientRect())
     setScrolledAway(false)
@@ -346,6 +421,8 @@ function Tip({
         if (next && dragging) return
         // Hover only: not on keyboard focus.
         if (next && hoverOnly && details.reason === 'trigger-focus') return
+        // The finger that rested on it is gone: the tooltip stays a moment.
+        if (!next && press.holds() && ['trigger-hover', 'trigger-press'].includes(details.reason)) return
         if (next) {
           const h = hover.current
           const at = pointer.current
@@ -387,6 +464,7 @@ function Tip({
         data-tip-id={tipId}
         data-tip-hover-only={hoverOnly && !off ? '' : undefined}
         closeOnClick={!keepOnClick}
+        {...press.handlers}
         onPointerEnter={(e) => {
           hover.current = { pointerType: e.pointerType, trigger: e.currentTarget, startY: e.clientY }
           pointer.current = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }
@@ -403,7 +481,7 @@ function Tip({
           }
         }}
         onPointerMove={(e) => {
-          if (e.pointerType === 'touch') return
+          if (e.pointerType === 'touch') return press.moved(e)
           const at = { x: e.clientX, y: e.clientY }
           pointer.current = at
           if (interactive || !following.current) return
