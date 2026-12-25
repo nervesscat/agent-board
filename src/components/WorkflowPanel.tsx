@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, ChevronRight, MinusCircle, MousePointerClick, X } f
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Clamp } from '#/components/Clamp'
 import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { ChangedChip, Chip } from '#/components/WorkflowChips'
@@ -175,9 +176,12 @@ function PanelBody({
 
       <section className="space-y-1">
         <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.whatItDoes')}</h3>
-        <div data-what className="text-sm leading-relaxed">
-          <Markdown>{node.step.what}</Markdown>
-        </div>
+        {/* The text the step's agent works by: its first lines say what the step is. */}
+        <Clamp key={node.id} className="text-sm leading-relaxed">
+          <div data-what>
+            <Markdown>{node.step.what}</Markdown>
+          </div>
+        </Clamp>
       </section>
 
       {node.kind === 'step' && (
