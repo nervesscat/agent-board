@@ -311,6 +311,21 @@ describe('RichEditor markdown', () => {
     )
   })
 
+  it.each([
+    '**`npm i`** now',
+    '*`npm i`* now',
+    '~~`npm i`~~ now',
+    '*run `npm i` now*',
+    '[*`a`*](https://x.example/b)',
+  ])('keeps the marks around code outside the code | %s', (md) => {
+    const editor = new Editor({ extensions, content: md, contentType: 'markdown' })
+    try {
+      expect(tidy(editor.getMarkdown())).toBe(md)
+    } finally {
+      editor.destroy()
+    }
+  })
+
   it('leaves inline code as it is when it has a bold mark or an escaped underscore after punctuation', () => {
     expect(tidy('Run `x!**a` and `https://x.example/a\\_b` now.')).toBe(
       'Run `x!**a` and `https://x.example/a\\_b` now.',

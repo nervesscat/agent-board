@@ -732,6 +732,8 @@ const Kit = StarterKit.extend({
     return (this.parent?.() ?? []).map((extension) => {
       const htmlReopen = REOPENED[extension.name]
       if (htmlReopen) return extension.extend({ markdownOptions: { htmlReopen } })
+      // Marks are written from the highest priority in: code goes innermost, or `*` around it would be part of it.
+      if (extension.name === 'code') return extension.extend({ priority: 10 })
       if (extension.name === 'link')
         return extension.extend({
           renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers) =>
