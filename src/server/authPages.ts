@@ -270,12 +270,11 @@ async function loginPage(request: Request, site: SignInSite): Promise<Response> 
   if (elsewhere) return elsewhere
   const language = languageOfRequest(request.headers)
   const t = translator(language)
-  const welcome = site.rpId === LOCAL_RP_ID ? 'signIn.loginWelcomeMachine' : 'signIn.loginWelcomeDevice'
   return page(
     language,
     t('signIn.loginTitle'),
     `<h1>${escape(t('signIn.loginHeading'))}</h1>
-<p>${t(welcome, { name: escape(getAccount()!.name) })}</p>
+<p>${t('signIn.loginWelcome', { name: escape(getAccount()!.name) })}</p>
 <form id="form" data-flow="login" data-next="${escape(next)}">
 <button type="submit" autofocus>${escape(t('signIn.loginButton'))}</button>
 <p id="message" role="alert"></p>

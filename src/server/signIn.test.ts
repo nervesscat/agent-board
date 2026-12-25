@@ -331,13 +331,11 @@ describe('signing in on this machine', () => {
     ).text()
     expect(es).toContain('<html lang="es">')
     expect(es).toContain('<title>Iniciar sesión · CrossBoard</title>')
-    expect(es).toContain(
-      'Te damos la bienvenida de nuevo, Enrique. Inicia sesión con una passkey de esta máquina.',
-    )
+    expect(es).toContain('<p>Te damos la bienvenida de nuevo, Enrique.</p>')
     expect(es).toContain('Iniciar sesión con una passkey')
     const en = await (await send('GET', '/login', { html: true })).text()
     expect(en).toContain('<html lang="en">')
-    expect(en).toContain('Welcome back, Enrique. Sign in with a passkey of this machine.')
+    expect(en).toContain('<p>Welcome back, Enrique.</p>')
   })
 
   it('serves the login page, coming back only to a path of this origin', async () => {
