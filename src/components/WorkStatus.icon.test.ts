@@ -112,7 +112,7 @@ describe('WorkLine as an icon', () => {
       renderToStaticMarkup(createElement(WorkLine, { timeline: FIXTURES[state], now: NOW, variant }))
         .replace(/<[^>]+>/g, '')
         .trim()
-    expect(text('lost', 'inline')).toBe('Lost contact 46m')
+    expect(text('lost', 'inline')).toBe('Lost contact 12m')
     expect(text('quiet', 'inline')).toBe('1d')
     expect(text('lost', 'badge')).toBe('Lost contact')
     expect(text('quiet', 'badge')).toBe('')

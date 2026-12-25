@@ -392,7 +392,8 @@ export function workLine(
   if (l?.state === 'lost')
     return {
       state: 'lost',
-      ...measured('lost', l.since),
+      // From the last word, as the Lost contact card counts it: how long the run has gone on is in the detail.
+      ...measured('lost', l.lastWordAt ?? l.lastSignalAt),
       detail,
       why: detail.join('\n'),
     }

@@ -401,7 +401,7 @@ describe('workLine: the one work-state line', () => {
         }),
         NOW,
       ),
-    ).toMatchObject({ state: 'lost', text: 'Lost contact · 46m' })
+    ).toMatchObject({ state: 'lost', text: 'Lost contact · 20m', measure: '20m' })
     expect(
       workLine(
         timeline({

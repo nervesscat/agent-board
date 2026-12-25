@@ -87,7 +87,7 @@ describe('WorkLine’s tooltip', () => {
         ],
       }),
     })
-    expect(said(out)).toBe('Lost contact · 46m\nclaude · build · 46 min · last word 12 min ago')
+    expect(said(out)).toBe('Lost contact · 12m\nclaude · build · 46 min · last word 12 min ago')
     expect(occurrences(out, 'claude · build · 46 min · last word 12 min ago')).toBe(1)
   })
 
