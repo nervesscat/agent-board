@@ -119,6 +119,37 @@ test('agents on tickets in other stages stay', async ({ page, project, api, agen
   await expect(pets(page)).toHaveCount(stages.length)
 })
 
+test('an agent that claims and posts, and records no events, reads the same in every card', async ({
+  page,
+  project,
+  api,
+  agent,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Written without events', status: 'in_progress' })
+  await ok(agent.patch(`/api/tickets/${t.id}`, { data: { assignee: 'claude' } }))
+  await page.goto(`/projects/${project.id}`)
+  const progress = section(page, 'In progress').getByRole('listitem')
+  await expect(pets(page)).toContainText('claude · Working')
+  await expect(pets(page)).toContainText('not heard from yet')
+  await expect(progress.getByTestId('last-heard')).toHaveText('Nobody heard from yet')
+
+  await ok(agent.post(`/api/tickets/${t.id}/updates`, { data: { body: 'Half of it is written.' } }))
+  await page.reload()
+  await expect(pets(page)).toContainText('last heard just now')
+  await expect(progress.getByTestId('last-heard')).toHaveText('Last heard just now')
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await expect(page.getByTestId('last-heard')).toHaveText(/^Last heard .* · claude$/)
+
+  // A person's own ticket has no agent at work on it.
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'done' } }))
+  const mine = await api.ticket({ title: 'Mine', status: 'in_progress' })
+  await ok(human.patch(`/api/tickets/${mine.id}`, { data: { assignee: 'enrique' } }))
+  await page.goto(`/projects/${project.id}`)
+  await expect(section(page, 'In progress')).toContainText('Mine')
+  await expect(pets(page)).toHaveCount(0)
+})
+
 test('a stalled ticket sleeps', async ({ page, project, human, agent }) => {
   const { t } = await stalledTicket(human, agent, project)
   await page.goto(`/projects/${project.id}`)
