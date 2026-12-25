@@ -373,7 +373,16 @@ function Roadmap() {
               : tr('roadmap.empty.review')}
         </Empty>
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card" data-testid="roadmap">
+        <div
+          className="overflow-hidden rounded-lg border bg-card"
+          data-testid="roadmap"
+          // The second click of a double click on Reset lands on the row that moved up under it: it opens nothing.
+          onClickCapture={(e) => {
+            if (e.detail < 2) return
+            e.preventDefault()
+            e.stopPropagation()
+          }}
+        >
           {shown.map((t) => (
             <TicketRows key={t.row.id} projectId={id} ticket={t} lanes={t.lanes} />
           ))}
