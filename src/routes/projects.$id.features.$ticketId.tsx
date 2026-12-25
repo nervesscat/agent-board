@@ -445,10 +445,16 @@ function TicketPage() {
     ),
     'ticket.activity': (
       <div id="activity" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <ShownAnchor value={drawn ? anchor : null}>
-          {/* Keyed by ticket: the tab and the draft do not follow to the next one. */}
-          <Activity key={t.id} t={t} onChange={invalidate} laneFeed={laneFeed} onLaneFeed={setLaneFeed} />
-        </ShownAnchor>
+        {/* A link to the summary of a ticket that has none lands here: its posts say where it stands. */}
+        <div
+          id={t.summary ? undefined : 'summary'}
+          className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]"
+        >
+          <ShownAnchor value={drawn ? anchor : null}>
+            {/* Keyed by ticket: the tab and the draft do not follow to the next one. */}
+            <Activity key={t.id} t={t} onChange={invalidate} laneFeed={laneFeed} onLaneFeed={setLaneFeed} />
+          </ShownAnchor>
+        </div>
       </div>
     ),
     'ticket.runs':

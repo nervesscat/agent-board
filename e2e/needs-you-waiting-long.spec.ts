@@ -12,11 +12,14 @@ import { age } from './workTimeline'
 
 const DAY_MINUTES = 1440
 const needsYou = (page: Page) => section(page, 'Needs you')
-/** The waiting-long row of a ticket: its link goes to the ticket's tasks (a thread on it links to a post). */
-const entry = (page: Page, t: { id: number; title: string }) =>
+/**
+ * The waiting-long row of a ticket: its link goes to the ticket's summary, to its lanes when it is one of them that
+ * waits, or to its top when nobody has started it (a thread on it links to a post).
+ */
+const entry = (page: Page, t: { id: number; title: string }, at = '#summary') =>
   needsYou(page)
     .getByRole('link', { name: `#${t.id} ${t.title}` })
-    .and(page.locator('a[href$="#tasks"]'))
+    .and(page.locator(`a[href$="/features/${t.id}${at}"]`))
 const count = (page: Page) => needsYou(page).locator('[data-slot="card-title"]')
 const settings = (page: Page) => page.getByRole('region', { name: 'Waiting too long' })
 
@@ -152,4 +155,16 @@ test("a ticket listed for its lane's wait names the lane, whose stage and wait i
     'href',
     `/projects/${project.id}/features/${lane.id}`,
   )
+  // The ticket it is a lane of opens on its lanes.
+  await expect(entry(page, { id: parent.id, title: 'Keep the cart' }, '#lanes')).toBeVisible()
+})
+
+test('a ticket nobody has started opens on its top, not on its tasks', async ({ page, project, api }) => {
+  const todo = await api.ticket({ title: 'Shorter intro', status: 'todo' })
+  age(todo.id, 4 * DAY_MINUTES + 5)
+  await page.goto(`/projects/${project.id}`)
+  await entry(page, todo, '').click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Shorter intro')
+  await expect(page).toHaveURL(new RegExp(`/features/${todo.id}$`))
+  await expect(page.locator('[data-revealed]')).toHaveCount(0)
 })
