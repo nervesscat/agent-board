@@ -164,12 +164,22 @@ export function checkNeeds(subject: Pick<Subject, 'id' | 'projectId'>, ids: numb
  * `auto`), so a rebase never drops it. `ids` is what the caller itself named, not merged with the
  * automatic needs. Needs not in the list before are the caller's own (not `auto`).
  */
-export function setNeeds(ticketId: number, ids: number[], actor: string, opts: { agent?: boolean } = {}) {
+export function setNeeds(
+  ticketId: number,
+  ids: number[],
+  actor: string,
+  opts: {
+    agent?: boolean
+    /** The needs the agent named itself, when `ids` is the list as it stands with a change made to it (default: all of `ids`). */
+    declared?: number[]
+  } = {},
+) {
   const t = features.getTicket(ticketId)
   const rows = db.select().from(schema.ticketNeeds).where(eq(schema.ticketNeeds.ticketId, ticketId)).all()
   const named = checkNeeds(t, ids)
   const kept = opts.agent ? rows.filter((r) => r.auto).map((r) => r.needsId) : []
-  const declared = opts.agent ? rows.filter((r) => r.auto && named.includes(r.needsId)) : []
+  const namedByAgent = opts.declared ?? named
+  const declared = opts.agent ? rows.filter((r) => r.auto && namedByAgent.includes(r.needsId)) : []
   const next = [...new Set([...named, ...kept])]
   const before = rows.map((r) => r.needsId).sort((a, b) => a - b)
   const same = next.length === before.length && next.every((id) => before.includes(id))
@@ -1020,7 +1030,12 @@ export async function changeTicket(
     () => {
       // A change is made to the list read here, as the write lands: a need another writer set meanwhile stays.
       const now = listNow()
-      if (now !== undefined) setNeeds(id, checkNeeds(before, now), actor, { agent: opts.agent })
+      if (now !== undefined)
+        setNeeds(id, checkNeeds(before, now), actor, {
+          agent: opts.agent,
+          // A change names only the need it takes on: the board's other rows in the list stay the board's.
+          declared: wholeList === undefined ? (needsAdd ?? []) : undefined,
+        })
       if (sendBackReason && patch.status === undefined)
         throw new HttpError(
           400,
