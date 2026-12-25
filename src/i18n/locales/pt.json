@@ -1742,7 +1742,8 @@
     "state": {
       "done": "Concluído",
       "checking": "Verificando…",
-      "notDone": "Não concluído"
+      "notDone": "Não concluído",
+      "notNeeded": "Não é necessário"
     },
     "couldNotCheck": "Não foi possível verificar este passo: {{error}}",
     "tools": {
@@ -1759,6 +1760,7 @@
     },
     "ticket": {
       "hint": "Escreva o que fazer como um ticket. Depois, no seu repositório, execute <code>claude</code> e diga <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Escreva o que fazer como um ticket. Depois, na pasta do projeto, execute <code>claude</code> e diga <code>/board pick up the next ticket</code>.",
       "write": "Escrever um ticket",
       "createFirst": "Crie antes um projeto (passo 2)."
     },

@@ -1742,7 +1742,8 @@
     "state": {
       "done": "সম্পন্ন",
       "checking": "দেখা হচ্ছে…",
-      "notDone": "বাকি"
+      "notDone": "বাকি",
+      "notNeeded": "দরকার নেই"
     },
     "couldNotCheck": "এই ধাপ দেখা যায়নি: {{error}}",
     "tools": {
@@ -1759,6 +1760,7 @@
     },
     "ticket": {
       "hint": "কী করতে হবে তা একটি ticket হিসেবে লিখুন। তারপর আপনার repo-তে <code>claude</code> চালিয়ে <code>/board pick up the next ticket</code> বলুন।",
+      "hintNoCode": "কী করতে হবে তা একটি ticket হিসেবে লিখুন। তারপর প্রজেক্টের ফোল্ডারে <code>claude</code> চালিয়ে <code>/board pick up the next ticket</code> বলুন।",
       "write": "ticket লিখুন",
       "createFirst": "আগে একটি প্রজেক্ট বানান (ধাপ 2)।"
     },

@@ -55,6 +55,18 @@ describe('steps', () => {
     ])
   })
 
+  it('needs no git and gh while no project has code, and says so', () => {
+    const toolsStep = (projects: ProjectRow[], ...bad: string[]) =>
+      steps({ tools: tools(...bad), projects, tokens: [] })[0]!
+    const music = project(0, 0, ['music'])
+    expect(toolsStep([music], 'git', 'gh')).toMatchObject({ done: true, needless: true, pending: false })
+    // They are there anyway: done, like for anyone.
+    expect(toolsStep([music])).toMatchObject({ done: true, needless: false })
+    // Before the first project nobody knows; one with code needs them.
+    expect(toolsStep([], 'gh')).toMatchObject({ done: false, needless: false })
+    expect(toolsStep([music, project(0, 0)], 'gh')).toMatchObject({ done: false, needless: false })
+  })
+
   it('keeps the project step open for a software project with no repo, also beside a music project', () => {
     expect(
       done({ tools: tools(), projects: [project(0, 0), project(0, 0, ['music'])], tokens: [] })[1],

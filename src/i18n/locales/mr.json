@@ -1742,7 +1742,8 @@
     "state": {
       "done": "पूर्ण",
       "checking": "तपासत आहे…",
-      "notDone": "पूर्ण नाही"
+      "notDone": "पूर्ण नाही",
+      "notNeeded": "गरज नाही"
     },
     "couldNotCheck": "ही पायरी तपासता आली नाही: {{error}}",
     "tools": {
@@ -1759,6 +1760,7 @@
     },
     "ticket": {
       "hint": "काय करायचे ते ticket म्हणून लिहा. मग तुमच्या रेपोत <code>claude</code> चालवा आणि <code>/board pick up the next ticket</code> म्हणा.",
+      "hintNoCode": "काय करायचे ते ticket म्हणून लिहा. मग प्रोजेक्टच्या फोल्डरमध्ये <code>claude</code> चालवा आणि <code>/board pick up the next ticket</code> म्हणा.",
       "write": "ticket लिहा",
       "createFirst": "आधी प्रोजेक्ट बनवा (पायरी 2)."
     },

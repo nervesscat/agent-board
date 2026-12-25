@@ -264,11 +264,13 @@ function Checklist({ o, onGo, onNewProject, onNewTicket }: { o: Onboarding } & A
 }
 
 const state = (s: Step, t: TFunction) =>
-  s.done
-    ? t('gettingStarted.state.done')
-    : s.pending
-      ? t('gettingStarted.state.checking')
-      : t('gettingStarted.state.notDone')
+  s.needless
+    ? t('gettingStarted.state.notNeeded')
+    : s.done
+      ? t('gettingStarted.state.done')
+      : s.pending
+        ? t('gettingStarted.state.checking')
+        : t('gettingStarted.state.notDone')
 
 function Hint({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{children}</p>
@@ -359,7 +361,15 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
       return (
         <>
           <Hint>
-            <Trans i18nKey="gettingStarted.ticket.hint" components={{ code: <code /> }} />
+            {/* A project with no code has a folder, not a repository. */}
+            <Trans
+              i18nKey={
+                ticketProject(o) && !hasGitSide(ticketProject(o)!.kinds)
+                  ? 'gettingStarted.ticket.hintNoCode'
+                  : 'gettingStarted.ticket.hint'
+              }
+              components={{ code: <code /> }}
+            />
           </Hint>
           <Failed step={step} o={o} />
           {ticketProject(o) ? (
@@ -418,7 +428,13 @@ function useStepDialogs(o: Onboarding, onGo?: () => void) {
       <NewProject
         open={open === 'project'}
         onOpenChange={(next) => setOpen(next ? 'project' : null)}
-        onCreated={(p) => void navigate({ to: '/projects/$id/repositories', params: { id: String(p.id) } })}
+        // Its next step: a repository, which only a project with code has.
+        onCreated={(p) =>
+          void navigate({
+            to: hasGitSide(p.kinds) ? '/projects/$id/repositories' : '/projects/$id',
+            params: { id: String(p.id) },
+          })
+        }
       />
       {project && asked && (
         <NewTicket

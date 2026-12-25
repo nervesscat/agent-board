@@ -1836,7 +1836,8 @@
     "state": {
       "done": "Готово",
       "checking": "Проверка…",
-      "notDone": "Не выполнено"
+      "notDone": "Не выполнено",
+      "notNeeded": "Не нужно"
     },
     "couldNotCheck": "Не удалось проверить этот шаг: {{error}}",
     "tools": {
@@ -1853,6 +1854,7 @@
     },
     "ticket": {
       "hint": "Опишите тикетом, что делать. Затем в своём репозитории запустите <code>claude</code> и скажите <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Опишите тикетом, что делать. Затем в папке проекта запустите <code>claude</code> и скажите <code>/board pick up the next ticket</code>.",
       "write": "Написать тикет",
       "createFirst": "Сначала создайте проект (шаг 2)."
     },

@@ -1742,7 +1742,8 @@
     "state": {
       "done": "Fait",
       "checking": "Vérification…",
-      "notDone": "Pas fait"
+      "notDone": "Pas fait",
+      "notNeeded": "Pas nécessaire"
     },
     "couldNotCheck": "Impossible de vérifier cette étape : {{error}}",
     "tools": {
@@ -1759,6 +1760,7 @@
     },
     "ticket": {
       "hint": "Écrivez ce qu’il faut faire sous forme de ticket. Puis, dans votre dépôt, lancez <code>claude</code> et dites <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Écrivez ce qu’il faut faire sous forme de ticket. Puis, dans le dossier du projet, lancez <code>claude</code> et dites <code>/board pick up the next ticket</code>.",
       "write": "Écrire un ticket",
       "createFirst": "Créez d’abord un projet (étape 2)."
     },

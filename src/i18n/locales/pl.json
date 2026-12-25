@@ -1836,7 +1836,8 @@
     "state": {
       "done": "Gotowe",
       "checking": "Sprawdzanie…",
-      "notDone": "Niegotowe"
+      "notDone": "Niegotowe",
+      "notNeeded": "Niepotrzebne"
     },
     "couldNotCheck": "Nie udało się sprawdzić tego kroku: {{error}}",
     "tools": {
@@ -1853,6 +1854,7 @@
     },
     "ticket": {
       "hint": "Napisz, co zrobić, jako zgłoszenie. Potem w swoim repozytorium uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Napisz, co zrobić, jako zgłoszenie. Potem w folderze projektu uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",
       "write": "Napisz zgłoszenie",
       "createFirst": "Najpierw utwórz projekt (krok 2)."
     },

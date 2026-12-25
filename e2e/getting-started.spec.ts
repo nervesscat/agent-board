@@ -102,7 +102,7 @@ async function tools(page: Page) {
 
 const checklist = (page: Page) => page.getByRole('list', { name: 'Getting started steps' })
 const entry = (page: Page) => page.getByRole('button', { name: /^Getting started, \d of 4 done$/ })
-const stepState = (page: Page, title: string, state: 'Done' | 'Not done') =>
+const stepState = (page: Page, title: string, state: 'Done' | 'Not done' | 'Not needed') =>
   expect(checklist(page).getByRole('listitem', { name: `${title}: ${state}` })).toBeVisible()
 
 /**
@@ -159,6 +159,28 @@ test('a failed /api/me leaves no step loading', async ({ page }) => {
   await expect(page.getByText('Getting started · 0 of 4')).toBeVisible()
   await stepState(page, 'Connect an agent', 'Not done')
   await expect(checklist(page)).not.toContainText('Checking…')
+})
+
+test('a first project with no code needs no tools, and leads to its Overview, not to repositories', async ({
+  page,
+}) => {
+  await tools(page)
+  await page.goto(`${origin}/`)
+  await page.getByRole('button', { name: 'New project' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New project' })
+  await dialog.getByLabel('Name', { exact: true }).fill('Winter EP')
+  await dialog.getByRole('checkbox', { name: 'Software' }).click()
+  await dialog.getByRole('checkbox', { name: 'Music' }).click()
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(page).toHaveURL(/\/projects\/\d+$/)
+  const projectId = Number(/projects\/(\d+)/.exec(page.url())![1])
+  await expect(entry(page)).toHaveAccessibleName('Getting started, 2 of 4 done')
+  await entry(page).click()
+  await stepState(page, 'Tools on this machine', 'Not needed')
+  await stepState(page, 'Create a project and add its first repository', 'Done')
+  await expect(checklist(page)).toContainText("in the project's folder")
+  await expect(checklist(page)).not.toContainText('gh is not signed in')
+  expect((await human.delete(`/api/projects/${projectId}`)).ok()).toBe(true)
 })
 
 test('a fresh board walks the steps to 4 of 4, and the entry stays gone after', async ({ page }) => {

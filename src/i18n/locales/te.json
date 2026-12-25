@@ -1742,7 +1742,8 @@
     "state": {
       "done": "పూర్తి",
       "checking": "తనిఖీ చేస్తోంది…",
-      "notDone": "పూర్తి కాలేదు"
+      "notDone": "పూర్తి కాలేదు",
+      "notNeeded": "అవసరం లేదు"
     },
     "couldNotCheck": "ఈ దశను తనిఖీ చేయలేకపోయాం: {{error}}",
     "tools": {
@@ -1759,6 +1760,7 @@
     },
     "ticket": {
       "hint": "ఏమి చేయాలో ticketగా రాయండి. తర్వాత మీ repoలో <code>claude</code> నడిపి <code>/board pick up the next ticket</code> అనండి.",
+      "hintNoCode": "ఏమి చేయాలో ticketగా రాయండి. తర్వాత ప్రాజెక్ట్ ఫోల్డర్‌లో <code>claude</code> నడిపి <code>/board pick up the next ticket</code> అనండి.",
       "write": "ticket రాయండి",
       "createFirst": "ముందు ప్రాజెక్ట్ సృష్టించండి (దశ 2)."
     },

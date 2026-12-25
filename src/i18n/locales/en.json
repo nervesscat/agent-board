@@ -1742,7 +1742,8 @@
     "state": {
       "done": "Done",
       "checking": "Checking…",
-      "notDone": "Not done"
+      "notDone": "Not done",
+      "notNeeded": "Not needed"
     },
     "couldNotCheck": "Could not check this step: {{error}}",
     "tools": {
@@ -1759,6 +1760,7 @@
     },
     "ticket": {
       "hint": "Write what to do as a ticket. Then, in your repo, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Write what to do as a ticket. Then, in the project's folder, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
       "write": "Write a ticket",
       "createFirst": "Create a project first (step 2)."
     },

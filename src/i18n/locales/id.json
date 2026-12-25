@@ -1695,7 +1695,8 @@
     "state": {
       "done": "Selesai",
       "checking": "Memeriksa…",
-      "notDone": "Belum selesai"
+      "notDone": "Belum selesai",
+      "notNeeded": "Tidak perlu"
     },
     "couldNotCheck": "Tidak bisa memeriksa langkah ini: {{error}}",
     "tools": {
@@ -1712,6 +1713,7 @@
     },
     "ticket": {
       "hint": "Tulis yang harus dikerjakan sebagai tiket. Lalu, di repo Anda, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Tulis yang harus dikerjakan sebagai tiket. Lalu, di folder proyek, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
       "write": "Tulis tiket",
       "createFirst": "Buat proyek dulu (langkah 2)."
     },

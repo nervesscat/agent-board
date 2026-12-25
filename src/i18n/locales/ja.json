@@ -1695,7 +1695,8 @@
     "state": {
       "done": "完了",
       "checking": "確認中…",
-      "notDone": "未完了"
+      "notDone": "未完了",
+      "notNeeded": "不要"
     },
     "couldNotCheck": "このステップを確認できませんでした: {{error}}",
     "tools": {
@@ -1712,6 +1713,7 @@
     },
     "ticket": {
       "hint": "やることをチケットに書きます。その後、リポジトリで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
+      "hintNoCode": "やることをチケットに書きます。その後、プロジェクトのフォルダーで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
       "write": "チケットを書く",
       "createFirst": "先にプロジェクトを作成してください(ステップ2)。"
     },
