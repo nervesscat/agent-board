@@ -6,6 +6,7 @@ import { Lexer } from 'marked'
 import { TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
+import { closeHistory } from '@tiptap/pm/history'
 import { Fragment, type Node, type ResolvedPos, Slice } from '@tiptap/pm/model'
 import { AllSelection, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { findWrapping, liftTarget } from '@tiptap/pm/transform'
@@ -365,6 +366,7 @@ export function RichEditor({
   /**
    * A pasted text goes in as it was copied: markdown formatted, a trace or a program as a code block, the rest letter
    * by letter. What a document or a page says about its own formatting is kept by the editor itself (false here).
+   * It is a step of its own to undo, however soon after the last key it came.
    */
   function takeText(view: EditorView, data: DataTransfer | null): boolean {
     const text = (data?.getData('text/plain') ?? '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '')
@@ -379,6 +381,7 @@ export function RichEditor({
     const plain = (view as unknown as { input: { shiftKey: boolean } }).input.shiftKey
     const several = text.includes('\n')
     const kind = plain ? 'text' : language && several && language !== 'markdown' ? 'code' : kindOfPaste(text)
+    view.dispatch(closeHistory(tr))
     if (kind === 'markdown') return editor.commands.insertContent(text, { contentType: 'markdown' })
     if (kind === 'code') {
       const last = selection.$to.after(1) === view.state.doc.content.size
@@ -402,7 +405,7 @@ export function RichEditor({
     )
     // Open at both ends: the first line goes on from the caret, and what follows the caret goes on after the last.
     view.dispatch(
-      tr
+      view.state.tr
         .replaceSelection(new Slice(Fragment.from(paragraphs), 1, 1))
         .setMeta('preventAutolink', true)
         .scrollIntoView(),
