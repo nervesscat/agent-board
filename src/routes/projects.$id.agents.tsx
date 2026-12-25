@@ -1,15 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ChevronRight, ImagePlus, Lock, Pencil, Plus, Sparkles, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
+import { ChipTabs } from '#/components/Chips'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
-import { DelayedLoading, SkeletonCard } from '#/components/Loading'
+import { DelayedLoading } from '#/components/Loading'
 import { SendBackStatsPanel } from '#/components/SendBackStats'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
@@ -27,6 +28,8 @@ import {
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
+import { Skeleton } from '#/components/ui/skeleton'
+import { TabsContent } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { RichEditor } from '#/components/RichEditor'
@@ -88,17 +91,21 @@ function Agents() {
       )}
       {!project ? (
         !projectError && (
-          <DelayedLoading label={tr('loading.agents')} className="space-y-3">
-            <SkeletonCard lines={4} />
-            <SkeletonCard lines={4} />
+          <DelayedLoading label={tr('loading.agents')} className="divide-y rounded-lg border">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex h-13 items-center gap-3 px-4">
+                <Skeleton className="size-8 rounded-full" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+            ))}
           </DelayedLoading>
         )
       ) : project.agents.length === 0 && !adding ? (
         <Empty>{tr('projectAgents.empty')}</Empty>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y rounded-lg border">
           {project.agents.map((a) => (
-            <AgentCard key={a.id} projectId={id} agent={a} reserved={reservedFor(a)} />
+            <AgentRow key={a.id} projectId={id} agent={a} reserved={reservedFor(a)} />
           ))}
         </ul>
       )}
@@ -174,7 +181,8 @@ function DefaultAgents({
   )
 }
 
-function AgentCard({
+/** An agent by its name; what it works by opens under it. */
+function AgentRow({
   projectId,
   agent,
   reserved,
@@ -187,6 +195,7 @@ function AgentCard({
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
+  const [open, setOpen] = useState(false)
   const remove = useMutation({
     mutationFn: () => del(`/api/agents/${agent.id}`),
     onSuccess: () => {
@@ -197,13 +206,32 @@ function AgentCard({
   })
   // Removed: gone at once, and back if the board refuses.
   if (remove.isPending) return null
-  if (editing) return <AgentForm projectId={projectId} agent={agent} onDone={() => setEditing(false)} />
+  if (editing)
+    return (
+      <li>
+        <AgentForm projectId={projectId} agent={agent} onDone={() => setEditing(false)} />
+      </li>
+    )
   return (
-    <li className="rounded-lg border p-4">
-      <div className="flex items-start gap-3">
-        <AgentAvatar agent={agent} className="size-10 text-base" />
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="font-medium wrap-anywhere">{agent.name}</div>
+    <li className="px-4 py-2.5">
+      <div className="flex items-center gap-3">
+        <AgentAvatar agent={agent} className="size-8 text-sm" />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="inline-flex max-w-full items-center gap-1 rounded-sm text-left font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <span className="min-w-0 wrap-anywhere">{agent.name}</span>
+            <ChevronRight
+              className={cn(
+                'size-4 shrink-0 text-muted-foreground transition-transform',
+                open && 'rotate-90',
+              )}
+              aria-hidden
+            />
+          </button>
           {!!reserved?.length && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
               <Lock className="size-3" />
@@ -219,7 +247,6 @@ function AgentCard({
               ))}
             </div>
           )}
-          <AgentTexts agent={agent} />
         </div>
         <Tip content={t('runsSettings.edit')}>
           <Button
@@ -262,55 +289,41 @@ function AgentCard({
           </AlertDialogContent>
         </AlertDialog>
       </div>
+      {open && <AgentTexts agent={agent} />}
     </li>
   )
 }
 
-/** What an agent works by: its three texts, folded under their names, one open at a time. */
+/** What an agent works by: its three texts, one at a time. */
 function AgentTexts({ agent }: { agent: ProjectAgent }) {
   const { t } = useTranslation()
-  const id = useId()
-  const [open, setOpen] = useState<number | null>(null)
-  const texts = [
-    { title: t('projectAgents.instructions'), text: agent.instructions },
-    {
-      title: t('projectAgents.delegate'),
-      text: agent.delegation,
-      empty: t('projectAgents.delegateEmpty'),
-    },
-    { title: t('projectAgents.report'), text: agent.reportTemplate },
-  ]
-  const shown = open === null ? null : texts[open]!
+  const [tab, setTab] = useState<'instructions' | 'delegate' | 'report'>('instructions')
+  const texts = {
+    instructions: { text: agent.instructions, empty: t('projectAgents.nothingYet') },
+    delegate: { text: agent.delegation, empty: t('projectAgents.delegateEmpty') },
+    report: { text: agent.reportTemplate, empty: t('projectAgents.nothingYet') },
+  }
   return (
-    <>
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {texts.map(({ title }, i) => (
-          <button
-            key={title}
-            type="button"
-            aria-expanded={open === i}
-            aria-controls={open === i ? id : undefined}
-            onClick={() => setOpen(open === i ? null : i)}
-            className="inline-flex items-center gap-0.5 rounded-sm py-1 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <ChevronRight
-              className={cn('size-3.5 transition-transform', open === i && 'rotate-90')}
-              aria-hidden
-            />
-            {title}
-          </button>
-        ))}
-      </div>
-      {shown && (
-        <div id={id} role="region" aria-label={shown.title} className="border-t pt-3">
-          {shown.text ? (
-            <Markdown>{shown.text}</Markdown>
+    <div className="pt-3 pb-1.5 sm:pl-11">
+      <ChipTabs
+        value={tab}
+        onChange={setTab}
+        listClassName="max-w-full overflow-x-auto"
+        chips={[
+          { key: 'instructions', label: t('projectAgents.instructions') },
+          { key: 'delegate', label: t('projectAgents.delegate') },
+          { key: 'report', label: t('projectAgents.report') },
+        ]}
+      >
+        <TabsContent value={tab} className="pt-1">
+          {texts[tab].text ? (
+            <Markdown>{texts[tab].text}</Markdown>
           ) : (
-            <p className="text-sm text-muted-foreground">{shown.empty ?? t('projectAgents.nothingYet')}</p>
+            <p className="text-muted-foreground">{texts[tab].empty}</p>
           )}
-        </div>
-      )}
-    </>
+        </TabsContent>
+      </ChipTabs>
+    </div>
   )
 }
 
@@ -377,7 +390,8 @@ function AgentForm({
   })
   return (
     <form
-      className="space-y-4 rounded-lg border p-4"
+      // An agent's own row is its frame; a new one has none yet.
+      className={cn('space-y-4 p-4', !agent && 'rounded-lg border')}
       onSubmit={(e) => {
         e.preventDefault()
         save.mutate()
