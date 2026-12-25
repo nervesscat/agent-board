@@ -25,6 +25,7 @@ import {
 } from '#/lib/commandPalette'
 import { shared } from '#/i18n'
 import { LANGUAGE_NAME, type Language } from '#/i18n/languages'
+import { composing } from '#/lib/composing'
 import { copyText } from '#/lib/copyText'
 import { hasGitSide } from '#/lib/kinds'
 import { boardLabel, leadKindOf } from '#/lib/kindWords'
@@ -523,7 +524,7 @@ export function CommandPalette() {
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || composing(event)) return
       event.preventDefault()
       close()
     }
@@ -772,6 +773,7 @@ export function CommandPalette() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
+                if (composing(e)) return
                 if (e.key === 'ArrowDown') {
                   e.preventDefault()
                   move(1)

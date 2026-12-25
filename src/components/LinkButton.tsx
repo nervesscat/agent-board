@@ -9,6 +9,7 @@ import { Label } from '#/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { addressOf } from '#/lib/address'
+import { composing } from '#/lib/composing'
 import { onMac } from '#/lib/machine'
 
 /**
@@ -114,7 +115,7 @@ export function LinkButton({ editor, on, className }: { editor: Editor; on: bool
               setWrong(false)
             }}
             onKeyDown={(e) => {
-              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+              if (e.key !== 'Enter' || composing(e)) return
               e.preventDefault()
               e.stopPropagation()
               save()

@@ -23,6 +23,7 @@ import { Input } from '#/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, get, patch, post, put } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import { STAGE_COLORS, STAGE_KINDS, type StageColor, type StageKind } from '#/lib/constants'
 import { useProject } from '#/lib/project'
 import { STAGE_DOT } from '#/lib/stages'
@@ -290,6 +291,7 @@ function StageName({
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
+        if (composing(e)) return
         if (e.key === 'Enter') e.currentTarget.blur()
         if (e.key === 'Escape') {
           setDraft(value)

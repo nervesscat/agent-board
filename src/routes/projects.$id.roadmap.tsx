@@ -18,6 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type RoadmapTicket } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
 import { useProject } from '#/lib/project'
 import { forget, recall, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
@@ -783,7 +784,7 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key !== 'Escape' || !text) return
+          if (e.key !== 'Escape' || !text || composing(e)) return
           e.preventDefault()
           clear()
         }}
