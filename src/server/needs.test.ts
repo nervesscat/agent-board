@@ -550,6 +550,31 @@ describe('the needs the board adds, after an agent’s list dropped one', () => 
   })
 })
 
+describe('a need the board added, whose branch was fast-forwarded into the base', () => {
+  it('is merged while it is still in progress: the board saw its own commits, so its branch was never empty', async () => {
+    const { db, schema } = await import('#/db')
+    const p = db.insert(schema.projects).values({ name: 'fast-forwarded' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: p, name: 'repo', repoPath: repo, baseBranch: 'main' }).run()
+    git('branch', 'ff/base', 'main')
+    git('checkout', '-q', '-b', 'ff/a', 'main')
+    commit('ff-a.txt', 'a\n', 'ff a')
+    git('checkout', '-q', '-b', 'ff/b')
+    commit('ff-b.txt', 'b\n', 'ff b')
+    git('checkout', '-q', 'main')
+    const a = features.createTicket(p, { title: 'a', branch: 'ff/a', status: 'in_progress' }, 'claude')
+    const b = features.createTicket(p, { title: 'b', branch: 'ff/b', baseBranch: 'ff/base' }, 'claude')
+    // Its branches are new: the listing read by the tests before does not have them.
+    ;(await import('./push')).dropListings(repo)
+    await needs.syncAutoNeeds(p)
+    const need = async () => (await needs.ticketView(b.id)).needs
+    expect(await need()).toMatchObject([{ id: a.id, auto: true, merged: false }])
+    // The base takes its commit with no merge commit.
+    git('update-ref', 'refs/heads/ff/base', 'ff/a')
+    ;(await import('./push')).dropListings(repo)
+    expect(await need()).toMatchObject([{ id: a.id, auto: true, merged: true }])
+  })
+})
+
 describe('PR tickets', () => {
   it('are left out of the ticket rows, and get no hand-off when they move to review', async () => {
     const { db, schema } = await import('#/db')

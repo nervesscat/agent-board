@@ -249,9 +249,11 @@ const landed = (r: Reach | null) => Boolean(r && r.state !== 'unique')
  * Whether `need`'s work is where `subject` needs it: its branch is in the subject's base (merged,
  * rebased or edited in), or it is done (or archived) and its branch reached its own base chain, or was
  * deleted (branches go once they land). A ticket built on the needed branch itself needs that branch
- * to have landed where it was going. A need without a branch is met once it is done.
+ * to have landed where it was going. A need without a branch is met once it is done. `auto`: the board added the
+ * need, having seen its branch hold unmerged commits, so a branch now in its base with no merge into it was
+ * fast-forwarded in.
  */
-async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<boolean> {
+async function isMet(subject: Subject, need: Ticket, ctx: Context, auto = false): Promise<boolean> {
   const done = Boolean(need.archivedAt) || kindOf(ctx.stages, need.status) === 'done'
   const repo = ctx.repoOf(need)
   if (!need.branch || !repo) return done
@@ -262,9 +264,11 @@ async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<bool
   const stacked = sameRepo && subject.baseBranch === need.branch
   const tip = refs.local.get(need.branch) ?? refs.remote.get(need.branch) ?? ''
   // Still in progress, a branch that is in its base without a merge into it (cut from the base and never
-  // committed to, or fast-forwarded in) is not merged yet: the push state reads it the same way.
+  // committed to, or fast-forwarded in) is not merged yet: the push state reads it the same way. Only a need the
+  // board added is known to have had commits of its own.
   const landedNow = async (reach: Reach | null) =>
-    landed(reach) && (done || reach?.state !== 'merged' || (await mergedInto(repo.repoPath, tip, reach.into)))
+    landed(reach) &&
+    (done || auto || reach?.state !== 'merged' || (await mergedInto(repo.repoPath, tip, reach.into)))
   // origin's copy may hold commits the local branch lacks (pushed from another clone since): it has landed too.
   const copyLanded = async (chain: string[]) => {
     const own = refs.remote.get(need.branch)
@@ -304,7 +308,7 @@ async function needsOf(
         prNumber: n.prNumber,
         status: n.status,
         // git failing to answer leaves it not merged: the human can still mark the ticket done.
-        merged: await isMet(subject, n, ctx).catch(() => false),
+        merged: await isMet(subject, n, ctx, autos.has(n.id)).catch(() => false),
         into: sameRepo(n) && subject.baseBranch !== n.branch ? subject.baseBranch : n.baseBranch,
         auto: autos.has(n.id),
       })),
@@ -803,7 +807,7 @@ async function sweepTicket(t: Ticket, ctx: Context) {
     const other = ctx.byId.get(r.needsId)
     if (!other) continue
     const cancelled = kindOf(ctx.stages, other.status) === 'cancelled'
-    if ((cancelled || other.archivedAt) && !(await isMet(t, other, ctx).catch(() => true)))
+    if ((cancelled || other.archivedAt) && !(await isMet(t, other, ctx, true).catch(() => true)))
       drops.set(
         r.needsId,
         `${text(t.id)} no longer needs ${text(other.id)}: ${text(other.id)} was ${cancelled ? 'cancelled' : 'archived'} without landing`,
