@@ -2958,8 +2958,6 @@
   "workflowPage": {
     "title": "Alur kerja",
     "intro": "Langkah yang diikuti agen untuk sebuah tiket, dari To do sampai serah terima. Perubahan di sini berlaku mulai eksekusi berikutnya.",
-    "graphShows": "Grafik menampilkan tiket {{complexity}}.",
-    "projectFollows": "Proyek mengikuti alur kerja ini",
     "use": "Pakai alur kerja ini",
     "resetThis": "Setel ulang alur kerja ini",
     "resetTitle": "Setel ulang alur kerja {{label}}?",
@@ -2967,9 +2965,8 @@
     "cancel": "Batal",
     "reset": "Setel ulang",
     "sectionLabel": "Alur kerja {{label}}",
-    "projects": "milik proyek",
-    "summary_other": "{{count}} langkah untuk tiket {{complexity}} · tinjauan: {{rounds}}",
-    "summaryNoReview_other": "{{count}} langkah untuk tiket {{complexity}} · tanpa tinjauan",
+    "summary_other": "{{count}} langkah · tinjauan: {{rounds}}",
+    "summaryNoReview_other": "{{count}} langkah · tanpa tinjauan",
     "created": "Alur kerja dibuat",
     "renamed": "Namanya diganti",
     "deleted": "Alur kerja dihapus",
@@ -2989,27 +2986,27 @@
     "stats_other": "{{count}} langkah · putaran tinjauan {{rounds}}",
     "light": {
       "label": "Ringan",
-      "description": "Build, pemeriksaan, satu pass tinjauan, pemeriksaan maksud, dan serah terima: tanpa langkah spec, tanpa persiapan runtime, tanpa pass terpisah."
+      "description": "Tanpa spec, satu kali tinjauan per putaran. Paling cepat."
     },
     "standard": {
       "label": "Standard",
-      "description": "Siklus penuh: spec, build, pemeriksaan, lalu putaran tinjauan dengan persiapan runtime, pemeriksaan kriteria, dua pass independen, sanggahan, dan pemeriksaan basis; kemudian pemeriksaan maksud, PR, CI, preview, dan serah terima."
+      "description": "Spec dulu, lalu putaran tinjauan sampai satu putaran tidak menemukan apa-apa."
     },
     "thorough": {
       "label": "Teliti",
-      "description": "Standard ditambah tahap khusus penulisan tes, pass ketiga dengan daftar periksa keamanan, pemeriksaan maksud di akhir setiap putaran tinjauan, dan satu putaran tinjauan lagi di setiap level di atas low."
+      "description": "Standard, ditambah satu tahap menulis tes, satu untuk keamanan, dan satu putaran tinjauan lagi."
     },
     "maximum": {
       "label": "Maksimum",
-      "description": "Teliti ditambah spec kedua yang independen, tinjauan penuh kedua untuk setiap putaran oleh agen lain yang tidak pernah melihat yang pertama, dan effort tinggi pada setiap agen kecuali pemeriksaan maksud, yang mengikuti kompleksitas tiket, dan pemeriksaan mekanis, yang berjalan dengan effort rendah."
+      "description": "Teliti, dengan spec kedua dan tinjauan kedua di setiap putaran. Paling lambat."
     },
     "content": {
       "label": "Konten",
-      "description": "Klaim, draf yang dibuat dan diperiksa sendiri, putaran manusia atas draf, ringkasan, dan serah terima: tanpa spec, tanpa PR, CI, preview, atau fase tinjauan."
+      "description": "Untuk pekerjaan tanpa kode: sebuah draf, lalu putaran bersama Anda."
     },
     "custom": "Kustom",
     "noReview": "tanpa tinjauan",
-    "customOf": "Alur kerja Anda sendiri, disalin dari {{preset}}."
+    "customOf": "Disalin dari {{preset}}."
   },
   "workflowReview": {
     "legend": "Putaran tinjauan per kompleksitas",
@@ -3019,7 +3016,6 @@
   },
   "workflowReads": {
     "title": "Yang dibaca agen",
-    "hint": "teks yang diterima agen untuk alur kerja ini",
     "textLabel": "Teks alur kerja"
   },
   "workflowSelect": {
@@ -3030,7 +3026,8 @@
   },
   "workflowTags": {
     "title": "Tag yang memilih alur kerja",
-    "empty": "Belum ada tag yang memilih alur kerja. Minta agen menautkan sebuah tag ke salah satunya: tiket dengan tag itu lalu mengikuti alur kerja tersebut, kecuali punya sendiri.",
+    "empty": "Belum ada. Minta agen menautkan sebuah tag ke alur kerja.",
+    "about": "Tiket dengan salah satu tag ini mengikuti alur kerja tersebut, kecuali punya sendiri.",
     "tag": "Tag",
     "workflow": "Alur kerja",
     "notOne": "Bukan salah satu alur kerja proyek"

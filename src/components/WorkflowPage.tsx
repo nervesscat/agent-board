@@ -367,20 +367,12 @@ export function WorkflowPage({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <ComplexityPicker value={complexity} onChange={onComplexity} />
-        <span className="text-xs text-muted-foreground">
-          {tr('workflowPage.graphShows', { complexity: tr(`workflowGraph.complexity.${complexity}`) })}
-        </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {current.offered &&
-            (isActive ? (
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                <Check className="size-3.5" aria-hidden /> {tr('workflowPage.projectFollows')}
-              </span>
-            ) : (
-              <Button type="button" size="sm" onClick={makeActive}>
-                <Check data-icon="inline-start" /> {tr('workflowPage.use')}
-              </Button>
-            ))}
+          {current.offered && !isActive && (
+            <Button type="button" size="sm" onClick={makeActive}>
+              <Check data-icon="inline-start" /> {tr('workflowPage.use')}
+            </Button>
+          )}
           {current.custom && <RenameWorkflowDialog name={current.label} onRename={rename} />}
           {current.custom && (
             <DeleteWorkflowButton
@@ -389,11 +381,9 @@ export function WorkflowPage({
               onDelete={removeWorkflow}
             />
           )}
-          {current.offered && (
+          {current.offered && current.tweaked && (
             <AlertDialog open={confirmingReset} onOpenChange={setConfirmingReset}>
-              <AlertDialogTrigger
-                render={<Button type="button" variant="outline" size="sm" disabled={!current.tweaked} />}
-              >
+              <AlertDialogTrigger render={<Button type="button" variant="outline" size="sm" />}>
                 <RotateCcw data-icon="inline-start" /> {tr('workflowPage.resetThis')}
               </AlertDialogTrigger>
               <AlertDialogContent>
@@ -426,25 +416,11 @@ export function WorkflowPage({
 
       <section aria-label={tr('workflowPage.sectionLabel', { label: presetLabel })} className="space-y-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="text-base font-semibold wrap-anywhere">
-            {presetLabel}
-            {isActive && (
-              <span className="ml-2 text-xs font-normal text-muted-foreground">
-                {tr('workflowPage.projects')}
-              </span>
-            )}
-          </h2>
+          <h2 className="text-base font-semibold wrap-anywhere">{presetLabel}</h2>
           <p className="text-xs text-muted-foreground" data-summary>
             {workflow.order.includes('review')
-              ? tr('workflowPage.summary', {
-                  count: workflow.numbered,
-                  complexity: tr(`workflowGraph.complexity.${complexity}`),
-                  rounds: roundsText(rounds),
-                })
-              : tr('workflowPage.summaryNoReview', {
-                  count: workflow.numbered,
-                  complexity: tr(`workflowGraph.complexity.${complexity}`),
-                })}
+              ? tr('workflowPage.summary', { count: workflow.numbered, rounds: roundsText(rounds) })
+              : tr('workflowPage.summaryNoReview', { count: workflow.numbered })}
           </p>
           {current.custom && current.offered && (
             <div className="ml-auto w-full sm:w-auto">
@@ -504,10 +480,7 @@ export function WorkflowPage({
 function WorkflowSkeleton() {
   return (
     <div className="max-w-6xl space-y-6">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-32" />
-        <Skeleton className="h-4 w-2/3" />
-      </div>
+      <Skeleton className="h-7 w-32" />
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-24" />

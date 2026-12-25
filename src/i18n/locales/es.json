@@ -3037,8 +3037,6 @@
   "workflowPage": {
     "title": "Flujo de trabajo",
     "intro": "Los pasos que sigue un agente con un ticket, de To do a la entrega. Un cambio aquí vale desde su siguiente ejecución.",
-    "graphShows": "El gráfico muestra un ticket de complejidad {{complexity}}.",
-    "projectFollows": "El proyecto sigue este flujo de trabajo",
     "use": "Usar este flujo de trabajo",
     "resetThis": "Restablecer este flujo de trabajo",
     "resetTitle": "¿Restablecer el flujo de trabajo {{label}}?",
@@ -3046,11 +3044,10 @@
     "cancel": "Cancelar",
     "reset": "Restablecer",
     "sectionLabel": "Flujo de trabajo {{label}}",
-    "projects": "del proyecto",
-    "summary_one": "{{count}} paso en un ticket de complejidad {{complexity}} · revisión: {{rounds}}",
-    "summary_other": "{{count}} pasos en un ticket de complejidad {{complexity}} · revisión: {{rounds}}",
-    "summaryNoReview_one": "{{count}} paso en un ticket de complejidad {{complexity}} · sin revisión",
-    "summaryNoReview_other": "{{count}} pasos en un ticket de complejidad {{complexity}} · sin revisión",
+    "summary_one": "{{count}} paso · revisión: {{rounds}}",
+    "summary_other": "{{count}} pasos · revisión: {{rounds}}",
+    "summaryNoReview_one": "{{count}} paso · sin revisión",
+    "summaryNoReview_other": "{{count}} pasos · sin revisión",
     "created": "Flujo de trabajo creado",
     "renamed": "Renombrado",
     "deleted": "Flujo de trabajo eliminado",
@@ -3071,27 +3068,27 @@
     "stats_other": "{{count}} pasos · rondas de revisión {{rounds}}",
     "light": {
       "label": "Ligero",
-      "description": "Construir, gate, una pasada de revisión, la comprobación de intención y la entrega: sin paso de spec, sin preparación de ejecución y sin pasadas separadas."
+      "description": "Sin spec y con una pasada de revisión por ronda. El más rápido."
     },
     "standard": {
       "label": "Estándar",
-      "description": "El ciclo completo: spec, construir, gate, y luego rondas de revisión con preparación de ejecución, comprobación de criterios, dos pasadas independientes, refutación y comprobación de base; después la comprobación de intención, PR, CI, preview y entrega."
+      "description": "Primero una spec y después rondas de revisión hasta que una no encuentre nada."
     },
     "thorough": {
       "label": "Exhaustivo",
-      "description": "Estándar más una pasada dedicada a escribir tests, una tercera pasada con la lista de seguridad, la comprobación de intención al final de cada ronda de revisión y una ronda de revisión más en cada nivel por encima de baja."
+      "description": "Estándar, más una pasada que escribe tests, otra de seguridad y una ronda de revisión más."
     },
     "maximum": {
       "label": "Máximo",
-      "description": "Exhaustivo más un segundo spec independiente, una segunda revisión completa de cada ronda a cargo de otro agente que nunca ve la primera, y esfuerzo alto en todos los agentes salvo en la comprobación de intención, que sigue la complejidad del ticket, y en las comprobaciones mecánicas, que se ejecutan con esfuerzo bajo."
+      "description": "Exhaustivo, con una segunda spec y una segunda revisión en cada ronda. El más lento."
     },
     "content": {
       "label": "Contenido",
-      "description": "Reservar, un borrador creado y autocomprobado, rondas humanas sobre el borrador, el resumen y la entrega: sin spec, sin PR, CI, preview ni fases de revisión."
+      "description": "Para trabajo sin código: un borrador y después rondas contigo."
     },
     "custom": "Personalizado",
     "noReview": "sin revisión",
-    "customOf": "Tu propio flujo de trabajo, copiado de {{preset}}."
+    "customOf": "Copiado de {{preset}}."
   },
   "workflowReview": {
     "legend": "Rondas de revisión por complejidad",
@@ -3101,7 +3098,6 @@
   },
   "workflowReads": {
     "title": "Lo que leen los agentes",
-    "hint": "el texto que recibe un agente para este flujo de trabajo",
     "textLabel": "Texto del flujo de trabajo"
   },
   "workflowSelect": {
@@ -3112,7 +3108,8 @@
   },
   "workflowTags": {
     "title": "Etiquetas que eligen un flujo de trabajo",
-    "empty": "Ninguna etiqueta elige todavía un flujo de trabajo. Pide a un agente que vincule una etiqueta con uno: sus tickets lo seguirán, salvo que indiquen uno propio.",
+    "empty": "Ninguna todavía. Pide a un agente que vincule una etiqueta con un flujo de trabajo.",
+    "about": "Un ticket con una de estas etiquetas sigue ese flujo de trabajo, salvo que indique uno propio.",
     "tag": "Etiqueta",
     "workflow": "Flujo de trabajo",
     "notOne": "No es uno de los flujos de trabajo del proyecto"

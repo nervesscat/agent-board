@@ -3037,8 +3037,6 @@
   "workflowPage": {
     "title": "Workflow",
     "intro": "Os passos que um agente segue para um ticket, de To do até a entrega. Uma mudança aqui vale a partir da próxima execução dele.",
-    "graphShows": "O grafo mostra um ticket de complexidade {{complexity}}.",
-    "projectFollows": "O projeto segue este workflow",
     "use": "Usar este workflow",
     "resetThis": "Restaurar este workflow",
     "resetTitle": "Restaurar o workflow {{label}}?",
@@ -3046,11 +3044,10 @@
     "cancel": "Cancelar",
     "reset": "Restaurar",
     "sectionLabel": "Workflow {{label}}",
-    "projects": "o do projeto",
-    "summary_one": "{{count}} passo para um ticket de complexidade {{complexity}} · revisão: {{rounds}}",
-    "summary_other": "{{count}} passos para um ticket de complexidade {{complexity}} · revisão: {{rounds}}",
-    "summaryNoReview_one": "{{count}} passo para um ticket de complexidade {{complexity}} · sem revisão",
-    "summaryNoReview_other": "{{count}} passos para um ticket de complexidade {{complexity}} · sem revisão",
+    "summary_one": "{{count}} passo · revisão: {{rounds}}",
+    "summary_other": "{{count}} passos · revisão: {{rounds}}",
+    "summaryNoReview_one": "{{count}} passo · sem revisão",
+    "summaryNoReview_other": "{{count}} passos · sem revisão",
     "created": "Workflow criado",
     "renamed": "Renomeado",
     "deleted": "Workflow excluído",
@@ -3071,27 +3068,27 @@
     "stats_other": "{{count}} passos · rodadas de revisão {{rounds}}",
     "light": {
       "label": "Leve",
-      "description": "Build, controle, uma passada de revisão, a checagem de intenção e a entrega: sem etapa de spec, sem preparação de execução, sem passadas separadas."
+      "description": "Sem spec e com uma passada de revisão por rodada. O mais rápido."
     },
     "standard": {
       "label": "Padrão",
-      "description": "O ciclo completo: spec, build, controle, depois rodadas de revisão com preparação de execução, checagem de critérios, duas passadas independentes, refutação e checagem de base; em seguida a checagem de intenção, PR, CI, preview e entrega."
+      "description": "Primeiro uma spec, depois rodadas de revisão até uma não encontrar nada."
     },
     "thorough": {
       "label": "Rigoroso",
-      "description": "Padrão mais uma passada dedicada à escrita de testes, uma terceira passada com a checklist de segurança, a checagem de intenção ao fim de cada rodada de revisão e mais uma rodada de revisão em todo nível acima de baixa."
+      "description": "Padrão, mais uma passada que escreve testes, uma de segurança e uma rodada de revisão a mais."
     },
     "maximum": {
       "label": "Máximo",
-      "description": "Rigoroso mais uma segunda spec independente, uma segunda revisão completa de cada rodada por outro agente que nunca vê a primeira, e esforço alto em todo agente, exceto na checagem de intenção, que acompanha a complexidade do ticket, e nas verificações mecânicas, que rodam com esforço baixo."
+      "description": "Rigoroso, com uma segunda spec e uma segunda revisão em cada rodada. O mais lento."
     },
     "content": {
       "label": "Conteúdo",
-      "description": "Reivindicar, um rascunho criado e autoverificado, rodadas humanas sobre o rascunho, o resumo e a entrega: sem spec, sem PR, CI, preview nem fases de revisão."
+      "description": "Para trabalho sem código: um rascunho, depois rodadas com você."
     },
     "custom": "Personalizado",
     "noReview": "sem revisão",
-    "customOf": "Seu próprio workflow, copiado de {{preset}}."
+    "customOf": "Copiado de {{preset}}."
   },
   "workflowReview": {
     "legend": "Rodadas de revisão por complexidade",
@@ -3101,7 +3098,6 @@
   },
   "workflowReads": {
     "title": "O que os agentes leem",
-    "hint": "o texto que um agente recebe para este workflow",
     "textLabel": "Texto do workflow"
   },
   "workflowSelect": {
@@ -3112,7 +3108,8 @@
   },
   "workflowTags": {
     "title": "Tags que escolhem um workflow",
-    "empty": "Nenhuma tag escolhe um workflow ainda. Peça a um agente para ligar uma tag a um deles: os tickets com essa tag passam a segui-lo, a menos que indiquem um próprio.",
+    "empty": "Nenhuma ainda. Peça a um agente para ligar uma tag a um workflow.",
+    "about": "Um ticket com uma destas tags segue esse workflow, a menos que indique um próprio.",
     "tag": "Tag",
     "workflow": "Workflow",
     "notOne": "Não é um dos workflows do projeto"

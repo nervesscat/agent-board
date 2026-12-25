@@ -3037,8 +3037,6 @@
   "workflowPage": {
     "title": "Workflow",
     "intro": "Die Schritte, denen ein Agent für ein Ticket folgt, von „To do“ bis zur Übergabe. Eine Änderung hier gilt ab seinem nächsten Run.",
-    "graphShows": "Das Diagramm zeigt ein Ticket mit Komplexität {{complexity}}.",
-    "projectFollows": "Das Projekt folgt diesem Workflow",
     "use": "Diesen Workflow verwenden",
     "resetThis": "Diesen Workflow zurücksetzen",
     "resetTitle": "Workflow {{label}} zurücksetzen?",
@@ -3046,11 +3044,10 @@
     "cancel": "Abbrechen",
     "reset": "Zurücksetzen",
     "sectionLabel": "Workflow {{label}}",
-    "projects": "der des Projekts",
-    "summary_one": "{{count}} Schritt für Komplexität {{complexity}} · Review: {{rounds}}",
-    "summary_other": "{{count}} Schritte für Komplexität {{complexity}} · Review: {{rounds}}",
-    "summaryNoReview_one": "{{count}} Schritt für Komplexität {{complexity}} · kein Review",
-    "summaryNoReview_other": "{{count}} Schritte für Komplexität {{complexity}} · kein Review",
+    "summary_one": "{{count}} Schritt · Review: {{rounds}}",
+    "summary_other": "{{count}} Schritte · Review: {{rounds}}",
+    "summaryNoReview_one": "{{count}} Schritt · kein Review",
+    "summaryNoReview_other": "{{count}} Schritte · kein Review",
     "created": "Workflow erstellt",
     "renamed": "Umbenannt",
     "deleted": "Workflow gelöscht",
@@ -3071,27 +3068,27 @@
     "stats_other": "{{count}} Schritte · Review-Runden {{rounds}}",
     "light": {
       "label": "Leicht",
-      "description": "Build, Gate, ein Review-Durchgang, die Absichtsprüfung und die Übergabe: kein Spec-Schritt, keine Laufzeit-Vorbereitung, keine getrennten Durchgänge."
+      "description": "Keine Spec und ein Review-Durchgang pro Runde. Der schnellste."
     },
     "standard": {
       "label": "Standard",
-      "description": "Der volle Zyklus: Spec, Build, Gate, dann Review-Runden mit Vorbereitung, Kriterienprüfung, zwei unabhängigen Durchgängen, einer Widerlegung und einer Basisprüfung; danach die Absichtsprüfung, PR, CI, Preview und Übergabe."
+      "description": "Zuerst eine Spec, dann Review-Runden, bis eine nichts mehr findet."
     },
     "thorough": {
       "label": "Gründlich",
-      "description": "Standard plus ein eigener Durchgang zum Schreiben von Tests, ein dritter Durchgang mit der Sicherheits-Checkliste, die Absichtsprüfung am Ende jeder Review-Runde und eine Review-Runde mehr auf jeder Stufe über Niedrig."
+      "description": "Standard, dazu ein Durchgang für Tests, einer für Sicherheit und eine Review-Runde mehr."
     },
     "maximum": {
       "label": "Maximal",
-      "description": "Gründlich plus eine zweite, unabhängige Spec, ein zweites volles Review jeder Runde durch einen anderen Agent, der das erste nie sieht, und hoher Aufwand bei jedem Agent außer der Absichtsprüfung, die der Komplexität des Tickets folgt, und den mechanischen Prüfungen, die mit niedrigem Aufwand laufen."
+      "description": "Gründlich, mit einer zweiten Spec und einem zweiten Review in jeder Runde. Der langsamste."
     },
     "content": {
       "label": "Inhalt",
-      "description": "Übernehmen, ein Entwurf, gebaut und selbst geprüft, menschliche Runden über den Entwurf, die Zusammenfassung und die Übergabe: keine Spec, kein PR, keine CI, kein Preview und keine Review-Phasen."
+      "description": "Für Arbeit ohne Code: ein Entwurf, dann Runden mit dir."
     },
     "custom": "Eigener",
     "noReview": "kein Review",
-    "customOf": "Dein eigener Workflow, kopiert von {{preset}}."
+    "customOf": "Kopiert von {{preset}}."
   },
   "workflowReview": {
     "legend": "Review-Runden je Komplexität",
@@ -3101,7 +3098,6 @@
   },
   "workflowReads": {
     "title": "Was Agents lesen",
-    "hint": "der Text, den ein Agent für diesen Workflow bekommt",
     "textLabel": "Workflow-Text"
   },
   "workflowSelect": {
@@ -3112,7 +3108,8 @@
   },
   "workflowTags": {
     "title": "Tags, die einen Workflow wählen",
-    "empty": "Noch wählt kein Tag einen Workflow. Bitte einen Agent, ein Tag mit einem zu verknüpfen: Tickets mit diesem Tag folgen dann diesem Workflow, außer sie nennen einen eigenen.",
+    "empty": "Noch keine. Bitte einen Agent, ein Tag mit einem Workflow zu verknüpfen.",
+    "about": "Ein Ticket mit einem dieser Tags folgt diesem Workflow, außer es nennt einen eigenen.",
     "tag": "Tag",
     "workflow": "Workflow",
     "notOne": "Keiner der Workflows des Projekts"

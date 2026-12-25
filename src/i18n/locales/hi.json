@@ -3037,8 +3037,6 @@
   "workflowPage": {
     "title": "Workflow",
     "intro": "To do से hand-off तक, ticket के लिए एजेंट जिन स्टेप का पालन करता है। यहाँ का बदलाव उसके अगले रन से लागू होता है।",
-    "graphShows": "ग्राफ़ {{complexity}} ticket दिखाता है।",
-    "projectFollows": "प्रोजेक्ट इसी workflow का पालन करता है",
     "use": "यह workflow इस्तेमाल करें",
     "resetThis": "यह workflow रीसेट करें",
     "resetTitle": "{{label}} workflow रीसेट करें?",
@@ -3046,11 +3044,10 @@
     "cancel": "रद्द करें",
     "reset": "रीसेट करें",
     "sectionLabel": "{{label}} workflow",
-    "projects": "प्रोजेक्ट का",
-    "summary_one": "{{complexity}} ticket के लिए {{count}} स्टेप · रिव्यू: {{rounds}}",
-    "summary_other": "{{complexity}} ticket के लिए {{count}} स्टेप · रिव्यू: {{rounds}}",
-    "summaryNoReview_one": "{{complexity}} ticket के लिए {{count}} स्टेप · कोई रिव्यू नहीं",
-    "summaryNoReview_other": "{{complexity}} ticket के लिए {{count}} स्टेप · कोई रिव्यू नहीं",
+    "summary_one": "{{count}} स्टेप · रिव्यू: {{rounds}}",
+    "summary_other": "{{count}} स्टेप · रिव्यू: {{rounds}}",
+    "summaryNoReview_one": "{{count}} स्टेप · कोई रिव्यू नहीं",
+    "summaryNoReview_other": "{{count}} स्टेप · कोई रिव्यू नहीं",
     "created": "workflow बनाया गया",
     "renamed": "नाम बदला गया",
     "deleted": "workflow हटाया गया",
@@ -3071,27 +3068,27 @@
     "stats_other": "{{count}} स्टेप · रिव्यू राउंड {{rounds}}",
     "light": {
       "label": "Light",
-      "description": "बिल्ड, गेट, एक रिव्यू पास, intent जाँच और hand-off: न spec चरण, न रनटाइम सेटअप, न अलग पास।"
+      "description": "कोई spec नहीं, हर राउंड में एक रिव्यू। सबसे तेज़।"
     },
     "standard": {
       "label": "Standard",
-      "description": "पूरा चक्र: spec, बिल्ड, गेट, फिर रिव्यू राउंड जिनमें रनटाइम सेटअप, criteria जाँच, दो स्वतंत्र पास, खंडन और base जाँच हों; फिर intent जाँच, PR, CI, preview और hand-off।"
+      "description": "पहले एक spec, फिर रिव्यू राउंड, जब तक किसी एक में कुछ न मिले।"
     },
     "thorough": {
       "label": "Thorough",
-      "description": "Standard के साथ टेस्ट लिखने का अलग पास, सुरक्षा चेकलिस्ट वाला तीसरा पास, हर रिव्यू राउंड के अंत में intent जाँच, और कम से ऊपर हर स्तर पर एक और रिव्यू राउंड।"
+      "description": "Standard, साथ में टेस्ट लिखने का एक पास, सुरक्षा का एक पास और एक और रिव्यू राउंड।"
     },
     "maximum": {
       "label": "Maximum",
-      "description": "Thorough के साथ दूसरा स्वतंत्र spec, हर राउंड की दूसरी पूरी रिव्यू एक अलग एजेंट से जो पहली कभी नहीं देखता, और intent जाँच तथा यांत्रिक जाँचों को छोड़कर हर एजेंट पर उच्च effort; intent जाँच ticket की जटिलता के अनुसार चलती है, और यांत्रिक जाँचें निम्न effort पर चलती हैं।"
+      "description": "Thorough, साथ में दूसरा spec और हर राउंड में दूसरा रिव्यू। सबसे धीमा।"
     },
     "content": {
       "label": "कंटेंट",
-      "description": "क्लेम, एक ड्राफ़्ट बनाया और खुद जाँचा गया, ड्राफ़्ट पर इंसानी राउंड, सारांश और हैंड-ऑफ़: कोई spec नहीं, कोई PR नहीं, CI, preview या रिव्यू फ़ेज़ नहीं।"
+      "description": "बिना कोड वाले काम के लिए: एक मसौदा, फिर आपके साथ राउंड।"
     },
     "custom": "कस्टम",
     "noReview": "कोई रिव्यू नहीं",
-    "customOf": "आपका अपना workflow, {{preset}} से कॉपी किया गया।"
+    "customOf": "{{preset}} से कॉपी किया गया।"
   },
   "workflowReview": {
     "legend": "जटिलता के अनुसार रिव्यू राउंड",
@@ -3101,7 +3098,6 @@
   },
   "workflowReads": {
     "title": "एजेंट क्या पढ़ते हैं",
-    "hint": "इस workflow के लिए एजेंट को मिलने वाला टेक्स्ट",
     "textLabel": "Workflow टेक्स्ट"
   },
   "workflowSelect": {
@@ -3112,7 +3108,8 @@
   },
   "workflowTags": {
     "title": "वे टैग जो workflow चुनते हैं",
-    "empty": "अभी तक कोई टैग workflow नहीं चुनता। किसी एजेंट से एक टैग को workflow से जोड़ने को कहें: तब उस टैग वाले ticket वही workflow अपनाएँगे, जब तक उनका अपना न हो।",
+    "empty": "अभी कोई नहीं। किसी एजेंट से एक टैग को workflow से जोड़ने को कहें।",
+    "about": "इनमें से किसी टैग वाला ticket वही workflow अपनाता है, जब तक उसका अपना न हो।",
     "tag": "टैग",
     "workflow": "workflow",
     "notOne": "प्रोजेक्ट के workflows में से नहीं है"

@@ -122,10 +122,12 @@ test('the page offers the five presets with their descriptions, and picking one 
   const buttons = presets.getByRole('button')
   for (const [i, name] of ['Light', 'Standard', 'Thorough', 'Maximum', 'Content'].entries())
     await expect(buttons.nth(i)).toContainText(name)
-  await expect(buttons.nth(0)).toContainText('no spec step, no setup, no separate passes')
-  await expect(buttons.nth(1)).toContainText('The full cycle')
-  await expect(buttons.nth(2)).toContainText('third pass with the security checklist')
-  await expect(buttons.nth(3)).toContainText('second, independent spec')
+  await expect(buttons.nth(0)).toContainText('No spec, and one review pass per round')
+  await expect(buttons.nth(1)).toContainText('review rounds until one finds nothing')
+  await expect(buttons.nth(2)).toContainText('one for security')
+  await expect(buttons.nth(3)).toContainText('a second review of every round')
+  // How many steps and review rounds a card stands for is in its tooltip.
+  await expectTooltip(buttons.nth(1), /^12 steps · review rounds Low\s0, Mid\s1, High\s3, Max\s10$/)
   // Standard is the project's, and the graph shown.
   await expect(buttons.nth(1)).toContainText('Active')
   await expect(buttons.nth(0)).not.toContainText('Active')
@@ -158,7 +160,7 @@ test('Standard at Mid is twelve nodes in the order agents run them, joined top t
 }) => {
   await open(page, project.id)
   expect(await names(page)).toEqual(STANDARD.map((label, i) => `${i + 1}. ${label}`))
-  await expect(page.locator('[data-summary]')).toContainText('12 steps for a mid ticket')
+  await expect(page.locator('[data-summary]')).toHaveText('12 steps · review: 1 round')
   // The tree of the first version is gone: nodes are buttons in a named graph.
   await expect(page.getByRole('tree')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^3\. Build/ })).toBeVisible()
@@ -400,7 +402,7 @@ test('the complexity picker changes what the graph shows: the rounds, and the st
   ])
   await expect(node(page, 'build').locator('[data-number]')).toHaveText('2')
   await expect(node(page, 'handoff').locator('[data-number]')).toHaveText('10')
-  await expect(page.locator('[data-summary]')).toContainText('10 steps for a low ticket')
+  await expect(page.locator('[data-summary]')).toContainText('10 steps')
   // The choice is in the address, so a link can point at it.
   await expect(page).toHaveURL(/complexity=low/)
   await page.reload()
@@ -1100,7 +1102,6 @@ test('a refused save leaves every control on what the board holds, and the round
   // The preset's activation and the reset: nothing changes either.
   await page.locator('[data-preset="light"]').click()
   await page.getByRole('button', { name: 'Use this workflow' }).click()
-  await expect(page.getByText('The project follows this workflow')).toHaveCount(0)
   await expect(page.locator('[data-preset="standard"]').getByText('Active')).toBeVisible()
   await expect(page.locator('[data-preset="light"]').getByText('Active')).toHaveCount(0)
 
@@ -1396,13 +1397,14 @@ test("Reset this workflow clears only the viewed preset's changes, after a confi
   await expect(card('Standard')).not.toContainText('Tweaked')
   await expect(node(page, 'ci').getByText('changed', { exact: true })).toHaveCount(0)
   await expect(node(page, 'ci')).not.toHaveAttribute('data-skipped')
-  await expect(page.getByRole('button', { name: 'Reset this workflow' })).toBeDisabled()
+  // With nothing changed there is nothing to reset.
+  await expect(page.getByRole('button', { name: 'Reset this workflow' })).toHaveCount(0)
   // The other preset keeps its change.
   await expect(card('Light')).toContainText('Tweaked')
   expect((await presetOf(human, project.id, 'standard')).tweaked).toBe(false)
   expect((await presetOf(human, project.id, 'light')).tweaks).toEqual({ rounds: { mid: 3 } })
   await card('Light').click()
-  await expect(page.getByRole('button', { name: 'Reset this workflow' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Reset this workflow' })).toBeVisible()
   await select(page, 'review')
   await expect(roundsGroup(page).getByRole('spinbutton', { name: /^Mid/ })).toHaveValue('3')
 })

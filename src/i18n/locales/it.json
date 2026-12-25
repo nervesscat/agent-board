@@ -3037,8 +3037,6 @@
   "workflowPage": {
     "title": "Workflow",
     "intro": "I passaggi che un agente segue per un ticket, da To do alla consegna. Una modifica qui vale dalla sua prossima esecuzione.",
-    "graphShows": "Il grafico mostra un ticket di complessità {{complexity}}.",
-    "projectFollows": "Il progetto segue questo workflow",
     "use": "Usa questo workflow",
     "resetThis": "Ripristina questo workflow",
     "resetTitle": "Ripristinare il workflow {{label}}?",
@@ -3046,11 +3044,10 @@
     "cancel": "Annulla",
     "reset": "Ripristina",
     "sectionLabel": "Workflow {{label}}",
-    "projects": "del progetto",
-    "summary_one": "{{count}} passaggio per un ticket di complessità {{complexity}} · revisione: {{rounds}}",
-    "summary_other": "{{count}} passaggi per un ticket di complessità {{complexity}} · revisione: {{rounds}}",
-    "summaryNoReview_one": "{{count}} passaggio per un ticket di complessità {{complexity}} · nessuna revisione",
-    "summaryNoReview_other": "{{count}} passaggi per un ticket di complessità {{complexity}} · nessuna revisione",
+    "summary_one": "{{count}} passaggio · revisione: {{rounds}}",
+    "summary_other": "{{count}} passaggi · revisione: {{rounds}}",
+    "summaryNoReview_one": "{{count}} passaggio · nessuna revisione",
+    "summaryNoReview_other": "{{count}} passaggi · nessuna revisione",
     "created": "Workflow creato",
     "renamed": "Rinominato",
     "deleted": "Workflow eliminato",
@@ -3071,27 +3068,27 @@
     "stats_other": "{{count}} passaggi · round di revisione {{rounds}}",
     "light": {
       "label": "Leggero",
-      "description": "Implementazione, controllo, un passaggio di revisione, il controllo dell'intento e la consegna: niente passo di specifica, niente preparazione dell'esecuzione, niente passaggi separati."
+      "description": "Nessuna specifica e un passaggio di revisione per round. Il più veloce."
     },
     "standard": {
       "label": "Standard",
-      "description": "Il ciclo completo: specifica, implementazione, controllo, poi round di revisione con preparazione dell'esecuzione, controllo dei criteri, due passaggi indipendenti, confutazione e controllo di base; quindi il controllo dell'intento, PR, CI, preview e consegna."
+      "description": "Prima una specifica, poi round di revisione finché uno non trova nulla."
     },
     "thorough": {
       "label": "Accurato",
-      "description": "Standard più una fase dedicata alla scrittura dei test, un terzo passaggio con la checklist di sicurezza, il controllo dell'intento alla fine di ogni round di revisione e un round di revisione in più a ogni livello sopra basso."
+      "description": "Standard, più un passaggio che scrive i test, uno per la sicurezza e un round di revisione in più."
     },
     "maximum": {
       "label": "Massimo",
-      "description": "Accurato più una seconda specifica indipendente, una seconda revisione completa di ogni round da parte di un agente diverso che non vede mai la prima, e impegno alto su ogni agente tranne il controllo dell'intento, che segue la complessità del ticket, e i controlli meccanici, che girano a impegno basso."
+      "description": "Accurato, con una seconda specifica e una seconda revisione a ogni round. Il più lento."
     },
     "content": {
       "label": "Contenuto",
-      "description": "Presa in carico, una bozza creata e autoverificata, giri umani sulla bozza, il riepilogo e la consegna: niente spec, niente PR, CI, preview né fasi di revisione."
+      "description": "Per il lavoro senza codice: una bozza, poi round con te."
     },
     "custom": "Personalizzato",
     "noReview": "nessuna revisione",
-    "customOf": "Il tuo workflow, copiato da {{preset}}."
+    "customOf": "Copiato da {{preset}}."
   },
   "workflowReview": {
     "legend": "Round di revisione per complessità",
@@ -3101,7 +3098,6 @@
   },
   "workflowReads": {
     "title": "Cosa leggono gli agenti",
-    "hint": "il testo che un agente riceve per questo workflow",
     "textLabel": "Testo del workflow"
   },
   "workflowSelect": {
@@ -3112,7 +3108,8 @@
   },
   "workflowTags": {
     "title": "Tag che scelgono un workflow",
-    "empty": "Nessun tag sceglie ancora un workflow. Chiedi a un agente di collegarne uno: i ticket con quel tag seguiranno quel workflow, a meno che ne indichino uno proprio.",
+    "empty": "Ancora nessuno. Chiedi a un agente di collegare un tag a un workflow.",
+    "about": "Un ticket con uno di questi tag segue quel workflow, a meno che ne indichi uno proprio.",
     "tag": "Tag",
     "workflow": "Workflow",
     "notOne": "Non è uno dei workflow del progetto"

@@ -2958,8 +2958,6 @@
   "workflowPage": {
     "title": "Quy trình",
     "intro": "Các bước agent theo cho một ticket, từ To do đến bàn giao. Thay đổi ở đây có hiệu lực từ lượt chạy kế tiếp.",
-    "graphShows": "Biểu đồ cho thấy một ticket mức {{complexity}}.",
-    "projectFollows": "Dự án theo quy trình này",
     "use": "Dùng quy trình này",
     "resetThis": "Đặt lại quy trình này",
     "resetTitle": "Đặt lại quy trình {{label}}?",
@@ -2967,9 +2965,8 @@
     "cancel": "Hủy",
     "reset": "Đặt lại",
     "sectionLabel": "Quy trình {{label}}",
-    "projects": "của dự án",
-    "summary_other": "{{count}} bước cho ticket mức {{complexity}} · review: {{rounds}}",
-    "summaryNoReview_other": "{{count}} bước cho ticket mức {{complexity}} · không review",
+    "summary_other": "{{count}} bước · review: {{rounds}}",
+    "summaryNoReview_other": "{{count}} bước · không review",
     "created": "Đã tạo quy trình",
     "renamed": "Đã đổi tên",
     "deleted": "Đã xóa quy trình",
@@ -2989,27 +2986,27 @@
     "stats_other": "{{count}} bước · vòng review {{rounds}}",
     "light": {
       "label": "Nhẹ",
-      "description": "Build, cổng kiểm tra, một lượt review, kiểm tra intent và bàn giao: không có bước spec, không có chuẩn bị chạy, không tách lượt."
+      "description": "Không có spec, mỗi vòng một lượt review. Nhanh nhất."
     },
     "standard": {
       "label": "Chuẩn",
-      "description": "Chu trình đầy đủ: spec, build, cổng kiểm tra, rồi các vòng review gồm chuẩn bị chạy, kiểm tra tiêu chí, hai lượt độc lập, bác bỏ và kiểm tra nhánh gốc; sau đó kiểm tra intent, PR, CI, preview và bàn giao."
+      "description": "Viết spec trước, rồi các vòng review cho đến khi một vòng không tìm thấy gì."
     },
     "thorough": {
       "label": "Kỹ lưỡng",
-      "description": "Chuẩn cộng thêm một lượt viết test riêng, lượt thứ ba với danh sách kiểm tra bảo mật, kiểm tra intent ở cuối mỗi vòng review, và thêm một vòng review ở mọi mức trên thấp."
+      "description": "Chuẩn, thêm một lượt viết test, một lượt về bảo mật và thêm một vòng review."
     },
     "maximum": {
       "label": "Tối đa",
-      "description": "Kỹ lưỡng cộng thêm một spec thứ hai độc lập, một lượt review đầy đủ thứ hai của mỗi vòng bởi một agent khác không bao giờ thấy lượt đầu, và effort cao cho mọi agent trừ bước kiểm tra intent, vốn theo độ phức tạp của ticket, và các bước kiểm tra cơ học, vốn chạy ở effort thấp."
+      "description": "Kỹ lưỡng, thêm một spec thứ hai và một lượt review thứ hai ở mỗi vòng. Chậm nhất."
     },
     "content": {
       "label": "Nội dung",
-      "description": "Nhận việc, một bản nháp được soạn và tự kiểm tra, các vòng người duyệt bản nháp, tóm tắt và bàn giao: không có spec, PR, CI, preview hay giai đoạn đánh giá."
+      "description": "Cho công việc không có code: một bản nháp, rồi các vòng cùng bạn."
     },
     "custom": "Tùy chỉnh",
     "noReview": "không review",
-    "customOf": "Quy trình riêng của bạn, sao chép từ {{preset}}."
+    "customOf": "Sao chép từ {{preset}}."
   },
   "workflowReview": {
     "legend": "Vòng review theo độ phức tạp",
@@ -3019,7 +3016,6 @@
   },
   "workflowReads": {
     "title": "Những gì agent đọc",
-    "hint": "văn bản agent nhận cho quy trình này",
     "textLabel": "Văn bản quy trình"
   },
   "workflowSelect": {
@@ -3030,7 +3026,8 @@
   },
   "workflowTags": {
     "title": "Thẻ chọn quy trình",
-    "empty": "Chưa có thẻ nào chọn quy trình. Hãy nhờ một agent gắn thẻ với một quy trình: các ticket có thẻ đó sẽ theo quy trình này, trừ khi có quy trình riêng.",
+    "empty": "Chưa có. Hãy nhờ một agent gắn thẻ với một quy trình.",
+    "about": "Ticket có một trong các thẻ này sẽ theo quy trình đó, trừ khi có quy trình riêng.",
     "tag": "Thẻ",
     "workflow": "Quy trình",
     "notOne": "Không thuộc quy trình của dự án"

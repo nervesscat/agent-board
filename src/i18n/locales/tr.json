@@ -3037,8 +3037,6 @@
   "workflowPage": {
     "title": "İş akışı",
     "intro": "Bir ajanın bir ticket için To do'dan devire kadar izlediği adımlar. Buradaki değişiklik sonraki çalıştırmasından itibaren geçerlidir.",
-    "graphShows": "Grafik, karmaşıklığı {{complexity}} olan bir ticket'ı gösterir.",
-    "projectFollows": "Proje bu iş akışını izliyor",
     "use": "Bu iş akışını kullan",
     "resetThis": "Bu iş akışını sıfırla",
     "resetTitle": "{{label}} iş akışı sıfırlansın mı?",
@@ -3046,11 +3044,10 @@
     "cancel": "İptal",
     "reset": "Sıfırla",
     "sectionLabel": "{{label}} iş akışı",
-    "projects": "projenin",
-    "summary_one": "{{count}} adım · karmaşıklık {{complexity}} · inceleme: {{rounds}}",
-    "summary_other": "{{count}} adım · karmaşıklık {{complexity}} · inceleme: {{rounds}}",
-    "summaryNoReview_one": "{{count}} adım · karmaşıklık {{complexity}} · inceleme yok",
-    "summaryNoReview_other": "{{count}} adım · karmaşıklık {{complexity}} · inceleme yok",
+    "summary_one": "{{count}} adım · inceleme: {{rounds}}",
+    "summary_other": "{{count}} adım · inceleme: {{rounds}}",
+    "summaryNoReview_one": "{{count}} adım · inceleme yok",
+    "summaryNoReview_other": "{{count}} adım · inceleme yok",
     "created": "İş akışı oluşturuldu",
     "renamed": "Yeniden adlandırıldı",
     "deleted": "İş akışı silindi",
@@ -3071,27 +3068,27 @@
     "stats_other": "{{count}} adım · inceleme turları {{rounds}}",
     "light": {
       "label": "Hafif",
-      "description": "Yapım, kontrol, tek inceleme geçişi, niyet kontrolü ve devir: spec adımı, çalışma hazırlığı ve ayrı geçiş yok."
+      "description": "Spec yok, her turda tek inceleme. En hızlısı."
     },
     "standard": {
       "label": "Standart",
-      "description": "Tam döngü: spec, yapım, kontrol; ardından çalışma hazırlığı, kriter kontrolü, iki bağımsız geçiş, çürütme ve taban kontrolünden oluşan inceleme turları; sonra niyet kontrolü, PR, CI, preview ve devir."
+      "description": "Önce bir spec, sonra biri hiçbir şey bulmayana kadar inceleme turları."
     },
     "thorough": {
       "label": "Kapsamlı",
-      "description": "Standart, artı özel bir test yazma geçişi, güvenlik kontrol listesiyle üçüncü bir geçiş, her inceleme turunun sonunda niyet kontrolü ve düşükten yukarıdaki her seviyede bir inceleme turu daha."
+      "description": "Standart; ayrıca testleri yazan bir geçiş, güvenlik için bir geçiş ve bir inceleme turu daha."
     },
     "maximum": {
       "label": "Maksimum",
-      "description": "Kapsamlı, artı ikinci bir bağımsız spec, her turun ilkini hiç görmeyen farklı bir ajanla ikinci tam incelemesi ve niyet kontrolü ile mekanik kontroller dışında her ajanda yüksek efor; niyet kontrolü ticket'ın karmaşıklığını izler, mekanik kontroller düşük eforla çalışır."
+      "description": "Kapsamlı; ayrıca ikinci bir spec ve her turda ikinci bir inceleme. En yavaşı."
     },
     "content": {
       "label": "İçerik",
-      "description": "Üstlenme, bir taslak oluşturup kendi kendine kontrol etme, taslak üzerinde insan turları, özet ve devir: spec, PR, CI, preview veya inceleme aşaması yok."
+      "description": "Kod içermeyen işler için: bir taslak, sonra seninle turlar."
     },
     "custom": "Özel",
     "noReview": "inceleme yok",
-    "customOf": "Kendi iş akışın, {{preset}} iş akışından kopyalandı."
+    "customOf": "{{preset}} iş akışından kopyalandı."
   },
   "workflowReview": {
     "legend": "Karmaşıklığa göre inceleme turları",
@@ -3101,7 +3098,6 @@
   },
   "workflowReads": {
     "title": "Ajanların okuduğu",
-    "hint": "bir ajanın bu iş akışı için aldığı metin",
     "textLabel": "İş akışı metni"
   },
   "workflowSelect": {
@@ -3112,7 +3108,8 @@
   },
   "workflowTags": {
     "title": "İş akışını seçen etiketler",
-    "empty": "Henüz hiçbir etiket bir iş akışı seçmiyor. Bir ajandan bir etiketi bir iş akışına bağlamasını iste: o etiketli ticket'lar, kendi iş akışları yoksa, onu izler.",
+    "empty": "Henüz yok. Bir ajandan bir etiketi bir iş akışına bağlamasını iste.",
+    "about": "Bu etiketlerden birini taşıyan ticket, kendi iş akışı yoksa o iş akışını izler.",
     "tag": "Etiket",
     "workflow": "İş akışı",
     "notOne": "Projenin iş akışlarından biri değil"

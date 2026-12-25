@@ -57,7 +57,7 @@ test('a workflow made from a preset sits after the five cards, with its steps an
   await expect(buttons).toHaveCount(7)
   await expect(buttons.nth(5)).toContainText('Our flow')
   await expect(buttons.nth(5)).toContainText('Custom')
-  await expect(buttons.nth(5)).toContainText('copied from Light')
+  await expect(buttons.nth(5)).toContainText('Copied from Light')
   await expect(buttons.nth(5)).toHaveAttribute('aria-pressed', 'true')
   // Its graph is Light's: no spec step, one reviewer.
   expect(await labels(page)).toEqual([
@@ -322,7 +322,7 @@ test('the project follows a workflow of its own, a ticket names one, and deletin
   await open(page, project.id)
   const id = await create(page, 'Our flow', 'Thorough')
   await page.getByRole('button', { name: 'Use this workflow' }).click()
-  await expect(page.getByText('The project follows this workflow')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Use this workflow' })).toHaveCount(0)
   expect((await overview(human, project.id)).active).toBe(id)
   await expect(cards(page).locator(`[data-preset="${id}"]`)).toContainText('Active')
 

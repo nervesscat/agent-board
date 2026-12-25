@@ -2958,8 +2958,6 @@
   "workflowPage": {
     "title": "工作流",
     "intro": "智能体处理 ticket 时遵循的步骤，从待办到交接。这里的更改从它的下一次运行起生效。",
-    "graphShows": "图中显示的是复杂度为{{complexity}}的 ticket。",
-    "projectFollows": "项目遵循此工作流",
     "use": "使用此工作流",
     "resetThis": "重置此工作流",
     "resetTitle": "重置{{label}}工作流？",
@@ -2967,9 +2965,8 @@
     "cancel": "取消",
     "reset": "重置",
     "sectionLabel": "{{label}}工作流",
-    "projects": "项目的",
-    "summary_other": "复杂度为{{complexity}}的 ticket 共{{count}}步 · 评审：{{rounds}}",
-    "summaryNoReview_other": "复杂度为{{complexity}}的 ticket 共{{count}}步 · 无评审",
+    "summary_other": "{{count}}步 · 评审：{{rounds}}",
+    "summaryNoReview_other": "{{count}}步 · 无评审",
     "created": "工作流已创建",
     "renamed": "已重命名",
     "deleted": "工作流已删除",
@@ -2989,27 +2986,27 @@
     "stats_other": "{{count}}步 · 评审轮数 {{rounds}}",
     "light": {
       "label": "精简",
-      "description": "构建、把关、一轮评审、intent 检查和交接：没有 spec 步骤，没有运行准备，也没有单独的轮次。"
+      "description": "没有 spec，每轮只评审一遍。最快。"
     },
     "standard": {
       "label": "标准",
-      "description": "完整流程：spec、构建、把关，然后是评审轮，每轮包括运行准备、标准检查、两个独立的轮次、反驳和基线检查；之后是 intent 检查、PR、CI、预览和交接。"
+      "description": "先写 spec，再一轮轮评审，直到某一轮找不到问题。"
     },
     "thorough": {
       "label": "严格",
-      "description": "标准流程，外加专门的编写测试环节、使用安全清单的第三个轮次、每个评审轮末尾的 intent 检查，以及在低以上的每个复杂度多一轮评审。"
+      "description": "在标准之上，再加一遍写测试、一遍查安全，并多一轮评审。"
     },
     "maximum": {
       "label": "最高",
-      "description": "严格流程，外加第二份独立的 spec、由另一个看不到第一份的智能体对每一轮做第二次完整评审，以及除 intent 检查和机械检查外的每个智能体都使用高强度；intent 检查随 ticket 的复杂度而定，机械检查则使用低强度。"
+      "description": "在严格之上，再写第二份 spec，并且每轮再评审一遍。最慢。"
     },
     "content": {
       "label": "内容",
-      "description": "认领、起草并自检，对草稿进行人工评审轮次，然后是摘要和交付：没有 spec，没有 PR、CI、预览或评审阶段。"
+      "description": "用于没有代码的工作：先出草稿，再和你一轮轮修改。"
     },
     "custom": "自定义",
     "noReview": "无评审",
-    "customOf": "你自己的工作流，复制自{{preset}}。"
+    "customOf": "复制自{{preset}}。"
   },
   "workflowReview": {
     "legend": "各复杂度的评审轮数",
@@ -3019,7 +3016,6 @@
   },
   "workflowReads": {
     "title": "智能体读到的内容",
-    "hint": "智能体为此工作流收到的文本",
     "textLabel": "工作流文本"
   },
   "workflowSelect": {
@@ -3030,7 +3026,8 @@
   },
   "workflowTags": {
     "title": "用于选择工作流的标签",
-    "empty": "目前还没有标签选择工作流。可以让智能体把某个标签关联到一个工作流：带有该标签的 ticket 就会遵循它，除非自己指定了别的。",
+    "empty": "还没有。可以让智能体把某个标签关联到一个工作流。",
+    "about": "带有这些标签之一的 ticket 会遵循对应的工作流，除非自己指定了别的。",
     "tag": "标签",
     "workflow": "工作流",
     "notOne": "不是本项目的工作流"

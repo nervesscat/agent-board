@@ -3195,8 +3195,6 @@
   "workflowPage": {
     "title": "Przepływ pracy",
     "intro": "Kroki, które agent wykonuje dla zgłoszenia, od To do do przekazania. Zmiana tutaj obowiązuje od jego następnego uruchomienia.",
-    "graphShows": "Wykres pokazuje zgłoszenie o złożoności: {{complexity}}.",
-    "projectFollows": "Projekt działa według tego przepływu pracy",
     "use": "Użyj tego przepływu pracy",
     "resetThis": "Zresetuj ten przepływ pracy",
     "resetTitle": "Zresetować przepływ pracy {{label}}?",
@@ -3204,13 +3202,12 @@
     "cancel": "Anuluj",
     "reset": "Zresetuj",
     "sectionLabel": "Przepływ pracy {{label}}",
-    "projects": "projektu",
-    "summary_one": "{{count}} krok · złożoność: {{complexity}} · recenzja: {{rounds}}",
-    "summary_other": "{{count}} kroku · złożoność: {{complexity}} · recenzja: {{rounds}}",
-    "summaryNoReview_one": "{{count}} krok · złożoność: {{complexity}} · bez recenzji",
-    "summaryNoReview_few": "{{count}} kroki · złożoność: {{complexity}} · bez recenzji",
-    "summaryNoReview_many": "{{count}} kroków · złożoność: {{complexity}} · bez recenzji",
-    "summaryNoReview_other": "{{count}} kroku · złożoność: {{complexity}} · bez recenzji",
+    "summary_one": "{{count}} krok · recenzja: {{rounds}}",
+    "summary_other": "{{count}} kroku · recenzja: {{rounds}}",
+    "summaryNoReview_one": "{{count}} krok · bez recenzji",
+    "summaryNoReview_few": "{{count}} kroki · bez recenzji",
+    "summaryNoReview_many": "{{count}} kroków · bez recenzji",
+    "summaryNoReview_other": "{{count}} kroku · bez recenzji",
     "created": "Przepływ pracy utworzony",
     "renamed": "Zmieniono nazwę",
     "deleted": "Przepływ pracy usunięty",
@@ -3220,8 +3217,8 @@
     "keepStandard": "Zostaw: {{label}}",
     "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok. Przegląd w środku (jego fazy i to, co uruchamiają) pochodzi z: {{base}}.",
     "notOffered": "Ten przepływ pracy nie jest oferowany temu projektowi, więc tutaj można go tylko przemianować lub usunąć.",
-    "summary_few": "{{count}} kroki · złożoność: {{complexity}} · recenzja: {{rounds}}",
-    "summary_many": "{{count}} kroków · złożoność: {{complexity}} · recenzja: {{rounds}}",
+    "summary_few": "{{count}} kroki · recenzja: {{rounds}}",
+    "summary_many": "{{count}} kroków · recenzja: {{rounds}}",
     "resetCustomBody": "Jego kroki, kolejność, przełączniki, nakłady, agenci z Zespołu i rundy recenzji wracają do stanu z chwili utworzenia przepływu pracy {{label}}. Jego nazwa zostaje, a pozostałe przepływy pracy zachowują zmiany."
   },
   "workflowPresets": {
@@ -3233,29 +3230,29 @@
     "stats_other": "{{count}} kroku · rundy recenzji {{rounds}}",
     "light": {
       "label": "Lekki",
-      "description": "Budowa, bramka, jeden przebieg recenzji, kontrola intencji i przekazanie: bez kroku spec, bez przygotowania uruchomienia, bez osobnych przebiegów."
+      "description": "Bez spec i z jednym przejściem recenzji na rundę. Najszybszy."
     },
     "standard": {
       "label": "Standardowy",
-      "description": "Pełny cykl: spec, budowa, bramka, potem rundy recenzji z przygotowaniem uruchomienia, sprawdzeniem kryteriów, dwoma niezależnymi przebiegami, obaleniem i sprawdzeniem bazy; następnie kontrola intencji, PR, CI, podgląd i przekazanie."
+      "description": "Najpierw spec, potem rundy recenzji, aż któraś nic nie znajdzie."
     },
     "thorough": {
       "label": "Dokładny",
-      "description": "Standardowy plus osobny przebieg z pisaniem testów, trzeci przebieg z listą kontrolną bezpieczeństwa, kontrola intencji na końcu każdej rundy recenzji i jedna runda recenzji więcej na każdym poziomie powyżej niskiego."
+      "description": "Standardowy oraz przejście piszące testy, jedno pod kątem bezpieczeństwa i jedna runda recenzji więcej."
     },
     "maximum": {
       "label": "Maksymalny",
-      "description": "Dokładny plus drugi, niezależny spec, druga pełna recenzja każdej rundy przez innego agenta, który nigdy nie widzi pierwszej, i wysoki nakład każdego agenta poza kontrolą intencji, która podąża za złożonością ticketu, oraz kontrolami mechanicznymi, które działają z niskim nakładem."
+      "description": "Dokładny, z drugą spec i drugą recenzją w każdej rundzie. Najwolniejszy."
     },
     "content": {
       "label": "Treść",
-      "description": "Przejęcie, szkic zbudowany i sprawdzony przez agenta, rundy ludzkie nad szkicem, podsumowanie i przekazanie: bez spec, PR, CI, podglądu i faz przeglądu."
+      "description": "Do pracy bez kodu: szkic, a potem rundy z tobą."
     },
     "custom": "Własny",
     "stats_few": "{{count}} kroki · rundy recenzji {{rounds}}",
     "stats_many": "{{count}} kroków · rundy recenzji {{rounds}}",
     "noReview": "bez recenzji",
-    "customOf": "Twój własny przepływ pracy, skopiowany z: {{preset}}."
+    "customOf": "Skopiowany z: {{preset}}."
   },
   "workflowReview": {
     "legend": "Rundy recenzji według złożoności",
@@ -3265,7 +3262,6 @@
   },
   "workflowReads": {
     "title": "Co czytają agenci",
-    "hint": "tekst, który agent dostaje dla tego przepływu",
     "textLabel": "Tekst przepływu pracy"
   },
   "workflowSelect": {
@@ -3276,7 +3272,8 @@
   },
   "workflowTags": {
     "title": "Tagi wybierające przepływ pracy",
-    "empty": "Żaden tag nie wybiera jeszcze przepływu pracy. Poproś agenta o powiązanie tagu z jednym z nich: zgłoszenia z tym tagiem będą go używać, chyba że wskazują własny.",
+    "empty": "Jeszcze żadnych. Poproś agenta o powiązanie tagu z przepływem pracy.",
+    "about": "Zgłoszenie z jednym z tych tagów używa tego przepływu pracy, chyba że wskazuje własny.",
     "tag": "Tag",
     "workflow": "Przepływ pracy",
     "notOne": "Nie jest jednym z przepływów pracy projektu"

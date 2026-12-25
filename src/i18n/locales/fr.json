@@ -3038,8 +3038,6 @@
   "workflowPage": {
     "title": "Workflow",
     "intro": "Les étapes qu’un agent suit pour un ticket, de À faire à la remise. Un changement ici compte dès sa prochaine exécution.",
-    "graphShows": "Le graphe montre un ticket de complexité {{complexity}}.",
-    "projectFollows": "Le projet suit ce workflow",
     "use": "Utiliser ce workflow",
     "resetThis": "Réinitialiser ce workflow",
     "resetTitle": "Réinitialiser le workflow {{label}} ?",
@@ -3047,11 +3045,10 @@
     "cancel": "Annuler",
     "reset": "Réinitialiser",
     "sectionLabel": "Workflow {{label}}",
-    "projects": "du projet",
-    "summary_one": "{{count}} étape pour un ticket de complexité {{complexity}} · revue : {{rounds}}",
-    "summary_other": "{{count}} étapes pour un ticket de complexité {{complexity}} · revue : {{rounds}}",
-    "summaryNoReview_one": "{{count}} étape pour un ticket de complexité {{complexity}} · sans revue",
-    "summaryNoReview_other": "{{count}} étapes pour un ticket de complexité {{complexity}} · sans revue",
+    "summary_one": "{{count}} étape · revue : {{rounds}}",
+    "summary_other": "{{count}} étapes · revue : {{rounds}}",
+    "summaryNoReview_one": "{{count}} étape · sans revue",
+    "summaryNoReview_other": "{{count}} étapes · sans revue",
     "created": "Workflow créé",
     "renamed": "Renommé",
     "deleted": "Workflow supprimé",
@@ -3072,27 +3069,27 @@
     "stats_other": "{{count}} étapes · tours de revue {{rounds}}",
     "light": {
       "label": "Léger",
-      "description": "Build, contrôle, une passe de revue, la vérification de l’intention et la remise : pas d’étape spec, pas de préparation d’exécution, pas de passes séparées."
+      "description": "Sans spec, avec une passe de revue par tour. Le plus rapide."
     },
     "standard": {
       "label": "Standard",
-      "description": "Le cycle complet : spec, build, contrôle, puis des tours de revue avec préparation d’exécution, vérification des critères, deux passes indépendantes, réfutation et contrôle de base ; ensuite la vérification de l’intention, la PR, la CI, la preview et la remise."
+      "description": "D’abord une spec, puis des tours de revue jusqu’à ce que l’un d’eux ne trouve rien."
     },
     "thorough": {
       "label": "Approfondi",
-      "description": "Standard plus une passe dédiée à l’écriture de tests, une troisième passe avec la checklist de sécurité, la vérification de l’intention à la fin de chaque tour de revue, et un tour de revue de plus à chaque niveau au-dessus de faible."
+      "description": "Standard, plus une passe qui écrit des tests, une pour la sécurité et un tour de revue de plus."
     },
     "maximum": {
       "label": "Maximum",
-      "description": "Approfondi plus une seconde spec indépendante, une seconde revue complète de chaque tour par un autre agent qui ne voit jamais la première, et un effort élevé sur chaque agent sauf pour la vérification de l’intention, qui suit la complexité du ticket, et pour les vérifications mécaniques, qui tournent à un effort faible."
+      "description": "Approfondi, avec une deuxième spec et une deuxième revue à chaque tour. Le plus lent."
     },
     "content": {
       "label": "Contenu",
-      "description": "Prise en charge, un brouillon construit et vérifié par lui-même, des tours humains sur le brouillon, le résumé et la remise : pas de spec, pas de PR, CI, preview ni phase de revue."
+      "description": "Pour un travail sans code : un brouillon, puis des tours avec vous."
     },
     "custom": "Personnalisé",
     "noReview": "sans revue",
-    "customOf": "Votre propre workflow, copié de {{preset}}."
+    "customOf": "Copié de {{preset}}."
   },
   "workflowReview": {
     "legend": "Tours de revue par complexité",
@@ -3102,7 +3099,6 @@
   },
   "workflowReads": {
     "title": "Ce que lisent les agents",
-    "hint": "le texte qu’un agent reçoit pour ce workflow",
     "textLabel": "Texte du workflow"
   },
   "workflowSelect": {
@@ -3113,7 +3109,8 @@
   },
   "workflowTags": {
     "title": "Étiquettes qui choisissent un workflow",
-    "empty": "Aucune étiquette ne choisit encore de workflow. Demandez à un agent d’en associer une à un workflow : ses tickets le suivront, sauf s’ils en nomment un autre.",
+    "empty": "Aucune pour l’instant. Demandez à un agent d’associer une étiquette à un workflow.",
+    "about": "Un ticket portant l’une de ces étiquettes suit ce workflow, sauf s’il en nomme un autre.",
     "tag": "Étiquette",
     "workflow": "Workflow",
     "notOne": "Ne fait pas partie des workflows du projet"

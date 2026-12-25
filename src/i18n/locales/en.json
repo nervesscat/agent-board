@@ -3037,8 +3037,6 @@
   "workflowPage": {
     "title": "Workflow",
     "intro": "The steps an agent follows for a ticket, from To do to hand-off. A change here counts from its next run.",
-    "graphShows": "The graph shows a {{complexity}} ticket.",
-    "projectFollows": "The project follows this workflow",
     "use": "Use this workflow",
     "resetThis": "Reset this workflow",
     "resetTitle": "Reset the {{label}} workflow?",
@@ -3046,12 +3044,11 @@
     "cancel": "Cancel",
     "reset": "Reset",
     "sectionLabel": "{{label}} workflow",
-    "projects": "the project's",
-    "summary_one": "{{count}} step for a {{complexity}} ticket · review: {{rounds}}",
-    "summary_other": "{{count}} steps for a {{complexity}} ticket · review: {{rounds}}",
+    "summary_one": "{{count}} step · review: {{rounds}}",
+    "summary_other": "{{count}} steps · review: {{rounds}}",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them.",
-    "summaryNoReview_one": "{{count}} step for a {{complexity}} ticket · no review",
-    "summaryNoReview_other": "{{count}} steps for a {{complexity}} ticket · no review",
+    "summaryNoReview_one": "{{count}} step · no review",
+    "summaryNoReview_other": "{{count}} steps · no review",
     "created": "Workflow created",
     "renamed": "Renamed",
     "deleted": "Workflow deleted",
@@ -3071,26 +3068,26 @@
     "stats_other": "{{count}} steps · review rounds {{rounds}}",
     "light": {
       "label": "Light",
-      "description": "Build, gate, one review pass, the intent check and the hand-off: no spec step, no setup, no separate passes."
+      "description": "No spec, and one review pass per round. The quickest."
     },
     "standard": {
       "label": "Standard",
-      "description": "The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes, a disproof and a base check; then the intent check, PR, CI, preview and hand-off."
+      "description": "A spec first, then review rounds until one finds nothing."
     },
     "thorough": {
       "label": "Thorough",
-      "description": "Standard plus a dedicated test-writing pass, a third pass with the security checklist, the intent check at the end of every review round, and one more review round at every level above low."
+      "description": "Standard, plus a pass that writes tests, one for security, and one more review round."
     },
     "maximum": {
       "label": "Maximum",
-      "description": "Thorough plus a second, independent spec, a second full review of every round by a different agent that never sees the first, and high effort on every agent but the intent check, which follows the complexity of the ticket, and the mechanical checks, which run at low."
+      "description": "Thorough, with a second spec and a second review of every round. The slowest."
     },
     "content": {
       "label": "Content",
-      "description": "Claim, a draft built and self-checked, human rounds on the draft, the summary and the hand-off: no spec, no pull request, CI, preview or review phases."
+      "description": "For work with no code: a draft, then rounds with you."
     },
     "custom": "Custom",
-    "customOf": "Your own, copied from {{preset}}.",
+    "customOf": "Copied from {{preset}}.",
     "noReview": "no review"
   },
   "workflowReview": {
@@ -3101,7 +3098,6 @@
   },
   "workflowReads": {
     "title": "What agents read",
-    "hint": "the text an agent gets for this workflow",
     "textLabel": "Workflow text"
   },
   "workflowSelect": {
@@ -3112,7 +3108,8 @@
   },
   "workflowTags": {
     "title": "Tags that pick a workflow",
-    "empty": "No tag picks a workflow yet. Ask an agent to link a tag to one: its tickets then follow that workflow, unless they name their own.",
+    "empty": "None yet. Ask an agent to link a tag to a workflow.",
+    "about": "A ticket with one of these tags follows that workflow, unless it names its own.",
     "tag": "Tag",
     "workflow": "Workflow",
     "notOne": "Not one of the project's workflows"
