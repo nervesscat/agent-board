@@ -2011,6 +2011,124 @@ describe('a repository moved, with a link left at its old path', () => {
   })
 })
 
+describe('a ticket over two repos, with a branch of one name in each', () => {
+  const back = path.join(code, 'back')
+  const backOrigin = path.join(tmp, 'back.git')
+  const inBack = gitIn(back)
+  let pid: number
+  let frontId: number
+  let backId: number
+
+  beforeAll(() => {
+    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', backOrigin], { stdio: 'ignore' })
+    fs.mkdirSync(back)
+    inBack('init', '-q', '-b', 'main')
+    inBack('config', 'user.email', 't@t')
+    inBack('config', 'user.name', 't')
+    inBack('remote', 'add', 'origin', backOrigin)
+    inBack('commit', '-q', '--allow-empty', '-m', 'base')
+    inBack('push', '-q', 'origin', 'main')
+    pid = dbm.db.insert(dbm.schema.projects).values({ name: 'two' }).returning().get().id
+    const row = (name: string, repoPath: string) =>
+      dbm.db
+        .insert(dbm.schema.repos)
+        .values({ projectId: pid, name, repoPath, baseBranch: 'main' })
+        .returning()
+        .get().id
+    frontId = row('front', repo)
+    backId = row('back', back)
+  })
+
+  /** `branch` in both repos, its work in each main; and a closed ticket over them. */
+  const both = (branch: string) => {
+    const { [branch]: front } = land([branch])
+    inBack('checkout', '-q', '-b', branch)
+    inBack('commit', '-q', '--allow-empty', '-m', branch)
+    inBack('checkout', '-q', 'main')
+    inBack('merge', '-q', '--no-ff', '-m', `merge ${branch}`, branch)
+    inBack('push', '-q', 'origin', 'main', branch)
+    const t = features.createTicket(
+      pid,
+      {
+        title: branch,
+        status: 'done',
+        repos: [
+          { repoId: frontId, branch },
+          { repoId: backId, branch },
+        ],
+      },
+      'claude',
+    )
+    return { id: t.id, front: front!, back: inBack('rev-parse', branch) }
+  }
+
+  it('deletes in the repo the item names alone, its first when it names none, and restores there', async () => {
+    const t = both('feat/two1')
+    const local = (sha: string, repoId?: number): DeleteItem => ({
+      ticketId: t.id,
+      branch: 'feat/two1',
+      kind: 'local',
+      sha,
+      ...(repoId ? { repoId } : {}),
+    })
+    // Back's commit with no repo named is not the first repo's: nothing goes.
+    const [unnamed] = await asAgent([local(t.back)], pid)
+    expect(unnamed).toMatchObject({ outcome: 'refused', reason: expect.stringContaining('moved since') })
+    const [r] = await asAgent([local(t.back, backId)], pid)
+    expect(r).toMatchObject({ outcome: 'deleted', repoId: backId })
+    expect(hasRef(back, 'refs/heads/feat/two1')).toBe(false)
+    expect(hasRef(repo, 'refs/heads/feat/two1')).toBe(true)
+    expect(plainText(activity(t.id))).toContain(`deleted the branch feat/two1 @ ${t.back} in back`)
+    // Run from the first repo, as any restore command is, it lands in the repo it was deleted from.
+    expect(r!.restore).toEqual([`git -C ${back} branch feat/two1 ${t.back}`])
+    execFileSync('sh', ['-c', r!.restore[0]!], { cwd: repo })
+    expect(inBack('rev-parse', 'refs/heads/feat/two1')).toBe(t.back)
+    const [first] = await asAgent([local(t.front)], pid)
+    expect(first).toMatchObject({ outcome: 'deleted', restore: [`git branch feat/two1 ${t.front}`] })
+    expect(hasRef(repo, 'refs/heads/feat/two1')).toBe(false)
+    expect(hasRef(back, 'refs/heads/feat/two1')).toBe(true)
+  })
+
+  it('removes the second repo’s worktree and origin’s copy there, and says where a branch is', async () => {
+    const t = both('feat/two2')
+    const tree = path.join(code, 'back-two2')
+    inBack('worktree', 'add', '-q', tree, 'feat/two2')
+    features.addWorkspace(t.id, { name: 'b', branch: 'feat/two2', path: tree, repoId: backId }, 'claude')
+    const base = { ticketId: t.id, branch: 'feat/two2', sha: t.back }
+    // Gone from the first repo's entry: an item naming no repo is answered where the branch is.
+    features.updateTicket(
+      t.id,
+      { repos: [{ repoId: frontId, branch: 'feat/none' }, { repoId: backId }] },
+      'claude',
+    )
+    const [lost] = await deleteLeftovers(pid, [{ ...base, kind: 'local' }], 'enrique')
+    expect(lost).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining(`it is in back (repoId ${backId})`),
+    })
+    const [remote, trees, none] = await deleteLeftovers(
+      pid,
+      [
+        { ...base, kind: 'remote', repoId: backId },
+        { ...base, kind: 'worktrees', repoId: backId, worktrees: [tree] },
+        { ...base, kind: 'local', repoId: 9999 },
+      ],
+      'enrique',
+    )
+    expect(remote).toMatchObject({ outcome: 'deleted' })
+    expect(hasRef(backOrigin, 'refs/heads/feat/two2')).toBe(false)
+    expect(trees).toMatchObject({ outcome: 'deleted' })
+    expect(trees!.restore).toEqual([
+      `git -C ${back} branch feat/two2 ${t.back}`,
+      `git -C ${back} worktree add ${tree} feat/two2`,
+    ])
+    expect(fs.existsSync(tree)).toBe(false)
+    expect(hasRef(back, 'refs/heads/feat/two2')).toBe(false)
+    expect(hasRef(repo, 'refs/heads/feat/two2')).toBe(true)
+    expect(none).toMatchObject({ outcome: 'refused', reason: 'repo 9999 is no repo of this project' })
+  })
+})
+
 describe('a repo it cannot be sure of', () => {
   it('refuses every item in a repo git cannot read, instead of calling it gone', async () => {
     const dir = path.join(tmp, 'not-a-repo')
@@ -2507,7 +2625,13 @@ describe('the cleanup_delete tool', () => {
     const items = entry.inputSchema.properties.items
     expect(items).toMatchObject({ type: 'array', minItems: 1, maxItems: 200 })
     expect(items.items.properties.kind.enum).toEqual(['local'])
-    expect(Object.keys(items.items.properties).sort()).toEqual(['branch', 'kind', 'sha', 'ticketId'])
+    expect(Object.keys(items.items.properties).sort()).toEqual([
+      'branch',
+      'kind',
+      'repoId',
+      'sha',
+      'ticketId',
+    ])
     expect(items.items.required).toEqual(expect.arrayContaining(['ticketId', 'branch', 'kind', 'sha']))
     expect(entry.description).toContain("closed tickets' (done, cancelled or archived) landed local branches")
     expect(entry.description).toContain('as for the human')

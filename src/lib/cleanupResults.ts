@@ -57,11 +57,12 @@ export function countsOf(results: DeleteResult[]): DeleteCounts {
 export function keptItems(results: DeleteResult[]): DeleteItem[] {
   return results
     .filter((r) => !r.ok)
-    .map(({ ticketId, branch, kind, sha, worktrees }) => ({
+    .map(({ ticketId, branch, kind, sha, repoId, worktrees }) => ({
       ticketId,
       branch,
       kind,
       sha,
+      ...(repoId ? { repoId } : {}),
       ...(worktrees ? { worktrees } : {}),
     }))
 }

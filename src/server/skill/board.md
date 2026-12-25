@@ -683,9 +683,9 @@ worked:
   removes it from the board's Cleanup page with the branch it holds (the board removes each link in
   it first, the link alone).
 - A closed ticket's (done, cancelled or archived) landed local branches: `cleanup_delete` deletes
-  them, items as `cleanup_report` gives them (`kind` `local`, the `sha` it shows). The board checks
-  each one again first, as for the human (landed, not protected, not moved since, held by no
-  worktree) and answers each with its `restore` command; post those `branch @ sha` lines as above.
+  them, items as `cleanup_report` gives them (`kind` `local`, the `sha` it shows, `repoId` the
+  branch's `repo.id`). The board checks each one again first, as for the human (landed, not
+  protected, not moved since, held by no worktree) and answers each with its `restore` command; post those `branch @ sha` lines as above.
   It takes no worktree and no branch on origin.
 - Branches on origin: never delete them (git and GitHub stay read-only for you). List the ones
   left for closed tickets in the update, so the human deletes them from the board's Cleanup page.
@@ -699,9 +699,9 @@ When the human asks to clean up (`/board cleanup`, "clean up branches", "clean u
 1. `git fetch --prune` in each repo of the project, so origin's branches are current.
 2. `cleanup_report` with your `projectId`: every ticket in a done or cancelled stage (or archived)
    that still has workspaces, local or origin branches, or worktrees, each branch with its sha, worktrees,
-   `reach` (origin's own as `remoteReach`), `protected` and `restore` command, plus `untracked`
-   worktrees no ticket accounts for, and `previews` the board still runs for it (`stop_preview` each
-   one).
+   its `repo`, `reach` (origin's own as `remoteReach`), `protected` and `restore` command, plus
+   `untracked` worktrees no ticket accounts for, and `previews` the board still runs for it
+   (`stop_preview` each one).
 3. For each `unique` branch, check it yourself before calling it: `git cherry -v <base> <branch>`
    and `git range-diff` or `git diff <base>...<branch>` show whether the listed commits' changes
    landed in another shape (split, squashed with others, moved to another branch). If they did,
