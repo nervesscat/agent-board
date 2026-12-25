@@ -1505,7 +1505,6 @@
     "checkingTitle": "பதிலளிக்கிறதா எனச் சரிபார்க்கிறது",
     "fullLog": "முழு log",
     "log": "log",
-    "serverLog": "சேவையக log",
     "building": "build ஆகிறது…",
     "buildingStep": "build ஆகிறது… {{step}}",
     "failed": "தோல்வி: {{reason}}",

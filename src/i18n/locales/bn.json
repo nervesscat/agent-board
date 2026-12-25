@@ -1505,7 +1505,6 @@
     "checkingTitle": "সাড়া দেয় কি না পরীক্ষা হচ্ছে",
     "fullLog": "পূর্ণ লগ",
     "log": "লগ",
-    "serverLog": "সার্ভার লগ",
     "building": "বিল্ড হচ্ছে…",
     "buildingStep": "বিল্ড হচ্ছে… {{step}}",
     "failed": "ব্যর্থ: {{reason}}",

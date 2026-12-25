@@ -1462,7 +1462,6 @@
     "checkingTitle": "応答するか確認しています",
     "fullLog": "全ログ",
     "log": "ログ",
-    "serverLog": "サーバーログ",
     "building": "ビルド中…",
     "buildingStep": "ビルド中… {{step}}",
     "failed": "失敗: {{reason}}",

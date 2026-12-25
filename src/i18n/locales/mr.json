@@ -1505,7 +1505,6 @@
     "checkingTitle": "उत्तर देतो का ते तपासत आहे",
     "fullLog": "पूर्ण लॉग",
     "log": "लॉग",
-    "serverLog": "सर्व्हर लॉग",
     "building": "बिल्ड होत आहे…",
     "buildingStep": "बिल्ड होत आहे… {{step}}",
     "failed": "अयशस्वी: {{reason}}",

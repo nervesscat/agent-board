@@ -186,6 +186,7 @@ export function PreviewBadge({
   check,
   unchecked,
   title,
+  dot = false,
   className,
 }: {
   url: string
@@ -194,6 +195,8 @@ export function PreviewBadge({
   unchecked?: string | null
   /** Said on hover in place of when it answered: where the board runs it, or why it has no Stop. */
   title?: string
+  /** The heading over the row says whether it runs: a dot, with the word on hover and for a screen reader. */
+  dot?: boolean
   className?: string
 }) {
   const { t } = useTranslation()
@@ -217,6 +220,24 @@ export function PreviewBadge({
           title: t('previews.checkingTitle'),
           className: 'text-muted-foreground',
         }
+  if (dot && check)
+    return (
+      <Tip content={state.title}>
+        <span
+          role="img"
+          aria-label={state.label}
+          tabIndex={0}
+          className={cn(
+            'inline-flex size-6 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+            className,
+          )}
+        >
+          <span
+            className={cn('size-2 rounded-full', check.running ? 'bg-emerald-500' : 'bg-muted-foreground/40')}
+          />
+        </span>
+      </Tip>
+    )
   return (
     <Tip content={state.title}>
       <span

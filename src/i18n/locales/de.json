@@ -1505,7 +1505,6 @@
     "checkingTitle": "Prüfe, ob sie antwortet",
     "fullLog": "ganzes Log",
     "log": "Log",
-    "serverLog": "Server-Log",
     "building": "Baut…",
     "buildingStep": "Baut… {{step}}",
     "failed": "Fehlgeschlagen: {{reason}}",

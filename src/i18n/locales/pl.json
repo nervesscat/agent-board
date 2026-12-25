@@ -1587,7 +1587,6 @@
     "checkingTitle": "Sprawdzanie, czy odpowiada",
     "fullLog": "pełny log",
     "log": "log",
-    "serverLog": "log serwera",
     "building": "Budowanie…",
     "buildingStep": "Budowanie… {{step}}",
     "failed": "Niepowodzenie: {{reason}}",

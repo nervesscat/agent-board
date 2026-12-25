@@ -1505,7 +1505,6 @@
     "checkingTitle": "Yanıt verip vermediği denetleniyor",
     "fullLog": "tam günlük",
     "log": "günlük",
-    "serverLog": "sunucu günlüğü",
     "building": "Derleniyor…",
     "buildingStep": "Derleniyor… {{step}}",
     "failed": "Başarısız: {{reason}}",

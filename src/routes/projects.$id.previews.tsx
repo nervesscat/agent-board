@@ -411,6 +411,7 @@ function PreviewItem({
           check={p.check}
           unchecked={tr('previews.uncheckedLink')}
           title={about}
+          dot
           className="ml-auto"
         />
       </div>
@@ -458,7 +459,7 @@ function PreviewItem({
           </a>
         )}
         {m?.status === 'running' && (
-          <PreviewLog workspaceId={w.id} name="server" label={tr('previews.serverLog')} />
+          <PreviewLog workspaceId={w.id} name="server" label={tr('runsCard.runLog')} />
         )}
       </div>
     </li>

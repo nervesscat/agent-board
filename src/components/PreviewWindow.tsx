@@ -303,7 +303,10 @@ export function PreviewWindows() {
           <p className="truncate text-sm font-medium" data-testid="preview-title">
             {tab.title}
           </p>
-          <p className="truncate text-[11px] text-muted-foreground">{tab.subtitle}</p>
+          {/* Which run it is, when it is called something else than a preview. */}
+          {tab.subtitle !== tr('runsSettings.typePreview') && (
+            <p className="truncate text-[11px] text-muted-foreground">{tab.subtitle}</p>
+          )}
         </div>
         {(health === 'building' || slowPending) && (
           <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-hidden />

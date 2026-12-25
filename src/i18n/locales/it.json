@@ -1505,7 +1505,6 @@
     "checkingTitle": "Controllo se risponde",
     "fullLog": "log completo",
     "log": "log",
-    "serverLog": "log del server",
     "building": "Compilazione…",
     "buildingStep": "Compilazione… {{step}}",
     "failed": "Non riuscita: {{reason}}",

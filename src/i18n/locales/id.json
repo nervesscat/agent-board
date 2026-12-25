@@ -1462,7 +1462,6 @@
     "checkingTitle": "Memeriksa apakah menjawab",
     "fullLog": "log lengkap",
     "log": "log",
-    "serverLog": "log server",
     "building": "Membangun…",
     "buildingStep": "Membangun… {{step}}",
     "failed": "Gagal: {{reason}}",

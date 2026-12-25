@@ -1505,7 +1505,6 @@
     "checkingTitle": "Vérification de sa réponse",
     "fullLog": "journal complet",
     "log": "journal",
-    "serverLog": "journal du serveur",
     "building": "Compilation…",
     "buildingStep": "Compilation… {{step}}",
     "failed": "Échec : {{reason}}",

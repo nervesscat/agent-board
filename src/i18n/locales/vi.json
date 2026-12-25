@@ -1462,7 +1462,6 @@
     "checkingTitle": "Đang kiểm tra xem nó có trả lời không",
     "fullLog": "log đầy đủ",
     "log": "log",
-    "serverLog": "log máy chủ",
     "building": "Đang build…",
     "buildingStep": "Đang build… {{step}}",
     "failed": "Thất bại: {{reason}}",

@@ -1462,7 +1462,6 @@
     "checkingTitle": "응답하는지 확인 중",
     "fullLog": "전체 로그",
     "log": "로그",
-    "serverLog": "서버 로그",
     "building": "빌드 중…",
     "buildingStep": "빌드 중… {{step}}",
     "failed": "실패: {{reason}}",

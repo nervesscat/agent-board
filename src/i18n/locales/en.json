@@ -1505,7 +1505,6 @@
     "checkingTitle": "Checking whether it answers",
     "fullLog": "full log",
     "log": "log",
-    "serverLog": "server log",
     "building": "Building…",
     "buildingStep": "Building… {{step}}",
     "failed": "Failed: {{reason}}",

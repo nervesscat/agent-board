@@ -120,6 +120,9 @@ const register = (human: APIRequestContext, t: TicketFull, data: Record<string, 
 const previewRows = (page: Page) =>
   page.getByRole('region', { name: /^(Running|Not running)$/ }).getByRole('listitem')
 
+/** The dot of a row that says whether its link answers: the word is in the heading over it. */
+const state = (row: Locator, name: 'Running' | 'Not running') => row.getByRole('img', { name, exact: true })
+
 const toast = (page: Page, text: string | RegExp) =>
   page.locator('[data-sonner-toast]').filter({ hasText: text })
 
@@ -195,14 +198,14 @@ test("lists the project's previews, the running ones apart, each with its ticket
     const stopped = page.getByRole('region', { name: 'Not running' })
     await expect(running.getByRole('listitem')).toHaveCount(1)
     await expect(running.getByRole('listitem')).toContainText('Link that answers')
-    await expect(running.getByRole('listitem')).toContainText(/Running/)
+    await expect(state(running.getByRole('listitem'), 'Running')).toBeVisible()
     await expect(stopped.getByRole('listitem')).toHaveCount(2)
     await expect(rows).toHaveCount(3)
     await expect(row('Worktree without a preview')).toHaveCount(0)
     await expect(row('Another project preview')).toHaveCount(0)
 
     const down = stopped.getByRole('listitem').filter({ hasText: 'Link that is down' })
-    await expect(down).toContainText('Not running')
+    await expect(state(down, 'Not running')).toBeVisible()
     await expect(down).toContainText('feat/down')
     await expect(down).toContainText(dead)
     await expect(down).toContainText('In progress')
@@ -218,7 +221,7 @@ test("lists the project's previews, the running ones apart, each with its ticket
     const hosted = stopped.getByRole('listitem').filter({ hasText: 'Shipped with a hosted link' })
     await expect(hosted).toContainText('Done')
     await expect(hosted).toContainText('Not checked')
-    await expect(hosted).not.toContainText(/Running|Not running/)
+    await expect(hosted.getByRole('img')).toHaveCount(0)
     await expect(hosted).toContainText('hosted')
 
     const ticketLink = down.getByRole('link', { name: `#${a.id} Link that is down` })
@@ -278,7 +281,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       const running = page.getByRole('region', { name: 'Running', exact: true })
       const stopped = page.getByRole('region', { name: 'Not running' })
       const row = stopped.getByRole('listitem').filter({ hasText: 'Run it from here' })
-      await expect(row).toContainText('Not running')
+      await expect(state(row, 'Not running')).toBeVisible()
       await expect(row.getByRole('button', { name: 'Stop' })).toHaveCount(0)
 
       // Start: the board builds it, and the row says so once the page asked again.
@@ -521,9 +524,9 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       await expect(stopped.getByRole('listitem').filter({ hasText: 'Run by the board' })).toContainText(
         'Stopped by enrique',
       )
-      await expect(stopped.getByRole('listitem').filter({ hasText: 'Started by an agent' })).toContainText(
-        'Not running',
-      )
+      await expect(
+        state(stopped.getByRole('listitem').filter({ hasText: 'Started by an agent' }), 'Not running'),
+      ).toBeVisible()
       // The one it could not stop still runs.
       await expect(running.getByRole('listitem')).toHaveCount(1)
       await expect(running.getByRole('listitem')).toContainText('Not from its worktree')
@@ -567,7 +570,7 @@ test("Stop on a link row stops the agent's server when it runs from the workspac
       .getByRole('region', { name: 'Running', exact: true })
       .getByRole('listitem')
       .filter({ hasText: 'Started by an agent' })
-    await expect(row).toContainText('Running')
+    await expect(state(row, 'Running')).toBeVisible()
     await expect(row.getByRole('button', { name: 'Open', exact: true })).toBeVisible()
     await expect(row.getByRole('link', { name: 'Open in browser' })).toHaveAttribute('href', server.url)
     await expectTooltip(
@@ -583,7 +586,7 @@ test("Stop on a link row stops the agent's server when it runs from the workspac
       .getByRole('region', { name: 'Not running' })
       .getByRole('listitem')
       .filter({ hasText: 'Started by an agent' })
-    await expect(after).toContainText('Not running')
+    await expect(state(after, 'Not running')).toBeVisible()
     await expect(after.getByRole('link', { name: 'Open in browser' })).toHaveAttribute('href', server.url)
     await expect(after.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0)
     const ticket = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
@@ -613,9 +616,8 @@ test('a running link the board cannot tell runs from the worktree has no Stop, a
       .getByRole('region', { name: 'Running', exact: true })
       .getByRole('listitem')
       .filter({ hasText: 'Not from its worktree' })
-    await expect(row).toContainText('Running')
     await expectTooltip(
-      row.getByText('Running', { exact: true }),
+      state(row, 'Running'),
       new RegExp(
         `^The board will not stop it: the process on :\\d+ \\(pid \\d+\\) does not run from .*wt-${project.id}-stranger`,
       ),

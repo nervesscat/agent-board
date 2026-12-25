@@ -1587,7 +1587,6 @@
     "checkingTitle": "Перевіряємо, чи відповідає",
     "fullLog": "повний журнал",
     "log": "журнал",
-    "serverLog": "журнал сервера",
     "building": "Збірка…",
     "buildingStep": "Збірка… {{step}}",
     "failed": "Помилка: {{reason}}",

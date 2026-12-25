@@ -1587,7 +1587,6 @@
     "checkingTitle": "Проверяем, отвечает ли",
     "fullLog": "полный лог",
     "log": "лог",
-    "serverLog": "лог сервера",
     "building": "Сборка…",
     "buildingStep": "Сборка… {{step}}",
     "failed": "Ошибка: {{reason}}",

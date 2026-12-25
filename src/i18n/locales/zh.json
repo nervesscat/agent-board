@@ -1462,7 +1462,6 @@
     "checkingTitle": "正在检查是否有响应",
     "fullLog": "完整日志",
     "log": "日志",
-    "serverLog": "服务器日志",
     "building": "构建中…",
     "buildingStep": "构建中… {{step}}",
     "failed": "失败：{{reason}}",

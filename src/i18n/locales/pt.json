@@ -1505,7 +1505,6 @@
     "checkingTitle": "Verificando se responde",
     "fullLog": "log completo",
     "log": "log",
-    "serverLog": "log do servidor",
     "building": "Compilando…",
     "buildingStep": "Compilando… {{step}}",
     "failed": "Falhou: {{reason}}",
