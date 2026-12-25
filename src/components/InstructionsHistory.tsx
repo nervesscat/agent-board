@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -6,6 +7,7 @@ import { toast } from 'sonner'
 import { Actor } from '#/components/Actor'
 import { ChangeDiff } from '#/components/daily/SettingsChangeDiff'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
+import { TitleTip } from '#/components/TitleTip'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
@@ -49,9 +51,9 @@ export function useSettleInstructions(projectId: number | string) {
 }
 
 /**
- * Every change of the project's instructions, newest first: who made it (with their role), when, its
- * state and the diff, old against new. The human reviews an orchestrator's change or reverts any change
- * whose text still stands (a later one is reverted first).
+ * Every change of the project's instructions, newest first: who made it, when, whether it waits on the human
+ * or was reverted, and the diff, old against new (open while it waits). The human reviews an orchestrator's
+ * change or reverts any change whose text still stands (a later one is reverted first).
  */
 export function InstructionsHistory({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
@@ -64,24 +66,28 @@ export function InstructionsHistory({ projectId }: { projectId: string }) {
   })
   const settle = useSettleInstructions(projectId)
   const human = me ? !me.agent : false
+  // Nothing was ever changed: there is no history to show.
+  if (data?.length === 0) return null
   return (
     <section id="instructions-history" aria-label={t('instructions.historyTitle')} className="space-y-2">
-      <h2 className="text-sm font-medium">{t('instructions.historyTitle')}</h2>
-      <p className="text-xs text-muted-foreground">{t('instructions.historyDescription')}</p>
+      <TitleTip
+        title={t('instructions.historyTitle')}
+        about={t('instructions.historyDescription')}
+        className="text-sm font-medium"
+      />
       {error && <p className="text-xs text-destructive">{errorMessage(error)}</p>}
       {!data && !error && (
         <DelayedLoading label={t('loading.instructionsHistory')}>
           <SkeletonCard lines={3} />
         </DelayedLoading>
       )}
-      {data?.length === 0 && <p className="text-xs text-muted-foreground">{t('instructions.noChanges')}</p>}
-      {!!data?.length && (
-        <ol className="space-y-3">
-          {data.map((c, i) => (
+      {data && (
+        <ol className="space-y-2">
+          {data.map((c) => (
             <Entry
               key={c.id}
               change={c}
-              open={i === 0 || c.state === 'pending'}
+              open={c.state === 'pending'}
               human={human}
               busy={settle.isPending}
               onSettle={(action) => settle.mutate({ id: c.id, action })}
@@ -109,6 +115,15 @@ function Entry({
   const { t } = useTranslation()
   const [open, setOpen] = useState(openAtFirst)
   const reverted = change.state === 'reverted'
+  const toggle = open ? t('instructions.hideChange') : t('instructions.showChange')
+  // Who settled it and when: said with the exact time, on hover.
+  const resolved =
+    change.resolvedBy && change.resolvedAt
+      ? t(reverted ? 'instructions.revertedBy' : 'instructions.reviewedBy', {
+          name: change.resolvedBy,
+          when: ago(change.resolvedAt),
+        })
+      : null
   return (
     <li
       aria-label={t('instructions.changeBy', { name: change.changedBy })}
@@ -117,27 +132,19 @@ function Entry({
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Actor name={change.changedBy} />
-        <Tip content={stamp(change.createdAt)}>
+        <Tip content={[stamp(change.createdAt), resolved].filter(Boolean).join('\n')}>
           <span className="text-xs text-muted-foreground">{ago(change.createdAt)}</span>
         </Tip>
-        <Badge variant={change.state === 'pending' ? 'default' : 'secondary'}>
-          {t(`instructions.state.${change.state}`)}
-        </Badge>
+        {/* A change that stands needs no word. */}
+        {change.state !== 'accepted' && (
+          <Badge variant={change.state === 'pending' ? 'default' : 'secondary'}>
+            {t(`instructions.state.${change.state}`)}
+          </Badge>
+        )}
         {change.revertOf !== null && (
           <span className="text-xs text-muted-foreground">{t('instructions.aRevert')}</span>
         )}
-        {change.resolvedBy && change.resolvedAt && (
-          <span className="text-xs text-muted-foreground">
-            {t(reverted ? 'instructions.revertedBy' : 'instructions.reviewedBy', {
-              name: change.resolvedBy,
-              when: ago(change.resolvedAt),
-            })}
-          </span>
-        )}
-        <div className="ml-auto flex flex-wrap gap-1.5">
-          <Button type="button" variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? t('instructions.hideChange') : t('instructions.showChange')}
-          </Button>
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
           {human && change.state === 'pending' && (
             <Button
               type="button"
@@ -164,6 +171,18 @@ function Entry({
               </span>
             </Tip>
           )}
+          <Tip content={toggle}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={toggle}
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              <ChevronDown className={open ? 'rotate-180' : ''} />
+            </Button>
+          </Tip>
         </div>
       </div>
       {open && <ChangeDiff change={change} label={t('instructions.diffLabel')} />}

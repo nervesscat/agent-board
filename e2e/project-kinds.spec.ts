@@ -89,7 +89,7 @@ test('a project with no software kind is not told of branches, repositories or p
   await expect(page.getByText('each lane gets its own assignee, tasks and updates.')).toBeVisible()
 
   await page.goto(`/projects/${music.id}/instructions`)
-  await page.getByRole('link', { name: 'Folders page' }).click()
+  await page.locator('aside nav').getByRole('link', { name: 'Folders', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/projects/${music.id}/folders$`))
 
   // The search offers the pages the project has, its folders among them, and no page or setting it has not.

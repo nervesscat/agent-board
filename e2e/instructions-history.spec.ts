@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import type { InstructionsSet, ProjectInstructionChange } from '#/lib/api'
 import { HUMAN } from './env'
-import { expect, ok, section, test } from './fixtures'
+import { expect, expectTooltip, ok, section, test } from './fixtures'
 
 /** REST as whoever `actor` names in test mode (orchestrator:<name>, agent:<name>), with any other headers. */
 async function as(
@@ -80,7 +80,9 @@ test('the instructions page shows the history with a diff; Revert puts the text 
   const orch = await as(playwright, baseURL, `orchestrator:${orchName}`)
   try {
     await page.goto(`/projects/${project.id}/instructions`)
-    await expect(history(page)).toContainText('No changes yet.')
+    // Nothing was ever changed: no history yet.
+    await expect(page.getByRole('button', { name: /No instructions yet/ })).toBeVisible()
+    await expect(history(page)).toHaveCount(0)
 
     // The human's own edit, in the editor: kept as an accepted entry, with a person's icon.
     const editor = page.getByRole('region', { name: 'Project instructions' })
@@ -91,7 +93,9 @@ test('the instructions page shows the history with a diff; Revert puts the text 
     const mine = history(page).getByRole('listitem', { name: `Change by ${HUMAN}` })
     await expect(mine).toHaveCount(1)
     await expect(mine.locator('[data-role="human"] svg.lucide-user')).toBeVisible()
-    await expect(mine).toContainText('reviewed')
+    // It stands, which needs no word: who and when are on its time.
+    await expect(mine).not.toContainText('waiting on you')
+    await expectTooltip(mine.getByText('just now'), new RegExp(`\\nreviewed by ${HUMAN} `))
 
     await ok(
       orch.put(`/api/projects/${project.id}/instructions`, {

@@ -106,7 +106,6 @@ test('the Instructions page draws its heading at once, and its history says noth
   await expect(status(page, 'Loading instructions…')).toBeVisible()
   await expect(page.getByText('No instructions yet')).toHaveCount(0)
   await expect(status(page, 'Loading instructions history…')).toBeVisible()
-  await expect(page.getByText('No changes yet.')).toHaveCount(0)
 
   await expect(page.getByRole('button', { name: 'Run the checks.' })).toBeVisible()
   await expect(status(page, 'Loading instructions…')).toHaveCount(0)

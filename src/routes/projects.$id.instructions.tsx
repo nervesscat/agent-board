@@ -1,26 +1,29 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { FolderGit2, Pencil } from 'lucide-react'
+import { createFileRoute } from '@tanstack/react-router'
+import { Pencil } from 'lucide-react'
 import { useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useDiscardChanges } from '#/components/DiscardChanges'
-import { InfoTip } from '#/components/InfoTip'
 import { InstructionsHistory, instructionChangesKey } from '#/components/InstructionsHistory'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RichEditor } from '#/components/RichEditor'
+import { SaveState } from '#/components/SaveState'
+import { TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
-import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, patch } from '#/lib/api'
-import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { useHydrated } from '#/lib/useHydrated'
 
-export const Route = createFileRoute('/projects/$id/instructions')({ component: InstructionsPage })
+export const Route = createFileRoute('/projects/$id/instructions')({
+  component: InstructionsPage,
+  // Another project's instructions are a new page: an edit never follows to it.
+  remountDeps: ({ params }) => params.id,
+})
 
 function InstructionsPage() {
   const { t } = useTranslation()
@@ -29,58 +32,38 @@ function InstructionsPage() {
   // Read after mount: the project may answer before React has hydrated this page, whose server had none.
   const hydrated = useHydrated()
   const p = hydrated ? data : undefined
-  const git = hasGitSide(p?.kinds)
+  const [editing, setEditing] = useState(false)
   // A link into the history (#instructions-history) lands on it on an in-app navigation too.
   useReveal(useAnchor(), { page: id, ready: p !== undefined })
   return (
-    <div className="max-w-3xl space-y-5">
-      <div className="flex items-center gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{t('instructions.pageTitle')}</h1>
-        <InfoTip
-          label={t('infoTip.about', { name: t('instructions.pageTitle') })}
-          text={t('instructions.pageDescription')}
-        />
-      </div>
-      {/* A new editor per project: an edit never follows the page to another one. */}
-      {p ? (
-        <Instructions key={id} projectId={id} saved={p.instructions} />
-      ) : (
-        !error && (
-          <DelayedLoading label={t('loading.instructions')} className="space-y-2">
-            <div className="h-5" />
-            <div className="rounded-md border p-4">
-              <SkeletonText lines={8} />
-            </div>
-          </DelayedLoading>
-        )
-      )}
-      <div className="space-y-1 text-sm sm:text-right">
-        <ul className="space-y-0.5">
-          {p?.repos.map((r) => (
-            <Tip key={r.id} content={r.repoPath}>
-              <li className="flex items-baseline gap-1.5 text-muted-foreground sm:justify-end">
-                <FolderGit2 className="size-3.5 shrink-0 self-center max-sm:self-start max-sm:mt-0.5" />
-                <span className="min-w-0 font-mono text-xs wrap-anywhere">{r.githubRepo ?? r.repoPath}</span>
-              </li>
-            </Tip>
-          ))}
-        </ul>
-        <p className="text-xs text-muted-foreground">
-          <Trans
-            i18nKey={git ? 'instructions.reposLine' : 'instructions.foldersLine'}
-            components={{
-              goto: (
-                <Link
-                  to={git ? '/projects/$id/repositories' : '/projects/$id/folders'}
-                  params={{ id }}
-                  className="underline hover:text-foreground"
-                />
-              ),
-            }}
+    <div className="max-w-3xl space-y-6">
+      <section aria-label={t('instructions.sectionLabel')} className="space-y-3">
+        <div className="flex min-h-7 items-center justify-between gap-3">
+          <TitleTip
+            as="h1"
+            title={t('instructions.pageTitle')}
+            about={t('instructions.pageDescription')}
+            className="text-xl font-semibold tracking-tight"
           />
-        </p>
-      </div>
-      <InstructionsHistory key={`history-${id}`} projectId={id} />
+          {p && !editing && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(true)}>
+              <Pencil data-icon="inline-start" /> {t('instructions.edit')}
+            </Button>
+          )}
+        </div>
+        {p ? (
+          <Instructions projectId={id} saved={p.instructions} editing={editing} onEditing={setEditing} />
+        ) : (
+          !error && (
+            <DelayedLoading label={t('loading.instructions')}>
+              <div className="rounded-md border p-4">
+                <SkeletonText lines={8} />
+              </div>
+            </DelayedLoading>
+          )
+        )}
+      </section>
+      <InstructionsHistory projectId={id} />
     </div>
   )
 }
@@ -90,11 +73,27 @@ function InstructionsPage() {
  * the editor stores markdown, which is what agents get. Unsaved changes are not lost by accident:
  * Cancel, Esc, leaving the page or closing the tab ask first.
  */
-function Instructions({ projectId, saved }: { projectId: string; saved: string }) {
+function Instructions({
+  projectId,
+  saved,
+  editing,
+  onEditing: setEditing,
+}: {
+  projectId: string
+  saved: string
+  /** Whether the editor is open: the page's title row has the button that opens it. */
+  editing: boolean
+  onEditing: (editing: boolean) => void
+}) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [editing, setEditing] = useState(false)
   const [body, setBody] = useState(saved)
+  // The editor opens on the text as it is stored now, whichever button opened it.
+  const [wasEditing, setWasEditing] = useState(editing)
+  if (editing !== wasEditing) {
+    setWasEditing(editing)
+    if (editing) setBody(saved)
+  }
   const dirty = editing && body !== saved
   const { cancel, question } = useDiscardChanges(dirty, () => setEditing(false), {
     why: t('instructions.discardDescription'),
@@ -111,25 +110,14 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  const open = () => {
-    setBody(saved)
-    setEditing(true)
-  }
+  const open = () => setEditing(true)
   const submit = () => {
     if (save.isPending) return
     if (body === saved) setEditing(false)
     else save.mutate(body)
   }
   return (
-    <section aria-label={t('instructions.sectionLabel')} className="space-y-2">
-      <div className="flex items-center gap-3">
-        <Label>{t('instructions.sectionLabel')}</Label>
-        {!editing && (
-          <Button type="button" variant="ghost" size="xs" className="ml-auto" onClick={open}>
-            <Pencil data-icon="inline-start" /> {t('instructions.edit')}
-          </Button>
-        )}
-      </div>
+    <>
       {editing ? (
         <div className="space-y-2">
           <RichEditor
@@ -143,15 +131,15 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
             placeholder={t('instructions.placeholder')}
           />
           <div className="flex items-center justify-end gap-2">
-            <span className="mr-auto text-xs text-muted-foreground" aria-live="polite">
-              {dirty ? t('instructions.unsavedHint') : t('instructions.noChangesHint')}
-            </span>
+            <SaveState dirty={dirty} className="mr-auto" />
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
               {t('instructions.cancel')}
             </Button>
-            <Button type="button" size="sm" onClick={submit} disabled={!dirty || save.isPending}>
-              {save.isPending ? t('instructions.saving') : t('instructions.save')}
-            </Button>
+            <Tip content={t('instructions.saveHint')}>
+              <Button type="button" size="sm" onClick={submit} disabled={!dirty || save.isPending}>
+                {save.isPending ? t('instructions.saving') : t('instructions.save')}
+              </Button>
+            </Tip>
           </div>
         </div>
       ) : saved ? (
@@ -181,6 +169,6 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
         </button>
       )}
       {question}
-    </section>
+    </>
   )
 }
