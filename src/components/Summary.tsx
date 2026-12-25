@@ -50,13 +50,14 @@ import {
   type SummaryPayload as Payload,
 } from '#/lib/api'
 import { currentLocale, shared } from '#/i18n'
+import { heardAgo } from '#/lib/agentsAtWork'
 import { ago, clock, stamp } from '#/lib/format'
 import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
-import { onServerClock, workDuration } from '#/lib/workStatus'
+import { onServerClock } from '#/lib/workStatus'
 import type { Stalled } from '#/lib/workTimeline'
 
 /**
@@ -948,9 +949,7 @@ function LostContact({ p, now }: CardProps) {
                     </span>
                     <Tip content={tr('overview.lost.lastHeardTip', { when: stamp(heard) })}>
                       <span className="tabular-nums">
-                        {tr('overview.lost.lastHeard', {
-                          duration: workDuration(now - Date.parse(heard), tr),
-                        })}
+                        {tr('agentsAtWork.lastHeard', { time: heardAgo(heard, now) })}
                       </span>
                     </Tip>
                   </>

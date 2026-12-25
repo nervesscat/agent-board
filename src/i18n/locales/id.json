@@ -2643,8 +2643,7 @@
     "lost": {
       "title": "Kontak hilang",
       "empty": "Tidak ada kontak yang hilang.",
-      "lastHeardTip": "Terakhir terdengar {{when}}",
-      "lastHeard": "terakhir terdengar {{duration}} lalu"
+      "lastHeardTip": "Terakhir terdengar {{when}}"
     },
     "inProgress": {
       "title": "Dikerjakan",
@@ -2900,6 +2899,7 @@
     "blocked": "Terblokir",
     "quiet": "senyap",
     "lastHeard": "kabar terakhir {{time}}",
+    "notHeard": "belum ada kabar",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agen {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

@@ -2861,8 +2861,7 @@
     "lost": {
       "title": "Связь потеряна",
       "empty": "Связь ни с кем не потеряна.",
-      "lastHeardTip": "Последняя весть {{when}}",
-      "lastHeard": "последняя весть {{duration}} назад"
+      "lastHeardTip": "Последняя весть {{when}}"
     },
     "inProgress": {
       "title": "В работе",
@@ -3141,6 +3140,7 @@
     "blocked": "Заблокирован",
     "quiet": "тихо",
     "lastHeard": "последняя весть {{time}}",
+    "notHeard": "вестей пока нет",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — агент {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

@@ -2716,8 +2716,7 @@
     "lost": {
       "title": "தொடர்பு இழந்தது",
       "empty": "தொடர்பு இழந்தவை இல்லை.",
-      "lastHeardTip": "கடைசித் தகவல் {{when}}",
-      "lastHeard": "கடைசித் தகவல் {{duration}} முன்"
+      "lastHeardTip": "கடைசித் தகவல் {{when}}"
     },
     "inProgress": {
       "title": "நடப்பில்",
@@ -2980,6 +2979,7 @@
     "blocked": "தடைபட்டது",
     "quiet": "அமைதி",
     "lastHeard": "கடைசித் தகவல் {{time}}",
+    "notHeard": "இன்னும் தகவல் இல்லை",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — ஏஜென்ட் {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

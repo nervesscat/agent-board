@@ -2861,8 +2861,7 @@
     "lost": {
       "title": "Utracony kontakt",
       "empty": "Brak utraconego kontaktu.",
-      "lastHeardTip": "Ostatni sygnał {{when}}",
-      "lastHeard": "ostatni sygnał {{duration}} temu"
+      "lastHeardTip": "Ostatni sygnał {{when}}"
     },
     "inProgress": {
       "title": "W toku",
@@ -3141,6 +3140,7 @@
     "blocked": "Zablokowane",
     "quiet": "cisza",
     "lastHeard": "ostatnia wieść {{time}}",
+    "notHeard": "jeszcze bez wieści",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agent {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

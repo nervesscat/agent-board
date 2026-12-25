@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { shared } from '#/i18n'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
+import { LEASE_TTL_MINUTES } from './constants'
 import { minutesInWords } from './durations'
 import { clockOn, sinceClock } from './format'
 import {
@@ -27,8 +28,9 @@ export type WorkTimelineLike = Pick<
   WorkTimeline,
   'spans' | 'waits' | 'totals' | 'stalled' | 'live' | 'end' | 'start' | 'lastHeard'
 > & {
-  /** The ticket-wide latest word, when the read carried one (a timeline does; an activity's liveness does not). */
+  /** The ticket-wide latest word and whose it is, when the read carried them (a timeline does; an activity does not). */
   lastWordAt?: string | null
+  lastWordBy?: string
   /** The server's time when the timeline was read (absent for one built from an activity: then no offset). */
   now?: string
   /** The ticket's state and per-agent facts, when the read carried one. */
@@ -151,11 +153,27 @@ export type LastHeardLine = {
   summary: string
 }
 
-/** The last agent event as a line, or null when no agent has been heard from on the ticket. */
+/**
+ * The last an agent was heard from, as a line: its latest event and what it said, or a post that came later. A post
+ * says its own words in the feed, so the line then gives its time and author, and the event's words only while they
+ * are still fresh (said within a lease of it, by the same agent). Null when no agent has been heard from.
+ */
 export function lastHeard(t: WorkTimelineLike): LastHeardLine | null {
   const h = t.lastHeard
-  if (!h) return null
-  return { at: h.at, agent: h.agent, by: h.by, summary: h.note || escapeMarkdown(h.reason || h.phase) }
+  const said = h && {
+    at: h.at,
+    agent: h.agent,
+    by: h.by,
+    summary: h.note || escapeMarkdown(h.reason || h.phase),
+  }
+  // An activity knows only its own agent's last word; whose it is when that agent has no event, it cannot tell.
+  const own = livenessOf(t)
+  const at = t.lastWordAt ?? own?.lastWordAt
+  const by = t.lastWordAt ? (t.lastWordBy ?? '') : own?.agent && own.agent === h?.agent ? own.agent : ''
+  if (!at || (h && Date.parse(at) <= Date.parse(h.at))) return said
+  const fresh =
+    said && by === said.agent && Date.parse(at) - Date.parse(said.at) <= LEASE_TTL_MINUTES * 60_000
+  return fresh ? { ...said, at } : { at, agent: by, by, summary: '' }
 }
 
 /** The ticket's last word: when the agent last spoke, who, and how many whole minutes ago. */

@@ -2716,8 +2716,7 @@
     "lost": {
       "title": "संपर्क टूटा",
       "empty": "किसी का संपर्क नहीं टूटा।",
-      "lastHeardTip": "आख़िरी बार सुना {{when}}",
-      "lastHeard": "आख़िरी बार {{duration}} पहले सुना"
+      "lastHeardTip": "आख़िरी बार सुना {{when}}"
     },
     "inProgress": {
       "title": "जारी",
@@ -2980,6 +2979,7 @@
     "blocked": "अटका",
     "quiet": "शांत",
     "lastHeard": "आख़िरी ख़बर {{time}}",
+    "notHeard": "अभी तक कोई ख़बर नहीं",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — एजेंट {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

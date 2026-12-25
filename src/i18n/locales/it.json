@@ -2716,8 +2716,7 @@
     "lost": {
       "title": "Contatto perso",
       "empty": "Nessun contatto perso.",
-      "lastHeardTip": "Ultimo segnale {{when}}",
-      "lastHeard": "ultimo segnale {{duration}} fa"
+      "lastHeardTip": "Ultimo segnale {{when}}"
     },
     "inProgress": {
       "title": "In corso",
@@ -2980,6 +2979,7 @@
     "blocked": "Bloccato",
     "quiet": "inattivo",
     "lastHeard": "ultimo segnale {{time}}",
+    "notHeard": "ancora nessun segnale",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agente {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

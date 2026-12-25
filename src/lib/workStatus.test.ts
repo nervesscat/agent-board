@@ -221,6 +221,39 @@ describe('lastHeard', () => {
   it('is null when no agent event exists, even while a delegated build is open', () => {
     expect(lastHeard(timeline({ lastHeard: null }))).toBeNull()
     expect(lastHeard(timeline({ spans: [span({})], waits: [wait({ on: 'builder' })] }))).toBeNull()
+    // Neither has the state's agent: it is only the ticket's assignee.
+    expect(lastHeard(timeline({ liveness: liveness({ lastWordAt: null }) }))).toBeNull()
+  })
+
+  it('counts a post, as the state does: an agent that posted has been heard from', () => {
+    expect(lastHeard(timeline({ lastWordAt: at('12:20'), lastWordBy: 'claude' }))).toEqual({
+      at: at('12:20'),
+      agent: 'claude',
+      by: 'claude',
+      summary: '',
+    })
+    // The Overview knows when the ticket's own agent last spoke, and not whose word it was.
+    expect(lastHeard(timeline({ liveness: liveness({ lastWordAt: at('12:20') }) }))).toMatchObject({
+      at: at('12:20'),
+      agent: '',
+    })
+  })
+
+  it('gives the later of the event and the post, with the words of the event only while they are fresh', () => {
+    const said = heard({ at: at('12:00'), agent: 'claude', by: 'claude', note: 'running the tests' })
+    const after = (minute: string, by = 'claude') =>
+      lastHeard(timeline({ lastHeard: said, lastWordAt: at(minute), lastWordBy: by }))
+    // The event's own time, and a post a few minutes later: it still says what it is doing.
+    expect(after('12:00')).toMatchObject({ at: at('12:00'), summary: 'running the tests' })
+    expect(after('12:06')).toMatchObject({ at: at('12:06'), agent: 'claude', summary: 'running the tests' })
+    // Hours later, or another agent's: those words are not what was said then.
+    expect(after('13:30')).toEqual({ at: at('13:30'), agent: 'claude', by: 'claude', summary: '' })
+    expect(after('12:06', 'codex')).toEqual({ at: at('12:06'), agent: 'codex', by: 'codex', summary: '' })
+    // From an activity: the same agent's word, or one that spoke before the event.
+    const activity = (minute: string, agent = 'claude') =>
+      lastHeard(timeline({ lastHeard: said, liveness: liveness({ agent, lastWordAt: at(minute) }) }))
+    expect(activity('13:30')).toMatchObject({ at: at('13:30'), agent: 'claude', summary: '' })
+    expect(activity('11:50', 'codex')).toMatchObject({ at: at('12:00'), agent: 'claude' })
   })
 })
 

@@ -2643,8 +2643,7 @@
     "lost": {
       "title": "連絡途絶",
       "empty": "連絡途絶はありません。",
-      "lastHeardTip": "最後の連絡: {{when}}",
-      "lastHeard": "最後の連絡は{{duration}}前"
+      "lastHeardTip": "最後の連絡: {{when}}"
     },
     "inProgress": {
       "title": "進行中",
@@ -2900,6 +2899,7 @@
     "blocked": "ブロック",
     "quiet": "動きなし",
     "lastHeard": "最終連絡 {{time}}",
+    "notHeard": "まだ連絡なし",
     "label": "#{{id}} {{title}} — {{phase}}、{{since}}、{{state}}",
     "labelAgent": "#{{id}} {{title}} — エージェント {{agent}}、{{phase}}、{{since}}、{{state}}",
     "state": {

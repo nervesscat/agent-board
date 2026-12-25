@@ -2716,8 +2716,7 @@
     "lost": {
       "title": "Bağlantı koptu",
       "empty": "Bağlantısı kopan yok.",
-      "lastHeardTip": "Son haber: {{when}}",
-      "lastHeard": "son haber {{duration}} önce"
+      "lastHeardTip": "Son haber: {{when}}"
     },
     "inProgress": {
       "title": "Sürüyor",
@@ -2980,6 +2979,7 @@
     "blocked": "Engelli",
     "quiet": "sessiz",
     "lastHeard": "son haber {{time}}",
+    "notHeard": "henüz haber yok",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — ajan {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

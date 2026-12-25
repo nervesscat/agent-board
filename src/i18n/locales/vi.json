@@ -2643,8 +2643,7 @@
     "lost": {
       "title": "Mất liên lạc",
       "empty": "Không có ai mất liên lạc.",
-      "lastHeardTip": "Tin cuối {{when}}",
-      "lastHeard": "tin cuối cách đây {{duration}}"
+      "lastHeardTip": "Tin cuối {{when}}"
     },
     "inProgress": {
       "title": "Đang làm",
@@ -2900,6 +2899,7 @@
     "blocked": "Bị chặn",
     "quiet": "im lặng",
     "lastHeard": "tin cuối {{time}}",
+    "notHeard": "chưa có tin",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agent {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

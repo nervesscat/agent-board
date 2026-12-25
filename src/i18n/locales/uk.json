@@ -2861,8 +2861,7 @@
     "lost": {
       "title": "Зв’язок втрачено",
       "empty": "Утрат зв’язку немає.",
-      "lastHeardTip": "Востаннє на зв’язку {{when}}",
-      "lastHeard": "востаннє на зв’язку {{duration}} тому"
+      "lastHeardTip": "Востаннє на зв’язку {{when}}"
     },
     "inProgress": {
       "title": "У роботі",
@@ -3141,6 +3140,7 @@
     "blocked": "Заблоковано",
     "quiet": "тиша",
     "lastHeard": "востаннє чути {{time}}",
+    "notHeard": "ще нічого не чути",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — агент {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

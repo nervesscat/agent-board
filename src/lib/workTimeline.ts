@@ -187,6 +187,8 @@ export type WorkTimeline = {
   lastSignalAt: string
   /** The latest agent event or agent post: when the agent last said something. */
   lastWordAt: string | null
+  /** The agent that said it ('' when nobody has, or the event names none). */
+  lastWordBy: string
   /** Null for a ticket that cannot have a state: not in an active stage, archived, or a PR's own ticket. */
   liveness: Liveness | null
   stalled: Stalled | null
@@ -532,6 +534,11 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
     : null
 
   const lastWordAt = lastEvent || lastPostAt ? latest(lastEvent?.at, lastPostAt) : null
+  const lastPost = agentPosts.filter((p) => p.at === lastPostAt).at(-1)
+  const lastWordBy =
+    lastPost && (!lastEvent || Date.parse(lastPost.at) > Date.parse(lastEvent.at))
+      ? lastPost.agent
+      : (lastEvent?.agent ?? '')
   const silence = (signal: string | null) =>
     signal ? Math.max(0, Math.floor((now - Date.parse(signal)) / 60_000)) : 0
 
@@ -612,6 +619,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
     totals: sums,
     lastSignalAt,
     lastWordAt,
+    lastWordBy,
     liveness,
     stalled: stalledNow
       ? {

@@ -2716,8 +2716,7 @@
     "lost": {
       "title": "సంప్రదింపు తెగింది",
       "empty": "సంప్రదింపు తెగినవి లేవు.",
-      "lastHeardTip": "చివరిగా వినబడింది {{when}}",
-      "lastHeard": "చివరిగా వినబడింది {{duration}} క్రితం"
+      "lastHeardTip": "చివరిగా వినబడింది {{when}}"
     },
     "inProgress": {
       "title": "జరుగుతున్నవి",
@@ -2980,6 +2979,7 @@
     "blocked": "బ్లాక్",
     "quiet": "నిశ్శబ్దం",
     "lastHeard": "చివరి సమాచారం {{time}}",
+    "notHeard": "ఇంకా సమాచారం లేదు",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — ఏజెంట్ {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

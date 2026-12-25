@@ -2716,8 +2716,7 @@
     "lost": {
       "title": "যোগাযোগ হারিয়েছে",
       "empty": "কারও সঙ্গে যোগাযোগ হারায়নি।",
-      "lastHeardTip": "শেষ খবর {{when}}",
-      "lastHeard": "শেষ খবর {{duration}} আগে"
+      "lastHeardTip": "শেষ খবর {{when}}"
     },
     "inProgress": {
       "title": "চলছে",
@@ -2980,6 +2979,7 @@
     "blocked": "আটকে আছে",
     "quiet": "নীরব",
     "lastHeard": "শেষ খবর {{time}}",
+    "notHeard": "এখনও কোনো খবর নেই",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — এজেন্ট {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

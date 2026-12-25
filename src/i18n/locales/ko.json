@@ -2643,8 +2643,7 @@
     "lost": {
       "title": "연락 끊김",
       "empty": "연락이 끊긴 항목이 없어요.",
-      "lastHeardTip": "마지막 응답 {{when}}",
-      "lastHeard": "마지막 응답 {{duration}} 전"
+      "lastHeardTip": "마지막 응답 {{when}}"
     },
     "inProgress": {
       "title": "진행 중",
@@ -2900,6 +2899,7 @@
     "blocked": "차단됨",
     "quiet": "조용함",
     "lastHeard": "마지막 소식 {{time}}",
+    "notHeard": "아직 소식 없음",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — 에이전트 {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {

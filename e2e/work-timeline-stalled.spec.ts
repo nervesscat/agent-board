@@ -259,7 +259,7 @@ test('a run whose lease expired mid-span reads Lost contact, never Stalled and n
   const lost = section(page, 'Lost contact')
   const row = lost.getByRole('listitem').filter({ hasText: `#${t.id} Ship the importer` })
   await expect(row).toContainText(/claude · build · since .*/)
-  await expect(row).toContainText(/last heard \d+[mhd] ago/)
+  await expect(row).toContainText(/last heard \d+ (min|h|d) ago/)
 })
 
 test('a long span kept alive by the agent’s posts reads Working, and stays out of Needs you', async ({
