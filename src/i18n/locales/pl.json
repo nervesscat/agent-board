@@ -2840,11 +2840,7 @@
     "carryingOver": {
       "title": "Przechodzące",
       "startedTip": "Praca nad tym zaczęła się {{when}}",
-      "days_one": "{{count}} dzień w toku",
-      "days_other": "{{count}} dnia w toku",
-      "emptyShown": "Nic zablokowanego ani w recenzji sprzed dzisiaj.",
-      "days_few": "{{count}} dni w toku",
-      "days_many": "{{count}} dni w toku"
+      "emptyShown": "Nic zablokowanego ani w recenzji sprzed dzisiaj."
     }
   },
   "notifications": {

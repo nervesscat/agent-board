@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test'
 
 import { startedAt, yesterdayNoon } from './db'
-import { expect, ok, section, seedProject, test } from './fixtures'
+import { expect, expectTooltip, ok, section, seedProject, test } from './fixtures'
 
 test('Home and Overview sum up the work: what needs you, in progress, done today, lost contact, carrying over', async ({
   page,
@@ -78,7 +78,8 @@ test('Home and Overview sum up the work: what needs you, in progress, done today
   await expect(link(carrying, yesterday)).toHaveCount(0)
   await expect(link(carrying, today)).toHaveCount(0)
   const carried = carrying.getByRole('listitem').filter({ hasText: 'Ready for a look' })
-  await expect(carried).toContainText('1 day in progress')
+  // How old the work is stands behind its state, with the rest of it.
+  await expectTooltip(carried.getByTestId('work-line'), /^Your turn · waiting .+\nWork on it started .+$/)
 
   // Once the human answers, it no longer waits on them.
   await ok(human.post('/api/comments', { data: { parentType: 'ticket', parentId: today.id, body: 'Yes.' } }))

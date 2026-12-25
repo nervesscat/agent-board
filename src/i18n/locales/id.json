@@ -2627,7 +2627,6 @@
     "carryingOver": {
       "title": "Terbawa",
       "startedTip": "Pekerjaannya dimulai {{when}}",
-      "days_other": "{{count}} hari dikerjakan",
       "emptyShown": "Tidak ada yang terblokir atau dalam tinjauan sejak sebelum hari ini."
     }
   },

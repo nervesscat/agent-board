@@ -108,8 +108,7 @@ describe('the server clock correction', () => {
     expect(renderToStaticMarkup(createElement(QueryClientProvider, { client }, element))).toContain(
       'aria-label="Lost contact · 43m"',
     )
-    expect(overview).toContain('43m')
-    expect(overview).toContain('claude · build · 43 min · last word 43 min ago')
+    expect(overview).toContain('Lost contact 43m')
     expect(overview).not.toContain('53')
   })
 })

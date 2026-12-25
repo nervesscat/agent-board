@@ -2698,8 +2698,6 @@
     "carryingOver": {
       "title": "Carrying over",
       "startedTip": "Work on it started {{when}}",
-      "days_one": "{{count}} day in progress",
-      "days_other": "{{count}} days in progress",
       "emptyShown": "Nothing blocked or in review from before today."
     }
   },

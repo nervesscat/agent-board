@@ -2698,8 +2698,6 @@
     "carryingOver": {
       "title": "Übertrag",
       "startedTip": "Die Arbeit daran begann {{when}}",
-      "days_one": "{{count}} Tag in Arbeit",
-      "days_other": "{{count}} Tage in Arbeit",
       "emptyShown": "Nichts blockiert oder im Review aus der Zeit vor heute."
     }
   },

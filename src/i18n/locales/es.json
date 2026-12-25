@@ -2698,8 +2698,6 @@
     "carryingOver": {
       "title": "Pendiente de antes",
       "startedTip": "El trabajo empezó {{when}}",
-      "days_one": "{{count}} día en curso",
-      "days_other": "{{count}} días en curso",
       "emptyShown": "Nada bloqueado ni en revisión de antes de hoy."
     }
   },

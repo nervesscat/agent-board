@@ -2699,8 +2699,6 @@
     "carryingOver": {
       "title": "Reporté",
       "startedTip": "Le travail a démarré {{when}}",
-      "days_one": "{{count}} jour en cours",
-      "days_other": "{{count}} jours en cours",
       "emptyShown": "Rien de bloqué ni en revue d’avant aujourd’hui."
     }
   },

@@ -40,14 +40,7 @@ import { WorkLine, WorkMark } from '#/components/WorkStatus'
 import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
-import {
-  errorMessage,
-  get,
-  post,
-  type CarryOver,
-  type ProjectSummary,
-  type SummaryPayload as Payload,
-} from '#/lib/api'
+import { errorMessage, get, post, type ProjectSummary, type SummaryPayload as Payload } from '#/lib/api'
 import { currentLocale, shared } from '#/i18n'
 import { ago, clock, stamp } from '#/lib/format'
 import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
@@ -371,20 +364,6 @@ function since(iso: string) {
   return shared.t('overview.sinceDate', {
     date: d.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' }),
   })
-}
-
-function LastPost({ post }: { post: CarryOver['lastPost'] }) {
-  if (!post) return null
-  return (
-    <Tip interactive content={<Markdown inline>{post.text}</Markdown>}>
-      <p className="mt-1 border-l-2 pl-2 text-xs break-words text-muted-foreground">
-        <Markdown inline>{post.text}</Markdown>{' '}
-        <span className="whitespace-nowrap">
-          — {post.author}, {ago(post.createdAt)}
-        </span>
-      </p>
-    </Tip>
-  )
 }
 
 /** A stalled ticket's details, from the Needs you list that names it: its minutes counted on `now`. */
@@ -1155,30 +1134,18 @@ function CarryingOver({ p, now }: CardProps) {
               <Row
                 key={t.id}
                 title={<TicketLink p={p} id={t.id} title={t.title} />}
-                side={<StageBadge p={p} status={t.status} />}
-                meta={
-                  <div className="w-full min-w-0">
+                side={
+                  <>
                     <WorkLine
                       timeline={timeline}
                       now={now}
                       stage={stallStage(p.stages, t.status)}
-                      detail
                       told
+                      more={tr('overview.carryingOver.startedTip', { when: stamp(t.since) })}
+                      className="text-xs"
                     />
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <Who p={p} name={t.assignee} />
-                      <Tip
-                        content={tr('overview.carryingOver.startedTip', {
-                          when: stamp(t.since),
-                        })}
-                      >
-                        <span>
-                          {t.days ? tr('overview.carryingOver.days', { count: t.days }) : since(t.since)}
-                        </span>
-                      </Tip>
-                    </div>
-                    <LastPost post={t.lastPost} />
-                  </div>
+                    <StageBadge p={p} status={t.status} />
+                  </>
                 }
               />
             )

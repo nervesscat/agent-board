@@ -2627,7 +2627,6 @@
     "carryingOver": {
       "title": "遗留",
       "startedTip": "于{{when}}开始处理",
-      "days_other": "已进行{{count}}天",
       "emptyShown": "今天之前没有遗留的已阻塞或评审中的内容。"
     }
   },

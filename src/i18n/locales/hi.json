@@ -2698,8 +2698,6 @@
     "carryingOver": {
       "title": "पिछला बकाया",
       "startedTip": "इस पर काम {{when}} शुरू हुआ",
-      "days_one": "{{count}} दिन से जारी",
-      "days_other": "{{count}} दिन से जारी",
       "emptyShown": "आज से पहले का कुछ भी अटका या रिव्यू में नहीं।"
     }
   },

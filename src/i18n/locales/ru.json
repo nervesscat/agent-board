@@ -2840,11 +2840,7 @@
     "carryingOver": {
       "title": "Переходит",
       "startedTip": "Работа над ним началась {{when}}",
-      "days_one": "{{count}} день в работе",
-      "days_other": "{{count}} дня в работе",
-      "emptyShown": "Нет заблокированного и ждущего ревью с прошлых дней.",
-      "days_few": "{{count}} дня в работе",
-      "days_many": "{{count}} дней в работе"
+      "emptyShown": "Нет заблокированного и ждущего ревью с прошлых дней."
     }
   },
   "notifications": {

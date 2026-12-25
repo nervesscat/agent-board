@@ -2627,7 +2627,6 @@
     "carryingOver": {
       "title": "Còn tồn",
       "startedTip": "Công việc bắt đầu {{when}}",
-      "days_other": "đang làm {{count}} ngày",
       "emptyShown": "Không có gì bị chặn hay đang review từ trước hôm nay."
     }
   },

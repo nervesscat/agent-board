@@ -2698,8 +2698,6 @@
     "carryingOver": {
       "title": "Devredenler",
       "startedTip": "Üzerindeki iş {{when}} başladı",
-      "days_one": "{{count}} gündür sürüyor",
-      "days_other": "{{count}} gündür sürüyor",
       "emptyShown": "Bugünden önceden kalan engelli ya da incelemede bir şey yok."
     }
   },

@@ -50,19 +50,19 @@ const SAID: ReadonlySet<WorkLineState> = new Set(['waiting', 'your-turn', 'lost'
 
 /**
  * One ticket's work-state line, as its state's icon: one element per ticket row (`data-testid="work-line"`,
- * `data-state` one of the seven), with its count beside it: how long, or since when a person is waited on. A state
- * that needs a person says its short name too ("Lost contact 2h"): nobody has to know the icon to see that
- * something is wrong. Its accessible name is the line's text, and its tooltip the full line,
- * the per-agent detail and the why, opened by focus, hover or a tap. A state with nothing to add to its
- * line has no tooltip and is not a keyboard stop. The clock correction to the server's happens once,
- * inside: a caller passes the server's own time or nothing, never a time already put on it.
+ * `data-state` one of the seven), with how long it has been so beside it. A state that needs a person says its
+ * short name too ("Lost contact 2h"): nobody has to know the icon to see that something is wrong. Its accessible
+ * name is the line's text, and its tooltip the full line, the per-agent detail and the why, opened by focus, hover
+ * or a tap. A state with nothing to add to its line has no tooltip and is not a keyboard stop. The clock correction
+ * to the server's happens once, inside: a caller passes the server's own time or nothing, never a time already put
+ * on it.
  */
 export function WorkLine({
   timeline,
   now,
   stage = null,
   variant = 'inline',
-  detail = false,
+  more = '',
   tooltip = true,
   told = false,
   className = '',
@@ -77,8 +77,8 @@ export function WorkLine({
    * `words` for a row that draws the icon in its own column (`WorkMark`).
    */
   variant?: 'inline' | 'badge' | 'words'
-  /** Draw the per-agent lines under the icon: the ticket page, In progress and the Roadmap have room. */
-  detail?: boolean
+  /** One more line for the tooltip, after the state's own. */
+  more?: string
   /** Off, the icon has no tooltip and is not a keyboard stop. */
   tooltip?: boolean
   /** What stands beside it says in words that a person is waited on (the stage's name, a decision badge): it stays an icon. */
@@ -126,19 +126,18 @@ export function WorkLine({
   if (!line) return null
   // The line's why already carries the per-agent detail where it has nothing else to say (a working or
   // a lost run); a state whose why says something else (a stall, a quiet day) keeps the detail beside
-  // it. Either way the detail is in the tooltip once, and on screen once where the surface has room.
-  const why = [line.why, ...line.detail.filter((d) => !line.why.includes(d))].filter(Boolean).join('\n')
+  // it. Either way the detail is in the tooltip once.
+  const why = [line.why, ...line.detail.filter((d) => !line.why.includes(d)), more].filter(Boolean).join('\n')
   const tipped = tooltip
   const { Icon, tone } = WORK_STATE_ICON[line.state]
-  // A ticket waiting on a person has no count of its own: since when it waits stands in its place.
-  const waitingSince = line.state === 'waiting' ? line.detail[0] : ''
-  const measure = variant === 'badge' ? '' : line.measure || waitingSince
+  const measure = variant === 'badge' ? '' : line.measure
   const isTold = told && (line.state === 'waiting' || line.state === 'your-turn')
   const name = SAID.has(line.state) && !isTold ? workStateName(line.state, t) : ''
   const icon = (
     <span
       role="img"
-      aria-label={waitingSince && measure ? `${line.text} · ${waitingSince}` : line.text}
+      // The other states' lines hold their time.
+      aria-label={line.state === 'waiting' && line.detail[0] ? `${line.text} · ${line.detail[0]}` : line.text}
       data-testid="work-line"
       data-state={line.state}
       // Every state's icon is a keyboard stop: focus opens its tooltip, the full line and what it adds.
@@ -185,18 +184,7 @@ export function WorkLine({
   ) : (
     icon
   )
-  const under = waitingSince && measure ? line.detail.slice(1) : line.detail
-  if (!detail || !under.length) return <span className={className}>{shown}</span>
-  return (
-    <div className={`${className} grid gap-0.5`}>
-      <div>{shown}</div>
-      {under.map((d) => (
-        <p key={d} className="text-xs text-muted-foreground tabular-nums">
-          <Markdown inline>{d}</Markdown>
-        </p>
-      ))}
-    </div>
-  )
+  return <span className={className}>{shown}</span>
 }
 
 /** The state's icon alone, for the icon column of a row whose words `WorkLine` says (`variant="words"`). */

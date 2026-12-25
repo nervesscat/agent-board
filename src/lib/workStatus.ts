@@ -371,12 +371,11 @@ export function workLine(
     return { text: tr(key, { duration: measure }), measure }
   }
   if (t.waitingOnHuman || t.stage?.kind === 'blocked') {
-    // The line invents no measure; the surface keeps a "since" detail underneath where it has room.
     const since = t.waits.find((w) => w.open && w.reason === 'human')?.start ?? l?.since ?? null
     return {
       state: 'waiting',
       text: workStateName('waiting', tr),
-      measure: '',
+      measure: since ? workDuration(n - Date.parse(since), tr) : '',
       detail: since ? [sinceClock(since, n, tr)] : [],
       why: '',
     }

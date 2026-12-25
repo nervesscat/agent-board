@@ -54,20 +54,17 @@ const text = (markup: string) =>
 const name = (markup: string) => markup.match(/aria-label="([^"]*)"/)?.[1]?.replace(/&#x27;/g, "'") ?? ''
 
 describe('WorkLine', () => {
-  it('words a working ticket on its agent’s last word, with the per-agent detail under it', () => {
+  it('words a working ticket on its agent’s last word, and leaves the per-agent detail to the tooltip', () => {
     const out = html(
       createElement(WorkLine, {
         timeline: timeline({ liveness: liveness(), progressAt: at('12:18') }),
         now: NOW,
-        detail: true,
       }),
     )
-    expect(name(out)).toContain('Working now · last word 12m')
-    expect(text(out)).toContain('claude · build · 43 min · last word 12 min ago')
+    expect(name(out)).toBe('Working now · last word 12m')
+    expect(text(out)).toBe('12m')
     expect(out).toContain('data-testid="work-line"')
     expect(out).toContain('data-state="working"')
-    // The agent, phase and span age live in the detail, not in the line.
-    expect(text(out)).not.toContain('Working now · claude')
   })
 
   it('words a human wait as Waiting on you, in amber, with since when it waits', () => {
@@ -93,7 +90,7 @@ describe('WorkLine', () => {
       }),
     )
     expect(name(out)).toBe(`Waiting on you · since ${clock(at('12:09'))}`)
-    expect(text(out)).toBe(`Waiting on you since ${clock(at('12:09'))}`)
+    expect(text(out)).toBe('Waiting on you 21m')
     expect(out).toContain('text-amber-700')
     expect(out).toContain('dark:text-amber-400')
     expect(out).toContain('data-state="waiting"')
@@ -117,7 +114,7 @@ describe('WorkLine', () => {
     expect(text(out)).not.toContain('Stalled')
   })
 
-  it('words a lost run as Lost contact with its detail, and never as a stall', () => {
+  it('words a lost run as Lost contact, and never as a stall', () => {
     const out = html(
       createElement(WorkLine, {
         timeline: timeline({
@@ -137,13 +134,11 @@ describe('WorkLine', () => {
           progressAt: at('12:18'),
         }),
         now: NOW,
-        detail: true,
       }),
     )
-    expect(name(out)).toContain('Lost contact · 46m')
-    expect(text(out)).toContain('claude · build · 46 min · last word 12 min ago')
+    expect(name(out)).toBe('Lost contact · 46m')
+    expect(text(out)).toBe('Lost contact 46m')
     expect(out).toContain('data-state="lost"')
-    expect(text(out)).not.toContain('No word')
   })
 
   it('words the neutral gap as Nothing open, and draws nothing for a row that is not live', () => {

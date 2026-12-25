@@ -2627,7 +2627,6 @@
     "carryingOver": {
       "title": "이월",
       "startedTip": "{{when}} 작업 시작",
-      "days_other": "{{count}}일째 진행 중",
       "emptyShown": "오늘 이전부터 차단되었거나 리뷰 중인 항목이 없어요."
     }
   },

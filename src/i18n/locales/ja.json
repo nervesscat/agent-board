@@ -2627,7 +2627,6 @@
     "carryingOver": {
       "title": "持ち越し",
       "startedTip": "{{when}}に作業を開始",
-      "days_other": "{{count}}日間進行中",
       "emptyShown": "今日より前からのブロックやレビュー中のものはありません。"
     }
   },
