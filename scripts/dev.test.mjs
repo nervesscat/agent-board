@@ -1,6 +1,7 @@
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -43,7 +44,7 @@ function checkouts(env) {
   const tree = path.join(tmp('tree'), 'wt')
   git(main, 'worktree', 'add', '-q', tree)
   fs.mkdirSync(path.join(tree, 'scripts'))
-  for (const name of ['dev.mjs', 'checkout.mjs', 'dotenv.mjs', 'nodeNative.mjs'])
+  for (const name of ['dev.mjs', 'checkout.mjs', 'dotenv.mjs', 'nodeNative.mjs', 'endWith.mjs'])
     fs.copyFileSync(path.join(SCRIPTS, name), path.join(tree, 'scripts', name))
   fs.symlinkSync(path.join(SCRIPTS, '..', 'node_modules'), path.join(tree, 'node_modules'))
   return { main, tree }
@@ -151,4 +152,60 @@ describe('pnpm dev: the board’s data', () => {
     expect(r.stdout).toContain(`Copying the live data from ${path.join(main, 'data')}`)
     expect(fs.existsSync(path.join(tree, 'data', 'dev', 'board.db'))).toBe(true)
   })
+})
+
+describe.skipIf(process.platform === 'win32')('pnpm dev: the preview ends with it', () => {
+  const listens = (port) =>
+    new Promise((resolve) => {
+      const socket = net.connect(port, '127.0.0.1')
+      socket.once('connect', () => resolve(socket.destroy() && true))
+      socket.once('error', () => resolve(false))
+    })
+  async function until(check, what, ms = 40_000) {
+    const end = Date.now() + ms
+    while (!(await check())) {
+      if (Date.now() > end) throw new Error(`waited ${ms} ms for ${what}`)
+      await new Promise((r) => setTimeout(r, 50))
+    }
+  }
+  const freePort = () =>
+    new Promise((resolve) => {
+      const server = net.createServer().listen(0, '127.0.0.1', () => {
+        const { port } = server.address()
+        server.close(() => resolve(port))
+      })
+    })
+
+  for (const [name, command, env] of [
+    ['it is stopped by its process id', 'exec "$0" "$1"', {}],
+    // pnpm runs a script through a shell, and a stop of pnpm ends that shell alone: the script hears nothing.
+    ['the pnpm that runs it is stopped', '"$0" "$1"; true', { npm_lifecycle_event: 'dev' }],
+  ])
+    it(`ends the preview when ${name}`, async () => {
+      const { tree } = checkouts(`DATA_DIR=${tmp('none')}\n`)
+      const bin = tmp('bin')
+      const port = await freePort()
+      const pidFile = path.join(bin, 'pid')
+      const server = `require('fs').writeFileSync('${pidFile}', String(process.pid)); require('net').createServer().listen(${port}, '127.0.0.1')`
+      fs.writeFileSync(path.join(bin, 'pnpm'), `#!/bin/sh\nexec "${process.execPath}" -e "${server}"\n`, {
+        mode: 0o755,
+      })
+      const run = spawn('sh', ['-c', command, process.execPath, path.join(tree, 'scripts', 'dev.mjs')], {
+        cwd: tree,
+        stdio: 'ignore',
+        env: {
+          PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+          HOME: tree,
+          DEV_PORT: String(port),
+          ...env,
+        },
+      })
+      try {
+        await until(() => listens(port), 'the preview to listen')
+        run.kill('SIGTERM')
+        await until(async () => !(await listens(port)), 'the preview to end', 15_000)
+      } finally {
+        if (await listens(port)) process.kill(Number(fs.readFileSync(pidFile, 'utf8')), 'SIGKILL')
+      }
+    }, 90_000)
 })

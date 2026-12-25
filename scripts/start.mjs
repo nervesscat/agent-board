@@ -4,7 +4,7 @@
 // dependencies or adds a migration needs `pnpm start` again (migrations apply as it starts).
 //
 //   pnpm start          # stop the board, install, start it in the background, wait until it answers
-//   pnpm start --fg     # the same in the foreground (Ctrl+C stops it)
+//   pnpm start --fg     # the same in the foreground (Ctrl+C, or a stop of its process, stops it)
 //   pnpm stop           # just stop it
 //
 // Logs: data/logs/board.out.log and data/logs/board.err.log. It always runs as production, so it
@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 
 import { isMainCheckout } from './checkout.mjs'
 import { boardAddress } from './dotenv.mjs'
+import { endWith } from './endWith.mjs'
 import { nodeNativeProblem } from './nodeNative.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -128,8 +129,7 @@ const nativeProblem = nodeNativeProblem(root)
 if (nativeProblem) fail(nativeProblem)
 
 if (args.includes('--fg')) {
-  const child = spawn(process.execPath, vite, { stdio: 'inherit', env: boardEnv() })
-  child.on('exit', (code) => process.exit(code ?? 0))
+  endWith(spawn(process.execPath, vite, { stdio: 'inherit', env: boardEnv() }), 'start')
 } else {
   fs.mkdirSync(logs, { recursive: true })
   const out = fs.openSync(path.join(logs, 'board.out.log'), 'a')

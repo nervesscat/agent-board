@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 
 import { isMainCheckout, mainCheckout } from './checkout.mjs'
 import { readDotenv } from './dotenv.mjs'
+import { endWith } from './endWith.mjs'
 import { nodeNativeProblem } from './nodeNative.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -106,7 +107,9 @@ console.log(`Preview: http://localhost:${port} (${data})`)
 // BOARD_DATA_COPY keeps the copy from deleting files in an S3 bucket it shares with the live board.
 // The tailnet entrance is the board's alone: set empty here, a copy of the board's .env cannot turn it
 // on (the environment wins over .env), so the copy answers on loopback only.
-const child = spawn(`pnpm exec vite dev --port ${port} --strictPort`, {
+// `exec`, so a stop of the child reaches pnpm, which passes it on to vite, and not a shell around it.
+const command = `pnpm exec vite dev --port ${port} --strictPort`
+const child = spawn(process.platform === 'win32' ? command : `exec ${command}`, {
   stdio: 'inherit',
   shell: true,
   env: {
@@ -119,4 +122,4 @@ const child = spawn(`pnpm exec vite dev --port ${port} --strictPort`, {
     PUBLIC_ORIGIN: '',
   },
 })
-child.on('exit', (code) => process.exit(code ?? 0))
+endWith(child, 'dev')
