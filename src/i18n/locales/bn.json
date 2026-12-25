@@ -2552,7 +2552,6 @@
     "allHidden": "এই overview-র সব কার্ড লুকানো। <goto>বিন্যাস সেটিংসে আবার দেখান</goto>।",
     "showFewer": "কম দেখান",
     "viewAll": "সব {{count}}টি দেখুন",
-    "unassigned": "দায়িত্বহীন",
     "projectAgent": "{{name}} (প্রজেক্টের এজেন্টদের একজন)",
     "sinceDate": "{{date}} থেকে",
     "laneOf": "#{{id}}-এর lane",

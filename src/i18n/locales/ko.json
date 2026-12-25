@@ -2488,7 +2488,6 @@
     "allHidden": "이 개요의 모든 카드가 숨겨져 있어요. <goto>레이아웃 설정에서 다시 표시하세요</goto>.",
     "showFewer": "간단히 보기",
     "viewAll": "{{count}}개 모두 보기",
-    "unassigned": "담당 없음",
     "projectAgent": "{{name}}(프로젝트의 에이전트 중 하나)",
     "sinceDate": "{{date}}부터",
     "laneOf": "#{{id}}의 레인",

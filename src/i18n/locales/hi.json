@@ -2552,7 +2552,6 @@
     "allHidden": "इस ओवरव्यू का हर कार्ड छिपा है। <goto>उन्हें लेआउट सेटिंग्स में फिर दिखाएँ</goto>।",
     "showFewer": "कम दिखाएँ",
     "viewAll": "सभी {{count}} देखें",
-    "unassigned": "बिना असाइन",
     "projectAgent": "{{name}} (प्रोजेक्ट के एजेंट में से एक)",
     "sinceDate": "{{date}} से",
     "laneOf": "#{{id}} की lane",

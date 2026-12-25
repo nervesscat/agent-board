@@ -2488,7 +2488,6 @@
     "allHidden": "此概览的所有卡片都已隐藏。<goto>在布局设置中重新显示它们</goto>。",
     "showFewer": "显示更少",
     "viewAll": "查看全部{{count}}",
-    "unassigned": "未指派",
     "projectAgent": "{{name}}（项目的智能体之一）",
     "sinceDate": "自{{date}}起",
     "laneOf": "#{{id}} 的 lane",

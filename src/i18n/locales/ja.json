@@ -2488,7 +2488,6 @@
     "allHidden": "この概要のカードはすべて非表示です。<goto>レイアウト設定で再表示できます</goto>。",
     "showFewer": "表示を減らす",
     "viewAll": "{{count}}件すべてを表示",
-    "unassigned": "未割り当て",
     "projectAgent": "{{name}}(プロジェクトのエージェント)",
     "sinceDate": "{{date}}から",
     "laneOf": "#{{id}} のレーン",

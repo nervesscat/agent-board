@@ -20,7 +20,7 @@ test('the first stop of a page skips the top bar and the menu, to the page’s h
   expect(await size()).toBeLessThan(2)
   // On to the page's own first control, not the menu's. The heading was a stop for this once: a click leaves it be.
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'edit', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeFocused()
   await heading.click()
   await expect(heading).not.toBeFocused()
 })

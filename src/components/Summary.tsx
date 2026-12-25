@@ -327,10 +327,10 @@ function TicketLink({
   )
 }
 
-/** Who holds it: one of the project's agents with its picture, anyone else by their icon; the tooltip says their role. */
+/** Who holds it: one of the project's agents with its picture, anyone else by their icon; the tooltip says their role. Nobody: nothing. */
 function Who({ p, name }: { p: ProjectSummary; name: string }) {
   const { t: tr } = useTranslation()
-  if (!name) return <span>{tr('overview.unassigned')}</span>
+  if (!name) return null
   const agent = p.agents.find((a) => a.name.toLowerCase() === name.toLowerCase())
   if (!agent) return <Actor name={name} bare />
   return (
