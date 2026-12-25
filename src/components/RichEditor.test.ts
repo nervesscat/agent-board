@@ -1253,6 +1253,19 @@ describe('RichEditor code blocks that hold fence lines', () => {
     expect(roundTrip(once)).toBe(once)
   })
 
+  it.each([
+    ['two fences named in code on one line', 'Start with ` ```sh ` and end with ` ``` `.\n\n'],
+    ['two bare fences named in code on one line', 'Write ` ``` ` then ` ``` ` around it.\n\n'],
+    ['a fence in code that ends its line', 'End it with ` ``` `\n\n'],
+    ['a longer fence in code that ends its line', 'Name them: ```a``b`c```\n\n'],
+    ['a line of code that starts with a fence', '```a``b`c``` is code.\n\n'],
+  ])('keeps the blank lines of a block after %s', (_name, text) => {
+    const code = '```\nimport a\n\n\ndef f():\n    pass\n```'
+    expect(roundTrip(text + code)).toBe(text + code)
+    const inStep = text + '1. Run:\n   ' + code.replace(/\n(?=.)/g, '\n   ')
+    expect(codeBlockTexts(roundTrip(inStep))).toEqual(['import a\n\n\ndef f():\n    pass'])
+  })
+
   it('keeps the words of a sample inside a longer fence', () => {
     const [block] = markdown.parse(roundTrip('````md\n' + sample + '\n````')).content ?? []
     expect(block?.content?.[0]?.text).toBe(sample)

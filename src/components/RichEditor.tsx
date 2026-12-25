@@ -41,11 +41,13 @@ import { Tip } from '#/components/ui/tooltip'
 import { cn } from '#/lib/utils'
 
 /**
- * A fenced code block: its opening fence, then its lines, then a closing fence of the same kind and length. The opening
- * fence need not start its line (a list item's does not), a closing fence may carry the quote markers of a block in a quote,
- * and a longer or shorter fence inside the block does not close it.
+ * A fenced code block: its opening fence, then its lines, then a closing fence of the same kind and length. Only the
+ * markers of the lists and quotes it sits in (the first group) come before the opening fence on its line, and a backtick
+ * fence has no other backtick after it there: a fence named in inline code (` ``` `) opens nothing. A closing fence may
+ * carry the quote markers too, and a longer or shorter fence inside the block does not close it.
  */
-const FENCED_CODE = /(`{3,}|~{3,})[^\n]*\n(?:[\s\S]*?\n)?[ \t>]*\1[ \t]*(?=\n|$)/g
+const FENCED_CODE =
+  /^((?:[ \t>]|(?:[-+*]|\d+[.)]|\[[ xX]\])[ \t])*)(`{3,}(?=[^`\n]*\n)|~{3,})[^\n]*\n(?:[\s\S]*?\n)?[ \t>]*\2[ \t]*$/gm
 
 /**
  * The serializer leaves extra blank lines around tables and at the end. Collapse them, outside code
@@ -59,9 +61,10 @@ export function tidy(markdown: string): string {
   const parts: string[] = []
   let last = 0
   for (const block of markdown.matchAll(FENCED_CODE)) {
-    const at = block.index ?? 0
-    parts.push(markdown.slice(last, at), block[0])
-    last = at + block[0].length
+    const at = (block.index ?? 0) + block[1].length
+    const end = (block.index ?? 0) + block[0].length
+    parts.push(markdown.slice(last, at), markdown.slice(at, end))
+    last = end
   }
   parts.push(markdown.slice(last))
   return parts
