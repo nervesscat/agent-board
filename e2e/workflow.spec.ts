@@ -223,11 +223,12 @@ test('a node shows its number, agent, effort, lock and what the human changed; a
   // No Team agent is picked for Build, so its node names no agent and no default role.
   await expect(build).not.toContainText('builder')
   await expect(build.locator('[data-agent-name]')).toHaveCount(0)
-  await expect(build).toContainText('Auto: medium')
-  await expect(node(page, 'claim')).toContainText('ticket agent')
-  // A step run by the ticket agent has no effort; the intent check follows the complexity (auto: medium at mid).
-  await expect(node(page, 'gate')).not.toContainText('Auto')
-  await expect(node(page, 'intent')).toContainText('Auto: medium')
+  // What most steps share is not on them: the ticket agent runs it, its effort follows the ticket.
+  for (const id of ['claim', 'build', 'gate', 'intent']) {
+    await expect(node(page, id)).not.toContainText('ticket agent')
+    await expect(node(page, id)).not.toContainText('Auto')
+  }
+  await expect(node(page, 'claim')).toHaveAccessibleName(/ticket agent/)
 
   // Locked steps show a lock whose accessible name and tooltip are the reason.
   for (const id of ['claim', 'build', 'gate', 'push', 'pr', 'summary', 'handoff', 'intent']) {
@@ -241,11 +242,12 @@ test('a node shows its number, agent, effort, lock and what the human changed; a
     'Locked: nothing is delivered without the change being built.',
   )
 
-  // A step a low ticket skips says so at every complexity; at low it is dimmed and has no number.
-  await expect(node(page, 'spec')).toContainText('Skipped on low')
+  // A step a low ticket skips says so at low, where it is dimmed and has no number.
+  await expect(node(page, 'spec')).not.toContainText('Skipped on low')
   await expect(node(page, 'spec')).not.toHaveAttribute('data-skipped')
-  await expect(node(page, 'build')).not.toContainText('Skipped on low')
   await complexityTab(page, 'Low').click()
+  await expect(node(page, 'spec')).toContainText('Skipped on low')
+  await expect(node(page, 'build')).not.toContainText('Skipped on low')
   await expect(node(page, 'spec')).toHaveAttribute('data-skipped', 'true')
   await expect(node(page, 'spec')).toHaveCSS('opacity', '0.7')
   await expect(node(page, 'review')).toContainText('Skipped on low')
@@ -471,7 +473,7 @@ test('each preset has its own graph: Light, Thorough and Maximum (F7)', async ({
   expect((await box(node(page, 'review.reconcile'))).y).toBeGreaterThan(c.y + c.height - 2)
   for (const id of ['spec', 'spec2', 'build', 'tests', 'review'])
     await expect(node(page, id)).toContainText('High')
-  await expect(node(page, 'intent')).toContainText('Auto: medium')
+  await expect(node(page, 'intent')).not.toContainText('High')
   expect(await scrollsSideways(page)).toBe(false)
 })
 
@@ -690,7 +692,8 @@ test("a step's effort is chosen from Auto, Low, Medium and High in its panel, an
   await saved(page)
   await complexityTab(page, 'Max').click()
   await expect(panel(page).getByRole('combobox', { name: 'Effort' })).toContainText('Auto: high')
-  await expect(node(page, 'build')).toContainText('Auto: high')
+  // Its node says an effort only while it has one of its own.
+  await expect(node(page, 'build')).not.toContainText('High')
   // The ticket agent's own steps run no agent, so they have no effort or Team agent to pick.
   for (const id of ['claim', 'gate', 'preview', 'push', 'pr', 'ci', 'summary', 'handoff']) {
     await select(page, id)
@@ -922,8 +925,8 @@ test('the Review step has no Team agent to pick: the ticket agent runs /feature-
     human.post(`/api/projects/${project.id}/agents`, { data: { name: 'runner', instructions: 'Run.' } }),
   )
   await open(page, project.id)
-  // The node shows the skill, not a Team agent, even with an agent named like the role in the Team.
-  await expect(node(page, 'review')).toContainText('/feature-review')
+  // The node is named by the skill, not by a Team agent, even with an agent named like the role in the Team.
+  await expect(node(page, 'review')).toHaveAccessibleName(/\/feature-review/)
   await expect(node(page, 'review').locator('[data-agent-name]')).toHaveCount(0)
   const side = await select(page, 'review')
   await expect(side.getByRole('combobox', { name: 'Team agent' })).toHaveCount(0)

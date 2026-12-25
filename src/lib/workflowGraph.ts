@@ -88,7 +88,7 @@ export interface NodeView {
   skipped: string | null
   /** A step a low ticket skips, shown on a ticket that is not low as a note. */
   skipsOnLow: boolean
-  /** The effort chip's text; null when it runs no agent. */
+  /** The effort it is set to, where that is not Auto; null when it runs no agent, or follows the ticket as most do. */
   effort: string | null
   /** The human changed something on it, in words (`its Team agent`); null when nothing. */
   changed: string | null
@@ -142,7 +142,7 @@ export function stepView(step: ResolvedStep): NodeView {
     lockReason: lockReasonText(step),
     skipped: skipText(step),
     skipsOnLow: step.skipped === null && step.skipsOnLow,
-    effort: effortText(step),
+    effort: step.effort === 'auto' ? null : effortText(step),
     changed: changedText(step),
   }
   return { ...view, name: readAs(view, true) }

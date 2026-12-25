@@ -117,7 +117,11 @@ function Edge({ from, to, label }: { from: string; to: string; label?: string })
 /** The page's id of a node, to bring it into view. */
 export const stepId = (id: string) => `step-${id}`
 
-/** A node card: its number, label, who runs it, its effort and what state it is in. One button; the whole card selects it. */
+/**
+ * A node card: its number and label, and what sets it apart: a Team agent picked for it, an effort of its own, that it
+ * does not run, that a person changed it. What most steps share (the ticket agent runs it, its effort follows the
+ * ticket) goes without saying: the panel has it. One button; the whole card selects it.
+ */
 function Node({
   view,
   selected,
@@ -134,6 +138,7 @@ function Node({
   const { t } = useTranslation()
   const on = selected === view.id
   const off = view.skipped !== null
+  const picked = view.team !== null && view.agent !== null
   return (
     <button
       type="button"
@@ -190,13 +195,14 @@ function Node({
           </Tip>
         )}
       </span>
-      <span className="flex flex-wrap items-center gap-1">
-        <AgentChip agent={view.agent} team={view.team} plain />
-        {view.effort !== null && <Chip tone="effort">{view.effort}</Chip>}
-        {view.skipped && <Chip tone="skipped">{view.skipped}</Chip>}
-        {!view.skipped && view.skipsOnLow && <Chip tone="skipped">{t('workflowChips.skippedOnLow')}</Chip>}
-        {view.changed && <ChangedChip what={view.changed} plain />}
-      </span>
+      {(picked || view.effort !== null || view.skipped || view.changed) && (
+        <span className="flex flex-wrap items-center gap-1">
+          {picked && <AgentChip agent={view.agent} team={view.team} plain />}
+          {view.effort !== null && <Chip tone="effort">{view.effort}</Chip>}
+          {view.skipped && <Chip tone="skipped">{view.skipped}</Chip>}
+          {view.changed && <ChangedChip what={view.changed} plain />}
+        </span>
+      )}
     </button>
   )
 }
