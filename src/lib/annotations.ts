@@ -49,6 +49,9 @@ const rect = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number
  */
 export const ANNOTATION_TEXT_MAX = 2_000
 
+/** The thickest stroke the document takes, in image pixels: the canvas stops there too. */
+export const ANNOTATION_WIDTH_MAX = 200
+
 /**
  * The document `POST /api/uploads` takes in its `annotations` field: what the canvas wrote, and
  * nothing else. Bounds are generous but finite, so a broken client cannot fill the database.
@@ -63,7 +66,7 @@ export const annotationDocSchema = z.object({
         id: z.string().min(1).max(64),
         kind: z.enum(ANNOTATION_KINDS),
         color: z.string().min(1).max(32),
-        width: z.number().positive().max(200),
+        width: z.number().positive().max(ANNOTATION_WIDTH_MAX),
         points: z.array(point).max(20_000).optional(),
         from: point.optional(),
         to: point.optional(),

@@ -69,6 +69,7 @@ import {
   resizeHandleAt,
   rotateMark,
   scaleMark,
+  strokeOf,
   textSize,
   translateMark,
   turnBetween,
@@ -166,7 +167,7 @@ interface Gesture {
   next: Annotation[] | null
 }
 
-function drawMark(ctx: CanvasRenderingContext2D, a: Annotation) {
+function drawMark(ctx: CanvasRenderingContext2D, a: Annotation, k: number) {
   ctx.save()
   ctx.strokeStyle = a.color
   ctx.fillStyle = a.color
@@ -200,7 +201,7 @@ function drawMark(ctx: CanvasRenderingContext2D, a: Annotation) {
     ctx.stroke()
     if (a.kind === 'arrow') {
       const angle = Math.atan2(y2 - y1, x2 - x1)
-      const size = Math.max(10, a.width * 4)
+      const size = Math.max(10 * k, a.width * 4)
       for (const turn of [Math.PI / 7, -Math.PI / 7]) {
         ctx.beginPath()
         ctx.moveTo(x2, y2)
@@ -234,13 +235,18 @@ function drawMark(ctx: CanvasRenderingContext2D, a: Annotation) {
 }
 
 /** The number each note is listed under, in the order the notes are listed. */
-function paintNoteNumbers(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, items: Annotation[]) {
+function paintNoteNumbers(
+  ctx: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  items: Annotation[],
+  k: number,
+) {
   let n = 0
   for (const item of items) {
     if (!item.note?.trim()) continue
     n++
     const box = markBounds(item)
-    const r = Math.max(9, item.width * 2.5)
+    const r = Math.max(9 * k, item.width * 2.5)
     const x = Math.min(canvas.width - r, Math.max(r, box.x))
     const y = Math.min(canvas.height - r, Math.max(r, box.y))
     ctx.beginPath()
@@ -263,10 +269,8 @@ function paintOverlay(
   canvas: HTMLCanvasElement,
   bitmap: ImageBitmap,
   overlay: Overlay,
+  k: number,
 ) {
-  // Image pixels per css pixel: the overlay keeps the same size on screen whatever the picture's size.
-  const css = canvas.getBoundingClientRect().width
-  const k = css > 0 ? canvas.width / css : 1
   ctx.save()
   ctx.strokeStyle = '#0ea5e9'
   ctx.fillStyle = '#ffffff'
@@ -321,17 +325,33 @@ function paintOverlay(
 /**
  * The picture, the marks, the numbered notes and, when an overlay is given, the selection's box with
  * its rotate handle and the marquee being dragged, at the picture's own size. The overlay is on
- * screen only: the attached render is painted without one.
+ * screen only: the attached render is painted without one. What has a size of its own (a number, an
+ * arrow's head, the handles) is measured on screen, so `k` comes from the canvas the person sees.
  */
-function paint(canvas: HTMLCanvasElement, bitmap: ImageBitmap, items: Annotation[], overlay: Overlay | null) {
+function paint(
+  canvas: HTMLCanvasElement,
+  bitmap: ImageBitmap,
+  items: Annotation[],
+  overlay: Overlay | null,
+  k: number,
+) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   ctx.drawImage(bitmap, 0, 0)
-  for (const item of items) drawMark(ctx, item)
+  for (const item of items) drawMark(ctx, item, k)
   // The numbers go on top of the selection's handles on screen, so a selected mark's number is never covered.
-  if (overlay) paintOverlay(ctx, canvas, bitmap, overlay)
-  paintNoteNumbers(ctx, canvas, items)
+  if (overlay) paintOverlay(ctx, canvas, bitmap, overlay, k)
+  paintNoteNumbers(ctx, canvas, items, k)
+}
+
+/**
+ * How many pixels of the picture one pixel of the screen shows: about 3 for a sharp screen's screenshot
+ * in the window, 11 for a photo on a phone. The picture is never shown larger than it is.
+ */
+function pixelsPerPixel(canvas: HTMLCanvasElement | null) {
+  const css = canvas?.getBoundingClientRect().width
+  return canvas && css ? Math.max(1, canvas.width / css) : 1
 }
 
 /**
@@ -468,25 +488,22 @@ export function AnnotateImage({
       tool === 'select'
         ? { picked: chrome.group, hovered: chrome.hovered, marquee: box || null, hover: tipHover }
         : null,
+      pixelsPerPixel(canvas),
     )
   }, [bitmap, shown, draft, tool, picked, hoveredMark, marquee, tipHover, room])
 
-  // Image pixels for a css pixel of the canvas as it is shown, and where a pointer is in the picture.
-  const scale = (e: PointerEvent<HTMLCanvasElement>) => {
-    const box = e.currentTarget.getBoundingClientRect()
-    return box.width ? e.currentTarget.width / box.width : 1
-  }
+  // Where a pointer is in the picture.
   const at = (e: PointerEvent<HTMLCanvasElement>): Point => {
     const el = e.currentTarget
     const box = el.getBoundingClientRect()
     return [((e.clientX - box.left) * el.width) / box.width, ((e.clientY - box.top) * el.height) / box.height]
   }
 
-  const fresh = (kind: AnnotationKind, [x, y]: Point): Annotation => ({
+  const fresh = (kind: AnnotationKind, [x, y]: Point, k: number): Annotation => ({
     id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     kind,
     color,
-    width,
+    width: strokeOf(kind, width, k),
     ...(kind === 'rect' || kind === 'ellipse'
       ? { rect: { x, y, w: 0, h: 0 } }
       : {
@@ -502,6 +519,7 @@ export function AnnotateImage({
     gap: HANDLE_GAP * k,
     handleReach: HANDLE_REACH * k,
     tipReach: TIP_REACH * k,
+    k,
     picture: bitmap ?? { width: 0, height: 0 },
   })
   // The X beside the rotate tip of a selection's box, in picture pixels.
@@ -529,8 +547,8 @@ export function AnnotateImage({
   }
 
   const startSelect = (e: PointerEvent<HTMLCanvasElement>, point: Point) => {
-    const k = scale(e)
-    const hit = markAt(items, point[0], point[1])
+    const k = pixelsPerPixel(e.currentTarget)
+    const hit = markAt(items, point[0], point[1], k)
     // The mark under the pointer shows its handles and tip though it is not selected: a press on one takes it,
     // as a selected one's would, unless the press is on the selection's own grips.
     const grabbed = grabbedAt(point, k, e.shiftKey)
@@ -636,14 +654,14 @@ export function AnnotateImage({
     const point = at(e)
     if (tool === 'select') return startSelect(e, point)
     if (tool === 'note') {
-      const hit = markAt(items, point[0], point[1])
+      const hit = markAt(items, point[0], point[1], pixelsPerPixel(e.currentTarget))
       setSelected(new Set(hit ? [hit.id] : []))
       return
     }
     if (tool === 'text' && !text.trim()) return
     originPointer.current = e.pointerId
     origin.current = point
-    putDraft(fresh(tool, point))
+    putDraft(fresh(tool, point, pixelsPerPixel(e.currentTarget)))
   }
 
   const onPointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -651,19 +669,20 @@ export function AnnotateImage({
     if (g && e.pointerId !== g.pointer) return
     if (g) {
       const p = at(e)
+      const k = pixelsPerPixel(e.currentTarget)
       if (g.mode === 'marquee') {
         setMarquee([g.start, p])
         return
       }
       // A press that has not moved past the click reach is a pick on release: it changes nothing.
-      if (isTinyDrag(g.start, p)) g.next = null
+      if (isTinyDrag(g.start, p, k)) g.next = null
       else if (g.mode === 'move') {
         const dx = p[0] - g.start[0]
         const dy = p[1] - g.start[1]
         g.next = g.base.map((a) => (g.ids.has(a.id) ? translateMark(a, dx, dy) : a))
       } else if (g.mode === 'resize' && g.grip) {
         // The handle's edge follows the pointer from the box as it was when the gesture began.
-        const f = resizeFactors(g.grip.box, g.grip.part, p)
+        const f = resizeFactors(g.grip.box, g.grip.part, p, k)
         g.next = g.base.map((a) => (g.ids.has(a.id) ? scaleMark(a, f.anchor, f.sx, f.sy) : a))
       } else {
         const angle = turnBetween(g.centre, g.start, p)
@@ -693,7 +712,7 @@ export function AnnotateImage({
   }
 
   const hover = (e: PointerEvent<HTMLCanvasElement>, point: Point) => {
-    const k = scale(e)
+    const k = pixelsPerPixel(e.currentTarget)
     const layout = layoutAt(k)
     // The mark under the pointer shows its chrome; its grips set the cursor when they are not the selection's.
     const id = hoverTarget(items, hoverId, point, layout)
@@ -727,17 +746,17 @@ export function AnnotateImage({
   }
 
   // The drawing press ends on the release of the pointer that began it, whatever gesture another pointer has.
-  const finishDraw = (pointer: number) => {
+  const finishDraw = (pointer: number, k: number) => {
     const draft = drawing.current
     if (!draft || pointer !== originPointer.current) return
     const box = draft.rect
     const line =
       draft.from && draft.to ? Math.hypot(draft.to[0] - draft.from[0], draft.to[1] - draft.from[1]) : 0
     const tiny = box
-      ? box.w < 3 && box.h < 3
+      ? box.w < 3 * k && box.h < 3 * k
       : draft.kind === 'pen'
         ? (draft.points?.length ?? 0) < 2
-        : (draft.kind === 'line' || draft.kind === 'arrow') && line < 3
+        : (draft.kind === 'line' || draft.kind === 'arrow') && line < 3 * k
     if (!tiny) {
       setHistory((h) => edit(h, [...h.present, draft]))
       setSelected(new Set([draft.id]))
@@ -749,9 +768,10 @@ export function AnnotateImage({
 
   const onPointerUp = (e: PointerEvent<HTMLCanvasElement>) => {
     held.current.delete(e.pointerId)
+    const k = pixelsPerPixel(e.currentTarget)
     const g = gesture.current
     if (g && e.pointerId !== g.pointer) {
-      finishDraw(e.pointerId)
+      finishDraw(e.pointerId, k)
       return
     }
     if (g) {
@@ -759,12 +779,12 @@ export function AnnotateImage({
       if (g.mode === 'marquee') {
         setMarquee(null)
         const end = at(e)
-        if (isTinyDrag(g.start, end)) {
+        if (isTinyDrag(g.start, end, k)) {
           // A click on empty picture: it clears the selection, unless Shift was held.
           if (!g.additive) setSelected(new Set())
           return
         }
-        const hits = marqueeIds(items, g.start, end)
+        const hits = marqueeIds(items, g.start, end, k)
         setSelected((prev) => (g.additive ? new Set([...prev, ...hits]) : new Set(hits)))
         return
       }
@@ -777,7 +797,7 @@ export function AnnotateImage({
       }
       return
     }
-    finishDraw(e.pointerId)
+    finishDraw(e.pointerId, k)
   }
 
   // Changing tool drops the cursor the Select tool set on the canvas, and the X.
@@ -911,8 +931,8 @@ export function AnnotateImage({
       canvas.height = height
       const ctx = canvas.getContext('2d')
       if (!ctx) throw new Error(t('annotate.cannotDraw'))
-      // No overlay: the selection is a tool on screen, never part of the picture.
-      paint(canvas, bitmap, items, null)
+      // No overlay: the selection is a tool on screen, never part of the picture. The rest is as large as it looks.
+      paint(canvas, bitmap, items, null, pixelsPerPixel(canvasRef.current))
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob(
           (png) => (png ? resolve(png) : reject(new Error(t('annotate.couldNotSave')))),

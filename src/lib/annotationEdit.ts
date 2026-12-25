@@ -1,4 +1,4 @@
-import type { Annotation } from '#/lib/annotations'
+import { type Annotation, type AnnotationKind, ANNOTATION_WIDTH_MAX } from '#/lib/annotations'
 
 /**
  * The edits the annotation canvas makes to the marks it holds: picking them, moving and turning
@@ -7,6 +7,9 @@ import type { Annotation } from '#/lib/annotations'
  * A mark turns about its own centre: `rotation` is the angle, in radians, its shape is drawn at
  * around the centre of its unturned box. Turning a group moves each mark's centre and adds to its
  * `rotation`, so a mark nobody turned keeps no `rotation` key at all.
+ *
+ * Marks are kept in the picture's own pixels, and a hand works in the screen's: `k` below is how many pixels of
+ * the picture one pixel of the screen shows, 1 for a small picture and about 11 for a photo on a phone.
  */
 
 export type Point = [number, number]
@@ -19,6 +22,15 @@ export interface Box {
 
 /** Text is drawn at four times the stroke width, so one control sizes everything drawn. */
 export const textSize = (a: Annotation) => Math.max(12, a.width * 4)
+
+/**
+ * The stroke a new mark gets. The slider is in the screen's pixels, so a line is as thick and a text as large on a
+ * phone's photo as on a small crop. Text never goes under twelve pixels of the screen, which is three of stroke.
+ */
+export function strokeOf(kind: AnnotationKind, slider: number, k: number) {
+  const onScreen = kind === 'text' ? Math.max(3, slider) : slider
+  return Math.min(ANNOTATION_WIDTH_MAX, onScreen * k)
+}
 
 /** The box a mark covers before it turns: its own rect, its text's extent, or its points' bounds. */
 export function localBox(a: Annotation): Box {
@@ -93,11 +105,14 @@ function distanceToSegment(x: number, y: number, [x1, y1]: Point, [x2, y2]: Poin
   return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy))
 }
 
+/** How far past a mark's own stroke a press still picks it, in the screen's pixels. */
+export const MARK_REACH = 6
+
 /** The mark under a point, the newest first, so a click picks the one on top. */
-export function markAt(items: Annotation[], x: number, y: number): Annotation | undefined {
+export function markAt(items: Annotation[], x: number, y: number, k = 1): Annotation | undefined {
   for (let i = items.length - 1; i >= 0; i--) {
     const a = items[i]!
-    const reach = a.width + 6
+    const reach = a.width + MARK_REACH * k
     const points = markPoints(a)
     if (a.kind === 'pen' && points.some(([px, py]) => Math.hypot(px - x, py - y) <= reach)) return a
     if ((a.kind === 'line' || a.kind === 'arrow') && a.from && a.to) {
@@ -129,13 +144,13 @@ export function unionBounds(items: Annotation[]): Box | null {
 }
 
 /** A drag this short in both directions is a click, not a box: it selects nothing. */
-export function isTinyDrag([x0, y0]: Point, [x1, y1]: Point) {
-  return Math.abs(x1 - x0) < 3 && Math.abs(y1 - y0) < 3
+export function isTinyDrag([x0, y0]: Point, [x1, y1]: Point, k = 1) {
+  return Math.abs(x1 - x0) < 3 * k && Math.abs(y1 - y0) < 3 * k
 }
 
 /** The ids of the marks whose box meets the box dragged out from `from` to `to`; a tiny drag selects none. */
-export function marqueeIds(items: Annotation[], from: Point, to: Point): string[] {
-  if (isTinyDrag(from, to)) return []
+export function marqueeIds(items: Annotation[], from: Point, to: Point, k = 1): string[] {
+  if (isTinyDrag(from, to, k)) return []
   const minX = Math.min(from[0], to[0])
   const maxX = Math.max(from[0], to[0])
   const minY = Math.min(from[1], to[1])
@@ -201,7 +216,7 @@ export type ResizePart = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 /** What a pointer over the selection is on: a handle, the rotate tip, or the marks and the box's inside. */
 export type Part = ResizePart | 'rotate' | 'move'
 
-/** A side never goes under this many picture pixels when a handle resizes the box. */
+/** A side never goes under this many of the screen's pixels when a handle resizes the box. */
 export const MIN_SIDE = 4
 
 /** Which way each handle moves a box's edges: -1 the left or top edge, 1 the right or bottom edge, 0 neither. */
@@ -262,25 +277,25 @@ export function resizeFactors(
   box: Box,
   part: ResizePart,
   to: Point,
+  k = 1,
 ): { anchor: Point; sx: number; sy: number } {
   const [dx, dy] = GRIP[part]
-  const x = axisResize(box.x, box.w, dx, to[0])
-  const y = axisResize(box.y, box.h, dy, to[1])
+  const x = axisResize(box.x, box.w, dx, to[0], MIN_SIDE * k)
+  const y = axisResize(box.y, box.h, dy, to[1], MIN_SIDE * k)
   return { anchor: [x.anchor, y.anchor], sx: x.factor, sy: y.factor }
 }
 
-function axisResize(start: number, size: number, dir: number, pointer: number) {
+function axisResize(start: number, size: number, dir: number, pointer: number, least: number) {
   // The anchor is the edge that stays: the left or top one when the handle moves the right or bottom one, else the other.
   const anchor = dir < 0 ? start + size : start
   if (!dir || !size) return { anchor, factor: 1 }
   const raw = dir > 0 ? pointer - start : anchor - pointer
-  const side = Math.max(Math.min(MIN_SIDE, size), raw)
+  const side = Math.max(Math.min(least, size), raw)
   return { anchor, factor: side / size }
 }
 
 /** Text's stroke width stays within the range the slider and the server take. */
 const TEXT_WIDTH_MIN = 1
-const TEXT_WIDTH_MAX = 200
 
 /**
  * A mark scaled about `anchor` by `sx` and `sy`. A mark nobody turned is scaled exactly. A turned mark keeps
@@ -297,7 +312,7 @@ export function scaleMark(a: Annotation, anchor: Point, sx: number, sy: number):
   const place = (p: Point): Point =>
     moved ? [moved[0] + (p[0] - centre[0]) * k, moved[1] + (p[1] - centre[1]) * k] : grow(p)
   if (a.kind === 'text' && a.from) {
-    const next = { ...a, width: Math.min(TEXT_WIDTH_MAX, Math.max(TEXT_WIDTH_MIN, a.width * k)) }
+    const next = { ...a, width: Math.min(ANNOTATION_WIDTH_MAX, Math.max(TEXT_WIDTH_MIN, a.width * k)) }
     const b = localBox(next)
     const from: Point = moved ? [moved[0] - b.w / 2, moved[1] - b.h / 2] : grow(a.from)
     return { ...next, from }
@@ -362,6 +377,8 @@ export interface Layout {
   handleReach: number
   /** How far from the rotate tip a press still turns the selection. */
   tipReach: number
+  /** Pixels of the picture in one pixel of the screen. */
+  k: number
   picture: { width: number; height: number }
 }
 
@@ -387,7 +404,7 @@ export function partAt(
     const handle = resizeHandleAt(box, point, layout.handleReach)
     if (handle) return handle
   }
-  const mark = markAt(items, point[0], point[1])
+  const mark = markAt(items, point[0], point[1], layout.k)
   if (box && (!mark || selected.has(mark.id))) {
     const [tx, ty] = handleAt(box, layout.gap, layout.picture)
     if (Math.hypot(point[0] - tx, point[1] - ty) <= layout.tipReach) return 'rotate'
@@ -418,7 +435,7 @@ export function hoverTarget(
 ): string | null {
   const now = current ? items.find((a) => a.id === current) : undefined
   if (now && onGrip(markBounds(now), point, layout)) return now.id
-  const hit = markAt(items, point[0], point[1])
+  const hit = markAt(items, point[0], point[1], layout.k)
   if (hit) return hit.id
   if (now && insideBox(markBounds(now), point)) return now.id
   return null
