@@ -1181,6 +1181,31 @@ describe('what the board records itself', () => {
     expect(boardEvents(t.id, 'stage').at(-1)).toMatchObject({ fromStage: extra.key, toStage: 'todo' })
   })
 
+  it('keeps the time worked in a stage made active, or no longer active, once its ticket moves on and it is deleted', async () => {
+    const stages = await import('./stages')
+    for (const [from, to] of [
+      ['open', 'active'],
+      ['active', 'review'],
+      ['active', 'blocked'],
+    ] as const) {
+      const pid = newProject()
+      const building = stages.createStage(pid, { name: 'Building', kind: from }, HUMAN)
+      const t = features.createTicket(pid, { title: 'built', status: building.key }, HUMAN)
+      const worked = () => Math.round(work.ticketTimeline(t.id).timeline.totals.workingMs / MIN)
+      const change = () => stages.updateStage(pid, building.id, { kind: to }, HUMAN)
+      if (to === 'active') change()
+      const { spanId } = await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'build' })
+      age(t.id, 8)
+      await tool('end_span', { projectId: pid, ticketId: t.id, spanId })
+      if (to !== 'active') change()
+      expect(worked(), `${from} to ${to}, still in it`).toBe(8)
+      features.updateTicket(t.id, { status: 'done' }, HUMAN)
+      expect(worked(), `${from} to ${to}, moved on`).toBe(8)
+      stages.deleteStage(pid, building.id, {}, HUMAN)
+      expect(worked(), `${from} to ${to}, stage deleted`).toBe(8)
+    }
+  })
+
   it('a pr event when the ticket’s PR is set', async () => {
     const pid = newProject()
     const t = activeTicket(pid)

@@ -30,7 +30,8 @@ export type TimelineEvent = {
   note: string
   fromStage: string
   toStage: string
-  /** On a stage event: the kind of the stage it moved to, taken at the move ('' on the moves stored before it was kept). */
+  /** On a stage event: the kinds of the stages it moved from and to, taken at the move ('' on the moves stored before they were kept). */
+  fromKind?: string
   toKind?: string
   at: string
   /** On a span start or a hand-off: the run's facts (see RunFacts); left out on the other kinds. */
@@ -331,12 +332,20 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const now = +o.now
   const sorted = [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id)
   const kindOfKey = (key: string) => o.stages.find((s) => s.key === key)?.kind
-  // The stay the ticket is in now counts by its stage's kind now, while the stage still exists: a kind changed
-  // since the move in is the one that holds. Any other move counts by the kind taken at the move, so a stage
-  // deleted or changed later still counts as it was; only a move stored without one reads the project's stages.
-  const currentMove = sorted.filter((e) => e.kind === 'stage' && e.toStage === o.ticket.status).at(-1)
-  const kindOfMove = (e: TimelineEvent) =>
-    (e === currentMove && kindOfKey(e.toStage)) || e.toKind || kindOfKey(e.toStage)
+  const stageMoves = sorted.filter((e) => e.kind === 'stage')
+  // The stay each move began, by the kind its stage had when the ticket came in and when it left (now, for the stay it
+  // is in): both taken at the moves, so a stage deleted or changed later still counts as it was. Only a move stored
+  // without them reads the project's stages. The two differ when the stage's kind was changed during the stay.
+  const stays = stageMoves.map((e, i) => {
+    const next = stageMoves[i + 1]
+    const leftKind = next
+      ? next.fromStage === e.toStage && next.fromKind
+      : e.toStage === o.ticket.status && kindOfKey(e.toStage)
+    const kind = leftKind || e.toKind || kindOfKey(e.toStage)
+    return { move: e, next, cameInAs: e.toKind || kind, kind }
+  })
+  // When a kind changed is not kept, so a stay that was active at either end keeps the work done in it.
+  const wasActive = (s: (typeof stays)[number]) => s.cameInAs === 'active' || s.kind === 'active'
   const nameOfKey = (key: string) => o.stages.find((s) => s.key === key)?.name
   // A status no stage has any more reads as the first stage, as everywhere on the board.
   const ticketKind = kindOfKey(o.ticket.status) ?? o.stages[0]?.kind ?? 'open'
@@ -369,7 +378,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   ].sort((a, b) => a.t - b.t)
   // Open work runs to now only in an active stage, unarchived, with the lease live and a signal since the
   // ticket last left one. Otherwise it closes at the last signal, not at the move that took it out.
-  const leftActive = sorted.filter((e) => e.kind === 'stage' && kindOfMove(e) !== 'active').at(-1)
+  const leftActive = stays.filter((s) => !wasActive(s)).at(-1)?.move
   const running =
     ticketKind === 'active' &&
     !o.ticket.archivedAt &&
@@ -391,7 +400,6 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const waits: TimelineWait[] = []
   const handoffs: TimelineHandoff[] = []
   const marks: TimelineMark[] = []
-  const stageMoves: TimelineEvent[] = []
   const handoffById = new Map(sorted.filter((e) => e.kind === 'handoff').map((e) => [e.id, e] as const))
   for (const e of sorted) {
     if (e.kind === 'span_start')
@@ -419,26 +427,28 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
       })
     else if (e.kind === 'handoff')
       handoffs.push({ id: e.id, at: e.at, from: e.fromAgent, to: e.toAgent, note: e.note })
-    else if (e.kind === 'stage') stageMoves.push(e)
     else if (e.kind === 'push' || e.kind === 'pr' || e.kind === 'preview' || e.kind === 'merge')
       marks.push({ id: e.id, kind: e.kind, at: e.at, note: e.note })
   }
 
-  // In a blocked-kind stage from the move into it to the next move (or the end); a stage the project
-  // no longer has is not blocked, and nothing before the first recorded move counts.
+  // In a stage of a kind from the move into it to the next move (or the end), by the kind it had last in the stay;
+  // nothing before the first recorded move counts.
   const stretchesIn = (kind: StageKind) =>
-    stageMoves.flatMap((e, i) => {
-      if (kindOfMove(e) !== kind || endMs === null) return []
-      const next = stageMoves[i + 1]
-      const b = next ? Date.parse(next.at) : endMs
-      return b > Date.parse(e.at) ? [{ start: e.at, end: iso(b), name: nameOfKey(e.toStage) }] : []
+    stays.flatMap((s) => {
+      if (s.kind !== kind || endMs === null) return []
+      const e = s.move
+      const b = s.next ? Date.parse(s.next.at) : endMs
+      return b > Date.parse(e.at)
+        ? [{ start: e.at, end: iso(b), name: nameOfKey(e.toStage), worked: wasActive(s) }]
+        : []
     })
-  const blockedStretches = stretchesIn('blocked').map(({ start, end }) => ({ start, end }))
+  const blockedStays = stretchesIn('blocked')
+  const blockedStretches = blockedStays.map(({ start, end }) => ({ start, end }))
   // Each stay in a review or approved stage is its own stretch, named by the stage (In review, Approved),
   // so the review time is the same as when Approved was a review stage.
-  const reviewStretches = [...stretchesIn('review'), ...stretchesIn('approved')].sort((a, b) =>
-    a.start.localeCompare(b.start),
-  )
+  const reviewStretches = [...stretchesIn('review'), ...stretchesIn('approved')]
+    .map(({ start, end, name }) => ({ start, end, name }))
+    .sort((a, b) => a.start.localeCompare(b.start))
   // The human's turn outside the stages: waits on the human and decision cards, overlaps made one.
   const humanStretches = union(
     [
@@ -474,8 +484,9 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // The stretches the ticket spent out of an active stage: from each move out to the next move back in.
   const awayFromActive: Interval[] = []
   let leftAt: number | null = null
-  for (const e of stageMoves) {
-    const active = kindOfMove(e) === 'active'
+  for (const s of stays) {
+    const e = s.move
+    const active = wasActive(s)
     if (!active && leftAt === null) leftAt = Date.parse(e.at)
     else if (active && leftAt !== null) {
       awayFromActive.push([leftAt, Date.parse(e.at)])
@@ -512,15 +523,17 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
     return subtract(runs, awayFromActive)
   }
   // A delegated wait (`on` named) is work handed to another agent: it counts as working, like a span.
+  const work = [
+    ...spans.flatMap((s) => countedOf(s, true)),
+    ...waits.filter((w) => w.on).flatMap((w) => countedOf(w, w.reason !== 'human')),
+  ]
   const sums = totals(
-    [
-      ...spans.flatMap((s) => countedOf(s, true)),
-      ...waits.filter((w) => w.on).flatMap((w) => countedOf(w, w.reason !== 'human')),
-    ],
+    work,
     waits.flatMap((w) =>
       countedOf(w, w.reason !== 'human').map((iv) => ({ interval: iv, reason: w.reason })),
     ),
-    blockedStretches.map(interval),
+    // A stage that was active when the ticket came in and became a blocked one: the work done in it is not blocked time.
+    blockedStays.flatMap((s) => (s.worked ? subtract([interval(s)], work) : [interval(s)])),
   )
 
   // Who was last heard from: any event but the board's own. A worker's event under the name 'board'

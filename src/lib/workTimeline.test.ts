@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_STAGES, LEASE_TTL_MINUTES } from './constants'
+import { DEFAULT_STAGES, LEASE_TTL_MINUTES, type StageKind } from './constants'
 import {
   activityOf,
   buildTimeline,
@@ -295,6 +295,69 @@ describe('buildTimeline', () => {
         )
       }
     }
+  })
+
+  describe('a stage whose kind was changed while the ticket was in it', () => {
+    // In Building from 09:30, a span worked from 10:00 to 11:00, moved on at 12:00 (or still there).
+    const stay = (cameInAs: StageKind, leftAs: StageKind, o: { movedOn: boolean; deleted?: boolean }) => {
+      const span = event('span_start', '10:00', { phase: 'build' })
+      const events = [
+        event('stage', '09:00', { toStage: 'todo', toKind: 'open' }),
+        event('stage', '09:30', {
+          fromStage: 'todo',
+          toStage: 'building',
+          fromKind: 'open',
+          toKind: cameInAs,
+        }),
+        span,
+        ...['10:10', '10:20', '10:30', '10:40', '10:50'].map((time) => event('heartbeat', time)),
+        event('span_end', '11:00', { refId: span.id }),
+        ...(o.movedOn
+          ? [
+              event('stage', '12:00', {
+                fromStage: 'building',
+                toStage: 'done',
+                fromKind: leftAs,
+                toKind: 'done',
+              }),
+            ]
+          : []),
+      ]
+      const building = { key: 'building', name: 'Building', kind: leftAs, color: 'sky' as const }
+      return buildTimeline(events, {
+        now: ms('12:00'),
+        stages: o.deleted ? stages : [...stages, building],
+        ticket: ticket({ status: o.movedOn ? 'done' : 'building' }),
+        stallMinutes: 30,
+      })
+    }
+
+    it.each<[StageKind, StageKind]>([
+      ['open', 'active'],
+      ['review', 'active'],
+      ['blocked', 'active'],
+      ['active', 'open'],
+      ['active', 'review'],
+      ['active', 'blocked'],
+    ])('keeps the time worked in it, from %s to %s, before and after the ticket moves on', (from, to) => {
+      expect(stay(from, to, { movedOn: false }).totals.workingMs, 'still in it').toBe(60 * MIN)
+      expect(stay(from, to, { movedOn: true }).totals.workingMs, 'moved on').toBe(60 * MIN)
+      expect(stay(from, to, { movedOn: true, deleted: true }).totals.workingMs, 'stage deleted').toBe(
+        60 * MIN,
+      )
+    })
+
+    it('counts the rest of a stay that became blocked as blocked, and none of one that no longer is', () => {
+      for (const movedOn of [false, true]) {
+        expect(stay('active', 'blocked', { movedOn }).totals.blockedOnHumanMs).toBe(90 * MIN)
+        expect(stay('blocked', 'active', { movedOn }).totals.blockedOnHumanMs).toBe(0)
+      }
+    })
+
+    it('counts no work in a stay that was never active', () => {
+      for (const movedOn of [false, true])
+        expect(stay('open', 'review', { movedOn }).totals.workingMs).toBe(0)
+    })
   })
 
   it('builds the fixture from events, closing spans and waits by their start', () => {
