@@ -224,10 +224,9 @@
     "revokeTitle": "Revocare il token di {{name}}?",
     "revokeText": "All'agente che lo usa le richieste vengono rifiutate dalla successiva. Copia di nuovo una delle sue righe per collegarlo con uno nuovo.",
     "identities": {
-      "text": "Chi è chi: ogni token di agente è un'identità sulla bacheca, un orchestratore a meno che tu non lo renda worker. I suoi subagenti che si identificano sotto di esso sono elencati con lui, sempre come worker; un elenco lungo parte ripiegato, con un pulsante a forma di occhio per il resto.",
       "empty": "Ancora nessun token di agente: li crea Connetti un agente.",
       "agentAria": "Agente {{name}}",
-      "orchestratorTip": "Un orchestratore modifica anche le istruzioni dei progetti; ogni modifica resta in attesa tra i tuoi Serve a te finché non la rivedi o la annulli. I suoi subagenti che dicono chi sono (<token>/<name>) restano worker.",
+      "orchestratorTip": "Un orchestratore modifica anche le istruzioni dei progetti; ogni modifica resta in attesa tra i tuoi Serve a te finché non la rivedi o la annulli.",
       "orchestrator": "Orchestratore",
       "orchestratorAria": "{{name}}: orchestratore",
       "nowOrchestrator": "{{name}} è un orchestratore",
@@ -237,8 +236,7 @@
       "hide": "Nascondi gli agenti",
       "show_one": "Mostra {{count}} agente",
       "show_other": "Mostra {{count}} agenti",
-      "workingUnder": "Al lavoro sotto {{token}}",
-      "seen": "visto {{when}}"
+      "workingUnder": "Al lavoro sotto {{token}}"
     }
   },
   "devices": {
@@ -246,7 +244,7 @@
     "title": "Dispositivi",
     "add": "Aggiungi un dispositivo",
     "signOut": "Esci",
-    "text": "Le passkey con cui si accede alla bacheca. Una passkey funziona sull'indirizzo in cui è stata creata: questo computer (localhost) oppure il nome tailnet della bacheca per gli altri dispositivi.",
+    "text": "Una passkey funziona sull'indirizzo in cui è stata creata: questo computer (localhost) oppure il nome tailnet della bacheca per gli altri dispositivi.",
     "link": "Apri questo link sul nuovo dispositivo e crea lì una passkey. Funziona una sola volta, fino a {{until}}.",
     "linkHere": "Questo link si apre solo su questo computer, in un altro browser. Funziona una sola volta, fino a {{until}}. Per un telefono o un altro computer attiva prima <goto>{{section}}</goto>.",
     "copyLinkAria": "Copia il link {{where}}",

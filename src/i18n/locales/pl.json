@@ -232,10 +232,9 @@
     "revokeTitle": "Unieważnić token {{name}}?",
     "revokeText": "Agent, który go używa, będzie odrzucany od następnego żądania. Skopiuj ponownie jedną z jego linii, aby połączyć go z nowym.",
     "identities": {
-      "text": "Kto jest kim: każdy token agenta to tożsamość na tablicy, orkiestrator, dopóki nie zmienisz go na workera. Jego subagenci, którzy podpisują się pod nim, są wymienieni razem z nim, zawsze jako workerzy; długa lista zaczyna się zwinięta, z przyciskiem oka na resztę.",
       "empty": "Brak tokenów agentów: tworzy je Połącz agenta.",
       "agentAria": "Agent {{name}}",
-      "orchestratorTip": "Orkiestrator zmienia też instrukcje projektów; każda zmiana czeka w Czeka na ciebie, aż ją przejrzysz lub cofniesz. Jego subagenci, którzy mówią, kim są (<token>/<name>), pozostają workerami.",
+      "orchestratorTip": "Orkiestrator zmienia też instrukcje projektów; każda zmiana czeka w Czeka na ciebie, aż ją przejrzysz lub cofniesz.",
       "orchestrator": "Orkiestrator",
       "orchestratorAria": "{{name}}: orkiestrator",
       "nowOrchestrator": "{{name}} jest orkiestratorem",
@@ -246,7 +245,6 @@
       "show_one": "Pokaż {{count}} agenta",
       "show_other": "Pokaż {{count}} agentów",
       "workingUnder": "Pracuje pod {{token}}",
-      "seen": "widziany {{when}}",
       "show_few": "Pokaż {{count}} agentów",
       "show_many": "Pokaż {{count}} agentów"
     }
@@ -256,7 +254,7 @@
     "title": "Urządzenia",
     "add": "Dodaj urządzenie",
     "signOut": "Wyloguj",
-    "text": "Klucze dostępu, którymi loguje się do tablicy. Klucz działa pod adresem, na którym powstał: ten komputer (localhost) lub nazwa tailnet tablicy dla innych urządzeń.",
+    "text": "Klucz działa pod adresem, na którym powstał: ten komputer (localhost) lub nazwa tailnet tablicy dla innych urządzeń.",
     "link": "Otwórz ten link na nowym urządzeniu i utwórz tam klucz dostępu. Działa jednorazowo, do {{until}}.",
     "linkHere": "Ten link otwiera się tylko na tym komputerze, w innej przeglądarce. Działa jednorazowo, do {{until}}. Dla telefonu lub innego komputera włącz najpierw <goto>{{section}}</goto>.",
     "copyLinkAria": "Kopiuj link: {{where}}",

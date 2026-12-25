@@ -224,10 +224,9 @@
     "revokeTitle": "Token von {{name}} widerrufen?",
     "revokeText": "Der Agent, der es nutzt, wird ab seiner nächsten Anfrage abgewiesen. Kopiere eine seiner Zeilen erneut, um ihn mit einem neuen zu verbinden.",
     "identities": {
-      "text": "Wer ist wer: Jeder Agent-Token ist eine Identität im Board, ein Orchestrator, solange du ihn nicht zum Worker machst. Seine Subagents, die sich unter ihm melden, stehen bei ihm, immer als Worker; eine lange Liste ist anfangs eingeklappt, mit einem Augen-Button für den Rest.",
       "empty": "Noch keine Agent-Tokens: „Agent verbinden“ erstellt sie.",
       "agentAria": "Agent {{name}}",
-      "orchestratorTip": "Ein Orchestrator ändert auch die Anweisungen der Projekte; jede Änderung wartet unter „Braucht dich“, bis du sie prüfst oder zurücknimmst. Seine Subagents, die sich zu erkennen geben (<token>/<name>), bleiben Worker.",
+      "orchestratorTip": "Ein Orchestrator ändert auch die Anweisungen der Projekte; jede Änderung wartet unter „Braucht dich“, bis du sie prüfst oder zurücknimmst.",
       "orchestrator": "Orchestrator",
       "orchestratorAria": "{{name}}: Orchestrator",
       "nowOrchestrator": "{{name}} ist ein Orchestrator",
@@ -237,8 +236,7 @@
       "hide": "Agents ausblenden",
       "show_one": "{{count}} Agent anzeigen",
       "show_other": "{{count}} Agents anzeigen",
-      "workingUnder": "Arbeitet unter {{token}}",
-      "seen": "gesehen {{when}}"
+      "workingUnder": "Arbeitet unter {{token}}"
     }
   },
   "devices": {
@@ -246,7 +244,7 @@
     "title": "Geräte",
     "add": "Gerät hinzufügen",
     "signOut": "Abmelden",
-    "text": "Die Passkeys, die am Board anmelden. Ein Passkey gilt für die Adresse, auf der er erstellt wurde: dieser Rechner (localhost) oder der Tailnet-Name des Boards für deine anderen Geräte.",
+    "text": "Ein Passkey gilt für die Adresse, auf der er erstellt wurde: dieser Rechner (localhost) oder der Tailnet-Name des Boards für deine anderen Geräte.",
     "link": "Öffne diesen Link auf dem neuen Gerät und erstelle dort einen Passkey. Er funktioniert einmal, bis {{until}}.",
     "linkHere": "Dieser Link öffnet sich nur auf diesem Rechner, in einem anderen Browser. Er funktioniert einmal, bis {{until}}. Für ein Handy oder einen anderen Rechner schalte zuerst <goto>{{section}}</goto> ein.",
     "copyLinkAria": "Link für {{where}} kopieren",

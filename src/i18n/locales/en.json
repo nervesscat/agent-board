@@ -224,10 +224,9 @@
     "revokeTitle": "Revoke {{name}}'s token?",
     "revokeText": "The agent using it is refused from its next request on. Copy one of its lines again to connect it with a new one.",
     "identities": {
-      "text": "Who is who: each agent token is an identity on the board, an orchestrator unless you make it a worker. Its subagents that name themselves under it are listed with it, always as workers; a long list starts folded, with an eye button for the rest.",
       "empty": "No agent tokens yet: Connect an agent makes them.",
       "agentAria": "Agent {{name}}",
-      "orchestratorTip": "An orchestrator also changes the projects' instructions; each change waits in your Needs you until you review or revert it. Its subagents that say who they are (<token>/<name>) stay workers.",
+      "orchestratorTip": "An orchestrator also changes the projects' instructions; each change waits in your Needs you until you review or revert it.",
       "orchestrator": "Orchestrator",
       "orchestratorAria": "{{name}}: orchestrator",
       "nowOrchestrator": "{{name}} is an orchestrator",
@@ -237,8 +236,7 @@
       "hide": "Hide the agents",
       "show_one": "Show the {{count}} agents",
       "show_other": "Show the {{count}} agents",
-      "workingUnder": "Working under {{token}}",
-      "seen": "seen {{when}}"
+      "workingUnder": "Working under {{token}}"
     }
   },
   "devices": {
@@ -246,7 +244,7 @@
     "title": "Devices",
     "add": "Add a device",
     "signOut": "Sign out",
-    "text": "The passkeys that sign in to the board. A passkey works on the address it was made on: this machine (localhost), or the board's tailnet name for your other devices.",
+    "text": "A passkey works on the address it was made on: this machine (localhost), or the board's tailnet name for your other devices.",
     "link": "Open this link on the new device and create a passkey there. It works once, until {{until}}.",
     "linkHere": "This link opens on this computer only, in another browser. It works once, until {{until}}. For a phone or another computer, turn on <goto>{{section}}</goto> first.",
     "copyLinkAria": "Copy the {{where}} link",

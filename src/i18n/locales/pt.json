@@ -224,10 +224,9 @@
     "revokeTitle": "Revogar o token de {{name}}?",
     "revokeText": "O agente que o usa é recusado a partir da próxima requisição. Copie de novo uma das linhas dele para conectá-lo com um novo.",
     "identities": {
-      "text": "Quem é quem: cada token de agente é uma identidade no quadro, orquestrador a menos que você o torne executor. Os subagentes que se identificam sob ele aparecem com ele, sempre como executores; uma lista longa começa recolhida, com um botão de olho para o resto.",
       "empty": "Nenhum token de agente ainda: Conectar um agente os cria.",
       "agentAria": "Agente {{name}}",
-      "orchestratorTip": "Um orquestrador também altera as instruções dos projetos; cada alteração espera em Precisa de você até você revisar ou reverter. Os subagentes que dizem quem são (<token>/<name>) continuam executores.",
+      "orchestratorTip": "Um orquestrador também altera as instruções dos projetos; cada alteração espera em Precisa de você até você revisar ou reverter.",
       "orchestrator": "Orquestrador",
       "orchestratorAria": "{{name}}: orquestrador",
       "nowOrchestrator": "{{name}} agora é orquestrador",
@@ -237,8 +236,7 @@
       "hide": "Ocultar os agentes",
       "show_one": "Mostrar os {{count}} agentes",
       "show_other": "Mostrar os {{count}} agentes",
-      "workingUnder": "Trabalhando sob {{token}}",
-      "seen": "visto {{when}}"
+      "workingUnder": "Trabalhando sob {{token}}"
     }
   },
   "devices": {
@@ -246,7 +244,7 @@
     "title": "Dispositivos",
     "add": "Adicionar dispositivo",
     "signOut": "Sair",
-    "text": "As passkeys que dão acesso ao quadro. Uma passkey funciona no endereço em que foi criada: esta máquina (localhost) ou o nome do quadro na tailnet para seus outros dispositivos.",
+    "text": "Uma passkey funciona no endereço em que foi criada: esta máquina (localhost) ou o nome do quadro na tailnet para seus outros dispositivos.",
     "link": "Abra este link no novo dispositivo e crie uma passkey lá. Funciona uma vez, até {{until}}.",
     "linkHere": "Este link só abre neste computador, em outro navegador. Funciona uma vez, até {{until}}. Para um celular ou outro computador, ative antes <goto>{{section}}</goto>.",
     "copyLinkAria": "Copiar o link de {{where}}",

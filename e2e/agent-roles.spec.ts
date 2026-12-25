@@ -143,10 +143,9 @@ test('Settings > Agents: each token with its role, the Orchestrator switch, its 
     await page.goto('/settings')
     const agents = page.getByRole('region', { name: 'Agent tokens' })
     const row = agents.getByRole('listitem', { name: `Agent ${name}` })
-    await expect(row.locator('span[data-role="orchestrator"]')).toHaveText('Orchestrator')
     const subs = row.getByRole('list', { name: `Working under ${name}` })
-    await expect(subs).toContainText(`${name}/helper`)
-    await expect(subs).toContainText(/seen/)
+    // Listed under its token, by the part of its name that is its own, with when it was last seen.
+    await expect(subs.getByRole('listitem')).toHaveText(/^helper\s*(just now|\d+ min ago)$/)
     // One worker: the list is short enough to show whole, with no button.
     await expect(row.getByRole('button', { name: /Show the .* agents/ })).toHaveCount(0)
 
@@ -156,7 +155,6 @@ test('Settings > Agents: each token with its role, the Orchestrator switch, its 
     // The human still makes it a worker, and the sub-identity stays one.
     await toggle.click()
     await expect(toggle).not.toBeChecked()
-    await expect(badge(row, 'Agent').first()).toBeVisible()
     const after = await ok<ActorRow[]>(human.get('/api/actors'))
     expect(after.find((a) => a.name === name)).toMatchObject({ role: 'worker', parent: '' })
     expect(after.find((a) => a.name === `${name}/helper`)).toMatchObject({ role: 'worker', parent: name })
@@ -180,8 +178,6 @@ test('Settings > Agents: each token with its role, the Orchestrator switch, its 
     await page.goto('/settings')
     await toggle.click()
     await expect(toggle).toBeChecked()
-    // The role badge itself: the switch's label reads Orchestrator too.
-    await expect(row.locator('span[data-role="orchestrator"]')).toHaveText('Orchestrator')
     expect((await ok<ActorRow[]>(human.get('/api/actors'))).find((a) => a.name === name)).toMatchObject({
       role: 'orchestrator',
       parent: '',
@@ -229,7 +225,8 @@ test('Settings > Agents: a long worker list starts folded, its count in the head
     const header = row.getByRole('heading', { name: new RegExp(`Working under ${name}`) })
     await expect(header).toContainText(String(subs.length))
     await expect(rows).toHaveCount(3)
-    for (const [i, sub] of subs.slice(0, 3).entries()) await expect(rows.nth(i)).toContainText(sub)
+    const own = (sub: string) => sub.slice(name.length + 1)
+    for (const [i, sub] of subs.slice(0, 3).entries()) await expect(rows.nth(i)).toContainText(own(sub))
 
     // One icon-only toggle, named for what it reveals, and it is the list's control: an eye with the
     // same filled background the hiding state has, never bare text.
@@ -255,7 +252,7 @@ test('Settings > Agents: a long worker list starts folded, its count in the head
     await more.focus()
     await page.keyboard.press('Enter')
     await expect(rows).toHaveCount(subs.length)
-    for (const [i, sub] of subs.entries()) await expect(rows.nth(i)).toContainText(sub)
+    for (const [i, sub] of subs.entries()) await expect(rows.nth(i)).toContainText(own(sub))
     const hide = row.getByRole('button', { name: 'Hide the agents' })
     await expect(hide).toHaveAttribute('aria-expanded', 'true')
     await expect(hide.locator('svg.lucide-eye-off')).toHaveCount(1)
@@ -368,8 +365,8 @@ test.describe('on a phone', () => {
         row.getByRole('button', { name: 'Hide the agents' }).locator('svg.lucide-eye-off'),
       ).toHaveCount(1)
       // Unfolded, the first three rows are told apart from the rest.
-      await expect(rows.nth(0)).toContainText(subs[0])
-      await expect(rows.nth(11)).toContainText(subs[11])
+      await expect(rows.nth(0)).toContainText('worker-with-a-long-name-01')
+      await expect(rows.nth(11)).toContainText('worker-with-a-long-name-12')
       expect(await scrollsSideways(page)).toBe(false)
       await page.screenshot({ path: test.info().outputPath('worker-list-unfolded-390.png') })
     } finally {

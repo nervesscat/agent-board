@@ -224,10 +224,9 @@
     "revokeTitle": "Révoquer le token de {{name}} ?",
     "revokeText": "L'agent qui l'utilise est refusé dès sa prochaine requête. Recopiez une de ses lignes pour le connecter avec un nouveau.",
     "identities": {
-      "text": "Qui est qui : chaque token d’agent est une identité sur le tableau, un orchestrateur sauf si vous en faites un worker. Ses sous-agents qui se nomment sous lui sont listés avec lui, toujours comme workers ; une longue liste démarre repliée, avec un bouton œil pour le reste.",
       "empty": "Aucun token d’agent pour l’instant : Connecter un agent en crée.",
       "agentAria": "Agent {{name}}",
-      "orchestratorTip": "Un orchestrateur modifie aussi les instructions des projets ; chaque modification attend dans votre liste À traiter jusqu’à ce que vous la validiez ou l’annuliez. Ses sous-agents qui disent qui ils sont (<token>/<name>) restent des workers.",
+      "orchestratorTip": "Un orchestrateur modifie aussi les instructions des projets ; chaque modification attend dans votre liste À traiter jusqu’à ce que vous la validiez ou l’annuliez.",
       "orchestrator": "Orchestrateur",
       "orchestratorAria": "{{name}} : orchestrateur",
       "nowOrchestrator": "{{name}} est un orchestrateur",
@@ -237,8 +236,7 @@
       "hide": "Masquer les agents",
       "show_one": "Afficher {{count}} agent",
       "show_other": "Afficher les {{count}} agents",
-      "workingUnder": "Travaille sous {{token}}",
-      "seen": "vu {{when}}"
+      "workingUnder": "Travaille sous {{token}}"
     }
   },
   "devices": {
@@ -246,7 +244,7 @@
     "title": "Appareils",
     "add": "Ajouter un appareil",
     "signOut": "Se déconnecter",
-    "text": "Les passkeys qui permettent de se connecter au tableau. Une passkey fonctionne sur l’adresse où elle a été créée : cette machine (localhost), ou le nom tailnet du tableau pour vos autres appareils.",
+    "text": "Une passkey fonctionne sur l’adresse où elle a été créée : cette machine (localhost), ou le nom tailnet du tableau pour vos autres appareils.",
     "link": "Ouvrez ce lien sur le nouvel appareil et créez-y une passkey. Il ne marche qu’une fois, jusqu’au {{until}}.",
     "linkHere": "Ce lien ne s’ouvre que sur cet ordinateur, dans un autre navigateur. Il ne marche qu’une fois, jusqu’au {{until}}. Pour un téléphone ou un autre ordinateur, activez d’abord <goto>{{section}}</goto>.",
     "copyLinkAria": "Copier le lien {{where}}",

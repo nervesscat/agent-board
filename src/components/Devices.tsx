@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import { InfoTip } from '#/components/InfoTip'
 import { Button } from '#/components/ui/button'
 import { del, errorMessage, get, post } from '#/lib/api'
 import { shared } from '#/i18n'
@@ -75,9 +76,12 @@ export function Devices() {
   return (
     <section className="space-y-3" aria-labelledby="devices-title">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="devices-title" className="text-sm font-medium">
-          {t('devices.title')}
-        </h2>
+        <div className="flex items-center gap-1">
+          <h2 id="devices-title" className="text-sm font-medium">
+            {t('devices.title')}
+          </h2>
+          <InfoTip label={t('infoTip.about', { name: t('devices.title') })} text={t('devices.text')} />
+        </div>
         <div className="flex gap-2">
           <Button
             size="sm"
@@ -92,8 +96,6 @@ export function Devices() {
           </Button>
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">{t('devices.text')}</p>
-
       {link && (
         <div className="space-y-2 rounded-md border p-3 text-sm" role="status">
           <p>
@@ -144,20 +146,16 @@ export function Devices() {
             <KeyRound className="size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               <div className="font-medium">{p.name}</div>
-              <div className="text-xs text-muted-foreground">
-                {p.sessions
-                  ? t('devices.passkeyMetaSessions', {
-                      count: p.sessions,
-                      where: where(p.rpId),
-                      added: ago(p.createdAt),
-                      used: ago(p.lastUsedAt ?? p.createdAt),
-                    })
-                  : t('devices.passkeyMeta', {
-                      where: where(p.rpId),
-                      added: ago(p.createdAt),
-                      used: ago(p.lastUsedAt ?? p.createdAt),
-                    })}
-              </div>
+              <Meta
+                where={where(p.rpId)}
+                at={p.lastUsedAt ?? p.createdAt}
+                all={t(p.sessions ? 'devices.passkeyMetaSessions' : 'devices.passkeyMeta', {
+                  count: p.sessions,
+                  where: where(p.rpId),
+                  added: ago(p.createdAt),
+                  used: ago(p.lastUsedAt ?? p.createdAt),
+                })}
+              />
             </div>
             {p.rpId === 'localhost' && localKeys <= 1 ? (
               <span className="text-xs text-muted-foreground">{t('devices.lastLocal')}</span>
@@ -205,14 +203,16 @@ export function Devices() {
                   </span>
                 )}
               </div>
-              <div className="text-xs text-muted-foreground">
-                {t('devices.sessionMeta', {
+              <Meta
+                where={where(s.rpId)}
+                at={s.lastSeenAt}
+                all={t('devices.sessionMeta', {
                   where: where(s.rpId),
                   signedIn: ago(s.createdAt),
                   seen: ago(s.lastSeenAt),
                   until: stamp(s.expiresAt),
                 })}
-              </div>
+              />
             </div>
             {!s.current && (
               <Button
@@ -228,5 +228,16 @@ export function Devices() {
         ))}
       </ul>
     </section>
+  )
+}
+
+/** Where a passkey or a browser signs in, and when it last did; when it began and ends is in the tooltip. */
+function Meta({ where, at, all }: { where: string; at: string; all: string }) {
+  return (
+    <Tip content={all}>
+      <span className="text-xs text-muted-foreground">
+        {where} · {ago(at)}
+      </span>
+    </Tip>
   )
 }

@@ -220,10 +220,9 @@
     "revokeTitle": "撤销 {{name}} 的 token？",
     "revokeText": "使用它的智能体从下一次请求起会被拒绝。要用新 token 重新连接，请再复制一次它的命令。",
     "identities": {
-      "text": "谁是谁：每个智能体 token 都是看板上的一个身份，默认是编排者，除非你把它设为执行者。以它的名义自报身份的子智能体会列在它下面，始终是执行者；列表较长时会先折叠，用眼睛按钮查看其余的。",
       "empty": "暂无智能体 token：“连接智能体”页会生成。",
       "agentAria": "智能体 {{name}}",
-      "orchestratorTip": "编排者还能修改项目的说明；每次修改都会留在你的“待你处理”里，直到你评审或还原。以自己名义报到的子智能体（<token>/<name>）仍是执行者。",
+      "orchestratorTip": "编排者还能修改项目的说明；每次修改都会留在你的“待你处理”里，直到你评审或还原。",
       "orchestrator": "编排者",
       "orchestratorAria": "{{name}}：编排者",
       "nowOrchestrator": "{{name}} 现在是编排者",
@@ -232,8 +231,7 @@
       "revokeText": "使用它的智能体，以及在其下工作的每个子智能体，都会从下一次请求起被拒绝。要用新 token 重新连接，请在“连接智能体”中再次复制它的命令。",
       "hide": "隐藏智能体",
       "show_other": "显示这{{count}}个智能体",
-      "workingUnder": "在 {{token}} 名下工作",
-      "seen": "最近活动：{{when}}"
+      "workingUnder": "在 {{token}} 名下工作"
     }
   },
   "devices": {
@@ -241,7 +239,7 @@
     "title": "设备",
     "add": "添加设备",
     "signOut": "退出登录",
-    "text": "用来登录看板的 passkey。passkey 只在创建它的地址上有效：本机（localhost），或你其他设备使用的看板 tailnet 名称。",
+    "text": "passkey 只在创建它的地址上有效：本机（localhost），或你其他设备使用的看板 tailnet 名称。",
     "link": "在新设备上打开此链接并创建 passkey。链接仅可使用一次，有效期至{{until}}。",
     "linkHere": "此链接只能在本机的另一个浏览器中打开。仅可使用一次，有效期至{{until}}。手机或其他电脑请先开启<goto>{{section}}</goto>。",
     "copyLinkAria": "复制{{where}}链接",

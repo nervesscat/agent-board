@@ -224,10 +224,9 @@
     "revokeTitle": "{{name}} için token geçersiz kılınsın mı?",
     "revokeText": "Onu kullanan ajanın sonraki isteği reddedilir. Yenisiyle bağlamak için satırlarından birini yeniden kopyalayın.",
     "identities": {
-      "text": "Kim kim: her ajan token'ı panoda bir kimliktir; worker yapmazsan orchestrator'dır. Onun altında kendini tanıtan alt ajanları da onunla birlikte listelenir, hep worker olarak; uzun liste kapalı başlar, kalanı için göz düğmesi vardır.",
       "empty": "Henüz ajan token'ı yok: Ajan bağla sayfası üretir.",
       "agentAria": "Ajan {{name}}",
-      "orchestratorTip": "Orchestrator projelerin talimatlarını da değiştirir; her değişiklik sen inceleyene ya da geri alana kadar Seni bekliyor listende durur. Kim olduğunu söyleyen alt ajanları (<token>/<name>) worker kalır.",
+      "orchestratorTip": "Orchestrator projelerin talimatlarını da değiştirir; her değişiklik sen inceleyene ya da geri alana kadar Seni bekliyor listende durur.",
       "orchestrator": "Orchestrator",
       "orchestratorAria": "{{name}}: orchestrator",
       "nowOrchestrator": "{{name}} artık orchestrator",
@@ -237,8 +236,7 @@
       "hide": "Ajanları gizle",
       "show_one": "{{count}} ajanı göster",
       "show_other": "{{count}} ajanı göster",
-      "workingUnder": "Çalıştığı token: {{token}}",
-      "seen": "görüldü {{when}}"
+      "workingUnder": "Çalıştığı token: {{token}}"
     }
   },
   "devices": {
@@ -246,7 +244,7 @@
     "title": "Cihazlar",
     "add": "Cihaz ekle",
     "signOut": "Oturumu kapat",
-    "text": "Panoda oturum açan passkey'ler. Passkey, oluşturulduğu adreste çalışır: bu makinede (localhost) ya da diğer cihazların için panonun tailnet adında.",
+    "text": "Passkey, oluşturulduğu adreste çalışır: bu makinede (localhost) ya da diğer cihazların için panonun tailnet adında.",
     "link": "Bu bağlantıyı yeni cihazda aç ve orada bir passkey oluştur. Bir kez çalışır, {{until}} tarihine kadar.",
     "linkHere": "Bu bağlantı yalnızca bu bilgisayarda, başka bir tarayıcıda açılır. Bir kez çalışır, {{until}} tarihine kadar. Telefon veya başka bir bilgisayar için önce <goto>{{section}}</goto> bölümünü ayarla.",
     "copyLinkAria": "Bağlantıyı kopyala: {{where}}",

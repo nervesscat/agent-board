@@ -4,7 +4,6 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { RoleBadge } from '#/components/Actor'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +19,7 @@ import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
 import { type ActorRow, type AgentTokenRow, del, errorMessage, get, patch } from '#/lib/api'
-import { ago } from '#/lib/format'
+import { ago, stamp } from '#/lib/format'
 
 /**
  * The Agents section of Settings: every agent token (an identity on the board) with its role, the
@@ -65,7 +64,6 @@ export function AgentIdentities() {
   return (
     <section aria-label={t('tokens.title')} className="space-y-2">
       <h2 className="text-sm font-medium">{t('tokens.title')}</h2>
-      <p className="text-sm text-muted-foreground">{t('tokens.identities.text')}</p>
       {tokens.error && <p className="text-xs text-destructive">{errorMessage(tokens.error)}</p>}
       {tokens.data?.length === 0 && (
         <p className="text-xs text-muted-foreground">{t('tokens.identities.empty')}</p>
@@ -84,10 +82,7 @@ export function AgentIdentities() {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <KeyRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   <div className="min-w-0 flex-1 basis-40">
-                    <div className="flex flex-wrap items-center gap-1.5 font-medium">
-                      <span className="wrap-anywhere">{tk.name}</span>
-                      <RoleBadge role={tk.role} />
-                    </div>
+                    <div className="font-medium wrap-anywhere">{tk.name}</div>
                     <div className="text-xs text-muted-foreground">
                       {tk.lastUsedAt
                         ? t('tokens.lastUsed', { when: ago(tk.lastUsedAt) })
@@ -191,12 +186,12 @@ function Workers({ token, subs }: { token: string; subs: ActorRow[] }) {
         {shown.map((a) => (
           <li key={a.name} className="flex flex-wrap items-center gap-x-1.5 text-xs">
             <Bot className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="font-medium wrap-anywhere">{a.name}</span>
-            <RoleBadge role={a.role} />
+            {/* Under its token's name already: the part that is its own. */}
+            <span className="font-medium wrap-anywhere">{a.name.slice(token.length + 1)}</span>
             {a.lastSeenAt && (
-              <span className="text-muted-foreground">
-                {t('tokens.identities.seen', { when: ago(a.lastSeenAt) })}
-              </span>
+              <Tip content={stamp(a.lastSeenAt)}>
+                <span className="text-muted-foreground">{ago(a.lastSeenAt)}</span>
+              </Tip>
             )}
           </li>
         ))}

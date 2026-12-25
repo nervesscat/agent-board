@@ -220,10 +220,9 @@
     "revokeTitle": "Cabut token {{name}}?",
     "revokeText": "Agen yang memakainya ditolak mulai permintaan berikutnya. Salin salah satu barisnya lagi untuk menghubungkannya dengan yang baru.",
     "identities": {
-      "text": "Siapa adalah siapa: setiap token agen adalah identitas di papan, orkestrator kecuali Anda menjadikannya pekerja. Subagennya yang menyebut dirinya di bawahnya dicantumkan bersamanya, selalu sebagai pekerja; daftar panjang dimulai terlipat, dengan tombol mata untuk sisanya.",
       "empty": "Belum ada token agen: Hubungkan agen membuatnya.",
       "agentAria": "Agen {{name}}",
-      "orchestratorTip": "Orkestrator juga mengubah instruksi proyek; setiap perubahan menunggu di Perlu Anda sampai Anda meninjau atau membatalkannya. Subagennya yang menyebut siapa dirinya (<token>/<name>) tetap pekerja.",
+      "orchestratorTip": "Orkestrator juga mengubah instruksi proyek; setiap perubahan menunggu di Perlu Anda sampai Anda meninjau atau membatalkannya.",
       "orchestrator": "Orkestrator",
       "orchestratorAria": "{{name}}: orkestrator",
       "nowOrchestrator": "{{name}} adalah orkestrator",
@@ -232,8 +231,7 @@
       "revokeText": "Agen yang memakainya, dan setiap subagen yang bekerja di bawahnya, ditolak mulai permintaan berikutnya. Salin salah satu barisnya di Hubungkan agen lagi untuk menghubungkannya dengan yang baru.",
       "hide": "Sembunyikan agen",
       "show_other": "Tampilkan {{count}} agen",
-      "workingUnder": "Bekerja di bawah {{token}}",
-      "seen": "terlihat {{when}}"
+      "workingUnder": "Bekerja di bawah {{token}}"
     }
   },
   "devices": {
@@ -241,7 +239,7 @@
     "title": "Perangkat",
     "add": "Tambah perangkat",
     "signOut": "Keluar",
-    "text": "Passkey yang dipakai masuk ke papan. Passkey berfungsi di alamat tempat ia dibuat: mesin ini (localhost), atau nama tailnet papan untuk perangkat Anda yang lain.",
+    "text": "Passkey berfungsi di alamat tempat ia dibuat: mesin ini (localhost), atau nama tailnet papan untuk perangkat Anda yang lain.",
     "link": "Buka tautan ini di perangkat baru dan buat passkey di sana. Hanya berlaku sekali, sampai {{until}}.",
     "linkHere": "Tautan ini hanya terbuka di komputer ini, di browser lain. Hanya berlaku sekali, sampai {{until}}. Untuk ponsel atau komputer lain, aktifkan dulu <goto>{{section}}</goto>.",
     "copyLinkAria": "Salin tautan {{where}}",
