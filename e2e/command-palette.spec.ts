@@ -62,9 +62,44 @@ test('Ctrl+K opens it too, except in a text editor, where K is the editor’s ow
   await editor.click()
   await page.keyboard.type('a word')
   await page.keyboard.press('Control+k')
-  await expect(editor).toBeFocused()
   await expect(box(page)).toBeHidden()
+  await expect(page.getByRole('textbox', { name: 'Link to' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(editor).toBeFocused()
   await expect(editor).toHaveText('a word')
+})
+
+test('Ctrl+F pressed again is the browser’s own search: it finds a word on a long page', async ({
+  page,
+  project,
+}) => {
+  // Whether each Ctrl+F was left to the browser, read once the page has had it.
+  await page.addInitScript(() => {
+    const left: boolean[] = []
+    Object.assign(window, { left })
+    document.addEventListener('DOMContentLoaded', () =>
+      window.addEventListener(
+        'keydown',
+        (e) => e.key === 'f' && e.ctrlKey && setTimeout(() => left.push(!e.defaultPrevented)),
+        true,
+      ),
+    )
+  })
+  await page.goto(`/projects/${project.id}/features`)
+  await expect(page.getByRole('heading', { name: 'Ongoing features' })).toBeVisible()
+  await page.keyboard.press('Control+f')
+  await expect(box(page)).toBeFocused()
+  await expect(page.getByRole('dialog', { name: 'Search the board' })).toContainText(
+    'Ctrl F again: find on this page',
+  )
+  await page.keyboard.press('Control+f')
+  await expect(box(page)).toBeHidden()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { left: boolean[] }).left))
+    .toEqual([false, true])
+  // And the next one is the board's again.
+  await page.keyboard.press('Control+f')
+  await expect(box(page)).toBeFocused()
 })
 
 test('on macOS the search is ⌘F or ⌘K, and says so', async ({ page, project }) => {
@@ -80,7 +115,9 @@ test('on macOS the search is ⌘F or ⌘K, and says so', async ({ page, project 
   await expect(box(page)).toBeHidden()
   await page.keyboard.press('Meta+k')
   await expect(box(page)).toBeFocused()
-  await expect(page.getByRole('dialog', { name: 'Search the board' })).toContainText('⌘ F anywhere')
+  await expect(page.getByRole('dialog', { name: 'Search the board' })).toContainText(
+    '⌘ F again: find on this page',
+  )
 })
 
 test('the palette finds a lane by its name and its number, and Enter opens the lane', async ({

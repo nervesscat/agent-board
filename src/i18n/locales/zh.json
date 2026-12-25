@@ -2162,7 +2162,8 @@
     "toMove": "移动",
     "toOpen": "打开",
     "toClose": "关闭",
-    "anywhere": "任意位置"
+    "anywhere": "任意位置",
+    "findHere": "再按一次：在此页中查找"
   },
   "signIn": {
     "finishTitle": "在主机上完成设置",

@@ -2162,7 +2162,8 @@
     "toMove": "untuk bergerak",
     "toOpen": "untuk membuka",
     "toClose": "untuk menutup",
-    "anywhere": "di mana saja"
+    "anywhere": "di mana saja",
+    "findHere": "lagi: cari di halaman ini"
   },
   "signIn": {
     "finishTitle": "Selesaikan penyiapan di host",

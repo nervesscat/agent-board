@@ -2162,7 +2162,8 @@
     "toMove": "이동",
     "toOpen": "열기",
     "toClose": "닫기",
-    "anywhere": "어디서나"
+    "anywhere": "어디서나",
+    "findHere": "한 번 더: 이 페이지에서 찾기"
   },
   "signIn": {
     "finishTitle": "호스트에서 설정 완료",

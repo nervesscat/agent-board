@@ -2219,7 +2219,8 @@
     "toMove": "pour naviguer",
     "toOpen": "pour ouvrir",
     "toClose": "pour fermer",
-    "anywhere": "partout"
+    "anywhere": "partout",
+    "findHere": "encore : chercher dans cette page"
   },
   "signIn": {
     "finishTitle": "Terminer la configuration sur l’hôte",

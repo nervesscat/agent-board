@@ -2330,6 +2330,7 @@
     "toOpen": "открыть",
     "toClose": "закрыть",
     "anywhere": "везде",
+    "findHere": "ещё раз: искать на этой странице",
     "notStarted_few": "{{count}} не запущены: {{details}}",
     "notStarted_many": "{{count}} не запущено: {{details}}",
     "notStopped_few": "{{count}} не остановлены: {{details}}",

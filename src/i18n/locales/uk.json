@@ -2330,6 +2330,7 @@
     "toOpen": "відкрити",
     "toClose": "закрити",
     "anywhere": "будь-де",
+    "findHere": "ще раз: шукати на цій сторінці",
     "notStarted_few": "не запущено {{count}}: {{details}}",
     "notStarted_many": "не запущено {{count}}: {{details}}",
     "notStopped_few": "не зупинено {{count}}: {{details}}",

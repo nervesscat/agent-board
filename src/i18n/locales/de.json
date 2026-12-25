@@ -2219,7 +2219,8 @@
     "toMove": "bewegen",
     "toOpen": "öffnen",
     "toClose": "schließen",
-    "anywhere": "überall"
+    "anywhere": "überall",
+    "findHere": "noch einmal: auf dieser Seite suchen"
   },
   "signIn": {
     "finishTitle": "Einrichtung auf dem Host abschließen",

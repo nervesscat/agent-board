@@ -1,6 +1,6 @@
 import { type Editor } from '@tiptap/core'
 import { Check, Link2, Unlink } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '#/components/ui/button'
@@ -9,6 +9,7 @@ import { Label } from '#/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { addressOf } from '#/lib/address'
+import { onMac } from '#/lib/machine'
 
 /**
  * The editor's Link button. It asks where the link goes in a small window under the button: the browser's own prompt
@@ -35,6 +36,19 @@ export function LinkButton({ editor, on, className }: { editor: Editor; on: bool
     }
     setOpen(next)
   }
+  // K with the key of the board's search (which leaves it to a text): a link, as in most editors.
+  const byKey = useRef(onOpenChange)
+  byKey.current = onOpenChange
+  useEffect(() => {
+    const text = editor.view.dom
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'k' || e.altKey || e.shiftKey || !(onMac() ? e.metaKey : e.ctrlKey)) return
+      e.preventDefault()
+      byKey.current(true)
+    }
+    text.addEventListener('keydown', onKey)
+    return () => text.removeEventListener('keydown', onKey)
+  }, [editor])
   const save = () => {
     const href = addressOf(typed)
     if (!href) return setWrong(true)

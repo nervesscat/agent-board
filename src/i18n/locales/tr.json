@@ -2219,7 +2219,8 @@
     "toMove": "gezinmek için",
     "toOpen": "açmak için",
     "toClose": "kapatmak için",
-    "anywhere": "her yerde"
+    "anywhere": "her yerde",
+    "findHere": "bir daha: bu sayfada ara"
   },
   "signIn": {
     "finishTitle": "Kurulumu ana makinede bitir",

@@ -2162,7 +2162,8 @@
     "toMove": "移動",
     "toOpen": "開く",
     "toClose": "閉じる",
-    "anywhere": "どこでも"
+    "anywhere": "どこでも",
+    "findHere": "もう一度: このページ内を検索"
   },
   "signIn": {
     "finishTitle": "ホストでセットアップを完了",

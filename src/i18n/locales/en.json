@@ -2219,7 +2219,8 @@
     "toMove": "to move",
     "toOpen": "to open",
     "toClose": "to close",
-    "anywhere": "anywhere"
+    "anywhere": "anywhere",
+    "findHere": "again: find on this page"
   },
   "signIn": {
     "finishTitle": "Finish setup on the host",

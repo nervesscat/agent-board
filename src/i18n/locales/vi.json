@@ -2162,7 +2162,8 @@
     "toMove": "để di chuyển",
     "toOpen": "để mở",
     "toClose": "để đóng",
-    "anywhere": "mọi nơi"
+    "anywhere": "mọi nơi",
+    "findHere": "lần nữa: tìm trong trang này"
   },
   "signIn": {
     "finishTitle": "Hoàn tất thiết lập trên máy chủ",

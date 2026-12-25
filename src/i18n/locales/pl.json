@@ -2330,6 +2330,7 @@
     "toOpen": "otwiera",
     "toClose": "zamyka",
     "anywhere": "wszędzie",
+    "findHere": "jeszcze raz: szukaj na tej stronie",
     "notStarted_few": "Nieuruchomione ({{count}}): {{details}}",
     "notStarted_many": "Nieuruchomione ({{count}}): {{details}}",
     "notStopped_few": "Niezatrzymane ({{count}}): {{details}}",
