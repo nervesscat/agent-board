@@ -59,7 +59,8 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
           <h2 className="font-medium">{tr('workTimeline.card.title')}</h2>
           {data && <WorkLine timeline={data.timeline} stage={stallStage(stages, t.status)} />}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        {/* A long model name is cut, whole behind its icon: it takes half the line at most. */}
+        <div className="flex max-w-1/2 shrink-0 items-center gap-1">
           {ran && <RanOn facts={ran} />}
           <RunReportsWindow projectId={t.projectId} reports={t.runReports} serverNow={data?.timeline.now} />
         </div>
