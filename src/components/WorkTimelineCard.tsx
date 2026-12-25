@@ -50,6 +50,8 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
   const stageName = (key: string) => stages.find((s) => s.key === key)?.name ?? key
   const events = data ? oldestFirst(data.events) : []
   const rows = data ? storyRows(events, data.timeline, now, stageName, tr) : []
+  // Only made so far: the story would be that one line, which is at the ticket's title.
+  const begun = events.some((e) => e.kind !== 'stage' || e.fromStage)
   const totals = data?.timeline.totals
   const ran = data ? latestFacts(data.timeline.spans) : null
   return (
@@ -78,7 +80,7 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
             timeline={data.timeline}
             reports={{ projectId: t.projectId, ticketId: t.id, known: t.runReports }}
           />
-          {events.length > 0 && (
+          {begun && (
             <div className="space-y-3">
               {/* Its words start where the card's text does: the button's own padding stands outside. */}
               <Button

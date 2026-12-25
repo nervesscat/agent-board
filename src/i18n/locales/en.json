@@ -3180,7 +3180,6 @@
     "moves": "Moves between stages",
     "sendBacks": "Send-backs: {{count}}",
     "merged": "Merged {{at}}",
-    "empty": "No stage moves recorded.",
     "moved": "{{from}} → {{to}}",
     "created": "Created in {{to}}",
     "how": {

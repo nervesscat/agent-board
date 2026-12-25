@@ -65,15 +65,31 @@ test('the ticket page lists the moves with who and how, the send-back with its r
   await expect(card.getByTestId('merged-at')).toContainText(/^Merged .*2026/)
 })
 
-test('a ticket with no recorded moves shows an empty history', async ({ page, project, human }) => {
+test('a ticket that has not moved yet has no Stage history, and gets it with its first move', async ({
+  page,
+  project,
+  human,
+}) => {
   const t = await ok<TicketFull>(
     human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'No history' } }),
   )
-  inDatabase((db) => db.prepare('delete from ticket_events where ticket_id = ?').run(t.id))
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.getByRole('region', { name: 'Stage history' })
+  await expect(page.getByRole('region', { name: 'Timeline' })).toContainText('No work recorded yet.')
+  await expect(card).toHaveCount(0)
+
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'in_progress' } }))
   await card.getByRole('button', { name: 'Show more' }).click()
-  await expect(card.getByText('No stage moves recorded.')).toBeVisible()
+  await expect(card.getByRole('listitem')).toHaveText([/Created in To do/, /To do → In progress/])
   // Never sent back: no count of zero.
   await expect(card.getByTestId('send-back-count')).toHaveCount(0)
+
+  // Merged, its moves from before they were recorded: the time alone, with nothing to unfold.
+  inDatabase((db) => {
+    db.prepare('delete from ticket_events where ticket_id = ?').run(t.id)
+    db.prepare('update tickets set merged_at = ? where id = ?').run('2026-10-02T08:30:00.000Z', t.id)
+  })
+  await page.reload()
+  await expect(card.getByTestId('merged-at')).toContainText(/^Merged .*2026/)
+  await expect(card.getByRole('button', { name: 'Show more' })).toHaveCount(0)
 })

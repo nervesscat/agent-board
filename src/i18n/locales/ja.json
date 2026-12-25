@@ -3102,7 +3102,6 @@
     "moves": "ステージ間の移動",
     "sendBacks": "差し戻し: {{count}}",
     "merged": "マージ {{at}}",
-    "empty": "記録されたステージ移動はありません。",
     "moved": "{{from}} → {{to}}",
     "created": "{{to}} で作成",
     "how": {

@@ -3102,7 +3102,6 @@
     "moves": "단계 간 이동",
     "sendBacks": "되돌림: {{count}}",
     "merged": "병합됨 {{at}}",
-    "empty": "기록된 단계 이동이 없습니다.",
     "moved": "{{from}} → {{to}}",
     "created": "{{to}}에서 생성됨",
     "how": {

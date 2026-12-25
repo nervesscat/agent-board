@@ -3102,7 +3102,6 @@
     "moves": "Chuyển giữa các giai đoạn",
     "sendBacks": "Lần trả lại: {{count}}",
     "merged": "Đã hợp nhất {{at}}",
-    "empty": "Chưa ghi nhận lần chuyển giai đoạn nào.",
     "moved": "{{from}} → {{to}}",
     "created": "Tạo trong {{to}}",
     "how": {

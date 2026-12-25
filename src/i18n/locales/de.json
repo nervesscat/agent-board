@@ -3180,7 +3180,6 @@
     "moves": "Wechsel zwischen Phasen",
     "sendBacks": "Zurückgeschickt: {{count}}",
     "merged": "Gemergt {{at}}",
-    "empty": "Keine Phasenwechsel erfasst.",
     "moved": "{{from}} → {{to}}",
     "created": "Erstellt in {{to}}",
     "how": {

@@ -3102,7 +3102,6 @@
     "moves": "阶段之间的移动",
     "sendBacks": "退回次数：{{count}}",
     "merged": "已合并 {{at}}",
-    "empty": "没有记录的阶段移动。",
     "moved": "{{from}} → {{to}}",
     "created": "创建于 {{to}}",
     "how": {

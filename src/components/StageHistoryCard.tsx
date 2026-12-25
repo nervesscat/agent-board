@@ -26,9 +26,9 @@ function whoMoved(e: TicketFull['stageHistory'][number], tr: TFunction): string 
 /**
  * The ticket's stage history: each move between stages, oldest first, with who made it and how (the
  * human's move, the verdict, an agent, the board), the human's send-backs from review marked with their
- * reason (the human picks it here), and when its PR was merged. A ticket with nothing recorded says
- * that it has none. The header line (title, merged time, send-backs if any) always shows; the moves sit under
- * "Show more", folded, so a status change does not change the card's height.
+ * reason (the human picks it here), and when its PR was merged. There is no card before the first move: when and by
+ * whom the ticket was made is at its title. The moves sit under "Show more", folded, so a status change does not
+ * change the card's height.
  */
 export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () => void }) {
   const { t: tr } = useTranslation()
@@ -50,6 +50,7 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
   const unmatched = t.sendBacks.filter(
     (b) => b.eventId === null || !t.stageHistory.some((e) => e.id === b.eventId),
   )
+  if (!t.mergedAt && !t.sendBacks.length && !t.stageHistory.some((e) => e.from)) return null
   const reasonPicker = (b: TicketFull['sendBacks'][number]) => (
     <Select
       value={b.reason ?? NONE}
@@ -88,65 +89,66 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
             {tr('stageHistory.sendBacks', { count: t.sendBackCount })}
           </span>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ml-auto shrink-0"
-          aria-expanded={more}
-          aria-controls="stage-history-moves"
-          onClick={() => setMore((v) => !v)}
-        >
-          {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
-          <ChevronDown className={`size-3.5 transition-transform ${more ? 'rotate-180' : ''}`} aria-hidden />
-        </Button>
+        {t.stageHistory.length + unmatched.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto shrink-0"
+            aria-expanded={more}
+            aria-controls="stage-history-moves"
+            onClick={() => setMore((v) => !v)}
+          >
+            {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
+            <ChevronDown
+              className={`size-3.5 transition-transform ${more ? 'rotate-180' : ''}`}
+              aria-hidden
+            />
+          </Button>
+        )}
       </div>
       {more && (
         <div id="stage-history-moves" className="mt-3">
-          {t.stageHistory.length === 0 && unmatched.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{tr('stageHistory.empty')}</p>
-          ) : (
-            // Each row's time sits in a span of its own: the Activity feed's rows are the page's lists whose
-            // items start with a <time>, and these are not rows of it.
-            <ol className="space-y-1.5 text-xs" aria-label={tr('stageHistory.moves')}>
-              {t.stageHistory.map((e) => {
-                const back = sendBackOf.get(e.id)
-                return (
-                  <li key={e.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
-                      <time dateTime={e.at}>{stamp(e.at)}</time>
-                    </span>
-                    <span className="min-w-0 break-words">
-                      {e.from
-                        ? tr('stageHistory.moved', { from: stageName(e.from), to: stageName(e.to) })
-                        : tr('stageHistory.created', { to: stageName(e.to) })}
-                    </span>
-                    <span className="text-muted-foreground">{whoMoved(e, tr)}</span>
-                    {back && (
-                      <>
-                        <Badge variant="outline">{tr('stageHistory.sentBack')}</Badge>
-                        {reasonPicker(back)}
-                        <SendBackDetails b={back} />
-                      </>
-                    )}
-                  </li>
-                )
-              })}
-              {unmatched.map((b) => (
-                <li key={`b${b.id}`} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {/* Each row's time sits in a span of its own: the Activity feed's rows are the page's lists whose
+              items start with a <time>, and these are not rows of it. */}
+          <ol className="space-y-1.5 text-xs" aria-label={tr('stageHistory.moves')}>
+            {t.stageHistory.map((e) => {
+              const back = sendBackOf.get(e.id)
+              return (
+                <li key={e.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
-                    <time dateTime={b.at}>{stamp(b.at)}</time>
+                    <time dateTime={e.at}>{stamp(e.at)}</time>
                   </span>
                   <span className="min-w-0 break-words">
-                    {tr('stageHistory.moved', { from: stageName(b.from), to: stageName(b.to) })}
+                    {e.from
+                      ? tr('stageHistory.moved', { from: stageName(e.from), to: stageName(e.to) })
+                      : tr('stageHistory.created', { to: stageName(e.to) })}
                   </span>
-                  <span className="text-muted-foreground">{tr('stageHistory.how.drag', { by: b.by })}</span>
-                  <Badge variant="outline">{tr('stageHistory.sentBack')}</Badge>
-                  {reasonPicker(b)}
-                  <SendBackDetails b={b} />
+                  <span className="text-muted-foreground">{whoMoved(e, tr)}</span>
+                  {back && (
+                    <>
+                      <Badge variant="outline">{tr('stageHistory.sentBack')}</Badge>
+                      {reasonPicker(back)}
+                      <SendBackDetails b={back} />
+                    </>
+                  )}
                 </li>
-              ))}
-            </ol>
-          )}
+              )
+            })}
+            {unmatched.map((b) => (
+              <li key={`b${b.id}`} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
+                  <time dateTime={b.at}>{stamp(b.at)}</time>
+                </span>
+                <span className="min-w-0 break-words">
+                  {tr('stageHistory.moved', { from: stageName(b.from), to: stageName(b.to) })}
+                </span>
+                <span className="text-muted-foreground">{tr('stageHistory.how.drag', { by: b.by })}</span>
+                <Badge variant="outline">{tr('stageHistory.sentBack')}</Badge>
+                {reasonPicker(b)}
+                <SendBackDetails b={b} />
+              </li>
+            ))}
+          </ol>
         </div>
       )}
     </section>

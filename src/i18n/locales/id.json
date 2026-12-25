@@ -3102,7 +3102,6 @@
     "moves": "Perpindahan antar tahap",
     "sendBacks": "Dikembalikan: {{count}}",
     "merged": "Digabung {{at}}",
-    "empty": "Belum ada perpindahan tahap yang tercatat.",
     "moved": "{{from}} → {{to}}",
     "created": "Dibuat di {{to}}",
     "how": {

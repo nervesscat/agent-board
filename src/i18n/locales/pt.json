@@ -3180,7 +3180,6 @@
     "moves": "Movimentos entre etapas",
     "sendBacks": "Devoluções: {{count}}",
     "merged": "Mesclado {{at}}",
-    "empty": "Nenhum movimento de etapa registrado.",
     "moved": "{{from}} → {{to}}",
     "created": "Criado em {{to}}",
     "how": {

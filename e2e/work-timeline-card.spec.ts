@@ -105,9 +105,13 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
   const empty = page.getByRole('region', { name: 'Timeline' })
   await expect(empty).toContainText('No work recorded yet.')
   await expect(empty).not.toContainText('Nobody heard from yet')
-  // Its creation is an event: the story has that one line, behind Show more.
+  // Its creation is at its title: there is no story to unfold, until something happens.
+  await expect(empty.getByRole('button', { name: 'Show more' })).toHaveCount(0)
+  await ok(human.patch(`/api/tickets/${fresh.id}`, { data: { status: 'in_progress' } }))
   await empty.getByRole('button', { name: 'Show more' }).click()
-  await expect(empty.getByRole('list', { name: 'Timeline story' })).toContainText('created in To do')
+  const story = empty.getByRole('list', { name: 'Timeline story' })
+  await expect(story).toContainText('created in To do')
+  await expect(story).toContainText('moved to In progress')
   // Nobody worked and nobody waited: no totals of zero.
   await expect(empty.getByTestId('work-summary')).toHaveCount(0)
   // The ticket page draws the same one line: a day-long quiet and a review stage's turn.

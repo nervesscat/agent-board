@@ -3181,7 +3181,6 @@
     "moves": "Passages entre étapes",
     "sendBacks": "Renvois : {{count}}",
     "merged": "Fusionné {{at}}",
-    "empty": "Aucun passage d'étape enregistré.",
     "moved": "{{from}} → {{to}}",
     "created": "Créé dans {{to}}",
     "how": {

@@ -3180,7 +3180,6 @@
     "moves": "Aşamalar arası geçişler",
     "sendBacks": "Geri göndermeler: {{count}}",
     "merged": "Birleştirildi {{at}}",
-    "empty": "Kayıtlı aşama geçişi yok.",
     "moved": "{{from}} → {{to}}",
     "created": "{{to}} içinde oluşturuldu",
     "how": {

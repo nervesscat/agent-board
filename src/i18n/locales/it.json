@@ -3180,7 +3180,6 @@
     "moves": "Passaggi tra fasi",
     "sendBacks": "Rimandi: {{count}}",
     "merged": "Unito {{at}}",
-    "empty": "Nessun passaggio di fase registrato.",
     "moved": "{{from}} → {{to}}",
     "created": "Creato in {{to}}",
     "how": {
