@@ -65,7 +65,7 @@ const timeline = (more: Partial<WorkTimelineLike> = {}): WorkTimelineLike => ({
   ...more,
 })
 
-const html = (more: Partial<WorkTimelineLike>, props: { detail?: boolean; tooltip?: boolean } = {}) =>
+const html = (more: Partial<WorkTimelineLike>, props: { tooltip?: boolean } = {}) =>
   renderToStaticMarkup(createElement(WorkLine, { timeline: timeline(more), now: NOW, ...props }))
 const said = (markup: string) => markup.match(/data-said="([^"]*)"/)?.[1] ?? ''
 const occurrences = (markup: string, needle: string) => markup.split(needle).length - 1
@@ -100,13 +100,6 @@ describe('WorkLine’s tooltip', () => {
       DETAIL,
     ])
     expect(occurrences(out, DETAIL)).toBe(1)
-  })
-
-  it('adds nothing twice where the surface prints the detail under the line', () => {
-    const out = html({ liveness: liveness() }, { detail: true })
-    // Once in the tooltip and once under the line, never a third time in either.
-    expect(occurrences(out, DETAIL)).toBe(2)
-    expect(said(out)).toBe(`Working now · last word 12m\n${DETAIL}`)
   })
 })
 

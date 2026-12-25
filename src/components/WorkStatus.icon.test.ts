@@ -87,25 +87,34 @@ describe('the state-to-icon mapping', () => {
   })
 })
 
+/** The states that need a person: they say their name beside the icon. */
+const SAID = ['waiting', 'your-turn', 'lost', 'no-word']
+
 describe('WorkLine as an icon', () => {
   it.each(WORK_LINE_STATES)(
-    'draws one icon for %s, named by its line, and no sentence of the line as text',
+    'draws one icon for %s, named by its line, with its name in words when it needs a person and no sentence',
     (s) => {
       const out = render(FIXTURES[s])
       const line = workLine(FIXTURES[s], NOW)!
       expect(out).toContain(`data-state="${s}"`)
       expect(out.match(/<svg/g)?.length).toBeGreaterThanOrEqual(1)
       expect(out).toContain(`aria-label="${line.text}"`)
-      // The words of the line are its accessible name only; the text nodes hold at most its duration.
-      const textNodes = out.replace(/<[^>]+>/g, '').replace(/aria-label="[^"]*"/g, '')
-      expect(textNodes).not.toContain(WORK_STATE_NAME[s])
+      // The line itself is its accessible name; the text nodes hold at most the state's name and its duration.
+      const text = out.replace(/<[^>]+>/g, '').trim()
+      if (SAID.includes(s)) expect(text.startsWith(WORK_STATE_NAME[s])).toBe(true)
+      else expect(text).not.toContain(WORK_STATE_NAME[s])
+      expect(text).toBe([SAID.includes(s) && WORK_STATE_NAME[s], line.measure].filter(Boolean).join(' '))
     },
   )
 
-  it('keeps the state’s duration beside the icon where the surface has room', () => {
-    const out = renderToStaticMarkup(
-      createElement(WorkLine, { timeline: FIXTURES.lost, now: NOW, variant: 'inline' }),
-    )
-    expect(out.replace(/<[^>]+>/g, '')).toBe('46m')
+  it('keeps the state’s duration beside the icon where the surface has room, and not on a card', () => {
+    const text = (state: 'lost' | 'quiet', variant: 'inline' | 'badge') =>
+      renderToStaticMarkup(createElement(WorkLine, { timeline: FIXTURES[state], now: NOW, variant }))
+        .replace(/<[^>]+>/g, '')
+        .trim()
+    expect(text('lost', 'inline')).toBe('Lost contact 46m')
+    expect(text('quiet', 'inline')).toBe('1d')
+    expect(text('lost', 'badge')).toBe('Lost contact')
+    expect(text('quiet', 'badge')).toBe('')
   })
 })
