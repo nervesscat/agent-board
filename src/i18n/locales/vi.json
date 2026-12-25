@@ -2904,7 +2904,13 @@
     },
     "custom": "Tùy chỉnh",
     "noReview": "không review",
-    "customOf": "Sao chép từ {{preset}}."
+    "customOf": "Sao chép từ {{preset}}.",
+    "noCode": {
+      "light": "Không có brief, ít vòng cùng bạn hơn. Nhanh nhất.",
+      "standard": "Viết brief trước, rồi các vòng cùng bạn.",
+      "thorough": "Chuẩn, thêm một lượt đối chiếu với lời của bạn sau mỗi vòng.",
+      "maximum": "Kỹ lưỡng, thêm công sức cho công việc và nhiều vòng nhất. Chậm nhất."
+    }
   },
   "workflowReview": {
     "legend": "Vòng review theo độ phức tạp",

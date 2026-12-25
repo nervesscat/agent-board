@@ -2904,7 +2904,13 @@
     },
     "custom": "カスタム",
     "noReview": "レビューなし",
-    "customOf": "{{preset}}から複製。"
+    "customOf": "{{preset}}から複製。",
+    "noCode": {
+      "light": "ブリーフはなく、あなたとのラウンドも少なめ。いちばん速い構成です。",
+      "standard": "まずブリーフを書き、あなたとラウンドを重ねます。",
+      "thorough": "Standardに、各ラウンドの後であなたの言葉と照らし合わせる確認を加えます。",
+      "maximum": "Thoroughに、より手厚い作業と最多のラウンドを加えます。いちばん時間がかかります。"
+    }
   },
   "workflowReview": {
     "legend": "複雑度ごとのレビューラウンド",

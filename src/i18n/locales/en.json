@@ -2980,7 +2980,13 @@
     },
     "custom": "Custom",
     "customOf": "Copied from {{preset}}.",
-    "noReview": "no review"
+    "noReview": "no review",
+    "noCode": {
+      "light": "No brief, and fewer rounds with you. The quickest.",
+      "standard": "A brief first, then rounds with you.",
+      "thorough": "Standard, plus a check against your words after every round.",
+      "maximum": "Thorough, with more effort on the work and the most rounds. The slowest."
+    }
   },
   "workflowReview": {
     "legend": "Review rounds per complexity",

@@ -2980,7 +2980,13 @@
     },
     "custom": "Özel",
     "noReview": "inceleme yok",
-    "customOf": "{{preset}} iş akışından kopyalandı."
+    "customOf": "{{preset}} iş akışından kopyalandı.",
+    "noCode": {
+      "light": "Brief yok, seninle daha az tur. En hızlısı.",
+      "standard": "Önce bir brief, sonra seninle turlar.",
+      "thorough": "Standart; ayrıca her turdan sonra senin sözlerinle karşılaştırma.",
+      "maximum": "Kapsamlı; ayrıca işe daha çok emek ve en çok tur. En yavaşı."
+    }
   },
   "workflowReview": {
     "legend": "Karmaşıklığa göre inceleme turları",

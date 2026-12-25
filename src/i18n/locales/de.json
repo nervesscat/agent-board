@@ -2980,7 +2980,13 @@
     },
     "custom": "Eigener",
     "noReview": "kein Review",
-    "customOf": "Kopiert von {{preset}}."
+    "customOf": "Kopiert von {{preset}}.",
+    "noCode": {
+      "light": "Kein Briefing und weniger Runden mit dir. Der schnellste.",
+      "standard": "Zuerst ein Briefing, dann Runden mit dir.",
+      "thorough": "Standard, dazu nach jeder Runde ein Abgleich mit deinen Worten.",
+      "maximum": "Gründlich, mit mehr Aufwand für die Arbeit und den meisten Runden. Der langsamste."
+    }
   },
   "workflowReview": {
     "legend": "Review-Runden je Komplexität",

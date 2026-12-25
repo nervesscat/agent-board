@@ -2980,7 +2980,13 @@
     },
     "custom": "Personalizado",
     "noReview": "sem revisão",
-    "customOf": "Copiado de {{preset}}."
+    "customOf": "Copiado de {{preset}}.",
+    "noCode": {
+      "light": "Sem brief e com menos rodadas com você. O mais rápido.",
+      "standard": "Primeiro um brief, depois rodadas com você.",
+      "thorough": "Padrão, mais uma conferência com as suas palavras depois de cada rodada.",
+      "maximum": "Rigoroso, com mais esforço no trabalho e o maior número de rodadas. O mais lento."
+    }
   },
   "workflowReview": {
     "legend": "Rodadas de revisão por complexidade",

@@ -15,13 +15,15 @@ import { cn } from '#/lib/utils'
 type Preset = WorkflowOverview['presets'][number]
 
 /**
- * A preset's line on its card: a custom one says which preset it was copied from, a built-in software one
- * has its own wording in the locale, and any other description is markdown shown compactly.
+ * A preset's line on its card: a custom one says which preset it was copied from, a built-in one how it differs from
+ * the others, in the locale (its steps are in the graph), and any other description is markdown shown compactly.
  */
 export function presetLine(p: Pick<Preset, 'id' | 'kind' | 'description' | 'custom'>, t: TFunction): string {
   if (p.custom) return t('workflowPresets.customOf', { preset: t(`workflowPresets.${p.custom.base}.label`) })
-  if (isWorkflowPreset(p.id) && p.kind === 'software') return t(`workflowPresets.${p.id}.description`)
-  return p.description
+  if (!isWorkflowPreset(p.id)) return p.description
+  return p.kind === 'software' || p.id === 'content'
+    ? t(`workflowPresets.${p.id}.description`)
+    : t(`workflowPresets.noCode.${p.id}`)
 }
 
 /**

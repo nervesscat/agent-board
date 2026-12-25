@@ -2981,7 +2981,13 @@
     },
     "custom": "Personnalisé",
     "noReview": "sans revue",
-    "customOf": "Copié de {{preset}}."
+    "customOf": "Copié de {{preset}}.",
+    "noCode": {
+      "light": "Sans brief, avec moins de tours avec vous. Le plus rapide.",
+      "standard": "D’abord un brief, puis des tours avec vous.",
+      "thorough": "Standard, plus une comparaison avec vos mots après chaque tour.",
+      "maximum": "Approfondi, avec plus d’effort sur le travail et le plus grand nombre de tours. Le plus lent."
+    }
   },
   "workflowReview": {
     "legend": "Tours de revue par complexité",

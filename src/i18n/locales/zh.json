@@ -2904,7 +2904,13 @@
     },
     "custom": "自定义",
     "noReview": "无评审",
-    "customOf": "复制自{{preset}}。"
+    "customOf": "复制自{{preset}}。",
+    "noCode": {
+      "light": "没有简报，和你一起修改的轮次也更少。最快。",
+      "standard": "先写简报，再和你一轮轮修改。",
+      "thorough": "在标准之上，每轮之后再对照你的原话检查一遍。",
+      "maximum": "在严格之上，投入更多精力，轮次也最多。最慢。"
+    }
   },
   "workflowReview": {
     "legend": "各复杂度的评审轮数",

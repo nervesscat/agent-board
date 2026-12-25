@@ -2904,7 +2904,13 @@
     },
     "custom": "Kustom",
     "noReview": "tanpa tinjauan",
-    "customOf": "Disalin dari {{preset}}."
+    "customOf": "Disalin dari {{preset}}.",
+    "noCode": {
+      "light": "Tanpa brief, lebih sedikit putaran bersama Anda. Paling cepat.",
+      "standard": "Brief dulu, lalu putaran bersama Anda.",
+      "thorough": "Standard, ditambah pencocokan dengan kata-kata Anda setelah setiap putaran.",
+      "maximum": "Teliti, dengan upaya lebih besar dan putaran terbanyak. Paling lambat."
+    }
   },
   "workflowReview": {
     "legend": "Putaran tinjauan per kompleksitas",

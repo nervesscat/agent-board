@@ -3132,7 +3132,13 @@
     "stats_few": "{{count}} kroki · rundy recenzji {{rounds}}",
     "stats_many": "{{count}} kroków · rundy recenzji {{rounds}}",
     "noReview": "bez recenzji",
-    "customOf": "Skopiowany z: {{preset}}."
+    "customOf": "Skopiowany z: {{preset}}.",
+    "noCode": {
+      "light": "Bez briefu i z mniejszą liczbą rund z tobą. Najszybszy.",
+      "standard": "Najpierw brief, potem rundy z tobą.",
+      "thorough": "Standardowy oraz porównanie z twoimi słowami po każdej rundzie.",
+      "maximum": "Dokładny, z większym nakładem pracy i największą liczbą rund. Najwolniejszy."
+    }
   },
   "workflowReview": {
     "legend": "Rundy recenzji według złożoności",
