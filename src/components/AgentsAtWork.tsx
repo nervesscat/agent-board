@@ -100,10 +100,9 @@ function PetLink({ projectId, pet, index }: { projectId: number; pet: Pet; index
           <span className="block break-words text-muted-foreground">
             {pet.agent && `${pet.agent} · `}
             <Markdown inline links="text">
-              {pet.phase}
+              {pet.doing}
             </Markdown>
           </span>
-          <span className="block truncate text-muted-foreground">{pet.since}</span>
         </span>
       </Link>
     </Tip>

@@ -1,7 +1,7 @@
 import { shared } from '#/i18n'
 import type { LiveWorkPayload } from '#/lib/api'
 import { escapeMarkdown } from '#/lib/markdownPlain'
-import { gerund } from '#/lib/workStatus'
+import { gerund, workDuration } from '#/lib/workStatus'
 
 /**
  * The Overview's Agents at work card, as data: one character per agent on a ticket, from the live
@@ -26,6 +26,8 @@ export interface Pet {
   state: PetState
   /** What it is doing: "Building", "Reviewing round 2", "Waiting: human", "Building, quiet". */
   phase: string
+  /** What the card says beside the name: the phase, or how long a sleeping one has been quiet ("Quiet 2h"). */
+  doing: string
   /** When it was last heard. */
   at: string
   /** "last heard 3 min ago". */
@@ -100,6 +102,10 @@ export function petsOf(
         size: 'normal',
         state,
         phase,
+        doing:
+          state === 'asleep'
+            ? shared.t('workStatus.line.quiet', { duration: workDuration(now - Date.parse(e.lastHeardAt)) })
+            : phase,
         at: e.lastHeardAt,
         since,
         label: shared.t(agent ? 'agentsAtWork.labelAgent' : 'agentsAtWork.label', {

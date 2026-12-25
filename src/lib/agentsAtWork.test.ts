@@ -121,6 +121,9 @@ describe('petsOf', () => {
     expect(r.pets.find((p) => p.ticketId === 4)!.phase).toBe('Blocked')
     expect(r.pets.find((p) => p.ticketId === 5)!.phase).toBe('Building, quiet')
     expect(r.pets.find((p) => p.ticketId === 8)!.phase).toBe('Building, quiet')
+    // The card says what one at work does, and of a sleeping one for how long.
+    expect(r.pets.find((p) => p.ticketId === 2)!.doing).toBe('Waiting: which one?')
+    expect(r.pets.find((p) => p.ticketId === 5)!.doing).toBe('Quiet 3m')
     expect(r.pets.some((p) => p.ticketId === 7)).toBe(false)
     expect(r.live).toBe(7)
   })
