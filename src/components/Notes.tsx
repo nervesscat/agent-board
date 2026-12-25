@@ -44,7 +44,14 @@ const NEW = 'new'
 /** A note's position below zero is the pin: it sits above the unpinned notes. */
 const pinned = (note: ProjectNote) => note.position < 0
 
-export function Notes({ p }: { p: ProjectSummary }) {
+export function Notes({
+  p,
+  onlyFilled = false,
+}: {
+  p: ProjectSummary
+  /** Among other projects: nothing is drawn while there is no note. */
+  onlyFilled?: boolean
+}) {
   const { t } = useTranslation()
   const projectId = p.project.id
   const key = notesKey(projectId)
@@ -106,6 +113,7 @@ export function Notes({ p }: { p: ProjectSummary }) {
   const notes = (data ?? []).filter((note) => !removed.some(({ id }) => id === note.id))
 
   const adding = writing[NEW] !== undefined
+  if (onlyFilled && !notes.length && !adding && !error) return null
   const shown = notes.filter((note, i) => i < SHOWN || writing[note.id])
   // One form per note: the dialog's while it is open, else the card's.
   const row = (note: ProjectNote, inDialog: boolean) => (

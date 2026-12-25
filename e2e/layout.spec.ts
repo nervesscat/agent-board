@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 
 import type { Project, TicketFull } from '#/lib/api'
-import { expect, ok, seededProject, test } from './fixtures'
+import { startedAt, yesterdayNoon } from './db'
+import { expect, ok, seedProject, test } from './fixtures'
 
 const MENU = [
   'Overview',
@@ -269,6 +270,7 @@ test('an edit made while a Save or a Reset is on its way stays, unsaved, and a s
 test('dragging reorders the Overview and moves a ticket section to the other column; both persist', async ({
   page,
   project,
+  human,
   api,
 }) => {
   const ticket = await api.ticket({ title: 'Arranged' })
@@ -318,17 +320,30 @@ test('dragging reorders the Overview and moves a ticket section to the other col
     starting(['Carrying over', 'Needs you', 'Agents at work', 'In progress', 'Lost contact', 'Notes']),
   )
 
-  // Home: this project's block follows its layout, another's keeps every card. Home shows the project this
-  // page is in, so every project's block needs All projects picked first.
+  // Home: this project's block follows its layout, another's has the order it came with. Home shows the project this
+  // page is in, so every project's block needs All projects picked first; a card stands there when it has something in
+  // it, so both get a ticket in review since yesterday, one in progress and one done today.
+  const other = await seedProject(human, `Another layout ${project.id}`)
+  for (const { id } of [project, other]) {
+    const ticket = (title: string, status: string) =>
+      ok<{ id: number }>(human.post(`/api/projects/${id}/tickets`, { data: { title, status } }))
+    startedAt((await ticket('Ready for a look', 'review')).id, yesterdayNoon())
+    await ticket('Being worked', 'in_progress')
+    await ok(
+      human.patch(`/api/tickets/${(await ticket('Shipped', 'todo')).id}`, { data: { status: 'done' } }),
+    )
+  }
   await page.goto('/')
   await page.getByRole('button', { name: 'Project', exact: true }).click()
   await page.getByRole('button', { name: 'All projects' }).click()
   const block = (name: string) =>
     page.getByRole('heading', { level: 2, name, exact: true }).locator('xpath=ancestor::section[1]')
   await expect(cardTitles(block(project.name))).toHaveText(
-    starting(['Carrying over', 'Needs you', 'Agents at work', 'In progress', 'Lost contact', 'Notes']),
+    starting(['Carrying over', 'Needs you', 'In progress']),
   )
-  await expect(cardTitles(block(seededProject().name))).toHaveText(starting(CARDS))
+  await expect(cardTitles(block(other.name))).toHaveText(
+    starting(['Needs you', 'In progress', 'Done today', 'Carrying over']),
+  )
 
   // The ticket page: Details first in the main column, Workspaces nowhere.
   await page.goto(`/projects/${project.id}/features/${ticket.id}`)

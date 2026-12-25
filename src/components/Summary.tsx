@@ -18,7 +18,7 @@ import {
   Scale,
   Workflow,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor, ClaimedActor } from '#/components/Actor'
@@ -52,6 +52,12 @@ import { onServerClock, workDuration, workStateName } from '#/lib/workStatus'
 import type { Stalled } from '#/lib/workTimeline'
 
 /**
+ * Home with every project: a card stands only where it has something in it, and is as tall as that takes. A project's own
+ * Overview keeps every card, in its place.
+ */
+const EveryProject = createContext(false)
+
+/**
  * Where things stand, for one project (its Overview) or every project (Home, one block each): what
  * waits on the human, what is in progress, what got done today, what is next, and what carries over
  * from before today. Refreshed every 30 seconds while the page is visible.
@@ -75,21 +81,23 @@ export function Summary({ projectId }: { projectId?: number }) {
   const projects = data.projects.map((p) => undismissed(p, dismissed))
   if (projectId) return <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
   return (
-    <div className="space-y-10">
-      <PhoneGettingStarted />
-      {projects.map((p) => (
-        <section key={p.project.id} className="space-y-3">
-          <h2 className="text-lg font-semibold tracking-tight">
-            <Tip content={tr('overview.projectOverview', { name: p.project.name })}>
-              <Link to="/projects/$id" params={{ id: String(p.project.id) }} className="hover:underline">
-                {p.project.name}
-              </Link>
-            </Tip>
-          </h2>
-          <ProjectBlock p={p} now={now} dismiss={dismiss} />
-        </section>
-      ))}
-    </div>
+    <EveryProject value={true}>
+      <div className="space-y-10">
+        <PhoneGettingStarted />
+        {projects.map((p) => (
+          <section key={p.project.id} className="space-y-3">
+            <h2 className="text-lg font-semibold tracking-tight">
+              <Tip content={tr('overview.projectOverview', { name: p.project.name })}>
+                <Link to="/projects/$id" params={{ id: String(p.project.id) }} className="hover:underline">
+                  {p.project.name}
+                </Link>
+              </Tip>
+            </h2>
+            <ProjectBlock p={p} now={now} dismiss={dismiss} />
+          </section>
+        ))}
+      </div>
+    </EveryProject>
   )
 }
 
@@ -127,10 +135,29 @@ const CARDS: Record<AreaId<'overview'>, (props: CardProps) => ReactNode> = {
   'overview.doneToday': DoneToday,
   'overview.lostContact': LostContact,
   'overview.carryingOver': CarryingOver,
-  'overview.notes': Notes,
+  'overview.notes': ProjectNotes,
 }
 
+/** Whether a card has nothing to say of a project. The agents' and the notes' read their own, and answer it themselves. */
+const NOTHING_IN: Partial<Record<AreaId<'overview'>, (p: ProjectSummary) => boolean>> = {
+  'overview.needsYou': (p) => !p.needsYou.total,
+  'overview.inProgress': (p) => !p.inProgress.length,
+  'overview.doneToday': (p) => !p.doneToday.tickets.length && !p.doneToday.prs.length,
+  'overview.lostContact': (p) => !p.lostContact.length,
+  'overview.carryingOver': (p) => !carriedOver(p).length,
+}
+
+/** The cards that stand side by side on a desktop, and the columns there are for as many of them. */
+const BESIDE: readonly AreaId<'overview'>[] = [
+  'overview.lostContact',
+  'overview.inProgress',
+  'overview.doneToday',
+]
+const COLUMNS = ['', '', 'lg:grid-cols-2', 'lg:grid-cols-3']
+
 function ProjectBlock({ p, now, dismiss }: CardProps) {
+  const { t: tr } = useTranslation()
+  const every = useContext(EveryProject)
   if (!p.project.overview.length)
     return (
       <Empty>
@@ -149,16 +176,27 @@ function ProjectBlock({ p, now, dismiss }: CardProps) {
         />
       </Empty>
     )
+  const cards = every ? p.project.overview.filter((card) => !NOTHING_IN[card]?.(p)) : p.project.overview
   return (
-    // On a desktop the first row is Needs you alone, the second Lost contact, In progress and Done today
-    // in that order, and Carrying over closes the block full width. A phone keeps the layout's order,
-    // stacked, so the order classes start at `lg`.
-    <div className="grid gap-4 lg:grid-cols-3">
-      {p.project.overview.map((card) => {
-        const Shown = CARDS[card]
-        return <Shown key={card} p={p} now={now} dismiss={dismiss} />
-      })}
-    </div>
+    <>
+      {every && !p.needsYou.total && !cards.some((card) => NOTHING_IN[card]) && (
+        <Quiet>{tr('overview.needsYou.empty')}</Quiet>
+      )}
+      {/* On a desktop the first row is Needs you alone, the second Lost contact, In progress and Done today
+          in that order, and Carrying over closes the block full width. A phone keeps the layout's order,
+          stacked, so the order classes start at `lg`. With every project the second row is shared by the ones it has. */}
+      <div
+        className={cn(
+          'grid gap-4 empty:hidden',
+          every ? COLUMNS[cards.filter((card) => BESIDE.includes(card)).length] : 'lg:grid-cols-3',
+        )}
+      >
+        {cards.map((card) => {
+          const Shown = CARDS[card]
+          return <Shown key={card} p={p} now={now} dismiss={dismiss} />
+        })}
+      </div>
+    </>
   )
 }
 
@@ -207,7 +245,7 @@ function Section({
   /** After the count: what among them needs attention. */
   extra?: ReactNode
   className?: string
-  /** A fixed height (a cap on a phone) with the content scrolling under the header. */
+  /** A fixed height (a cap on a phone, and with every project) with the content scrolling under the header. */
   scroll?: boolean
   children: ReactNode
 }) {
@@ -216,8 +254,9 @@ function Section({
   const [expanded, setExpanded] = useState(false)
   const shown = Math.min(count ?? 0, rows ?? count ?? 0)
   const more = scroll && shown > 3
+  const every = useContext(EveryProject)
   return (
-    <Card size="sm" className={cn(scroll && 'lg:max-h-[28rem] lg:h-[28rem]', className)}>
+    <Card size="sm" className={cn(scroll && ['lg:max-h-[28rem]', !every && 'lg:h-[28rem]'], className)}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           <Icon className="size-4 text-muted-foreground" /> {title}
@@ -377,7 +416,11 @@ function stalledOf(p: ProjectSummary, id: number, now: number): Stalled | null {
 
 /** Right after Needs you: the order class is the same, and cards of one order keep the layout's order. */
 function Agents({ p }: CardProps) {
-  return <AgentsAtWork p={p} className="lg:order-1 lg:col-span-full" />
+  return <AgentsAtWork p={p} onlyFilled={useContext(EveryProject)} className="lg:order-1 lg:col-span-full" />
+}
+
+function ProjectNotes({ p }: CardProps) {
+  return <Notes p={p} onlyFilled={useContext(EveryProject)} />
 }
 
 /** A day in milliseconds: how a waiting ticket's wait is counted in days. */
@@ -1035,7 +1078,8 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
                       )}
                     </div>
                     <LastSaid t={t} />
-                    {t.rollup.total > 0 && <Progress rollup={t.rollup} />}
+                    {/* An empty bar says no more than no bar. */}
+                    {t.rollup.done > 0 && <Progress rollup={t.rollup} />}
                   </div>
                 }
               />
@@ -1136,11 +1180,15 @@ function DoneAt({ at, by }: { at: string; by: string }) {
   )
 }
 
+/** The summary carries every ticket from before today; Overview lists the Blocked and In review ones. */
+const carriedOver = (p: ProjectSummary) => {
+  const shown = carryingOverStages(p.stages)
+  return p.carryingOver.filter((t) => shown.has(t.status))
+}
+
 function CarryingOver({ p, now }: CardProps) {
   const { t: tr } = useTranslation()
-  // The summary carries every ticket from before today; Overview lists the Blocked and In review ones.
-  const shown = carryingOverStages(p.stages)
-  const items = p.carryingOver.filter((t) => shown.has(t.status))
+  const items = carriedOver(p)
   return (
     <Section
       icon={Clock}
