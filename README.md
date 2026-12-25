@@ -606,9 +606,9 @@ browsers signed in through the old name; their passkeys stay listed under Device
 - Sign-in on every request from the network: through `tailscale serve` nothing answers without a
   session of the tailnet name or an agent token, but the sign-in pages (`/login`, `/enroll`, `/setup`,
   which only says to finish on the host) and their `/api/auth/*` calls. That is every page, `/api/*`,
-  `/api/mcp`, `/api/health` (public on `localhost` only) and Vite's own files (`/@vite/*`, `/@fs/*`,
-  `/src/*`, `public/` files); no WebSocket opens there (hot reload is for this machine's browsers). A
-  `Tailscale-User-*` header is never a sign-in.
+  `/api/mcp`, `/api/health` (public on `localhost` only) and the app's own files (`public/` files, a
+  build's `/assets/*`, Vite's `/@vite/*`, `/@fs/*`, `/src/*`); no WebSocket opens there (hot reload is for
+  this machine's browsers). A `Tailscale-User-*` header is never a sign-in.
 - Only the board's own hosts: a request whose `Host` is not `localhost`, `127.0.0.1` or `[::1]` (any
   port) or the `PUBLIC_ORIGIN` host gets a 403, whatever its path (one starting with `//` included),
   and a write carrying the session cookie must come from `http://localhost:<PORT>`,
