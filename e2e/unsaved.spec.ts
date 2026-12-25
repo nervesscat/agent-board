@@ -24,7 +24,9 @@ test('an agent of the team being written is not lost to Cancel or to another pag
   const [first] = await ok<ProjectAgent[]>(human.get(`/api/projects/${project.id}/agents`))
   await page.goto(`/projects/${project.id}/agents`)
   // Its instructions are a long text with lists and code: opening them in the editor is no change.
-  const card = page.getByRole('listitem').filter({ hasText: `@${first!.name}` })
+  const card = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: `Remove ${first!.name}`, exact: true }) })
   await card.getByRole('button', { name: 'Edit', exact: true }).click()
   const name = page.getByLabel('Name', { exact: true })
   await expect(name).toHaveValue(first!.name)

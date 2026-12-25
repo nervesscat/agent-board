@@ -139,7 +139,8 @@ test('with a large minimum font size, the feed legend widens its column and stay
   // The browser's own setting (Chrome: Appearance > Customize fonts), which rem-sized columns ignore.
   const browser = await playwright.chromium.launch({ args: ['--blink-settings=minimumFontSize=24'] })
   try {
-    const page = await browser.newPage({ baseURL, viewport: { width: 500, height: 800 } })
+    // Wide enough for a post's header on one line, whatever the font size: the old post is no taller than that.
+    const page = await browser.newPage({ baseURL, viewport: { width: 700, height: 800 } })
     const t = await feed(api, human)
     await page.goto(`/projects/${t.projectId}/features/${t.id}`)
     await expect(page.getByText('Paragraph 6 of a long post.')).toBeVisible()

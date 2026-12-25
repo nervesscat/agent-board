@@ -133,9 +133,9 @@ test('the Branch card says once how far the branch is, and a workspace adds its 
     card('Branch').getByRole('button', { name: `About ${branch}`, exact: true }),
     new RegExp(`^2 ahead of main, 0 behind\\n${sha.slice(0, 7)} second commit · `),
   )
-  // The worktree of that branch does not say it again; the one of another branch says its own.
+  // The worktree of that branch does not say it again; the one of another branch says what that branch lacks of it.
   const row = (name: string) => card('Workspaces').getByRole('listitem').filter({ hasText: name })
-  await expect(row('one part').getByText('3 commits not in main')).toBeVisible()
+  await expect(row('one part').getByText(`1 commit not in ${branch}`)).toBeVisible()
   await expect(row('worktree')).toHaveCount(1)
   await expect(row('worktree')).not.toContainText('not in main')
 

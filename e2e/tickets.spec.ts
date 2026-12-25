@@ -516,7 +516,8 @@ test('an author in the header of a post or a reply stays centred on it, on a pho
     await page.goto(`/projects/${project.id}/features/${t.id}`)
     // Progress and project agents' posts: in the agents' tab.
     await openFeedTab(page, 'Agents')
-    const article = (body: string) => page.getByRole('article').filter({ hasText: body })
+    // The post itself: the newest one also stands in for the summary, in a card of its own.
+    const article = (body: string) => page.locator('article[id^="post-"]').filter({ hasText: body })
     // The thread stays open as the reader left it, through a reload: open it only when it is closed.
     const reply = article('From the agent itself.').getByRole('button', { name: /^(1 reply|hide replies)$/ })
     if ((await reply.getAttribute('aria-expanded')) !== 'true') await reply.click()

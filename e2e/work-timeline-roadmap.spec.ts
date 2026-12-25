@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test'
+
 import { expect, ok, test } from './fixtures'
 import { age, create, errorsOn, record, stalledTicket } from './workTimeline'
 
@@ -7,8 +9,11 @@ import { age, create, errorsOn, record, stalledTicket } from './workTimeline'
  * is the ticket and lane list with stage, assignee, tasks, progress and filters, whose tabs count what they show.
  */
 
-/** A line that counts what the tabs count already. */
-const COUNTS = /^\d+ (tickets?|lanes?|blocked|in review)$/
+/** The lines that count what the tabs count already: not a ticket's own row, which says how many lanes it has. */
+const counts = (page: Page) =>
+  page
+    .getByText(/^\d+ (tickets?|lanes?|blocked|in review)$/)
+    .and(page.locator(':not([data-testid="roadmap"] *)'))
 
 test('a Roadmap row shows no work-state line, work timeline or summary, and the page requests no project work', async ({
   page,
@@ -65,7 +70,7 @@ test('a Roadmap row shows no work-state line, work timeline or summary, and the 
   await expect(page.getByRole('tab', { name: /^All\s*1$/ })).toBeVisible()
   await expect(page.getByRole('tab', { name: /^Blocked\s*1$/ })).toBeVisible()
   await expect(page.getByRole('tab', { name: /^Needs review\s*0$/ })).toBeVisible()
-  await expect(page.getByText(COUNTS)).toHaveCount(0)
+  await expect(counts(page)).toHaveCount(0)
 
   // No agent-work UI anywhere on the page.
   await expect(roadmap.getByTestId('work-line')).toHaveCount(0)
@@ -103,5 +108,5 @@ test('a stalled ticket keeps its Roadmap row without the work-state line or the 
   await expect(page.getByText(/^1 no word$/)).toHaveCount(0)
   await expect(page.getByText(/^\d+ working now$/)).toHaveCount(0)
   await expect(page.getByRole('tab', { name: /^All\s*1$/ })).toBeVisible()
-  await expect(page.getByText(COUNTS)).toHaveCount(0)
+  await expect(counts(page)).toHaveCount(0)
 })

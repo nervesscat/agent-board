@@ -79,6 +79,8 @@ const tabAtTheHeader = (page: Page) =>
 
 /** A stage name at the length a project takes it (40 characters), in capitals: the widest it gets. */
 const LONG_STAGE = "WAITING FOR THE CLIENT'S FINAL APPROVAL"
+/** The place between ‹ and ›, as it is drawn: "2 / 3". What it is a place in is read out, and in its tooltip. */
+const PLACE = /^\d+ \/ \d+$/
 
 /** A stage name at that same limit with nothing in it to break on: one unbreakable word. */
 const UNBROKEN_STAGE = 'WAITING_FOR_CLIENT_APPROVAL_BEFORE_MERGE'
@@ -143,8 +145,8 @@ test('the section selector shares the header row with the stage steps, before th
   // The selector is left of the steps, and the steps still close the row on the right.
   expect(tabsBox.x + tabsBox.width).toBeLessThanOrEqual(nextBox.x)
   expect(nextBox.x + nextBox.width / 2).toBeGreaterThan(header.x + header.width / 2)
-  // A short label stays on one line: wrapping only when it has to does not break the row at a desk.
-  expect(await textLines(ticketHeader(page).getByText(/\d+ of \d+ in /))).toBe(1)
+  // The place among them stays on one line.
+  expect(await textLines(ticketHeader(page).getByText(PLACE))).toBe(1)
 })
 
 test('the selector stays in the stuck header at the bottom, and its tabs land below it', async ({
@@ -462,7 +464,7 @@ test.describe('on a phone', () => {
     expect((await headerBox(page)).height).toBeLessThan(page.viewportSize()!.height / 3)
   })
 
-  test('a stage name at the character limit wraps in the steps instead of widening the page', async ({
+  test('a stage name at the character limit is behind the steps’ place, and does not widen the page', async ({
     page,
     api,
     human,
@@ -476,14 +478,19 @@ test.describe('on a phone', () => {
     await ok(human.patch(`/api/projects/${t.projectId}/stages/${stage.id}`, { data: { name: LONG_STAGE } }))
 
     await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
-    const label = ticketHeader(page).getByText(/of \d+ in WAITING FOR THE CLIENT'S FINAL APPROVAL/)
+    const label = ticketHeader(page).getByText(PLACE)
     const tabs = sections(page)
     const next = nextTicket(page)
     await expect(label).toBeVisible()
     await expect(tabs).toBeVisible()
     await expect(next).toBeInViewport()
 
-    // The row wraps its label rather than pushing the step control past the page's edge.
+    await expect(
+      ticketHeader(page).getByText(/of \d+ in WAITING FOR THE CLIENT'S FINAL APPROVAL/),
+    ).toHaveCount(1)
+    expect(await textLines(label)).toBe(1)
+
+    // Nothing pushes the step control past the page's edge.
     const widths = await page.evaluate(() => ({
       client: document.documentElement.clientWidth,
       scroll: document.documentElement.scrollWidth,
@@ -530,15 +537,16 @@ test.describe('on a phone', () => {
     )
 
     await openLong(page, `/projects/${t.projectId}/features/${t.id}`)
-    const label = ticketHeader(page).getByText(new RegExp(`of \\d+ in ${UNBROKEN_STAGE}`))
+    const label = ticketHeader(page).getByText(PLACE)
     const tabs = sections(page)
     const next = nextTicket(page)
     await expect(label).toBeVisible()
     await expect(tabs).toBeVisible()
     await expect(next).toBeInViewport()
 
-    // The label takes more than one line: it wrapped inside the word rather than keeping its width.
-    expect(await textLines(label)).toBeGreaterThan(1)
+    // The place alone is drawn, on one line, however long the name of the stage is.
+    await expect(ticketHeader(page).getByText(new RegExp(`of \\d+ in ${UNBROKEN_STAGE}`))).toHaveCount(1)
+    expect(await textLines(label)).toBe(1)
 
     // The strip keeps a real share of the row, and the steps still close the row on the right.
     const strip = await tabs.evaluate((list) => {

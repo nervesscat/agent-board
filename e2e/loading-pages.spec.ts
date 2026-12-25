@@ -87,7 +87,7 @@ test('an unknown ticket opened by a link shows its error, not a skeleton for goo
   project,
 }) => {
   await page.goto(`/projects/${project.id}/features/99999999`)
-  await expect(page.getByText(/not found/i)).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This ticket does not exist')
   await expect(status(page, 'Loading ticket…')).toHaveCount(0)
 })
 

@@ -129,17 +129,19 @@ test('an agent that claims and posts, and records no events, reads the same in e
   const t = await api.ticket({ title: 'Written without events', status: 'in_progress' })
   await ok(agent.patch(`/api/tickets/${t.id}`, { data: { assignee: 'claude' } }))
   await page.goto(`/projects/${project.id}`)
-  const progress = section(page, 'In progress').getByRole('listitem')
+  const line = section(page, 'In progress').getByRole('listitem').getByTestId('work-line')
   await expect(pets(page)).toContainText('claude · Working')
-  await expect(pets(page)).toContainText('not heard from yet')
-  await expect(progress.getByTestId('last-heard')).toHaveText('Nobody heard from yet')
+  await expect(pets(page)).toHaveAccessibleName(/, not heard from yet, working$/)
+  await expect(line).toHaveAccessibleName('Working now · no word yet')
 
   await ok(agent.post(`/api/tickets/${t.id}/updates`, { data: { body: 'Half of it is written.' } }))
   await page.reload()
-  await expect(pets(page)).toContainText('last heard just now')
-  await expect(progress.getByTestId('last-heard')).toHaveText('Last heard just now')
+  await expect(pets(page)).toHaveAccessibleName(/, last heard just now, working$/)
+  await expect(line).toHaveAccessibleName('Working now · last word 0m')
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  await expect(page.getByTestId('last-heard')).toHaveText(/^Last heard .* · claude$/)
+  await expect(page.getByRole('region', { name: 'Timeline' }).getByTestId('work-line')).toHaveAccessibleName(
+    /^Working now · last word \d+m$/,
+  )
 
   // A person's own ticket has no agent at work on it.
   await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'done' } }))

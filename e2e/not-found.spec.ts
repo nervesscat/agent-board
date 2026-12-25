@@ -12,7 +12,8 @@ test('an address that names no page says so and leads back to the project, or Ho
   await page.goto('/no-such-page')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page does not exist')
   await page.getByRole('main').getByRole('link', { name: 'Home', exact: true }).click()
-  await expect(page).toHaveURL('/')
+  // Home opens on the project it was last on.
+  await expect(page).toHaveURL(`/?project=${project.id}`)
 })
 
 test('a project that is gone says so, with no menu of its pages', async ({ page }) => {

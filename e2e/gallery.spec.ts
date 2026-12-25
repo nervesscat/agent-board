@@ -294,7 +294,10 @@ test('a file on a post says its size as the Gallery does, a tiny one and a large
     await expect(page.getByRole('article').getByRole('link', { name })).toHaveText(`${name} (${size})`)
   await page.goto(`/projects/${project.id}/gallery`)
   for (const [name, size] of Object.entries(sizes))
-    await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText(size)
+    await expectTooltip(
+      page.getByRole('listitem').filter({ hasText: name }).getByText(name, { exact: true }),
+      `${name} · ${size}`,
+    )
 })
 
 test('an image attachment on a ticket, and the lightbox it opens, copy it from their own button', async ({

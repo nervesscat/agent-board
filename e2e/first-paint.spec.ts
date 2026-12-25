@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-import { expect, test } from './fixtures'
+import { expect, ok, test } from './fixtures'
 
 /** The bar the stylesheet draws over the page until the app has it: its opacity, or null when there is none. */
 const bar = (page: Page) =>
@@ -42,7 +42,12 @@ test('the page the server sends does not start with what stands at its end', asy
   browser,
   baseURL,
   project,
+  human,
 }) => {
+  // A change of the instructions, for the history to have something to say.
+  await ok(
+    human.put(`/api/projects/${project.id}/instructions`, { data: { instructions: 'Run the checks.' } }),
+  )
   const ends = [
     { path: 'agents', heading: 'Team', last: page.getByTestId('send-back-stats') },
     { path: 'instructions', heading: 'Instructions', last: page.locator('#instructions-history') },

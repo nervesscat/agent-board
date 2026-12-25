@@ -43,8 +43,8 @@ test('every hour starts closed under the day’s counts; each opens on its own, 
   // Closed on the first visit: the hours show, their lines do not.
   await expect(hour(page, '10:00')).toHaveAttribute('aria-expanded', 'false')
   await expect(hour(page, '11:00')).toHaveAttribute('aria-expanded', 'false')
-  await expect(hour(page, '10:00')).toHaveAccessibleName('10:00 2 actions enrique')
-  await expect(hour(page, '11:00')).toHaveAccessibleName('11:00 1 action claude')
+  await expect(hour(page, '10:00')).toHaveAccessibleName(/^10:00\sAM 2 actions enrique$/)
+  await expect(hour(page, '11:00')).toHaveAccessibleName(/^11:00\sAM 1 action claude$/)
   await expect(activity.getByText('created ticket #1 Parser')).toBeHidden()
   await expect(activity.getByText('commented on ticket #1 Parser')).toBeHidden()
 

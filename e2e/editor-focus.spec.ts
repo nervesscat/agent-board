@@ -427,7 +427,7 @@ test('the ticket instructions have attach in the editor toolbar while editing, a
   await page.goto(`/projects/${t.projectId}/features/${t.id}`)
   const instructions = page.getByRole('region', { name: 'Instructions' })
   const attach = instructions.getByRole('button', { name: /attach/i })
-  const listed = (name: string) => instructions.getByRole('listitem').filter({ hasText: name })
+  const listed = (name: string) => instructions.getByRole('button', { name: `Remove ${name}`, exact: true })
   const attached = async () => (await api.getTicket(t.id)).attachments.map((a) => a.name)
 
   // Not editing: no editor, and attach in the header attaches to the ticket at once.

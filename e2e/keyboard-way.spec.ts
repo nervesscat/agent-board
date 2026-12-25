@@ -18,7 +18,10 @@ test('the first stop of a page skips the top bar and the menu, to the page’s h
   await page.keyboard.press('Enter')
   await expect(heading).toBeFocused()
   expect(await size()).toBeLessThan(2)
-  // On to the page's own first control, not the menu's. The heading was a stop for this once: a click leaves it be.
+  // On to the page's own first controls, what it is about and Edit, not the menu's. The heading was a stop for this
+  // once: a click leaves it be.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'About Instructions', exact: true })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeFocused()
   await heading.click()
@@ -27,9 +30,11 @@ test('the first stop of a page skips the top bar and the menu, to the page’s h
 
 test('from a tab, Tab goes to the first control of what it shows', async ({ page, project }) => {
   await page.goto(`/settings?tab=project&project=${project.id}`)
-  const first = page.getByRole('checkbox', { name: 'Software' })
+  const first = page.getByRole('button', { name: 'About Kinds', exact: true })
   await expect(first).toBeVisible()
   await page.getByRole('tab', { name: /^This project/ }).focus()
   await page.keyboard.press('Tab')
   await expect(first).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('checkbox', { name: 'Software' })).toBeFocused()
 })

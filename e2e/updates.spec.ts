@@ -51,10 +51,10 @@ test('a board outside the app says its version, that its check is off, and how i
   await expect(section.getByTestId('updates-installed')).toHaveText(`CrossBoard ${installed}`)
   await expect(section).toContainText('This board does not check for new releases')
   await expect(section.locator('code', { hasText: 'AGENT_BOARD_UPDATE_CHECK=off' })).toBeVisible()
-  // How it is updated is behind the icon while there is nothing to update to, and the only button is that one.
+  // Why it is off and how it is updated are behind the icon while there is nothing to update to, the only button.
   await expectTooltip(
     section.getByRole('button', { name: 'About Updates' }),
-    /^To update this board, run git pull on main in its checkout, then pnpm start;/,
+    /^AGENT_BOARD_UPDATE_CHECK=off is set, .+\nTo update this board, run git pull on main in its checkout, then pnpm start;/,
   )
   await expect(section.getByRole('button')).toHaveCount(1)
   await expect(page.getByRole('link', { name: 'Update available' })).toHaveCount(0)
@@ -280,7 +280,9 @@ test('a desktop check that failed says what to do next, with the release page, a
   await page.goto('/settings')
   const section = page.locator('section#updates')
   const next = section.getByTestId('updates-check-failed')
-  await expect(next).toContainText('Check now')
+  await expect(next).toContainText(
+    'If it keeps failing, check the internet connection or get the newest release here',
+  )
   await expect(next.getByRole('link', { name: 'Release page' })).toHaveAttribute(
     'href',
     'https://github.com/nervesscat/agent-board/releases',
@@ -304,7 +306,9 @@ test('a failed check after a newer release was found: the check-failed paragraph
   const section = page.locator('section#updates')
   await expect(section.getByTestId('updates-newest')).toHaveText('CrossBoard 0.3.0')
   const next = section.getByTestId('updates-check-failed')
-  await expect(next).toContainText('Check now')
+  await expect(next).toContainText(
+    'If it keeps failing, check the internet connection or get the newest release here',
+  )
   await expect(next.getByRole('link', { name: 'Release page' })).toHaveAttribute(
     'href',
     'https://github.com/nervesscat/agent-board/releases',

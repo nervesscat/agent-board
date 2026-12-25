@@ -212,8 +212,9 @@ test('In progress says what a ticket waits on and since when, when a person has 
     .getByRole('listitem')
     .filter({ hasText: `#${t.id} Approve the copy` })
   await expect(row.getByTestId('work-line')).toHaveAttribute('data-state', 'waiting')
-  await expect(row.getByTestId('work-line')).toHaveAccessibleName(/Waiting on you/)
-  await expect(row.getByText(/^since \d{1,2}:\d{2}\s*[AP]M$/).first()).toBeVisible()
+  // Its name and how long are in sight, since when is behind them.
+  await expect(row.getByTestId('work-line')).toHaveText(/^ Waiting on you \d+m$/)
+  await expectTooltip(row.getByTestId('work-line'), /^Waiting on you\nsince \d{1,2}:\d{2}\s*[AP]M$/)
 })
 
 test('Needs you lists a ticket whose agent is waiting on the human, and links to it', async ({
@@ -234,7 +235,9 @@ test('Needs you lists a ticket whose agent is waiting on the human, and links to
   const needsYou = section(page, 'Needs you')
   // What the agent waits for is the row; who waits and since when is behind the time.
   const link = needsYou.getByRole('link', { name: 'needs the copy approved' })
-  const row = needsYou.getByRole('listitem').filter({ has: link })
+  const row = needsYou
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: 'needs the copy approved' }) })
   await expect(row).toContainText(`#${t.id} Approve the copy`)
   await expectTooltip(row.getByText(/^(just now|\d+ min ago)$/), /^By claude, .+[AP]M$/)
   await expect(link).toHaveAttribute('href', new RegExp(`/projects/${project.id}/features/${t.id}`))
@@ -318,8 +321,8 @@ test('Carrying over is a full row of its own and caps the same way, at desktop a
   project,
   api,
 }) => {
-  // Twelve blocked tickets started yesterday: enough to run past the phone cap, and the desktop height.
-  for (let i = 1; i <= 12; i++) {
+  // Twenty blocked tickets started yesterday: enough to run past the phone cap, and the desktop height.
+  for (let i = 1; i <= 20; i++) {
     const t = await api.ticket({ title: `Carried over ${i}`, status: 'blocked' })
     startedAt(t.id, yesterdayNoon())
   }
@@ -334,10 +337,10 @@ test('Carrying over is a full row of its own and caps the same way, at desktop a
   const inProgress = section(page, 'In progress')
   const doneToday = section(page, 'Done today')
   const lost = section(page, 'Lost contact')
-  await expect(carrying).toContainText('Carried over 12')
+  await expect(carrying).toContainText('Carried over 20')
   await expect(carrying).not.toContainText('Still being worked')
   // One line per carried-over ticket, the same one every row draws.
-  await expect(carrying.getByTestId('work-line')).toHaveCount(12)
+  await expect(carrying.getByTestId('work-line')).toHaveCount(20)
 
   // Its own row, below every other card.
   const box = (await carrying.boundingBox())!

@@ -92,7 +92,7 @@ test('attaches files in the New ticket dialog by button, paste and drop, and the
     const img = instructions.getByRole('img', { name: a.name })
     await expect(img).toBeVisible()
     await expect.poll(() => decoded(img)).toBe(true)
-    await expect(instructions.getByRole('listitem').filter({ hasText: a.name })).toBeVisible()
+    await expect(instructions.getByRole('button', { name: `Remove ${a.name}`, exact: true })).toBeVisible()
   }
 })
 

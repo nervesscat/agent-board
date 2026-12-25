@@ -205,11 +205,13 @@ test('the human sets after how many minutes a ticket reads as stalled', async ({
 }) => {
   await page.goto(`/projects/${project.id}/settings`)
   const settings = page.getByRole('region', { name: 'Stalled tickets' })
-  // The settings copy names both clocks, the fixed lease and the human's stall threshold, behind the
+  // The settings copy names both clocks, the fixed ten minutes and the human's stall threshold, behind the
   // info icon beside the threshold.
   const about = settings.getByRole('button', { name: 'About Stalled after (minutes)', exact: true })
-  await expectTooltip(about, /Lost contact/)
-  await expectTooltip(about, /lease/i)
+  await expectTooltip(
+    about,
+    /An agent that stops in the middle of a step reads as Lost contact after ten minutes, whatever this says\./,
+  )
   const minutes = settings.getByLabel('Stalled after (minutes)', { exact: true })
   await expect(minutes).toHaveValue('30')
   await minutes.fill('45')

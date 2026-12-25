@@ -479,7 +479,7 @@ test('the command palette opens Ongoing features with the stored tag, and no unf
   await page.keyboard.press('Control+f')
   await expect(box(page)).toBeFocused()
   await box(page).fill('Ongoing features')
-  await page.getByRole('option', { name: 'Board Ongoing features', exact: true }).click()
+  await page.getByRole('option', { name: 'Ongoing features', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features(\\?.*)?$`))
   await expect(page).toHaveURL(/tag=Retired/)
   await expect(filter(page)).toContainText('Retired')

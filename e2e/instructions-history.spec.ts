@@ -93,9 +93,9 @@ test('the instructions page shows the history with a diff; Revert puts the text 
     const mine = history(page).getByRole('listitem', { name: `Change by ${HUMAN}` })
     await expect(mine).toHaveCount(1)
     await expect(mine.locator('[data-role="human"] svg.lucide-user')).toBeVisible()
-    // It stands, which needs no word: who and when are on its time.
+    // It stands, which needs no word, nor who let it stand: the person who wrote it.
     await expect(mine).not.toContainText('waiting on you')
-    await expectTooltip(mine.getByText('just now'), new RegExp(`\\nreviewed by ${HUMAN} `))
+    await expectTooltip(mine.getByText('just now'), /^\w{3} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s[AP]M$/)
 
     await ok(
       orch.put(`/api/projects/${project.id}/instructions`, {

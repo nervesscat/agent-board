@@ -106,7 +106,8 @@ test.describe('side by side', () => {
 })
 
 test.describe('stacked', () => {
-  test.use({ viewport: { width: 700, height: 380 } })
+  // Shorter than the side column, which ends the page here.
+  test.use({ viewport: { width: 700, height: 300 } })
 
   test('below the large breakpoint the side column is part of the page scroll', async ({
     page,

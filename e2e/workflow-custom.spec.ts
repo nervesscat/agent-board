@@ -273,7 +273,7 @@ test('a step that has settings saved is removed too, and so is the review with i
   await expect(node(page, 'review')).toBeVisible()
   // With the review back, the header and the card count rounds again.
   await expect(page.locator('[data-summary]')).toContainText('review: ')
-  await expect(cards(page).locator(`[data-preset="${id}"]`)).toContainText('review rounds')
+  await expectTooltip(cards(page).locator(`[data-preset="${id}"]`), /^\d+ steps · review rounds /)
   const back = (await overview(human, project.id)).presets.find((p) => p.id === id)!
   expect(back.rounds).toEqual(back.defaultRounds)
   expect(back.tweaks).not.toHaveProperty('rounds')

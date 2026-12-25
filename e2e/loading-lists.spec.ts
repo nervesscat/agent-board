@@ -138,7 +138,7 @@ test('Repositories and Notes: slow data shows a labeled placeholder, not an empt
   await page.goto(`/projects/${project.id}`)
   await expect(status(page, 'Loading notes…')).toBeVisible()
   await expect(page.getByText('A note is one short fact')).toHaveCount(0)
-  await expect(page.getByText('pnpm release 0.2.5')).toBeVisible()
+  await expect(page.getByText('A note is one short fact')).toBeVisible()
   await expect(status(page, 'Loading notes…')).toHaveCount(0)
 })
 
@@ -148,14 +148,11 @@ test('Roadmap: counts read as a dash, not 0, until the tickets are there', async
   await page.goto(`/projects/${project.id}/roadmap`)
 
   await expect(page.getByRole('heading', { name: 'Roadmap' })).toBeVisible()
-  const stats = page.locator('b.tabular-nums')
-  await expect(stats.first()).toHaveText('–')
-  await expect(page.getByText(/^All\s*–$/)).toBeVisible()
-  await expect(stats.filter({ hasText: /^0$/ })).toHaveCount(0)
+  const tabs = page.getByRole('tab')
+  await expect(tabs).toHaveText([/^All\s*–$/, /^Blocked\s*–$/, /^Needs review\s*–$/])
 
   await expect(page.getByTestId('roadmap')).toBeVisible()
-  await expect(stats.first()).toHaveText('1')
-  await expect(stats.filter({ hasText: '–' })).toHaveCount(0)
+  await expect(tabs).toHaveText([/^All\s*1$/, /^Blocked\s*0$/, /^Needs review\s*0$/])
 })
 
 test('Gallery: an empty result kept for a new filter is not its empty state', async ({

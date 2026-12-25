@@ -219,7 +219,8 @@ test.describe('the Report switch', () => {
     const toggle = card.getByRole('switch', { name: 'Report' })
     const settings = page.getByRole('region', { name: 'Report settings' })
     await expect(toggle).not.toBeChecked()
-    await expect(settings.getByRole('button', { name: /^Report settings/ })).toContainText('off')
+    // Off, it has no time to say: the switch above says that it is off.
+    await expect(settings.getByRole('button', { name: /^Report settings/ })).toHaveText('Report settings')
     await settings.getByRole('button', { name: /^Report settings/ }).click()
     const section = settings.getByRole('group', { name: 'Schedule' })
     const notice = section.getByText('The report is off, so this schedule is not used.')
@@ -1083,21 +1084,21 @@ test.describe('the Report switch', () => {
     const card = (page: Page) => page.getByRole('region', { name: 'Report', exact: true })
     const toggle = (page: Page) => card(page).getByRole('switch', { name: 'Report' })
     /** When the report is due, on the settings' line. */
-    const schedule = (page: Page) => page.getByRole('region', { name: 'Report settings' })
+    const due = (page: Page) => page.getByRole('region', { name: 'Report settings' })
 
     /** The other project's Daily page first, so it is known when the page comes back to it. */
     async function fromOther(page: Page, project: Project, other: Project) {
       await page.goto(`/projects/${other.id}/daily`)
-      await expect(schedule(page)).toContainText('daily by 11:58 PM')
+      await expect(due(page)).toContainText('daily by 11:58 PM')
       await page.getByRole('button', { name: 'Project', exact: true }).click()
       await page.getByRole('button', { name: new RegExp(`^${escapeRe(project.name)}`) }).click()
       await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
-      await expect(schedule(page)).toContainText('daily by 11:59 PM')
+      await expect(due(page)).toContainText('daily by 11:59 PM')
     }
     async function backToOther(page: Page, other: Project) {
       await page.goBack()
       await expect(page).toHaveURL(new RegExp(`/projects/${other.id}/daily$`))
-      await expect(schedule(page)).toContainText('daily by 11:58 PM')
+      await expect(due(page)).toContainText('daily by 11:58 PM')
     }
 
     test('a refused change and its Retry stay with their project', async ({ page, project, human }) => {
@@ -1194,7 +1195,7 @@ test.describe('the Report switch', () => {
             }),
       )
       await page.goto(`/projects/${other.id}/daily`)
-      await expect(schedule(page)).toContainText('daily by 11:58 PM')
+      await expect(due(page)).toContainText('daily by 11:58 PM')
       await toggle(page).click()
       const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
       await expect(toast).toBeVisible()
@@ -1262,7 +1263,7 @@ test.describe('the Report switch', () => {
       await backToOther(page, other)
       await page.goForward()
       await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
-      await expect(schedule(page)).toContainText('daily by 11:59 PM')
+      await expect(due(page)).toContainText('daily by 11:59 PM')
       await expect(toggle(page)).not.toBeChecked()
       await expect(toggle(page)).toBeDisabled()
       await toggle(page).click({ force: true })
@@ -1307,7 +1308,7 @@ test.describe('the Report switch', () => {
       // A change that lands names its project too: its toast outlives the page it was made on.
       await page.unroute(`**/api/projects/${project.id}/report-settings`)
       await page.goForward()
-      await expect(schedule(page)).toContainText('daily by 11:59 PM')
+      await expect(due(page)).toContainText('daily by 11:59 PM')
       await toggle(page).click()
       const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
       await expect(toast).toContainText(project.name)
@@ -1329,7 +1330,7 @@ test.describe('the Report switch', () => {
       await expect(question).toContainText('Not saved yet: Schedule.')
       await question.getByRole('button', { name: 'Discard' }).click()
       await expect(page).toHaveURL(new RegExp(`/projects/${other.id}/daily$`))
-      await expect(schedule(page)).toContainText('daily by 11:58 PM')
+      await expect(due(page)).toContainText('daily by 11:58 PM')
       if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click()
       await expect(settings.locator('#report-alert-minutes')).toHaveValue('30')
       await expect(

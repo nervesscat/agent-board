@@ -1,5 +1,5 @@
 import type { TicketRow } from '#/lib/api'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 test('archives every ticket in Done, lists them under Archived, restores one', async ({
   page,
@@ -26,8 +26,8 @@ test('archives every ticket in Done, lists them under Archived, restores one', a
   await page.getByRole('tab', { name: /Archived/ }).click()
   await expect(page.getByRole('tab', { name: /Archived/ })).toHaveText('Archived')
   const row = page.getByRole('listitem').filter({ hasText: 'Shipped one' })
-  await expect(row).toContainText('archived')
-  await expect(row).toContainText('enrique')
+  // Who archived it, and the whole moment, are behind how long ago it was.
+  await expectTooltip(row.getByText(/^(just now|\d+ min ago)$/), /^By enrique, .+[AP]M$/)
   await expect(page.getByRole('listitem').filter({ hasText: 'Shipped two' })).toBeVisible()
 
   await row.getByRole('button', { name: 'Restore' }).click()

@@ -150,7 +150,7 @@ test('a form that was saved stays until the page has the new text: the old one i
   await ok(human.post(`/api/projects/${project.id}/agents/defaults`, { data: {} }))
   const [first] = await ok<ProjectAgent[]>(human.get(`/api/projects/${project.id}/agents`))
   await page.goto(`/projects/${project.id}/agents`)
-  const old = page.getByText(`@${first!.name}`, { exact: true })
+  const old = page.getByRole('button', { name: first!.name, exact: true })
   const name = page.getByLabel('Name', { exact: true })
   await page
     .getByRole('listitem')

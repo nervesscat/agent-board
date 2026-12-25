@@ -1782,6 +1782,8 @@ for (const scheme of ['light', 'dark'] as const)
         await page.setViewportSize({ width, height })
         await open(page, project.id, '?preset=thorough&complexity=high')
         const side = await select(page, 'review')
+        // All of what the step does in sight: the panel is then taller than any of these windows.
+        await side.getByRole('button', { name: 'Show more' }).click()
         const title = side.getByRole('heading', { level: 2 })
         const b = await box(bar)
         const edge = b.y + b.height

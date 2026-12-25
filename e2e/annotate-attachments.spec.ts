@@ -609,10 +609,12 @@ test("a batch on a ticket's instructions is stored in the order it was picked, h
   await expect(canvas).toBeVisible()
   await attachOriginal(page)
 
-  // The list under the instructions has them in pick order, and so does the ticket.
+  // Under the instructions they are in pick order, each with its ×, and so are they on the ticket.
   const listed = () =>
-    instructions.locator('ul > li').evaluateAll((els) => els.map((el) => el.textContent?.trim()))
-  await expect.poll(listed).toEqual(['big.png', 'notes.md'])
+    instructions
+      .getByRole('button', { name: /^Remove / })
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+  await expect.poll(listed).toEqual(['Remove big.png', 'Remove notes.md'])
   await expect
     .poll(async () => (await api.getTicket(t.id)).attachments.map((a) => a.name))
     .toEqual(['big.png', 'notes.md'])

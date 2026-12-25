@@ -662,11 +662,13 @@ test('the folder picker opened from the keyboard shows no tooltip, and one Escap
   await expect(repo).toBeVisible()
   await expect(browse).toBeFocused()
 
-  // Tab from there reaches its first control, and that tooltip shows: the person moved the focus.
+  // Tab from there reaches what it is about, then its first control, and that tooltip shows: the person moved the focus.
   await page.keyboard.press('Enter')
   await expect(picker).toBeFocused()
   const up = picker.getByRole('button', { name: 'Up one folder' })
   await expect(up).toBeEnabled()
+  await page.keyboard.press('Tab')
+  await expect(picker.getByRole('button', { name: 'About Choose the checkout' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(up).toBeFocused()
   await expect(tooltip(page)).toHaveText('Up one folder')
@@ -906,6 +908,8 @@ test('a truncated path or URL shows in full in its tooltip, wrapped on screen', 
   const worktree = report.tickets.find((t) => t.id === done.id)!.branches[0]!.worktrees[0]!.path
   expect(worktree).toContain(folder)
 
+  // A window too narrow for a path that long.
+  await page.setViewportSize({ width: 900, height: 720 })
   await page.goto(`/projects/${project.id}/cleanup`)
   const cell = page
     .getByRole('row')
@@ -2125,8 +2129,8 @@ test('a multi-line tooltip, opened in the band where its height decides the side
   await page.setViewportSize({ width: 1280, height: 720 })
   const card = (await board(page, project.id))('todo', /Multi-line/)
   await expect(card).toBeVisible()
-  // Test setup only, as in the flip test: the card is pinned at 60 px, so the band below the window's top
-  // edge lies on it (the card is about 106 px tall).
+  // Test setup only, as in the flip test: the card is pinned at 60 px and made tall enough, so the band below the
+  // window's top edge lies on it.
   await card.evaluate((el) => {
     const r = el.getBoundingClientRect()
     const style = (el as HTMLElement).style
@@ -2134,6 +2138,7 @@ test('a multi-line tooltip, opened in the band where its height decides the side
     style.top = '60px'
     style.left = `${r.left}px`
     style.width = `${r.width}px`
+    style.height = '120px'
     style.zIndex = '60'
   })
   const c = (await card.boundingBox())!
@@ -2206,6 +2211,7 @@ test('a tooltip opened by keyboard focus on a wide card, then entered by the poi
     style.top = '60px'
     style.left = `${r.left}px`
     style.width = `${r.width}px`
+    style.height = '120px'
     style.zIndex = '60'
   })
   const c = (await card.boundingBox())!
