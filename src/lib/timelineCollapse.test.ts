@@ -38,6 +38,7 @@ const timeline = (more: Partial<WorkTimeline> = {}): WorkTimeline => ({
   totals: { workingMs: 0, waitingMs: 0, blockedOnHumanMs: 0 },
   lastSignalAt: iso(m(0)),
   lastWordAt: iso(m(0)),
+  lastWordBy: 'a',
   liveness: null,
   lastHeard: null,
   stalled: null,

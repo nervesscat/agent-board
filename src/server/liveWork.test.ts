@@ -255,7 +255,7 @@ describe('live now', () => {
   it('lists an agent that claims and posts and records no events, as its ticket reads', () => {
     const pid = project('live-by-post')
     const doing = { status: 'in_progress', assignee: 'codex' }
-    const claimed = ticket(pid, 'Just claimed', { ...doing, startedAt: iso(ago(4)) })
+    ticket(pid, 'Just claimed', { ...doing, startedAt: iso(ago(4)) })
     const posting = ticket(pid, 'Posting as it goes', { ...doing, startedAt: iso(ago(180)) })
     post(posting.id, 'Half of it is written', ago(20), { author: 'codex' })
     // Who posted is who is on it, whoever the ticket is assigned to.

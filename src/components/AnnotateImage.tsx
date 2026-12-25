@@ -371,6 +371,16 @@ function paint(
 }
 
 /**
+ * What a drawn-on picture is saved as. A photo stays a JPEG: as a PNG it is about ten times the size, on a phone's
+ * line and on every page that shows it. Anything else is a PNG, which keeps a screenshot's letters sharp.
+ */
+function savedAs(file: File): { type: string; extension: string; quality?: number } {
+  return /^image\/(jpe?g|hei[cf])$/.test(file.type)
+    ? { type: 'image/jpeg', extension: 'jpg', quality: 0.92 }
+    : { type: 'image/png', extension: 'png' }
+}
+
+/**
  * How many pixels of the picture one pixel of the screen shows: about 3 for a sharp screen's screenshot
  * in the window, 11 for a photo on a phone. The picture is never shown larger than it is.
  */
@@ -1045,17 +1055,19 @@ export function AnnotateImage({
       if (!ctx) throw new Error(t('annotate.cannotDraw'))
       // No overlay: the selection is a tool on screen, never part of the picture. The rest is as large as it looks.
       paint(canvas, bitmap, items, null, pixelsPerPixel(canvasRef.current))
+      const { type, extension, quality } = savedAs(shownFile)
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob(
-          (png) => (png ? resolve(png) : reject(new Error(t('annotate.couldNotSave')))),
-          'image/png',
+          (made) => (made ? resolve(made) : reject(new Error(t('annotate.couldNotSave')))),
+          type,
+          quality,
         ),
       )
-      // The attachment is the annotated render, under a name that says it is a PNG. (i18n-ignore: a file extension)
-      const name = `${shownFile.name.replace(/\.[^./\\]+$/, '')}.png`
+      // The attachment is the annotated render, under a name that says what it is. (i18n-ignore: a file extension)
+      const name = `${shownFile.name.replace(/\.[^./\\]+$/, '')}.${extension}`
       onAttach(
         {
-          file: new File([blob], name, { type: 'image/png', lastModified: Date.now() }),
+          file: new File([blob], name, { type, lastModified: Date.now() }),
           annotations: {
             version: 1,
             width,

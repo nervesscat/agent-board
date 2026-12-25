@@ -178,7 +178,11 @@ const ticketStalled: AlertType = {
         subject: String(s.ticketId),
         severity: 'warning',
         title: `${label(s.ticketId, s.title)} is stalled`,
-        body: `No word for ${span(now - Date.parse(s.lastSignalAt))}${s.lastAgent ? `, the last from ${escapeMarkdown(s.lastAgent)}` : ''}.`,
+        // The assignee was never heard from: it is named as the one asked, not as the last to speak.
+        body:
+          s.lastFrom === 'assignee'
+            ? `No word${s.lastAgent ? ` from ${escapeMarkdown(s.lastAgent)}` : ''} for ${span(now - Date.parse(s.lastSignalAt))}.`
+            : `No word for ${span(now - Date.parse(s.lastSignalAt))}, the last from ${escapeMarkdown(s.lastAgent)}.`,
         buttons: [openTicket(projectId, s.ticketId)],
       }),
     )

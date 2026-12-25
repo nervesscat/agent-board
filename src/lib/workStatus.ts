@@ -338,14 +338,6 @@ export function workDuration(ms: number, tr: TFunction = shared.t): string {
   return tr('workStatus.unit.d', { count: Math.floor(hours / 24) })
 }
 
-/** The lines that count a time. */
-type CountedLine =
-  | 'workStatus.line.yourTurn'
-  | 'workStatus.line.lost'
-  | 'workStatus.line.noWord'
-  | 'workStatus.line.quiet'
-  | 'workStatus.line.working'
-
 /**
  * The one work-state line: what a ticket is doing, in the human's words, from the facts the read carries.
  * One place words it, by the precedence — the human's turn (a human wait, a card, a blocked next step, a
@@ -364,13 +356,13 @@ export function workLine(
 ): WorkLineAnswer | null {
   if (!t.live) return null
   const n = +now
+  /** The line of a state that counts from `from`, and its count by itself. */
+  const measured = (name: 'yourTurn' | 'lost' | 'noWord' | 'quiet' | 'working', from: string) => {
+    const measure = workDuration(n - Date.parse(from), tr)
+    return { text: tr(`workStatus.line.${name}`, { duration: measure }), measure }
+  }
   const l = livenessOf(t)
   const detail = l ? livenessLines(l, n, tr) : []
-  /** The line of a state that counts from `from`, and its count by itself. */
-  const counted = (key: CountedLine, from: string) => {
-    const measure = workDuration(n - Date.parse(from), tr)
-    return { text: tr(key, { duration: measure }), measure }
-  }
   if (t.waitingOnHuman || t.stage?.kind === 'blocked') {
     const since = t.waits.find((w) => w.open && w.reason === 'human')?.start ?? l?.since ?? null
     return {
@@ -393,14 +385,14 @@ export function workLine(
   if (t.stage?.kind === 'review')
     return {
       state: 'your-turn',
-      ...counted('workStatus.line.yourTurn', t.stage.since),
+      ...measured('yourTurn', t.stage.since),
       detail,
       why: '',
     }
   if (l?.state === 'lost')
     return {
       state: 'lost',
-      ...counted('workStatus.line.lost', l.since),
+      ...measured('lost', l.since),
       detail,
       why: detail.join('\n'),
     }
@@ -408,7 +400,7 @@ export function workLine(
     const r = stallReason(t, stageName)
     return {
       state: 'no-word',
-      ...counted('workStatus.line.noWord', l.lastSignalAt),
+      ...measured('noWord', l.lastSignalAt),
       detail,
       why: r
         ? stallWhy(r, n, tr)
@@ -419,14 +411,14 @@ export function workLine(
   if (progressAt && n - Date.parse(progressAt) > STALE_MS)
     return {
       state: 'quiet',
-      ...counted('workStatus.line.quiet', progressAt),
+      ...measured('quiet', progressAt),
       detail,
       why: tr('workStatus.why.noProgress', { since: sinceClock(progressAt, n, tr) }),
     }
   if (l?.state === 'working')
     return {
       state: 'working',
-      ...counted('workStatus.line.working', l.lastWordAt ?? l.lastSignalAt),
+      ...measured('working', l.lastWordAt ?? l.lastSignalAt),
       detail,
       why: detail.join('\n'),
     }
