@@ -24,6 +24,8 @@ export interface Annotation {
   /** A box or an ellipse, as its bounding box. */
   rect?: { x: number; y: number; w: number; h: number }
   text?: string
+  /** How the canvas breaks the text over lines. It is drawn into the picture and not kept in the document. */
+  lines?: string[]
   /** The angle the mark is turned by, in radians, about the centre of its unturned box; absent when never turned. */
   rotation?: number
   /** A box or an ellipse drawn filled with its colour; absent when it is drawn as an outline. */

@@ -32,12 +32,72 @@ export function strokeOf(kind: AnnotationKind, slider: number, k: number) {
   return Math.min(ANNOTATION_WIDTH_MAX, onScreen * k)
 }
 
+/** A line of text takes this many times its size. */
+export const LINE_HEIGHT = 1.2
+
+/** The lines a text is drawn in. */
+export const linesOf = (a: Annotation) => a.lines ?? [a.text ?? '']
+
+/** Under this much room, in times its size, a text moves left rather than break into a column of single words. */
+const TEXT_ROOM = 10
+
+/** The most letters of `rest` that fit, and one at the least. */
+function fitting(rest: string[], room: number, measure: (line: string) => number) {
+  let low = 1
+  let high = rest.length
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2)
+    if (measure(rest.slice(0, middle).join('')) <= room) low = middle
+    else high = middle - 1
+  }
+  return low
+}
+
+/**
+ * Lays a text out so that no edge of the picture cuts it. It starts where it was asked to, and breaks between words
+ * at the right edge (inside a word only when the word alone is too long); near that edge, or the bottom one, it moves
+ * back as far as it needs, and a quarter of its size stays clear. `measure` is the width of a line in its own font.
+ */
+export function layText(
+  words: string,
+  [x, y]: Point,
+  size: number,
+  picture: { width: number; height: number },
+  measure: (line: string) => number,
+): { lines: string[]; from: Point } {
+  const right = picture.width - size / 4
+  const left = Math.max(0, Math.min(x, right - Math.min(measure(words), TEXT_ROOM * size)))
+  const room = right - left
+  const lines: string[] = []
+  let line = ''
+  words.split(' ').forEach((word, i) => {
+    const longer = i ? `${line} ${word}` : word
+    if (measure(longer) <= room) {
+      line = longer
+      return
+    }
+    if (i) lines.push(line)
+    let rest = [...word]
+    while (rest.length > 1 && measure(rest.join('')) > room) {
+      const n = fitting(rest, room, measure)
+      lines.push(rest.slice(0, n).join(''))
+      rest = rest.slice(n)
+    }
+    line = rest.join('')
+  })
+  lines.push(line)
+  const height = lines.length * size * LINE_HEIGHT + size / 4
+  return { lines, from: [left, Math.max(0, Math.min(y, picture.height - height))] }
+}
+
 /** The box a mark covers before it turns: its own rect, its text's extent, or its points' bounds. */
 export function localBox(a: Annotation): Box {
   if (a.rect) return a.rect
   if (a.kind === 'text' && a.from) {
     const size = textSize(a)
-    return { x: a.from[0], y: a.from[1], w: (a.text?.length ?? 1) * size * 0.6, h: size * 1.2 }
+    const lines = linesOf(a)
+    const longest = Math.max(...lines.map((line) => line.length))
+    return { x: a.from[0], y: a.from[1], w: longest * size * 0.6, h: lines.length * size * LINE_HEIGHT }
   }
   const points = a.points ?? [a.from, a.to].filter((p): p is Point => Boolean(p))
   if (!points.length) return { x: 0, y: 0, w: 0, h: 0 }

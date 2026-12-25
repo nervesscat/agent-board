@@ -58,6 +58,9 @@ import {
   insideBox,
   isFillable,
   isTinyDrag,
+  layText,
+  LINE_HEIGHT,
+  linesOf,
   markAt,
   markBounds,
   marqueeIds,
@@ -234,9 +237,10 @@ function drawMark(ctx: CanvasRenderingContext2D, a: Annotation, k: number) {
     if (a.fill) ctx.fill()
     ctx.stroke()
   } else if (a.kind === 'text' && a.from) {
+    const [x, y] = a.from
     ctx.font = textFont(a)
     ctx.textBaseline = 'top'
-    ctx.fillText(a.text ?? '', a.from[0], a.from[1])
+    linesOf(a).forEach((line, i) => ctx.fillText(line, x, y + i * textSize(a) * LINE_HEIGHT))
   }
   ctx.restore()
 }
@@ -249,8 +253,11 @@ function paintCaret(canvas: HTMLCanvasElement, a: Annotation, k: number) {
   takeUp(ctx, a)
   ctx.font = textFont(a)
   const [x, y] = a.from
-  const end = a.text ? ctx.measureText(a.text).width + 2 * k : 0
-  ctx.fillRect(x + end, y - 2 * k, 2 * k, textSize(a) + 4 * k)
+  const lines = linesOf(a)
+  const last = lines.at(-1)
+  const end = last ? ctx.measureText(last).width + 2 * k : 0
+  const top = y + (lines.length - 1) * textSize(a) * LINE_HEIGHT
+  ctx.fillRect(Math.min(x + end, canvas.width - 2 * k), top - 2 * k, 2 * k, textSize(a) + 4 * k)
   ctx.restore()
 }
 
@@ -510,9 +517,19 @@ export function AnnotateImage({
           from: [x, y] as Point,
           ...(kind === 'pen' ? { points: [[x, y] as Point] } : {}),
         }),
-    ...(kind === 'text' ? { text } : {}),
     ...(fill && (kind === 'rect' || kind === 'ellipse') ? { fill: true } : {}),
   })
+
+  // A text mark with these words, begun at a point of the picture, laid out to stay whole on it.
+  const worded = (a: Annotation, words: string, start: Point): Annotation => {
+    const ctx = canvasRef.current?.getContext('2d')
+    if (!ctx || !bitmap) return { ...a, text: words }
+    ctx.save()
+    ctx.font = textFont(a)
+    const laid = layText(words, start, textSize(a), bitmap, (line) => ctx.measureText(line).width)
+    ctx.restore()
+    return { ...a, ...laid, text: words }
+  }
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -536,7 +553,7 @@ export function AnnotateImage({
       pixelsPerPixel(canvas),
     )
     if (writing && tool === 'text')
-      paintCaret(canvas, written ?? { ...fresh('text', writing.at, writing.k), text: '' }, writing.k)
+      paintCaret(canvas, written ?? fresh('text', writing.at, writing.k), writing.k)
   }, [bitmap, shown, draft, tool, picked, hoveredMark, marquee, tipHover, room, writing, written])
 
   // Where a pointer is in the picture.
@@ -695,7 +712,8 @@ export function AnnotateImage({
     if (tool === 'text' && !text.trim()) return
     originPointer.current = e.pointerId
     origin.current = point
-    putDraft(fresh(tool, point, pixelsPerPixel(e.currentTarget)))
+    const mark = fresh(tool, point, pixelsPerPixel(e.currentTarget))
+    putDraft(tool === 'text' ? worded(mark, text, point) : mark)
   }
 
   const onPointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -870,13 +888,13 @@ export function AnnotateImage({
           h,
           // The mark goes with its last letter: an empty one would be there and not be seen.
           words.trim()
-            ? h.present.map((a) => (a.id === written.id ? { ...a, text: words } : a))
+            ? h.present.map((a) => (a.id === written.id ? worded(a, words, writing.at) : a))
             : h.present.filter((a) => a.id !== written.id),
         ),
       )
-      if (!words.trim()) setWriting({ ...writing, at: written.from ?? writing.at, id: null })
+      if (!words.trim()) setWriting({ ...writing, id: null })
     } else if (words.trim()) {
-      const mark = { ...fresh('text', writing.at, writing.k), text: words }
+      const mark = worded(fresh('text', writing.at, writing.k), words, writing.at)
       setHistory((h) => edit(h, [...h.present, mark]))
       setSelected(new Set([mark.id]))
       setWriting({ ...writing, id: mark.id })
@@ -1040,7 +1058,12 @@ export function AnnotateImage({
       onAttach(
         {
           file: new File([blob], name, { type: 'image/png', lastModified: Date.now() }),
-          annotations: { version: 1, width, height, items },
+          annotations: {
+            version: 1,
+            width,
+            height,
+            items: items.map((item) => ({ ...item, lines: undefined })),
+          },
         },
         shownFile,
       )

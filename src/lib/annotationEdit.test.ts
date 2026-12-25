@@ -15,6 +15,7 @@ import {
   isFillable,
   isTinyDrag,
   type Layout,
+  layText,
   markAt,
   markBounds,
   marqueeIds,
@@ -114,6 +115,49 @@ describe('strokeOf', () => {
 
   it('stops at the thickest stroke the server takes', () => {
     expect(strokeOf('pen', 20, 40)).toBe(ANNOTATION_WIDTH_MAX)
+  })
+})
+
+describe('layText', () => {
+  const picture = { width: 300, height: 200 }
+  // A font whose every letter is ten wide, at a size of sixteen.
+  const lay = (words: string, at: [number, number]) =>
+    layText(words, at, 16, picture, (line) => [...line].length * 10)
+  const ask = 'Make this button larger'
+
+  it('leaves a text that fits where it was put, near an edge too', () => {
+    expect(lay('OK', [270, 50])).toEqual({ lines: ['OK'], from: [270, 50] })
+  })
+
+  it('breaks between words at the right edge', () => {
+    expect(lay(ask, [100, 20])).toEqual({ lines: ['Make this button', 'larger'], from: [100, 20] })
+  })
+
+  it('moves left rather than break into a column of single words', () => {
+    expect(lay(ask, [280, 20])).toEqual({ lines: ['Make this button', 'larger'], from: [136, 20] })
+  })
+
+  it('moves up when its lines would pass the bottom edge', () => {
+    const { lines, from } = lay(ask, [100, 195])
+    expect(lines).toHaveLength(2)
+    expect(from[1] + 2 * 16 * 1.2).toBeCloseTo(196)
+  })
+
+  it('breaks inside a word only when the word is too long for a line', () => {
+    expect(lay(`See ${'x'.repeat(45)} here`, [100, 20]).lines).toEqual([
+      'See',
+      'x'.repeat(19),
+      'x'.repeat(19),
+      'xxxxxxx here',
+    ])
+    expect(lay('📦'.repeat(25), [100, 20]).lines).toEqual(['📦'.repeat(19), '📦'.repeat(6)])
+  })
+
+  it('gives the mark the box of its lines, so a press on the second one picks it', () => {
+    const { lines, from } = lay(ask, [100, 20])
+    const mark = { ...text('t', from, ask), lines }
+    expect(markAt([mark], 110, 20 + 16 * 1.8)?.id).toBe('t')
+    expect(markBounds(mark).h).toBeCloseTo(2 * 16 * 1.2)
   })
 })
 

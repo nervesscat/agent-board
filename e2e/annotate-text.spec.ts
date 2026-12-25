@@ -141,3 +141,29 @@ test('the Note tool puts the cursor in the note of the mark it clicks', async ({
   await page.keyboard.type('too dark')
   await expect(canvas.getByRole('listitem')).toHaveText('1. too dark')
 })
+
+test('a text too long for the room beside the click breaks, and no edge of the picture cuts it', async ({
+  page,
+  api,
+}) => {
+  const t = await api.ticket({ title: 'A long text' })
+  const canvas = await openCanvas(page, t)
+  const said = 'Make this button a little larger, and move it up'
+  await control(canvas, 'Text').click()
+  // Near the corner: there is room for neither the line nor the ones after it.
+  await click(page, canvas, 280, 285)
+  await page.keyboard.type(said)
+  await page.keyboard.press('Enter')
+  expect(await ink(canvas, [140, 200, 150, 95])).toBeGreaterThan(200)
+  expect(await ink(canvas, [299, 0, 1, 300])).toBe(0)
+  expect(await ink(canvas, [0, 299, 300, 1])).toBe(0)
+
+  // An agent reads the sentence, not the lines it was drawn in.
+  await control(canvas, 'Attach').click()
+  await expect(canvas).toBeHidden()
+  await expect.poll(async () => (await api.getTicket(t.id)).attachments.length).toBe(1)
+  const { items } = (await api.getTicket(t.id)).attachments[0]!.annotations!
+  expect(items).toHaveLength(1)
+  expect(items[0]!.text).toBe(said)
+  expect(items[0]!).not.toHaveProperty('lines')
+})
