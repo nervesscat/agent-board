@@ -83,20 +83,19 @@
       },
       "previews": {
         "title": "Previews",
-        "text": "Nombre de previews que le tableau compile et exécute en même temps, tous projets confondus (1 à 32). Chacune est un tableau complet avec sa propre copie des données ; un lancement au-delà de la limite est refusé. La page Previews d’un projet indique combien sont utilisées."
+        "text": "Nombre de previews que le tableau compile et exécute en même temps, tous projets confondus (1 à 32)."
       },
       "theme": {
         "title": "Thème",
-        "text": "Suit votre système par défaut. Le choix est conservé dans ce navigateur, pas sur le tableau.",
+        "text": "Le choix est conservé dans ce navigateur, pas sur le tableau.",
         "system": "Système",
         "light": "Clair",
         "dark": "Sombre"
       },
       "look": {
         "title": "Apparence",
-        "text": "Le tableau dans l’une de ses apparences. La valeur par défaut est le tableau tel qu’il a toujours été ; une apparence change ses couleurs, sa typographie et ses animations partout dans ce navigateur. Le choix est gardé dans ce navigateur, pas sur le tableau.",
+        "text": "Le choix est gardé dans ce navigateur, pas sur le tableau.",
         "default": "Par défaut",
-        "current": "Actuelle",
         "colour": "Couleur principale",
         "colourDefault": "La couleur propre à l’apparence",
         "colourReset": "Utiliser la couleur de l’apparence",
@@ -111,7 +110,7 @@
       },
       "language": {
         "title": "Langue",
-        "text": "La langue de toute l’interface, dates et nombres compris. Elle est conservée sur le tableau, donc elle vous suit sur chaque appareil depuis lequel vous vous connectez. Ce que les gens et les agents écrivent reste tel qu’il a été écrit.",
+        "text": "Elle est conservée sur le tableau, donc elle vous suit sur chaque appareil depuis lequel vous vous connectez. Ce que les gens et les agents écrivent reste tel qu’il a été écrit.",
         "search": "Rechercher une langue",
         "none": "Aucune langue ne correspond",
         "failed": "Impossible de charger cette langue. Rechargez la page et réessayez."
@@ -469,18 +468,16 @@
     "saving": "Enregistrement…"
   },
   "projectSettings": {
-    "intro": "Comment ce projet fonctionne : avec quoi démarrent les nouveaux tickets, les tags proposés, quand un ticket est considéré comme au point mort, les alertes affichées, ses étapes, ses exécutions et ce que ses pages affichent. Les instructions de ses agents sont sur leur propre page.",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
     "unsaved": "Modifications non enregistrées.",
-    "noChanges": "Aucune modification.",
     "kinds": {
       "title": "Types",
       "description": "À quoi sert le projet. Un projet sans type logiciel masque ses dépôts, PR, CI, previews et le Nettoyage ; ses dépôts et PR restent stockés."
     },
     "phases": {
       "title": "Phases par défaut",
-      "description": "Les tâches de premier niveau avec lesquelles démarre chaque nouveau ticket, dans l’ordre. Les tâches données à sa création vont sous la première ; une lane démarre sans elles. Les agents cochent chacune à son terme, et retirent ou reformulent celles qui ne conviennent pas. Laissez vide pour démarrer les tickets sans tâches.",
+      "description": "Les tâches de premier niveau avec lesquelles démarre chaque nouveau ticket, dans l’ordre. Laissez vide pour démarrer les tickets sans tâches.",
       "empty": "Aucune phase : les nouveaux tickets démarrent sans tâches.",
       "new": "Nouvelle phase",
       "list": "Phases par défaut",
@@ -490,7 +487,7 @@
     },
     "tags": {
       "title": "Suggestions de tags",
-      "description": "Les tags proposés sous forme de pastilles sous les tags d’un ticket, suivis des tags que ses tickets portent déjà. Les agents les réutilisent. Laissez vide pour ne proposer que les tags en usage.",
+      "description": "Les tags proposés sous forme de pastilles sous les tags d’un ticket, suivis des tags que ses tickets portent déjà. Laissez vide pour ne proposer que les tags en usage.",
       "empty": "Aucune suggestion : seuls les tags en usage sont proposés.",
       "new": "Nouveau tag",
       "placeholder": "Ajouter un tag",
@@ -499,13 +496,13 @@
     },
     "stall": {
       "title": "Tickets bloqués",
-      "description": "Deux horloges décident de l’état d’un ticket. Le bail est ce que le heartbeat ou la publication d’un agent maintient en vie : il dure dix minutes, et quand il expire alors qu’un span reste ouvert, le ticket apparaît comme <lost>Contact perdu</lost> — l’agent est parti, il ne vous attend pas. Un ticket sans rien d’ouvert apparaît comme <stalled>Au point mort</stalled> dès que ni un mot d’agent (un heartbeat, un span, une attente, une remise) ni rien que le tableau en ait vu (un push, sa PR, sa preview) n’est arrivé depuis aussi longtemps. Ce réglage fixe ce seuil de silence, et il passe en premier : un seuil inférieur à dix minutes signale un ticket silencieux avant l’expiration du bail. Les dix minutes du bail restent fixes.",
+      "description": "Un ticket est considéré comme bloqué quand aucun agent n’en a rien dit pendant ce temps. Un agent qui s’arrête au milieu d’une étape passe en Contact perdu après dix minutes, quelle que soit cette valeur.",
       "label": "Au point mort après (minutes)",
       "invalid": "Un nombre entier de {{min}} à {{max}}."
     },
     "waitingLong": {
       "title": "En attente depuis trop longtemps",
-      "description": "À traiter liste un ticket resté plus longtemps que ce nombre de jours en étape de revue ou dans To do, le plus ancien d'abord, avec son temps d'attente et la dernière ligne de son résumé. Un ticket taggé Bug ou Security dans To do apparaît après un jour, quelle que soit cette valeur.",
+      "description": "« À traiter » liste un ticket qui attend depuis plus longtemps en revue ou dans À faire. Les bugs et les tickets de sécurité dans À faire y sont après un jour.",
       "label": "Affiché après (jours)"
     },
     "folders": {
@@ -541,7 +538,7 @@
       "life": "Objectifs en cours"
     },
     "archiveTip": "Le retirer du tableau, avec ses lanes ; l’onglet Archivés de {{board}} le ramène",
-    "stagesDescription": "Les colonnes de {{board}}, de gauche à droite. Le type est ce que suivent les règles du tableau (prise en charge, désapprobation, progression des lanes) ; les agents voient la clé, le nom et le type de chaque étape. Renommer garde la clé."
+    "stagesDescription": "Les colonnes de {{board}}, de gauche à droite. Le type indique au tableau ce que signifie une étape : vous attend, en revue, terminée."
   },
   "kinds": {
     "legend": "À quoi sert le projet",
@@ -560,8 +557,7 @@
     },
     "principal": {
       "legend": "Type principal",
-      "hint": "Le type principal : les workflows qu'il propose sont les valeurs par défaut du projet. Un type principal qui n'est pas logiciel y ajoute les étapes de ses autres types ; la valeur par défaut d'un type logiciel reste Standard.",
-      "radio": "Principal"
+      "hint": "Le type principal : les workflows qu'il propose sont les valeurs par défaut du projet. Un type principal qui n'est pas logiciel y ajoute les étapes de ses autres types ; la valeur par défaut d'un type logiciel reste Standard."
     }
   },
   "lists": {
@@ -586,7 +582,7 @@
   },
   "stagesEditor": {
     "title": "Étapes",
-    "description": "Les colonnes du tableau des fonctionnalités, de gauche à droite. Le type est ce que suivent les règles du tableau (prise en charge, désapprobation, progression des lanes) ; les agents voient la clé, le nom et le type de chaque étape. Renommer garde la clé.",
+    "description": "Les colonnes du tableau des fonctionnalités, de gauche à droite. Le type indique au tableau ce que signifie une étape : vous attend, en revue, terminée.",
     "moveEarlier": "Avancer {{name}}",
     "moveLater": "Reculer {{name}}",
     "tickets_one": "{{count}} ticket",
@@ -628,6 +624,7 @@
     },
     "colour": "Couleur",
     "stageName": "Nom de l’étape",
+    "keyTip": "Les agents l’appellent {{key}}",
     "firstActive": "Première étape active ({{name}})",
     "firstActiveNone": "Première étape active (aucune)",
     "workStarts": "Le travail démarre dans",
@@ -643,7 +640,7 @@
   },
   "runsSettings": {
     "title": "Exécutions",
-    "description": "Ce que le tableau lance depuis le worktree d’un ticket pour chaque dépôt, depuis la carte Exécutions du ticket ou à la demande d’un agent : une <strong>preview</strong> répond sur un port et reçoit un lien à ouvrir, un <strong>job</strong> est un worker en arrière-plan sans lien. Chacune exécute son installation (seulement si le lockfile a changé), son build, puis sa commande de démarrage, dans le worktree. Les agents les lancent et les arrêtent, et peuvent aussi en ajouter, modifier et supprimer : chaque changement apparaît dans l’activité du projet sous le nom de l’agent.",
+    "description": "Ce que le tableau peut lancer pour un ticket : un <strong>aperçu</strong> a un lien à ouvrir, un <strong>job</strong> tourne en arrière-plan. Les agents peuvent aussi les lancer, les modifier et les supprimer.",
     "noRepos": "Le projet n’a pas encore de dépôt.",
     "removed": "Retirée",
     "groupLabel": "Exécutions de {{name}}",
@@ -651,8 +648,7 @@
     "none": "Aucune exécution : les tickets de ce dépôt n’ont rien à lancer.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "port {{port}} · santé {{path}}",
-    "portAuto": "auto",
+    "fixedPort": "port {{port}}",
     "moveUp": "Monter",
     "moveDown": "Descendre",
     "edit": "Modifier",
@@ -689,7 +685,7 @@
   },
   "layoutEditor": {
     "title": "Disposition",
-    "description": "Ce qui s’affiche dans ce projet, et où : les pages de son menu, les cartes de son Aperçu général (et de son bloc sur l’Accueil) et les sections de la page d’un ticket. Désactivez une tuile pour la masquer, glissez-la ou utilisez ses flèches pour la déplacer, et déplacez une section de ticket vers l’autre colonne. Une page masquée s’ouvre toujours par son lien. <lock/> Les éléments verrouillés se déplacent mais s’affichent toujours.",
+    "description": "Désactivez une tuile pour la masquer, glissez-la ou utilisez ses flèches pour la déplacer, et déplacez une section de ticket vers l’autre colonne. Une page masquée s’ouvre toujours par son lien. <lock/> Les éléments verrouillés se déplacent mais s’affichent toujours.",
     "area": {
       "nav": "Menu du projet",
       "overview": "Cartes de l’Aperçu général",
@@ -709,7 +705,6 @@
     "hiddenCount_one": "{{count}} masqué.",
     "hiddenCount_other": "{{count}} masqués.",
     "reset": "Rétablir par défaut",
-    "shown": "{{shown}} sur {{total}} affichés",
     "dropHere": "Déposer ici",
     "empty": "Vide : glissez des sections ici",
     "moveUp": "Monter",
@@ -2933,8 +2928,7 @@
   },
   "notificationSettings": {
     "title": "Notifications",
-    "intro": "Les alertes que la cloche peut afficher pour ce projet. Désactivez-en une pour ne plus la voir ici ; le tableau continue de la surveiller, et les autres projets gardent leur propre choix.",
-    "none": "Aucune alerte pour l’instant",
+    "intro": "Désactivez-en une pour ne plus la voir ici ; le tableau continue de la surveiller, et les autres projets gardent leur propre choix.",
     "show": "Afficher {{label}}"
   },
   "alerts": {
@@ -3163,9 +3157,9 @@
   },
   "resumeSettings": {
     "title": "Reprise",
-    "intro": "Un agent qui pose une question termine son tour. Avec une commande ici, le tableau reprend lui-même le travail quand vous répondez à une carte de décision sur le tableau, ou que vous remettez un ticket d’une étape bloquée ou de revue vers une étape active : il lance la commande sur cette machine, dans le worktree du ticket, avec la question et votre réponse (ou vos derniers mots) sur son entrée standard et dans le fichier désigné par <code>BOARD_RESUME_PROMPT_FILE</code> ; <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code> et <code>BOARD_AGENT_NAME</code> sont définis. Rien n’est lancé pour un ticket qui a un agent en vie ou qui reprend déjà. Elle s’exécute avec les droits de l’utilisateur du tableau, et vous seul pouvez la définir. Vide : désactivée.",
+    "about": "Quand vous répondez à une question ou renvoyez un ticket au travail, le tableau relance son agent avec votre réponse.",
+    "intro": "Elle s’exécute sur cette machine, dans le worktree du ticket, et reçoit la question et votre réponse sur son entrée standard et dans le fichier nommé par <code>BOARD_RESUME_PROMPT_FILE</code>. Vous seul pouvez la définir. Vide : désactivé.",
     "presets": "Préréglages",
-    "found": "trouvé",
     "notFound": "introuvable",
     "command": "Commande de reprise",
     "commandPlaceholder": "claude -p (vide : désactivé)",
@@ -3174,12 +3168,9 @@
     "saving": "Enregistrement…",
     "timeoutProblem": "Un nombre entier de {{min}} à {{max}}.",
     "unsaved": "Modifications non enregistrées.",
-    "noChanges": "Aucune modification.",
     "off": "La reprise est désactivée.",
     "templateTitle": "Gabarit",
     "templateIntro": "Un gabarit est une ligne de commande fixe fournie par le tableau. Un agent peut en choisir un avec son token, et le tableau choisit le modèle et l’effort de chaque exécution. Une commande ci-dessus l’emporte sur le gabarit.",
-    "templateActive": "Actif : {{name}}, choisi par {{by}} le {{at}}.",
-    "templateNone": "Aucun gabarit défini : une réponse ne lance aucune exécution.",
     "templateOff": "Désactiver",
     "templateCommandWins": "Une commande est définie ci-dessus : elle s’exécute, le gabarit n’est pas utilisé."
   },

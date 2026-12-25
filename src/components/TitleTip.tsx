@@ -1,0 +1,30 @@
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { InfoTip } from '#/components/InfoTip'
+import { cn } from '#/lib/utils'
+
+/**
+ * A heading with what it stands for behind one icon beside it, instead of a paragraph under it. The icon is outside the
+ * heading, so the heading is named by its own words alone.
+ */
+export function TitleTip({
+  as: Heading = 'h2',
+  title,
+  about,
+  className,
+}: {
+  as?: 'h1' | 'h2' | 'h3'
+  title: string
+  /** The text behind the icon: a string, or a node when it holds emphasis or an icon (a `<Trans>`). */
+  about: ReactNode
+  className?: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      <Heading className={cn('min-w-0', className)}>{title}</Heading>
+      <InfoTip label={t('infoTip.about', { name: title })} text={about} />
+    </div>
+  )
+}

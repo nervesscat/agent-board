@@ -79,20 +79,19 @@
       },
       "previews": {
         "title": "Preview",
-        "text": "看板同时构建并运行多少个 preview，所有项目共用（1 到 32）。每个 preview 都是带自己数据副本的完整看板；超出上限的启动会被拒绝。项目的 Previews 页面会显示已用数量。"
+        "text": "看板同时构建并运行多少个 preview，所有项目共用（1 到 32）。"
       },
       "theme": {
         "title": "主题",
-        "text": "默认跟随系统。该选择保存在此浏览器中，不会存到看板上。",
+        "text": "该选择保存在此浏览器中，不会存到看板上。",
         "system": "跟随系统",
         "light": "浅色",
         "dark": "深色"
       },
       "look": {
         "title": "外观",
-        "text": "在其中一种外观中显示看板。默认外观是看板原来的样子；外观会改变此浏览器中看板的颜色、字体和动效。此选择保存在本浏览器中，而不是看板上。",
+        "text": "此选择保存在本浏览器中，而不是看板上。",
         "default": "默认",
-        "current": "当前",
         "colour": "主色",
         "colourDefault": "外观自身的颜色",
         "colourReset": "使用外观的颜色",
@@ -107,7 +106,7 @@
       },
       "language": {
         "title": "语言",
-        "text": "整个界面的语言，包括日期和数字。它保存在看板上，所以你在任何登录的设备上都会沿用。人和智能体写下的内容保持原样。",
+        "text": "它保存在看板上，所以你在任何登录的设备上都会沿用。人和智能体写下的内容保持原样。",
         "search": "搜索语言",
         "none": "没有匹配的语言",
         "failed": "无法加载该语言。请重新加载页面后重试。"
@@ -461,18 +460,16 @@
     "saving": "保存中…"
   },
   "projectSettings": {
-    "intro": "这个项目如何运作：新 ticket 的初始内容、它提供的标签、ticket 何时算停滞、它显示的提醒、它的阶段、它的运行项，以及各页面显示什么。它的智能体说明在各自的页面上。",
     "save": "保存",
     "saving": "保存中…",
     "unsaved": "有未保存的更改。",
-    "noChanges": "没有更改。",
     "kinds": {
       "title": "类型",
       "description": "项目的用途。没有软件类型的项目会隐藏仓库、PR、CI、preview 和清理；它的仓库和 PR 仍会保留。"
     },
     "phases": {
       "title": "默认环节",
-      "description": "每个新 ticket 按顺序起步的顶层任务。创建时给出的任务会放在第一项下面；lane 创建时不带这些任务。智能体完成一项就勾选一项，并移除或改写不合适的。留空则新 ticket 不带任何任务。",
+      "description": "每个新 ticket 按顺序起步的顶层任务。留空则新 ticket 不带任何任务。",
       "empty": "没有环节：新 ticket 不带任何任务。",
       "new": "新环节",
       "list": "默认环节",
@@ -482,7 +479,7 @@
     },
     "tags": {
       "title": "标签建议",
-      "description": "在 ticket 的标签下以标签块形式提供的标签，后面接着其 ticket 已用的标签。智能体会复用它们。留空则只提供已在使用的标签。",
+      "description": "在 ticket 的标签下以标签块形式提供的标签，后面接着其 ticket 已用的标签。留空则只提供已在使用的标签。",
       "empty": "没有建议：只提供已在使用的标签。",
       "new": "新标签",
       "placeholder": "添加标签",
@@ -491,13 +488,13 @@
     },
     "stall": {
       "title": "停滞的 ticket",
-      "description": "有两个计时决定 ticket 如何显示。租约由智能体的心跳或动态维持：它持续十分钟，到期时若仍有未结束的 span，ticket 会显示为<lost>失联</lost>：智能体已不在，不是在等你。没有未结束项的 ticket，在这么长时间内既没有任何智能体的消息（心跳、span、等待、交接），也没有看板观察到的任何动静（推送、它的 PR、它的 preview）时，就显示为<stalled>停滞</stalled>。此项设定这个静默阈值，并且优先生效：低于十分钟的阈值会在租约到期之前就把静默的 ticket 标出来。租约的十分钟是固定的。",
+      "description": "在这么长时间内没有任何智能体提到它，ticket 就显示为停滞。在某一步中途停下的智能体，无论此处如何设置，十分钟后都会显示为失联。",
       "label": "停滞时间（分钟）",
       "invalid": "一个从{{min}}到{{max}}的整数。"
     },
     "waitingLong": {
       "title": "等待过久",
-      "description": "待你处理会列出在审核阶段或 To do 中等待超过这些天数的 ticket，最久的在前，并显示等待时长和摘要的最后一行。To do 中带有 Bug 或 Security 标签的 ticket 无论此设置为何，一天后即会列出。",
+      "description": "在评审或待办中等待超过这么久的 ticket 会列在“待你处理”中。待办中的缺陷和安全 ticket 一天后就会列出。",
       "label": "超过几天后列出（天）"
     },
     "folders": {
@@ -533,7 +530,7 @@
       "life": "进行中的目标"
     },
     "archiveTip": "把它连同其 lane 移出看板；{{board}} 的“已归档”标签页可将其找回",
-    "stagesDescription": "{{board}} 的列，从左到右。类型决定看板规则的依据（认领、驳回、lane 进度）；智能体能看到每个阶段的 key、名称和类型。重命名不会改变 key。"
+    "stagesDescription": "{{board}} 的列，从左到右。类型告诉看板某个阶段的含义：等待你处理、评审中、已完成。"
   },
   "kinds": {
     "legend": "项目的用途",
@@ -552,8 +549,7 @@
     },
     "principal": {
       "legend": "主要类型",
-      "hint": "主要类型：它提供的工作流是项目的默认流程。非软件的主要类型，其默认流程会加入其他类型的步骤；软件主要类型的默认流程保持为 Standard。",
-      "radio": "主要"
+      "hint": "主要类型：它提供的工作流是项目的默认流程。非软件的主要类型，其默认流程会加入其他类型的步骤；软件主要类型的默认流程保持为 Standard。"
     }
   },
   "lists": {
@@ -578,7 +574,7 @@
   },
   "stagesEditor": {
     "title": "阶段",
-    "description": "功能看板的列，从左到右。类型决定看板规则的依据（认领、驳回、lane 进度）；智能体能看到每个阶段的 key、名称和类型。重命名不会改变 key。",
+    "description": "功能看板的列，从左到右。类型告诉看板某个阶段的含义：等待你处理、评审中、已完成。",
     "moveEarlier": "将 {{name}} 前移",
     "moveLater": "将 {{name}} 后移",
     "tickets_other": "{{count}}个 ticket",
@@ -619,6 +615,7 @@
     },
     "colour": "颜色",
     "stageName": "阶段名称",
+    "keyTip": "智能体称它为 {{key}}",
     "firstActive": "第一个进行中阶段（{{name}}）",
     "firstActiveNone": "第一个进行中阶段（无）",
     "workStarts": "开始工作的阶段",
@@ -633,7 +630,7 @@
   },
   "runsSettings": {
     "title": "运行项",
-    "description": "看板从 ticket 在每个仓库的 worktree 中启动的内容，通过 ticket 的“运行项”卡片或在智能体请求时启动：<strong>preview</strong> 在某个端口响应并带有可打开的链接，<strong>job</strong> 是没有链接的后台执行者。每项依次在 worktree 中运行其安装（仅当 lockfile 变化时）、构建，再运行启动命令。智能体可以启动和停止它们，也可以添加、修改和删除：每次更改都会以该智能体的名义显示在项目活动中。",
+    "description": "看板可以为 ticket 启动的内容：<strong>预览</strong>有可打开的链接，<strong>任务</strong>在后台运行。智能体也可以启动、修改和删除它们。",
     "noRepos": "这个项目还没有仓库。",
     "removed": "已移除",
     "groupLabel": "{{name}} 的运行项",
@@ -641,8 +638,7 @@
     "none": "没有运行项：该仓库的 ticket 没有可启动的内容。",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "端口{{port}} · 健康检查 {{path}}",
-    "portAuto": "自动",
+    "fixedPort": "端口{{port}}",
     "moveUp": "上移",
     "moveDown": "下移",
     "edit": "编辑",
@@ -679,7 +675,7 @@
   },
   "layoutEditor": {
     "title": "布局",
-    "description": "此项目里显示什么、显示在哪：它菜单中的页面、它“概览”的卡片（以及“首页”中它的区块）和 ticket 页面的各个部分。关闭开关可隐藏某项，拖动它或用箭头移动它，ticket 部分还可移到另一栏。被隐藏的页面仍可通过链接打开。<lock/> 锁定的项可以移动，但始终显示。",
+    "description": "关闭开关可隐藏某项，拖动它或用箭头移动它，ticket 部分还可移到另一栏。被隐藏的页面仍可通过链接打开。<lock/> 锁定的项可以移动，但始终显示。",
     "area": {
       "nav": "项目菜单",
       "overview": "概览卡片",
@@ -698,7 +694,6 @@
     "sideColumn": "侧栏",
     "hiddenCount_other": "已隐藏{{count}}项。",
     "reset": "恢复默认",
-    "shown": "显示{{shown}}/{{total}}",
     "dropHere": "放到这里",
     "empty": "空：把各部分拖到这里",
     "moveUp": "上移",
@@ -2857,8 +2852,7 @@
   },
   "notificationSettings": {
     "title": "通知",
-    "intro": "铃铛可以为这个项目显示的提醒。关闭某一项后这里不再显示；看板仍会监测它，其他项目保留各自的选择。",
-    "none": "还没有提醒",
+    "intro": "关闭某一项后这里不再显示；看板仍会监测它，其他项目保留各自的选择。",
     "show": "显示{{label}}"
   },
   "alerts": {
@@ -3080,9 +3074,9 @@
   },
   "resumeSettings": {
     "title": "恢复",
-    "intro": "提出问题的智能体会结束它的这一轮。在这里设置命令后，当你回答看板上的决定卡片，或把 ticket 从已阻塞或评审阶段移回进行中的阶段时，看板会自己继续工作：它在这台电脑上、ticket 的 worktree 中运行该命令，问题和你的回答（或你最新的话）通过标准输入以及 <code>BOARD_RESUME_PROMPT_FILE</code> 指定的文件传入；同时设置了 <code>BOARD_URL</code>、<code>BOARD_PROJECT_ID</code>、<code>BOARD_TICKET_ID</code> 和 <code>BOARD_AGENT_NAME</code>。已有智能体在工作或已在恢复中的 ticket 不会启动。它以看板用户的权限运行，且只有你能设置。留空即关闭。",
+    "about": "当你回答问题或把 ticket 退回继续处理时，看板会带着你的回答重新启动它的智能体。",
+    "intro": "它在本机的 ticket 工作树中运行，通过标准输入以及 <code>BOARD_RESUME_PROMPT_FILE</code> 所指的文件获得问题和你的回答。只有你能设置它。留空即关闭。",
     "presets": "预设",
-    "found": "已找到",
     "notFound": "未找到",
     "command": "恢复命令",
     "commandPlaceholder": "claude -p（留空：关闭）",
@@ -3091,12 +3085,9 @@
     "saving": "保存中…",
     "timeoutProblem": "{{min}} 到 {{max}} 之间的整数。",
     "unsaved": "有未保存的更改。",
-    "noChanges": "没有更改。",
     "off": "恢复已关闭。",
     "templateTitle": "模板",
     "templateIntro": "模板是看板提供的固定命令行。智能体可以用自己的令牌选择一个，看板为每次运行选择模型和投入程度。上方的命令优先于模板。",
-    "templateActive": "当前：{{name}}，由 {{by}} 于 {{at}} 选择。",
-    "templateNone": "未设置模板：回答不会启动任何运行。",
     "templateOff": "关闭",
     "templateCommandWins": "上方已设置命令：它会运行，不使用模板。"
   },

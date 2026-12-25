@@ -83,20 +83,19 @@
       },
       "previews": {
         "title": "Previews",
-        "text": "Cuántos previews compila y ejecuta el tablero a la vez, en todos los proyectos (de 1 a 32). Cada uno es un tablero completo con su propia copia de los datos; un inicio por encima del límite se rechaza. La página Previews de un proyecto muestra cuántos están en uso."
+        "text": "Cuántos previews compila y ejecuta el tablero a la vez, en todos los proyectos (de 1 a 32)."
       },
       "theme": {
         "title": "Tema",
-        "text": "Sigue el del sistema por defecto. La elección se guarda en este navegador, no en el tablero.",
+        "text": "La elección se guarda en este navegador, no en el tablero.",
         "system": "Sistema",
         "light": "Claro",
         "dark": "Oscuro"
       },
       "look": {
         "title": "Aspecto",
-        "text": "El tablero en uno de sus aspectos. El predeterminado es el tablero como siempre fue; un aspecto cambia sus colores, tipografía y animaciones en todo el tablero de este navegador. La elección se guarda en este navegador, no en el tablero.",
+        "text": "La elección se guarda en este navegador, no en el tablero.",
         "default": "Predeterminado",
-        "current": "Actual",
         "colour": "Color principal",
         "colourDefault": "El color propio del aspecto",
         "colourReset": "Usar el color del aspecto",
@@ -111,7 +110,7 @@
       },
       "language": {
         "title": "Idioma",
-        "text": "El idioma de toda la interfaz, con fechas y números. Se guarda en el tablero, así que te sigue a cada dispositivo desde el que inicies sesión. Lo que escriben las personas y los agentes se queda como se escribió.",
+        "text": "Se guarda en el tablero, así que te sigue a cada dispositivo desde el que inicies sesión. Lo que escriben las personas y los agentes se queda como se escribió.",
         "search": "Buscar idioma",
         "none": "Ningún idioma coincide",
         "failed": "No se pudo cargar ese idioma. Recarga la página e inténtalo de nuevo."
@@ -469,18 +468,16 @@
     "saving": "Guardando…"
   },
   "projectSettings": {
-    "intro": "Cómo funciona este proyecto: con qué empiezan los tickets nuevos, las etiquetas que ofrece, cuándo un ticket cuenta como estancado, las alertas que muestra, sus etapas, sus ejecuciones y lo que muestran sus páginas. Las instrucciones de sus agentes están en su propia página.",
     "save": "Guardar",
     "saving": "Guardando…",
     "unsaved": "Cambios sin guardar.",
-    "noChanges": "Sin cambios.",
     "kinds": {
       "title": "Tipos",
       "description": "Para qué sirve el proyecto. Un proyecto sin el tipo software oculta sus repositorios, PR, CI, previews y Limpieza; sus repositorios y PR siguen guardados."
     },
     "phases": {
       "title": "Fases por defecto",
-      "description": "Las tareas de primer nivel con las que empieza cada ticket nuevo, en orden. Las tareas dadas al crearlo van bajo la primera; un lane empieza sin ellas. Los agentes marcan cada una al terminarla, y quitan o reescriben las que no encajan. Déjalo vacío para que los tickets empiecen sin tareas.",
+      "description": "Las tareas de primer nivel con las que empieza cada ticket nuevo, en orden. Déjalo vacío para que los tickets empiecen sin tareas.",
       "empty": "Sin fases: los tickets nuevos empiezan sin tareas.",
       "new": "Nueva fase",
       "list": "Fases por defecto",
@@ -490,7 +487,7 @@
     },
     "tags": {
       "title": "Etiquetas sugeridas",
-      "description": "Las etiquetas ofrecidas como chips bajo las etiquetas de un ticket, seguidas de las que ya llevan sus tickets. Los agentes las reutilizan. Déjalo vacío para ofrecer solo las etiquetas en uso.",
+      "description": "Las etiquetas ofrecidas como chips bajo las etiquetas de un ticket, seguidas de las que ya llevan sus tickets. Déjalo vacío para ofrecer solo las etiquetas en uso.",
       "empty": "Sin sugerencias: solo se ofrecen las etiquetas en uso.",
       "new": "Nueva etiqueta",
       "placeholder": "Añade una etiqueta",
@@ -499,13 +496,13 @@
     },
     "stall": {
       "title": "Tickets estancados",
-      "description": "Dos relojes deciden cómo se ve un ticket. El lease es lo que mantiene vivo el latido o la publicación de un agente: dura diez minutos, y cuando se agota con un span aún abierto el ticket aparece como <lost>Contacto perdido</lost>: el agente se fue, no está esperándote. Un ticket sin nada abierto aparece como <stalled>Estancado</stalled> cuando no llega ninguna palabra de un agente (un latido, un span, una espera, un traspaso) ni nada que el tablero haya visto de él (un push, su PR, su preview) durante este tiempo. Este control fija ese umbral de silencio y decide primero: un umbral menor de diez minutos marca un ticket en silencio antes de que se agote el lease. Los diez minutos del lease no cambian.",
+      "description": "Un ticket figura como estancado cuando ningún agente ha dicho nada de él durante este tiempo. Un agente que se detiene a mitad de un paso figura como Contacto perdido a los diez minutos, diga lo que diga esto.",
       "label": "Estancado tras (minutos)",
       "invalid": "Un número entero de {{min}} a {{max}}."
     },
     "waitingLong": {
       "title": "Esperando demasiado",
-      "description": "Te necesita lista un ticket que lleva más de estos días en una etapa de revisión o en To do, del más antiguo al más reciente, con cuánto tiempo ha esperado y la última línea de su resumen. Un ticket con la etiqueta Bug o Security en To do aparece tras un día, sea cual sea este valor.",
+      "description": "«Te necesita» muestra un ticket que lleva más que esto esperando en revisión o en To do. Los bugs y los tickets de seguridad en To do aparecen al cabo de un día.",
       "label": "Aparece tras (días)"
     },
     "folders": {
@@ -541,7 +538,7 @@
       "life": "Metas en curso"
     },
     "archiveTip": "Sácalo del tablero, con sus lanes; la pestaña Archivados de {{board}} lo devuelve",
-    "stagesDescription": "Las columnas de {{board}}, de izquierda a derecha. El tipo es lo que usan las reglas del tablero (reclamar, desaprobar, progreso del lane); los agentes ven la clave, el nombre y el tipo de cada etapa. Renombrar conserva la clave."
+    "stagesDescription": "Las columnas de {{board}}, de izquierda a derecha. El tipo le dice al tablero qué significa una etapa: te espera, en revisión, hecha."
   },
   "kinds": {
     "legend": "Para qué sirve el proyecto",
@@ -560,8 +557,7 @@
     },
     "principal": {
       "legend": "Tipo principal",
-      "hint": "El tipo principal: los flujos de trabajo que ofrece son los predeterminados del proyecto. Un tipo principal que no es software añade a sus predeterminados los pasos de sus demás tipos; el predeterminado de un tipo software sigue siendo Standard.",
-      "radio": "Principal"
+      "hint": "El tipo principal: los flujos de trabajo que ofrece son los predeterminados del proyecto. Un tipo principal que no es software añade a sus predeterminados los pasos de sus demás tipos; el predeterminado de un tipo software sigue siendo Standard."
     }
   },
   "lists": {
@@ -586,7 +582,7 @@
   },
   "stagesEditor": {
     "title": "Etapas",
-    "description": "Las columnas del tablero de features, de izquierda a derecha. El tipo es lo que usan las reglas del tablero (reclamar, desaprobar, progreso del lane); los agentes ven la clave, el nombre y el tipo de cada etapa. Renombrar conserva la clave.",
+    "description": "Las columnas del tablero de features, de izquierda a derecha. El tipo le dice al tablero qué significa una etapa: te espera, en revisión, hecha.",
     "moveEarlier": "Mover {{name}} antes",
     "moveLater": "Mover {{name}} después",
     "tickets_one": "{{count}} ticket",
@@ -628,6 +624,7 @@
     },
     "colour": "Color",
     "stageName": "Nombre de la etapa",
+    "keyTip": "Los agentes la llaman {{key}}",
     "firstActive": "Primera etapa activa ({{name}})",
     "firstActiveNone": "Primera etapa activa (ninguna)",
     "workStarts": "El trabajo empieza en",
@@ -643,7 +640,7 @@
   },
   "runsSettings": {
     "title": "Ejecuciones",
-    "description": "Lo que el tablero arranca desde el worktree de un ticket de cada repositorio, desde la tarjeta Ejecuciones del ticket o cuando un agente lo pide: un <strong>preview</strong> responde en un puerto y recibe un enlace para abrirlo, un <strong>job</strong> es un proceso en segundo plano sin enlace. Cada uno ejecuta su instalación (solo cuando cambió el lockfile), su build y luego su comando de arranque, en el worktree. Los agentes los arrancan y los detienen, y también pueden añadirlos, cambiarlos y eliminarlos: cada cambio aparece en la actividad del proyecto con el nombre del agente.",
+    "description": "Lo que el tablero puede iniciar para un ticket: una <strong>vista previa</strong> tiene un enlace para abrirla, un <strong>job</strong> se ejecuta en segundo plano. Los agentes también pueden iniciarlos, cambiarlos y eliminarlos.",
     "noRepos": "El proyecto aún no tiene repositorios.",
     "removed": "Eliminada",
     "groupLabel": "Ejecuciones de {{name}}",
@@ -651,8 +648,7 @@
     "none": "Sin ejecuciones: los tickets de este repositorio no tienen nada que arrancar.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "puerto {{port}} · salud {{path}}",
-    "portAuto": "auto",
+    "fixedPort": "puerto {{port}}",
     "moveUp": "Subir",
     "moveDown": "Bajar",
     "edit": "Editar",
@@ -689,7 +685,7 @@
   },
   "layoutEditor": {
     "title": "Diseño",
-    "description": "Qué se muestra en este proyecto y dónde: las páginas de su menú, las tarjetas de su Resumen (y de su bloque en Inicio) y las secciones de la página de un ticket. Apaga una pieza para ocultarla, arrástrala o usa sus flechas para moverla, y pasa una sección del ticket a la otra columna. Una página oculta se sigue abriendo por su enlace. <lock/> Las bloqueadas se mueven pero siempre se muestran.",
+    "description": "Apaga una pieza para ocultarla, arrástrala o usa sus flechas para moverla, y pasa una sección del ticket a la otra columna. Una página oculta se sigue abriendo por su enlace. <lock/> Las bloqueadas se mueven pero siempre se muestran.",
     "area": {
       "nav": "Menú del proyecto",
       "overview": "Tarjetas del Resumen",
@@ -709,7 +705,6 @@
     "hiddenCount_one": "{{count}} oculta.",
     "hiddenCount_other": "{{count}} ocultas.",
     "reset": "Restablecer",
-    "shown": "{{shown}} de {{total}} visibles",
     "dropHere": "Suelta aquí",
     "empty": "Vacío: arrastra secciones aquí",
     "moveUp": "Subir",
@@ -2932,8 +2927,7 @@
   },
   "notificationSettings": {
     "title": "Notificaciones",
-    "intro": "Las alertas que la campana puede mostrar para este proyecto. Desactiva una para dejar de verla aquí; el tablero sigue vigilándola y los demás proyectos mantienen su propia elección.",
-    "none": "Aún no hay alertas",
+    "intro": "Desactiva una para dejar de verla aquí; el tablero sigue vigilándola y los demás proyectos mantienen su propia elección.",
     "show": "Mostrar {{label}}"
   },
   "alerts": {
@@ -3162,9 +3156,9 @@
   },
   "resumeSettings": {
     "title": "Reanudar",
-    "intro": "Un agente que hace una pregunta termina su turno. Con un comando aquí, el tablero continúa el trabajo por sí mismo cuando respondes una tarjeta de decisión del tablero, o mueves un ticket de una etapa bloqueada o de revisión a una activa: ejecuta el comando en este equipo, en el worktree del ticket, con la pregunta y tu respuesta (o tus últimas palabras) en su entrada estándar y en el archivo indicado por <code>BOARD_RESUME_PROMPT_FILE</code>; <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code> y <code>BOARD_AGENT_NAME</code> están definidas. No se arranca nada para un ticket con un agente activo ni para uno que ya se está reanudando. Se ejecuta con los permisos del usuario del tablero, y solo tú puedes configurarlo. Vacío es desactivado.",
+    "about": "Cuando respondes una pregunta o devuelves un ticket al trabajo, el tablero vuelve a iniciar su agente con tu respuesta.",
+    "intro": "Se ejecuta en esta máquina, en el worktree del ticket, y recibe la pregunta y tu respuesta por la entrada estándar y en el archivo que indica <code>BOARD_RESUME_PROMPT_FILE</code>. Solo tú puedes definirlo. Vacío es desactivado.",
     "presets": "Presets",
-    "found": "encontrado",
     "notFound": "no encontrado",
     "command": "Comando de reanudación",
     "commandPlaceholder": "claude -p (vacío: desactivado)",
@@ -3173,12 +3167,9 @@
     "saving": "Guardando…",
     "timeoutProblem": "Un número entero de {{min}} a {{max}}.",
     "unsaved": "Cambios sin guardar.",
-    "noChanges": "Sin cambios.",
     "off": "La reanudación está desactivada.",
     "templateTitle": "Plantilla",
     "templateIntro": "Una plantilla es una línea de comando fija que trae el tablero. Un agente puede elegir una con su token, y el tablero elige el modelo y el esfuerzo de cada ejecución. Un comando de arriba tiene prioridad sobre la plantilla.",
-    "templateActive": "Activa: {{name}}, elegida por {{by}} el {{at}}.",
-    "templateNone": "No hay plantilla: una respuesta no inicia ninguna ejecución.",
     "templateOff": "Apagar",
     "templateCommandWins": "Hay un comando arriba: se ejecuta y no se usa la plantilla."
   },

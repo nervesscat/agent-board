@@ -83,20 +83,19 @@
       },
       "previews": {
         "title": "Preview",
-        "text": "Quante preview la bacheca compila ed esegue contemporaneamente, in tutti i progetti (da 1 a 32). Ognuna è una bacheca completa con una propria copia dei dati; un avvio oltre il limite viene rifiutato. La pagina Preview di un progetto mostra quante sono in uso."
+        "text": "Quante preview la bacheca compila ed esegue contemporaneamente, in tutti i progetti (da 1 a 32)."
       },
       "theme": {
         "title": "Tema",
-        "text": "Per impostazione predefinita segue il sistema. La scelta resta in questo browser, non sulla bacheca.",
+        "text": "La scelta resta in questo browser, non sulla bacheca.",
         "system": "Sistema",
         "light": "Chiaro",
         "dark": "Scuro"
       },
       "look": {
         "title": "Aspetto",
-        "text": "La bacheca in uno dei suoi aspetti. Il predefinito è la bacheca com’è sempre stata; un aspetto cambia colori, caratteri e animazioni di tutta la bacheca in questo browser. La scelta resta in questo browser, non sulla bacheca.",
+        "text": "La scelta resta in questo browser, non sulla bacheca.",
         "default": "Predefinito",
-        "current": "Attuale",
         "colour": "Colore principale",
         "colourDefault": "Il colore proprio dell’aspetto",
         "colourReset": "Usa il colore dell’aspetto",
@@ -111,7 +110,7 @@
       },
       "language": {
         "title": "Lingua",
-        "text": "La lingua di tutta l'interfaccia, date e numeri compresi. Viene salvata sulla bacheca, quindi ti segue su ogni dispositivo da cui accedi. Ciò che scrivono persone e agenti resta com'è stato scritto.",
+        "text": "Viene salvata sulla bacheca, quindi ti segue su ogni dispositivo da cui accedi. Ciò che scrivono persone e agenti resta com'è stato scritto.",
         "search": "Cerca lingue",
         "none": "Nessuna lingua corrisponde",
         "failed": "Impossibile caricare quella lingua. Ricarica la pagina e riprova."
@@ -469,18 +468,16 @@
     "saving": "Salvataggio…"
   },
   "projectSettings": {
-    "intro": "Come funziona questo progetto: con cosa partono i nuovi ticket, i tag che offre, quando un ticket è considerato fermo, gli avvisi che mostra, le sue colonne, le sue esecuzioni e cosa mostrano le sue pagine. Le istruzioni dei suoi agenti hanno una pagina propria.",
     "save": "Salva",
     "saving": "Salvataggio…",
     "unsaved": "Modifiche non salvate.",
-    "noChanges": "Nessuna modifica.",
     "kinds": {
       "title": "Tipi",
       "description": "A cosa serve il progetto. Un progetto senza il tipo software nasconde i suoi repository, PR, CI, preview e Cleanup; i suoi repository e le sue PR restano salvati."
     },
     "phases": {
       "title": "Fasi predefinite",
-      "description": "Le attività di primo livello con cui parte ogni nuovo ticket, in ordine. Quelle indicate alla creazione vanno sotto la prima; una lane parte senza. Gli agenti spuntano ogni fase quando la finiscono e rimuovono o riformulano quelle che non servono. Lascia vuoto per avviare i ticket senza attività.",
+      "description": "Le attività di primo livello con cui parte ogni nuovo ticket, in ordine. Lascia vuoto per avviare i ticket senza attività.",
       "empty": "Nessuna fase: i nuovi ticket partono senza attività.",
       "new": "Nuova fase",
       "list": "Fasi predefinite",
@@ -490,7 +487,7 @@
     },
     "tags": {
       "title": "Tag suggeriti",
-      "description": "I tag proposti come chip sotto i tag di un ticket, seguiti dai tag che i suoi ticket hanno già. Gli agenti li riutilizzano. Lascia vuoto per proporre solo i tag in uso.",
+      "description": "I tag proposti come chip sotto i tag di un ticket, seguiti dai tag che i suoi ticket hanno già. Lascia vuoto per proporre solo i tag in uso.",
       "empty": "Nessun suggerimento: vengono proposti solo i tag in uso.",
       "new": "Nuovo tag",
       "placeholder": "Aggiungi un tag",
@@ -499,13 +496,13 @@
     },
     "stall": {
       "title": "Ticket fermi",
-      "description": "Due orologi decidono come appare un ticket. Il lease è ciò che il heartbeat o il post di un agente mantiene vivo: dura dieci minuti e, quando scade con uno span ancora aperto, il ticket appare come <lost>Contatto perso</lost>: l'agente non c'è più, non sta aspettando te. Un ticket senza nulla di aperto appare come <stalled>Fermo</stalled> quando da questo tempo non arriva né una parola di un agente (un heartbeat, uno span, un'attesa, una consegna) né nulla che la bacheca abbia visto (un push, la sua PR, la sua preview). Questa manopola imposta quella soglia di silenzio e decide per prima: una soglia sotto i dieci minuti segnala un ticket silenzioso prima che il lease scada. I dieci minuti del lease restano fissi.",
+      "description": "Un ticket risulta fermo quando nessun agente ne ha detto nulla per questo tempo. Un agente che si ferma a metà di un passaggio risulta Contatto perso dopo dieci minuti, qualunque sia questo valore.",
       "label": "Fermo dopo (minuti)",
       "invalid": "Un numero intero da {{min}} a {{max}}."
     },
     "waitingLong": {
       "title": "In attesa da troppo",
-      "description": "Serve a te elenca un ticket fermo da più di questo numero di giorni in una fase di revisione o in To do, dal più vecchio, con da quanto attende e l'ultima riga del riepilogo. Un ticket con tag Bug o Security in To do compare dopo un giorno, qualunque sia questo valore.",
+      "description": "«Serve a te» elenca un ticket che aspetta da più di così in revisione o in To do. I bug e i ticket di sicurezza in To do compaiono dopo un giorno.",
       "label": "Compare dopo (giorni)"
     },
     "folders": {
@@ -541,7 +538,7 @@
       "life": "Obiettivi in corso"
     },
     "archiveTip": "Toglilo dalla bacheca, con le sue lane; la scheda Archiviati di {{board}} lo riporta indietro",
-    "stagesDescription": "Le colonne di {{board}}, da sinistra a destra. Il tipo è ciò che usano le regole della bacheca (presa in carico, disapprovazione, avanzamento delle lane); gli agenti vedono chiave, nome e tipo di ogni colonna. Rinominare mantiene la chiave."
+    "stagesDescription": "Le colonne di {{board}}, da sinistra a destra. Il tipo dice alla bacheca che cosa significa una colonna: aspetta te, in revisione, fatta."
   },
   "kinds": {
     "legend": "A cosa serve il progetto",
@@ -560,8 +557,7 @@
     },
     "principal": {
       "legend": "Tipo principale",
-      "hint": "Il tipo principale: i flussi di lavoro che offre sono i predefiniti del progetto. Un tipo principale non software vi aggiunge i passi degli altri tipi; il predefinito di un tipo software resta Standard.",
-      "radio": "Principale"
+      "hint": "Il tipo principale: i flussi di lavoro che offre sono i predefiniti del progetto. Un tipo principale non software vi aggiunge i passi degli altri tipi; il predefinito di un tipo software resta Standard."
     }
   },
   "lists": {
@@ -586,7 +582,7 @@
   },
   "stagesEditor": {
     "title": "Colonne",
-    "description": "Le colonne della bacheca delle funzionalità, da sinistra a destra. Il tipo è ciò che usano le regole della bacheca (presa in carico, disapprovazione, avanzamento delle lane); gli agenti vedono chiave, nome e tipo di ogni colonna. Rinominare mantiene la chiave.",
+    "description": "Le colonne della bacheca delle funzionalità, da sinistra a destra. Il tipo dice alla bacheca che cosa significa una colonna: aspetta te, in revisione, fatta.",
     "moveEarlier": "Sposta {{name}} prima",
     "moveLater": "Sposta {{name}} dopo",
     "tickets_one": "{{count}} ticket",
@@ -628,6 +624,7 @@
     },
     "colour": "Colore",
     "stageName": "Nome della colonna",
+    "keyTip": "Gli agenti la chiamano {{key}}",
     "firstActive": "Prima colonna attiva ({{name}})",
     "firstActiveNone": "Prima colonna attiva (nessuna)",
     "workStarts": "Il lavoro parte in",
@@ -643,7 +640,7 @@
   },
   "runsSettings": {
     "title": "Esecuzioni",
-    "description": "Ciò che la bacheca avvia dal worktree di un ticket per ogni repository, dalla scheda Esecuzioni del ticket o quando lo chiede un agente: una <strong>preview</strong> risponde su una porta e ottiene un link da aprire, un <strong>job</strong> è un worker in background senza link. Ognuna esegue l'installazione (solo se il lockfile è cambiato), la build e poi il comando di avvio, nel worktree. Gli agenti le avviano e le fermano, e possono anche aggiungerle, modificarle ed eliminarle: ogni modifica compare nell'attività del progetto con il nome dell'agente.",
+    "description": "Ciò che la bacheca può avviare per un ticket: un’<strong>anteprima</strong> ha un link da aprire, un <strong>job</strong> gira in background. Anche gli agenti possono avviarli, modificarli ed eliminarli.",
     "noRepos": "Il progetto non ha ancora repository.",
     "removed": "Rimosso",
     "groupLabel": "Esecuzioni di {{name}}",
@@ -651,8 +648,7 @@
     "none": "Nessuna esecuzione: i ticket di questo repository non hanno nulla da avviare.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "porta {{port}} · health {{path}}",
-    "portAuto": "auto",
+    "fixedPort": "porta {{port}}",
     "moveUp": "Sposta su",
     "moveDown": "Sposta giù",
     "edit": "Modifica",
@@ -689,7 +685,7 @@
   },
   "layoutEditor": {
     "title": "Layout",
-    "description": "Cosa si vede in questo progetto, e dove: le pagine del suo menu, le schede della sua Panoramica (e del suo blocco nella Home) e le sezioni della pagina di un ticket. Disattiva una voce per nasconderla, trascinala o usa le frecce per spostarla, e sposta una sezione del ticket nell'altra colonna. Una pagina nascosta si apre comunque dal suo link. <lock/> Quelle bloccate si spostano ma restano sempre visibili.",
+    "description": "Disattiva una voce per nasconderla, trascinala o usa le frecce per spostarla, e sposta una sezione del ticket nell'altra colonna. Una pagina nascosta si apre comunque dal suo link. <lock/> Quelle bloccate si spostano ma restano sempre visibili.",
     "area": {
       "nav": "Menu del progetto",
       "overview": "Schede della Panoramica",
@@ -709,7 +705,6 @@
     "hiddenCount_one": "{{count}} nascosto.",
     "hiddenCount_other": "{{count}} nascosti.",
     "reset": "Ripristina predefinito",
-    "shown": "{{shown}} di {{total}} visibili",
     "dropHere": "Rilascia qui",
     "empty": "Vuoto: trascina qui le sezioni",
     "moveUp": "Sposta su",
@@ -2932,8 +2927,7 @@
   },
   "notificationSettings": {
     "title": "Notifiche",
-    "intro": "Gli avvisi che la campanella può mostrare per questo progetto. Disattivane uno per non vederlo più qui; la bacheca continua a tenerlo d’occhio, e gli altri progetti mantengono la propria scelta.",
-    "none": "Ancora nessun avviso",
+    "intro": "Disattivane uno per non vederlo più qui; la bacheca continua a tenerlo d’occhio, e gli altri progetti mantengono la propria scelta.",
     "show": "Mostra {{label}}"
   },
   "alerts": {
@@ -3162,9 +3156,9 @@
   },
   "resumeSettings": {
     "title": "Ripresa",
-    "intro": "Un agente che fa una domanda termina il suo turno. Con un comando qui, la bacheca riprende il lavoro da sé quando rispondi a una scheda di decisione sulla bacheca, o sposti un ticket da una colonna di blocco o di revisione a una attiva: esegue il comando su questo computer, nel worktree del ticket, con la domanda e la tua risposta (o le tue ultime parole) sullo standard input e nel file indicato da <code>BOARD_RESUME_PROMPT_FILE</code>; sono impostati <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code> e <code>BOARD_AGENT_NAME</code>. Non parte nulla per un ticket con un agente attivo o già in ripresa. Viene eseguito con i permessi dell'utente della bacheca e solo tu puoi impostarlo. Vuoto significa disattivato.",
+    "about": "Quando rispondi a una domanda o rimandi un ticket al lavoro, la bacheca riavvia il suo agente con la tua risposta.",
+    "intro": "Gira su questo computer, nel worktree del ticket, e riceve la domanda e la tua risposta dallo standard input e nel file indicato da <code>BOARD_RESUME_PROMPT_FILE</code>. Solo tu puoi impostarlo. Vuoto è disattivato.",
     "presets": "Preset",
-    "found": "trovato",
     "notFound": "non trovato",
     "command": "Comando di ripresa",
     "commandPlaceholder": "claude -p (vuoto: disattivato)",
@@ -3173,12 +3167,9 @@
     "saving": "Salvataggio…",
     "timeoutProblem": "Un numero intero da {{min}} a {{max}}.",
     "unsaved": "Modifiche non salvate.",
-    "noChanges": "Nessuna modifica.",
     "off": "La ripresa è disattivata.",
     "templateTitle": "Modello",
     "templateIntro": "Un modello è una riga di comando fissa fornita dalla bacheca. Un agente può sceglierne uno con il suo token, e la bacheca sceglie modello e impegno per ogni esecuzione. Un comando sopra ha la precedenza sul modello.",
-    "templateActive": "Attivo: {{name}}, scelto da {{by}} il {{at}}.",
-    "templateNone": "Nessun modello impostato: una risposta non avvia nessuna esecuzione.",
     "templateOff": "Spento",
     "templateCommandWins": "Un comando è impostato sopra: viene eseguito e il modello non è usato."
   },

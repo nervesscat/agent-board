@@ -50,6 +50,10 @@ const cardTitles = (scope: Page | Locator) => scope.locator('[data-slot="card-ti
 /** Titles matched by their start: a count may follow the title. */
 const starting = (titles: string[]) => titles.map((t) => new RegExp(`^\\s*${t}`))
 
+/** How many elements the editor's three pictures say they hide. */
+const hiddenIn = async (layout: Locator) =>
+  (await layout.getByText(/^\d+ hidden\.$/).allInnerTexts()).reduce((n, text) => n + parseInt(text, 10), 0)
+
 test('the human hides a page and reorders the menu from the keyboard; both persist after a reload', async ({
   page,
   project,
@@ -59,7 +63,7 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   await page.goto(`/projects/${project.id}/settings`)
   const layout = editor(page)
   const save = layout.getByRole('button', { name: 'Save' })
-  const status = layout.getByText(/^(No changes|Unsaved changes)\./)
+  const unsaved = layout.getByText('Unsaved changes.', { exact: true })
   await expect(tiles(layout, 'Project menu')).toHaveText(MENU)
   await expect(tiles(layout, 'Overview cards')).toHaveText(CARDS)
   await expect(tiles(layout, 'Ticket page, main column')).toHaveText([
@@ -76,7 +80,7 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
     'Branch',
     'Workspaces',
   ])
-  await expect(status).toHaveText('No changes.')
+  await expect(unsaved).toHaveCount(0)
   await expect(save).toBeDisabled()
   // The landing page and the board can move but never hide.
   for (const name of ['Overview', 'Ongoing features'])
@@ -92,7 +96,8 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
     'data-hidden',
     'true',
   )
-  await expect(status).toHaveText('Unsaved changes. 1 hidden.')
+  await expect(unsaved).toBeVisible()
+  await expect.poll(() => hiddenIn(layout)).toBe(1)
 
   // Daily up with Enter: the focus stays on its button as it moves.
   const up = layout.getByRole('button', { name: 'Move Daily up in the menu' })
@@ -123,7 +128,8 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   await save.focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Saved' })).toBeVisible()
-  await expect(status).toHaveText('No changes. 1 hidden.')
+  await expect(unsaved).toHaveCount(0)
+  await expect.poll(() => hiddenIn(layout)).toBe(1)
   const shown = reordered.filter((n) => n !== 'Gallery')
   await expectMenu(page, project.id, shown)
   const stored = await saved()
@@ -166,7 +172,7 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   await expectMenu(page, project.id, MENU)
   await expect(tiles(layout, 'Project menu')).toHaveText(MENU)
   await expect(gallery).toBeChecked()
-  await expect(status).toHaveText('No changes.')
+  await expect(unsaved).toHaveCount(0)
   expect((await saved()).every((it) => !it.hidden)).toBe(true)
   expect((await saved()).filter((it) => it.area === 'nav').map((it) => it.id)[1]).toBe('nav.prs')
 })
@@ -190,7 +196,7 @@ test('an edit made while a Save or a Reset is on its way stays, unsaved, and a s
   const layout = editor(page)
   const save = layout.getByRole('button', { name: 'Save' })
   const saving = layout.getByRole('button', { name: 'Saving…' })
-  const status = layout.getByText(/^(No changes|Unsaved changes)\./)
+  const unsaved = layout.getByText('Unsaved changes.', { exact: true })
   const gallery = layout.getByRole('switch', { name: 'Show Gallery in the menu' })
   const roadmap = layout.getByRole('switch', { name: 'Show Roadmap in the menu' })
 
@@ -212,25 +218,29 @@ test('an edit made while a Save or a Reset is on its way stays, unsaved, and a s
     'Instructions',
   ]
   await expect(tiles(layout, 'Project menu')).toHaveText(order)
-  await expect(status).toHaveText('Unsaved changes. 2 hidden.')
+  await expect(unsaved).toBeVisible()
+  await expect.poll(() => hiddenIn(layout)).toBe(2)
   release()
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Saved' })).toBeVisible()
   // The save brought Gallery only; the edits made meanwhile are still there, still to save.
   expect(await hiddenIds()).toEqual(['nav.gallery'])
   await expect(roadmap).not.toBeChecked()
   await expect(tiles(layout, 'Project menu')).toHaveText(order)
-  await expect(status).toHaveText('Unsaved changes. 2 hidden.')
+  await expect(unsaved).toBeVisible()
+  await expect.poll(() => hiddenIn(layout)).toBe(2)
   await expect(save).toBeEnabled()
 
   // A second Save keeps them, after a reload too.
   await save.click()
-  await expect(status).toHaveText('No changes. 2 hidden.')
+  await expect(unsaved).toHaveCount(0)
+  await expect.poll(() => hiddenIn(layout)).toBe(2)
   expect((await hiddenIds()).sort()).toEqual(['nav.gallery', 'nav.roadmap'])
   await page.reload()
   await expect(tiles(layout, 'Project menu')).toHaveText(order)
   await expect(gallery).not.toBeChecked()
   await expect(roadmap).not.toBeChecked()
-  await expect(status).toHaveText('No changes. 2 hidden.')
+  await expect(unsaved).toHaveCount(0)
+  await expect.poll(() => hiddenIn(layout)).toBe(2)
 
   // Reset the same way: Roadmap switched back on while the defaults are on their way.
   holdNext()
@@ -245,9 +255,11 @@ test('an edit made while a Save or a Reset is on its way stays, unsaved, and a s
   await expect(tiles(layout, 'Project menu')).toHaveText(order)
   await expect(gallery).not.toBeChecked()
   await expect(roadmap).toBeChecked()
-  await expect(status).toHaveText('Unsaved changes. 1 hidden.')
+  await expect(unsaved).toBeVisible()
+  await expect.poll(() => hiddenIn(layout)).toBe(1)
   await save.click()
-  await expect(status).toHaveText('No changes. 1 hidden.')
+  await expect(unsaved).toHaveCount(0)
+  await expect.poll(() => hiddenIn(layout)).toBe(1)
   await page.reload()
   await expect(tiles(layout, 'Project menu')).toHaveText(order)
   await expect(gallery).not.toBeChecked()

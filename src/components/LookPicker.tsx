@@ -4,10 +4,12 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
+import { TitleTip } from '#/components/TitleTip'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
+import { Tip } from '#/components/ui/tooltip'
 import { applyPrimary, readLook, readPrimary, setLook, setPrimary } from '#/lib/look'
 import { LOOKS, type Look } from '#/themes'
 
@@ -75,18 +77,22 @@ export function LookPicker() {
 
   return (
     <section id="look" className="scroll-mt-16 space-y-3">
-      <div className="flex items-center gap-1.5">
-        <h2 className="text-sm font-medium">{t('settings.board.look.title')}</h2>
-        <InfoTip
-          label={t('infoTip.about', { name: t('settings.board.look.title') })}
-          text={t('settings.board.look.text')}
-        />
-      </div>
+      <TitleTip
+        title={t('settings.board.look.title')}
+        about={t('settings.board.look.text')}
+        className="text-sm font-medium"
+      />
 
       <div className="space-y-2">
-        <Label htmlFor="look-colour" className="text-sm">
-          {t('settings.board.look.colour')}
-        </Label>
+        <div className="flex items-center gap-1">
+          <Label htmlFor="look-colour" className="text-sm">
+            {t('settings.board.look.colour')}
+          </Label>
+          <InfoTip
+            label={t('infoTip.about', { name: t('settings.board.look.colour') })}
+            text={t('settings.board.look.colourText')}
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* A complete #rrggbb typed here is kept at once. (There is no native colour wheel: a native colour
               input reports no change when the colour it shows is picked again, so a colour could not always be kept.) */}
@@ -142,7 +148,6 @@ export function LookPicker() {
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">{t('settings.board.look.colourText')}</p>
       </div>
 
       <div
@@ -190,7 +195,7 @@ function ThemeCard({
 
 /**
  * One card: a button that is a radio in its group, so it is one Tab stop per card and takes Space and Enter.
- * The name and the line are its labels, and the miniature is decoration (hidden from the reader).
+ * The name is its label, the line about the look its tooltip, and the miniature is decoration (hidden from the reader).
  */
 function LookCard({
   selected,
@@ -207,29 +212,24 @@ function LookCard({
   dark: boolean
   slug?: string
 }) {
-  const { t } = useTranslation()
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      aria-label={label}
-      data-look={slug ?? 'default'}
-      onClick={onPick}
-      className={`flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2 text-left text-card-foreground transition-colors hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${selected ? 'border-primary ring-2 ring-primary' : ''}`}
-    >
-      <Miniature slug={slug} dark={dark} />
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="truncate text-sm font-medium">{label}</span>
-        {selected && (
-          <Badge variant="secondary" className="shrink-0 gap-1">
-            <Check className="size-3" aria-hidden />
-            {t('settings.board.look.current')}
-          </Badge>
-        )}
-      </span>
-      {description && <span className="text-xs text-muted-foreground">{description}</span>}
-    </button>
+    <Tip content={description}>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={selected}
+        aria-label={label}
+        data-look={slug ?? 'default'}
+        onClick={onPick}
+        className={`flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2 text-left text-card-foreground transition-colors hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${selected ? 'border-primary ring-2 ring-primary' : ''}`}
+      >
+        <Miniature slug={slug} dark={dark} />
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-medium">{label}</span>
+          {selected && <Check className="size-3.5 shrink-0" aria-hidden />}
+        </span>
+      </button>
+    </Tip>
   )
 }
 

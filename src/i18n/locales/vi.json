@@ -79,20 +79,19 @@
       },
       "previews": {
         "title": "Preview",
-        "text": "Số preview board build và chạy cùng lúc, trong mọi dự án (1 đến 32). Mỗi preview là một board đầy đủ với bản sao dữ liệu riêng; bắt đầu thêm khi đã đạt giới hạn sẽ bị từ chối. Trang Preview của dự án cho biết đang dùng bao nhiêu."
+        "text": "Số preview board build và chạy cùng lúc, trong mọi dự án (1 đến 32)."
       },
       "theme": {
         "title": "Giao diện",
-        "text": "Mặc định theo hệ thống. Lựa chọn được lưu trong trình duyệt này, không lưu trên board.",
+        "text": "Lựa chọn được lưu trong trình duyệt này, không lưu trên board.",
         "system": "Hệ thống",
         "light": "Sáng",
         "dark": "Tối"
       },
       "look": {
         "title": "Giao diện",
-        "text": "Board hiển thị theo một trong các giao diện của nó. Mặc định là board như vẫn có; một giao diện đổi màu, phông chữ và chuyển động của toàn board trong trình duyệt này. Lựa chọn được lưu trong trình duyệt này, không lưu trên board.",
+        "text": "Lựa chọn được lưu trong trình duyệt này, không lưu trên board.",
         "default": "Mặc định",
-        "current": "Hiện tại",
         "colour": "Màu chính",
         "colourDefault": "Màu riêng của giao diện",
         "colourReset": "Dùng màu của giao diện",
@@ -107,7 +106,7 @@
       },
       "language": {
         "title": "Ngôn ngữ",
-        "text": "Ngôn ngữ của toàn bộ giao diện, gồm cả ngày tháng và số. Lựa chọn được lưu trên board nên đi theo bạn trên mọi thiết bị đăng nhập. Nội dung do người và agent viết giữ nguyên như đã viết.",
+        "text": "Lựa chọn được lưu trên board nên đi theo bạn trên mọi thiết bị đăng nhập. Nội dung do người và agent viết giữ nguyên như đã viết.",
         "search": "Tìm ngôn ngữ",
         "none": "Không có ngôn ngữ nào khớp",
         "failed": "Không thể tải ngôn ngữ đó. Hãy tải lại trang rồi thử lại."
@@ -461,18 +460,16 @@
     "saving": "Đang lưu…"
   },
   "projectSettings": {
-    "intro": "Cách dự án này hoạt động: ticket mới bắt đầu với gì, các tag nó gợi ý, khi nào ticket bị coi là đình trệ, các cảnh báo nó hiển thị, các cột, các lượt chạy và những gì trang của nó hiển thị. Hướng dẫn cho agent của dự án nằm ở trang riêng.",
     "save": "Lưu",
     "saving": "Đang lưu…",
     "unsaved": "Có thay đổi chưa lưu.",
-    "noChanges": "Không có thay đổi.",
     "kinds": {
       "title": "Loại",
       "description": "Dự án dùng để làm gì. Dự án không thuộc loại phần mềm sẽ ẩn repo, PR, CI, preview và Dọn dẹp; repo và PR của nó vẫn được lưu."
     },
     "phases": {
       "title": "Giai đoạn mặc định",
-      "description": "Các tác vụ cấp cao nhất mà mọi ticket mới bắt đầu với, theo thứ tự. Các tác vụ nhập khi tạo nằm dưới tác vụ đầu; lane bắt đầu không có chúng. Agent đánh dấu từng giai đoạn khi xong, và gỡ hoặc sửa lời những giai đoạn không phù hợp. Để trống để ticket bắt đầu không có tác vụ.",
+      "description": "Các tác vụ cấp cao nhất mà mọi ticket mới bắt đầu với, theo thứ tự. Để trống để ticket bắt đầu không có tác vụ.",
       "empty": "Không có giai đoạn: ticket mới bắt đầu không có tác vụ.",
       "new": "Giai đoạn mới",
       "list": "Giai đoạn mặc định",
@@ -482,7 +479,7 @@
     },
     "tags": {
       "title": "Gợi ý tag",
-      "description": "Các tag hiện dạng chip dưới tag của ticket, tiếp theo là các tag mà ticket của dự án đã có. Agent dùng lại chúng. Để trống để chỉ gợi ý các tag đang dùng.",
+      "description": "Các tag hiện dạng chip dưới tag của ticket, tiếp theo là các tag mà ticket của dự án đã có. Để trống để chỉ gợi ý các tag đang dùng.",
       "empty": "Không có gợi ý: chỉ các tag đang dùng được gợi ý.",
       "new": "Tag mới",
       "placeholder": "Thêm tag",
@@ -491,13 +488,13 @@
     },
     "stall": {
       "title": "Ticket đình trệ",
-      "description": "Hai đồng hồ quyết định cách một ticket hiển thị. Lease là thứ mà heartbeat hoặc bài đăng của agent giữ sống: kéo dài mười phút, và khi hết mà vẫn còn một span mở thì ticket hiện là <lost>Mất liên lạc</lost> — agent đã biến mất, không phải đang chờ bạn. Ticket không có gì đang mở hiện là <stalled>Đình trệ</stalled> khi suốt chừng này thời gian không có lời nào từ agent (heartbeat, span, chờ, bàn giao) và không có gì board thấy về nó (một lần push, PR, preview của nó). Núm này đặt ngưỡng im lặng đó, và nó quyết định trước: ngưỡng dưới mười phút sẽ đánh dấu ticket im lặng trước khi lease hết. Mười phút của lease giữ cố định.",
+      "description": "Ticket được xem là đình trệ khi trong khoảng thời gian này không agent nào nói gì về nó. Agent dừng giữa một bước sẽ thành Mất liên lạc sau mười phút, bất kể giá trị ở đây.",
       "label": "Đình trệ sau (phút)",
       "invalid": "Một số nguyên từ {{min}} đến {{max}}."
     },
     "waitingLong": {
       "title": "Chờ quá lâu",
-      "description": "Cần bạn liệt kê ticket đã nằm ở giai đoạn đánh giá hoặc To do lâu hơn số ngày này, cũ nhất trước, kèm thời gian đã chờ và dòng tóm tắt cuối. Ticket gắn thẻ Bug hoặc Security trong To do được liệt kê sau một ngày, bất kể cài đặt này.",
+      "description": "“Cần bạn” liệt kê ticket đã chờ lâu hơn mức này ở review hoặc To do. Lỗi và ticket bảo mật trong To do hiện sau một ngày.",
       "label": "Hiện sau (ngày)"
     },
     "folders": {
@@ -533,7 +530,7 @@
       "life": "Mục tiêu đang làm"
     },
     "archiveTip": "Đưa nó khỏi board, cùng các lane; tab Đã lưu trữ trong {{board}} sẽ đưa nó về",
-    "stagesDescription": "Các cột của {{board}}, từ trái sang phải. Loại là thứ các quy tắc của board dựa vào (nhận việc, không duyệt, tiến độ lane); agent thấy key, tên và loại của từng cột. Đổi tên vẫn giữ key."
+    "stagesDescription": "Các cột của {{board}}, từ trái sang phải. Loại cho board biết một cột nghĩa là gì: đang chờ bạn, đang review, đã xong."
   },
   "kinds": {
     "legend": "Dự án dùng để làm gì",
@@ -552,8 +549,7 @@
     },
     "principal": {
       "legend": "Loại chính",
-      "hint": "Loại dẫn đầu: các quy trình làm việc mà loại này cung cấp là mặc định của dự án. Loại dẫn đầu không phải phần mềm sẽ thêm các bước của những loại khác vào mặc định của nó; mặc định của loại phần mềm vẫn là Standard.",
-      "radio": "Dẫn đầu"
+      "hint": "Loại dẫn đầu: các quy trình làm việc mà loại này cung cấp là mặc định của dự án. Loại dẫn đầu không phải phần mềm sẽ thêm các bước của những loại khác vào mặc định của nó; mặc định của loại phần mềm vẫn là Standard."
     }
   },
   "lists": {
@@ -578,7 +574,7 @@
   },
   "stagesEditor": {
     "title": "Cột",
-    "description": "Các cột của board tính năng, từ trái sang phải. Loại là thứ các quy tắc của board dựa vào (nhận việc, không duyệt, tiến độ lane); agent thấy key, tên và loại của từng cột. Đổi tên vẫn giữ key.",
+    "description": "Các cột của board tính năng, từ trái sang phải. Loại cho board biết một cột nghĩa là gì: đang chờ bạn, đang review, đã xong.",
     "moveEarlier": "Chuyển {{name}} lên trước",
     "moveLater": "Chuyển {{name}} ra sau",
     "tickets_other": "{{count}} ticket",
@@ -619,6 +615,7 @@
     },
     "colour": "Màu",
     "stageName": "Tên cột",
+    "keyTip": "Agent gọi nó là {{key}}",
     "firstActive": "Cột đang làm đầu tiên ({{name}})",
     "firstActiveNone": "Cột đang làm đầu tiên (không có)",
     "workStarts": "Bắt đầu làm việc ở",
@@ -633,7 +630,7 @@
   },
   "runsSettings": {
     "title": "Lượt chạy",
-    "description": "Những gì board khởi chạy từ worktree của ticket ở mỗi repo, từ thẻ Lượt chạy của ticket hoặc khi agent yêu cầu: <strong>preview</strong> trả lời trên một cổng và có liên kết để mở, <strong>job</strong> là worker nền không có liên kết. Mỗi cái chạy bước cài đặt (chỉ khi lockfile đổi), build, rồi lệnh start, trong worktree. Agent khởi động và dừng chúng, và cũng có thể thêm, sửa, xóa: mỗi thay đổi hiện trong hoạt động của dự án dưới tên agent.",
+    "description": "Những gì board có thể chạy cho một ticket: <strong>bản xem trước</strong> có liên kết để mở, <strong>job</strong> chạy nền. Agent cũng có thể chạy, sửa và xóa chúng.",
     "noRepos": "Dự án chưa có repo nào.",
     "removed": "Đã gỡ",
     "groupLabel": "Lượt chạy của {{name}}",
@@ -641,8 +638,7 @@
     "none": "Không có lượt chạy: ticket của repo này không có gì để khởi chạy.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "cổng {{port}} · health {{path}}",
-    "portAuto": "tự động",
+    "fixedPort": "cổng {{port}}",
     "moveUp": "Chuyển lên",
     "moveDown": "Chuyển xuống",
     "edit": "Sửa",
@@ -679,7 +675,7 @@
   },
   "layoutEditor": {
     "title": "Bố cục",
-    "description": "Những gì hiển thị trong dự án này, và ở đâu: các trang của menu, các thẻ của Tổng quan (và của khối trên Trang chủ) và các phần của trang ticket. Tắt một ô để ẩn, kéo hoặc dùng mũi tên để di chuyển, và chuyển một phần của ticket sang cột bên kia. Trang bị ẩn vẫn mở được bằng liên kết. <lock/> Mục bị khóa di chuyển được nhưng luôn hiện.",
+    "description": "Tắt một ô để ẩn, kéo hoặc dùng mũi tên để di chuyển, và chuyển một phần của ticket sang cột bên kia. Trang bị ẩn vẫn mở được bằng liên kết. <lock/> Mục bị khóa di chuyển được nhưng luôn hiện.",
     "area": {
       "nav": "Menu dự án",
       "overview": "Thẻ Tổng quan",
@@ -698,7 +694,6 @@
     "sideColumn": "Cột bên",
     "hiddenCount_other": "{{count}} đang ẩn.",
     "reset": "Về mặc định",
-    "shown": "Hiện {{shown}} trên {{total}}",
     "dropHere": "Thả vào đây",
     "empty": "Trống: kéo các phần vào đây",
     "moveUp": "Chuyển lên",
@@ -2857,8 +2852,7 @@
   },
   "notificationSettings": {
     "title": "Thông báo",
-    "intro": "Các cảnh báo mà chuông có thể hiển thị cho dự án này. Tắt một mục để không thấy nó ở đây; board vẫn theo dõi, và các dự án khác giữ lựa chọn riêng.",
-    "none": "Chưa có cảnh báo",
+    "intro": "Tắt một mục để không thấy nó ở đây; board vẫn theo dõi, và các dự án khác giữ lựa chọn riêng.",
     "show": "Hiện {{label}}"
   },
   "alerts": {
@@ -3080,9 +3074,9 @@
   },
   "resumeSettings": {
     "title": "Tiếp tục",
-    "intro": "Agent hỏi một câu hỏi thì kết thúc lượt của nó. Với một lệnh ở đây, board tự tiếp tục công việc khi bạn trả lời một thẻ quyết định trên board, hoặc chuyển ticket từ cột bị chặn hay review về lại cột đang làm: nó chạy lệnh trên máy này, trong worktree của ticket, với câu hỏi và câu trả lời của bạn (hoặc những lời gần nhất của bạn) ở đầu vào chuẩn và trong tệp đặt tên bởi <code>BOARD_RESUME_PROMPT_FILE</code>; <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code> và <code>BOARD_AGENT_NAME</code> được đặt sẵn. Không có gì được khởi động cho ticket đang có agent hoạt động hoặc đang được tiếp tục. Lệnh chạy với quyền của người dùng board, và chỉ bạn đặt được. Để trống là tắt.",
+    "about": "Khi bạn trả lời câu hỏi hoặc gửi ticket trở lại làm việc, board chạy lại agent của nó với câu trả lời của bạn.",
+    "intro": "Lệnh chạy trên máy này, trong worktree của ticket, và nhận câu hỏi cùng câu trả lời của bạn qua đầu vào chuẩn và trong tệp do <code>BOARD_RESUME_PROMPT_FILE</code> chỉ ra. Chỉ bạn đặt được lệnh này. Để trống là tắt.",
     "presets": "Preset",
-    "found": "tìm thấy",
     "notFound": "không tìm thấy",
     "command": "Lệnh tiếp tục",
     "commandPlaceholder": "claude -p (để trống: tắt)",
@@ -3091,12 +3085,9 @@
     "saving": "Đang lưu…",
     "timeoutProblem": "Một số nguyên từ {{min}} đến {{max}}.",
     "unsaved": "Có thay đổi chưa lưu.",
-    "noChanges": "Không có thay đổi.",
     "off": "Tiếp tục tự động đang tắt.",
     "templateTitle": "Mẫu",
     "templateIntro": "Mẫu là một dòng lệnh cố định do board cung cấp. Một agent có thể chọn một mẫu bằng token của nó, và board chọn mô hình và nỗ lực cho mỗi lần chạy. Lệnh ở trên được ưu tiên hơn mẫu.",
-    "templateActive": "Đang dùng: {{name}}, do {{by}} chọn lúc {{at}}.",
-    "templateNone": "Chưa đặt mẫu: một câu trả lời không khởi chạy lần chạy nào.",
     "templateOff": "Tắt",
     "templateCommandWins": "Có lệnh được đặt ở trên: lệnh đó chạy, mẫu không được dùng."
   },

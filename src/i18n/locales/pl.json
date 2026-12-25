@@ -91,20 +91,19 @@
       },
       "previews": {
         "title": "Podglądy",
-        "text": "Ile podglądów tablica buduje i uruchamia naraz, we wszystkich projektach (od 1 do 32). Każdy to osobna tablica z własną kopią danych; start ponad limit jest odrzucany. Strona Podglądy projektu pokazuje, ile jest w użyciu."
+        "text": "Ile podglądów tablica buduje i uruchamia naraz, we wszystkich projektach (od 1 do 32)."
       },
       "theme": {
         "title": "Motyw",
-        "text": "Domyślnie zgodny z systemem. Wybór jest zapamiętany w tej przeglądarce, nie na tablicy.",
+        "text": "Wybór jest zapamiętany w tej przeglądarce, nie na tablicy.",
         "system": "Systemowy",
         "light": "Jasny",
         "dark": "Ciemny"
       },
       "look": {
         "title": "Wygląd",
-        "text": "Tablica w jednym ze swoich wyglądów. Domyślny jest taki, jak zawsze; wygląd zmienia kolory, czcionki i animacje całej tablicy w tej przeglądarce. Wybór zapisuje się w tej przeglądarce, a nie na tablicy.",
+        "text": "Wybór zapisuje się w tej przeglądarce, a nie na tablicy.",
         "default": "Domyślny",
-        "current": "Bieżący",
         "colour": "Kolor główny",
         "colourDefault": "Własny kolor wyglądu",
         "colourReset": "Użyj koloru wyglądu",
@@ -119,7 +118,7 @@
       },
       "language": {
         "title": "Język",
-        "text": "Język całego interfejsu, wraz z datami i liczbami. Jest zapisany na tablicy, więc podąża za tobą na każde urządzenie, z którego się logujesz. To, co piszą ludzie i agenci, zostaje bez zmian.",
+        "text": "Jest zapisany na tablicy, więc podąża za tobą na każde urządzenie, z którego się logujesz. To, co piszą ludzie i agenci, zostaje bez zmian.",
         "search": "Szukaj języków",
         "none": "Brak pasujących języków",
         "failed": "Nie udało się wczytać tego języka. Przeładuj stronę i spróbuj ponownie."
@@ -485,18 +484,16 @@
     "saving": "Zapisywanie…"
   },
   "projectSettings": {
-    "intro": "Jak działa ten projekt: z czym zaczynają nowe zgłoszenia, jakie tagi proponuje, kiedy zgłoszenie uznaje się za zastałe, jakie alerty pokazuje, jego etapy, uruchomienia i to, co pokazują jego strony. Instrukcje jego agentów są na osobnej stronie.",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
     "unsaved": "Niezapisane zmiany.",
-    "noChanges": "Brak zmian.",
     "kinds": {
       "title": "Rodzaje",
       "description": "Do czego służy projekt. Projekt bez rodzaju software ukrywa swoje repozytoria, PR, CI, podglądy i Porządki; jego repozytoria i PR pozostają zapisane."
     },
     "phases": {
       "title": "Domyślne fazy",
-      "description": "Zadania najwyższego poziomu, od których zaczyna każde nowe zgłoszenie, po kolei. Zadania podane przy jego tworzeniu trafiają pod pierwsze; ścieżka zaczyna bez nich. Agenci odhaczają każde po ukończeniu oraz usuwają lub przeformułowują te, które nie pasują. Zostaw puste, aby zgłoszenia zaczynały bez zadań.",
+      "description": "Zadania najwyższego poziomu, od których zaczyna każde nowe zgłoszenie, po kolei. Zostaw puste, aby zgłoszenia zaczynały bez zadań.",
       "empty": "Brak faz: nowe zgłoszenia zaczynają bez zadań.",
       "new": "Nowa faza",
       "list": "Domyślne fazy",
@@ -506,7 +503,7 @@
     },
     "tags": {
       "title": "Podpowiedzi tagów",
-      "description": "Tagi proponowane jako chipy pod tagami zgłoszenia, a po nich tagi, które jego zgłoszenia już mają. Agenci używają ich ponownie. Zostaw puste, aby proponować tylko używane tagi.",
+      "description": "Tagi proponowane jako chipy pod tagami zgłoszenia, a po nich tagi, które jego zgłoszenia już mają. Zostaw puste, aby proponować tylko używane tagi.",
       "empty": "Brak podpowiedzi: proponowane są tylko używane tagi.",
       "new": "Nowy tag",
       "placeholder": "Dodaj tag",
@@ -515,13 +512,13 @@
     },
     "stall": {
       "title": "Zastałe zgłoszenia",
-      "description": "Dwa zegary decydują, jak wygląda zgłoszenie. Lease podtrzymuje heartbeat lub wpis agenta: trwa dziesięć minut, a gdy wygaśnie przy wciąż otwartym span, zgłoszenie wygląda jak <lost>Utracony kontakt</lost> — agent zniknął, nie czeka na ciebie. Zgłoszenie bez niczego otwartego wygląda jak <stalled>Zastałe</stalled>, gdy przez tak długi czas nie przyszło żadne słowo agenta (heartbeat, span, oczekiwanie, przekazanie) ani nic, co tablica o nim zauważyła (push, jego PR, jego podgląd). To pokrętło ustawia ten próg ciszy i rozstrzyga jako pierwsze: próg poniżej dziesięciu minut oznacza ciche zgłoszenie, zanim wygaśnie lease. Dziesięć minut lease pozostaje stałe.",
+      "description": "Zgłoszenie uznaje się za zastałe, gdy przez tyle czasu żaden agent nic o nim nie powiedział. Agent, który zatrzyma się w trakcie kroku, ma status Utracony kontakt po dziesięciu minutach, bez względu na tę wartość.",
       "label": "Zastałe po (minutach)",
       "invalid": "Liczba całkowita od {{min}} do {{max}}."
     },
     "waitingLong": {
       "title": "Czeka zbyt długo",
-      "description": "Czeka na ciebie pokazuje zgłoszenia, które dłużej niż tyle dni leżą w etapie przeglądu lub w To do, od najstarszego, z czasem oczekiwania i ostatnią linią podsumowania. Zgłoszenie z tagiem Bug lub Security w To do pojawia się po jednym dniu, niezależnie od tego ustawienia.",
+      "description": "„Czeka na ciebie” pokazuje zgłoszenie, które czeka dłużej w recenzji lub w To do. Błędy i zgłoszenia dotyczące bezpieczeństwa w To do pojawiają się po jednym dniu.",
       "label": "Pokaż po (dniach)"
     },
     "folders": {
@@ -557,7 +554,7 @@
       "life": "Bieżące cele"
     },
     "archiveTip": "Zdejmij z tablicy razem ze ścieżkami; karta Zarchiwizowane w {{board}} je przywraca",
-    "stagesDescription": "Kolumny: {{board}}, od lewej do prawej. Według rodzaju działają reguły tablicy (przejmowanie, odrzucanie, postęp ścieżek); agenci widzą klucz, nazwę i rodzaj każdego etapu. Zmiana nazwy zachowuje klucz."
+    "stagesDescription": "Kolumny: {{board}}, od lewej do prawej. Rodzaj mówi tablicy, co znaczy etap: czeka na ciebie, w recenzji, gotowe."
   },
   "kinds": {
     "legend": "Do czego służy projekt",
@@ -576,8 +573,7 @@
     },
     "principal": {
       "legend": "Główny rodzaj",
-      "hint": "Wiodący rodzaj: przepływy pracy, które oferuje, są domyślnymi dla projektu. Wiodący rodzaj inny niż oprogramowanie dodaje do swoich domyślnych kroki pozostałych rodzajów; domyślny przepływ rodzaju oprogramowania pozostaje Standard.",
-      "radio": "Wiodący"
+      "hint": "Wiodący rodzaj: przepływy pracy, które oferuje, są domyślnymi dla projektu. Wiodący rodzaj inny niż oprogramowanie dodaje do swoich domyślnych kroki pozostałych rodzajów; domyślny przepływ rodzaju oprogramowania pozostaje Standard."
     }
   },
   "lists": {
@@ -602,7 +598,7 @@
   },
   "stagesEditor": {
     "title": "Etapy",
-    "description": "Kolumny tablicy funkcji, od lewej do prawej. Według rodzaju działają reguły tablicy (przejmowanie, odrzucanie, postęp ścieżek); agenci widzą klucz, nazwę i rodzaj każdego etapu. Zmiana nazwy zachowuje klucz.",
+    "description": "Kolumny tablicy funkcji, od lewej do prawej. Rodzaj mówi tablicy, co znaczy etap: czeka na ciebie, w recenzji, gotowe.",
     "moveEarlier": "Przesuń {{name}} wcześniej",
     "moveLater": "Przesuń {{name}} później",
     "tickets_one": "{{count}} zgłoszenie",
@@ -644,6 +640,7 @@
     },
     "colour": "Kolor",
     "stageName": "Nazwa etapu",
+    "keyTip": "Agenci nazywają go {{key}}",
     "firstActive": "Pierwszy aktywny etap ({{name}})",
     "firstActiveNone": "Pierwszy aktywny etap (brak)",
     "workStarts": "Praca zaczyna się w",
@@ -663,7 +660,7 @@
   },
   "runsSettings": {
     "title": "Uruchomienia",
-    "description": "Co tablica uruchamia z worktree zgłoszenia w każdym repozytorium, z karty Uruchomienia zgłoszenia lub na prośbę agenta: <strong>podgląd</strong> odpowiada na porcie i dostaje link do otwarcia, a <strong>job</strong> to proces w tle bez linku. Każde wykonuje swoją instalację (tylko gdy lockfile się zmienił), swój build, a potem swoje polecenie startowe, w worktree. Agenci uruchamiają je i zatrzymują, mogą też dodawać, zmieniać i usuwać: każda zmiana pojawia się w aktywności projektu pod nazwą agenta.",
+    "description": "To, co tablica może uruchomić dla zgłoszenia: <strong>podgląd</strong> ma link do otwarcia, a <strong>zadanie</strong> działa w tle. Agenci też mogą je uruchamiać, zmieniać i usuwać.",
     "noRepos": "Projekt nie ma jeszcze repozytoriów.",
     "removed": "Usunięto",
     "groupLabel": "Uruchomienia {{name}}",
@@ -671,8 +668,7 @@
     "none": "Brak uruchomień: zgłoszenia tego repozytorium nie mają co uruchamiać.",
     "typePreview": "Podgląd",
     "typeJob": "Job",
-    "portHealth": "port {{port}} · health {{path}}",
-    "portAuto": "auto",
+    "fixedPort": "port {{port}}",
     "moveUp": "Przesuń w górę",
     "moveDown": "Przesuń w dół",
     "edit": "Edytuj",
@@ -709,7 +705,7 @@
   },
   "layoutEditor": {
     "title": "Układ",
-    "description": "Co pokazuje się w tym projekcie i gdzie: strony jego menu, karty jego Przeglądu (i jego bloku na Starcie) oraz sekcje strony zgłoszenia. Wyłącz kafelek, aby go ukryć, przeciągnij go lub użyj strzałek, aby go przesunąć, a sekcję zgłoszenia przenieś do drugiej kolumny. Ukryta strona nadal otwiera się przez swój link. <lock/> Zablokowane można przesuwać, ale zawsze się pokazują.",
+    "description": "Wyłącz kafelek, aby go ukryć, przeciągnij go lub użyj strzałek, aby go przesunąć, a sekcję zgłoszenia przenieś do drugiej kolumny. Ukryta strona nadal otwiera się przez swój link. <lock/> Zablokowane można przesuwać, ale zawsze się pokazują.",
     "area": {
       "nav": "Menu projektu",
       "overview": "Karty Przeglądu",
@@ -729,7 +725,6 @@
     "hiddenCount_one": "Ukrytych: {{count}}.",
     "hiddenCount_other": "Ukrytych: {{count}}.",
     "reset": "Przywróć domyślne",
-    "shown": "Widocznych: {{shown}} z {{total}}",
     "dropHere": "Upuść tutaj",
     "empty": "Pusto: przeciągnij tu sekcje",
     "moveUp": "Przesuń w górę",
@@ -3082,8 +3077,7 @@
   },
   "notificationSettings": {
     "title": "Powiadomienia",
-    "intro": "Alerty, które dzwonek może pokazywać dla tego projektu. Wyłącz alert, aby nie widzieć go tutaj; tablica nadal go śledzi, a inne projekty zachowują własny wybór.",
-    "none": "Brak alertów",
+    "intro": "Wyłącz alert, aby nie widzieć go tutaj; tablica nadal go śledzi, a inne projekty zachowują własny wybór.",
     "show": "Pokazuj: {{label}}"
   },
   "alerts": {
@@ -3326,9 +3320,9 @@
   },
   "resumeSettings": {
     "title": "Wznawianie",
-    "intro": "Agent, który zadaje pytanie, kończy swoją turę. Z poleceniem ustawionym tutaj tablica sama kontynuuje pracę, gdy odpowiesz na kartę decyzji na tablicy albo przeniesiesz zgłoszenie z etapu zablokowanego lub recenzji z powrotem do aktywnego: uruchamia polecenie na tej maszynie, w worktree zgłoszenia, z pytaniem i twoją odpowiedzią (albo twoimi ostatnimi słowami) na standardowym wejściu i w pliku wskazanym przez <code>BOARD_RESUME_PROMPT_FILE</code>; ustawione są <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code> i <code>BOARD_AGENT_NAME</code>. Nic nie jest uruchamiane dla zgłoszenia z działającym agentem ani takiego, które już jest wznawiane. Działa z uprawnieniami użytkownika tablicy i tylko ty możesz to ustawić. Puste oznacza wyłączone.",
+    "about": "Gdy odpowiesz na pytanie lub odeślesz zgłoszenie do pracy, tablica ponownie uruchamia jego agenta z twoją odpowiedzią.",
+    "intro": "Działa na tym komputerze, w worktree zgłoszenia, i dostaje pytanie oraz twoją odpowiedź na standardowym wejściu i w pliku wskazanym przez <code>BOARD_RESUME_PROMPT_FILE</code>. Tylko ty możesz je ustawić. Puste oznacza wyłączone.",
     "presets": "Presety",
-    "found": "znaleziono",
     "notFound": "nie znaleziono",
     "command": "Polecenie wznawiania",
     "commandPlaceholder": "claude -p (puste: wyłączone)",
@@ -3337,12 +3331,9 @@
     "saving": "Zapisywanie…",
     "timeoutProblem": "Liczba całkowita od {{min}} do {{max}}.",
     "unsaved": "Niezapisane zmiany.",
-    "noChanges": "Brak zmian.",
     "off": "Wznawianie jest wyłączone.",
     "templateTitle": "Szablon",
     "templateIntro": "Szablon to stała linia poleceń dostarczana przez tablicę. Agent może wybrać jeden swoim tokenem, a tablica dobiera model i wysiłek dla każdego uruchomienia. Polecenie powyżej ma pierwszeństwo przed szablonem.",
-    "templateActive": "Aktywny: {{name}}, wybrany przez {{by}} o {{at}}.",
-    "templateNone": "Nie ustawiono szablonu: odpowiedź nie uruchamia żadnego przebiegu.",
     "templateOff": "Wyłącz",
     "templateCommandWins": "Polecenie jest ustawione powyżej: ono działa, szablon nie jest używany."
   },

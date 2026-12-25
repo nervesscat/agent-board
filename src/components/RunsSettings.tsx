@@ -5,6 +5,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useDiscardChanges } from '#/components/DiscardChanges'
+import { TitleTip } from '#/components/TitleTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -42,12 +43,11 @@ export function RunsSettings({ projectId }: { projectId: string }) {
   if (!p || !hasGitSide(p.kinds)) return null
   return (
     <section id="runs" aria-label={t('runsSettings.title')} className="max-w-3xl scroll-mt-16 space-y-3">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">{t('runsSettings.title')}</h2>
-        <p className="text-sm text-muted-foreground">
-          <Trans i18nKey="runsSettings.description" components={{ strong: <strong /> }} />
-        </p>
-      </div>
+      <TitleTip
+        title={t('runsSettings.title')}
+        about={<Trans i18nKey="runsSettings.description" components={{ strong: <strong /> }} />}
+        className="text-xl font-semibold tracking-tight"
+      />
       {p.repos.length === 0 && <p className="text-sm text-muted-foreground">{t('runsSettings.noRepos')}</p>}
       {p.repos.map((r) => (
         <RepoRuns key={r.id} repo={r} />
@@ -132,12 +132,10 @@ function RepoRuns({ repo }: { repo: Repo }) {
                   <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">
                     {r.type === 'preview' ? t('runsSettings.typePreview') : t('runsSettings.typeJob')}
                   </Badge>
-                  {r.type === 'preview' && (
+                  {/* A port of its own is worth knowing; the board finding a free one is what a preview does. */}
+                  {r.port !== null && (
                     <span className="text-xs text-muted-foreground">
-                      {t('runsSettings.portHealth', {
-                        port: r.port ?? t('runsSettings.portAuto'),
-                        path: r.healthPath,
-                      })}
+                      {t('runsSettings.fixedPort', { port: r.port })}
                     </span>
                   )}
                 </div>

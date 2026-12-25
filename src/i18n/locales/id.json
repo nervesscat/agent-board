@@ -79,20 +79,19 @@
       },
       "previews": {
         "title": "Preview",
-        "text": "Berapa preview yang dibangun dan dijalankan papan sekaligus, di semua proyek (1 sampai 32). Setiap preview adalah papan utuh dengan salinan datanya sendiri; permintaan start di atas batas ditolak. Halaman Preview proyek menunjukkan berapa yang terpakai."
+        "text": "Berapa preview yang dibangun dan dijalankan papan sekaligus, di semua proyek (1 sampai 32)."
       },
       "theme": {
         "title": "Tema",
-        "text": "Mengikuti sistem Anda secara bawaan. Pilihan disimpan di browser ini, bukan di papan.",
+        "text": "Pilihan disimpan di browser ini, bukan di papan.",
         "system": "Sistem",
         "light": "Terang",
         "dark": "Gelap"
       },
       "look": {
         "title": "Tampilan",
-        "text": "Papan dalam salah satu tampilannya. Bawaan adalah papan seperti biasanya; sebuah tampilan mengubah warna, huruf, dan animasi papan di peramban ini. Pilihan disimpan di peramban ini, bukan di papan.",
+        "text": "Pilihan disimpan di peramban ini, bukan di papan.",
         "default": "Bawaan",
-        "current": "Saat ini",
         "colour": "Warna utama",
         "colourDefault": "Warna milik tampilan",
         "colourReset": "Pakai warna tampilan",
@@ -107,7 +106,7 @@
       },
       "language": {
         "title": "Bahasa",
-        "text": "Bahasa seluruh antarmuka, termasuk tanggal dan angka. Disimpan di papan, jadi ikut ke setiap perangkat tempat Anda masuk. Tulisan manusia dan agen tetap seperti aslinya.",
+        "text": "Disimpan di papan, jadi ikut ke setiap perangkat tempat Anda masuk. Tulisan manusia dan agen tetap seperti aslinya.",
         "search": "Cari bahasa",
         "none": "Tidak ada bahasa yang cocok",
         "failed": "Tidak dapat memuat bahasa itu. Muat ulang halaman, lalu coba lagi."
@@ -461,18 +460,16 @@
     "saving": "Menyimpan…"
   },
   "projectSettings": {
-    "intro": "Cara proyek ini bekerja: awalan tiket baru, tag yang ditawarkan, kapan tiket dianggap macet, peringatan yang ditampilkan, tahapnya, eksekusinya, dan isi halamannya. Instruksi agennya ada di halaman tersendiri.",
     "save": "Simpan",
     "saving": "Menyimpan…",
     "unsaved": "Ada perubahan belum disimpan.",
-    "noChanges": "Tanpa perubahan.",
     "kinds": {
       "title": "Jenis",
       "description": "Untuk apa proyek ini. Proyek tanpa jenis software menyembunyikan repositori, PR, CI, preview, dan Pembersihan; repo dan PR-nya tetap tersimpan."
     },
     "phases": {
       "title": "Fase bawaan",
-      "description": "Tugas tingkat atas yang menjadi awal setiap tiket baru, berurutan. Tugas yang diberikan saat tiket dibuat masuk di bawah yang pertama; lane dimulai tanpanya. Agen mencentang masing-masing saat selesai, dan menghapus atau mengubah kata yang tidak cocok. Biarkan kosong agar tiket dimulai tanpa tugas.",
+      "description": "Tugas tingkat atas yang menjadi awal setiap tiket baru, berurutan. Biarkan kosong agar tiket dimulai tanpa tugas.",
       "empty": "Tanpa fase: tiket baru dimulai tanpa tugas.",
       "new": "Fase baru",
       "list": "Fase bawaan",
@@ -482,7 +479,7 @@
     },
     "tags": {
       "title": "Saran tag",
-      "description": "Tag yang ditawarkan sebagai chip di bawah tag tiket, diikuti tag yang sudah dibawa tiketnya. Agen memakainya lagi. Biarkan kosong agar hanya tag yang dipakai yang ditawarkan.",
+      "description": "Tag yang ditawarkan sebagai chip di bawah tag tiket, diikuti tag yang sudah dibawa tiketnya. Biarkan kosong agar hanya tag yang dipakai yang ditawarkan.",
       "empty": "Tanpa saran: hanya tag yang dipakai yang ditawarkan.",
       "new": "Tag baru",
       "placeholder": "Tambah tag",
@@ -491,13 +488,13 @@
     },
     "stall": {
       "title": "Tiket macet",
-      "description": "Dua jam menentukan tampilan sebuah tiket. Lease adalah yang dijaga tetap hidup oleh heartbeat atau kiriman agen: berlangsung sepuluh menit, dan jika habis saat sebuah span masih terbuka, tiket tampil sebagai <lost>Kontak hilang</lost> — agen sudah pergi, bukan menunggu Anda. Tiket tanpa yang terbuka tampil sebagai <stalled>Macet</stalled> setelah tidak ada kabar dari agen (heartbeat, span, penantian, serah terima) dan tidak ada yang dilihat papan darinya (push, PR, preview) selama waktu ini. Kenop ini mengatur ambang keheningan itu, dan ia menentukan lebih dulu: ambang di bawah sepuluh menit menandai tiket yang diam sebelum lease habis. Sepuluh menit lease tetap tidak berubah.",
+      "description": "Tiket dianggap macet bila tidak ada agen yang berkata apa-apa tentangnya selama ini. Agen yang berhenti di tengah langkah terbaca Kontak hilang setelah sepuluh menit, apa pun nilai di sini.",
       "label": "Macet setelah (menit)",
       "invalid": "Bilangan bulat dari {{min}} sampai {{max}}."
     },
     "waitingLong": {
       "title": "Menunggu terlalu lama",
-      "description": "Perlu Anda mencantumkan tiket yang sudah lebih dari sekian hari di tahap tinjauan atau di To do, yang paling lama dulu, beserta lama menunggunya dan baris ringkasan terakhir. Tiket ber-tag Bug atau Security di To do muncul setelah sehari, apa pun nilai ini.",
+      "description": "‘Perlu Anda’ menampilkan tiket yang menunggu lebih lama dari ini di tinjauan atau di To do. Bug dan tiket keamanan di To do tampil setelah satu hari.",
       "label": "Muncul setelah (hari)"
     },
     "folders": {
@@ -533,7 +530,7 @@
       "life": "Tujuan berjalan"
     },
     "archiveTip": "Keluarkan dari papan beserta lane-nya; tab Diarsipkan di {{board}} mengembalikannya",
-    "stagesDescription": "Kolom {{board}}, dari kiri ke kanan. Jenis adalah yang dipakai aturan papan (mengklaim, menolak, kemajuan lane); agen melihat key, nama, dan jenis setiap tahap. Mengganti nama tetap mempertahankan key."
+    "stagesDescription": "Kolom {{board}}, dari kiri ke kanan. Jenisnya memberi tahu papan arti sebuah tahap: menunggu Anda, ditinjau, selesai."
   },
   "kinds": {
     "legend": "Untuk apa proyek ini",
@@ -552,8 +549,7 @@
     },
     "principal": {
       "legend": "Jenis utama",
-      "hint": "Jenis utama: alur kerja yang ditawarkannya menjadi default proyek. Jenis utama yang bukan perangkat lunak menambahkan langkah dari jenis lainnya ke default-nya; default jenis perangkat lunak tetap Standard.",
-      "radio": "Utama"
+      "hint": "Jenis utama: alur kerja yang ditawarkannya menjadi default proyek. Jenis utama yang bukan perangkat lunak menambahkan langkah dari jenis lainnya ke default-nya; default jenis perangkat lunak tetap Standard."
     }
   },
   "lists": {
@@ -578,7 +574,7 @@
   },
   "stagesEditor": {
     "title": "Tahap",
-    "description": "Kolom papan fitur, dari kiri ke kanan. Jenis adalah yang dipakai aturan papan (mengklaim, menolak, kemajuan lane); agen melihat key, nama, dan jenis setiap tahap. Mengganti nama tetap mempertahankan key.",
+    "description": "Kolom papan fitur, dari kiri ke kanan. Jenisnya memberi tahu papan arti sebuah tahap: menunggu Anda, ditinjau, selesai.",
     "moveEarlier": "Majukan {{name}}",
     "moveLater": "Mundurkan {{name}}",
     "tickets_other": "{{count}} tiket",
@@ -619,6 +615,7 @@
     },
     "colour": "Warna",
     "stageName": "Nama tahap",
+    "keyTip": "Agen menyebutnya {{key}}",
     "firstActive": "Tahap aktif pertama ({{name}})",
     "firstActiveNone": "Tahap aktif pertama (tidak ada)",
     "workStarts": "Pekerjaan dimulai di",
@@ -633,7 +630,7 @@
   },
   "runsSettings": {
     "title": "Eksekusi",
-    "description": "Yang dimulai papan dari worktree tiket pada setiap repo, dari kartu Eksekusi tiket atau saat agen memintanya: <strong>preview</strong> menjawab di sebuah port dan mendapat tautan untuk dibuka, <strong>job</strong> adalah pekerja latar belakang tanpa tautan. Masing-masing menjalankan install (hanya bila lockfile berubah), build, lalu perintah start-nya, di worktree. Agen memulai dan menghentikannya, dan bisa juga menambah, mengubah, dan menghapusnya: setiap perubahan tampil di aktivitas proyek dengan nama agen.",
+    "description": "Yang bisa dijalankan papan untuk sebuah tiket: <strong>pratinjau</strong> punya tautan untuk dibuka, <strong>job</strong> berjalan di latar belakang. Agen juga bisa menjalankan, mengubah, dan menghapusnya.",
     "noRepos": "Proyek belum punya repo.",
     "removed": "Dihapus",
     "groupLabel": "Eksekusi {{name}}",
@@ -641,8 +638,7 @@
     "none": "Tanpa eksekusi: tiket repo ini tidak punya apa pun untuk dijalankan.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "port {{port}} · health {{path}}",
-    "portAuto": "otomatis",
+    "fixedPort": "port {{port}}",
     "moveUp": "Naikkan",
     "moveDown": "Turunkan",
     "edit": "Ubah",
@@ -679,7 +675,7 @@
   },
   "layoutEditor": {
     "title": "Tata letak",
-    "description": "Apa yang tampil di proyek ini, dan di mana: halaman menunya, kartu Ikhtisarnya (dan blok di Beranda) serta bagian halaman tiket. Matikan sebuah ubin untuk menyembunyikannya, seret atau pakai panahnya untuk memindahkan, dan pindahkan bagian tiket ke kolom lain. Halaman tersembunyi tetap terbuka lewat tautannya. <lock/> Yang terkunci bisa dipindah tetapi selalu tampil.",
+    "description": "Matikan sebuah ubin untuk menyembunyikannya, seret atau pakai panahnya untuk memindahkan, dan pindahkan bagian tiket ke kolom lain. Halaman tersembunyi tetap terbuka lewat tautannya. <lock/> Yang terkunci bisa dipindah tetapi selalu tampil.",
     "area": {
       "nav": "Menu proyek",
       "overview": "Kartu Ikhtisar",
@@ -698,7 +694,6 @@
     "sideColumn": "Kolom samping",
     "hiddenCount_other": "{{count}} tersembunyi.",
     "reset": "Kembalikan ke bawaan",
-    "shown": "{{shown}} dari {{total}} tampil",
     "dropHere": "Letakkan di sini",
     "empty": "Kosong: seret bagian ke sini",
     "moveUp": "Naikkan",
@@ -2857,8 +2852,7 @@
   },
   "notificationSettings": {
     "title": "Notifikasi",
-    "intro": "Peringatan yang bisa ditampilkan lonceng untuk proyek ini. Matikan satu untuk berhenti melihatnya di sini; papan tetap mengawasinya, dan proyek lain punya pilihan sendiri.",
-    "none": "Belum ada peringatan",
+    "intro": "Matikan satu untuk berhenti melihatnya di sini; papan tetap mengawasinya, dan proyek lain punya pilihan sendiri.",
     "show": "Tampilkan {{label}}"
   },
   "alerts": {
@@ -3080,9 +3074,9 @@
   },
   "resumeSettings": {
     "title": "Lanjutkan",
-    "intro": "Agen yang mengajukan pertanyaan mengakhiri gilirannya. Dengan perintah di sini, papan melanjutkan pekerjaan sendiri saat Anda menjawab kartu keputusan di papan, atau memindahkan tiket dari tahap terblokir atau tinjauan kembali ke tahap aktif: papan menjalankan perintah itu di mesin ini, di worktree tiket, dengan pertanyaan dan jawaban Anda (atau kata-kata terakhir Anda) pada input standar dan di file bernama <code>BOARD_RESUME_PROMPT_FILE</code>; <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code>, dan <code>BOARD_AGENT_NAME</code> diatur. Tidak ada yang dimulai untuk tiket dengan agen yang masih aktif atau yang sudah dilanjutkan. Perintah berjalan dengan hak pengguna papan, dan hanya Anda yang bisa mengaturnya. Kosong berarti mati.",
+    "about": "Saat Anda menjawab pertanyaan atau mengembalikan tiket untuk dikerjakan, papan menjalankan lagi agennya dengan jawaban Anda.",
+    "intro": "Dijalankan di mesin ini, di worktree tiket, dan menerima pertanyaan serta jawaban Anda lewat standard input dan di berkas yang disebut <code>BOARD_RESUME_PROMPT_FILE</code>. Hanya Anda yang bisa mengaturnya. Kosong berarti mati.",
     "presets": "Preset",
-    "found": "ditemukan",
     "notFound": "tidak ditemukan",
     "command": "Perintah lanjutkan",
     "commandPlaceholder": "claude -p (kosong: mati)",
@@ -3091,12 +3085,9 @@
     "saving": "Menyimpan…",
     "timeoutProblem": "Bilangan bulat dari {{min}} sampai {{max}}.",
     "unsaved": "Ada perubahan belum disimpan.",
-    "noChanges": "Tidak ada perubahan.",
     "off": "Melanjutkan mati.",
     "templateTitle": "Templat",
     "templateIntro": "Templat adalah baris perintah tetap yang disediakan papan. Agen dapat memilih satu dengan tokennya, dan papan memilih model dan usaha untuk setiap run. Perintah di atas didahulukan daripada templat.",
-    "templateActive": "Aktif: {{name}}, dipilih oleh {{by}} pada {{at}}.",
-    "templateNone": "Tidak ada templat: jawaban tidak memulai run.",
     "templateOff": "Mati",
     "templateCommandWins": "Ada perintah di atas: perintah itu yang berjalan, templat tidak dipakai."
   },

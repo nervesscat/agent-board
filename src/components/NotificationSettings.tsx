@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { InfoTip } from '#/components/InfoTip'
+import { TitleTip } from '#/components/TitleTip'
 import { Switch } from '#/components/ui/switch'
 import { ALERT_GROUPS } from '#/lib/alerts'
 import { alertGroupLabel } from '#/lib/alertText'
@@ -11,7 +12,7 @@ import { type AlertTypeView, del, errorMessage, get, put } from '#/lib/api'
 /**
  * The alerts this board can raise, by group, each with a switch for whether this project shows it in
  * its notification center. Turning one off only hides it here: the board still checks, and other
- * projects keep theirs. A group with no alert types says so.
+ * projects keep theirs. A group with no alert of this project's is left out.
  */
 export function NotificationSettings({ projectId }: { projectId: string }) {
   const { t: tr } = useTranslation()
@@ -39,53 +40,51 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
       aria-label={tr('notificationSettings.title')}
       className="max-w-3xl scroll-mt-16 space-y-3"
     >
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">{tr('notificationSettings.title')}</h2>
-        <p className="text-sm text-muted-foreground">{tr('notificationSettings.intro')}</p>
-      </div>
+      <TitleTip
+        title={tr('notificationSettings.title')}
+        about={tr('notificationSettings.intro')}
+        className="text-xl font-semibold tracking-tight"
+      />
       {data === undefined ? null : (
         <div className="space-y-4">
           {ALERT_GROUPS.map((group) => {
             const inGroup = types.filter((t) => t.group === group)
+            if (!inGroup.length) return null
             return (
               <div key={group} role="group" aria-label={alertGroupLabel(group)} className="space-y-1">
                 <h3 className="text-sm font-medium">{alertGroupLabel(group)}</h3>
-                {inGroup.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{tr('notificationSettings.none')}</p>
-                ) : (
-                  <div className="divide-y rounded-md border">
-                    {inGroup.map((t) => (
-                      <div
-                        key={t.type}
-                        className="flex items-center gap-3 px-3 py-2"
-                        // The whole row is one target, as it was: a click on its blank space or its title turns the
-                        // switch, and a click on the switch or the info icon does what those do.
-                        onClick={(event) => {
-                          if (
-                            (event.target as HTMLElement).closest('[role="switch"], button') ||
-                            toggle.isPending
-                          )
-                            return
-                          toggle.mutate({ type: t.type, muted: !t.muted })
-                        }}
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5 text-sm font-medium">
-                            {/* The info icon stays outside the title, so the switch's name is the title alone. */}
-                            <span>{t.label}</span>
-                            <InfoTip label={tr('infoTip.about', { name: t.label })} text={t.description} />
-                          </span>
+                <div className="divide-y rounded-md border">
+                  {inGroup.map((t) => (
+                    <div
+                      key={t.type}
+                      className="flex items-center gap-3 px-3 py-2"
+                      // The whole row is one target, as it was: a click on its blank space or its title turns the
+                      // switch, and a click on the switch or the info icon does what those do.
+                      onClick={(event) => {
+                        if (
+                          (event.target as HTMLElement).closest('[role="switch"], button') ||
+                          toggle.isPending
+                        )
+                          return
+                        toggle.mutate({ type: t.type, muted: !t.muted })
+                      }}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 text-sm font-medium">
+                          {/* The info icon stays outside the title, so the switch's name is the title alone. */}
+                          <span>{t.label}</span>
+                          <InfoTip label={tr('infoTip.about', { name: t.label })} text={t.description} />
                         </span>
-                        <Switch
-                          checked={!t.muted}
-                          disabled={toggle.isPending}
-                          aria-label={tr('notificationSettings.show', { label: t.label })}
-                          onCheckedChange={(on) => toggle.mutate({ type: t.type, muted: !on })}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
+                      </span>
+                      <Switch
+                        checked={!t.muted}
+                        disabled={toggle.isPending}
+                        aria-label={tr('notificationSettings.show', { label: t.label })}
+                        onCheckedChange={(on) => toggle.mutate({ type: t.type, muted: !on })}
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
             )
           })}

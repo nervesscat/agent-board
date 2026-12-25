@@ -83,20 +83,19 @@
       },
       "previews": {
         "title": "Previews",
-        "text": "Wie viele Previews das Board gleichzeitig baut und startet, in allen Projekten (1 bis 32). Jede ist ein vollständiges Board mit eigener Datenkopie; ein Start über dem Limit wird abgelehnt. Die Previews-Seite eines Projekts zeigt, wie viele belegt sind."
+        "text": "Wie viele Previews das Board gleichzeitig baut und startet, in allen Projekten (1 bis 32)."
       },
       "theme": {
         "title": "Design",
-        "text": "Folgt standardmäßig dem System. Die Wahl wird in diesem Browser gespeichert, nicht im Board.",
+        "text": "Die Wahl wird in diesem Browser gespeichert, nicht im Board.",
         "system": "System",
         "light": "Hell",
         "dark": "Dunkel"
       },
       "look": {
         "title": "Aussehen",
-        "text": "Das Board in einem seiner Aussehen. Der Standard ist das Board, wie es immer war; ein Aussehen ändert Farben, Schrift und Bewegung des ganzen Boards in diesem Browser. Die Wahl wird in diesem Browser gespeichert, nicht auf dem Board.",
+        "text": "Die Wahl wird in diesem Browser gespeichert, nicht auf dem Board.",
         "default": "Standard",
-        "current": "Aktuell",
         "colour": "Primärfarbe",
         "colourDefault": "Die eigene Farbe des Aussehens",
         "colourReset": "Farbe des Aussehens verwenden",
@@ -111,7 +110,7 @@
       },
       "language": {
         "title": "Sprache",
-        "text": "Die Sprache der gesamten Oberfläche, einschließlich Datums- und Zahlenformaten. Sie wird im Board gespeichert und folgt dir auf jedes Gerät, auf dem du dich anmeldest. Was Menschen und Agents schreiben, bleibt unverändert.",
+        "text": "Sie wird im Board gespeichert und folgt dir auf jedes Gerät, auf dem du dich anmeldest. Was Menschen und Agents schreiben, bleibt unverändert.",
         "search": "Sprachen suchen",
         "none": "Keine passende Sprache",
         "failed": "Diese Sprache konnte nicht geladen werden. Lade die Seite neu und versuch es erneut."
@@ -469,18 +468,16 @@
     "saving": "Speichere…"
   },
   "projectSettings": {
-    "intro": "Wie dieses Projekt arbeitet: womit neue Tickets starten, welche Tags es anbietet, wann ein Ticket als stockend gilt, welche Hinweise es zeigt, seine Stufen, seine Runs und was seine Seiten zeigen. Die Anweisungen für seine Agents haben eine eigene Seite.",
     "save": "Speichern",
     "saving": "Speichere…",
     "unsaved": "Ungespeicherte Änderungen.",
-    "noChanges": "Keine Änderungen.",
     "kinds": {
       "title": "Arten",
       "description": "Wofür das Projekt da ist. Ein Projekt ohne Software-Art blendet seine Repositories, PRs, CI, Previews und das Aufräumen aus; seine Repos und PRs bleiben gespeichert."
     },
     "phases": {
       "title": "Standardphasen",
-      "description": "Die Aufgaben der obersten Ebene, mit denen jedes neue Ticket beginnt, in Reihenfolge. Die beim Erstellen angegebenen Aufgaben kommen unter die erste; eine Lane startet ohne sie. Agents haken jede ab, wenn sie fertig ist, und entfernen oder ändern die, die nicht passen. Lass es leer, damit Tickets ohne Aufgaben starten.",
+      "description": "Die Aufgaben der obersten Ebene, mit denen jedes neue Ticket beginnt, in Reihenfolge. Lass es leer, damit Tickets ohne Aufgaben starten.",
       "empty": "Keine Phasen: Neue Tickets starten ohne Aufgaben.",
       "new": "Neue Phase",
       "list": "Standardphasen",
@@ -490,7 +487,7 @@
     },
     "tags": {
       "title": "Tag-Vorschläge",
-      "description": "Die Tags, die als Chips unter den Tags eines Tickets angeboten werden, gefolgt von den Tags, die seine Tickets schon tragen. Agents verwenden sie wieder. Lass es leer, um nur die verwendeten Tags anzubieten.",
+      "description": "Die Tags, die als Chips unter den Tags eines Tickets angeboten werden, gefolgt von den Tags, die seine Tickets schon tragen. Lass es leer, um nur die verwendeten Tags anzubieten.",
       "empty": "Keine Vorschläge: Nur die verwendeten Tags werden angeboten.",
       "new": "Neuer Tag",
       "placeholder": "Tag hinzufügen",
@@ -499,13 +496,13 @@
     },
     "stall": {
       "title": "Stockende Tickets",
-      "description": "Zwei Uhren bestimmen, wie ein Ticket erscheint. Die Lease hält der Heartbeat oder Beitrag eines Agents am Leben: Sie dauert zehn Minuten, und läuft sie mit einem noch offenen Span ab, erscheint das Ticket als <lost>Kontakt verloren</lost> — der Agent ist weg und wartet nicht auf dich. Ein Ticket ohne offenen Span erscheint als <stalled>Stockt</stalled>, sobald so lange weder ein Wort eines Agents (Heartbeat, Span, Warten, Übergabe) noch etwas, das das Board davon gesehen hat (ein Push, sein PR, seine Preview), eingegangen ist. Dieser Regler legt diese Stille-Schwelle fest und entscheidet zuerst: Eine Schwelle unter zehn Minuten markiert ein stilles Ticket, bevor die Lease abläuft. Die zehn Minuten der Lease bleiben fest.",
+      "description": "Ein Ticket gilt als stockend, wenn so lange kein Agent etwas dazu gesagt hat. Ein Agent, der mitten in einem Schritt verstummt, gilt nach zehn Minuten als „Kontakt verloren“, egal was hier steht.",
       "label": "Stockt nach (Minuten)",
       "invalid": "Eine ganze Zahl von {{min}} bis {{max}}."
     },
     "waitingLong": {
       "title": "Zu lange wartend",
-      "description": "Braucht dich listet ein Ticket, das länger als diese Anzahl Tage in einer Review-Phase oder in To do liegt, das älteste zuerst, mit seiner Wartezeit und der letzten Zeile seiner Zusammenfassung. Ein Ticket mit dem Tag Bug oder Security in To do erscheint nach einem Tag, egal welcher Wert hier steht.",
+      "description": "„Braucht dich“ zeigt ein Ticket, das länger als das im Review oder in To do gewartet hat. Bugs und Sicherheitstickets in To do erscheinen nach einem Tag.",
       "label": "Erscheint nach (Tagen)"
     },
     "folders": {
@@ -541,7 +538,7 @@
       "life": "Laufende Ziele"
     },
     "archiveTip": "Mit seinen Lanes vom Board nehmen; der Tab „Archiviert“ auf {{board}} holt es zurück",
-    "stagesDescription": "Die Spalten von {{board}}, von links nach rechts. Die Art ist das, wonach sich die Regeln des Boards richten (Übernehmen, Ablehnen, Lane-Fortschritt); Agents sehen Schlüssel, Name und Art jeder Stufe. Beim Umbenennen bleibt der Schlüssel."
+    "stagesDescription": "Die Spalten von {{board}}, von links nach rechts. Die Art sagt dem Board, was eine Stufe bedeutet: wartet auf dich, im Review, erledigt."
   },
   "kinds": {
     "legend": "Wofür das Projekt da ist",
@@ -560,8 +557,7 @@
     },
     "principal": {
       "legend": "Hauptart",
-      "hint": "Die führende Art: Die Workflows, die sie anbietet, sind die Standards des Projekts. Eine führende Art, die nicht Software ist, fügt ihren Standards die Schritte ihrer anderen Arten hinzu; der Standard einer Software-Art bleibt Standard.",
-      "radio": "Führend"
+      "hint": "Die führende Art: Die Workflows, die sie anbietet, sind die Standards des Projekts. Eine führende Art, die nicht Software ist, fügt ihren Standards die Schritte ihrer anderen Arten hinzu; der Standard einer Software-Art bleibt Standard."
     }
   },
   "lists": {
@@ -586,7 +582,7 @@
   },
   "stagesEditor": {
     "title": "Stufen",
-    "description": "Die Spalten des Feature-Boards, von links nach rechts. Die Art ist das, wonach sich die Regeln des Boards richten (Übernehmen, Ablehnen, Lane-Fortschritt); Agents sehen Schlüssel, Name und Art jeder Stufe. Beim Umbenennen bleibt der Schlüssel.",
+    "description": "Die Spalten des Feature-Boards, von links nach rechts. Die Art sagt dem Board, was eine Stufe bedeutet: wartet auf dich, im Review, erledigt.",
     "moveEarlier": "{{name}} nach vorn",
     "moveLater": "{{name}} nach hinten",
     "tickets_one": "{{count}} Ticket",
@@ -628,6 +624,7 @@
     },
     "colour": "Farbe",
     "stageName": "Name der Stufe",
+    "keyTip": "Agents nennen sie {{key}}",
     "firstActive": "Erste aktive Stufe ({{name}})",
     "firstActiveNone": "Erste aktive Stufe (keine)",
     "workStarts": "Arbeit beginnt in",
@@ -643,7 +640,7 @@
   },
   "runsSettings": {
     "title": "Runs",
-    "description": "Was das Board aus dem Worktree eines Tickets in jedem Repo startet, über die Runs-Karte des Tickets oder auf Anfrage eines Agents: Eine <strong>Preview</strong> antwortet auf einem Port und bekommt einen Link zum Öffnen, ein <strong>Job</strong> ist ein Hintergrundprozess ohne Link. Jeder führt im Worktree seine Installation (nur wenn sich die Lockfile geändert hat), seinen Build und dann seinen Startbefehl aus. Agents starten und stoppen sie und können sie auch hinzufügen, ändern und löschen: Jede Änderung erscheint in der Aktivität des Projekts unter dem Namen des Agents.",
+    "description": "Was das Board für ein Ticket starten kann: Eine <strong>Vorschau</strong> bekommt einen Link zum Öffnen, ein <strong>Job</strong> läuft im Hintergrund. Agents können sie auch starten, ändern und löschen.",
     "noRepos": "Das Projekt hat noch keine Repos.",
     "removed": "Entfernt",
     "groupLabel": "Runs von {{name}}",
@@ -651,8 +648,7 @@
     "none": "Keine Runs: Für Tickets dieses Repos gibt es nichts zu starten.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "Port {{port}} · Health {{path}}",
-    "portAuto": "auto",
+    "fixedPort": "Port {{port}}",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
     "edit": "Bearbeiten",
@@ -689,7 +685,7 @@
   },
   "layoutEditor": {
     "title": "Layout",
-    "description": "Was in diesem Projekt wo erscheint: die Seiten seines Menüs, die Karten seiner Übersicht (und seines Blocks auf dem Start) und die Abschnitte der Ticket-Seite. Schalte eine Kachel aus, um sie zu verbergen, ziehe sie oder nutze ihre Pfeile zum Verschieben, und verschiebe einen Ticket-Abschnitt in die andere Spalte. Eine verborgene Seite öffnet sich weiterhin über ihren Link. <lock/> Gesperrte lassen sich verschieben, werden aber immer angezeigt.",
+    "description": "Schalte eine Kachel aus, um sie zu verbergen, ziehe sie oder nutze ihre Pfeile zum Verschieben, und verschiebe einen Ticket-Abschnitt in die andere Spalte. Eine verborgene Seite öffnet sich weiterhin über ihren Link. <lock/> Gesperrte lassen sich verschieben, werden aber immer angezeigt.",
     "area": {
       "nav": "Projektmenü",
       "overview": "Karten der Übersicht",
@@ -709,7 +705,6 @@
     "hiddenCount_one": "{{count}} verborgen.",
     "hiddenCount_other": "{{count}} verborgen.",
     "reset": "Auf Standard zurücksetzen",
-    "shown": "{{shown}} von {{total}} sichtbar",
     "dropHere": "Hier ablegen",
     "empty": "Leer: Abschnitte hierher ziehen",
     "moveUp": "Nach oben",
@@ -2932,8 +2927,7 @@
   },
   "notificationSettings": {
     "title": "Benachrichtigungen",
-    "intro": "Die Hinweise, die die Glocke für dieses Projekt zeigen kann. Schalte einen aus, um ihn hier nicht mehr zu sehen; das Board beobachtet ihn weiterhin, und andere Projekte behalten ihre eigene Auswahl.",
-    "none": "Noch keine Hinweise",
+    "intro": "Schalte einen aus, um ihn hier nicht mehr zu sehen; das Board beobachtet ihn weiterhin, und andere Projekte behalten ihre eigene Auswahl.",
     "show": "{{label}} anzeigen"
   },
   "alerts": {
@@ -3162,9 +3156,9 @@
   },
   "resumeSettings": {
     "title": "Fortsetzen",
-    "intro": "Ein Agent, der eine Frage stellt, beendet seinen Zug. Mit einem Befehl hier setzt das Board die Arbeit selbst fort, wenn du eine Entscheidungskarte im Board beantwortest oder ein Ticket aus einer blockierten oder Review-Stufe zurück in eine aktive verschiebst: Es führt den Befehl auf diesem Rechner im Worktree des Tickets aus, mit der Frage und deiner Antwort (oder deinen letzten Worten) auf der Standardeingabe und in der Datei, die <code>BOARD_RESUME_PROMPT_FILE</code> nennt; <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code> und <code>BOARD_AGENT_NAME</code> sind gesetzt. Für ein Ticket mit einem aktiven Agent oder eines, das schon fortgesetzt wird, startet nichts. Der Befehl läuft mit den Rechten des Board-Benutzers, und nur du kannst ihn festlegen. Leer heißt aus.",
+    "about": "Wenn du eine Frage beantwortest oder ein Ticket zurück in Arbeit schickst, startet das Board seinen Agent mit deiner Antwort neu.",
+    "intro": "Er läuft auf diesem Rechner im Worktree des Tickets und bekommt die Frage und deine Antwort über die Standardeingabe und in der Datei, die <code>BOARD_RESUME_PROMPT_FILE</code> nennt. Nur du kannst ihn festlegen. Leer heißt aus.",
     "presets": "Presets",
-    "found": "gefunden",
     "notFound": "nicht gefunden",
     "command": "Befehl zum Fortsetzen",
     "commandPlaceholder": "claude -p (leer: aus)",
@@ -3173,12 +3167,9 @@
     "saving": "Speichere…",
     "timeoutProblem": "Eine ganze Zahl von {{min}} bis {{max}}.",
     "unsaved": "Ungespeicherte Änderungen.",
-    "noChanges": "Keine Änderungen.",
     "off": "Fortsetzen ist aus.",
     "templateTitle": "Vorlage",
     "templateIntro": "Eine Vorlage ist eine feste Befehlszeile, die das Board mitliefert. Ein Agent kann mit seinem Token eine wählen; das Board bestimmt Modell und Aufwand jedes Laufs. Ein Befehl oben hat Vorrang vor der Vorlage.",
-    "templateActive": "Aktiv: {{name}}, gewählt von {{by}} am {{at}}.",
-    "templateNone": "Keine Vorlage gesetzt: eine Antwort startet keinen Lauf.",
     "templateOff": "Aus",
     "templateCommandWins": "Oben ist ein Befehl gesetzt: er läuft, die Vorlage wird nicht benutzt."
   },

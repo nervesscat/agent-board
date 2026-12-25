@@ -257,14 +257,14 @@ test('muting a kind from the panel hides it here, and the project settings switc
   const types = section.getByRole('group', { name: 'Work' })
   const toggle = types.getByRole('switch', { name: 'Show Test alert' })
   await expect(toggle).not.toBeChecked()
-  // Every group lists a switch for each alert kind this board can raise, or says it has none yet.
+  // Every group lists a switch for each alert kind this board can raise; one with none is not there.
   const kinds = await ok<{ type: string; label: string; group: string; applies: boolean }[]>(
     human.get(`/api/projects/${project.id}/alert-types`),
   )
   for (const [group, name] of Object.entries(ALERT_GROUP_LABELS)) {
     const here = kinds.filter((k) => k.group === group && k.applies)
     const box = section.getByRole('group', { name, exact: true })
-    if (here.length === 0) await expect(box).toContainText('No alerts yet')
+    if (here.length === 0) await expect(box).toHaveCount(0)
     else await expect(box.getByRole('switch')).toHaveCount(here.length)
   }
 

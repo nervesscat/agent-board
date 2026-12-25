@@ -83,24 +83,23 @@
       },
       "previews": {
         "title": "Previews",
-        "text": "How many previews the board builds and runs at once, in every project (1 to 32). Each is a whole board with its own copy of the data; a start beyond the limit is refused. A project's Previews page shows how many are in use."
+        "text": "How many previews the board builds and runs at once, in every project (1 to 32)."
       },
       "theme": {
         "title": "Theme",
-        "text": "Follows your system by default. The choice is kept in this browser, not on the board.",
+        "text": "The choice is kept in this browser, not on the board.",
         "system": "System",
         "light": "Light",
         "dark": "Dark"
       },
       "look": {
         "title": "Look",
-        "text": "The board in one of its looks. The default is the board as it always was; a look changes its colours, type and motion everywhere on this browser. The choice is kept in this browser, not on the board.",
+        "text": "The choice is kept in this browser, not on the board.",
         "default": "Default",
-        "current": "Current",
         "colour": "Primary colour",
         "colourDefault": "The look’s own colour",
         "colourReset": "Use the look’s colour",
-        "colourText": "Buttons, badges and the marks of the board take this colour in every look that has a primary colour. The default look takes it as well.",
+        "colourText": "Buttons, badges and the marks of the board take this colour in every look that has a primary colour.",
         "sample": {
           "todo": "To do",
           "progress": "In progress",
@@ -111,7 +110,7 @@
       },
       "language": {
         "title": "Language",
-        "text": "The language of the whole interface, dates and numbers included. It is kept on the board, so it follows you to every device you sign in from. What people and agents write stays as it was written.",
+        "text": "It is kept on the board, so it follows you to every device you sign in from. What people and agents write stays as it was written.",
         "search": "Search languages",
         "none": "No language matches",
         "failed": "Could not load that language. Reload the page and try again."
@@ -469,18 +468,16 @@
     "saving": "Saving…"
   },
   "projectSettings": {
-    "intro": "How this project works: what new tickets start with, the tags it offers, when a ticket counts as stalled, the alerts it shows, its stages, its runs and what its pages show. Its agents' instructions are on their own page.",
     "save": "Save",
     "saving": "Saving…",
     "unsaved": "Unsaved changes.",
-    "noChanges": "No changes.",
     "kinds": {
       "title": "Kinds",
       "description": "What the project is for. A project with no software kind hides its repositories, PRs, CI, previews and Cleanup; its repos and PRs stay stored."
     },
     "phases": {
       "title": "Default phases",
-      "description": "The top-level tasks every new ticket starts with, in order. The tasks given when it is created go under the first; a lane starts without them. Agents tick each as they finish it, and remove or reword the ones that do not fit. Leave it empty to start tickets with no tasks.",
+      "description": "The top-level tasks every new ticket starts with, in order. Leave it empty to start tickets with no tasks.",
       "empty": "No phases: new tickets start with no tasks.",
       "new": "New phase",
       "list": "Default phases",
@@ -490,7 +487,7 @@
     },
     "tags": {
       "title": "Tag suggestions",
-      "description": "The tags offered as chips under a ticket's tags, followed by the tags its tickets already carry. Agents reuse them. Leave it empty to offer only the tags in use.",
+      "description": "The tags offered as chips under a ticket's tags, followed by the tags its tickets already carry. Leave it empty to offer only the tags in use.",
       "empty": "No suggestions: only the tags in use are offered.",
       "new": "New tag",
       "placeholder": "Add a tag",
@@ -499,13 +496,13 @@
     },
     "stall": {
       "title": "Stalled tickets",
-      "description": "Two clocks decide how a ticket reads. The lease is what an agent's heartbeat or post keeps alive: it lasts ten minutes, and when it runs out with a span still open the ticket reads as <lost>Lost contact</lost> — the agent is gone, not waiting on you. A ticket with nothing open reads as <stalled>Stalled</stalled> once no agent's word (a heartbeat, a span, a wait, a hand-off) and nothing the board has seen of it (a push, its PR, its preview) has come for this long. This dial sets that silence threshold, and it decides first: a threshold under ten minutes flags a silent ticket before the lease runs out. The lease's ten minutes stay fixed.",
+      "description": "A ticket reads as stalled when no agent has said anything about it for this long. An agent that stops in the middle of a step reads as Lost contact after ten minutes, whatever this says.",
       "label": "Stalled after (minutes)",
       "invalid": "A whole number from {{min}} to {{max}}."
     },
     "waitingLong": {
       "title": "Waiting too long",
-      "description": "Needs you lists a ticket that has sat in a review stage, or in To do, for longer than this many days, oldest first, with how long it has waited and its last summary line. A Bug or Security ticket in To do is listed after a day, whatever this is set to.",
+      "description": "Needs you lists a ticket that has waited in review or in To do for longer than this. Bugs and security tickets in To do are listed after one day.",
       "label": "Listed after (days)"
     },
     "folders": {
@@ -541,7 +538,7 @@
       "life": "Ongoing goals"
     },
     "archiveTip": "Take it off the board, with its lanes; the Archived tab on {{board}} brings it back",
-    "stagesDescription": "The columns of {{board}}, left to right. The kind is what the board's rules go by (claiming, disapproving, lane progress); agents see each stage's key, name and kind. Renaming keeps the key."
+    "stagesDescription": "The columns of {{board}}, left to right. A stage's kind tells the board what it means: waiting on you, in review, done."
   },
   "kinds": {
     "legend": "What the project is for",
@@ -560,8 +557,7 @@
     },
     "principal": {
       "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults. A lead kind that is not software adds its other kinds' steps to its defaults; a software lead's default stays Standard.",
-      "radio": "Lead"
+      "hint": "The lead kind: the workflows it offers are the project's defaults. A lead kind that is not software adds its other kinds' steps to its defaults; a software lead's default stays Standard."
     }
   },
   "lists": {
@@ -586,7 +582,7 @@
   },
   "stagesEditor": {
     "title": "Stages",
-    "description": "The columns of the features board, left to right. The kind is what the board's rules go by (claiming, disapproving, lane progress); agents see each stage's key, name and kind. Renaming keeps the key.",
+    "description": "The columns of the features board, left to right. A stage's kind tells the board what it means: waiting on you, in review, done.",
     "moveEarlier": "Move {{name}} earlier",
     "moveLater": "Move {{name}} later",
     "tickets_one": "{{count}} ticket",
@@ -628,6 +624,7 @@
     },
     "colour": "Colour",
     "stageName": "Stage name",
+    "keyTip": "Agents call it {{key}}",
     "firstActive": "First active stage ({{name}})",
     "firstActiveNone": "First active stage (none)",
     "workStarts": "Work starts in",
@@ -643,7 +640,7 @@
   },
   "runsSettings": {
     "title": "Runs",
-    "description": "What the board starts from a ticket's worktree of each repo, from the ticket's Runs card or when an agent asks: a <strong>preview</strong> answers on a port and gets a link to open, a <strong>job</strong> is a background worker with no link. Each runs its install (only when the lockfile changed), its build, then its start command, in the worktree. Agents start and stop them, and can add, change and delete them too: each change shows in the project's activity under the agent's name.",
+    "description": "What the board can start for a ticket: a <strong>preview</strong> gets a link to open, a <strong>job</strong> runs in the background. Agents can start, change and delete them too.",
     "noRepos": "The project has no repos yet.",
     "removed": "Removed",
     "groupLabel": "Runs of {{name}}",
@@ -651,8 +648,7 @@
     "none": "No runs: tickets of this repo have nothing to start.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "port {{port}} · health {{path}}",
-    "portAuto": "auto",
+    "fixedPort": "port {{port}}",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "edit": "Edit",
@@ -689,7 +685,7 @@
   },
   "layoutEditor": {
     "title": "Layout",
-    "description": "What shows in this project, and where: the pages of its menu, the cards of its Overview (and of its block on Home) and the sections of a ticket's page. Switch a tile off to hide it, drag it or use its arrows to move it, and move a ticket section to the other column. A hidden page still opens by its link. <lock/> Locked ones move but always show.",
+    "description": "Switch a tile off to hide it, drag it or use its arrows to move it, and move a ticket section to the other column. A hidden page still opens by its link. <lock/> Locked ones move but always show.",
     "area": {
       "nav": "Project menu",
       "overview": "Overview cards",
@@ -709,7 +705,6 @@
     "hiddenCount_one": "{{count}} hidden.",
     "hiddenCount_other": "{{count}} hidden.",
     "reset": "Reset to default",
-    "shown": "{{shown}} of {{total}} shown",
     "dropHere": "Drop here",
     "empty": "Empty: drag sections here",
     "moveUp": "Move up",
@@ -2932,8 +2927,7 @@
   },
   "notificationSettings": {
     "title": "Notifications",
-    "intro": "The alerts the bell can show for this project. Switch one off to stop seeing it here; the board still watches for it, and other projects keep their own choice.",
-    "none": "No alerts yet",
+    "intro": "Switch one off to stop seeing it here; the board still watches for it, and other projects keep their own choice.",
     "show": "Show {{label}}"
   },
   "alerts": {
@@ -3162,9 +3156,9 @@
   },
   "resumeSettings": {
     "title": "Resume",
-    "intro": "An agent that asks a question ends its turn. With a command here, the board continues the work itself when you answer a decision card on the board, or move a ticket from a blocked or review stage back to an active one: it runs the command on this machine, in the ticket's worktree, with the question and your answer (or your latest words) on its standard input and in the file named by <code>BOARD_RESUME_PROMPT_FILE</code>; <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code> and <code>BOARD_AGENT_NAME</code> are set. Nothing is started for a ticket with a live agent or one already resuming. It runs with the board user's rights, and only you can set it. Empty is off.",
+    "about": "When you answer a question or send a ticket back to work, the board starts its agent again with your answer.",
+    "intro": "It runs on this machine, in the ticket's worktree, and gets the question and your answer on its standard input and in the file named by <code>BOARD_RESUME_PROMPT_FILE</code>. Only you can set it. Empty is off.",
     "presets": "Presets",
-    "found": "found",
     "notFound": "not found",
     "command": "Resume command",
     "commandPlaceholder": "claude -p (empty: off)",
@@ -3173,12 +3167,9 @@
     "saving": "Saving…",
     "timeoutProblem": "A whole number from {{min}} to {{max}}.",
     "unsaved": "Unsaved changes.",
-    "noChanges": "No changes.",
     "off": "Resuming is off.",
     "templateTitle": "Template",
     "templateIntro": "A template is a fixed command line the board ships. An agent can pick one with its token, and the board chooses the model and effort for each run. A command above wins over a template.",
-    "templateActive": "Active: {{name}}, picked by {{by}} on {{at}}.",
-    "templateNone": "No template is set: an answer starts no run.",
     "templateOff": "Off",
     "templateCommandWins": "A command is set above: it runs, and the template is not used."
   },

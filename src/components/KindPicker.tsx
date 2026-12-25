@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
@@ -14,19 +15,29 @@ export function KindPicker({
   name = 'kinds',
   principal = null,
   onPrincipalChange,
+  titled = false,
 }: {
   value: readonly Kind[]
   onChange: (kinds: Kind[]) => void
   name?: string
   principal?: Kind | null
   onPrincipalChange?: (kind: Kind) => void
+  /** Under a title of its own that says what it is for: the legend is only read out. */
+  titled?: boolean
 }) {
   const { t } = useTranslation()
   const lead = principalOf(value, principal)
+  const legendId = useId()
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">{t('kinds.legend')}</legend>
-      <p className="text-xs text-muted-foreground">{t('kinds.hint')}</p>
+    <fieldset aria-labelledby={legendId} className="space-y-2">
+      <legend className={titled ? 'sr-only' : 'text-sm font-medium'}>
+        <span className="inline-flex items-center gap-1.5">
+          <span id={legendId}>{t('kinds.legend')}</span>
+          {!titled && (
+            <InfoTip label={t('infoTip.about', { name: t('kinds.legend') })} text={t('kinds.hint')} />
+          )}
+        </span>
+      </legend>
       <div className="flex flex-wrap gap-2">
         {KINDS.map((kind) => (
           <label
@@ -67,9 +78,6 @@ export function KindPicker({
                   onChange={() => onPrincipalChange(kind)}
                 />
                 {t(`kinds.label.${kind}`)}
-                {lead === kind && (
-                  <span className="text-xs text-muted-foreground">{t('kinds.principal.radio')}</span>
-                )}
               </label>
             ))}
           </div>

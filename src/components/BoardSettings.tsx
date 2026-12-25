@@ -1,12 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { AgentIdentities } from '#/components/AgentIdentities'
 import { AgentPicker } from '#/components/AgentPicker'
-import { InfoTip } from '#/components/InfoTip'
+import { TitleTip } from '#/components/TitleTip'
 import { Devices } from '#/components/Devices'
 import { TailnetEntrance } from '#/components/TailnetEntrance'
 import { PreviewLimitEditor } from '#/components/Preview'
@@ -51,13 +50,11 @@ export function BoardSettings() {
   return (
     <div className="max-w-3xl space-y-6">
       <section id="default-agent" className="scroll-mt-16 space-y-2">
-        <h2 className="text-sm font-medium">{t('settings.board.defaultAgent.title')}</h2>
-        <p className="text-sm text-muted-foreground">
-          <Trans
-            i18nKey="settings.board.defaultAgent.text"
-            components={{ goto: <Link to="/agents" className="underline hover:text-foreground" /> }}
-          />
-        </p>
+        <TitleTip
+          title={t('settings.board.defaultAgent.title')}
+          about={<Trans i18nKey="settings.board.defaultAgent.text" components={{ goto: <span /> }} />}
+          className="text-sm font-medium"
+        />
         <AgentPicker value={data.defaultAgent} onChange={(defaultAgent) => save.mutate({ defaultAgent })} />
       </section>
       <Theme />
@@ -110,8 +107,11 @@ function Theme() {
   }, [])
   return (
     <section id="theme" className="scroll-mt-16 space-y-2">
-      <h2 className="text-sm font-medium">{t('settings.board.theme.title')}</h2>
-      <p className="text-sm text-muted-foreground">{t('settings.board.theme.text')}</p>
+      <TitleTip
+        title={t('settings.board.theme.title')}
+        about={t('settings.board.theme.text')}
+        className="text-sm font-medium"
+      />
       <Tabs
         value={theme}
         onValueChange={(value) => {
@@ -187,13 +187,11 @@ function LanguagePicker() {
   const shown = LANGUAGES.filter((code) => languageMatches(code, query))
   return (
     <section id="language" className="scroll-mt-16 space-y-2">
-      <div className="flex items-center gap-1.5">
-        <h2 className="text-sm font-medium">{t('settings.board.language.title')}</h2>
-        <InfoTip
-          label={t('infoTip.about', { name: t('settings.board.language.title') })}
-          text={t('settings.board.language.text')}
-        />
-      </div>
+      <TitleTip
+        title={t('settings.board.language.title')}
+        about={t('settings.board.language.text')}
+        className="text-sm font-medium"
+      />
       <Combobox<Language>
         value={picked}
         onValueChange={(next) => {

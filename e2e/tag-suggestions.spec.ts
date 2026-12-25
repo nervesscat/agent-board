@@ -20,11 +20,12 @@ test('the human edits the tag suggestions on the Settings page, and they persist
   const listed = section.getByRole('list', { name: 'Tag suggestions' }).getByRole('listitem')
   const field = section.getByRole('textbox', { name: 'New tag' })
   const save = section.getByRole('button', { name: 'Save' })
-  const status = section.getByText(/^(No changes|Unsaved changes)\.$/)
+  // Said only while there is something to save.
+  const unsaved = section.getByText('Unsaved changes.', { exact: true })
   await expect(listed).toHaveText(DEFAULTS)
   await expect(field).toHaveAttribute('placeholder', 'Add a tag')
   await expect(save).toBeDisabled()
-  await expect(status).toHaveText('No changes.')
+  await expect(unsaved).toHaveCount(0)
   // A tag list has no order buttons.
   await expect(section.getByRole('button', { name: /^Move / })).toHaveCount(0)
 
@@ -32,7 +33,7 @@ test('the human edits the tag suggestions on the Settings page, and they persist
   await section.getByRole('button', { name: 'Remove Bug' }).click()
   await section.getByRole('button', { name: 'Remove Implementation' }).click()
   await section.getByRole('button', { name: 'Remove Report' }).click()
-  await expect(status).toHaveText('Unsaved changes.')
+  await expect(unsaved).toBeVisible()
   await field.fill('  Auth ')
   await field.press('Enter')
   await field.fill('auth')
@@ -42,7 +43,7 @@ test('the human edits the tag suggestions on the Settings page, and they persist
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Saved' })).toBeVisible()
   expect(await saved()).toEqual(['UI', 'Auth'])
   await expect(listed).toHaveText(['UI', 'Auth'])
-  await expect(status).toHaveText('No changes.')
+  await expect(unsaved).toHaveCount(0)
   await page.reload()
   await expect(listed).toHaveText(['UI', 'Auth'])
 
@@ -57,7 +58,7 @@ test('the human edits the tag suggestions on the Settings page, and they persist
   await section.getByRole('button', { name: 'Use the defaults' }).click()
   await expect.poll(saved).toEqual(DEFAULTS)
   await expect(listed).toHaveText(DEFAULTS)
-  await expect(status).toHaveText('No changes.')
+  await expect(unsaved).toHaveCount(0)
 })
 
 test('chips under the Tags field offer the suggestions and the tags in use, in the casing in use', async ({

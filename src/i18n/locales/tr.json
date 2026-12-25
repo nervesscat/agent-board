@@ -83,20 +83,19 @@
       },
       "previews": {
         "title": "Preview'lar",
-        "text": "Panonun tüm projelerde aynı anda derleyip çalıştırdığı preview sayısı (1 ile 32 arası). Her biri, verinin kendi kopyasıyla çalışan eksiksiz bir panodur; sınırı aşan başlatma reddedilir. Projenin Preview'lar sayfası kaç tanesinin kullanımda olduğunu gösterir."
+        "text": "Panonun tüm projelerde aynı anda derleyip çalıştırdığı preview sayısı (1 ile 32 arası)."
       },
       "theme": {
         "title": "Tema",
-        "text": "Varsayılan olarak sistemini izler. Seçim panoda değil, bu tarayıcıda saklanır.",
+        "text": "Seçim panoda değil, bu tarayıcıda saklanır.",
         "system": "Sistem",
         "light": "Açık",
         "dark": "Koyu"
       },
       "look": {
         "title": "Görünüm",
-        "text": "Pano görünümlerinden biriyle gösterilir. Varsayılan, panonun her zamanki hali; bir görünüm bu tarayıcıdaki tüm panonun renklerini, yazı tipini ve hareketini değiştirir. Seçim bu tarayıcıda tutulur, panoda değil.",
+        "text": "Seçim bu tarayıcıda tutulur, panoda değil.",
         "default": "Varsayılan",
-        "current": "Geçerli",
         "colour": "Ana renk",
         "colourDefault": "Görünümün kendi rengi",
         "colourReset": "Görünümün rengini kullan",
@@ -111,7 +110,7 @@
       },
       "language": {
         "title": "Dil",
-        "text": "Tarih ve sayılar dahil tüm arayüzün dili. Panoda saklanır, böylece oturum açtığın her cihazda seni izler. İnsanların ve ajanların yazdıkları olduğu gibi kalır.",
+        "text": "Panoda saklanır, böylece oturum açtığın her cihazda seni izler. İnsanların ve ajanların yazdıkları olduğu gibi kalır.",
         "search": "Dil ara",
         "none": "Eşleşen dil yok",
         "failed": "Bu dil yüklenemedi. Sayfayı yeniden yükle ve yeniden dene."
@@ -469,18 +468,16 @@
     "saving": "Kaydediliyor…"
   },
   "projectSettings": {
-    "intro": "Bu projenin işleyişi: yeni ticket'ların neyle başladığı, sunduğu etiketler, bir ticket'ın ne zaman durmuş sayıldığı, gösterdiği uyarılar, aşamaları, çalıştırmaları ve sayfalarının gösterdikleri. Ajanlarının talimatları kendi sayfasındadır.",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
     "unsaved": "Kaydedilmemiş değişiklikler.",
-    "noChanges": "Değişiklik yok.",
     "kinds": {
       "title": "Türler",
       "description": "Projenin ne için olduğu. Yazılım türü olmayan bir proje repolarını, PR'larını, CI'ını, preview'larını ve Temizlik'i gizler; repoları ve PR'ları saklanmaya devam eder."
     },
     "phases": {
       "title": "Varsayılan fazlar",
-      "description": "Her yeni ticket'ın sırayla başladığı üst düzey görevler. Oluşturulurken verilen görevler ilkinin altına girer; lane bunlarsız başlar. Ajanlar her birini bitirince işaretler, uymayanları kaldırır ya da yeniden adlandırır. Ticket'ları görevsiz başlatmak için boş bırak.",
+      "description": "Her yeni ticket'ın sırayla başladığı üst düzey görevler. Ticket'ları görevsiz başlatmak için boş bırak.",
       "empty": "Faz yok: yeni ticket'lar görevsiz başlar.",
       "new": "Yeni faz",
       "list": "Varsayılan fazlar",
@@ -490,7 +487,7 @@
     },
     "tags": {
       "title": "Etiket önerileri",
-      "description": "Bir ticket'ın etiketlerinin altında çip olarak sunulan etiketler; ardından ticket'larının zaten taşıdığı etiketler gelir. Ajanlar bunları yeniden kullanır. Yalnızca kullanımdaki etiketleri sunmak için boş bırak.",
+      "description": "Bir ticket'ın etiketlerinin altında çip olarak sunulan etiketler; ardından ticket'larının zaten taşıdığı etiketler gelir. Yalnızca kullanımdaki etiketleri sunmak için boş bırak.",
       "empty": "Öneri yok: yalnızca kullanımdaki etiketler sunulur.",
       "new": "Yeni etiket",
       "placeholder": "Etiket ekle",
@@ -499,13 +496,13 @@
     },
     "stall": {
       "title": "Durmuş ticket'lar",
-      "description": "Bir ticket'ın nasıl göründüğünü iki saat belirler. Kira, ajanın heartbeat'inin ya da gönderisinin canlı tuttuğu süredir: on dakika sürer ve açık bir span varken biterse ticket <lost>Bağlantı koptu</lost> görünür: ajan gitmiştir, seni beklemiyor. Açık hiçbir şeyi olmayan ticket, hiçbir ajanın sözü (heartbeat, span, bekleme, devir) ve panonun onda gördüğü hiçbir şey (bir push, PR'ı, preview'ı) bu süre boyunca gelmediyse <stalled>Durmuş</stalled> görünür. Bu ayar o sessizlik eşiğini belirler ve önce o geçerlidir: on dakikadan kısa bir eşik, sessiz bir ticket'ı kira bitmeden işaretler. Kiranın on dakikası sabit kalır.",
+      "description": "Bu süre boyunca hiçbir ajan bir şey söylemezse ticket takılmış sayılır. Bir adımın ortasında duran ajan, burada ne yazarsa yazsın, on dakika sonra Bağlantı koptu olarak görünür.",
       "label": "Durma süresi (dakika)",
       "invalid": "{{min}} ile {{max}} arasında bir tam sayı."
     },
     "waitingLong": {
       "title": "Çok uzun süredir bekliyor",
-      "description": "Seni bekliyor, bir inceleme aşamasında ya da To do'da bu gün sayısından uzun süredir duran ticket'ları, en eskisi önce, ne kadar beklediğiyle ve özetinin son satırıyla listeler. To do'da Bug ya da Security etiketli bir ticket, bu ayar ne olursa olsun bir gün sonra listelenir.",
+      "description": "İncelemede veya To do'da bundan uzun bekleyen ticket “Seni bekliyor” kartında listelenir. To do'daki hata ve güvenlik ticket'ları bir gün sonra listelenir.",
       "label": "Şu kadar gün sonra listelenir (gün)"
     },
     "folders": {
@@ -541,7 +538,7 @@
       "life": "Süren hedefler"
     },
     "archiveTip": "Lane'leriyle birlikte panodan kaldır; {{board}} üzerindeki Arşivlenen sekmesi onu geri getirir",
-    "stagesDescription": "{{board}} sütunları, soldan sağa. Türü panonun kuralları belirler (üstlenme, reddetme, lane ilerlemesi); ajanlar her aşamanın anahtarını, adını ve türünü görür. Yeniden adlandırma anahtarı korur."
+    "stagesDescription": "{{board}} sütunları, soldan sağa. Tür, bir aşamanın ne anlama geldiğini panoya söyler: seni bekliyor, incelemede, bitti."
   },
   "kinds": {
     "legend": "Projenin ne için olduğu",
@@ -560,8 +557,7 @@
     },
     "principal": {
       "legend": "Ana tür",
-      "hint": "Öncü tür: sunduğu iş akışları projenin varsayılanlarıdır. Yazılım olmayan öncü bir türün varsayılanlarına diğer türlerinin adımları eklenir; yazılım öncü türünün varsayılanı Standard olarak kalır.",
-      "radio": "Öncü"
+      "hint": "Öncü tür: sunduğu iş akışları projenin varsayılanlarıdır. Yazılım olmayan öncü bir türün varsayılanlarına diğer türlerinin adımları eklenir; yazılım öncü türünün varsayılanı Standard olarak kalır."
     }
   },
   "lists": {
@@ -586,7 +582,7 @@
   },
   "stagesEditor": {
     "title": "Aşamalar",
-    "description": "Özellik panosunun sütunları, soldan sağa. Panonun kuralları türe göre işler (üstlenme, reddetme, lane ilerlemesi); ajanlar her aşamanın anahtarını, adını ve türünü görür. Yeniden adlandırma anahtarı korur.",
+    "description": "Özellik panosunun sütunları, soldan sağa. Tür, bir aşamanın ne anlama geldiğini panoya söyler: seni bekliyor, incelemede, bitti.",
     "moveEarlier": "{{name}} aşamasını öne al",
     "moveLater": "{{name}} aşamasını geri al",
     "tickets_one": "{{count}} ticket",
@@ -628,6 +624,7 @@
     },
     "colour": "Renk",
     "stageName": "Aşama adı",
+    "keyTip": "Ajanlar buna {{key}} der",
     "firstActive": "İlk aktif aşama ({{name}})",
     "firstActiveNone": "İlk aktif aşama (yok)",
     "workStarts": "İş şurada başlar",
@@ -643,7 +640,7 @@
   },
   "runsSettings": {
     "title": "Çalıştırmalar",
-    "description": "Panonun bir ticket'ın her repodaki worktree'sinden, ticket'ın Çalıştırmalar kartından ya da bir ajan isteyince başlattıkları: bir <strong>preview</strong> bir portta yanıt verir ve açılacak bir bağlantı alır, bir <strong>job</strong> bağlantısız bir arka plan worker'ıdır. Her biri worktree'de önce kurulumunu (yalnızca lockfile değiştiyse), sonra derlemesini, sonra başlatma komutunu çalıştırır. Ajanlar bunları başlatıp durdurur, ekleyip değiştirip silebilir de: her değişiklik projenin etkinliğinde ajanın adıyla görünür.",
+    "description": "Panonun bir ticket için başlatabildikleri: <strong>önizleme</strong> açılacak bir bağlantı alır, <strong>iş</strong> arka planda çalışır. Ajanlar da bunları başlatabilir, değiştirebilir ve silebilir.",
     "noRepos": "Projede henüz repo yok.",
     "removed": "Kaldırıldı",
     "groupLabel": "{{name}} çalıştırmaları",
@@ -651,8 +648,7 @@
     "none": "Çalıştırma yok: bu repodaki ticket'ların başlatacağı bir şey yok.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "portHealth": "port {{port}} · sağlık {{path}}",
-    "portAuto": "otomatik",
+    "fixedPort": "port {{port}}",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
     "edit": "Düzenle",
@@ -689,7 +685,7 @@
   },
   "layoutEditor": {
     "title": "Düzen",
-    "description": "Bu projede neyin nerede görüneceği: menüsünün sayfaları, Genel bakış'ın kartları (ve Ana sayfadaki bloğunun kartları) ve ticket sayfasının bölümleri. Gizlemek için bir kutucuğu kapat, taşımak için sürükle ya da oklarını kullan; ticket bölümünü diğer sütuna taşıyabilirsin. Gizli bir sayfa bağlantısıyla yine açılır. <lock/> Kilitliler taşınır ama hep görünür.",
+    "description": "Gizlemek için bir kutucuğu kapat, taşımak için sürükle ya da oklarını kullan; ticket bölümünü diğer sütuna taşıyabilirsin. Gizli bir sayfa bağlantısıyla yine açılır. <lock/> Kilitliler taşınır ama hep görünür.",
     "area": {
       "nav": "Proje menüsü",
       "overview": "Genel bakış kartları",
@@ -709,7 +705,6 @@
     "hiddenCount_one": "{{count}} gizli.",
     "hiddenCount_other": "{{count}} gizli.",
     "reset": "Varsayılana dön",
-    "shown": "{{total}} içinden {{shown}} görünüyor",
     "dropHere": "Buraya bırak",
     "empty": "Boş: bölümleri buraya sürükle",
     "moveUp": "Yukarı taşı",
@@ -2932,8 +2927,7 @@
   },
   "notificationSettings": {
     "title": "Bildirimler",
-    "intro": "Zilin bu proje için gösterebileceği uyarılar. Birini kapatırsan burada görünmez; pano onu izlemeye devam eder, diğer projeler kendi seçimini korur.",
-    "none": "Henüz uyarı yok",
+    "intro": "Birini kapatırsan burada görünmez; pano onu izlemeye devam eder, diğer projeler kendi seçimini korur.",
     "show": "Göster: {{label}}"
   },
   "alerts": {
@@ -3162,9 +3156,9 @@
   },
   "resumeSettings": {
     "title": "Devam ettirme",
-    "intro": "Soru soran bir ajan turunu bitirir. Buraya bir komut yazarsan, panodaki bir karar kartını yanıtladığında ya da bir ticket'ı engelli ya da inceleme aşamasından aktif bir aşamaya geri taşıdığında pano işe kendisi devam eder: komutu bu makinede, ticket'ın worktree'sinde çalıştırır; soru ve yanıtın (ya da son sözlerin) standart girdisinde ve <code>BOARD_RESUME_PROMPT_FILE</code> adlı dosyadadır; <code>BOARD_URL</code>, <code>BOARD_PROJECT_ID</code>, <code>BOARD_TICKET_ID</code> ve <code>BOARD_AGENT_NAME</code> ayarlıdır. Canlı ajanı olan ya da zaten devam ettirilen bir ticket için hiçbir şey başlatılmaz. Pano kullanıcısının yetkileriyle çalışır ve yalnızca sen ayarlayabilirsin. Boş bırakmak kapatır.",
+    "about": "Bir soruyu yanıtladığında veya bir ticket'ı işe geri gönderdiğinde, pano ajanını yanıtınla yeniden başlatır.",
+    "intro": "Bu makinede, ticket'ın worktree'sinde çalışır; soruyu ve yanıtını standart girdisinden ve <code>BOARD_RESUME_PROMPT_FILE</code> ile adı verilen dosyadan alır. Onu yalnızca sen ayarlayabilirsin. Boş: kapalı.",
     "presets": "Hazır ayarlar",
-    "found": "bulundu",
     "notFound": "bulunamadı",
     "command": "Devam ettirme komutu",
     "commandPlaceholder": "claude -p (boş: kapalı)",
@@ -3173,12 +3167,9 @@
     "saving": "Kaydediliyor…",
     "timeoutProblem": "{{min}} ile {{max}} arasında bir tam sayı.",
     "unsaved": "Kaydedilmemiş değişiklikler var.",
-    "noChanges": "Değişiklik yok.",
     "off": "Devam ettirme kapalı.",
     "templateTitle": "Şablon",
     "templateIntro": "Şablon, panonun sunduğu sabit bir komut satırıdır. Bir ajan kendi token'ıyla bir şablon seçebilir; pano her çalıştırma için modeli ve eforu seçer. Yukarıdaki bir komut şablondan önce gelir.",
-    "templateActive": "Etkin: {{name}}, {{by}} tarafından {{at}} tarihinde seçildi.",
-    "templateNone": "Şablon ayarlı değil: bir yanıt hiçbir çalıştırmayı başlatmaz.",
     "templateOff": "Kapalı",
     "templateCommandWins": "Yukarıda bir komut ayarlı: o çalışır, şablon kullanılmaz."
   },

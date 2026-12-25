@@ -80,7 +80,7 @@ test('Settings asks once, naming its changed sections, before a link or another 
 
   // One saved, the other put back: nothing is lost, so nothing is asked.
   await phases.getByRole('button', { name: 'Save' }).click()
-  await expect(phases.getByText('No changes.')).toBeVisible()
+  await expect(phases.getByText('Unsaved changes.')).toHaveCount(0)
   await tag.fill('')
   await page.getByRole('tab', { name: 'Board', exact: true }).click()
   const limit = page.getByLabel('Preview limit', { exact: true })

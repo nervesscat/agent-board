@@ -115,7 +115,8 @@ test('the Resume settings offer the presets, and a custom command and timeout pe
   await command.fill('my-agent --resume')
   await timeout.fill('15')
   await save.click()
-  await expect(section).toContainText('No changes.')
+  await expect(section).not.toContainText('Unsaved changes.')
+  await expect(save).toBeDisabled()
   expect(
     await ok<{ resumeCommand: string; resumeTimeoutMinutes: number }>(
       page.request.get(`/api/projects/${project.id}`),

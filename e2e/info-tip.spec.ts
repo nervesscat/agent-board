@@ -8,7 +8,7 @@ import { expect, expectTooltip, test, tooltip } from './fixtures'
  */
 
 const NAME = 'About Stalled after (minutes)'
-const TEXT = /Two clocks decide how a ticket reads/
+const TEXT = /A ticket reads as stalled when no agent has said anything/
 
 test('hovering the info icon shows its text in a tooltip', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/settings`)
