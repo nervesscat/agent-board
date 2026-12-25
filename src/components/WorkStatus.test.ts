@@ -2,12 +2,13 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { shared } from '#/i18n'
 import { timelineFromActivity } from '#/lib/activityTimeline'
 import { clock } from '#/lib/format'
 import type { WorkTimelineLike } from '#/lib/workStatus'
 import type { Liveness, Stalled, WorkTotals } from '#/lib/workTimeline'
 
-import { LastNote, WorkLine, WorkSummary } from './WorkStatus'
+import { LastNote, WorkLine, WorkMark, WorkSummary } from './WorkStatus'
 
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const NOW = Date.parse(at('12:30'))
@@ -92,7 +93,7 @@ describe('WorkLine', () => {
       }),
     )
     expect(name(out)).toBe(`Waiting on you · since ${clock(at('12:09'))}`)
-    expect(text(out)).toBe(`since ${clock(at('12:09'))}`)
+    expect(text(out)).toBe(`Waiting on you since ${clock(at('12:09'))}`)
     expect(out).toContain('text-amber-700')
     expect(out).toContain('dark:text-amber-400')
     expect(out).toContain('data-state="waiting"')
@@ -174,6 +175,59 @@ describe('WorkLine', () => {
     )
     expect(name(out)).toBe('Your turn · waiting 2h')
     expect(out).toContain('data-state="your-turn"')
+  })
+
+  describe('in words, where a person has to act', () => {
+    const lost = timeline({ liveness: liveness({ state: 'lost', since: at('11:44') }) })
+    const stalled = timeline({
+      liveness: liveness({ state: 'stalled', lastSignalAt: at('11:43'), spans: [] }),
+      stalled: { since: at('11:43'), minutes: 47, lastAgent: 'claude', lastBy: '', lastFrom: 'event' },
+    })
+    const blocked = timeline({ stage: { key: 'blocked', kind: 'blocked', since: at('10:00') } })
+    const review = timeline({ stage: { key: 'review', kind: 'review', since: at('10:30') } })
+    const words = (t: WorkTimelineLike, more: Partial<Parameters<typeof WorkLine>[0]> = {}) =>
+      text(html(createElement(WorkLine, { timeline: t, now: NOW, ...more })))
+
+    it('says the state’s short name and its time beside the icon', () => {
+      expect(words(lost)).toBe('Lost contact 46m')
+      expect(words(stalled)).toBe('No word 47m')
+      expect(words(review)).toBe('Your turn 2h')
+      expect(words(blocked)).toMatch(/^Waiting on you/)
+    })
+
+    it('keeps the states that ask nothing of anyone to an icon and a time', () => {
+      expect(words(timeline({ liveness: liveness() }))).toBe('12m')
+      expect(words(timeline({ progressAt: '2026-10-18T10:00:00.000Z' }))).toBe('2d')
+      expect(words(timeline({ liveness: liveness({ state: 'idle', spans: [] }) }))).toBe('')
+    })
+
+    it('names it without the time on a card, which has its own', () => {
+      expect(words(lost, { variant: 'badge' })).toBe('Lost contact')
+      expect(words(timeline({ liveness: liveness() }), { variant: 'badge' })).toBe('')
+    })
+
+    it('leaves the wait on a person to what stands beside it, when that says so already', () => {
+      expect(words(blocked, { variant: 'badge', told: true })).toBe('')
+      expect(words(review, { told: true })).toBe('2h')
+      expect(words(lost, { told: true })).toBe('Lost contact 46m')
+    })
+
+    it('leaves the icon out where the row has it in a column of its own', () => {
+      const out = html(createElement(WorkLine, { timeline: stalled, now: NOW, variant: 'words' }))
+      expect(text(out)).toBe('No word 47m')
+      expect(out).not.toContain('<svg')
+      expect(html(createElement(WorkMark, { timeline: stalled, now: NOW }))).toContain('<svg')
+    })
+
+    it('has its time in every language, not only where the units are letters', async () => {
+      await shared.changeLanguage('de')
+      try {
+        expect(words(lost)).toBe('Kontakt verloren 46 Min.')
+        expect(words(timeline({ liveness: liveness() }))).toBe('12 Min.')
+      } finally {
+        await shared.changeLanguage('en')
+      }
+    })
   })
 
   describe('on the server clock', () => {

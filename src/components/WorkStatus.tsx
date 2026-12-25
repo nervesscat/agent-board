@@ -22,6 +22,7 @@ import {
   onServerClock,
   workLine,
   workShares,
+  workStateName,
   type WorkLineState,
   type WorkTimelineLike,
 } from '#/lib/workStatus'
@@ -44,13 +45,14 @@ export const WORK_STATE_ICON: Record<WorkLineState, { Icon: LucideIcon; tone: st
   nothing: { Icon: CircleDashed, tone: 'text-muted-foreground' },
 }
 
-/** The duration a line ends with (`40m`, `2d`), which a surface with room keeps beside the icon. */
-const measureOf = (text: string) => text.match(/(\d+[mhd])$/)?.[1] ?? ''
+/** The states a person has to act on: these are said in words beside the icon. The others are an icon and a time. */
+const SAID: ReadonlySet<WorkLineState> = new Set(['waiting', 'your-turn', 'lost', 'no-word'])
 
 /**
  * One ticket's work-state line, as its state's icon: one element per ticket row (`data-testid="work-line"`,
- * `data-state` one of the seven), with its count beside it: how long, or since when a person is waited on. Its
- * accessible name is the line's text, and its tooltip the full line,
+ * `data-state` one of the seven), with its count beside it: how long, or since when a person is waited on. A state
+ * that needs a person says its short name too ("Lost contact 2h"): nobody has to know the icon to see that
+ * something is wrong. Its accessible name is the line's text, and its tooltip the full line,
  * the per-agent detail and the why, opened by focus, hover or a tap. A state with nothing to add to its
  * line has no tooltip and is not a keyboard stop. The clock correction to the server's happens once,
  * inside: a caller passes the server's own time or nothing, never a time already put on it.
@@ -62,6 +64,7 @@ export function WorkLine({
   variant = 'inline',
   detail = false,
   tooltip = true,
+  told = false,
   className = '',
 }: {
   timeline: WorkTimelineLike
@@ -69,12 +72,17 @@ export function WorkLine({
   now?: Date | number
   /** The active stage's name when it is not the project's default one: the why then names it. */
   stage?: string | null
-  /** `badge` for a card or a list row (the icon alone), `inline` for a line (the icon and its duration). */
-  variant?: 'inline' | 'badge'
+  /**
+   * `inline` for a line, with how long it has been so; `badge` for a card or a list row, which has its own time;
+   * `words` for a row that draws the icon in its own column (`WorkMark`).
+   */
+  variant?: 'inline' | 'badge' | 'words'
   /** Draw the per-agent lines under the icon: the ticket page, In progress and the Roadmap have room. */
   detail?: boolean
   /** Off, the icon has no tooltip and is not a keyboard stop. */
   tooltip?: boolean
+  /** What stands beside it says in words that a person is waited on (the stage's name, a decision badge): it stays an icon. */
+  told?: boolean
   className?: string
 }) {
   const { t } = useTranslation()
@@ -124,7 +132,9 @@ export function WorkLine({
   const { Icon, tone } = WORK_STATE_ICON[line.state]
   // A ticket waiting on a person has no count of its own: since when it waits stands in its place.
   const waitingSince = line.state === 'waiting' ? line.detail[0] : ''
-  const measure = variant === 'inline' ? measureOf(line.text) || waitingSince : ''
+  const measure = variant === 'badge' ? '' : line.measure || waitingSince
+  const isTold = told && (line.state === 'waiting' || line.state === 'your-turn')
+  const name = SAID.has(line.state) && !isTold ? workStateName(line.state, t) : ''
   const icon = (
     <span
       role="img"
@@ -151,13 +161,16 @@ export function WorkLine({
         e.preventDefault()
         e.stopPropagation()
       }}
-      className={`rounded-sm text-sm font-medium tabular-nums outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring ${tone}`}
+      className={`rounded-sm font-medium whitespace-nowrap tabular-nums outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring ${variant === 'badge' ? 'text-xs' : ''} ${tone}`}
     >
-      <Icon
-        aria-hidden
-        className={`inline-block size-4 align-[-0.125em] ${line.state === 'working' ? 'motion-safe:animate-pulse' : ''}`}
-      />
-      {measure && <span className="ml-1">{measure}</span>}
+      {variant !== 'words' && (
+        <Icon
+          aria-hidden
+          className={`inline-block size-4 align-[-0.125em] ${line.state === 'working' ? 'motion-safe:animate-pulse' : ''}`}
+        />
+      )}
+      {name && ` ${name}`}
+      {measure && <span className={name ? 'font-normal' : undefined}>{` ${measure}`}</span>}
     </span>
   )
   const shown = tipped ? (
@@ -184,6 +197,15 @@ export function WorkLine({
       ))}
     </div>
   )
+}
+
+/** The state's icon alone, for the icon column of a row whose words `WorkLine` says (`variant="words"`). */
+export function WorkMark({ timeline, now }: { timeline: WorkTimelineLike; now: Date | number }) {
+  const { t } = useTranslation()
+  const line = workLine(timeline, now, null, t)
+  if (!line) return null
+  const { Icon, tone } = WORK_STATE_ICON[line.state]
+  return <Icon aria-hidden className={tone} />
 }
 
 /**

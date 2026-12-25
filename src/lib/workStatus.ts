@@ -317,6 +317,8 @@ export type WorkLineAnswer = {
   state: WorkLineState
   /** The line, exactly: `Working now · last word 12m`, `No word 47m`, `Your turn · waiting 2d`, … */
   text: string
+  /** The time in the line, by itself (`12m`, `2d`), for a surface that shows the state's icon beside it; '' for none. */
+  measure: string
   /** The per-agent lines under the word (one per open span), for a surface with room. */
   detail: string[]
   /** The why behind the word, for a tooltip ('' when the surface's own detail says it). */
@@ -334,6 +336,14 @@ export function workDuration(ms: number, tr: TFunction = shared.t): string {
   if (hours < 24) return tr('workStatus.unit.h', { count: hours })
   return tr('workStatus.unit.d', { count: Math.floor(hours / 24) })
 }
+
+/** The lines that count a time. */
+type CountedLine =
+  | 'workStatus.line.yourTurn'
+  | 'workStatus.line.lost'
+  | 'workStatus.line.noWord'
+  | 'workStatus.line.quiet'
+  | 'workStatus.line.working'
 
 /**
  * The one work-state line: what a ticket is doing, in the human's words, from the facts the read carries.
@@ -355,12 +365,18 @@ export function workLine(
   const n = +now
   const l = livenessOf(t)
   const detail = l ? livenessLines(l, n, tr) : []
+  /** The line of a state that counts from `from`, and its count by itself. */
+  const counted = (key: CountedLine, from: string) => {
+    const measure = workDuration(n - Date.parse(from), tr)
+    return { text: tr(key, { duration: measure }), measure }
+  }
   if (t.waitingOnHuman || t.stage?.kind === 'blocked') {
     // The line invents no measure; the surface keeps a "since" detail underneath where it has room.
     const since = t.waits.find((w) => w.open && w.reason === 'human')?.start ?? l?.since ?? null
     return {
       state: 'waiting',
       text: workStateName('waiting', tr),
+      measure: '',
       detail: since ? [sinceClock(since, n, tr)] : [],
       why: '',
     }
@@ -370,20 +386,21 @@ export function workLine(
     return {
       state: 'nothing',
       text: tr('workStatus.line.approved'),
+      measure: '',
       detail,
       why: '',
     }
   if (t.stage?.kind === 'review')
     return {
       state: 'your-turn',
-      text: tr('workStatus.line.yourTurn', { duration: workDuration(n - Date.parse(t.stage.since), tr) }),
+      ...counted('workStatus.line.yourTurn', t.stage.since),
       detail,
       why: '',
     }
   if (l?.state === 'lost')
     return {
       state: 'lost',
-      text: tr('workStatus.line.lost', { duration: workDuration(n - Date.parse(l.since), tr) }),
+      ...counted('workStatus.line.lost', l.since),
       detail,
       why: detail.join('\n'),
     }
@@ -391,7 +408,7 @@ export function workLine(
     const r = stallReason(t, stageName)
     return {
       state: 'no-word',
-      text: tr('workStatus.line.noWord', { duration: workDuration(n - Date.parse(l.lastSignalAt), tr) }),
+      ...counted('workStatus.line.noWord', l.lastSignalAt),
       detail,
       why: r
         ? stallWhy(r, n, tr)
@@ -402,20 +419,18 @@ export function workLine(
   if (progressAt && n - Date.parse(progressAt) > STALE_MS)
     return {
       state: 'quiet',
-      text: tr('workStatus.line.quiet', { duration: workDuration(n - Date.parse(progressAt), tr) }),
+      ...counted('workStatus.line.quiet', progressAt),
       detail,
       why: tr('workStatus.why.noProgress', { since: sinceClock(progressAt, n, tr) }),
     }
-  if (l?.state === 'working') {
-    const wordAt = l.lastWordAt ?? l.lastSignalAt
+  if (l?.state === 'working')
     return {
       state: 'working',
-      text: tr('workStatus.line.working', { duration: workDuration(n - Date.parse(wordAt), tr) }),
+      ...counted('workStatus.line.working', l.lastWordAt ?? l.lastSignalAt),
       detail,
       why: detail.join('\n'),
     }
-  }
-  return { state: 'nothing', text: workStateName('nothing', tr), detail, why: '' }
+  return { state: 'nothing', text: workStateName('nothing', tr), measure: '', detail, why: '' }
 }
 
 export type WorkShares = {

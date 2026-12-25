@@ -36,7 +36,7 @@ import { cn } from 'cn'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { stallFor } from '#/components/StallLine'
-import { WorkLine } from '#/components/WorkStatus'
+import { WorkLine, WorkMark } from '#/components/WorkStatus'
 import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
@@ -574,7 +574,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                       waitingOnHuman: t.waitingOnHuman,
                     }}
                     now={now}
-                    variant="inline"
+                    told
                   />
                   {carried.has(t.id) && <NewestPost th={carried.get(t.id)!} />}
                 </>
@@ -786,7 +786,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
             return (
               <Row
                 key={`s${s.ticketId}`}
-                icon={<AlertTriangle className="text-amber-600 dark:text-amber-400" />}
+                icon={<WorkMark timeline={timeline} now={now} />}
                 title={
                   <Link
                     to="/projects/$id/features/$ticketId"
@@ -798,8 +798,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                       timeline={timeline}
                       now={now}
                       stage={stallStage(p.stages, s.status)}
-                      variant="inline"
-                      className="inline"
+                      variant="words"
                     />
                     {`: #${s.ticketId} ${s.title}`}
                   </Link>
@@ -1014,7 +1013,12 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
                 meta={
                   <div className="w-full min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                      <WorkLine timeline={timeline} now={now} stage={stallStage(p.stages, t.status)} />
+                      <WorkLine
+                        timeline={timeline}
+                        now={now}
+                        stage={stallStage(p.stages, t.status)}
+                        told={asks || t.kind === 'blocked'}
+                      />
                       <Who p={p} name={t.assignee} />
                       {t.decisions > 0 && <DecisionBadge n={t.decisions} />}
                       {t.blockedNext && <BlockedTasksBadge n={t.blockedTasks} />}
@@ -1136,7 +1140,13 @@ function CarryingOver({ p, now }: CardProps) {
                 side={<StageBadge p={p} status={t.status} />}
                 meta={
                   <div className="w-full min-w-0">
-                    <WorkLine timeline={timeline} now={now} stage={stallStage(p.stages, t.status)} detail />
+                    <WorkLine
+                      timeline={timeline}
+                      now={now}
+                      stage={stallStage(p.stages, t.status)}
+                      detail
+                      told
+                    />
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <Who p={p} name={t.assignee} />
                       <Tip

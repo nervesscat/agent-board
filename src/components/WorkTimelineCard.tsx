@@ -55,11 +55,11 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
   return (
     <section className="rounded-lg border p-4" aria-label={tr('workTimeline.card.title')}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="flex shrink-0 items-center gap-2.5">
-          <h2 className="text-sm font-medium">{tr('workTimeline.card.title')}</h2>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 text-sm">
+          <h2 className="font-medium">{tr('workTimeline.card.title')}</h2>
           {data && <WorkLine timeline={data.timeline} stage={stallStage(stages, t.status)} />}
         </div>
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {ran && <RanOn facts={ran} />}
           <RunReportsWindow projectId={t.projectId} reports={t.runReports} serverNow={data?.timeline.now} />
         </div>

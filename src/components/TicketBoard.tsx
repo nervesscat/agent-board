@@ -229,6 +229,8 @@ export function TicketBoard({
                                 timeline={work}
                                 stage={stallStage(stages, t.status)}
                                 variant="badge"
+                                told={kind === 'blocked' || kind === 'review'}
+                                className="shrink-0"
                               />
                               {t.tags.length > 0 && (
                                 <div className="flex min-w-0 gap-1 overflow-hidden">
@@ -719,6 +721,7 @@ export function TicketList({
                     timeline={work}
                     stage={stallStage(stages, t.status)}
                     variant="badge"
+                    told={stage.kind === 'blocked' || stage.kind === 'review'}
                     className="ml-2 align-[1px]"
                   />
                   {t.tags.length > 0 && (
