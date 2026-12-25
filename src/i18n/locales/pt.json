@@ -264,9 +264,9 @@
   },
   "tailnet": {
     "title": "Outros dispositivos (tailnet)",
-    "text": "Abra o quadro de seus outros dispositivos e de agentes na nuvem pela sua tailnet, com HTTPS. Ative aqui; sem arquivo para editar. Seus dispositivos então entram com passkeys próprias (Dispositivos, abaixo).",
+    "text": "Abra o quadro de seus outros dispositivos e de agentes na nuvem pela sua tailnet, com HTTPS. Seus dispositivos então entram com passkeys próprias (Dispositivos, abaixo).",
     "signInOff": "O login está desativado neste quadro (BOARD_ENV={{env}}): ele responde só nesta máquina, nunca pela tailnet, então a entrada não pode ser salva aqui.",
-    "fromEnv": "Definido em config.env (ou .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Ele prevalece sobre esta configuração, então a entrada é somente leitura aqui. Remova essa linha de lá para defini-la em Configurações.",
+    "fromEnv": "Definido em config.env (ou .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Remova essa linha de lá para defini-la em Configurações.",
     "funnel": "O Tailscale Funnel está ativado: ele coloca o quadro na internet, o que o quadro recusa. Desative-o (<code>tailscale funnel off</code> ou <code>tailscale serve reset</code>); salvar é recusado até lá.",
     "unserved": "A entrada salva não está sendo servida: {{reason}}.",
     "tailscale": "Tailscale",
@@ -294,9 +294,8 @@
     "use": "Usar https://{{name}}",
     "turnOffTitle": "Desativar a entrada da tailnet?",
     "turnOffText": "O quadro deixa de responder em {{origin}}. Os navegadores conectados por esse nome são desconectados (as passkeys continuam listadas).",
-    "hint": "Só https, um nome de host, sem porta e sem caminho. Salvo no banco de dados do quadro e aplicado na hora, sem reiniciar.",
-    "servedConfig": "Servido agora: {{origin}} (definido em config.env).",
-    "servedSetting": "Servido agora: {{origin}} (desta configuração).",
+    "hint": "Só https, um nome de host, sem porta e sem caminho.",
+    "served": "Servido agora: {{origin}}.",
     "servedNone": "Servido agora: nada; o quadro responde só nesta máquina.",
     "entranceOff": "A entrada está desativada",
     "test": "Testar a entrada",
@@ -312,14 +311,14 @@
     "serveOther": "A porta 443 desta máquina serve {{target}} agora. Para enviar https://{{name}} ao quadro, execute isto aqui:",
     "serveNotSet": "O serve ainda não está configurado. Para abrir o quadro em https://{{name}}, execute isto aqui:",
     "copyServe": "Copiar o comando serve",
-    "neverRuns": "O quadro nunca o executa. Depois verifique de novo. Para parar: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Depois verifique de novo. Para parar: <code>tailscale serve --https=443 off</code>."
   },
   "updates": {
     "badgeTip": "O CrossBoard {{version}} está disponível ({{installed}} instalado)",
     "badgeAria": "Atualização disponível",
     "badge": "Atualizar",
     "title": "Atualizações",
-    "server": "Este quadro não roda dentro do app de desktop, então não instala atualizações sozinho. Para atualizá-lo, execute <code>git pull</code> em <code>main</code> no checkout dele e depois <code>pnpm start</code>; em um servidor, compile a nova versão e reinicie o servidor (README: \"Running it\").",
+    "server": "Para atualizá-lo, execute <code>git pull</code> em <code>main</code> no checkout dele e depois <code>pnpm start</code>; em um servidor, compile a nova versão e reinicie o servidor (README: \"Running it\").",
     "checkOff": "Este quadro não procura novas versões: <code>AGENT_BOARD_UPDATE_CHECK=off</code> está definido, ou é um quadro de teste ou de desenvolvimento sem <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Página da versão",
     "installed": "Instalada",
@@ -328,7 +327,7 @@
     "unsupported": "Esta cópia roda a partir do código-fonte, não de uma versão instalada, então não há release para verificar. Instale uma release do GitHub para receber atualizações aqui.",
     "checking": "Verificando…",
     "checkNow": "Verificar agora",
-    "checkFailed": "A última verificação não conseguiu chegar ao feed de versões, por isso a versão mais recente pode ter mudado. Prima Verificar agora para tentar de novo. Se continuar a falhar, verifique a ligação à internet ou transfira aqui a versão mais recente:",
+    "checkFailed": "A última verificação não conseguiu chegar ao feed de versões, por isso a versão mais recente pode ter mudado. Se continuar a falhar, verifique a ligação à internet ou transfira aqui a versão mais recente:",
     "install": "Baixar e instalar",
     "downloadAria": "Baixar",
     "downloading": "Baixando {{version}}… {{percent}}%",
@@ -337,7 +336,7 @@
     "noNotes": "Sem notas de lançamento.",
     "autoCheck": "Verificar atualizações ao iniciar e a cada seis horas",
     "prereleases": "Incluir pré-releases (0.3.0-beta.1 e similares)",
-    "note": "Nada é baixado nem instalado até você clicar em Baixar e instalar. Cada download é conferido antes com o sha512 dos metadados da release.",
+    "note": "Nada é baixado nem instalado até você clicar em Baixar e instalar.",
     "notChecked": "Ainda não verificado",
     "none": "Nenhuma mais recente (verificado {{when}})",
     "unknown": "Desconhecida (verificado {{when}})",
@@ -353,7 +352,7 @@
       "download": "Baixar"
     },
     "download": "Baixar",
-    "byHand": "Esta cópia não consegue instalar atualizações sozinha: ela roda de uma pasta descompactada ou de uma pasta onde o app não consegue gravar. Baixe a nova versão e instale-a por cima desta cópia. A página da release lista todos os pacotes."
+    "byHand": "Esta cópia não consegue instalar atualizações sozinha: ela roda de uma pasta descompactada ou de uma pasta onde o app não consegue gravar. Baixe a nova versão e instale-a por cima desta cópia."
   },
   "skills": {
     "install": "Instalar skill",

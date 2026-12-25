@@ -258,9 +258,9 @@
   },
   "tailnet": {
     "title": "其他设备（tailnet）",
-    "text": "通过 tailnet 以 HTTPS 从你的其他设备和云端智能体打开看板。在这里开启即可，无需编辑文件。你的设备随后用各自的 passkey 登录（见下方“设备”）。",
+    "text": "通过 tailnet 以 HTTPS 从你的其他设备和云端智能体打开看板。你的设备随后用各自的 passkey 登录（见下方“设备”）。",
     "signInOff": "此看板已关闭登录（BOARD_ENV={{env}}）：它只在本机响应，绝不会经由 tailnet，所以这里无法保存入口。",
-    "fromEnv": "在 config.env（或 .env）中设置：<code>PUBLIC_ORIGIN={{origin}}</code>。它优先于此设置，因此入口在这里是只读的。删除那一行后才能在“设置”里修改。",
+    "fromEnv": "在 config.env（或 .env）中设置：<code>PUBLIC_ORIGIN={{origin}}</code>。删除那一行后才能在“设置”里修改。",
     "funnel": "Tailscale Funnel 已开启：它会把看板暴露到互联网，而看板拒绝这样做。请关闭它（<code>tailscale funnel off</code> 或 <code>tailscale serve reset</code>）；在此之前保存会被拒绝。",
     "unserved": "已保存的入口未提供服务：{{reason}}。",
     "tailscale": "Tailscale",
@@ -288,9 +288,8 @@
     "use": "使用 https://{{name}}",
     "turnOffTitle": "关闭 tailnet 入口？",
     "turnOffText": "看板将不再响应 {{origin}}。通过该名称登录的浏览器会被退出登录（它们的 passkey 仍保留在列表中）。",
-    "hint": "仅限 https、主机名，不含端口和路径。保存在看板的数据库中并立即生效，无需重启。",
-    "servedConfig": "当前提供服务：{{origin}}（在 config.env 中设置）。",
-    "servedSetting": "当前提供服务：{{origin}}（来自此设置）。",
+    "hint": "仅限 https、主机名，不含端口和路径。",
+    "served": "当前提供服务：{{origin}}。",
     "servedNone": "当前提供服务：无；看板只在本机响应。",
     "entranceOff": "入口已关闭",
     "test": "测试入口",
@@ -306,14 +305,14 @@
     "serveOther": "本机的 443 端口当前提供 {{target}}。若要改为把 https://{{name}} 转发到看板，请在本机运行：",
     "serveNotSet": "Serve 尚未设置。若要通过 https://{{name}} 打开看板，请在本机运行：",
     "copyServe": "复制 serve 命令",
-    "neverRuns": "看板绝不会自己运行它。运行后再次检查。停止方法：<code>tailscale serve --https=443 off</code>。"
+    "neverRuns": "运行后再次检查。停止方法：<code>tailscale serve --https=443 off</code>。"
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} 可用（已安装 {{installed}}）",
     "badgeAria": "有可用更新",
     "badge": "更新",
     "title": "更新",
-    "server": "此看板不在桌面应用中运行,因此不会自行安装更新。要更新它,请在其检出目录的 <code>main</code> 上运行 <code>git pull</code>,然后运行 <code>pnpm start</code>;在服务器上,请构建新版本并重启服务器(README:“Running it”)。",
+    "server": "要更新它,请在其检出目录的 <code>main</code> 上运行 <code>git pull</code>,然后运行 <code>pnpm start</code>;在服务器上,请构建新版本并重启服务器(README:“Running it”)。",
     "checkOff": "此看板不检查新版本:已设置 <code>AGENT_BOARD_UPDATE_CHECK=off</code>,或者它是没有 <code>AGENT_BOARD_UPDATE_FEED</code> 的测试或开发看板。",
     "releasePage": "版本页面",
     "installed": "已安装",
@@ -322,7 +321,7 @@
     "unsupported": "此副本从源代码运行，而不是从已安装的版本运行，因此没有可检查的发布版本。请从 GitHub 安装一个发布版本，以便在此获得更新。",
     "checking": "检查中…",
     "checkNow": "立即检查",
-    "checkFailed": "上次检查无法连接发布源,因此最新版本可能已经变化。按立即检查重试。如果仍然失败,请检查网络连接,或在此获取最新版本:",
+    "checkFailed": "上次检查无法连接发布源,因此最新版本可能已经变化。如果仍然失败,请检查网络连接,或在此获取最新版本:",
     "install": "下载并安装",
     "downloadAria": "下载",
     "downloading": "正在下载 {{version}}… {{percent}}%",
@@ -331,7 +330,7 @@
     "noNotes": "没有发布说明。",
     "autoCheck": "启动时及每六小时检查更新",
     "prereleases": "包含预发布版（如 0.3.0-beta.1）",
-    "note": "在你点击“下载并安装”之前，不会下载或安装任何内容。每次下载都会先对照发布元数据中的 sha512 校验。",
+    "note": "在你点击“下载并安装”之前，不会下载或安装任何内容。",
     "notChecked": "尚未检查",
     "none": "没有更新的版本（{{when}}检查）",
     "unknown": "未知（{{when}}检查）",
@@ -347,7 +346,7 @@
       "download": "下载"
     },
     "download": "下载",
-    "byHand": "此副本无法自行安装更新：它从解压的文件夹运行，或从应用无法写入的文件夹运行。请下载新版本，并安装到此副本之上。发布页面列出了所有安装包。"
+    "byHand": "此副本无法自行安装更新：它从解压的文件夹运行，或从应用无法写入的文件夹运行。请下载新版本，并安装到此副本之上。"
   },
   "skills": {
     "install": "安装 skill",

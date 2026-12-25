@@ -76,6 +76,9 @@ test('a Tailscale that is not installed says so, and offers no command', async (
   tailscale('not installed')
   await open(page, 1280)
   await expect(page.getByText('Tailscale is not installed on this machine')).toBeVisible()
+  // What each reading says is folded under Details.
+  await expect(page.getByText('not installed', { exact: true })).toBeHidden()
+  await section(page).getByText('Details', { exact: true }).click()
   await expect(page.getByText('not installed', { exact: true })).toBeVisible()
   await expect(page.getByText(/^tailscale serve --bg/)).toHaveCount(0)
   await shoot(page, testInfo, 'not-installed')
@@ -85,6 +88,7 @@ test('signed out: Tailscale needs a login, and the section says what to run', as
   tailscale(running({ 'status --json': { BackendState: 'NeedsLogin' }, 'serve status --json': {} }))
   await open(page, 1280)
   await expect(page.getByText('Tailscale is NeedsLogin on this machine', { exact: false })).toBeVisible()
+  await section(page).getByText('Details', { exact: true }).click()
   await expect(page.getByText('no (NeedsLogin)')).toBeVisible()
   await shoot(page, testInfo, 'signed-out')
 })

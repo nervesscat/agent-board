@@ -264,9 +264,9 @@
   },
   "tailnet": {
     "title": "Other devices (tailnet)",
-    "text": "Open the board from your other devices and cloud agents over your tailnet, with HTTPS. Turn it on here; no file to edit. Your devices then sign in with passkeys of their own (Devices, below).",
+    "text": "Open the board from your other devices and cloud agents over your tailnet, with HTTPS. Your devices then sign in with passkeys of their own (Devices, below).",
     "signInOff": "Sign-in is off on this board (BOARD_ENV={{env}}): it answers on this machine only, never through the tailnet, so the entrance cannot be saved here.",
-    "fromEnv": "Set in config.env (or .env): <code>PUBLIC_ORIGIN={{origin}}</code>. It wins over this setting, so the entrance is read-only here. Remove that line there to set it in Settings.",
+    "fromEnv": "Set in config.env (or .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Remove that line there to set it in Settings.",
     "funnel": "Tailscale Funnel is on: it puts the board on the internet, which the board refuses. Turn it off (<code>tailscale funnel off</code>, or <code>tailscale serve reset</code>); saving is refused until then.",
     "unserved": "The saved entrance is not served: {{reason}}.",
     "tailscale": "Tailscale",
@@ -294,9 +294,8 @@
     "use": "Use https://{{name}}",
     "turnOffTitle": "Turn the tailnet entrance off?",
     "turnOffText": "The board stops answering on {{origin}}. Browsers signed in through that name are signed out (their passkeys stay listed).",
-    "hint": "Only https, a host name, no port and no path. Saved in the board's database and applied at once, without a restart.",
-    "servedConfig": "Served now: {{origin}} (set in config.env).",
-    "servedSetting": "Served now: {{origin}} (from this setting).",
+    "hint": "Only https, a host name, no port and no path.",
+    "served": "Served now: {{origin}}.",
     "servedNone": "Served now: nothing; the board answers on this machine only.",
     "entranceOff": "The entrance is off",
     "test": "Test the entrance",
@@ -312,14 +311,14 @@
     "serveOther": "Port 443 of this machine serves {{target}} now. To send https://{{name}} to the board instead, run this here:",
     "serveNotSet": "Serve is not set up yet. To open the board at https://{{name}} run this here:",
     "copyServe": "Copy the serve command",
-    "neverRuns": "The board never runs it. Then check again. To stop: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Then check again. To stop: <code>tailscale serve --https=443 off</code>."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} is available ({{installed}} installed)",
     "badgeAria": "Update available",
     "badge": "Update",
     "title": "Updates",
-    "server": "This board does not run inside the desktop app, so it does not install updates itself. To update it, run <code>git pull</code> on <code>main</code> in its checkout, then <code>pnpm start</code>; on a server, build the new release and restart the server (README: \"Running it\").",
+    "server": "To update this board, run <code>git pull</code> on <code>main</code> in its checkout, then <code>pnpm start</code>; on a server, build the new release and restart the server (README: \"Running it\").",
     "checkOff": "This board does not check for new releases: <code>AGENT_BOARD_UPDATE_CHECK=off</code> is set, or it is a test or development board without <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Release page",
     "installed": "Installed",
@@ -328,7 +327,7 @@
     "unsupported": "This copy of the app runs from source, not from an installed build, so it has no release to check against. Install a release from GitHub to get updates here.",
     "checking": "Checking…",
     "checkNow": "Check now",
-    "checkFailed": "The last check could not reach the release feed, so the newest release may have changed. Press Check now to try again. If it keeps failing, check the internet connection or get the newest release here:",
+    "checkFailed": "The last check could not reach the release feed, so the newest release may have changed. If it keeps failing, check the internet connection or get the newest release here:",
     "install": "Download and install",
     "downloadAria": "Download",
     "downloading": "Downloading {{version}}… {{percent}}%",
@@ -337,7 +336,7 @@
     "noNotes": "No release notes.",
     "autoCheck": "Check for updates at start and every six hours",
     "prereleases": "Include pre-releases (0.3.0-beta.1 and the like)",
-    "note": "Nothing is downloaded or installed until you press Download and install. Each download is checked against the sha512 in the release's metadata first.",
+    "note": "Nothing is downloaded or installed until you press Download and install.",
     "notChecked": "Not checked yet",
     "none": "None newer (checked {{when}})",
     "unknown": "Unknown (checked {{when}})",
@@ -353,7 +352,7 @@
       "download": "Download"
     },
     "download": "Download",
-    "byHand": "This copy cannot install updates itself: it runs from an unpacked folder, or from a folder the app cannot write to. Download the new release and install it over this copy. The release page lists every package."
+    "byHand": "This copy cannot install updates itself: it runs from an unpacked folder, or from a folder the app cannot write to. Download the new release and install it over this copy."
   },
   "skills": {
     "install": "Install skill",

@@ -258,9 +258,9 @@
   },
   "tailnet": {
     "title": "Thiết bị khác (tailnet)",
-    "text": "Mở board từ các thiết bị khác và agent trên đám mây qua tailnet, bằng HTTPS. Bật ở đây; không cần sửa tệp. Khi đó các thiết bị của bạn đăng nhập bằng passkey riêng (Thiết bị, bên dưới).",
+    "text": "Mở board từ các thiết bị khác và agent trên đám mây qua tailnet, bằng HTTPS. Khi đó các thiết bị của bạn đăng nhập bằng passkey riêng (Thiết bị, bên dưới).",
     "signInOff": "Đăng nhập đang tắt trên board này (BOARD_ENV={{env}}): board chỉ trả lời trên máy này, không bao giờ qua tailnet, nên không thể lưu lối vào ở đây.",
-    "fromEnv": "Đặt trong config.env (hoặc .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Giá trị này thắng cài đặt, nên lối vào chỉ đọc ở đây. Hãy xóa dòng đó để đặt trong Cài đặt.",
+    "fromEnv": "Đặt trong config.env (hoặc .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Hãy xóa dòng đó để đặt trong Cài đặt.",
     "funnel": "Tailscale Funnel đang bật: nó đưa board lên internet, điều board từ chối. Hãy tắt (<code>tailscale funnel off</code>, hoặc <code>tailscale serve reset</code>); chưa tắt thì chưa lưu được.",
     "unserved": "Lối vào đã lưu chưa được phục vụ: {{reason}}.",
     "tailscale": "Tailscale",
@@ -288,9 +288,8 @@
     "use": "Dùng https://{{name}}",
     "turnOffTitle": "Tắt lối vào tailnet?",
     "turnOffText": "Board ngừng trả lời trên {{origin}}. Các trình duyệt đã đăng nhập qua tên đó bị đăng xuất (passkey của chúng vẫn còn trong danh sách).",
-    "hint": "Chỉ https, một tên máy chủ, không có cổng và không có đường dẫn. Lưu trong cơ sở dữ liệu của board và áp dụng ngay, không cần khởi động lại.",
-    "servedConfig": "Đang phục vụ: {{origin}} (đặt trong config.env).",
-    "servedSetting": "Đang phục vụ: {{origin}} (từ cài đặt này).",
+    "hint": "Chỉ https, một tên máy chủ, không có cổng và không có đường dẫn.",
+    "served": "Đang phục vụ: {{origin}}.",
     "servedNone": "Đang phục vụ: không có; board chỉ trả lời trên máy này.",
     "entranceOff": "Lối vào đang tắt",
     "test": "Kiểm tra lối vào",
@@ -306,14 +305,14 @@
     "serveOther": "Cổng 443 của máy này đang phục vụ {{target}}. Để chuyển https://{{name}} tới board, hãy chạy lệnh này tại đây:",
     "serveNotSet": "Serve chưa được thiết lập. Để mở board tại https://{{name}}, hãy chạy lệnh này tại đây:",
     "copyServe": "Sao chép lệnh serve",
-    "neverRuns": "Board không bao giờ tự chạy lệnh này. Sau đó hãy kiểm tra lại. Để dừng: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Sau đó hãy kiểm tra lại. Để dừng: <code>tailscale serve --https=443 off</code>."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} đã có (đang cài {{installed}})",
     "badgeAria": "Có bản cập nhật",
     "badge": "Cập nhật",
     "title": "Cập nhật",
-    "server": "Board này không chạy trong ứng dụng desktop nên không tự cài bản cập nhật. Để cập nhật, chạy <code>git pull</code> trên <code>main</code> trong checkout của nó, rồi <code>pnpm start</code>; trên máy chủ, build bản phát hành mới và khởi động lại máy chủ (README: \"Running it\").",
+    "server": "Để cập nhật, chạy <code>git pull</code> trên <code>main</code> trong checkout của nó, rồi <code>pnpm start</code>; trên máy chủ, build bản phát hành mới và khởi động lại máy chủ (README: \"Running it\").",
     "checkOff": "Board này không kiểm tra bản phát hành mới: đã đặt <code>AGENT_BOARD_UPDATE_CHECK=off</code>, hoặc đây là board thử nghiệm hay phát triển không có <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Trang phát hành",
     "installed": "Đã cài",
@@ -322,7 +321,7 @@
     "unsupported": "Bản này chạy từ mã nguồn, không phải bản dựng đã cài, nên không có bản phát hành nào để kiểm tra. Hãy cài một bản phát hành từ GitHub để nhận cập nhật tại đây.",
     "checking": "Đang kiểm tra…",
     "checkNow": "Kiểm tra ngay",
-    "checkFailed": "Lần kiểm tra gần nhất không kết nối được tới nguồn bản phát hành, nên bản mới nhất có thể đã thay đổi. Nhấn Kiểm tra ngay để thử lại. Nếu vẫn lỗi, hãy kiểm tra kết nối internet hoặc tải bản mới nhất tại đây:",
+    "checkFailed": "Lần kiểm tra gần nhất không kết nối được tới nguồn bản phát hành, nên bản mới nhất có thể đã thay đổi. Nếu vẫn lỗi, hãy kiểm tra kết nối internet hoặc tải bản mới nhất tại đây:",
     "install": "Tải xuống và cài đặt",
     "downloadAria": "Tải xuống",
     "downloading": "Đang tải {{version}}… {{percent}}%",
@@ -331,7 +330,7 @@
     "noNotes": "Không có ghi chú phát hành.",
     "autoCheck": "Kiểm tra cập nhật khi khởi động và mỗi sáu giờ",
     "prereleases": "Gồm cả bản tiền phát hành (0.3.0-beta.1 và tương tự)",
-    "note": "Không có gì được tải hay cài cho đến khi bạn bấm Tải xuống và cài đặt. Mỗi bản tải xuống được đối chiếu với sha512 trong metadata của bản phát hành trước.",
+    "note": "Không có gì được tải hay cài cho đến khi bạn bấm Tải xuống và cài đặt.",
     "notChecked": "Chưa kiểm tra",
     "none": "Không có bản mới hơn (kiểm tra {{when}})",
     "unknown": "Không rõ (kiểm tra {{when}})",
@@ -347,7 +346,7 @@
       "download": "Tải về"
     },
     "download": "Tải về",
-    "byHand": "Bản này không tự cài được bản cập nhật: nó chạy từ thư mục đã giải nén, hoặc từ thư mục mà ứng dụng không ghi được. Hãy tải bản phát hành mới và cài đè lên bản này. Trang phát hành có mọi gói cài đặt."
+    "byHand": "Bản này không tự cài được bản cập nhật: nó chạy từ thư mục đã giải nén, hoặc từ thư mục mà ứng dụng không ghi được. Hãy tải bản phát hành mới và cài đè lên bản này."
   },
   "skills": {
     "install": "Cài skill",

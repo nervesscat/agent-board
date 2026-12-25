@@ -264,9 +264,9 @@
   },
   "tailnet": {
     "title": "Autres appareils (tailnet)",
-    "text": "Ouvrez le tableau depuis vos autres appareils et agents cloud via votre tailnet, en HTTPS. Activez-le ici, sans fichier à modifier. Vos appareils se connectent alors avec leurs propres passkeys (Appareils, ci-dessous).",
+    "text": "Ouvrez le tableau depuis vos autres appareils et agents cloud via votre tailnet, en HTTPS. Vos appareils se connectent alors avec leurs propres passkeys (Appareils, ci-dessous).",
     "signInOff": "La connexion est désactivée sur ce tableau (BOARD_ENV={{env}}) : il ne répond que sur cette machine, jamais via le tailnet, l’entrée ne peut donc pas être enregistrée ici.",
-    "fromEnv": "Défini dans config.env (ou .env) : <code>PUBLIC_ORIGIN={{origin}}</code>. Il l’emporte sur ce réglage, l’entrée est donc en lecture seule ici. Retirez cette ligne là-bas pour la régler dans les Paramètres.",
+    "fromEnv": "Défini dans config.env (ou .env) : <code>PUBLIC_ORIGIN={{origin}}</code>. Retirez cette ligne là-bas pour la régler dans les Paramètres.",
     "funnel": "Tailscale Funnel est activé : il met le tableau sur internet, ce que le tableau refuse. Désactivez-le (<code>tailscale funnel off</code>, ou <code>tailscale serve reset</code>) ; l’enregistrement est refusé d’ici là.",
     "unserved": "L’entrée enregistrée n’est pas servie : {{reason}}.",
     "tailscale": "Tailscale",
@@ -294,9 +294,8 @@
     "use": "Utiliser https://{{name}}",
     "turnOffTitle": "Désactiver l’entrée tailnet ?",
     "turnOffText": "Le tableau cesse de répondre sur {{origin}}. Les navigateurs connectés via ce nom sont déconnectés (leurs passkeys restent listées).",
-    "hint": "Uniquement https, un nom d’hôte, sans port ni chemin. Enregistré dans la base du tableau et appliqué aussitôt, sans redémarrage.",
-    "servedConfig": "Servi actuellement : {{origin}} (défini dans config.env).",
-    "servedSetting": "Servi actuellement : {{origin}} (depuis ce réglage).",
+    "hint": "Uniquement https, un nom d’hôte, sans port ni chemin.",
+    "served": "Servi actuellement : {{origin}}.",
     "servedNone": "Servi actuellement : rien ; le tableau ne répond que sur cette machine.",
     "entranceOff": "L’entrée est désactivée",
     "test": "Tester l’entrée",
@@ -312,14 +311,14 @@
     "serveOther": "Le port 443 de cette machine sert {{target}} actuellement. Pour envoyer https://{{name}} vers le tableau à la place, exécutez ceci ici :",
     "serveNotSet": "Serve n’est pas encore configuré. Pour ouvrir le tableau sur https://{{name}}, exécutez ceci ici :",
     "copyServe": "Copier la commande serve",
-    "neverRuns": "Le tableau ne l’exécute jamais. Revérifiez ensuite. Pour l’arrêter : <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Revérifiez ensuite. Pour l’arrêter : <code>tailscale serve --https=443 off</code>."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} est disponible ({{installed}} installée)",
     "badgeAria": "Mise à jour disponible",
     "badge": "Mise à jour",
     "title": "Mises à jour",
-    "server": "Ce tableau ne tourne pas dans l’application de bureau : il n’installe donc pas les mises à jour lui-même. Pour le mettre à jour, lancez <code>git pull</code> sur <code>main</code> dans son checkout, puis <code>pnpm start</code> ; sur un serveur, compilez la nouvelle version et redémarrez le serveur (README : « Running it »).",
+    "server": "Pour le mettre à jour, lancez <code>git pull</code> sur <code>main</code> dans son checkout, puis <code>pnpm start</code> ; sur un serveur, compilez la nouvelle version et redémarrez le serveur (README : « Running it »).",
     "checkOff": "Ce tableau ne cherche pas de nouvelles versions : <code>AGENT_BOARD_UPDATE_CHECK=off</code> est défini, ou c’est un tableau de test ou de développement sans <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Page de la version",
     "installed": "Installée",
@@ -328,7 +327,7 @@
     "unsupported": "Cette copie tourne depuis les sources, et non depuis une version installée : elle n'a donc aucune version à vérifier. Installe une version publiée sur GitHub pour recevoir les mises à jour ici.",
     "checking": "Vérification…",
     "checkNow": "Vérifier maintenant",
-    "checkFailed": "La dernière vérification n'a pas pu joindre le flux des versions, donc la version la plus récente a peut-être changé. Appuyez sur Vérifier maintenant pour réessayer. Si cela échoue encore, vérifiez la connexion internet ou récupérez la version la plus récente ici :",
+    "checkFailed": "La dernière vérification n'a pas pu joindre le flux des versions, donc la version la plus récente a peut-être changé. Si cela échoue encore, vérifiez la connexion internet ou récupérez la version la plus récente ici :",
     "install": "Télécharger et installer",
     "downloadAria": "Télécharger",
     "downloading": "Téléchargement de {{version}}… {{percent}} %",
@@ -337,7 +336,7 @@
     "noNotes": "Aucune note de version.",
     "autoCheck": "Vérifier les mises à jour au démarrage et toutes les six heures",
     "prereleases": "Inclure les préversions (0.3.0-beta.1 et similaires)",
-    "note": "Rien n’est téléchargé ni installé tant que vous n’appuyez pas sur Télécharger et installer. Chaque téléchargement est d’abord vérifié avec le sha512 des métadonnées de la version.",
+    "note": "Rien n’est téléchargé ni installé tant que vous n’appuyez pas sur Télécharger et installer.",
     "notChecked": "Pas encore vérifié",
     "none": "Aucune plus récente (vérifié {{when}})",
     "unknown": "Inconnue (vérifié {{when}})",
@@ -353,7 +352,7 @@
       "download": "Télécharger"
     },
     "download": "Télécharger",
-    "byHand": "Cette copie ne peut pas installer les mises à jour elle-même : elle tourne depuis un dossier décompressé, ou depuis un dossier dans lequel l'application ne peut pas écrire. Télécharge la nouvelle version et installe-la par-dessus cette copie. La page de la version liste tous les paquets."
+    "byHand": "Cette copie ne peut pas installer les mises à jour elle-même : elle tourne depuis un dossier décompressé, ou depuis un dossier dans lequel l'application ne peut pas écrire. Télécharge la nouvelle version et installe-la par-dessus cette copie."
   },
   "skills": {
     "install": "Installer le skill",

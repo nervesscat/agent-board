@@ -264,9 +264,9 @@
   },
   "tailnet": {
     "title": "Otros dispositivos (tailnet)",
-    "text": "Abre el tablero desde tus otros dispositivos y agentes en la nube a través de tu tailnet, con HTTPS. Actívalo aquí; sin archivos que editar. Tus dispositivos inician sesión entonces con passkeys propias (Dispositivos, abajo).",
+    "text": "Abre el tablero desde tus otros dispositivos y agentes en la nube a través de tu tailnet, con HTTPS. Tus dispositivos inician sesión entonces con passkeys propias (Dispositivos, abajo).",
     "signInOff": "El inicio de sesión está desactivado en este tablero (BOARD_ENV={{env}}): responde solo en esta máquina, nunca por la tailnet, así que la entrada no se puede guardar aquí.",
-    "fromEnv": "Definido en config.env (o .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Tiene prioridad sobre este ajuste, así que la entrada es de solo lectura aquí. Quita esa línea allí para definirla en Ajustes.",
+    "fromEnv": "Definido en config.env (o .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Quita esa línea allí para definirla en Ajustes.",
     "funnel": "Tailscale Funnel está activado: pone el tablero en internet, lo que el tablero rechaza. Desactívalo (<code>tailscale funnel off</code>, o <code>tailscale serve reset</code>); no se puede guardar hasta entonces.",
     "unserved": "La entrada guardada no se está sirviendo: {{reason}}.",
     "tailscale": "Tailscale",
@@ -294,9 +294,8 @@
     "use": "Usar https://{{name}}",
     "turnOffTitle": "¿Desactivar la entrada de la tailnet?",
     "turnOffText": "El tablero deja de responder en {{origin}}. Se cierra la sesión de los navegadores que entraron por ese nombre (sus passkeys siguen en la lista).",
-    "hint": "Solo https, un nombre de host, sin puerto y sin ruta. Se guarda en la base de datos del tablero y se aplica al instante, sin reiniciar.",
-    "servedConfig": "Sirviendo ahora: {{origin}} (definido en config.env).",
-    "servedSetting": "Sirviendo ahora: {{origin}} (de este ajuste).",
+    "hint": "Solo https, un nombre de host, sin puerto y sin ruta.",
+    "served": "Sirviendo ahora: {{origin}}.",
     "servedNone": "Sirviendo ahora: nada; el tablero responde solo en esta máquina.",
     "entranceOff": "La entrada está desactivada",
     "test": "Probar la entrada",
@@ -312,14 +311,14 @@
     "serveOther": "El puerto 443 de esta máquina sirve ahora {{target}}. Para enviar https://{{name}} al tablero, ejecuta esto aquí:",
     "serveNotSet": "Serve aún no está configurado. Para abrir el tablero en https://{{name}}, ejecuta esto aquí:",
     "copyServe": "Copiar el comando de serve",
-    "neverRuns": "El tablero nunca lo ejecuta. Después, vuelve a comprobar. Para detenerlo: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Después, vuelve a comprobar. Para detenerlo: <code>tailscale serve --https=443 off</code>."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} está disponible ({{installed}} instalada)",
     "badgeAria": "Actualización disponible",
     "badge": "Actualización",
     "title": "Actualizaciones",
-    "server": "Este tablero no se ejecuta dentro de la app de escritorio, así que no instala actualizaciones por sí mismo. Para actualizarlo, ejecuta <code>git pull</code> en <code>main</code> en su checkout y luego <code>pnpm start</code>; en un servidor, compila la nueva versión y reinicia el servidor (README: \"Running it\").",
+    "server": "Para actualizarlo, ejecuta <code>git pull</code> en <code>main</code> en su checkout y luego <code>pnpm start</code>; en un servidor, compila la nueva versión y reinicia el servidor (README: \"Running it\").",
     "checkOff": "Este tablero no busca versiones nuevas: está puesto <code>AGENT_BOARD_UPDATE_CHECK=off</code>, o es un tablero de pruebas o de desarrollo sin <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Página de la versión",
     "installed": "Instalada",
@@ -328,7 +327,7 @@
     "unsupported": "Esta copia se ejecuta desde el código fuente, no desde una versión instalada, así que no tiene una versión contra la que comprobar. Instala una versión de GitHub para recibir actualizaciones aquí.",
     "checking": "Comprobando…",
     "checkNow": "Comprobar ahora",
-    "checkFailed": "La última comprobación no pudo llegar al canal de versiones, así que la versión más reciente puede haber cambiado. Pulsa Comprobar ahora para volver a intentarlo. Si sigue fallando, revisa la conexión a internet o consigue la versión más reciente aquí:",
+    "checkFailed": "La última comprobación no pudo llegar al canal de versiones, así que la versión más reciente puede haber cambiado. Si sigue fallando, revisa la conexión a internet o consigue la versión más reciente aquí:",
     "install": "Descargar e instalar",
     "downloadAria": "Descarga",
     "downloading": "Descargando {{version}}… {{percent}}%",
@@ -337,7 +336,7 @@
     "noNotes": "No hay notas de la versión.",
     "autoCheck": "Buscar actualizaciones al iniciar y cada seis horas",
     "prereleases": "Incluir versiones preliminares (0.3.0-beta.1 y similares)",
-    "note": "No se descarga ni se instala nada hasta que pulses Descargar e instalar. Cada descarga se comprueba antes con el sha512 de los metadatos de la versión.",
+    "note": "No se descarga ni se instala nada hasta que pulses Descargar e instalar.",
     "notChecked": "Aún sin comprobar",
     "none": "Ninguna más reciente (comprobado {{when}})",
     "unknown": "Desconocida (comprobado {{when}})",
@@ -353,7 +352,7 @@
       "download": "Descargar"
     },
     "download": "Descargar",
-    "byHand": "Esta copia no puede instalar actualizaciones por sí misma: se ejecuta desde una carpeta descomprimida o desde una carpeta en la que la app no puede escribir. Descarga la nueva versión e instálala sobre esta copia. La página de la versión lista todos los paquetes."
+    "byHand": "Esta copia no puede instalar actualizaciones por sí misma: se ejecuta desde una carpeta descomprimida o desde una carpeta en la que la app no puede escribir. Descarga la nueva versión e instálala sobre esta copia."
   },
   "skills": {
     "install": "Instalar skill",

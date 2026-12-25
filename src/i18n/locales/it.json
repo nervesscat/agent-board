@@ -264,9 +264,9 @@
   },
   "tailnet": {
     "title": "Altri dispositivi (tailnet)",
-    "text": "Apri la bacheca dai tuoi altri dispositivi e dagli agenti nel cloud tramite la tua tailnet, con HTTPS. Attivalo qui, senza modificare file. I tuoi dispositivi accedono poi con passkey proprie (Dispositivi, sotto).",
+    "text": "Apri la bacheca dai tuoi altri dispositivi e dagli agenti nel cloud tramite la tua tailnet, con HTTPS. I tuoi dispositivi accedono poi con passkey proprie (Dispositivi, sotto).",
     "signInOff": "L'accesso è disattivato su questa bacheca (BOARD_ENV={{env}}): risponde solo su questo computer, mai tramite la tailnet, quindi qui non si può salvare l'ingresso.",
-    "fromEnv": "Impostato in config.env (o .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Ha la precedenza su questa impostazione, quindi l'ingresso è di sola lettura qui. Rimuovi quella riga per impostarlo in Impostazioni.",
+    "fromEnv": "Impostato in config.env (o .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Rimuovi quella riga per impostarlo in Impostazioni.",
     "funnel": "Tailscale Funnel è attivo: espone la bacheca su internet, cosa che la bacheca rifiuta. Disattivalo (<code>tailscale funnel off</code>, oppure <code>tailscale serve reset</code>); fino ad allora il salvataggio è rifiutato.",
     "unserved": "L'ingresso salvato non è servito: {{reason}}.",
     "tailscale": "Tailscale",
@@ -294,9 +294,8 @@
     "use": "Usa https://{{name}}",
     "turnOffTitle": "Disattivare l'ingresso tailnet?",
     "turnOffText": "La bacheca smette di rispondere su {{origin}}. I browser connessi tramite quel nome vengono disconnessi (le loro passkey restano elencate).",
-    "hint": "Solo https, un nome host, senza porta e senza percorso. Salvato nel database della bacheca e applicato subito, senza riavvio.",
-    "servedConfig": "Servito ora: {{origin}} (impostato in config.env).",
-    "servedSetting": "Servito ora: {{origin}} (da questa impostazione).",
+    "hint": "Solo https, un nome host, senza porta e senza percorso.",
+    "served": "Servito ora: {{origin}}.",
     "servedNone": "Servito ora: niente; la bacheca risponde solo su questo computer.",
     "entranceOff": "L'ingresso è disattivato",
     "test": "Prova l'ingresso",
@@ -312,14 +311,14 @@
     "serveOther": "La porta 443 di questo computer ora serve {{target}}. Per indirizzare invece https://{{name}} alla bacheca, esegui qui:",
     "serveNotSet": "Serve non è ancora configurato. Per aprire la bacheca su https://{{name}} esegui qui:",
     "copyServe": "Copia il comando serve",
-    "neverRuns": "La bacheca non lo esegue mai. Poi ricontrolla. Per fermarlo: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Poi ricontrolla. Per fermarlo: <code>tailscale serve --https=443 off</code>."
   },
   "updates": {
     "badgeTip": "È disponibile CrossBoard {{version}} (installata: {{installed}})",
     "badgeAria": "Aggiornamento disponibile",
     "badge": "Aggiorna",
     "title": "Aggiornamenti",
-    "server": "Questa bacheca non gira dentro l’app desktop, quindi non installa gli aggiornamenti da sola. Per aggiornarla, esegui <code>git pull</code> su <code>main</code> nel suo checkout, poi <code>pnpm start</code>; su un server, compila la nuova versione e riavvia il server (README: \"Running it\").",
+    "server": "Per aggiornarla, esegui <code>git pull</code> su <code>main</code> nel suo checkout, poi <code>pnpm start</code>; su un server, compila la nuova versione e riavvia il server (README: \"Running it\").",
     "checkOff": "Questa bacheca non cerca nuove versioni: è impostato <code>AGENT_BOARD_UPDATE_CHECK=off</code>, oppure è una bacheca di test o di sviluppo senza <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Pagina della versione",
     "installed": "Installata",
@@ -328,7 +327,7 @@
     "unsupported": "Questa copia gira dal codice sorgente, non da una build installata, quindi non ha una release con cui confrontarsi. Installa una release da GitHub per ricevere gli aggiornamenti qui.",
     "checking": "Controllo in corso…",
     "checkNow": "Controlla ora",
-    "checkFailed": "L'ultimo controllo non è riuscito a raggiungere il feed delle versioni, quindi l'ultima versione potrebbe essere cambiata. Premi Controlla ora per riprovare. Se continua a non funzionare, verifica la connessione a internet o scarica qui la versione più recente:",
+    "checkFailed": "L'ultimo controllo non è riuscito a raggiungere il feed delle versioni, quindi l'ultima versione potrebbe essere cambiata. Se continua a non funzionare, verifica la connessione a internet o scarica qui la versione più recente:",
     "install": "Scarica e installa",
     "downloadAria": "Scarica",
     "downloading": "Download di {{version}}… {{percent}}%",
@@ -337,7 +336,7 @@
     "noNotes": "Nessuna nota di rilascio.",
     "autoCheck": "Cerca aggiornamenti all'avvio e ogni sei ore",
     "prereleases": "Includi le pre-release (0.3.0-beta.1 e simili)",
-    "note": "Nulla viene scaricato o installato finché non premi Scarica e installa. Ogni download viene prima verificato con lo sha512 dei metadati della release.",
+    "note": "Nulla viene scaricato o installato finché non premi Scarica e installa.",
     "notChecked": "Non ancora controllato",
     "none": "Nessuna più recente (controllato {{when}})",
     "unknown": "Sconosciuta (controllato {{when}})",
@@ -353,7 +352,7 @@
       "download": "Scarica"
     },
     "download": "Scarica",
-    "byHand": "Questa copia non può installare da sola gli aggiornamenti: funziona da una cartella non impacchettata, o da una cartella in cui l'app non può scrivere. Scarica la nuova versione e installala sopra questa copia. La pagina della release elenca tutti i pacchetti."
+    "byHand": "Questa copia non può installare da sola gli aggiornamenti: funziona da una cartella non impacchettata, o da una cartella in cui l'app non può scrivere. Scarica la nuova versione e installala sopra questa copia."
   },
   "skills": {
     "install": "Installa la skill",

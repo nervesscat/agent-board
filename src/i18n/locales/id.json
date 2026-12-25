@@ -258,9 +258,9 @@
   },
   "tailnet": {
     "title": "Perangkat lain (tailnet)",
-    "text": "Buka papan dari perangkat lain dan agen cloud Anda lewat tailnet, dengan HTTPS. Aktifkan di sini; tanpa file yang perlu diedit. Perangkat Anda lalu masuk dengan passkey mereka sendiri (Perangkat, di bawah).",
+    "text": "Buka papan dari perangkat lain dan agen cloud Anda lewat tailnet, dengan HTTPS. Perangkat Anda lalu masuk dengan passkey mereka sendiri (Perangkat, di bawah).",
     "signInOff": "Login nonaktif di papan ini (BOARD_ENV={{env}}): papan hanya menjawab di mesin ini, tidak pernah lewat tailnet, jadi pintu masuk tidak bisa disimpan di sini.",
-    "fromEnv": "Diatur di config.env (atau .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Ini mengalahkan pengaturan ini, jadi pintu masuk hanya-baca di sini. Hapus baris itu di sana untuk mengaturnya di Pengaturan.",
+    "fromEnv": "Diatur di config.env (atau .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Hapus baris itu di sana untuk mengaturnya di Pengaturan.",
     "funnel": "Tailscale Funnel aktif: ia menempatkan papan di internet, yang ditolak papan. Matikan (<code>tailscale funnel off</code>, atau <code>tailscale serve reset</code>); penyimpanan ditolak sampai saat itu.",
     "unserved": "Pintu masuk tersimpan tidak dilayani: {{reason}}.",
     "tailscale": "Tailscale",
@@ -288,9 +288,8 @@
     "use": "Pakai https://{{name}}",
     "turnOffTitle": "Matikan pintu masuk tailnet?",
     "turnOffText": "Papan berhenti menjawab di {{origin}}. Browser yang masuk lewat nama itu akan keluar (passkey mereka tetap tercantum).",
-    "hint": "Hanya https, nama host, tanpa port dan tanpa path. Disimpan di database papan dan langsung berlaku, tanpa mulai ulang.",
-    "servedConfig": "Dilayani sekarang: {{origin}} (diatur di config.env).",
-    "servedSetting": "Dilayani sekarang: {{origin}} (dari pengaturan ini).",
+    "hint": "Hanya https, nama host, tanpa port dan tanpa path.",
+    "served": "Dilayani sekarang: {{origin}}.",
     "servedNone": "Dilayani sekarang: tidak ada; papan hanya menjawab di mesin ini.",
     "entranceOff": "Pintu masuk mati",
     "test": "Uji pintu masuk",
@@ -306,14 +305,14 @@
     "serveOther": "Port 443 mesin ini kini melayani {{target}}. Untuk mengarahkan https://{{name}} ke papan, jalankan ini di sini:",
     "serveNotSet": "Serve belum disiapkan. Untuk membuka papan di https://{{name}}, jalankan ini di sini:",
     "copyServe": "Salin perintah serve",
-    "neverRuns": "Papan tidak pernah menjalankannya. Lalu periksa lagi. Untuk menghentikan: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Lalu periksa lagi. Untuk menghentikan: <code>tailscale serve --https=443 off</code>."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} tersedia ({{installed}} terpasang)",
     "badgeAria": "Pembaruan tersedia",
     "badge": "Pembaruan",
     "title": "Pembaruan",
-    "server": "Papan ini tidak berjalan di dalam aplikasi desktop, jadi tidak memasang pembaruan sendiri. Untuk memperbaruinya, jalankan <code>git pull</code> di <code>main</code> pada checkout-nya, lalu <code>pnpm start</code>; di server, build rilis baru lalu mulai ulang servernya (README: \"Running it\").",
+    "server": "Untuk memperbaruinya, jalankan <code>git pull</code> di <code>main</code> pada checkout-nya, lalu <code>pnpm start</code>; di server, build rilis baru lalu mulai ulang servernya (README: \"Running it\").",
     "checkOff": "Papan ini tidak memeriksa rilis baru: <code>AGENT_BOARD_UPDATE_CHECK=off</code> disetel, atau ini papan uji atau pengembangan tanpa <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Halaman rilis",
     "installed": "Terpasang",
@@ -322,7 +321,7 @@
     "unsupported": "Salinan ini berjalan dari kode sumber, bukan dari build yang terpasang, jadi tidak ada rilis untuk diperiksa. Pasang rilis dari GitHub untuk mendapat pembaruan di sini.",
     "checking": "Memeriksa…",
     "checkNow": "Periksa sekarang",
-    "checkFailed": "Pemeriksaan terakhir tidak dapat menjangkau umpan rilis, jadi rilis terbaru mungkin sudah berubah. Tekan Periksa sekarang untuk mencoba lagi. Jika terus gagal, periksa koneksi internet atau unduh rilis terbaru di sini:",
+    "checkFailed": "Pemeriksaan terakhir tidak dapat menjangkau umpan rilis, jadi rilis terbaru mungkin sudah berubah. Jika terus gagal, periksa koneksi internet atau unduh rilis terbaru di sini:",
     "install": "Unduh dan pasang",
     "downloadAria": "Unduh",
     "downloading": "Mengunduh {{version}}… {{percent}}%",
@@ -331,7 +330,7 @@
     "noNotes": "Tidak ada catatan rilis.",
     "autoCheck": "Periksa pembaruan saat mulai dan setiap enam jam",
     "prereleases": "Sertakan pra-rilis (0.3.0-beta.1 dan sejenisnya)",
-    "note": "Tidak ada yang diunduh atau dipasang sampai Anda menekan Unduh dan pasang. Setiap unduhan diperiksa dulu terhadap sha512 di metadata rilis.",
+    "note": "Tidak ada yang diunduh atau dipasang sampai Anda menekan Unduh dan pasang.",
     "notChecked": "Belum diperiksa",
     "none": "Tidak ada yang lebih baru (diperiksa {{when}})",
     "unknown": "Tidak diketahui (diperiksa {{when}})",
@@ -347,7 +346,7 @@
       "download": "Unduh"
     },
     "download": "Unduh",
-    "byHand": "Salinan ini tidak bisa memasang pembaruan sendiri: ia berjalan dari folder yang diekstrak, atau dari folder yang tidak bisa ditulis aplikasi. Unduh rilis baru dan pasang di atas salinan ini. Halaman rilis memuat setiap paket."
+    "byHand": "Salinan ini tidak bisa memasang pembaruan sendiri: ia berjalan dari folder yang diekstrak, atau dari folder yang tidak bisa ditulis aplikasi. Unduh rilis baru dan pasang di atas salinan ini."
   },
   "skills": {
     "install": "Pasang skill",

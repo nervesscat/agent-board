@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -79,11 +80,19 @@ export function Updates() {
   const { t } = useTranslation()
   const { data } = useUpdates()
   if (!data) return null
+  // How an update is done, for later: once a board in a checkout has one to do, the section says it in full below.
+  const about =
+    data.mode === 'checkout'
+      ? !data.newest && <Trans i18nKey="updates.server" components={{ code: <code /> }} />
+      : data.status !== 'unsupported' && data.canInstall && t('updates.note')
   return (
     <section id="updates" className="scroll-mt-16 space-y-3" aria-labelledby="updates-title">
-      <h2 id="updates-title" className="text-sm font-medium">
-        {t('updates.title')}
-      </h2>
+      <div className="flex items-center gap-1">
+        <h2 id="updates-title" className="text-sm font-medium">
+          {t('updates.title')}
+        </h2>
+        {about && <InfoTip label={t('infoTip.about', { name: t('updates.title') })} text={about} />}
+      </div>
       {data.mode === 'checkout' ? (
         <CheckoutUpdatesSection state={data} />
       ) : (
@@ -148,9 +157,11 @@ function CheckoutUpdatesSection({ state }: { state: CheckoutUpdates }) {
           {state.error}
         </p>
       )}
-      <p className="text-muted-foreground">
-        <Trans i18nKey="updates.server" components={{ code: <code /> }} />
-      </p>
+      {state.newest && (
+        <p>
+          <Trans i18nKey="updates.server" components={{ code: <code /> }} />
+        </p>
+      )}
     </div>
   )
 }
@@ -304,7 +315,6 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
             />
             <Label htmlFor="updates-prereleases">{t('updates.prereleases')}</Label>
           </div>
-          {!byHand && <p className="text-xs text-muted-foreground">{t('updates.note')}</p>}
         </div>
       )}
     </div>

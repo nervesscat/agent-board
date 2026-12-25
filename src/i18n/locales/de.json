@@ -264,9 +264,9 @@
   },
   "tailnet": {
     "title": "Weitere Geräte (Tailnet)",
-    "text": "Öffne das Board von deinen anderen Geräten und Cloud-Agents über dein Tailnet, mit HTTPS. Schalte es hier ein; keine Datei zu bearbeiten. Deine Geräte melden sich dann mit eigenen Passkeys an (Geräte, unten).",
+    "text": "Öffne das Board von deinen anderen Geräten und Cloud-Agents über dein Tailnet, mit HTTPS. Deine Geräte melden sich dann mit eigenen Passkeys an (Geräte, unten).",
     "signInOff": "Die Anmeldung ist in diesem Board aus (BOARD_ENV={{env}}): Es antwortet nur auf diesem Rechner, nie über das Tailnet, daher lässt sich der Zugang hier nicht speichern.",
-    "fromEnv": "Gesetzt in config.env (oder .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Das hat Vorrang vor dieser Einstellung, daher ist der Zugang hier schreibgeschützt. Entferne die Zeile dort, um ihn in den Einstellungen zu setzen.",
+    "fromEnv": "Gesetzt in config.env (oder .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Entferne die Zeile dort, um ihn in den Einstellungen zu setzen.",
     "funnel": "Tailscale Funnel ist an: Es stellt das Board ins Internet, was das Board ablehnt. Schalte es aus (<code>tailscale funnel off</code> oder <code>tailscale serve reset</code>); bis dahin wird das Speichern abgelehnt.",
     "unserved": "Der gespeicherte Zugang wird nicht bedient: {{reason}}.",
     "tailscale": "Tailscale",
@@ -294,9 +294,8 @@
     "use": "https://{{name}} verwenden",
     "turnOffTitle": "Tailnet-Zugang ausschalten?",
     "turnOffText": "Das Board antwortet nicht mehr auf {{origin}}. Über diesen Namen angemeldete Browser werden abgemeldet (ihre Passkeys bleiben aufgelistet).",
-    "hint": "Nur https, ein Hostname, kein Port und kein Pfad. Wird in der Datenbank des Boards gespeichert und sofort ohne Neustart angewendet.",
-    "servedConfig": "Aktuell bedient: {{origin}} (gesetzt in config.env).",
-    "servedSetting": "Aktuell bedient: {{origin}} (aus dieser Einstellung).",
+    "hint": "Nur https, ein Hostname, kein Port und kein Pfad.",
+    "served": "Aktuell bedient: {{origin}}.",
     "servedNone": "Aktuell bedient: nichts; das Board antwortet nur auf diesem Rechner.",
     "entranceOff": "Der Zugang ist aus",
     "test": "Zugang testen",
@@ -312,14 +311,14 @@
     "serveOther": "Port 443 dieses Rechners bedient jetzt {{target}}. Um stattdessen https://{{name}} zum Board zu leiten, führe das hier aus:",
     "serveNotSet": "Serve ist noch nicht eingerichtet. Um das Board unter https://{{name}} zu öffnen, führe das hier aus:",
     "copyServe": "Serve-Befehl kopieren",
-    "neverRuns": "Das Board führt ihn nie aus. Prüfe danach erneut. Zum Beenden: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Prüfe danach erneut. Zum Beenden: <code>tailscale serve --https=443 off</code>."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} ist verfügbar ({{installed}} installiert)",
     "badgeAria": "Update verfügbar",
     "badge": "Update",
     "title": "Updates",
-    "server": "Dieses Board läuft nicht in der Desktop-App und installiert Updates daher nicht selbst. Zum Aktualisieren führe in seinem Checkout <code>git pull</code> auf <code>main</code> aus, dann <code>pnpm start</code>; auf einem Server baue die neue Version und starte den Server neu (README: „Running it“).",
+    "server": "Zum Aktualisieren führe in seinem Checkout <code>git pull</code> auf <code>main</code> aus, dann <code>pnpm start</code>; auf einem Server baue die neue Version und starte den Server neu (README: „Running it“).",
     "checkOff": "Dieses Board sucht nicht nach neuen Versionen: <code>AGENT_BOARD_UPDATE_CHECK=off</code> ist gesetzt, oder es ist ein Test- oder Entwicklungs-Board ohne <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Release-Seite",
     "installed": "Installiert",
@@ -328,7 +327,7 @@
     "unsupported": "Diese Kopie läuft aus dem Quellcode, nicht aus einem installierten Build, und hat daher keine Version zum Prüfen. Installiere ein Release von GitHub, um hier Updates zu bekommen.",
     "checking": "Prüfe…",
     "checkNow": "Jetzt prüfen",
-    "checkFailed": "Die letzte Prüfung konnte den Release-Feed nicht erreichen, daher hat sich die neueste Version vielleicht geändert. Drücke Jetzt prüfen, um es erneut zu versuchen. Schlägt es weiter fehl, prüfe die Internetverbindung oder lade die neueste Version hier herunter:",
+    "checkFailed": "Die letzte Prüfung konnte den Release-Feed nicht erreichen, daher hat sich die neueste Version vielleicht geändert. Schlägt es weiter fehl, prüfe die Internetverbindung oder lade die neueste Version hier herunter:",
     "install": "Laden und installieren",
     "downloadAria": "Herunterladen",
     "downloading": "Lade {{version}}… {{percent}} %",
@@ -337,7 +336,7 @@
     "noNotes": "Keine Versionshinweise.",
     "autoCheck": "Beim Start und alle sechs Stunden nach Updates suchen",
     "prereleases": "Vorabversionen einbeziehen (0.3.0-beta.1 und ähnliche)",
-    "note": "Nichts wird geladen oder installiert, bis du „Laden und installieren“ drückst. Jeder Download wird vorher gegen die sha512 in den Metadaten des Releases geprüft.",
+    "note": "Nichts wird geladen oder installiert, bis du „Laden und installieren“ drückst.",
     "notChecked": "Noch nicht geprüft",
     "none": "Nichts Neueres (geprüft {{when}})",
     "unknown": "Unbekannt (geprüft {{when}})",
@@ -353,7 +352,7 @@
       "download": "Herunterladen"
     },
     "download": "Herunterladen",
-    "byHand": "Diese Kopie kann Updates nicht selbst installieren: Sie läuft aus einem entpackten Ordner oder aus einem Ordner, in den die App nicht schreiben kann. Lade die neue Version herunter und installiere sie über dieser Kopie. Die Release-Seite listet alle Pakete auf."
+    "byHand": "Diese Kopie kann Updates nicht selbst installieren: Sie läuft aus einem entpackten Ordner oder aus einem Ordner, in den die App nicht schreiben kann. Lade die neue Version herunter und installiere sie über dieser Kopie."
   },
   "skills": {
     "install": "Skill installieren",

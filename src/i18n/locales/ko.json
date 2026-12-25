@@ -258,9 +258,9 @@
   },
   "tailnet": {
     "title": "다른 기기(테일넷)",
-    "text": "테일넷을 통해 HTTPS로 다른 기기와 클라우드 에이전트에서 보드를 열 수 있어요. 여기서 켜면 되고 편집할 파일은 없어요. 그러면 기기마다 자체 패스키로 로그인해요(아래 기기).",
+    "text": "테일넷을 통해 HTTPS로 다른 기기와 클라우드 에이전트에서 보드를 열 수 있어요. 그러면 기기마다 자체 패스키로 로그인해요(아래 기기).",
     "signInOff": "이 보드는 로그인이 꺼져 있어요(BOARD_ENV={{env}}). 이 컴퓨터에서만 응답하고 테일넷으로는 응답하지 않으므로 여기서 입구를 저장할 수 없어요.",
-    "fromEnv": "config.env(또는 .env)에 설정됨: <code>PUBLIC_ORIGIN={{origin}}</code>. 이 설정보다 우선하므로 입구는 여기서 읽기 전용이에요. 설정에서 정하려면 해당 줄을 지우세요.",
+    "fromEnv": "config.env(또는 .env)에 설정됨: <code>PUBLIC_ORIGIN={{origin}}</code>. 설정에서 정하려면 해당 줄을 지우세요.",
     "funnel": "Tailscale Funnel이 켜져 있어요. 보드를 인터넷에 공개하는데, 보드는 이를 거부해요. 꺼 주세요(<code>tailscale funnel off</code> 또는 <code>tailscale serve reset</code>). 그전까지는 저장할 수 없어요.",
     "unserved": "저장된 입구가 제공되지 않아요: {{reason}}.",
     "tailscale": "Tailscale",
@@ -288,9 +288,8 @@
     "use": "https://{{name}} 사용",
     "turnOffTitle": "테일넷 입구를 끌까요?",
     "turnOffText": "보드가 {{origin}}에서 응답하지 않게 돼요. 그 이름으로 로그인한 브라우저는 로그아웃돼요(패스키는 목록에 남아요).",
-    "hint": "https, 호스트 이름만 쓰고 포트와 경로는 쓰지 마세요. 보드의 데이터베이스에 저장되며 다시 시작하지 않고 바로 적용돼요.",
-    "servedConfig": "현재 제공 중: {{origin}}(config.env에 설정됨).",
-    "servedSetting": "현재 제공 중: {{origin}}(이 설정에서).",
+    "hint": "https, 호스트 이름만 쓰고 포트와 경로는 쓰지 마세요.",
+    "served": "현재 제공 중: {{origin}}.",
     "servedNone": "현재 제공 중: 없음. 보드는 이 컴퓨터에서만 응답해요.",
     "entranceOff": "입구가 꺼져 있어요",
     "test": "입구 테스트",
@@ -306,14 +305,14 @@
     "serveOther": "이 컴퓨터의 443 포트가 지금 제공하는 대상: {{target}}. 대신 https://{{name}} 주소를 보드로 연결하려면 여기서 다음을 실행하세요:",
     "serveNotSet": "Serve가 아직 설정되지 않았어요. https://{{name}}에서 보드를 열려면 여기서 다음을 실행하세요:",
     "copyServe": "serve 명령 복사",
-    "neverRuns": "보드는 이 명령을 직접 실행하지 않아요. 실행한 뒤 다시 확인하세요. 중지하려면 <code>tailscale serve --https=443 off</code>를 실행하세요."
+    "neverRuns": "실행한 뒤 다시 확인하세요. 중지하려면 <code>tailscale serve --https=443 off</code>를 실행하세요."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} 사용 가능(설치됨 {{installed}})",
     "badgeAria": "업데이트 사용 가능",
     "badge": "업데이트",
     "title": "업데이트",
-    "server": "이 보드는 데스크톱 앱 안에서 실행되지 않으므로 업데이트를 직접 설치하지 않습니다. 업데이트하려면 체크아웃의 <code>main</code>에서 <code>git pull</code>을 실행한 다음 <code>pnpm start</code>를 실행하세요. 서버에서는 새 릴리스를 빌드하고 서버를 다시 시작하세요(README: \"Running it\").",
+    "server": "업데이트하려면 체크아웃의 <code>main</code>에서 <code>git pull</code>을 실행한 다음 <code>pnpm start</code>를 실행하세요. 서버에서는 새 릴리스를 빌드하고 서버를 다시 시작하세요(README: \"Running it\").",
     "checkOff": "이 보드는 새 릴리스를 확인하지 않습니다: <code>AGENT_BOARD_UPDATE_CHECK=off</code>가 설정되어 있거나 <code>AGENT_BOARD_UPDATE_FEED</code>가 없는 테스트 또는 개발 보드입니다.",
     "releasePage": "릴리스 페이지",
     "installed": "설치됨",
@@ -322,7 +321,7 @@
     "unsupported": "이 복사본은 설치된 빌드가 아니라 소스에서 실행되므로 확인할 릴리스가 없습니다. 여기서 업데이트를 받으려면 GitHub에서 릴리스를 설치하세요.",
     "checking": "확인 중…",
     "checkNow": "지금 확인",
-    "checkFailed": "마지막 확인에서 릴리스 피드에 연결하지 못해서 최신 릴리스가 바뀌었을 수 있습니다. 지금 확인을 눌러 다시 시도하세요. 계속 실패하면 인터넷 연결을 확인하거나 여기서 최신 릴리스를 받으세요:",
+    "checkFailed": "마지막 확인에서 릴리스 피드에 연결하지 못해서 최신 릴리스가 바뀌었을 수 있습니다. 계속 실패하면 인터넷 연결을 확인하거나 여기서 최신 릴리스를 받으세요:",
     "install": "다운로드 및 설치",
     "downloadAria": "다운로드",
     "downloading": "{{version}} 다운로드 중… {{percent}}%",
@@ -331,7 +330,7 @@
     "noNotes": "릴리스 노트가 없습니다.",
     "autoCheck": "시작할 때와 6시간마다 업데이트 확인",
     "prereleases": "사전 릴리스 포함(0.3.0-beta.1 등)",
-    "note": "다운로드 및 설치를 누르기 전에는 아무것도 다운로드되거나 설치되지 않아요. 각 다운로드는 먼저 릴리스 메타데이터의 sha512와 대조해요.",
+    "note": "다운로드 및 설치를 누르기 전에는 아무것도 다운로드되거나 설치되지 않아요.",
     "notChecked": "아직 확인하지 않음",
     "none": "더 새로운 버전 없음(확인 {{when}})",
     "unknown": "알 수 없음(확인 {{when}})",
@@ -347,7 +346,7 @@
       "download": "다운로드"
     },
     "download": "다운로드",
-    "byHand": "이 복사본은 스스로 업데이트를 설치할 수 없습니다. 압축이 풀린 폴더에서 실행되거나, 앱이 쓸 수 없는 폴더에서 실행됩니다. 새 릴리스를 내려받아 이 복사본 위에 설치하세요. 릴리스 페이지에 모든 패키지가 있습니다."
+    "byHand": "이 복사본은 스스로 업데이트를 설치할 수 없습니다. 압축이 풀린 폴더에서 실행되거나, 앱이 쓸 수 없는 폴더에서 실행됩니다. 새 릴리스를 내려받아 이 복사본 위에 설치하세요."
   },
   "skills": {
     "install": "스킬 설치",

@@ -264,9 +264,9 @@
   },
   "tailnet": {
     "title": "Diğer cihazlar (tailnet)",
-    "text": "Panoyu diğer cihazlarından ve bulut ajanlarından tailnet üzerinden, HTTPS ile aç. Buradan etkinleştir; düzenlenecek dosya yok. Cihazların kendi passkey'leriyle oturum açar (aşağıda, Cihazlar).",
+    "text": "Panoyu diğer cihazlarından ve bulut ajanlarından tailnet üzerinden, HTTPS ile aç. Cihazların kendi passkey'leriyle oturum açar (aşağıda, Cihazlar).",
     "signInOff": "Bu panoda oturum açma kapalı (BOARD_ENV={{env}}): yalnızca bu makinede yanıt verir, tailnet üzerinden asla; bu yüzden giriş burada kaydedilemez.",
-    "fromEnv": "config.env (ya da .env) içinde ayarlı: <code>PUBLIC_ORIGIN={{origin}}</code>. Bu ayardan önceliklidir, bu yüzden giriş burada salt okunurdur. Ayarlar'dan değiştirmek için oradaki satırı kaldır.",
+    "fromEnv": "config.env (ya da .env) içinde ayarlı: <code>PUBLIC_ORIGIN={{origin}}</code>. Ayarlar'dan değiştirmek için oradaki satırı kaldır.",
     "funnel": "Tailscale Funnel açık: panoyu internete açar, pano bunu reddeder. Kapat (<code>tailscale funnel off</code> ya da <code>tailscale serve reset</code>); o zamana kadar kaydetme reddedilir.",
     "unserved": "Kayıtlı giriş sunulmuyor: {{reason}}.",
     "tailscale": "Tailscale",
@@ -294,9 +294,8 @@
     "use": "https://{{name}} kullan",
     "turnOffTitle": "Tailnet girişi kapatılsın mı?",
     "turnOffText": "Pano {{origin}} adresinde yanıt vermeyi bırakır. O ad üzerinden oturum açmış tarayıcıların oturumu kapanır (passkey'leri listede kalır).",
-    "hint": "Yalnızca https, bir ana makine adı; port ve yol yok. Panonun veritabanına kaydedilir ve yeniden başlatmadan hemen uygulanır.",
-    "servedConfig": "Şu an sunulan: {{origin}} (config.env'de ayarlı).",
-    "servedSetting": "Şu an sunulan: {{origin}} (bu ayardan).",
+    "hint": "Yalnızca https, bir ana makine adı; port ve yol yok.",
+    "served": "Şu an sunulan: {{origin}}.",
     "servedNone": "Şu an sunulan: hiçbir şey; pano yalnızca bu makinede yanıt verir.",
     "entranceOff": "Giriş kapalı",
     "test": "Girişi sına",
@@ -312,14 +311,14 @@
     "serveOther": "Bu makinenin 443 portu şu an {{target}} sunuyor. https://{{name}} adresini bunun yerine panoya yönlendirmek için şunu burada çalıştır:",
     "serveNotSet": "Serve henüz kurulu değil. Panoyu https://{{name}} adresinde açmak için şunu burada çalıştır:",
     "copyServe": "Serve komutunu kopyala",
-    "neverRuns": "Pano bunu asla kendisi çalıştırmaz. Sonra yeniden kontrol et. Durdurmak için: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Sonra yeniden kontrol et. Durdurmak için: <code>tailscale serve --https=443 off</code>."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} hazır (kurulu: {{installed}})",
     "badgeAria": "Güncelleme var",
     "badge": "Güncelle",
     "title": "Güncellemeler",
-    "server": "Bu pano masaüstü uygulamasının içinde çalışmıyor, bu yüzden güncellemeleri kendisi kurmaz. Güncellemek için checkout'unda <code>main</code> üzerinde <code>git pull</code>, ardından <code>pnpm start</code> çalıştırın; bir sunucuda yeni sürümü derleyip sunucuyu yeniden başlatın (README: \"Running it\").",
+    "server": "Güncellemek için checkout'unda <code>main</code> üzerinde <code>git pull</code>, ardından <code>pnpm start</code> çalıştırın; bir sunucuda yeni sürümü derleyip sunucuyu yeniden başlatın (README: \"Running it\").",
     "checkOff": "Bu pano yeni sürümleri denetlemiyor: <code>AGENT_BOARD_UPDATE_CHECK=off</code> ayarlı ya da <code>AGENT_BOARD_UPDATE_FEED</code> olmadan çalışan bir test veya geliştirme panosu.",
     "releasePage": "Sürüm sayfası",
     "installed": "Kurulu",
@@ -328,7 +327,7 @@
     "unsupported": "Bu uygulama kopyası kurulu bir sürümden değil, kaynak koddan çalışıyor; bu yüzden denetlenecek bir sürüm yok. Burada güncelleme almak için GitHub'dan bir sürüm kurun.",
     "checking": "Denetleniyor…",
     "checkNow": "Şimdi denetle",
-    "checkFailed": "Son denetim sürüm akışına ulaşamadı, bu yüzden en yeni sürüm değişmiş olabilir. Yeniden denemek için Şimdi denetle düğmesine basın. Yine başarısız olursa internet bağlantınızı kontrol edin ya da en yeni sürümü buradan indirin:",
+    "checkFailed": "Son denetim sürüm akışına ulaşamadı, bu yüzden en yeni sürüm değişmiş olabilir. Yine başarısız olursa internet bağlantınızı kontrol edin ya da en yeni sürümü buradan indirin:",
     "install": "İndir ve kur",
     "downloadAria": "İndir",
     "downloading": "{{version}} indiriliyor… %{{percent}}",
@@ -337,7 +336,7 @@
     "noNotes": "Sürüm notu yok.",
     "autoCheck": "Güncellemeleri başlangıçta ve altı saatte bir denetle",
     "prereleases": "Ön sürümleri dahil et (0.3.0-beta.1 gibi)",
-    "note": "İndir ve kur'a basana kadar hiçbir şey indirilmez ya da kurulmaz. Her indirme önce sürümün meta verisindeki sha512 ile doğrulanır.",
+    "note": "İndir ve kur'a basana kadar hiçbir şey indirilmez ya da kurulmaz.",
     "notChecked": "Henüz denetlenmedi",
     "none": "Daha yeni yok (denetlendi {{when}})",
     "unknown": "Bilinmiyor (denetlendi {{when}})",
@@ -353,7 +352,7 @@
       "download": "İndir"
     },
     "download": "İndir",
-    "byHand": "Bu kopya güncellemeleri kendisi kuramaz: açılmamış bir klasörden ya da uygulamanın yazamadığı bir klasörden çalışıyor. Yeni sürümü indirin ve bu kopyanın üzerine kurun. Sürüm sayfasında her paket var."
+    "byHand": "Bu kopya güncellemeleri kendisi kuramaz: açılmamış bir klasörden ya da uygulamanın yazamadığı bir klasörden çalışıyor. Yeni sürümü indirin ve bu kopyanın üzerine kurun."
   },
   "skills": {
     "install": "Skill'i kur",

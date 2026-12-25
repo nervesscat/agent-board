@@ -276,9 +276,9 @@
   },
   "tailnet": {
     "title": "Inne urządzenia (tailnet)",
-    "text": "Otwórz tablicę z innych urządzeń i od agentów w chmurze przez tailnet, z HTTPS. Włącz to tutaj; bez edycji plików. Twoje urządzenia logują się wtedy własnymi kluczami dostępu (Urządzenia, niżej).",
+    "text": "Otwórz tablicę z innych urządzeń i od agentów w chmurze przez tailnet, z HTTPS. Twoje urządzenia logują się wtedy własnymi kluczami dostępu (Urządzenia, niżej).",
     "signInOff": "Logowanie jest wyłączone na tej tablicy (BOARD_ENV={{env}}): odpowiada tylko na tym komputerze, nigdy przez tailnet, więc wejścia nie da się tu zapisać.",
-    "fromEnv": "Ustawione w config.env (lub .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Ma pierwszeństwo przed tym ustawieniem, więc wejście jest tu tylko do odczytu. Usuń tę linię tam, aby ustawić je w Ustawieniach.",
+    "fromEnv": "Ustawione w config.env (lub .env): <code>PUBLIC_ORIGIN={{origin}}</code>. Usuń tę linię tam, aby ustawić je w Ustawieniach.",
     "funnel": "Tailscale Funnel jest włączony: wystawia tablicę w internecie, czego tablica nie akceptuje. Wyłącz go (<code>tailscale funnel off</code> lub <code>tailscale serve reset</code>); do tego czasu zapis jest odrzucany.",
     "unserved": "Zapisane wejście nie jest udostępniane: {{reason}}.",
     "tailscale": "Tailscale",
@@ -306,9 +306,8 @@
     "use": "Użyj https://{{name}}",
     "turnOffTitle": "Wyłączyć wejście tailnet?",
     "turnOffText": "Tablica przestaje odpowiadać pod {{origin}}. Przeglądarki zalogowane przez tę nazwę zostają wylogowane (ich klucze dostępu zostają na liście).",
-    "hint": "Tylko https, nazwa hosta, bez portu i bez ścieżki. Zapisane w bazie tablicy i zastosowane od razu, bez restartu.",
-    "servedConfig": "Teraz serwowane: {{origin}} (ustawione w config.env).",
-    "servedSetting": "Teraz serwowane: {{origin}} (z tego ustawienia).",
+    "hint": "Tylko https, nazwa hosta, bez portu i bez ścieżki.",
+    "served": "Teraz serwowane: {{origin}}.",
     "servedNone": "Teraz serwowane: nic; tablica odpowiada tylko na tym komputerze.",
     "entranceOff": "Wejście jest wyłączone",
     "test": "Przetestuj wejście",
@@ -324,14 +323,14 @@
     "serveOther": "Port 443 tego komputera serwuje teraz {{target}}. Aby zamiast tego kierować https://{{name}} do tablicy, uruchom tutaj:",
     "serveNotSet": "Serve nie jest jeszcze skonfigurowany. Aby otworzyć tablicę pod https://{{name}}, uruchom tutaj:",
     "copyServe": "Kopiuj polecenie serve",
-    "neverRuns": "Tablica nigdy go nie uruchamia. Potem sprawdź ponownie. Aby zatrzymać: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Potem sprawdź ponownie. Aby zatrzymać: <code>tailscale serve --https=443 off</code>."
   },
   "updates": {
     "badgeTip": "Dostępny jest CrossBoard {{version}} (zainstalowany: {{installed}})",
     "badgeAria": "Dostępna aktualizacja",
     "badge": "Aktualizacja",
     "title": "Aktualizacje",
-    "server": "Ta tablica nie działa w aplikacji desktopowej, więc sama nie instaluje aktualizacji. Aby ją zaktualizować, uruchom <code>git pull</code> na <code>main</code> w jej checkoucie, a potem <code>pnpm start</code>; na serwerze zbuduj nowe wydanie i uruchom serwer ponownie (README: „Running it”).",
+    "server": "Aby ją zaktualizować, uruchom <code>git pull</code> na <code>main</code> w jej checkoucie, a potem <code>pnpm start</code>; na serwerze zbuduj nowe wydanie i uruchom serwer ponownie (README: „Running it”).",
     "checkOff": "Ta tablica nie sprawdza nowych wydań: ustawiono <code>AGENT_BOARD_UPDATE_CHECK=off</code> albo to tablica testowa lub deweloperska bez <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Strona wydania",
     "installed": "Zainstalowana",
@@ -340,7 +339,7 @@
     "unsupported": "Ta kopia działa ze źródeł, a nie z zainstalowanej wersji, więc nie ma wydania do sprawdzenia. Zainstaluj wydanie z GitHuba, aby dostawać tu aktualizacje.",
     "checking": "Sprawdzanie…",
     "checkNow": "Sprawdź teraz",
-    "checkFailed": "Ostatnie sprawdzenie nie mogło połączyć się z kanałem wydań, więc najnowsze wydanie mogło się zmienić. Naciśnij Sprawdź teraz, aby spróbować ponownie. Jeśli nadal się nie udaje, sprawdź połączenie z internetem albo pobierz najnowsze wydanie tutaj:",
+    "checkFailed": "Ostatnie sprawdzenie nie mogło połączyć się z kanałem wydań, więc najnowsze wydanie mogło się zmienić. Jeśli nadal się nie udaje, sprawdź połączenie z internetem albo pobierz najnowsze wydanie tutaj:",
     "install": "Pobierz i zainstaluj",
     "downloadAria": "Pobierz",
     "downloading": "Pobieranie {{version}}… {{percent}}%",
@@ -349,7 +348,7 @@
     "noNotes": "Brak informacji o wydaniu.",
     "autoCheck": "Sprawdzaj aktualizacje przy starcie i co sześć godzin",
     "prereleases": "Uwzględniaj wersje wstępne (0.3.0-beta.1 i podobne)",
-    "note": "Nic nie jest pobierane ani instalowane, dopóki nie naciśniesz Pobierz i zainstaluj. Każde pobranie jest wcześniej sprawdzane z sha512 z metadanych wydania.",
+    "note": "Nic nie jest pobierane ani instalowane, dopóki nie naciśniesz Pobierz i zainstaluj.",
     "notChecked": "Jeszcze nie sprawdzono",
     "none": "Brak nowszej (sprawdzono {{when}})",
     "unknown": "Nieznana (sprawdzono {{when}})",
@@ -365,7 +364,7 @@
       "download": "Pobierz"
     },
     "download": "Pobierz",
-    "byHand": "Ta kopia nie może sama zainstalować aktualizacji: działa z rozpakowanego folderu albo z folderu, do którego aplikacja nie może zapisywać. Pobierz nowe wydanie i zainstaluj je nad tą kopią. Na stronie wydania są wszystkie pakiety."
+    "byHand": "Ta kopia nie może sama zainstalować aktualizacji: działa z rozpakowanego folderu albo z folderu, do którego aplikacja nie może zapisywać. Pobierz nowe wydanie i zainstaluj je nad tą kopią."
   },
   "skills": {
     "install": "Zainstaluj skill",
