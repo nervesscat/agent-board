@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test'
 
-import type { Upload } from '#/lib/api'
 import { png } from './files'
 import { expect, ok, test } from './fixtures'
 
@@ -18,7 +17,7 @@ test('Back closes the picture, the search, the notifications and a list, and sta
   human,
 }) => {
   const t = await api.ticket({ title: 'Three covers' })
-  const image = await ok<Upload>(
+  const image = await ok<{ id: number }>(
     human.post('/api/uploads', {
       multipart: { file: { name: 'cover.png', mimeType: 'image/png', buffer: png(400) } },
     }),
