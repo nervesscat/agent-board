@@ -198,9 +198,9 @@
     "status": {
       "checking": "Bu makinedeki {{agent}} kontrol ediliyor…",
       "missing": "{{agent}} bu makinede henüz kurulu değil: burada kurun, sonra bağlayın.",
-      "connected": "Bağlandı: panonun MCP sunucusu bu makinedeki {{agent}} için ayarlı.",
+      "connected": "Bağlandı.",
       "connectedIn": "Bağlandı: panonun MCP sunucusu <code>{{file}}</code> dosyasında.",
-      "not": "Henüz bağlı değil. Bu makinede ayarlamak için Bağlan'a basın.",
+      "not": "Henüz bağlı değil.",
       "other": "Başka bir adreste ayarlanmış başka bir pano girişi var. Olduğu gibi bırakıldı: burada bağlamak için onu kaldırın.",
       "disabled": "Burada ayarlı, ama kapalı. Açmak için Bağlan'a basın.",
       "stale": "Burada ayarlı, ama token'ı artık oturum açmıyor. Değiştirmek için Bağlan'a bas."
@@ -351,8 +351,6 @@
   "skills": {
     "install": "Skill'i kur",
     "update": "Skill'i güncelle",
-    "installedBoard": "Pano skill'i kuruldu: <time>{{at}}</time>",
-    "installedReview": "İnceleme skill'leri kuruldu: <time>{{at}}</time>",
     "installedBoardAria": "Pano skill'i kuruldu",
     "installedReviewAria": "İnceleme skill'leri kuruldu",
     "installedFiles": "Kurulan dosyalar",
@@ -406,7 +404,6 @@
     "differ_one": "{{total}} dosyadan {{count}} tanesi farklı ya da eksik",
     "differ_other": "{{total}} dosyadan {{count}} tanesi farklı ya da eksik",
     "notUpToDate": "Güncel olmayan dosyalar",
-    "installedAll": "Skill'ler <time>{{at}}</time> itibarıyla kuruldu",
     "installedAllAria": "Skill'ler kuruldu",
     "failedAll": "Skill'ler kurulamadı (HTTP {{status}})",
     "failedAllAria": "Skill'ler kurulamadı"

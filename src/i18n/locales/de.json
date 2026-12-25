@@ -198,9 +198,9 @@
     "status": {
       "checking": "{{agent}} auf diesem Rechner wird geprüft…",
       "missing": "{{agent}} ist auf diesem Rechner noch nicht installiert: installiere es hier, dann verbinde es.",
-      "connected": "Verbunden: Der MCP-Server des Boards ist für {{agent}} auf diesem Rechner eingerichtet.",
+      "connected": "Verbunden.",
       "connectedIn": "Verbunden: Der MCP-Server des Boards steht in <code>{{file}}</code>.",
-      "not": "Noch nicht verbunden. Drücke Verbinden, um ihn auf diesem Rechner einzurichten.",
+      "not": "Noch nicht verbunden.",
       "other": "Ein anderer Board-Eintrag ist unter einer anderen Adresse eingerichtet. Er bleibt unverändert: entferne ihn, um hier zu verbinden.",
       "disabled": "Hier eingerichtet, aber ausgeschaltet. Drücke Verbinden, um ihn einzuschalten.",
       "stale": "Hier eingerichtet, aber sein Token meldet nicht mehr an. Drücke Verbinden, um es zu ersetzen."
@@ -351,8 +351,6 @@
   "skills": {
     "install": "Skill installieren",
     "update": "Skill aktualisieren",
-    "installedBoard": "Board-Skill installiert um <time>{{at}}</time>",
-    "installedReview": "Review-Skills installiert um <time>{{at}}</time>",
     "installedBoardAria": "Board-Skill installiert",
     "installedReviewAria": "Review-Skills installiert",
     "installedFiles": "Installierte Dateien",
@@ -406,7 +404,6 @@
     "differ_one": "{{count}} von {{total}} Dateien weicht ab oder fehlt",
     "differ_other": "{{count}} von {{total}} Dateien weichen ab oder fehlen",
     "notUpToDate": "Dateien nicht aktuell",
-    "installedAll": "Skills installiert am <time>{{at}}</time>",
     "installedAllAria": "Skills installiert",
     "failedAll": "Die Skills konnten nicht installiert werden (HTTP {{status}})",
     "failedAllAria": "Die Skills konnten nicht installiert werden"

@@ -194,9 +194,9 @@
     "status": {
       "checking": "Memeriksa {{agent}} di mesin ini…",
       "missing": "{{agent}} belum terpasang di mesin ini: pasang di sini, lalu hubungkan.",
-      "connected": "Terhubung: server MCP papan sudah diatur untuk {{agent}} di mesin ini.",
+      "connected": "Terhubung.",
       "connectedIn": "Terhubung: server MCP papan ada di <code>{{file}}</code>.",
-      "not": "Belum terhubung. Tekan Hubungkan untuk mengaturnya di mesin ini.",
+      "not": "Belum terhubung.",
       "other": "Ada entri papan lain yang diatur di alamat lain. Entri itu dibiarkan: hapus untuk menghubungkan di sini.",
       "disabled": "Sudah diatur di sini, tetapi dimatikan. Tekan Hubungkan untuk menyalakannya.",
       "stale": "Sudah diatur di sini, tetapi tokennya tidak lagi bisa masuk. Tekan Hubungkan untuk menggantinya."
@@ -345,8 +345,6 @@
   "skills": {
     "install": "Pasang skill",
     "update": "Perbarui skill",
-    "installedBoard": "Skill papan dipasang pada <time>{{at}}</time>",
-    "installedReview": "Skill tinjauan dipasang pada <time>{{at}}</time>",
     "installedBoardAria": "Skill papan terpasang",
     "installedReviewAria": "Skill tinjauan terpasang",
     "installedFiles": "File terpasang",
@@ -398,7 +396,6 @@
     "usesGlobal": "Memakai pemasangan <code>~/.claude</code>.",
     "differ_other": "{{count}} dari {{total}} file berbeda atau hilang",
     "notUpToDate": "File tidak terbaru",
-    "installedAll": "Skill terpasang pada <time>{{at}}</time>",
     "installedAllAria": "Skill terpasang",
     "failedAll": "Skill tidak dapat dipasang (HTTP {{status}})",
     "failedAllAria": "Skill tidak dapat dipasang"

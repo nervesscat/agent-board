@@ -194,9 +194,9 @@
     "status": {
       "checking": "Đang kiểm tra {{agent}} trên máy này…",
       "missing": "{{agent}} chưa được cài trên máy này: hãy cài ở đây, rồi kết nối.",
-      "connected": "Đã kết nối: máy chủ MCP của board đã được thiết lập cho {{agent}} trên máy này.",
+      "connected": "Đã kết nối.",
       "connectedIn": "Đã kết nối: máy chủ MCP của board nằm trong <code>{{file}}</code>.",
-      "not": "Chưa kết nối. Bấm Kết nối để thiết lập trên máy này.",
+      "not": "Chưa kết nối.",
       "other": "Có một mục board khác đã được thiết lập ở địa chỉ khác. Mục đó được giữ nguyên: hãy xóa nó để kết nối ở đây.",
       "disabled": "Đã thiết lập ở đây nhưng đang tắt. Bấm Kết nối để bật lại.",
       "stale": "Đã thiết lập ở đây nhưng token của nó không còn đăng nhập được. Bấm Kết nối để thay thế."
@@ -345,8 +345,6 @@
   "skills": {
     "install": "Cài skill",
     "update": "Cập nhật skill",
-    "installedBoard": "Đã cài skill của board lúc <time>{{at}}</time>",
-    "installedReview": "Đã cài các skill review lúc <time>{{at}}</time>",
     "installedBoardAria": "Đã cài skill của board",
     "installedReviewAria": "Đã cài các skill review",
     "installedFiles": "Tệp đã cài",
@@ -398,7 +396,6 @@
     "usesGlobal": "Dùng bản cài trong <code>~/.claude</code>.",
     "differ_other": "{{count}} trên {{total}} tệp khác hoặc thiếu",
     "notUpToDate": "Tệp chưa mới nhất",
-    "installedAll": "Đã cài các skill lúc <time>{{at}}</time>",
     "installedAllAria": "Đã cài các skill",
     "failedAll": "Không thể cài các skill (HTTP {{status}})",
     "failedAllAria": "Không thể cài các skill"

@@ -198,9 +198,9 @@
     "status": {
       "checking": "Verifica di {{agent}} su questa macchina…",
       "missing": "{{agent}} non è ancora installato su questa macchina: installalo qui, poi connettilo.",
-      "connected": "Connesso: il server MCP della bacheca è configurato per {{agent}} su questa macchina.",
+      "connected": "Connesso.",
       "connectedIn": "Connesso: il server MCP della bacheca è in <code>{{file}}</code>.",
-      "not": "Non ancora connesso. Premi Connetti per configurarlo su questa macchina.",
+      "not": "Non ancora connesso.",
       "other": "C'è un'altra voce della bacheca configurata a un altro indirizzo. Resta com'è: rimuovila per connettere qui.",
       "disabled": "Impostato qui, ma spento. Premi Connetti per riaccenderlo.",
       "stale": "Impostato qui, ma il suo token non accede più. Premi Connetti per sostituirlo."
@@ -351,8 +351,6 @@
   "skills": {
     "install": "Installa la skill",
     "update": "Aggiorna la skill",
-    "installedBoard": "Skill della bacheca installata alle <time>{{at}}</time>",
-    "installedReview": "Skill di revisione installate alle <time>{{at}}</time>",
     "installedBoardAria": "Skill della bacheca installata",
     "installedReviewAria": "Skill di revisione installate",
     "installedFiles": "File installati",
@@ -406,7 +404,6 @@
     "differ_one": "{{count}} file su {{total}} differisce o manca",
     "differ_other": "{{count}} file su {{total}} differiscono o mancano",
     "notUpToDate": "File non aggiornati",
-    "installedAll": "Skill installate alle <time>{{at}}</time>",
     "installedAllAria": "Skill installate",
     "failedAll": "Impossibile installare le skill (HTTP {{status}})",
     "failedAllAria": "Impossibile installare le skill"

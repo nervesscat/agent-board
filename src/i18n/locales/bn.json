@@ -198,9 +198,9 @@
     "status": {
       "checking": "এই মেশিনের {{agent}} পরীক্ষা করা হচ্ছে…",
       "missing": "{{agent}} এই মেশিনে এখনো ইনস্টল করা নেই: এখানে ইনস্টল করুন, তারপর সংযুক্ত করুন।",
-      "connected": "সংযুক্ত: এই মেশিনের {{agent}}-এর জন্য বোর্ডের MCP সার্ভার সেট করা আছে।",
+      "connected": "সংযুক্ত।",
       "connectedIn": "সংযুক্ত: বোর্ডের MCP সার্ভার <code>{{file}}</code>-এ আছে।",
-      "not": "এখনো সংযুক্ত নয়। এই মেশিনে সেট করতে সংযুক্ত করুন টিপুন।",
+      "not": "এখনো সংযুক্ত নয়।",
       "other": "অন্য ঠিকানায় বোর্ডের আরেকটি এন্ট্রি সেট করা আছে। সেটি অপরিবর্তিত রাখা হয়েছে: এখানে সংযুক্ত করতে সেটি মুছুন।",
       "disabled": "এখানে সেট করা আছে, কিন্তু বন্ধ। চালু করতে সংযুক্ত করুন টিপুন।",
       "stale": "এখানে সেট করা আছে, কিন্তু এর token আর সাইন ইন করে না। বদলাতে সংযুক্ত করুন টিপুন।"
@@ -351,8 +351,6 @@
   "skills": {
     "install": "skill ইনস্টল",
     "update": "skill আপডেট",
-    "installedBoard": "বোর্ড skill ইনস্টল হয়েছে <time>{{at}}</time>-এ",
-    "installedReview": "রিভিউ skill ইনস্টল হয়েছে <time>{{at}}</time>-এ",
     "installedBoardAria": "বোর্ড skill ইনস্টল হয়েছে",
     "installedReviewAria": "রিভিউ skill ইনস্টল হয়েছে",
     "installedFiles": "ইনস্টল করা ফাইল",
@@ -406,7 +404,6 @@
     "differ_one": "{{total}}টির মধ্যে {{count}}টি ফাইল আলাদা বা নেই",
     "differ_other": "{{total}}টির মধ্যে {{count}}টি ফাইল আলাদা বা নেই",
     "notUpToDate": "যে ফাইল হালনাগাদ নয়",
-    "installedAll": "<time>{{at}}</time>-এ skill ইনস্টল হয়েছে",
     "installedAllAria": "skill ইনস্টল হয়েছে",
     "failedAll": "skill ইনস্টল করা যায়নি (HTTP {{status}})",
     "failedAllAria": "skill ইনস্টল করা যায়নি"

@@ -194,9 +194,9 @@
     "status": {
       "checking": "이 컴퓨터의 {{agent}}을(를) 확인하는 중…",
       "missing": "{{agent}}이(가) 이 컴퓨터에 아직 설치되어 있지 않습니다. 여기에 설치한 뒤 연결하세요.",
-      "connected": "연결됨: 이 컴퓨터의 {{agent}}에 보드의 MCP 서버가 설정되어 있습니다.",
+      "connected": "연결됨.",
       "connectedIn": "연결됨: 보드의 MCP 서버가 <code>{{file}}</code>에 있습니다.",
-      "not": "아직 연결되지 않았습니다. 연결을 누르면 이 컴퓨터에 설정됩니다.",
+      "not": "아직 연결되지 않았습니다.",
       "other": "다른 주소의 보드 항목이 설정되어 있습니다. 그대로 두었습니다. 여기서 연결하려면 그것을 지우세요.",
       "disabled": "여기에 설정되어 있지만 꺼져 있습니다. 연결을 누르면 켜집니다.",
       "stale": "여기에 설정되어 있지만 토큰이 더 이상 로그인되지 않습니다. 연결을 누르면 교체됩니다."
@@ -345,8 +345,6 @@
   "skills": {
     "install": "스킬 설치",
     "update": "스킬 업데이트",
-    "installedBoard": "<time>{{at}}</time>에 보드 스킬을 설치했어요",
-    "installedReview": "<time>{{at}}</time>에 리뷰 스킬을 설치했어요",
     "installedBoardAria": "보드 스킬 설치됨",
     "installedReviewAria": "리뷰 스킬 설치됨",
     "installedFiles": "설치된 파일",
@@ -398,7 +396,6 @@
     "usesGlobal": "<code>~/.claude</code> 설치본을 사용해요.",
     "differ_other": "전체 {{total}}개 중 {{count}}개 파일이 다르거나 없어요",
     "notUpToDate": "최신이 아닌 파일",
-    "installedAll": "<time>{{at}}</time>에 스킬을 설치했습니다",
     "installedAllAria": "스킬을 설치했습니다",
     "failedAll": "스킬을 설치할 수 없습니다(HTTP {{status}})",
     "failedAllAria": "스킬을 설치할 수 없습니다"

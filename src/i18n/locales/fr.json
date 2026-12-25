@@ -198,9 +198,9 @@
     "status": {
       "checking": "Vérification de {{agent}} sur cette machine…",
       "missing": "{{agent}} n'est pas encore installé sur cette machine : installez-le ici, puis connectez-le.",
-      "connected": "Connecté : le serveur MCP du tableau est configuré pour {{agent}} sur cette machine.",
+      "connected": "Connecté.",
       "connectedIn": "Connecté : le serveur MCP du tableau est dans <code>{{file}}</code>.",
-      "not": "Pas encore connecté. Cliquez sur Connecter pour le configurer sur cette machine.",
+      "not": "Pas encore connecté.",
       "other": "Une autre entrée du tableau est configurée à une autre adresse. Elle reste inchangée : retirez-la pour connecter ici.",
       "disabled": "Configuré ici, mais désactivé. Cliquez sur Connecter pour l'activer.",
       "stale": "Configuré ici, mais son token ne connecte plus. Cliquez sur Connecter pour le remplacer."
@@ -351,8 +351,6 @@
   "skills": {
     "install": "Installer le skill",
     "update": "Mettre à jour le skill",
-    "installedBoard": "Skill du tableau installé à <time>{{at}}</time>",
-    "installedReview": "Skills de revue installés à <time>{{at}}</time>",
     "installedBoardAria": "Skill du tableau installé",
     "installedReviewAria": "Skills de revue installés",
     "installedFiles": "Fichiers installés",
@@ -406,7 +404,6 @@
     "differ_one": "{{count}} fichier sur {{total}} diffère ou manque",
     "differ_other": "{{count}} fichiers sur {{total}} diffèrent ou manquent",
     "notUpToDate": "Fichiers non à jour",
-    "installedAll": "Skills installés à <time>{{at}}</time>",
     "installedAllAria": "Skills installés",
     "failedAll": "Impossible d'installer les skills (HTTP {{status}})",
     "failedAllAria": "Impossible d'installer les skills"

@@ -11,9 +11,9 @@ import type { AgentClient } from '#/lib/constants'
 import type { McpConnectResult, McpStatus } from '#/server/mcpConnect'
 
 /**
- * Where the board's MCP server is set up in this CLI on the board's machine, read when the page opens and after
- * each change: connected (and the file it is in), not connected yet, another entry at another address, or the CLI
- * not installed. It changes nothing; Connect does.
+ * Whether the board's MCP server is set up in this CLI on the board's machine, read when the page opens and after
+ * each change: connected (the file it is in behind an icon), not connected yet, another entry at another address, or
+ * the CLI not installed. It changes nothing; Connect does.
  */
 export function McpStatusLine({
   status,
@@ -37,17 +37,21 @@ export function McpStatusLine({
   if (status.cli === 'missing') return <p className={box}>{t('connect.status.missing', { agent })}</p>
   if (status.entry === 'connected')
     return (
-      <p className={box}>
-        {status.file ? (
-          <Trans
-            i18nKey="connect.status.connectedIn"
-            values={{ file: status.file }}
-            components={{ code: <code className="rounded bg-muted px-1" /> }}
+      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+        <p>{t('connect.status.connected')}</p>
+        {status.file && (
+          <InfoTip
+            label={t('infoTip.about', { name: t('connect.step1.title') })}
+            text={
+              <Trans
+                i18nKey="connect.status.connectedIn"
+                values={{ file: status.file }}
+                components={{ code: <code /> }}
+              />
+            }
           />
-        ) : (
-          t('connect.status.connected', { agent })
         )}
-      </p>
+      </div>
     )
   if (status.entry === 'stale') return <p className={box}>{t('connect.status.stale')}</p>
   if (status.entry === 'disabled') return <p className={box}>{t('connect.status.disabled')}</p>

@@ -198,9 +198,9 @@
     "status": {
       "checking": "Comprobando {{agent}} en esta máquina…",
       "missing": "{{agent}} aún no está instalado en esta máquina: instálalo aquí y después conéctalo.",
-      "connected": "Conectado: el servidor MCP del tablero está configurado para {{agent}} en esta máquina.",
+      "connected": "Conectado.",
       "connectedIn": "Conectado: el servidor MCP del tablero está en <code>{{file}}</code>.",
-      "not": "Aún no conectado. Pulsa Conectar para configurarlo en esta máquina.",
+      "not": "Aún no conectado.",
       "other": "Hay otra entrada del tablero configurada en otra dirección. Se deja como está: quítala para conectar aquí.",
       "disabled": "Configurado aquí, pero apagado. Pulsa Conectar para activarlo.",
       "stale": "Configurado aquí, pero su token ya no inicia sesión. Pulsa Conectar para reemplazarlo."
@@ -351,8 +351,6 @@
   "skills": {
     "install": "Instalar skill",
     "update": "Actualizar skill",
-    "installedBoard": "Skill del tablero instalada el <time>{{at}}</time>",
-    "installedReview": "Skills de revisión instaladas el <time>{{at}}</time>",
     "installedBoardAria": "Skill del tablero instalada",
     "installedReviewAria": "Skills de revisión instaladas",
     "installedFiles": "Archivos instalados",
@@ -406,7 +404,6 @@
     "differ_one": "{{count}} de {{total}} archivos difiere o falta",
     "differ_other": "{{count}} de {{total}} archivos difieren o faltan",
     "notUpToDate": "Archivos desactualizados",
-    "installedAll": "Skills instaladas el <time>{{at}}</time>",
     "installedAllAria": "Skills instaladas",
     "failedAll": "No se pudieron instalar las skills (HTTP {{status}})",
     "failedAllAria": "No se pudieron instalar las skills"

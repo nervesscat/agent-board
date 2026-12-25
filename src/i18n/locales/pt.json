@@ -198,9 +198,9 @@
     "status": {
       "checking": "Verificando o {{agent}} desta máquina…",
       "missing": "O {{agent}} ainda não está instalado nesta máquina: instale-o aqui e depois conecte.",
-      "connected": "Conectado: o servidor MCP do quadro está configurado para o {{agent}} desta máquina.",
+      "connected": "Conectado.",
       "connectedIn": "Conectado: o servidor MCP do quadro está em <code>{{file}}</code>.",
-      "not": "Ainda não conectado. Clique em Conectar para configurar nesta máquina.",
+      "not": "Ainda não conectado.",
       "other": "Há outra entrada do quadro configurada em outro endereço. Ela fica como está: remova-a para conectar aqui.",
       "disabled": "Configurado aqui, mas desligado. Clique em Conectar para ligá-lo.",
       "stale": "Configurado aqui, mas o token dele não entra mais. Clique em Conectar para substituí-lo."
@@ -351,8 +351,6 @@
   "skills": {
     "install": "Instalar skill",
     "update": "Atualizar skill",
-    "installedBoard": "Skill do quadro instalada às <time>{{at}}</time>",
-    "installedReview": "Skills de revisão instaladas às <time>{{at}}</time>",
     "installedBoardAria": "Skill do quadro instalada",
     "installedReviewAria": "Skills de revisão instaladas",
     "installedFiles": "Arquivos instalados",
@@ -406,7 +404,6 @@
     "differ_one": "{{count}} de {{total}} arquivos diferem ou estão ausentes",
     "differ_other": "{{count}} de {{total}} arquivos diferem ou estão ausentes",
     "notUpToDate": "Arquivos desatualizados",
-    "installedAll": "Skills instaladas em <time>{{at}}</time>",
     "installedAllAria": "Skills instaladas",
     "failedAll": "Não foi possível instalar as skills (HTTP {{status}})",
     "failedAllAria": "Não foi possível instalar as skills"

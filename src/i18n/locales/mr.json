@@ -198,9 +198,9 @@
     "status": {
       "checking": "या मशीनवरील {{agent}} तपासत आहे…",
       "missing": "{{agent}} या मशीनवर अजून इन्स्टॉल नाही: येथे इन्स्टॉल करा, मग जोडा.",
-      "connected": "जोडले: या मशीनवरील {{agent}} साठी बोर्डाचा MCP सर्व्हर सेट आहे.",
+      "connected": "जोडले.",
       "connectedIn": "जोडले: बोर्डाचा MCP सर्व्हर <code>{{file}}</code> मध्ये आहे.",
-      "not": "अजून जोडलेले नाही. या मशीनवर सेट करण्यासाठी जोडा दाबा.",
+      "not": "अजून जोडलेले नाही.",
       "other": "दुसऱ्या पत्त्यावर बोर्डाची दुसरी नोंद सेट आहे. ती तशीच ठेवली आहे: येथे जोडण्यासाठी ती काढा.",
       "disabled": "येथे सेट आहे, पण बंद आहे. चालू करण्यासाठी जोडा दाबा.",
       "stale": "येथे सेट आहे, पण त्याचा token आता साइन इन करत नाही. बदलण्यासाठी जोडा दाबा."
@@ -351,8 +351,6 @@
   "skills": {
     "install": "skill इन्स्टॉल करा",
     "update": "skill अपडेट करा",
-    "installedBoard": "बोर्ड skill <time>{{at}}</time> ला इन्स्टॉल केली",
-    "installedReview": "रिव्ह्यू skills <time>{{at}}</time> ला इन्स्टॉल केल्या",
     "installedBoardAria": "बोर्ड skill इन्स्टॉल केली",
     "installedReviewAria": "रिव्ह्यू skills इन्स्टॉल केल्या",
     "installedFiles": "इन्स्टॉल केलेल्या फाइली",
@@ -406,7 +404,6 @@
     "differ_one": "{{total}} पैकी {{count}} फाइल वेगळी आहे किंवा नाही",
     "differ_other": "{{total}} पैकी {{count}} फाइली वेगळ्या आहेत किंवा नाहीत",
     "notUpToDate": "फाइली अद्ययावत नाहीत",
-    "installedAll": "<time>{{at}}</time> ला skills इन्स्टॉल झाल्या",
     "installedAllAria": "skills इन्स्टॉल झाल्या",
     "failedAll": "skills इन्स्टॉल करता आल्या नाहीत (HTTP {{status}})",
     "failedAllAria": "skills इन्स्टॉल करता आल्या नाहीत"

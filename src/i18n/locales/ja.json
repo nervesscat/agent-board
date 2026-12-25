@@ -194,9 +194,9 @@
     "status": {
       "checking": "このマシンの {{agent}} を確認しています…",
       "missing": "このマシンには {{agent}} がまだインストールされていません。ここにインストールしてから接続してください。",
-      "connected": "接続済み：このマシンの {{agent}} にボードの MCP サーバーが設定されています。",
+      "connected": "接続済み。",
       "connectedIn": "接続済み：ボードの MCP サーバーは <code>{{file}}</code> にあります。",
-      "not": "まだ接続していません。接続を押すと、このマシンに設定されます。",
+      "not": "まだ接続していません。",
       "other": "別のアドレスのボードのエントリが設定されています。そのままにしてあります。ここで接続するには削除してください。",
       "disabled": "ここで設定済みですが、オフになっています。接続を押すとオンになります。",
       "stale": "ここで設定済みですが、トークンがもうサインインできません。接続を押すと入れ替わります。"
@@ -345,8 +345,6 @@
   "skills": {
     "install": "スキルをインストール",
     "update": "スキルを更新",
-    "installedBoard": "ボードのスキルを <time>{{at}}</time> にインストールしました",
-    "installedReview": "レビュー用スキルを <time>{{at}}</time> にインストールしました",
     "installedBoardAria": "ボードのスキルをインストールしました",
     "installedReviewAria": "レビュー用スキルをインストールしました",
     "installedFiles": "インストールしたファイル",
@@ -398,7 +396,6 @@
     "usesGlobal": "<code>~/.claude</code> のインストールを使用します。",
     "differ_other": "{{total}}個のファイルのうち{{count}}個が異なるか不足しています",
     "notUpToDate": "最新でないファイル",
-    "installedAll": "<time>{{at}}</time> にスキルをインストールしました",
     "installedAllAria": "スキルをインストールしました",
     "failedAll": "スキルをインストールできませんでした (HTTP {{status}})",
     "failedAllAria": "スキルをインストールできませんでした"

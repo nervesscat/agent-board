@@ -194,9 +194,9 @@
     "status": {
       "checking": "正在检查本机的 {{agent}}…",
       "missing": "本机尚未安装 {{agent}}：请先在此安装，然后再连接。",
-      "connected": "已连接：本机的 {{agent}} 已配置看板的 MCP 服务器。",
+      "connected": "已连接。",
       "connectedIn": "已连接：看板的 MCP 服务器位于 <code>{{file}}</code>。",
-      "not": "尚未连接。点击“连接”即可在本机配置。",
+      "not": "尚未连接。",
       "other": "已在另一地址配置了看板条目，该条目保持不变：要在此连接，请先删除它。",
       "disabled": "已在此配置，但处于关闭状态。点击“连接”即可开启。",
       "stale": "已在此配置，但其 token 已无法登录。点击“连接”即可替换。"
@@ -345,8 +345,6 @@
   "skills": {
     "install": "安装 skill",
     "update": "更新 skill",
-    "installedBoard": "看板 skill 已于 <time>{{at}}</time> 安装",
-    "installedReview": "评审 skill 已于 <time>{{at}}</time> 安装",
     "installedBoardAria": "已安装看板 skill",
     "installedReviewAria": "已安装评审 skill",
     "installedFiles": "已安装的文件",
@@ -398,7 +396,6 @@
     "usesGlobal": "使用 <code>~/.claude</code> 中安装的副本。",
     "differ_other": "{{total}}个文件中有{{count}}个不同或缺失",
     "notUpToDate": "文件未更新",
-    "installedAll": "skill 已于 <time>{{at}}</time> 安装",
     "installedAllAria": "skill 已安装",
     "failedAll": "无法安装 skill（HTTP {{status}}）",
     "failedAllAria": "无法安装 skill"

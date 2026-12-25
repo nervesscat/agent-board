@@ -206,9 +206,9 @@
     "status": {
       "checking": "Sprawdzanie {{agent}} na tym komputerze…",
       "missing": "{{agent}} nie jest jeszcze zainstalowany na tym komputerze: zainstaluj go tutaj, potem połącz.",
-      "connected": "Połączono: serwer MCP tablicy jest skonfigurowany dla {{agent}} na tym komputerze.",
+      "connected": "Połączono.",
       "connectedIn": "Połączono: serwer MCP tablicy jest w <code>{{file}}</code>.",
-      "not": "Jeszcze niepołączone. Naciśnij Połącz, aby skonfigurować go na tym komputerze.",
+      "not": "Jeszcze niepołączone.",
       "other": "Jest inny wpis tablicy, skonfigurowany pod innym adresem. Zostaje bez zmian: usuń go, aby połączyć tutaj.",
       "disabled": "Ustawione tutaj, ale wyłączone. Naciśnij Połącz, aby włączyć.",
       "stale": "Ustawione tutaj, ale jego token już się nie loguje. Naciśnij Połącz, aby go wymienić."
@@ -363,8 +363,6 @@
   "skills": {
     "install": "Zainstaluj skill",
     "update": "Zaktualizuj skill",
-    "installedBoard": "Zainstalowano skill tablicy: <time>{{at}}</time>",
-    "installedReview": "Zainstalowano skille recenzji: <time>{{at}}</time>",
     "installedBoardAria": "Zainstalowano skill tablicy",
     "installedReviewAria": "Zainstalowano skille recenzji",
     "installedFiles": "Zainstalowane pliki",
@@ -422,7 +420,6 @@
     "filesInstalled_many": "{{count}} instalowanych plików",
     "differ_few": "Różni się lub brakuje: {{count}} z {{total}} plików",
     "differ_many": "Różni się lub brakuje: {{count}} z {{total}} plików",
-    "installedAll": "Skille zainstalowano o <time>{{at}}</time>",
     "installedAllAria": "Skille zainstalowano",
     "failedAll": "Nie udało się zainstalować skilli (HTTP {{status}})",
     "failedAllAria": "Nie udało się zainstalować skilli"

@@ -36,6 +36,12 @@ async function command(page: Page) {
   await expect(mode).toHaveAttribute('aria-checked', 'true')
 }
 
+/** The files an install wrote, folded under its answer: opened, then listed. */
+async function installedFiles(answer: Locator) {
+  await answer.getByText(/^Installed files · \d+$/).click()
+  return answer.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
+}
+
 test('the shell picked for the install lines is kept in the URL, remembered, and shared by the page', async ({
   page,
 }) => {
@@ -1219,13 +1225,12 @@ test.describe('the review skills on the Connect an agent page: the copy it track
         { path: rules, action: 'created' },
       ])
       const card = step2.getByRole('status', { name: 'Installed the board skill' })
-      const listed = card.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
+      const listed = await installedFiles(card)
       await expect(listed).toHaveCount(2)
       await expect(listed.nth(0)).toContainText(file)
       await expect(listed.nth(0)).toContainText('created')
       await expect(listed.nth(1)).toContainText(rules)
       await expect(listed.nth(1)).toContainText('created')
-      await expect(card.locator('time')).toHaveAttribute('datetime', made.at)
       expect(fs.readFileSync(file, 'utf8')).toBe(served)
       expect(fs.readFileSync(rules, 'utf8')).toBe(servedRules)
       // The copy line stays beside it, for another machine, and the button reads Update skill now.
@@ -1258,8 +1263,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     const made = (await (await answered).json()) as { at: string; files: { path: string; action: string }[] }
     expect(made.files.map((f) => f.path)).toEqual(paths.map((p) => path.join(claudeHome, ...p.split('/'))))
     const card = step3.getByRole('status', { name: 'Installed the review skills' })
-    await expect(card.getByRole('listitem')).toHaveCount(paths.length)
-    await expect(card.locator('time')).toHaveAttribute('datetime', made.at)
+    await expect(await installedFiles(card)).toHaveCount(paths.length)
     for (const p of paths)
       expect(fs.readFileSync(path.join(claudeHome, ...p.split('/')), 'utf8'), p).toBe(served[p])
     // The status read again after the install turns the button into Update skill.
@@ -1462,7 +1466,7 @@ test('Automatic installs the board skill, the session skill and the review skill
   await install.click()
   const result = page.getByRole('status', { name: 'Installed the skills' })
   await expect(result).toBeVisible()
-  const files = result.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
+  const files = await installedFiles(result)
   await expect(files.nth(0)).toContainText('/skills/board/SKILL.md')
   await expect(files.nth(1)).toContainText('/skills/session/SKILL.md')
   await expect(files.filter({ hasText: '/skills/feature-review/SKILL.md' })).toHaveCount(1)
@@ -1521,6 +1525,8 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     opencode: path.join(home, '.config', 'opencode', 'skills', 'board', 'SKILL.md'),
   } as const
 
+  // Once connected, the icon beside it says which file it is in.
+  const where = page.getByRole('button', { name: 'About 1. Connect the MCP server' })
   await page.goto('/agents?shell=bash')
   await expect(page.getByRole('heading', { name: 'Connect an agent' })).toBeVisible()
   for (const client of AGENT_CLIENTS) {
@@ -1528,9 +1534,7 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     await page.getByRole('tab', { name: label }).click()
     // Automatic: no line to copy for this CLI, and its state read on the page before anything is pressed.
     await expect(page.getByText(/^(claude mcp add|mkdir -p|\[mcp_servers\.board\])/)).toHaveCount(0)
-    await expect(
-      page.getByText('Not connected yet. Press Connect to set it up on this machine.'),
-    ).toBeVisible()
+    await expect(page.getByText('Not connected yet.')).toBeVisible()
 
     await page.getByRole('button', { name: 'Connect', exact: true }).click()
     const connected = page.getByRole('status', { name: 'Connected the MCP server' })
@@ -1538,7 +1542,7 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     await expect(connected).toContainText(`Start a new ${label} session to load it.`)
     if (client !== 'claude') {
       // The file the entry went into is named, and it holds the board's entry with a token of its own.
-      await expect(connected).toContainText(configs[client])
+      await expectTooltip(where, `Connected: the board's MCP server is in ${configs[client]}.`)
       const text = fs.readFileSync(configs[client], 'utf8')
       expect(text).toContain(boardUrl + '/api/mcp')
       expect(text).toMatch(/Bearer [A-Za-z0-9_-]{20,}/)
@@ -1550,7 +1554,7 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     await install.click()
     const result = page.getByRole('status', { name: 'Installed the skills' })
     await expect(result).toBeVisible()
-    const files = result.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
+    const files = await installedFiles(result)
     await expect(files.filter({ hasText: boardSkill[client] })).toHaveCount(1)
     await expect(
       files.filter({
@@ -1567,7 +1571,8 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     await page.reload()
     await page.getByRole('tab', { name: label }).click()
     await expect(page.getByRole('button', { name: 'Update skill' })).toBeVisible()
-    if (client !== 'claude') await expect(page.getByText(configs[client]).first()).toBeVisible()
+    if (client !== 'claude')
+      await expectTooltip(where, `Connected: the board's MCP server is in ${configs[client]}.`)
     if (client === 'opencode') {
       // Its multilevel delegation is off until the page turns it on: one press, no file to edit.
       await expect(

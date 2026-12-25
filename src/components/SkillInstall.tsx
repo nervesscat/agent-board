@@ -1,12 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Download, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Download, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Button } from '#/components/ui/button'
 import { ApiError, errorMessage, post } from '#/lib/api'
-import { stamp } from '#/lib/format'
 import type { AgentClient } from '#/lib/constants'
 import type { InstallResult } from '#/server/agents'
 
@@ -56,23 +55,20 @@ export function useSkillToken() {
   return { made, copyLine }
 }
 
-/** The text of each kind's result: its success and failure, the aria labels of both boxes. */
+/** The text of each kind's result: its success, its failure and the name of the failure's box. */
 const MESSAGES = {
   skill: {
-    installed: 'skills.installedBoard',
-    installedAria: 'skills.installedBoardAria',
+    installed: 'skills.installedBoardAria',
     failed: 'skills.failedBoard',
     failedAria: 'skills.failedBoardAria',
   },
   'review-skills': {
-    installed: 'skills.installedReview',
-    installedAria: 'skills.installedReviewAria',
+    installed: 'skills.installedReviewAria',
     failed: 'skills.failedReview',
     failedAria: 'skills.failedReviewAria',
   },
   all: {
-    installed: 'skills.installedAll',
-    installedAria: 'skills.installedAllAria',
+    installed: 'skills.installedAllAria',
     failed: 'skills.failedAll',
     failedAria: 'skills.failedAllAria',
   },
@@ -83,8 +79,8 @@ const MESSAGES = {
  * the board runs as, or the review bundle into CLAUDE_HOME, or `all` of them at once (the board skill, the
  * session skill and the review bundle, `client` needed). `installed` says whether a copy is there
  * already (the review skills' status), so the button reads Install skill or Update skill; a press of the
- * board skill's own flips it after the first success. Its card says where each file went, when, and what
- * changed, or why it could not and how to try again.
+ * board skill's own flips it after the first success. Its card says it is done, with where each file went and what
+ * changed folded under it, or why it could not and how to try again.
  */
 export function SkillInstallButton({
   kind,
@@ -161,7 +157,7 @@ export function SkillInstallButton({
           ref={answerBox}
           tabIndex={-1}
           role="status"
-          aria-label={t(keys.installedAria)}
+          aria-label={t(keys.installed)}
           className="flex items-start gap-2 rounded-md border border-emerald-300/60 bg-emerald-50 p-3 text-emerald-950 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-100"
         >
           <CheckCircle2
@@ -169,23 +165,25 @@ export function SkillInstallButton({
             aria-hidden
           />
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="text-sm font-medium">
-              <Trans
-                i18nKey={keys.installed}
-                values={{ at: stamp(result.at) }}
-                components={{ time: <time dateTime={result.at} /> }}
-              />
-            </p>
-            <ul
-              className="space-y-0.5 font-mono text-xs [overflow-wrap:anywhere]"
-              aria-label={t('skills.installedFiles')}
-            >
-              {result.files.map((f) => (
-                <li key={f.path}>
-                  {f.path} <span className="not-italic opacity-80">· {t(`skills.action.${f.action}`)}</span>
-                </li>
-              ))}
-            </ul>
+            <p className="text-sm font-medium">{t(keys.installed)}</p>
+            {result.files.length > 0 && (
+              <details className="group/files text-xs">
+                <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                  <ChevronRight className="size-3.5 group-open/files:rotate-90" aria-hidden />
+                  {t('skills.installedFiles')} · {result.files.length}
+                </summary>
+                <ul
+                  className="mt-1.5 space-y-0.5 font-mono [overflow-wrap:anywhere]"
+                  aria-label={t('skills.installedFiles')}
+                >
+                  {result.files.map((f) => (
+                    <li key={f.path}>
+                      {f.path} <span className="opacity-80">· {t(`skills.action.${f.action}`)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </div>
         </div>
       )}
