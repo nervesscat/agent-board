@@ -981,6 +981,8 @@
   },
   "reportSwitch": {
     "label": "报告",
+    "on": "开启",
+    "off": "关闭",
     "failedOn": "无法开启报告。",
     "failedOff": "无法关闭报告。",
     "retry": "重试",

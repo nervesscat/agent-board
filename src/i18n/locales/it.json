@@ -1006,6 +1006,8 @@
   },
   "reportSwitch": {
     "label": "Report",
+    "on": "Sì",
+    "off": "No",
     "failedOn": "Impossibile attivare il report.",
     "failedOff": "Impossibile disattivare il report.",
     "retry": "Riprova",

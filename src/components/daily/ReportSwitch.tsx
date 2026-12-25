@@ -191,8 +191,8 @@ export function ReportSwitch({
 
   return (
     <>
-      {/* The label makes the tap target 44 px tall around the switch. */}
-      <label className="inline-flex min-h-11 cursor-pointer items-center has-data-disabled:cursor-progress">
+      {/* The whole row is the tap target (44 px tall); the state word says what the switch shows. */}
+      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs has-data-disabled:cursor-progress">
         <Switch
           ref={ref}
           aria-label={t('reportSwitch.label')}
@@ -200,6 +200,9 @@ export function ReportSwitch({
           disabled={changing || saving}
           onCheckedChange={(on) => set(on)}
         />
+        <span className={checked ? 'font-medium' : 'text-muted-foreground'}>
+          {checked ? t('reportSwitch.on') : t('reportSwitch.off')}
+        </span>
       </label>
       {failed && (
         <p role="alert" className="flex basis-full flex-wrap items-center gap-x-2 text-xs text-destructive">

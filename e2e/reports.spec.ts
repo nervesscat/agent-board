@@ -219,7 +219,9 @@ test.describe('the Report switch', () => {
     const toggle = card.getByRole('switch', { name: 'Report' })
     const settings = page.getByRole('region', { name: 'Report settings' })
     await expect(toggle).not.toBeChecked()
-    // Off, it has no time to say: the switch above says that it is off.
+    // The switch says its state in a word.
+    await expect(card.getByText('Off', { exact: true })).toBeVisible()
+    // Off, the settings have no time to say: the switch above says that it is off.
     await expect(settings.getByRole('button', { name: /^Report settings/ })).toHaveText('Report settings')
     await settings.getByRole('button', { name: /^Report settings/ }).click()
     const section = settings.getByRole('group', { name: 'Schedule' })
@@ -244,6 +246,7 @@ test.describe('the Report switch', () => {
     await section.getByRole('button', { name: 'Turn on' }).focus()
     await page.keyboard.press('Enter')
     await expect(toggle).toBeChecked()
+    await expect(card.getByText('On', { exact: true })).toBeVisible()
     await expect(notice).toHaveCount(0)
     await expect(settings).toContainText('weekly on Wednesdays by 11:59 PM, text')
     expect(await settingsOf(human, project.id)).toMatchObject({

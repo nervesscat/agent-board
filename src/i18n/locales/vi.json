@@ -981,6 +981,8 @@
   },
   "reportSwitch": {
     "label": "Báo cáo",
+    "on": "Bật",
+    "off": "Tắt",
     "failedOn": "Không bật được báo cáo.",
     "failedOff": "Không tắt được báo cáo.",
     "retry": "Thử lại",

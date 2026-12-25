@@ -1006,6 +1006,8 @@
   },
   "reportSwitch": {
     "label": "Rapor",
+    "on": "Açık",
+    "off": "Kapalı",
     "failedOn": "Rapor açılamadı.",
     "failedOff": "Rapor kapatılamadı.",
     "retry": "Yeniden dene",

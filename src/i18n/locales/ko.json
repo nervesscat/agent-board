@@ -981,6 +981,8 @@
   },
   "reportSwitch": {
     "label": "보고서",
+    "on": "켬",
+    "off": "끔",
     "failedOn": "보고서를 켜지 못했어요.",
     "failedOff": "보고서를 끄지 못했어요.",
     "retry": "다시 시도",

@@ -981,6 +981,8 @@
   },
   "reportSwitch": {
     "label": "Laporan",
+    "on": "Nyala",
+    "off": "Mati",
     "failedOn": "Laporan tidak dapat dinyalakan.",
     "failedOff": "Laporan tidak dapat dimatikan.",
     "retry": "Coba lagi",

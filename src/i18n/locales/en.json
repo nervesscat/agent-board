@@ -1006,6 +1006,8 @@
   },
   "reportSwitch": {
     "label": "Report",
+    "on": "On",
+    "off": "Off",
     "failedOn": "Could not turn the report on.",
     "failedOff": "Could not turn the report off.",
     "retry": "Retry",

@@ -1006,6 +1006,8 @@
   },
   "reportSwitch": {
     "label": "Bericht",
+    "on": "An",
+    "off": "Aus",
     "failedOn": "Der Bericht konnte nicht eingeschaltet werden.",
     "failedOff": "Der Bericht konnte nicht ausgeschaltet werden.",
     "retry": "Erneut versuchen",
