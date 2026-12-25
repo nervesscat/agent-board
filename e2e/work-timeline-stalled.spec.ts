@@ -188,7 +188,7 @@ test('a stalled row with no agent heard from names the assignee as plain text, w
         has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Assigned, silent`) }),
       })
     await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-    await expect(row).toContainText(new RegExp(`\\d+m: .*last heard: ${name}$`))
+    await expect(row).toContainText(new RegExp(`\\d+m: .*${name} · not heard from yet$`))
     await expect(row.getByTestId('last-assignee')).toHaveText(name)
     await expect(row.locator('[data-role]')).toHaveCount(0)
     await expect(row.getByTestId('event-by')).toHaveCount(0)

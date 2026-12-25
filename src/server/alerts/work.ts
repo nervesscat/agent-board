@@ -180,7 +180,13 @@ const ticketStalled: AlertType = {
         severity: 'warning',
         title: `${label(s.ticketId, s.title)} is stalled`,
         body: `Nothing has been heard on it for ${span(now - Date.parse(s.lastSignalAt))}, past the project's stall time.`,
-        details: [`Last heard from ${escapeMarkdown(s.lastAgent || 'nobody')}`],
+        details: [
+          s.lastFrom !== 'assignee'
+            ? `Last heard from ${escapeMarkdown(s.lastAgent)}`
+            : s.lastAgent
+              ? `Assigned to ${escapeMarkdown(s.lastAgent)}, not heard from yet`
+              : 'Assigned to nobody',
+        ],
         buttons: [openTicket(projectId, s.ticketId)],
       }),
     )

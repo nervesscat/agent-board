@@ -814,14 +814,18 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     )}
                     {s.lastAgent && (
                       <span className="min-w-0 wrap-anywhere">
-                        {tr('overview.needsYou.last')}{' '}
                         {s.lastFrom === 'assignee' ? (
-                          // No event named anyone: the assignee, which nobody signed in recorded, so no badge.
-                          <span data-testid="last-assignee" className="font-medium">
-                            {s.lastAgent}
-                          </span>
+                          // Nobody was heard from: the assignee, which nobody signed in recorded, so no badge.
+                          <>
+                            <span data-testid="last-assignee" className="font-medium">
+                              {s.lastAgent}
+                            </span>
+                            {` · ${tr('agentsAtWork.notHeard')}`}
+                          </>
                         ) : (
-                          <ClaimedActor name={s.lastAgent} by={s.lastBy} />
+                          <>
+                            {tr('overview.needsYou.last')} <ClaimedActor name={s.lastAgent} by={s.lastBy} />
+                          </>
                         )}
                       </span>
                     )}

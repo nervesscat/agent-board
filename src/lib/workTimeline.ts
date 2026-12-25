@@ -115,17 +115,17 @@ export type Activity = {
 }
 /**
  * Since when an active ticket has been silent, for how many whole minutes, and who was heard from last:
- * `lastAgent` is the name the latest event claims (free text, or the assignee when no agent recorded
- * one), `lastBy` who recorded that event as it signed in ('' for an older event or the assignee), and
- * `lastFrom` where the name came from: 'event' when an event claims it, 'assignee' when none did and it
- * is the ticket's assignee (then nobody signed in recorded it).
+ * `lastAgent` is the name the latest event claims (free text), the author of a post that came after it, or
+ * the assignee when no agent was heard from; `lastBy` who recorded it as it signed in ('' for an older event
+ * or the assignee), and `lastFrom` where the name came from: 'event' when an event claims it, 'post' when it
+ * wrote one, 'assignee' when neither did (then nobody signed in recorded it).
  */
 export type Stalled = {
   since: string
   minutes: number
   lastAgent: string
   lastBy: string
-  lastFrom: 'event' | 'assignee'
+  lastFrom: 'event' | 'post' | 'assignee'
 }
 
 /**
@@ -518,9 +518,13 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // Who was last heard from: any event but the board's own. A worker's event under the name 'board'
   // counts (it is a claim, shown with who recorded it), as it counts for the lease clock below.
   const lastEvent = [...sorted].reverse().find((e) => e.agent && !isBoardRecord(e.agent, e.by))
-  const lastAgent = lastEvent?.agent ?? o.ticket.assignee
-  const lastBy = lastEvent?.by ?? ''
-  const lastFrom: Stalled['lastFrom'] = lastEvent ? 'event' : 'assignee'
+  // A post after it is a later word, by whoever signed in and wrote it.
+  const latestPost = agentPosts.filter((p) => p.at === lastPostAt).at(-1)
+  const lastPost =
+    latestPost && !(lastEvent && Date.parse(lastEvent.at) >= Date.parse(latestPost.at)) ? latestPost : null
+  const lastAgent = lastPost?.agent ?? lastEvent?.agent ?? o.ticket.assignee
+  const lastBy = lastPost?.agent ?? lastEvent?.by ?? ''
+  const lastFrom: Stalled['lastFrom'] = lastPost ? 'post' : lastEvent ? 'event' : 'assignee'
   const lastHeard: LastHeard | null = lastEvent
     ? {
         at: lastEvent.at,
@@ -534,11 +538,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
     : null
 
   const lastWordAt = lastEvent || lastPostAt ? latest(lastEvent?.at, lastPostAt) : null
-  const lastPost = agentPosts.filter((p) => p.at === lastPostAt).at(-1)
-  const lastWordBy =
-    lastPost && (!lastEvent || Date.parse(lastPost.at) > Date.parse(lastEvent.at))
-      ? lastPost.agent
-      : (lastEvent?.agent ?? '')
+  const lastWordBy = lastPost?.agent ?? lastEvent?.agent ?? ''
   const silence = (signal: string | null) =>
     signal ? Math.max(0, Math.floor((now - Date.parse(signal)) / 60_000)) : 0
 
