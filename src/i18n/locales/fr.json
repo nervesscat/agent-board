@@ -475,7 +475,7 @@
       "useDefaults": "Utiliser les valeurs par défaut"
     },
     "stall": {
-      "title": "Tickets bloqués",
+      "title": "Tickets au point mort",
       "description": "Un ticket est considéré comme bloqué quand aucun agent n’en a rien dit pendant ce temps. Un agent qui s’arrête au milieu d’une étape passe en Contact perdu après dix minutes, quelle que soit cette valeur.",
       "label": "Au point mort après (minutes)",
       "invalid": "Un nombre entier de {{min}} à {{max}}."
@@ -2046,7 +2046,7 @@
         "keywords": "tags, étiquettes, labels"
       },
       "stalledTickets": {
-        "title": "Tickets bloqués",
+        "title": "Tickets au point mort",
         "subtitle": "Quand un ticket est considéré comme au point mort",
         "keywords": "point mort, minutes, inactif, stall, idle"
       },
@@ -2510,8 +2510,8 @@
       "search": "Rechercher des tickets",
       "clearSearch": "Effacer la recherche",
       "stage": "Étape",
-      "tag": "Étiquette",
-      "assignee": "Responsable",
+      "tag": "Tag",
+      "assignee": "Assigné à",
       "complexity": "Complexité",
       "repo": "Dépôt",
       "updated": "Mis à jour",
@@ -2522,8 +2522,8 @@
       "customRange": "Période personnalisée",
       "from": "Du",
       "to": "Au",
-      "searchTags": "Rechercher des étiquettes",
-      "searchPeople": "Rechercher des responsables",
+      "searchTags": "Rechercher des tags",
+      "searchPeople": "Rechercher des assignés",
       "searchRepos": "Rechercher des dépôts",
       "noOptions": "Aucun résultat",
       "noMatch": "Aucun ticket ne correspond à ces filtres.",
@@ -3008,12 +3008,12 @@
     "deleted": "Workflow supprimé (suit celui du projet)"
   },
   "workflowTags": {
-    "title": "Étiquettes qui choisissent un workflow",
-    "empty": "Aucune pour l’instant. Demandez à un agent d’associer une étiquette à un workflow.",
-    "tag": "Étiquette",
+    "title": "Tags qui choisissent un workflow",
+    "empty": "Aucun pour l’instant. Demandez à un agent d’associer un tag à un workflow.",
+    "tag": "Tag",
     "workflow": "Workflow",
     "notOne": "Ne fait pas partie des workflows du projet",
-    "about": "Un ticket portant l’une de ces étiquettes suit ce workflow, sauf s’il en nomme un autre."
+    "about": "Un ticket portant l’un de ces tags suit ce workflow, sauf s’il en nomme un autre."
   },
   "workflowView": {
     "noRounds": "aucun tour de revue",

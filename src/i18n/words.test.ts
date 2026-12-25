@@ -4,26 +4,26 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Other words a language has for a ticket, an agent, a project, the board, a skill, a token, an orchestrator or a
- * worker, which its glossary (docs/translations) does not use. One thing called two names in one interface reads as two things, and a text
+ * Other words a language has for a ticket, an agent, a project, the board, a skill, a token, an orchestrator, a
+ * worker, a tag, a repository or a review, which its glossary (docs/translations) does not use. One thing called two names in one interface reads as two things, and a text
  * that points to "Agent tokens" in Settings has to name it as Settings does.
  */
 const NOT_OURS: Record<string, RegExp> = {
   bn: /টিকিট|টিকেট|প্রকল্প|স্কিল|টোকেন/,
   es: /\bboard\b/i,
-  fr: /\bboard\b|\bjetons?\b/i,
+  fr: /\bboard\b|\bjetons?\b|étiquette/i,
   hi: /टिकट|परियोजना|स्किल|टोकन/,
   id: /\bworkers?\b/i,
   it: /\bboard\b/i,
   mr: /तिकीट|तिकिट|प्रकल्प|स्किल|टोकन/,
   pl: /umiejętnoś/i,
-  pt: /\bboard\b|\bworkers?\b/i,
+  pt: /\bboard\b|\bworkers?\b|\betiqueta/i,
   ru: /навык/i,
   ta: /முகவர்|டிக்கெட்|போர்ட[ுி]|ஸ்கில்|திறன்க|டோக்க|ஒருங்கிணைப்பாள/,
   te: /టికెట్|టిక్కెట్|బోర్డు|స్కిల్|టోకెన్/,
-  tr: /bilet|beceri|belirte[cç]|\btahtanın\b|orkestrat|işçi/i,
+  tr: /bilet|beceri|belirte[cç]|\btahtanın\b|orkestrat|işçi|\bdepo(lar|da|su|)\b/i,
   vi: /tác (nhân|tử)|kỹ năng|phiếu|(của|trên|nơi|do|mà) bảng/i,
-  zh: /工单|代理|技能|工作者|指令/,
+  zh: /工单|代理|技能|工作者|指令|审核|审查/,
 }
 
 const texts = (node: unknown, key = ''): [string, string][] =>
@@ -39,11 +39,44 @@ describe('the words of each language', () => {
     it(`call each thing by one name in ${language}`, () => {
       const file = fileURLToPath(new URL(`./locales/${language}.json`, import.meta.url))
       const found = texts(JSON.parse(fs.readFileSync(file, 'utf8')))
-        // What the search window also finds a page by may be any word for it, and the Chalk look is a real blackboard.
-        .filter(([key]) => !key.endsWith('.keywords') && key !== 'lookText.chalk')
+        // What the search window also finds a page by may be any word for it, and a look is described by real
+        // things: a blackboard, the labels of a drawing.
+        .filter(([key]) => !key.endsWith('.keywords') && !key.startsWith('lookText.'))
         .filter(([, text]) => other.test(said(text)))
       expect(found).toEqual([])
     })
+})
+
+describe('a field of a ticket', () => {
+  const read = (language: string) =>
+    new Map(
+      texts(
+        JSON.parse(
+          fs.readFileSync(fileURLToPath(new URL(`./locales/${language}.json`, import.meta.url)), 'utf8'),
+        ),
+      ),
+    )
+  const english = read('en')
+  const languages = fs
+    .readdirSync(fileURLToPath(new URL('./locales', import.meta.url)))
+    .map((file) => file.replace('.json', ''))
+
+  // The Roadmap's filters once called a stage by the word for a phase, in four languages.
+  it.each(['Stage', 'Assignee', 'Complexity', 'Repository', 'Tag'])(
+    'has one name on every page: %s',
+    (label) => {
+      const keys = [...english].filter(([, text]) => text === label).map(([key]) => key)
+      expect(keys.length).toBeGreaterThan(1)
+      for (const language of languages) {
+        const words = read(language)
+        const named = keys.map((key) => [key, words.get(key)!.toLowerCase()] as const)
+        expect(
+          named.filter(([, word]) => word !== named[0]![1]),
+          `${language}: ${named[0]!.join(' ')}`,
+        ).toEqual([])
+      }
+    },
+  )
 })
 
 describe('texts still in English', () => {
