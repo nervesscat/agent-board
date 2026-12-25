@@ -428,7 +428,7 @@ function TicketPage() {
     ),
     'ticket.lanes': (
       <div id="lanes" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <Lanes t={t} git={gitSide} filter={filter} onFilter={setFilter} />
+        <Lanes t={t} filter={filter} onFilter={setFilter} />
       </div>
     ),
     'ticket.activity': (
@@ -2226,15 +2226,16 @@ function StepNav({
   )
 }
 
+/**
+ * The ticket's lanes: each with its stage, its title and tags, who has it, the last thing said on it, how far it is
+ * and when it changed. Its branch is on its own page.
+ */
 function Lanes({
   t,
-  git,
   filter: wanted,
   onFilter,
 }: {
   t: TicketFull
-  /** Whether the project has code: a lane of one without has no branch. */
-  git: boolean
   filter: LaneFilter
   onFilter: (f: LaneFilter) => void
 }) {
@@ -2277,30 +2278,37 @@ function Lanes({
   const stagger = useStagger(laneList, lanes.length > 0)
   useFlip(laneList, lanes.map((l) => l.id).join(','))
   return (
-    <section className="rounded-lg border p-4">
-      <div className="mb-3 flex items-center gap-3">
+    <section className="space-y-3 rounded-lg border p-4">
+      <div className="flex items-center gap-2">
         <h2 className="inline-flex items-center gap-1.5 text-sm font-medium">
           <Layers className="size-4 text-muted-foreground" /> {tr('layoutEditor.element.ticket.lanes')}
         </h2>
+        <InfoTip
+          label={tr('infoTip.about', { name: tr('layoutEditor.element.ticket.lanes') })}
+          text={tr('ticketPage.lanesAbout')}
+          className="-ml-1.5"
+        />
         {t.lanes.length > 0 && (
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {tr('ticketPage.lanesProgress', { done, total: t.lanes.length - cancelled })}
-            {cancelled > 0 && ` · ${tr('ticketPage.lanesCancelled', { count: cancelled })}`}
-            {t.rollup.total > t.progress.total &&
-              ` · ${tr('ticketPage.allTasks', { done: t.rollup.done, total: t.rollup.total })}`}
-          </span>
+          <Tip
+            content={
+              t.rollup.total > t.progress.total &&
+              tr('ticketPage.allTasks', { done: t.rollup.done, total: t.rollup.total })
+            }
+          >
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {tr('ticketPage.lanesProgress', { done, total: t.lanes.length - cancelled })}
+              {cancelled > 0 && ` · ${tr('ticketPage.lanesCancelled', { count: cancelled })}`}
+            </span>
+          </Tip>
         )}
         <div className="ml-auto">
           <NewTicket projectId={String(t.projectId)} parent={t} />
         </div>
       </div>
-      {t.lanes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {tr(git ? 'ticketPage.noLanes' : 'ticketPage.noLanesNoCode')}
-        </p>
-      ) : (
+      {/* With none, the heading and its button say all there is to say. */}
+      {t.lanes.length > 0 && (
         <>
-          <div className="mb-3 space-y-1.5">
+          <div className="space-y-1.5">
             <FilterRow
               label={tr('ticketPage.filterStage')}
               chips={stageChips}
@@ -2373,21 +2381,14 @@ function Lanes({
                       )}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      {l.assignee && <Actor name={l.assignee} truncate short />}
-                      {l.branch && (
-                        <span className="inline-flex min-w-0 items-center gap-1 font-mono">
-                          <GitBranch className="size-3 shrink-0" />{' '}
-                          <span className="truncate">{l.branch}</span>
-                        </span>
-                      )}
+                      {l.assignee && <Actor name={l.assignee} truncate short bare />}
                       {l.lanes.total > 0 && (
                         <span className="inline-flex items-center gap-1">
                           <Layers className="size-3" /> {tr('ticketBoard.lanes', { count: l.lanes.total })}
                         </span>
                       )}
                       {l.lastUpdate && (
-                        <span className="min-w-0 break-words">
-                          {l.lastUpdate.author}:{' '}
+                        <span className="line-clamp-1 min-w-0 wrap-anywhere">
                           <Markdown inline links="text">
                             {l.lastUpdate.text}
                           </Markdown>
