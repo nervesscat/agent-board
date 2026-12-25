@@ -209,13 +209,16 @@ function TicketPage() {
     refetchInterval: 10_000,
   })
   // A link under another project (its repo moved, its tickets with it): the page goes on to the ticket's own project,
-  // so its stages, layout and menu are that project's, as they are for a ticket opened from its own list.
+  // so its stages, layout and menu are that project's, as they are for a ticket opened from its own list. While a
+  // ticket loads, t may still be the one before (keepPreviousData): only the ticket in the address counts, and the
+  // address keeps its search and its #anchor.
   useEffect(() => {
-    if (t && String(t.projectId) !== id)
+    if (t && t.id === Number(ticketId) && String(t.projectId) !== id)
       navigate({
         to: '/projects/$id/features/$ticketId',
         params: { id: String(t.projectId), ticketId },
         search: true,
+        hash: true,
         replace: true,
       })
   }, [t, id, ticketId, navigate])
@@ -305,7 +308,9 @@ function TicketPage() {
   const anchor = useAnchor()
   const linkedTo = useLocation({ select: (l) => l.pathname.split('/').at(-1) })
   const drawn = t !== undefined && String(t.id) === ticketId && ticketId === linkedTo
-  useReveal(anchor, { page: ticketId, ready: drawn && layout !== undefined })
+  // The page is the ticket in its project: a redirect to the ticket's own project is another page, and the anchor
+  // is brought into view again on it (the layout of the first one is drawn over the reveal).
+  useReveal(anchor, { page: `${id}/${ticketId}`, ready: drawn && layout !== undefined })
   // Before a move, the window still shows the ticket being left: its scroll is kept for it.
   const router = useRouter()
   useEffect(
