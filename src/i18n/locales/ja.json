@@ -1304,7 +1304,6 @@
     "cannotDraw": "このブラウザーでは画像を描画できません",
     "couldNotSave": "画像を保存できませんでした",
     "title": "画像に注釈を付ける",
-    "description": "{{name}}: 画像に描き込み、各マークの意味を書きます。画像はここでの見た目のまま添付され、メモも一緒に付きます。",
     "toolbar": "描画ツール",
     "tool": {
       "select": {
@@ -1703,7 +1702,6 @@
     "manageAll": "すべて管理({{count}})",
     "add": "ノートを追加",
     "dialogTitle": "ノート({{count}})",
-    "dialogDescription": "1件につき短い事実を1つ、ピン留めしたものが先頭に並びます。",
     "empty": "ノートは、エージェントがここで作業を始める前に必ず読む短い事実です。日付、パス、ルール、リマインダーなどを書きます。",
     "exampleLabel": "リリースコマンド",
     "exampleLabel2": "プレビューのポート",
@@ -2118,7 +2116,7 @@
     "archiveTip_other": "{{stage}} の{{count}}件のチケットをアーカイブ",
     "archiveAll": "すべてアーカイブ",
     "archiveTitle_other": "{{count}}件のチケットをアーカイブしますか?",
-    "archiveDescription": "{{stage}} のチケットは、レーンも含めてすべてボードから外れます。アーカイブ済みに残り、そこから個別に復元でき、ページも開けます。",
+    "archiveDescription": "{{stage}}のすべてのチケットを、レーンごとアーカイブします。それぞれ「アーカイブ済み」から復元できます。",
     "cancel": "キャンセル",
     "archive": "アーカイブ",
     "decisions_other": "要判断 {{count}}件",
@@ -3150,7 +3148,6 @@
   },
   "sendBackDialog": {
     "title": "このチケットを差し戻す理由は？",
-    "text": "理由は移動とともに記録され、チケットの履歴に残ります。",
     "defect": "不具合",
     "misread": "読み違い",
     "newAsk": "新しい依頼",

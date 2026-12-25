@@ -1343,7 +1343,6 @@
     "cannotDraw": "este navegador no puede dibujar la imagen",
     "couldNotSave": "no se pudo guardar la imagen",
     "title": "Anotar imagen",
-    "description": "{{name}}: dibuja sobre ella y escribe qué significa cada marca. La imagen se adjunta tal como se ve aquí, y las notas van con ella.",
     "toolbar": "Herramientas de dibujo",
     "tool": {
       "select": {
@@ -1750,7 +1749,6 @@
     "manageAll": "Gestionar todas ({{count}})",
     "add": "Añadir nota",
     "dialogTitle": "Notas ({{count}})",
-    "dialogDescription": "Un hecho breve cada una, las fijadas primero.",
     "empty": "Una nota es un dato breve que cada agente lee antes de trabajar aquí: una fecha, una ruta, una regla, un recordatorio.",
     "exampleLabel": "Comando de release",
     "exampleLabel2": "Puertos de los previews",
@@ -2174,7 +2172,7 @@
     "archiveAll": "Archivar todos",
     "archiveTitle_one": "¿Archivar {{count}} ticket?",
     "archiveTitle_other": "¿Archivar {{count}} tickets?",
-    "archiveDescription": "Todos los tickets de {{stage}} salen del tablero, con sus lanes. Quedan en Archivados, donde cada uno se puede restaurar, y sus páginas siguen abriéndose.",
+    "archiveDescription": "Todos los tickets de {{stage}}, con sus lanes. Cada uno se puede restaurar en Archivados.",
     "cancel": "Cancelar",
     "archive": "Archivar",
     "decisions_one": "decisión pendiente",
@@ -3229,7 +3227,6 @@
   },
   "sendBackDialog": {
     "title": "¿Por qué devolver este ticket?",
-    "text": "El motivo acompaña al movimiento y queda en el historial del ticket.",
     "defect": "Defecto",
     "misread": "Malinterpretado",
     "newAsk": "Nueva petición",

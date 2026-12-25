@@ -1304,7 +1304,6 @@
     "cannotDraw": "此浏览器无法绘制图片",
     "couldNotSave": "无法保存图片",
     "title": "标注图片",
-    "description": "{{name}}：在上面绘制并写下每个标记的含义。图片会以此处所见的样子附上，批注随之附上。",
     "toolbar": "绘图工具",
     "tool": {
       "select": {
@@ -1703,7 +1702,6 @@
     "manageAll": "管理全部（{{count}}）",
     "add": "添加笔记",
     "dialogTitle": "笔记（{{count}}）",
-    "dialogDescription": "每条一个简短事实，置顶的在前。",
     "empty": "笔记是每个智能体在这里工作前都会读的一个简短事实：一个日期、一个路径、一条规则、一个提醒。",
     "exampleLabel": "发布命令",
     "exampleLabel2": "Preview 端口",
@@ -2118,7 +2116,7 @@
     "archiveTip_other": "归档 {{stage}} 中的{{count}}个 ticket",
     "archiveAll": "全部归档",
     "archiveTitle_other": "归档{{count}}个 ticket？",
-    "archiveDescription": "{{stage}} 中的每个 ticket 连同其 lane 都会从看板移除。它们保留在“已归档”下，可逐个恢复，页面仍可打开。",
+    "archiveDescription": "{{stage}} 中的所有 ticket 及其 lane。每个都可从“已归档”中恢复。",
     "cancel": "取消",
     "archive": "归档",
     "decisions_other": "需要{{count}}项决定",
@@ -3150,7 +3148,6 @@
   },
   "sendBackDialog": {
     "title": "为什么把这个 ticket 退回？",
-    "text": "原因随这次移动一起记录，并保留在 ticket 的历史中。",
     "defect": "缺陷",
     "misread": "误读",
     "newAsk": "新需求",

@@ -1343,7 +1343,6 @@
     "cannotDraw": "this browser cannot draw the picture",
     "couldNotSave": "the picture could not be saved",
     "title": "Annotate image",
-    "description": "{{name}}: draw on it and write what each mark means. The picture is attached as it looks here, and the notes go with it.",
     "toolbar": "Drawing tools",
     "tool": {
       "select": {
@@ -1750,7 +1749,6 @@
     "manageAll": "Manage all ({{count}})",
     "add": "Add note",
     "dialogTitle": "Notes ({{count}})",
-    "dialogDescription": "One short fact each, pinned first.",
     "empty": "A note is one short fact that every agent reads before working here: a date, a path, a rule, a reminder.",
     "exampleLabel": "Release command",
     "exampleLabel2": "Preview ports",
@@ -2174,7 +2172,7 @@
     "archiveAll": "Archive all",
     "archiveTitle_one": "Archive {{count}} ticket?",
     "archiveTitle_other": "Archive {{count}} tickets?",
-    "archiveDescription": "Every ticket in {{stage}} comes off the board, with its lanes. They stay under Archived, where each can be restored, and their pages still open.",
+    "archiveDescription": "Every ticket in {{stage}}, with its lanes. Each can be restored under Archived.",
     "cancel": "Cancel",
     "archive": "Archive",
     "decisions_one": "decision needed",
@@ -3229,7 +3227,6 @@
   },
   "sendBackDialog": {
     "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
     "defect": "Defect",
     "misread": "Misread",
     "newAsk": "New ask",

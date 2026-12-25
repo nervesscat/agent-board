@@ -2,14 +2,7 @@ import { Bug, Eye, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { SEND_BACK_REASONS, type SendBackReason } from '#/lib/constants'
 
 const ICON: Record<SendBackReason, typeof Bug> = { defect: Bug, misread: Eye, 'new-ask': Plus }
@@ -47,7 +40,6 @@ export function SendBackDialog({
       <DialogContent data-testid="send-back-dialog">
         <DialogHeader>
           <DialogTitle>{t('sendBackDialog.title')}</DialogTitle>
-          <DialogDescription>{t('sendBackDialog.text')}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
           {SEND_BACK_REASONS.map((reason) => {

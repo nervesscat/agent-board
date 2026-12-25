@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { BranchSelect } from '#/components/BranchSelect'
 import { BrowseButton } from '#/components/FolderPicker'
 import {
@@ -17,14 +18,7 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
@@ -114,7 +108,6 @@ export function RepoDialog({
             <DialogTitle>
               {repo ? t('repoDialog.editTitle', { name: repo.name }) : t('repoDialog.newTitle')}
             </DialogTitle>
-            <DialogDescription>{t('repoDialog.description')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="project">{t('repoDialog.project')}</Label>
@@ -146,7 +139,13 @@ export function RepoDialog({
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="path">{t('repoDialog.path')}</Label>
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor="path">{t('repoDialog.path')}</Label>
+              <InfoTip
+                label={t('infoTip.about', { name: t('repoDialog.path') })}
+                text={t('repoDialog.description')}
+              />
+            </div>
             <div className="flex gap-2">
               <Input
                 id="path"

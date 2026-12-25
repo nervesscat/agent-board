@@ -41,11 +41,14 @@ test('the human adds, edits and deletes a note on the Overview, and the empty st
   await expect(card).toContainText('pnpm release 0.2.5')
   await expect(card).toContainText('47101 and up, one per run')
 
-  // Add: label and body are plain text, with the limits in view.
+  // Add: label and body are plain text; a limit shows once little of it is left.
   await card.getByRole('button', { name: 'Add note' }).click()
   await expect(card.getByLabel('Note label')).toBeVisible()
-  await expect(card).toContainText('/60')
-  await expect(card).toContainText('/500')
+  await expect(card).not.toContainText('/60')
+  await card.getByLabel('Note label').fill('x'.repeat(50))
+  await expect(card).toContainText('50/60')
+  await card.getByLabel('Note body').fill('x'.repeat(450))
+  await expect(card).toContainText('450/500')
   await card.getByLabel('Note label').fill('Release command')
   await card.getByLabel('Note body').fill('pnpm release 0.2.5')
   await card.getByRole('button', { name: 'Save note' }).click()

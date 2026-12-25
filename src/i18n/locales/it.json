@@ -1343,7 +1343,6 @@
     "cannotDraw": "questo browser non può disegnare l'immagine",
     "couldNotSave": "impossibile salvare l'immagine",
     "title": "Annota immagine",
-    "description": "{{name}}: disegnaci sopra e scrivi cosa significa ogni segno. L'immagine viene allegata com'è qui, e le note la accompagnano.",
     "toolbar": "Strumenti di disegno",
     "tool": {
       "select": {
@@ -1750,7 +1749,6 @@
     "manageAll": "Gestisci tutte ({{count}})",
     "add": "Aggiungi nota",
     "dialogTitle": "Note ({{count}})",
-    "dialogDescription": "Un breve fatto ciascuna, quelle fissate per prime.",
     "empty": "Una nota è un breve fatto che ogni agente legge prima di lavorare qui: una data, un percorso, una regola, un promemoria.",
     "exampleLabel": "Comando di rilascio",
     "exampleLabel2": "Porte delle preview",
@@ -2174,7 +2172,7 @@
     "archiveAll": "Archivia tutti",
     "archiveTitle_one": "Archiviare {{count}} ticket?",
     "archiveTitle_other": "Archiviare {{count}} ticket?",
-    "archiveDescription": "Ogni ticket in {{stage}} esce dalla bacheca, con le sue lane. Restano in Archiviati, dove ognuno si può ripristinare, e le loro pagine si aprono ancora.",
+    "archiveDescription": "Ogni ticket in {{stage}}, con le sue lane. Ognuno può essere ripristinato da Archiviati.",
     "cancel": "Annulla",
     "archive": "Archivia",
     "decisions_one": "decisione richiesta",
@@ -3229,7 +3227,6 @@
   },
   "sendBackDialog": {
     "title": "Perché rimandare indietro questo ticket?",
-    "text": "Il motivo accompagna lo spostamento e resta nella cronologia del ticket.",
     "defect": "Difetto",
     "misread": "Frainteso",
     "newAsk": "Nuova richiesta",

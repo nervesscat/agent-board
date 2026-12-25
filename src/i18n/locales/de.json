@@ -1343,7 +1343,6 @@
     "cannotDraw": "dieser Browser kann das Bild nicht zeichnen",
     "couldNotSave": "das Bild konnte nicht gespeichert werden",
     "title": "Bild annotieren",
-    "description": "{{name}}: Zeichne darauf und schreibe, was jede Markierung bedeutet. Das Bild wird so angehängt, wie es hier aussieht, und die Notizen gehen mit.",
     "toolbar": "Zeichenwerkzeuge",
     "tool": {
       "select": {
@@ -1750,7 +1749,6 @@
     "manageAll": "Alle verwalten ({{count}})",
     "add": "Notiz hinzufügen",
     "dialogTitle": "Notizen ({{count}})",
-    "dialogDescription": "Je ein kurzer Fakt, Angepinntes zuerst.",
     "empty": "Eine Notiz ist ein kurzer Fakt, den jeder Agent liest, bevor er hier arbeitet: ein Datum, ein Pfad, eine Regel, eine Erinnerung.",
     "exampleLabel": "Release-Befehl",
     "exampleLabel2": "Preview-Ports",
@@ -2174,7 +2172,7 @@
     "archiveAll": "Alle archivieren",
     "archiveTitle_one": "{{count}} Ticket archivieren?",
     "archiveTitle_other": "{{count}} Tickets archivieren?",
-    "archiveDescription": "Jedes Ticket in {{stage}} verschwindet mit seinen Lanes vom Board. Sie bleiben unter „Archiviert“, wo sich jedes wiederherstellen lässt, und ihre Seiten öffnen sich weiterhin.",
+    "archiveDescription": "Jedes Ticket in {{stage}}, mit seinen Lanes. Jedes lässt sich unter Archiviert wiederherstellen.",
     "cancel": "Abbrechen",
     "archive": "Archivieren",
     "decisions_one": "Entscheidung nötig",
@@ -3229,7 +3227,6 @@
   },
   "sendBackDialog": {
     "title": "Warum dieses Ticket zurückschicken?",
-    "text": "Der Grund wird mit dem Wechsel gespeichert und bleibt in der Ticket-Historie.",
     "defect": "Fehler",
     "misread": "Missverstanden",
     "newAsk": "Neuer Wunsch",

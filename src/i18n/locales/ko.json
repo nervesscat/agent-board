@@ -1304,7 +1304,6 @@
     "cannotDraw": "이 브라우저는 사진을 그릴 수 없어요",
     "couldNotSave": "사진을 저장하지 못했어요",
     "title": "이미지 주석",
-    "description": "{{name}}: 그림을 그리고 각 표시의 의미를 적으세요. 사진은 여기 보이는 모습 그대로 첨부되고 메모도 함께 가요.",
     "toolbar": "그리기 도구",
     "tool": {
       "select": {
@@ -1703,7 +1702,6 @@
     "manageAll": "모두 관리({{count}})",
     "add": "메모 추가",
     "dialogTitle": "메모({{count}})",
-    "dialogDescription": "각각 짧은 사실 하나이며 고정된 것이 먼저 나와요.",
     "empty": "메모는 모든 에이전트가 여기서 일하기 전에 읽는 짧은 사실 하나예요. 날짜, 경로, 규칙, 알림 같은 것이죠.",
     "exampleLabel": "릴리스 명령",
     "exampleLabel2": "미리보기 포트",
@@ -2118,7 +2116,7 @@
     "archiveTip_other": "{{stage}}의 티켓 {{count}}개 보관",
     "archiveAll": "모두 보관",
     "archiveTitle_other": "티켓 {{count}}개를 보관할까요?",
-    "archiveDescription": "{{stage}}의 모든 티켓이 레인과 함께 보드에서 빠져요. 보관됨에 남아 있어 각각 복원할 수 있고, 페이지도 여전히 열려요.",
+    "archiveDescription": "{{stage}}의 모든 티켓을 레인과 함께 보관해요. 각각 보관됨에서 복원할 수 있어요.",
     "cancel": "취소",
     "archive": "보관",
     "decisions_other": "결정 {{count}}건 필요",
@@ -3150,7 +3148,6 @@
   },
   "sendBackDialog": {
     "title": "이 티켓을 되돌리는 이유는?",
-    "text": "이유는 이동과 함께 기록되어 티켓 기록에 남습니다.",
     "defect": "결함",
     "misread": "오해",
     "newAsk": "새 요청",

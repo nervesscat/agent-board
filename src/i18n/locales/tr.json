@@ -1343,7 +1343,6 @@
     "cannotDraw": "bu tarayıcı görseli çizemiyor",
     "couldNotSave": "görsel kaydedilemedi",
     "title": "Görseli işaretle",
-    "description": "{{name}}: üzerine çiz ve her işaretin ne anlama geldiğini yaz. Görsel burada göründüğü gibi eklenir, notlar da onunla gider.",
     "toolbar": "Çizim araçları",
     "tool": {
       "select": {
@@ -1750,7 +1749,6 @@
     "manageAll": "Tümünü yönet ({{count}})",
     "add": "Not ekle",
     "dialogTitle": "Notlar ({{count}})",
-    "dialogDescription": "Her biri kısa bir bilgi, sabitlenenler önde.",
     "empty": "Not, her ajanın burada çalışmaya başlamadan önce okuduğu kısa bir bilgidir: bir tarih, bir yol, bir kural, bir hatırlatma.",
     "exampleLabel": "Sürüm komutu",
     "exampleLabel2": "Preview portları",
@@ -2174,7 +2172,7 @@
     "archiveAll": "Tümünü arşivle",
     "archiveTitle_one": "{{count}} ticket arşivlensin mi?",
     "archiveTitle_other": "{{count}} ticket arşivlensin mi?",
-    "archiveDescription": "{{stage}} aşamasındaki her ticket lane'leriyle birlikte panodan kalkar. Arşivlenenler altında durur, her biri geri yüklenebilir ve sayfaları yine açılır.",
+    "archiveDescription": "{{stage}} içindeki her ticket, lane'leriyle birlikte. Her biri Arşivlenen sekmesinden geri alınabilir.",
     "cancel": "İptal",
     "archive": "Arşivle",
     "decisions_one": "karar gerekli",
@@ -3229,7 +3227,6 @@
   },
   "sendBackDialog": {
     "title": "Bu ticket neden geri gönderiliyor?",
-    "text": "Gerekçe taşımayla birlikte kaydedilir ve ticket geçmişinde kalır.",
     "defect": "Hata",
     "misread": "Yanlış anlaşıldı",
     "newAsk": "Yeni istek",

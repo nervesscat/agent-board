@@ -1343,7 +1343,6 @@
     "cannotDraw": "ce navigateur ne peut pas dessiner l’image",
     "couldNotSave": "l’image n’a pas pu être enregistrée",
     "title": "Annoter l’image",
-    "description": "{{name}} : dessinez dessus et écrivez ce que signifie chaque marque. L’image est jointe telle qu’elle apparaît ici, et les notes l’accompagnent.",
     "toolbar": "Outils de dessin",
     "tool": {
       "select": {
@@ -1750,7 +1749,6 @@
     "manageAll": "Tout gérer ({{count}})",
     "add": "Ajouter une note",
     "dialogTitle": "Notes ({{count}})",
-    "dialogDescription": "Un fait court chacune, épinglées en premier.",
     "empty": "Une note est un fait court que chaque agent lit avant de travailler ici : une date, un chemin, une règle, un rappel.",
     "exampleLabel": "Commande de release",
     "exampleLabel2": "Ports des previews",
@@ -2174,7 +2172,7 @@
     "archiveAll": "Tout archiver",
     "archiveTitle_one": "Archiver {{count}} ticket ?",
     "archiveTitle_other": "Archiver {{count}} tickets ?",
-    "archiveDescription": "Chaque ticket de {{stage}} quitte le tableau, avec ses lanes. Ils restent sous Archivés, où chacun peut être restauré, et leurs pages s’ouvrent toujours.",
+    "archiveDescription": "Tous les tickets de {{stage}}, avec leurs lanes. Chacun peut être restauré dans Archivés.",
     "cancel": "Annuler",
     "archive": "Archiver",
     "decisions_one": "décision attendue",
@@ -3230,7 +3228,6 @@
   },
   "sendBackDialog": {
     "title": "Pourquoi renvoyer ce ticket ?",
-    "text": "La raison accompagne le déplacement et reste dans l’historique du ticket.",
     "defect": "Défaut",
     "misread": "Mal compris",
     "newAsk": "Nouvelle demande",

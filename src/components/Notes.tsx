@@ -10,7 +10,7 @@ import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
@@ -165,7 +165,6 @@ export function Notes({ p }: { p: ProjectSummary }) {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t('notes.dialogTitle', { count: notes.length })}</DialogTitle>
-            <DialogDescription>{t('notes.dialogDescription')}</DialogDescription>
           </DialogHeader>
           <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
             <ul className="space-y-2">{notes.map((note) => row(note, true))}</ul>
@@ -331,9 +330,7 @@ function NoteForm({
           placeholder={examples ? t('notes.exampleLabel') : t('notes.labelAria')}
           onChange={(e) => onChange({ label: e.target.value, body })}
         />
-        <p className="text-right text-xs text-muted-foreground tabular-nums">
-          {label.length}/{LABEL_MAX}
-        </p>
+        <Room used={label.length} of={LABEL_MAX} />
       </div>
       <div className="space-y-1">
         <Textarea
@@ -343,9 +340,7 @@ function NoteForm({
           placeholder={examples ? 'pnpm release 0.2.5' : t('notes.bodyAria')} // i18n-ignore: a command
           onChange={(e) => onChange({ label, body: e.target.value })}
         />
-        <p className="text-right text-xs text-muted-foreground tabular-nums">
-          {body.length}/{BODY_MAX}
-        </p>
+        <Room used={body.length} of={BODY_MAX} />
       </div>
       <div className="flex items-center gap-1">
         <Button type="submit" size="sm" disabled={!valid || busy}>
@@ -357,5 +352,15 @@ function NoteForm({
       </div>
       {question}
     </form>
+  )
+}
+
+/** How much of a field is used, once little of it is left. */
+function Room({ used, of }: { used: number; of: number }) {
+  if (used < of * 0.8) return null
+  return (
+    <p className="text-right text-xs text-muted-foreground tabular-nums">
+      {used}/{of}
+    </p>
   )
 }

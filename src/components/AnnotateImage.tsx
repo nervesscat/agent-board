@@ -986,7 +986,7 @@ export function AnnotateImage({
       <DialogContent className="sm:max-w-4xl" finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{t('annotate.title')}</DialogTitle>
-          <DialogDescription>{t('annotate.description', { name: file.name })}</DialogDescription>
+          <DialogDescription>{file.name}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div

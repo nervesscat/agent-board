@@ -1304,7 +1304,6 @@
     "cannotDraw": "trình duyệt này không vẽ được ảnh",
     "couldNotSave": "không lưu được ảnh",
     "title": "Chú thích ảnh",
-    "description": "{{name}}: hãy vẽ lên đó và viết mỗi nét có nghĩa gì. Ảnh được đính kèm đúng như hiện ở đây, kèm các ghi chú.",
     "toolbar": "Công cụ vẽ",
     "tool": {
       "select": {
@@ -1703,7 +1702,6 @@
     "manageAll": "Quản lý tất cả ({{count}})",
     "add": "Thêm ghi chú",
     "dialogTitle": "Ghi chú ({{count}})",
-    "dialogDescription": "Mỗi ghi chú một sự việc ngắn, ghim lên đầu.",
     "empty": "Ghi chú là một sự việc ngắn mà mọi agent đọc trước khi làm việc ở đây: một ngày, một đường dẫn, một quy tắc, một lời nhắc.",
     "exampleLabel": "Lệnh phát hành",
     "exampleLabel2": "Cổng preview",
@@ -2118,7 +2116,7 @@
     "archiveTip_other": "Lưu trữ {{count}} ticket trong {{stage}}",
     "archiveAll": "Lưu trữ tất cả",
     "archiveTitle_other": "Lưu trữ {{count}} ticket?",
-    "archiveDescription": "Mọi ticket trong {{stage}} rời khỏi board, cùng các lane. Chúng ở lại trong Đã lưu trữ, nơi mỗi ticket có thể khôi phục, và các trang của chúng vẫn mở được.",
+    "archiveDescription": "Mọi ticket trong {{stage}}, cùng các lane của nó. Mỗi ticket có thể khôi phục từ Đã lưu trữ.",
     "cancel": "Hủy",
     "archive": "Lưu trữ",
     "decisions_other": "cần {{count}} quyết định",
@@ -3150,7 +3148,6 @@
   },
   "sendBackDialog": {
     "title": "Vì sao gửi trả ticket này?",
-    "text": "Lý do đi cùng lần di chuyển và được lưu trong lịch sử ticket.",
     "defect": "Lỗi",
     "misread": "Hiểu sai",
     "newAsk": "Yêu cầu mới",

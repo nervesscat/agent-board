@@ -1304,7 +1304,6 @@
     "cannotDraw": "browser ini tidak bisa menggambar gambarnya",
     "couldNotSave": "gambar tidak bisa disimpan",
     "title": "Anotasi gambar",
-    "description": "{{name}}: gambar di atasnya dan tulis arti tiap tanda. Gambar dilampirkan seperti tampilannya di sini, beserta catatannya.",
     "toolbar": "Alat gambar",
     "tool": {
       "select": {
@@ -1703,7 +1702,6 @@
     "manageAll": "Kelola semua ({{count}})",
     "add": "Tambah catatan",
     "dialogTitle": "Catatan ({{count}})",
-    "dialogDescription": "Satu fakta singkat masing-masing, yang disematkan di atas.",
     "empty": "Catatan adalah satu fakta singkat yang dibaca setiap agen sebelum bekerja di sini: tanggal, path, aturan, pengingat.",
     "exampleLabel": "Perintah rilis",
     "exampleLabel2": "Port preview",
@@ -2118,7 +2116,7 @@
     "archiveTip_other": "Arsipkan {{count}} tiket di {{stage}}",
     "archiveAll": "Arsipkan semua",
     "archiveTitle_other": "Arsipkan {{count}} tiket?",
-    "archiveDescription": "Setiap tiket di {{stage}} keluar dari papan, beserta lane-nya. Tiket tetap ada di Diarsipkan, tempat masing-masing bisa dipulihkan, dan halamannya tetap terbuka.",
+    "archiveDescription": "Setiap tiket di {{stage}}, beserta lane-nya. Masing-masing bisa dipulihkan dari tab Diarsipkan.",
     "cancel": "Batal",
     "archive": "Arsipkan",
     "decisions_other": "{{count}} keputusan diperlukan",
@@ -3150,7 +3148,6 @@
   },
   "sendBackDialog": {
     "title": "Mengapa mengembalikan tiket ini?",
-    "text": "Alasannya tersimpan bersama perpindahan dan tetap ada di riwayat tiket.",
     "defect": "Cacat",
     "misread": "Salah tafsir",
     "newAsk": "Permintaan baru",

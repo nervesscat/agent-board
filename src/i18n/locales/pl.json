@@ -1421,7 +1421,6 @@
     "cannotDraw": "ta przeglądarka nie potrafi narysować obrazu",
     "couldNotSave": "nie udało się zapisać obrazu",
     "title": "Opisz obraz",
-    "description": "{{name}}: rysuj po nim i pisz, co znaczy każdy znacznik. Obraz zostaje dołączony tak, jak wygląda tutaj, a notatki razem z nim.",
     "toolbar": "Narzędzia rysowania",
     "tool": {
       "select": {
@@ -1844,7 +1843,6 @@
     "manageAll": "Zarządzaj wszystkimi ({{count}})",
     "add": "Dodaj notatkę",
     "dialogTitle": "Notatki ({{count}})",
-    "dialogDescription": "Po jednym krótkim fakcie, przypięte na początku.",
     "empty": "Notatka to jeden krótki fakt, który każdy agent czyta, zanim zacznie tu pracę: data, ścieżka, reguła, przypomnienie.",
     "exampleLabel": "Polecenie wydania",
     "exampleLabel2": "Porty podglądów",
@@ -2282,7 +2280,7 @@
     "archiveAll": "Zarchiwizuj wszystkie",
     "archiveTitle_one": "Zarchiwizować {{count}} zgłoszenie?",
     "archiveTitle_other": "Zarchiwizować {{count}} zgłoszenia?",
-    "archiveDescription": "Każde zgłoszenie w {{stage}} znika z tablicy, razem ze swoimi ścieżkami. Zostają w Zarchiwizowanych, gdzie można każde przywrócić, a ich strony nadal się otwierają.",
+    "archiveDescription": "Każde zgłoszenie w {{stage}}, razem ze ścieżkami. Każde można przywrócić na karcie Zarchiwizowane.",
     "cancel": "Anuluj",
     "archive": "Zarchiwizuj",
     "decisions_one": "wymagana decyzja",
@@ -3387,7 +3385,6 @@
   },
   "sendBackDialog": {
     "title": "Dlaczego odsyłasz to zgłoszenie?",
-    "text": "Powód zapisuje się razem z przeniesieniem i zostaje w historii zgłoszenia.",
     "defect": "Błąd",
     "misread": "Źle zrozumiano",
     "newAsk": "Nowa prośba",

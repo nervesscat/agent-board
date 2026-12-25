@@ -25,7 +25,7 @@ import { Label } from '#/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, patch, post, type Project, type ProjectRow } from '#/lib/api'
-import { type Kind, DEFAULT_KINDS, hasGitSide, principalOf } from '#/lib/kinds'
+import { type Kind, DEFAULT_KINDS, principalOf } from '#/lib/kinds'
 import {
   ALL_PROJECTS,
   rememberAllProjects,
