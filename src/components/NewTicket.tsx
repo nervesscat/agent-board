@@ -14,7 +14,7 @@ import { PendingFiles, useFileDrop, useUploads } from '#/components/PendingFiles
 import { RepoDialog } from '#/components/RepoDialog'
 import { RichEditor } from '#/components/RichEditor'
 import { StatusSelect } from '#/components/StatusSelect'
-import { TagsInput, useTagChoices } from '#/components/TagsInput'
+import { TagsInput, useTagChoices, useTagExample } from '#/components/TagsInput'
 import { ListInput } from '#/components/ListInput'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Button } from '#/components/ui/button'
@@ -172,6 +172,7 @@ export function NewTicket({
   const over = overTagLimits(tags, tagText)
   const tagsOver = over.tooMany || over.tooLong
   const tagChoices = useTagChoices(projectId, tags)
+  const tagExample = useTagExample(projectId, t('newTicket.tagsPlaceholder'))
   const files = useUploads()
   // A picture opens the canvas before it joins the list; the rest go straight in.
   const annotate = useAnnotations(files.add)
@@ -464,7 +465,7 @@ export function NewTicket({
                 onChange={(tags) => set({ tags })}
                 text={tagText}
                 onTextChange={(tagText) => set({ tagText })}
-                placeholder={t('newTicket.tagsPlaceholder')}
+                placeholder={tagExample}
                 choices={tagChoices}
               />
             </div>

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Tag } from '#/components/Tag'
 import { Tip } from '#/components/ui/tooltip'
 import { composing } from '#/lib/composing'
+import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import {
   addTags,
@@ -239,6 +240,19 @@ export function useTagChoices(projectId: string | number, value: string[]) {
   const { data: project } = useProject(projectId)
   if (!project) return []
   return tagChoices(project.tagSuggestions, project.usedTags, value, project.tagWeek)
+}
+
+/**
+ * What an empty tags field shows as an example. `program` is the one of a project with code (a severity and a part of
+ * the program); one without has neither, and shows the first two tags it offers.
+ */
+export function useTagExample(projectId: string | number, program: string): string {
+  const { data: project } = useProject(projectId)
+  if (!project || hasGitSide(project.kinds)) return program
+  return (
+    tagChoices(project.tagSuggestions, project.usedTags, [], project.tagWeek).slice(0, 2).join(', ') ||
+    program
+  )
 }
 
 /**

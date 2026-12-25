@@ -55,7 +55,12 @@ export function ProjectSettings({ id }: { id: string }) {
       </div>
       <ProjectKinds key={`kinds-${id}`} projectId={id} saved={p.kinds} principal={p.principalKind} />
       <DefaultPhases key={id} projectId={id} saved={p.defaultPhases} />
-      <TagSuggestions key={`tags-${id}`} projectId={id} saved={p.tagSuggestions} lead={lead} />
+      <TagSuggestions
+        key={`tags-${id}`}
+        projectId={id}
+        saved={p.tagSuggestions}
+        defaults={defaultTagSuggestionsFor(p.kinds, lead, DEFAULT_TAG_SUGGESTIONS)}
+      />
       <StallMinutes key={`stall-${id}`} projectId={id} saved={p.stallMinutes} />
       <WaitingLong key={`waiting-${id}`} projectId={id} saved={p.waitingLongDays} />
       <NotificationSettings key={`notifications-${id}`} projectId={id} />
@@ -212,7 +217,15 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
  * The tags offered as chips under every ticket's tags field, before the ones the
  * project's tickets carry. Emptying it offers none of its own; the defaults can be had back.
  */
-function TagSuggestions({ projectId, saved, lead }: { projectId: string; saved: string[]; lead: Kind }) {
+function TagSuggestions({
+  projectId,
+  saved,
+  defaults,
+}: {
+  projectId: string
+  saved: string[]
+  defaults: string[]
+}) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [items, setItems] = useState(saved)
@@ -274,7 +287,7 @@ function TagSuggestions({ projectId, saved, lead }: { projectId: string; saved: 
             variant="ghost"
             size="sm"
             disabled={save.isPending}
-            onClick={() => save.mutate(defaultTagSuggestionsFor(lead, DEFAULT_TAG_SUGGESTIONS))}
+            onClick={() => save.mutate(defaults)}
           >
             {t('projectSettings.tags.useDefaults')}
           </Button>

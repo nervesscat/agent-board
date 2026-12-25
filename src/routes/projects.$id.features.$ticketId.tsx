@@ -86,7 +86,7 @@ import { Tag, compareTags } from '#/components/Tag'
 import { TicketLine } from '#/components/TicketLine'
 import { TicketResults } from '#/components/TicketResults'
 import { TrashIcon } from '#/components/TrashIcon'
-import { TagsInput, useTagChoices } from '#/components/TagsInput'
+import { TagsInput, useTagChoices, useTagExample } from '#/components/TagsInput'
 import { ReachBadge } from '#/components/ReachBadge'
 import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { ReviewResultButton, VERDICT_OUTDATED } from '#/components/ReviewResult'
@@ -1092,6 +1092,7 @@ function InlineTags({
   const [value, setValue] = useState<string[]>([])
   const [text, setText] = useState('')
   const choices = useTagChoices(projectId, value)
+  const example = useTagExample(projectId, tr('ticketPage.tagsPlaceholder'))
   const focusText = useCallback((el: HTMLDivElement | null) => el?.querySelector('input')?.focus(), [])
   const done = (save: boolean) => {
     setEditing(false)
@@ -1126,7 +1127,7 @@ function InlineTags({
           onChange={setValue}
           text={text}
           onTextChange={setText}
-          placeholder={tr('ticketPage.tagsPlaceholder')}
+          placeholder={example}
           choices={choices}
           className="min-h-6 text-xs md:text-xs"
         />

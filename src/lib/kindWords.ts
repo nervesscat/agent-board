@@ -9,7 +9,7 @@
 
 import type { TFunction } from 'i18next'
 
-import { type Kind, principalOf } from './kinds'
+import { hasGitSide, type Kind, principalOf } from './kinds'
 
 /** The lead kind of a project: the kind whose words its board uses. */
 export const leadKindOf = (
@@ -40,12 +40,21 @@ const FAULT_TAG: Record<Kind, string> = {
 /** The fault tag of a lead kind. */
 export const faultTagOf = (lead: Kind): string => FAULT_TAG[lead]
 
+/** The built-in tags for a part of a program and for the making of one: words no other kind of project has. */
+const PROGRAM_TAGS: readonly string[] = ['UI', 'Implementation']
+
 /**
- * The tags a new project is offered: the built-in four (`DEFAULT_TAG_SUGGESTIONS`), with its fault tag in
- * the place of `Bug`. Software gets the built-in list as it is.
+ * The tags a project of these kinds is offered: the built-in ones (`DEFAULT_TAG_SUGGESTIONS`), with its lead's fault tag
+ * in the place of `Bug` (software keeps it), and without the words of a program when it has no code.
  */
-export const defaultTagSuggestionsFor = (lead: Kind, builtIn: readonly string[]): string[] =>
-  builtIn.map((tag) => (tag === 'Bug' ? faultTagOf(lead) : tag))
+export const defaultTagSuggestionsFor = (
+  kinds: readonly string[] | null | undefined,
+  lead: Kind,
+  builtIn: readonly string[],
+): string[] =>
+  builtIn
+    .filter((tag) => hasGitSide(kinds) || !PROGRAM_TAGS.includes(tag))
+    .map((tag) => (tag === 'Bug' ? faultTagOf(lead) : tag))
 
 /**
  * A sentence that names the board. Software reads the sentence it always had (`software`, its own key, left as it
