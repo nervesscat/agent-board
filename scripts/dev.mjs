@@ -72,7 +72,7 @@ const dataDir = process.env.DATA_DIR || readDotenv(path.join(liveRoot, '.env')).
 const live = path.resolve(liveRoot, dataDir.startsWith('~') ? os.homedir() + dataDir.slice(1) : dataDir)
 const dev = path.join('data', 'dev')
 // Written into a copy when it is made. vite creates a database too when it starts with no data, so the database
-// alone does not say the data was copied.
+// alone does not say the data was copied; nor does a missing mark say it was not (older copies have none).
 const COPY_MARK = 'copied-from.txt'
 
 if (process.argv.includes('--fresh')) fs.rmSync(dev, { recursive: true, force: true })
@@ -95,11 +95,11 @@ if (!fs.existsSync(path.join(dev, 'board.db')) && fs.existsSync(path.join(live, 
 }
 
 const copied = fs.existsSync(path.join(dev, COPY_MARK))
-const own = fs.existsSync(path.join(dev, 'board.db'))
+const there = fs.existsSync(path.join(dev, 'board.db'))
 const data = copied
   ? `a copy of the board's data, in ${path.join(root, dev)}`
-  : own
-    ? `its own database, not copied from the board's data, in ${path.join(root, dev)}`
+  : there
+    ? `the data already in ${path.join(root, dev)}, nothing copied now`
     : `no board data in ${live} to copy: it starts empty, in ${path.join(root, dev)}`
 console.log(`Preview: http://localhost:${port} (${data})`)
 // PORT has to be set here: the PORT in .env would otherwise win over --port. BOARD_ENV is always

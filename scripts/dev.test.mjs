@@ -96,7 +96,7 @@ describe('pnpm dev: the board’s data', () => {
     expect(r.stdout).toContain("(a copy of the board's data")
     expect(fs.existsSync(path.join(tree, 'data', 'dev', 'board.db'))).toBe(true)
     expect(fs.readFileSync(path.join(tree, 'data', 'dev', 'uploads', 'a.txt'), 'utf8')).toBe('upload')
-  })
+  }, 60_000)
 
   it('says there is no data to copy, and starts empty, when the board’s DATA_DIR has none', () => {
     const live = tmp('empty')
@@ -107,7 +107,23 @@ describe('pnpm dev: the board’s data', () => {
     expect(r.stdout).not.toContain("a copy of the board's data")
     expect(r.stdout).toContain('no board data')
     expect(fs.existsSync(path.join(tree, 'data', 'dev', 'board.db'))).toBe(false)
-  })
+  }, 60_000)
+
+  it('does not say where data already there came from, when a copy left no mark', () => {
+    // A copy made before copies were marked, or the database of a preview that started empty: they look the same.
+    const live = tmp('unmarked')
+    boardData(live)
+    const { tree } = checkouts(`DATA_DIR=${live}\n`)
+    const first = pnpmDev(tree)
+    expect(first.status, first.stdout + first.stderr).toBe(0)
+    fs.rmSync(path.join(tree, 'data', 'dev', 'copied-from.txt'))
+    const second = pnpmDev(tree)
+    expect(second.status, second.stdout + second.stderr).toBe(0)
+    expect(second.stdout).not.toContain('Copying the live data')
+    expect(second.stdout).not.toContain("not copied from the board's data")
+    expect(second.stdout).not.toContain("a copy of the board's data")
+    expect(second.stdout).toContain('(the data already in ')
+  }, 60_000)
 
   it('does not call its own database a copy on a later run that copies nothing', () => {
     const live = tmp('own')
@@ -119,7 +135,7 @@ describe('pnpm dev: the board’s data', () => {
     const second = pnpmDev(tree, { startsDb: true })
     expect(second.status, second.stdout + second.stderr).toBe(0)
     expect(second.stdout).not.toContain("a copy of the board's data")
-    expect(second.stdout).toContain('its own database')
+    expect(second.stdout).toContain('(the data already in ')
   }, 60_000)
 
   it('copies again after a first copy stopped partway, rather than keeping what it made', () => {
@@ -142,7 +158,7 @@ describe('pnpm dev: the board’s data', () => {
     expect(second.stdout).toContain('Copying the live data')
     expect(fs.readFileSync(path.join(tree, 'data', 'dev', 'uploads', 'b.txt'), 'utf8')).toBe('locked')
     expect(fs.readFileSync(path.join(tree, 'data', 'dev', 'uploads', 'a.txt'), 'utf8')).toBe('upload')
-  })
+  }, 60_000)
 
   it('copies from the checkout’s data folder when its .env sets no DATA_DIR', () => {
     const { main, tree } = checkouts('PORT=47100\n')
@@ -151,7 +167,7 @@ describe('pnpm dev: the board’s data', () => {
     expect(r.status, r.stdout + r.stderr).toBe(0)
     expect(r.stdout).toContain(`Copying the live data from ${path.join(main, 'data')}`)
     expect(fs.existsSync(path.join(tree, 'data', 'dev', 'board.db'))).toBe(true)
-  })
+  }, 60_000)
 })
 
 describe.skipIf(process.platform === 'win32')('pnpm dev: the preview ends with it', () => {
