@@ -427,8 +427,9 @@ function PreviewItem({
             <GitBranch className="size-3 shrink-0" /> <span className="truncate">{w.branch || w.name}</span>
           </span>
         </Tip>
-        {/* A link says where it goes. The board's own preview answers on this machine: Open is enough. */}
-        {p.url && !m && (
+        {/* A link says where it goes, also beside an old run of the board's. The board's own answers on this machine:
+            Open is enough. */}
+        {p.url && p.url !== m?.url && (
           <Tip content={p.url}>
             <span className="min-w-0 truncate font-mono">{p.url}</span>
           </Tip>
