@@ -362,7 +362,7 @@ test('the Time presets count from the server clock when the browser clock is hou
   })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await card(page).getByRole('button', { name: 'Reports (4)' }).click()
-  await expect(count(page)).toHaveText('4 of 4 reports')
+  await expect(rows(page)).toHaveCount(4)
   await pick(page, 'Time', 'Last hour')
   await order(page, [/hunt.*round 1/])
 })
