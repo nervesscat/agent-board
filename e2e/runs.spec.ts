@@ -68,8 +68,8 @@ test(
     // The settings' Runs section: the preview, a refused port first (nothing saved), then the job.
     await page.goto(`/projects/${project.id}/settings`)
     const section = page.getByRole('region', { name: 'Runs' })
-    // It says agents change runs too, as they did above.
-    await expect(section).toContainText('Agents start and stop them, and can add, change and delete them too')
+    // It does not say that only the human changes them: agents did, above.
+    await expect(section).toContainText('a preview gets a link to open, a job runs in the background')
     await expect(section).not.toContainText('only you change')
     const repoRuns = section.getByRole('group', { name: `Runs of ${repo.name}` })
     await expect(repoRuns).toContainText('No runs')
@@ -81,7 +81,7 @@ test(
     await form.getByLabel('Port', { exact: true }).fill('auto')
     await form.getByRole('button', { name: 'Save' }).click()
     await expect(form).toHaveCount(0)
-    await expect(repoRuns.getByRole('listitem', { name: 'Fake preview' })).toContainText('Preview')
+    await expect(repoRuns.getByRole('listitem', { name: 'Fake preview' })).toBeVisible()
     await repoRuns.getByRole('button', { name: 'Add run' }).click()
     await fillRun(page, repoRuns.getByRole('form', { name: 'New run' }), {
       name: 'Fake job',

@@ -469,9 +469,7 @@ test('the golden rules skill installs from its own line in section 2 for each CL
   await expect(install.getByRole('tab')).toHaveCount(2)
   await expect(install.getByText('/golden-rules', { exact: true }).first()).toBeVisible()
   await expect(
-    install.getByText(
-      'the rules agents follow when they build or review anything a person sees or uses. Install skill writes it too.',
-    ),
+    install.getByText('the rules agents follow when they build or review anything a person sees or uses.'),
   ).toBeVisible()
   const blocks = install.locator('div.space-y-1').filter({ has: page.locator('pre') })
   await expect(blocks).toHaveCount(3)
@@ -512,12 +510,8 @@ test('the golden rules skill installs from its own line in section 2 for each CL
     }
   }
 
-  // The review skills, below, say they carry it and name its file among those they install.
+  // The review skills, below, name its file among those they install.
   const review = page.locator('section#review-skills')
-  await expect(
-    review.getByText('the rules they build and review interfaces by.', { exact: false }),
-  ).toBeVisible()
-  await expect(review.getByText('/golden-rules', { exact: true })).toBeVisible()
   const paths = await ok<string[]>(human.get('/api/agent-setup/review-skills?list'))
   expect(paths).toContain('skills/golden-rules/SKILL.md')
   await review.getByText(`${paths.length} files it installs`, { exact: true }).click()
@@ -791,8 +785,8 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     const { token } = await copyInstallLine(page, drifted)
     await expect(line('powershell', token)).toBeVisible()
     await expect(
-      page.getByText(/replacing files of the same name and keeping the rest/),
-      'the list says what the line does',
+      drifted.getByText('Files of the same name are replaced.'),
+      'the line says what it overwrites',
     ).toBeVisible()
 
     // What the line does: the bundle extracted into the repo's .claude. Checked again, it is up to date
@@ -1208,7 +1202,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
       const step2 = page
         .locator('section')
         .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
-      await expect(step2).toContainText('Install skill writes it too.')
+      await expect(step2).toContainText('/golden-rules')
       const answered = page.waitForResponse(
         (r) =>
           new URL(r.url()).pathname === '/api/agent-setup/skill/install' && r.request().method() === 'POST',

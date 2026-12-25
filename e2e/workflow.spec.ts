@@ -602,7 +602,7 @@ test('the page offers no way to edit a hand-off or any text of a step, for every
   await page.getByRole('button', { name: 'Reset this workflow' }).click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog).toContainText('Reset the Standard workflow?')
-  await expect(dialog).toContainText('Team agents')
+  await expect(dialog).toContainText('order, switches, efforts, agents and review rounds')
   await expect(dialog).not.toContainText(/hand-off instruction/i)
 })
 
@@ -837,7 +837,7 @@ test('a Team agent picked for a step survives an effort saved after it, and a pi
   await select(page, 'build')
   const warning = panel(page).locator('[data-missing]')
   await expect(warning).toContainText('acme-dev')
-  await expect(warning).toContainText('The step runs the default agent')
+  await expect(warning).toContainText('the default agent runs this step')
   // The missing name is still listed, so it can be seen and cleared.
   await panel(page).getByRole('combobox', { name: 'Team agent' }).click()
   await expect(page.getByRole('option', { name: 'acme-dev (not in the Team)' })).toBeVisible()
@@ -1015,7 +1015,7 @@ test('the review rounds are four number fields from 0 to 12 in the Review nodeâ€
   await saved(page)
   await expect(page.locator('[data-loop-label]')).toHaveText('2 rounds')
   expect((await presetOf(human, project.id, 'standard')).rounds.mid).toBe(2)
-  await expect(group.getByText('changed', { exact: true })).toBeVisible()
+  await expect(group.getByText(/^default \d+$/)).toHaveCount(1)
 
   // Outside the range: the error is where it is typed, and nothing is saved.
   await mid.fill('13')

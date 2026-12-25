@@ -439,6 +439,7 @@ function SkillsItem({
                   </li>
                 ))}
               </ul>
+              <p className="text-xs text-muted-foreground">{t('connect.install.replaces')}</p>
               <CopyBlock text={line} onCopy={copy} />
             </div>
           )}

@@ -572,7 +572,7 @@ test("Stop on a link row stops the agent's server when it runs from the workspac
     await expect(row.getByRole('link', { name: 'Open in browser' })).toHaveAttribute('href', server.url)
     await expectTooltip(
       row.getByRole('button', { name: 'Stop', exact: true }),
-      "Stop the server behind this link (it runs from the workspace's worktree) and free its port",
+      'Stop the server behind this link',
     )
     await row.getByRole('button', { name: 'Stop', exact: true }).click()
 
