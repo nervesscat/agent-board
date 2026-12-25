@@ -528,11 +528,9 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   onClick={() => openTicket(t.id, needKeys.review(t))}
                 />
               }
-              meta={
+              {...stageAndWait(
+                t.lane && <ItsLane pid={pid} lane={t.lane} />,
                 <>
-                  {t.lane && <ItsLane pid={pid} lane={t.lane} />}
-                  <StageBadge p={p} status={t.status} />
-                  {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
                   {/* The row's own eye is the state's icon: here only how long it waits. */}
                   <WorkLine
                     timeline={{
@@ -543,10 +541,16 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     now={now}
                     variant="words"
                     told
+                    className="text-xs"
                   />
+                  <StageBadge p={p} status={t.status} />
+                </>,
+                <>
+                  {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
                   {carried.has(t.id) && <NewestPost th={carried.get(t.id)!} timed={false} />}
-                </>
-              }
+                </>,
+                !!t.parent || carried.has(t.id),
+              )}
             />
           ))}
           {ownRow.map((th) => (
@@ -801,20 +805,22 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   onClick={() => openTicket(w.ticketId, needKeys.waitingLong(w))}
                 />
               }
-              meta={
+              {...stageAndWait(
+                w.lane && <ItsLane pid={pid} lane={w.lane} />,
                 <>
-                  {w.lane && <ItsLane pid={pid} lane={w.lane} />}
-                  <StageBadge p={p} status={w.status} />
-                  {w.parent && <span className="truncate">{tr('overview.laneOf', { id: w.parent.id })}</span>}
                   <Tip
                     content={tr('overview.needsYou.waitingDays', {
                       count: Math.floor(w.waitedMs / WAITING_DAY_MS),
                     })}
                   >
-                    <span data-testid="waited" className="tabular-nums">
+                    <span data-testid="waited" className="text-xs text-muted-foreground tabular-nums">
                       {workDuration(w.waitedMs, tr)}
                     </span>
                   </Tip>
+                  <StageBadge p={p} status={w.status} />
+                </>,
+                <>
+                  {w.parent && <span className="truncate">{tr('overview.laneOf', { id: w.parent.id })}</span>}
                   {carried.has(w.ticketId) ? (
                     <NewestPost th={carried.get(w.ticketId)!} timed={false} />
                   ) : (
@@ -824,8 +830,9 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                       </span>
                     )
                   )}
-                </>
-              }
+                </>,
+                !!w.parent || carried.has(w.ticketId) || !!w.lastSummary,
+              )}
             />
           ))}
         </Rows>
@@ -833,6 +840,23 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
     </Section>
   )
 }
+
+/**
+ * Where a ticket's stage and its wait stand: at the end of the title's line, over what was said last. In a family's row
+ * they are the lane's, so they follow its name on the line under the title.
+ */
+const stageAndWait = (lane: ReactNode, both: ReactNode, rest: ReactNode, hasRest: boolean) =>
+  lane
+    ? {
+        meta: (
+          <>
+            {lane}
+            {both}
+            {rest}
+          </>
+        ),
+      }
+    : { side: both, meta: hasRest ? rest : undefined }
 
 /** The newest word waiting on the human: who wrote it, how it starts, how many are new, and when unless the row says so. */
 function NewestPost({

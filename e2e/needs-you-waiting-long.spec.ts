@@ -148,7 +148,7 @@ test("a ticket listed for its lane's wait names the lane, whose stage and wait i
     .getByRole('listitem')
     .filter({ has: page.getByRole('link', { name: `#${parent.id} Keep the cart` }) })
   // The ticket itself is in progress: the row says whose stage and wait these are, and leads there too.
-  await expect(row).toContainText(/its lane Merge the two carts\s*To do\s*4d/)
+  await expect(row).toContainText(/its lane Merge the two carts\s*4d\s*To do/)
   await expect(row.getByRole('link', { name: 'Merge the two carts' })).toHaveAttribute(
     'href',
     `/projects/${project.id}/features/${lane.id}`,
