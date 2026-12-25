@@ -6,10 +6,13 @@ import { isClosed } from '#/lib/stages'
 import { logActivity } from './activity'
 import {
   currentGithubLogin,
+  githubRepoNow,
   listMyPrs,
   mergeConflicts,
+  originUrl,
   prMerged,
   prStateOf,
+  repoNameWithOwner,
   type GhCheck,
   type GhPr,
   type MyGhPr,
@@ -17,7 +20,7 @@ import {
 import { reconcileProject } from './autoPhases'
 import { toolProblem } from './hostTools'
 import { HttpError, notFound } from './http'
-import { hasPreviews, stopPreviewsFor } from './managedPreview'
+import { forgetPreview, hasPreviews, stopPreviewsFor } from './managedPreview'
 import { moduleOn } from './modules'
 import { getProject } from './projects'
 import { fetchStatus } from './push'
@@ -712,6 +715,68 @@ interface FetchedRepoPrs {
   ghPrs: MyGhPr[]
   me: string | null
   fetchedAt: string
+  /** The rows stored for the repo are another GitHub repo's (`storedPrsAreAnothers`). */
+  others: boolean
+}
+
+/** The host and `owner/name` of the GitHub repo a PR's URL is in; null when it is no PR's URL. */
+function repoOfPrUrl(url: string) {
+  const m = /^https?:\/\/([^/]+)\/([^/]+\/[^/]+)\/pull\/\d+/.exec(url)
+  return m ? { host: m[1]!, slug: m[2]! } : null
+}
+
+/**
+ * Whether the PRs stored for a repo are another GitHub repo's than its checkout's, so that a number names two PRs:
+ * the repo was pointed elsewhere. `listed` is the repo of the PRs GitHub just listed for the checkout, when it
+ * listed any. The stored PRs' own URLs say whose they are. Another name alone does not make another repo, as one
+ * renamed or transferred on GitHub is the same: GitHub is asked what it calls the stored one now. Throws when that
+ * cannot be known (gh signed out, or out of reach).
+ */
+export async function storedPrsAreAnothers(
+  repo: Pick<schema.Repo, 'id' | 'repoPath' | 'githubRepo'>,
+  listed?: string,
+): Promise<boolean> {
+  const stored = new Map<string, { host: string; slug: string }>()
+  for (const { url } of db
+    .select({ url: schema.prs.url })
+    .from(schema.prs)
+    .where(eq(schema.prs.repoId, repo.id))
+    .all()) {
+    const of = repoOfPrUrl(url)
+    if (of) stored.set(of.slug.toLowerCase(), of)
+  }
+  const isStored = (slug: string | null | undefined) => !!slug && stored.has(slug.toLowerCase())
+  if (!stored.size || isStored(listed ?? repo.githubRepo)) return false
+  // The checkout's origin may still have the name from before a rename. Any host: an SSH alias, or GitHub Enterprise.
+  const origin = (await originUrl(repo.repoPath)) ?? ''
+  if (isStored(/[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(origin)?.[1])) return false
+  const name = listed ?? (await repoNameWithOwner(repo.repoPath))
+  if (!name) throw new Error(`gh does not say which GitHub repo ${repo.repoPath} is of`)
+  if (isStored(name)) return false
+  for (const { host, slug } of stored.values()) {
+    const now = await githubRepoNow(repo.repoPath, host, slug)
+    if (now?.toLowerCase() === name.toLowerCase()) return false
+  }
+  return true
+}
+
+/**
+ * Drops the PR rows of a repo (holds, notes, merge states) and their own tickets: a PR's own ticket is for its PR,
+ * and would read as a feature ticket naming the PR that has its number now. Their previews stop, as deleting a
+ * repo stops them. A ticket that named one of the PRs keeps its own fields.
+ */
+export function dropRepoPrs(tx: Pick<typeof db, 'select' | 'delete'>, repoId: number, actor: string) {
+  const repoPrIds = tx.select({ id: schema.prs.id }).from(schema.prs).where(eq(schema.prs.repoId, repoId))
+  for (const w of tx
+    .select({ id: schema.workspaces.id })
+    .from(schema.workspaces)
+    .innerJoin(schema.tickets, eq(schema.workspaces.ticketId, schema.tickets.id))
+    .where(inArray(schema.tickets.prId, repoPrIds))
+    .all()) {
+    forgetPreview(w.id, actor)
+  }
+  tx.delete(schema.tickets).where(inArray(schema.tickets.prId, repoPrIds)).run()
+  tx.delete(schema.prs).where(eq(schema.prs.repoId, repoId)).run()
 }
 
 /**
@@ -737,7 +802,9 @@ async function fetchRepoPrs(repo: schema.Repo): Promise<FetchedRepoPrs> {
   // Without my login the waiting side, the stage and my review cannot be told: this repo's refresh fails and
   // keeps its rows and tickets, rather than storing a null login as "nobody's".
   if (me === null) throw new Error(`could not read the GitHub login for ${repo.name}`)
-  return { repo, ghPrs, me, fetchedAt: new Date().toISOString() }
+  const fetchedAt = new Date().toISOString()
+  const listed = ghPrs[0] && repoOfPrUrl(ghPrs[0].url)?.slug
+  return { repo, ghPrs, me, fetchedAt, others: await storedPrsAreAnothers(repo, listed) }
 }
 
 /**
@@ -746,7 +813,7 @@ async function fetchRepoPrs(repo: schema.Repo): Promise<FetchedRepoPrs> {
  * the rows that were stored before and changed.
  */
 async function applyRepoPrs(
-  { repo, ghPrs, me, fetchedAt }: FetchedRepoPrs,
+  { repo, ghPrs, me, fetchedAt, others }: FetchedRepoPrs,
   explicit: boolean,
 ): Promise<RowChange[]> {
   const { projectId } = repo
@@ -767,7 +834,8 @@ async function applyRepoPrs(
       ),
     )
     .all()
-    .filter((row) => !seen.has(row.number))
+    // Another repo's rows are dropped below: this checkout knows nothing of them.
+    .filter((row) => !others && !seen.has(row.number))
   const statuses = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
   // Hidden while GitHub answered about the rows that left: nothing is stored and nothing triggers.
   if (!explicit && !moduleOn(projectId, 'nav.prs')) return []
@@ -778,6 +846,7 @@ async function applyRepoPrs(
     .where(eq(schema.repos.id, repo.id))
     .get()
   if (now?.projectId !== projectId) return []
+  if (others) db.transaction((tx) => dropRepoPrs(tx, repo.id, 'board'))
   // The rows that leave the open queue now.
   const left: schema.Pr[] = []
   const changes: RowChange[] = []

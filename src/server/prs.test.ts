@@ -25,6 +25,10 @@ let ghMissing = false
 let states: Record<number, 'OPEN' | 'CLOSED' | 'MERGED'> = {}
 // The GitHub name each checkout's `gh repo view` answers; a checkout not here cannot be seen (gh signed out).
 let githubNames: Record<string, string> = {}
+// What GitHub calls a repo now, by the name it had: null when it has none such; a name not here is unchanged.
+let renamedTo: Record<string, string | null> = {}
+// gh is signed out: it says no repo's name, and no search answers.
+let signedOut = false
 /** A git checkout in a new folder, with its origin when one is given. */
 function gitCheckout(origin?: string) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-checkout-'))
@@ -57,11 +61,16 @@ vi.mock('./git', async (original) => {
       if (hold) await hold
       if (ghMissing)
         throw Object.assign(new Error('spawn gh ENOENT'), { code: 'ENOENT', syscall: 'spawn gh', path: 'gh' })
+      if (signedOut) throw new Error('To get started with GitHub CLI, please run:  gh auth login')
       if (failing.has(repoPath)) throw new Error(`gh pr list failed in ${repoPath}`)
       return foundIn[repoPath] ?? found
     },
     currentGithubLogin: async (repoPath: string) => (loginFailing.has(repoPath) ? null : 'enrique'),
-    repoNameWithOwner: async (repoPath: string) => githubNames[repoPath] ?? null,
+    repoNameWithOwner: async (repoPath: string) => (signedOut ? null : (githubNames[repoPath] ?? null)),
+    githubRepoNow: async (_repoPath: string, _host: string, slug: string) => {
+      if (signedOut) throw new Error('To get started with GitHub CLI, please run:  gh auth login')
+      return slug in renamedTo ? renamedTo[slug]! : slug
+    },
     prMerged: async () => false,
     prStateOf: async (_repoPath: string, number: number) => {
       // GitHub's answer about a PR that left the queue: held back while a test says so.
@@ -83,6 +92,8 @@ afterEach(() => {
   stateHold = null
   states = {}
   githubNames = {}
+  renamedTo = {}
+  signedOut = false
   mergedAts = {}
   vi.useRealTimers()
 })
@@ -1413,7 +1424,7 @@ describe('PR tickets', () => {
     found = [ghPr(1, { title: 'wrong one' })]
     await prs.refreshPrs(projectId)
     expect((await storedPr(projectId, 1)).ticket).toMatchObject({ title: 'PR #1: wrong one' })
-    found = [ghPr(1, { title: 'right one' })]
+    found = [ghPr(1, { title: 'right one', url: 'https://github.com/acme/right/pull/1' })]
     githubNames = {}
     await repos.updateRepo(repoId, { repoPath: gitCheckout('https://github.com/acme/right.git') }, 'enrique')
     await prs.refreshPrs(projectId)
@@ -1421,6 +1432,134 @@ describe('PR tickets', () => {
     expect(
       db.select().from(schema.tickets).where(eq(schema.tickets.title, 'PR #1: wrong one')).all(),
     ).toEqual([])
+  })
+
+  describe("a repo's folder moved, its old one gone", () => {
+    /** A project whose PR #1 is on hold, with a post on its own ticket; its URL is in `slug`. */
+    async function heldPr(name: string, slug: string, stored: string | null = slug) {
+      const { db, schema } = await import('#/db')
+      const features = await import('./features')
+      const { projectId, repoId } = await queueProject(name)
+      db.update(schema.repos).set({ githubRepo: stored }).where(eq(schema.repos.id, repoId)).run()
+      const url = `https://github.com/${slug}/pull/1`
+      foundIn = { [`/r/${name}`]: [ghPr(1, { url })] }
+      githubNames = { [`/r/${name}`]: slug }
+      await prs.refreshPrs(projectId)
+      const { row, ticket } = await storedPr(projectId, 1)
+      await prs.setPrHold(row.id, true, 'wait for legal', 'enrique')
+      features.postUpdate(ticket!.id, 'ask Ana first', [], 'enrique')
+      const move = async (to: string) => {
+        const repos = await import('./repos')
+        return repos.updateRepo(repoId, { repoPath: to }, 'enrique')
+      }
+      const kept = async () => {
+        const now = await storedPr(projectId, 1)
+        expect(now.row).toMatchObject({ id: row.id, hold: true, holdNote: 'wait for legal' })
+        expect(now.ticket?.id).toBe(ticket!.id)
+        expect(
+          db.select().from(schema.updates).where(eq(schema.updates.ticketId, ticket!.id)).all(),
+        ).toContainEqual(expect.objectContaining({ body: 'ask Ana first' }))
+      }
+      return { projectId, repoId, ticketId: ticket!.id, move, kept }
+    }
+    /** `dir` is the checkout of `slug` for gh, with its PR #1. */
+    const ghSees = (dir: string, slug: string) => {
+      githubNames = { [dir]: slug }
+      foundIn = { [dir]: [ghPr(1, { url: `https://github.com/${slug}/pull/1` })] }
+    }
+
+    it.each([
+      ['its origin still has the old name', 'https://github.com/acme/b.git', {}],
+      ['its origin has the old name behind an SSH alias', 'git@github-work:acme/b.git', {}],
+      ['its origin has the new name', 'https://github.com/acme/b-new.git', { 'acme/b': 'acme/b-new' }],
+      [
+        'its origin has the new name behind an SSH alias',
+        'git@github-work:acme/b-new.git',
+        { 'acme/b': 'acme/b-new' },
+      ],
+    ])('keeps the PRs and their tickets of a repo renamed on GitHub: %s', async (what, origin, renames) => {
+      const f = await heldPr(`renamed, ${what}`, 'acme/b')
+      const dir = gitCheckout(origin)
+      ghSees(dir, 'acme/b-new')
+      renamedTo = renames
+      expect(await f.move(dir)).toMatchObject({ githubRepo: 'acme/b-new' })
+      await f.kept()
+      await prs.refreshPrs(f.projectId)
+      await f.kept()
+    })
+
+    it.each([
+      ['an SSH alias', 'git@github-work:acme/c.git', 'acme/c', {}],
+      ['a renamed repo', 'https://github.com/acme/c-new.git', 'acme/c-new', { 'acme/c': 'acme/c-new' }],
+      [
+        'a fork, whose PRs gh reads from the repo it is a fork of',
+        'https://github.com/me/c.git',
+        'acme/c',
+        {},
+      ],
+    ])('keeps them when it moves while gh is signed out: %s', async (what, origin, slug, renames) => {
+      const f = await heldPr(`signed out, ${what}`, 'acme/c')
+      const dir = gitCheckout(origin)
+      ghSees(dir, slug)
+      renamedTo = renames
+      signedOut = true
+      await f.move(dir)
+      await f.kept()
+      await prs.refreshPrs(f.projectId).catch(() => undefined)
+      await f.kept()
+      signedOut = false
+      await prs.refreshPrs(f.projectId)
+      await f.kept()
+    })
+
+    it('keeps them when the stored name is in another casing', async () => {
+      const f = await heldPr('casing', 'acme/e', 'Acme/E')
+      const dir = gitCheckout('https://github.com/Acme/E.git')
+      ghSees(dir, 'acme/e')
+      await f.move(dir)
+      await f.kept()
+      await prs.refreshPrs(f.projectId)
+      await f.kept()
+    })
+
+    it.each([
+      ['a GitHub origin', 'https://github.com/acme/right.git'],
+      ['an SSH alias', 'git@github-work:acme/right.git'],
+    ])(
+      'drops them at the first refresh GitHub answers when it moved to another repo while gh was signed out: %s',
+      async (what, origin) => {
+        const { db, schema } = await import('#/db')
+        const f = await heldPr(`other repo signed out, ${what}`, 'acme/wrong')
+        const dir = gitCheckout(origin)
+        ghSees(dir, 'acme/right')
+        // GitHub has the old repo no more, or not for this login.
+        renamedTo = { 'acme/wrong': null }
+        signedOut = true
+        await f.move(dir)
+        await f.kept()
+        signedOut = false
+        await prs.refreshPrs(f.projectId)
+        const { row, ticket } = await storedPr(f.projectId, 1)
+        expect(row).toMatchObject({ hold: false, holdNote: '', url: 'https://github.com/acme/right/pull/1' })
+        expect(ticket!.id).not.toBe(f.ticketId)
+        expect(db.select().from(schema.tickets).where(eq(schema.tickets.id, f.ticketId)).all()).toEqual([])
+      },
+    )
+
+    it("does not ask the new repo about the old one's PRs when it lists none of its own", async () => {
+      const { db, schema } = await import('#/db')
+      const f = await heldPr('other repo, no PRs', 'acme/wrong')
+      const dir = gitCheckout('https://github.com/acme/right.git')
+      signedOut = true
+      await f.move(dir)
+      signedOut = false
+      githubNames = { [dir]: 'acme/right' }
+      foundIn = { [dir]: [] }
+      states = { 1: 'MERGED' }
+      await prs.refreshPrs(f.projectId)
+      expect(db.select().from(schema.prs).where(eq(schema.prs.repoId, f.repoId)).all()).toEqual([])
+      expect(db.select().from(schema.tickets).where(eq(schema.tickets.id, f.ticketId)).all()).toEqual([])
+    })
   })
 
   it('follows its PR: a refresh, a hold and its release, merged to done, closed to cancelled, and a PR that only leaves the searches keeps its stage', async () => {

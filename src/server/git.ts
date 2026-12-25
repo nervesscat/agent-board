@@ -118,6 +118,22 @@ export async function repoNameWithOwner(repoPath: string): Promise<string | null
   }
 }
 
+/**
+ * What GitHub calls the repo `slug` (`owner/name`) of `host` now: a renamed or transferred one answers with its new
+ * name. Null when GitHub has no such repo for this login; throws when it cannot say (signed out, or out of reach).
+ */
+export async function githubRepoNow(repoPath: string, host: string, slug: string): Promise<string | null> {
+  try {
+    const r = await gh<{ full_name?: string }>(repoPath, ['api', '--hostname', host, `repos/${slug}`])
+    return r.full_name ?? null
+  } catch (err) {
+    // Gone, blocked, or closed to this login: an answer about that repo. A rate limit is a 403 too, and is none.
+    const said = err instanceof Error ? err.message : ''
+    if (/HTTP (403|404|451)\b/.test(said) && !/rate limit/i.test(said)) return null
+    throw err
+  }
+}
+
 export async function currentGithubLogin(repoPath: string): Promise<string | null> {
   try {
     const r = await gh<{ login: string }>(repoPath, ['api', 'user'])
