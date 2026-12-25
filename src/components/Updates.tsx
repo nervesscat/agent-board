@@ -65,7 +65,9 @@ export function UpdateBadge() {
   return (
     <Tip content={t('updates.badgeTip', { version: data.newest.version, installed: data.installed })}>
       <Link to="/settings" hash="updates" className="shrink-0" aria-label={t('updates.badgeAria')}>
-        <Badge variant="secondary">{t('updates.badge')}</Badge>
+        <Badge data-bar-badge="" variant="secondary">
+          {t('updates.badge')}
+        </Badge>
       </Link>
     </Tip>
   )
