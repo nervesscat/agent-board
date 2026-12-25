@@ -29,6 +29,7 @@ import { shared } from '#/i18n'
 import { LANGUAGE_NAME, type Language } from '#/i18n/languages'
 import { hasGitSide } from '#/lib/kinds'
 import { boardLabel, leadKindOf } from '#/lib/kindWords'
+import { inDesktopApp, onMac } from '#/lib/machine'
 import { useProjects } from '#/lib/project'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
 import { stageBadge, stageOf } from '#/lib/stages'
@@ -407,8 +408,6 @@ function where(pathname: string, search: Record<string, unknown>) {
   }
 }
 
-const onMac = () => typeof navigator !== 'undefined' && /^(Mac|iP)/.test(navigator.platform)
-
 /** Ctrl+F (⌘F), and Ctrl+K (⌘K on macOS alone), the keys many tools search with. */
 function opensPalette(event: KeyboardEvent): boolean {
   if (event.altKey || event.shiftKey || event.repeat) return false
@@ -500,11 +499,14 @@ export function CommandPalette() {
     onError: (err) => toast.error(errorMessage(err)),
   })
 
-  const openPalette = useCallback(() => {
+  // Opened by the browser's own key for finding a word: whoever meant that one is told how to get it.
+  const [byFind, setByFind] = useState(false)
+  const openPalette = useCallback((find = false) => {
     restoreFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setQuery('')
     setDebounced('')
     setActive(0)
+    setByFind(find)
     setOpen(true)
   }, [])
 
@@ -533,20 +535,23 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, close])
 
-  // Its keys open it from anywhere and keep the browser's own search closed.
+  // Its keys open it from anywhere, before the browser's own search. F pressed again is the browser's: it finds a word
+  // on the page, which this search does not. The desktop app has no such bar.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!opensPalette(event)) return
-      event.preventDefault()
       event.stopPropagation()
+      const find = event.key.toLowerCase() === 'f' && !inDesktopApp()
+      if (openRef.current && find) return close()
+      event.preventDefault()
       if (openRef.current) {
         input.current?.focus()
         input.current?.select()
-      } else openPalette()
+      } else openPalette(find)
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [openPalette])
+  }, [openPalette, close])
 
   // The search waits a beat: typing a title does not send a request per key.
   useEffect(() => {
@@ -900,6 +905,13 @@ export function CommandPalette() {
               </p>
             )}
           </div>
+          {byFind && (
+            <p className="border-t px-3 py-2 text-right text-[11px] text-muted-foreground pointer-coarse:hidden">
+              {/* i18n-ignore: key names */}
+              <kbd className="rounded border bg-muted px-1">{onMac() ? '⌘' : t('palette.ctrl')}</kbd>{' '}
+              <kbd className="rounded border bg-muted px-1">F</kbd> {t('palette.findHere')}
+            </p>
+          )}
         </DialogContent>
       </Dialog>
       {projectId !== null && (

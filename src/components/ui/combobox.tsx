@@ -5,6 +5,8 @@ import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox'
 import { cn } from 'cn'
 import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react'
 
+import { useRootWindow } from '#/lib/windows'
+
 // A Select whose options are narrowed by a search field at the top of its popup. Its trigger looks as a
 // Select's does; the list scrolls inside a popup no taller than 20rem or the room the page leaves it.
 
@@ -16,7 +18,13 @@ function Combobox<Value>(props: ComboboxPrimitive.Root.Props<Value>) {
   const searching = String(props.inputValue ?? '').trim() !== ''
   // 'always' is what base-ui's Autocomplete offers by type: its plain `true` highlights once per letter typed, and
   // forgets it when the list empties while an answer is on its way.
-  return <ComboboxPrimitive.Root autoHighlight={(searching && 'always') as boolean} {...props} />
+  return (
+    <ComboboxPrimitive.Root
+      autoHighlight={(searching && 'always') as boolean}
+      {...props}
+      {...useRootWindow(props)}
+    />
+  )
 }
 
 /** What a Combobox's trigger looks like, for a trigger of another kind (a popover's) that has to match it. */

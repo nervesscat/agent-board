@@ -602,6 +602,7 @@
     },
     "colour": "Warna",
     "stageName": "Nama tahap",
+    "kindName": "Jenis",
     "firstActive": "Tahap aktif pertama ({{name}})",
     "firstActiveNone": "Tahap aktif pertama (tidak ada)",
     "workStarts": "Pekerjaan dimulai di",
@@ -1830,6 +1831,9 @@
     "codeBlock": "Blok kode",
     "link": "Tautan",
     "linkTo": "Tautkan ke",
+    "linkSave": "Simpan tautan",
+    "linkRemove": "Hapus tautan",
+    "linkWrong": "Tulis sebuah alamat, misalnya example.org",
     "attaching": "Melampirkan file…",
     "attach": "Lampirkan file",
     "formatting": "Pemformatan"
@@ -2065,7 +2069,8 @@
     "results": "Hasil pencarian",
     "searching": "Mencari…",
     "noMatches": "Tidak ada yang cocok untuk “{{query}}”.",
-    "type": "Ketik untuk mencari di papan."
+    "type": "Ketik untuk mencari di papan.",
+    "findHere": "lagi: cari di halaman ini"
   },
   "signIn": {
     "finishTitle": "Selesaikan penyiapan di host",

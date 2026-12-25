@@ -610,6 +610,7 @@
     },
     "colour": "Colore",
     "stageName": "Nome della colonna",
+    "kindName": "Tipo",
     "firstActive": "Prima colonna attiva ({{name}})",
     "firstActiveNone": "Prima colonna attiva (nessuna)",
     "workStarts": "Il lavoro parte in",
@@ -1881,6 +1882,9 @@
     "codeBlock": "Blocco di codice",
     "link": "Link",
     "linkTo": "Link a",
+    "linkSave": "Salva link",
+    "linkRemove": "Rimuovi link",
+    "linkWrong": "Scrivi un indirizzo, come example.org",
     "attaching": "Allegato in corso…",
     "attach": "Allega file",
     "formatting": "Formattazione"
@@ -2118,7 +2122,8 @@
     "results": "Risultati della ricerca",
     "searching": "Ricerca in corso…",
     "noMatches": "Nessun risultato per “{{query}}”.",
-    "type": "Scrivi per cercare nella bacheca."
+    "type": "Scrivi per cercare nella bacheca.",
+    "findHere": "di nuovo: cerca in questa pagina"
   },
   "signIn": {
     "finishTitle": "Completa la configurazione sull'host",

@@ -610,6 +610,7 @@
     },
     "colour": "Couleur",
     "stageName": "Nom de l’étape",
+    "kindName": "Type",
     "firstActive": "Première étape active ({{name}})",
     "firstActiveNone": "Première étape active (aucune)",
     "workStarts": "Le travail démarre dans",
@@ -1881,6 +1882,9 @@
     "codeBlock": "Bloc de code",
     "link": "Lien",
     "linkTo": "Lien vers",
+    "linkSave": "Enregistrer le lien",
+    "linkRemove": "Retirer le lien",
+    "linkWrong": "Écrivez une adresse, par exemple example.org",
     "attaching": "Ajout des fichiers…",
     "attach": "Joindre des fichiers",
     "formatting": "Mise en forme"
@@ -2118,7 +2122,8 @@
     "results": "Résultats de recherche",
     "searching": "Recherche…",
     "noMatches": "Aucun résultat pour « {{query}} ».",
-    "type": "Saisissez pour rechercher dans le tableau."
+    "type": "Saisissez pour rechercher dans le tableau.",
+    "findHere": "encore : chercher dans cette page"
   },
   "signIn": {
     "finishTitle": "Terminer la configuration sur l’hôte",

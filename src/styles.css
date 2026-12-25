@@ -354,6 +354,17 @@
   max-width: 40ch;
 }
 
+/* A checklist in rendered markdown: the box is the mark of its line, so it stands where the dot of another list does
+   and there is no dot beside it. The words line up with the lists around it, the wrapped ones too. */
+.prose :where(li.task-list-item) {
+  list-style: none;
+}
+.prose :where(li.task-list-item > input:first-child, li.task-list-item > p:first-child > input:first-child) {
+  /* The box is 13 px wide, and a space follows it. */
+  margin-inline: -1.4em calc(1.12em - 13px);
+  vertical-align: -0.1em;
+}
+
 /* The rich text editor (TipTap): the placeholder of an empty editor, and checklists drawn as
    checkboxes beside their text rather than as bullets. */
 .tiptap p.is-editor-empty:first-child::before {

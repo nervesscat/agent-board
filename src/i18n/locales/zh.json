@@ -602,6 +602,7 @@
     },
     "colour": "颜色",
     "stageName": "阶段名称",
+    "kindName": "类型",
     "firstActive": "第一个进行中阶段（{{name}}）",
     "firstActiveNone": "第一个进行中阶段（无）",
     "workStarts": "开始工作的阶段",
@@ -1830,6 +1831,9 @@
     "codeBlock": "代码块",
     "link": "链接",
     "linkTo": "链接到",
+    "linkSave": "保存链接",
+    "linkRemove": "移除链接",
+    "linkWrong": "请输入一个地址，例如 example.org",
     "attaching": "正在附加文件…",
     "attach": "附加文件",
     "formatting": "格式"
@@ -2065,7 +2069,8 @@
     "results": "搜索结果",
     "searching": "搜索中…",
     "noMatches": "没有匹配“{{query}}”的结果。",
-    "type": "输入内容以搜索看板。"
+    "type": "输入内容以搜索看板。",
+    "findHere": "再按一次：在此页中查找"
   },
   "signIn": {
     "finishTitle": "在主机上完成设置",

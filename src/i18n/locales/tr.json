@@ -610,6 +610,7 @@
     },
     "colour": "Renk",
     "stageName": "Aşama adı",
+    "kindName": "Tür",
     "firstActive": "İlk aktif aşama ({{name}})",
     "firstActiveNone": "İlk aktif aşama (yok)",
     "workStarts": "İş şurada başlar",
@@ -1881,6 +1882,9 @@
     "codeBlock": "Kod bloğu",
     "link": "Bağlantı",
     "linkTo": "Bağlantı adresi",
+    "linkSave": "Bağlantıyı kaydet",
+    "linkRemove": "Bağlantıyı kaldır",
+    "linkWrong": "Bir adres yaz, örneğin example.org",
     "attaching": "Dosyalar ekleniyor…",
     "attach": "Dosya ekle",
     "formatting": "Biçimlendirme"
@@ -2118,7 +2122,8 @@
     "results": "Arama sonuçları",
     "searching": "Aranıyor…",
     "noMatches": "“{{query}}” için eşleşme yok.",
-    "type": "Panoda aramak için yaz."
+    "type": "Panoda aramak için yaz.",
+    "findHere": "bir daha: bu sayfada ara"
   },
   "signIn": {
     "finishTitle": "Kurulumu ana makinede bitir",

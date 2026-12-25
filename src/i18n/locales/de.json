@@ -610,6 +610,7 @@
     },
     "colour": "Farbe",
     "stageName": "Name der Stufe",
+    "kindName": "Art",
     "firstActive": "Erste aktive Stufe ({{name}})",
     "firstActiveNone": "Erste aktive Stufe (keine)",
     "workStarts": "Arbeit beginnt in",
@@ -1881,6 +1882,9 @@
     "codeBlock": "Codeblock",
     "link": "Link",
     "linkTo": "Link auf",
+    "linkSave": "Link speichern",
+    "linkRemove": "Link entfernen",
+    "linkWrong": "Schreib eine Adresse, zum Beispiel example.org",
     "attaching": "Hänge Dateien an…",
     "attach": "Dateien anhängen",
     "formatting": "Formatierung"
@@ -2118,7 +2122,8 @@
     "results": "Suchergebnisse",
     "searching": "Suche…",
     "noMatches": "Keine Treffer für „{{query}}“.",
-    "type": "Tippe, um das Board zu durchsuchen."
+    "type": "Tippe, um das Board zu durchsuchen.",
+    "findHere": "noch einmal: auf dieser Seite suchen"
   },
   "signIn": {
     "finishTitle": "Einrichtung auf dem Host abschließen",

@@ -610,6 +610,7 @@
     },
     "colour": "Colour",
     "stageName": "Stage name",
+    "kindName": "Kind",
     "firstActive": "First active stage ({{name}})",
     "firstActiveNone": "First active stage (none)",
     "workStarts": "Work starts in",
@@ -1881,6 +1882,9 @@
     "codeBlock": "Code block",
     "link": "Link",
     "linkTo": "Link to",
+    "linkSave": "Save link",
+    "linkRemove": "Remove link",
+    "linkWrong": "Write an address, like example.org",
     "attaching": "Attaching files…",
     "attach": "Attach files",
     "formatting": "Formatting"
@@ -2118,7 +2122,8 @@
     "results": "Search results",
     "searching": "Searching…",
     "noMatches": "No matches for “{{query}}”.",
-    "type": "Type to search the board."
+    "type": "Type to search the board.",
+    "findHere": "again: find on this page"
   },
   "signIn": {
     "finishTitle": "Finish setup on the host",

@@ -602,6 +602,7 @@
     },
     "colour": "Màu",
     "stageName": "Tên cột",
+    "kindName": "Loại",
     "firstActive": "Cột đang làm đầu tiên ({{name}})",
     "firstActiveNone": "Cột đang làm đầu tiên (không có)",
     "workStarts": "Bắt đầu làm việc ở",
@@ -1830,6 +1831,9 @@
     "codeBlock": "Khối mã",
     "link": "Liên kết",
     "linkTo": "Liên kết tới",
+    "linkSave": "Lưu liên kết",
+    "linkRemove": "Gỡ liên kết",
+    "linkWrong": "Hãy nhập một địa chỉ, ví dụ example.org",
     "attaching": "Đang đính kèm tệp…",
     "attach": "Đính kèm tệp",
     "formatting": "Định dạng"
@@ -2065,7 +2069,8 @@
     "results": "Kết quả tìm kiếm",
     "searching": "Đang tìm…",
     "noMatches": "Không có kết quả cho “{{query}}”.",
-    "type": "Gõ để tìm trên board."
+    "type": "Gõ để tìm trên board.",
+    "findHere": "lần nữa: tìm trong trang này"
   },
   "signIn": {
     "finishTitle": "Hoàn tất thiết lập trên máy chủ",

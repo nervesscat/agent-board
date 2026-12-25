@@ -602,6 +602,7 @@
     },
     "colour": "色",
     "stageName": "ステージ名",
+    "kindName": "種類",
     "firstActive": "最初の作業中ステージ({{name}})",
     "firstActiveNone": "最初の作業中ステージ(なし)",
     "workStarts": "作業開始ステージ",
@@ -1830,6 +1831,9 @@
     "codeBlock": "コードブロック",
     "link": "リンク",
     "linkTo": "リンク先",
+    "linkSave": "リンクを保存",
+    "linkRemove": "リンクを解除",
+    "linkWrong": "example.org のようなアドレスを入力してください",
     "attaching": "ファイルを添付中…",
     "attach": "ファイルを添付",
     "formatting": "書式"
@@ -2065,7 +2069,8 @@
     "results": "検索結果",
     "searching": "検索中…",
     "noMatches": "「{{query}}」に一致するものはありません。",
-    "type": "入力してボードを検索します。"
+    "type": "入力してボードを検索します。",
+    "findHere": "もう一度: このページ内を検索"
   },
   "signIn": {
     "finishTitle": "ホストでセットアップを完了",

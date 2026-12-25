@@ -610,6 +610,7 @@
     },
     "colour": "রং",
     "stageName": "ধাপের নাম",
+    "kindName": "ধরন",
     "firstActive": "প্রথম সক্রিয় ধাপ ({{name}})",
     "firstActiveNone": "প্রথম সক্রিয় ধাপ (নেই)",
     "workStarts": "কাজ শুরু হয়",
@@ -1881,6 +1882,9 @@
     "codeBlock": "কোড ব্লক",
     "link": "লিংক",
     "linkTo": "লিংক করুন",
+    "linkSave": "লিংক সংরক্ষণ করুন",
+    "linkRemove": "লিংক সরান",
+    "linkWrong": "একটি ঠিকানা লিখুন, যেমন example.org",
     "attaching": "ফাইল সংযুক্ত হচ্ছে…",
     "attach": "ফাইল সংযুক্ত করুন",
     "formatting": "ফরম্যাটিং"
@@ -2118,7 +2122,8 @@
     "results": "খোঁজার ফলাফল",
     "searching": "খোঁজা হচ্ছে…",
     "noMatches": "“{{query}}”-এর কোনো মিল নেই।",
-    "type": "বোর্ডে খুঁজতে লিখুন।"
+    "type": "বোর্ডে খুঁজতে লিখুন।",
+    "findHere": "আবার: এই পৃষ্ঠায় খুঁজুন"
   },
   "signIn": {
     "finishTitle": "হোস্টে সেটআপ শেষ করুন",

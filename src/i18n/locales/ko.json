@@ -602,6 +602,7 @@
     },
     "colour": "색상",
     "stageName": "단계 이름",
+    "kindName": "종류",
     "firstActive": "첫 활성 단계({{name}})",
     "firstActiveNone": "첫 활성 단계(없음)",
     "workStarts": "작업 시작 단계",
@@ -1830,6 +1831,9 @@
     "codeBlock": "코드 블록",
     "link": "링크",
     "linkTo": "링크 대상",
+    "linkSave": "링크 저장",
+    "linkRemove": "링크 제거",
+    "linkWrong": "example.org 같은 주소를 입력하세요",
     "attaching": "파일 첨부 중…",
     "attach": "파일 첨부",
     "formatting": "서식"
@@ -2065,7 +2069,8 @@
     "results": "검색 결과",
     "searching": "검색 중…",
     "noMatches": "“{{query}}” 검색 결과가 없어요.",
-    "type": "입력해서 보드를 검색하세요."
+    "type": "입력해서 보드를 검색하세요.",
+    "findHere": "한 번 더: 이 페이지에서 찾기"
   },
   "signIn": {
     "finishTitle": "호스트에서 설정 완료",

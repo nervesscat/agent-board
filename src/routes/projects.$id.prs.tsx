@@ -317,6 +317,7 @@ function PrQueue() {
         </ChipTabs>
       )}
       <ReviewResultDialog
+        inAddress
         resultId={result ?? null}
         onClose={() => navigate({ search: (s) => ({ ...s, result: undefined }), replace: true })}
       />
