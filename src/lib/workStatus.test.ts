@@ -454,6 +454,17 @@ describe('workLine: the one work-state line', () => {
         NOW,
       ),
     ).toMatchObject({ state: 'working', text: 'Working now · last word 12m' })
+    // Given to an agent a moment ago, and not a word from it: there is none to count from.
+    expect(
+      workLine(
+        timeline({
+          stage: stage('active'),
+          liveness: liveness({ lastSignalAt: at('12:28'), lastWordAt: null, spans: [] }),
+          progressAt: at('12:28'),
+        }),
+        NOW,
+      ),
+    ).toMatchObject({ state: 'working', text: 'Working now · no word yet', measure: '' })
     // The gap between the lease and stallMinutes is neutral.
     expect(
       workLine(

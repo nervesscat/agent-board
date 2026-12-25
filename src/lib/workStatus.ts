@@ -418,7 +418,10 @@ export function workLine(
   if (l?.state === 'working')
     return {
       state: 'working',
-      ...measured('working', l.lastWordAt ?? l.lastSignalAt),
+      // Given to an agent that has said nothing yet: there is no last word to count from.
+      ...(l.lastWordAt
+        ? measured('working', l.lastWordAt)
+        : { text: [workStateName('working', tr), tr('workStatus.noWordYet')].join(' · '), measure: '' }),
       detail,
       why: detail.join('\n'),
     }
