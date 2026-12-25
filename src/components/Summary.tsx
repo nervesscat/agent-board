@@ -580,8 +580,8 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   <WorkLine
                     timeline={{
                       ...timelineFromActivity(null, null),
+                      // It waits since it came to this stage, also where the agent's own wait on the person is still open.
                       stage: t.stage,
-                      waitingOnHuman: t.waitingOnHuman,
                     }}
                     now={now}
                     variant="words"

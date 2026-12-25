@@ -245,6 +245,25 @@ test('Needs you lists a ticket whose agent is waiting on the human, and links to
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}`))
 })
 
+test('a ticket handed over while its agent still waits on the human says how long it has been in review', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await create(human, project, { title: 'Approve the copy', status: 'in_progress' })
+  await record(agent, project, t.id, { kind: 'wait_start', reason: 'human', note: 'needs the copy approved' })
+  await ok(agent.patch(`/api/tickets/${t.id}`, { data: { status: 'review' } }))
+
+  await page.goto(`/projects/${project.id}`)
+  const row = section(page, 'Needs you')
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: `#${t.id} Approve the copy`, exact: true }) })
+  await expect(row).toContainText('In review')
+  await expect(row.getByTestId('work-line')).toHaveAttribute('data-state', 'your-turn')
+  await expect(row.getByTestId('work-line')).toHaveText(/^\s*\d+m$/)
+})
+
 test('Needs you keeps threads only on tickets being worked, not on done or lined-up ones', async ({
   page,
   project,

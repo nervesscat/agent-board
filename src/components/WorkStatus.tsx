@@ -133,6 +133,8 @@ export function WorkLine({
   const measure = variant === 'badge' ? '' : line.measure
   const isTold = told && (line.state === 'waiting' || line.state === 'your-turn')
   const name = SAID.has(line.state) && !isTold ? workStateName(line.state, t) : ''
+  // The row draws the icon, and what stands beside it says the state: with no time to add there is nothing to show.
+  if (variant === 'words' && !name && !measure) return null
   const icon = (
     <span
       role="img"

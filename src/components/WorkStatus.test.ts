@@ -214,6 +214,12 @@ describe('WorkLine', () => {
       expect(html(createElement(WorkMark, { timeline: stalled, now: NOW }))).toContain('<svg')
     })
 
+    it('is not there at all where it would draw nothing: no empty stop for the keyboard', () => {
+      expect(
+        html(createElement(WorkLine, { timeline: blocked, now: NOW, variant: 'words', told: true })),
+      ).toBe('')
+    })
+
     it('has its time in every language, not only where the units are letters', async () => {
       await shared.changeLanguage('de')
       try {
