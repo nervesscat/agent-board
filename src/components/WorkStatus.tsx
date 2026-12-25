@@ -165,7 +165,7 @@ export function WorkLine({
       {variant !== 'words' && (
         <Icon
           aria-hidden
-          className={`inline-block size-4 align-[-0.125em] ${line.state === 'working' ? 'motion-safe:animate-pulse' : ''}`}
+          className={`inline-block size-4 align-[-0.25em] ${line.state === 'working' ? 'motion-safe:animate-pulse' : ''}`}
         />
       )}
       {name && ` ${name}`}
