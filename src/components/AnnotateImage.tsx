@@ -10,6 +10,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import {
+  type MouseEvent,
   type PointerEvent,
   type RefObject,
   useCallback,
@@ -167,19 +168,26 @@ interface Gesture {
   next: Annotation[] | null
 }
 
-function drawMark(ctx: CanvasRenderingContext2D, a: Annotation, k: number) {
-  ctx.save()
+/** Sets the canvas to draw in a mark's colour, turned as the mark is. */
+function takeUp(ctx: CanvasRenderingContext2D, a: Annotation) {
   ctx.strokeStyle = a.color
   ctx.fillStyle = a.color
-  ctx.lineWidth = a.width
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
   if (a.rotation) {
     const [cx, cy] = pivotOf(a)
     ctx.translate(cx, cy)
     ctx.rotate(a.rotation)
     ctx.translate(-cx, -cy)
   }
+}
+
+const textFont = (a: Annotation) => `600 ${textSize(a)}px ui-sans-serif, system-ui, sans-serif`
+
+function drawMark(ctx: CanvasRenderingContext2D, a: Annotation, k: number) {
+  ctx.save()
+  takeUp(ctx, a)
+  ctx.lineWidth = a.width
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
   if (a.kind === 'pen' && a.points?.length) {
     const [[x0, y0], ...rest] = a.points
     if (!rest.length) {
@@ -226,11 +234,23 @@ function drawMark(ctx: CanvasRenderingContext2D, a: Annotation, k: number) {
     if (a.fill) ctx.fill()
     ctx.stroke()
   } else if (a.kind === 'text' && a.from) {
-    const size = textSize(a)
-    ctx.font = `600 ${size}px ui-sans-serif, system-ui, sans-serif`
+    ctx.font = textFont(a)
     ctx.textBaseline = 'top'
     ctx.fillText(a.text ?? '', a.from[0], a.from[1])
   }
+  ctx.restore()
+}
+
+/** Where the next letter goes while a text is being written, on screen only. */
+function paintCaret(canvas: HTMLCanvasElement, a: Annotation, k: number) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx || !a.from) return
+  ctx.save()
+  takeUp(ctx, a)
+  ctx.font = textFont(a)
+  const [x, y] = a.from
+  const end = a.text ? ctx.measureText(a.text).width + 2 * k : 0
+  ctx.fillRect(x + end, y - 2 * k, 2 * k, textSize(a) + 4 * k)
   ctx.restore()
 }
 
@@ -393,7 +413,15 @@ export function AnnotateImage({
   const [tipHover, setTipHover] = useState(false)
   // The mark under the Select tool's pointer, whose chrome shows while it is not selected.
   const [hoverId, setHoverId] = useState<string | null>(null)
+  // The Text field, before there is a place for it: the next click on the picture puts it there.
   const [text, setText] = useState('')
+  // The text being written on the picture itself: where it was begun, and its mark once it has a letter.
+  const [writing, setWriting] = useState<{ at: Point; k: number; id: string | null } | null>(null)
+  const textField = useRef<HTMLInputElement>(null)
+  const noteField = useRef<HTMLInputElement>(null)
+  const textTool = useRef<HTMLButtonElement>(null)
+  // A press put the typed text on the picture: the click it ends in is not the start of another one.
+  const placed = useRef(false)
   const [draft, setDraft] = useState<Annotation | null>(null)
   // The drawing as the last pointer event left it: a move and the release after it may come before a render, so
   // the next event builds on this, never on the `draft` of the render it was handled in.
@@ -428,6 +456,7 @@ export function AnnotateImage({
     setTipHover(false)
   }, [selected])
   const selectedItem = picked.length === 1 ? picked[0] : undefined
+  const written = writing?.id ? items.find((a) => a.id === writing.id) : undefined
   // The mark under the Select tool's pointer (an undo can take it away).
   const hoveredMark = useMemo(
     () => (hoverId ? shown.find((a) => a.id === hoverId) : undefined),
@@ -453,6 +482,7 @@ export function AnnotateImage({
     setMarquee(null)
     drawing.current = null
     setDraft(null)
+    setWriting(null)
     gesture.current = null
     createImageBitmap(file).then(
       (made) => {
@@ -468,6 +498,21 @@ export function AnnotateImage({
     }
   }, [file])
   useEffect(() => () => decoded.current?.close(), [])
+
+  const fresh = (kind: AnnotationKind, [x, y]: Point, k: number): Annotation => ({
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    kind,
+    color,
+    width: strokeOf(kind, width, k),
+    ...(kind === 'rect' || kind === 'ellipse'
+      ? { rect: { x, y, w: 0, h: 0 } }
+      : {
+          from: [x, y] as Point,
+          ...(kind === 'pen' ? { points: [[x, y] as Point] } : {}),
+        }),
+    ...(kind === 'text' ? { text } : {}),
+    ...(fill && (kind === 'rect' || kind === 'ellipse') ? { fill: true } : {}),
+  })
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -490,29 +535,16 @@ export function AnnotateImage({
         : null,
       pixelsPerPixel(canvas),
     )
-  }, [bitmap, shown, draft, tool, picked, hoveredMark, marquee, tipHover, room])
+    if (writing && tool === 'text')
+      paintCaret(canvas, written ?? { ...fresh('text', writing.at, writing.k), text: '' }, writing.k)
+  }, [bitmap, shown, draft, tool, picked, hoveredMark, marquee, tipHover, room, writing, written])
 
   // Where a pointer is in the picture.
-  const at = (e: PointerEvent<HTMLCanvasElement>): Point => {
+  const at = (e: MouseEvent<HTMLCanvasElement>): Point => {
     const el = e.currentTarget
     const box = el.getBoundingClientRect()
     return [((e.clientX - box.left) * el.width) / box.width, ((e.clientY - box.top) * el.height) / box.height]
   }
-
-  const fresh = (kind: AnnotationKind, [x, y]: Point, k: number): Annotation => ({
-    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-    kind,
-    color,
-    width: strokeOf(kind, width, k),
-    ...(kind === 'rect' || kind === 'ellipse'
-      ? { rect: { x, y, w: 0, h: 0 } }
-      : {
-          from: [x, y] as Point,
-          ...(kind === 'pen' ? { points: [[x, y] as Point] } : {}),
-        }),
-    ...(kind === 'text' ? { text } : {}),
-    ...(fill && (kind === 'rect' || kind === 'ellipse') ? { fill: true } : {}),
-  })
 
   // The layout the pointer is measured with: css pixels turned into picture pixels by `k`.
   const layoutAt = (k: number): Layout => ({
@@ -649,6 +681,7 @@ export function AnnotateImage({
     // Every press is captured, so its release reaches the canvas wherever the pointer is let go.
     e.currentTarget.setPointerCapture(e.pointerId)
     held.current.add(e.pointerId)
+    placed.current = false
     // A second pointer during a gesture or a drawing press (a second finger) is ignored: the first owns the picture.
     if (!bitmap || busy || gesture.current || origin.current) return
     const point = at(e)
@@ -658,6 +691,7 @@ export function AnnotateImage({
       setSelected(new Set(hit ? [hit.id] : []))
       return
     }
+    // Nothing typed yet: the click chooses the place, and what is typed next goes there (`onClick`).
     if (tool === 'text' && !text.trim()) return
     originPointer.current = e.pointerId
     origin.current = point
@@ -761,6 +795,11 @@ export function AnnotateImage({
       setHistory((h) => edit(h, [...h.present, draft]))
       setSelected(new Set([draft.id]))
     }
+    if (draft.kind === 'text') {
+      // The words are on the picture: the field is free for the next ones.
+      setText('')
+      placed.current = true
+    }
     putDraft(null)
     origin.current = null
     originPointer.current = null
@@ -800,11 +839,62 @@ export function AnnotateImage({
     finishDraw(e.pointerId, k)
   }
 
+  // A click, not the press before it: the press takes the focus from a field, and a phone opens its keyboard only
+  // for a click. With the Text tool it begins a text where it lands, or takes up the one there; with the Note tool
+  // the mark it picked is waiting for its note.
+  const onClick = (e: MouseEvent<HTMLCanvasElement>) => {
+    if (!bitmap || busy) return
+    if (tool === 'note') {
+      if (selectedItem) noteField.current?.focus()
+      return
+    }
+    if (tool !== 'text') return
+    if (placed.current) {
+      placed.current = false
+      return
+    }
+    const point = at(e)
+    const hit = items.findLast((a) => a.kind === 'text' && insideBox(markBounds(a), point))
+    setWriting({ at: hit?.from ?? point, k: pixelsPerPixel(e.currentTarget), id: hit?.id ?? null })
+    setSelected(new Set(hit ? [hit.id] : []))
+    textField.current?.focus()
+  }
+
+  // What is typed goes on the picture as it is typed. The whole text is one step to undo, as its mark is.
+  const write = (value: string) => {
+    const words = value.slice(0, ANNOTATION_TEXT_MAX)
+    if (!writing) return setText(words)
+    if (written) {
+      setHistory((h) =>
+        replace(
+          h,
+          // The mark goes with its last letter: an empty one would be there and not be seen.
+          words.trim()
+            ? h.present.map((a) => (a.id === written.id ? { ...a, text: words } : a))
+            : h.present.filter((a) => a.id !== written.id),
+        ),
+      )
+      if (!words.trim()) setWriting({ ...writing, at: written.from ?? writing.at, id: null })
+    } else if (words.trim()) {
+      const mark = { ...fresh('text', writing.at, writing.k), text: words }
+      setHistory((h) => edit(h, [...h.present, mark]))
+      setSelected(new Set([mark.id]))
+      setWriting({ ...writing, id: mark.id })
+    }
+  }
+
+  // The text stays as it is written; the focus goes back to its tool, which also puts a phone's keyboard away.
+  const endWriting = () => {
+    setWriting(null)
+    textTool.current?.focus()
+  }
+
   // Changing tool drops the cursor the Select tool set on the canvas, and the X.
   const pickTool = (next: Tool) => {
     // A pointer press in progress keeps the tool it started with until it is released: a tap on a tool waits.
     if (origin.current || gesture.current) return
     setTool(next)
+    setWriting(null)
     setTipHover(false)
     setHoverId(null)
     if (canvasRef.current) canvasRef.current.style.cursor = ''
@@ -864,8 +954,8 @@ export function AnnotateImage({
   // before the dialog would close, and the other keys act unless a field has the focus, which keeps
   // its own typing and undo.
   const onKeyDown = (e: globalThis.KeyboardEvent) => {
-    // The question in front of the canvas has the keys.
-    if (asking) return
+    // The question in front of the canvas has the keys, and so has a word being composed (Japanese, Chinese).
+    if (asking || e.isComposing) return
     // A key pressed during a pointer gesture waits: the gesture commits its own step on release. A drawing
     // tool's press is a gesture too (its origin is set until release). Escape is still taken here, so the
     // dialog does not close on the picture while a button is held on the canvas, whatever the tool.
@@ -874,6 +964,12 @@ export function AnnotateImage({
         e.preventDefault()
         e.stopPropagation()
       }
+      return
+    }
+    if (e.key === 'Escape' && writing) {
+      e.preventDefault()
+      e.stopPropagation()
+      endWriting()
       return
     }
     if (e.key === 'Escape') {
@@ -1017,6 +1113,7 @@ export function AnnotateImage({
             {TOOLS.map(({ tool: name, Icon }) => (
               <Tip key={name} content={t(`annotate.tool.${name}.hint`)}>
                 <Button
+                  ref={name === 'text' ? textTool : undefined}
                   type="button"
                   size="sm"
                   variant={tool === name ? 'secondary' : 'ghost'}
@@ -1058,10 +1155,19 @@ export function AnnotateImage({
             </label>
             {tool === 'text' && (
               <Input
+                ref={textField}
                 aria-label={t('annotate.tool.text.label')}
-                value={text}
+                value={written ? (written.text ?? '') : writing ? '' : text}
                 maxLength={ANNOTATION_TEXT_MAX}
-                onChange={(e) => setText(e.target.value.slice(0, ANNOTATION_TEXT_MAX))}
+                onChange={(e) => write(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing || !writing) return
+                  e.preventDefault()
+                  endWriting()
+                }}
+                // Another window in front is no reason to stop: the field is still the one with the focus then.
+                onBlur={(e) => e.currentTarget !== document.activeElement && setWriting(null)}
+                enterKeyHint="done"
                 disabled={busy}
                 placeholder={t('annotate.textToPlace')}
                 className="h-7 w-48"
@@ -1105,6 +1211,7 @@ export function AnnotateImage({
               {t('annotate.tool.note.label')}
             </Label>
             <Input
+              ref={noteField}
               id="annotation-note"
               aria-label={t('annotate.tool.note.label')}
               value={selectedItem?.note ?? ''}
@@ -1133,6 +1240,7 @@ export function AnnotateImage({
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
                 onPointerLeave={onPointerLeave}
+                onClick={onClick}
               />
             ) : (
               <p className="p-6 text-sm text-muted-foreground">
