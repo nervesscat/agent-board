@@ -151,8 +151,8 @@
       "skillCopied": "Skopiowano SKILL.md",
       "copySkill": "Kopiuj SKILL.md",
       "previewSkill": "Podgląd SKILL.md",
-      "session": "Instaluje też <code>/session</code>, skill, który otwiera sesję z tablicą: daje krótki skrót sytuacji, przekazuje każde wskazane zgłoszenie dalej i trzyma jeden układ wiadomości z tym, co czeka na ciebie.",
-      "goldenRules": "Instaluje też <code>/golden-rules</code>, zasady, których agenci trzymają się, gdy budują lub recenzują cokolwiek, co człowiek widzi lub czego używa. Przycisk „Zainstaluj skill” też je zapisuje."
+      "session": "Instaluje też <code>/session</code>, skill, który otwiera sesję z tablicą.",
+      "goldenRules": "Instaluje też <code>/golden-rules</code>, zasady, których agenci trzymają się, gdy budują lub recenzują cokolwiek, co człowiek widzi lub czego używa."
     },
     "step3": {
       "title": "3. Zainstaluj skille recenzji (Claude Code)"
@@ -227,7 +227,7 @@
     "neverUsed": "nigdy nie użyty",
     "revokeAria": "Unieważnij {{name}}, utworzony {{when}}",
     "revokeTitle": "Unieważnić token {{name}}?",
-    "revokeText": "Agent, który go używa, będzie odrzucany od następnego żądania. Skopiuj ponownie jedną z jego linii, aby połączyć go z nowym.",
+    "revokeText": "Agent, który go używa, będzie odrzucany od następnego żądania.",
     "identities": {
       "empty": "Brak tokenów agentów: tworzy je Połącz agenta.",
       "agentAria": "Agent {{name}}",
@@ -237,7 +237,7 @@
       "nowOrchestrator": "{{name}} jest orkiestratorem",
       "nowWorker": "{{name}} jest workerem",
       "revokeAria": "Unieważnij {{name}}",
-      "revokeText": "Agent, który go używa, i każdy subagent pracujący pod nim będą odrzucani od następnego żądania. Skopiuj ponownie jedną z jego linii w Połącz agenta, aby połączyć go z nowym.",
+      "revokeText": "Agent, który go używa, i każdy subagent pracujący pod nim będą odrzucani od następnego żądania.",
       "hide": "Ukryj agentów",
       "show_one": "Pokaż {{count}} agenta",
       "show_other": "Pokaż {{count}} agentów",
@@ -327,16 +327,17 @@
     "badgeAria": "Dostępna aktualizacja",
     "badge": "Aktualizacja",
     "title": "Aktualizacje",
-    "server": "Aby ją zaktualizować, uruchom <code>git pull</code> na <code>main</code> w jej checkoucie, a potem <code>pnpm start</code>; na serwerze zbuduj nowe wydanie i uruchom serwer ponownie (README: „Running it”).",
-    "checkOff": "Ta tablica nie sprawdza nowych wydań: ustawiono <code>AGENT_BOARD_UPDATE_CHECK=off</code> albo to tablica testowa lub deweloperska bez <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "server": "Aby ją zaktualizować, uruchom <code>git pull</code> na <code>main</code> w jej checkoucie, a potem <code>pnpm start</code>; na serwerze zbuduj nowe wydanie i uruchom serwer ponownie.",
+    "checkOff": "Ta tablica nie sprawdza nowych wydań.",
+    "checkOffWhy": "Ustawiono <code>AGENT_BOARD_UPDATE_CHECK=off</code> albo to tablica testowa lub deweloperska bez <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Strona wydania",
     "installed": "Zainstalowana",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Najnowsze wydanie",
-    "unsupported": "Ta kopia działa ze źródeł, a nie z zainstalowanej wersji, więc nie ma wydania do sprawdzenia. Zainstaluj wydanie z GitHuba, aby dostawać tu aktualizacje.",
+    "unsupported": "Ta kopia działa ze źródeł. Zainstaluj wydanie z GitHuba, aby dostawać tu aktualizacje.",
     "checking": "Sprawdzanie…",
     "checkNow": "Sprawdź teraz",
-    "checkFailed": "Ostatnie sprawdzenie nie mogło połączyć się z kanałem wydań, więc najnowsze wydanie mogło się zmienić. Jeśli nadal się nie udaje, sprawdź połączenie z internetem albo pobierz najnowsze wydanie tutaj:",
+    "checkFailed": "Ostatnie sprawdzenie nie mogło połączyć się z kanałem wydań. Jeśli nadal się nie udaje, sprawdź połączenie z internetem albo pobierz najnowsze wydanie tutaj:",
     "install": "Pobierz i zainstaluj",
     "downloadAria": "Pobierz",
     "downloading": "Pobieranie {{version}}… {{percent}}%",
@@ -361,7 +362,7 @@
       "download": "Pobierz"
     },
     "download": "Pobierz",
-    "byHand": "Ta kopia nie może sama zainstalować aktualizacji: działa z rozpakowanego folderu albo z folderu, do którego aplikacja nie może zapisywać. Pobierz nowe wydanie i zainstaluj je nad tą kopią."
+    "byHand": "Ta kopia nie może sama zainstalować aktualizacji. Pobierz nowe wydanie i zainstaluj je nad tą kopią."
   },
   "skills": {
     "install": "Zainstaluj skill",
@@ -387,7 +388,7 @@
       "outdated": "nieaktualny",
       "missing": "brak"
     },
-    "intro": "<code>/todo-review</code> prowadzi zgłoszenia z To do aż do przekazania, a <code>/review-queue</code> recenzuje kolejkę PR; oba delegują pracę do tych agentów. <code>/feature-review</code> to recenzja, którą uruchamiają dla każdej zmiany.",
+    "intro": "<code>/todo-review</code> prowadzi zgłoszenia z To do aż do przekazania, a <code>/review-queue</code> recenzuje kolejkę PR; oba delegują pracę do tych agentów.",
     "placeholderNote": "Zawiera <code>{{placeholder}}</code>, dopóki nie skopiujesz polecenia: wtedy tablica tworzy token pobierania, ważny przez około dziesięć minut, dla każdego polecenia instalacji na tej stronie.",
     "filesInstalled_one": "{{count}} instalowany plik",
     "filesInstalled_other": "{{count}} instalowanego pliku",
@@ -407,13 +408,13 @@
       "unreachable": "Nie można odczytać folderu"
     },
     "onMachine": "Na tym komputerze",
-    "globalText": "Kopia w <code>~/.claude</code> na komputerze, na którym działa tablica; Claude Code używa jej w każdym repozytorium bez własnej kopii. Polecenie powyżej aktualizuje ją.",
-    "globalHomeText": "Kopia w folderze wskazanym przez <code>CLAUDE_HOME</code> na komputerze, na którym działa tablica, zamiast <code>~/.claude</code>. Polecenie powyżej instaluje do <code>~/.claude</code>: ta kopia ma własne polecenie, które instaluje pliki do tego folderu.",
+    "globalText": "Kopia w <code>~/.claude</code> na komputerze, na którym działa tablica; Claude Code używa jej w każdym repozytorium bez własnej kopii.",
+    "globalHomeText": "Kopia w folderze wskazanym przez <code>CLAUDE_HOME</code> na komputerze, na którym działa tablica, zamiast <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude na tym komputerze",
     "noneGlobal": "Skille recenzji nie są tu jeszcze zainstalowane: instaluje je polecenie powyżej.",
     "noneHome": "Skille recenzji nie są tu jeszcze zainstalowane: instaluje je to polecenie.",
     "inRepos": "W twoich repozytoriach",
-    "reposText": "Repozytorium może mieć własną kopię w folderze <code>.claude</code>, której Claude Code używa tam zamiast tej z <code>~/.claude</code>. Nieaktualna kopia ma polecenie, które instaluje te pliki do <code>.claude</code> tego repozytorium, zastępując pliki o tej samej nazwie i zostawiając resztę.",
+    "reposText": "Repozytorium może mieć własną kopię w folderze <code>.claude</code>, której Claude Code używa tam zamiast tej z <code>~/.claude</code>.",
     "noReposProject": "Ten projekt nie ma jeszcze repozytoriów.",
     "noReposBoard": "Tablica nie ma jeszcze repozytoriów.",
     "repoLabel": "{{repo}} w {{project}}",
@@ -431,7 +432,7 @@
     "failedAllAria": "Nie udało się zainstalować skilli"
   },
   "skillDiff": {
-    "description": "Co zmieniłoby polecenie instalacji: linie z - są w zainstalowanej kopii i znikną, linie z + pochodzą z kopii serwowanej przez tablicę. Z pominięciem zakończeń linii.",
+    "description": "Co zmieniłoby polecenie instalacji: linie z - są w zainstalowanej kopii i znikną, linie z + pochodzą z kopii serwowanej przez tablicę.",
     "unreadable": "Zainstalowanej kopii nie da się odczytać jako tekstu ({{reason}}): <code>{{path}}</code>",
     "noChanges": "Bez zmian: zainstalowana kopia jest zgodna z kopią tablicy.",
     "changes": "Zmiany"
@@ -497,7 +498,7 @@
     },
     "tags": {
       "title": "Podpowiedzi tagów",
-      "description": "Tagi proponowane jako chipy pod tagami zgłoszenia, a po nich tagi, które jego zgłoszenia już mają. Zostaw puste, aby proponować tylko używane tagi.",
+      "description": "Tagi proponowane jako chipy pod tagami zgłoszenia, a po nich tagi, które jego zgłoszenia już mają.",
       "empty": "Brak podpowiedzi: proponowane są tylko używane tagi.",
       "new": "Nowy tag",
       "placeholder": "Dodaj tag",
@@ -654,7 +655,7 @@
   },
   "runsSettings": {
     "title": "Uruchomienia",
-    "description": "To, co tablica może uruchomić dla zgłoszenia: <strong>podgląd</strong> ma link do otwarcia, a <strong>zadanie</strong> działa w tle. Agenci też mogą je uruchamiać, zmieniać i usuwać.",
+    "description": "To, co tablica może uruchomić dla zgłoszenia: <strong>podgląd</strong> ma link do otwarcia, a <strong>zadanie</strong> działa w tle.",
     "noRepos": "Projekt nie ma jeszcze repozytoriów.",
     "removed": "Usunięto",
     "groupLabel": "Uruchomienia {{name}}",
@@ -1091,7 +1092,7 @@
     "clickToEdit": "Kliknij, aby edytować",
     "noPrompt": "Brak promptu raportu. Kliknij, aby napisać, co raport ma zawierać.",
     "promptLabel": "Prompt raportu",
-    "promptPlaceholder": "Co raport ma mówić i jak: kto go czyta, ton, co podkreślić, krótki tekst czy PDF.",
+    "promptPlaceholder": "Co raport ma mówić i jak.",
     "as": "Jako",
     "cancel": "Anuluj",
     "save": "Zapisz",
@@ -1204,7 +1205,7 @@
         "title_other": "Usunąć worktree dla gałęzi ({{count}}) i same gałęzie?",
         "confirm_one": "Usuń worktree i {{count}} gałąź",
         "confirm_other": "Usuń worktree i {{count}} gałęzi",
-        "what": "Każdy folder worktree znika (razem z ignorowanymi plikami, takimi jak node_modules), potem gałąź lokalna. Link w nim znika jako link: folder, do którego prowadzi poza worktree, zostaje. Origin zachowuje swoją kopię.",
+        "what": "Znika każdy folder worktree, razem z ignorowanymi plikami, jak node_modules, a potem gałąź lokalna. Origin zachowuje swoją kopię.",
         "title_few": "Usunąć worktree dla gałęzi ({{count}}) i same gałęzie?",
         "title_many": "Usunąć worktree dla gałęzi ({{count}}) i same gałęzie?",
         "confirm_few": "Usuń worktree i {{count}} gałęzie",
@@ -1260,7 +1261,7 @@
       },
       "kept": {
         "title": "Zachowane",
-        "hint": "Używane przez zgłoszenie w pracy lub otwarty PR, baza, gałąź bazowa repozytorium, gałąź głównego checkoutu albo domyślna gałąź origin: nigdy nie są stąd usuwane."
+        "hint": "Nadal w użyciu: przez zgłoszenie, otwarty PR albo jako podstawa innych gałęzi. Stąd nigdy nie jest usuwana."
       },
       "other": {
         "title": "Nie ma z czym porównać",
@@ -1282,7 +1283,7 @@
     },
     "remote": {
       "title": "Gałęzie pozostałe na origin",
-      "intro": "Stan z ostatniego fetch; tablica pobiera origin ponownie przed usunięciem którejkolwiek. Każda jest oceniana po własnych commitach względem kopii baz na origin albo po scalonym PR, którego head to dokładnie ten commit."
+      "intro": "Gałęzie na origin, których praca już trafiła do bazy, według ostatniego fetch. Tablica sprawdza ponownie, zanim którąś usunie."
     },
     "prMerged": "PR #{{number}} scalony na tym commicie",
     "prWasMerged": "PR #{{number}} został scalony na tym commicie",
@@ -1293,7 +1294,7 @@
     "detached": "odłączony {{sha}}",
     "uploads": {
       "title": "Niepodpięte pliki",
-      "intro": "Pliki przesłane ponad dobę temu, których nic na tablicy nie używa: okno Nowe zgłoszenie zamknięte bez utworzenia, plik usunięty z wpisu przed wysłaniem. Tablica usuwa je co godzinę; pliki młodsze niż doba są nietykane.",
+      "intro": "Pliki, których nic na tablicy nie używa, na przykład usunięte z wpisu przed wysłaniem. Tablica usuwa je dobę po przesłaniu.",
       "summary_one": "{{count}} plik, {{size}}",
       "summary_other": "{{count}} pliku, {{size}}",
       "deleteNow": "Usuń teraz",
@@ -1736,9 +1737,9 @@
     "instructionsText": "Według czego pracuje agent: kim jest, jak pracuje, czego nigdy nie robi. Orkiestrator wprowadza w zadanie subagenta na tej podstawie.",
     "instructionsPlaceholder": "Jesteś Testerem. Sprawdzasz każde kryterium akceptacji na działającym podglądzie…",
     "delegateText": "Według czego decyduje orkiestrator: kiedy przekazać pracę temu agentowi, co mu dać, co zwraca i co jest potem.",
-    "delegatePlaceholder": "Gdy Builder skończy krok, z linkiem do podglądu i kryteriami akceptacji. Zwraca PASS / FAIL dla każdego kryterium. Wszystkie PASS: dalej Breaker; błąd: z powrotem do Buildera.",
+    "delegatePlaceholder": "Gdy Builder skończy krok, z linkiem do podglądu i kryteriami akceptacji.",
     "templateLabel": "Szablon raportu uruchomienia",
-    "templateText": "Co uruchomienie tego agenta wypełnia przed zwróceniem wyniku, jeden raport na uruchomienie. Zaczyna się od części wspólnej, którą ma każdy raport (tożsamość, czas, zlecenie, kroki, oceny, problemy, luki); dodaj to, co robi ten agent. Tablica trzyma go razem z agentem.",
+    "templateText": "Co uruchomienie tego agenta wypełnia przed zwróceniem wyniku, jeden raport na uruchomienie.",
     "templatePlaceholder": "## Reguła …",
     "add": "Dodaj agenta",
     "removeReserved_few": "Jego {{count}} zarezerwowane zgłoszenia stają się wspólne i nieprzypisane.",
@@ -1851,7 +1852,7 @@
     "manageAll": "Zarządzaj wszystkimi ({{count}})",
     "add": "Dodaj notatkę",
     "dialogTitle": "Notatki ({{count}})",
-    "dialogDescription": "Po jednym krótkim fakcie, przypięte na początku. Możesz zmienić każdą notatkę; jej autor i orkiestrator też.",
+    "dialogDescription": "Po jednym krótkim fakcie, przypięte na początku.",
     "empty": "Notatka to jeden krótki fakt, który każdy agent czyta, zanim zacznie tu pracę: data, ścieżka, reguła, przypomnienie.",
     "exampleLabel": "Polecenie wydania",
     "exampleLabel2": "Porty podglądów",
@@ -2369,7 +2370,7 @@
     "noOthers": "Brak innych zgłoszeń",
     "includes": "Zawiera niescaloną pracę z <goto>{{ref}}</goto>",
     "addAsNeed": "Dodaj jako zależność",
-    "autoTitle": "Dodane przez tablicę: gałąź tego zgłoszenia zawiera niescalone commity tamtego zgłoszenia. Znika, gdy gałąź już ich nie zawiera, a usunięcie go tutaj jest trwałe (nie zostanie dodane ponownie dla tych samych commitów).",
+    "autoTitle": "Dodane przez tablicę: gałąź tego zgłoszenia zawiera niescalone commity tamtego zgłoszenia.",
     "addedByBoard": "Dodane przez tablicę",
     "cannotBeDoneUnsure": "Tablica nie może ustalić z pewnością, czyje są te commity, więc nie dodała zależności. #{{id}} nie może być gotowe, dopóki gałąź #{{need}} nie zostanie scalona do swojej bazy."
   },
@@ -3043,7 +3044,7 @@
       "picked": "Agent zespołu wybrany dla niego. Jego instrukcje są zapisane na stronie Zespół."
     },
     "agentMissing": "brak agenta",
-    "missingTip": "Dla tego kroku wybrano {{picked}}, ale zespół nie ma już agenta o tej nazwie: krok działa z domyślnym agentem, dopóki ten agent nie wróci albo nie zostanie wybrany inny.",
+    "missingTip": "W zespole nie ma już {{picked}}: ten krok wykonuje agent domyślny.",
     "locked": "Zablokowane",
     "lockedAboveLow": "Zablokowane powyżej niskiej",
     "skippedOnLow": "Pomijane przy niskiej",
@@ -3089,7 +3090,7 @@
       "title": "Agent z Zespołu",
       "default": "Domyślny",
       "notInTeam": "{{name}} (nie ma w Zespole)",
-      "missing": "Dla tego kroku wybrano {{picked}}, ale zespół nie ma już agenta o tej nazwie. Krok działa z domyślnym agentem, dopóki ten agent nie wróci albo nie zostanie wybrany inny. Wybierz Domyślny, aby usunąć wybór.",
+      "missing": "W zespole nie ma już {{picked}}, więc ten krok wykonuje agent domyślny. Wybierz innego albo Domyślny.",
       "runsAs": "Działa z agentem zespołu wybranym dla niego. Jego instrukcje są zapisane na stronie Zespół.",
       "runsAsDefault": "Działa z domyślnym agentem. Jego instrukcje są zapisane na stronie Zespół."
     },
@@ -3178,7 +3179,7 @@
   "workflowSelect": {
     "project": "Przepływ pracy projektu ({{label}})",
     "projectUnnamed": "Przepływ pracy projektu",
-    "hint": "Przepływ pracy, za którym podąża agent: własny przepływ projektu albo inny przepływ projektu, tylko dla tego zgłoszenia. Zmiana przepływu projektu nie przenosi zgłoszenia, które wskazuje własny.",
+    "hint": "Kroki, według których działa jego agent: przepływ pracy projektu albo inny tylko dla tego zgłoszenia.",
     "deleted": "Usunięty przepływ pracy (podąża za przepływem projektu)"
   },
   "workflowTags": {
@@ -3256,7 +3257,7 @@
   "resumeSettings": {
     "title": "Wznawianie",
     "about": "Gdy odpowiesz na pytanie lub odeślesz zgłoszenie do pracy, tablica ponownie uruchamia jego agenta z twoją odpowiedzią.",
-    "intro": "Działa na tym komputerze, w worktree zgłoszenia, i dostaje pytanie oraz twoją odpowiedź na standardowym wejściu i w pliku wskazanym przez <code>BOARD_RESUME_PROMPT_FILE</code>. Tylko ty możesz je ustawić. Puste oznacza wyłączone.",
+    "intro": "Działa na tym komputerze, w worktree zgłoszenia, i dostaje pytanie oraz twoją odpowiedź na standardowym wejściu i w pliku wskazanym przez <code>BOARD_RESUME_PROMPT_FILE</code>. Puste oznacza wyłączone.",
     "presets": "Presety",
     "notFound": "nie znaleziono",
     "command": "Polecenie wznawiania",
@@ -3268,7 +3269,7 @@
     "unsaved": "Niezapisane zmiany.",
     "off": "Wznawianie jest wyłączone.",
     "templateTitle": "Szablon",
-    "templateIntro": "Szablon to stała linia poleceń dostarczana przez tablicę. Agent może wybrać jeden swoim tokenem, a tablica dobiera model i wysiłek dla każdego uruchomienia. Polecenie powyżej ma pierwszeństwo przed szablonem.",
+    "templateIntro": "Szablon to stała linia poleceń dostarczana przez tablicę. Polecenie powyżej ma pierwszeństwo przed szablonem.",
     "templateOff": "Wyłącz",
     "templateCommandWins": "Polecenie jest ustawione powyżej: ono działa, szablon nie jest używany."
   },
@@ -3307,7 +3308,7 @@
     "description": "Raporty uruchomień tego zgłoszenia, z filtrami i sortowaniem. Otwarcie raportu pokazuje go w całości.",
     "back": "Wróć do raportów",
     "none": "Brak raportów uruchomień.",
-    "noneText": "Każdy agent, który pracuje nad częścią zgłoszenia, pisze na koniec jeden: co zrobił, co znalazł i ile to trwało.",
+    "noneText": "Każdy agent, który pracuje nad częścią zgłoszenia, pisze na koniec jeden.",
     "noMatch": "Żaden raport nie pasuje do tych filtrów.",
     "count_one": "{{shown}} z {{count}} raportu",
     "count_other": "{{shown}} z {{count}} raportu",

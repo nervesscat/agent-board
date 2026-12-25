@@ -700,7 +700,6 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     await expect(here).toContainText(
       'The copy in the folder CLAUDE_HOME names on the machine the board runs on',
     )
-    await expect(here).not.toContainText('The line above brings it up to date')
     await expect(page.getByText(reviewSkillsInstall('bash', boardUrl, ''), { exact: true })).toBeVisible()
 
     // Opened: the files that are not current and the line that installs into the folder checked.

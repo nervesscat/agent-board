@@ -143,8 +143,8 @@
       "skillCopied": "SKILL.md kopyalandı",
       "copySkill": "SKILL.md'yi kopyala",
       "previewSkill": "SKILL.md önizle",
-      "session": "Ayrıca panoyla oturum açan skill'i, <code>/session</code>'ı kurar: sana kısa bir özet verir, andığın her ticket'ı devreder ve seni bekleyenleri hep aynı biçimde bildirir.",
-      "goldenRules": "Ayrıca <code>/golden-rules</code>'u kurar: ajanların, bir insanın gördüğü veya kullandığı her şeyi yaparken ya da incelerken uyduğu kurallar. “Skill'i kur” düğmesi bunu da yazar."
+      "session": "Ayrıca panoyla oturum açan skill'i, <code>/session</code>'ı kurar.",
+      "goldenRules": "Ayrıca <code>/golden-rules</code>'u kurar: ajanların, bir insanın gördüğü veya kullandığı her şeyi yaparken ya da incelerken uyduğu kurallar."
     },
     "step3": {
       "title": "3. İnceleme skill'lerini kur (Claude Code)"
@@ -219,7 +219,7 @@
     "neverUsed": "hiç kullanılmadı",
     "revokeAria": "Geçersiz kıl: {{name}}, {{when}} oluşturuldu",
     "revokeTitle": "{{name}} için token geçersiz kılınsın mı?",
-    "revokeText": "Onu kullanan ajanın sonraki isteği reddedilir. Yenisiyle bağlamak için satırlarından birini yeniden kopyalayın.",
+    "revokeText": "Onu kullanan ajanın sonraki isteği reddedilir.",
     "identities": {
       "empty": "Henüz ajan token'ı yok: Ajan bağla sayfası üretir.",
       "agentAria": "Ajan {{name}}",
@@ -229,7 +229,7 @@
       "nowOrchestrator": "{{name}} artık orchestrator",
       "nowWorker": "{{name}} artık worker",
       "revokeAria": "Geçersiz kıl: {{name}}",
-      "revokeText": "Onu kullanan ajan ve altında çalışan her alt ajan sonraki isteklerinden itibaren reddedilir. Yenisiyle bağlamak için Ajan bağla bölümünde satırlarından birini yeniden kopyalayın.",
+      "revokeText": "Onu kullanan ajan ve altında çalışan her alt ajan sonraki isteklerinden itibaren reddedilir.",
       "hide": "Ajanları gizle",
       "show_one": "{{count}} ajanı göster",
       "show_other": "{{count}} ajanı göster",
@@ -315,16 +315,17 @@
     "badgeAria": "Güncelleme var",
     "badge": "Güncelle",
     "title": "Güncellemeler",
-    "server": "Güncellemek için checkout'unda <code>main</code> üzerinde <code>git pull</code>, ardından <code>pnpm start</code> çalıştırın; bir sunucuda yeni sürümü derleyip sunucuyu yeniden başlatın (README: \"Running it\").",
-    "checkOff": "Bu pano yeni sürümleri denetlemiyor: <code>AGENT_BOARD_UPDATE_CHECK=off</code> ayarlı ya da <code>AGENT_BOARD_UPDATE_FEED</code> olmadan çalışan bir test veya geliştirme panosu.",
+    "server": "Güncellemek için checkout'unda <code>main</code> üzerinde <code>git pull</code>, ardından <code>pnpm start</code> çalıştırın; bir sunucuda yeni sürümü derleyip sunucuyu yeniden başlatın.",
+    "checkOff": "Bu pano yeni sürümleri denetlemiyor.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> ayarlı ya da <code>AGENT_BOARD_UPDATE_FEED</code> olmadan çalışan bir test veya geliştirme panosu.",
     "releasePage": "Sürüm sayfası",
     "installed": "Kurulu",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "En yeni sürüm",
-    "unsupported": "Bu uygulama kopyası kurulu bir sürümden değil, kaynak koddan çalışıyor; bu yüzden denetlenecek bir sürüm yok. Burada güncelleme almak için GitHub'dan bir sürüm kurun.",
+    "unsupported": "Bu uygulama kopyası kaynak koddan çalışıyor. Burada güncelleme almak için GitHub'dan bir sürüm kurun.",
     "checking": "Denetleniyor…",
     "checkNow": "Şimdi denetle",
-    "checkFailed": "Son denetim sürüm akışına ulaşamadı, bu yüzden en yeni sürüm değişmiş olabilir. Yine başarısız olursa internet bağlantınızı kontrol edin ya da en yeni sürümü buradan indirin:",
+    "checkFailed": "Son denetim sürüm akışına ulaşamadı. Yine başarısız olursa internet bağlantınızı kontrol edin ya da en yeni sürümü buradan indirin:",
     "install": "İndir ve kur",
     "downloadAria": "İndir",
     "downloading": "{{version}} indiriliyor… %{{percent}}",
@@ -349,7 +350,7 @@
       "download": "İndir"
     },
     "download": "İndir",
-    "byHand": "Bu kopya güncellemeleri kendisi kuramaz: açılmamış bir klasörden ya da uygulamanın yazamadığı bir klasörden çalışıyor. Yeni sürümü indirin ve bu kopyanın üzerine kurun."
+    "byHand": "Bu kopya güncellemeleri kendisi kuramaz. Yeni sürümü indirin ve bu kopyanın üzerine kurun."
   },
   "skills": {
     "install": "Skill'i kur",
@@ -375,7 +376,7 @@
       "outdated": "eski",
       "missing": "eksik"
     },
-    "intro": "<code>/todo-review</code> To do ticket'larını devre kadar yürütür, <code>/review-queue</code> PR kuyruğunu inceler; ikisi de bu ajanlara devreder. <code>/feature-review</code> ise her değişiklikte çalıştırdıkları incelemedir.",
+    "intro": "<code>/todo-review</code> To do ticket'larını devre kadar yürütür, <code>/review-queue</code> PR kuyruğunu inceler; ikisi de bu ajanlara devreder.",
     "placeholderNote": "Bir satır kopyalanana kadar <code>{{placeholder}}</code> taşır: pano o zaman bu sayfadaki her kurulum satırı için yaklaşık on dakika geçerli bir indirme token'ı üretir.",
     "filesInstalled_one": "Kurduğu {{count}} dosya",
     "filesInstalled_other": "Kurduğu {{count}} dosya",
@@ -395,13 +396,13 @@
       "unreachable": "Klasör okunamıyor"
     },
     "onMachine": "Bu makinede",
-    "globalText": "Panonun çalıştığı makinedeki <code>~/.claude</code> kopyası; Claude Code, kendi kopyası olmayan her repoda bunu kullanır. Yukarıdaki satır onu günceller.",
-    "globalHomeText": "Panonun çalıştığı makinede <code>~/.claude</code> yerine <code>CLAUDE_HOME</code>'un gösterdiği klasördeki kopya. Yukarıdaki satır <code>~/.claude</code> içine kurar: bu kopyanın dosyaları o klasöre kuran kendi satırı vardır.",
+    "globalText": "Panonun çalıştığı makinedeki <code>~/.claude</code> kopyası; Claude Code, kendi kopyası olmayan her repoda bunu kullanır.",
+    "globalHomeText": "Panonun çalıştığı makinede <code>~/.claude</code> yerine <code>CLAUDE_HOME</code>'un gösterdiği klasördeki kopya.",
     "claudeOnMachine": "Bu makinedeki ~/.claude",
     "noneGlobal": "İnceleme skill'leri henüz burada kurulu değil: yukarıdaki satır onları kurar.",
     "noneHome": "İnceleme skill'leri henüz burada kurulu değil: bu satır onları kurar.",
     "inRepos": "Repolarında",
-    "reposText": "Bir repo kendi <code>.claude</code> klasöründe kendi kopyasını taşıyabilir; Claude Code orada <code>~/.claude</code> içindekinin yerine onu kullanır. Eski bir kopyanın, bu dosyaları o reponun <code>.claude</code> klasörüne kuran bir satırı vardır; aynı adlı dosyaların üzerine yazar, kalanlara dokunmaz.",
+    "reposText": "Bir repo kendi <code>.claude</code> klasöründe kendi kopyasını taşıyabilir; Claude Code orada <code>~/.claude</code> içindekinin yerine onu kullanır.",
     "noReposProject": "Bu projede henüz repo yok.",
     "noReposBoard": "Panoda henüz repo yok.",
     "repoLabel": "{{project}} içinde {{repo}}",
@@ -415,7 +416,7 @@
     "failedAllAria": "Skill'ler kurulamadı"
   },
   "skillDiff": {
-    "description": "Kurulum satırının neyi değiştireceği: - ile işaretli satırlar kurulu kopyadadır ve gider, + ile işaretli satırlar panonun sunduğu kopyadan gelir. Satır sonları hariç.",
+    "description": "Kurulum satırının neyi değiştireceği: - ile işaretli satırlar kurulu kopyadadır ve gider, + ile işaretli satırlar panonun sunduğu kopyadan gelir.",
     "unreadable": "Kurulu kopya metin olarak okunamıyor ({{reason}}): <code>{{path}}</code>",
     "noChanges": "Değişiklik yok: kurulu kopya panonunkiyle güncel.",
     "changes": "Değişiklikler"
@@ -481,7 +482,7 @@
     },
     "tags": {
       "title": "Etiket önerileri",
-      "description": "Bir ticket'ın etiketlerinin altında çip olarak sunulan etiketler; ardından ticket'larının zaten taşıdığı etiketler gelir. Yalnızca kullanımdaki etiketleri sunmak için boş bırak.",
+      "description": "Bir ticket'ın etiketlerinin altında çip olarak sunulan etiketler; ardından ticket'larının zaten taşıdığı etiketler gelir.",
       "empty": "Öneri yok: yalnızca kullanımdaki etiketler sunulur.",
       "new": "Yeni etiket",
       "placeholder": "Etiket ekle",
@@ -634,7 +635,7 @@
   },
   "runsSettings": {
     "title": "Çalıştırmalar",
-    "description": "Panonun bir ticket için başlatabildikleri: <strong>önizleme</strong> açılacak bir bağlantı alır, <strong>iş</strong> arka planda çalışır. Ajanlar da bunları başlatabilir, değiştirebilir ve silebilir.",
+    "description": "Panonun bir ticket için başlatabildikleri: <strong>önizleme</strong> açılacak bir bağlantı alır, <strong>iş</strong> arka planda çalışır.",
     "noRepos": "Projede henüz repo yok.",
     "removed": "Kaldırıldı",
     "groupLabel": "{{name}} çalıştırmaları",
@@ -1039,7 +1040,7 @@
     "clickToEdit": "Düzenlemek için tıkla",
     "noPrompt": "Henüz rapor prompt'u yok. Raporun neyi içermesi gerektiğini yazmak için tıkla.",
     "promptLabel": "Rapor prompt'u",
-    "promptPlaceholder": "Raporun ne söylemesi gerektiği ve nasıl: kim okuyor, üslup, neyin vurgulanacağı, kısa metin mi PDF mi.",
+    "promptPlaceholder": "Raporun ne söylemesi gerektiği ve nasıl.",
     "as": "Biçim",
     "cancel": "İptal",
     "save": "Kaydet",
@@ -1138,7 +1139,7 @@
         "title_other": "{{count}} branch'in worktree'leri ve branch'ler kaldırılsın mı?",
         "confirm_one": "Worktree'yi kaldır, {{count}} branch'i sil",
         "confirm_other": "Worktree'leri kaldır, {{count}} branch'i sil",
-        "what": "Her worktree klasörü gider (node_modules gibi yok sayılan dosyalar da), sonra yerel branch. İçindeki bir bağlantı bağlantı olarak gider: gösterdiği worktree dışındaki klasör kalır. Origin kendi kopyasını tutar."
+        "what": "Her worktree klasörü, node_modules gibi yok sayılan dosyalarla birlikte gider, sonra yerel dal. Origin kopyasını korur."
       }
     },
     "previewState": {
@@ -1186,7 +1187,7 @@
       },
       "kept": {
         "title": "Saklananlar",
-        "hint": "Süren bir ticket'ın ya da açık bir PR'ın, bir base'in, reponun ana branch'inin, ana checkout'un branch'inin ya da origin'in varsayılan branch'inin kullandığı: buradan asla silinmez."
+        "hint": "Hâlâ kullanımda: bir ticket, açık bir PR ya da başka dalların temeli olarak. Buradan asla silinmez."
       },
       "other": {
         "title": "Karşılaştırılacak bir şey yok",
@@ -1208,7 +1209,7 @@
     },
     "remote": {
       "title": "Origin'de kalan branch'ler",
-      "intro": "Son fetch'e göre; pano birini silmeden önce origin'i yeniden çeker. Her biri, kendi commit'lerine göre ve base'lerin origin'deki kopyalarıyla karşılaştırılarak ya da başı tam bu commit olan merge edilmiş bir PR ile değerlendirilir."
+      "intro": "İşi birleşmiş origin dalları, son fetch'e göre. Pano birini silmeden önce yeniden bakar."
     },
     "prMerged": "PR #{{number}} bu commit'te merge edildi",
     "prWasMerged": "PR #{{number}} bu commit'te merge edilmişti",
@@ -1219,7 +1220,7 @@
     "detached": "ayrık {{sha}}",
     "uploads": {
       "title": "Bağlanmamış yüklemeler",
-      "intro": "Bir günden önce yüklenmiş ve panoda hiçbir şeyin kullanmadığı dosyalar: oluşturulmadan kapatılan bir Yeni ticket penceresi, göndermeden önce bir gönderiden çıkarılan dosya. Pano bunları her saat siler; bir günden yeni dosyalara dokunulmaz.",
+      "intro": "Panoda hiçbir şeyin kullanmadığı dosyalar, örneğin göndermeden önce gönderiden çıkarılan biri. Pano bunları yüklendikten bir gün sonra siler.",
       "summary_one": "{{count}} dosya, {{size}}",
       "summary_other": "{{count}} dosya, {{size}}",
       "deleteNow": "Şimdi sil",
@@ -1650,9 +1651,9 @@
     "instructionsText": "Ajanın çalışma ilkeleri: kim olduğu, nasıl çalıştığı, asla yapmadıkları. Orchestrator alt ajanı bununla görevlendirir.",
     "instructionsPlaceholder": "Sen Tester'sın. Her kabul ölçütünü çalışan preview'a karşı denetlersin…",
     "delegateText": "Orchestrator'ın karar verirken dayandığı metin: işi bu ajana ne zaman vereceği, ona ne vereceği, ne döndürdüğü ve sonra ne geldiği.",
-    "delegatePlaceholder": "Builder bir adımı bitirince, preview bağlantısı ve kabul ölçütleriyle. Ölçüt başına PASS / FAIL döndürür. Hepsi geçerse sıra Breaker'da; bir hata varsa Builder'a geri.",
+    "delegatePlaceholder": "Builder bir adımı bitirince, preview bağlantısı ve kabul ölçütleriyle.",
     "templateLabel": "Çalıştırma raporu şablonu",
-    "templateText": "Bu ajanın her çalıştırmasının geri vermeden önce doldurduğu, çalıştırma başına bir rapor. Her raporun taşıdığı ortak kısımla başlar (kimlik, zaman, görev tanımı, adımlar, puanlar, sorunlar, eksikler); bu ajanın yaptığını ekle. Pano onu ajanla birlikte saklar.",
+    "templateText": "Bu ajanın her çalıştırmasının geri vermeden önce doldurduğu, çalıştırma başına bir rapor.",
     "templatePlaceholder": "## Kural …",
     "add": "Ajan ekle"
   },
@@ -1757,7 +1758,7 @@
     "manageAll": "Tümünü yönet ({{count}})",
     "add": "Not ekle",
     "dialogTitle": "Notlar ({{count}})",
-    "dialogDescription": "Her biri kısa bir bilgi, sabitlenenler önde. Her notu değiştirebilirsin; yazarı ve bir orchestrator da değiştirebilir.",
+    "dialogDescription": "Her biri kısa bir bilgi, sabitlenenler önde.",
     "empty": "Not, her ajanın burada çalışmaya başlamadan önce okuduğu kısa bir bilgidir: bir tarih, bir yol, bir kural, bir hatırlatma.",
     "exampleLabel": "Sürüm komutu",
     "exampleLabel2": "Preview portları",
@@ -2247,7 +2248,7 @@
     "noOthers": "Başka ticket yok",
     "includes": "<goto>{{ref}}</goto> ticket'ından merge edilmemiş iş içerir",
     "addAsNeed": "Bağımlılık olarak ekle",
-    "autoTitle": "Pano ekledi: bu ticket'ın branch'i, o ticket'ın merge edilmemiş commit'lerini içeriyor. Branch artık içermediğinde kalkar; burada kaldırırsan kalıcı olur (aynı commit'ler için yeniden eklenmez).",
+    "autoTitle": "Pano ekledi: bu ticket'ın branch'i, o ticket'ın merge edilmemiş commit'lerini içeriyor.",
     "addedByBoard": "Pano ekledi",
     "cannotBeDoneUnsure": "Pano bu commit'lerin kime ait olduğundan emin olamadı, bu yüzden bağımlılık eklemedi. #{{id}}, #{{need}} ticket'ının branch'i base'ine merge edilene kadar bitemez."
   },
@@ -2895,7 +2896,7 @@
       "picked": "Bu adım için seçilen ekip ajanı. Talimatları Ekip sayfasında yazılıdır."
     },
     "agentMissing": "ajan yok",
-    "missingTip": "Bu adım için {{picked}} seçilmişti, ama ekipte artık bu adda bir ajan yok: bu ajan geri gelene ya da başka biri seçilene kadar adım varsayılan ajanla çalışır.",
+    "missingTip": "Takımda artık {{picked}} yok: bu adımı varsayılan ajan çalıştırıyor.",
     "locked": "Kilitli",
     "lockedAboveLow": "Düşükten yukarıda kilitli",
     "skippedOnLow": "Düşükte atlanır",
@@ -2941,7 +2942,7 @@
       "title": "Ekip ajanı",
       "default": "Varsayılan",
       "notInTeam": "{{name}} (Ekip'te yok)",
-      "missing": "Bu adım için {{picked}} seçilmişti, ama ekipte artık bu adda bir ajan yok. Bu ajan geri gelene ya da başka biri seçilene kadar adım varsayılan ajanla çalışır. Seçimi kaldırmak için Varsayılan'ı seçin.",
+      "missing": "Takımda artık {{picked}} yok, bu adımı varsayılan ajan çalıştırıyor. Başka birini ya da Varsayılan'ı seç.",
       "runsAs": "Bu adım için seçilen ekip ajanıyla çalışır. Talimatları Ekip sayfasında yazılıdır.",
       "runsAsDefault": "Varsayılan ajanla çalışır. Talimatları Ekip sayfasında yazılıdır."
     },
@@ -3024,7 +3025,7 @@
   "workflowSelect": {
     "project": "Projenin iş akışı ({{label}})",
     "projectUnnamed": "Projenin iş akışı",
-    "hint": "Ajanının takip ettiği iş akışı: projenin kendi iş akışı ya da yalnızca bu ticket için projenin başka bir iş akışı. Projenin iş akışını değiştirmek, birini adlandıran bir ticket'ı taşımaz.",
+    "hint": "Ajanının izlediği adımlar: projenin iş akışı ya da yalnızca bu ticket için başka biri.",
     "deleted": "Silinen iş akışı (projenin takip eder)"
   },
   "workflowTags": {
@@ -3100,7 +3101,7 @@
   "resumeSettings": {
     "title": "Devam ettirme",
     "about": "Bir soruyu yanıtladığında veya bir ticket'ı işe geri gönderdiğinde, pano ajanını yanıtınla yeniden başlatır.",
-    "intro": "Bu makinede, ticket'ın worktree'sinde çalışır; soruyu ve yanıtını standart girdisinden ve <code>BOARD_RESUME_PROMPT_FILE</code> ile adı verilen dosyadan alır. Onu yalnızca sen ayarlayabilirsin. Boş: kapalı.",
+    "intro": "Bu makinede, ticket'ın worktree'sinde çalışır; soruyu ve yanıtını standart girdisinden ve <code>BOARD_RESUME_PROMPT_FILE</code> ile adı verilen dosyadan alır. Boş: kapalı.",
     "presets": "Hazır ayarlar",
     "notFound": "bulunamadı",
     "command": "Devam ettirme komutu",
@@ -3112,7 +3113,7 @@
     "unsaved": "Kaydedilmemiş değişiklikler var.",
     "off": "Devam ettirme kapalı.",
     "templateTitle": "Şablon",
-    "templateIntro": "Şablon, panonun sunduğu sabit bir komut satırıdır. Bir ajan kendi token'ıyla bir şablon seçebilir; pano her çalıştırma için modeli ve eforu seçer. Yukarıdaki bir komut şablondan önce gelir.",
+    "templateIntro": "Şablon, panonun sunduğu sabit bir komut satırıdır. Yukarıdaki bir komut şablondan önce gelir.",
     "templateOff": "Kapalı",
     "templateCommandWins": "Yukarıda bir komut ayarlı: o çalışır, şablon kullanılmaz."
   },
@@ -3151,7 +3152,7 @@
     "description": "Bu ticket'ın çalıştırma raporları; filtreler ve sıralamayla. Birini açmak onu tam olarak gösterir.",
     "back": "Raporlara dön",
     "none": "Henüz çalıştırma raporu yok.",
-    "noneText": "ticket'ın bir bölümünde çalışan her ajan bitirince bir tane yazar: ne yaptığını, ne bulduğunu ve ne kadar sürdüğünü.",
+    "noneText": "ticket'ın bir bölümünde çalışan her ajan bitirince bir tane yazar.",
     "noMatch": "Bu filtrelere uyan rapor yok.",
     "count_one": "{{count}} rapordan {{shown}}",
     "count_other": "{{count}} rapordan {{shown}}",

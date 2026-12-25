@@ -139,8 +139,8 @@
       "skillCopied": "SKILL.md 已复制",
       "copySkill": "复制 SKILL.md",
       "previewSkill": "预览 SKILL.md",
-      "session": "同时安装 <code>/session</code>，即用来与看板开启会话的 skill：它会给你一份简短说明，把你点名的每个 ticket 分派出去，并用统一的消息格式列出待你处理的事项。",
-      "goldenRules": "同时安装 <code>/golden-rules</code>，即智能体在构建或评审任何供人查看或使用的内容时所遵循的规则。“安装 skill”也会写入它。"
+      "session": "同时安装 <code>/session</code>，即用来与看板开启会话的 skill。",
+      "goldenRules": "同时安装 <code>/golden-rules</code>，即智能体在构建或评审任何供人查看或使用的内容时所遵循的规则。"
     },
     "step3": {
       "title": "3. 安装评审 skill（Claude Code）"
@@ -215,7 +215,7 @@
     "neverUsed": "从未使用",
     "revokeAria": "撤销 {{name}}，创建于{{when}}",
     "revokeTitle": "撤销 {{name}} 的 token？",
-    "revokeText": "使用它的智能体从下一次请求起会被拒绝。要用新 token 重新连接，请再复制一次它的命令。",
+    "revokeText": "使用它的智能体从下一次请求起会被拒绝。",
     "identities": {
       "empty": "暂无智能体 token：“连接智能体”页会生成。",
       "agentAria": "智能体 {{name}}",
@@ -225,7 +225,7 @@
       "nowOrchestrator": "{{name}} 现在是编排者",
       "nowWorker": "{{name}} 现在是执行者",
       "revokeAria": "撤销 {{name}}",
-      "revokeText": "使用它的智能体，以及在其下工作的每个子智能体，都会从下一次请求起被拒绝。要用新 token 重新连接，请在“连接智能体”中再次复制它的命令。",
+      "revokeText": "使用它的智能体，以及在其下工作的每个子智能体，都会从下一次请求起被拒绝。",
       "hide": "隐藏智能体",
       "show_other": "显示这{{count}}个智能体",
       "workingUnder": "在 {{token}} 名下工作"
@@ -309,16 +309,17 @@
     "badgeAria": "有可用更新",
     "badge": "更新",
     "title": "更新",
-    "server": "要更新它,请在其检出目录的 <code>main</code> 上运行 <code>git pull</code>,然后运行 <code>pnpm start</code>;在服务器上,请构建新版本并重启服务器(README:“Running it”)。",
-    "checkOff": "此看板不检查新版本:已设置 <code>AGENT_BOARD_UPDATE_CHECK=off</code>,或者它是没有 <code>AGENT_BOARD_UPDATE_FEED</code> 的测试或开发看板。",
+    "server": "要更新它,请在其检出目录的 <code>main</code> 上运行 <code>git pull</code>,然后运行 <code>pnpm start</code>;在服务器上,请构建新版本并重启服务器。",
+    "checkOff": "此看板不检查新版本。",
+    "checkOffWhy": "已设置 <code>AGENT_BOARD_UPDATE_CHECK=off</code>,或者它是没有 <code>AGENT_BOARD_UPDATE_FEED</code> 的测试或开发看板。",
     "releasePage": "版本页面",
     "installed": "已安装",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "最新发布版",
-    "unsupported": "此副本从源代码运行，而不是从已安装的版本运行，因此没有可检查的发布版本。请从 GitHub 安装一个发布版本，以便在此获得更新。",
+    "unsupported": "此副本从源代码运行。请从 GitHub 安装一个发布版本，以便在此获得更新。",
     "checking": "检查中…",
     "checkNow": "立即检查",
-    "checkFailed": "上次检查无法连接发布源,因此最新版本可能已经变化。如果仍然失败,请检查网络连接,或在此获取最新版本:",
+    "checkFailed": "上次检查无法连接发布源。如果仍然失败,请检查网络连接,或在此获取最新版本:",
     "install": "下载并安装",
     "downloadAria": "下载",
     "downloading": "正在下载 {{version}}… {{percent}}%",
@@ -343,7 +344,7 @@
       "download": "下载"
     },
     "download": "下载",
-    "byHand": "此副本无法自行安装更新：它从解压的文件夹运行，或从应用无法写入的文件夹运行。请下载新版本，并安装到此副本之上。"
+    "byHand": "此副本无法自行安装更新。请下载新版本，并安装到此副本之上。"
   },
   "skills": {
     "install": "安装 skill",
@@ -369,7 +370,7 @@
       "outdated": "已过时",
       "missing": "缺失"
     },
-    "intro": "<code>/todo-review</code> 会把“待办”ticket 一路处理到交接，<code>/review-queue</code> 会评审 PR 队列，二者都会委派给这些智能体。<code>/feature-review</code> 是它们对每项变更所运行的评审。",
+    "intro": "<code>/todo-review</code> 会把“待办”ticket 一路处理到交接，<code>/review-queue</code> 会评审 PR 队列，二者都会委派给这些智能体。",
     "placeholderNote": "复制命令之前它显示为 <code>{{placeholder}}</code>：复制时看板会生成一个下载 token，有效期约十分钟，供本页所有安装命令使用。",
     "filesInstalled_other": "它会安装{{count}}个文件",
     "track": "跟踪",
@@ -388,13 +389,13 @@
       "unreachable": "无法读取该文件夹"
     },
     "onMachine": "本机",
-    "globalText": "看板所在机器上 <code>~/.claude</code> 中的副本，Claude Code 在没有自己副本的每个仓库中都会使用它。上面的命令可将它更新到最新。",
-    "globalHomeText": "看板所在机器上 <code>CLAUDE_HOME</code> 所指文件夹中的副本，用来代替 <code>~/.claude</code>。上面的命令安装到 <code>~/.claude</code>：这个副本有自己的一行命令，把文件装入该文件夹。",
+    "globalText": "看板所在机器上 <code>~/.claude</code> 中的副本，Claude Code 在没有自己副本的每个仓库中都会使用它。",
+    "globalHomeText": "看板所在机器上 <code>CLAUDE_HOME</code> 所指文件夹中的副本，用来代替 <code>~/.claude</code>。",
     "claudeOnMachine": "本机的 ~/.claude",
     "noneGlobal": "评审 skill 还没有安装在这里：上面的命令会安装它们。",
     "noneHome": "评审 skill 还没有安装在这里：这行命令会安装它们。",
     "inRepos": "你的仓库",
-    "reposText": "仓库可以在自己的 <code>.claude</code> 文件夹中带一份副本，Claude Code 在该仓库中会优先使用它，而不是 <code>~/.claude</code> 里的那份。过期的副本有一行命令，可把这些文件装入该仓库的 <code>.claude</code>，覆盖同名文件并保留其余文件。",
+    "reposText": "仓库可以在自己的 <code>.claude</code> 文件夹中带一份副本，Claude Code 在该仓库中会优先使用它，而不是 <code>~/.claude</code> 里的那份。",
     "noReposProject": "此项目还没有仓库。",
     "noReposBoard": "看板上还没有仓库。",
     "repoLabel": "{{project}} 中的 {{repo}}",
@@ -407,7 +408,7 @@
     "failedAllAria": "无法安装 skill"
   },
   "skillDiff": {
-    "description": "这条安装命令将带来的变化：以 - 标记的行在已安装的副本中，会被移除；以 + 标记的行来自看板提供的副本。不计行尾差异。",
+    "description": "这条安装命令将带来的变化：以 - 标记的行在已安装的副本中，会被移除；以 + 标记的行来自看板提供的副本。",
     "unreadable": "无法将已安装的副本读取为文本（{{reason}}）：<code>{{path}}</code>",
     "noChanges": "没有变化：已安装的副本与看板上的一致。",
     "changes": "变化"
@@ -473,7 +474,7 @@
     },
     "tags": {
       "title": "标签建议",
-      "description": "在 ticket 的标签下以标签块形式提供的标签，后面接着其 ticket 已用的标签。留空则只提供已在使用的标签。",
+      "description": "在 ticket 的标签下以标签块形式提供的标签，后面接着其 ticket 已用的标签。",
       "empty": "没有建议：只提供已在使用的标签。",
       "new": "新标签",
       "placeholder": "添加标签",
@@ -624,7 +625,7 @@
   },
   "runsSettings": {
     "title": "运行项",
-    "description": "看板可以为 ticket 启动的内容：<strong>预览</strong>有可打开的链接，<strong>任务</strong>在后台运行。智能体也可以启动、修改和删除它们。",
+    "description": "看板可以为 ticket 启动的内容：<strong>预览</strong>有可打开的链接，<strong>任务</strong>在后台运行。",
     "noRepos": "这个项目还没有仓库。",
     "removed": "已移除",
     "groupLabel": "{{name}} 的运行项",
@@ -1013,7 +1014,7 @@
     "clickToEdit": "点击编辑",
     "noPrompt": "还没有报告 prompt。点击来说明报告必须包含什么。",
     "promptLabel": "报告 prompt",
-    "promptPlaceholder": "报告必须说什么、怎么说：谁来读、语气、强调什么、简短文本还是 PDF。",
+    "promptPlaceholder": "报告必须说什么、怎么说。",
     "as": "格式",
     "cancel": "取消",
     "save": "保存",
@@ -1103,7 +1104,7 @@
         "all": "移除所有可移除的 worktree 及其分支",
         "title_other": "移除{{count}}个分支的 worktree 及这些分支？",
         "confirm_other": "移除 worktree 并删除{{count}}个分支",
-        "what": "每个 worktree 文件夹都会被删除（连同其中被忽略的文件，如 node_modules），然后是本地分支。其中的链接按链接删除：它指向的 worktree 之外的文件夹保留。origin 上的副本保留。"
+        "what": "每个 worktree 文件夹（连同 node_modules 等被忽略的文件）会被删除，然后是本地分支。origin 保留其副本。"
       }
     },
     "previewState": {
@@ -1149,7 +1150,7 @@
       },
       "kept": {
         "title": "已保留",
-        "hint": "被进行中的 ticket 或未关闭的 PR、某个基础分支、仓库的基础分支、主 checkout 的分支或 origin 的默认分支使用：绝不会从这里删除。"
+        "hint": "仍在使用：被 ticket、未关闭的 PR 使用，或作为其他分支的基础。绝不会从这里删除。"
       },
       "other": {
         "title": "无可比较项",
@@ -1171,7 +1172,7 @@
     },
     "remote": {
       "title": "遗留在 origin 上的分支",
-      "intro": "截至上次 fetch；删除任何一个之前，看板会再次 fetch origin。每个分支按其自己的 commit 对照 origin 上基础分支的副本来判断，或按一个 head 恰好是该 commit 的已合并 PR 来判断。"
+      "intro": "origin 上工作已合入的分支（以上次 fetch 为准）。删除前看板会再次检查。"
     },
     "prMerged": "PR #{{number}}已在此 commit 合并",
     "prWasMerged": "PR #{{number}}曾在此 commit 合并",
@@ -1182,7 +1183,7 @@
     "detached": "detached {{sha}}",
     "uploads": {
       "title": "未关联的上传",
-      "intro": "一天前上传、看板上无任何地方使用的文件：关闭而未创建的“新建 ticket”窗口、发送前从动态中移除的文件。看板每小时删除一次；不足一天的文件不动。",
+      "intro": "看板上没有任何地方使用的文件，例如发送前从帖子中移除的文件。上传一天后，看板会删除它们。",
       "summary_other": "{{count}}个文件，{{size}}",
       "deleteNow": "立即删除",
       "confirmTitle": "删除未关联的上传？",
@@ -1606,9 +1607,9 @@
     "instructionsText": "智能体的工作依据：它是谁、怎么工作、绝不做什么。编排者用它来向子智能体交代任务。",
     "instructionsPlaceholder": "你是测试员。你对照运行中的 preview 检查每条验收标准…",
     "delegateText": "编排者的决策依据：何时把工作交给这个智能体、给它什么、它返回什么，以及下一步是什么。",
-    "delegatePlaceholder": "在 Builder 完成一步之后，附上 preview 链接和验收标准。按每条标准返回 PASS / FAIL。全部通过：下一步交给 Breaker；有失败：退回 Builder。",
+    "delegatePlaceholder": "在 Builder 完成一步之后，附上 preview 链接和验收标准。",
     "templateLabel": "运行报告模板",
-    "templateText": "该智能体每次运行在交回前填写的内容，每次运行一份报告。它以每份报告都有的通用部分开头（身份、时间、任务说明、步骤、评分、问题、缺口）；再加上这个智能体所做的事。看板会把它与该智能体一起保存。",
+    "templateText": "该智能体每次运行在交回前填写的内容，每次运行一份报告。",
     "templatePlaceholder": "## 规则 …",
     "add": "添加智能体"
   },
@@ -1710,7 +1711,7 @@
     "manageAll": "管理全部（{{count}}）",
     "add": "添加笔记",
     "dialogTitle": "笔记（{{count}}）",
-    "dialogDescription": "每条一个简短事实，置顶的在前。你可以修改任何笔记；笔记的作者和编排者也可以。",
+    "dialogDescription": "每条一个简短事实，置顶的在前。",
     "empty": "笔记是每个智能体在这里工作前都会读的一个简短事实：一个日期、一个路径、一条规则、一个提醒。",
     "exampleLabel": "发布命令",
     "exampleLabel2": "Preview 端口",
@@ -2186,7 +2187,7 @@
     "noOthers": "没有其他 ticket",
     "includes": "包含来自 <goto>{{ref}}</goto> 的未合并工作",
     "addAsNeed": "添加为依赖",
-    "autoTitle": "由看板添加：此 ticket 的分支包含那个 ticket 尚未合并的 commit。分支不再包含时它会自动消失；在这里移除后不会再因同样的 commit 重新添加。",
+    "autoTitle": "由看板添加：此 ticket 的分支包含那个 ticket 尚未合并的 commit。",
     "addedByBoard": "由看板添加",
     "cannotBeDoneUnsure": "看板无法确定这些 commit 属于谁，所以没有添加依赖。在 #{{need}} 的分支合并到其基础分支之前，#{{id}} 无法完成。"
   },
@@ -2821,7 +2822,7 @@
       "picked": "为它选择的团队智能体。其说明写在团队页面上。"
     },
     "agentMissing": "智能体缺失",
-    "missingTip": "为它选择的 {{picked}} 已不在团队中：在该智能体回到团队或改选其他智能体之前，此步骤将使用默认智能体运行。",
+    "missingTip": "团队中已没有 {{picked}}：由默认智能体运行此步骤。",
     "locked": "已锁定",
     "lockedAboveLow": "低以上已锁定",
     "skippedOnLow": "低时跳过",
@@ -2867,7 +2868,7 @@
       "title": "团队智能体",
       "default": "默认",
       "notInTeam": "{{name}}（不在团队中）",
-      "missing": "为它选择的 {{picked}} 已不在团队中。在该智能体回到团队或改选其他智能体之前，此步骤将使用默认智能体运行。选择“默认”可清除选择。",
+      "missing": "团队中已没有 {{picked}}，因此由默认智能体运行此步骤。请选择另一个，或选“默认”。",
       "runsAs": "由为它选择的团队智能体运行。其说明写在团队页面上。",
       "runsAsDefault": "由默认智能体运行。其说明写在团队页面上。"
     },
@@ -2947,7 +2948,7 @@
   "workflowSelect": {
     "project": "项目的工作流（{{label}}）",
     "projectUnnamed": "项目的工作流",
-    "hint": "其智能体所遵循的工作流：项目自己的，或项目的另一个工作流（仅用于此 ticket）。更改项目的工作流不会改变已指定工作流的 ticket。",
+    "hint": "其智能体遵循的步骤：项目的工作流，或仅用于此 ticket 的另一个工作流。",
     "deleted": "已删除的工作流（跟随项目的）"
   },
   "workflowTags": {
@@ -3022,7 +3023,7 @@
   "resumeSettings": {
     "title": "恢复",
     "about": "当你回答问题或把 ticket 退回继续处理时，看板会带着你的回答重新启动它的智能体。",
-    "intro": "它在本机的 ticket 工作树中运行，通过标准输入以及 <code>BOARD_RESUME_PROMPT_FILE</code> 所指的文件获得问题和你的回答。只有你能设置它。留空即关闭。",
+    "intro": "它在本机的 ticket 工作树中运行，通过标准输入以及 <code>BOARD_RESUME_PROMPT_FILE</code> 所指的文件获得问题和你的回答。留空即关闭。",
     "presets": "预设",
     "notFound": "未找到",
     "command": "恢复命令",
@@ -3034,7 +3035,7 @@
     "unsaved": "有未保存的更改。",
     "off": "恢复已关闭。",
     "templateTitle": "模板",
-    "templateIntro": "模板是看板提供的固定命令行。智能体可以用自己的令牌选择一个，看板为每次运行选择模型和投入程度。上方的命令优先于模板。",
+    "templateIntro": "模板是看板提供的固定命令行。上方的命令优先于模板。",
     "templateOff": "关闭",
     "templateCommandWins": "上方已设置命令：它会运行，不使用模板。"
   },
@@ -3073,7 +3074,7 @@
     "description": "此 ticket 的运行报告，可筛选和排序。打开一份可查看全文。",
     "back": "返回报告",
     "none": "还没有运行报告。",
-    "noneText": "每个处理 ticket 一部分的智能体完成后都会写一份：做了什么、发现了什么、花了多长时间。",
+    "noneText": "每个处理 ticket 一部分的智能体完成后都会写一份。",
     "noMatch": "没有符合这些筛选条件的报告。",
     "count_other": "{{count}}份报告中的{{shown}}份",
     "clearFilters": "清除筛选",

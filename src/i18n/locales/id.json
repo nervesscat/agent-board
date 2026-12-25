@@ -139,8 +139,8 @@
       "skillCopied": "SKILL.md tersalin",
       "copySkill": "Salin SKILL.md",
       "previewSkill": "Preview SKILL.md",
-      "session": "Memasang juga <code>/session</code>, skill yang membuka sesi dengan papan: memberi Anda ringkasan singkat, mendelegasikan setiap tiket yang Anda sebut, dan menjaga satu bentuk pesan berisi hal yang perlu Anda.",
-      "goldenRules": "Memasang juga <code>/golden-rules</code>, aturan yang diikuti agen saat membangun atau meninjau apa pun yang dilihat atau dipakai orang. Tombol “Pasang skill” juga menulisnya."
+      "session": "Memasang juga <code>/session</code>, skill yang membuka sesi dengan papan.",
+      "goldenRules": "Memasang juga <code>/golden-rules</code>, aturan yang diikuti agen saat membangun atau meninjau apa pun yang dilihat atau dipakai orang."
     },
     "step3": {
       "title": "3. Pasang skill tinjauan (Claude Code)"
@@ -215,7 +215,7 @@
     "neverUsed": "belum pernah dipakai",
     "revokeAria": "Cabut {{name}}, dibuat {{when}}",
     "revokeTitle": "Cabut token {{name}}?",
-    "revokeText": "Agen yang memakainya ditolak mulai permintaan berikutnya. Salin salah satu barisnya lagi untuk menghubungkannya dengan yang baru.",
+    "revokeText": "Agen yang memakainya ditolak mulai permintaan berikutnya.",
     "identities": {
       "empty": "Belum ada token agen: Hubungkan agen membuatnya.",
       "agentAria": "Agen {{name}}",
@@ -225,7 +225,7 @@
       "nowOrchestrator": "{{name}} adalah orkestrator",
       "nowWorker": "{{name}} adalah pekerja",
       "revokeAria": "Cabut {{name}}",
-      "revokeText": "Agen yang memakainya, dan setiap subagen yang bekerja di bawahnya, ditolak mulai permintaan berikutnya. Salin salah satu barisnya di Hubungkan agen lagi untuk menghubungkannya dengan yang baru.",
+      "revokeText": "Agen yang memakainya, dan setiap subagen yang bekerja di bawahnya, ditolak mulai permintaan berikutnya.",
       "hide": "Sembunyikan agen",
       "show_other": "Tampilkan {{count}} agen",
       "workingUnder": "Bekerja di bawah {{token}}"
@@ -309,16 +309,17 @@
     "badgeAria": "Pembaruan tersedia",
     "badge": "Pembaruan",
     "title": "Pembaruan",
-    "server": "Untuk memperbaruinya, jalankan <code>git pull</code> di <code>main</code> pada checkout-nya, lalu <code>pnpm start</code>; di server, build rilis baru lalu mulai ulang servernya (README: \"Running it\").",
-    "checkOff": "Papan ini tidak memeriksa rilis baru: <code>AGENT_BOARD_UPDATE_CHECK=off</code> disetel, atau ini papan uji atau pengembangan tanpa <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "server": "Untuk memperbaruinya, jalankan <code>git pull</code> di <code>main</code> pada checkout-nya, lalu <code>pnpm start</code>; di server, build rilis baru lalu mulai ulang servernya.",
+    "checkOff": "Papan ini tidak memeriksa rilis baru.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> disetel, atau ini papan uji atau pengembangan tanpa <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Halaman rilis",
     "installed": "Terpasang",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Rilis terbaru",
-    "unsupported": "Salinan ini berjalan dari kode sumber, bukan dari build yang terpasang, jadi tidak ada rilis untuk diperiksa. Pasang rilis dari GitHub untuk mendapat pembaruan di sini.",
+    "unsupported": "Salinan ini berjalan dari kode sumber. Pasang rilis dari GitHub untuk mendapat pembaruan di sini.",
     "checking": "Memeriksa…",
     "checkNow": "Periksa sekarang",
-    "checkFailed": "Pemeriksaan terakhir tidak dapat menjangkau umpan rilis, jadi rilis terbaru mungkin sudah berubah. Jika terus gagal, periksa koneksi internet atau unduh rilis terbaru di sini:",
+    "checkFailed": "Pemeriksaan terakhir tidak dapat menjangkau umpan rilis. Jika terus gagal, periksa koneksi internet atau unduh rilis terbaru di sini:",
     "install": "Unduh dan pasang",
     "downloadAria": "Unduh",
     "downloading": "Mengunduh {{version}}… {{percent}}%",
@@ -343,7 +344,7 @@
       "download": "Unduh"
     },
     "download": "Unduh",
-    "byHand": "Salinan ini tidak bisa memasang pembaruan sendiri: ia berjalan dari folder yang diekstrak, atau dari folder yang tidak bisa ditulis aplikasi. Unduh rilis baru dan pasang di atas salinan ini."
+    "byHand": "Salinan ini tidak bisa memasang pembaruan sendiri. Unduh rilis baru dan pasang di atas salinan ini."
   },
   "skills": {
     "install": "Pasang skill",
@@ -369,7 +370,7 @@
       "outdated": "usang",
       "missing": "hilang"
     },
-    "intro": "<code>/todo-review</code> mengerjakan tiket To do sampai serah terima dan <code>/review-queue</code> meninjau antrean PR, keduanya mendelegasikan ke agen-agen ini. <code>/feature-review</code> adalah tinjauan yang mereka jalankan pada setiap perubahan.",
+    "intro": "<code>/todo-review</code> mengerjakan tiket To do sampai serah terima dan <code>/review-queue</code> meninjau antrean PR, keduanya mendelegasikan ke agen-agen ini.",
     "placeholderNote": "Ini membawa <code>{{placeholder}}</code> sampai satu baris disalin: papan lalu membuat token unduhan, berlaku sekitar sepuluh menit, untuk setiap baris pemasangan di halaman ini.",
     "filesInstalled_other": "{{count}} file yang dipasangnya",
     "track": "Lacak",
@@ -388,13 +389,13 @@
       "unreachable": "Tidak bisa membaca folder"
     },
     "onMachine": "Di mesin ini",
-    "globalText": "Salinan di <code>~/.claude</code> pada mesin tempat papan berjalan, yang dipakai Claude Code di setiap repo yang tidak punya salinan sendiri. Baris di atas memperbaruinya.",
-    "globalHomeText": "Salinan di folder yang disebut <code>CLAUDE_HOME</code> pada mesin tempat papan berjalan, sebagai ganti <code>~/.claude</code>. Baris di atas memasang ke <code>~/.claude</code>: salinan ini punya baris sendiri yang memasang file ke folder itu.",
+    "globalText": "Salinan di <code>~/.claude</code> pada mesin tempat papan berjalan, yang dipakai Claude Code di setiap repo yang tidak punya salinan sendiri.",
+    "globalHomeText": "Salinan di folder yang disebut <code>CLAUDE_HOME</code> pada mesin tempat papan berjalan, sebagai ganti <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude di mesin ini",
     "noneGlobal": "Skill tinjauan belum terpasang di sini: baris di atas memasangnya.",
     "noneHome": "Skill tinjauan belum terpasang di sini: baris ini memasangnya.",
     "inRepos": "Di repo Anda",
-    "reposText": "Sebuah repo bisa membawa salinannya sendiri di folder <code>.claude</code>, yang dipakai Claude Code di sana sebagai ganti yang ada di <code>~/.claude</code>. Salinan usang punya baris yang memasang file ini ke <code>.claude</code> repo itu, menimpa file bernama sama dan menyisakan sisanya.",
+    "reposText": "Sebuah repo bisa membawa salinannya sendiri di folder <code>.claude</code>, yang dipakai Claude Code di sana sebagai ganti yang ada di <code>~/.claude</code>.",
     "noReposProject": "Belum ada repo di proyek ini.",
     "noReposBoard": "Belum ada repo di papan.",
     "repoLabel": "{{repo}} di {{project}}",
@@ -407,7 +408,7 @@
     "failedAllAria": "Skill tidak dapat dipasang"
   },
   "skillDiff": {
-    "description": "Yang akan diubah baris pemasangan: baris bertanda - ada di salinan terpasang dan dihapus, baris bertanda + berasal dari salinan yang dilayani papan. Akhir baris diabaikan.",
+    "description": "Yang akan diubah baris pemasangan: baris bertanda - ada di salinan terpasang dan dihapus, baris bertanda + berasal dari salinan yang dilayani papan.",
     "unreadable": "Salinan terpasang tidak bisa dibaca sebagai teks ({{reason}}): <code>{{path}}</code>",
     "noChanges": "Tanpa perubahan: salinan terpasang sama dengan milik papan.",
     "changes": "Perubahan"
@@ -473,7 +474,7 @@
     },
     "tags": {
       "title": "Saran tag",
-      "description": "Tag yang ditawarkan sebagai chip di bawah tag tiket, diikuti tag yang sudah dibawa tiketnya. Biarkan kosong agar hanya tag yang dipakai yang ditawarkan.",
+      "description": "Tag yang ditawarkan sebagai chip di bawah tag tiket, diikuti tag yang sudah dibawa tiketnya.",
       "empty": "Tanpa saran: hanya tag yang dipakai yang ditawarkan.",
       "new": "Tag baru",
       "placeholder": "Tambah tag",
@@ -624,7 +625,7 @@
   },
   "runsSettings": {
     "title": "Eksekusi",
-    "description": "Yang bisa dijalankan papan untuk sebuah tiket: <strong>pratinjau</strong> punya tautan untuk dibuka, <strong>job</strong> berjalan di latar belakang. Agen juga bisa menjalankan, mengubah, dan menghapusnya.",
+    "description": "Yang bisa dijalankan papan untuk sebuah tiket: <strong>pratinjau</strong> punya tautan untuk dibuka, <strong>job</strong> berjalan di latar belakang.",
     "noRepos": "Proyek belum punya repo.",
     "removed": "Dihapus",
     "groupLabel": "Eksekusi {{name}}",
@@ -1013,7 +1014,7 @@
     "clickToEdit": "Klik untuk mengubah",
     "noPrompt": "Belum ada prompt laporan. Klik untuk menyebut isi laporan.",
     "promptLabel": "Prompt laporan",
-    "promptPlaceholder": "Isi laporan dan caranya: siapa yang membaca, nadanya, yang ditekankan, teks singkat atau PDF.",
+    "promptPlaceholder": "Isi laporan dan caranya.",
     "as": "Sebagai",
     "cancel": "Batal",
     "save": "Simpan",
@@ -1103,7 +1104,7 @@
         "all": "Hapus semua worktree yang memenuhi syarat beserta branch-nya",
         "title_other": "Hapus worktree dari {{count}} branch, beserta branch-nya?",
         "confirm_other": "Hapus worktree dan hapus {{count}} branch",
-        "what": "Setiap folder worktree dihapus (file yang diabaikan seperti node_modules ikut), lalu branch lokalnya. Tautan di dalamnya dihapus sebagai tautan: folder tujuannya di luar worktree tetap ada. Origin menyimpan salinannya."
+        "what": "Setiap folder worktree hilang, bersama file yang diabaikan seperti node_modules, lalu branch lokal. Origin menyimpan salinannya."
       }
     },
     "previewState": {
@@ -1149,7 +1150,7 @@
       },
       "kept": {
         "title": "Dipertahankan",
-        "hint": "Dipakai tiket yang sedang dikerjakan atau PR terbuka, sebuah dasar, branch dasar repo, branch checkout utama, atau branch bawaan origin: tidak pernah dihapus dari sini."
+        "hint": "Masih dipakai: oleh tiket, PR terbuka, atau sebagai branch dasar yang lain. Tidak pernah dihapus dari sini."
       },
       "other": {
         "title": "Tidak ada pembanding",
@@ -1171,7 +1172,7 @@
     },
     "remote": {
       "title": "Branch tersisa di origin",
-      "intro": "Per fetch terakhir; papan melakukan fetch origin lagi sebelum menghapus satu. Masing-masing dinilai dari commit-nya sendiri terhadap salinan dasar di origin, atau dari PR yang sudah di-merge yang head-nya tepat commit itu."
+      "intro": "Branch di origin yang pekerjaannya sudah masuk, menurut fetch terakhir. Papan memeriksa lagi sebelum menghapusnya."
     },
     "prMerged": "PR #{{number}} di-merge pada commit ini",
     "prWasMerged": "PR #{{number}} sudah di-merge pada commit ini",
@@ -1182,7 +1183,7 @@
     "detached": "detached {{sha}}",
     "uploads": {
       "title": "Unggahan tanpa lampiran",
-      "intro": "File yang diunggah lebih dari sehari lalu dan tidak dipakai apa pun di papan: jendela Tiket baru yang ditutup tanpa membuat, file yang dihapus dari kiriman sebelum dikirim. Papan menghapusnya setiap jam; file yang lebih muda dari sehari dibiarkan.",
+      "intro": "File yang tidak dipakai apa pun di papan, misalnya yang dihapus dari kiriman sebelum dikirim. Papan menghapusnya sehari setelah diunggah.",
       "summary_other": "{{count}} file, {{size}}",
       "deleteNow": "Hapus sekarang",
       "confirmTitle": "Hapus unggahan tanpa lampiran?",
@@ -1606,9 +1607,9 @@
     "instructionsText": "Pedoman kerja agen: siapa ia, cara kerjanya, yang tidak pernah dilakukannya. Orkestrator memberi brief ke subagen dengan ini.",
     "instructionsPlaceholder": "Anda adalah Tester. Anda memeriksa setiap kriteria penerimaan terhadap preview yang berjalan…",
     "delegateText": "Dasar keputusan orkestrator: kapan menyerahkan pekerjaan ke agen ini, apa yang diberikan, apa yang dikembalikan, dan apa yang berikutnya.",
-    "delegatePlaceholder": "Setelah Builder menyelesaikan satu langkah, dengan tautan preview dan kriteria penerimaan. Mengembalikan PASS / FAIL per kriteria. Semua lulus: Breaker berikutnya; ada yang gagal: kembali ke Builder.",
+    "delegatePlaceholder": "Setelah Builder menyelesaikan satu langkah, dengan tautan preview dan kriteria penerimaan.",
     "templateLabel": "Templat laporan eksekusi",
-    "templateText": "Yang diisi satu eksekusi agen ini sebelum menyerahkan kembali, satu laporan per eksekusi. Dimulai dengan bagian umum yang dimiliki setiap laporan (identitas, waktu, brief, langkah, penilaian, masalah, celah); tambahkan yang dikerjakan agen ini. Papan menyimpannya bersama agen.",
+    "templateText": "Yang diisi satu eksekusi agen ini sebelum menyerahkan kembali, satu laporan per eksekusi.",
     "templatePlaceholder": "## Aturannya …",
     "add": "Tambah agen"
   },
@@ -1710,7 +1711,7 @@
     "manageAll": "Kelola semua ({{count}})",
     "add": "Tambah catatan",
     "dialogTitle": "Catatan ({{count}})",
-    "dialogDescription": "Satu fakta singkat masing-masing, yang disematkan di atas. Anda bisa mengubah catatan mana pun; penulisnya dan orkestrator juga.",
+    "dialogDescription": "Satu fakta singkat masing-masing, yang disematkan di atas.",
     "empty": "Catatan adalah satu fakta singkat yang dibaca setiap agen sebelum bekerja di sini: tanggal, path, aturan, pengingat.",
     "exampleLabel": "Perintah rilis",
     "exampleLabel2": "Port preview",
@@ -2186,7 +2187,7 @@
     "noOthers": "Tidak ada tiket lain",
     "includes": "Mencakup pekerjaan belum di-merge dari <goto>{{ref}}</goto>",
     "addAsNeed": "Tambah sebagai kebutuhan",
-    "autoTitle": "Ditambahkan oleh papan: branch tiket ini berisi commit tiket itu yang belum di-merge. Ini hilang saat branch tidak lagi berisinya, dan jika dihapus di sini, tidak ditambahkan lagi untuk commit yang sama.",
+    "autoTitle": "Ditambahkan oleh papan: branch tiket ini berisi commit tiket itu yang belum di-merge.",
     "addedByBoard": "Ditambahkan oleh papan",
     "cannotBeDoneUnsure": "Papan tidak bisa memastikan milik siapa commit ini, jadi tidak menambahkan kebutuhan. #{{id}} tidak bisa selesai sampai branch #{{need}} di-merge ke dasarnya."
   },
@@ -2821,7 +2822,7 @@
       "picked": "Agen Tim yang dipilih untuknya. Instruksinya ditulis di halaman Tim."
     },
     "agentMissing": "agen tidak ada",
-    "missingTip": "{{picked}} dipilih untuknya, tetapi Tim sekarang tidak punya agen dengan nama itu: langkah ini berjalan dengan agen bawaan sampai agen itu kembali atau agen lain dipilih.",
+    "missingTip": "Tim tidak lagi punya {{picked}}: agen bawaan menjalankan langkah ini.",
     "locked": "Terkunci",
     "lockedAboveLow": "Terkunci di atas low",
     "skippedOnLow": "Dilewati pada low",
@@ -2867,7 +2868,7 @@
       "title": "Agen Tim",
       "default": "Bawaan",
       "notInTeam": "{{name}} (tidak ada di Tim)",
-      "missing": "{{picked}} dipilih untuknya, tetapi Tim sekarang tidak punya agen dengan nama itu. Langkah ini berjalan dengan agen bawaan sampai agen itu kembali atau agen lain dipilih. Pilih Bawaan untuk menghapus pilihan.",
+      "missing": "Tim tidak lagi punya {{picked}}, jadi agen bawaan menjalankan langkah ini. Pilih yang lain, atau Bawaan.",
       "runsAs": "Berjalan dengan agen Tim yang dipilih untuknya. Instruksinya ditulis di halaman Tim.",
       "runsAsDefault": "Berjalan dengan agen bawaan. Instruksinya ditulis di halaman Tim."
     },
@@ -2947,7 +2948,7 @@
   "workflowSelect": {
     "project": "Alur kerja proyek ({{label}})",
     "projectUnnamed": "Alur kerja proyek",
-    "hint": "Alur kerja yang diikuti agennya: milik proyek sendiri, atau alur kerja lain milik proyek hanya untuk tiket ini. Mengubah alur kerja proyek tidak memindahkan tiket yang menyebut alur kerja sendiri.",
+    "hint": "Langkah yang diikuti agennya: alur kerja proyek, atau yang lain khusus untuk tiket ini.",
     "deleted": "Alur kerja yang dihapus (mengikuti milik proyek)"
   },
   "workflowTags": {
@@ -3022,7 +3023,7 @@
   "resumeSettings": {
     "title": "Lanjutkan",
     "about": "Saat Anda menjawab pertanyaan atau mengembalikan tiket untuk dikerjakan, papan menjalankan lagi agennya dengan jawaban Anda.",
-    "intro": "Dijalankan di mesin ini, di worktree tiket, dan menerima pertanyaan serta jawaban Anda lewat standard input dan di berkas yang disebut <code>BOARD_RESUME_PROMPT_FILE</code>. Hanya Anda yang bisa mengaturnya. Kosong berarti mati.",
+    "intro": "Dijalankan di mesin ini, di worktree tiket, dan menerima pertanyaan serta jawaban Anda lewat standard input dan di berkas yang disebut <code>BOARD_RESUME_PROMPT_FILE</code>. Kosong berarti mati.",
     "presets": "Preset",
     "notFound": "tidak ditemukan",
     "command": "Perintah lanjutkan",
@@ -3034,7 +3035,7 @@
     "unsaved": "Ada perubahan belum disimpan.",
     "off": "Melanjutkan mati.",
     "templateTitle": "Templat",
-    "templateIntro": "Templat adalah baris perintah tetap yang disediakan papan. Agen dapat memilih satu dengan tokennya, dan papan memilih model dan usaha untuk setiap run. Perintah di atas didahulukan daripada templat.",
+    "templateIntro": "Templat adalah baris perintah tetap yang disediakan papan. Perintah di atas didahulukan daripada templat.",
     "templateOff": "Mati",
     "templateCommandWins": "Ada perintah di atas: perintah itu yang berjalan, templat tidak dipakai."
   },
@@ -3073,7 +3074,7 @@
     "description": "Laporan eksekusi tiket ini, dengan filter dan urutan. Membukanya menampilkan laporan lengkap.",
     "back": "Kembali ke laporan",
     "none": "Belum ada laporan eksekusi.",
-    "noneText": "Setiap agen yang mengerjakan satu bagian tiket menulis satu saat selesai: apa yang dikerjakan, apa yang ditemukan, dan berapa lama.",
+    "noneText": "Setiap agen yang mengerjakan satu bagian tiket menulis satu saat selesai.",
     "noMatch": "Tidak ada laporan yang cocok dengan filter ini.",
     "count_other": "{{shown}} dari {{count}} laporan",
     "clearFilters": "Hapus filter",

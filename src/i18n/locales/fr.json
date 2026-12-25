@@ -143,8 +143,8 @@
       "skillCopied": "SKILL.md copié",
       "copySkill": "Copier SKILL.md",
       "previewSkill": "Aperçu de SKILL.md",
-      "session": "Installe aussi <code>/session</code>, le skill qui ouvre une session avec le tableau : il vous donne un court récapitulatif, délègue chaque ticket que vous nommez et garde un seul format de message avec ce qui est à traiter.",
-      "goldenRules": "Installe aussi <code>/golden-rules</code>, les règles que suivent les agents quand ils construisent ou passent en revue tout ce qu’une personne voit ou utilise. « Installer le skill » l’écrit aussi."
+      "session": "Installe aussi <code>/session</code>, le skill qui ouvre une session avec le tableau.",
+      "goldenRules": "Installe aussi <code>/golden-rules</code>, les règles que suivent les agents quand ils construisent ou passent en revue tout ce qu’une personne voit ou utilise."
     },
     "step3": {
       "title": "3. Installer les skills de revue (Claude Code)"
@@ -219,7 +219,7 @@
     "neverUsed": "jamais utilisé",
     "revokeAria": "Révoquer {{name}}, créé {{when}}",
     "revokeTitle": "Révoquer le token de {{name}} ?",
-    "revokeText": "L'agent qui l'utilise est refusé dès sa prochaine requête. Recopiez une de ses lignes pour le connecter avec un nouveau.",
+    "revokeText": "L'agent qui l'utilise est refusé dès sa prochaine requête.",
     "identities": {
       "empty": "Aucun token d’agent pour l’instant : Connecter un agent en crée.",
       "agentAria": "Agent {{name}}",
@@ -229,7 +229,7 @@
       "nowOrchestrator": "{{name}} est un orchestrateur",
       "nowWorker": "{{name}} est un worker",
       "revokeAria": "Révoquer {{name}}",
-      "revokeText": "L'agent qui l'utilise, et chaque sous-agent qui travaille sous lui, sont refusés dès leur prochaine requête. Recopiez une de ses lignes sur Connecter un agent pour le connecter avec un nouveau.",
+      "revokeText": "L'agent qui l'utilise, et chaque sous-agent qui travaille sous lui, sont refusés dès leur prochaine requête.",
       "hide": "Masquer les agents",
       "show_one": "Afficher {{count}} agent",
       "show_other": "Afficher les {{count}} agents",
@@ -315,16 +315,17 @@
     "badgeAria": "Mise à jour disponible",
     "badge": "Mise à jour",
     "title": "Mises à jour",
-    "server": "Pour le mettre à jour, lancez <code>git pull</code> sur <code>main</code> dans son checkout, puis <code>pnpm start</code> ; sur un serveur, compilez la nouvelle version et redémarrez le serveur (README : « Running it »).",
-    "checkOff": "Ce tableau ne cherche pas de nouvelles versions : <code>AGENT_BOARD_UPDATE_CHECK=off</code> est défini, ou c’est un tableau de test ou de développement sans <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "server": "Pour le mettre à jour, lancez <code>git pull</code> sur <code>main</code> dans son checkout, puis <code>pnpm start</code> ; sur un serveur, compilez la nouvelle version et redémarrez le serveur.",
+    "checkOff": "Ce tableau ne cherche pas de nouvelles versions.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> est défini, ou c’est un tableau de test ou de développement sans <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Page de la version",
     "installed": "Installée",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Dernière version",
-    "unsupported": "Cette copie tourne depuis les sources, et non depuis une version installée : elle n'a donc aucune version à vérifier. Installe une version publiée sur GitHub pour recevoir les mises à jour ici.",
+    "unsupported": "Cette copie tourne depuis les sources. Installe une version publiée sur GitHub pour recevoir les mises à jour ici.",
     "checking": "Vérification…",
     "checkNow": "Vérifier maintenant",
-    "checkFailed": "La dernière vérification n'a pas pu joindre le flux des versions, donc la version la plus récente a peut-être changé. Si cela échoue encore, vérifiez la connexion internet ou récupérez la version la plus récente ici :",
+    "checkFailed": "La dernière vérification n'a pas pu joindre le flux des versions. Si cela échoue encore, vérifiez la connexion internet ou récupérez la version la plus récente ici :",
     "install": "Télécharger et installer",
     "downloadAria": "Télécharger",
     "downloading": "Téléchargement de {{version}}… {{percent}} %",
@@ -349,7 +350,7 @@
       "download": "Télécharger"
     },
     "download": "Télécharger",
-    "byHand": "Cette copie ne peut pas installer les mises à jour elle-même : elle tourne depuis un dossier décompressé, ou depuis un dossier dans lequel l'application ne peut pas écrire. Télécharge la nouvelle version et installe-la par-dessus cette copie."
+    "byHand": "Cette copie ne peut pas installer les mises à jour elle-même. Télécharge la nouvelle version et installe-la par-dessus cette copie."
   },
   "skills": {
     "install": "Installer le skill",
@@ -375,7 +376,7 @@
       "outdated": "obsolète",
       "missing": "manquant"
     },
-    "intro": "<code>/todo-review</code> traite les tickets À faire jusqu’à la remise et <code>/review-queue</code> passe en revue la file des PR, tous deux en déléguant à ces agents. <code>/feature-review</code> est la revue qu’ils lancent sur chaque changement.",
+    "intro": "<code>/todo-review</code> traite les tickets À faire jusqu’à la remise et <code>/review-queue</code> passe en revue la file des PR, tous deux en déléguant à ces agents.",
     "placeholderNote": "Elle contient <code>{{placeholder}}</code> jusqu’à la copie d’une ligne : le tableau génère alors un token de téléchargement, valable environ dix minutes, pour chaque ligne d’installation de cette page.",
     "filesInstalled_one": "{{count}} fichier qu’il installe",
     "filesInstalled_other": "{{count}} fichiers qu’il installe",
@@ -395,13 +396,13 @@
       "unreachable": "Dossier illisible"
     },
     "onMachine": "Sur cette machine",
-    "globalText": "La copie dans <code>~/.claude</code> sur la machine où le tableau s’exécute, que Claude Code utilise dans chaque dépôt sans copie propre. La ligne ci-dessus la met à jour.",
-    "globalHomeText": "La copie dans le dossier que nomme <code>CLAUDE_HOME</code> sur la machine où le tableau s’exécute, à la place de <code>~/.claude</code>. La ligne ci-dessus installe dans <code>~/.claude</code> : cette copie a sa propre ligne, qui installe les fichiers dans ce dossier.",
+    "globalText": "La copie dans <code>~/.claude</code> sur la machine où le tableau s’exécute, que Claude Code utilise dans chaque dépôt sans copie propre.",
+    "globalHomeText": "La copie dans le dossier que nomme <code>CLAUDE_HOME</code> sur la machine où le tableau s’exécute, à la place de <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude sur cette machine",
     "noneGlobal": "Les skills de revue ne sont pas encore installés ici : la ligne ci-dessus les installe.",
     "noneHome": "Les skills de revue ne sont pas encore installés ici : cette ligne les installe.",
     "inRepos": "Dans vos dépôts",
-    "reposText": "Un dépôt peut avoir sa propre copie dans son dossier <code>.claude</code>, que Claude Code utilise à cet endroit plutôt que celle de <code>~/.claude</code>. Une copie obsolète a une ligne qui installe ces fichiers dans le dossier <code>.claude</code> de ce dépôt, en remplaçant les fichiers du même nom et en gardant le reste.",
+    "reposText": "Un dépôt peut avoir sa propre copie dans son dossier <code>.claude</code>, que Claude Code utilise à cet endroit plutôt que celle de <code>~/.claude</code>.",
     "noReposProject": "Aucun dépôt dans ce projet pour l’instant.",
     "noReposBoard": "Aucun dépôt sur le tableau pour l’instant.",
     "repoLabel": "{{repo}} dans {{project}}",
@@ -415,7 +416,7 @@
     "failedAllAria": "Impossible d'installer les skills"
   },
   "skillDiff": {
-    "description": "Ce que la ligne d’installation changerait : les lignes marquées - sont dans la copie installée et disparaissent, les lignes marquées + viennent de la copie que sert le tableau. Fins de ligne mises à part.",
+    "description": "Ce que la ligne d’installation changerait : les lignes marquées - sont dans la copie installée et disparaissent, les lignes marquées + viennent de la copie que sert le tableau.",
     "unreadable": "La copie installée ne peut pas être lue comme du texte ({{reason}}) : <code>{{path}}</code>",
     "noChanges": "Aucun changement : la copie installée est à jour par rapport à celle du tableau.",
     "changes": "Changements"
@@ -481,7 +482,7 @@
     },
     "tags": {
       "title": "Suggestions de tags",
-      "description": "Les tags proposés sous forme de pastilles sous les tags d’un ticket, suivis des tags que ses tickets portent déjà. Laissez vide pour ne proposer que les tags en usage.",
+      "description": "Les tags proposés sous forme de pastilles sous les tags d’un ticket, suivis des tags que ses tickets portent déjà.",
       "empty": "Aucune suggestion : seuls les tags en usage sont proposés.",
       "new": "Nouveau tag",
       "placeholder": "Ajouter un tag",
@@ -634,7 +635,7 @@
   },
   "runsSettings": {
     "title": "Exécutions",
-    "description": "Ce que le tableau peut lancer pour un ticket : un <strong>aperçu</strong> a un lien à ouvrir, un <strong>job</strong> tourne en arrière-plan. Les agents peuvent aussi les lancer, les modifier et les supprimer.",
+    "description": "Ce que le tableau peut lancer pour un ticket : un <strong>aperçu</strong> a un lien à ouvrir, un <strong>job</strong> tourne en arrière-plan.",
     "noRepos": "Le projet n’a pas encore de dépôt.",
     "removed": "Retirée",
     "groupLabel": "Exécutions de {{name}}",
@@ -1039,7 +1040,7 @@
     "clickToEdit": "Cliquez pour modifier",
     "noPrompt": "Pas encore de prompt de rapport. Cliquez pour dire ce que le rapport doit contenir.",
     "promptLabel": "Prompt du rapport",
-    "promptPlaceholder": "Ce que le rapport doit dire et comment : qui le lit, le ton, ce qu’il faut souligner, un court texte ou un PDF.",
+    "promptPlaceholder": "Ce que le rapport doit dire et comment.",
     "as": "Format",
     "cancel": "Annuler",
     "save": "Enregistrer",
@@ -1138,7 +1139,7 @@
         "title_other": "Retirer les worktrees de {{count}} branches, et les branches ?",
         "confirm_one": "Retirer les worktrees et supprimer {{count}} branche",
         "confirm_other": "Retirer les worktrees et supprimer {{count}} branches",
-        "what": "Chaque dossier de worktree disparaît (avec les fichiers ignorés comme node_modules), puis la branche locale. Un lien qu’il contient part comme lien : un dossier vers lequel il pointe, hors du worktree, reste. Origin garde sa copie."
+        "what": "Chaque dossier de worktree disparaît, avec les fichiers ignorés comme node_modules, puis la branche locale. Origin garde sa copie."
       }
     },
     "previewState": {
@@ -1186,7 +1187,7 @@
       },
       "kept": {
         "title": "Conservées",
-        "hint": "Utilisées par un ticket en cours ou une PR ouverte, une base, la branche de base du dépôt, la branche du checkout principal ou la branche par défaut d’origin : jamais supprimées d’ici."
+        "hint": "Encore utilisée : par un ticket, une PR ouverte, ou comme base d’autres branches. Jamais supprimée d’ici."
       },
       "other": {
         "title": "Rien à comparer",
@@ -1208,7 +1209,7 @@
     },
     "remote": {
       "title": "Branches restées sur origin",
-      "intro": "Selon le dernier fetch ; le tableau refait un fetch d’origin avant d’en supprimer une. Chacune est jugée sur ses propres commits par rapport aux copies d’origin des bases, ou sur une PR fusionnée dont la tête est ce commit même."
+      "intro": "Branches sur origin dont le travail est intégré, d’après le dernier fetch. Le tableau vérifie à nouveau avant d’en supprimer une."
     },
     "prMerged": "PR #{{number}} fusionnée à ce commit",
     "prWasMerged": "La PR #{{number}} a été fusionnée à ce commit",
@@ -1219,7 +1220,7 @@
     "detached": "détaché {{sha}}",
     "uploads": {
       "title": "Envois non rattachés",
-      "intro": "Fichiers envoyés il y a plus d’un jour que rien sur le tableau n’utilise : une fenêtre Nouveau ticket fermée sans création, un fichier retiré d’une publication avant l’envoi. Le tableau les supprime chaque heure ; les fichiers de moins d’un jour sont laissés.",
+      "intro": "Fichiers que rien sur le tableau n’utilise, comme un fichier retiré d’une publication avant l’envoi. Le tableau les supprime un jour après leur envoi.",
       "summary_one": "{{count}} fichier, {{size}}",
       "summary_other": "{{count}} fichiers, {{size}}",
       "deleteNow": "Supprimer maintenant",
@@ -1650,9 +1651,9 @@
     "instructionsText": "Ce qui guide l’agent : qui il est, comment il travaille, ce qu’il ne fait jamais. L’orchestrateur briefe un sous-agent avec ce texte.",
     "instructionsPlaceholder": "Tu es le Testeur. Tu vérifies chaque critère d’acceptation sur la preview en cours…",
     "delegateText": "Ce qui guide l’orchestrateur : quand confier du travail à cet agent, ce qu’il faut lui donner, ce qu’il renvoie et ce qui vient ensuite.",
-    "delegatePlaceholder": "Après que le Builder a fini une étape, avec le lien de la preview et les critères d’acceptation. Renvoie PASS / FAIL par critère. Tout passe : le Breaker ensuite ; un échec : retour au Builder.",
+    "delegatePlaceholder": "Après que le Builder a fini une étape, avec le lien de la preview et les critères d’acceptation.",
     "templateLabel": "Modèle de rapport d’exécution",
-    "templateText": "Ce que remplit une exécution de cet agent avant de rendre la main, un rapport par exécution. Il commence par la partie commune à tous les rapports (identité, durée, brief, étapes, notes, problèmes, lacunes) ; ajoutez ce que fait cet agent. Le tableau le garde avec l’agent.",
+    "templateText": "Ce que remplit une exécution de cet agent avant de rendre la main, un rapport par exécution.",
     "templatePlaceholder": "## La règle …",
     "add": "Ajouter l’agent"
   },
@@ -1757,7 +1758,7 @@
     "manageAll": "Tout gérer ({{count}})",
     "add": "Ajouter une note",
     "dialogTitle": "Notes ({{count}})",
-    "dialogDescription": "Un fait court chacune, épinglées en premier. Vous pouvez modifier toute note ; son auteur et un orchestrateur aussi.",
+    "dialogDescription": "Un fait court chacune, épinglées en premier.",
     "empty": "Une note est un fait court que chaque agent lit avant de travailler ici : une date, un chemin, une règle, un rappel.",
     "exampleLabel": "Commande de release",
     "exampleLabel2": "Ports des previews",
@@ -2247,7 +2248,7 @@
     "noOthers": "Aucun autre ticket",
     "includes": "Inclut du travail non fusionné de <goto>{{ref}}</goto>",
     "addAsNeed": "Ajouter comme dépendance",
-    "autoTitle": "Ajoutée par le tableau : la branche de ce ticket contient des commits non fusionnés de l’autre ticket. Elle disparaît quand ce n’est plus le cas, et la retirer ici est définitif (elle n’est pas rajoutée pour les mêmes commits).",
+    "autoTitle": "Ajoutée par le tableau : la branche de ce ticket contient des commits non fusionnés de l’autre ticket.",
     "addedByBoard": "Ajoutée par le tableau",
     "cannotBeDoneUnsure": "Le tableau ne peut pas déterminer avec certitude à qui sont ces commits : il n’a donc ajouté aucune dépendance. #{{id}} ne peut pas être terminé tant que la branche de #{{need}} n’est pas fusionnée dans sa base."
   },
@@ -2896,7 +2897,7 @@
       "picked": "L'agent de l'équipe choisi pour elle. Ses instructions sont écrites sur la page Équipe."
     },
     "agentMissing": "agent absent",
-    "missingTip": "{{picked}} avait été choisi pour cette étape, mais l'équipe n'a plus d'agent de ce nom : l'étape utilise l'agent par défaut jusqu'au retour de cet agent ou au choix d'un autre.",
+    "missingTip": "L’équipe n’a plus {{picked}} : l’agent par défaut exécute cette étape.",
     "locked": "Verrouillée",
     "lockedAboveLow": "Verrouillée au-dessus de faible",
     "skippedOnLow": "Ignorée en faible",
@@ -2942,7 +2943,7 @@
       "title": "Agent de l’Équipe",
       "default": "Par défaut",
       "notInTeam": "{{name}} (pas dans l’Équipe)",
-      "missing": "{{picked}} avait été choisi pour cette étape, mais l'équipe n'a plus d'agent de ce nom. L'étape utilise l'agent par défaut jusqu'au retour de cet agent ou au choix d'un autre. Choisissez Par défaut pour effacer le choix.",
+      "missing": "L’équipe n’a plus {{picked}}, l’agent par défaut exécute donc cette étape. Choisissez-en un autre, ou Par défaut.",
       "runsAs": "S'exécute avec l'agent de l'équipe choisi pour elle. Ses instructions sont écrites sur la page Équipe.",
       "runsAsDefault": "S'exécute avec l'agent par défaut. Ses instructions sont écrites sur la page Équipe."
     },
@@ -3025,7 +3026,7 @@
   "workflowSelect": {
     "project": "Workflow du projet ({{label}})",
     "projectUnnamed": "Workflow du projet",
-    "hint": "Le workflow que suit son agent : celui du projet, ou un autre workflow du projet pour ce seul ticket. Changer le workflow du projet ne déplace pas un ticket qui en nomme un.",
+    "hint": "Les étapes que suit son agent : le workflow du projet, ou un autre pour ce ticket seul.",
     "deleted": "Workflow supprimé (suit celui du projet)"
   },
   "workflowTags": {
@@ -3101,7 +3102,7 @@
   "resumeSettings": {
     "title": "Reprise",
     "about": "Quand vous répondez à une question ou renvoyez un ticket au travail, le tableau relance son agent avec votre réponse.",
-    "intro": "Elle s’exécute sur cette machine, dans le worktree du ticket, et reçoit la question et votre réponse sur son entrée standard et dans le fichier nommé par <code>BOARD_RESUME_PROMPT_FILE</code>. Vous seul pouvez la définir. Vide : désactivé.",
+    "intro": "Elle s’exécute sur cette machine, dans le worktree du ticket, et reçoit la question et votre réponse sur son entrée standard et dans le fichier nommé par <code>BOARD_RESUME_PROMPT_FILE</code>. Vide : désactivé.",
     "presets": "Préréglages",
     "notFound": "introuvable",
     "command": "Commande de reprise",
@@ -3113,7 +3114,7 @@
     "unsaved": "Modifications non enregistrées.",
     "off": "La reprise est désactivée.",
     "templateTitle": "Gabarit",
-    "templateIntro": "Un gabarit est une ligne de commande fixe fournie par le tableau. Un agent peut en choisir un avec son token, et le tableau choisit le modèle et l’effort de chaque exécution. Une commande ci-dessus l’emporte sur le gabarit.",
+    "templateIntro": "Un gabarit est une ligne de commande fixe fournie par le tableau. Une commande ci-dessus l’emporte sur le gabarit.",
     "templateOff": "Désactiver",
     "templateCommandWins": "Une commande est définie ci-dessus : elle s’exécute, le gabarit n’est pas utilisé."
   },
@@ -3152,7 +3153,7 @@
     "description": "Les rapports d’exécution de ce ticket, avec filtres et tri. En ouvrir un l’affiche en entier.",
     "back": "Retour aux rapports",
     "none": "Aucun rapport d’exécution pour l’instant.",
-    "noneText": "Chaque agent qui travaille sur une partie du ticket en écrit un quand il a fini : ce qu’il a fait, ce qu’il a trouvé et le temps que cela a pris.",
+    "noneText": "Chaque agent qui travaille sur une partie du ticket en écrit un quand il a fini.",
     "noMatch": "Aucun rapport ne correspond à ces filtres.",
     "count_one": "{{shown}} sur {{count}} rapport",
     "count_other": "{{shown}} sur {{count}} rapports",

@@ -143,8 +143,8 @@
       "skillCopied": "SKILL.md copied",
       "copySkill": "Copy SKILL.md",
       "previewSkill": "Preview SKILL.md",
-      "session": "Also installs <code>/session</code>, the skill that opens a session with the board: it gives you a short brief, delegates every ticket you name, and keeps one message shape with what needs you.",
-      "goldenRules": "Also installs <code>/golden-rules</code>, the rules agents follow when they build or review anything a person sees or uses. Install skill writes it too."
+      "session": "Also installs <code>/session</code>, the skill that opens a session with the board.",
+      "goldenRules": "Also installs <code>/golden-rules</code>, the rules agents follow when they build or review anything a person sees or uses."
     },
     "step3": {
       "title": "3. Install the review skills (Claude Code)"
@@ -219,7 +219,7 @@
     "neverUsed": "never used",
     "revokeAria": "Revoke {{name}}, made {{when}}",
     "revokeTitle": "Revoke {{name}}'s token?",
-    "revokeText": "The agent using it is refused from its next request on. Copy one of its lines again to connect it with a new one.",
+    "revokeText": "The agent using it is refused from its next request on.",
     "identities": {
       "empty": "No agent tokens yet: Connect an agent makes them.",
       "agentAria": "Agent {{name}}",
@@ -229,7 +229,7 @@
       "nowOrchestrator": "{{name}} is an orchestrator",
       "nowWorker": "{{name}} is a worker",
       "revokeAria": "Revoke {{name}}",
-      "revokeText": "The agent using it, and every subagent working under it, is refused from its next request on. Copy one of its lines on Connect an agent again to connect it with a new one.",
+      "revokeText": "The agent using it, and every subagent working under it, is refused from its next request on.",
       "hide": "Hide the agents",
       "show_one": "Show the {{count}} agents",
       "show_other": "Show the {{count}} agents",
@@ -315,16 +315,17 @@
     "badgeAria": "Update available",
     "badge": "Update",
     "title": "Updates",
-    "server": "To update this board, run <code>git pull</code> on <code>main</code> in its checkout, then <code>pnpm start</code>; on a server, build the new release and restart the server (README: \"Running it\").",
-    "checkOff": "This board does not check for new releases: <code>AGENT_BOARD_UPDATE_CHECK=off</code> is set, or it is a test or development board without <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "server": "To update this board, run <code>git pull</code> on <code>main</code> in its checkout, then <code>pnpm start</code>; on a server, build the new release and restart the server.",
+    "checkOff": "This board does not check for new releases.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> is set, or it is a test or development board without <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Release page",
     "installed": "Installed",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Newest release",
-    "unsupported": "This copy of the app runs from source, not from an installed build, so it has no release to check against. Install a release from GitHub to get updates here.",
+    "unsupported": "This copy of the app runs from source. Install a release from GitHub to get updates here.",
     "checking": "Checking…",
     "checkNow": "Check now",
-    "checkFailed": "The last check could not reach the release feed, so the newest release may have changed. If it keeps failing, check the internet connection or get the newest release here:",
+    "checkFailed": "The last check could not reach the release feed. If it keeps failing, check the internet connection or get the newest release here:",
     "install": "Download and install",
     "downloadAria": "Download",
     "downloading": "Downloading {{version}}… {{percent}}%",
@@ -349,7 +350,7 @@
       "download": "Download"
     },
     "download": "Download",
-    "byHand": "This copy cannot install updates itself: it runs from an unpacked folder, or from a folder the app cannot write to. Download the new release and install it over this copy."
+    "byHand": "This copy cannot install updates itself. Download the new release and install it over this copy."
   },
   "skills": {
     "install": "Install skill",
@@ -375,7 +376,7 @@
       "outdated": "outdated",
       "missing": "missing"
     },
-    "intro": "<code>/todo-review</code> works the To do tickets to hand-off and <code>/review-queue</code> reviews the PR queue, both delegating to these agents. <code>/feature-review</code> is the review they run on each change.",
+    "intro": "<code>/todo-review</code> works the To do tickets to hand-off and <code>/review-queue</code> reviews the PR queue, both delegating to these agents.",
     "placeholderNote": "It carries <code>{{placeholder}}</code> until a line is copied: the board then mints a download token, good for about ten minutes, for every install line on this page.",
     "filesInstalled_one": "{{count}} files it installs",
     "filesInstalled_other": "{{count}} files it installs",
@@ -395,13 +396,13 @@
       "unreachable": "Can't read the folder"
     },
     "onMachine": "On this machine",
-    "globalText": "The copy in <code>~/.claude</code> on the machine the board runs on, which Claude Code uses in every repo without a copy of its own. The line above brings it up to date.",
-    "globalHomeText": "The copy in the folder <code>CLAUDE_HOME</code> names on the machine the board runs on, in place of <code>~/.claude</code>. The line above installs into <code>~/.claude</code>: this copy has a line of its own that installs the files into that folder.",
+    "globalText": "The copy in <code>~/.claude</code> on the machine the board runs on, which Claude Code uses in every repo without a copy of its own.",
+    "globalHomeText": "The copy in the folder <code>CLAUDE_HOME</code> names on the machine the board runs on, in place of <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude on this machine",
     "noneGlobal": "The review skills are not installed here yet: the line above installs them.",
     "noneHome": "The review skills are not installed here yet: this line installs them.",
     "inRepos": "In your repos",
-    "reposText": "A repo can carry its own copy in its <code>.claude</code> folder, which Claude Code uses there instead of the one in <code>~/.claude</code>. An outdated copy has a line that installs these files into that repo's <code>.claude</code>, replacing files of the same name and keeping the rest.",
+    "reposText": "A repo can carry its own copy in its <code>.claude</code> folder, which Claude Code uses there instead of the one in <code>~/.claude</code>.",
     "noReposProject": "No repos in this project yet.",
     "noReposBoard": "No repos on the board yet.",
     "repoLabel": "{{repo}} in {{project}}",
@@ -415,7 +416,7 @@
     "failedAllAria": "Could not install the skills"
   },
   "skillDiff": {
-    "description": "What the install line would change: lines marked - are in the installed copy and go, lines marked + come from the copy the board serves. Line endings aside.",
+    "description": "What the install line would change: lines marked - are in the installed copy and go, lines marked + come from the copy the board serves.",
     "unreadable": "The installed copy can't be read as text ({{reason}}): <code>{{path}}</code>",
     "noChanges": "No changes: the installed copy is up to date with the board's.",
     "changes": "Changes"
@@ -481,7 +482,7 @@
     },
     "tags": {
       "title": "Tag suggestions",
-      "description": "The tags offered as chips under a ticket's tags, followed by the tags its tickets already carry. Leave it empty to offer only the tags in use.",
+      "description": "The tags offered as chips under a ticket's tags, followed by the tags its tickets already carry.",
       "empty": "No suggestions: only the tags in use are offered.",
       "new": "New tag",
       "placeholder": "Add a tag",
@@ -634,7 +635,7 @@
   },
   "runsSettings": {
     "title": "Runs",
-    "description": "What the board can start for a ticket: a <strong>preview</strong> gets a link to open, a <strong>job</strong> runs in the background. Agents can start, change and delete them too.",
+    "description": "What the board can start for a ticket: a <strong>preview</strong> gets a link to open, a <strong>job</strong> runs in the background.",
     "noRepos": "The project has no repos yet.",
     "removed": "Removed",
     "groupLabel": "Runs of {{name}}",
@@ -1039,7 +1040,7 @@
     "clickToEdit": "Click to edit",
     "noPrompt": "No report prompt yet. Click to say what the report must contain.",
     "promptLabel": "Report prompt",
-    "promptPlaceholder": "What the report must say and how: who reads it, the tone, what to stress, a short text or a PDF.",
+    "promptPlaceholder": "What the report must say and how.",
     "as": "As",
     "cancel": "Cancel",
     "save": "Save",
@@ -1138,7 +1139,7 @@
         "title_other": "Remove the worktrees of {{count}} branches, and the branches?",
         "confirm_one": "Remove worktrees and delete {{count}} branch",
         "confirm_other": "Remove worktrees and delete {{count}} branches",
-        "what": "Each worktree folder goes (ignored files such as node_modules with it), then the local branch. A link in it goes as a link: a folder it leads to out of the worktree stays. Origin keeps its copy."
+        "what": "Each worktree folder goes, with ignored files such as node_modules, then the local branch. Origin keeps its copy."
       }
     },
     "previewState": {
@@ -1186,7 +1187,7 @@
       },
       "kept": {
         "title": "Kept",
-        "hint": "In use by a ticket in work or an open PR, a base, the repo's base branch, the main checkout's branch or origin's default branch: never deleted from here."
+        "hint": "Still in use: by a ticket, by an open PR, or as a branch others build on. Never deleted from here."
       },
       "other": {
         "title": "Nothing to compare",
@@ -1208,7 +1209,7 @@
     },
     "remote": {
       "title": "Branches left on origin",
-      "intro": "As of the last fetch; the board fetches origin again before it deletes one. Each is judged by its own commits against origin's copies of the bases, or by a merged PR whose head is that very commit."
+      "intro": "Branches on origin whose work has landed, as of the last fetch. The board looks again before it deletes one."
     },
     "prMerged": "PR #{{number}} merged at this commit",
     "prWasMerged": "PR #{{number}} was merged at this commit",
@@ -1219,7 +1220,7 @@
     "detached": "detached {{sha}}",
     "uploads": {
       "title": "Unattached uploads",
-      "intro": "Files uploaded more than a day ago that nothing on the board uses: a New ticket window closed without creating, a file removed from a post before sending. The board deletes them every hour; files younger than a day are left alone.",
+      "intro": "Files that nothing on the board uses, such as one removed from a post before it was sent. The board deletes them a day after they were uploaded.",
       "summary_one": "{{count}} file, {{size}}",
       "summary_other": "{{count}} files, {{size}}",
       "deleteNow": "Delete now",
@@ -1650,9 +1651,9 @@
     "instructionsText": "What the agent works by: who it is, how it works, what it never does. The orchestrator briefs a subagent with this.",
     "instructionsPlaceholder": "You are the Tester. You check every acceptance criterion against the running preview…",
     "delegateText": "What the orchestrator decides by: when to hand work to this agent, what to give it, what it returns, and what comes next.",
-    "delegatePlaceholder": "After the Builder finishes a step, with the preview link and the acceptance criteria. Returns PASS / FAIL per criterion. All pass: the Breaker next; a failure: back to the Builder.",
+    "delegatePlaceholder": "After the Builder finishes a step, with the preview link and the acceptance criteria.",
     "templateLabel": "Run report template",
-    "templateText": "What a run of this agent fills in before it hands back, one report per run. It starts with the common part every report carries (identity, time, brief, steps, ratings, problems, gaps); add what this agent does. The board keeps it with the agent.",
+    "templateText": "What a run of this agent fills in before it hands back, one report per run.",
     "templatePlaceholder": "## The rule …",
     "add": "Add agent"
   },
@@ -1757,7 +1758,7 @@
     "manageAll": "Manage all ({{count}})",
     "add": "Add note",
     "dialogTitle": "Notes ({{count}})",
-    "dialogDescription": "One short fact each, pinned first. You can change any note; so can its author and an orchestrator.",
+    "dialogDescription": "One short fact each, pinned first.",
     "empty": "A note is one short fact that every agent reads before working here: a date, a path, a rule, a reminder.",
     "exampleLabel": "Release command",
     "exampleLabel2": "Preview ports",
@@ -2247,7 +2248,7 @@
     "noOthers": "No other tickets",
     "includes": "Includes unmerged work from <goto>{{ref}}</goto>",
     "addAsNeed": "Add as a need",
-    "autoTitle": "Added by the board: this ticket's branch holds that ticket's unmerged commits. It goes when the branch no longer does, and removing it here sticks (it is not added again for the same commits).",
+    "autoTitle": "Added by the board: this ticket's branch holds that ticket's unmerged commits.",
     "addedByBoard": "Added by the board",
     "cannotBeDoneUnsure": "The board cannot tell for sure whose these commits are, so it added no need. #{{id}} cannot be done until #{{need}}'s branch is merged into its base."
   },
@@ -2895,7 +2896,7 @@
       "picked": "The Team agent picked for it. Its instructions are written on the Team page."
     },
     "agentMissing": "agent missing",
-    "missingTip": "{{picked}} was picked for it but the Team has no agent of that name now: the step runs the default agent until that agent is back or another is picked.",
+    "missingTip": "The Team has no {{picked}} any more: the default agent runs this step.",
     "locked": "Locked",
     "lockedAboveLow": "Locked above low",
     "skippedOnLow": "Skipped on low",
@@ -2941,7 +2942,7 @@
       "title": "Team agent",
       "default": "Default",
       "notInTeam": "{{name}} (not in the Team)",
-      "missing": "{{picked}} was picked for it, but the Team has no agent of that name now. The step runs the default agent until that agent is back or another is picked. Choose Default to clear the pick.",
+      "missing": "The Team has no {{picked}} any more, so the default agent runs this step. Pick another, or Default.",
       "runsAs": "Runs the Team agent picked for it. Its instructions are written on the Team page.",
       "runsAsDefault": "Runs the default agent. Its instructions are written on the Team page."
     },
@@ -3024,7 +3025,7 @@
   "workflowSelect": {
     "project": "Project's workflow ({{label}})",
     "projectUnnamed": "Project's workflow",
-    "hint": "The workflow its agent follows: the project's own, or another of the project's workflows for this ticket alone. Changing the project's workflow does not move a ticket that names one.",
+    "hint": "The steps its agent follows: the project's workflow, or another one for this ticket alone.",
     "deleted": "Deleted workflow (follows the project's)"
   },
   "workflowTags": {
@@ -3100,7 +3101,7 @@
   "resumeSettings": {
     "title": "Resume",
     "about": "When you answer a question or send a ticket back to work, the board starts its agent again with your answer.",
-    "intro": "It runs on this machine, in the ticket's worktree, and gets the question and your answer on its standard input and in the file named by <code>BOARD_RESUME_PROMPT_FILE</code>. Only you can set it. Empty is off.",
+    "intro": "It runs on this machine, in the ticket's worktree, and gets the question and your answer on its standard input and in the file named by <code>BOARD_RESUME_PROMPT_FILE</code>. Empty is off.",
     "presets": "Presets",
     "notFound": "not found",
     "command": "Resume command",
@@ -3112,7 +3113,7 @@
     "unsaved": "Unsaved changes.",
     "off": "Resuming is off.",
     "templateTitle": "Template",
-    "templateIntro": "A template is a fixed command line the board ships. An agent can pick one with its token, and the board chooses the model and effort for each run. A command above wins over a template.",
+    "templateIntro": "A template is a fixed command line the board ships. A command above wins over a template.",
     "templateOff": "Off",
     "templateCommandWins": "A command is set above: it runs, and the template is not used."
   },
@@ -3151,7 +3152,7 @@
     "description": "The run reports of this ticket, with filters and a sort. Opening one shows it in full.",
     "back": "Back to reports",
     "none": "No run reports yet.",
-    "noneText": "Each agent that works a part of the ticket writes one when it is done: what it did, what it found and how long it took.",
+    "noneText": "Each agent that works a part of the ticket writes one when it is done.",
     "noMatch": "No report matches these filters.",
     "count_one": "{{shown}} of {{count}} report",
     "count_other": "{{shown}} of {{count}} reports",

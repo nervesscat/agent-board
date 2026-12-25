@@ -143,8 +143,8 @@
       "skillCopied": "SKILL.md kopiert",
       "copySkill": "SKILL.md kopieren",
       "previewSkill": "SKILL.md ansehen",
-      "session": "Installiert auch <code>/session</code>, den Skill, der eine Sitzung mit dem Board eröffnet: Er gibt dir ein kurzes Briefing, delegiert jedes genannte Ticket und hält eine feste Nachrichtenform mit dem, was dich braucht.",
-      "goldenRules": "Installiert auch <code>/golden-rules</code>, die Regeln, denen Agents folgen, wenn sie etwas bauen oder prüfen, das ein Mensch sieht oder benutzt. „Skill installieren“ schreibt sie mit."
+      "session": "Installiert auch <code>/session</code>, den Skill, der eine Sitzung mit dem Board eröffnet.",
+      "goldenRules": "Installiert auch <code>/golden-rules</code>, die Regeln, denen Agents folgen, wenn sie etwas bauen oder prüfen, das ein Mensch sieht oder benutzt."
     },
     "step3": {
       "title": "3. Review-Skills installieren (Claude Code)"
@@ -219,7 +219,7 @@
     "neverUsed": "nie genutzt",
     "revokeAria": "{{name}} widerrufen, erstellt {{when}}",
     "revokeTitle": "Token von {{name}} widerrufen?",
-    "revokeText": "Der Agent, der es nutzt, wird ab seiner nächsten Anfrage abgewiesen. Kopiere eine seiner Zeilen erneut, um ihn mit einem neuen zu verbinden.",
+    "revokeText": "Der Agent, der es nutzt, wird ab seiner nächsten Anfrage abgewiesen.",
     "identities": {
       "empty": "Noch keine Agent-Tokens: „Agent verbinden“ erstellt sie.",
       "agentAria": "Agent {{name}}",
@@ -229,7 +229,7 @@
       "nowOrchestrator": "{{name}} ist ein Orchestrator",
       "nowWorker": "{{name}} ist ein Worker",
       "revokeAria": "{{name}} widerrufen",
-      "revokeText": "Der Agent, der es nutzt, und jeder Subagent unter ihm werden ab der nächsten Anfrage abgewiesen. Kopiere eine seiner Zeilen erneut unter „Agent verbinden“, um ihn mit einem neuen zu verbinden.",
+      "revokeText": "Der Agent, der es nutzt, und jeder Subagent unter ihm werden ab der nächsten Anfrage abgewiesen.",
       "hide": "Agents ausblenden",
       "show_one": "{{count}} Agent anzeigen",
       "show_other": "{{count}} Agents anzeigen",
@@ -315,16 +315,17 @@
     "badgeAria": "Update verfügbar",
     "badge": "Update",
     "title": "Updates",
-    "server": "Zum Aktualisieren führe in seinem Checkout <code>git pull</code> auf <code>main</code> aus, dann <code>pnpm start</code>; auf einem Server baue die neue Version und starte den Server neu (README: „Running it“).",
-    "checkOff": "Dieses Board sucht nicht nach neuen Versionen: <code>AGENT_BOARD_UPDATE_CHECK=off</code> ist gesetzt, oder es ist ein Test- oder Entwicklungs-Board ohne <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "server": "Zum Aktualisieren führe in seinem Checkout <code>git pull</code> auf <code>main</code> aus, dann <code>pnpm start</code>; auf einem Server baue die neue Version und starte den Server neu.",
+    "checkOff": "Dieses Board sucht nicht nach neuen Versionen.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> ist gesetzt, oder es ist ein Test- oder Entwicklungs-Board ohne <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Release-Seite",
     "installed": "Installiert",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Neuester Release",
-    "unsupported": "Diese Kopie läuft aus dem Quellcode, nicht aus einem installierten Build, und hat daher keine Version zum Prüfen. Installiere ein Release von GitHub, um hier Updates zu bekommen.",
+    "unsupported": "Diese Kopie läuft aus dem Quellcode. Installiere ein Release von GitHub, um hier Updates zu bekommen.",
     "checking": "Prüfe…",
     "checkNow": "Jetzt prüfen",
-    "checkFailed": "Die letzte Prüfung konnte den Release-Feed nicht erreichen, daher hat sich die neueste Version vielleicht geändert. Schlägt es weiter fehl, prüfe die Internetverbindung oder lade die neueste Version hier herunter:",
+    "checkFailed": "Die letzte Prüfung konnte den Release-Feed nicht erreichen. Schlägt es weiter fehl, prüfe die Internetverbindung oder lade die neueste Version hier herunter:",
     "install": "Laden und installieren",
     "downloadAria": "Herunterladen",
     "downloading": "Lade {{version}}… {{percent}} %",
@@ -349,7 +350,7 @@
       "download": "Herunterladen"
     },
     "download": "Herunterladen",
-    "byHand": "Diese Kopie kann Updates nicht selbst installieren: Sie läuft aus einem entpackten Ordner oder aus einem Ordner, in den die App nicht schreiben kann. Lade die neue Version herunter und installiere sie über dieser Kopie."
+    "byHand": "Diese Kopie kann Updates nicht selbst installieren. Lade die neue Version herunter und installiere sie über dieser Kopie."
   },
   "skills": {
     "install": "Skill installieren",
@@ -375,7 +376,7 @@
       "outdated": "veraltet",
       "missing": "fehlt"
     },
-    "intro": "<code>/todo-review</code> arbeitet die To-do-Tickets bis zur Übergabe ab und <code>/review-queue</code> prüft die PR-Warteschlange, beide delegieren an diese Agents. <code>/feature-review</code> ist das Review, das sie für jede Änderung ausführen.",
+    "intro": "<code>/todo-review</code> arbeitet die To-do-Tickets bis zur Übergabe ab und <code>/review-queue</code> prüft die PR-Warteschlange, beide delegieren an diese Agents.",
     "placeholderNote": "Sie enthält <code>{{placeholder}}</code>, bis eine Zeile kopiert wird: Das Board erzeugt dann für jede Installationszeile auf dieser Seite einen Download-Token, gültig etwa zehn Minuten.",
     "filesInstalled_one": "{{count}} Datei, die er installiert",
     "filesInstalled_other": "{{count}} Dateien, die er installiert",
@@ -395,13 +396,13 @@
       "unreachable": "Ordner nicht lesbar"
     },
     "onMachine": "Auf diesem Rechner",
-    "globalText": "Die Kopie in <code>~/.claude</code> auf dem Rechner, auf dem das Board läuft; Claude Code nutzt sie in jedem Repo ohne eigene Kopie. Die Zeile oben bringt sie auf den neuesten Stand.",
-    "globalHomeText": "Die Kopie in dem Ordner, den <code>CLAUDE_HOME</code> nennt, auf dem Rechner, auf dem das Board läuft, anstelle von <code>~/.claude</code>. Die Zeile oben installiert nach <code>~/.claude</code>: Diese Kopie hat eine eigene Zeile, die die Dateien in diesen Ordner installiert.",
+    "globalText": "Die Kopie in <code>~/.claude</code> auf dem Rechner, auf dem das Board läuft; Claude Code nutzt sie in jedem Repo ohne eigene Kopie.",
+    "globalHomeText": "Die Kopie in dem Ordner, den <code>CLAUDE_HOME</code> nennt, auf dem Rechner, auf dem das Board läuft, anstelle von <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude auf diesem Rechner",
     "noneGlobal": "Die Review-Skills sind hier noch nicht installiert: Die Zeile oben installiert sie.",
     "noneHome": "Die Review-Skills sind hier noch nicht installiert: Diese Zeile installiert sie.",
     "inRepos": "In deinen Repos",
-    "reposText": "Ein Repo kann eine eigene Kopie in seinem Ordner <code>.claude</code> haben, die Claude Code dort statt der aus <code>~/.claude</code> nutzt. Eine veraltete Kopie hat eine Zeile, die diese Dateien in das <code>.claude</code> des Repos installiert, gleichnamige Dateien ersetzt und den Rest behält.",
+    "reposText": "Ein Repo kann eine eigene Kopie in seinem Ordner <code>.claude</code> haben, die Claude Code dort statt der aus <code>~/.claude</code> nutzt.",
     "noReposProject": "Noch keine Repos in diesem Projekt.",
     "noReposBoard": "Noch keine Repos im Board.",
     "repoLabel": "{{repo}} in {{project}}",
@@ -415,7 +416,7 @@
     "failedAllAria": "Die Skills konnten nicht installiert werden"
   },
   "skillDiff": {
-    "description": "Was die Installationszeile ändern würde: Mit - markierte Zeilen stehen in der installierten Kopie und fallen weg, mit + markierte kommen aus der Kopie, die das Board bereitstellt. Zeilenenden ausgenommen.",
+    "description": "Was die Installationszeile ändern würde: Mit - markierte Zeilen stehen in der installierten Kopie und fallen weg, mit + markierte kommen aus der Kopie, die das Board bereitstellt.",
     "unreadable": "Die installierte Kopie lässt sich nicht als Text lesen ({{reason}}): <code>{{path}}</code>",
     "noChanges": "Keine Änderungen: Die installierte Kopie entspricht der des Boards.",
     "changes": "Änderungen"
@@ -481,7 +482,7 @@
     },
     "tags": {
       "title": "Tag-Vorschläge",
-      "description": "Die Tags, die als Chips unter den Tags eines Tickets angeboten werden, gefolgt von den Tags, die seine Tickets schon tragen. Lass es leer, um nur die verwendeten Tags anzubieten.",
+      "description": "Die Tags, die als Chips unter den Tags eines Tickets angeboten werden, gefolgt von den Tags, die seine Tickets schon tragen.",
       "empty": "Keine Vorschläge: Nur die verwendeten Tags werden angeboten.",
       "new": "Neuer Tag",
       "placeholder": "Tag hinzufügen",
@@ -634,7 +635,7 @@
   },
   "runsSettings": {
     "title": "Runs",
-    "description": "Was das Board für ein Ticket starten kann: Eine <strong>Vorschau</strong> bekommt einen Link zum Öffnen, ein <strong>Job</strong> läuft im Hintergrund. Agents können sie auch starten, ändern und löschen.",
+    "description": "Was das Board für ein Ticket starten kann: Eine <strong>Vorschau</strong> bekommt einen Link zum Öffnen, ein <strong>Job</strong> läuft im Hintergrund.",
     "noRepos": "Das Projekt hat noch keine Repos.",
     "removed": "Entfernt",
     "groupLabel": "Runs von {{name}}",
@@ -1039,7 +1040,7 @@
     "clickToEdit": "Zum Bearbeiten klicken",
     "noPrompt": "Noch kein Berichts-Prompt. Klicke, um festzulegen, was der Bericht enthalten muss.",
     "promptLabel": "Berichts-Prompt",
-    "promptPlaceholder": "Was der Bericht sagen muss und wie: wer ihn liest, der Ton, was betont wird, ein kurzer Text oder ein PDF.",
+    "promptPlaceholder": "Was der Bericht sagen muss und wie.",
     "as": "Als",
     "cancel": "Abbrechen",
     "save": "Speichern",
@@ -1138,7 +1139,7 @@
         "title_other": "Worktrees von {{count}} Branches und die Branches entfernen?",
         "confirm_one": "Worktrees entfernen und {{count}} Branch löschen",
         "confirm_other": "Worktrees entfernen und {{count}} Branches löschen",
-        "what": "Jeder Worktree-Ordner verschwindet (ignorierte Dateien wie node_modules mit), dann der lokale Branch. Ein Link darin verschwindet als Link: Ein Ordner außerhalb des Worktrees, auf den er zeigt, bleibt. Origin behält seine Kopie."
+        "what": "Jeder Worktree-Ordner verschwindet, samt ignorierten Dateien wie node_modules, dann der lokale Branch. Origin behält seine Kopie."
       }
     },
     "previewState": {
@@ -1186,7 +1187,7 @@
       },
       "kept": {
         "title": "Behalten",
-        "hint": "In Benutzung durch ein Ticket in Arbeit oder einen offenen PR, eine Basis, den Basis-Branch des Repos, den Branch des Haupt-Checkouts oder den Standard-Branch von origin: wird von hier nie gelöscht."
+        "hint": "Noch in Gebrauch: durch ein Ticket, einen offenen PR oder als Branch, auf dem andere aufbauen. Wird hier nie gelöscht."
       },
       "other": {
         "title": "Nichts zu vergleichen",
@@ -1208,7 +1209,7 @@
     },
     "remote": {
       "title": "Auf origin verbliebene Branches",
-      "intro": "Stand des letzten Fetch; das Board holt origin erneut, bevor es einen löscht. Jeder wird an seinen eigenen Commits gegen die Kopien der Basen auf origin beurteilt oder an einem gemergten PR, dessen Head genau dieser Commit ist."
+      "intro": "Branches auf origin, deren Arbeit gelandet ist, Stand des letzten Fetch. Das Board prüft noch einmal, bevor es einen löscht."
     },
     "prMerged": "PR #{{number}} an diesem Commit gemergt",
     "prWasMerged": "PR #{{number}} wurde an diesem Commit gemergt",
@@ -1219,7 +1220,7 @@
     "detached": "detached {{sha}}",
     "uploads": {
       "title": "Nicht zugeordnete Uploads",
-      "intro": "Vor mehr als einem Tag hochgeladene Dateien, die nichts im Board nutzt: ein geschlossenes Fenster „Neues Ticket“ ohne Erstellen, eine vor dem Senden aus einem Beitrag entfernte Datei. Das Board löscht sie stündlich; Dateien, die jünger als ein Tag sind, bleiben unberührt.",
+      "intro": "Dateien, die nichts im Board nutzt, etwa eine vor dem Senden aus einem Beitrag entfernte. Das Board löscht sie einen Tag nach dem Hochladen.",
       "summary_one": "{{count}} Datei, {{size}}",
       "summary_other": "{{count}} Dateien, {{size}}",
       "deleteNow": "Jetzt löschen",
@@ -1650,9 +1651,9 @@
     "instructionsText": "Wonach der Agent arbeitet: wer er ist, wie er arbeitet, was er nie tut. Der Orchestrator briefet einen Subagent damit.",
     "instructionsPlaceholder": "Du bist der Tester. Du prüfst jedes Akzeptanzkriterium an der laufenden Preview…",
     "delegateText": "Wonach der Orchestrator entscheidet: wann er diesem Agent Arbeit übergibt, was er ihm gibt, was er zurückgibt und was danach kommt.",
-    "delegatePlaceholder": "Nachdem der Builder einen Schritt beendet hat, mit dem Preview-Link und den Akzeptanzkriterien. Gibt PASS / FAIL je Kriterium zurück. Alle PASS: als Nächstes der Breaker; ein FAIL: zurück an den Builder.",
+    "delegatePlaceholder": "Nachdem der Builder einen Schritt beendet hat, mit dem Preview-Link und den Akzeptanzkriterien.",
     "templateLabel": "Vorlage für den Run-Bericht",
-    "templateText": "Was ein Run dieses Agents vor der Rückgabe ausfüllt, ein Bericht pro Run. Sie beginnt mit dem gemeinsamen Teil jedes Berichts (Identität, Zeit, Briefing, Schritte, Bewertungen, Probleme, Lücken); ergänze, was dieser Agent tut. Das Board hält sie beim Agent.",
+    "templateText": "Was ein Run dieses Agents vor der Rückgabe ausfüllt, ein Bericht pro Run.",
     "templatePlaceholder": "## Die Regel …",
     "add": "Agent hinzufügen"
   },
@@ -1757,7 +1758,7 @@
     "manageAll": "Alle verwalten ({{count}})",
     "add": "Notiz hinzufügen",
     "dialogTitle": "Notizen ({{count}})",
-    "dialogDescription": "Je ein kurzer Fakt, Angepinntes zuerst. Du kannst jede Notiz ändern, ihr Autor und ein Orchestrator auch.",
+    "dialogDescription": "Je ein kurzer Fakt, Angepinntes zuerst.",
     "empty": "Eine Notiz ist ein kurzer Fakt, den jeder Agent liest, bevor er hier arbeitet: ein Datum, ein Pfad, eine Regel, eine Erinnerung.",
     "exampleLabel": "Release-Befehl",
     "exampleLabel2": "Preview-Ports",
@@ -2247,7 +2248,7 @@
     "noOthers": "Keine anderen Tickets",
     "includes": "Enthält nicht gemergte Arbeit aus <goto>{{ref}}</goto>",
     "addAsNeed": "Als Abhängigkeit hinzufügen",
-    "autoTitle": "Vom Board hinzugefügt: Der Branch dieses Tickets enthält die nicht gemergten Commits jenes Tickets. Die Abhängigkeit verschwindet, sobald der Branch sie nicht mehr enthält, und wenn du sie hier entfernst, bleibt sie weg (für dieselben Commits wird sie nicht erneut hinzugefügt).",
+    "autoTitle": "Vom Board hinzugefügt: Der Branch dieses Tickets enthält die nicht gemergten Commits jenes Tickets.",
     "addedByBoard": "Vom Board hinzugefügt",
     "cannotBeDoneUnsure": "Das Board kann nicht sicher sagen, wem diese Commits gehören, und hat deshalb keine Abhängigkeit hinzugefügt. #{{id}} kann nicht erledigt werden, bis der Branch von #{{need}} in seine Basis gemergt ist."
   },
@@ -2895,7 +2896,7 @@
       "picked": "Der dafür gewählte Team-Agent. Seine Anweisungen stehen auf der Team-Seite."
     },
     "agentMissing": "Agent fehlt",
-    "missingTip": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agenten dieses Namens: Der Schritt läuft mit dem Standard-Agenten, bis dieser Agent zurück ist oder ein anderer gewählt wird.",
+    "missingTip": "Im Team gibt es {{picked}} nicht mehr: der Standard-Agent führt diesen Schritt aus.",
     "locked": "Fest",
     "lockedAboveLow": "Fest über Niedrig",
     "skippedOnLow": "Bei Niedrig übersprungen",
@@ -2941,7 +2942,7 @@
       "title": "Team-Agent",
       "default": "Standard",
       "notInTeam": "{{name}} (nicht im Team)",
-      "missing": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agenten dieses Namens. Der Schritt läuft mit dem Standard-Agenten, bis dieser Agent zurück ist oder ein anderer gewählt wird. Wähle Standard, um die Auswahl zu löschen.",
+      "missing": "Im Team gibt es {{picked}} nicht mehr, daher führt der Standard-Agent diesen Schritt aus. Wähle einen anderen oder Standard.",
       "runsAs": "Läuft mit dem dafür gewählten Team-Agenten. Seine Anweisungen stehen auf der Team-Seite.",
       "runsAsDefault": "Läuft mit dem Standard-Agenten. Seine Anweisungen stehen auf der Team-Seite."
     },
@@ -3024,7 +3025,7 @@
   "workflowSelect": {
     "project": "Workflow des Projekts ({{label}})",
     "projectUnnamed": "Workflow des Projekts",
-    "hint": "Der Workflow, dem sein Agent folgt: der eigene des Projekts oder ein anderer Workflow des Projekts, nur für dieses Ticket. Den Workflow des Projekts zu ändern, verschiebt kein Ticket, das einen eigenen nennt.",
+    "hint": "Die Schritte, denen sein Agent folgt: der Workflow des Projekts oder ein anderer nur für dieses Ticket.",
     "deleted": "Gelöschter Workflow (folgt dem des Projekts)"
   },
   "workflowTags": {
@@ -3100,7 +3101,7 @@
   "resumeSettings": {
     "title": "Fortsetzen",
     "about": "Wenn du eine Frage beantwortest oder ein Ticket zurück in Arbeit schickst, startet das Board seinen Agent mit deiner Antwort neu.",
-    "intro": "Er läuft auf diesem Rechner im Worktree des Tickets und bekommt die Frage und deine Antwort über die Standardeingabe und in der Datei, die <code>BOARD_RESUME_PROMPT_FILE</code> nennt. Nur du kannst ihn festlegen. Leer heißt aus.",
+    "intro": "Er läuft auf diesem Rechner im Worktree des Tickets und bekommt die Frage und deine Antwort über die Standardeingabe und in der Datei, die <code>BOARD_RESUME_PROMPT_FILE</code> nennt. Leer heißt aus.",
     "presets": "Presets",
     "notFound": "nicht gefunden",
     "command": "Befehl zum Fortsetzen",
@@ -3112,7 +3113,7 @@
     "unsaved": "Ungespeicherte Änderungen.",
     "off": "Fortsetzen ist aus.",
     "templateTitle": "Vorlage",
-    "templateIntro": "Eine Vorlage ist eine feste Befehlszeile, die das Board mitliefert. Ein Agent kann mit seinem Token eine wählen; das Board bestimmt Modell und Aufwand jedes Laufs. Ein Befehl oben hat Vorrang vor der Vorlage.",
+    "templateIntro": "Eine Vorlage ist eine feste Befehlszeile, die das Board mitliefert. Ein Befehl oben hat Vorrang vor der Vorlage.",
     "templateOff": "Aus",
     "templateCommandWins": "Oben ist ein Befehl gesetzt: er läuft, die Vorlage wird nicht benutzt."
   },
@@ -3151,7 +3152,7 @@
     "description": "Die Run-Berichte dieses Tickets, mit Filtern und Sortierung. Ein Klick zeigt einen vollständig.",
     "back": "Zurück zu den Berichten",
     "none": "Noch keine Run-Berichte.",
-    "noneText": "Jeder Agent, der an einem Teil des Tickets arbeitet, schreibt am Ende einen: was er getan hat, was er gefunden hat und wie lange es gedauert hat.",
+    "noneText": "Jeder Agent, der an einem Teil des Tickets arbeitet, schreibt am Ende einen.",
     "noMatch": "Kein Bericht passt zu diesen Filtern.",
     "count_one": "{{shown}} von {{count}} Bericht",
     "count_other": "{{shown}} von {{count}} Berichten",

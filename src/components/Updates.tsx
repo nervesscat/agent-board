@@ -83,7 +83,17 @@ export function Updates() {
   // How an update is done, for later: once a board in a checkout has one to do, the section says it in full below.
   const about =
     data.mode === 'checkout'
-      ? !data.newest && <Trans i18nKey="updates.server" components={{ code: <code /> }} />
+      ? !data.newest && (
+          <>
+            {/* Why it does not check is for whoever set it up. */}
+            {data.status === 'off' && (
+              <span className="mb-1 block">
+                <Trans i18nKey="updates.checkOffWhy" components={{ code: <code /> }} />
+              </span>
+            )}
+            <Trans i18nKey="updates.server" components={{ code: <code /> }} />
+          </>
+        )
       : data.status !== 'unsupported' && data.canInstall && t('updates.note')
   return (
     <section id="updates" className="scroll-mt-16 space-y-3" aria-labelledby="updates-title">
@@ -137,9 +147,7 @@ function CheckoutUpdatesSection({ state }: { state: CheckoutUpdates }) {
         )}
       </dl>
       {off ? (
-        <p className="text-muted-foreground">
-          <Trans i18nKey="updates.checkOff" components={{ code: <code /> }} />
-        </p>
+        <p className="text-muted-foreground">{t('updates.checkOff')}</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -204,7 +212,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
       </dl>
       {/* A copy that cannot install keeps this paragraph's space in every state (the buttons do not move when a
           release is found), at the height of the longest translation at 390 px; it says why only when one is offered. */}
-      {byHand && <p className="min-h-30 text-muted-foreground">{offered ? t('updates.byHand') : null}</p>}
+      {byHand && <p className="min-h-20 text-muted-foreground">{offered ? t('updates.byHand') : null}</p>}
       {unsupported ? (
         <p className="text-muted-foreground">{t('updates.unsupported')}</p>
       ) : (

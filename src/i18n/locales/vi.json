@@ -139,8 +139,8 @@
       "skillCopied": "Đã sao chép SKILL.md",
       "copySkill": "Sao chép SKILL.md",
       "previewSkill": "Xem trước SKILL.md",
-      "session": "Cũng cài <code>/session</code>, skill mở một phiên làm việc với board: đưa cho bạn bản tóm lược ngắn, giao từng ticket bạn nêu tên, và giữ một khuôn thông điệp duy nhất với những việc cần bạn.",
-      "goldenRules": "Cũng cài <code>/golden-rules</code>, các quy tắc agent tuân theo khi xây dựng hoặc review bất cứ thứ gì con người nhìn thấy hoặc sử dụng. Nút “Cài skill” cũng ghi tệp này."
+      "session": "Cũng cài <code>/session</code>, skill mở một phiên làm việc với board.",
+      "goldenRules": "Cũng cài <code>/golden-rules</code>, các quy tắc agent tuân theo khi xây dựng hoặc review bất cứ thứ gì con người nhìn thấy hoặc sử dụng."
     },
     "step3": {
       "title": "3. Cài các skill review (Claude Code)"
@@ -215,7 +215,7 @@
     "neverUsed": "chưa dùng",
     "revokeAria": "Thu hồi {{name}}, tạo {{when}}",
     "revokeTitle": "Thu hồi token của {{name}}?",
-    "revokeText": "Agent đang dùng nó sẽ bị từ chối từ yêu cầu kế tiếp. Để kết nối lại bằng token mới, hãy sao chép lại một dòng của nó.",
+    "revokeText": "Agent đang dùng nó sẽ bị từ chối từ yêu cầu kế tiếp.",
     "identities": {
       "empty": "Chưa có token agent: Kết nối agent sẽ tạo chúng.",
       "agentAria": "Agent {{name}}",
@@ -225,7 +225,7 @@
       "nowOrchestrator": "{{name}} là orchestrator",
       "nowWorker": "{{name}} là worker",
       "revokeAria": "Thu hồi {{name}}",
-      "revokeText": "Agent đang dùng nó, và mọi subagent làm việc dưới nó, sẽ bị từ chối từ yêu cầu kế tiếp. Để kết nối lại bằng token mới, hãy sao chép lại một dòng của nó trong Kết nối agent.",
+      "revokeText": "Agent đang dùng nó, và mọi subagent làm việc dưới nó, sẽ bị từ chối từ yêu cầu kế tiếp.",
       "hide": "Ẩn các agent",
       "show_other": "Hiện {{count}} agent",
       "workingUnder": "Làm việc dưới {{token}}"
@@ -309,16 +309,17 @@
     "badgeAria": "Có bản cập nhật",
     "badge": "Cập nhật",
     "title": "Cập nhật",
-    "server": "Để cập nhật, chạy <code>git pull</code> trên <code>main</code> trong checkout của nó, rồi <code>pnpm start</code>; trên máy chủ, build bản phát hành mới và khởi động lại máy chủ (README: \"Running it\").",
-    "checkOff": "Board này không kiểm tra bản phát hành mới: đã đặt <code>AGENT_BOARD_UPDATE_CHECK=off</code>, hoặc đây là board thử nghiệm hay phát triển không có <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "server": "Để cập nhật, chạy <code>git pull</code> trên <code>main</code> trong checkout của nó, rồi <code>pnpm start</code>; trên máy chủ, build bản phát hành mới và khởi động lại máy chủ.",
+    "checkOff": "Board này không kiểm tra bản phát hành mới.",
+    "checkOffWhy": "Đã đặt <code>AGENT_BOARD_UPDATE_CHECK=off</code>, hoặc đây là board thử nghiệm hay phát triển không có <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Trang phát hành",
     "installed": "Đã cài",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Bản phát hành mới nhất",
-    "unsupported": "Bản này chạy từ mã nguồn, không phải bản dựng đã cài, nên không có bản phát hành nào để kiểm tra. Hãy cài một bản phát hành từ GitHub để nhận cập nhật tại đây.",
+    "unsupported": "Bản này chạy từ mã nguồn. Hãy cài một bản phát hành từ GitHub để nhận cập nhật tại đây.",
     "checking": "Đang kiểm tra…",
     "checkNow": "Kiểm tra ngay",
-    "checkFailed": "Lần kiểm tra gần nhất không kết nối được tới nguồn bản phát hành, nên bản mới nhất có thể đã thay đổi. Nếu vẫn lỗi, hãy kiểm tra kết nối internet hoặc tải bản mới nhất tại đây:",
+    "checkFailed": "Lần kiểm tra gần nhất không kết nối được tới nguồn bản phát hành. Nếu vẫn lỗi, hãy kiểm tra kết nối internet hoặc tải bản mới nhất tại đây:",
     "install": "Tải xuống và cài đặt",
     "downloadAria": "Tải xuống",
     "downloading": "Đang tải {{version}}… {{percent}}%",
@@ -343,7 +344,7 @@
       "download": "Tải về"
     },
     "download": "Tải về",
-    "byHand": "Bản này không tự cài được bản cập nhật: nó chạy từ thư mục đã giải nén, hoặc từ thư mục mà ứng dụng không ghi được. Hãy tải bản phát hành mới và cài đè lên bản này."
+    "byHand": "Bản này không tự cài được bản cập nhật. Hãy tải bản phát hành mới và cài đè lên bản này."
   },
   "skills": {
     "install": "Cài skill",
@@ -369,7 +370,7 @@
       "outdated": "cũ",
       "missing": "thiếu"
     },
-    "intro": "<code>/todo-review</code> xử lý các ticket To do đến khi bàn giao và <code>/review-queue</code> review hàng đợi PR, cả hai đều giao việc cho các agent này. <code>/feature-review</code> là review chúng chạy trên từng thay đổi.",
+    "intro": "<code>/todo-review</code> xử lý các ticket To do đến khi bàn giao và <code>/review-queue</code> review hàng đợi PR, cả hai đều giao việc cho các agent này.",
     "placeholderNote": "Nó mang <code>{{placeholder}}</code> cho đến khi một dòng được sao chép: khi đó board tạo token tải xuống, dùng được khoảng mười phút, cho mọi dòng cài đặt trên trang này.",
     "filesInstalled_other": "{{count}} tệp được cài",
     "track": "Theo dõi",
@@ -388,13 +389,13 @@
       "unreachable": "Không đọc được thư mục"
     },
     "onMachine": "Trên máy này",
-    "globalText": "Bản trong <code>~/.claude</code> trên máy chạy board, mà Claude Code dùng ở mọi repo không có bản riêng. Dòng lệnh ở trên sẽ cập nhật nó.",
-    "globalHomeText": "Bản trong thư mục mà <code>CLAUDE_HOME</code> chỉ tới trên máy chạy board, thay cho <code>~/.claude</code>. Dòng lệnh ở trên cài vào <code>~/.claude</code>: bản này có một dòng lệnh riêng cài các tệp vào thư mục đó.",
+    "globalText": "Bản trong <code>~/.claude</code> trên máy chạy board, mà Claude Code dùng ở mọi repo không có bản riêng.",
+    "globalHomeText": "Bản trong thư mục mà <code>CLAUDE_HOME</code> chỉ tới trên máy chạy board, thay cho <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude trên máy này",
     "noneGlobal": "Các skill review chưa được cài ở đây: dòng lệnh ở trên sẽ cài chúng.",
     "noneHome": "Các skill review chưa được cài ở đây: dòng lệnh này sẽ cài chúng.",
     "inRepos": "Trong các repo của bạn",
-    "reposText": "Một repo có thể mang bản riêng trong thư mục <code>.claude</code>, mà Claude Code dùng ở đó thay cho bản trong <code>~/.claude</code>. Bản cũ có một dòng lệnh cài các tệp này vào <code>.claude</code> của repo đó, ghi đè tệp cùng tên và giữ phần còn lại.",
+    "reposText": "Một repo có thể mang bản riêng trong thư mục <code>.claude</code>, mà Claude Code dùng ở đó thay cho bản trong <code>~/.claude</code>.",
     "noReposProject": "Dự án này chưa có repo nào.",
     "noReposBoard": "Board chưa có repo nào.",
     "repoLabel": "{{repo}} trong {{project}}",
@@ -407,7 +408,7 @@
     "failedAllAria": "Không thể cài các skill"
   },
   "skillDiff": {
-    "description": "Những gì dòng lệnh cài đặt sẽ thay đổi: dòng đánh dấu - có trong bản đã cài và sẽ bị bỏ, dòng đánh dấu + đến từ bản board phục vụ. Không tính kiểu xuống dòng.",
+    "description": "Những gì dòng lệnh cài đặt sẽ thay đổi: dòng đánh dấu - có trong bản đã cài và sẽ bị bỏ, dòng đánh dấu + đến từ bản board phục vụ.",
     "unreadable": "Không đọc được bản đã cài dưới dạng văn bản ({{reason}}): <code>{{path}}</code>",
     "noChanges": "Không có thay đổi: bản đã cài đã khớp với bản của board.",
     "changes": "Thay đổi"
@@ -473,7 +474,7 @@
     },
     "tags": {
       "title": "Gợi ý tag",
-      "description": "Các tag hiện dạng chip dưới tag của ticket, tiếp theo là các tag mà ticket của dự án đã có. Để trống để chỉ gợi ý các tag đang dùng.",
+      "description": "Các tag hiện dạng chip dưới tag của ticket, tiếp theo là các tag mà ticket của dự án đã có.",
       "empty": "Không có gợi ý: chỉ các tag đang dùng được gợi ý.",
       "new": "Tag mới",
       "placeholder": "Thêm tag",
@@ -624,7 +625,7 @@
   },
   "runsSettings": {
     "title": "Lượt chạy",
-    "description": "Những gì board có thể chạy cho một ticket: <strong>bản xem trước</strong> có liên kết để mở, <strong>job</strong> chạy nền. Agent cũng có thể chạy, sửa và xóa chúng.",
+    "description": "Những gì board có thể chạy cho một ticket: <strong>bản xem trước</strong> có liên kết để mở, <strong>job</strong> chạy nền.",
     "noRepos": "Dự án chưa có repo nào.",
     "removed": "Đã gỡ",
     "groupLabel": "Lượt chạy của {{name}}",
@@ -1013,7 +1014,7 @@
     "clickToEdit": "Bấm để sửa",
     "noPrompt": "Chưa có prompt báo cáo. Bấm để nói báo cáo phải chứa gì.",
     "promptLabel": "Prompt báo cáo",
-    "promptPlaceholder": "Báo cáo phải nói gì và thế nào: ai đọc, giọng điệu, điều cần nhấn mạnh, văn bản ngắn hay PDF.",
+    "promptPlaceholder": "Báo cáo phải nói gì và thế nào.",
     "as": "Dạng",
     "cancel": "Hủy",
     "save": "Lưu",
@@ -1103,7 +1104,7 @@
         "all": "Gỡ mọi worktree đủ điều kiện cùng branch của chúng",
         "title_other": "Gỡ worktree của {{count}} branch, và các branch?",
         "confirm_other": "Gỡ worktree và xóa {{count}} branch",
-        "what": "Mỗi thư mục worktree bị xóa (kèm các tệp bị bỏ qua như node_modules), rồi đến branch cục bộ. Một liên kết trong đó bị xóa như một liên kết: thư mục nó trỏ tới nằm ngoài worktree vẫn còn. Origin vẫn giữ bản của nó."
+        "what": "Mỗi thư mục worktree bị xóa, cùng các tệp bị bỏ qua như node_modules, rồi đến branch cục bộ. Origin giữ bản sao của nó."
       }
     },
     "previewState": {
@@ -1149,7 +1150,7 @@
       },
       "kept": {
         "title": "Được giữ",
-        "hint": "Đang được ticket đang làm hoặc PR đang mở dùng, là branch gốc, branch gốc của repo, branch của checkout chính hoặc branch mặc định của origin: không bao giờ bị xóa từ đây."
+        "hint": "Vẫn đang dùng: bởi một ticket, một PR đang mở, hoặc làm nền cho branch khác. Không bao giờ bị xóa từ đây."
       },
       "other": {
         "title": "Không có gì để so sánh",
@@ -1171,7 +1172,7 @@
     },
     "remote": {
       "title": "Branch còn lại trên origin",
-      "intro": "Tính đến lần fetch gần nhất; board fetch origin lại trước khi xóa một branch. Mỗi branch được đánh giá theo commit của chính nó so với bản của các branch gốc trên origin, hoặc theo một PR đã merge mà head chính là commit đó."
+      "intro": "Các branch trên origin đã được gộp, theo lần fetch cuối. Board kiểm tra lại trước khi xóa."
     },
     "prMerged": "PR #{{number}} đã merge tại commit này",
     "prWasMerged": "PR #{{number}} đã được merge tại commit này",
@@ -1182,7 +1183,7 @@
     "detached": "detached {{sha}}",
     "uploads": {
       "title": "Tệp tải lên chưa gắn",
-      "intro": "Các tệp tải lên hơn một ngày trước mà không có gì trên board dùng: cửa sổ Ticket mới đóng mà không tạo, tệp bị gỡ khỏi bài đăng trước khi gửi. Board xóa chúng mỗi giờ; tệp mới hơn một ngày được để yên.",
+      "intro": "Tệp không gì trên board dùng tới, như tệp bị bỏ khỏi bài đăng trước khi gửi. Board xóa chúng một ngày sau khi tải lên.",
       "summary_other": "{{count}} tệp, {{size}}",
       "deleteNow": "Xóa ngay",
       "confirmTitle": "Xóa các tệp tải lên chưa gắn?",
@@ -1606,9 +1607,9 @@
     "instructionsText": "Điều agent làm theo: nó là ai, làm việc thế nào, không bao giờ làm gì. Orchestrator giao việc cho subagent bằng nội dung này.",
     "instructionsPlaceholder": "Bạn là Tester. Bạn kiểm tra từng tiêu chí chấp nhận trên preview đang chạy…",
     "delegateText": "Điều orchestrator dựa vào để quyết định: khi nào giao việc cho agent này, đưa gì cho nó, nó trả về gì, và bước tiếp theo là gì.",
-    "delegatePlaceholder": "Sau khi Builder xong một bước, kèm liên kết preview và các tiêu chí chấp nhận. Trả về PASS / FAIL cho từng tiêu chí. Tất cả đạt: Breaker tiếp theo; có lỗi: quay lại Builder.",
+    "delegatePlaceholder": "Sau khi Builder xong một bước, kèm liên kết preview và các tiêu chí chấp nhận.",
     "templateLabel": "Mẫu báo cáo lượt chạy",
-    "templateText": "Điều một lượt chạy của agent này điền trước khi bàn giao lại, mỗi lượt chạy một báo cáo. Nó bắt đầu bằng phần chung mà mọi báo cáo đều có (danh tính, thời gian, bản giao việc, các bước, đánh giá, vấn đề, khoảng trống); hãy thêm điều agent này làm. Board lưu nó cùng agent.",
+    "templateText": "Điều một lượt chạy của agent này điền trước khi bàn giao lại, mỗi lượt chạy một báo cáo.",
     "templatePlaceholder": "## Quy tắc …",
     "add": "Thêm agent"
   },
@@ -1710,7 +1711,7 @@
     "manageAll": "Quản lý tất cả ({{count}})",
     "add": "Thêm ghi chú",
     "dialogTitle": "Ghi chú ({{count}})",
-    "dialogDescription": "Mỗi ghi chú một sự việc ngắn, ghim lên đầu. Bạn có thể sửa mọi ghi chú; tác giả của nó và orchestrator cũng vậy.",
+    "dialogDescription": "Mỗi ghi chú một sự việc ngắn, ghim lên đầu.",
     "empty": "Ghi chú là một sự việc ngắn mà mọi agent đọc trước khi làm việc ở đây: một ngày, một đường dẫn, một quy tắc, một lời nhắc.",
     "exampleLabel": "Lệnh phát hành",
     "exampleLabel2": "Cổng preview",
@@ -2186,7 +2187,7 @@
     "noOthers": "Không có ticket khác",
     "includes": "Gồm công việc chưa merge từ <goto>{{ref}}</goto>",
     "addAsNeed": "Thêm làm yêu cầu",
-    "autoTitle": "Board tự thêm: branch của ticket này chứa các commit chưa merge của ticket kia. Nó tự mất khi branch không còn như vậy, và gỡ ở đây là dứt hẳn (không thêm lại cho cùng các commit).",
+    "autoTitle": "Board tự thêm: branch của ticket này chứa các commit chưa merge của ticket kia.",
     "addedByBoard": "Board tự thêm",
     "cannotBeDoneUnsure": "Board không chắc các commit này là của ai, nên không thêm yêu cầu nào. #{{id}} chưa thể xong cho đến khi branch của #{{need}} được merge vào branch gốc."
   },
@@ -2821,7 +2822,7 @@
       "picked": "Agent của nhóm được chọn cho bước này. Hướng dẫn của agent được viết ở trang Nhóm."
     },
     "agentMissing": "thiếu agent",
-    "missingTip": "Bước này được chọn {{picked}}, nhưng nhóm hiện không còn agent tên đó: bước chạy bằng agent mặc định cho đến khi agent đó quay lại hoặc chọn agent khác.",
+    "missingTip": "Đội không còn {{picked}}: agent mặc định chạy bước này.",
     "locked": "Cố định",
     "lockedAboveLow": "Cố định từ mức vừa",
     "skippedOnLow": "Bỏ qua ở mức thấp",
@@ -2867,7 +2868,7 @@
       "title": "Agent của Nhóm",
       "default": "Mặc định",
       "notInTeam": "{{name}} (không có trong Nhóm)",
-      "missing": "Bước này được chọn {{picked}}, nhưng nhóm hiện không còn agent tên đó. Bước chạy bằng agent mặc định cho đến khi agent đó quay lại hoặc chọn agent khác. Chọn Mặc định để bỏ lựa chọn.",
+      "missing": "Đội không còn {{picked}}, nên agent mặc định chạy bước này. Chọn agent khác, hoặc Mặc định.",
       "runsAs": "Chạy bằng agent của nhóm được chọn cho bước này. Hướng dẫn của agent được viết ở trang Nhóm.",
       "runsAsDefault": "Chạy bằng agent mặc định. Hướng dẫn của agent được viết ở trang Nhóm."
     },
@@ -2947,7 +2948,7 @@
   "workflowSelect": {
     "project": "Quy trình của dự án ({{label}})",
     "projectUnnamed": "Quy trình của dự án",
-    "hint": "Quy trình mà agent của ticket theo: quy trình riêng của dự án, hoặc một quy trình khác của dự án chỉ dành cho ticket này. Đổi quy trình của dự án không làm thay đổi ticket đã nêu tên một quy trình.",
+    "hint": "Các bước agent của nó làm theo: quy trình của dự án, hoặc một quy trình khác chỉ cho ticket này.",
     "deleted": "Quy trình đã xóa (theo quy trình của dự án)"
   },
   "workflowTags": {
@@ -3022,7 +3023,7 @@
   "resumeSettings": {
     "title": "Tiếp tục",
     "about": "Khi bạn trả lời câu hỏi hoặc gửi ticket trở lại làm việc, board chạy lại agent của nó với câu trả lời của bạn.",
-    "intro": "Lệnh chạy trên máy này, trong worktree của ticket, và nhận câu hỏi cùng câu trả lời của bạn qua đầu vào chuẩn và trong tệp do <code>BOARD_RESUME_PROMPT_FILE</code> chỉ ra. Chỉ bạn đặt được lệnh này. Để trống là tắt.",
+    "intro": "Lệnh chạy trên máy này, trong worktree của ticket, và nhận câu hỏi cùng câu trả lời của bạn qua đầu vào chuẩn và trong tệp do <code>BOARD_RESUME_PROMPT_FILE</code> chỉ ra. Để trống là tắt.",
     "presets": "Preset",
     "notFound": "không tìm thấy",
     "command": "Lệnh tiếp tục",
@@ -3034,7 +3035,7 @@
     "unsaved": "Có thay đổi chưa lưu.",
     "off": "Tiếp tục tự động đang tắt.",
     "templateTitle": "Mẫu",
-    "templateIntro": "Mẫu là một dòng lệnh cố định do board cung cấp. Một agent có thể chọn một mẫu bằng token của nó, và board chọn mô hình và nỗ lực cho mỗi lần chạy. Lệnh ở trên được ưu tiên hơn mẫu.",
+    "templateIntro": "Mẫu là một dòng lệnh cố định do board cung cấp. Lệnh ở trên được ưu tiên hơn mẫu.",
     "templateOff": "Tắt",
     "templateCommandWins": "Có lệnh được đặt ở trên: lệnh đó chạy, mẫu không được dùng."
   },
@@ -3073,7 +3074,7 @@
     "description": "Các báo cáo lượt chạy của ticket này, có bộ lọc và sắp xếp. Mở một báo cáo để xem đầy đủ.",
     "back": "Quay lại báo cáo",
     "none": "Chưa có báo cáo lượt chạy.",
-    "noneText": "Mỗi agent làm một phần của ticket viết một báo cáo khi xong: đã làm gì, tìm thấy gì và mất bao lâu.",
+    "noneText": "Mỗi agent làm một phần của ticket viết một báo cáo khi xong.",
     "noMatch": "Không có báo cáo nào khớp các bộ lọc này.",
     "count_other": "{{shown}} trên {{count}} báo cáo",
     "clearFilters": "Xóa bộ lọc",

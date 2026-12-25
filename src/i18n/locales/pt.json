@@ -143,8 +143,8 @@
       "skillCopied": "SKILL.md copiado",
       "copySkill": "Copiar SKILL.md",
       "previewSkill": "Ver SKILL.md",
-      "session": "Também instala <code>/session</code>, a skill que abre uma sessão com o quadro: ela dá um breve resumo, delega cada ticket que você citar e mantém uma única forma de mensagem com o que precisa de você.",
-      "goldenRules": "Também instala <code>/golden-rules</code>, as regras que os agentes seguem ao construir ou revisar qualquer coisa que uma pessoa vê ou usa. “Instalar skill” também o grava."
+      "session": "Também instala <code>/session</code>, a skill que abre uma sessão com o quadro.",
+      "goldenRules": "Também instala <code>/golden-rules</code>, as regras que os agentes seguem ao construir ou revisar qualquer coisa que uma pessoa vê ou usa."
     },
     "step3": {
       "title": "3. Instalar as skills de revisão (Claude Code)"
@@ -219,7 +219,7 @@
     "neverUsed": "nunca usado",
     "revokeAria": "Revogar {{name}}, criado {{when}}",
     "revokeTitle": "Revogar o token de {{name}}?",
-    "revokeText": "O agente que o usa é recusado a partir da próxima requisição. Copie de novo uma das linhas dele para conectá-lo com um novo.",
+    "revokeText": "O agente que o usa é recusado a partir da próxima requisição.",
     "identities": {
       "empty": "Nenhum token de agente ainda: Conectar um agente os cria.",
       "agentAria": "Agente {{name}}",
@@ -229,7 +229,7 @@
       "nowOrchestrator": "{{name}} agora é orquestrador",
       "nowWorker": "{{name}} agora é executor",
       "revokeAria": "Revogar {{name}}",
-      "revokeText": "O agente que o usa, e cada subagente que trabalha sob ele, são recusados a partir da próxima requisição. Copie de novo uma das linhas dele em Conectar um agente para conectá-lo com um novo.",
+      "revokeText": "O agente que o usa, e cada subagente que trabalha sob ele, são recusados a partir da próxima requisição.",
       "hide": "Ocultar os agentes",
       "show_one": "Mostrar os {{count}} agentes",
       "show_other": "Mostrar os {{count}} agentes",
@@ -315,16 +315,17 @@
     "badgeAria": "Atualização disponível",
     "badge": "Atualizar",
     "title": "Atualizações",
-    "server": "Para atualizá-lo, execute <code>git pull</code> em <code>main</code> no checkout dele e depois <code>pnpm start</code>; em um servidor, compile a nova versão e reinicie o servidor (README: \"Running it\").",
-    "checkOff": "Este quadro não procura novas versões: <code>AGENT_BOARD_UPDATE_CHECK=off</code> está definido, ou é um quadro de teste ou de desenvolvimento sem <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "server": "Para atualizá-lo, execute <code>git pull</code> em <code>main</code> no checkout dele e depois <code>pnpm start</code>; em um servidor, compile a nova versão e reinicie o servidor.",
+    "checkOff": "Este quadro não procura novas versões.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> está definido, ou é um quadro de teste ou de desenvolvimento sem <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Página da versão",
     "installed": "Instalada",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Release mais recente",
-    "unsupported": "Esta cópia roda a partir do código-fonte, não de uma versão instalada, então não há release para verificar. Instale uma release do GitHub para receber atualizações aqui.",
+    "unsupported": "Esta cópia roda a partir do código-fonte. Instale uma release do GitHub para receber atualizações aqui.",
     "checking": "Verificando…",
     "checkNow": "Verificar agora",
-    "checkFailed": "A última verificação não conseguiu chegar ao feed de versões, por isso a versão mais recente pode ter mudado. Se continuar a falhar, verifique a ligação à internet ou transfira aqui a versão mais recente:",
+    "checkFailed": "A última verificação não conseguiu chegar ao feed de versões. Se continuar a falhar, verifique a ligação à internet ou transfira aqui a versão mais recente:",
     "install": "Baixar e instalar",
     "downloadAria": "Baixar",
     "downloading": "Baixando {{version}}… {{percent}}%",
@@ -349,7 +350,7 @@
       "download": "Baixar"
     },
     "download": "Baixar",
-    "byHand": "Esta cópia não consegue instalar atualizações sozinha: ela roda de uma pasta descompactada ou de uma pasta onde o app não consegue gravar. Baixe a nova versão e instale-a por cima desta cópia."
+    "byHand": "Esta cópia não consegue instalar atualizações sozinha. Baixe a nova versão e instale-a por cima desta cópia."
   },
   "skills": {
     "install": "Instalar skill",
@@ -375,7 +376,7 @@
       "outdated": "desatualizado",
       "missing": "ausente"
     },
-    "intro": "<code>/todo-review</code> leva os tickets de To do até a entrega e <code>/review-queue</code> revisa a fila de PRs, ambos delegando a estes agentes. <code>/feature-review</code> é a revisão que eles executam em cada alteração.",
+    "intro": "<code>/todo-review</code> leva os tickets de To do até a entrega e <code>/review-queue</code> revisa a fila de PRs, ambos delegando a estes agentes.",
     "placeholderNote": "Ela leva <code>{{placeholder}}</code> até uma linha ser copiada: o quadro então gera um token de download, válido por cerca de dez minutos, para todas as linhas de instalação desta página.",
     "filesInstalled_one": "{{count}} arquivo que ela instala",
     "filesInstalled_other": "{{count}} arquivos que ela instala",
@@ -395,13 +396,13 @@
       "unreachable": "Não foi possível ler a pasta"
     },
     "onMachine": "Nesta máquina",
-    "globalText": "A cópia em <code>~/.claude</code> na máquina em que o quadro roda, que o Claude Code usa em todo repositório sem cópia própria. A linha acima a atualiza.",
-    "globalHomeText": "A cópia na pasta que <code>CLAUDE_HOME</code> indica, na máquina em que o quadro roda, no lugar de <code>~/.claude</code>. A linha acima instala em <code>~/.claude</code>: esta cópia tem uma linha própria que instala os arquivos nessa pasta.",
+    "globalText": "A cópia em <code>~/.claude</code> na máquina em que o quadro roda, que o Claude Code usa em todo repositório sem cópia própria.",
+    "globalHomeText": "A cópia na pasta que <code>CLAUDE_HOME</code> indica, na máquina em que o quadro roda, no lugar de <code>~/.claude</code>.",
     "claudeOnMachine": "~/.claude nesta máquina",
     "noneGlobal": "As skills de revisão ainda não estão instaladas aqui: a linha acima as instala.",
     "noneHome": "As skills de revisão ainda não estão instaladas aqui: esta linha as instala.",
     "inRepos": "Nos seus repositórios",
-    "reposText": "Um repositório pode ter a própria cópia na pasta <code>.claude</code>, que o Claude Code usa ali no lugar da de <code>~/.claude</code>. Uma cópia desatualizada tem uma linha que instala estes arquivos na <code>.claude</code> desse repositório, substituindo arquivos de mesmo nome e mantendo o resto.",
+    "reposText": "Um repositório pode ter a própria cópia na pasta <code>.claude</code>, que o Claude Code usa ali no lugar da de <code>~/.claude</code>.",
     "noReposProject": "Nenhum repositório neste projeto ainda.",
     "noReposBoard": "Nenhum repositório no quadro ainda.",
     "repoLabel": "{{repo}} em {{project}}",
@@ -415,7 +416,7 @@
     "failedAllAria": "Não foi possível instalar as skills"
   },
   "skillDiff": {
-    "description": "O que a linha de instalação alteraria: as linhas marcadas com - estão na cópia instalada e saem, as marcadas com + vêm da cópia que o quadro serve. Fora as quebras de linha.",
+    "description": "O que a linha de instalação alteraria: as linhas marcadas com - estão na cópia instalada e saem, as marcadas com + vêm da cópia que o quadro serve.",
     "unreadable": "Não é possível ler a cópia instalada como texto ({{reason}}): <code>{{path}}</code>",
     "noChanges": "Sem alterações: a cópia instalada está em dia com a do quadro.",
     "changes": "Alterações"
@@ -481,7 +482,7 @@
     },
     "tags": {
       "title": "Sugestões de tags",
-      "description": "As tags oferecidas como chips sob as tags de um ticket, seguidas das tags que os tickets já têm. Deixe vazio para oferecer só as tags em uso.",
+      "description": "As tags oferecidas como chips sob as tags de um ticket, seguidas das tags que os tickets já têm.",
       "empty": "Sem sugestões: só as tags em uso são oferecidas.",
       "new": "Nova tag",
       "placeholder": "Adicionar uma tag",
@@ -634,7 +635,7 @@
   },
   "runsSettings": {
     "title": "Execuções",
-    "description": "O que o quadro pode iniciar para um ticket: uma <strong>prévia</strong> tem um link para abrir, um <strong>job</strong> roda em segundo plano. Os agentes também podem iniciá-los, alterá-los e excluí-los.",
+    "description": "O que o quadro pode iniciar para um ticket: uma <strong>prévia</strong> tem um link para abrir, um <strong>job</strong> roda em segundo plano.",
     "noRepos": "O projeto ainda não tem repositórios.",
     "removed": "Removido",
     "groupLabel": "Execuções de {{name}}",
@@ -1039,7 +1040,7 @@
     "clickToEdit": "Clique para editar",
     "noPrompt": "Nenhum prompt de relatório ainda. Clique para dizer o que o relatório deve conter.",
     "promptLabel": "Prompt do relatório",
-    "promptPlaceholder": "O que o relatório deve dizer e como: quem o lê, o tom, o que enfatizar, um texto curto ou um PDF.",
+    "promptPlaceholder": "O que o relatório deve dizer e como.",
     "as": "Como",
     "cancel": "Cancelar",
     "save": "Salvar",
@@ -1138,7 +1139,7 @@
         "title_other": "Remover os worktrees de {{count}} branches e os branches?",
         "confirm_one": "Remover worktrees e excluir {{count}} branch",
         "confirm_other": "Remover worktrees e excluir {{count}} branches",
-        "what": "A pasta de cada worktree é removida (os arquivos ignorados, como node_modules, junto) e depois o branch local. Um link dentro dela sai como link: a pasta para onde ele aponta, fora do worktree, fica. O origin mantém a cópia dele."
+        "what": "Cada pasta de worktree sai, com arquivos ignorados como node_modules, e depois a branch local. O origin mantém sua cópia."
       }
     },
     "previewState": {
@@ -1186,7 +1187,7 @@
       },
       "kept": {
         "title": "Mantidos",
-        "hint": "Em uso por um ticket em andamento ou um PR aberto, uma base, o branch base do repositório, o branch do checkout principal ou o branch padrão do origin: nunca excluídos daqui."
+        "hint": "Ainda em uso: por um ticket, um PR aberto ou como base de outras branches. Nunca é excluída daqui."
       },
       "other": {
         "title": "Nada a comparar",
@@ -1208,7 +1209,7 @@
     },
     "remote": {
       "title": "Branches que sobraram no origin",
-      "intro": "Conforme o último fetch; o quadro faz fetch do origin de novo antes de excluir um. Cada um é avaliado pelos próprios commits contra as cópias das bases no origin, ou por um PR mesclado cujo head é exatamente esse commit."
+      "intro": "Branches no origin cujo trabalho já foi integrado, segundo o último fetch. O quadro confere de novo antes de excluir um."
     },
     "prMerged": "PR #{{number}} mesclado neste commit",
     "prWasMerged": "O PR #{{number}} foi mesclado neste commit",
@@ -1219,7 +1220,7 @@
     "detached": "detached {{sha}}",
     "uploads": {
       "title": "Uploads sem vínculo",
-      "intro": "Arquivos enviados há mais de um dia que nada no quadro usa: uma janela de Novo ticket fechada sem criar, um arquivo removido de uma publicação antes de enviar. O quadro os exclui a cada hora; arquivos com menos de um dia são deixados em paz.",
+      "intro": "Arquivos que nada no quadro usa, como um removido de uma publicação antes de enviar. O quadro os exclui um dia depois do envio.",
       "summary_one": "{{count}} arquivo, {{size}}",
       "summary_other": "{{count}} arquivos, {{size}}",
       "deleteNow": "Excluir agora",
@@ -1650,9 +1651,9 @@
     "instructionsText": "Pelo que o agente se guia: quem ele é, como trabalha, o que nunca faz. O orquestrador faz o briefing de um subagente com isto.",
     "instructionsPlaceholder": "Você é o Tester. Você confere cada critério de aceitação no preview em execução…",
     "delegateText": "Pelo que o orquestrador decide: quando passar trabalho a este agente, o que dar a ele, o que ele devolve e o que vem depois.",
-    "delegatePlaceholder": "Depois que o Builder termina uma etapa, com o link do preview e os critérios de aceitação. Devolve PASS / FAIL por critério. Todos passam: segue o Breaker; uma falha: volta ao Builder.",
+    "delegatePlaceholder": "Depois que o Builder termina uma etapa, com o link do preview e os critérios de aceitação.",
     "templateLabel": "Modelo de relatório de execução",
-    "templateText": "O que uma execução deste agente preenche antes de devolver, um relatório por execução. Começa pela parte comum que todo relatório traz (identidade, tempo, briefing, passos, notas, problemas, lacunas); acrescente o que este agente faz. O quadro o guarda com o agente.",
+    "templateText": "O que uma execução deste agente preenche antes de devolver, um relatório por execução.",
     "templatePlaceholder": "## A regra …",
     "add": "Adicionar agente"
   },
@@ -1757,7 +1758,7 @@
     "manageAll": "Gerenciar todas ({{count}})",
     "add": "Adicionar nota",
     "dialogTitle": "Notas ({{count}})",
-    "dialogDescription": "Um fato curto em cada, as fixadas primeiro. Você pode alterar qualquer nota; o autor dela e um orquestrador também.",
+    "dialogDescription": "Um fato curto em cada, as fixadas primeiro.",
     "empty": "Uma nota é um fato curto que cada agente lê antes de trabalhar aqui: uma data, um caminho, uma regra, um lembrete.",
     "exampleLabel": "Comando de release",
     "exampleLabel2": "Portas dos previews",
@@ -2247,7 +2248,7 @@
     "noOthers": "Nenhum outro ticket",
     "includes": "Inclui trabalho não mesclado de <goto>{{ref}}</goto>",
     "addAsNeed": "Adicionar como dependência",
-    "autoTitle": "Adicionada pelo quadro: o branch deste ticket contém commits não mesclados daquele ticket. Ela sai quando o branch deixa de contê-los, e removê-la aqui vale (não é adicionada de novo para os mesmos commits).",
+    "autoTitle": "Adicionada pelo quadro: o branch deste ticket contém commits não mesclados daquele ticket.",
     "addedByBoard": "Adicionada pelo quadro",
     "cannotBeDoneUnsure": "O quadro não sabe ao certo de quem são esses commits, então não adicionou nenhuma dependência. #{{id}} não pode ser concluído até o branch de #{{need}} ser mesclado na base."
   },
@@ -2895,7 +2896,7 @@
       "picked": "O agente da Equipe escolhido para ela. As instruções dele estão escritas na página Equipe."
     },
     "agentMissing": "agente ausente",
-    "missingTip": "{{picked}} foi escolhido para ela, mas a Equipe não tem mais um agente com esse nome: a etapa roda com o agente padrão até esse agente voltar ou outro ser escolhido.",
+    "missingTip": "O Time não tem mais {{picked}}: o agente padrão executa esta etapa.",
     "locked": "Fixo",
     "lockedAboveLow": "Fixo acima de baixa",
     "skippedOnLow": "Ignorado em baixa",
@@ -2941,7 +2942,7 @@
       "title": "Agente da Equipe",
       "default": "Padrão",
       "notInTeam": "{{name}} (fora da Equipe)",
-      "missing": "{{picked}} foi escolhido para ela, mas a Equipe não tem mais um agente com esse nome. A etapa roda com o agente padrão até esse agente voltar ou outro ser escolhido. Escolha Padrão para limpar a escolha.",
+      "missing": "O Time não tem mais {{picked}}, então o agente padrão executa esta etapa. Escolha outro, ou Padrão.",
       "runsAs": "Roda com o agente da Equipe escolhido para ela. As instruções dele estão escritas na página Equipe.",
       "runsAsDefault": "Roda com o agente padrão. As instruções dele estão escritas na página Equipe."
     },
@@ -3024,7 +3025,7 @@
   "workflowSelect": {
     "project": "Workflow do projeto ({{label}})",
     "projectUnnamed": "Workflow do projeto",
-    "hint": "O workflow que o agente dele segue: o próprio do projeto, ou outro workflow do projeto só para este ticket. Mudar o workflow do projeto não move um ticket que nomeia um.",
+    "hint": "As etapas que o agente segue: o fluxo de trabalho do projeto, ou outro só para este ticket.",
     "deleted": "Workflow excluído (segue o do projeto)"
   },
   "workflowTags": {
@@ -3100,7 +3101,7 @@
   "resumeSettings": {
     "title": "Retomar",
     "about": "Quando você responde a uma pergunta ou devolve um ticket ao trabalho, o quadro inicia o agente dele de novo com a sua resposta.",
-    "intro": "Roda nesta máquina, no worktree do ticket, e recebe a pergunta e a sua resposta na entrada padrão e no arquivo indicado por <code>BOARD_RESUME_PROMPT_FILE</code>. Só você pode defini-lo. Vazio é desligado.",
+    "intro": "Roda nesta máquina, no worktree do ticket, e recebe a pergunta e a sua resposta na entrada padrão e no arquivo indicado por <code>BOARD_RESUME_PROMPT_FILE</code>. Vazio é desligado.",
     "presets": "Presets",
     "notFound": "não encontrado",
     "command": "Comando de retomada",
@@ -3112,7 +3113,7 @@
     "unsaved": "Alterações não salvas.",
     "off": "A retomada está desativada.",
     "templateTitle": "Predefinição",
-    "templateIntro": "Uma predefinição é uma linha de comando fixa fornecida pelo quadro. Um agente pode escolher uma com o seu token, e o quadro escolhe o modelo e o esforço de cada execução. Um comando acima tem prioridade sobre a predefinição.",
+    "templateIntro": "Uma predefinição é uma linha de comando fixa fornecida pelo quadro. Um comando acima tem prioridade sobre a predefinição.",
     "templateOff": "Desligar",
     "templateCommandWins": "Há um comando definido acima: ele é executado e a predefinição não é usada."
   },
@@ -3151,7 +3152,7 @@
     "description": "Os relatórios de execução deste ticket, com filtros e ordenação. Abrir um o mostra por inteiro.",
     "back": "Voltar aos relatórios",
     "none": "Nenhum relatório de execução ainda.",
-    "noneText": "Cada agente que trabalha em uma parte do ticket escreve um ao terminar: o que fez, o que encontrou e quanto tempo levou.",
+    "noneText": "Cada agente que trabalha em uma parte do ticket escreve um ao terminar.",
     "noMatch": "Nenhum relatório corresponde a estes filtros.",
     "count_one": "{{shown}} de {{count}} relatório",
     "count_other": "{{shown}} de {{count}} relatórios",
