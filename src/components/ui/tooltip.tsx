@@ -177,6 +177,11 @@ function useFinger(on: boolean, show: (shown: boolean) => void) {
     away.current = null
     press.current = null
   }, [])
+  // The tooltip is closed: nothing is left of the press that showed it. A press that has only begun stays: as a
+  // finger comes down again, base-ui closes the tooltip of the press before.
+  const closed = React.useCallback(() => {
+    if (press.current?.shown) release()
+  }, [release])
   React.useEffect(() => release, [release])
   const end = () => {
     const p = press.current
@@ -192,8 +197,7 @@ function useFinger(on: boolean, show: (shown: boolean) => void) {
   return {
     /** Whether the tooltip is a finger's: the finger going away is not a pointer that left. */
     holds: () => press.current?.shown === true,
-    /** The tooltip is closed: nothing of the press is left. */
-    release,
+    closed,
     handlers: {
       onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
         const again = press.current?.mark && press.current.shown
@@ -203,7 +207,9 @@ function useFinger(on: boolean, show: (shown: boolean) => void) {
         if (again) return show(false)
         // A button that is off has its tooltip on a span around it.
         const button = e.currentTarget.matches('button, span:has(> button)')
-        if (!button && (e.target as Element).closest(CONTROL)) return
+        // On a mark the nearest answers, as it does to a mouse: a control in it, or another tooltip.
+        const touched = e.target as Element
+        if (!button && (touched.closest(CONTROL) || touched.closest('[data-tip]') !== e.currentTarget)) return
         const p = { x: e.clientX, y: e.clientY, timer: 0, shown: false, mark: !button }
         if (button)
           p.timer = window.setTimeout(() => {
@@ -322,7 +328,7 @@ function Tip({
     setPoint(null)
     setShown(next)
   })
-  const { release } = press
+  const { closed } = press
 
   // An open tip closes first on Escape: the surface it sits in (a popover, say) reads its open tips when it
   // handles the same key, and would stay open for it. Synchronous, so the tip is closed by then. A tip whose
@@ -331,12 +337,12 @@ function Tip({
     if (open !== undefined || !shown) return
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      release()
+      closed()
       flushSync(() => setShown(false))
     }
     window.addEventListener('keydown', onEscape, { capture: true })
     return () => window.removeEventListener('keydown', onEscape, { capture: true })
-  }, [open, shown, release])
+  }, [open, shown, closed])
 
   // Places the bubble for the pointer now: the side and anchor it fits with, from the hover's start and the
   // pointer's current place.
@@ -480,7 +486,7 @@ function Tip({
           setScrolledAway(false)
         }
         if (!next) {
-          release()
+          closed()
           if (active.current) observers.current.get(active.current)?.disconnect()
           active.current = null
         }

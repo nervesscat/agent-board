@@ -722,6 +722,34 @@ test.describe('on a touch screen', () => {
     await expect(page).toHaveURL(new RegExp(`/features/${t.id}$`))
   })
 
+  test('a tap on a name says who it is, and one beside it what the line it stands in says', async ({
+    page,
+    project,
+    agent,
+  }) => {
+    // The name has a tooltip of its own, inside the one of its line, which is the date.
+    const result = await ok<ReviewResult>(
+      agent.post(`/api/projects/${project.id}/reviews/results`, {
+        data: { prNumber: 4, sha: 'abcdef0123456789', verdict: 'SHIP IT', summaryMd: 'Read on a phone.' },
+      }),
+    )
+    await page.goto(`/projects/${project.id}/prs?result=${result.id}`)
+    const line = page.getByRole('dialog', { name: 'Review result' }).getByText(/· just now$/)
+    const name = line.getByText(AGENT)
+    const time = async () => {
+      const { width, height } = (await line.boundingBox())!
+      await line.tap({ position: { x: width - 6, y: height / 2 } })
+    }
+    await name.tap()
+    await expect(tooltip(page)).toHaveText(/^claude \(Agent\)/)
+    await time()
+    await expect(tooltip(page)).toHaveText(/[AP]M$/)
+    await name.tap()
+    await expect(tooltip(page)).toHaveText(/^claude \(Agent\)/)
+    await name.tap()
+    await expect(tooltip(page)).toHaveCount(0)
+  })
+
   test('a finger resting on an icon button shows its name and does not press it', async ({ page, api }) => {
     const t = await api.ticket({ title: 'Held, then tapped' })
     await page.goto(`/projects/${t.projectId}/features/${t.id}`)
@@ -732,6 +760,11 @@ test.describe('on a touch screen', () => {
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
     const touch = await page.context().newCDPSession(page)
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    await expect(tooltip(page)).toHaveText('Add a subtask')
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    // The finger comes back while it still stands: it goes, and comes again as the finger rests.
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    await page.waitForTimeout(PAST_THE_DELAY)
     await expect(tooltip(page)).toHaveText('Add a subtask')
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     // It stays a moment for the eye, then goes, and nothing was opened.
