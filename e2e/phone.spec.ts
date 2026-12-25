@@ -183,7 +183,7 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
       },
     }),
   )
-  // A running link the board will not stop, with a long reason, and the limit and Stop all above.
+  // A running link the board will not stop, and the limit and Stop all above.
   const live = http.createServer((_req, res) => res.end('a preview'))
   await new Promise<void>((resolve) => live.listen(0, '127.0.0.1', resolve))
   try {
@@ -198,7 +198,6 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
     )
     await page.goto(`/projects/${project.id}/previews?stage=_all`)
     await expect(page.getByRole('link', { name: 'Open in browser' })).toHaveCount(2)
-    await expect(page.getByText(/^The board will not stop it: a-very-long-relative/)).toBeVisible()
     await expect(page.getByLabel('Preview limit', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Stop all' })).toBeVisible()
     expect(await scrollsSideways(page)).toBe(false)

@@ -5,7 +5,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { openPreview } from '#/components/PreviewWindow'
-import { Pressed, PreviewActions, PreviewBadge } from '#/components/Preview'
+import { answersOn, Pressed, PreviewActions, PreviewBadge } from '#/components/Preview'
 import { InfoTip } from '#/components/InfoTip'
 import { Badge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -25,7 +25,7 @@ import {
   type Workspace,
   type WorkspacePreview,
 } from '#/lib/api'
-import { clockOn, sinceClock } from '#/lib/format'
+import { clockOn } from '#/lib/format'
 import { previewOpenLinks } from '#/lib/previewLinks'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
 import { projectTabSearch } from '#/lib/settingsTabs'
@@ -375,10 +375,7 @@ function RunRow({
   // A run that is not going needs no word for it: its Start says so. A screen reader still hears the state.
   const news = active || s?.status === 'failed'
   // Where it answers and since when: for who asks, on the word that says it runs.
-  const running =
-    s?.status === 'running'
-      ? `${t(s.port ? 'runsCard.onPort' : 'runsCard.runningPlain', { port: s.port })}${s.runningAt ? t('runsCard.since', { since: sinceClock(s.runningAt) }) : ''}`
-      : undefined
+  const running = s?.status === 'running' ? answersOn(s, t) : undefined
   return (
     <li className="space-y-1.5 text-sm" aria-label={run.name}>
       <div className="flex min-h-7 flex-wrap items-center gap-2">

@@ -249,7 +249,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
 
   const limitBack = (human: APIRequestContext) =>
     ok(human.patch('/api/settings', { data: { previewLimit: 8 } }))
-  const inUse = (page: Page) => page.getByText(/^Board-run previews: \d+ of \d+ in use \(board-wide\)$/)
+  const inUse = (page: Page) => page.getByText(/^\d+ of \d+ in use$/)
 
   test("Start, Restart and Stop on a row run the board's own preview of the worktree; a refusal comes up as a toast", async ({
     page,
@@ -284,7 +284,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       // Start: the board builds it, and the row says so once the page asked again.
       await expectTooltip(
         row.getByRole('button', { name: 'Start', exact: true }),
-        'Build this worktree and run it on a free port, with a fresh copy of the live data',
+        'Build it and run it on a free port, from the ticket’s worktree',
       )
       await row.getByRole('button', { name: 'Start', exact: true }).click()
       const building = running.getByRole('listitem').filter({ hasText: 'Run it from here' })
@@ -297,12 +297,8 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       expect(first).toMatchObject({ status: 'building', path: worktree })
 
       await expectTooltip(
-        building.getByRole('button', { name: 'Stop' }),
-        'Stop the preview and free its port',
-      )
-      await expectTooltip(
         building.getByRole('button', { name: 'Restart' }),
-        'Stop it, build again and start it with a fresh copy of the data',
+        'Stop it, build it again and start it',
       )
 
       // Restart: stopped and started again, still building.
@@ -354,14 +350,14 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
     const ws = await register(human, t, { branch, path: worktree, previewUrl: 'https://example.com/limit' })
     try {
       await page.goto(`/projects/${project.id}/previews?stage=_all`)
-      await expect(inUse(page)).toHaveText('Board-run previews: 0 of 8 in use (board-wide)')
+      await expect(inUse(page)).toHaveText('0 of 8 in use')
       const limit = page.getByLabel('Preview limit', { exact: true })
       await expect(limit).toHaveValue('8')
 
       await limit.fill('3')
       await page.getByRole('button', { name: 'Save', exact: true }).click()
       await expect(toast(page, 'Saved')).toBeVisible()
-      await expect(inUse(page)).toHaveText('Board-run previews: 0 of 3 in use (board-wide)')
+      await expect(inUse(page)).toHaveText('0 of 3 in use')
       expect(await ok<{ previewLimit: number }>(human.get('/api/settings'))).toMatchObject({
         previewLimit: 3,
       })
@@ -373,7 +369,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
         .filter({ hasText: 'Counted against the limit' })
         .getByRole('button', { name: 'Start', exact: true })
         .click()
-      await expect(inUse(page)).toHaveText('Board-run previews: 1 of 3 in use (board-wide)')
+      await expect(inUse(page)).toHaveText('1 of 3 in use')
 
       // 0 is refused: a toast, and the limit stays.
       await limit.fill('0')
@@ -383,7 +379,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
         previewLimit: 3,
       })
       await page.getByRole('button', { name: 'Refresh' }).click()
-      await expect(inUse(page)).toHaveText('Board-run previews: 1 of 3 in use (board-wide)')
+      await expect(inUse(page)).toHaveText('1 of 3 in use')
     } finally {
       await human.post(`/api/workspaces/${ws.id}/preview/stop`)
       end()
@@ -416,7 +412,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
       await ok(human.patch('/api/settings', { data: { previewLimit: 1 } }))
       expect((await human.post(`/api/workspaces/${a.id}/preview/start`)).status()).toBe(202)
       await page.goto(`/projects/${project.id}/previews?stage=_all`)
-      await expect(inUse(page)).toHaveText('Board-run previews: 1 of 1 in use (board-wide)')
+      await expect(inUse(page)).toHaveText('1 of 1 in use')
       const row = page
         .getByRole('region', { name: 'Not running' })
         .getByRole('listitem')
@@ -618,9 +614,10 @@ test('a running link the board cannot tell runs from the worktree has no Stop, a
       .getByRole('listitem')
       .filter({ hasText: 'Not from its worktree' })
     await expect(row).toContainText('Running')
-    await expect(row).toContainText(
+    await expectTooltip(
+      row.getByText('Running', { exact: true }),
       new RegExp(
-        `The board will not stop it: the process on :\\d+ \\(pid \\d+\\) does not run from .*wt-${project.id}-stranger`,
+        `^The board will not stop it: the process on :\\d+ \\(pid \\d+\\) does not run from .*wt-${project.id}-stranger`,
       ),
     )
     await expect(row.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0)

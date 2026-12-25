@@ -11,6 +11,7 @@ import { TitleTip } from '#/components/TitleTip'
 import { DelayedLoading } from '#/components/Loading'
 import { CutPath, PathText } from '#/components/PathText'
 import { ReachBadge } from '#/components/ReachBadge'
+import { RefreshButton } from '#/components/RefreshButton'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -240,16 +241,7 @@ function Cleanup() {
           about={<Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />}
           className="text-xl font-semibold tracking-tight"
         />
-        <Button
-          className="shrink-0"
-          variant="outline"
-          size="sm"
-          onClick={() => refetch()}
-          disabled={isFetching}
-        >
-          <RefreshCw data-icon="inline-start" className={spinning ? 'motion-safe:animate-spin' : ''} />{' '}
-          {tr('cleanup.refresh')}
-        </Button>
+        <RefreshButton busy={isFetching} spinning={spinning} onClick={() => void refetch()} />
       </div>
       {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
       {actionsOff && (

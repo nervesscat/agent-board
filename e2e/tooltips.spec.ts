@@ -970,22 +970,18 @@ test("the Previews page's hints are tooltips: the limit's use, a row's state, li
     }),
   )
   await page.goto(`/projects/${project.id}/previews`)
-  await expectTooltip(page.locator('#previews-stage'), 'Shows the previews of the tickets in this stage')
   // The stage filter starts on the review stage, where this ticket (in progress) is not: All stages lists it.
   await page.getByRole('combobox', { name: 'Stage' }).click()
   await page.getByRole('option', { name: /^All stages \d+$/ }).click()
   await expect(page.getByRole('listbox')).toHaveCount(0)
-  await expectTooltip(
-    page.getByText(/^Board-run previews: \d+ of \d+ in use \(board-wide\)$/),
-    'Previews the board builds or runs, in every project, and how many it runs at most at once',
-  )
+  await expectTooltip(page.getByText(/^\d+ of \d+ in use$/), 'Previews the board runs, of every project')
   const row = page.getByRole('listitem').filter({ hasText: 'Hosted elsewhere' })
   // A link off this machine is never checked, and its badge says why.
   await expectTooltip(
     row.getByText('Not checked', { exact: true }),
     'The board checks links on this machine only',
   )
-  await expectTooltip(row.locator('div[data-slot="tooltip-trigger"]').filter({ hasText: url }), url)
+  await expectTooltip(row.getByText(url, { exact: true }), url)
   await expectTooltip(row.getByText('feat/hosted', { exact: true }), 'workspace hosted in somewhere')
   expect(await nativeTitles(page)).toEqual([])
 })

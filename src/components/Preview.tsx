@@ -3,6 +3,7 @@ import { AppWindow, ExternalLink, Loader2, type LucideIcon, Play, RotateCw, Squa
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import type { TFunction } from 'i18next'
 
 import { InfoTip } from '#/components/InfoTip'
 import { openPreview } from '#/components/PreviewWindow'
@@ -139,7 +140,7 @@ export function PreviewActions({
         </Tip>
       )}
       {!active && cannotStart === null && (
-        <Tip content={t('previews.startTip')}>
+        <Tip content={t('runsCard.startTipPreview')}>
           <Button
             variant="outline"
             size="sm"
@@ -152,17 +153,15 @@ export function PreviewActions({
       )}
       {active && (
         <>
-          <Tip content={t('previews.stopTip')}>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={action.isPending}
-              onClick={() => action.mutate('stop')}
-            >
-              <Pressed busy={pressed('stop')} icon={Square} /> {t('runsCard.stop')}
-            </Button>
-          </Tip>
-          <Tip content={t('previews.restartTip')}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={action.isPending}
+            onClick={() => action.mutate('stop')}
+          >
+            <Pressed busy={pressed('stop')} icon={Square} /> {t('runsCard.stop')}
+          </Button>
+          <Tip content={t('runsCard.restartTip')}>
             <Button
               variant="outline"
               size="sm"
@@ -186,12 +185,15 @@ export function PreviewBadge({
   url,
   check,
   unchecked,
+  title,
   className,
 }: {
   url: string
   check: PreviewState | null | undefined
   /** Why it was not checked: an error, or a link off this machine. */
   unchecked?: string | null
+  /** Said on hover in place of when it answered: where the board runs it, or why it has no Stop. */
+  title?: string
   className?: string
 }) {
   const { t } = useTranslation()
@@ -200,7 +202,7 @@ export function PreviewBadge({
     ? check.running
       ? {
           label: t('runsCard.status.running'),
-          title: t('previews.answered', { status: check.status, time: clock(check.checkedAt) }),
+          title: title ?? t('previews.answered', { status: check.status, time: clock(check.checkedAt) }),
           className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
         }
       : {
@@ -231,40 +233,48 @@ export function PreviewBadge({
   )
 }
 
-/** What the board's own preview of the workspace is doing, and why it failed or stopped. */
-export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId: number }) {
-  const { t } = useTranslation()
-  const log = (name: 'build' | 'server', label = t('previews.fullLog')) => (
+/** Where a run answers and since when: said on hover, on the word that says it runs. */
+export function answersOn(s: Pick<ManagedPreview, 'port' | 'runningAt'>, t: TFunction): string {
+  const where = t(s.port ? 'runsCard.onPort' : 'runsCard.runningPlain', { port: s.port })
+  return s.runningAt ? where + t('runsCard.since', { since: sinceClock(s.runningAt) }) : where
+}
+
+/** A link to a log of the board's own preview of the workspace. */
+export function PreviewLog({
+  workspaceId,
+  name,
+  label,
+}: {
+  workspaceId: number
+  name: 'build' | 'server'
+  label: string
+}) {
+  return (
     <a
       href={`/api/workspaces/${workspaceId}/preview/log?name=${name}`}
       target="_blank"
       rel="noreferrer"
-      className="underline hover:text-foreground"
+      className="text-xs text-muted-foreground underline hover:text-foreground"
     >
       {label}
     </a>
   )
+}
+
+/** What the board's own preview of the workspace is doing while it builds, and why it failed or stopped. Running says so itself. */
+export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId: number }) {
+  const { t } = useTranslation()
+  if (m.status === 'running') return null
   if (m.status === 'building' || m.status === 'starting')
     return (
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Loader2 className="size-3 animate-spin" />
-        {m.status === 'starting' && m.port
-          ? m.step
-            ? t('previews.startingOnStep', { port: m.port, step: t(STEP_LABEL[m.step]) })
-            : t('previews.startingOn', { port: m.port })
-          : m.step
-            ? t('previews.buildingStep', { step: t(STEP_LABEL[m.step]) })
-            : t('previews.building')}{' '}
-        · {log(m.step === 'server' ? 'server' : 'build', t('previews.log'))}
-      </div>
-    )
-  if (m.status === 'running')
-    return (
-      <div className="text-xs text-muted-foreground">
-        {m.runningAt
-          ? t('previews.runBySince', { port: m.port, since: sinceClock(m.runningAt) })
-          : t('previews.runBy', { port: m.port })}{' '}
-        · {log('server', t('previews.serverLog'))}
+        {m.step ? t('previews.buildingStep', { step: t(STEP_LABEL[m.step]) }) : t('previews.building')} ·{' '}
+        <PreviewLog
+          workspaceId={workspaceId}
+          name={m.step === 'server' ? 'server' : 'build'}
+          label={t('previews.log')}
+        />
       </div>
     )
   if (m.status === 'failed')
@@ -272,7 +282,12 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
       <div className="space-y-1 text-xs">
         <div className="text-destructive">
           {t('previews.failed', { reason: m.reason })}
-          {m.tailLog && <> · {log(m.tailLog)}</>}
+          {m.tailLog && (
+            <>
+              {' '}
+              · <PreviewLog workspaceId={workspaceId} name={m.tailLog} label={t('previews.fullLog')} />
+            </>
+          )}
         </div>
         {m.tail.length > 0 && (
           <pre className="max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap">
