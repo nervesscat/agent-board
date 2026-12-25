@@ -39,6 +39,50 @@ export const previewActive = (m: ManagedPreview | null | undefined) =>
 export const Pressed = ({ busy, icon: Icon }: { busy: boolean; icon: LucideIcon }) =>
   busy ? <Loader2 className="animate-spin" /> : <Icon />
 
+/** A preview's own address, in a tab of the browser: an icon beside Open, and in words where it is the only way in. */
+export function OpenInBrowser({ href, alone, testId }: { href: string; alone: boolean; testId?: string }) {
+  const { t } = useTranslation()
+  const link = (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={alone ? undefined : t('runsCard.openBrowser')}
+      className={buttonVariants({ size: alone ? 'sm' : 'icon-sm', variant: 'outline' })}
+      data-testid={testId}
+    >
+      {alone && t('runsCard.openBrowser')} <ExternalLink />
+    </a>
+  )
+  return alone ? link : <Tip content={t('runsCard.openBrowser')}>{link}</Tip>
+}
+
+/** Stop or Restart, of a preview or a job: an icon, named by its tooltip. */
+export function RunAction({
+  name,
+  tip = name,
+  icon,
+  busy,
+  disabled,
+  onClick,
+}: {
+  name: string
+  /** What it does, where its name does not say it all. */
+  tip?: string
+  icon: LucideIcon
+  busy: boolean
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <Tip content={tip}>
+      <Button variant="outline" size="icon-sm" aria-label={name} disabled={disabled} onClick={onClick}>
+        <Pressed busy={busy} icon={icon} />
+      </Button>
+    </Tip>
+  )
+}
+
 const STEP_LABEL = {
   install: 'previews.step.install',
   build: 'previews.step.build',
@@ -122,22 +166,16 @@ export function PreviewActions({
           </Button>
         </Tip>
       )}
-      {browser && (
-        <a
-          href={browser}
-          target="_blank"
-          rel="noreferrer"
-          className={buttonVariants({ size: 'sm', variant: 'outline' })}
-        >
-          {t('runsCard.openBrowser')} <ExternalLink />
-        </a>
-      )}
+      {browser && <OpenInBrowser href={browser} alone={!tab} />}
       {!active && url && linkStop === null && (
-        <Tip content={t('previews.stopLinkTip')}>
-          <Button variant="outline" size="sm" disabled={stopLink.isPending} onClick={() => stopLink.mutate()}>
-            <Pressed busy={stopLink.isPending} icon={Square} /> {t('runsCard.stop')}
-          </Button>
-        </Tip>
+        <RunAction
+          name={t('runsCard.stop')}
+          tip={t('previews.stopLinkTip')}
+          icon={Square}
+          busy={stopLink.isPending}
+          disabled={stopLink.isPending}
+          onClick={() => stopLink.mutate()}
+        />
       )}
       {!active && cannotStart === null && (
         <Tip content={t('runsCard.startTipPreview')}>
@@ -153,24 +191,21 @@ export function PreviewActions({
       )}
       {active && (
         <>
-          <Button
-            variant="outline"
-            size="sm"
+          <RunAction
+            name={t('runsCard.stop')}
+            icon={Square}
+            busy={pressed('stop')}
             disabled={action.isPending}
             onClick={() => action.mutate('stop')}
-          >
-            <Pressed busy={pressed('stop')} icon={Square} /> {t('runsCard.stop')}
-          </Button>
-          <Tip content={t('runsCard.restartTip')}>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={action.isPending}
-              onClick={() => action.mutate('restart')}
-            >
-              <Pressed busy={pressed('restart')} icon={RotateCw} /> {t('runsCard.restart')}
-            </Button>
-          </Tip>
+          />
+          <RunAction
+            name={t('runsCard.restart')}
+            tip={t('runsCard.restartTip')}
+            icon={RotateCw}
+            busy={pressed('restart')}
+            disabled={action.isPending}
+            onClick={() => action.mutate('restart')}
+          />
         </>
       )}
     </>

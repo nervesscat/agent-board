@@ -1,14 +1,21 @@
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
-import { AppWindow, ExternalLink, GitBranch, Layers, Loader2, Play, RotateCw, Square } from 'lucide-react'
+import { AppWindow, GitBranch, Layers, Loader2, Play, RotateCw, Square } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { openPreview } from '#/components/PreviewWindow'
-import { answersOn, Pressed, PreviewActions, PreviewBadge } from '#/components/Preview'
+import {
+  answersOn,
+  OpenInBrowser,
+  Pressed,
+  PreviewActions,
+  PreviewBadge,
+  RunAction,
+} from '#/components/Preview'
 import { InfoTip } from '#/components/InfoTip'
 import { Badge } from '#/components/ui/badge'
-import { Button, buttonVariants } from '#/components/ui/button'
+import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import {
   type AlsoRunning,
@@ -440,25 +447,20 @@ function RunRow({
                   label: run.name,
                   run: s,
                 })
-                return tab ? (
-                  <Tip content={t('runsCard.openTip')}>
-                    <Button size="sm" data-testid="run-open" onClick={() => openPreview(tab)}>
-                      <AppWindow /> {t('runsCard.open')}
-                    </Button>
-                  </Tip>
-                ) : null
+                const browser = previewBrowserUrl(s)
+                return (
+                  <>
+                    {tab && (
+                      <Tip content={t('runsCard.openTip')}>
+                        <Button size="sm" data-testid="run-open" onClick={() => openPreview(tab)}>
+                          <AppWindow /> {t('runsCard.open')}
+                        </Button>
+                      </Tip>
+                    )}
+                    {browser && <OpenInBrowser href={browser} alone={!tab} testId="run-open-browser" />}
+                  </>
+                )
               })()}
-              {previewBrowserUrl(s) && (
-                <a
-                  href={previewBrowserUrl(s)!}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                  data-testid="run-open-browser"
-                >
-                  {t('runsCard.openBrowser')} <ExternalLink />
-                </a>
-              )}
               {previewOpenLinks(s).through && (
                 <a
                   href={previewOpenLinks(s).through!}
@@ -472,24 +474,21 @@ function RunRow({
               )}
             </>
           )}
-          <Button
-            variant="outline"
-            size="sm"
+          <RunAction
+            name={t('runsCard.stop')}
+            icon={Square}
+            busy={pressed('stop')}
             disabled={action.isPending}
             onClick={() => action.mutate('stop')}
-          >
-            <Pressed busy={pressed('stop')} icon={Square} /> {t('runsCard.stop')}
-          </Button>
-          <Tip content={t('runsCard.restartTip')}>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={action.isPending}
-              onClick={() => action.mutate('restart')}
-            >
-              <Pressed busy={pressed('restart')} icon={RotateCw} /> {t('runsCard.restart')}
-            </Button>
-          </Tip>
+          />
+          <RunAction
+            name={t('runsCard.restart')}
+            tip={t('runsCard.restartTip')}
+            icon={RotateCw}
+            busy={pressed('restart')}
+            disabled={action.isPending}
+            onClick={() => action.mutate('restart')}
+          />
         </div>
       )}
       {!active && saysWhy && run.cannotStart && (
