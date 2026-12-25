@@ -366,7 +366,7 @@ export function RichEditor({
    * A pasted text goes in as it was copied: markdown formatted, a trace or a program as a code block, the rest letter
    * by letter. What a document or a page says about its own formatting is kept by the editor itself (false here).
    */
-  function takeText(view: EditorView, data: DataTransfer | null) {
+  function takeText(view: EditorView, data: DataTransfer | null): boolean {
     const text = (data?.getData('text/plain') ?? '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '')
     const { selection, schema, tr } = view.state
     if (!editor || !text.trim() || selection.$from.parent.type.spec.code) return false
