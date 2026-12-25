@@ -21,6 +21,7 @@ import {
   isSignInPath,
   isSkillDownloadPath,
   loginLocation,
+  REMOTE_PEER_HEADER,
   wantsHtml,
 } from './entrance.ts'
 import { savedEntrance } from './tailnetStore.ts'
@@ -83,6 +84,17 @@ export function dropForwarding(req: IncomingMessage) {
   req.rawHeaders = raw
 }
 
+/**
+ * A request of a peer that is not loopback, as the board behind this takes it: its forwarded headers gone, and
+ * marked as another machine's, which the board cannot see for itself (auth.ts onThisMachine: setup is refused).
+ * The mark goes with the request whatever its path, so no spelling of a path the board's router takes gets past.
+ */
+export function fromElsewhere(req: IncomingMessage) {
+  dropForwarding(req)
+  req.headers[REMOTE_PEER_HEADER] = '1'
+  req.rawHeaders.push(REMOTE_PEER_HEADER, '1')
+}
+
 function answer(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
   res.end(JSON.stringify(body))
@@ -141,28 +153,6 @@ export function databaseSignIn(dataDir: string, port: number): SignInCheck {
   }
 }
 
-/** The endpoints that create the account, which the board answers on this machine only (authApi.ts hostOnly). */
-const SETUP_API = new Set(['/api/auth/setup/options', '/api/auth/setup/verify'])
-
-/** Whether a request to a setup endpoint comes from another machine: refused under vite dev, as the built board does. */
-export function setupFromElsewhere(peer: string | null | undefined, pathname: string): boolean {
-  return !isLoopbackPeer(peer) && SETUP_API.has(routedPath(pathname))
-}
-
-/** The path as the board's router reads it: each segment decoded, so an escaped letter names the same route. */
-function routedPath(pathname: string): string {
-  return pathname
-    .split('/')
-    .map((segment) => {
-      try {
-        return decodeURIComponent(segment)
-      } catch {
-        return segment
-      }
-    })
-    .join('/')
-}
-
 /**
  * The connect middleware: the guard, then for the tailnet entrance a session of the public origin. `live`
  * reads the guard's settings as they are now, once for each request.
@@ -179,14 +169,9 @@ export function entranceMiddleware(live: () => GuardConfig, check: SignInCheck) 
       const cfg = live()
       const verdict = guardRequest({ method: req.method ?? 'GET', headers, peer, path: pathOf(req) }, cfg)
       if (!verdict.allow) return answer(res, verdict.status, { error: verdict.error })
-      if (!isLoopbackPeer(peer)) dropForwarding(req)
-      const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
-      // Setup is done on the host itself (authApi.ts): the board here only sees loopback, so the peer decides.
-      if (setupFromElsewhere(peer, pathname))
-        return answer(res, 403, {
-          error: 'setup is done on the host: open /setup on the machine the board runs on',
-        })
+      if (!isLoopbackPeer(peer)) fromElsewhere(req)
       if (!verdict.entrance) return next()
+      const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
       // The board's own sign-in pages and endpoints: it answers them, and they hold none of Vite's files.
       if (isSignInPath(pathname)) return next()
       // A running preview's path is the board's to answer (previewProxy.ts): it signs the caller in itself
@@ -220,7 +205,7 @@ export function entranceUpgradeGuard(
       live(),
     )
     if (!verdict.allow) return refuseUpgrade(socket, verdict.status, verdict.error)
-    if (!isLoopbackPeer(peer)) dropForwarding(req)
+    if (!isLoopbackPeer(peer)) fromElsewhere(req)
     // A preview's WebSocket is the preview proxy's: Vite's process forwards it to the board, which signs
     // the caller in itself (previewProxy.ts), as it does for the preview's HTTP.
     if (isPreviewPath(pathname)) return forward(req, socket, head)

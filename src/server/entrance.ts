@@ -93,6 +93,13 @@ export function isForwardingHeader(name: string): boolean {
   return n === 'forwarded' || n === 'x-real-ip' || n.startsWith('x-forwarded-') || n.startsWith('tailscale-')
 }
 
+/**
+ * Marks a request `vite dev` took from a peer that is not loopback (devEntrance.ts): the board runs behind it in
+ * Nitro's worker, which sees every request come from loopback. It only ever takes something away (setup is
+ * refused, auth.ts onThisMachine), so a caller that sends it itself gains nothing.
+ */
+export const REMOTE_PEER_HEADER = 'x-board-remote-peer'
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 // A Host header: a name or an [IPv6] literal, and an optional port. Two Host headers never match.
 const HOST = /^(\[[0-9a-f:.]+\]|[^\s:[\]]+)(?::(\d{1,5}))?$/i

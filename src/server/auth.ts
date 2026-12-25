@@ -16,6 +16,7 @@ import {
   peerOf,
   publicSite,
   refusalResponse,
+  REMOTE_PEER_HEADER,
   type SignInSite,
   SIGN_IN_PAGES,
   wantsHtml,
@@ -88,13 +89,14 @@ export function siteOf(
 }
 
 /**
- * Straight to the board from this machine: no proxy in between and a loopback peer. Only such a request
- * may create the account (first boot).
+ * Straight to the board from this machine: no proxy in between and a loopback peer, under `vite dev` the peer
+ * of Vite's own server (REMOTE_PEER_HEADER). Only such a request may create the account (first boot).
  */
 export function onThisMachine(request: Request, entrance: PublicEntrance | null = servedEntrance()): boolean {
   const peer = peerOf(request)
   return (
     isLoopbackPeer(peer) &&
+    !request.headers.has(REMOTE_PEER_HEADER) &&
     !cameThroughEntrance({ method: request.method, headers: request.headers, peer }, entrance)
   )
 }
