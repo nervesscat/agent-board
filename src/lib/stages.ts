@@ -175,6 +175,12 @@ export function withPlacement<T extends Card>(items: T[], id: number, position: 
   return items.map((t) => (ranks.has(t.id) ? { ...t, rank: ranks.get(t.id)! } : t))
 }
 
+/** Right above or below another card of the column: where a dropped card was shown to land. */
+export interface Beside {
+  ticketId: number
+  side: 'above' | 'below'
+}
+
 /**
  * The 1-based position in `column` (one stage's column in order, `id` in it) that puts `id` right above
  * or below the ticket `anchor`, counted without `id` itself: what a drop asks for when

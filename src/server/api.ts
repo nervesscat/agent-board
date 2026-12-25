@@ -1037,7 +1037,8 @@ api.get('/api/tickets/:id', async ({ request, params, url }) =>
 )
 // An agent cannot reassign a ticket reserved for one of the project's agents; the human can. A move to a
 // done stage is a 409 (code: needs) while what it needs is not merged; force: true is the human's way past.
-// position (1-based) places it in its stage's column, the new stage's when status comes with it.
+// position (1-based) places it in its stage's column, the new stage's when status comes with it. beside names
+// the card a drop on the board was right above or below: it goes there though the column has changed since.
 api.patch('/api/tickets/:id', async ({ request, params, actor }) =>
   json(
     await needs.changeTicket(
@@ -1047,6 +1048,7 @@ api.patch('/api/tickets/:id', async ({ request, params, actor }) =>
         TicketPatch.extend({
           force: z.boolean().optional(),
           position: z.number().int().positive().optional(),
+          beside: z.object({ ticketId: z.number().int(), side: z.enum(['above', 'below']) }).optional(),
           // The human's reason for a move from a review stage back to work (a send-back); with any other move a 400.
           sendBackReason: SendBackReason.optional(),
         }),

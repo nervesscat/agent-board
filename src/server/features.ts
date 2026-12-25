@@ -12,7 +12,7 @@ import {
 import { hasGitSide } from '#/lib/kinds'
 import { judgedByStage } from '#/lib/lanes'
 import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
-import { columnOrder, isClosed, placeInColumn, stageColumn } from '#/lib/stages'
+import { type Beside, columnOrder, isClosed, placeInColumn, positionBy, stageColumn } from '#/lib/stages'
 import { nextTask, treeTasks } from '#/lib/tasks'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
 import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
@@ -1114,14 +1114,17 @@ export function updateTicket(
  * order it had (`placeInColumn`). In a review stage this is the merge order, top first; nothing
  * enforces it. A change of stage clears it. Any caller may place any ticket of the project; logged.
  * Only the ranks are written: a placement is not an edit of the ticket.
+ * `beside` names the card it goes right above or below, for a position counted in a column that may have
+ * changed since: it goes beside that card where it is now, and at `position` once that card has left.
  */
-export function placeTicket(id: number, position: number, actor: string) {
+export function placeTicket(id: number, position: number, actor: string, beside?: Beside) {
   const t = getTicket(id)
   checkPlacement(t, position)
   const placed = db.transaction(() => {
     const siblings = listTickets(t.projectId, { parentId: t.parentId })
     const column = stageColumn(siblings, t.status)
-    const ranks = placeInColumn(column, id, position)
+    const next = beside && positionBy(column, id, beside.ticketId, beside.side)
+    const ranks = placeInColumn(column, id, next ?? position)
     const at = ranks.findIndex((r) => r.id === id)
     // Already placed right there: nothing changes.
     if (column[at]?.id === id && column[at].rank !== null) return null

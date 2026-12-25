@@ -59,7 +59,7 @@ import {
   useRestoreOnArrival,
   useRestoreRemembered,
 } from '#/lib/remembered'
-import { isSendBackMove, positionBy, stageColumn, withPlacement } from '#/lib/stages'
+import { type Beside, isSendBackMove, positionBy, stageColumn, withPlacement } from '#/lib/stages'
 import { MAX_TAG_LENGTH, matchTags, tagChoices } from '#/lib/tags'
 import { type TicketsScope, keepSearchRows, ticketsKey, ticketsQuery } from '#/lib/tickets'
 import { useHydrated } from '#/lib/useHydrated'
@@ -226,8 +226,8 @@ function Features() {
   const place = useMutation({
     mutationKey: placing,
     scope: boardScope,
-    mutationFn: (v: { ticketId: number; position: number }) =>
-      patch(`/api/tickets/${v.ticketId}`, { position: v.position }),
+    mutationFn: (v: { ticketId: number; position: number; beside: Beside }) =>
+      patch(`/api/tickets/${v.ticketId}`, { position: v.position, beside: v.beside }),
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: key })
       const before = qc.getQueryData<TicketRow[]>(key)
@@ -246,11 +246,13 @@ function Features() {
     },
   })
   // Right above or below a card of its column, counted in the whole column: a filter may hide some of it.
+  // The card goes with the position: this copy of the column is up to 10 s old, and the board puts the
+  // ticket beside that card in the column as it is now.
   const placeBy = (ticketId: number, to: Placement) => {
     const rows = qc.getQueryData<TicketRow[]>(key) ?? []
     const self = rows.find((t) => t.id === ticketId)
     const position = self && positionBy(stageColumn(rows, self.status), ticketId, to.anchor, to.side)
-    if (position) place.mutate({ ticketId, position })
+    if (position) place.mutate({ ticketId, position, beside: { ticketId: to.anchor, side: to.side } })
   }
   // The search of the List or the Archived tickets: the server finds them, those found by name first. Both
   // cover the lanes (each row says whose lane it is): lanes are archived with their ticket.

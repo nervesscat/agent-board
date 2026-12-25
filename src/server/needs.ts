@@ -5,7 +5,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import { db, schema } from '#/db'
 import type { SendBackReason } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
-import { isClosed } from '#/lib/stages'
+import { type Beside, isClosed } from '#/lib/stages'
 import { activityOf } from '#/lib/workTimeline'
 import { logActivity } from './activity'
 import type { Changer } from './instructionsHistory'
@@ -920,7 +920,8 @@ type Patch = Parameters<typeof features.updateTicket>[1]
  * is refused while one is not merged, unless the human sends `force` (logged). A move to a review stage
  * answers with `open` too: what its tasks still have open (openTasks). Never refused for them.
  * `position` places it in its column (`placeTicket`) once the rest is written: with `status`, in the
- * new stage's column. A bad one is refused before anything is written.
+ * new stage's column. A bad one is refused before anything is written. `beside` goes with it: the card
+ * the ticket was dropped next to.
  */
 export async function changeTicket(
   id: number,
@@ -932,17 +933,19 @@ export async function changeTicket(
     needsRemove?: number[]
     force?: boolean
     position?: number
+    beside?: Beside
     /** The human's reason when the move sends the ticket back from review (`updateTicket`). */
     sendBackReason?: SendBackReason
   },
   actor: string,
   opts: { agent: boolean; who?: Changer },
 ) {
-  const { needs: wholeList, needsAdd, needsRemove, force, position, sendBackReason, ...patch } = input
+  const { needs: wholeList, needsAdd, needsRemove, force, position, beside, sendBackReason, ...patch } = input
   if (wholeList !== undefined && (needsAdd || needsRemove))
     throw new HttpError(400, 'needs: a whole list, or a change to the list (needsAdd, needsRemove), not both')
   const before = features.getTicket(id)
   if (position !== undefined) features.checkPlacement(before, position)
+  else if (beside) throw new HttpError(400, 'beside goes with a position')
   // An agent never puts a ticket in Approved: the orchestrator reads that stage as the human's go-ahead.
   if (opts.agent && kindOf(listStages(before.projectId), before.status) !== 'approved')
     refuseAgentApproved(before.projectId, patch.status, before.status)
@@ -987,7 +990,7 @@ export async function changeTicket(
       const changed = Object.keys(patch).length
         ? features.updateTicket(id, patch, actor, { ...opts, sendBackReason })
         : features.shownTicket(features.getTicket(id))
-      return position !== undefined ? features.placeTicket(id, position, actor) : changed
+      return position !== undefined ? features.placeTicket(id, position, actor, beside) : changed
     },
     { behavior: 'immediate' },
   )
