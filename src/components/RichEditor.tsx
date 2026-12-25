@@ -6,6 +6,7 @@ import { Lexer } from 'marked'
 import { TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
+import { closeHistory } from '@tiptap/pm/history'
 import { Fragment, type Node, type ResolvedPos, Slice } from '@tiptap/pm/model'
 import { AllSelection, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { findWrapping, liftTarget } from '@tiptap/pm/transform'
@@ -341,8 +342,11 @@ export function RichEditor({
         }
         return false
       },
-      handlePaste: (view, event) =>
-        takeFiles(event, event.clipboardData?.files) || takeText(view, event.clipboardData),
+      handlePaste: (view, event) => {
+        // A step of its own to take back, not part of the words typed just before it.
+        view.dispatch(closeHistory(view.state.tr))
+        return takeFiles(event, event.clipboardData?.files) || takeText(view, event.clipboardData)
+      },
       handleDrop: (_view, event) => takeFiles(event, (event as DragEvent).dataTransfer?.files),
     },
     onUpdate: ({ editor }) => {
