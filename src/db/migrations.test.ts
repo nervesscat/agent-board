@@ -3583,4 +3583,34 @@ describe('20261224010000_replies_of_deleted_threads', () => {
     expect(left).not.toContain(orphanReview)
     sqlite.close()
   })
+
+  it('keeps the attachments of the replies it removes as uploads nothing holds, so the sweep deletes their files', () => {
+    const sqlite = databaseAt('20261223223000_lanes_follow_their_parent')
+    const orphanReply = Number(
+      sqlite
+        .prepare('INSERT INTO comments (parent_type, parent_id, author, body) VALUES (?, ?, ?, ?)')
+        .run('update', 999999, 'claude', 'orphan reply').lastInsertRowid,
+    )
+    const file = sqlite
+      .prepare(
+        "INSERT INTO attachments (comment_id, name, mime, size, stored_as, uploaded_by) VALUES (?, 'secret.txt', 'text/plain', 1, 'kept-file.txt', 'claude')",
+      )
+      .run(orphanReply)
+    const fileId = Number(file.lastInsertRowid)
+
+    migrate(drizzle(sqlite), {
+      migrationsFolder: migrationsUpTo('20261224010000_replies_of_deleted_threads'),
+    })
+
+    // The reply is gone, but the record of its file is not: the attachment stays, held by nothing.
+    expect(sqlite.prepare('SELECT id FROM comments').all()).toEqual([])
+    expect(
+      sqlite.prepare('SELECT id, comment_id, stored_as FROM attachments').all() as {
+        id: number
+        comment_id: number | null
+        stored_as: string
+      }[],
+    ).toEqual([{ id: fileId, comment_id: null, stored_as: 'kept-file.txt' }])
+    sqlite.close()
+  })
 })
