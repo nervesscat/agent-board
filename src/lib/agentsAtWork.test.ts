@@ -19,6 +19,7 @@ const live = (over: Record<string, unknown> = {}) =>
     round: null,
     lastHeardAt: minutesAgo(3),
     lastHeardBy: 'builder',
+    heard: true,
     silentMinutes: 3,
     waitingFor: null,
     stalled: false,
@@ -274,5 +275,9 @@ describe('petsOf', () => {
     expect(heardAgo(minutesAgo(-2), NOW)).toBe('just now')
     const r = petsOf({ liveNow: [live({ lastHeardAt: minutesAgo(0) })], recentlyActive: [] }, NOW)
     expect(r.pets[0]!.since).toBe('last heard just now')
+    // An agent that has the ticket and never spoke: its start is not a word of its own.
+    const silent = petsOf({ liveNow: [], recentlyActive: [quiet({ heard: false })] }, NOW).pets[0]!
+    expect(silent.since).toBe('not heard from yet')
+    expect(silent.label).toContain('quiet, not heard from yet')
   })
 })

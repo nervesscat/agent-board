@@ -119,7 +119,10 @@ export function ComplexityPicker({
         {t('workflowPresets.complexity')}
       </span>
       <Tabs value={value} onValueChange={(v) => onChange(v as Complexity)}>
-        <TabsList aria-label={t('workflowPresets.complexity')}>
+        <TabsList
+          aria-label={t('workflowPresets.complexity')}
+          className="max-[359px]:flex-wrap max-[359px]:group-data-horizontal/tabs:h-auto"
+        >
           {COMPLEXITIES.map((level) => (
             <TabsTrigger key={level} value={level} className="px-3">
               {t(`complexity.label.${level}`)}

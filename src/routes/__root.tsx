@@ -86,6 +86,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 function RootDocument({ children }: { children: React.ReactNode }) {
   // The page's own language, which follows the choice at once (the shell is above the provider).
   const language = useLanguageOf(Route.useRouteContext().i18n)
+  // The app has the page: the bar that stood for it since the first paint goes (src/styles.css, first-paint).
+  useEffect(() => document.documentElement.setAttribute('data-ready', ''), [])
   return (
     <html lang={language} suppressHydrationWarning>
       <head>

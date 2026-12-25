@@ -286,7 +286,6 @@
     "turnOffTitle": "关闭 tailnet 入口？",
     "turnOffText": "看板将不再响应 {{origin}}。通过该名称登录的浏览器会被退出登录（它们的 passkey 仍保留在列表中）。",
     "hint": "仅限 https、主机名，不含端口和路径。",
-    "served": "当前提供服务：{{origin}}。",
     "servedNone": "当前提供服务：无；看板只在本机响应。",
     "entranceOff": "入口已关闭",
     "test": "测试入口",
@@ -302,7 +301,8 @@
     "serveOther": "本机的 443 端口当前提供 {{target}}。若要改为把 https://{{name}} 转发到看板，请在本机运行：",
     "serveNotSet": "Serve 尚未设置。若要通过 https://{{name}} 打开看板，请在本机运行：",
     "copyServe": "复制 serve 命令",
-    "neverRuns": "运行后再次检查。停止方法：<code>tailscale serve --https=443 off</code>。"
+    "neverRuns": "运行后再次检查。停止方法：<code>tailscale serve --https=443 off</code>。",
+    "served": "当前提供服务：{{origin}}。"
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} 可用（已安装 {{installed}}）",
@@ -311,7 +311,6 @@
     "title": "更新",
     "server": "要更新它,请在其检出目录的 <code>main</code> 上运行 <code>git pull</code>,然后运行 <code>pnpm start</code>;在服务器上,请构建新版本并重启服务器。",
     "checkOff": "此看板不检查新版本。",
-    "checkOffWhy": "已设置 <code>AGENT_BOARD_UPDATE_CHECK=off</code>,或者它是没有 <code>AGENT_BOARD_UPDATE_FEED</code> 的测试或开发看板。",
     "releasePage": "版本页面",
     "installed": "已安装",
     "installedValue": "CrossBoard {{version}}",
@@ -344,7 +343,8 @@
       "download": "下载"
     },
     "download": "下载",
-    "byHand": "此副本无法自行安装更新。请下载新版本，并安装到此副本之上。"
+    "byHand": "此副本无法自行安装更新。请下载新版本，并安装到此副本之上。",
+    "checkOffWhy": "已设置 <code>AGENT_BOARD_UPDATE_CHECK=off</code>,或者它是没有 <code>AGENT_BOARD_UPDATE_FEED</code> 的测试或开发看板。"
   },
   "skills": {
     "install": "安装 skill",
@@ -610,7 +610,6 @@
     },
     "colour": "颜色",
     "stageName": "阶段名称",
-    "keyTip": "智能体称它为 {{key}}",
     "firstActive": "第一个进行中阶段（{{name}}）",
     "firstActiveNone": "第一个进行中阶段（无）",
     "workStarts": "开始工作的阶段",
@@ -621,7 +620,8 @@
     "holdsNone": "其中没有 ticket。",
     "moveTo": "移到…",
     "cancel": "取消",
-    "deleteConfirm": "删除"
+    "deleteConfirm": "删除",
+    "keyTip": "智能体称它为 {{key}}"
   },
   "runsSettings": {
     "title": "运行项",
@@ -633,7 +633,7 @@
     "none": "没有运行项。",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "fixedPort": "端口{{port}}",
+    "portAuto": "自动",
     "moveUp": "上移",
     "moveDown": "下移",
     "edit": "编辑",
@@ -656,7 +656,6 @@
     "start": "启动",
     "startPreviewPlaceholder": "node server.js（读取 PORT）",
     "port": "端口",
-    "portAuto": "自动",
     "healthPath": "健康检查路径",
     "envPreview": "启动命令的环境变量：值中的 {port} 会替换为它的端口；PORT 和 HOST 已设置",
     "env": "启动命令的环境变量",
@@ -667,7 +666,8 @@
     "addVar": "添加变量",
     "copyData": "先把正式看板的数据复制到 data/preview（作为 DATA_DIR）",
     "save": "保存",
-    "saving": "保存中…"
+    "saving": "保存中…",
+    "fixedPort": "端口{{port}}"
   },
   "layoutEditor": {
     "title": "布局",
@@ -831,6 +831,7 @@
     "reviewedBy": "{{when}}由 {{name}} 评审",
     "hideChange": "隐藏更改",
     "showChange": "显示更改",
+    "changedMeanwhile": "你编辑期间，这段文字已被更改。保存后，你的文字会取代新的文字。",
     "reviewed": "已评审",
     "revertTip": "把说明恢复成此次更改之前的样子",
     "revertBlocked": "说明此后又被更改：请先还原之后的更改",
@@ -841,7 +842,6 @@
     "sectionLabel": "项目说明",
     "edit": "编辑",
     "placeholder": "如何运行这些仓库、要遵循的约定、绝对不能做的事。",
-    "saveHint": "Ctrl/⌘+Enter 保存。",
     "cancel": "取消",
     "save": "保存",
     "saving": "保存中…",
@@ -850,7 +850,8 @@
     "discardTitle": "放弃你的更改？",
     "discardDescription": "项目说明有未保存的更改。智能体仍会读取已保存的版本。",
     "keepEditing": "继续编辑",
-    "discard": "放弃"
+    "discard": "放弃",
+    "saveHint": "Ctrl/⌘+Enter 保存。"
   },
   "repositories": {
     "title": "仓库",
@@ -1021,7 +1022,6 @@
     "saving": "保存中…",
     "noHeadings": "没有标题：生成的报告不会据此检查。",
     "template": "模板",
-    "templateAbout": "生成的报告包含模板的标题，并按此顺序排列。",
     "theDefault": "默认",
     "templateLabel": "报告模板",
     "useDefault": "使用默认",
@@ -1049,7 +1049,8 @@
     "showTheChange": "显示更改",
     "accept": "接受",
     "revert": "还原",
-    "laterChange": "{{field}}此后又被更改：请先还原那次更改"
+    "laterChange": "{{field}}此后又被更改：请先还原那次更改",
+    "templateAbout": "生成的报告包含模板的标题，并按此顺序排列。"
   },
   "shift": {
     "notWorkday": "非工作日",
@@ -1400,7 +1401,6 @@
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "还没有运行项：在<settings>项目设置</settings>中添加。",
     "noWorktree": "暂时没有可启动的内容",
-    "noWorktreeTip": "还没有智能体为此 ticket 添加 worktree（它自己的代码副本）。",
     "badWorktree": "worktree 无法使用：{{reason}}。",
     "orphaned": "已不在此 ticket 上",
     "orphanedHint": "可以停止，不能再从这里启动",
@@ -1423,7 +1423,8 @@
     "since": "，{{since}}",
     "buildLog": "构建日志",
     "runLog": "运行日志",
-    "logAria": "{{name}} 日志"
+    "logAria": "{{name}} 日志",
+    "noWorktreeTip": "还没有智能体为此 ticket 添加 worktree（它自己的代码副本）。"
   },
   "previews": {
     "step": {
@@ -1678,7 +1679,6 @@
     "newTicket": "新建 ticket",
     "newLane": "新建 lane",
     "needsRepo": "请先添加仓库：存放此项目代码的文件夹。这里没有代码？<kinds>更改项目的用途</kinds>。",
-    "partOf": "<parent>{{title}}</parent> 的一部分。",
     "title": "标题",
     "instructions": "说明",
     "instructionsPlaceholder": "要做什么、怎样算完成、绝对不能做什么。",
@@ -1694,7 +1694,8 @@
     "uploading": "上传中…",
     "create": "创建",
     "startOver": "重新开始",
-    "workflow": "工作流"
+    "workflow": "工作流",
+    "partOf": "<parent>{{title}}</parent> 的一部分。"
   },
   "notes": {
     "title": "笔记",
@@ -2094,7 +2095,6 @@
     "createPasskey": "创建 passkey",
     "loginTitle": "登录",
     "loginHeading": "登录",
-    "loginWelcome": "欢迎回来，{{name}}。",
     "loginButton": "使用 passkey 登录",
     "enrollTitle": "添加设备",
     "enrollNeedsLinkHeading": "添加设备",
@@ -2102,7 +2102,8 @@
     "enrollHeading": "添加此设备",
     "enrollIntro": "在此设备上为 {{name}} 创建 passkey。",
     "noPasskeys": "此浏览器在这里无法使用 passkey。",
-    "promptClosed": "passkey 提示已关闭或超时。请重试。"
+    "promptClosed": "passkey 提示已关闭或超时。请重试。",
+    "loginWelcome": "欢迎回来，{{name}}。"
   },
   "ticketBoard": {
     "reviewRound": "第 {{round}} 轮",
@@ -2675,7 +2676,6 @@
     "stepKeysTip": "[ 和 ] 后退和前进",
     "lanesCancelled": "已取消{{count}}个",
     "allTasks": "全部任务{{done}}/{{total}}",
-    "lanesAbout": "当 ticket 的各部分并行进行时，把它拆成 lane：每个 lane 有自己的负责人、任务和更新。",
     "filterStage": "阶段",
     "filterTags": "标签",
     "showing": "显示{{shown}}/{{total}}",
@@ -2701,7 +2701,6 @@
     "summaryPosted": "{{when}}发布",
     "summaryUpdated": "{{when}}更新",
     "summaryWritten": "{{when}}撰写",
-    "summaryBy": "{{name}}，{{when}}",
     "history": "历史（{{count}}）",
     "noSummary": "还没有摘要：在智能体写出摘要之前，由最新的进展动态代替。",
     "earlierVersions": "更早的版本",
@@ -2731,6 +2730,7 @@
     "decidedBy": "{{when}}由 <actor/> 决定 ·",
     "change": "更改",
     "decisionNeededHere": "需要你做决定",
+    "stillWaiting": "已发送。智能体仍在等你决定：请选择一个选项。",
     "recommended": "推荐",
     "saidInChat": "你在聊天中说的：",
     "agentNotePlaceholder": "给智能体的备注（可选）",
@@ -2752,7 +2752,9 @@
     "workflowSteps": "查看步骤",
     "lanesProgress": "已完成 {{done}}/{{total}}",
     "workflowDeleted": "此 ticket 上设置的工作流已被删除，因此跟随项目的工作流（{{workflow}}）。",
-    "workflowNotOffered": "此 ticket 设置的工作流已不再提供给本项目，因此它跟随本项目的工作流（{{workflow}}）。"
+    "workflowNotOffered": "此 ticket 设置的工作流已不再提供给本项目，因此它跟随本项目的工作流（{{workflow}}）。",
+    "lanesAbout": "当 ticket 的各部分并行进行时，把它拆成 lane：每个 lane 有自己的负责人、任务和更新。",
+    "summaryBy": "{{name}}，{{when}}"
   },
   "complexity": {
     "label": {
@@ -2773,6 +2775,7 @@
     "blocked": "已阻塞",
     "quiet": "安静",
     "lastHeard": "最近消息 {{time}}",
+    "notHeard": "还没有消息",
     "label": "#{{id}} {{title}} — {{phase}}，{{since}}，{{state}}",
     "labelAgent": "#{{id}} {{title}} — 智能体 {{agent}}，{{phase}}，{{since}}，{{state}}",
     "state": {
@@ -2936,10 +2939,10 @@
   "workflowTags": {
     "title": "用于选择工作流的标签",
     "empty": "还没有。可以让智能体把某个标签关联到一个工作流。",
-    "about": "带有这些标签之一的 ticket 会遵循对应的工作流，除非自己指定了别的。",
     "tag": "标签",
     "workflow": "工作流",
-    "notOne": "不是本项目的工作流"
+    "notOne": "不是本项目的工作流",
+    "about": "带有这些标签之一的 ticket 会遵循对应的工作流，除非自己指定了别的。"
   },
   "workflowView": {
     "noRounds": "没有评审轮",
@@ -3004,7 +3007,6 @@
   },
   "resumeSettings": {
     "title": "恢复",
-    "about": "当你回答问题或把 ticket 退回继续处理时，看板会带着你的回答重新启动它的智能体。",
     "intro": "它在本机的 ticket 工作树中运行，通过标准输入以及 <code>BOARD_RESUME_PROMPT_FILE</code> 所指的文件获得问题和你的回答。留空即关闭。",
     "presets": "预设",
     "notFound": "未找到",
@@ -3019,14 +3021,14 @@
     "templateTitle": "模板",
     "templateIntro": "模板是看板提供的固定命令行。上方的命令优先于模板。",
     "templateOff": "关闭",
-    "templateCommandWins": "上方已设置命令：它会运行，不使用模板。"
+    "templateCommandWins": "上方已设置命令：它会运行，不使用模板。",
+    "about": "当你回答问题或把 ticket 退回继续处理时，看板会带着你的回答重新启动它的智能体。"
   },
   "resumeCard": {
     "title": "恢复",
     "resume": "恢复",
     "retry": "重试",
     "started": "看板已重新开始工作",
-    "about": "你回答后，看板可以重新启动智能体。",
     "off": "此项目中该功能已关闭：<settings>开启</settings>。",
     "failed": "看板无法恢复：{{reason}}",
     "log": "日志",
@@ -3047,7 +3049,8 @@
     "session": "已继续会话 {{id}}",
     "pendingWaiting": "实时等待至 {{time}}",
     "pendingStopped": "已停止，会话已保存：{{id}}",
-    "template": "模板：{{name}}"
+    "template": "模板：{{name}}",
+    "about": "你回答后，看板可以重新启动智能体。"
   },
   "runReportsWindow": {
     "reports": "报告",

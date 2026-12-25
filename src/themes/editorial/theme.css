@@ -275,12 +275,6 @@
   color: var(--foreground);
 }
 
-/* The feed's small timestamps are dimmed to 70% on top of the soft ink, which no longer reads on
-   paper: soft ink is as light as small type goes here. */
-[data-theme='editorial'] .text-\[11px\].opacity-70 {
-  opacity: 1;
-}
-
 /* Rendered markdown: grotesk body in ink, serif headings, links in the spot ink. */
 [data-theme='editorial'] .prose {
   --tw-prose-body: var(--foreground);

@@ -102,7 +102,10 @@ function Agents() {
           ))}
         </ul>
       )}
-      <SendBackStatsPanel projectId={id} />
+      {/* Under the agents: it stays out of sight until they are there, or it would stand in their place and jump away. */}
+      <div hidden={!project && !projectError}>
+        <SendBackStatsPanel projectId={id} />
+      </div>
     </div>
   )
 }

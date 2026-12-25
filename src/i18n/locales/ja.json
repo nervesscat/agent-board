@@ -286,7 +286,6 @@
     "turnOffTitle": "テイルネットの入口をオフにしますか?",
     "turnOffText": "ボードは {{origin}} で応答しなくなります。その名前でログインしていたブラウザーはログアウトされます(パスキーは一覧に残ります)。",
     "hint": "httpsのみ、ホスト名だけで、ポートとパスは指定できません。",
-    "served": "現在の提供先: {{origin}}。",
     "servedNone": "現在の提供先: なし。ボードはこのマシンでのみ応答します。",
     "entranceOff": "入口はオフです",
     "test": "入口をテスト",
@@ -302,7 +301,8 @@
     "serveOther": "このマシンのポート443は現在 {{target}} を提供しています。代わりに https://{{name}} をボードに向けるには、ここで次を実行してください。",
     "serveNotSet": "serveはまだ設定されていません。https://{{name}} でボードを開くには、ここで次を実行してください。",
     "copyServe": "serveコマンドをコピー",
-    "neverRuns": "実行後に再確認してください。停止するには <code>tailscale serve --https=443 off</code> を実行します。"
+    "neverRuns": "実行後に再確認してください。停止するには <code>tailscale serve --https=443 off</code> を実行します。",
+    "served": "現在の提供先: {{origin}}。"
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} が利用可能です({{installed}} をインストール済み)",
@@ -311,7 +311,6 @@
     "title": "アップデート",
     "server": "更新するには、そのチェックアウトの <code>main</code> で <code>git pull</code> を実行し、続けて <code>pnpm start</code> を実行してください。サーバーでは新しいリリースをビルドしてサーバーを再起動してください。",
     "checkOff": "このボードは新しいリリースを確認しません。",
-    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> が設定されているか、<code>AGENT_BOARD_UPDATE_FEED</code> のないテスト用または開発用のボードです。",
     "releasePage": "リリースページ",
     "installed": "インストール済み",
     "installedValue": "CrossBoard {{version}}",
@@ -344,7 +343,8 @@
       "download": "ダウンロード"
     },
     "download": "ダウンロード",
-    "byHand": "このコピーはアップデートを自分でインストールできません。新しいリリースをダウンロードして、このコピーの上にインストールしてください。"
+    "byHand": "このコピーはアップデートを自分でインストールできません。新しいリリースをダウンロードして、このコピーの上にインストールしてください。",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> が設定されているか、<code>AGENT_BOARD_UPDATE_FEED</code> のないテスト用または開発用のボードです。"
   },
   "skills": {
     "install": "スキルをインストール",
@@ -610,7 +610,6 @@
     },
     "colour": "色",
     "stageName": "ステージ名",
-    "keyTip": "エージェントには {{key}} として見えます",
     "firstActive": "最初の作業中ステージ({{name}})",
     "firstActiveNone": "最初の作業中ステージ(なし)",
     "workStarts": "作業開始ステージ",
@@ -621,7 +620,8 @@
     "holdsNone": "このステージにチケットはありません。",
     "moveTo": "移動先…",
     "cancel": "キャンセル",
-    "deleteConfirm": "削除"
+    "deleteConfirm": "削除",
+    "keyTip": "エージェントには {{key}} として見えます"
   },
   "runsSettings": {
     "title": "実行",
@@ -633,7 +633,7 @@
     "none": "実行なし。",
     "typePreview": "プレビュー",
     "typeJob": "ジョブ",
-    "fixedPort": "ポート {{port}}",
+    "portAuto": "自動",
     "moveUp": "上へ移動",
     "moveDown": "下へ移動",
     "edit": "編集",
@@ -656,7 +656,6 @@
     "start": "起動",
     "startPreviewPlaceholder": "node server.js(PORT を読み取る)",
     "port": "ポート",
-    "portAuto": "自動",
     "healthPath": "ヘルスパス",
     "envPreview": "起動コマンド用の環境変数です。値の中の {port} はそのポートになり、PORT と HOST が設定されます",
     "env": "起動コマンド用の環境変数",
@@ -667,7 +666,8 @@
     "addVar": "変数を追加",
     "copyData": "先に稼働中のボードのデータを data/preview にコピーする(DATA_DIR として)",
     "save": "保存",
-    "saving": "保存中…"
+    "saving": "保存中…",
+    "fixedPort": "ポート {{port}}"
   },
   "layoutEditor": {
     "title": "レイアウト",
@@ -831,6 +831,7 @@
     "reviewedBy": "{{name}} が確認({{when}})",
     "hideChange": "変更を隠す",
     "showChange": "変更を表示",
+    "changedMeanwhile": "編集中にこのテキストが変更されました。保存すると、新しい内容があなたの内容に置き換わります。",
     "reviewed": "確認済み",
     "revertTip": "この変更の前の指示に戻します",
     "revertBlocked": "その後も指示が変更されています。先に後の変更を取り消してください",
@@ -841,7 +842,6 @@
     "sectionLabel": "プロジェクトの指示",
     "edit": "編集",
     "placeholder": "リポジトリの動かし方、守る規約、してはいけないこと。",
-    "saveHint": "Ctrl/⌘+Enterで保存します。",
     "cancel": "キャンセル",
     "save": "保存",
     "saving": "保存中…",
@@ -850,7 +850,8 @@
     "discardTitle": "変更を破棄しますか?",
     "discardDescription": "プロジェクトの指示に未保存の変更があります。エージェントは保存済みの内容を読み続けます。",
     "keepEditing": "編集を続ける",
-    "discard": "破棄"
+    "discard": "破棄",
+    "saveHint": "Ctrl/⌘+Enterで保存します。"
   },
   "repositories": {
     "title": "リポジトリ",
@@ -1021,7 +1022,6 @@
     "saving": "保存中…",
     "noHeadings": "見出しなし: 生成されたレポートは検証されません。",
     "template": "テンプレート",
-    "templateAbout": "生成されるレポートには、テンプレートの見出しがこの順で入ります。",
     "theDefault": "既定",
     "templateLabel": "レポートのテンプレート",
     "useDefault": "既定を使う",
@@ -1049,7 +1049,8 @@
     "showTheChange": "変更を表示",
     "accept": "承認",
     "revert": "取り消す",
-    "laterChange": "その後も{{field}}が変更されています。先にその変更を取り消してください"
+    "laterChange": "その後も{{field}}が変更されています。先にその変更を取り消してください",
+    "templateAbout": "生成されるレポートには、テンプレートの見出しがこの順で入ります。"
   },
   "shift": {
     "notWorkday": "勤務日ではありません",
@@ -1400,7 +1401,6 @@
     "workspaceTipNoPath": "ワークスペース {{name}}",
     "noRuns": "実行がまだありません。<settings>プロジェクトの設定</settings>で追加してください。",
     "noWorktree": "まだ起動できるものはありません",
-    "noWorktreeTip": "このチケットのワークツリー（コードの作業用コピー）を追加したエージェントがいません。",
     "badWorktree": "ワークツリーを使用できません: {{reason}}。",
     "orphaned": "このチケットにはもうありません",
     "orphanedHint": "停止はできますが、ここから再起動はできません",
@@ -1423,7 +1423,8 @@
     "since": "、{{since}}",
     "buildLog": "ビルドログ",
     "runLog": "実行ログ",
-    "logAria": "{{name}} のログ"
+    "logAria": "{{name}} のログ",
+    "noWorktreeTip": "このチケットのワークツリー（コードの作業用コピー）を追加したエージェントがいません。"
   },
   "previews": {
     "step": {
@@ -1678,7 +1679,6 @@
     "newTicket": "新しいチケット",
     "newLane": "新しいレーン",
     "needsRepo": "先にリポジトリを追加してください。このプロジェクトのコードがあるフォルダです。コードがない場合は、<kinds>プロジェクトの用途を変更</kinds>してください。",
-    "partOf": "<parent>{{title}}</parent>の一部です。",
     "title": "タイトル",
     "instructions": "指示",
     "instructionsPlaceholder": "やること、完了の判断基準、してはいけないこと。",
@@ -1694,7 +1694,8 @@
     "uploading": "アップロード中…",
     "create": "作成",
     "startOver": "最初からやり直す",
-    "workflow": "ワークフロー"
+    "workflow": "ワークフロー",
+    "partOf": "<parent>{{title}}</parent>の一部です。"
   },
   "notes": {
     "title": "ノート",
@@ -2094,7 +2095,6 @@
     "createPasskey": "パスキーを作成",
     "loginTitle": "ログイン",
     "loginHeading": "ログイン",
-    "loginWelcome": "おかえりなさい、{{name}} さん。",
     "loginButton": "パスキーでログイン",
     "enrollTitle": "デバイスを追加",
     "enrollNeedsLinkHeading": "デバイスを追加",
@@ -2102,7 +2102,8 @@
     "enrollHeading": "このデバイスを追加",
     "enrollIntro": "このデバイスで {{name}} のパスキーを作成します。",
     "noPasskeys": "このブラウザーではここでパスキーを使えません。",
-    "promptClosed": "パスキーの確認が閉じられたか、時間切れになりました。もう一度お試しください。"
+    "promptClosed": "パスキーの確認が閉じられたか、時間切れになりました。もう一度お試しください。",
+    "loginWelcome": "おかえりなさい、{{name}} さん。"
   },
   "ticketBoard": {
     "reviewRound": "ラウンド {{round}}",
@@ -2675,7 +2676,6 @@
     "stepKeysTip": "[ と ] で前後に移動します",
     "lanesCancelled": "中止 {{count}}件",
     "allTasks": "全タスク {{done}}/{{total}}",
-    "lanesAbout": "作業の一部を並行して進める場合は、このチケットをレーンに分割してください。各レーンには、専用の担当者、タスク、更新が付きます。",
     "filterStage": "ステージ",
     "filterTags": "タグ",
     "showing": "{{total}}件中{{shown}}件を表示",
@@ -2701,7 +2701,6 @@
     "summaryPosted": "{{when}}に投稿",
     "summaryUpdated": "{{when}}に更新",
     "summaryWritten": "{{when}}に作成",
-    "summaryBy": "{{name}}、{{when}}",
     "history": "履歴({{count}})",
     "noSummary": "サマリーはまだありません。エージェントが書くまでは、最新の進捗の投稿が代わりになります。",
     "earlierVersions": "過去の版",
@@ -2731,6 +2730,7 @@
     "decidedBy": "<actor/> が{{when}}に判断 ·",
     "change": "変更",
     "decisionNeededHere": "あなたの判断が必要です",
+    "stillWaiting": "送信しました。エージェントはまだあなたの判断を待っています。選択肢を選んでください。",
     "recommended": "推奨",
     "saidInChat": "チャットでのあなたの発言:",
     "agentNotePlaceholder": "エージェントへのメモ(任意)",
@@ -2752,7 +2752,9 @@
     "workflowSteps": "ステップを見る",
     "lanesProgress": "{{done}}/{{total}} 完了",
     "workflowDeleted": "このチケットに設定されたワークフローは削除されたため、プロジェクトのワークフロー（{{workflow}}）に従います。",
-    "workflowNotOffered": "このチケットに設定されていたワークフローは、もうプロジェクトに提供されていないため、プロジェクトのワークフロー（{{workflow}}）に従います。"
+    "workflowNotOffered": "このチケットに設定されていたワークフローは、もうプロジェクトに提供されていないため、プロジェクトのワークフロー（{{workflow}}）に従います。",
+    "lanesAbout": "作業の一部を並行して進める場合は、このチケットをレーンに分割してください。各レーンには、専用の担当者、タスク、更新が付きます。",
+    "summaryBy": "{{name}}、{{when}}"
   },
   "complexity": {
     "label": {
@@ -2773,6 +2775,7 @@
     "blocked": "ブロック",
     "quiet": "動きなし",
     "lastHeard": "最終連絡 {{time}}",
+    "notHeard": "まだ連絡なし",
     "label": "#{{id}} {{title}} — {{phase}}、{{since}}、{{state}}",
     "labelAgent": "#{{id}} {{title}} — エージェント {{agent}}、{{phase}}、{{since}}、{{state}}",
     "state": {
@@ -2936,10 +2939,10 @@
   "workflowTags": {
     "title": "ワークフローを選ぶタグ",
     "empty": "まだありません。タグとワークフローの対応付けをエージェントに頼んでください。",
-    "about": "これらのタグが付いたチケットは、自分のワークフローを指定していなければ、そのワークフローに従います。",
     "tag": "タグ",
     "workflow": "ワークフロー",
-    "notOne": "プロジェクトのワークフローではありません"
+    "notOne": "プロジェクトのワークフローではありません",
+    "about": "これらのタグが付いたチケットは、自分のワークフローを指定していなければ、そのワークフローに従います。"
   },
   "workflowView": {
     "noRounds": "レビューラウンドなし",
@@ -3004,7 +3007,6 @@
   },
   "resumeSettings": {
     "title": "再開",
-    "about": "質問に答えたり、チケットを作業に戻したりすると、ボードがその答えを渡してエージェントを再び動かします。",
     "intro": "このマシンのチケットのワークツリーで実行され、質問とあなたの答えを標準入力と、<code>BOARD_RESUME_PROMPT_FILE</code>が示すファイルで受け取ります。空ならオフです。",
     "presets": "プリセット",
     "notFound": "なし",
@@ -3019,14 +3021,14 @@
     "templateTitle": "テンプレート",
     "templateIntro": "テンプレートは、ボードが提供する固定のコマンドラインです。上のコマンドがテンプレートより優先されます。",
     "templateOff": "オフ",
-    "templateCommandWins": "上にコマンドが設定されているため、それが実行され、テンプレートは使われません。"
+    "templateCommandWins": "上にコマンドが設定されているため、それが実行され、テンプレートは使われません。",
+    "about": "質問に答えたり、チケットを作業に戻したりすると、ボードがその答えを渡してエージェントを再び動かします。"
   },
   "resumeCard": {
     "title": "再開",
     "resume": "再開",
     "retry": "再試行",
     "started": "ボードが作業を再び開始しました",
-    "about": "回答すると、ボードがエージェントを再開できます。",
     "off": "このプロジェクトではオフです。<settings>オンにする</settings>",
     "failed": "ボードは再開できませんでした: {{reason}}",
     "log": "ログ",
@@ -3047,7 +3049,8 @@
     "session": "セッション {{id}} を再開",
     "pendingWaiting": "{{time}} まで待機中（ライブ）",
     "pendingStopped": "停止、セッションを保存: {{id}}",
-    "template": "テンプレート: {{name}}"
+    "template": "テンプレート: {{name}}",
+    "about": "回答すると、ボードがエージェントを再開できます。"
   },
   "runReportsWindow": {
     "reports": "レポート",

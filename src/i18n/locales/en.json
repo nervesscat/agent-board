@@ -292,7 +292,6 @@
     "turnOffTitle": "Turn the tailnet entrance off?",
     "turnOffText": "The board stops answering on {{origin}}. Browsers signed in through that name are signed out (their passkeys stay listed).",
     "hint": "Only https, a host name, no port and no path.",
-    "served": "Served now: {{origin}}.",
     "servedNone": "Served now: nothing; the board answers on this machine only.",
     "entranceOff": "The entrance is off",
     "test": "Test the entrance",
@@ -308,7 +307,8 @@
     "serveOther": "Port 443 of this machine serves {{target}} now. To send https://{{name}} to the board instead, run this here:",
     "serveNotSet": "Serve is not set up yet. To open the board at https://{{name}} run this here:",
     "copyServe": "Copy the serve command",
-    "neverRuns": "Then check again. To stop: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Then check again. To stop: <code>tailscale serve --https=443 off</code>.",
+    "served": "Served now: {{origin}}."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} is available ({{installed}} installed)",
@@ -317,7 +317,6 @@
     "title": "Updates",
     "server": "To update this board, run <code>git pull</code> on <code>main</code> in its checkout, then <code>pnpm start</code>; on a server, build the new release and restart the server.",
     "checkOff": "This board does not check for new releases.",
-    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> is set, or it is a test or development board without <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Release page",
     "installed": "Installed",
     "installedValue": "CrossBoard {{version}}",
@@ -350,7 +349,8 @@
       "download": "Download"
     },
     "download": "Download",
-    "byHand": "This copy cannot install updates itself. Download the new release and install it over this copy."
+    "byHand": "This copy cannot install updates itself. Download the new release and install it over this copy.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> is set, or it is a test or development board without <code>AGENT_BOARD_UPDATE_FEED</code>."
   },
   "skills": {
     "install": "Install skill",
@@ -619,7 +619,6 @@
     },
     "colour": "Colour",
     "stageName": "Stage name",
-    "keyTip": "Agents call it {{key}}",
     "firstActive": "First active stage ({{name}})",
     "firstActiveNone": "First active stage (none)",
     "workStarts": "Work starts in",
@@ -631,7 +630,8 @@
     "holdsNone": "No ticket is in it.",
     "moveTo": "Move them to…",
     "cancel": "Cancel",
-    "deleteConfirm": "Delete"
+    "deleteConfirm": "Delete",
+    "keyTip": "Agents call it {{key}}"
   },
   "runsSettings": {
     "title": "Runs",
@@ -643,7 +643,7 @@
     "none": "No runs.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "fixedPort": "port {{port}}",
+    "portAuto": "auto",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "edit": "Edit",
@@ -666,7 +666,6 @@
     "start": "Start",
     "startPreviewPlaceholder": "node server.js (reads PORT)",
     "port": "Port",
-    "portAuto": "auto",
     "healthPath": "Health path",
     "envPreview": "Environment, for the start command: {port} in a value is its port; PORT and HOST are set",
     "env": "Environment, for the start command",
@@ -677,7 +676,8 @@
     "addVar": "Add variable",
     "copyData": "Copy the live board's data into data/preview first (as DATA_DIR)",
     "save": "Save",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "fixedPort": "port {{port}}"
   },
   "layoutEditor": {
     "title": "Layout",
@@ -842,6 +842,7 @@
     "reviewedBy": "reviewed by {{name}} {{when}}",
     "hideChange": "Hide the change",
     "showChange": "Show the change",
+    "changedMeanwhile": "This text was changed while you were editing it. Saving puts yours in its place.",
     "reviewed": "Reviewed",
     "revertTip": "Put the instructions back as they were before this change",
     "revertBlocked": "The instructions changed again since: revert the later change first",
@@ -852,7 +853,6 @@
     "sectionLabel": "Project instructions",
     "edit": "edit",
     "placeholder": "How to run the repos, the conventions to follow, what never to do.",
-    "saveHint": "Ctrl/⌘+Enter saves.",
     "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving…",
@@ -861,7 +861,8 @@
     "discardTitle": "Discard your changes?",
     "discardDescription": "The project instructions have unsaved changes. Agents keep reading the saved ones.",
     "keepEditing": "Keep editing",
-    "discard": "Discard"
+    "discard": "Discard",
+    "saveHint": "Ctrl/⌘+Enter saves."
   },
   "repositories": {
     "title": "Repositories",
@@ -1047,7 +1048,6 @@
     "saving": "Saving…",
     "noHeadings": "No headings: a generated report is not checked against it.",
     "template": "Template",
-    "templateAbout": "A generated report has the template's headings, in this order.",
     "theDefault": "the default",
     "templateLabel": "Report template",
     "useDefault": "Use the default",
@@ -1075,7 +1075,8 @@
     "showTheChange": "Show the change",
     "accept": "Accept",
     "revert": "Revert",
-    "laterChange": "The {{field}} changed again since: revert that change first"
+    "laterChange": "The {{field}} changed again since: revert that change first",
+    "templateAbout": "A generated report has the template's headings, in this order."
   },
   "shift": {
     "notWorkday": "not a workday",
@@ -1441,7 +1442,6 @@
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "No runs yet: add them in <settings>the project's settings</settings>.",
     "noWorktree": "Nothing to start yet",
-    "noWorktreeTip": "No agent has added a worktree, its copy of the code, to this ticket.",
     "badWorktree": "The worktree cannot be used: {{reason}}.",
     "orphaned": "No longer on this ticket",
     "orphanedHint": "it can be stopped, not started again from here",
@@ -1464,7 +1464,8 @@
     "since": ", {{since}}",
     "buildLog": "build log",
     "runLog": "run log",
-    "logAria": "{{name}} log"
+    "logAria": "{{name}} log",
+    "noWorktreeTip": "No agent has added a worktree, its copy of the code, to this ticket."
   },
   "previews": {
     "step": {
@@ -1725,7 +1726,6 @@
     "newTicket": "New ticket",
     "newLane": "New lane",
     "needsRepo": "Add a repository first: the folder with this project's code. No code here? <kinds>Change what the project is for</kinds>.",
-    "partOf": "Part of <parent>{{title}}</parent>.",
     "title": "Title",
     "instructions": "Instructions",
     "instructionsPlaceholder": "What to do, how to know it is done, what never to do.",
@@ -1741,7 +1741,8 @@
     "uploading": "Uploading…",
     "create": "Create",
     "startOver": "Start over",
-    "workflow": "Workflow"
+    "workflow": "Workflow",
+    "partOf": "Part of <parent>{{title}}</parent>."
   },
   "notes": {
     "title": "Notes",
@@ -2148,7 +2149,6 @@
     "createPasskey": "Create passkey",
     "loginTitle": "Sign in",
     "loginHeading": "Sign in",
-    "loginWelcome": "Welcome back, {{name}}.",
     "loginButton": "Sign in with a passkey",
     "enrollTitle": "Add a device",
     "enrollNeedsLinkHeading": "Add a device",
@@ -2156,7 +2156,8 @@
     "enrollHeading": "Add this device",
     "enrollIntro": "Create a passkey for {{name}} on this device.",
     "noPasskeys": "This browser cannot use passkeys here.",
-    "promptClosed": "The passkey prompt was closed or timed out. Try again."
+    "promptClosed": "The passkey prompt was closed or timed out. Try again.",
+    "loginWelcome": "Welcome back, {{name}}."
   },
   "ticketBoard": {
     "reviewRound": "Round {{round}}",
@@ -2743,7 +2744,6 @@
     "stepKeysTip": "[ and ] step back and forward",
     "lanesCancelled": "{{count}} cancelled",
     "allTasks": "all tasks {{done}}/{{total}}",
-    "lanesAbout": "Split this ticket into lanes when parts of it run in parallel: each lane gets its own assignee, tasks and updates.",
     "filterStage": "Stage",
     "filterTags": "Tags",
     "showing": "showing {{shown}} of {{total}}",
@@ -2770,7 +2770,6 @@
     "summaryPosted": "posted {{when}}",
     "summaryUpdated": "updated {{when}}",
     "summaryWritten": "written {{when}}",
-    "summaryBy": "By {{name}}, {{when}}",
     "history": "History ({{count}})",
     "noSummary": "No summary yet: the latest progress post stands in for it until an agent writes one.",
     "earlierVersions": "Earlier versions",
@@ -2801,6 +2800,7 @@
     "decidedBy": "decided by <actor/> {{when}} ·",
     "change": "change",
     "decisionNeededHere": "Your decision is needed",
+    "stillWaiting": "Sent. The agent still waits for your decision: pick an option.",
     "recommended": "recommended",
     "saidInChat": "What you said in chat:",
     "agentNotePlaceholder": "A note for the agent (optional)",
@@ -2822,7 +2822,9 @@
     "workflowSteps": "See the steps",
     "lanesProgress": "{{done}}/{{total}} done",
     "workflowDeleted": "The workflow set on this ticket was deleted, so it follows the project's workflow ({{workflow}}).",
-    "workflowNotOffered": "The workflow set on this ticket is not offered to the project any more, so it follows the project's workflow ({{workflow}})."
+    "workflowNotOffered": "The workflow set on this ticket is not offered to the project any more, so it follows the project's workflow ({{workflow}}).",
+    "lanesAbout": "Split this ticket into lanes when parts of it run in parallel: each lane gets its own assignee, tasks and updates.",
+    "summaryBy": "By {{name}}, {{when}}"
   },
   "complexity": {
     "label": {
@@ -2844,6 +2846,7 @@
     "blocked": "Blocked",
     "quiet": "quiet",
     "lastHeard": "last heard {{time}}",
+    "notHeard": "not heard from yet",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agent {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
@@ -3013,10 +3016,10 @@
   "workflowTags": {
     "title": "Tags that pick a workflow",
     "empty": "None yet. Ask an agent to link a tag to a workflow.",
-    "about": "A ticket with one of these tags follows that workflow, unless it names its own.",
     "tag": "Tag",
     "workflow": "Workflow",
-    "notOne": "Not one of the project's workflows"
+    "notOne": "Not one of the project's workflows",
+    "about": "A ticket with one of these tags follows that workflow, unless it names its own."
   },
   "workflowView": {
     "noRounds": "no review rounds",
@@ -3082,7 +3085,6 @@
   },
   "resumeSettings": {
     "title": "Resume",
-    "about": "When you answer a question or send a ticket back to work, the board starts its agent again with your answer.",
     "intro": "It runs on this machine, in the ticket's worktree, and gets the question and your answer on its standard input and in the file named by <code>BOARD_RESUME_PROMPT_FILE</code>. Empty is off.",
     "presets": "Presets",
     "notFound": "not found",
@@ -3097,14 +3099,14 @@
     "templateTitle": "Template",
     "templateIntro": "A template is a fixed command line the board ships. A command above wins over a template.",
     "templateOff": "Off",
-    "templateCommandWins": "A command is set above: it runs, and the template is not used."
+    "templateCommandWins": "A command is set above: it runs, and the template is not used.",
+    "about": "When you answer a question or send a ticket back to work, the board starts its agent again with your answer."
   },
   "resumeCard": {
     "title": "Resume",
     "resume": "Resume",
     "retry": "Retry",
     "started": "The board started the work again",
-    "about": "The board can start the agent again once you answer.",
     "off": "Off in this project: <settings>turn it on</settings>.",
     "failed": "The board could not resume: {{reason}}",
     "log": "Log",
@@ -3125,7 +3127,8 @@
     "session": "resumed session {{id}}",
     "pendingWaiting": "waiting live until {{time}}",
     "pendingStopped": "stopped with session saved: {{id}}",
-    "template": "Template: {{name}}"
+    "template": "Template: {{name}}",
+    "about": "The board can start the agent again once you answer."
   },
   "runReportsWindow": {
     "reports": "Reports",

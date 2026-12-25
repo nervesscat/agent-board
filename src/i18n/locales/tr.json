@@ -292,7 +292,6 @@
     "turnOffTitle": "Tailnet girişi kapatılsın mı?",
     "turnOffText": "Pano {{origin}} adresinde yanıt vermeyi bırakır. O ad üzerinden oturum açmış tarayıcıların oturumu kapanır (passkey'leri listede kalır).",
     "hint": "Yalnızca https, bir ana makine adı; port ve yol yok.",
-    "served": "Şu an sunulan: {{origin}}.",
     "servedNone": "Şu an sunulan: hiçbir şey; pano yalnızca bu makinede yanıt verir.",
     "entranceOff": "Giriş kapalı",
     "test": "Girişi sına",
@@ -308,7 +307,8 @@
     "serveOther": "Bu makinenin 443 portu şu an {{target}} sunuyor. https://{{name}} adresini bunun yerine panoya yönlendirmek için şunu burada çalıştır:",
     "serveNotSet": "Serve henüz kurulu değil. Panoyu https://{{name}} adresinde açmak için şunu burada çalıştır:",
     "copyServe": "Serve komutunu kopyala",
-    "neverRuns": "Sonra yeniden kontrol et. Durdurmak için: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Sonra yeniden kontrol et. Durdurmak için: <code>tailscale serve --https=443 off</code>.",
+    "served": "Şu an sunulan: {{origin}}."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} hazır (kurulu: {{installed}})",
@@ -317,7 +317,6 @@
     "title": "Güncellemeler",
     "server": "Güncellemek için checkout'unda <code>main</code> üzerinde <code>git pull</code>, ardından <code>pnpm start</code> çalıştırın; bir sunucuda yeni sürümü derleyip sunucuyu yeniden başlatın.",
     "checkOff": "Bu pano yeni sürümleri denetlemiyor.",
-    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> ayarlı ya da <code>AGENT_BOARD_UPDATE_FEED</code> olmadan çalışan bir test veya geliştirme panosu.",
     "releasePage": "Sürüm sayfası",
     "installed": "Kurulu",
     "installedValue": "CrossBoard {{version}}",
@@ -350,7 +349,8 @@
       "download": "İndir"
     },
     "download": "İndir",
-    "byHand": "Bu kopya güncellemeleri kendisi kuramaz. Yeni sürümü indirin ve bu kopyanın üzerine kurun."
+    "byHand": "Bu kopya güncellemeleri kendisi kuramaz. Yeni sürümü indirin ve bu kopyanın üzerine kurun.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> ayarlı ya da <code>AGENT_BOARD_UPDATE_FEED</code> olmadan çalışan bir test veya geliştirme panosu."
   },
   "skills": {
     "install": "Skill'i kur",
@@ -619,7 +619,6 @@
     },
     "colour": "Renk",
     "stageName": "Aşama adı",
-    "keyTip": "Ajanlar buna {{key}} der",
     "firstActive": "İlk aktif aşama ({{name}})",
     "firstActiveNone": "İlk aktif aşama (yok)",
     "workStarts": "İş şurada başlar",
@@ -631,7 +630,8 @@
     "holdsNone": "İçinde ticket yok.",
     "moveTo": "Şuraya taşı…",
     "cancel": "İptal",
-    "deleteConfirm": "Sil"
+    "deleteConfirm": "Sil",
+    "keyTip": "Ajanlar buna {{key}} der"
   },
   "runsSettings": {
     "title": "Çalıştırmalar",
@@ -643,7 +643,7 @@
     "none": "Çalıştırma yok.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "fixedPort": "port {{port}}",
+    "portAuto": "otomatik",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
     "edit": "Düzenle",
@@ -666,7 +666,6 @@
     "start": "Başlatma",
     "startPreviewPlaceholder": "node server.js (PORT'u okur)",
     "port": "Port",
-    "portAuto": "otomatik",
     "healthPath": "Sağlık yolu",
     "envPreview": "Başlatma komutu için ortam: bir değerdeki {port} onun portudur; PORT ve HOST ayarlıdır",
     "env": "Başlatma komutu için ortam",
@@ -677,7 +676,8 @@
     "addVar": "Değişken ekle",
     "copyData": "Önce canlı panonun verisini data/preview içine kopyala (DATA_DIR olarak)",
     "save": "Kaydet",
-    "saving": "Kaydediliyor…"
+    "saving": "Kaydediliyor…",
+    "fixedPort": "port {{port}}"
   },
   "layoutEditor": {
     "title": "Düzen",
@@ -842,6 +842,7 @@
     "reviewedBy": "{{name}} inceledi, {{when}}",
     "hideChange": "Değişikliği gizle",
     "showChange": "Değişikliği göster",
+    "changedMeanwhile": "Sen düzenlerken bu metin değişti. Kaydedersen yenisinin yerine seninki geçer.",
     "reviewed": "İncelendi",
     "revertTip": "Talimatları bu değişiklikten önceki hâline döndür",
     "revertBlocked": "Talimatlar o zamandan beri yine değişti: önce sonraki değişikliği geri al",
@@ -852,7 +853,6 @@
     "sectionLabel": "Proje talimatları",
     "edit": "düzenle",
     "placeholder": "Repoların nasıl çalıştırılacağı, uyulacak kurallar, asla yapılmaması gerekenler.",
-    "saveHint": "Ctrl/⌘+Enter kaydeder.",
     "cancel": "İptal",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
@@ -861,7 +861,8 @@
     "discardTitle": "Değişikliklerin atılsın mı?",
     "discardDescription": "Proje talimatlarında kaydedilmemiş değişiklikler var. Ajanlar kayıtlı olanları okumaya devam eder.",
     "keepEditing": "Düzenlemeye devam et",
-    "discard": "At"
+    "discard": "At",
+    "saveHint": "Ctrl/⌘+Enter kaydeder."
   },
   "repositories": {
     "title": "Repolar",
@@ -1047,7 +1048,6 @@
     "saving": "Kaydediliyor…",
     "noHeadings": "Başlık yok: üretilen rapor buna göre denetlenmez.",
     "template": "Şablon",
-    "templateAbout": "Üretilen raporda şablonun başlıkları bu sırayla yer alır.",
     "theDefault": "varsayılan",
     "templateLabel": "Rapor şablonu",
     "useDefault": "Varsayılanı kullan",
@@ -1075,7 +1075,8 @@
     "showTheChange": "Değişikliği göster",
     "accept": "Kabul et",
     "revert": "Geri al",
-    "laterChange": "{{field}} o zamandan beri yine değişti: önce o değişikliği geri al"
+    "laterChange": "{{field}} o zamandan beri yine değişti: önce o değişikliği geri al",
+    "templateAbout": "Üretilen raporda şablonun başlıkları bu sırayla yer alır."
   },
   "shift": {
     "notWorkday": "iş günü değil",
@@ -1441,7 +1442,6 @@
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "Henüz çalıştırma yok: <settings>projenin ayarlarından</settings> ekle.",
     "noWorktree": "Henüz başlatılacak bir şey yok",
-    "noWorktreeTip": "Hiçbir ajan bu ticket için bir worktree, yani kodun kendi kopyasını eklemedi.",
     "badWorktree": "Worktree kullanılamıyor: {{reason}}.",
     "orphaned": "Artık bu ticket'ta değil",
     "orphanedHint": "durdurulabilir, buradan yeniden başlatılamaz",
@@ -1464,7 +1464,8 @@
     "since": ", {{since}}",
     "buildLog": "derleme günlüğü",
     "runLog": "çalıştırma günlüğü",
-    "logAria": "{{name}} günlüğü"
+    "logAria": "{{name}} günlüğü",
+    "noWorktreeTip": "Hiçbir ajan bu ticket için bir worktree, yani kodun kendi kopyasını eklemedi."
   },
   "previews": {
     "step": {
@@ -1725,7 +1726,6 @@
     "newTicket": "Yeni ticket",
     "newLane": "Yeni lane",
     "needsRepo": "Önce bir repo ekle: bu projenin kodunun olduğu klasör. Burada kod yok mu? <kinds>Projenin ne için olduğunu değiştir</kinds>.",
-    "partOf": "<parent>{{title}}</parent> içinden bir parça.",
     "title": "Başlık",
     "instructions": "Talimatlar",
     "instructionsPlaceholder": "Ne yapılacak, bittiği nasıl anlaşılacak, asla ne yapılmayacak.",
@@ -1741,7 +1741,8 @@
     "uploading": "Yükleniyor…",
     "create": "Oluştur",
     "startOver": "Baştan başla",
-    "workflow": "İş akışı"
+    "workflow": "İş akışı",
+    "partOf": "<parent>{{title}}</parent> içinden bir parça."
   },
   "notes": {
     "title": "Notlar",
@@ -2148,7 +2149,6 @@
     "createPasskey": "Passkey oluştur",
     "loginTitle": "Oturum aç",
     "loginHeading": "Oturum aç",
-    "loginWelcome": "Tekrar hoş geldin, {{name}}.",
     "loginButton": "Passkey ile oturum aç",
     "enrollTitle": "Cihaz ekle",
     "enrollNeedsLinkHeading": "Cihaz ekle",
@@ -2156,7 +2156,8 @@
     "enrollHeading": "Bu cihazı ekle",
     "enrollIntro": "Bu cihazda {{name}} için bir passkey oluştur.",
     "noPasskeys": "Bu tarayıcı burada passkey kullanamıyor.",
-    "promptClosed": "Passkey penceresi kapandı ya da zaman aşımına uğradı. Yeniden dene."
+    "promptClosed": "Passkey penceresi kapandı ya da zaman aşımına uğradı. Yeniden dene.",
+    "loginWelcome": "Tekrar hoş geldin, {{name}}."
   },
   "ticketBoard": {
     "reviewRound": "Tur {{round}}",
@@ -2743,7 +2744,6 @@
     "stepKeysTip": "[ ve ] geri ve ileri gider",
     "lanesCancelled": "{{count}} iptal edildi",
     "allTasks": "tüm görevler {{done}}/{{total}}",
-    "lanesAbout": "Bir ticket'ın parçaları paralel yürüyorsa onu lane'lere böl: her lane'in kendi atananı, görevleri ve güncellemeleri olur.",
     "filterStage": "Aşama",
     "filterTags": "Etiketler",
     "showing": "{{total}} içinden {{shown}} gösteriliyor",
@@ -2770,7 +2770,6 @@
     "summaryPosted": "gönderildi {{when}}",
     "summaryUpdated": "güncellendi {{when}}",
     "summaryWritten": "yazıldı {{when}}",
-    "summaryBy": "{{name}}, {{when}}",
     "history": "Geçmiş ({{count}})",
     "noSummary": "Henüz özet yok: bir ajan yazana kadar en son ilerleme gönderisi onun yerini tutar.",
     "earlierVersions": "Önceki sürümler",
@@ -2801,6 +2800,7 @@
     "decidedBy": "karar veren: <actor/> {{when}} ·",
     "change": "değiştir",
     "decisionNeededHere": "Kararın gerekli",
+    "stillWaiting": "Gönderildi. Ajan hâlâ kararını bekliyor: bir seçenek seç.",
     "recommended": "önerilen",
     "saidInChat": "Sohbette söylediğin:",
     "agentNotePlaceholder": "Ajan için bir not (isteğe bağlı)",
@@ -2822,7 +2822,9 @@
     "workflowSteps": "Adımlara bak",
     "lanesProgress": "{{done}}/{{total}} bitti",
     "workflowDeleted": "Bu ticket'a atanan iş akışı silindiği için projenin iş akışını ({{workflow}}) takip ediyor.",
-    "workflowNotOffered": "Bu ticket'ta ayarlı iş akışı artık projeye sunulmuyor, bu yüzden proje iş akışını ({{workflow}}) takip ediyor."
+    "workflowNotOffered": "Bu ticket'ta ayarlı iş akışı artık projeye sunulmuyor, bu yüzden proje iş akışını ({{workflow}}) takip ediyor.",
+    "lanesAbout": "Bir ticket'ın parçaları paralel yürüyorsa onu lane'lere böl: her lane'in kendi atananı, görevleri ve güncellemeleri olur.",
+    "summaryBy": "{{name}}, {{when}}"
   },
   "complexity": {
     "label": {
@@ -2844,6 +2846,7 @@
     "blocked": "Engelli",
     "quiet": "sessiz",
     "lastHeard": "son haber {{time}}",
+    "notHeard": "henüz haber yok",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — ajan {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
@@ -3013,10 +3016,10 @@
   "workflowTags": {
     "title": "İş akışını seçen etiketler",
     "empty": "Henüz yok. Bir ajandan bir etiketi bir iş akışına bağlamasını iste.",
-    "about": "Bu etiketlerden birini taşıyan ticket, kendi iş akışı yoksa o iş akışını izler.",
     "tag": "Etiket",
     "workflow": "İş akışı",
-    "notOne": "Projenin iş akışlarından biri değil"
+    "notOne": "Projenin iş akışlarından biri değil",
+    "about": "Bu etiketlerden birini taşıyan ticket, kendi iş akışı yoksa o iş akışını izler."
   },
   "workflowView": {
     "noRounds": "inceleme turu yok",
@@ -3082,7 +3085,6 @@
   },
   "resumeSettings": {
     "title": "Devam ettirme",
-    "about": "Bir soruyu yanıtladığında veya bir ticket'ı işe geri gönderdiğinde, pano ajanını yanıtınla yeniden başlatır.",
     "intro": "Bu makinede, ticket'ın worktree'sinde çalışır; soruyu ve yanıtını standart girdisinden ve <code>BOARD_RESUME_PROMPT_FILE</code> ile adı verilen dosyadan alır. Boş: kapalı.",
     "presets": "Hazır ayarlar",
     "notFound": "bulunamadı",
@@ -3097,14 +3099,14 @@
     "templateTitle": "Şablon",
     "templateIntro": "Şablon, panonun sunduğu sabit bir komut satırıdır. Yukarıdaki bir komut şablondan önce gelir.",
     "templateOff": "Kapalı",
-    "templateCommandWins": "Yukarıda bir komut ayarlı: o çalışır, şablon kullanılmaz."
+    "templateCommandWins": "Yukarıda bir komut ayarlı: o çalışır, şablon kullanılmaz.",
+    "about": "Bir soruyu yanıtladığında veya bir ticket'ı işe geri gönderdiğinde, pano ajanını yanıtınla yeniden başlatır."
   },
   "resumeCard": {
     "title": "Devam ettir",
     "resume": "Devam ettir",
     "retry": "Yeniden dene",
     "started": "Pano işi yeniden başlattı",
-    "about": "Sen yanıtlayınca pano ajanı yeniden başlatabilir.",
     "off": "Bu projede kapalı: <settings>aç</settings>.",
     "failed": "Pano devam ettiremedi: {{reason}}",
     "log": "Günlük",
@@ -3125,7 +3127,8 @@
     "session": "{{id}} oturumu sürdürüldü",
     "pendingWaiting": "{{time}} saatine kadar canlı bekliyor",
     "pendingStopped": "durdu, oturum kaydedildi: {{id}}",
-    "template": "Şablon: {{name}}"
+    "template": "Şablon: {{name}}",
+    "about": "Sen yanıtlayınca pano ajanı yeniden başlatabilir."
   },
   "runReportsWindow": {
     "reports": "Raporlar",

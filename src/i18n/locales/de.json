@@ -292,7 +292,6 @@
     "turnOffTitle": "Tailnet-Zugang ausschalten?",
     "turnOffText": "Das Board antwortet nicht mehr auf {{origin}}. Über diesen Namen angemeldete Browser werden abgemeldet (ihre Passkeys bleiben aufgelistet).",
     "hint": "Nur https, ein Hostname, kein Port und kein Pfad.",
-    "served": "Aktuell bedient: {{origin}}.",
     "servedNone": "Aktuell bedient: nichts; das Board antwortet nur auf diesem Rechner.",
     "entranceOff": "Der Zugang ist aus",
     "test": "Zugang testen",
@@ -308,7 +307,8 @@
     "serveOther": "Port 443 dieses Rechners bedient jetzt {{target}}. Um stattdessen https://{{name}} zum Board zu leiten, führe das hier aus:",
     "serveNotSet": "Serve ist noch nicht eingerichtet. Um das Board unter https://{{name}} zu öffnen, führe das hier aus:",
     "copyServe": "Serve-Befehl kopieren",
-    "neverRuns": "Prüfe danach erneut. Zum Beenden: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Prüfe danach erneut. Zum Beenden: <code>tailscale serve --https=443 off</code>.",
+    "served": "Aktuell bedient: {{origin}}."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} ist verfügbar ({{installed}} installiert)",
@@ -317,7 +317,6 @@
     "title": "Updates",
     "server": "Zum Aktualisieren führe in seinem Checkout <code>git pull</code> auf <code>main</code> aus, dann <code>pnpm start</code>; auf einem Server baue die neue Version und starte den Server neu.",
     "checkOff": "Dieses Board sucht nicht nach neuen Versionen.",
-    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> ist gesetzt, oder es ist ein Test- oder Entwicklungs-Board ohne <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Release-Seite",
     "installed": "Installiert",
     "installedValue": "CrossBoard {{version}}",
@@ -350,7 +349,8 @@
       "download": "Herunterladen"
     },
     "download": "Herunterladen",
-    "byHand": "Diese Kopie kann Updates nicht selbst installieren. Lade die neue Version herunter und installiere sie über dieser Kopie."
+    "byHand": "Diese Kopie kann Updates nicht selbst installieren. Lade die neue Version herunter und installiere sie über dieser Kopie.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> ist gesetzt, oder es ist ein Test- oder Entwicklungs-Board ohne <code>AGENT_BOARD_UPDATE_FEED</code>."
   },
   "skills": {
     "install": "Skill installieren",
@@ -619,7 +619,6 @@
     },
     "colour": "Farbe",
     "stageName": "Name der Stufe",
-    "keyTip": "Agents nennen sie {{key}}",
     "firstActive": "Erste aktive Stufe ({{name}})",
     "firstActiveNone": "Erste aktive Stufe (keine)",
     "workStarts": "Arbeit beginnt in",
@@ -631,7 +630,8 @@
     "holdsNone": "Kein Ticket ist darin.",
     "moveTo": "Verschieben nach…",
     "cancel": "Abbrechen",
-    "deleteConfirm": "Löschen"
+    "deleteConfirm": "Löschen",
+    "keyTip": "Agents nennen sie {{key}}"
   },
   "runsSettings": {
     "title": "Runs",
@@ -643,7 +643,7 @@
     "none": "Keine Runs.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "fixedPort": "Port {{port}}",
+    "portAuto": "auto",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
     "edit": "Bearbeiten",
@@ -666,7 +666,6 @@
     "start": "Start",
     "startPreviewPlaceholder": "node server.js (liest PORT)",
     "port": "Port",
-    "portAuto": "auto",
     "healthPath": "Health-Pfad",
     "envPreview": "Umgebung für den Startbefehl: {port} in einem Wert ist sein Port; PORT und HOST sind gesetzt",
     "env": "Umgebung für den Startbefehl",
@@ -677,7 +676,8 @@
     "addVar": "Variable hinzufügen",
     "copyData": "Daten des Live-Boards zuerst nach data/preview kopieren (als DATA_DIR)",
     "save": "Speichern",
-    "saving": "Speichere…"
+    "saving": "Speichere…",
+    "fixedPort": "Port {{port}}"
   },
   "layoutEditor": {
     "title": "Layout",
@@ -842,6 +842,7 @@
     "reviewedBy": "geprüft von {{name}} {{when}}",
     "hideChange": "Änderung ausblenden",
     "showChange": "Änderung anzeigen",
+    "changedMeanwhile": "Dieser Text wurde geändert, während du ihn bearbeitet hast. Beim Speichern ersetzt deiner den neuen.",
     "reviewed": "Geprüft",
     "revertTip": "Die Anweisungen auf den Stand vor dieser Änderung zurücksetzen",
     "revertBlocked": "Die Anweisungen wurden seitdem erneut geändert: Nimm zuerst die spätere Änderung zurück",
@@ -852,7 +853,6 @@
     "sectionLabel": "Projektanweisungen",
     "edit": "bearbeiten",
     "placeholder": "Wie die Repos laufen, welche Konventionen gelten, was nie getan werden darf.",
-    "saveHint": "Strg/⌘+Enter speichert.",
     "cancel": "Abbrechen",
     "save": "Speichern",
     "saving": "Speichere…",
@@ -861,7 +861,8 @@
     "discardTitle": "Änderungen verwerfen?",
     "discardDescription": "Die Projektanweisungen haben ungespeicherte Änderungen. Agents lesen weiter die gespeicherten.",
     "keepEditing": "Weiter bearbeiten",
-    "discard": "Verwerfen"
+    "discard": "Verwerfen",
+    "saveHint": "Strg/⌘+Enter speichert."
   },
   "repositories": {
     "title": "Repositories",
@@ -1047,7 +1048,6 @@
     "saving": "Speichere…",
     "noHeadings": "Keine Überschriften: Ein erzeugter Bericht wird nicht dagegen geprüft.",
     "template": "Vorlage",
-    "templateAbout": "Ein erzeugter Bericht hat die Überschriften der Vorlage, in dieser Reihenfolge.",
     "theDefault": "der Standard",
     "templateLabel": "Berichtsvorlage",
     "useDefault": "Standard verwenden",
@@ -1075,7 +1075,8 @@
     "showTheChange": "Änderung anzeigen",
     "accept": "Annehmen",
     "revert": "Zurücknehmen",
-    "laterChange": "{{field}} wurde seitdem erneut geändert: Nimm zuerst diese Änderung zurück"
+    "laterChange": "{{field}} wurde seitdem erneut geändert: Nimm zuerst diese Änderung zurück",
+    "templateAbout": "Ein erzeugter Bericht hat die Überschriften der Vorlage, in dieser Reihenfolge."
   },
   "shift": {
     "notWorkday": "kein Arbeitstag",
@@ -1441,7 +1442,6 @@
     "workspaceTipNoPath": "Workspace {{name}}",
     "noRuns": "Noch keine Runs: Lege sie in den <settings>Einstellungen des Projekts</settings> an.",
     "noWorktree": "Noch nichts zu starten",
-    "noWorktreeTip": "Kein Agent hat für dieses Ticket einen Worktree angelegt, seine Kopie des Codes.",
     "badWorktree": "Der Worktree lässt sich nicht verwenden: {{reason}}.",
     "orphaned": "Nicht mehr an diesem Ticket",
     "orphanedHint": "er lässt sich stoppen, aber von hier nicht neu starten",
@@ -1464,7 +1464,8 @@
     "since": ", {{since}}",
     "buildLog": "Build-Log",
     "runLog": "Run-Log",
-    "logAria": "Log von {{name}}"
+    "logAria": "Log von {{name}}",
+    "noWorktreeTip": "Kein Agent hat für dieses Ticket einen Worktree angelegt, seine Kopie des Codes."
   },
   "previews": {
     "step": {
@@ -1725,7 +1726,6 @@
     "newTicket": "Neues Ticket",
     "newLane": "Neue Lane",
     "needsRepo": "Füge zuerst ein Repository hinzu: den Ordner mit dem Code dieses Projekts. Hier gibt es keinen Code? <kinds>Ändere, wofür das Projekt da ist</kinds>.",
-    "partOf": "Teil von <parent>{{title}}</parent>.",
     "title": "Titel",
     "instructions": "Anweisungen",
     "instructionsPlaceholder": "Was zu tun ist, woran man erkennt, dass es fertig ist, was nie geschehen darf.",
@@ -1741,7 +1741,8 @@
     "uploading": "Lade hoch…",
     "create": "Erstellen",
     "startOver": "Neu beginnen",
-    "workflow": "Workflow"
+    "workflow": "Workflow",
+    "partOf": "Teil von <parent>{{title}}</parent>."
   },
   "notes": {
     "title": "Notizen",
@@ -2148,7 +2149,6 @@
     "createPasskey": "Passkey erstellen",
     "loginTitle": "Anmelden",
     "loginHeading": "Anmelden",
-    "loginWelcome": "Willkommen zurück, {{name}}.",
     "loginButton": "Mit Passkey anmelden",
     "enrollTitle": "Gerät hinzufügen",
     "enrollNeedsLinkHeading": "Gerät hinzufügen",
@@ -2156,7 +2156,8 @@
     "enrollHeading": "Dieses Gerät hinzufügen",
     "enrollIntro": "Erstelle auf diesem Gerät einen Passkey für {{name}}.",
     "noPasskeys": "Dieser Browser kann hier keine Passkeys nutzen.",
-    "promptClosed": "Die Passkey-Abfrage wurde geschlossen oder ist abgelaufen. Versuche es erneut."
+    "promptClosed": "Die Passkey-Abfrage wurde geschlossen oder ist abgelaufen. Versuche es erneut.",
+    "loginWelcome": "Willkommen zurück, {{name}}."
   },
   "ticketBoard": {
     "reviewRound": "Runde {{round}}",
@@ -2743,7 +2744,6 @@
     "stepKeysTip": "[ und ] gehen zurück und vor",
     "lanesCancelled": "{{count}} abgebrochen",
     "allTasks": "alle Aufgaben {{done}}/{{total}}",
-    "lanesAbout": "Teile dieses Ticket in Lanes, wenn Teile parallel laufen: Jede Lane bekommt eigenen Bearbeiter, eigene Aufgaben und Beiträge.",
     "filterStage": "Stufe",
     "filterTags": "Tags",
     "showing": "zeige {{shown}} von {{total}}",
@@ -2770,7 +2770,6 @@
     "summaryPosted": "gepostet {{when}}",
     "summaryUpdated": "aktualisiert {{when}}",
     "summaryWritten": "geschrieben {{when}}",
-    "summaryBy": "Von {{name}}, {{when}}",
     "history": "Verlauf ({{count}})",
     "noSummary": "Noch keine Zusammenfassung: Der letzte Fortschrittsbeitrag vertritt sie, bis ein Agent eine schreibt.",
     "earlierVersions": "Frühere Versionen",
@@ -2801,6 +2800,7 @@
     "decidedBy": "entschieden von <actor/> {{when}} ·",
     "change": "ändern",
     "decisionNeededHere": "Deine Entscheidung ist nötig",
+    "stillWaiting": "Gesendet. Der Agent wartet noch auf deine Entscheidung: Wähle eine Option.",
     "recommended": "empfohlen",
     "saidInChat": "Was du im Chat gesagt hast:",
     "agentNotePlaceholder": "Eine Notiz für den Agent (optional)",
@@ -2822,7 +2822,9 @@
     "workflowSteps": "Schritte ansehen",
     "lanesProgress": "{{done}}/{{total}} erledigt",
     "workflowDeleted": "Der an diesem Ticket eingestellte Workflow wurde gelöscht, daher folgt es dem Workflow des Projekts ({{workflow}}).",
-    "workflowNotOffered": "Der Workflow dieses Tickets wird dem Projekt nicht mehr angeboten, daher folgt es dem Workflow des Projekts ({{workflow}})."
+    "workflowNotOffered": "Der Workflow dieses Tickets wird dem Projekt nicht mehr angeboten, daher folgt es dem Workflow des Projekts ({{workflow}}).",
+    "lanesAbout": "Teile dieses Ticket in Lanes, wenn Teile parallel laufen: Jede Lane bekommt eigenen Bearbeiter, eigene Aufgaben und Beiträge.",
+    "summaryBy": "Von {{name}}, {{when}}"
   },
   "complexity": {
     "label": {
@@ -2844,6 +2846,7 @@
     "blocked": "Blockiert",
     "quiet": "ruhig",
     "lastHeard": "zuletzt gehört {{time}}",
+    "notHeard": "noch nichts gehört",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — Agent {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
@@ -3013,10 +3016,10 @@
   "workflowTags": {
     "title": "Tags, die einen Workflow wählen",
     "empty": "Noch keine. Bitte einen Agent, ein Tag mit einem Workflow zu verknüpfen.",
-    "about": "Ein Ticket mit einem dieser Tags folgt diesem Workflow, außer es nennt einen eigenen.",
     "tag": "Tag",
     "workflow": "Workflow",
-    "notOne": "Keiner der Workflows des Projekts"
+    "notOne": "Keiner der Workflows des Projekts",
+    "about": "Ein Ticket mit einem dieser Tags folgt diesem Workflow, außer es nennt einen eigenen."
   },
   "workflowView": {
     "noRounds": "keine Review-Runden",
@@ -3082,7 +3085,6 @@
   },
   "resumeSettings": {
     "title": "Fortsetzen",
-    "about": "Wenn du eine Frage beantwortest oder ein Ticket zurück in Arbeit schickst, startet das Board seinen Agent mit deiner Antwort neu.",
     "intro": "Er läuft auf diesem Rechner im Worktree des Tickets und bekommt die Frage und deine Antwort über die Standardeingabe und in der Datei, die <code>BOARD_RESUME_PROMPT_FILE</code> nennt. Leer heißt aus.",
     "presets": "Presets",
     "notFound": "nicht gefunden",
@@ -3097,14 +3099,14 @@
     "templateTitle": "Vorlage",
     "templateIntro": "Eine Vorlage ist eine feste Befehlszeile, die das Board mitliefert. Ein Befehl oben hat Vorrang vor der Vorlage.",
     "templateOff": "Aus",
-    "templateCommandWins": "Oben ist ein Befehl gesetzt: er läuft, die Vorlage wird nicht benutzt."
+    "templateCommandWins": "Oben ist ein Befehl gesetzt: er läuft, die Vorlage wird nicht benutzt.",
+    "about": "Wenn du eine Frage beantwortest oder ein Ticket zurück in Arbeit schickst, startet das Board seinen Agent mit deiner Antwort neu."
   },
   "resumeCard": {
     "title": "Fortsetzen",
     "resume": "Fortsetzen",
     "retry": "Wiederholen",
     "started": "Das Board hat die Arbeit wieder gestartet",
-    "about": "Das Board kann den Agenten wieder starten, sobald du antwortest.",
     "off": "In diesem Projekt ist das aus: <settings>einschalten</settings>.",
     "failed": "Das Board konnte nicht fortsetzen: {{reason}}",
     "log": "Log",
@@ -3125,7 +3127,8 @@
     "session": "setzt Sitzung {{id}} fort",
     "pendingWaiting": "wartet live bis {{time}}",
     "pendingStopped": "angehalten, Sitzung gespeichert: {{id}}",
-    "template": "Vorlage: {{name}}"
+    "template": "Vorlage: {{name}}",
+    "about": "Das Board kann den Agenten wieder starten, sobald du antwortest."
   },
   "runReportsWindow": {
     "reports": "Berichte",

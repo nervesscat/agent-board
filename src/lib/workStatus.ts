@@ -27,8 +27,9 @@ export type WorkTimelineLike = Pick<
   WorkTimeline,
   'spans' | 'waits' | 'totals' | 'stalled' | 'live' | 'end' | 'start' | 'lastHeard'
 > & {
-  /** The ticket-wide latest word, when the read carried one (a timeline does; an activity's liveness does not). */
+  /** The ticket-wide latest word and whose it is, when the read carried them (a timeline does; an activity does not). */
   lastWordAt?: string | null
+  lastWordBy?: string
   /** The server's time when the timeline was read (absent for one built from an activity: then no offset). */
   now?: string
   /** The ticket's state and per-agent facts, when the read carried one. */

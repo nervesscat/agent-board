@@ -254,3 +254,29 @@ test.describe('on a phone', () => {
     ).toBe(false)
   })
 })
+
+test('the stage menu of a finished ticket shows every stage, the first ones too', async ({ page, api }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const t = await api.ticket({ title: 'Done, and opened again', status: 'done' })
+  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+  await expect(page.getByRole('heading', { name: /Done, and opened again/ })).toBeVisible()
+  await page.locator('main').getByRole('combobox').filter({ hasText: 'Done' }).click()
+  const stages = page.getByRole('option')
+  await expect(stages.first()).toHaveText('Backlog')
+  // Each is inside the menu's own box as well: one it has to be scrolled to is not in sight.
+  await expect
+    .poll(() =>
+      stages.evaluateAll((all) => {
+        const box = all[0]!.closest('[data-slot=select-content]')!.getBoundingClientRect()
+        return all
+          .filter((e) => {
+            const r = e.getBoundingClientRect()
+            return r.top < Math.max(0, box.top) || r.bottom > Math.min(innerHeight, box.bottom)
+          })
+          .map((e) => e.textContent)
+      }),
+    )
+    .toEqual([])
+  await stages.filter({ hasText: 'In progress' }).click()
+  await expect(page.locator('main').getByRole('combobox').filter({ hasText: 'In progress' })).toBeVisible()
+})

@@ -292,7 +292,6 @@
     "turnOffTitle": "tailnet প্রবেশদ্বার বন্ধ করবেন?",
     "turnOffText": "বোর্ড {{origin}}-এ আর সাড়া দেবে না। ওই নামে সাইন ইন করা ব্রাউজার সাইন আউট হবে (তাদের passkey তালিকায় থাকবে)।",
     "hint": "শুধু https, একটি হোস্ট নাম, পোর্ট ও পাথ ছাড়া।",
-    "served": "এখন চালু: {{origin}}।",
     "servedNone": "এখন চালু: কিছু না; বোর্ড শুধু এই মেশিনে সাড়া দেয়।",
     "entranceOff": "প্রবেশদ্বার বন্ধ",
     "test": "প্রবেশদ্বার পরীক্ষা করুন",
@@ -308,7 +307,8 @@
     "serveOther": "এই মেশিনের পোর্ট 443 এখন {{target}} চালাচ্ছে। https://{{name}} বোর্ডে পাঠাতে এখানে এটি চালান:",
     "serveNotSet": "Serve এখনও সেট করা নেই। বোর্ড https://{{name}}-এ খুলতে এখানে এটি চালান:",
     "copyServe": "serve কমান্ড কপি করুন",
-    "neverRuns": "তারপর আবার দেখুন। বন্ধ করতে: <code>tailscale serve --https=443 off</code>।"
+    "neverRuns": "তারপর আবার দেখুন। বন্ধ করতে: <code>tailscale serve --https=443 off</code>।",
+    "served": "এখন চালু: {{origin}}।"
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} পাওয়া যাচ্ছে ({{installed}} ইনস্টল করা)",
@@ -317,7 +317,6 @@
     "title": "আপডেট",
     "server": "এটি আপডেট করতে এর checkout-এ <code>main</code>-এ <code>git pull</code> চালান, তারপর <code>pnpm start</code>; সার্ভারে নতুন রিলিজ বিল্ড করে সার্ভার আবার চালু করুন।",
     "checkOff": "এই বোর্ড নতুন রিলিজ খোঁজে না।",
-    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> সেট করা আছে, অথবা এটি <code>AGENT_BOARD_UPDATE_FEED</code> ছাড়া একটি টেস্ট বা ডেভেলপমেন্ট বোর্ড।",
     "releasePage": "রিলিজ পেজ",
     "installed": "ইনস্টল করা",
     "installedValue": "CrossBoard {{version}}",
@@ -350,7 +349,8 @@
       "download": "ডাউনলোড"
     },
     "download": "ডাউনলোড",
-    "byHand": "এই কপি নিজে আপডেট ইনস্টল করতে পারে না। নতুন রিলিজ ডাউনলোড করে এই কপির উপরে ইনস্টল করুন।"
+    "byHand": "এই কপি নিজে আপডেট ইনস্টল করতে পারে না। নতুন রিলিজ ডাউনলোড করে এই কপির উপরে ইনস্টল করুন।",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> সেট করা আছে, অথবা এটি <code>AGENT_BOARD_UPDATE_FEED</code> ছাড়া একটি টেস্ট বা ডেভেলপমেন্ট বোর্ড।"
   },
   "skills": {
     "install": "skill ইনস্টল",
@@ -619,7 +619,6 @@
     },
     "colour": "রং",
     "stageName": "ধাপের নাম",
-    "keyTip": "এজেন্টরা একে {{key}} বলে",
     "firstActive": "প্রথম সক্রিয় ধাপ ({{name}})",
     "firstActiveNone": "প্রথম সক্রিয় ধাপ (নেই)",
     "workStarts": "কাজ শুরু হয়",
@@ -631,7 +630,8 @@
     "holdsNone": "এতে কোনো ticket নেই।",
     "moveTo": "এগুলো সরান…",
     "cancel": "বাতিল",
-    "deleteConfirm": "মুছুন"
+    "deleteConfirm": "মুছুন",
+    "keyTip": "এজেন্টরা একে {{key}} বলে"
   },
   "runsSettings": {
     "title": "রান",
@@ -643,7 +643,7 @@
     "none": "কোনো রান নেই।",
     "typePreview": "Preview",
     "typeJob": "জব",
-    "fixedPort": "পোর্ট {{port}}",
+    "portAuto": "স্বয়ংক্রিয়",
     "moveUp": "উপরে সরান",
     "moveDown": "নিচে সরান",
     "edit": "সম্পাদনা",
@@ -666,7 +666,6 @@
     "start": "চালু",
     "startPreviewPlaceholder": "node server.js (PORT পড়ে)",
     "port": "পোর্ট",
-    "portAuto": "স্বয়ংক্রিয়",
     "healthPath": "হেলথ পাথ",
     "envPreview": "চালু করার কমান্ডের এনভায়রনমেন্ট: মানের ভেতর {port} হলো এর পোর্ট; PORT ও HOST সেট থাকে",
     "env": "চালু করার কমান্ডের এনভায়রনমেন্ট",
@@ -677,7 +676,8 @@
     "addVar": "ভেরিয়েবল যোগ",
     "copyData": "আগে লাইভ বোর্ডের ডেটা data/preview-তে কপি করুন (DATA_DIR হিসেবে)",
     "save": "সংরক্ষণ",
-    "saving": "সংরক্ষণ হচ্ছে…"
+    "saving": "সংরক্ষণ হচ্ছে…",
+    "fixedPort": "পোর্ট {{port}}"
   },
   "layoutEditor": {
     "title": "বিন্যাস",
@@ -842,6 +842,7 @@
     "reviewedBy": "{{name}} রিভিউ করেছে {{when}}",
     "hideChange": "বদল লুকান",
     "showChange": "বদল দেখান",
+    "changedMeanwhile": "আপনি সম্পাদনা করার সময় এই লেখাটি বদলে গেছে। সংরক্ষণ করলে আপনার লেখা নতুনটির জায়গা নেবে।",
     "reviewed": "রিভিউ হয়েছে",
     "revertTip": "নির্দেশনা এই বদলের আগের অবস্থায় ফিরিয়ে দিন",
     "revertBlocked": "এরপর নির্দেশনা আবার বদলেছে: আগে পরের বদলটি ফেরান",
@@ -852,7 +853,6 @@
     "sectionLabel": "প্রজেক্টের নির্দেশনা",
     "edit": "সম্পাদনা",
     "placeholder": "repo কীভাবে চালাবেন, কোন রীতি মানবেন, কখনও কী করবেন না।",
-    "saveHint": "Ctrl/⌘+Enter সংরক্ষণ করে।",
     "cancel": "বাতিল",
     "save": "সংরক্ষণ",
     "saving": "সংরক্ষণ হচ্ছে…",
@@ -861,7 +861,8 @@
     "discardTitle": "পরিবর্তন বাদ দেবেন?",
     "discardDescription": "প্রজেক্টের নির্দেশনায় অসংরক্ষিত পরিবর্তন আছে। এজেন্টরা সংরক্ষিতগুলোই পড়তে থাকে।",
     "keepEditing": "সম্পাদনা চালান",
-    "discard": "বাদ দিন"
+    "discard": "বাদ দিন",
+    "saveHint": "Ctrl/⌘+Enter সংরক্ষণ করে।"
   },
   "repositories": {
     "title": "রিপোজিটরি",
@@ -1047,7 +1048,6 @@
     "saving": "সংরক্ষণ হচ্ছে…",
     "noHeadings": "কোনো শিরোনাম নেই: তৈরি রিপোর্ট এর সাথে মিলিয়ে দেখা হয় না।",
     "template": "টেমপ্লেট",
-    "templateAbout": "তৈরি রিপোর্টে টেমপ্লেটের শিরোনামগুলো এই ক্রমেই থাকে।",
     "theDefault": "ডিফল্ট",
     "templateLabel": "রিপোর্ট টেমপ্লেট",
     "useDefault": "ডিফল্ট ব্যবহার করুন",
@@ -1075,7 +1075,8 @@
     "showTheChange": "বদল দেখান",
     "accept": "মেনে নিন",
     "revert": "ফেরান",
-    "laterChange": "এরপর {{field}} আবার বদলেছে: আগে সেই বদল ফেরান"
+    "laterChange": "এরপর {{field}} আবার বদলেছে: আগে সেই বদল ফেরান",
+    "templateAbout": "তৈরি রিপোর্টে টেমপ্লেটের শিরোনামগুলো এই ক্রমেই থাকে।"
   },
   "shift": {
     "notWorkday": "কর্মদিবস নয়",
@@ -1441,7 +1442,6 @@
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "এখনও কোনো রান নেই: <settings>প্রজেক্টের সেটিংসে</settings> যোগ করুন।",
     "noWorktree": "এখনও চালু করার কিছু নেই",
-    "noWorktreeTip": "কোনো এজেন্ট এই ticket-এ worktree (কোডের নিজের কপি) যোগ করেনি।",
     "badWorktree": "worktree ব্যবহার করা যাচ্ছে না: {{reason}}।",
     "orphaned": "আর এই ticket-এ নেই",
     "orphanedHint": "এটি বন্ধ করা যায়, এখান থেকে আবার চালু করা যায় না",
@@ -1464,7 +1464,8 @@
     "since": ", {{since}}",
     "buildLog": "বিল্ড লগ",
     "runLog": "রান লগ",
-    "logAria": "{{name}} লগ"
+    "logAria": "{{name}} লগ",
+    "noWorktreeTip": "কোনো এজেন্ট এই ticket-এ worktree (কোডের নিজের কপি) যোগ করেনি।"
   },
   "previews": {
     "step": {
@@ -1725,7 +1726,6 @@
     "newTicket": "নতুন ticket",
     "newLane": "নতুন lane",
     "needsRepo": "আগে একটি রিপোজিটরি যোগ করুন: যে ফোল্ডারে এই প্রজেক্টের কোড আছে। এখানে কোড নেই? <kinds>প্রজেক্টটি কীসের জন্য তা বদলান</kinds>।",
-    "partOf": "<parent>{{title}}</parent>-এর একটি অংশ।",
     "title": "শিরোনাম",
     "instructions": "নির্দেশনা",
     "instructionsPlaceholder": "কী করতে হবে, শেষ হলো কীভাবে বুঝবেন, কখনও কী করবেন না।",
@@ -1741,7 +1741,8 @@
     "uploading": "আপলোড হচ্ছে…",
     "create": "তৈরি করুন",
     "startOver": "নতুন করে শুরু করুন",
-    "workflow": "ওয়ার্কফ্লো"
+    "workflow": "ওয়ার্কফ্লো",
+    "partOf": "<parent>{{title}}</parent>-এর একটি অংশ।"
   },
   "notes": {
     "title": "নোট",
@@ -2148,7 +2149,6 @@
     "createPasskey": "passkey বানান",
     "loginTitle": "সাইন ইন",
     "loginHeading": "সাইন ইন",
-    "loginWelcome": "স্বাগতম, {{name}}।",
     "loginButton": "passkey দিয়ে সাইন ইন",
     "enrollTitle": "ডিভাইস যোগ করুন",
     "enrollNeedsLinkHeading": "ডিভাইস যোগ করুন",
@@ -2156,7 +2156,8 @@
     "enrollHeading": "এই ডিভাইস যোগ করুন",
     "enrollIntro": "এই ডিভাইসে {{name}}-এর জন্য একটি passkey বানান।",
     "noPasskeys": "এই ব্রাউজার এখানে passkey ব্যবহার করতে পারে না।",
-    "promptClosed": "passkey প্রম্পট বন্ধ হয়েছে বা সময় শেষ হয়েছে। আবার চেষ্টা করুন।"
+    "promptClosed": "passkey প্রম্পট বন্ধ হয়েছে বা সময় শেষ হয়েছে। আবার চেষ্টা করুন।",
+    "loginWelcome": "স্বাগতম, {{name}}।"
   },
   "ticketBoard": {
     "reviewRound": "রাউন্ড {{round}}",
@@ -2743,7 +2744,6 @@
     "stepKeysTip": "[ ও ] পেছনে ও সামনে যায়",
     "lanesCancelled": "{{count}}টি বাতিল",
     "allTasks": "সব কাজ {{done}}/{{total}}",
-    "lanesAbout": "এর অংশগুলো সমান্তরালে চললে ticket-টি lane-এ ভাগ করুন: প্রতিটি lane পায় নিজস্ব দায়িত্বপ্রাপ্ত, কাজ ও আপডেট।",
     "filterStage": "ধাপ",
     "filterTags": "ট্যাগ",
     "showing": "{{total}}-এর {{shown}}টি দেখানো হচ্ছে",
@@ -2770,7 +2770,6 @@
     "summaryPosted": "পোস্ট {{when}}",
     "summaryUpdated": "আপডেট {{when}}",
     "summaryWritten": "লেখা {{when}}",
-    "summaryBy": "{{name}}, {{when}}",
     "history": "ইতিহাস ({{count}})",
     "noSummary": "এখনও কোনো সারাংশ নেই: কোনো এজেন্ট লেখা পর্যন্ত সর্বশেষ অগ্রগতির পোস্ট তার জায়গা নেয়।",
     "earlierVersions": "আগের সংস্করণ",
@@ -2801,6 +2800,7 @@
     "decidedBy": "<actor/> ঠিক করেছে {{when}} ·",
     "change": "বদলান",
     "decisionNeededHere": "আপনার সিদ্ধান্ত দরকার",
+    "stillWaiting": "পাঠানো হয়েছে। এজেন্ট এখনও আপনার সিদ্ধান্তের অপেক্ষায়: একটি বিকল্প বেছে নিন।",
     "recommended": "প্রস্তাবিত",
     "saidInChat": "আপনি চ্যাটে যা বলেছেন:",
     "agentNotePlaceholder": "এজেন্টের জন্য একটি নোট (ঐচ্ছিক)",
@@ -2822,7 +2822,9 @@
     "workflowSteps": "পদক্ষেপগুলো দেখুন",
     "lanesProgress": "{{done}}/{{total}} সম্পন্ন",
     "workflowDeleted": "এই ticket-এ সেট করা ওয়ার্কফ্লো মুছে ফেলা হয়েছে, তাই এটি প্রজেক্টের ওয়ার্কফ্লো ({{workflow}}) অনুসরণ করছে।",
-    "workflowNotOffered": "এই ticket-এ সেট করা ওয়ার্কফ্লোটি আর প্রজেক্টকে দেওয়া হয় না, তাই এটি প্রজেক্টের ওয়ার্কফ্লো ({{workflow}}) অনুসরণ করে।"
+    "workflowNotOffered": "এই ticket-এ সেট করা ওয়ার্কফ্লোটি আর প্রজেক্টকে দেওয়া হয় না, তাই এটি প্রজেক্টের ওয়ার্কফ্লো ({{workflow}}) অনুসরণ করে।",
+    "lanesAbout": "এর অংশগুলো সমান্তরালে চললে ticket-টি lane-এ ভাগ করুন: প্রতিটি lane পায় নিজস্ব দায়িত্বপ্রাপ্ত, কাজ ও আপডেট।",
+    "summaryBy": "{{name}}, {{when}}"
   },
   "complexity": {
     "label": {
@@ -2844,6 +2846,7 @@
     "blocked": "আটকে আছে",
     "quiet": "নীরব",
     "lastHeard": "শেষ খবর {{time}}",
+    "notHeard": "এখনও কোনো খবর নেই",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — এজেন্ট {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
@@ -3013,10 +3016,10 @@
   "workflowTags": {
     "title": "যেসব ট্যাগ ওয়ার্কফ্লো বেছে নেয়",
     "empty": "এখনো নেই। কোনো এজেন্টকে একটি ট্যাগ একটি ওয়ার্কফ্লোর সঙ্গে জুড়তে বলুন।",
-    "about": "এসব ট্যাগের কোনো একটি থাকলে ticket সেই ওয়ার্কফ্লো অনুসরণ করে, যদি তার নিজেরটি না থাকে।",
     "tag": "ট্যাগ",
     "workflow": "ওয়ার্কফ্লো",
-    "notOne": "প্রজেক্টের ওয়ার্কফ্লোর একটি নয়"
+    "notOne": "প্রজেক্টের ওয়ার্কফ্লোর একটি নয়",
+    "about": "এসব ট্যাগের কোনো একটি থাকলে ticket সেই ওয়ার্কফ্লো অনুসরণ করে, যদি তার নিজেরটি না থাকে।"
   },
   "workflowView": {
     "noRounds": "কোনো রিভিউ রাউন্ড নেই",
@@ -3082,7 +3085,6 @@
   },
   "resumeSettings": {
     "title": "পুনরায় চালু",
-    "about": "আপনি কোনো প্রশ্নের উত্তর দিলে বা ticket আবার কাজে ফেরত পাঠালে, বোর্ড আপনার উত্তরসহ তার এজেন্টকে আবার চালু করে।",
     "intro": "এটি এই মেশিনে, ticket-এর worktree-তে চলে, আর প্রশ্ন ও আপনার উত্তর পায় তার standard input-এ এবং <code>BOARD_RESUME_PROMPT_FILE</code>-এ বলা ফাইলে। খালি মানে বন্ধ।",
     "presets": "প্রিসেট",
     "notFound": "পাওয়া যায়নি",
@@ -3097,14 +3099,14 @@
     "templateTitle": "টেমপ্লেট",
     "templateIntro": "টেমপ্লেট হলো বোর্ডের দেওয়া একটি স্থির কমান্ড-লাইন। ওপরের কমান্ড টেমপ্লেটের আগে চলে।",
     "templateOff": "বন্ধ",
-    "templateCommandWins": "ওপরে একটি কমান্ড সেট আছে: সেটিই চলবে, টেমপ্লেট ব্যবহৃত হবে না।"
+    "templateCommandWins": "ওপরে একটি কমান্ড সেট আছে: সেটিই চলবে, টেমপ্লেট ব্যবহৃত হবে না।",
+    "about": "আপনি কোনো প্রশ্নের উত্তর দিলে বা ticket আবার কাজে ফেরত পাঠালে, বোর্ড আপনার উত্তরসহ তার এজেন্টকে আবার চালু করে।"
   },
   "resumeCard": {
     "title": "পুনরায় চালু",
     "resume": "পুনরায় চালু",
     "retry": "আবার চেষ্টা",
     "started": "বোর্ড কাজ আবার শুরু করেছে",
-    "about": "আপনি উত্তর দিলে বোর্ড এজেন্টকে আবার চালু করতে পারে।",
     "off": "এই প্রজেক্টে তা বন্ধ: <settings>চালু করুন</settings>।",
     "failed": "বোর্ড পুনরায় চালু করতে পারেনি: {{reason}}",
     "log": "লগ",
@@ -3125,7 +3127,8 @@
     "session": "সেশন {{id}} থেকে চালু হয়েছে",
     "pendingWaiting": "লাইভ অপেক্ষা করছে {{time}} পর্যন্ত",
     "pendingStopped": "থেমেছে, সেশন সংরক্ষিত: {{id}}",
-    "template": "টেমপ্লেট: {{name}}"
+    "template": "টেমপ্লেট: {{name}}",
+    "about": "আপনি উত্তর দিলে বোর্ড এজেন্টকে আবার চালু করতে পারে।"
   },
   "runReportsWindow": {
     "reports": "রিপোর্ট",

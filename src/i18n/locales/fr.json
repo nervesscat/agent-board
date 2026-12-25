@@ -292,7 +292,6 @@
     "turnOffTitle": "Désactiver l’entrée tailnet ?",
     "turnOffText": "Le tableau cesse de répondre sur {{origin}}. Les navigateurs connectés via ce nom sont déconnectés (leurs passkeys restent listées).",
     "hint": "Uniquement https, un nom d’hôte, sans port ni chemin.",
-    "served": "Servi actuellement : {{origin}}.",
     "servedNone": "Servi actuellement : rien ; le tableau ne répond que sur cette machine.",
     "entranceOff": "L’entrée est désactivée",
     "test": "Tester l’entrée",
@@ -308,7 +307,8 @@
     "serveOther": "Le port 443 de cette machine sert {{target}} actuellement. Pour envoyer https://{{name}} vers le tableau à la place, exécutez ceci ici :",
     "serveNotSet": "Serve n’est pas encore configuré. Pour ouvrir le tableau sur https://{{name}}, exécutez ceci ici :",
     "copyServe": "Copier la commande serve",
-    "neverRuns": "Revérifiez ensuite. Pour l’arrêter : <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Revérifiez ensuite. Pour l’arrêter : <code>tailscale serve --https=443 off</code>.",
+    "served": "Servi actuellement : {{origin}}."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} est disponible ({{installed}} installée)",
@@ -317,7 +317,6 @@
     "title": "Mises à jour",
     "server": "Pour le mettre à jour, lancez <code>git pull</code> sur <code>main</code> dans son checkout, puis <code>pnpm start</code> ; sur un serveur, compilez la nouvelle version et redémarrez le serveur.",
     "checkOff": "Ce tableau ne cherche pas de nouvelles versions.",
-    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> est défini, ou c’est un tableau de test ou de développement sans <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Page de la version",
     "installed": "Installée",
     "installedValue": "CrossBoard {{version}}",
@@ -350,7 +349,8 @@
       "download": "Télécharger"
     },
     "download": "Télécharger",
-    "byHand": "Cette copie ne peut pas installer les mises à jour elle-même. Télécharge la nouvelle version et installe-la par-dessus cette copie."
+    "byHand": "Cette copie ne peut pas installer les mises à jour elle-même. Télécharge la nouvelle version et installe-la par-dessus cette copie.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> est défini, ou c’est un tableau de test ou de développement sans <code>AGENT_BOARD_UPDATE_FEED</code>."
   },
   "skills": {
     "install": "Installer le skill",
@@ -619,7 +619,6 @@
     },
     "colour": "Couleur",
     "stageName": "Nom de l’étape",
-    "keyTip": "Les agents l’appellent {{key}}",
     "firstActive": "Première étape active ({{name}})",
     "firstActiveNone": "Première étape active (aucune)",
     "workStarts": "Le travail démarre dans",
@@ -631,7 +630,8 @@
     "holdsNone": "Aucun ticket n’y est.",
     "moveTo": "Les déplacer vers…",
     "cancel": "Annuler",
-    "deleteConfirm": "Supprimer"
+    "deleteConfirm": "Supprimer",
+    "keyTip": "Les agents l’appellent {{key}}"
   },
   "runsSettings": {
     "title": "Exécutions",
@@ -643,7 +643,7 @@
     "none": "Aucune exécution.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "fixedPort": "port {{port}}",
+    "portAuto": "auto",
     "moveUp": "Monter",
     "moveDown": "Descendre",
     "edit": "Modifier",
@@ -666,7 +666,6 @@
     "start": "Démarrage",
     "startPreviewPlaceholder": "node server.js (lit PORT)",
     "port": "Port",
-    "portAuto": "auto",
     "healthPath": "Chemin de santé",
     "envPreview": "Environnement, pour la commande de démarrage : {port} dans une valeur est son port ; PORT et HOST sont définis",
     "env": "Environnement, pour la commande de démarrage",
@@ -677,7 +676,8 @@
     "addVar": "Ajouter une variable",
     "copyData": "Copier d’abord les données du tableau réel dans data/preview (comme DATA_DIR)",
     "save": "Enregistrer",
-    "saving": "Enregistrement…"
+    "saving": "Enregistrement…",
+    "fixedPort": "port {{port}}"
   },
   "layoutEditor": {
     "title": "Disposition",
@@ -842,6 +842,7 @@
     "reviewedBy": "validée par {{name}} {{when}}",
     "hideChange": "Masquer la modification",
     "showChange": "Afficher la modification",
+    "changedMeanwhile": "Ce texte a été modifié pendant que vous l’éditiez. À l’enregistrement, le vôtre remplace le nouveau.",
     "reviewed": "Validée",
     "revertTip": "Remettre les instructions comme elles étaient avant cette modification",
     "revertBlocked": "Les instructions ont changé depuis : annulez d’abord la modification suivante",
@@ -852,7 +853,6 @@
     "sectionLabel": "Instructions du projet",
     "edit": "modifier",
     "placeholder": "Comment exécuter les dépôts, les conventions à suivre, ce qu’il ne faut jamais faire.",
-    "saveHint": "Ctrl/⌘+Entrée enregistre.",
     "cancel": "Annuler",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
@@ -861,7 +861,8 @@
     "discardTitle": "Abandonner vos modifications ?",
     "discardDescription": "Les instructions du projet ont des modifications non enregistrées. Les agents continuent de lire celles qui sont enregistrées.",
     "keepEditing": "Continuer à modifier",
-    "discard": "Abandonner"
+    "discard": "Abandonner",
+    "saveHint": "Ctrl/⌘+Entrée enregistre."
   },
   "repositories": {
     "title": "Dépôts",
@@ -1047,7 +1048,6 @@
     "saving": "Enregistrement…",
     "noHeadings": "Aucun titre : un rapport généré n’est pas vérifié par rapport à lui.",
     "template": "Modèle",
-    "templateAbout": "Un rapport généré reprend les titres du modèle, dans cet ordre.",
     "theDefault": "celui par défaut",
     "templateLabel": "Modèle de rapport",
     "useDefault": "Utiliser celui par défaut",
@@ -1075,7 +1075,8 @@
     "showTheChange": "Afficher la modification",
     "accept": "Accepter",
     "revert": "Annuler",
-    "laterChange": "{{field}} a encore changé depuis : annulez d’abord cette modification"
+    "laterChange": "{{field}} a encore changé depuis : annulez d’abord cette modification",
+    "templateAbout": "Un rapport généré reprend les titres du modèle, dans cet ordre."
   },
   "shift": {
     "notWorkday": "jour non travaillé",
@@ -1441,7 +1442,6 @@
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "Aucune exécution pour l’instant : ajoutez-les dans les <settings>paramètres du projet</settings>.",
     "noWorktree": "Rien à lancer pour l’instant",
-    "noWorktreeTip": "Aucun agent n’a ajouté de worktree, sa copie du code, pour ce ticket.",
     "badWorktree": "Le worktree est inutilisable : {{reason}}.",
     "orphaned": "Plus sur ce ticket",
     "orphanedHint": "elle peut être arrêtée, pas relancée d’ici",
@@ -1464,7 +1464,8 @@
     "since": ", {{since}}",
     "buildLog": "journal de compilation",
     "runLog": "journal d’exécution",
-    "logAria": "Journal de {{name}}"
+    "logAria": "Journal de {{name}}",
+    "noWorktreeTip": "Aucun agent n’a ajouté de worktree, sa copie du code, pour ce ticket."
   },
   "previews": {
     "step": {
@@ -1725,7 +1726,6 @@
     "newTicket": "Nouveau ticket",
     "newLane": "Nouvelle lane",
     "needsRepo": "Ajoutez d’abord un dépôt : le dossier qui contient le code de ce projet. Pas de code ici ? <kinds>Changez à quoi sert le projet</kinds>.",
-    "partOf": "Partie de <parent>{{title}}</parent>.",
     "title": "Titre",
     "instructions": "Instructions",
     "instructionsPlaceholder": "Quoi faire, comment savoir que c’est fini, ce qu’il ne faut jamais faire.",
@@ -1741,7 +1741,8 @@
     "uploading": "Envoi en cours…",
     "create": "Créer",
     "startOver": "Recommencer",
-    "workflow": "Workflow"
+    "workflow": "Workflow",
+    "partOf": "Partie de <parent>{{title}}</parent>."
   },
   "notes": {
     "title": "Notes",
@@ -2148,7 +2149,6 @@
     "createPasskey": "Créer la passkey",
     "loginTitle": "Connexion",
     "loginHeading": "Connexion",
-    "loginWelcome": "Content de vous revoir, {{name}}.",
     "loginButton": "Se connecter avec une passkey",
     "enrollTitle": "Ajouter un appareil",
     "enrollNeedsLinkHeading": "Ajouter un appareil",
@@ -2156,7 +2156,8 @@
     "enrollHeading": "Ajouter cet appareil",
     "enrollIntro": "Créez une passkey pour {{name}} sur cet appareil.",
     "noPasskeys": "Ce navigateur ne peut pas utiliser de passkeys ici.",
-    "promptClosed": "La fenêtre de la passkey a été fermée ou a expiré. Réessayez."
+    "promptClosed": "La fenêtre de la passkey a été fermée ou a expiré. Réessayez.",
+    "loginWelcome": "Content de vous revoir, {{name}}."
   },
   "ticketBoard": {
     "reviewRound": "Tour {{round}}",
@@ -2744,7 +2745,6 @@
     "stepKeysTip": "[ et ] pour reculer et avancer",
     "lanesCancelled": "{{count}} annulées",
     "allTasks": "toutes les tâches {{done}}/{{total}}",
-    "lanesAbout": "Découpez ce ticket en lanes quand certaines parties tournent en parallèle : chaque lane a son assigné, ses tâches et ses mises à jour.",
     "filterStage": "Étape",
     "filterTags": "Tags",
     "showing": "{{shown}} affichés sur {{total}}",
@@ -2771,7 +2771,6 @@
     "summaryPosted": "publié {{when}}",
     "summaryUpdated": "mis à jour {{when}}",
     "summaryWritten": "écrit {{when}}",
-    "summaryBy": "Par {{name}}, {{when}}",
     "history": "Historique ({{count}})",
     "noSummary": "Pas encore de résumé : la dernière publication d’avancement en tient lieu jusqu’à ce qu’un agent en écrive un.",
     "earlierVersions": "Versions antérieures",
@@ -2802,6 +2801,7 @@
     "decidedBy": "décidé par <actor/> {{when}} ·",
     "change": "changer",
     "decisionNeededHere": "Votre décision est attendue",
+    "stillWaiting": "Envoyé. L’agent attend toujours votre décision : choisissez une option.",
     "recommended": "recommandé",
     "saidInChat": "Ce que vous avez dit dans le chat :",
     "agentNotePlaceholder": "Une note pour l’agent (facultatif)",
@@ -2823,7 +2823,9 @@
     "workflowSteps": "Voir les étapes",
     "lanesProgress": "{{done}}/{{total}} terminées",
     "workflowDeleted": "Le workflow défini sur ce ticket a été supprimé, il suit donc celui du projet ({{workflow}}).",
-    "workflowNotOffered": "Le workflow défini sur ce ticket n'est plus proposé au projet, il suit donc le workflow du projet ({{workflow}})."
+    "workflowNotOffered": "Le workflow défini sur ce ticket n'est plus proposé au projet, il suit donc le workflow du projet ({{workflow}}).",
+    "lanesAbout": "Découpez ce ticket en lanes quand certaines parties tournent en parallèle : chaque lane a son assigné, ses tâches et ses mises à jour.",
+    "summaryBy": "Par {{name}}, {{when}}"
   },
   "complexity": {
     "label": {
@@ -2845,6 +2847,7 @@
     "blocked": "Bloqué",
     "quiet": "calme",
     "lastHeard": "dernier signe {{time}}",
+    "notHeard": "aucun signe pour l’instant",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agent {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
@@ -3014,10 +3017,10 @@
   "workflowTags": {
     "title": "Étiquettes qui choisissent un workflow",
     "empty": "Aucune pour l’instant. Demandez à un agent d’associer une étiquette à un workflow.",
-    "about": "Un ticket portant l’une de ces étiquettes suit ce workflow, sauf s’il en nomme un autre.",
     "tag": "Étiquette",
     "workflow": "Workflow",
-    "notOne": "Ne fait pas partie des workflows du projet"
+    "notOne": "Ne fait pas partie des workflows du projet",
+    "about": "Un ticket portant l’une de ces étiquettes suit ce workflow, sauf s’il en nomme un autre."
   },
   "workflowView": {
     "noRounds": "aucun tour de revue",
@@ -3083,7 +3086,6 @@
   },
   "resumeSettings": {
     "title": "Reprise",
-    "about": "Quand vous répondez à une question ou renvoyez un ticket au travail, le tableau relance son agent avec votre réponse.",
     "intro": "Elle s’exécute sur cette machine, dans le worktree du ticket, et reçoit la question et votre réponse sur son entrée standard et dans le fichier nommé par <code>BOARD_RESUME_PROMPT_FILE</code>. Vide : désactivé.",
     "presets": "Préréglages",
     "notFound": "introuvable",
@@ -3098,14 +3100,14 @@
     "templateTitle": "Gabarit",
     "templateIntro": "Un gabarit est une ligne de commande fixe fournie par le tableau. Une commande ci-dessus l’emporte sur le gabarit.",
     "templateOff": "Désactiver",
-    "templateCommandWins": "Une commande est définie ci-dessus : elle s’exécute, le gabarit n’est pas utilisé."
+    "templateCommandWins": "Une commande est définie ci-dessus : elle s’exécute, le gabarit n’est pas utilisé.",
+    "about": "Quand vous répondez à une question ou renvoyez un ticket au travail, le tableau relance son agent avec votre réponse."
   },
   "resumeCard": {
     "title": "Reprise",
     "resume": "Reprendre",
     "retry": "Réessayer",
     "started": "Le tableau a relancé le travail",
-    "about": "Le tableau peut relancer l’agent dès que vous répondez.",
     "off": "C’est désactivé dans ce projet : <settings>l’activer</settings>.",
     "failed": "Le tableau n’a pas pu reprendre : {{reason}}",
     "log": "Journal",
@@ -3126,7 +3128,8 @@
     "session": "session {{id}} reprise",
     "pendingWaiting": "en attente en direct jusqu’à {{time}}",
     "pendingStopped": "arrêté, session enregistrée : {{id}}",
-    "template": "Gabarit : {{name}}"
+    "template": "Gabarit : {{name}}",
+    "about": "Le tableau peut relancer l’agent dès que vous répondez."
   },
   "runReportsWindow": {
     "reports": "Rapports",

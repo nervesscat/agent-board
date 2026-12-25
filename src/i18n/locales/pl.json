@@ -304,7 +304,6 @@
     "turnOffTitle": "Wyłączyć wejście tailnet?",
     "turnOffText": "Tablica przestaje odpowiadać pod {{origin}}. Przeglądarki zalogowane przez tę nazwę zostają wylogowane (ich klucze dostępu zostają na liście).",
     "hint": "Tylko https, nazwa hosta, bez portu i bez ścieżki.",
-    "served": "Teraz serwowane: {{origin}}.",
     "servedNone": "Teraz serwowane: nic; tablica odpowiada tylko na tym komputerze.",
     "entranceOff": "Wejście jest wyłączone",
     "test": "Przetestuj wejście",
@@ -320,7 +319,8 @@
     "serveOther": "Port 443 tego komputera serwuje teraz {{target}}. Aby zamiast tego kierować https://{{name}} do tablicy, uruchom tutaj:",
     "serveNotSet": "Serve nie jest jeszcze skonfigurowany. Aby otworzyć tablicę pod https://{{name}}, uruchom tutaj:",
     "copyServe": "Kopiuj polecenie serve",
-    "neverRuns": "Potem sprawdź ponownie. Aby zatrzymać: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Potem sprawdź ponownie. Aby zatrzymać: <code>tailscale serve --https=443 off</code>.",
+    "served": "Teraz serwowane: {{origin}}."
   },
   "updates": {
     "badgeTip": "Dostępny jest CrossBoard {{version}} (zainstalowany: {{installed}})",
@@ -329,7 +329,6 @@
     "title": "Aktualizacje",
     "server": "Aby ją zaktualizować, uruchom <code>git pull</code> na <code>main</code> w jej checkoucie, a potem <code>pnpm start</code>; na serwerze zbuduj nowe wydanie i uruchom serwer ponownie.",
     "checkOff": "Ta tablica nie sprawdza nowych wydań.",
-    "checkOffWhy": "Ustawiono <code>AGENT_BOARD_UPDATE_CHECK=off</code> albo to tablica testowa lub deweloperska bez <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Strona wydania",
     "installed": "Zainstalowana",
     "installedValue": "CrossBoard {{version}}",
@@ -362,7 +361,8 @@
       "download": "Pobierz"
     },
     "download": "Pobierz",
-    "byHand": "Ta kopia nie może sama zainstalować aktualizacji. Pobierz nowe wydanie i zainstaluj je nad tą kopią."
+    "byHand": "Ta kopia nie może sama zainstalować aktualizacji. Pobierz nowe wydanie i zainstaluj je nad tą kopią.",
+    "checkOffWhy": "Ustawiono <code>AGENT_BOARD_UPDATE_CHECK=off</code> albo to tablica testowa lub deweloperska bez <code>AGENT_BOARD_UPDATE_FEED</code>."
   },
   "skills": {
     "install": "Zainstaluj skill",
@@ -635,7 +635,6 @@
     },
     "colour": "Kolor",
     "stageName": "Nazwa etapu",
-    "keyTip": "Agenci nazywają go {{key}}",
     "firstActive": "Pierwszy aktywny etap ({{name}})",
     "firstActiveNone": "Pierwszy aktywny etap (brak)",
     "workStarts": "Praca zaczyna się w",
@@ -651,7 +650,8 @@
     "tickets_few": "{{count}} zgłoszenia",
     "tickets_many": "{{count}} zgłoszeń",
     "holds_few": "Zawiera {{count}} zgłoszenia (razem ze ścieżkami). Wybierz etap, do którego przejdą.",
-    "holds_many": "Zawiera {{count}} zgłoszeń (razem ze ścieżkami). Wybierz etap, do którego przejdą."
+    "holds_many": "Zawiera {{count}} zgłoszeń (razem ze ścieżkami). Wybierz etap, do którego przejdą.",
+    "keyTip": "Agenci nazywają go {{key}}"
   },
   "runsSettings": {
     "title": "Uruchomienia",
@@ -663,7 +663,7 @@
     "none": "Brak uruchomień.",
     "typePreview": "Podgląd",
     "typeJob": "Job",
-    "fixedPort": "port {{port}}",
+    "portAuto": "auto",
     "moveUp": "Przesuń w górę",
     "moveDown": "Przesuń w dół",
     "edit": "Edytuj",
@@ -686,7 +686,6 @@
     "start": "Start",
     "startPreviewPlaceholder": "node server.js (czyta PORT)",
     "port": "Port",
-    "portAuto": "auto",
     "healthPath": "Ścieżka health",
     "envPreview": "Środowisko dla polecenia startowego: {port} w wartości to jego port; PORT i HOST są ustawione",
     "env": "Środowisko dla polecenia startowego",
@@ -697,7 +696,8 @@
     "addVar": "Dodaj zmienną",
     "copyData": "Najpierw skopiuj dane działającej tablicy do data/preview (jako DATA_DIR)",
     "save": "Zapisz",
-    "saving": "Zapisywanie…"
+    "saving": "Zapisywanie…",
+    "fixedPort": "port {{port}}"
   },
   "layoutEditor": {
     "title": "Układ",
@@ -864,6 +864,7 @@
     "reviewedBy": "przejrzane przez {{name}} {{when}}",
     "hideChange": "Ukryj zmianę",
     "showChange": "Pokaż zmianę",
+    "changedMeanwhile": "Ten tekst zmienił się w trakcie edycji. Zapisanie zastąpi nowy tekst twoim.",
     "reviewed": "Przejrzane",
     "revertTip": "Przywróć instrukcje do stanu sprzed tej zmiany",
     "revertBlocked": "Instrukcje zmieniły się od tego czasu: najpierw cofnij późniejszą zmianę",
@@ -874,7 +875,6 @@
     "sectionLabel": "Instrukcje projektu",
     "edit": "edytuj",
     "placeholder": "Jak uruchamiać repozytoria, jakich konwencji przestrzegać, czego nigdy nie robić.",
-    "saveHint": "Ctrl/⌘+Enter zapisuje.",
     "cancel": "Anuluj",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
@@ -883,7 +883,8 @@
     "discardTitle": "Odrzucić zmiany?",
     "discardDescription": "Instrukcje projektu mają niezapisane zmiany. Agenci nadal czytają zapisane.",
     "keepEditing": "Edytuj dalej",
-    "discard": "Odrzuć"
+    "discard": "Odrzuć",
+    "saveHint": "Ctrl/⌘+Enter zapisuje."
   },
   "repositories": {
     "title": "Repozytoria",
@@ -1099,7 +1100,6 @@
     "saving": "Zapisywanie…",
     "noHeadings": "Bez nagłówków: wygenerowany raport nie jest z nimi porównywany.",
     "template": "Szablon",
-    "templateAbout": "Wygenerowany raport ma nagłówki szablonu, w tej kolejności.",
     "theDefault": "domyślny",
     "templateLabel": "Szablon raportu",
     "useDefault": "Użyj domyślnego",
@@ -1127,7 +1127,8 @@
     "showTheChange": "Pokaż zmianę",
     "accept": "Zaakceptuj",
     "revert": "Cofnij",
-    "laterChange": "Od tego czasu {{field}} znów się zmienił: najpierw cofnij tę zmianę"
+    "laterChange": "Od tego czasu {{field}} znów się zmienił: najpierw cofnij tę zmianę",
+    "templateAbout": "Wygenerowany raport ma nagłówki szablonu, w tej kolejności."
   },
   "shift": {
     "notWorkday": "poza dniem roboczym",
@@ -1521,7 +1522,6 @@
     "workspaceTipNoPath": "obszar roboczy {{name}}",
     "noRuns": "Brak uruchomień: dodaj je w <settings>ustawieniach projektu</settings>.",
     "noWorktree": "Nie ma jeszcze czego uruchomić",
-    "noWorktreeTip": "Żaden agent nie dodał worktree, swojej kopii kodu, dla tego zgłoszenia.",
     "badWorktree": "Nie można użyć worktree: {{reason}}.",
     "orphaned": "Już nie w tym zgłoszeniu",
     "orphanedHint": "można je zatrzymać, nie można stąd uruchomić ponownie",
@@ -1546,7 +1546,8 @@
     "runLog": "log działania",
     "logAria": "Log: {{name}}",
     "notStarted_few": "Nieuruchomione ({{count}}): {{list}}",
-    "notStarted_many": "Nieuruchomione ({{count}}): {{list}}"
+    "notStarted_many": "Nieuruchomione ({{count}}): {{list}}",
+    "noWorktreeTip": "Żaden agent nie dodał worktree, swojej kopii kodu, dla tego zgłoszenia."
   },
   "previews": {
     "step": {
@@ -1819,7 +1820,6 @@
     "newTicket": "Nowe zgłoszenie",
     "newLane": "Nowa ścieżka",
     "needsRepo": "Najpierw dodaj repozytorium: folder z kodem tego projektu. Nie ma tu kodu? <kinds>Zmień, do czego służy projekt</kinds>.",
-    "partOf": "Część: <parent>{{title}}</parent>.",
     "title": "Tytuł",
     "instructions": "Instrukcje",
     "instructionsPlaceholder": "Co zrobić, po czym poznać, że jest zrobione, czego nigdy nie robić.",
@@ -1835,7 +1835,8 @@
     "uploading": "Przesyłanie…",
     "create": "Utwórz",
     "startOver": "Zacznij od nowa",
-    "workflow": "Przepływ pracy"
+    "workflow": "Przepływ pracy",
+    "partOf": "Część: <parent>{{title}}</parent>."
   },
   "notes": {
     "title": "Notatki",
@@ -2256,7 +2257,6 @@
     "createPasskey": "Utwórz klucz dostępu",
     "loginTitle": "Zaloguj się",
     "loginHeading": "Zaloguj się",
-    "loginWelcome": "Witaj ponownie, {{name}}.",
     "loginButton": "Zaloguj się kluczem dostępu",
     "enrollTitle": "Dodaj urządzenie",
     "enrollNeedsLinkHeading": "Dodaj urządzenie",
@@ -2264,7 +2264,8 @@
     "enrollHeading": "Dodaj to urządzenie",
     "enrollIntro": "Utwórz klucz dostępu dla {{name}} na tym urządzeniu.",
     "noPasskeys": "Ta przeglądarka nie może tu używać kluczy dostępu.",
-    "promptClosed": "Okno klucza dostępu zostało zamknięte lub wygasło. Spróbuj ponownie."
+    "promptClosed": "Okno klucza dostępu zostało zamknięte lub wygasło. Spróbuj ponownie.",
+    "loginWelcome": "Witaj ponownie, {{name}}."
   },
   "ticketBoard": {
     "reviewRound": "Runda {{round}}",
@@ -2875,7 +2876,6 @@
     "stepKeysTip": "[ i ] cofają i przesuwają do przodu",
     "lanesCancelled": "anulowane: {{count}}",
     "allTasks": "wszystkie zadania {{done}}/{{total}}",
-    "lanesAbout": "Podziel to zgłoszenie na ścieżki, gdy jego części biegną równolegle: każda ścieżka dostaje własną osobę przypisaną, zadania i aktualizacje.",
     "filterStage": "Etap",
     "filterTags": "Tagi",
     "showing": "pokazano {{shown}} z {{total}}",
@@ -2902,7 +2902,6 @@
     "summaryPosted": "opublikowano {{when}}",
     "summaryUpdated": "zaktualizowano {{when}}",
     "summaryWritten": "napisano {{when}}",
-    "summaryBy": "{{name}}, {{when}}",
     "history": "Historia ({{count}})",
     "noSummary": "Brak podsumowania: do czasu, aż agent je napisze, zastępuje je ostatni wpis o postępie.",
     "earlierVersions": "Wcześniejsze wersje",
@@ -2933,6 +2932,7 @@
     "decidedBy": "zdecydowano przez <actor/> {{when}} ·",
     "change": "zmień",
     "decisionNeededHere": "Potrzebna jest twoja decyzja",
+    "stillWaiting": "Wysłano. Agent nadal czeka na twoją decyzję: wybierz opcję.",
     "recommended": "zalecane",
     "saidInChat": "Co powiedziano na czacie:",
     "agentNotePlaceholder": "Notatka dla agenta (opcjonalnie)",
@@ -2962,7 +2962,9 @@
     "newCount_few": "nowe: {{count}}",
     "newCount_many": "nowe: {{count}}",
     "replies_few": "{{count}} odpowiedzi",
-    "replies_many": "{{count}} odpowiedzi"
+    "replies_many": "{{count}} odpowiedzi",
+    "lanesAbout": "Podziel to zgłoszenie na ścieżki, gdy jego części biegną równolegle: każda ścieżka dostaje własną osobę przypisaną, zadania i aktualizacje.",
+    "summaryBy": "{{name}}, {{when}}"
   },
   "complexity": {
     "label": {
@@ -2984,6 +2986,7 @@
     "blocked": "Zablokowane",
     "quiet": "cisza",
     "lastHeard": "ostatnia wieść {{time}}",
+    "notHeard": "jeszcze bez wieści",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agent {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
@@ -3167,10 +3170,10 @@
   "workflowTags": {
     "title": "Tagi wybierające przepływ pracy",
     "empty": "Jeszcze żadnych. Poproś agenta o powiązanie tagu z przepływem pracy.",
-    "about": "Zgłoszenie z jednym z tych tagów używa tego przepływu pracy, chyba że wskazuje własny.",
     "tag": "Tag",
     "workflow": "Przepływ pracy",
-    "notOne": "Nie jest jednym z przepływów pracy projektu"
+    "notOne": "Nie jest jednym z przepływów pracy projektu",
+    "about": "Zgłoszenie z jednym z tych tagów używa tego przepływu pracy, chyba że wskazuje własny."
   },
   "workflowView": {
     "noRounds": "bez rund recenzji",
@@ -3238,7 +3241,6 @@
   },
   "resumeSettings": {
     "title": "Wznawianie",
-    "about": "Gdy odpowiesz na pytanie lub odeślesz zgłoszenie do pracy, tablica ponownie uruchamia jego agenta z twoją odpowiedzią.",
     "intro": "Działa na tym komputerze, w worktree zgłoszenia, i dostaje pytanie oraz twoją odpowiedź na standardowym wejściu i w pliku wskazanym przez <code>BOARD_RESUME_PROMPT_FILE</code>. Puste oznacza wyłączone.",
     "presets": "Presety",
     "notFound": "nie znaleziono",
@@ -3253,14 +3255,14 @@
     "templateTitle": "Szablon",
     "templateIntro": "Szablon to stała linia poleceń dostarczana przez tablicę. Polecenie powyżej ma pierwszeństwo przed szablonem.",
     "templateOff": "Wyłącz",
-    "templateCommandWins": "Polecenie jest ustawione powyżej: ono działa, szablon nie jest używany."
+    "templateCommandWins": "Polecenie jest ustawione powyżej: ono działa, szablon nie jest używany.",
+    "about": "Gdy odpowiesz na pytanie lub odeślesz zgłoszenie do pracy, tablica ponownie uruchamia jego agenta z twoją odpowiedzią."
   },
   "resumeCard": {
     "title": "Wznawianie",
     "resume": "Wznów",
     "retry": "Ponów",
     "started": "Tablica ponownie uruchomiła pracę",
-    "about": "Tablica może ponownie uruchomić agenta, gdy odpowiesz.",
     "off": "W tym projekcie jest to wyłączone: <settings>włącz</settings>.",
     "failed": "Tablica nie mogła wznowić pracy: {{reason}}",
     "log": "Log",
@@ -3281,7 +3283,8 @@
     "session": "wznowiono sesję {{id}}",
     "pendingWaiting": "czeka na żywo do {{time}}",
     "pendingStopped": "zatrzymano, sesja zapisana: {{id}}",
-    "template": "Szablon: {{name}}"
+    "template": "Szablon: {{name}}",
+    "about": "Tablica może ponownie uruchomić agenta, gdy odpowiesz."
   },
   "runReportsWindow": {
     "reports": "Raporty",

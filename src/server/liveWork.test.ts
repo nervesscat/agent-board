@@ -252,6 +252,47 @@ describe('live now', () => {
     expect(waited.waitingFor).toMatchObject({ reason: 'lock', agent: '' })
   })
 
+  it('lists an agent that claims and posts and records no events, as its ticket reads', () => {
+    const pid = project('live-by-post')
+    const doing = { status: 'in_progress', assignee: 'codex' }
+    const claimed = ticket(pid, 'Just claimed', { ...doing, startedAt: iso(ago(4)) })
+    const posting = ticket(pid, 'Posting as it goes', { ...doing, startedAt: iso(ago(180)) })
+    post(posting.id, 'Half of it is written', ago(20), { author: 'codex' })
+    // Who posted is who is on it, whoever the ticket is assigned to.
+    const helped = ticket(pid, 'Helped along', { status: 'in_progress', startedAt: iso(ago(180)) })
+    post(helped.id, 'I added the second part', ago(6), { author: 'claude' })
+
+    const entries = read(pid).liveNow
+    expect(entries.map((x) => [x.title, x.agents, x.phase, x.heard]).sort()).toEqual([
+      ['Helped along', ['claude'], null, true],
+      ['Just claimed', ['codex'], null, false],
+      ['Posting as it goes', ['codex'], null, true],
+    ])
+    expect(entries.find((x) => x.ticketId === posting.id)).toMatchObject({
+      lastHeardAt: iso(ago(20)),
+      lastHeardBy: 'codex',
+      silentMinutes: 20,
+    })
+  })
+
+  it('does not call a ticket live that a person took, that nobody has, or that waits on the human', () => {
+    const pid = project('live-nobody')
+    const started = { status: 'in_progress', startedAt: iso(ago(4)) }
+    ticket(pid, 'Nobody took it', started)
+    db()
+      .insert(dbm.schema.actors)
+      .values({ name: 'enrique', kind: 'human', lastSeenAt: iso(NOW) })
+      .onConflictDoNothing()
+      .run()
+    ticket(pid, 'A person took it', { ...started, assignee: 'enrique' })
+    const asked = ticket(pid, 'Asks something', { ...started, assignee: 'codex' })
+    post(asked.id, 'Which one?', ago(2), { author: 'codex', decision: [{ label: 'A' }, { label: 'B' }] })
+    // Written up and handed off: the agent is done with it, the human is not.
+    const handed = ticket(pid, 'Handed off', { status: 'review', assignee: 'codex', startedAt: iso(ago(90)) })
+    post(handed.id, 'What it does', ago(3), { author: 'codex', summary: true })
+    expect(read(pid).liveNow).toEqual([])
+  })
+
   it('leaves a finished ticket out even when a span was never closed', () => {
     const pid = project('live-finished')
     // An agent crashed, or forgot the end: the span stays open on a ticket that is done.
@@ -312,14 +353,14 @@ describe('recently active, nothing running', () => {
     const one = payload.recentlyActive.find((x) => x.ticketId === summarised.id)!
     expect(one).toMatchObject({
       title: 'Reviewed already',
-      lastHeardAt: iso(ago(130)),
-      // The lease's clock counts an agent's post too: the summary was written at ago(120).
+      // An agent's post is a word of its own, as it is for the lease's clock: the summary was written at ago(120).
+      lastHeardAt: iso(ago(120)),
       lastSignalAt: iso(ago(120)),
-      silentMinutes: 130,
+      silentMinutes: 120,
       state: 'Waiting on the parser review',
     })
     const two = payload.recentlyActive.find((x) => x.ticketId === posted.id)!
-    expect(two).toMatchObject({ lastHeardAt: iso(ago(90)), silentMinutes: 90, state: 'Step two done' })
+    expect(two).toMatchObject({ lastHeardAt: iso(ago(85)), silentMinutes: 85, state: 'Step two done' })
     // Newest word first.
     expect(payload.recentlyActive.map((x) => x.ticketId)).toEqual([posted.id, summarised.id])
     expect(payload.recentlyActive.map((x) => x.ticketId)).not.toContain(finished.id)
@@ -806,6 +847,7 @@ describe('silence is reported as silence', () => {
     expect(payload.liveNow).toEqual([])
     expect(payload.recentlyActive.find((x) => x.ticketId === t.id)).toMatchObject({
       lastHeardAt: iso(ago(200)),
+      heard: false,
       silentMinutes: 200,
       stalled: true,
     })
@@ -834,6 +876,7 @@ describe('silence is reported as silence', () => {
     expect(payload.recentlyActive.find((x) => x.ticketId === t.id)).toMatchObject({
       stalled: false,
       lastHeardAt: iso(ago(200)),
+      heard: true,
       silentMinutes: 200,
       agents: ['opencode/ticket-846'],
       phase: 'build',

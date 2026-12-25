@@ -89,6 +89,7 @@ import { TicketResults } from '#/components/TicketResults'
 import { TrashIcon } from '#/components/TrashIcon'
 import { TagsInput, useTagChoices } from '#/components/TagsInput'
 import { ReachBadge } from '#/components/ReachBadge'
+import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { ReviewResultButton, VERDICT_OUTDATED } from '#/components/ReviewResult'
 import { ActionButton, EditBox, Edited, PostActions } from '#/components/PostTools'
 import { Thread } from '#/components/Thread'
@@ -132,6 +133,7 @@ import {
 } from '#/lib/api'
 import { useDraft } from '#/lib/draft'
 import { ago, agoLong, shortSha, stamp } from '#/lib/format'
+import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import {
   laneStageOrder,
   type LaneFilter,
@@ -152,7 +154,15 @@ import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { usePending } from '#/lib/pending'
 import { useProject, useStages } from '#/lib/project'
-import { type Anchor, anchorId, cameBack, revealAgain, useAnchor, useReveal } from '#/lib/reveal'
+import {
+  type Anchor,
+  anchorId,
+  cameBack,
+  revealAgain,
+  revealElement,
+  useAnchor,
+  useReveal,
+} from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
@@ -1137,9 +1147,9 @@ function InlineTags({
  */
 function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
-  const [editing, setEditing] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  const [body, setBody] = useState(t.body)
+  // An agent may rewrite the instructions while a person has them open: src/lib/sharedText.ts.
+  const { editing, text: body, setText: setBody, from, edit: open, close, dirty } = useSharedText(t.body)
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
   // last one has landed.
   const [attaching, setAttaching] = useState(0)
@@ -1178,26 +1188,22 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
   // A picture opens the canvas before it is attached; the rest go straight on.
   const annotate = useAnnotations(accept)
   const drop = useFileDrop(annotate.add)
-  const open = () => {
-    setBody(t.body)
-    setEditing(true)
-  }
   // The editor stays, with its text, until the board has it: a save it refuses loses nothing.
   const saving = useMutation({
-    mutationFn: (text: string) => patch(`/api/tickets/${t.id}`, { body: text }),
+    mutationFn: (text: string) => patch(`/api/tickets/${t.id}`, { body: text, bodyWas: t.body }),
     onSuccess: async () => {
       // Back to reading once the saved text is the one shown.
       await onChange()
-      setEditing(false)
+      close()
     },
-    onError,
+    // Changed since this page last read it: read again, and the notice over the editor says so.
+    onError: (err) => (wasChangedMeanwhile(err) ? onChange() : onError(err)),
   })
-  const dirty = editing && body !== t.body
-  const { cancel, question } = useDiscardChanges(dirty && !saving.isPending, () => setEditing(false))
+  const { cancel, question } = useDiscardChanges(dirty && !saving.isPending, close)
   const save = () => {
     if (saving.isPending) return
     if (dirty) saving.mutate(body)
-    else setEditing(false)
+    else close()
   }
   return (
     <section
@@ -1256,6 +1262,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
             label={tr('ticketPage.instructions')}
             placeholder={tr('ticketPage.instructionsPlaceholder')}
           />
+          <ChangedMeanwhile from={from} saved={t.body} mine={body} />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
               {tr('instructions.cancel')}
@@ -2471,6 +2478,7 @@ function Activity({
   onLaneFeed: (v: boolean) => void
 }) {
   const { t: tr } = useTranslation()
+  const stillWaiting = useStillWaiting()
   const [body, setBody, bodySent] = useDraft(`post.${t.id}`)
   const [files, setFiles] = useState<File[]>([])
   const [tab, setTab] = useEntryChoice<FeedTab>(`feed.tab.${t.id}`, 'main', FEED_TABS)
@@ -2501,6 +2509,8 @@ function Activity({
       await onChange()
       bodySent(sent.body)
       setFiles((now) => now.filter((file) => !sent.files.includes(file)))
+      const question = t.updates.find((u) => isOpenQuestion(u) && !u.lane)
+      if (question) stillWaiting(question.id)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -2517,9 +2527,8 @@ function Activity({
     .sort((a, b) => lastActivity(b).localeCompare(lastActivity(a)) || b.id - a.id)
   const agents = shown.filter((u) => u.tab === 'agents')
   // Open decisions on top, newest first among them; the rest keep their order.
-  const open = (u: UpdateRow) => u.decision && !u.decidedAt
   const list = tab === 'main' ? main : agents
-  const feed = [...list.filter(open), ...list.filter((u) => !open(u))]
+  const feed = [...list.filter(isOpenQuestion), ...list.filter((u) => !isOpenQuestion(u))]
   const fresh = useNewAgentPosts(t, agents, tab === 'agents')
 
   return (
@@ -3021,6 +3030,26 @@ function TimelineRow({
   )
 }
 
+/** A decision card nobody has answered yet: the agent that asked goes on only once an option is picked. */
+const isOpenQuestion = (u: UpdateRow) => u.decision !== null && !u.decidedAt
+
+const STILL_WAITING = 'still-waiting'
+
+/**
+ * Said after words were sent on a ticket whose question is still open: written as a post or a reply they look like
+ * the answer, and the agent would go on waiting for the option. Its button brings the card back into view.
+ */
+function useStillWaiting() {
+  const { t: tr } = useTranslation()
+  const client = useQueryClient()
+  return (postId: number) =>
+    toast(tr('ticketPage.stillWaiting'), {
+      id: STILL_WAITING,
+      duration: 7_000,
+      action: { label: tr('ticketPage.decide'), onClick: () => revealElement(`post-${postId}`, client) },
+    })
+}
+
 /**
  * One post: who, the text and files, then its actions as icons, and its replies behind the first of them, opening
  * right under the row. A progress post in Main says that it is one; in Agents nearly all are.
@@ -3035,6 +3064,7 @@ function PostCard({
   onChange: () => Promise<void>
 }) {
   const { t: tr } = useTranslation()
+  const stillWaiting = useStillWaiting()
   const [thread, setThread] = useEntryFlag(`post.thread.${u.id}`)
   const [editing, setEditing] = useState(false)
   const onError = (err: unknown) => toast.error(errorMessage(err))
@@ -3151,7 +3181,12 @@ function PostCard({
       </div>
       {thread && (
         <div className="mx-3 mb-3 border-t pt-3">
-          <Thread parentType="update" parentId={u.id} compact />
+          <Thread
+            parentType="update"
+            parentId={u.id}
+            compact
+            onSent={isOpenQuestion(u) ? () => stillWaiting(u.id) : undefined}
+          />
         </div>
       )}
     </article>
@@ -3176,6 +3211,11 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
   const relayed = decided && u.relayedBy !== ''
   const [changing, setChanging] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
+  // The reminder that an option is waited for has done its work, and stands over the button that sends it.
+  const pick = (option: number) => {
+    setPicked(option)
+    toast.dismiss(STILL_WAITING)
+  }
   const [note, setNote] = useDraft(`note.${u.id}`)
   const optionRefs = useRef<(HTMLDivElement | null)[]>([])
   const choosing = !decided || changing
@@ -3257,13 +3297,13 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
                 }
                 onClick={(e) => {
                   if (!choosing || (e.target instanceof Element && e.target.closest('a'))) return
-                  setPicked(i)
+                  pick(i)
                 }}
                 onKeyDown={(e) => {
                   if (!choosing || e.target !== e.currentTarget) return
                   if (e.key === ' ' || e.key === 'Enter') {
                     e.preventDefault()
-                    setPicked(i)
+                    pick(i)
                     return
                   }
                   const to =
@@ -3278,7 +3318,7 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
                             : null
                   if (to === null) return
                   e.preventDefault()
-                  setPicked(to)
+                  pick(to)
                   optionRefs.current[to]?.focus()
                 }}
                 className={cn(

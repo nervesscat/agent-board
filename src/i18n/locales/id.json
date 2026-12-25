@@ -286,7 +286,6 @@
     "turnOffTitle": "Matikan pintu masuk tailnet?",
     "turnOffText": "Papan berhenti menjawab di {{origin}}. Browser yang masuk lewat nama itu akan keluar (passkey mereka tetap tercantum).",
     "hint": "Hanya https, nama host, tanpa port dan tanpa path.",
-    "served": "Dilayani sekarang: {{origin}}.",
     "servedNone": "Dilayani sekarang: tidak ada; papan hanya menjawab di mesin ini.",
     "entranceOff": "Pintu masuk mati",
     "test": "Uji pintu masuk",
@@ -302,7 +301,8 @@
     "serveOther": "Port 443 mesin ini kini melayani {{target}}. Untuk mengarahkan https://{{name}} ke papan, jalankan ini di sini:",
     "serveNotSet": "Serve belum disiapkan. Untuk membuka papan di https://{{name}}, jalankan ini di sini:",
     "copyServe": "Salin perintah serve",
-    "neverRuns": "Lalu periksa lagi. Untuk menghentikan: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Lalu periksa lagi. Untuk menghentikan: <code>tailscale serve --https=443 off</code>.",
+    "served": "Dilayani sekarang: {{origin}}."
   },
   "updates": {
     "badgeTip": "CrossBoard {{version}} tersedia ({{installed}} terpasang)",
@@ -311,7 +311,6 @@
     "title": "Pembaruan",
     "server": "Untuk memperbaruinya, jalankan <code>git pull</code> di <code>main</code> pada checkout-nya, lalu <code>pnpm start</code>; di server, build rilis baru lalu mulai ulang servernya.",
     "checkOff": "Papan ini tidak memeriksa rilis baru.",
-    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> disetel, atau ini papan uji atau pengembangan tanpa <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Halaman rilis",
     "installed": "Terpasang",
     "installedValue": "CrossBoard {{version}}",
@@ -344,7 +343,8 @@
       "download": "Unduh"
     },
     "download": "Unduh",
-    "byHand": "Salinan ini tidak bisa memasang pembaruan sendiri. Unduh rilis baru dan pasang di atas salinan ini."
+    "byHand": "Salinan ini tidak bisa memasang pembaruan sendiri. Unduh rilis baru dan pasang di atas salinan ini.",
+    "checkOffWhy": "<code>AGENT_BOARD_UPDATE_CHECK=off</code> disetel, atau ini papan uji atau pengembangan tanpa <code>AGENT_BOARD_UPDATE_FEED</code>."
   },
   "skills": {
     "install": "Pasang skill",
@@ -610,7 +610,6 @@
     },
     "colour": "Warna",
     "stageName": "Nama tahap",
-    "keyTip": "Agen menyebutnya {{key}}",
     "firstActive": "Tahap aktif pertama ({{name}})",
     "firstActiveNone": "Tahap aktif pertama (tidak ada)",
     "workStarts": "Pekerjaan dimulai di",
@@ -621,7 +620,8 @@
     "holdsNone": "Tidak ada tiket di dalamnya.",
     "moveTo": "Pindahkan ke…",
     "cancel": "Batal",
-    "deleteConfirm": "Hapus"
+    "deleteConfirm": "Hapus",
+    "keyTip": "Agen menyebutnya {{key}}"
   },
   "runsSettings": {
     "title": "Eksekusi",
@@ -633,7 +633,7 @@
     "none": "Tanpa eksekusi.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "fixedPort": "port {{port}}",
+    "portAuto": "otomatis",
     "moveUp": "Naikkan",
     "moveDown": "Turunkan",
     "edit": "Ubah",
@@ -656,7 +656,6 @@
     "start": "Start",
     "startPreviewPlaceholder": "node server.js (membaca PORT)",
     "port": "Port",
-    "portAuto": "otomatis",
     "healthPath": "Path health",
     "envPreview": "Environment, untuk perintah start: {port} dalam sebuah nilai adalah port-nya; PORT dan HOST diatur",
     "env": "Environment, untuk perintah start",
@@ -667,7 +666,8 @@
     "addVar": "Tambah variabel",
     "copyData": "Salin dulu data papan utama ke data/preview (sebagai DATA_DIR)",
     "save": "Simpan",
-    "saving": "Menyimpan…"
+    "saving": "Menyimpan…",
+    "fixedPort": "port {{port}}"
   },
   "layoutEditor": {
     "title": "Tata letak",
@@ -831,6 +831,7 @@
     "reviewedBy": "ditinjau oleh {{name}} {{when}}",
     "hideChange": "Sembunyikan perubahan",
     "showChange": "Tampilkan perubahan",
+    "changedMeanwhile": "Teks ini berubah saat Anda mengeditnya. Jika disimpan, teks Anda menggantikan yang baru.",
     "reviewed": "Ditinjau",
     "revertTip": "Kembalikan instruksi seperti sebelum perubahan ini",
     "revertBlocked": "Instruksi berubah lagi sejak itu: batalkan perubahan yang lebih baru dulu",
@@ -841,7 +842,6 @@
     "sectionLabel": "Instruksi proyek",
     "edit": "ubah",
     "placeholder": "Cara menjalankan repo, konvensi yang diikuti, yang tidak boleh dilakukan.",
-    "saveHint": "Ctrl/⌘+Enter menyimpan.",
     "cancel": "Batal",
     "save": "Simpan",
     "saving": "Menyimpan…",
@@ -850,7 +850,8 @@
     "discardTitle": "Buang perubahan Anda?",
     "discardDescription": "Instruksi proyek punya perubahan belum disimpan. Agen tetap membaca yang tersimpan.",
     "keepEditing": "Lanjut mengubah",
-    "discard": "Buang"
+    "discard": "Buang",
+    "saveHint": "Ctrl/⌘+Enter menyimpan."
   },
   "repositories": {
     "title": "Repositori",
@@ -1021,7 +1022,6 @@
     "saving": "Menyimpan…",
     "noHeadings": "Tanpa judul: laporan yang dibuat tidak diperiksa terhadapnya.",
     "template": "Templat",
-    "templateAbout": "Laporan yang dibuat memakai judul-judul templat ini, dalam urutan ini.",
     "theDefault": "bawaan",
     "templateLabel": "Templat laporan",
     "useDefault": "Pakai bawaan",
@@ -1049,7 +1049,8 @@
     "showTheChange": "Tampilkan perubahan",
     "accept": "Terima",
     "revert": "Batalkan",
-    "laterChange": "{{field}} berubah lagi sejak itu: batalkan perubahan itu dulu"
+    "laterChange": "{{field}} berubah lagi sejak itu: batalkan perubahan itu dulu",
+    "templateAbout": "Laporan yang dibuat memakai judul-judul templat ini, dalam urutan ini."
   },
   "shift": {
     "notWorkday": "bukan hari kerja",
@@ -1400,7 +1401,6 @@
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "Belum ada eksekusi: tambahkan di <settings>pengaturan proyek</settings>.",
     "noWorktree": "Belum ada yang bisa dimulai",
-    "noWorktreeTip": "Belum ada agen yang menambahkan worktree, salinan kodenya, untuk tiket ini.",
     "badWorktree": "Worktree tidak bisa dipakai: {{reason}}.",
     "orphaned": "Tidak lagi di tiket ini",
     "orphanedHint": "bisa dihentikan, tidak bisa dimulai lagi dari sini",
@@ -1423,7 +1423,8 @@
     "since": ", {{since}}",
     "buildLog": "log build",
     "runLog": "log eksekusi",
-    "logAria": "Log {{name}}"
+    "logAria": "Log {{name}}",
+    "noWorktreeTip": "Belum ada agen yang menambahkan worktree, salinan kodenya, untuk tiket ini."
   },
   "previews": {
     "step": {
@@ -1678,7 +1679,6 @@
     "newTicket": "Tiket baru",
     "newLane": "Lane baru",
     "needsRepo": "Tambahkan repositori dulu: folder berisi kode proyek ini. Tidak ada kode di sini? <kinds>Ubah kegunaan proyek ini</kinds>.",
-    "partOf": "Bagian dari <parent>{{title}}</parent>.",
     "title": "Judul",
     "instructions": "Instruksi",
     "instructionsPlaceholder": "Apa yang dikerjakan, bagaimana tahu sudah selesai, apa yang tidak boleh dilakukan.",
@@ -1694,7 +1694,8 @@
     "uploading": "Mengunggah…",
     "create": "Buat",
     "startOver": "Mulai dari awal",
-    "workflow": "Alur kerja"
+    "workflow": "Alur kerja",
+    "partOf": "Bagian dari <parent>{{title}}</parent>."
   },
   "notes": {
     "title": "Catatan",
@@ -2094,7 +2095,6 @@
     "createPasskey": "Buat passkey",
     "loginTitle": "Masuk",
     "loginHeading": "Masuk",
-    "loginWelcome": "Selamat datang kembali, {{name}}.",
     "loginButton": "Masuk dengan passkey",
     "enrollTitle": "Tambah perangkat",
     "enrollNeedsLinkHeading": "Tambah perangkat",
@@ -2102,7 +2102,8 @@
     "enrollHeading": "Tambah perangkat ini",
     "enrollIntro": "Buat passkey untuk {{name}} di perangkat ini.",
     "noPasskeys": "Browser ini tidak bisa memakai passkey di sini.",
-    "promptClosed": "Dialog passkey ditutup atau kedaluwarsa. Coba lagi."
+    "promptClosed": "Dialog passkey ditutup atau kedaluwarsa. Coba lagi.",
+    "loginWelcome": "Selamat datang kembali, {{name}}."
   },
   "ticketBoard": {
     "reviewRound": "Putaran {{round}}",
@@ -2675,7 +2676,6 @@
     "stepKeysTip": "[ dan ] untuk mundur dan maju",
     "lanesCancelled": "{{count}} dibatalkan",
     "allTasks": "semua tugas {{done}}/{{total}}",
-    "lanesAbout": "Pecah tiket ini menjadi lane saat bagiannya berjalan paralel: setiap lane punya penerima tugas, tugas, dan pembaruan sendiri.",
     "filterStage": "Tahap",
     "filterTags": "Tag",
     "showing": "menampilkan {{shown}} dari {{total}}",
@@ -2701,7 +2701,6 @@
     "summaryPosted": "dikirim {{when}}",
     "summaryUpdated": "diperbarui {{when}}",
     "summaryWritten": "ditulis {{when}}",
-    "summaryBy": "Oleh {{name}}, {{when}}",
     "history": "Riwayat ({{count}})",
     "noSummary": "Belum ada ringkasan: kiriman kemajuan terbaru menggantikannya sampai agen menulis satu.",
     "earlierVersions": "Versi sebelumnya",
@@ -2731,6 +2730,7 @@
     "decidedBy": "diputuskan oleh <actor/> {{when}} ·",
     "change": "ubah",
     "decisionNeededHere": "Keputusan Anda diperlukan",
+    "stillWaiting": "Terkirim. Agen masih menunggu keputusan Anda: pilih salah satu opsi.",
     "recommended": "disarankan",
     "saidInChat": "Yang Anda katakan di chat:",
     "agentNotePlaceholder": "Pesan untuk agen (opsional)",
@@ -2752,7 +2752,9 @@
     "workflowSteps": "Lihat langkahnya",
     "lanesProgress": "{{done}}/{{total}} selesai",
     "workflowDeleted": "Alur kerja yang diatur di tiket ini telah dihapus, jadi tiket mengikuti alur kerja proyek ({{workflow}}).",
-    "workflowNotOffered": "Alur kerja yang diatur pada tiket ini tidak lagi ditawarkan untuk proyek, jadi tiket mengikuti alur kerja proyek ({{workflow}})."
+    "workflowNotOffered": "Alur kerja yang diatur pada tiket ini tidak lagi ditawarkan untuk proyek, jadi tiket mengikuti alur kerja proyek ({{workflow}}).",
+    "lanesAbout": "Pecah tiket ini menjadi lane saat bagiannya berjalan paralel: setiap lane punya penerima tugas, tugas, dan pembaruan sendiri.",
+    "summaryBy": "Oleh {{name}}, {{when}}"
   },
   "complexity": {
     "label": {
@@ -2773,6 +2775,7 @@
     "blocked": "Terblokir",
     "quiet": "senyap",
     "lastHeard": "kabar terakhir {{time}}",
+    "notHeard": "belum ada kabar",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agen {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
@@ -2936,10 +2939,10 @@
   "workflowTags": {
     "title": "Tag yang memilih alur kerja",
     "empty": "Belum ada. Minta agen menautkan sebuah tag ke alur kerja.",
-    "about": "Tiket dengan salah satu tag ini mengikuti alur kerja tersebut, kecuali punya sendiri.",
     "tag": "Tag",
     "workflow": "Alur kerja",
-    "notOne": "Bukan salah satu alur kerja proyek"
+    "notOne": "Bukan salah satu alur kerja proyek",
+    "about": "Tiket dengan salah satu tag ini mengikuti alur kerja tersebut, kecuali punya sendiri."
   },
   "workflowView": {
     "noRounds": "tanpa putaran tinjauan",
@@ -3004,7 +3007,6 @@
   },
   "resumeSettings": {
     "title": "Lanjutkan",
-    "about": "Saat Anda menjawab pertanyaan atau mengembalikan tiket untuk dikerjakan, papan menjalankan lagi agennya dengan jawaban Anda.",
     "intro": "Dijalankan di mesin ini, di worktree tiket, dan menerima pertanyaan serta jawaban Anda lewat standard input dan di berkas yang disebut <code>BOARD_RESUME_PROMPT_FILE</code>. Kosong berarti mati.",
     "presets": "Preset",
     "notFound": "tidak ditemukan",
@@ -3019,14 +3021,14 @@
     "templateTitle": "Templat",
     "templateIntro": "Templat adalah baris perintah tetap yang disediakan papan. Perintah di atas didahulukan daripada templat.",
     "templateOff": "Mati",
-    "templateCommandWins": "Ada perintah di atas: perintah itu yang berjalan, templat tidak dipakai."
+    "templateCommandWins": "Ada perintah di atas: perintah itu yang berjalan, templat tidak dipakai.",
+    "about": "Saat Anda menjawab pertanyaan atau mengembalikan tiket untuk dikerjakan, papan menjalankan lagi agennya dengan jawaban Anda."
   },
   "resumeCard": {
     "title": "Lanjutkan",
     "resume": "Lanjutkan",
     "retry": "Coba lagi",
     "started": "Papan memulai pekerjaan lagi",
-    "about": "Papan bisa menjalankan agen lagi setelah Anda menjawab.",
     "off": "Di proyek ini fitur itu mati: <settings>nyalakan</settings>.",
     "failed": "Papan tidak bisa melanjutkan: {{reason}}",
     "log": "Log",
@@ -3047,7 +3049,8 @@
     "session": "melanjutkan sesi {{id}}",
     "pendingWaiting": "menunggu langsung sampai {{time}}",
     "pendingStopped": "berhenti, sesi disimpan: {{id}}",
-    "template": "Templat: {{name}}"
+    "template": "Templat: {{name}}",
+    "about": "Papan bisa menjalankan agen lagi setelah Anda menjawab."
   },
   "runReportsWindow": {
     "reports": "Laporan",

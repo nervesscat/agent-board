@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { Pencil } from 'lucide-react'
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { ChangedMeanwhile } from '#/components/ChangedMeanwhile'
 import { useDiscardChanges } from '#/components/DiscardChanges'
 import { InstructionsHistory, instructionChangesKey } from '#/components/InstructionsHistory'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
@@ -17,13 +18,10 @@ import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, patch } from '#/lib/api'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
+import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import { useHydrated } from '#/lib/useHydrated'
 
-export const Route = createFileRoute('/projects/$id/instructions')({
-  component: InstructionsPage,
-  // Another project's instructions are a new page: an edit never follows to it.
-  remountDeps: ({ params }) => params.id,
-})
+export const Route = createFileRoute('/projects/$id/instructions')({ component: InstructionsPage })
 
 function InstructionsPage() {
   const { t } = useTranslation()
@@ -32,39 +30,48 @@ function InstructionsPage() {
   // Read after mount: the project may answer before React has hydrated this page, whose server had none.
   const hydrated = useHydrated()
   const p = hydrated ? data : undefined
-  const [editing, setEditing] = useState(false)
   // A link into the history (#instructions-history) lands on it on an in-app navigation too.
   useReveal(useAnchor(), { page: id, ready: p !== undefined })
   return (
     <div className="max-w-3xl space-y-6">
-      <section aria-label={t('instructions.sectionLabel')} className="space-y-3">
-        <div className="flex min-h-7 items-center justify-between gap-3">
-          <TitleTip
-            as="h1"
-            title={t('instructions.pageTitle')}
-            about={t('instructions.pageDescription')}
-            className="text-xl font-semibold tracking-tight"
-          />
-          {p && !editing && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(true)}>
-              <Pencil data-icon="inline-start" /> {t('instructions.edit')}
-            </Button>
-          )}
-        </div>
-        {p ? (
-          <Instructions projectId={id} saved={p.instructions} editing={editing} onEditing={setEditing} />
-        ) : (
-          !error && (
-            <DelayedLoading label={t('loading.instructions')}>
+      {/* A new editor per project: an edit never follows the page to another one. */}
+      {p ? (
+        <Instructions key={id} projectId={id} saved={p.instructions} />
+      ) : (
+        <InstructionsSection>
+          {!error && (
+            <DelayedLoading label={t('loading.instructions')} room="h-46">
               <div className="rounded-md border p-4">
                 <SkeletonText lines={8} />
               </div>
             </DelayedLoading>
-          )
-        )}
-      </section>
-      <InstructionsHistory projectId={id} />
+          )}
+        </InstructionsSection>
+      )}
+      {/* Under the text it is the history of: not first on an empty page. */}
+      <div hidden={!hydrated}>
+        <InstructionsHistory key={`history-${id}`} projectId={id} />
+      </div>
     </div>
+  )
+}
+
+/** The page's title, with what stands at its end, over the text. */
+function InstructionsSection({ action, children }: { action?: ReactNode; children: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <section aria-label={t('instructions.sectionLabel')} className="space-y-3">
+      <div className="flex min-h-7 items-center justify-between gap-3">
+        <TitleTip
+          as="h1"
+          title={t('instructions.pageTitle')}
+          about={t('instructions.pageDescription')}
+          className="text-xl font-semibold tracking-tight"
+        />
+        {action}
+      </div>
+      {children}
+    </section>
   )
 }
 
@@ -73,51 +80,46 @@ function InstructionsPage() {
  * the editor stores markdown, which is what agents get. Unsaved changes are not lost by accident:
  * Cancel, Esc, leaving the page or closing the tab ask first.
  */
-function Instructions({
-  projectId,
-  saved,
-  editing,
-  onEditing: setEditing,
-}: {
-  projectId: string
-  saved: string
-  /** Whether the editor is open: the page's title row has the button that opens it. */
-  editing: boolean
-  onEditing: (editing: boolean) => void
-}) {
+function Instructions({ projectId, saved }: { projectId: string; saved: string }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [body, setBody] = useState(saved)
-  // The editor opens on the text as it is stored now, whichever button opened it.
-  const [wasEditing, setWasEditing] = useState(editing)
-  if (editing !== wasEditing) {
-    setWasEditing(editing)
-    if (editing) setBody(saved)
-  }
-  const dirty = editing && body !== saved
-  const { cancel, question } = useDiscardChanges(dirty, () => setEditing(false), {
+  // An orchestrator may rewrite them while a person has them open: src/lib/sharedText.ts.
+  const { editing, text: body, setText: setBody, from, edit: open, close, dirty } = useSharedText(saved)
+  const { cancel, question } = useDiscardChanges(dirty, close, {
     why: t('instructions.discardDescription'),
   })
   const save = useMutation({
-    mutationFn: (instructions: string) => patch(`/api/projects/${projectId}`, { instructions }),
+    mutationFn: (instructions: string) =>
+      patch(`/api/projects/${projectId}`, { instructions, instructionsWas: saved }),
     onSuccess: async () => {
       qc.invalidateQueries({ queryKey: ['projects'] })
       qc.invalidateQueries({ queryKey: instructionChangesKey(projectId) })
       // Back to reading once the saved text is the one shown.
       await qc.invalidateQueries({ queryKey: ['project', projectId] })
-      setEditing(false)
+      close()
       toast.success(t('common.saved'))
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    // Changed since this page last read them: read again, and the notice over the editor says so.
+    onError: (err) =>
+      wasChangedMeanwhile(err)
+        ? qc.invalidateQueries({ queryKey: ['project', projectId] })
+        : toast.error(errorMessage(err)),
   })
-  const open = () => setEditing(true)
   const submit = () => {
     if (save.isPending) return
-    if (body === saved) setEditing(false)
+    if (body === saved) close()
     else save.mutate(body)
   }
   return (
-    <>
+    <InstructionsSection
+      action={
+        !editing && (
+          <Button type="button" variant="ghost" size="sm" onClick={open}>
+            <Pencil data-icon="inline-start" /> {t('instructions.edit')}
+          </Button>
+        )
+      }
+    >
       {editing ? (
         <div className="space-y-2">
           <RichEditor
@@ -130,6 +132,7 @@ function Instructions({
             label={t('instructions.sectionLabel')}
             placeholder={t('instructions.placeholder')}
           />
+          <ChangedMeanwhile from={from} saved={saved} mine={body} />
           <div className="flex items-center justify-end gap-2">
             <SaveState dirty={dirty} className="mr-auto" />
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
@@ -169,6 +172,6 @@ function Instructions({
         </button>
       )}
       {question}
-    </>
+    </InstructionsSection>
   )
 }

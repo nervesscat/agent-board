@@ -1082,9 +1082,6 @@
   & [class*='text-muted-foreground/'] {
     color: var(--muted-foreground);
   }
-  & .text-\[11px\].opacity-70 {
-    opacity: 1;
-  }
 
   /* --- Written text ---------------------------------------------------------------------------------- */
 

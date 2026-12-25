@@ -42,6 +42,7 @@ import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
 import { errorMessage, get, post, type ProjectSummary, type SummaryPayload as Payload } from '#/lib/api'
 import { currentLocale, shared } from '#/i18n'
+import { heardAgo } from '#/lib/agentsAtWork'
 import { ago, clock, stamp } from '#/lib/format'
 import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { projectTabSearch } from '#/lib/settingsTabs'
@@ -944,7 +945,7 @@ function LostContact({ p, now }: CardProps) {
                       ].join('\n')}
                     >
                       <span data-testid="silent-for" className="tabular-nums">
-                        {workDuration(now - Date.parse(heard), tr)}
+                        {heardAgo(heard, now)}
                       </span>
                     </Tip>
                   </>

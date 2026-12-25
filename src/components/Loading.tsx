@@ -76,16 +76,19 @@ export function LoadingBar({ className }: { className?: string }) {
 /**
  * A small loading state for one part of a page whose data is still on its way (a card's rows, a panel's
  * details): mount it while loading, and it draws its placeholder only once the load has been slow for
- * `ms` (150 by default), so a fast load shows nothing.
+ * `ms` (150 by default), so a fast load shows nothing. `room` is a height class for the space it keeps until
+ * then, and in the page the server sends, where something stands under it: that does not jump down as it is drawn.
  */
 export function DelayedLoading({
   label,
   ms,
+  room,
   className,
   children,
 }: {
   label: string
   ms?: number
+  room?: string
   className?: string
   children: ReactNode
 }) {
@@ -94,5 +97,7 @@ export function DelayedLoading({
     <Loading label={label} className={className}>
       {children}
     </Loading>
+  ) : room ? (
+    <div aria-hidden className={room} />
   ) : null
 }

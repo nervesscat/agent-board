@@ -292,7 +292,6 @@
     "turnOffTitle": "Disattivare l'ingresso tailnet?",
     "turnOffText": "La bacheca smette di rispondere su {{origin}}. I browser connessi tramite quel nome vengono disconnessi (le loro passkey restano elencate).",
     "hint": "Solo https, un nome host, senza porta e senza percorso.",
-    "served": "Servito ora: {{origin}}.",
     "servedNone": "Servito ora: niente; la bacheca risponde solo su questo computer.",
     "entranceOff": "L'ingresso è disattivato",
     "test": "Prova l'ingresso",
@@ -308,7 +307,8 @@
     "serveOther": "La porta 443 di questo computer ora serve {{target}}. Per indirizzare invece https://{{name}} alla bacheca, esegui qui:",
     "serveNotSet": "Serve non è ancora configurato. Per aprire la bacheca su https://{{name}} esegui qui:",
     "copyServe": "Copia il comando serve",
-    "neverRuns": "Poi ricontrolla. Per fermarlo: <code>tailscale serve --https=443 off</code>."
+    "neverRuns": "Poi ricontrolla. Per fermarlo: <code>tailscale serve --https=443 off</code>.",
+    "served": "Servito ora: {{origin}}."
   },
   "updates": {
     "badgeTip": "È disponibile CrossBoard {{version}} (installata: {{installed}})",
@@ -317,7 +317,6 @@
     "title": "Aggiornamenti",
     "server": "Per aggiornarla, esegui <code>git pull</code> su <code>main</code> nel suo checkout, poi <code>pnpm start</code>; su un server, compila la nuova versione e riavvia il server.",
     "checkOff": "Questa bacheca non cerca nuove versioni.",
-    "checkOffWhy": "È impostato <code>AGENT_BOARD_UPDATE_CHECK=off</code>, oppure è una bacheca di test o di sviluppo senza <code>AGENT_BOARD_UPDATE_FEED</code>.",
     "releasePage": "Pagina della versione",
     "installed": "Installata",
     "installedValue": "CrossBoard {{version}}",
@@ -350,7 +349,8 @@
       "download": "Scarica"
     },
     "download": "Scarica",
-    "byHand": "Questa copia non può installare da sola gli aggiornamenti. Scarica la nuova versione e installala sopra questa copia."
+    "byHand": "Questa copia non può installare da sola gli aggiornamenti. Scarica la nuova versione e installala sopra questa copia.",
+    "checkOffWhy": "È impostato <code>AGENT_BOARD_UPDATE_CHECK=off</code>, oppure è una bacheca di test o di sviluppo senza <code>AGENT_BOARD_UPDATE_FEED</code>."
   },
   "skills": {
     "install": "Installa la skill",
@@ -619,7 +619,6 @@
     },
     "colour": "Colore",
     "stageName": "Nome della colonna",
-    "keyTip": "Gli agenti la chiamano {{key}}",
     "firstActive": "Prima colonna attiva ({{name}})",
     "firstActiveNone": "Prima colonna attiva (nessuna)",
     "workStarts": "Il lavoro parte in",
@@ -631,7 +630,8 @@
     "holdsNone": "Nessun ticket al suo interno.",
     "moveTo": "Sposta in…",
     "cancel": "Annulla",
-    "deleteConfirm": "Elimina"
+    "deleteConfirm": "Elimina",
+    "keyTip": "Gli agenti la chiamano {{key}}"
   },
   "runsSettings": {
     "title": "Esecuzioni",
@@ -643,7 +643,7 @@
     "none": "Nessuna esecuzione.",
     "typePreview": "Preview",
     "typeJob": "Job",
-    "fixedPort": "porta {{port}}",
+    "portAuto": "auto",
     "moveUp": "Sposta su",
     "moveDown": "Sposta giù",
     "edit": "Modifica",
@@ -666,7 +666,6 @@
     "start": "Avvio",
     "startPreviewPlaceholder": "node server.js (legge PORT)",
     "port": "Porta",
-    "portAuto": "auto",
     "healthPath": "Percorso health",
     "envPreview": "Ambiente, per il comando di avvio: {port} in un valore è la sua porta; PORT e HOST sono impostate",
     "env": "Ambiente, per il comando di avvio",
@@ -677,7 +676,8 @@
     "addVar": "Aggiungi variabile",
     "copyData": "Copia prima i dati della bacheca reale in data/preview (come DATA_DIR)",
     "save": "Salva",
-    "saving": "Salvataggio…"
+    "saving": "Salvataggio…",
+    "fixedPort": "porta {{port}}"
   },
   "layoutEditor": {
     "title": "Layout",
@@ -842,6 +842,7 @@
     "reviewedBy": "rivista da {{name}} {{when}}",
     "hideChange": "Nascondi la modifica",
     "showChange": "Mostra la modifica",
+    "changedMeanwhile": "Questo testo è stato cambiato mentre lo modificavi. Salvando, il tuo sostituisce quello nuovo.",
     "reviewed": "Rivista",
     "revertTip": "Riporta le istruzioni com'erano prima di questa modifica",
     "revertBlocked": "Le istruzioni sono cambiate di nuovo da allora: annulla prima la modifica successiva",
@@ -852,7 +853,6 @@
     "sectionLabel": "Istruzioni del progetto",
     "edit": "modifica",
     "placeholder": "Come eseguire i repository, le convenzioni da seguire, cosa non fare mai.",
-    "saveHint": "Ctrl/⌘+Invio salva.",
     "cancel": "Annulla",
     "save": "Salva",
     "saving": "Salvataggio…",
@@ -861,7 +861,8 @@
     "discardTitle": "Scartare le modifiche?",
     "discardDescription": "Le istruzioni del progetto hanno modifiche non salvate. Gli agenti continuano a leggere quelle salvate.",
     "keepEditing": "Continua a modificare",
-    "discard": "Scarta"
+    "discard": "Scarta",
+    "saveHint": "Ctrl/⌘+Invio salva."
   },
   "repositories": {
     "title": "Repository",
@@ -1047,7 +1048,6 @@
     "saving": "Salvataggio…",
     "noHeadings": "Nessun titolo: un report generato non viene verificato rispetto ad esso.",
     "template": "Modello",
-    "templateAbout": "Un report generato ha i titoli del modello, in quest'ordine.",
     "theDefault": "quello predefinito",
     "templateLabel": "Modello del report",
     "useDefault": "Usa il predefinito",
@@ -1075,7 +1075,8 @@
     "showTheChange": "Mostra la modifica",
     "accept": "Accetta",
     "revert": "Annulla modifica",
-    "laterChange": "{{field}} è cambiato di nuovo da allora: annulla prima quella modifica"
+    "laterChange": "{{field}} è cambiato di nuovo da allora: annulla prima quella modifica",
+    "templateAbout": "Un report generato ha i titoli del modello, in quest'ordine."
   },
   "shift": {
     "notWorkday": "non lavorativo",
@@ -1441,7 +1442,6 @@
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "Ancora nessuna esecuzione: aggiungile nelle <settings>impostazioni del progetto</settings>.",
     "noWorktree": "Ancora niente da avviare",
-    "noWorktreeTip": "Nessun agente ha aggiunto un worktree, la sua copia del codice, per questo ticket.",
     "badWorktree": "Il worktree non si può usare: {{reason}}.",
     "orphaned": "Non più in questo ticket",
     "orphanedHint": "si può fermare, non riavviare da qui",
@@ -1464,7 +1464,8 @@
     "since": ", {{since}}",
     "buildLog": "log di build",
     "runLog": "log di esecuzione",
-    "logAria": "Log di {{name}}"
+    "logAria": "Log di {{name}}",
+    "noWorktreeTip": "Nessun agente ha aggiunto un worktree, la sua copia del codice, per questo ticket."
   },
   "previews": {
     "step": {
@@ -1725,7 +1726,6 @@
     "newTicket": "Nuovo ticket",
     "newLane": "Nuova lane",
     "needsRepo": "Aggiungi prima un repository: la cartella con il codice di questo progetto. Qui non c’è codice? <kinds>Cambia a cosa serve il progetto</kinds>.",
-    "partOf": "Parte di <parent>{{title}}</parent>.",
     "title": "Titolo",
     "instructions": "Istruzioni",
     "instructionsPlaceholder": "Cosa fare, come capire che è finito, cosa non fare mai.",
@@ -1741,7 +1741,8 @@
     "uploading": "Caricamento…",
     "create": "Crea",
     "startOver": "Ricomincia",
-    "workflow": "Workflow"
+    "workflow": "Workflow",
+    "partOf": "Parte di <parent>{{title}}</parent>."
   },
   "notes": {
     "title": "Note",
@@ -2148,7 +2149,6 @@
     "createPasskey": "Crea passkey",
     "loginTitle": "Accedi",
     "loginHeading": "Accedi",
-    "loginWelcome": "Bentornato, {{name}}.",
     "loginButton": "Accedi con una passkey",
     "enrollTitle": "Aggiungi un dispositivo",
     "enrollNeedsLinkHeading": "Aggiungi un dispositivo",
@@ -2156,7 +2156,8 @@
     "enrollHeading": "Aggiungi questo dispositivo",
     "enrollIntro": "Crea una passkey per {{name}} su questo dispositivo.",
     "noPasskeys": "Questo browser non può usare le passkey qui.",
-    "promptClosed": "La richiesta della passkey è stata chiusa o è scaduta. Riprova."
+    "promptClosed": "La richiesta della passkey è stata chiusa o è scaduta. Riprova.",
+    "loginWelcome": "Bentornato, {{name}}."
   },
   "ticketBoard": {
     "reviewRound": "Round {{round}}",
@@ -2743,7 +2744,6 @@
     "stepKeysTip": "[ e ] vanno indietro e avanti",
     "lanesCancelled": "{{count}} annullate",
     "allTasks": "tutte le attività {{done}}/{{total}}",
-    "lanesAbout": "Dividi questo ticket in lane quando parti di esso procedono in parallelo: ogni lane ha il proprio assegnatario, attività e aggiornamenti.",
     "filterStage": "Colonna",
     "filterTags": "Tag",
     "showing": "mostrate {{shown}} di {{total}}",
@@ -2770,7 +2770,6 @@
     "summaryPosted": "pubblicato {{when}}",
     "summaryUpdated": "aggiornato {{when}}",
     "summaryWritten": "scritto {{when}}",
-    "summaryBy": "Di {{name}}, {{when}}",
     "history": "Cronologia ({{count}})",
     "noSummary": "Ancora nessun riepilogo: finché un agente non ne scrive uno, lo sostituisce l'ultimo post di avanzamento.",
     "earlierVersions": "Versioni precedenti",
@@ -2801,6 +2800,7 @@
     "decidedBy": "deciso da <actor/> {{when}} ·",
     "change": "cambia",
     "decisionNeededHere": "Serve la tua decisione",
+    "stillWaiting": "Inviato. L’agente aspetta ancora la tua decisione: scegli un’opzione.",
     "recommended": "consigliata",
     "saidInChat": "Cosa hai detto in chat:",
     "agentNotePlaceholder": "Una nota per l'agente (facoltativa)",
@@ -2822,7 +2822,9 @@
     "workflowSteps": "Vedi i passaggi",
     "lanesProgress": "{{done}}/{{total}} fatte",
     "workflowDeleted": "Il workflow impostato su questo ticket è stato eliminato, quindi segue il workflow del progetto ({{workflow}}).",
-    "workflowNotOffered": "Il workflow impostato su questo ticket non è più offerto al progetto, quindi segue il workflow del progetto ({{workflow}})."
+    "workflowNotOffered": "Il workflow impostato su questo ticket non è più offerto al progetto, quindi segue il workflow del progetto ({{workflow}}).",
+    "lanesAbout": "Dividi questo ticket in lane quando parti di esso procedono in parallelo: ogni lane ha il proprio assegnatario, attività e aggiornamenti.",
+    "summaryBy": "Di {{name}}, {{when}}"
   },
   "complexity": {
     "label": {
@@ -2844,6 +2846,7 @@
     "blocked": "Bloccato",
     "quiet": "inattivo",
     "lastHeard": "ultimo segnale {{time}}",
+    "notHeard": "ancora nessun segnale",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agente {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
@@ -3013,10 +3016,10 @@
   "workflowTags": {
     "title": "Tag che scelgono un workflow",
     "empty": "Ancora nessuno. Chiedi a un agente di collegare un tag a un workflow.",
-    "about": "Un ticket con uno di questi tag segue quel workflow, a meno che ne indichi uno proprio.",
     "tag": "Tag",
     "workflow": "Workflow",
-    "notOne": "Non è uno dei workflow del progetto"
+    "notOne": "Non è uno dei workflow del progetto",
+    "about": "Un ticket con uno di questi tag segue quel workflow, a meno che ne indichi uno proprio."
   },
   "workflowView": {
     "noRounds": "nessun round di revisione",
@@ -3082,7 +3085,6 @@
   },
   "resumeSettings": {
     "title": "Ripresa",
-    "about": "Quando rispondi a una domanda o rimandi un ticket al lavoro, la bacheca riavvia il suo agente con la tua risposta.",
     "intro": "Gira su questo computer, nel worktree del ticket, e riceve la domanda e la tua risposta dallo standard input e nel file indicato da <code>BOARD_RESUME_PROMPT_FILE</code>. Vuoto è disattivato.",
     "presets": "Preset",
     "notFound": "non trovato",
@@ -3097,14 +3099,14 @@
     "templateTitle": "Modello",
     "templateIntro": "Un modello è una riga di comando fissa fornita dalla bacheca. Un comando sopra ha la precedenza sul modello.",
     "templateOff": "Spento",
-    "templateCommandWins": "Un comando è impostato sopra: viene eseguito e il modello non è usato."
+    "templateCommandWins": "Un comando è impostato sopra: viene eseguito e il modello non è usato.",
+    "about": "Quando rispondi a una domanda o rimandi un ticket al lavoro, la bacheca riavvia il suo agente con la tua risposta."
   },
   "resumeCard": {
     "title": "Ripresa",
     "resume": "Riprendi",
     "retry": "Riprova",
     "started": "La bacheca ha ripreso il lavoro",
-    "about": "La bacheca può riavviare l'agente appena rispondi.",
     "off": "In questo progetto è disattivato: <settings>attivalo</settings>.",
     "failed": "La bacheca non è riuscita a riprendere: {{reason}}",
     "log": "Log",
@@ -3125,7 +3127,8 @@
     "session": "sessione {{id}} ripresa",
     "pendingWaiting": "in attesa in diretta fino alle {{time}}",
     "pendingStopped": "fermato, sessione salvata: {{id}}",
-    "template": "Modello: {{name}}"
+    "template": "Modello: {{name}}",
+    "about": "La bacheca può riavviare l'agente appena rispondi."
   },
   "runReportsWindow": {
     "reports": "Report",

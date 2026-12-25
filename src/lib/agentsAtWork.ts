@@ -28,9 +28,9 @@ export interface Pet {
   phase: string
   /** What the card says beside the name: the phase, or how long a sleeping one has been quiet ("Quiet 2h"). */
   doing: string
-  /** When it was last heard. */
+  /** When it was last heard, or when the ticket's work began while it has not been. */
   at: string
-  /** "last heard 3 min ago". */
+  /** "last heard 3 min ago", "not heard from yet". */
   since: string
   /** The whole line, for a screen reader and the tooltip. */
   label: string
@@ -92,7 +92,9 @@ export function petsOf(
             ? [phaseLabel(e.phase, e.round), shared.t('agentsAtWork.quiet')].filter(Boolean).join(', ')
             : phaseLabel(e.phase, e.round) || shared.t('workStatus.verb.work')
     for (const agent of e.agents.length ? e.agents : [null]) {
-      const since = shared.t('agentsAtWork.lastHeard', { time: heardAgo(e.lastHeardAt, now) })
+      const since = e.heard
+        ? shared.t('agentsAtWork.lastHeard', { time: heardAgo(e.lastHeardAt, now) })
+        : shared.t('agentsAtWork.notHeard')
       add({
         key: `${e.ticketId}:${agent ?? ''}`,
         ticketId: e.ticketId,
