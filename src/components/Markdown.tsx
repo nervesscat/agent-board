@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { type ComponentPropsWithoutRef, useId } from 'react'
+import { type ComponentPropsWithoutRef } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import remarkGfm from 'remark-gfm'
@@ -120,6 +120,16 @@ function MarkdownWithAgents(props: MarkdownProps) {
   return <MarkdownContent {...props} agents={agents} />
 }
 
+/** A short, stable key for a text: the same text gives the same key on every mount and reload (FNV-1a, base 36). */
+function contentKey(text: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return (hash >>> 0).toString(36)
+}
+
 function MarkdownContent({
   children,
   className = '',
@@ -129,8 +139,10 @@ function MarkdownContent({
 }: MarkdownProps & { agents: ProjectAgent[] }) {
   const { t } = useTranslation()
   // Each block numbers its footnotes from 1: its own prefix keeps a footnote's id unique on the page, so a
-  // link to a note lands on the note of its own block.
-  const footnotes = useId().replace(/[^A-Za-z0-9]/g, '')
+  // link to a note lands on the note of its own block. The prefix comes from the block's text, not from its
+  // place in the tree: an address to a note (kept in the history, bookmarked, reloaded) names the same id
+  // whenever the block is drawn. Two blocks with the same text share their ids, as they show the same notes.
+  const footnotes = contentKey(`${inline ? 'inline' : 'block'}\n${children}`)
 
   const anchor: Components['a'] = ({ node: _n, children: label, ...props }) => {
     const agent =

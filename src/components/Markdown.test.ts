@@ -96,6 +96,27 @@ describe('footnotes', () => {
     const hrefs = [...out.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]!)
     for (const href of hrefs) expect(ids).toContain(href)
   })
+
+  it('keep the same ids wherever the block is drawn, so an address to a note still works after a reload', () => {
+    const note = 'A claim[^1]\n\n[^1]: The note.'
+    const footnoteIds = (markup: string) => [...markup.matchAll(/ id="([^"]*-fn[^"]*)"/g)].map((m) => m[1])
+    const alone = html(note)
+    // The same block after another element: React's useId gives it a different id in that place on the page.
+    const after = renderToStaticMarkup(
+      createElement(
+        'div',
+        null,
+        createElement('p', null, 'before'),
+        createElement(Markdown, { children: note }),
+      ),
+    )
+    expect(footnoteIds(alone).length).toBeGreaterThan(0)
+    expect(footnoteIds(after)).toEqual(footnoteIds(alone))
+    const noteHref = /href="#([^"]*-fn-1)"/.exec(after)?.[1]
+    expect(noteHref).toBeDefined()
+    expect(footnoteIds(after)).toContain(noteHref)
+    expect(noteHref).toBe(/href="#([^"]*-fn-1)"/.exec(alone)?.[1])
+  })
 })
 
 describe('agent mentions', () => {
