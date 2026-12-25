@@ -101,6 +101,25 @@ test('on a phone the note of an answer has a line to itself, over the button', a
   expect(Math.abs(decide.width - note.width)).toBeLessThanOrEqual(1)
 })
 
+/** The middle of a control's height, to tell which line it stands on. */
+const middle = async (of: Locator) => {
+  const box = (await of.boundingBox())!
+  return Math.round(box.y + box.height / 2)
+}
+
+test.describe('on a phone, in Russian', () => {
+  test.use({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' })
+
+  test('a finished ticket keeps Delete beside its Archive button', async ({ page, project, api }) => {
+    const t = await api.ticket({ title: 'Sorted the teas', status: 'done' })
+    await page.goto(`/projects/${project.id}/features/${t.id}`)
+    const archive = await middle(page.getByRole('button', { name: 'Архивировать' }))
+    expect(await middle(page.getByRole('button', { name: 'Удалить тикет' }))).toBe(archive)
+    expect(await middle(page.getByRole('combobox', { name: 'Сложность' }))).toBe(archive)
+    expect(await sideways(page)).toBe(0)
+  })
+})
+
 test.describe('on a phone, in German', () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: 'de-DE' })
 
@@ -118,10 +137,6 @@ test.describe('on a phone, in German', () => {
     )
     await page.goto(`/projects/${project.id}/features/${t.id}`)
     await expect(page.getByRole('link', { name: 'Entscheidung nötig' })).toBeVisible()
-    const middle = async (of: Locator) => {
-      const box = (await of.boundingBox())!
-      return Math.round(box.y + box.height / 2)
-    }
     const stage = await middle(page.getByRole('combobox', { name: 'Stufe' }))
     expect(await middle(page.getByRole('combobox', { name: 'Komplexität' }))).toBe(stage)
     expect(await middle(page.getByRole('button', { name: 'Ticket löschen' }))).toBe(stage)

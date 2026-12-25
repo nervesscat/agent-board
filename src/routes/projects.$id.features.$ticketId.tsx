@@ -561,7 +561,7 @@ function TicketPage() {
             </Tip>
           )}
           {/* The ticket's own controls keep together: where a phone has no room for them beside the chips above,
-                they go to a line of their own, and none is left alone on one. */}
+                they go to a line of their own, the stage first if need be, and none is left alone on one. */}
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <StatusSelect
               label={tr('ticketBoard.stage')}
@@ -577,69 +577,71 @@ function TicketPage() {
               // gives way with the rest of the header rather than widening the page.
               className="min-w-0"
             />
-            <div className="flex items-center gap-1.5">
-              {/* On a phone the header stays on screen over the page: this word would cost it a row. */}
-              <Label
-                htmlFor="complexity"
-                className="text-xs font-normal text-muted-foreground max-sm:sr-only"
-              >
-                {tr('newTicket.complexity')}
-              </Label>
-              <ComplexitySelect
-                id="complexity"
-                value={t.complexity}
-                onChange={(complexity) => update.mutate({ complexity })}
-              />
-            </div>
-            {!t.archivedAt && !t.parentId && isClosed(kind) && (
-              <Tip content={boardSentence(lead, tr, 'ticketPage.archiveTip', 'kindWords.archiveTip')}>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={archive.isPending}
-                  onClick={() => archive.mutate('archive')}
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                {/* On a phone the header stays on screen over the page: this word would cost it a row. */}
+                <Label
+                  htmlFor="complexity"
+                  className="text-xs font-normal text-muted-foreground max-sm:sr-only"
                 >
-                  <Archive /> {tr('ticketBoard.archive')}
-                </Button>
-              </Tip>
-            )}
-            {/* A PR's ticket cannot be deleted: it is archived instead. */}
-            {!t.prId && (
-              // Keyed by the ticket: this page is reused when a delete returns to the parent, and the dialog
-              // must not carry the lane's open state over to it.
-              <AlertDialog key={t.id}>
-                <Tip content={tr('ticketPage.deleteTicket')}>
-                  <AlertDialogTrigger
-                    render={
-                      <Button variant="ghost" size="icon-sm" aria-label={tr('ticketPage.deleteTicket')} />
-                    }
+                  {tr('newTicket.complexity')}
+                </Label>
+                <ComplexitySelect
+                  id="complexity"
+                  value={t.complexity}
+                  onChange={(complexity) => update.mutate({ complexity })}
+                />
+              </div>
+              {!t.archivedAt && !t.parentId && isClosed(kind) && (
+                <Tip content={boardSentence(lead, tr, 'ticketPage.archiveTip', 'kindWords.archiveTip')}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={archive.isPending}
+                    onClick={() => archive.mutate('archive')}
                   >
-                    <TrashIcon />
-                  </AlertDialogTrigger>
+                    <Archive /> {tr('ticketBoard.archive')}
+                  </Button>
                 </Tip>
-                {/* Its three buttons, on one line where they fit. */}
-                <AlertDialogContent className={cn(t.lanes.length > 0 && 'data-[size=default]:sm:max-w-lg')}>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>{tr('ticketPage.deleteTitle')}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {tr('ticketPage.deleteBody')}
-                      {t.lanes.length > 0 && ` ${tr('ticketPage.deleteLanes', { count: t.lanes.length })}`}
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>{tr('ticketBoard.cancel')}</AlertDialogCancel>
-                    {t.lanes.length > 0 && (
-                      <AlertDialogAction variant="outline" onClick={() => remove.mutate(true)}>
-                        {tr('ticketPage.deleteKeepLanes')}
+              )}
+              {/* A PR's ticket cannot be deleted: it is archived instead. */}
+              {!t.prId && (
+                // Keyed by the ticket: this page is reused when a delete returns to the parent, and the dialog
+                // must not carry the lane's open state over to it.
+                <AlertDialog key={t.id}>
+                  <Tip content={tr('ticketPage.deleteTicket')}>
+                    <AlertDialogTrigger
+                      render={
+                        <Button variant="ghost" size="icon-sm" aria-label={tr('ticketPage.deleteTicket')} />
+                      }
+                    >
+                      <TrashIcon />
+                    </AlertDialogTrigger>
+                  </Tip>
+                  {/* Its three buttons, on one line where they fit. */}
+                  <AlertDialogContent className={cn(t.lanes.length > 0 && 'data-[size=default]:sm:max-w-lg')}>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{tr('ticketPage.deleteTitle')}</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {tr('ticketPage.deleteBody')}
+                        {t.lanes.length > 0 && ` ${tr('ticketPage.deleteLanes', { count: t.lanes.length })}`}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>{tr('ticketBoard.cancel')}</AlertDialogCancel>
+                      {t.lanes.length > 0 && (
+                        <AlertDialogAction variant="outline" onClick={() => remove.mutate(true)}>
+                          {tr('ticketPage.deleteKeepLanes')}
+                        </AlertDialogAction>
+                      )}
+                      <AlertDialogAction variant="destructive" onClick={() => remove.mutate(false)}>
+                        {t.lanes.length > 0 ? tr('ticketPage.deleteWithLanes') : tr('postTools.delete')}
                       </AlertDialogAction>
-                    )}
-                    <AlertDialogAction variant="destructive" onClick={() => remove.mutate(false)}>
-                      {t.lanes.length > 0 ? tr('ticketPage.deleteWithLanes') : tr('postTools.delete')}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            )}
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
           </div>
         </div>
         {/* The section selector and the step controls share this row, riding in the sticky header: the
