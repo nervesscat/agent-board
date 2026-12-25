@@ -168,7 +168,7 @@
     },
     "generate": {
       "agentName": "Nome do agente",
-      "nameInvalid": "Dê um nome ao agente primeiro: uma letra ou dígito, depois letras, dígitos, «.», «_» ou «-», no máximo 40.",
+      "nameInvalid": "Dê um nome ao agente primeiro: uma letra (a–z) ou dígito, depois letras, dígitos, «.», «_» ou «-», no máximo 40.",
       "newOrchestrator": "Os comandos levam um novo token de orquestrador para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
       "newWorker": "Os comandos levam um novo token de executor para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
       "intro": "O nome é o do agente no quadro: um aleatório é preenchido, ou digite o seu. O quadro cria o token na primeira vez que você copia a linha MCP deste agente ou clica em Conectar; cada cópia seguinte leva o mesmo token. Por padrão é um <strong>orquestrador</strong>, que também pode mudar as instruções dos projetos; em Configurações, Tokens de agente, dá para torná-lo executor. Um token entra por 1 ano, salvo revogação, e é mostrado uma só vez."
@@ -1708,7 +1708,8 @@
     "choosePicture": "Escolher uma imagem",
     "removePicture": "Remover a imagem",
     "namePlaceholder": "reviewer, frontend, qa…",
-    "nameRule": "Letras, dígitos, - e _, para que @nome funcione nas conversas",
+    "nameRule": "Letras a–z, dígitos, - e _, para que @nome funcione nas conversas",
+    "called": "Vai se chamar {{name}}",
     "instructionsText": "Pelo que o agente se guia: quem ele é, como trabalha, o que nunca faz. O orquestrador faz o briefing de um subagente com isto.",
     "instructionsPlaceholder": "Você é o Tester. Você confere cada critério de aceitação no preview em execução…",
     "delegateText": "Pelo que o orquestrador decide: quando passar trabalho a este agente, o que dar a ele, o que ele devolve e o que vem depois.",

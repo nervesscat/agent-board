@@ -168,7 +168,7 @@
     },
     "generate": {
       "agentName": "Nome dell'agente",
-      "nameInvalid": "Dai prima un nome all'agente: una lettera o una cifra, poi lettere, cifre, «.», «_» o «-», al massimo 40 caratteri.",
+      "nameInvalid": "Dai prima un nome all'agente: una lettera (a–z) o una cifra, poi lettere, cifre, «.», «_» o «-», al massimo 40 caratteri.",
       "newOrchestrator": "I comandi portano un nuovo token da orchestratore per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
       "newWorker": "I comandi portano un nuovo token da worker per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
       "intro": "Il nome è quello dell'agente sulla bacheca: viene inserito un nome casuale, oppure scrivi il tuo. La bacheca crea il token la prima volta che copi la riga MCP di questo agente o premi Connetti; ogni copia successiva porta lo stesso token. È di default un <strong>orchestratore</strong>, che può anche cambiare le istruzioni dei progetti; in Impostazioni, Token degli agenti puoi renderlo un worker. Un token accede per 1 anno, salvo revoca, e viene mostrato una sola volta."
@@ -1708,7 +1708,8 @@
     "choosePicture": "Scegli un'immagine",
     "removePicture": "Rimuovi l'immagine",
     "namePlaceholder": "reviewer, frontend, qa…",
-    "nameRule": "Lettere, cifre, - e _, così @nome funziona nelle discussioni",
+    "nameRule": "Lettere a–z, cifre, - e _, così @nome funziona nelle discussioni",
+    "called": "Si chiamerà {{name}}",
     "instructionsText": "Secondo cosa lavora l'agente: chi è, come lavora, cosa non fa mai. L'orchestratore istruisce un subagente con questo.",
     "instructionsPlaceholder": "Sei il Tester. Verifichi ogni criterio di accettazione sulla preview in esecuzione…",
     "delegateText": "Su cosa decide l'orchestratore: quando passare il lavoro a questo agente, cosa dargli, cosa restituisce e cosa viene dopo.",

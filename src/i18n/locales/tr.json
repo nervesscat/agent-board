@@ -168,7 +168,7 @@
     },
     "generate": {
       "agentName": "Ajan adı",
-      "nameInvalid": "Önce ajana ad verin: bir harf ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
+      "nameInvalid": "Önce ajana ad verin: bir harf (a–z) ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
       "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orchestrator token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala. Sayfadan ayrılırsan kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
       "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir worker token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala. Sayfadan ayrılırsan kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
       "intro": "Ad, panodaki ajanın adıdır: rastgele bir ad doldurulur ya da kendi adını yaz. Pano, bu ajanın MCP satırını ilk kopyaladığında ya da Bağlan'a bastığında token'ı oluşturur; sonraki her kopya aynı token'ı taşır. Varsayılan olarak bir <strong>orchestrator</strong>'dır; proje talimatlarını da değiştirebilir. Ayarlar, Ajan token'ları bölümünde worker yapabilirsin. Token iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
@@ -1708,7 +1708,8 @@
     "choosePicture": "Resim seç",
     "removePicture": "Resmi kaldır",
     "namePlaceholder": "reviewer, frontend, qa…",
-    "nameRule": "Harf, rakam, - ve _; böylece @ad konuşmalarda çalışır",
+    "nameRule": "a–z harfleri, rakam, - ve _; böylece @ad konuşmalarda çalışır",
+    "called": "Adı {{name}} olacak",
     "instructionsText": "Ajanın çalışma ilkeleri: kim olduğu, nasıl çalıştığı, asla yapmadıkları. Orchestrator alt ajanı bununla görevlendirir.",
     "instructionsPlaceholder": "Sen Tester'sın. Her kabul ölçütünü çalışan preview'a karşı denetlersin…",
     "delegateText": "Orchestrator'ın karar verirken dayandığı metin: işi bu ajana ne zaman vereceği, ona ne vereceği, ne döndürdüğü ve sonra ne geldiği.",

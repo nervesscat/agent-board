@@ -168,7 +168,7 @@
     },
     "generate": {
       "agentName": "Agent-Name",
-      "nameInvalid": "Benenne den Agent zuerst: ein Buchstabe oder eine Ziffer, dann Buchstaben, Ziffern, „.“, „_“ oder „-“, höchstens 40 Zeichen.",
+      "nameInvalid": "Benenne den Agent zuerst: ein Buchstabe (a–z) oder eine Ziffer, dann Buchstaben, Ziffern, „.“, „_“ oder „-“, höchstens 40 Zeichen.",
       "newOrchestrator": "Die Befehle tragen ein neues Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
       "newWorker": "Die Befehle tragen ein neues Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
       "intro": "Der Name ist der Name des Agents im Board: Ein zufälliger wird eingetragen, oder du tippst deinen eigenen. Das Board erstellt das Token, sobald du die MCP-Zeile dieses Agents kopierst oder „Verbinden“ drückst; jede weitere Kopie trägt dasselbe Token. Standardmäßig ist es ein <strong>Orchestrator</strong>, der auch die Anweisungen der Projekte ändern kann; unter Einstellungen, Agent-Tokens machst du ihn zum Worker. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
@@ -1708,7 +1708,8 @@
     "choosePicture": "Bild wählen",
     "removePicture": "Bild entfernen",
     "namePlaceholder": "reviewer, frontend, qa…",
-    "nameRule": "Buchstaben, Ziffern, - und _, damit @name in Threads funktioniert",
+    "nameRule": "Buchstaben a–z, Ziffern, - und _, damit @name in Threads funktioniert",
+    "called": "Wird {{name}} heißen",
     "instructionsText": "Wonach der Agent arbeitet: wer er ist, wie er arbeitet, was er nie tut. Der Orchestrator briefet einen Subagent damit.",
     "instructionsPlaceholder": "Du bist der Tester. Du prüfst jedes Akzeptanzkriterium an der laufenden Preview…",
     "delegateText": "Wonach der Orchestrator entscheidet: wann er diesem Agent Arbeit übergibt, was er ihm gibt, was er zurückgibt und was danach kommt.",

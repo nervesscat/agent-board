@@ -168,7 +168,7 @@
     },
     "generate": {
       "agentName": "Nombre del agente",
-      "nameInvalid": "Primero nombra al agente: una letra o un dígito, y después letras, dígitos, «.», «_» o «-», 40 caracteres como máximo.",
+      "nameInvalid": "Primero nombra al agente: una letra (a–z) o un dígito, y después letras, dígitos, «.», «_» o «-», 40 caracteres como máximo.",
       "newOrchestrator": "Los comandos llevan un token nuevo de orquestador para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página, se pierde; copiar con otro nombre crea otro.",
       "newWorker": "Los comandos llevan un token nuevo de trabajador para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página, se pierde; copiar con otro nombre crea otro.",
       "intro": "El nombre es el del agente en el tablero: se rellena uno aleatorio o escribes el tuyo. El tablero genera su token la primera vez que copias la línea MCP de este agente o pulsas Conectar; cada copia posterior lleva ese mismo token. Por defecto es un <strong>orquestador</strong>, que también puede cambiar las instrucciones de los proyectos; en Ajustes, Tokens de agente, puedes hacerlo trabajador. Un token inicia sesión durante 1 año, salvo que se revoque, y se muestra una sola vez."
@@ -1708,7 +1708,8 @@
     "choosePicture": "Elegir una imagen",
     "removePicture": "Quitar la imagen",
     "namePlaceholder": "reviewer, frontend, qa…",
-    "nameRule": "Letras, dígitos, - y _, para que @nombre funcione en los hilos",
+    "nameRule": "Letras a–z, dígitos, - y _, para que @nombre funcione en los hilos",
+    "called": "Se llamará {{name}}",
     "instructionsText": "Con lo que trabaja el agente: quién es, cómo trabaja, lo que nunca hace. El orquestador da el encargo a un subagente con esto.",
     "instructionsPlaceholder": "Eres el Tester. Compruebas cada criterio de aceptación con el preview en ejecución…",
     "delegateText": "Con lo que decide el orquestador: cuándo pasar trabajo a este agente, qué darle, qué devuelve y qué viene después.",

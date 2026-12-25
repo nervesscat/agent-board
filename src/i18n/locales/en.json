@@ -168,7 +168,7 @@
     },
     "generate": {
       "agentName": "Agent name",
-      "nameInvalid": "Name the agent first: a letter or digit, then letters, digits, \".\", \"_\" or \"-\", 40 at most.",
+      "nameInvalid": "Name the agent first: a letter (a–z) or digit, then letters, digits, \".\", \"_\" or \"-\", 40 at most.",
       "newOrchestrator": "The commands carry a new orchestrator token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
       "newWorker": "The commands carry a new worker token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
       "intro": "The name is the agent's name on the board: a random one is filled in, or type your own. The board makes its token the first time you copy this agent's MCP line or press Connect; every later copy carries that token. It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. A token signs in for 1 year, unless revoked, and is shown only once."
@@ -1708,7 +1708,8 @@
     "choosePicture": "Choose a picture",
     "removePicture": "Remove the picture",
     "namePlaceholder": "reviewer, frontend, qa…",
-    "nameRule": "Letters, digits, - and _, so @name works in threads",
+    "nameRule": "Letters a–z, digits, - and _, so @name works in threads",
+    "called": "Will be called {{name}}",
     "instructionsText": "What the agent works by: who it is, how it works, what it never does. The orchestrator briefs a subagent with this.",
     "instructionsPlaceholder": "You are the Tester. You check every acceptance criterion against the running preview…",
     "delegateText": "What the orchestrator decides by: when to hand work to this agent, what to give it, what it returns, and what comes next.",

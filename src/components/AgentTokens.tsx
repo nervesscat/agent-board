@@ -19,7 +19,7 @@ import { RoleBadge } from '#/components/Actor'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
-import { AGENT_TOKEN_NAME } from '#/lib/agents'
+import { AGENT_TOKEN_NAME, agentNameOf } from '#/lib/agents'
 import { del, errorMessage, get, post } from '#/lib/api'
 import { ago, stamp } from '#/lib/format'
 import type { AgentTokenRow, NewAgentToken } from '#/server/tokens'
@@ -102,7 +102,8 @@ export function AgentNameField({
   token: NewAgentToken | null
 }) {
   const { t } = useTranslation()
-  const valid = AGENT_TOKEN_NAME.test(name.trim())
+  const called = agentNameOf(name)
+  const valid = AGENT_TOKEN_NAME.test(called)
   return (
     <div className="space-y-2">
       <Label htmlFor="agent-token-name">{t('connect.generate.agentName')}</Label>
@@ -127,6 +128,8 @@ export function AgentNameField({
             values={{ name: token.name, until: stamp(token.expiresAt) }}
             components={{ strong: <strong /> }}
           />
+        ) : valid && called !== name.trim() ? (
+          t('projectAgents.called', { name: called })
         ) : (
           <Trans i18nKey="connect.generate.intro" components={{ strong: <strong /> }} />
         )}
