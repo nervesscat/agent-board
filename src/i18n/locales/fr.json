@@ -2808,7 +2808,6 @@
     "agentNote": "Note pour l’agent",
     "decide": "Décider",
     "vsBase": "{{ahead}} d’avance sur {{base}}, {{behind}} de retard",
-    "branchNotInCheckout": "branche pas encore dans le checkout",
     "reviewOlder": "la revue porte sur un SHA plus ancien",
     "latestReview": "dernière revue",
     "branchIn": "Branche dans {{name}}",

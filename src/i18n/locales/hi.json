@@ -2807,7 +2807,6 @@
     "agentNote": "एजेंट के लिए नोट",
     "decide": "तय करें",
     "vsBase": "{{base}} से {{ahead}} आगे, {{behind}} पीछे",
-    "branchNotInCheckout": "branch अभी checkout में नहीं",
     "reviewOlder": "रिव्यू पुराने SHA का है",
     "latestReview": "ताज़ा रिव्यू",
     "branchIn": "{{name}} में branch",

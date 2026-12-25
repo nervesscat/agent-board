@@ -2737,7 +2737,6 @@
     "agentNote": "Ghi chú cho agent",
     "decide": "Quyết định",
     "vsBase": "trước {{base}} {{ahead}} commit, sau {{behind}}",
-    "branchNotInCheckout": "branch chưa có trong checkout",
     "reviewOlder": "review là cho SHA cũ hơn",
     "latestReview": "review mới nhất",
     "branchIn": "Branch trong {{name}}",

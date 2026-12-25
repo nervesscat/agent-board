@@ -2939,7 +2939,6 @@
     "agentNote": "Нотатка для агента",
     "decide": "Вирішити",
     "vsBase": "попереду {{base}} на {{ahead}}, позаду на {{behind}}",
-    "branchNotInCheckout": "гілки ще немає в checkout",
     "reviewOlder": "рев’ю для старішого SHA",
     "latestReview": "останнє рев’ю",
     "branchIn": "Гілка в {{name}}",

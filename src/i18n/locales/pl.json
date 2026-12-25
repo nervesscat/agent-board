@@ -2939,7 +2939,6 @@
     "agentNote": "Notatka dla agenta",
     "decide": "Zdecyduj",
     "vsBase": "{{ahead}} przed {{base}}, {{behind}} za",
-    "branchNotInCheckout": "gałęzi jeszcze nie ma w checkoucie",
     "reviewOlder": "recenzja dotyczy starszego SHA",
     "latestReview": "ostatnia recenzja",
     "branchIn": "Gałąź w {{name}}",

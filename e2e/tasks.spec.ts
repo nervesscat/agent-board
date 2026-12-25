@@ -100,6 +100,8 @@ test('an empty Tasks card is one short line and the field to add one, in every s
     const card = page.getByRole('region', { name: 'Tasks' })
     // One short line and the field: how agents lay out their phases is in their instructions, not on the card.
     await expect(card.getByText('No tasks yet.', { exact: true })).toBeVisible()
+    await expect(card.getByRole('progressbar')).toHaveCount(0)
+    await expect(card).not.toContainText('0/0')
     await expect(card).not.toContainText('Implementation')
     await expect(card.getByRole('textbox', { name: 'Add a phase…', exact: true })).toBeVisible()
   }

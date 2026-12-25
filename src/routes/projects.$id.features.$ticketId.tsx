@@ -1312,24 +1312,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
       )}
       {attachments.length > 0 && (
         <div className="mt-3 border-t pt-3">
-          <Attachments items={attachments} />
-          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {attachments.map((a) => (
-              <li key={a.id} className="inline-flex items-center gap-1">
-                <span className="max-w-48 truncate">{a.name}</span>
-                <Tip content={tr('ticketPage.removeNamed', { name: a.name })}>
-                  <button
-                    type="button"
-                    aria-label={tr('ticketPage.removeNamed', { name: a.name })}
-                    className="inline-flex size-6 items-center justify-center hover:text-destructive"
-                    onClick={() => detach.mutate({ id: a.id, name: a.name })}
-                  >
-                    <X className="size-3" />
-                  </button>
-                </Tip>
-              </li>
-            ))}
-          </ul>
+          <Attachments items={attachments} onRemove={({ id, name }) => detach.mutate({ id, name })} />
         </div>
       )}
       <AnnotateImage
@@ -1890,18 +1873,22 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-medium">{tr('ticketPage.tasks')}</h2>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {progress.done}/{progress.total}
-        </span>
+        {progress.total > 0 && (
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {progress.done}/{progress.total}
+          </span>
+        )}
       </div>
-      <div
-        role="progressbar"
-        aria-label={tr('ticketPage.tasks')}
-        aria-valuenow={pct}
-        className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted"
-      >
-        <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
-      </div>
+      {progress.total > 0 && (
+        <div
+          role="progressbar"
+          aria-label={tr('ticketPage.tasks')}
+          aria-valuenow={pct}
+          className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted"
+        >
+          <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+        </div>
+      )}
       {tasks.length + added.length === 0 && (
         <p className="text-sm text-muted-foreground">{tr('ticketPage.noTasks')}</p>
       )}
@@ -3331,13 +3318,14 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
                 <span className="flex w-full items-center gap-2 font-medium">
                   {chosen && !choosing && <Check className="size-4 text-primary" />}
                   <Markdown inline>{o.label}</Markdown>
-                  {o.recommended && (
+                  {/* Once decided, an option not taken is its name: what spoke for it was for the choice. */}
+                  {o.recommended && choosing && (
                     <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
                       {tr('ticketPage.recommended')}
                     </span>
                   )}
                 </span>
-                {o.detail && (
+                {o.detail && (choosing || chosen) && (
                   <span className="text-xs break-words text-muted-foreground">
                     <Markdown inline>{o.detail}</Markdown>
                   </span>
@@ -3431,9 +3419,6 @@ function BranchState({
           />
           {refresh !== undefined && <RefreshPush projectId={refresh} className="-my-1 ml-auto" />}
         </div>
-      )}
-      {info && !info.exists && (
-        <p className="text-xs text-muted-foreground">{tr('ticketPage.branchNotInCheckout')}</p>
       )}
       {/* "merged into main" says it already where the branch is gone from origin. */}
       {info?.reach && info.push.state !== 'merged' && (
@@ -3545,7 +3530,8 @@ function BranchPanel({ t, git, gitFailed }: { t: TicketFull; git?: TicketGit; gi
 
 /**
  * The worktrees, sub-branches and sandboxes opened for the ticket and its lanes: each by its name and its folder. The
- * git state of the ticket's own branch is the Branch card's; one on another branch says what is not in its base.
+ * one of the ticket's own branch is its folder alone, and has an agent's name when it is not the assignee's: the rest is
+ * in the Branch card. One on another branch says what is not in its base.
  */
 function WorkspacesPanel({
   t,
@@ -3586,13 +3572,23 @@ function WorkspacesPanel({
       <ul className="space-y-2.5">
         {(git?.workspaces ?? t.workspaces.map((w) => ({ ...w, info: null, worktree: null, lane: null })))
           .filter((w) => !removed.some(({ id }) => id === w.id))
-          .map((w) => (
+          .map((w) => ({
+            w,
+            folder: !w.lane && w.name === w.branch && w.branch === own(w.repoId) && w.worktree,
+          }))
+          .map(({ w, folder }) => (
             <li key={w.id} className="group text-sm">
               <div className="flex items-center gap-2">
                 {/* Its branch's dot, here when the branch names it and beside the branch when it has another name. */}
-                {w.info && w.branch === w.name && <PushDot push={w.info.push} />}
-                <span className="min-w-0 font-medium wrap-anywhere">{w.name}</span>
-                {w.agent && <Badge variant="secondary">{w.agent}</Badge>}
+                {w.info && w.branch === w.name && !folder && <PushDot push={w.info.push} />}
+                {folder ? (
+                  <PathText path={folder.path} className="font-mono text-xs" />
+                ) : (
+                  <span className="min-w-0 font-medium wrap-anywhere">{w.name}</span>
+                )}
+                {w.agent && !(folder && w.agent === t.assignee) && (
+                  <Badge variant="secondary">{w.agent}</Badge>
+                )}
                 {(git?.repos.length ?? 0) > 1 && 'repo' in w && w.repo && (
                   <span className="font-mono text-[11px] text-muted-foreground">{w.repo.name}</span>
                 )}
@@ -3625,7 +3621,7 @@ function WorkspacesPanel({
               {w.info?.reach && (w.lane || w.branch !== own(w.repoId)) && (
                 <ReachBadge reach={w.info.reach} className="mt-1" />
               )}
-              {w.worktree && (
+              {w.worktree && !folder && (
                 <PathText
                   path={w.worktree.path}
                   className="mt-1 font-mono text-[11px] text-muted-foreground"

@@ -2737,7 +2737,6 @@
     "agentNote": "에이전트에게 메모",
     "decide": "결정",
     "vsBase": "{{base}}보다 {{ahead}}개 앞서고 {{behind}}개 뒤처짐",
-    "branchNotInCheckout": "브랜치가 아직 체크아웃에 없어요",
     "reviewOlder": "리뷰가 이전 SHA 기준이에요",
     "latestReview": "최신 리뷰",
     "branchIn": "{{name}}의 브랜치",

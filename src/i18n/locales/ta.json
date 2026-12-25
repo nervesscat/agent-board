@@ -2807,7 +2807,6 @@
     "agentNote": "ஏஜென்ட்டுக்கான குறிப்பு",
     "decide": "முடிவு செய்",
     "vsBase": "{{base}}-ஐ விட {{ahead}} முன்னால், {{behind}} பின்னால்",
-    "branchNotInCheckout": "branch இன்னும் checkout-இல் இல்லை",
     "reviewOlder": "மதிப்பாய்வு பழைய SHA-வுக்கானது",
     "latestReview": "சமீபத்திய மதிப்பாய்வு",
     "branchIn": "{{name}}-இல் branch",

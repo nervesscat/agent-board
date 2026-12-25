@@ -2737,7 +2737,6 @@
     "agentNote": "Pesan untuk agen",
     "decide": "Putuskan",
     "vsBase": "{{ahead}} di depan {{base}}, {{behind}} di belakang",
-    "branchNotInCheckout": "branch belum ada di checkout",
     "reviewOlder": "tinjauan untuk SHA yang lebih lama",
     "latestReview": "tinjauan terbaru",
     "branchIn": "Branch di {{name}}",

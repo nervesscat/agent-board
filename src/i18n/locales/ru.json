@@ -2939,7 +2939,6 @@
     "agentNote": "Заметка для агента",
     "decide": "Решить",
     "vsBase": "впереди {{base}} на {{ahead}}, позади на {{behind}}",
-    "branchNotInCheckout": "ветки ещё нет в checkout",
     "reviewOlder": "ревью относится к более старому SHA",
     "latestReview": "последнее ревью",
     "branchIn": "Ветка в {{name}}",

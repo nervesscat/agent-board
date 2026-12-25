@@ -2737,7 +2737,6 @@
     "agentNote": "エージェントへのメモ",
     "decide": "決定",
     "vsBase": "{{base}} より {{ahead}} 件先行、{{behind}} 件遅れ",
-    "branchNotInCheckout": "ブランチはまだチェックアウトにありません",
     "reviewOlder": "レビューは古いSHAのものです",
     "latestReview": "最新のレビュー",
     "branchIn": "{{name}} のブランチ",

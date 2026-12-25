@@ -2737,7 +2737,6 @@
     "agentNote": "给智能体的备注",
     "decide": "决定",
     "vsBase": "领先 {{base}} {{ahead}} 个提交，落后 {{behind}} 个",
-    "branchNotInCheckout": "分支尚未在 checkout 中",
     "reviewOlder": "评审针对的是较旧的 SHA",
     "latestReview": "最新评审",
     "branchIn": "{{name}} 中的分支",

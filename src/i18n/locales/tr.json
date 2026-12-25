@@ -2807,7 +2807,6 @@
     "agentNote": "Ajan için not",
     "decide": "Karar ver",
     "vsBase": "{{base}} dalından {{ahead}} ileride, {{behind}} geride",
-    "branchNotInCheckout": "branch henüz checkout'ta yok",
     "reviewOlder": "inceleme daha eski bir SHA için",
     "latestReview": "son inceleme",
     "branchIn": "Branch: {{name}}",

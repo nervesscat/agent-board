@@ -2807,7 +2807,6 @@
     "agentNote": "Nota para o agente",
     "decide": "Decidir",
     "vsBase": "{{ahead}} à frente de {{base}}, {{behind}} atrás",
-    "branchNotInCheckout": "branch ainda não está no checkout",
     "reviewOlder": "a revisão é de um SHA mais antigo",
     "latestReview": "última revisão",
     "branchIn": "Branch em {{name}}",

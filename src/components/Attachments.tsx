@@ -1,4 +1,4 @@
-import { PlayIcon } from 'lucide-react'
+import { PlayIcon, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { COPY_IMAGE_OVERLAY, CopyImageButton } from '#/components/CopyImage'
@@ -10,78 +10,103 @@ import { annotationNotes } from '#/lib/annotations'
 import type { Attachment } from '#/lib/api'
 import { fileSize } from '#/lib/format'
 
+type Stored = Attachment & { url: string }
+
 /**
  * Image, video and PDF thumbnails, everything else a link; a click opens the gallery. A picture that
  * was drawn on before it was attached lists the notes that explain its marks, numbered the way the
- * picture numbers them.
+ * picture numbers them. With `onRemove` each file has its × beside it.
  */
-export function Attachments({ items }: { items: (Attachment & { url: string })[] }) {
+export function Attachments({ items, onRemove }: { items: Stored[]; onRemove?: (file: Stored) => void }) {
   const { t } = useTranslation()
   if (!items.length) return null
   return (
     <div className="mt-3 flex flex-wrap items-start gap-3">
       {items.map((a) => {
-        const notes = annotationNotes(a.annotations)
-        const gallery = galleryItem({ src: a.url, name: a.name, mime: a.mime, notes })
-        return a.mime.startsWith('image/') ? (
-          <div key={a.id} className="group/thumb relative max-w-72">
-            <Tip content={a.name}>
-              <a href={a.url} target="_blank" rel="noreferrer" className="relative block w-fit" {...gallery}>
-                <ImageWithPlaceholder
-                  src={a.url}
-                  alt={a.name}
-                  className="block max-h-72 cursor-zoom-in rounded-md border object-contain"
-                  loadingClassName="h-40 w-48"
-                />
-              </a>
-            </Tip>
-            <CopyImageButton src={a.url} mime={a.mime} name={a.name} className={COPY_IMAGE_OVERLAY} />
-            {notes.length > 0 && (
-              <ol
-                aria-label={t('files.attachments.notesOn', { name: a.name })}
-                className="mt-1 space-y-0.5 text-xs text-muted-foreground"
+        if (!onRemove) return <Tile key={a.id} a={a} />
+        const label = t('ticketPage.removeNamed', { name: a.name })
+        return (
+          <div key={a.id} className="flex max-w-full items-start gap-0.5">
+            <Tile a={a} />
+            <Tip content={label}>
+              <button
+                type="button"
+                aria-label={label}
+                className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50"
+                onClick={() => onRemove(a)}
               >
-                {notes.map((note, i) => (
-                  <li key={i}>
-                    <span className="tabular-nums">{i + 1}.</span> {note}
-                  </li>
-                ))}
-              </ol>
-            )}
+                <X className="size-3.5" />
+              </button>
+            </Tip>
           </div>
-        ) : a.mime.startsWith('video/') ? (
-          <Tip key={a.id} content={a.name}>
-            <a
-              href={a.url}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={a.name}
-              className="group relative block overflow-hidden rounded-md border bg-black"
-              {...gallery}
-            >
-              <video src={a.url} preload="metadata" muted className="max-h-72 max-w-xl" />
-              <span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
-                <span className="flex size-12 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/20">
-                  <PlayIcon className="size-5 translate-x-px fill-current" />
-                </span>
-              </span>
-            </a>
-          </Tip>
-        ) : a.mime === 'application/pdf' ? (
-          <PdfThumb key={a.id} url={a.url} name={a.name} size={a.size} />
-        ) : (
-          <a
-            key={a.id}
-            href={a.url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-sm underline underline-offset-4"
-            {...gallery}
-          >
-            {a.name} <span className="text-muted-foreground">({fileSize(a.size)})</span>
-          </a>
         )
       })}
     </div>
+  )
+}
+
+function Tile({ a }: { a: Stored }) {
+  const { t } = useTranslation()
+  const notes = annotationNotes(a.annotations)
+  const gallery = galleryItem({ src: a.url, name: a.name, mime: a.mime, notes })
+  if (a.mime.startsWith('image/'))
+    return (
+      <div className="group/thumb relative max-w-72 min-w-0">
+        <Tip content={a.name}>
+          <a href={a.url} target="_blank" rel="noreferrer" className="relative block w-fit" {...gallery}>
+            <ImageWithPlaceholder
+              src={a.url}
+              alt={a.name}
+              className="block max-h-72 cursor-zoom-in rounded-md border object-contain"
+              loadingClassName="h-40 w-48"
+            />
+          </a>
+        </Tip>
+        <CopyImageButton src={a.url} mime={a.mime} name={a.name} className={COPY_IMAGE_OVERLAY} />
+        {notes.length > 0 && (
+          <ol
+            aria-label={t('files.attachments.notesOn', { name: a.name })}
+            className="mt-1 space-y-0.5 text-xs text-muted-foreground"
+          >
+            {notes.map((note, i) => (
+              <li key={i}>
+                <span className="tabular-nums">{i + 1}.</span> {note}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    )
+  if (a.mime.startsWith('video/'))
+    return (
+      <Tip content={a.name}>
+        <a
+          href={a.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={a.name}
+          className="group relative block min-w-0 overflow-hidden rounded-md border bg-black"
+          {...gallery}
+        >
+          <video src={a.url} preload="metadata" muted className="max-h-72 max-w-xl" />
+          <span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
+            <span className="flex size-12 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/20">
+              <PlayIcon className="size-5 translate-x-px fill-current" />
+            </span>
+          </span>
+        </a>
+      </Tip>
+    )
+  if (a.mime === 'application/pdf') return <PdfThumb url={a.url} name={a.name} size={a.size} />
+  return (
+    <a
+      href={a.url}
+      target="_blank"
+      rel="noreferrer"
+      className="min-w-0 text-sm wrap-anywhere underline underline-offset-4"
+      {...gallery}
+    >
+      {a.name} <span className="text-muted-foreground">({fileSize(a.size)})</span>
+    </a>
   )
 }
