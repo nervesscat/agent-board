@@ -1952,8 +1952,7 @@
     "ci": {
       "passing": "CI пройдено",
       "failing": "CI не пройдено",
-      "pending": "CI виконується",
-      "none": "немає CI"
+      "pending": "CI виконується"
     },
     "review": {
       "APPROVED": "схвалено",
@@ -1967,10 +1966,7 @@
     "githubAt": "{{title}} Відповідь GitHub станом на {{when}}.",
     "githubLast": "{{title}} Відповідь GitHub станом на останнє оновлення.",
     "checks": "{{pass}} пройдено · {{failed}} не пройдено · {{pending}} виконується · {{skipped}} пропущено",
-    "noChecks": "На головному коміті немає перевірок.",
-    "draft": "чернетка",
-    "failed": "помилка:",
-    "mergeConflicts": "конфлікти злиття"
+    "draft": "чернетка"
   },
   "pushDot": {
     "pushed": "надіслано",
@@ -2454,7 +2450,6 @@
       "others": "Немає PR, що чекають на інших: {{stage}}.",
       "all": "Серед відкритих PR немає таких: {{stage}}."
     },
-    "refresh": "Оновити",
     "mergeAfterTip": "Його тікет потребує, щоб спершу злили ці:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (з #{{ticketId}} {{title}})",
     "mergeAfter": "злити після <refs/>",
@@ -2471,8 +2466,8 @@
     "forYourReview": "на ваше рев’ю",
     "yourPr": "ваш PR",
     "fromTicket": "з #{{id}} {{title}}",
-    "reviewFresh": "переглянуто на цьому SHA",
-    "reviewStale": "рев’ю для старішого SHA",
+    "reviewFresh": "Перевірено в поточному стані",
+    "reviewStale": "Після цього рев’ю з’явилися нові коміти",
     "openTicket": "Відкрити тікет",
     "release": "Зняти з паузи",
     "holdTitle": "Призупинити #{{number}}",

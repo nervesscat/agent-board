@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
-import { ExternalLink, GitMerge, PauseCircle, PlayCircle, RefreshCw, Ticket } from 'lucide-react'
+import { ExternalLink, GitMerge, PauseCircle, PlayCircle, Ticket } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -8,7 +8,8 @@ import { z } from 'zod'
 
 import { ChipTabs } from '#/components/Chips'
 import { Empty } from '#/components/Empty'
-import { PrAlert, PrState } from '#/components/PrState'
+import { PrState } from '#/components/PrState'
+import { RefreshButton } from '#/components/RefreshButton'
 import { ReviewResultDialog, VERDICT_OUTDATED, verdictTone } from '#/components/ReviewResult'
 import { Badge, CountBadge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -25,7 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, type PrRow } from '#/lib/api'
-import { ago, shortSha } from '#/lib/format'
+import { ago, shortSha, stamp } from '#/lib/format'
 import {
   inQueue,
   PR_FILTERS,
@@ -38,7 +39,6 @@ import {
 import { repoLabel, useProject } from '#/lib/project'
 import { recall, remember, useRestoreRemembered, whenArrived } from '#/lib/remembered'
 import { anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
-import { cn } from '#/lib/utils'
 
 // ?result=<id> opens that review result over the queue (a verdict on a card links there); ?filter= is
 // the filter picked (none, or one not offered: the one this browser remembers, else To review);
@@ -251,15 +251,11 @@ function PrQueue() {
               ))}
             </TabsList>
           </Tabs>
-          <Button
-            variant="outline"
-            size="sm"
+          <RefreshButton
+            busy={refresh.isPending || isFetching}
+            spinning={refresh.isPending}
             onClick={() => refresh.mutate()}
-            disabled={refresh.isPending || isFetching}
-          >
-            <RefreshCw data-icon="inline-start" className={refresh.isPending ? 'animate-spin' : ''} />{' '}
-            {tr('prQueue.refresh')}
-          </Button>
+          />
         </div>
       </div>
       {error && data && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
@@ -302,7 +298,14 @@ function PrQueue() {
                 shown
                   .filter((p) => p.status === t.key)
                   .map((pr) => (
-                    <PrCard key={pr.id} pr={pr} projectId={id} repo={repoLabel(project, pr.repoId)} />
+                    <PrCard
+                      key={pr.id}
+                      pr={pr}
+                      projectId={id}
+                      repo={repoLabel(project, pr.repoId)}
+                      base={project?.repos.find((r) => r.id === pr.repoId)?.baseBranch}
+                      sided={filter !== 'all'}
+                    />
                   ))
               ) : (
                 <Empty>
@@ -366,7 +369,22 @@ function MergeAfter({ pr }: { pr: PrRow }) {
   )
 }
 
-function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: string | null }) {
+function PrCard({
+  pr,
+  projectId,
+  repo,
+  base,
+  sided,
+}: {
+  pr: PrRow
+  projectId: string
+  /** Its repo's name, in a project of several. */
+  repo: string | null
+  /** The branch its repo merges into: a PR into another one says so. */
+  base: string | undefined
+  /** Whether the filter already says whose turn it is: the card then does not. */
+  sided: boolean
+}) {
   const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const [holdOpen, setHoldOpen] = useState(false)
@@ -385,63 +403,46 @@ function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: s
       id={`pr-${pr.id}`}
       className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)] rounded-lg border p-3"
     >
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-        {/* On a phone the text has the card's whole width, and the buttons go under it. */}
-        <div className="min-w-0 flex-1 max-sm:basis-full">
-          {/* One text: what follows a long title comes after its last word, not beside its lines. */}
-          <div className="space-x-2 [overflow-wrap:anywhere] [&>*]:align-middle">
-            <PrAlert pr={pr} />
-            <a href={pr.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-              #{pr.number} {pr.title}
-            </a>
-            <ExternalLink className="inline size-3 text-muted-foreground" />
-            {repo && <Badge variant="secondary">{repo}</Badge>}
-            <MergeAfter pr={pr} />
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-            <span>{pr.author}</span>
-            <span className="font-mono">
-              {pr.headRef} → {pr.baseRef}
-            </span>
-            <span className="font-mono">{shortSha(pr.headSha)}</span>
-            <span>{tr('prQueue.updated', { when: ago(pr.updatedAt) })}</span>
-            {pr.mergedAt && <span>{tr('prQueue.merged', { when: ago(pr.mergedAt) })}</span>}
-            {pr.myReview !== 'none' && (
-              <span>
-                ·{' '}
-                {tr('prQueue.myReview', {
-                  state: MY_REVIEW[pr.myReview] ? tr(MY_REVIEW[pr.myReview]!) : pr.myReview.replace('_', ' '),
-                })}
-              </span>
-            )}
+      {/* One text, the card's whole width: what follows a long title comes after its last word. */}
+      <div className="space-x-2 [overflow-wrap:anywhere] [&>*]:align-middle">
+        <Tip content={`${pr.headRef} → ${pr.baseRef} (${shortSha(pr.headSha)})`}>
+          <a href={pr.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
+            #{pr.number} {pr.title}
+          </a>
+        </Tip>
+        <ExternalLink className="inline size-3 text-muted-foreground" />
+        {repo && <Badge variant="secondary">{repo}</Badge>}
+        <MergeAfter pr={pr} />
+      </div>
+      <div className="flex items-end justify-between gap-3">
+        <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span>{pr.author}</span>
+          {pr.mergedAt ? (
+            <Tip content={stamp(pr.mergedAt)}>
+              <span>{tr('prQueue.merged', { when: ago(pr.mergedAt) })}</span>
+            </Tip>
+          ) : (
+            <Tip content={tr('prQueue.updated', { when: stamp(pr.updatedAt) })}>
+              <span>{ago(pr.updatedAt)}</span>
+            </Tip>
+          )}
+          {base !== undefined && pr.baseRef !== base && <span className="font-mono">→ {pr.baseRef}</span>}
+          {pr.myReview !== 'none' && pr.myReview !== 'pending' && (
             <span>
-              ·{' '}
+              {tr('prQueue.myReview', {
+                state: MY_REVIEW[pr.myReview] ? tr(MY_REVIEW[pr.myReview]!) : pr.myReview.replace('_', ' '),
+              })}
+            </span>
+          )}
+          {!sided && (
+            <span>
               {!pr.involvesMe
                 ? tr('prQueue.notInvolvingYou')
                 : pr.waitingOn === 'me'
                   ? tr('prQueue.forYourReview')
                   : tr('prQueue.yourPr')}
             </span>
-          </div>
-          {pr.open && <PrState pr={pr} className="mt-1.5" />}
-          {pr.tickets.length > 0 && (
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
-              {pr.tickets.map((t) => (
-                <Link
-                  key={t.id}
-                  to="/projects/$id/features/$ticketId"
-                  params={{ id: projectId, ticketId: String(t.id) }}
-                  className="text-muted-foreground hover:text-foreground hover:underline"
-                >
-                  {tr('prQueue.fromTicket', { id: t.id, title: t.title })}
-                </Link>
-              ))}
-            </div>
           )}
-          {pr.hold && pr.holdNote && <p className="mt-2 text-sm">{pr.holdNote}</p>}
-        </div>
-        {/* A button's icon starts where the text over it does; a verdict has no padding to take back. */}
-        <div className={cn('flex items-center gap-1', !pr.latestReview && 'max-sm:-ml-2.5')}>
           {pr.latestReview && (
             <Tip content={pr.latestReview.fresh ? tr('prQueue.reviewFresh') : tr('prQueue.reviewStale')}>
               <Link to="/projects/$id/prs" params={{ id: projectId }} search={{ result: pr.latestReview.id }}>
@@ -454,34 +455,64 @@ function PrCard({ pr, projectId, repo }: { pr: PrRow; projectId: string; repo: s
               </Link>
             </Tip>
           )}
+          {pr.open && <PrState pr={pr} />}
+          {/* The tickets it came from. The one Open ticket goes to is named only where the PR is called something else. */}
+          {pr.tickets
+            .filter((t) => t.id !== pr.ticket?.id || t.title !== pr.title)
+            .map((t) => (
+              <Link
+                key={t.id}
+                to="/projects/$id/features/$ticketId"
+                params={{ id: projectId, ticketId: String(t.id) }}
+                className="[overflow-wrap:anywhere] hover:text-foreground hover:underline"
+              >
+                {tr('prQueue.fromTicket', { id: t.id, title: t.title })}
+              </Link>
+            ))}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
           {pr.ticket && (
-            <Link
-              to="/projects/$id/features/$ticketId"
-              params={{ id: projectId, ticketId: String(pr.ticket.id) }}
-              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-            >
-              <Ticket data-icon="inline-start" /> {tr('prQueue.openTicket')}
-            </Link>
+            <Tip content={tr('prQueue.openTicket')}>
+              <Link
+                to="/projects/$id/features/$ticketId"
+                params={{ id: projectId, ticketId: String(pr.ticket.id) }}
+                aria-label={tr('prQueue.openTicket')}
+                className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
+              >
+                <Ticket />
+              </Link>
+            </Tip>
           )}
           {pr.hold ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={hold.isPending}
-              onClick={() => hold.mutate({ hold: false, holdNote: '' })}
-            >
-              <PlayCircle data-icon="inline-start" /> {tr('prQueue.release')}
-            </Button>
+            <Tip content={tr('prQueue.release')}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={tr('prQueue.release')}
+                disabled={hold.isPending}
+                onClick={() => hold.mutate({ hold: false, holdNote: '' })}
+              >
+                <PlayCircle />
+              </Button>
+            </Tip>
           ) : (
             // A merged PR has nothing left to wait for.
             pr.open && (
-              <Button variant="ghost" size="sm" onClick={() => setHoldOpen(true)}>
-                <PauseCircle data-icon="inline-start" /> {tr('prQueue.holdConfirm')}
-              </Button>
+              <Tip content={tr('prQueue.holdConfirm')}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={tr('prQueue.holdConfirm')}
+                  onClick={() => setHoldOpen(true)}
+                >
+                  <PauseCircle />
+                </Button>
+              </Tip>
             )
           )}
         </div>
       </div>
+      {pr.hold && pr.holdNote && <p className="mt-1 text-sm">{pr.holdNote}</p>}
       <Dialog open={holdOpen} onOpenChange={setHoldOpen}>
         <DialogContent>
           <DialogHeader>

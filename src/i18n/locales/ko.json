@@ -1808,8 +1808,7 @@
     "ci": {
       "passing": "CI 통과",
       "failing": "CI 실패",
-      "pending": "CI 실행 중",
-      "none": "CI 없음"
+      "pending": "CI 실행 중"
     },
     "review": {
       "APPROVED": "승인됨",
@@ -1823,10 +1822,7 @@
     "githubAt": "{{title}} {{when}} 기준 GitHub의 응답이에요.",
     "githubLast": "{{title}} 마지막 새로고침 기준 GitHub의 응답이에요.",
     "checks": "통과 {{pass}} · 실패 {{failed}} · 실행 중 {{pending}} · 건너뜀 {{skipped}}",
-    "noChecks": "헤드 커밋에 검사가 없어요.",
-    "draft": "초안",
-    "failed": "실패:",
-    "mergeConflicts": "병합 충돌"
+    "draft": "초안"
   },
   "pushDot": {
     "pushed": "푸시됨",
@@ -2268,7 +2264,6 @@
       "others": "다른 사람을 기다리는 {{stage}} 항목이 없어요.",
       "all": "열린 PR 중 {{stage}} 항목이 없어요."
     },
-    "refresh": "새로고침",
     "mergeAfterTip": "이 티켓은 아래 항목이 먼저 병합되어야 해요:\n{{list}}",
     "mergeAfterItem": "PR #{{number}}(#{{ticketId}} {{title}}에서)",
     "mergeAfter": "<refs/> 이후 병합",
@@ -2285,8 +2280,8 @@
     "forYourReview": "내 리뷰 대상",
     "yourPr": "내 PR",
     "fromTicket": "#{{id}} {{title}}에서",
-    "reviewFresh": "이 SHA에서 리뷰됨",
-    "reviewStale": "리뷰가 이전 SHA 기준이에요",
+    "reviewFresh": "지금 상태 그대로 리뷰됐어요",
+    "reviewStale": "이 리뷰 이후에 새 커밋이 있어요",
     "openTicket": "티켓 열기",
     "release": "보류 해제",
     "holdTitle": "#{{number}} 보류하기",

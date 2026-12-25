@@ -1856,8 +1856,7 @@
     "ci": {
       "passing": "CI geçiyor",
       "failing": "CI başarısız",
-      "pending": "CI çalışıyor",
-      "none": "CI yok"
+      "pending": "CI çalışıyor"
     },
     "review": {
       "APPROVED": "onaylandı",
@@ -1871,10 +1870,7 @@
     "githubAt": "{{title}} GitHub'ın {{when}} tarihli bilgisi.",
     "githubLast": "{{title}} GitHub'ın son yenilemedeki bilgisi.",
     "checks": "{{pass}} geçti · {{failed}} başarısız · {{pending}} çalışıyor · {{skipped}} atlandı",
-    "noChecks": "Head commit'inde denetim yok.",
-    "draft": "taslak",
-    "failed": "başarısız:",
-    "mergeConflicts": "merge çakışmaları"
+    "draft": "taslak"
   },
   "pushDot": {
     "pushed": "push edildi",
@@ -2330,7 +2326,6 @@
       "others": "Başkalarını bekleyen {{stage}} bir şey yok.",
       "all": "Açık PR'lar arasında {{stage}} bir şey yok."
     },
-    "refresh": "Yenile",
     "mergeAfterTip": "Ticket'ı önce bunların merge edilmesini gerektiriyor:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (#{{ticketId}} {{title}} ticket'ından)",
     "mergeAfter": "şundan sonra merge et: <refs/>",
@@ -2347,8 +2342,8 @@
     "forYourReview": "senin incelemen için",
     "yourPr": "senin PR'ın",
     "fromTicket": "#{{id}} {{title}} ticket'ından",
-    "reviewFresh": "bu SHA'da incelendi",
-    "reviewStale": "inceleme daha eski bir SHA için",
+    "reviewFresh": "Şu anki haliyle incelendi",
+    "reviewStale": "Bu incelemeden sonra yeni commit'ler geldi",
     "openTicket": "Ticket'ı aç",
     "release": "Beklemeden çıkar",
     "holdTitle": "#{{number}} beklemeye alınsın mı",

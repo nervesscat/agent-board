@@ -512,7 +512,7 @@ test('a tooltip with nothing to say shows no bubble', async ({ page, project }) 
   await page.goto(`/projects/${project.id}/prs`)
   await expectNoTooltip(page.locator('[data-slot="tooltip-trigger"]').filter({ hasText: /^draft$/ }))
   await expectTooltip(
-    page.locator('[data-slot="tooltip-trigger"]').filter({ hasText: /^mergeable$/ }),
+    page.getByRole('img', { name: 'mergeable', exact: true }),
     /^No conflicts with the base\. GitHub's word as of .+\.$/,
   )
 })

@@ -1856,8 +1856,7 @@
     "ci": {
       "passing": "CI పాస్",
       "failing": "CI ఫెయిల్",
-      "pending": "CI నడుస్తోంది",
-      "none": "CI లేదు"
+      "pending": "CI నడుస్తోంది"
     },
     "review": {
       "APPROVED": "ఆమోదించబడింది",
@@ -1871,10 +1870,7 @@
     "githubAt": "{{title}} {{when}} నాటికి GitHub మాట.",
     "githubLast": "{{title}} చివరి రిఫ్రెష్ నాటికి GitHub మాట.",
     "checks": "{{pass}} పాస్ · {{failed}} ఫెయిల్ · {{pending}} నడుస్తున్నవి · {{skipped}} వదిలినవి",
-    "noChecks": "హెడ్ commitపై తనిఖీలు లేవు.",
-    "draft": "డ్రాఫ్ట్",
-    "failed": "ఫెయిల్:",
-    "mergeConflicts": "merge కాన్ఫ్లిక్ట్‌లు"
+    "draft": "డ్రాఫ్ట్"
   },
   "pushDot": {
     "pushed": "పుష్ అయింది",
@@ -2330,7 +2326,6 @@
       "others": "ఇతరుల కోసం వేచి ఉన్న {{stage}} ఏదీ లేదు.",
       "all": "తెరిచి ఉన్న PRలలో {{stage}} ఏదీ లేదు."
     },
-    "refresh": "రిఫ్రెష్",
     "mergeAfterTip": "దాని ticket ముందు వీటిని merge చేయాలి:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (#{{ticketId}} {{title}} నుండి)",
     "mergeAfter": "<refs/> తర్వాత merge",
@@ -2347,8 +2342,8 @@
     "forYourReview": "మీ రివ్యూకు",
     "yourPr": "మీ PR",
     "fromTicket": "#{{id}} {{title}} నుండి",
-    "reviewFresh": "ఈ SHA వద్ద రివ్యూ అయింది",
-    "reviewStale": "రివ్యూ పాత SHAకు సంబంధించినది",
+    "reviewFresh": "ఇప్పుడు ఉన్నట్టుగానే సమీక్షించబడింది",
+    "reviewStale": "ఈ సమీక్ష తర్వాత కొత్త commitలు వచ్చాయి",
     "openTicket": "ticket తెరువు",
     "release": "హోల్డ్ తీసేయి",
     "holdTitle": "#{{number}}ను హోల్డ్‌లో ఉంచు",

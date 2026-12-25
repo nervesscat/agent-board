@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, CircleDashed, CircleX, Clock, GitMerge } from 'lucide-react'
+import { CircleCheck, CircleX, Clock, GitMerge, type LucideIcon } from 'lucide-react'
 import { cn } from 'cn'
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
@@ -27,11 +27,11 @@ const MERGE: Record<PrRow['merge'], { tone: Tone }> = {
   checking: { tone: 'muted' },
 }
 
-const CI: Record<PrRow['ci'], { tone: Tone; icon: ReactNode }> = {
-  passing: { tone: 'good', icon: <CircleCheck data-icon="inline-start" /> },
-  failing: { tone: 'bad', icon: <CircleX data-icon="inline-start" /> },
-  pending: { tone: 'wait', icon: <Clock data-icon="inline-start" /> },
-  none: { tone: 'muted', icon: <CircleDashed data-icon="inline-start" /> },
+/** A PR with no checks at all has nothing to say here. */
+const CI: Record<Exclude<PrRow['ci'], 'none'>, { tone: Tone; icon: LucideIcon }> = {
+  passing: { tone: 'good', icon: CircleCheck },
+  failing: { tone: 'bad', icon: CircleX },
+  pending: { tone: 'wait', icon: Clock },
 }
 
 const REVIEW: Record<string, { tone: Tone }> = {
@@ -41,11 +41,39 @@ const REVIEW: Record<string, { tone: Tone }> = {
 }
 
 /** One state as a badge, with `tip` as its tooltip if it has one. */
-function Pill({ tone, tip, children }: { tone: Tone; tip?: string; children: ReactNode }) {
+function Pill({
+  tone,
+  icon: Icon,
+  tip,
+  children,
+}: {
+  tone: Tone
+  icon?: LucideIcon
+  tip?: string
+  children: ReactNode
+}) {
   return (
     <Tip content={tip}>
       <Badge variant={TONE[tone].variant} className={TONE[tone].className}>
+        {Icon && <Icon data-icon="inline-start" />}
         {children}
+      </Badge>
+    </Tip>
+  )
+}
+
+/** A state with nothing to do about it: its icon alone, its name and what it means on hover, on focus and read out. */
+function Quiet({ tone, icon: Icon, name, tip }: { tone: Tone; icon: LucideIcon; name: string; tip: string }) {
+  return (
+    <Tip content={tip}>
+      <Badge
+        role="img"
+        aria-label={name}
+        tabIndex={0}
+        variant={TONE[tone].variant}
+        className={cn('px-1', TONE[tone].className)}
+      >
+        <Icon />
       </Badge>
     </Tip>
   )
@@ -68,80 +96,63 @@ function mergeTitle({ merge, mergeCheck: c }: Pick<State, 'merge' | 'mergeCheck'
 }
 
 /**
- * Where a PR stands on GitHub as of the last refresh: draft, merge state, CI, and the review
- * decision, with links to the checks that failed.
+ * Where a PR stands on GitHub as of the last refresh. In words: draft, what keeps it from merging, CI that runs or
+ * failed (with links to the checks that did), and the review decision. That it merges and that CI passes are an icon.
  */
 export function PrState({ pr, className }: { pr: State; className?: string }) {
   const { t } = useTranslation()
-  const merge = MERGE[pr.merge]
-  const ci = CI[pr.ci]
+  const merge = { name: t(`prState.merge.${pr.merge}.label`), tip: mergeTitle(pr, t), ...MERGE[pr.merge] }
+  const ci = pr.ci === 'none' ? null : { name: t(`prState.ci.${pr.ci}`), ...CI[pr.ci] }
   const review = pr.reviewDecision ? REVIEW[pr.reviewDecision] : undefined
   const count = (state: string) => pr.checks.filter((c) => c.state === state).length
   const failed = pr.checks.filter((c) => c.state === 'fail')
-  const ciTitle = pr.checks.length
-    ? t('prState.checks', {
-        pass: count('pass'),
-        failed: failed.length,
-        pending: count('pending'),
-        skipped: count('skipped'),
-      })
-    : t('prState.noChecks')
+  const ciTitle = t('prState.checks', {
+    pass: count('pass'),
+    failed: failed.length,
+    pending: count('pending'),
+    skipped: count('skipped'),
+  })
   return (
     <div className={cn('flex flex-wrap items-center gap-1.5 text-xs', className)}>
       {pr.isDraft && <Pill tone="muted">{t('prState.draft')}</Pill>}
-      <Pill tone={merge.tone} tip={mergeTitle(pr, t)}>
-        <GitMerge data-icon="inline-start" />
-        {t(`prState.merge.${pr.merge}.label`)}
-      </Pill>
-      <Pill tone={ci.tone} tip={ciTitle}>
-        {ci.icon}
-        {t(`prState.ci.${pr.ci}`)}
-        {pr.ci === 'pending' && ` · ${count('pending')}`}
-      </Pill>
+      {merge.tone === 'good' || merge.tone === 'muted' ? (
+        <Quiet tone={merge.tone} icon={GitMerge} name={merge.name} tip={merge.tip} />
+      ) : (
+        <Pill tone={merge.tone} icon={GitMerge} tip={merge.tip}>
+          {merge.name}
+        </Pill>
+      )}
+      {ci &&
+        (ci.tone === 'good' ? (
+          <Quiet tone={ci.tone} icon={ci.icon} name={ci.name} tip={ciTitle} />
+        ) : (
+          <Pill tone={ci.tone} icon={ci.icon} tip={ciTitle}>
+            {ci.name}
+          </Pill>
+        ))}
+      {/* The checks that failed, right after the word that says so: each opens its log. */}
+      {failed.map((c, i) =>
+        c.url ? (
+          <a
+            key={i}
+            href={c.url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-destructive hover:underline"
+          >
+            {c.name}
+          </a>
+        ) : (
+          <span key={i} className="text-destructive">
+            {c.name}
+          </span>
+        ),
+      )}
       {review && pr.reviewDecision && (
         <Pill tone={review.tone}>
           {t(`prState.review.${pr.reviewDecision as 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED'}`)}
         </Pill>
       )}
-      {failed.length > 0 && (
-        <span className="inline-flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
-          {t('prState.failed')}
-          {failed.map((c, i) =>
-            c.url ? (
-              <a
-                key={i}
-                href={c.url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-destructive hover:underline"
-              >
-                {c.name}
-              </a>
-            ) : (
-              <span key={i} className="text-destructive">
-                {c.name}
-              </span>
-            ),
-          )}
-        </span>
-      )}
     </div>
-  )
-}
-
-/** A red mark for a list row whose PR has conflicts or failing CI; nothing otherwise. */
-export function PrAlert({ pr }: { pr: Pick<PrRow, 'merge' | 'ci'> }) {
-  const { t } = useTranslation()
-  const problems = [
-    pr.merge === 'conflicts' && t('prState.mergeConflicts'),
-    pr.ci === 'failing' && t('prState.ci.failing'),
-  ].filter(Boolean)
-  if (!problems.length) return null
-  return (
-    <Tip content={problems.join(' · ')}>
-      <span className="inline-flex shrink-0 text-destructive">
-        <CircleAlert className="size-3.5" aria-label={problems.join(', ')} />
-      </span>
-    </Tip>
   )
 }

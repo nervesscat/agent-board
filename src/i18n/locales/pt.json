@@ -1856,8 +1856,7 @@
     "ci": {
       "passing": "CI passando",
       "failing": "CI falhando",
-      "pending": "CI em execução",
-      "none": "sem CI"
+      "pending": "CI em execução"
     },
     "review": {
       "APPROVED": "aprovado",
@@ -1871,10 +1870,7 @@
     "githubAt": "{{title}} Informação do GitHub de {{when}}.",
     "githubLast": "{{title}} Informação do GitHub na última atualização.",
     "checks": "{{pass}} aprovadas · {{failed}} com falha · {{pending}} em execução · {{skipped}} ignoradas",
-    "noChecks": "Sem verificações no commit head.",
-    "draft": "rascunho",
-    "failed": "falhou:",
-    "mergeConflicts": "conflitos de merge"
+    "draft": "rascunho"
   },
   "pushDot": {
     "pushed": "enviado",
@@ -2330,7 +2326,6 @@
       "others": "Nada {{stage}} esperando outras pessoas.",
       "all": "Nada {{stage}} entre os PRs abertos."
     },
-    "refresh": "Atualizar",
     "mergeAfterTip": "O ticket dele precisa que estes sejam mesclados antes:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (de #{{ticketId}} {{title}})",
     "mergeAfter": "merge depois de <refs/>",
@@ -2347,8 +2342,8 @@
     "forYourReview": "para sua revisão",
     "yourPr": "seu PR",
     "fromTicket": "de #{{id}} {{title}}",
-    "reviewFresh": "revisado neste SHA",
-    "reviewStale": "a revisão é de um SHA mais antigo",
+    "reviewFresh": "Revisado como está agora",
+    "reviewStale": "Chegaram commits novos depois desta revisão",
     "openTicket": "Abrir ticket",
     "release": "Retomar",
     "holdTitle": "Pôr #{{number}} em espera",

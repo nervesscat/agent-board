@@ -1952,8 +1952,7 @@
     "ci": {
       "passing": "CI пройден",
       "failing": "CI не пройден",
-      "pending": "CI идёт",
-      "none": "нет CI"
+      "pending": "CI идёт"
     },
     "review": {
       "APPROVED": "одобрен",
@@ -1967,10 +1966,7 @@
     "githubAt": "{{title}} Ответ GitHub на {{when}}.",
     "githubLast": "{{title}} Ответ GitHub на последнее обновление.",
     "checks": "пройдено: {{pass}} · с ошибкой: {{failed}} · идёт: {{pending}} · пропущено: {{skipped}}",
-    "noChecks": "У верхнего коммита нет проверок.",
-    "draft": "черновик",
-    "failed": "ошибка:",
-    "mergeConflicts": "конфликты слияния"
+    "draft": "черновик"
   },
   "pushDot": {
     "pushed": "отправлено",
@@ -2454,7 +2450,6 @@
       "others": "Нет ваших PR, ждущих других ({{stage}}).",
       "all": "Среди открытых PR нет ни одного ({{stage}})."
     },
-    "refresh": "Обновить",
     "mergeAfterTip": "Его тикету нужно сначала влить:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (из #{{ticketId}} {{title}})",
     "mergeAfter": "влить после <refs/>",
@@ -2471,8 +2466,8 @@
     "forYourReview": "на ваше ревью",
     "yourPr": "ваш PR",
     "fromTicket": "из #{{id}} {{title}}",
-    "reviewFresh": "проверено на этом SHA",
-    "reviewStale": "ревью относится к более старому SHA",
+    "reviewFresh": "Проверено в текущем виде",
+    "reviewStale": "После этого ревью появились новые коммиты",
     "openTicket": "Открыть тикет",
     "release": "Снять с паузы",
     "holdTitle": "Поставить #{{number}} на паузу",

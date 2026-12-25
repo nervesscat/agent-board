@@ -1856,8 +1856,7 @@
     "ci": {
       "passing": "CI réussie",
       "failing": "CI en échec",
-      "pending": "CI en cours",
-      "none": "pas de CI"
+      "pending": "CI en cours"
     },
     "review": {
       "APPROVED": "approuvée",
@@ -1871,10 +1870,7 @@
     "githubAt": "{{title}} Avis de GitHub au {{when}}.",
     "githubLast": "{{title}} Avis de GitHub à la dernière actualisation.",
     "checks": "{{pass}} réussies · {{failed}} en échec · {{pending}} en cours · {{skipped}} ignorées",
-    "noChecks": "Aucune vérification sur le commit de tête.",
-    "draft": "brouillon",
-    "failed": "en échec :",
-    "mergeConflicts": "conflits de merge"
+    "draft": "brouillon"
   },
   "pushDot": {
     "pushed": "poussé",
@@ -2330,7 +2326,6 @@
       "others": "Aucune PR en attente d’autres personnes ({{stage}}).",
       "all": "Aucune PR ({{stage}}) parmi les PR ouvertes."
     },
-    "refresh": "Actualiser",
     "mergeAfterTip": "Son ticket a besoin que celles-ci soient d’abord fusionnées :\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (de #{{ticketId}} {{title}})",
     "mergeAfter": "à fusionner après <refs/>",
@@ -2347,8 +2342,8 @@
     "forYourReview": "à votre revue",
     "yourPr": "votre PR",
     "fromTicket": "de #{{id}} {{title}}",
-    "reviewFresh": "revue faite à ce SHA",
-    "reviewStale": "la revue porte sur un SHA plus ancien",
+    "reviewFresh": "Relue dans son état actuel",
+    "reviewStale": "De nouveaux commits sont arrivés après cette revue",
     "openTicket": "Ouvrir le ticket",
     "release": "Reprendre",
     "holdTitle": "Mettre #{{number}} en pause",

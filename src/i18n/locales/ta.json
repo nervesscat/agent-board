@@ -1856,8 +1856,7 @@
     "ci": {
       "passing": "CI வெற்றி",
       "failing": "CI தோல்வி",
-      "pending": "CI இயங்குகிறது",
-      "none": "CI இல்லை"
+      "pending": "CI இயங்குகிறது"
     },
     "review": {
       "APPROVED": "ஏற்கப்பட்டது",
@@ -1871,10 +1870,7 @@
     "githubAt": "{{title}} GitHub தகவல், {{when}} நிலவரப்படி.",
     "githubLast": "{{title}} GitHub தகவல், கடைசிப் புதுப்பிப்பு நிலவரப்படி.",
     "checks": "{{pass}} வெற்றி · {{failed}} தோல்வி · {{pending}} இயங்குகிறது · {{skipped}} தவிர்க்கப்பட்டது",
-    "noChecks": "head commit-இல் சோதனைகள் இல்லை.",
-    "draft": "வரைவு",
-    "failed": "தோல்வி:",
-    "mergeConflicts": "merge முரண்பாடுகள்"
+    "draft": "வரைவு"
   },
   "pushDot": {
     "pushed": "push ஆனது",
@@ -2330,7 +2326,6 @@
       "others": "பிறருக்காகக் காத்திருப்பதில் {{stage}} எதுவும் இல்லை.",
       "all": "திறந்த PR-களில் {{stage}} எதுவும் இல்லை."
     },
-    "refresh": "புதுப்பி",
     "mergeAfterTip": "இதன் ticket-க்கு முதலில் இவை merge ஆக வேண்டும்:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (#{{ticketId}} {{title}} இலிருந்து)",
     "mergeAfter": "இதற்குப் பிறகு merge: <refs/>",
@@ -2347,8 +2342,8 @@
     "forYourReview": "உங்கள் மதிப்பாய்வுக்கு",
     "yourPr": "உங்கள் PR",
     "fromTicket": "#{{id}} {{title}} இலிருந்து",
-    "reviewFresh": "இந்த SHA-வுக்கு மதிப்பாய்வானது",
-    "reviewStale": "மதிப்பாய்வு பழைய SHA-வுக்கானது",
+    "reviewFresh": "இப்போது உள்ள நிலையிலேயே மதிப்பாய்வு செய்யப்பட்டது",
+    "reviewStale": "இந்த மதிப்பாய்வுக்குப் பிறகு புதிய commit கள் வந்துள்ளன",
     "openTicket": "ticket-ஐத் திற",
     "release": "நிறுத்தத்தை நீக்கு",
     "holdTitle": "#{{number}}-ஐ நிறுத்திவை",

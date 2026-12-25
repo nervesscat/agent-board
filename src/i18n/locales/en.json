@@ -1856,8 +1856,7 @@
     "ci": {
       "passing": "CI passing",
       "failing": "CI failing",
-      "pending": "CI running",
-      "none": "no CI"
+      "pending": "CI running"
     },
     "review": {
       "APPROVED": "approved",
@@ -1871,10 +1870,7 @@
     "githubAt": "{{title}} GitHub's word as of {{when}}.",
     "githubLast": "{{title}} GitHub's word as of the last refresh.",
     "checks": "{{pass}} passed · {{failed}} failed · {{pending}} running · {{skipped}} skipped",
-    "noChecks": "No checks on the head commit.",
-    "draft": "draft",
-    "failed": "failed:",
-    "mergeConflicts": "merge conflicts"
+    "draft": "draft"
   },
   "pushDot": {
     "pushed": "pushed",
@@ -2330,7 +2326,6 @@
       "others": "Nothing {{stage}} waiting on others.",
       "all": "Nothing {{stage}} among the open PRs."
     },
-    "refresh": "Refresh",
     "mergeAfterTip": "Its ticket needs these merged first:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (from #{{ticketId}} {{title}})",
     "mergeAfter": "merge after <refs/>",
@@ -2347,8 +2342,8 @@
     "forYourReview": "for your review",
     "yourPr": "your PR",
     "fromTicket": "from #{{id}} {{title}}",
-    "reviewFresh": "reviewed at this SHA",
-    "reviewStale": "review is for an older SHA",
+    "reviewFresh": "Reviewed as it is now",
+    "reviewStale": "New commits came after this review",
     "openTicket": "Open ticket",
     "release": "Take off hold",
     "holdTitle": "Put #{{number}} on hold",

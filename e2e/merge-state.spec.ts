@@ -72,7 +72,7 @@ test("shows conflicts with origin's moved base on the ticket and in the queue, t
   const chip = branchCard(page).getByText('conflicts', { exact: true })
   await expect(chip).toBeVisible()
   await expectTooltip(chip, /Checked here against origin\/main, .*\d/)
-  await expect(branchCard(page).getByText('mergeable', { exact: true })).toHaveCount(0)
+  await expect(branchCard(page).getByRole('img', { name: 'mergeable', exact: true })).toHaveCount(0)
 
   await page.goto(`/projects/${project.id}/prs?filter=others`)
   const card = page.locator(`#pr-${id}`)
@@ -97,9 +97,9 @@ test("shows checking for a head not in the checkout until GitHub's word is newer
   await look(human, project)
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  await expect(branchCard(page).getByText('checking', { exact: true })).toBeVisible()
+  await expect(branchCard(page).getByRole('img', { name: 'checking', exact: true })).toBeVisible()
   await expectTooltip(
-    branchCard(page).getByText('checking', { exact: true }),
+    branchCard(page).getByRole('img', { name: 'checking', exact: true }),
     /origin\/main moved after GitHub's word/,
   )
 
@@ -108,7 +108,7 @@ test("shows checking for a head not in the checkout until GitHub's word is newer
     db.prepare('update prs set fetched_at = ? where id = ?').run(new Date().toISOString(), id),
   )
   await page.reload()
-  const chip = branchCard(page).getByText('mergeable', { exact: true })
+  const chip = branchCard(page).getByRole('img', { name: 'mergeable', exact: true })
   await expect(chip).toBeVisible()
   await expectTooltip(chip, /GitHub's word as of .*\d/)
 })

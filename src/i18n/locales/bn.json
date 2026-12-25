@@ -1856,8 +1856,7 @@
     "ci": {
       "passing": "CI পাস",
       "failing": "CI ব্যর্থ",
-      "pending": "CI চলছে",
-      "none": "CI নেই"
+      "pending": "CI চলছে"
     },
     "review": {
       "APPROVED": "অনুমোদিত",
@@ -1871,10 +1870,7 @@
     "githubAt": "{{title}} GitHub-এর কথা {{when}} অনুযায়ী।",
     "githubLast": "{{title}} GitHub-এর কথা শেষ রিফ্রেশ অনুযায়ী।",
     "checks": "{{pass}}টি পাস · {{failed}}টি ব্যর্থ · {{pending}}টি চলছে · {{skipped}}টি বাদ",
-    "noChecks": "head commit-এ কোনো পরীক্ষা নেই।",
-    "draft": "খসড়া",
-    "failed": "ব্যর্থ:",
-    "mergeConflicts": "merge কনফ্লিক্ট"
+    "draft": "খসড়া"
   },
   "pushDot": {
     "pushed": "push হয়েছে",
@@ -2330,7 +2326,6 @@
       "others": "অন্যের অপেক্ষায় {{stage}} কিছু নেই।",
       "all": "খোলা PR-গুলোর মধ্যে {{stage}} কিছু নেই।"
     },
-    "refresh": "রিফ্রেশ",
     "mergeAfterTip": "এর ticket-এর জন্য আগে এগুলো merge হওয়া দরকার:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (#{{ticketId}} {{title}} থেকে)",
     "mergeAfter": "<refs/>-এর পরে merge",
@@ -2347,8 +2342,8 @@
     "forYourReview": "আপনার রিভিউয়ের জন্য",
     "yourPr": "আপনার PR",
     "fromTicket": "#{{id}} {{title}} থেকে",
-    "reviewFresh": "এই SHA-তে রিভিউ হয়েছে",
-    "reviewStale": "রিভিউ পুরনো SHA-র",
+    "reviewFresh": "এখন যেমন আছে তেমনই পর্যালোচনা করা",
+    "reviewStale": "এই পর্যালোচনার পরে নতুন commit এসেছে",
     "openTicket": "ticket খুলুন",
     "release": "স্থগিত তুলে নিন",
     "holdTitle": "#{{number}} স্থগিত করুন",

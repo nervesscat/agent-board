@@ -1808,8 +1808,7 @@
     "ci": {
       "passing": "CI 通过",
       "failing": "CI 失败",
-      "pending": "CI 运行中",
-      "none": "无 CI"
+      "pending": "CI 运行中"
     },
     "review": {
       "APPROVED": "已批准",
@@ -1823,10 +1822,7 @@
     "githubAt": "{{title}} GitHub 截至{{when}}的结果。",
     "githubLast": "{{title}} GitHub 截至上次刷新的结果。",
     "checks": "通过{{pass}} · 失败{{failed}} · 运行中{{pending}} · 跳过{{skipped}}",
-    "noChecks": "head commit 上没有检查。",
-    "draft": "草稿",
-    "failed": "失败：",
-    "mergeConflicts": "merge 冲突"
+    "draft": "草稿"
   },
   "pushDot": {
     "pushed": "已推送",
@@ -2268,7 +2264,6 @@
       "others": "没有{{stage}}的等待他人项。",
       "all": "未关闭的 PR 中没有{{stage}}的。"
     },
-    "refresh": "刷新",
     "mergeAfterTip": "它的 ticket 需要先合并这些：\n{{list}}",
     "mergeAfterItem": "PR #{{number}}（来自 #{{ticketId}} {{title}}）",
     "mergeAfter": "在 <refs/> 之后 merge",
@@ -2285,8 +2280,8 @@
     "forYourReview": "待你评审",
     "yourPr": "你的 PR",
     "fromTicket": "来自 #{{id}} {{title}}",
-    "reviewFresh": "已在此 SHA 上评审",
-    "reviewStale": "评审针对的是较旧的 SHA",
+    "reviewFresh": "已按当前内容评审",
+    "reviewStale": "此评审之后有新的提交",
     "openTicket": "打开 ticket",
     "release": "取消暂停",
     "holdTitle": "暂停 #{{number}}",

@@ -1808,8 +1808,7 @@
     "ci": {
       "passing": "CI đạt",
       "failing": "CI lỗi",
-      "pending": "CI đang chạy",
-      "none": "không có CI"
+      "pending": "CI đang chạy"
     },
     "review": {
       "APPROVED": "đã duyệt",
@@ -1823,10 +1822,7 @@
     "githubAt": "{{title}} GitHub báo tính đến {{when}}.",
     "githubLast": "{{title}} GitHub báo tính đến lần làm mới gần nhất.",
     "checks": "{{pass}} đạt · {{failed}} lỗi · {{pending}} đang chạy · {{skipped}} bỏ qua",
-    "noChecks": "Không có check nào trên commit head.",
-    "draft": "nháp",
-    "failed": "lỗi:",
-    "mergeConflicts": "xung đột merge"
+    "draft": "nháp"
   },
   "pushDot": {
     "pushed": "đã push",
@@ -2268,7 +2264,6 @@
       "others": "Không có PR {{stage}} đang chờ người khác.",
       "all": "Không có PR {{stage}} trong các PR đang mở."
     },
-    "refresh": "Làm mới",
     "mergeAfterTip": "Ticket của nó cần các PR này được merge trước:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (từ #{{ticketId}} {{title}})",
     "mergeAfter": "merge sau <refs/>",
@@ -2285,8 +2280,8 @@
     "forYourReview": "cần bạn review",
     "yourPr": "PR của bạn",
     "fromTicket": "từ #{{id}} {{title}}",
-    "reviewFresh": "đã review tại SHA này",
-    "reviewStale": "review là cho SHA cũ hơn",
+    "reviewFresh": "Đã review đúng bản hiện tại",
+    "reviewStale": "Có commit mới sau lần review này",
     "openTicket": "Mở ticket",
     "release": "Bỏ tạm giữ",
     "holdTitle": "Tạm giữ #{{number}}",

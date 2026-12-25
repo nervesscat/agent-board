@@ -1952,8 +1952,7 @@
     "ci": {
       "passing": "CI przechodzi",
       "failing": "CI nie przechodzi",
-      "pending": "CI trwa",
-      "none": "brak CI"
+      "pending": "CI trwa"
     },
     "review": {
       "APPROVED": "zatwierdzony",
@@ -1967,10 +1966,7 @@
     "githubAt": "{{title}} Odpowiedź GitHuba z {{when}}.",
     "githubLast": "{{title}} Odpowiedź GitHuba z ostatniego odświeżenia.",
     "checks": "przeszło: {{pass}} · nie przeszło: {{failed}} · trwa: {{pending}} · pominięto: {{skipped}}",
-    "noChecks": "Brak sprawdzeń na commicie head.",
-    "draft": "wersja robocza",
-    "failed": "nie przeszło:",
-    "mergeConflicts": "konflikty scalania"
+    "draft": "wersja robocza"
   },
   "pushDot": {
     "pushed": "wypchnięte",
@@ -2454,7 +2450,6 @@
       "others": "Brak PR czekających na innych: {{stage}}.",
       "all": "Brak PR wśród otwartych: {{stage}}."
     },
-    "refresh": "Odśwież",
     "mergeAfterTip": "Jego zgłoszenie wymaga najpierw scalenia:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (z #{{ticketId}} {{title}})",
     "mergeAfter": "scal po <refs/>",
@@ -2471,8 +2466,8 @@
     "forYourReview": "do twojej recenzji",
     "yourPr": "twój PR",
     "fromTicket": "z #{{id}} {{title}}",
-    "reviewFresh": "zrecenzowane na tym SHA",
-    "reviewStale": "recenzja dotyczy starszego SHA",
+    "reviewFresh": "Sprawdzone w obecnym stanie",
+    "reviewStale": "Po tym przeglądzie doszły nowe commity",
     "openTicket": "Otwórz zgłoszenie",
     "release": "Wznów",
     "holdTitle": "Wstrzymaj #{{number}}",

@@ -1808,8 +1808,7 @@
     "ci": {
       "passing": "CI成功",
       "failing": "CI失敗",
-      "pending": "CI実行中",
-      "none": "CIなし"
+      "pending": "CI実行中"
     },
     "review": {
       "APPROVED": "承認済み",
@@ -1823,10 +1822,7 @@
     "githubAt": "{{title}} {{when}}時点のGitHubの情報です。",
     "githubLast": "{{title}} 直近の更新時点のGitHubの情報です。",
     "checks": "成功 {{pass}} · 失敗 {{failed}} · 実行中 {{pending}} · スキップ {{skipped}}",
-    "noChecks": "先頭のコミットにチェックはありません。",
-    "draft": "ドラフト",
-    "failed": "失敗:",
-    "mergeConflicts": "マージのコンフリクト"
+    "draft": "ドラフト"
   },
   "pushDot": {
     "pushed": "プッシュ済み",
@@ -2268,7 +2264,6 @@
       "others": "他者待ちの{{stage}}のものはありません。",
       "all": "オープンなPRに{{stage}}のものはありません。"
     },
-    "refresh": "更新",
     "mergeAfterTip": "このチケットは、先に次のマージが必要です:\n{{list}}",
     "mergeAfterItem": "PR #{{number}}(#{{ticketId}} {{title}} から)",
     "mergeAfter": "<refs/> の後にマージ",
@@ -2285,8 +2280,8 @@
     "forYourReview": "あなたのレビュー待ち",
     "yourPr": "あなたのPR",
     "fromTicket": "#{{id}} {{title}} から",
-    "reviewFresh": "このSHAでレビュー済み",
-    "reviewStale": "レビューは古いSHAのものです",
+    "reviewFresh": "現在の内容でレビュー済み",
+    "reviewStale": "このレビューの後に新しいコミットがあります",
     "openTicket": "チケットを開く",
     "release": "保留を解除",
     "holdTitle": "#{{number}} を保留にする",

@@ -1856,8 +1856,7 @@
     "ci": {
       "passing": "CI पास",
       "failing": "CI फ़ेल",
-      "pending": "CI चल रहा",
-      "none": "CI नहीं"
+      "pending": "CI चल रहा"
     },
     "review": {
       "APPROVED": "मंज़ूर",
@@ -1871,10 +1870,7 @@
     "githubAt": "{{title}} GitHub की बात, {{when}} तक की।",
     "githubLast": "{{title}} GitHub की बात, पिछले रीफ़्रेश तक की।",
     "checks": "{{pass}} पास · {{failed}} फ़ेल · {{pending}} चल रहे · {{skipped}} छोड़े",
-    "noChecks": "हेड commit पर कोई जाँच नहीं।",
-    "draft": "ड्राफ़्ट",
-    "failed": "फ़ेल:",
-    "mergeConflicts": "merge कॉन्फ़्लिक्ट"
+    "draft": "ड्राफ़्ट"
   },
   "pushDot": {
     "pushed": "push हुआ",
@@ -2330,7 +2326,6 @@
       "others": "दूसरों की प्रतीक्षा में कुछ {{stage}} नहीं।",
       "all": "खुले PR में कुछ {{stage}} नहीं।"
     },
-    "refresh": "रीफ़्रेश",
     "mergeAfterTip": "इसके ticket को ये पहले merge चाहिए:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (#{{ticketId}} {{title}} से)",
     "mergeAfter": "<refs/> के बाद merge करें",
@@ -2347,8 +2342,8 @@
     "forYourReview": "आपके रिव्यू के लिए",
     "yourPr": "आपका PR",
     "fromTicket": "#{{id}} {{title}} से",
-    "reviewFresh": "इसी SHA पर रिव्यू हुआ",
-    "reviewStale": "रिव्यू पुराने SHA का है",
+    "reviewFresh": "अभी जैसा है, वैसा ही रिव्यू किया गया",
+    "reviewStale": "इस रिव्यू के बाद नए commit आए",
     "openTicket": "ticket खोलें",
     "release": "रोक हटाएँ",
     "holdTitle": "#{{number}} को रोकें",

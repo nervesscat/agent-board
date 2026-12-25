@@ -1856,8 +1856,7 @@
     "ci": {
       "passing": "CI grün",
       "failing": "CI rot",
-      "pending": "CI läuft",
-      "none": "keine CI"
+      "pending": "CI läuft"
     },
     "review": {
       "APPROVED": "genehmigt",
@@ -1871,10 +1870,7 @@
     "githubAt": "{{title}} Angabe von GitHub, Stand {{when}}.",
     "githubLast": "{{title}} Angabe von GitHub, Stand der letzten Aktualisierung.",
     "checks": "{{pass}} bestanden · {{failed}} fehlgeschlagen · {{pending}} laufen · {{skipped}} übersprungen",
-    "noChecks": "Keine Checks am Head-Commit.",
-    "draft": "Entwurf",
-    "failed": "fehlgeschlagen:",
-    "mergeConflicts": "Merge-Konflikte"
+    "draft": "Entwurf"
   },
   "pushDot": {
     "pushed": "gepusht",
@@ -2330,7 +2326,6 @@
       "others": "Keine PRs warten auf andere ({{stage}}).",
       "all": "Keine offenen PRs ({{stage}})."
     },
-    "refresh": "Aktualisieren",
     "mergeAfterTip": "Sein Ticket braucht diese zuerst gemergt:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (von #{{ticketId}} {{title}})",
     "mergeAfter": "mergen nach <refs/>",
@@ -2347,8 +2342,8 @@
     "forYourReview": "zu deinem Review",
     "yourPr": "dein PR",
     "fromTicket": "von #{{id}} {{title}}",
-    "reviewFresh": "an diesem SHA geprüft",
-    "reviewStale": "Review gilt für einen älteren SHA",
+    "reviewFresh": "Im jetzigen Stand geprüft",
+    "reviewStale": "Nach diesem Review kamen neue Commits",
     "openTicket": "Ticket öffnen",
     "release": "Fortsetzen",
     "holdTitle": "#{{number}} pausieren",

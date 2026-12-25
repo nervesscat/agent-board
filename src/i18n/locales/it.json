@@ -1856,8 +1856,7 @@
     "ci": {
       "passing": "CI superata",
       "failing": "CI fallita",
-      "pending": "CI in corso",
-      "none": "nessuna CI"
+      "pending": "CI in corso"
     },
     "review": {
       "APPROVED": "approvata",
@@ -1871,10 +1870,7 @@
     "githubAt": "{{title}} Parere di GitHub del {{when}}.",
     "githubLast": "{{title}} Parere di GitHub all'ultimo aggiornamento.",
     "checks": "{{pass}} superati · {{failed}} falliti · {{pending}} in corso · {{skipped}} saltati",
-    "noChecks": "Nessun controllo sul commit di testa.",
-    "draft": "bozza",
-    "failed": "fallito:",
-    "mergeConflicts": "conflitti di merge"
+    "draft": "bozza"
   },
   "pushDot": {
     "pushed": "pushato",
@@ -2330,7 +2326,6 @@
       "others": "Niente {{stage}} in attesa di altri.",
       "all": "Niente {{stage}} tra le PR aperte."
     },
-    "refresh": "Aggiorna",
     "mergeAfterTip": "Il suo ticket richiede che prima siano integrate:\n{{list}}",
     "mergeAfterItem": "PR #{{number}} (da #{{ticketId}} {{title}})",
     "mergeAfter": "merge dopo <refs/>",
@@ -2347,8 +2342,8 @@
     "forYourReview": "da rivedere da te",
     "yourPr": "tua PR",
     "fromTicket": "da #{{id}} {{title}}",
-    "reviewFresh": "rivista a questo SHA",
-    "reviewStale": "la revisione è di uno SHA precedente",
+    "reviewFresh": "Revisionata così com'è ora",
+    "reviewStale": "Dopo questa revisione sono arrivati nuovi commit",
     "openTicket": "Apri il ticket",
     "release": "Riprendi",
     "holdTitle": "Metti in pausa #{{number}}",
