@@ -629,6 +629,7 @@
     },
     "colour": "রং",
     "stageName": "ধাপের নাম",
+    "kindName": "ধরন",
     "firstActive": "প্রথম সক্রিয় ধাপ ({{name}})",
     "firstActiveNone": "প্রথম সক্রিয় ধাপ (নেই)",
     "workStarts": "কাজ শুরু হয়",

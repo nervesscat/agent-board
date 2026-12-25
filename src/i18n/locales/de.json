@@ -629,6 +629,7 @@
     },
     "colour": "Farbe",
     "stageName": "Name der Stufe",
+    "kindName": "Art",
     "firstActive": "Erste aktive Stufe ({{name}})",
     "firstActiveNone": "Erste aktive Stufe (keine)",
     "workStarts": "Arbeit beginnt in",

@@ -629,6 +629,7 @@
     },
     "colour": "రంగు",
     "stageName": "దశ పేరు",
+    "kindName": "రకం",
     "firstActive": "మొదటి యాక్టివ్ దశ ({{name}})",
     "firstActiveNone": "మొదటి యాక్టివ్ దశ (ఏదీ లేదు)",
     "workStarts": "పని మొదలయ్యేది",

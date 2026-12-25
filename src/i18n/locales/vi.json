@@ -620,6 +620,7 @@
     },
     "colour": "Màu",
     "stageName": "Tên cột",
+    "kindName": "Loại",
     "firstActive": "Cột đang làm đầu tiên ({{name}})",
     "firstActiveNone": "Cột đang làm đầu tiên (không có)",
     "workStarts": "Bắt đầu làm việc ở",

@@ -629,6 +629,7 @@
     },
     "colour": "Colour",
     "stageName": "Stage name",
+    "kindName": "Kind",
     "firstActive": "First active stage ({{name}})",
     "firstActiveNone": "First active stage (none)",
     "workStarts": "Work starts in",

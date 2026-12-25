@@ -559,6 +559,7 @@ function TicketPage() {
             </Tip>
           )}
           <StatusSelect
+            label={tr('ticketBoard.stage')}
             stages={stages}
             value={t.status}
             onChange={(status) => {

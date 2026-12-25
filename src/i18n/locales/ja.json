@@ -620,6 +620,7 @@
     },
     "colour": "色",
     "stageName": "ステージ名",
+    "kindName": "種類",
     "firstActive": "最初の作業中ステージ({{name}})",
     "firstActiveNone": "最初の作業中ステージ(なし)",
     "workStarts": "作業開始ステージ",

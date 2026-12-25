@@ -645,6 +645,7 @@
     },
     "colour": "Цвет",
     "stageName": "Имя этапа",
+    "kindName": "Вид",
     "firstActive": "Первый активный этап ({{name}})",
     "firstActiveNone": "Первый активный этап (нет)",
     "workStarts": "Работа начинается в",

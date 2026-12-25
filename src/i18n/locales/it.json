@@ -629,6 +629,7 @@
     },
     "colour": "Colore",
     "stageName": "Nome della colonna",
+    "kindName": "Tipo",
     "firstActive": "Prima colonna attiva ({{name}})",
     "firstActiveNone": "Prima colonna attiva (nessuna)",
     "workStarts": "Il lavoro parte in",

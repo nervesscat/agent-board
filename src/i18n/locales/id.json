@@ -620,6 +620,7 @@
     },
     "colour": "Warna",
     "stageName": "Nama tahap",
+    "kindName": "Jenis",
     "firstActive": "Tahap aktif pertama ({{name}})",
     "firstActiveNone": "Tahap aktif pertama (tidak ada)",
     "workStarts": "Pekerjaan dimulai di",

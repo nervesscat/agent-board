@@ -620,6 +620,7 @@
     },
     "colour": "颜色",
     "stageName": "阶段名称",
+    "kindName": "类型",
     "firstActive": "第一个进行中阶段（{{name}}）",
     "firstActiveNone": "第一个进行中阶段（无）",
     "workStarts": "开始工作的阶段",

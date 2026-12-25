@@ -629,6 +629,7 @@
     },
     "colour": "Renk",
     "stageName": "Aşama adı",
+    "kindName": "Tür",
     "firstActive": "İlk aktif aşama ({{name}})",
     "firstActiveNone": "İlk aktif aşama (yok)",
     "workStarts": "İş şurada başlar",

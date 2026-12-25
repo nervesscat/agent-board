@@ -620,6 +620,7 @@
     },
     "colour": "색상",
     "stageName": "단계 이름",
+    "kindName": "종류",
     "firstActive": "첫 활성 단계({{name}})",
     "firstActiveNone": "첫 활성 단계(없음)",
     "workStarts": "작업 시작 단계",

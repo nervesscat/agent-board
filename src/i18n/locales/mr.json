@@ -629,6 +629,7 @@
     },
     "colour": "रंग",
     "stageName": "टप्प्याचे नाव",
+    "kindName": "प्रकार",
     "firstActive": "पहिला सक्रिय टप्पा ({{name}})",
     "firstActiveNone": "पहिला सक्रिय टप्पा (नाही)",
     "workStarts": "काम इथे सुरू होते",

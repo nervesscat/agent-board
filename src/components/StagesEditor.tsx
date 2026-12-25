@@ -137,7 +137,7 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
               items={kindItems}
             >
               <Tip content={t(`stagesEditor.hint.${s.kind}`)}>
-                <SelectTrigger size="sm" className="min-w-32">
+                <SelectTrigger size="sm" className="min-w-32" aria-label={t('stagesEditor.kindName')}>
                   <SelectValue />
                 </SelectTrigger>
               </Tip>
@@ -179,7 +179,7 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
         />
         <Select value={kind} onValueChange={(k) => k && setKind(k as StageKind)} items={kindItems}>
           <Tip content={t(`stagesEditor.hint.${kind}`)}>
-            <SelectTrigger size="sm" className="min-w-32">
+            <SelectTrigger size="sm" className="min-w-32" aria-label={t('stagesEditor.kindName')}>
               <SelectValue />
             </SelectTrigger>
           </Tip>
@@ -370,7 +370,7 @@ function DeleteStage({
         </AlertDialogHeader>
         {stage.tickets > 0 && (
           <Select value={moveTo || null} onValueChange={(v) => setMoveTo(v ?? '')} items={items}>
-            <SelectTrigger size="sm" className="w-full">
+            <SelectTrigger size="sm" className="w-full" aria-label={t('stagesEditor.moveTo')}>
               <SelectValue placeholder={t('stagesEditor.moveTo')} />
             </SelectTrigger>
             <SelectContent>

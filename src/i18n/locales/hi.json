@@ -629,6 +629,7 @@
     },
     "colour": "रंग",
     "stageName": "चरण का नाम",
+    "kindName": "प्रकार",
     "firstActive": "पहला सक्रिय चरण ({{name}})",
     "firstActiveNone": "पहला सक्रिय चरण (कोई नहीं)",
     "workStarts": "काम यहाँ शुरू होता है",

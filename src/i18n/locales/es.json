@@ -629,6 +629,7 @@
     },
     "colour": "Color",
     "stageName": "Nombre de la etapa",
+    "kindName": "Tipo",
     "firstActive": "Primera etapa activa ({{name}})",
     "firstActiveNone": "Primera etapa activa (ninguna)",
     "workStarts": "El trabajo empieza en",
