@@ -593,15 +593,15 @@ export function CommandPalette() {
     const side: Side = hasGitSide(project?.kinds) ? 'git' : 'folders'
     for (const page of PROJECT_PAGES) {
       if (page.side && page.side !== side) continue
+      // The board has the name the menu gives it, for the project's lead kind; "Board" finds it too.
+      const board = page.id === 'board'
       staticItems.push({
         key: `page:${projectId}:${page.key}`,
         kind: 'page',
-        title: t(`palette.page.${page.id}.title`),
-        // The board is named for the project's lead kind (its words), as the menu names it.
-        subtitle:
-          page.id === 'board' && project
-            ? boardLabel(leadKindOf(project.kinds, project.principalKind), t)
-            : t(`palette.page.${page.id}.subtitle`),
+        title: board
+          ? boardLabel(leadKindOf(project?.kinds, project?.principalKind), t)
+          : t(`palette.page.${page.id}.title`),
+        subtitle: t(board ? 'palette.page.board.title' : `palette.page.${page.id}.subtitle`),
         keywords: words(t(`palette.page.${page.id}.keywords`)),
         run: () => navigate({ to: page.to, params: { id: String(projectId) } }),
       })
