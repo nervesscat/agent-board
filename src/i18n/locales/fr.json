@@ -2694,9 +2694,7 @@
       "title": "Terminé aujourd’hui",
       "empty": "Rien de terminé aujourd’hui pour l’instant.",
       "closedTip": "Fusionné ou fermé : il a quitté la file de revue",
-      "closed": "fermé {{time}}",
-      "activity_one": "{{count}} événement aujourd’hui : Quotidien",
-      "activity_other": "{{count}} événements aujourd’hui : Quotidien"
+      "all": "Tout ce qui s’est passé aujourd’hui"
     },
     "carryingOver": {
       "title": "Reporté",

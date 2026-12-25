@@ -2693,9 +2693,7 @@
       "title": "Done today",
       "empty": "Nothing finished yet today.",
       "closedTip": "Merged or closed: it left the review queue",
-      "closed": "closed {{time}}",
-      "activity_one": "{{count}} thing happened today: Daily",
-      "activity_other": "{{count}} things happened today: Daily"
+      "all": "All of today"
     },
     "carryingOver": {
       "title": "Carrying over",

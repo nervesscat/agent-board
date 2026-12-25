@@ -2835,11 +2835,7 @@
       "title": "Gotowe dziś",
       "empty": "Dziś nic jeszcze nie skończono.",
       "closedTip": "Scalone lub zamknięte: opuściło kolejkę recenzji",
-      "closed": "zamknięto {{time}}",
-      "activity_one": "{{count}} zdarzenie dziś: Dzienny",
-      "activity_other": "{{count}} zdarzenia dziś: Dzienny",
-      "activity_few": "{{count}} zdarzenia dziś: Dzienny",
-      "activity_many": "{{count}} zdarzeń dziś: Dzienny"
+      "all": "Wszystko z dzisiaj"
     },
     "carryingOver": {
       "title": "Przechodzące",

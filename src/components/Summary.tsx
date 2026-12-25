@@ -1045,12 +1045,15 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
 
 function DoneToday({ p }: { p: ProjectSummary }) {
   const { t: tr } = useTranslation()
-  const { tickets, prs, activity } = p.doneToday
+  const { tickets, prs } = p.doneToday
+  // A PR closed today with its ticket done today is one thing done: the ticket's row carries it.
+  const done = new Set(tickets.map((t) => t.id))
+  const own = prs.filter((pr) => !pr.tickets.some((t) => done.has(t.id)))
   return (
     <Section
       icon={CheckCircle2}
       title={tr('overview.doneToday.title')}
-      count={tickets.length + prs.length}
+      count={tickets.length + own.length}
       scroll
       className="lg:order-4"
     >
@@ -1066,13 +1069,25 @@ function DoneToday({ p }: { p: ProjectSummary }) {
               meta={
                 <>
                   {t.parent && <span className="truncate">{tr('overview.laneOf', { id: t.parent.id })}</span>}
-                  {t.assignee && <Who p={p} name={t.assignee} />}
-                  <span>{clock(t.doneAt)}</span>
+                  <DoneAt at={t.doneAt} by={t.assignee} />
+                  {prs
+                    .filter((pr) => pr.tickets.some((own) => own.id === t.id))
+                    .map((pr) => (
+                      <a
+                        key={pr.id}
+                        href={pr.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hover:text-foreground hover:underline"
+                      >
+                        {tr('overview.pr', { number: pr.number })}
+                      </a>
+                    ))}
                 </>
               }
             />
           ))}
-          {prs.map((pr) => (
+          {own.map((pr) => (
             <Row
               key={`p${pr.id}`}
               icon={<GitPullRequest className="text-violet-600 dark:text-violet-400" />}
@@ -1083,10 +1098,10 @@ function DoneToday({ p }: { p: ProjectSummary }) {
               }
               meta={
                 <>
-                  {pr.repo && <span className="rounded bg-muted px-1">{pr.repo}</span>}
                   <Tip content={tr('overview.doneToday.closedTip')}>
-                    <span>{tr('overview.doneToday.closed', { time: clock(pr.closedAt) })}</span>
+                    <span>{clock(pr.closedAt)}</span>
                   </Tip>
+                  {pr.repo && <span className="rounded bg-muted px-1">{pr.repo}</span>}
                   {pr.tickets.map((t) => (
                     <TicketLink key={t.id} p={p} id={t.id} title={t.title} />
                   ))}
@@ -1101,9 +1116,19 @@ function DoneToday({ p }: { p: ProjectSummary }) {
         params={{ id: String(p.project.id) }}
         className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
       >
-        {tr('overview.doneToday.activity', { count: activity })} <ArrowRight className="size-3" />
+        {tr('overview.doneToday.all')} <ArrowRight className="size-3" />
       </Link>
     </Section>
+  )
+}
+
+/** The hour it was done; who did it and the whole moment are in its tooltip. */
+function DoneAt({ at, by }: { at: string; by: string }) {
+  const { t: tr } = useTranslation()
+  return (
+    <Tip content={by ? tr('ticketPage.summaryBy', { name: by, when: stamp(at) }) : stamp(at)}>
+      <span>{clock(at)}</span>
+    </Tip>
   )
 }
 

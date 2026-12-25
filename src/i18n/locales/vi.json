@@ -2622,8 +2622,7 @@
       "title": "Xong hôm nay",
       "empty": "Hôm nay chưa xong gì.",
       "closedTip": "Đã merge hoặc đóng: nó đã rời hàng đợi review",
-      "closed": "đóng {{time}}",
-      "activity_other": "Hôm nay có {{count}} việc xảy ra: Hằng ngày"
+      "all": "Tất cả của hôm nay"
     },
     "carryingOver": {
       "title": "Còn tồn",

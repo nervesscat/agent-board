@@ -2693,9 +2693,7 @@
       "title": "आज पूर्ण",
       "empty": "आज अभी कुछ पूरा नहीं हुआ।",
       "closedTip": "merge या बंद हुआ: रिव्यू कतार से निकल गया",
-      "closed": "बंद हुआ {{time}}",
-      "activity_one": "आज {{count}} बात हुई: दैनिक",
-      "activity_other": "आज {{count}} बातें हुईं: दैनिक"
+      "all": "आज का सब कुछ"
     },
     "carryingOver": {
       "title": "पिछला बकाया",

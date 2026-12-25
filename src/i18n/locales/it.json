@@ -2693,9 +2693,7 @@
       "title": "Fatto oggi",
       "empty": "Oggi ancora nulla di finito.",
       "closedTip": "Integrato o chiuso: è uscito dalla coda di revisione",
-      "closed": "chiuso {{time}}",
-      "activity_one": "Oggi è successa {{count}} cosa: Giornaliero",
-      "activity_other": "Oggi sono successe {{count}} cose: Giornaliero"
+      "all": "Tutto quello di oggi"
     },
     "carryingOver": {
       "title": "Dai giorni scorsi",

@@ -2622,8 +2622,7 @@
       "title": "Selesai hari ini",
       "empty": "Belum ada yang selesai hari ini.",
       "closedTip": "Di-merge atau ditutup: keluar dari antrean tinjauan",
-      "closed": "ditutup {{time}}",
-      "activity_other": "{{count}} kejadian hari ini: Harian"
+      "all": "Semua hari ini"
     },
     "carryingOver": {
       "title": "Terbawa",

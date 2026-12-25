@@ -2622,8 +2622,7 @@
       "title": "오늘 완료",
       "empty": "오늘은 아직 끝난 것이 없어요.",
       "closedTip": "병합되었거나 닫힘: 리뷰 대기열에서 빠졌어요",
-      "closed": "{{time}} 닫힘",
-      "activity_other": "오늘 {{count}}건의 일이 있었어요: 일일"
+      "all": "오늘 전체 보기"
     },
     "carryingOver": {
       "title": "이월",

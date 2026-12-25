@@ -2622,8 +2622,7 @@
       "title": "今日完成",
       "empty": "今天还没有完成的事项。",
       "closedTip": "已合并或关闭：已离开评审队列",
-      "closed": "{{time}}关闭",
-      "activity_other": "今天发生了{{count}}件事：日报"
+      "all": "今天的全部内容"
     },
     "carryingOver": {
       "title": "遗留",

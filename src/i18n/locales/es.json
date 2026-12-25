@@ -2693,9 +2693,7 @@
       "title": "Hecho hoy",
       "empty": "Nada terminado todavía hoy.",
       "closedTip": "Fusionado o cerrado: salió de la cola de revisión",
-      "closed": "cerrado {{time}}",
-      "activity_one": "Ha pasado {{count}} cosa hoy: Diario",
-      "activity_other": "Han pasado {{count}} cosas hoy: Diario"
+      "all": "Todo lo de hoy"
     },
     "carryingOver": {
       "title": "Pendiente de antes",

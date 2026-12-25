@@ -2693,9 +2693,7 @@
       "title": "Heute erledigt",
       "empty": "Heute noch nichts fertig.",
       "closedTip": "Gemergt oder geschlossen: Es hat die Review-Warteschlange verlassen",
-      "closed": "geschlossen {{time}}",
-      "activity_one": "{{count}} Ereignis heute: Daily",
-      "activity_other": "{{count}} Ereignisse heute: Daily"
+      "all": "Alles von heute"
     },
     "carryingOver": {
       "title": "Übertrag",

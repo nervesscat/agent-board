@@ -2693,9 +2693,7 @@
       "title": "Bugün biten",
       "empty": "Bugün henüz biten yok.",
       "closedTip": "Merge edildi ya da kapandı: inceleme kuyruğundan çıktı",
-      "closed": "kapandı {{time}}",
-      "activity_one": "Bugün {{count}} olay oldu: Günlük",
-      "activity_other": "Bugün {{count}} olay oldu: Günlük"
+      "all": "Bugünün tamamı"
     },
     "carryingOver": {
       "title": "Devredenler",
