@@ -1625,18 +1625,15 @@
     "added": "Đã thêm {{names}}",
     "defaults": {
       "title": "Agent mặc định",
-      "files": "Maker tạo các tệp của công việc trong thư mục của dự án và đính kèm vào ticket; con người duyệt chúng hoặc trả ticket lại. Hãy sửa sau. Agent làm dự án này kết nối tới <code>{{path}}</code> trên địa chỉ của board (cùng MCP với trang Kết nối agent, với nội dung và công cụ của dự án này).",
-      "software": "Chu trình build và review: <strong>spec</strong> viết tiêu chí chấp nhận, <strong>builder</strong> viết code, <strong>runner</strong> review nó, và các giai đoạn của review (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) cố làm nó hỏng; các phát hiện quay lại builder. Sau đó <strong>intent</strong> đối chiếu kết quả với chính lời của con người. Mỗi agent đi kèm hướng dẫn và ghi chú để orchestrator giao việc. Hãy sửa bất kỳ cái nào sau đó.",
+      "files": "Maker tạo các tệp của công việc trong thư mục của dự án và đính kèm vào ticket; con người duyệt chúng hoặc trả ticket lại. Agent làm dự án này kết nối tới <code>{{path}}</code> trên địa chỉ của board.",
+      "software": "Họ viết spec, làm thay đổi, review và đối chiếu với lời của bạn. Các skill chạy họ được cài ở Kết nối agent.",
       "addAll": "Thêm các agent mặc định",
-      "addNames": "Thêm {{names}}",
-      "allAdded": "Đã thêm tất cả",
-      "skills": "Các skill chạy chu trình này, và kết nối MCP của agent, được cài ở <goto>Kết nối agent</goto>."
+      "addNames": "Thêm {{names}}"
     },
-    "noReserved": "không có ticket dành riêng cho nó",
     "remove": "Gỡ {{name}}",
     "removeTitle": "Gỡ {{name}}?",
     "removeReserved_other": "{{count}} ticket dành riêng cho nó trở thành dùng chung và chưa giao.",
-    "removeKept": "Những gì nó đã đăng vẫn giữ tên của nó.",
+    "removeKept": "Hướng dẫn của nó cũng bị xóa. Những gì nó đã đăng vẫn còn.",
     "keep": "Giữ",
     "removeAction": "Gỡ",
     "instructions": "Hướng dẫn",
@@ -1644,7 +1641,6 @@
     "delegateEmpty": "Chưa có ghi chú giao việc: orchestrator sẽ không biết khi nào gọi nó.",
     "report": "Báo cáo lượt chạy",
     "nothingYet": "Chưa có gì.",
-    "lines_other": "{{count}} dòng",
     "picture": "Ảnh",
     "choosePicture": "Chọn ảnh",
     "removePicture": "Gỡ ảnh",
@@ -3234,7 +3230,7 @@
   },
   "sendBackStats": {
     "title": "Gửi trả theo tuần",
-    "info": "Theo tuần: ticket đã bàn giao để review, gửi trả theo lý do và tỷ lệ gửi trả vì lỗi hoặc hiểu sai mà lần kiểm tra ý định hoặc vòng review gần nhất đã đánh dấu, kèm số vòng review và giờ làm việc trên mỗi ticket đã bàn giao.",
+    "info": "Công việc bị gửi trả từ review bao nhiêu lần, và vì sao. Đã đánh dấu: bao nhiêu lỗi và chỗ hiểu sai đã được lần kiểm tra cuối nêu ra.",
     "week": "Tuần",
     "handedOff": "Đã bàn giao",
     "sentBack": "Đã trả lại",
@@ -3246,7 +3242,6 @@
     "flaggedShare": "{{flagged}} trên {{recorded}}",
     "rounds": "Vòng/ticket",
     "hours": "Giờ/ticket",
-    "empty": "Chưa có bàn giao hay gửi trả nào.",
     "error": "Không thể đọc số liệu gửi trả.",
     "retry": "Thử lại"
   },

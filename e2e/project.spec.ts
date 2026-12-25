@@ -668,7 +668,7 @@ test('the human adds the default agents; an agent gets 403 doing it', async ({ p
   const defaults = page.getByRole('region', { name: 'Default agents' })
   await defaults.getByRole('button', { name: 'Add the default agents' }).click()
   await expect(page.getByText(`Added ${DEFAULT_AGENT_NAMES.join(', ')}`)).toBeVisible()
-  await expect(defaults.getByText('All added')).toBeVisible()
+  await expect(defaults).toHaveCount(0)
   for (const name of DEFAULT_AGENT_NAMES)
     await expect(page.getByRole('listitem').filter({ hasText: name }).first()).toBeVisible()
 

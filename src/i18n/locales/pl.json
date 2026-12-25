@@ -1760,19 +1760,16 @@
     "added": "Dodano {{names}}",
     "defaults": {
       "title": "Domyślni agenci",
-      "files": "Maker tworzy pliki pracy w folderze projektu i dołącza je do zgłoszenia; człowiek je zatwierdza albo odsyła zgłoszenie z powrotem. Potem możesz go edytować. Agent pracujący w tym projekcie łączy się z <code>{{path}}</code> pod adresem tablicy (to samo MCP co na stronie Połącz agenta, z tekstem i narzędziami tego projektu).",
-      "software": "Cykl budowania i recenzji: <strong>spec</strong> pisze kryteria akceptacji, <strong>builder</strong> pisze kod, <strong>runner</strong> go recenzuje, a fazy recenzji (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) próbują go zepsuć; znaleziska wracają do buildera. Potem <strong>intent</strong> porównuje wynik ze słowami samego człowieka. Każdy ma swoje instrukcje i notatki, według których orkiestrator deleguje pracę. Potem możesz edytować każdego z nich.",
+      "files": "Maker tworzy pliki pracy w folderze projektu i dołącza je do zgłoszenia; człowiek je zatwierdza albo odsyła zgłoszenie z powrotem. Agent pracujący w tym projekcie łączy się z <code>{{path}}</code> pod adresem tablicy.",
+      "software": "Piszą spec, wprowadzają zmianę, recenzują ją i porównują z twoimi słowami. Skille, które ich uruchamiają, instaluje się na stronie Połącz agenta.",
       "addAll": "Dodaj domyślnych agentów",
-      "addNames": "Dodaj {{names}}",
-      "allAdded": "Wszyscy dodani",
-      "skills": "Skille, które prowadzą ten cykl, i połączenie MCP agenta instalują się w <goto>Połącz agenta</goto>."
+      "addNames": "Dodaj {{names}}"
     },
-    "noReserved": "brak zarezerwowanych zgłoszeń",
     "remove": "Usuń {{name}}",
     "removeTitle": "Usunąć {{name}}?",
     "removeReserved_one": "Jego {{count}} zarezerwowane zgłoszenie staje się wspólne i nieprzypisane.",
     "removeReserved_other": "Jego {{count}} zarezerwowanego zgłoszenia staje się wspólnych i nieprzypisanych.",
-    "removeKept": "To, co już opublikował, zachowuje jego nazwę.",
+    "removeKept": "Jego instrukcje znikną razem z nim. To, co opublikował, zostaje.",
     "keep": "Zachowaj",
     "removeAction": "Usuń",
     "instructions": "Instrukcje",
@@ -1780,8 +1777,6 @@
     "delegateEmpty": "Brak notatek o delegowaniu: orkiestrator nie będzie wiedział, kiedy go wywołać.",
     "report": "Raport uruchomienia",
     "nothingYet": "Na razie nic.",
-    "lines_one": "{{count}} linia",
-    "lines_other": "{{count}} linii",
     "picture": "Obraz",
     "choosePicture": "Wybierz obraz",
     "removePicture": "Usuń obraz",
@@ -1796,9 +1791,7 @@
     "templatePlaceholder": "## Reguła …",
     "add": "Dodaj agenta",
     "removeReserved_few": "Jego {{count}} zarezerwowane zgłoszenia stają się wspólne i nieprzypisane.",
-    "removeReserved_many": "Jego {{count}} zarezerwowanych zgłoszeń staje się wspólnych i nieprzypisanych.",
-    "lines_few": "{{count}} linie",
-    "lines_many": "{{count}} linii"
+    "removeReserved_many": "Jego {{count}} zarezerwowanych zgłoszeń staje się wspólnych i nieprzypisanych."
   },
   "gettingStarted": {
     "agentEmpty": "Brak projektów. Pierwszy tworzy człowiek w Pierwszych krokach na Starcie.",
@@ -3486,7 +3479,7 @@
   },
   "sendBackStats": {
     "title": "Odsyłki według tygodni",
-    "info": "W podziale na tygodnie: zgłoszenia przekazane do recenzji, odsyłki według powodu i udział odsyłek z powodu błędu lub złego zrozumienia, które zaznaczyło ostatnie sprawdzenie intencji lub ostatnia runda recenzji, wraz z rundami recenzji i godzinami pracy na zgłoszenie.",
+    "info": "Jak często praca wracała z recenzji i dlaczego. Oznaczone: ile błędów i nieporozumień ostatnia kontrola już wskazała.",
     "week": "Tydzień",
     "handedOff": "Przekazane",
     "sentBack": "Odesłane",
@@ -3498,7 +3491,6 @@
     "flaggedShare": "{{flagged}} z {{recorded}}",
     "rounds": "Rundy/zgłoszenie",
     "hours": "Godziny/zgłoszenie",
-    "empty": "Brak przekazań i odsyłek.",
     "error": "Nie udało się odczytać statystyk odsyłek.",
     "retry": "Ponów"
   },

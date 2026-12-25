@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ImagePlus, Lock, Pencil, Plus, Sparkles, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ChevronRight, ImagePlus, Lock, Pencil, Plus, Sparkles, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -34,6 +34,7 @@ import { del, errorMessage, get, patch, post, type ProjectAgent, type TicketRow,
 import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
+import { cn } from '#/lib/utils'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 import { useHydrated } from '#/lib/useHydrated'
 
@@ -60,8 +61,6 @@ function Agents() {
   // Unknown until the tickets are read: no "reserved" count is shown before then.
   const reservedFor = (a: ProjectAgent) =>
     tickets?.filter((t) => t.assignee.toLowerCase() === a.name.toLowerCase())
-  const defaults = project && <DefaultAgents projectId={id} agents={project.agents} kinds={project.kinds} />
-  const complete = project !== undefined && !missingDefaults(project.agents, project.kinds).length
   return (
     <div className="max-w-3xl space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -78,8 +77,8 @@ function Agents() {
           </Button>
         )}
       </div>
-      {/* What there is to add comes first; once it is all there, the agents do, with the figures after them. */}
-      {!complete && defaults}
+      {/* What there is to add comes first; once it is all there, it is gone. */}
+      {project && <DefaultAgents projectId={id} agents={project.agents} kinds={project.kinds} />}
       {adding && (
         <AgentForm
           projectId={id}
@@ -103,7 +102,6 @@ function Agents() {
           ))}
         </ul>
       )}
-      {complete && defaults}
       <SendBackStatsPanel projectId={id} />
     </div>
   )
@@ -117,7 +115,7 @@ function missingDefaults(agents: readonly ProjectAgent[], kinds: readonly string
   return names.filter((n) => !have.has(n))
 }
 
-/** The build and review cycle as agents, one click away, and where the skills that run it install. */
+/** The build and review cycle as agents (a project with no code: its maker), one click away while any is missing. */
 function DefaultAgents({
   projectId,
   agents,
@@ -140,49 +138,35 @@ function DefaultAgents({
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
+  if (!missing.length) return null
   return (
-    <section className="space-y-3 rounded-lg border p-4" aria-label={t('projectAgents.defaults.title')}>
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-48 flex-1 space-y-1">
-          <h2 className="text-sm font-medium">{t('projectAgents.defaults.title')}</h2>
-          {!software ? (
-            <p className="text-xs text-muted-foreground">
+    <section
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-4 py-3"
+      aria-label={t('projectAgents.defaults.title')}
+    >
+      <div className="flex items-center gap-1">
+        <h2 className="text-sm font-medium">{t('projectAgents.defaults.title')}</h2>
+        <InfoTip
+          label={t('infoTip.about', { name: t('projectAgents.defaults.title') })}
+          text={
+            software ? (
+              t('projectAgents.defaults.software')
+            ) : (
               <Trans
                 i18nKey="projectAgents.defaults.files"
                 values={{ path: `/api/mcp?project=${projectId}` }}
                 components={{ code: <code className="font-mono" /> }}
               />
-            </p>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              <Trans i18nKey="projectAgents.defaults.software" components={{ strong: <strong /> }} />
-            </p>
-          )}
-        </div>
-        {missing.length > 0 ? (
-          <Button
-            className="shrink-0"
-            variant="outline"
-            disabled={add.isPending}
-            onClick={() => add.mutate()}
-          >
-            <Sparkles data-icon="inline-start" />
-            {missing.length === (software ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES).length
-              ? t('projectAgents.defaults.addAll')
-              : t('projectAgents.defaults.addNames', { names: missing.join(', ') })}
-          </Button>
-        ) : (
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {t('projectAgents.defaults.allAdded')}
-          </span>
-        )}
-      </div>
-      <p className="border-t pt-3 text-xs text-muted-foreground">
-        <Trans
-          i18nKey="projectAgents.defaults.skills"
-          components={{ goto: <Link to="/agents" className="underline hover:text-foreground" /> }}
+            )
+          }
         />
-      </p>
+      </div>
+      <Button variant="outline" disabled={add.isPending} onClick={() => add.mutate()}>
+        <Sparkles data-icon="inline-start" />
+        {missing.length === (software ? DEFAULT_AGENT_NAMES : FILES_AGENT_NAMES).length
+          ? t('projectAgents.defaults.addAll')
+          : t('projectAgents.defaults.addNames', { names: missing.join(', ') })}
+      </Button>
     </section>
   )
 }
@@ -215,15 +199,10 @@ function AgentCard({
     <li className="rounded-lg border p-4">
       <div className="flex items-start gap-3">
         <AgentAvatar agent={agent} className="size-10 text-base" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{agent.name}</span>
-            <code className="rounded bg-muted px-1 text-xs text-muted-foreground">@{agent.name}</code>
-          </div>
-          {reserved === undefined ? (
-            <div className="mt-1 h-4" />
-          ) : reserved.length > 0 ? (
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="font-medium wrap-anywhere">{agent.name}</div>
+          {!!reserved?.length && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
               <Lock className="size-3" />
               {reserved.map((tk) => (
                 <Link
@@ -236,9 +215,8 @@ function AgentCard({
                 </Link>
               ))}
             </div>
-          ) : (
-            <div className="mt-1 text-xs text-muted-foreground">{t('projectAgents.noReserved')}</div>
           )}
+          <AgentTexts agent={agent} />
         </div>
         <Tip content={t('runsSettings.edit')}>
           <Button
@@ -281,38 +259,55 @@ function AgentCard({
           </AlertDialogContent>
         </AlertDialog>
       </div>
-      <AgentText title={t('projectAgents.instructions')} text={agent.instructions} />
-      <AgentText
-        title={t('projectAgents.delegate')}
-        text={agent.delegation}
-        empty={t('projectAgents.delegateEmpty')}
-      />
-      <AgentText title={t('projectAgents.report')} text={agent.reportTemplate} />
     </li>
   )
 }
 
-/** One of the agent's texts; a long one starts folded, so a page of agents stays readable. */
-function AgentText({ title, text, empty }: { title: string; text: string; empty?: string }) {
+/** What an agent works by: its three texts, folded under their names, one open at a time. */
+function AgentTexts({ agent }: { agent: ProjectAgent }) {
   const { t } = useTranslation()
-  if (!text)
-    return (
-      <div className="mt-3 border-t pt-3">
-        <h3 className="mb-1 text-xs font-medium text-muted-foreground">{title}</h3>
-        <p className="text-sm text-muted-foreground">{empty ?? t('projectAgents.nothingYet')}</p>
-      </div>
-    )
+  const id = useId()
+  const [open, setOpen] = useState<number | null>(null)
+  const texts = [
+    { title: t('projectAgents.instructions'), text: agent.instructions },
+    {
+      title: t('projectAgents.delegate'),
+      text: agent.delegation,
+      empty: t('projectAgents.delegateEmpty'),
+    },
+    { title: t('projectAgents.report'), text: agent.reportTemplate },
+  ]
+  const shown = open === null ? null : texts[open]!
   return (
-    <details className="group mt-3 border-t pt-3" open={text.length <= 1200}>
-      <summary className="mb-1 cursor-pointer text-xs font-medium text-muted-foreground select-none">
-        {title}
-        <span className="font-normal group-open:hidden">
-          {' '}
-          · {t('projectAgents.lines', { count: text.split('\n').length })}
-        </span>
-      </summary>
-      <Markdown>{text}</Markdown>
-    </details>
+    <>
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {texts.map(({ title }, i) => (
+          <button
+            key={title}
+            type="button"
+            aria-expanded={open === i}
+            aria-controls={open === i ? id : undefined}
+            onClick={() => setOpen(open === i ? null : i)}
+            className="inline-flex items-center gap-0.5 rounded-sm py-1 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <ChevronRight
+              className={cn('size-3.5 transition-transform', open === i && 'rotate-90')}
+              aria-hidden
+            />
+            {title}
+          </button>
+        ))}
+      </div>
+      {shown && (
+        <div id={id} role="region" aria-label={shown.title} className="border-t pt-3">
+          {shown.text ? (
+            <Markdown>{shown.text}</Markdown>
+          ) : (
+            <p className="text-sm text-muted-foreground">{shown.empty ?? t('projectAgents.nothingYet')}</p>
+          )}
+        </div>
+      )}
+    </>
   )
 }
 

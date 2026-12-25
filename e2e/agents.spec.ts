@@ -18,7 +18,7 @@ import { goldenRulesSkillInstall } from '#/lib/agents'
 import { AGENT_CLIENTS } from '#/lib/constants'
 import { inDatabase } from './db'
 import { e2eEnv } from './env'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /** The setup mode switch on the page (Automatic is the default): its name in English. */
 const MODE = 'Setup mode: automatic or command'
@@ -1316,7 +1316,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     }
   })
 
-  test("a project's Team page keeps the cycle and the default agents, and sends to Connect for the skills", async ({
+  test("a project's Team page offers the default agents while any is missing, and says where their skills install", async ({
     page,
     project,
   }) => {
@@ -1325,20 +1325,30 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     await page.goto(`/projects/${project.id}/agents`)
     await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible()
     const cycle = page.getByRole('region', { name: 'Default agents' })
-    await expect(cycle).toContainText('The build and review cycle:')
+    await expectTooltip(
+      cycle.getByRole('button', { name: 'About Default agents' }),
+      /^They write the spec, build the change, .*install on Connect an agent\.$/,
+    )
     // No install surface of its own: no name field, no token, no install line, no Track toggle.
     await expect(page.getByLabel('Agent name')).toHaveCount(0)
     await expect(page.getByRole('tablist', { name: 'Track' })).toHaveCount(0)
     await expect(page.getByText(/mkdir -p|Join-Path/)).toHaveCount(0)
-    await expect(cycle.getByRole('link', { name: 'Connect an agent' })).toHaveAttribute('href', '/agents')
-    // The cycle's agents still add from here.
+    // The cycle's agents still add from here; with nothing left to add, the offer is gone.
     await cycle.getByRole('button', { name: 'Add the default agents' }).click()
-    await expect(cycle.getByText('All added')).toBeVisible()
-    await expect(page.getByText('@spec')).toBeVisible()
-    // With nothing left to add, the agents come first: what is said about them, and their figures, after them.
-    const top = async (l: Locator) => (await l.boundingBox())!.y
-    expect(await top(page.getByText('@verify'))).toBeLessThan(await top(cycle))
-    expect(await top(cycle)).toBeLessThan(await top(page.getByTestId('send-back-stats')))
+    const spec = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Remove spec' }) })
+    await expect(spec).toBeVisible()
+    await expect(cycle).toHaveCount(0)
+    // An agent's texts are folded under their names, one open at a time.
+    const instructions = spec.getByRole('button', { name: 'Instructions' })
+    await expect(spec.getByRole('region')).toHaveCount(0)
+    await instructions.click()
+    await expect(spec.getByRole('region', { name: 'Instructions' })).toBeVisible()
+    await spec.getByRole('button', { name: 'When to delegate' }).click()
+    await expect(spec.getByRole('region', { name: 'When to delegate' })).toBeVisible()
+    await expect(spec.getByRole('region')).toHaveCount(1)
+    await expect(instructions).toHaveAttribute('aria-expanded', 'false')
+    // Nothing was handed off yet: there are no figures to show.
+    await expect(page.getByTestId('send-back-stats')).toHaveCount(0)
     expect(errors).toEqual([])
   })
 

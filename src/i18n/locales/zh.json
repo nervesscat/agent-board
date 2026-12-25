@@ -1625,18 +1625,15 @@
     "added": "已添加 {{names}}",
     "defaults": {
       "title": "默认智能体",
-      "files": "制作者在项目文件夹中制作工作所需的文件并附到 ticket 上；由人批准，或把 ticket 退回。之后可再编辑。负责此项目的智能体连接到看板地址上的 <code>{{path}}</code>（与“连接智能体”页相同的 MCP，附带此项目的文本和工具）。",
-      "software": "构建与评审循环：<strong>spec</strong> 编写验收标准，<strong>builder</strong> 编写代码，<strong>runner</strong> 评审，评审的各环节（<strong>env</strong>、<strong>verify</strong>、<strong>hunt</strong>、<strong>refute</strong>、<strong>merge</strong>）尝试把它攻破；发现的问题回到 builder。随后 <strong>intent</strong> 对照人自己的话检查结果。每个都附带其说明，以及编排者据以委派的备注。之后都可编辑。",
+      "files": "制作者在项目文件夹中制作工作所需的文件并附到 ticket 上；由人批准，或把 ticket 退回。负责此项目的智能体连接到看板地址上的 <code>{{path}}</code>。",
+      "software": "它们编写 spec、完成更改、进行评审，并与你的原话核对。运行它们的技能在“连接智能体”中安装。",
       "addAll": "添加默认智能体",
-      "addNames": "添加 {{names}}",
-      "allAdded": "已全部添加",
-      "skills": "运行这个循环的 skill，以及智能体的 MCP 连接，在<goto>连接智能体</goto>页安装。"
+      "addNames": "添加 {{names}}"
     },
-    "noReserved": "没有为它保留的 ticket",
     "remove": "移除 {{name}}",
     "removeTitle": "移除 {{name}}？",
     "removeReserved_other": "它保留的{{count}}个 ticket 会变为共享且未指派。",
-    "removeKept": "它已发布的内容保留其名称。",
+    "removeKept": "它的说明会一并删除。它发布过的内容会保留。",
     "keep": "保留",
     "removeAction": "移除",
     "instructions": "说明",
@@ -1644,7 +1641,6 @@
     "delegateEmpty": "还没有委派备注：编排者将不知道何时调用它。",
     "report": "运行报告",
     "nothingYet": "暂无。",
-    "lines_other": "{{count}}行",
     "picture": "图片",
     "choosePicture": "选择图片",
     "removePicture": "移除图片",
@@ -3234,7 +3230,7 @@
   },
   "sendBackStats": {
     "title": "每周退回情况",
-    "info": "按周：移交给评审的 ticket、按原因统计的退回，以及最后一次意图检查或评审轮次标记过的缺陷或误读退回所占比例，并列出每个已移交 ticket 的评审轮次与工作时长。",
+    "info": "工作从评审中退回的次数和原因。已标记：其中有多少缺陷和误读是上一次检查已经指出的。",
     "week": "周",
     "handedOff": "已移交",
     "sentBack": "已退回",
@@ -3246,7 +3242,6 @@
     "flaggedShare": "{{recorded}} 条中 {{flagged}} 条",
     "rounds": "轮次/ticket",
     "hours": "小时/ticket",
-    "empty": "还没有移交或退回记录。",
     "error": "无法读取退回统计。",
     "retry": "重试"
   },

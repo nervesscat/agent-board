@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
-import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
 import { Button } from '#/components/ui/button'
@@ -35,7 +34,8 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
   // Newest first, back to the first week with anything in it: the ones before the project began say nothing.
   const active = (data?.weeks ?? []).map((week) => week.handedOff > 0 || week.sentBack.total > 0)
   const weeks = data?.weeks.slice(0, active.lastIndexOf(true) + 1) ?? []
-  const quiet = data !== undefined && weeks.length === 0
+  // Before the first hand-off there is nothing to count.
+  if (data !== undefined && weeks.length === 0) return null
   return (
     <section
       className="rounded-lg border p-4"
@@ -62,10 +62,6 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
         <DelayedLoading label={t('loading.sendBackStats')} className="mt-3">
           <SkeletonCard lines={4} />
         </DelayedLoading>
-      ) : quiet ? (
-        <div className="mt-3">
-          <Empty>{t('sendBackStats.empty')}</Empty>
-        </div>
       ) : (
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[36rem] text-left text-sm">

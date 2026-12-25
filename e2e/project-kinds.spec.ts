@@ -4,7 +4,7 @@ import path from 'node:path'
 import type { APIRequestContext } from '@playwright/test'
 
 import { e2eEnv } from './env'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /** A project of the given kinds, with no repo of its own. */
 async function createProject(human: APIRequestContext, name: string, kinds?: string[]) {
@@ -193,8 +193,13 @@ test('a project with no software kind has a maker, not the review cycle, on its 
   const music = await createProject(human, `Team ${Date.now()}`, ['music'])
   await page.goto(`/projects/${music.id}/agents`)
   const defaults = page.getByRole('region', { name: 'Default agents' })
-  await expect(defaults.getByText('The maker makes the work', { exact: false })).toBeVisible()
-  await expect(defaults.getByText('spec', { exact: true })).toHaveCount(0)
+  await expectTooltip(
+    defaults.getByRole('button', { name: 'About Default agents' }),
+    new RegExp(
+      `^The maker makes the work's files.* connects to /api/mcp\\?project=${music.id} on the board's address`,
+    ),
+  )
+  await expect(defaults).not.toContainText('spec')
   await expect(defaults.getByRole('button', { name: 'Add the default agents' })).toBeVisible()
   await defaults.getByRole('button', { name: 'Add the default agents' }).click()
   await expect(page.getByText('Added maker')).toBeVisible()

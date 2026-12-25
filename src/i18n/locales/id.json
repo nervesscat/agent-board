@@ -1625,18 +1625,15 @@
     "added": "{{names}} ditambahkan",
     "defaults": {
       "title": "Agen bawaan",
-      "files": "Maker membuat file pekerjaan di folder proyek dan melampirkannya ke tiket; manusia menyetujuinya atau mengembalikan tiket. Ubah sesudahnya. Agen yang mengerjakan proyek ini terhubung ke <code>{{path}}</code> pada alamat papan (MCP yang sama dengan halaman Hubungkan agen, dengan teks dan alat proyek ini).",
-      "software": "Siklus build dan tinjauan: <strong>spec</strong> menulis kriteria penerimaan, <strong>builder</strong> menulis kode, <strong>runner</strong> meninjaunya, dan fase tinjauan (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) mencoba merusaknya; temuan kembali ke builder. <strong>intent</strong> lalu memeriksa hasilnya terhadap kata-kata manusia sendiri. Masing-masing disertai instruksi dan catatan yang dipakai orkestrator untuk mendelegasikan. Ubah mana pun sesudahnya.",
+      "files": "Maker membuat file pekerjaan di folder proyek dan melampirkannya ke tiket; manusia menyetujuinya atau mengembalikan tiket. Agen yang mengerjakan proyek ini terhubung ke <code>{{path}}</code> pada alamat papan.",
+      "software": "Mereka menulis spec, membuat perubahan, meninjaunya, dan mencocokkannya dengan kata-kata Anda. Skill yang menjalankannya dipasang di Hubungkan agen.",
       "addAll": "Tambah agen bawaan",
-      "addNames": "Tambah {{names}}",
-      "allAdded": "Semua ditambahkan",
-      "skills": "Skill yang menjalankan siklus ini, dan koneksi MCP agen, dipasang di <goto>Hubungkan agen</goto>."
+      "addNames": "Tambah {{names}}"
     },
-    "noReserved": "tidak ada tiket yang dipesan untuknya",
     "remove": "Hapus {{name}}",
     "removeTitle": "Hapus {{name}}?",
     "removeReserved_other": "{{count}} tiket yang dipesan untuknya menjadi bersama dan tanpa penerima tugas.",
-    "removeKept": "Yang sudah dikirimkannya tetap atas namanya.",
+    "removeKept": "Instruksinya ikut terhapus. Yang sudah dipostingnya tetap ada.",
     "keep": "Pertahankan",
     "removeAction": "Hapus",
     "instructions": "Instruksi",
@@ -1644,7 +1641,6 @@
     "delegateEmpty": "Belum ada catatan delegasi: orkestrator tidak akan tahu kapan memanggilnya.",
     "report": "Laporan eksekusi",
     "nothingYet": "Belum ada.",
-    "lines_other": "{{count}} baris",
     "picture": "Gambar",
     "choosePicture": "Pilih gambar",
     "removePicture": "Hapus gambar",
@@ -3234,7 +3230,7 @@
   },
   "sendBackStats": {
     "title": "Pengembalian per minggu",
-    "info": "Per minggu: tiket yang diserahkan untuk ditinjau, pengembalian menurut alasan, dan porsi pengembalian karena cacat atau salah tafsir yang ditandai oleh pemeriksaan niat atau putaran tinjauan terakhir, beserta putaran tinjauan dan jam kerja per tiket yang diserahkan.",
+    "info": "Seberapa sering pekerjaan kembali dari tinjauan, dan mengapa. Ditandai: berapa cacat dan salah tafsir yang sudah ditunjukkan pemeriksaan terakhir.",
     "week": "Minggu",
     "handedOff": "Diserahkan",
     "sentBack": "Dikembalikan",
@@ -3246,7 +3242,6 @@
     "flaggedShare": "{{flagged}} dari {{recorded}}",
     "rounds": "Putaran/tiket",
     "hours": "Jam/tiket",
-    "empty": "Belum ada penyerahan atau pengembalian.",
     "error": "Tidak dapat membaca hitungan pengembalian.",
     "retry": "Coba lagi"
   },

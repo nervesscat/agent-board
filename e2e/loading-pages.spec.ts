@@ -27,7 +27,7 @@ test('the Team page draws its heading at once, then the agents replace the place
   await expect(status(page, 'Loading agents…')).toHaveCount(0)
 })
 
-test('the Team page does not say no ticket is reserved before the tickets are known', async ({
+test('the Team page shows the tickets reserved for an agent once the tickets are known', async ({
   page,
   project,
   human,
@@ -37,12 +37,15 @@ test('the Team page does not say no ticket is reserved before the tickets are kn
       data: { name: 'loader', instructions: 'Loads.', delegation: '', reportTemplate: '' },
     }),
   )
+  await ok(
+    human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Held for it', assignee: 'loader' } }),
+  )
   await delayApi(page, new RegExp(`^/api/projects/${project.id}/tickets`))
   await page.goto(`/projects/${project.id}/agents`)
 
   await expect(page.getByRole('button', { name: 'Remove loader' })).toBeVisible()
-  await expect(page.getByText('no tickets reserved for it')).toHaveCount(0)
-  await expect(page.getByText('no tickets reserved for it')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Held for it/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Held for it/ })).toBeVisible()
 })
 
 test('a fast load of the Team page and of a ticket opened by a link draws no placeholder', async ({

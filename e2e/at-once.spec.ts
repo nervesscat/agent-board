@@ -165,7 +165,7 @@ test('a form that was saved stays until the page has the new text: the old one i
   await expect(name).toHaveValue('packer')
   await expect(old).toHaveCount(0)
   release()
-  await expect(page.getByText('@packer', { exact: true })).toBeVisible()
+  await expect(page.getByText('packer', { exact: true })).toBeVisible()
   await expect(name).toHaveCount(0)
   await expect(old).toHaveCount(0)
 })
