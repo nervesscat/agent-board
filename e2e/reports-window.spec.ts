@@ -142,7 +142,8 @@ test('the window lists every report, newest first, and each filter narrows the l
   await card(page).getByRole('button', { name: 'Reports (4)' }).click()
 
   await expect(dialog(page).getByRole('heading', { name: 'Run reports' })).toBeVisible()
-  await expect(count(page)).toHaveText('4 of 4 reports')
+  // No filter, no count: the list is all of them.
+  await expect(count(page)).toBeEmpty()
   await order(page, [/hunt.*round 1/, /verify.*round 2/, /hunt.*round 2/, /builder/])
   await expect(dialog(page).getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
 
@@ -164,7 +165,7 @@ test('the window lists every report, newest first, and each filter narrows the l
 
   // Cleared in one click: everything is back, the filters read Any, and the button is gone.
   await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
-  await expect(count(page)).toHaveText('4 of 4 reports')
+  await expect(count(page)).toBeEmpty()
   await expect(rows(page)).toHaveCount(4)
   await expect(dialog(page).getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
   await expect(dialog(page).getByLabel('Agent', { exact: true })).toContainText('All agents')
@@ -210,7 +211,6 @@ test('a ticket with 25 rounds shows all 25, past round 20, and filters to round 
     })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await card(page).getByRole('button', { name: 'Reports (25)' }).click()
-  await expect(count(page)).toHaveText('25 of 25 reports')
   await expect(rows(page)).toHaveCount(25)
   await expect(rows(page).first()).toContainText('round 25')
   await expect(rows(page).last()).toContainText('round 1')

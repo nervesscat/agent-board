@@ -194,8 +194,9 @@ function ReportList({
         />
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p aria-live="polite" className="text-xs text-muted-foreground">
-          {t('runReportsWindow.count', { shown: shown.length, count: reports.length })}
+        {/* How many the filters leave: without any it is the list itself. */}
+        <p aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
+          {hasFilters(filters) && t('runReportsWindow.count', { shown: shown.length, count: reports.length })}
         </p>
         {hasFilters(filters) && (
           <Button variant="ghost" size="xs" onClick={() => onFilters(NO_REPORT_FILTERS)}>

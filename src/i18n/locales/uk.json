@@ -1691,7 +1691,6 @@
     "dialogTitle": "Звіт запуску: {{label}}",
     "dialogTitleEmpty": "Звіт запуску",
     "round": "раунд {{round}}",
-    "difficultyShort": "складність {{n}}/5",
     "cycle": "цикл {{cycle}}",
     "unverified": "Не перевірено"
   },
@@ -2550,7 +2549,6 @@
       "on": "На",
       "duration": "Тривалість",
       "who": "Хто",
-      "work": "Робота",
       "from": "Від",
       "to": "До",
       "at": "О",

@@ -1605,7 +1605,6 @@
     "dialogTitle": "Relatório de execução: {{label}}",
     "dialogTitleEmpty": "Relatório de execução",
     "round": "rodada {{round}}",
-    "difficultyShort": "dificuldade {{n}}/5",
     "cycle": "ciclo {{cycle}}",
     "unverified": "Não verificado"
   },
@@ -2428,7 +2427,6 @@
       "on": "Em",
       "duration": "Duração",
       "who": "Quem",
-      "work": "Trabalho",
       "from": "De",
       "to": "Até",
       "at": "Às",

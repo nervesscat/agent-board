@@ -1562,7 +1562,6 @@
     "dialogTitle": "실행 보고서: {{label}}",
     "dialogTitleEmpty": "실행 보고서",
     "round": "{{round}}라운드",
-    "difficultyShort": "난이도 {{n}}/5",
     "cycle": "사이클 {{cycle}}",
     "unverified": "미검증"
   },
@@ -2367,7 +2366,6 @@
       "on": "대상",
       "duration": "소요 시간",
       "who": "담당",
-      "work": "작업",
       "from": "보낸 쪽",
       "to": "받는 쪽",
       "at": "시각",

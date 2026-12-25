@@ -1605,7 +1605,6 @@
     "dialogTitle": "रन रिपोर्ट: {{label}}",
     "dialogTitleEmpty": "रन रिपोर्ट",
     "round": "राउंड {{round}}",
-    "difficultyShort": "कठिनाई {{n}}/5",
     "cycle": "चक्र {{cycle}}",
     "unverified": "सत्यापित नहीं"
   },
@@ -2428,7 +2427,6 @@
       "on": "किसकी",
       "duration": "अवधि",
       "who": "कौन",
-      "work": "काम",
       "from": "से",
       "to": "को",
       "at": "समय",

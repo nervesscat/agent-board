@@ -1562,7 +1562,6 @@
     "dialogTitle": "実行レポート: {{label}}",
     "dialogTitleEmpty": "実行レポート",
     "round": "第{{round}}回",
-    "difficultyShort": "難易度 {{n}}/5",
     "cycle": "サイクル {{cycle}}",
     "unverified": "未検証"
   },
@@ -2367,7 +2366,6 @@
       "on": "対象",
       "duration": "所要時間",
       "who": "誰が",
-      "work": "作業",
       "from": "開始",
       "to": "終了",
       "at": "時刻",

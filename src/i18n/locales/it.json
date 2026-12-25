@@ -1605,7 +1605,6 @@
     "dialogTitle": "Report dell'esecuzione: {{label}}",
     "dialogTitleEmpty": "Report dell'esecuzione",
     "round": "round {{round}}",
-    "difficultyShort": "difficoltà {{n}}/5",
     "cycle": "ciclo {{cycle}}",
     "unverified": "Non verificato"
   },
@@ -2428,7 +2427,6 @@
       "on": "Di",
       "duration": "Durata",
       "who": "Chi",
-      "work": "Lavoro",
       "from": "Da",
       "to": "A",
       "at": "Alle",

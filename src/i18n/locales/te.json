@@ -1605,7 +1605,6 @@
     "dialogTitle": "రన్ నివేదిక: {{label}}",
     "dialogTitleEmpty": "రన్ నివేదిక",
     "round": "రౌండ్ {{round}}",
-    "difficultyShort": "కష్టం {{n}}/5",
     "cycle": "చక్రం {{cycle}}",
     "unverified": "ధృవీకరించబడలేదు"
   },
@@ -2428,7 +2427,6 @@
       "on": "దేనిపై",
       "duration": "వ్యవధి",
       "who": "ఎవరు",
-      "work": "పని",
       "from": "నుండి",
       "to": "వరకు",
       "at": "సమయం",

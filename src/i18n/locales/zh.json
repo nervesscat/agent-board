@@ -1562,7 +1562,6 @@
     "dialogTitle": "运行报告：{{label}}",
     "dialogTitleEmpty": "运行报告",
     "round": "第{{round}}轮",
-    "difficultyShort": "难度{{n}}/5",
     "cycle": "周期 {{cycle}}",
     "unverified": "未验证"
   },
@@ -2367,7 +2366,6 @@
       "on": "对象",
       "duration": "时长",
       "who": "谁",
-      "work": "工作",
       "from": "从",
       "to": "到",
       "at": "时间",

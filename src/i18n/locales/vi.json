@@ -1562,7 +1562,6 @@
     "dialogTitle": "Báo cáo lượt chạy: {{label}}",
     "dialogTitleEmpty": "Báo cáo lượt chạy",
     "round": "vòng {{round}}",
-    "difficultyShort": "độ khó {{n}}/5",
     "cycle": "chu kỳ {{cycle}}",
     "unverified": "Chưa được kiểm chứng"
   },
@@ -2367,7 +2366,6 @@
       "on": "Ở",
       "duration": "Thời lượng",
       "who": "Ai",
-      "work": "Công việc",
       "from": "Từ",
       "to": "Đến",
       "at": "Lúc",

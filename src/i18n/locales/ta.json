@@ -1605,7 +1605,6 @@
     "dialogTitle": "இயக்க அறிக்கை: {{label}}",
     "dialogTitleEmpty": "இயக்க அறிக்கை",
     "round": "சுற்று {{round}}",
-    "difficultyShort": "கடினம் {{n}}/5",
     "cycle": "சுழற்சி {{cycle}}",
     "unverified": "சரிபார்க்கப்படவில்லை"
   },
@@ -2428,7 +2427,6 @@
       "on": "யாருக்கு",
       "duration": "காலம்",
       "who": "யார்",
-      "work": "வேலை",
       "from": "முதல்",
       "to": "வரை",
       "at": "நேரம்",

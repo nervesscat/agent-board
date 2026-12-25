@@ -1605,7 +1605,6 @@
     "dialogTitle": "Informe de ejecución: {{label}}",
     "dialogTitleEmpty": "Informe de ejecución",
     "round": "ronda {{round}}",
-    "difficultyShort": "dificultad {{n}}/5",
     "cycle": "ciclo {{cycle}}",
     "unverified": "No verificado"
   },
@@ -2428,7 +2427,6 @@
       "on": "Esperando a",
       "duration": "Duración",
       "who": "Quién",
-      "work": "Trabajo",
       "from": "De",
       "to": "A",
       "at": "Cuándo",

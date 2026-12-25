@@ -1605,7 +1605,6 @@
     "dialogTitle": "Çalıştırma raporu: {{label}}",
     "dialogTitleEmpty": "Çalıştırma raporu",
     "round": "tur {{round}}",
-    "difficultyShort": "zorluk {{n}}/5",
     "cycle": "döngü {{cycle}}",
     "unverified": "Doğrulanmadı"
   },
@@ -2428,7 +2427,6 @@
       "on": "Beklenen",
       "duration": "Süre",
       "who": "Kim",
-      "work": "İş",
       "from": "Kimden",
       "to": "Kime",
       "at": "Zaman",

@@ -1562,7 +1562,6 @@
     "dialogTitle": "Laporan eksekusi: {{label}}",
     "dialogTitleEmpty": "Laporan eksekusi",
     "round": "putaran {{round}}",
-    "difficultyShort": "kesulitan {{n}}/5",
     "cycle": "siklus {{cycle}}",
     "unverified": "Belum diverifikasi"
   },
@@ -2367,7 +2366,6 @@
       "on": "Pada",
       "duration": "Durasi",
       "who": "Siapa",
-      "work": "Pekerjaan",
       "from": "Dari",
       "to": "Ke",
       "at": "Pada",

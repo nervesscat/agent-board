@@ -1691,7 +1691,6 @@
     "dialogTitle": "Отчёт о запуске: {{label}}",
     "dialogTitleEmpty": "Отчёт о запуске",
     "round": "раунд {{round}}",
-    "difficultyShort": "сложность {{n}}/5",
     "cycle": "цикл {{cycle}}",
     "unverified": "Не проверено"
   },
@@ -2550,7 +2549,6 @@
       "on": "Чего",
       "duration": "Длительность",
       "who": "Кто",
-      "work": "Работа",
       "from": "От",
       "to": "Кому",
       "at": "В",

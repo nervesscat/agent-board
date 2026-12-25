@@ -1605,7 +1605,6 @@
     "dialogTitle": "Run report: {{label}}",
     "dialogTitleEmpty": "Run report",
     "round": "round {{round}}",
-    "difficultyShort": "difficulty {{n}}/5",
     "cycle": "cycle {{cycle}}",
     "unverified": "Not verified"
   },
@@ -2428,7 +2427,6 @@
       "on": "On",
       "duration": "Duration",
       "who": "Who",
-      "work": "Work",
       "from": "From",
       "to": "To",
       "at": "At",

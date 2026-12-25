@@ -1605,7 +1605,6 @@
     "dialogTitle": "रन अहवाल: {{label}}",
     "dialogTitleEmpty": "रन अहवाल",
     "round": "फेरी {{round}}",
-    "difficultyShort": "अवघडपणा {{n}}/5",
     "cycle": "चक्र {{cycle}}",
     "unverified": "पडताळणी झालेली नाही"
   },
@@ -2428,7 +2427,6 @@
       "on": "कोणाची",
       "duration": "कालावधी",
       "who": "कोण",
-      "work": "काम",
       "from": "पासून",
       "to": "पर्यंत",
       "at": "वेळ",

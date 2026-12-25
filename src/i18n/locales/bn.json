@@ -1605,7 +1605,6 @@
     "dialogTitle": "রান রিপোর্ট: {{label}}",
     "dialogTitleEmpty": "রান রিপোর্ট",
     "round": "রাউন্ড {{round}}",
-    "difficultyShort": "কাঠিন্য {{n}}/5",
     "cycle": "চক্র {{cycle}}",
     "unverified": "যাচাই করা হয়নি"
   },
@@ -2428,7 +2427,6 @@
       "on": "কার",
       "duration": "সময়কাল",
       "who": "কে",
-      "work": "কাজ",
       "from": "কার কাছ থেকে",
       "to": "কার কাছে",
       "at": "কখন",

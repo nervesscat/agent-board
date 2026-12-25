@@ -1605,7 +1605,6 @@
     "dialogTitle": "Rapport d’exécution : {{label}}",
     "dialogTitleEmpty": "Rapport d’exécution",
     "round": "tour {{round}}",
-    "difficultyShort": "difficulté {{n}}/5",
     "cycle": "cycle {{cycle}}",
     "unverified": "Non vérifié"
   },
@@ -2428,7 +2427,6 @@
       "on": "Sur",
       "duration": "Durée",
       "who": "Qui",
-      "work": "Travail",
       "from": "De",
       "to": "À",
       "at": "À",

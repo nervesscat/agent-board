@@ -470,7 +470,6 @@ function SpanDialog({
                   tr('workTimeline.fact.who'),
                   s.by !== s.agent ? `${s.agent}${tr('workTimeline.label.via', { by: s.by })}` : s.agent,
                 ],
-                [tr('workTimeline.fact.work'), phaseName(s, tr)],
                 [tr('runFacts.runOn'), <RunFactsLine facts={s.facts ?? {}} />],
                 [tr('workTimeline.fact.started'), stamp(s.start)],
                 [tr('workTimeline.fact.ended'), endedWhen(s, live, tr)],

@@ -1691,7 +1691,6 @@
     "dialogTitle": "Raport uruchomienia: {{label}}",
     "dialogTitleEmpty": "Raport uruchomienia",
     "round": "runda {{round}}",
-    "difficultyShort": "trudność {{n}}/5",
     "cycle": "cykl {{cycle}}",
     "unverified": "Niesprawdzone"
   },
@@ -2550,7 +2549,6 @@
       "on": "Na",
       "duration": "Czas trwania",
       "who": "Kto",
-      "work": "Praca",
       "from": "Od",
       "to": "Do",
       "at": "O",
