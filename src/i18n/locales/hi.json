@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebase हुआ",
-      "title": "commit rebase या cherry-pick हुए; वही पैच बेस में हैं। मिटाना सुरक्षित।"
+      "title": "commit rebase या cherry-pick हुए; वही पैच बेस में हैं। मिटाने से पहले क्लीनअप सामग्री भी जाँचता है।"
     },
     "edited": {
       "label": "बदलकर आया",

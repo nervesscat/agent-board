@@ -1519,7 +1519,7 @@
     },
     "rebased": {
       "label": "po rebase",
-      "title": "Commity zostały zrebase'owane lub przeniesione przez cherry-pick; te same łatki są w bazie. Można bezpiecznie usunąć."
+      "title": "Commity zostały zrebase'owane lub przeniesione przez cherry-pick; te same łatki są w bazie. Porządki przed usunięciem sprawdzają też zawartość."
     },
     "edited": {
       "label": "zmieniona",

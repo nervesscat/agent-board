@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebase হয়েছে",
-      "title": "commit-গুলো rebase বা cherry-pick হয়েছে; একই patch বেসে আছে। মুছতে নিরাপদ।"
+      "title": "commit-গুলো rebase বা cherry-pick হয়েছে; একই patch বেসে আছে। Cleanup মোছার আগে বিষয়বস্তুও মিলিয়ে দেখে।"
     },
     "edited": {
       "label": "বদলে ঢুকেছে",

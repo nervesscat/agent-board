@@ -977,7 +977,10 @@ export interface Reach {
   state: ReachState
   /** The base ref the verdict is against: the first that holds the work, else the nearest. */
   into: string
-  /** The branch's commits whose patch is not in `into` (only for `edited` and `unique`). */
+  /**
+   * The branch's commits whose patch is not in `into` (only for `edited` and `unique`); when all are, the
+   * merge commits whose own change is not (`unlandedMerges`).
+   */
   unique: { sha: string; subject: string }[]
 }
 
@@ -1029,28 +1032,25 @@ export async function addsNothing(repoPath: string, base: string, ref: string): 
 }
 
 /**
- * Whether the merge commits `ref` has that `base` lacks add nothing of their own to `base`. A merge's own
- * change is what its tree holds beyond the merge git makes of its two parents: a merge that took the base
- * in cleanly has none. One with a change of its own must add nothing to `base`, as `addsNothing` says.
- * A branch with no merge of its own is judged by its copies alone, however the base has edited since.
+ * The merge commits `ref` has whose own change `base` lacks, which `git cherry` never lists (a merge commit
+ * has no patch). A merge's own change is what its tree holds beyond the merge git makes of its two parents:
+ * a merge that took the base in cleanly has none. One with a change of its own must add nothing to `base`,
+ * as `addsNothing` says. None for a branch with no merge of its own, however the base has edited since.
  */
-export async function mergesAddNothing(repoPath: string, base: string, ref: string): Promise<boolean> {
-  const merges = await git(repoPath, ['rev-list', '--merges', ref, '--not', base]).then(
-    (out) => out.split('\n').filter(Boolean),
-    () => null,
-  )
-  if (merges === null) return false
-  for (const merge of merges) {
+export async function unlandedMerges(repoPath: string, base: string, ref: string): Promise<Reach['unique']> {
+  const merges = await git(repoPath, ['rev-list', '--merges', ref, '--not', base])
+  const unique: Reach['unique'] = []
+  for (const merge of merges.split('\n').filter(Boolean)) {
     const [, ...parents] = (await git(repoPath, ['rev-list', '--parents', '-n', '1', merge])).split(' ')
     const tree = await git(repoPath, ['rev-parse', `${merge}^{tree}`])
     const auto =
       parents.length === 2
         ? await git(repoPath, ['merge-tree', '--write-tree', parents[0]!, parents[1]!]).catch(() => '')
         : ''
-    if (auto.split('\n')[0] === tree) continue
-    if (!(await addsNothing(repoPath, base, merge))) return false
+    if (auto.split('\n')[0] === tree || (await addsNothing(repoPath, base, merge))) continue
+    unique.push({ sha: merge, subject: (await commitSummary(repoPath, merge)).subject })
   }
-  return true
+  return unique
 }
 
 /**

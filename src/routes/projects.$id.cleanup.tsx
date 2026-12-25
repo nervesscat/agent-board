@@ -66,6 +66,8 @@ const GROUPS = [
 const groupOf = (r: Row): (typeof GROUPS)[number]['key'] => {
   if (r.branch?.protected) return 'kept'
   const state = r.branch?.reach?.state
+  // Its patches are in the base but not all of its content (a fix made in a merge commit, white space).
+  if (state === 'rebased' && !r.branch?.landed) return 'unique'
   if (state === 'merged' || state === 'rebased') return 'safe'
   if (state === 'edited' || state === 'unique') return state
   return 'other'

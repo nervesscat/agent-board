@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebaseado",
-      "title": "Os commits foram rebaseados ou cherry-picked; os mesmos patches estão na base. Seguro para excluir."
+      "title": "Os commits foram rebaseados ou cherry-picked; os mesmos patches estão na base. A Limpeza também confere o conteúdo antes de excluir."
     },
     "edited": {
       "label": "editado",

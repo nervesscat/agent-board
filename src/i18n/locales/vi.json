@@ -1396,7 +1396,7 @@
     },
     "rebased": {
       "label": "đã rebase",
-      "title": "Các commit đã được rebase hoặc cherry-pick; cùng các patch đã có trong branch gốc. An toàn để xóa."
+      "title": "Các commit đã được rebase hoặc cherry-pick; cùng các patch đã có trong branch gốc. Dọn dẹp cũng kiểm tra nội dung trước khi xóa."
     },
     "edited": {
       "label": "đã sửa khi vào",

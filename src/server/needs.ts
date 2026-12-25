@@ -18,7 +18,7 @@ import {
   type GitCache,
   type RepoGit,
   memo,
-  reachAt,
+  workReachAt,
   reachOf,
   refSha,
   refsKey,
@@ -29,7 +29,6 @@ import {
   holdsWorkOf,
   isAncestor,
   mergedInto,
-  mergesAddNothing,
   refsMergedInto,
   type Reach,
   type Refs,
@@ -262,15 +261,10 @@ async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<bool
   const sameRepo = ctx.repoOf(subject)?.id === repo.id
   const stacked = sameRepo && subject.baseBranch === need.branch
   const tip = refs.local.get(need.branch) ?? refs.remote.get(need.branch) ?? ''
-  // A rebased copy lands only once the branch's merge commits add nothing to the base: a change made in one
-  // of them is in no copy (git cherry leaves merge commits out), so the copy alone does not show it.
-  const landedIn = async (reach: Reach | null, sha = tip) =>
-    landed(reach) && (reach?.state !== 'rebased' || (await mergesAddNothing(repo.repoPath, reach.into, sha)))
   // Still in progress, a branch that is in its base without a merge into it (cut from the base and never
   // committed to, or fast-forwarded in) is not merged yet: the push state reads it the same way.
   const landedNow = async (reach: Reach | null) =>
-    (await landedIn(reach)) &&
-    (done || reach?.state !== 'merged' || (await mergedInto(repo.repoPath, tip, reach.into)))
+    landed(reach) && (done || reach?.state !== 'merged' || (await mergedInto(repo.repoPath, tip, reach.into)))
   // origin's copy may hold commits the local branch lacks (pushed from another clone since): it has landed too.
   const copyLanded = async (chain: string[]) => {
     const own = refs.remote.get(need.branch)
@@ -278,7 +272,7 @@ async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<bool
     const bases = baseRefs(chain, refs).filter(
       (b) => b !== localRef(need.branch) && b !== `origin/${need.branch}`,
     )
-    return landedIn(await reachAt(repo.repoPath, own, bases, refs), own)
+    return landed(await workReachAt(repo.repoPath, own, bases, refs))
   }
   if (sameRepo && !stacked) {
     const reach = await reachOf(repo.repoPath, need.branch, [subject.baseBranch], refs)

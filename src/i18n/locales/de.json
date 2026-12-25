@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebased",
-      "title": "Die Commits wurden rebased oder cherry-gepickt; dieselben Patches sind in der Basis. Sicher löschbar."
+      "title": "Die Commits wurden rebased oder cherry-gepickt; dieselben Patches sind in der Basis. Vor dem Löschen prüft das Aufräumen auch den Inhalt."
     },
     "edited": {
       "label": "geändert enthalten",

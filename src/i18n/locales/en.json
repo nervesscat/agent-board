@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebased",
-      "title": "The commits were rebased or cherry-picked; the same patches are in the base. Safe to delete."
+      "title": "The commits were rebased or cherry-picked; the same patches are in the base. Cleanup checks the content too before deleting it."
     },
     "edited": {
       "label": "edited in",

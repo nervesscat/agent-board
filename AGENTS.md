@@ -552,9 +552,11 @@ baseBranch?}`; REST `PATCH /api/projects/:id/repos/:repoId`) changes the fields 
 
 8. **Clean up**: a lane can go once its work is on its parent's branch, a ticket once its branch is
    in its base (dev, main). `get_ticket_git` says so per branch with `reach` (`merged`, `rebased`,
-   `edited`: safe to delete; `unique`: still has work, ask first). Before moving a lane to `done`,
-   delete its local branch once no worktree holds it, and `post_update` the deleted branches as
-   `branch @ sha` (`lane/47 @ 9ec12e8b`) so any can be restored with `git branch`. Do not remove its
+   `edited`: safe to delete, a `rebased` one unless it differs from its base in white space, which
+   patches do not show; `unique`: still has work, a change made in a merge commit too, ask first).
+   Before moving a lane to `done`, delete its local branch once no worktree holds it, and
+   `post_update` the deleted branches as `branch @ sha` (`lane/47 @ 9ec12e8b`) so any can be
+   restored with `git branch`. Do not remove its
    worktrees: leave them, and the workspaces registered at them, to the human, who removes them from
    the board's Cleanup page (the board removes each link in one first, the link alone). Never delete
    origin branches: list them for the human, who deletes them from the board's Cleanup page. Never

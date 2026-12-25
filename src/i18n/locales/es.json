@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebaseada",
-      "title": "Los commits se rebasearon o se aplicaron con cherry-pick; los mismos parches están en la base. Se puede eliminar sin riesgo."
+      "title": "Los commits se rebasearon o se aplicaron con cherry-pick; los mismos parches están en la base. Limpieza comprueba también el contenido antes de eliminarla."
     },
     "edited": {
       "label": "editada",

@@ -1396,7 +1396,7 @@
     },
     "rebased": {
       "label": "已变基",
-      "title": "这些 commit 经过 rebase 或 cherry-pick；相同的补丁已在基础分支中。可安全删除。"
+      "title": "这些 commit 经过 rebase 或 cherry-pick；相同的补丁已在基础分支中。清理会在删除前一并核对内容。"
     },
     "edited": {
       "label": "编辑后合入",

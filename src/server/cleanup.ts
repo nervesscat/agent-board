@@ -21,6 +21,7 @@ import {
   originHead,
   originUrl,
   refsContaining,
+  unlandedMerges,
   type Reach,
   type Refs,
   type Worktree,
@@ -155,7 +156,7 @@ export async function reachOf(repoPath: string, branch: string, chain: string[],
   if (!ref) return null
   // A branch is not its own destination (a workspace on the ticket's own branch).
   const bases = baseRefs(chain, refs).filter((b) => b !== ref && b !== branch)
-  return reachAt(repoPath, refSha(ref, refs)!, bases, refs)
+  return workReachAt(repoPath, refSha(ref, refs)!, bases, refs)
 }
 
 /** How far commit `sha` (one copy of a branch) got into `bases`, refs as `baseRefs` names them. */
@@ -169,6 +170,31 @@ export function reachAt(repoPath: string, sha: string, bases: string[], refs: Re
     // Bases at the same commit answer alike and the first of them is kept: so is its name.
     return reach && { ...reach, into: bases[shas.indexOf(reach.into)]! }
   })
+}
+
+const mergesMemo = new Map<string, Promise<Reach['unique']>>()
+
+/**
+ * `reachAt` for whoever goes by its state alone: a copy whose patches are in a base, but not a change
+ * made in one of its merge commits, reads `unique` with those merges, unless a further base holds it all.
+ * Null when git cannot tell. (Cleanup asks more of a `rebased` copy, and says it in its reason: `contentIn`.)
+ */
+export async function workReachAt(
+  repoPath: string,
+  sha: string,
+  bases: string[],
+  refs: Refs,
+): Promise<Reach | null> {
+  const reach = await reachAt(repoPath, sha, bases, refs)
+  if (reach?.state !== 'rebased') return reach
+  const baseSha = refSha(reach.into, refs)!
+  const unique = await memo(mergesMemo, REACH_MEMO_MAX, [repoPath, baseSha, sha].join('\0'), () =>
+    unlandedMerges(repoPath, baseSha, sha),
+  ).catch(() => null)
+  if (!unique?.length) return unique && reach
+  const rest = bases.filter((b) => b !== reach.into)
+  const further = rest.length ? await workReachAt(repoPath, sha, rest, refs) : null
+  return further && further.state !== 'unique' ? further : { state: 'unique', into: reach.into, unique }
 }
 
 /**
@@ -416,6 +442,11 @@ export interface LeftoverBranch {
   remoteReach: Reach | null
   /** A merged PR whose head is origin's very commit: that copy landed through it, whatever its reach. */
   mergedPr: { number: number; url: string } | null
+  /**
+   * Whether all its work is in a base, by the copy `reach` is of: false for a `unique` branch, and for a
+   * `rebased` one whose content is not in the base though its patches are.
+   */
+  landed: boolean
   /** Recreates the branch here after it was deleted. */
   restore: string | null
   /** Puts origin's copy back after it was deleted there. */
@@ -966,6 +997,7 @@ export async function cleanupReport(
             worktrees,
             reach: reachOfBranch,
             remoteReach: originReach,
+            landed: !(local ? notLanded.local : notLanded.remote),
             mergedPr: pr ? { number: pr.number, url: pr.url } : null,
             restore: tip ? `${gitHere} branch ${shellArg(name)} ${tip}` : null,
             restoreRemote: remote

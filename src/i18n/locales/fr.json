@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebasée",
-      "title": "Les commits ont été rebasés ou cherry-pickés ; les mêmes patchs sont dans la base. Suppression sans risque."
+      "title": "Les commits ont été rebasés ou cherry-pickés ; les mêmes patchs sont dans la base. Le Nettoyage vérifie aussi le contenu avant de la supprimer."
     },
     "edited": {
       "label": "intégrée modifiée",

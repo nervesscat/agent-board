@@ -670,11 +670,13 @@ worked:
 - `get_ticket_git` answers that per branch with `reach`, against the base chain (the lane's
   parent branch, then the parent's base, then the repo's base):
   - `merged`: every commit is there as is. Safe to delete (`git branch -d`).
-  - `rebased`: the commits were rebased or cherry-picked, same patches. Safe (`git branch -D`).
+  - `rebased`: the commits were rebased or cherry-picked, same patches. Safe (`git branch -D`) unless it
+    differs from its copy in white space, which patches do not show (`git range-diff <base>...<branch>`
+    does): keep that one.
   - `edited`: patches differ (squashed, reworded, edited on the way in) but merging the branch
     would change nothing. Safe (`git branch -D`); say so in the update.
-  - `unique`: the branch still has work its bases lack; the commits are listed. Do not delete it
-    without the human's go-ahead.
+  - `unique`: the branch still has work its bases lack; the commits are listed, a merge commit among
+    them when the change was made in the merge. Do not delete it without the human's go-ahead.
 - Deleting a branch: `git branch -d|-D <name>` once no worktree holds it, then **one**
   `post_update` on the ticket listing every deleted branch with its commit hash, as `branch @ sha`
   (e.g. `lane/47 @ 9ec12e8b`). That line is the only way back: `git branch lane/47 9ec12e8b`
@@ -706,9 +708,9 @@ When the human asks to clean up (`/board cleanup`, "clean up branches", "clean u
    and `git range-diff` or `git diff <base>...<branch>` show whether the listed commits' changes
    landed in another shape (split, squashed with others, moved to another branch). If they did,
    call it `edited` and say where.
-4. Show the human one table, grouped as **safe to delete** (merged, rebased), **edited but
-   present** and **still has unique work**, with columns: ticket, branch, sha, reach and base,
-   worktree path, on origin; `protected` branches go in a **kept** group with the reason. Below
+4. Show the human one table, grouped as **safe to delete** (merged, and rebased with `landed`
+   true), **edited but present** and **still has unique work** (a rebased one with `landed` false
+   too), with columns: ticket, branch, sha, reach and base, worktree path, on origin; `protected` branches go in a **kept** group with the reason. Below
    it, the `untracked` worktrees, and what is left for the human: the worktrees (with the branches
    they hold) and the origin branches, which they remove and delete from the board's Cleanup page.
 5. Wait for the human's approval (all, a group, or named rows). Then, per ticket: `cleanup_delete`

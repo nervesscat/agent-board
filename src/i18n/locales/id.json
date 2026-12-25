@@ -1396,7 +1396,7 @@
     },
     "rebased": {
       "label": "di-rebase",
-      "title": "Commit di-rebase atau di-cherry-pick; patch yang sama ada di dasar. Aman dihapus."
+      "title": "Commit di-rebase atau di-cherry-pick; patch yang sama ada di dasar. Pembersihan juga memeriksa isinya sebelum menghapus."
     },
     "edited": {
       "label": "diubah masuk",

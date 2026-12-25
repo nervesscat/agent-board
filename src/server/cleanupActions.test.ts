@@ -3069,6 +3069,7 @@ describe('a branch whose patches are in the base but its content is not', () => 
     const b = (await branchOf(t.id, 'feat/r1'))!
     expect(b.reach?.state).toBe('rebased')
     expect(b.remoteReach?.state).toBe('rebased')
+    expect(b.landed).toBe(false)
     expect(b.can.local).toEqual({ ok: false, reason: expect.stringContaining(why('main')) })
     expect(b.can.remote).toEqual({ ok: false, reason: expect.stringContaining(why('origin/main')) })
     const [local, remote] = await del([
@@ -3107,6 +3108,7 @@ describe('a branch whose patches are in the base but its content is not', () => 
 
     const b = (await branchOf(t.id, 'feat/r2'))!
     expect(b.reach?.state).toBe('rebased')
+    expect(b.landed).toBe(false)
     expect(b.can.local).toEqual({ ok: false, reason: expect.stringContaining(why('main')) })
     const [r] = await del([{ ticketId: t.id, branch: 'feat/r2', kind: 'local', sha }])
     expect(r).toMatchObject({ outcome: 'refused', reason: expect.stringContaining(why('main')) })
@@ -3124,6 +3126,7 @@ describe('a branch whose patches are in the base but its content is not', () => 
 
     const b = (await branchOf(t.id, 'feat/r3'))!
     expect(b.reach?.state).toBe('rebased')
+    expect(b.landed).toBe(true)
     expect(b.can.local).toEqual({ ok: true, reason: null })
     const [r] = await del([{ ticketId: t.id, branch: 'feat/r3', kind: 'local', sha: work }])
     expect(r).toMatchObject({ outcome: 'deleted' })

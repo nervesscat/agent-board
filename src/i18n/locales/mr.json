@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebase झाले",
-      "title": "commit rebase किंवा cherry-pick केले गेले; तेच patch base मध्ये आहेत. हटवण्यास सुरक्षित."
+      "title": "commit rebase किंवा cherry-pick केले गेले; तेच patch base मध्ये आहेत. हटवण्यापूर्वी साफसफाई मजकूरही तपासते."
     },
     "edited": {
       "label": "बदलून आले",
