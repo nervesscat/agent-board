@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -280,10 +280,13 @@ function StageName({
   const { t } = useTranslation()
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
+  // Escape leaves the field as well, and leaving it saves: what Escape took back is not saved on the way out.
+  const takenBack = useRef(false)
   const commit = () => {
     const name = draft.trim()
-    if (!name) setDraft(value)
+    if (takenBack.current || !name) setDraft(value)
     else if (name !== value) onSave(name)
+    takenBack.current = false
   }
   return (
     <Input
@@ -294,7 +297,7 @@ function StageName({
         if (composing(e)) return
         if (e.key === 'Enter') e.currentTarget.blur()
         if (e.key === 'Escape') {
-          setDraft(value)
+          takenBack.current = true
           e.currentTarget.blur()
         }
       }}
