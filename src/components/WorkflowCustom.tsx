@@ -186,7 +186,6 @@ export function RenameWorkflowDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('workflowCustom.renameTitle')}</DialogTitle>
-          <DialogDescription>{t('workflowCustom.renameDescription')}</DialogDescription>
         </DialogHeader>
         <NameForm
           // A fresh form each time it opens: nothing typed before stays.

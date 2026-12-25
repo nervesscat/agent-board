@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { COMPLEXITIES } from './constants'
 import { WORKFLOW_PRESETS, resolveWorkflow } from './workflow'
 import {
   effortText,
@@ -11,7 +10,6 @@ import {
   reviewRoundsLine,
   roundsText,
   skipText,
-  survivalText,
 } from './workflowView'
 
 const step = (workflow: ReturnType<typeof resolveWorkflow>, id: string) =>
@@ -71,18 +69,6 @@ describe('the sentences the page shows of the resolved workflow', () => {
   it('says each lock reason as the resolved step carries it (the served text keeps that English)', () => {
     for (const preset of WORKFLOW_PRESETS)
       for (const s of resolveWorkflow(preset, null, 'mid').steps) expect(lockReasonText(s)).toBe(s.lockReason)
-  })
-
-  it('says when a round survives as the resolved review does, with and without the round-end intent check', () => {
-    for (const preset of WORKFLOW_PRESETS)
-      for (const complexity of COMPLEXITIES)
-        for (const tweak of [null, { steps: { intent: { enabled: false } } }]) {
-          // Content has no review round (its rounds are the human's): there is no review to say.
-          const found = step(resolveWorkflow(preset, tweak, complexity), 'review')
-          if (!found) continue
-          const review = found.review!
-          expect(survivalText(preset, review)).toBe(review.survival)
-        }
   })
 
   it('words a refused move that stops at an end of the order', () => {

@@ -2894,14 +2894,13 @@
   "workflowCustom": {
     "name": "Tên",
     "new": "Quy trình mới",
-    "newDescription": "Một bản sao của quy trình trong dự án này, do bạn tự thay đổi: thêm và bỏ bước, sắp xếp lại, chọn ai chạy từng bước. Phần đánh giá bên trong đi kèm với preset đã được sao chép.",
+    "newDescription": "Một bản sao bạn có thể thay đổi: thêm, bỏ và di chuyển các bước.",
     "startFrom": "Bắt đầu từ",
     "create": "Tạo quy trình",
     "rename": "Đổi tên",
     "renameTitle": "Đổi tên quy trình",
-    "renameDescription": "Ticket và dự án vẫn theo dõi quy trình dưới tên mới.",
     "deleteTitle": "Xóa quy trình {{name}}?",
-    "deleteDescription": "Nếu dự án đang theo quy trình này, dự án sẽ quay về {{standard}}; ticket nào nêu tên nó sẽ theo quy trình của dự án. Các preset không bị ảnh hưởng. Không thể hoàn tác.",
+    "deleteDescription": "Nếu dự án đang theo nó, dự án trở về {{standard}}. Ticket chọn nó sẽ theo quy trình của dự án. Không thể hoàn tác.",
     "deleteWorkflow": "Xóa quy trình",
     "addStep": "Thêm bước",
     "allIn": "Đã có đủ mọi loại"
@@ -2921,9 +2920,9 @@
     "noRoundsOn": "Không có vòng review ở mức {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Chọn một bước trong biểu đồ để xem nó làm gì và để đổi ai chạy nó, effort, có chạy hay không và vị trí trong thứ tự.",
-    "runnerAgents": "Agent của ticket tự chạy /feature-review. Các giai đoạn của nó chạy các agent của Nhóm riêng, chọn trên các nút giai đoạn.",
-    "selfAgent": "Agent của ticket tự làm bước này: không có agent của Nhóm để chọn.",
+    "idle": "Chọn một bước để xem hoặc thay đổi.",
+    "runnerAgents": "Mỗi giai đoạn có agent riêng: chọn một giai đoạn để chỉ định.",
+    "selfAgent": "Việc này do chính agent của ticket làm.",
     "whatItDoes": "Nó làm gì",
     "handoffTo": "Bàn giao cho {{next}}",
     "result": "Kết quả",
@@ -2935,25 +2934,16 @@
       "runsAs": "Chạy bằng agent của nhóm được chọn cho bước này. Hướng dẫn của agent được viết ở trang Nhóm.",
       "runsAsDefault": "Chạy bằng agent mặc định. Hướng dẫn của agent được viết ở trang Nhóm."
     },
-    "placeInOrder": "Vị trí trong thứ tự",
     "moveUp": "Chuyển lên",
     "moveDown": "Chuyển xuống",
     "moveUpTip": "Chuyển lên: {{step}} chạy sớm hơn",
     "moveDownTip": "Chuyển xuống: {{step}} chạy muộn hơn",
-    "runs": "Chạy",
     "run": "Chạy {{step}}",
     "alsoRunOnLow": "Chạy {{step}} cả với ticket mức thấp",
-    "aboveLowNote": "Công tắc này chỉ quyết định nó có chạy cả với ticket mức thấp hay không.",
     "effort": "Effort",
-    "effortHint": "Được truyền đi làm effort của công cụ Agent. {{hint}}.",
-    "reviewRuns": "Chạy {{total}} lượt /feature-review riêng biệt mỗi vòng: {{runs}}, mỗi lượt dưới tên agent riêng và không bao giờ thấy phát hiện của lượt kia.",
-    "survival": "<strong>Một vòng đạt khi</strong> {{survival}}.",
-    "inThisWorkflow": "Trong quy trình này",
+    "survival": "Review lặp lại cho đến khi một vòng không tìm thấy gì cần sửa, nhiều nhất là số vòng này.",
     "removeStep": "Bỏ bước",
-    "takesOut": "Bỏ {{step}} khỏi quy trình này. Thêm lại từ \"Thêm bước\" phía trên biểu đồ.",
-    "alwaysFirst": "Bước {{step}} luôn là bước đầu tiên nên không thể bỏ.",
-    "alwaysLast": "Bước {{step}} luôn là bước cuối cùng nên không thể bỏ.",
-    "lockedStep": "Bước {{step}} đã bị khóa nên không thể bỏ."
+    "takesOut": "Bỏ {{step}} khỏi quy trình này. Thêm lại từ \"Thêm bước\" phía trên biểu đồ."
   },
   "workflowPage": {
     "title": "Quy trình",
@@ -2961,7 +2951,7 @@
     "use": "Dùng quy trình này",
     "resetThis": "Đặt lại quy trình này",
     "resetTitle": "Đặt lại quy trình {{label}}?",
-    "resetBody": "Thứ tự, công tắc, effort, agent của Nhóm và vòng review của nó quay về như preset {{label}} có sẵn. Các preset khác giữ những gì đã đổi trong chúng.",
+    "resetBody": "Mọi thay đổi trong đó sẽ được hoàn tác: thứ tự, công tắc, nỗ lực, agent và số vòng review.",
     "cancel": "Hủy",
     "reset": "Đặt lại",
     "sectionLabel": "Quy trình {{label}}",
@@ -2970,13 +2960,12 @@
     "created": "Đã tạo quy trình",
     "renamed": "Đã đổi tên",
     "deleted": "Đã xóa quy trình",
-    "fellBack": "Quy trình mà dự án theo dõi đã bị xóa nên giờ dự án theo {{standard}}. Các ticket từng nêu tên nó theo quy trình của dự án. Giữ {{standard}} để đóng thông báo này, hoặc chọn quy trình khác bên dưới rồi bấm Dùng quy trình này.",
-    "fellBackNotOffered": "Quy trình mà dự án theo dõi không còn được cung cấp cho dự án nữa nên giờ dự án theo {{standard}}. Các ticket từng nêu tên nó theo quy trình của dự án. Giữ {{standard}} để đóng thông báo này, hoặc chọn quy trình khác bên dưới rồi bấm Dùng quy trình này.",
-    "notOwn": "Quy trình này không thuộc dự án (có thể đã bị xóa) nên hiển thị quy trình của chính dự án.",
+    "fellBack": "Quy trình mà dự án này theo đã bị xóa: giờ dự án theo {{standard}}. Giữ nó, hoặc chọn quy trình khác bên dưới.",
+    "fellBackNotOffered": "Quy trình mà dự án này theo không còn được cung cấp: giờ dự án theo {{standard}}. Giữ nó, hoặc chọn quy trình khác bên dưới.",
+    "notOwn": "Dự án này không có quy trình đó. Đây là quy trình dự án đang theo.",
     "keepStandard": "Giữ {{label}}",
-    "customNote": "Quy trình riêng của bạn, sao chép từ {{base}}. Thêm bước thuộc các loại đã liệt kê, bỏ những bước không bị khóa, và di chuyển chúng trong giới hạn mỗi bước cho phép. Phần đánh giá bên trong (các giai đoạn và việc chúng chạy) đi kèm với {{base}}.",
-    "notOffered": "Quy trình này không được cung cấp cho dự án này, nên ở đây chỉ có thể đổi tên hoặc xóa.",
-    "resetCustomBody": "Các bước, thứ tự, công tắc, effort, agent của Nhóm và vòng review của nó quay về như khi quy trình {{label}} được tạo. Tên của nó giữ nguyên, và các quy trình khác giữ những gì đã đổi trong chúng."
+    "customNote": "Thêm, bỏ và di chuyển các bước. Phần review của nó lấy từ {{base}}.",
+    "notOffered": "Không dành cho dự án này: ở đây bạn chỉ có thể đổi tên hoặc xóa."
   },
   "workflowPresets": {
     "group": "Preset quy trình",
@@ -3076,13 +3065,6 @@
       "intent": "Cố định từ mức vừa: mọi ticket trên mức thấp đều được đối chiếu với lời của chính con người trước khi bàn giao.",
       "rounds": "Đã khóa: người duyệt xem bản nháp trước khi bàn giao.",
       "always": "Cố định: không có nó thì ticket không thể bàn giao."
-    },
-    "survival": {
-      "light": "lượt review không tái hiện được phát hiện nào và bằng chứng của bước build bao phủ mọi tiêu chí chấp nhận (OFF-HOST accepted)",
-      "standard": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS or OFF-HOST bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua)",
-      "thoroughIntent": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS or OFF-HOST bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua), và kiểm tra intent ở cuối vòng khớp",
-      "maximum": "cả hai lượt review đều đạt ({{standard}}) và bước đối chiếu không để phát hiện nào còn mở",
-      "maximumIntent": "cả hai lượt review đều đạt ({{standard}}), bước đối chiếu không để phát hiện nào còn mở và kiểm tra intent ở cuối vòng khớp"
     },
     "move": {
       "after": "{{step}} phải đứng sau {{other}}",

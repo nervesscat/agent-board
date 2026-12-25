@@ -698,7 +698,7 @@ test("a step's effort is chosen from Auto, Low, Medium and High in its panel, an
   for (const id of ['claim', 'gate', 'preview', 'push', 'pr', 'ci', 'summary', 'handoff']) {
     await select(page, id)
     await expect(panel(page).getByRole('combobox')).toHaveCount(0)
-    await expect(panel(page)).toContainText('The ticket agent does this itself')
+    await expect(panel(page)).toContainText("The ticket's own agent does this")
   }
 })
 
@@ -872,6 +872,10 @@ test('the panel renders a step’s hand-off as markdown: its code is a code elem
   await open(page, project.id)
   // The spec step's hand-off names `wait_for_answer` in code.
   const side = await select(page, 'spec')
+  // Folded: what a step hands on is read once in a while.
+  await expect(side.locator('[data-handoff-text]')).toBeHidden()
+  await side.getByText('Hand-off to Build').click()
+  await expect(side.locator('[data-handoff-text]')).toBeVisible()
   await expect(side.locator('[data-handoff-text] code')).toHaveText('wait_for_answer')
   await expect(side.locator('[data-handoff-text]')).not.toContainText('`')
 })
@@ -905,7 +909,7 @@ test('a phase of the review round has its Team agent to pick and nothing else to
   // The ticket agent's own phases have no Team agent to pick.
   const gate = await select(page, 'review.gate')
   await expect(gate.getByRole('combobox')).toHaveCount(0)
-  await expect(gate).toContainText('The ticket agent does this itself')
+  await expect(gate).toContainText("The ticket's own agent does this")
   // Maximum's two reviews are picked apart.
   await open(page, project.id, '?preset=maximum')
   await select(page, 'review.second.hunt-a')
@@ -931,7 +935,7 @@ test('the Review step has no Team agent to pick: the ticket agent runs /feature-
   const side = await select(page, 'review')
   await expect(side.getByRole('combobox', { name: 'Team agent' })).toHaveCount(0)
   await expect(side.locator('[data-review-agents]')).toContainText(
-    'Its phases run their own Team agents, picked on the phase nodes.',
+    'Each phase has its own agent: select a phase to pick it.',
   )
   // Its effort and round counts stay; the phases keep their pickers.
   await expect(side.getByRole('combobox', { name: 'Effort' })).toBeVisible()
@@ -975,7 +979,6 @@ test('the order is changed with Move up and Move down in the panel, refused wher
   const build = panel(page).getByRole('button', { name: 'Move up' })
   await expect(build).toHaveAttribute('aria-disabled', 'true')
   await expectTooltip(build, 'Build must come after Spec')
-  await expect(panel(page).locator('[data-move-reason]')).toContainText('Build must come after Spec')
   await build.click({ force: true })
   expect(await labels(page)).toEqual(expected)
   await select(page, 'claim')

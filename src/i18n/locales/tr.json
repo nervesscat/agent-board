@@ -2973,14 +2973,13 @@
   "workflowCustom": {
     "name": "Ad",
     "new": "Yeni iş akışı",
-    "newDescription": "Bu projedeki bir iş akışının, tek başına değiştirdiğin bir kopyası: adım ekle ve çıkar, sırasını değiştir, her birini kimin çalıştıracağını seç. İçindeki inceleme, kopyalandığı ön ayarla birlikte gelir.",
+    "newDescription": "Değiştirebileceğin bir kopya: adımlarını ekle, çıkar ve taşı.",
     "startFrom": "Başlangıç",
     "create": "İş akışı oluştur",
     "rename": "Yeniden adlandır",
     "renameTitle": "İş akışını yeniden adlandır",
-    "renameDescription": "Ticket'lar ve proje, onu yeni adıyla takip etmeye devam eder.",
     "deleteTitle": "{{name}} iş akışı silinsin mi?",
-    "deleteDescription": "Proje bunu takip ediyorsa {{standard}} iş akışına döner ve bunu adlandıran ticket'lar bunun yerine projenin iş akışını takip eder. Ön ayarlar etkilenmez. Bu geri alınamaz.",
+    "deleteDescription": "Proje onu izliyorsa {{standard}} iş akışına döner. Onu seçen ticket'lar projeninkini izler. Bu geri alınamaz.",
     "deleteWorkflow": "İş akışını sil",
     "addStep": "Adım ekle",
     "allIn": "Tüm türler zaten ekli"
@@ -3000,9 +2999,9 @@
     "noRoundsOn": "İnceleme turu yok: {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Ne yaptığını görmek, kimin çalıştıracağını, eforunu, çalışıp çalışmayacağını ve sıradaki yerini değiştirmek için grafikte bir adım seç.",
-    "runnerAgents": "Ticket ajanı /feature-review'ı kendisi çalıştırır. Fazları, faz düğümlerinde seçilen kendi Ekip ajanlarını çalıştırır.",
-    "selfAgent": "Bunu ticket ajanı kendisi yapar: seçilecek Ekip ajanı yok.",
+    "idle": "Görmek veya değiştirmek için bir adım seç.",
+    "runnerAgents": "Her aşamanın kendi ajanı vardır: seçmek için bir aşama seç.",
+    "selfAgent": "Bunu ticket'ın kendi ajanı yapar.",
     "whatItDoes": "Ne yapar",
     "handoffTo": "Sonraki adıma devir: {{next}}",
     "result": "Sonuç",
@@ -3014,25 +3013,16 @@
       "runsAs": "Bu adım için seçilen ekip ajanıyla çalışır. Talimatları Ekip sayfasında yazılıdır.",
       "runsAsDefault": "Varsayılan ajanla çalışır. Talimatları Ekip sayfasında yazılıdır."
     },
-    "placeInOrder": "Sıradaki yeri",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
     "moveUpTip": "Yukarı taşı: {{step}} daha erken çalışır",
     "moveDownTip": "Aşağı taşı: {{step}} daha geç çalışır",
-    "runs": "Çalışır",
     "run": "Çalıştır: {{step}}",
     "alsoRunOnLow": "Düşük ticket'larda da çalıştır: {{step}}",
-    "aboveLowNote": "Bu anahtar yalnızca düşük bir ticket'ta da çalışıp çalışmayacağına karar verir.",
     "effort": "Efor",
-    "effortHint": "Agent aracının eforu olarak iletilir. {{hint}}.",
-    "reviewRuns": "Her turda {{total}} ayrı /feature-review çalıştırır: {{runs}}; her biri kendi ajan adıyla çalışır ve diğerinin bulgularını hiç görmez.",
-    "survival": "<strong>Bir tur şu durumda geçer:</strong> {{survival}}.",
-    "inThisWorkflow": "Bu iş akışında",
+    "survival": "İnceleme, bir tur düzeltilecek bir şey bulmayana kadar, en fazla bu kadar tur tekrarlanır.",
     "removeStep": "Adımı kaldır",
-    "takesOut": "{{step}} adımını bu iş akışından çıkar. Grafiğin üstündeki Adım ekle'den tekrar ekleyebilirsin.",
-    "alwaysFirst": "{{step}} adımı her zaman ilk adımdır, bu yüzden kaldırılamaz.",
-    "alwaysLast": "{{step}} adımı her zaman son adımdır, bu yüzden kaldırılamaz.",
-    "lockedStep": "{{step}} adımı kilitli, bu yüzden kaldırılamaz."
+    "takesOut": "{{step}} adımını bu iş akışından çıkar. Grafiğin üstündeki Adım ekle'den tekrar ekleyebilirsin."
   },
   "workflowPage": {
     "title": "İş akışı",
@@ -3040,7 +3030,7 @@
     "use": "Bu iş akışını kullan",
     "resetThis": "Bu iş akışını sıfırla",
     "resetTitle": "{{label}} iş akışı sıfırlansın mı?",
-    "resetBody": "Sırası, anahtarları, eforları, Ekip ajanları ve inceleme turları {{label}} hazır ayarının varsayılanlarına döner. Diğer hazır ayarlar içlerinde yapılan değişiklikleri korur.",
+    "resetBody": "Yapılan tüm değişiklikler geri alınır: sıra, anahtarlar, çabalar, ajanlar ve inceleme turları.",
     "cancel": "İptal",
     "reset": "Sıfırla",
     "sectionLabel": "{{label}} iş akışı",
@@ -3051,13 +3041,12 @@
     "created": "İş akışı oluşturuldu",
     "renamed": "Yeniden adlandırıldı",
     "deleted": "İş akışı silindi",
-    "fellBack": "Projenin takip ettiği iş akışı silindiği için proje artık {{standard}} iş akışını takip ediyor. Bunu adlandıran ticket'lar projenin iş akışını takip eder. Bu bildirimi kapatmak için {{standard}} iş akışını koru ya da aşağıdan başka bir iş akışı seçip Bu iş akışını kullan'a bas.",
-    "fellBackNotOffered": "Projenin takip ettiği iş akışı artık projeye sunulmadığı için proje şimdi {{standard}} iş akışını takip ediyor. Bunu adlandıran ticket'lar projenin iş akışını takip eder. Bu bildirimi kapatmak için {{standard}} iş akışını koru ya da aşağıdan başka bir iş akışı seçip Bu iş akışını kullan'a bas.",
-    "notOwn": "Bu iş akışı projenin değil (silinmiş olabilir), bu yüzden projenin kendi iş akışı gösteriliyor.",
+    "fellBack": "Bu projenin izlediği iş akışı silindi: artık {{standard}} iş akışını izliyor. Onu koru veya aşağıdan başka birini seç.",
+    "fellBackNotOffered": "Bu projenin izlediği iş akışı artık sunulmuyor: artık {{standard}} iş akışını izliyor. Onu koru veya aşağıdan başka birini seç.",
+    "notOwn": "Bu projede o iş akışı yok. İzlediği iş akışı bu.",
     "keepStandard": "{{label}} kalsın",
-    "customNote": "Kendi iş akışın, {{base}} iş akışından kopyalandı. Listelenen türlerde adım ekle, kilitli olmayanları kaldır ve her adımın izin verdiği sınırlar içinde taşı. İçindeki inceleme (aşamaları ve ne çalıştırdıkları) {{base}} ile birlikte gelir.",
-    "notOffered": "Bu iş akışı bu projeye sunulmuyor, bu yüzden burada yalnızca yeniden adlandırılabilir ya da silinebilir.",
-    "resetCustomBody": "Adımları, sırası, anahtarları, eforları, Ekip ajanları ve inceleme turları {{label}} iş akışının oluşturulduğu hâle döner. Adı kalır, diğer iş akışları da içlerinde yapılan değişiklikleri korur."
+    "customNote": "Adımlarını ekle, çıkar ve taşı. İncelemesinin ne çalıştırdığı {{base}} iş akışından gelir.",
+    "notOffered": "Bu projeye sunulmuyor: burada yalnızca adını değiştirebilir veya silebilirsin."
   },
   "workflowPresets": {
     "group": "Hazır iş akışları",
@@ -3159,13 +3148,6 @@
       "intent": "Düşükten yukarıda kilitli: düşükten yukarıdaki her ticket, devredilmeden önce insanın kendi sözleriyle karşılaştırılır.",
       "rounds": "Kilitli: devirden önce insan taslağı inceler.",
       "always": "Kilitli: ticket onsuz devredilemez."
-    },
-    "survival": {
-      "light": "inceleme geçişi hiçbir bulguyu yeniden üretemedi ve yapım adımının kanıtları her kabul ölçütünü kapsıyor (OFF-HOST accepted)",
-      "standard": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için)",
-      "thoroughIntent": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için) ve turun sonundaki niyet kontrolü örtüşüyor",
-      "maximum": "iki inceleme de geçiyor ({{standard}}) ve uzlaştırma hiçbir bulguyu açık bırakmıyor",
-      "maximumIntent": "iki inceleme de geçiyor ({{standard}}), uzlaştırma hiçbir bulguyu açık bırakmıyor ve turun sonundaki niyet kontrolü örtüşüyor"
     },
     "move": {
       "after": "{{step}}, {{other}} adımından sonra gelmeli",

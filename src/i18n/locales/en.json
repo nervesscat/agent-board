@@ -2973,14 +2973,13 @@
   "workflowCustom": {
     "name": "Name",
     "new": "New workflow",
-    "newDescription": "A copy of a workflow of this project that you change on its own: add and remove steps, reorder them, pick who runs each. The review inside it comes with the preset it was copied from.",
+    "newDescription": "A copy you can change: add, remove and move its steps.",
     "startFrom": "Start from",
     "create": "Create workflow",
     "rename": "Rename",
     "renameTitle": "Rename workflow",
-    "renameDescription": "Tickets and the project keep following it under its new name.",
     "deleteTitle": "Delete the {{name}} workflow?",
-    "deleteDescription": "The project, if it follows it, goes back to {{standard}}, and a ticket that names it follows the project's workflow instead. The presets are not touched. This cannot be undone.",
+    "deleteDescription": "If the project follows it, it goes back to {{standard}}. Tickets that name it follow the project's. This cannot be undone.",
     "deleteWorkflow": "Delete workflow",
     "addStep": "Add a step",
     "allIn": "Every kind is in"
@@ -3000,9 +2999,9 @@
     "noRoundsOn": "No review rounds on {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Select a step in the graph to see what it does and to change who runs it, its effort, whether it runs and its place in the order.",
-    "runnerAgents": "The ticket agent runs /feature-review itself. Its phases run their own Team agents, picked on the phase nodes.",
-    "selfAgent": "The ticket agent does this itself: there is no Team agent to pick.",
+    "idle": "Select a step to see or change it.",
+    "runnerAgents": "Each phase has its own agent: select a phase to pick it.",
+    "selfAgent": "The ticket's own agent does this.",
     "whatItDoes": "What it does",
     "handoffTo": "Hand-off to {{next}}",
     "result": "Result",
@@ -3014,25 +3013,16 @@
       "runsAs": "Runs the Team agent picked for it. Its instructions are written on the Team page.",
       "runsAsDefault": "Runs the default agent. Its instructions are written on the Team page."
     },
-    "placeInOrder": "Place in the order",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "moveUpTip": "Move up: {{step}} runs earlier",
     "moveDownTip": "Move down: {{step}} runs later",
-    "runs": "Runs",
     "run": "Run {{step}}",
     "alsoRunOnLow": "Also run {{step}} on low tickets",
-    "aboveLowNote": "This switch only decides whether it also runs for a low ticket.",
     "effort": "Effort",
-    "effortHint": "Passed on as the Agent tool's effort. {{hint}}.",
-    "reviewRuns": "Runs {{total}} separate /feature-review runs each round: {{runs}}, each under its own agent name and never shown the other's findings.",
-    "survival": "<strong>A round survives when</strong> {{survival}}.",
-    "inThisWorkflow": "In this workflow",
+    "survival": "Review repeats until a round finds nothing to fix, up to this many rounds.",
     "removeStep": "Remove step",
-    "takesOut": "Takes {{step}} out of this workflow. Add it again from Add a step above the graph.",
-    "alwaysFirst": "{{step}} is always the first step, so it cannot be removed.",
-    "alwaysLast": "{{step}} is always the last step, so it cannot be removed.",
-    "lockedStep": "{{step}} is locked, so it cannot be removed."
+    "takesOut": "Takes {{step}} out of this workflow. Add it again from Add a step above the graph."
   },
   "workflowPage": {
     "title": "Workflow",
@@ -3040,24 +3030,23 @@
     "use": "Use this workflow",
     "resetThis": "Reset this workflow",
     "resetTitle": "Reset the {{label}} workflow?",
-    "resetBody": "Its order, switches, efforts, Team agents and review rounds go back to what the {{label}} preset ships with. The other presets keep what was changed in them.",
+    "resetBody": "Every change made to it is undone: order, switches, efforts, agents and review rounds.",
     "cancel": "Cancel",
     "reset": "Reset",
     "sectionLabel": "{{label}} workflow",
     "summary_one": "{{count}} step · review: {{rounds}}",
     "summary_other": "{{count}} steps · review: {{rounds}}",
-    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them.",
     "summaryNoReview_one": "{{count}} step · no review",
     "summaryNoReview_other": "{{count}} steps · no review",
     "created": "Workflow created",
     "renamed": "Renamed",
     "deleted": "Workflow deleted",
-    "fellBack": "The workflow this project followed was deleted, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
-    "fellBackNotOffered": "The workflow this project followed is no longer offered to the project, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
-    "notOwn": "That workflow is not one of this project's (it may have been deleted), so the project's own is shown.",
+    "fellBack": "The workflow this project followed was deleted: it follows {{standard}} now. Keep it, or pick another below.",
+    "fellBackNotOffered": "The workflow this project followed is no longer offered: it follows {{standard}} now. Keep it, or pick another below.",
+    "notOwn": "This project does not have that workflow. This is the one it follows.",
     "keepStandard": "Keep {{label}}",
-    "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows. The review inside it (its phases and what they run) comes with {{base}}.",
-    "notOffered": "This workflow is not offered to this project, so it can only be renamed or deleted here."
+    "customNote": "Add, remove and move its steps. What its review runs comes with {{base}}.",
+    "notOffered": "Not offered to this project: here you can only rename or delete it."
   },
   "workflowPresets": {
     "group": "Workflow presets",
@@ -3159,13 +3148,6 @@
       "intent": "Locked above low: every ticket above low is checked against the human's own words before it is handed off.",
       "rounds": "Locked: the human reviews the draft before the hand-off.",
       "always": "Locked: the ticket cannot be handed off without it."
-    },
-    "survival": {
-      "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion (each shows execution of the real code, is OFF-HOST with who checks it, or is UNVERIFIED only for a reason in Escalation)",
-      "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
-      "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
-      "maximum": "both reviews survive ({{standard}}) and the reconciliation leaves no finding open",
-      "maximumIntent": "both reviews survive ({{standard}}), the reconciliation leaves no finding open and the intent check at the end of the round matches"
     },
     "move": {
       "after": "{{step}} must come after {{other}}",

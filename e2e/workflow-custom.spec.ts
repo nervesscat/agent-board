@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import type { TicketFull, WorkflowEffective, WorkflowOverview } from '#/lib/api'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /**
  * The project's own workflows on the Workflow page: duplicate a preset into one, name it, rename it, delete
@@ -212,11 +212,11 @@ test('a step of a kind it lacks is added where it belongs, and a step that is no
   await expect(page.getByRole('option')).toContainText(['Spec', 'Second spec (independent)', 'Preview'])
   await page.keyboard.press('Escape')
 
-  // A locked step says it cannot go and has no button for it.
+  // A locked step says why it stays and has no button to remove it.
   for (const locked of ['build', 'gate', 'intent', 'push', 'pr', 'summary', 'claim', 'handoff']) {
     await node(page, locked).click()
     await expect(panel.getByRole('button', { name: 'Remove step', exact: true })).toHaveCount(0)
-    await expect(panel.locator('[data-remove-reason]')).toContainText('cannot be removed')
+    await expect(panel.locator('[data-lock-reason]')).toContainText(/^Locked/)
   }
   // The review goes too, with its phases, and nothing on the page asks for it.
   await node(page, 'review').click()
@@ -226,8 +226,7 @@ test('a step of a kind it lacks is added where it belongs, and a step that is no
   // Nothing on the page counts review rounds for a workflow that has no review: not the header, not its card.
   await expect(page.locator('[data-summary]')).toContainText('no review')
   await expect(page.locator('[data-summary]')).not.toContainText('round')
-  await expect(cards(page).locator('[data-preset][aria-pressed="true"]')).toContainText('no review')
-  await expect(cards(page).locator('[data-preset][aria-pressed="true"]')).not.toContainText('review rounds')
+  await expectTooltip(cards(page).locator('[data-preset][aria-pressed="true"]'), 'no review')
   await page.reload()
   expect(await labels(page)).not.toContain('Review')
   await expect(page.locator('[data-summary]')).toContainText('no review')
@@ -378,7 +377,7 @@ test('the project follows a workflow of its own, a ticket names one, and deletin
   )
   expect([row.workflowPreset, row.workflowFellBack]).toEqual(['standard', { id }])
   // The notice is not a dead end: keeping Standard clears it, and it stays cleared on a reload.
-  await expect(page.locator('[data-workflow-notice]')).toContainText('Keep Standard to dismiss this')
+  await expect(page.locator('[data-workflow-notice]')).toContainText('Keep it, or pick another below')
   await page.locator('[data-keep-standard]').click()
   await expect(page.locator('[data-workflow-notice]')).toHaveCount(0)
   expect((await overview(human, project.id)).fellBack).toBe(null)

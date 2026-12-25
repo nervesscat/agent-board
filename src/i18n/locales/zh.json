@@ -2894,14 +2894,13 @@
   "workflowCustom": {
     "name": "名称",
     "new": "新建工作流",
-    "newDescription": "本项目某个工作流的副本，由你单独修改：增加和删除步骤、调整顺序、指定每一步由谁执行。其中的评审随它所复制的预设一起带来。",
+    "newDescription": "一份可以修改的副本：添加、移除和移动其中的步骤。",
     "startFrom": "基于",
     "create": "创建工作流",
     "rename": "重命名",
     "renameTitle": "重命名工作流",
-    "renameDescription": "ticket 和项目会以新名称继续跟随它。",
     "deleteTitle": "删除工作流 {{name}}？",
-    "deleteDescription": "如果项目正跟随它，项目将回到{{standard}}，指定了它的 ticket 则改为跟随项目的工作流。预设不受影响。此操作无法撤销。",
+    "deleteDescription": "如果项目遵循它，就会回到{{standard}}。指定它的 ticket 会遵循项目的工作流。此操作无法撤销。",
     "deleteWorkflow": "删除工作流",
     "addStep": "添加步骤",
     "allIn": "所有类型都已添加"
@@ -2921,9 +2920,9 @@
     "noRoundsOn": "复杂度{{complexity}}时没有评审轮"
   },
   "workflowPanel": {
-    "idle": "在图中选择一个步骤，查看它做什么，并更改由谁运行、强度、是否运行以及它在顺序中的位置。",
-    "runnerAgents": "ticket 的智能体自己运行 /feature-review。它的各环节运行各自的团队智能体，在环节节点上选择。",
-    "selfAgent": "由 ticket 的智能体自己完成：无需选择团队智能体。",
+    "idle": "选择一个步骤即可查看或更改。",
+    "runnerAgents": "每个阶段都有自己的智能体：选择一个阶段即可指定。",
+    "selfAgent": "由 ticket 自己的智能体完成。",
     "whatItDoes": "作用",
     "handoffTo": "交接给 {{next}}",
     "result": "结果",
@@ -2935,25 +2934,16 @@
       "runsAs": "由为它选择的团队智能体运行。其说明写在团队页面上。",
       "runsAsDefault": "由默认智能体运行。其说明写在团队页面上。"
     },
-    "placeInOrder": "在顺序中的位置",
     "moveUp": "上移",
     "moveDown": "下移",
     "moveUpTip": "上移：{{step}}更早运行",
     "moveDownTip": "下移：{{step}}更晚运行",
-    "runs": "运行",
     "run": "运行{{step}}",
     "alsoRunOnLow": "低复杂度的 ticket 也运行{{step}}",
-    "aboveLowNote": "此开关只决定低复杂度的 ticket 是否也运行它。",
     "effort": "强度",
-    "effortHint": "作为 Agent 工具的 effort 传递。{{hint}}。",
-    "reviewRuns": "每轮运行 {{total}} 次独立的 /feature-review：{{runs}}，各用自己的智能体名称，互相看不到对方的发现。",
-    "survival": "<strong>该轮通过的条件：</strong>{{survival}}。",
-    "inThisWorkflow": "在此工作流中",
+    "survival": "评审会一轮轮重复，直到某一轮没有需要修改的地方，最多这么多轮。",
     "removeStep": "移除步骤",
-    "takesOut": "将 {{step}} 移出此工作流。可在图表上方的“添加步骤”中重新添加。",
-    "alwaysFirst": "步骤 {{step}} 始终是第一步，因此无法移除。",
-    "alwaysLast": "步骤 {{step}} 始终是最后一步，因此无法移除。",
-    "lockedStep": "步骤 {{step}} 已锁定，因此无法移除。"
+    "takesOut": "将 {{step}} 移出此工作流。可在图表上方的“添加步骤”中重新添加。"
   },
   "workflowPage": {
     "title": "工作流",
@@ -2961,7 +2951,7 @@
     "use": "使用此工作流",
     "resetThis": "重置此工作流",
     "resetTitle": "重置{{label}}工作流？",
-    "resetBody": "它的顺序、开关、强度、团队智能体和评审轮数会恢复为{{label}}预设的出厂设置。其他预设保留其中所做的更改。",
+    "resetBody": "对它的所有更改都会撤销：顺序、开关、投入、智能体和评审轮数。",
     "cancel": "取消",
     "reset": "重置",
     "sectionLabel": "{{label}}工作流",
@@ -2970,13 +2960,12 @@
     "created": "工作流已创建",
     "renamed": "已重命名",
     "deleted": "工作流已删除",
-    "fellBack": "本项目所跟随的工作流已被删除，现在改为跟随{{standard}}。指定了它的 ticket 跟随项目的工作流。保留{{standard}}即可关闭此提示，或在下方选择其他工作流并点击“使用此工作流”。",
-    "fellBackNotOffered": "本项目所跟随的工作流已不再提供给本项目，现在改为跟随{{standard}}。指定了它的 ticket 跟随项目的工作流。保留{{standard}}即可关闭此提示，或在下方选择其他工作流并点击“使用此工作流”。",
-    "notOwn": "该工作流不属于本项目（可能已被删除），因此显示的是项目自己的工作流。",
+    "fellBack": "此项目遵循的工作流已被删除：现在遵循{{standard}}。可以保留它，或在下面另选一个。",
+    "fellBackNotOffered": "此项目遵循的工作流已不再提供：现在遵循{{standard}}。可以保留它，或在下面另选一个。",
+    "notOwn": "此项目没有那个工作流。这里显示的是它遵循的工作流。",
     "keepStandard": "保留{{label}}",
-    "customNote": "你自己的工作流，复制自 {{base}}。添加所列类型的步骤，移除未锁定的步骤，并在每个步骤允许的范围内移动它们。其中的评审（其阶段及其执行内容）随 {{base}} 一起带来。",
-    "notOffered": "此工作流不提供给本项目，因此这里只能重命名或删除它。",
-    "resetCustomBody": "它的步骤、顺序、开关、强度、团队智能体和评审轮数会恢复为创建{{label}}工作流时的样子。其名称不变，其他工作流保留其中所做的更改。"
+    "customNote": "可以添加、移除和移动它的步骤。它的评审内容来自{{base}}。",
+    "notOffered": "不提供给此项目：在这里只能重命名或删除它。"
   },
   "workflowPresets": {
     "group": "工作流预设",
@@ -3076,13 +3065,6 @@
       "intent": "低以上已锁定：低以上的每个 ticket 在交接前，都会对照人自己的原话进行检查。",
       "rounds": "已锁定：交付前由人工评审草稿。",
       "always": "已锁定：没有它，ticket 无法交接。"
-    },
-    "survival": {
-      "light": "评审轮没有复现出任何发现，且构建步骤的证据覆盖了每条验收标准 (OFF-HOST accepted)",
-      "standard": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
-      "thoroughIntent": "结论是 SHIP，works 检查为 YES，base 检查为 NO，每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
-      "maximum": "两次评审都通过（{{standard}}），且核对后没有未解决的发现",
-      "maximumIntent": "两次评审都通过（{{standard}}），核对后没有未解决的发现，且该轮末尾的 intent 检查相符"
     },
     "move": {
       "after": "{{step}}必须排在{{other}}之后",

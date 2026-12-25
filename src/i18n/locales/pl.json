@@ -3131,14 +3131,13 @@
   "workflowCustom": {
     "name": "Nazwa",
     "new": "Nowy przepływ pracy",
-    "newDescription": "Kopia przepływu pracy tego projektu, którą zmieniasz osobno: dodawaj i usuwaj kroki, zmieniaj ich kolejność, wybieraj, kto wykonuje każdy. Przegląd w środku idzie razem z presetem, z którego został skopiowany.",
+    "newDescription": "Kopia, którą możesz zmieniać: dodawaj, usuwaj i przesuwaj jej kroki.",
     "startFrom": "Zacznij od",
     "create": "Utwórz przepływ pracy",
     "rename": "Zmień nazwę",
     "renameTitle": "Zmień nazwę przepływu pracy",
-    "renameDescription": "Zgłoszenia i projekt nadal będą go śledzić pod nową nazwą.",
     "deleteTitle": "Usunąć przepływ pracy {{name}}?",
-    "deleteDescription": "Jeśli projekt go używa, przełączy się na: {{standard}}, a zgłoszenie, które go wskazuje, będzie używać przepływu pracy projektu. Presety pozostają nietknięte. Tej operacji nie można cofnąć.",
+    "deleteDescription": "Jeśli projekt go używa, wraca do {{standard}}. Zgłoszenia, które go wskazują, używają przepływu projektu. Tego nie można cofnąć.",
     "deleteWorkflow": "Usuń przepływ pracy",
     "addStep": "Dodaj krok",
     "allIn": "Wszystkie rodzaje są już dodane"
@@ -3158,9 +3157,9 @@
     "noRoundsOn": "Brak rund recenzji przy złożoności: {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Wybierz krok na wykresie, aby zobaczyć, co robi, i zmienić, kto go wykonuje, jego nakład, czy się uruchamia i jego miejsce w kolejności.",
-    "runnerAgents": "Agent zgłoszenia sam uruchamia /feature-review. Jego fazy uruchamiają własnych agentów z Zespołu, wybieranych na węzłach faz.",
-    "selfAgent": "Agent zgłoszenia robi to sam: nie ma agenta z Zespołu do wyboru.",
+    "idle": "Wybierz krok, aby go zobaczyć lub zmienić.",
+    "runnerAgents": "Każda faza ma własnego agenta: wybierz fazę, aby go wskazać.",
+    "selfAgent": "Robi to sam agent zgłoszenia.",
     "whatItDoes": "Co robi",
     "handoffTo": "Przekazanie do: {{next}}",
     "result": "Wynik",
@@ -3172,25 +3171,16 @@
       "runsAs": "Działa z agentem zespołu wybranym dla niego. Jego instrukcje są zapisane na stronie Zespół.",
       "runsAsDefault": "Działa z domyślnym agentem. Jego instrukcje są zapisane na stronie Zespół."
     },
-    "placeInOrder": "Miejsce w kolejności",
     "moveUp": "Przesuń wyżej",
     "moveDown": "Przesuń niżej",
     "moveUpTip": "Przesuń wyżej: {{step}} uruchamia się wcześniej",
     "moveDownTip": "Przesuń niżej: {{step}} uruchamia się później",
-    "runs": "Uruchamia się",
     "run": "Uruchamiaj: {{step}}",
     "alsoRunOnLow": "Uruchamiaj {{step}} także dla zgłoszeń o niskiej złożoności",
-    "aboveLowNote": "Ten przełącznik decyduje tylko o tym, czy krok uruchamia się także dla zgłoszenia o niskiej złożoności.",
     "effort": "Nakład",
-    "effortHint": "Przekazywany jako nakład narzędzia Agent. {{hint}}.",
-    "reviewRuns": "Osobne uruchomienia /feature-review w każdej rundzie ({{total}}): {{runs}}, każde pod własną nazwą agenta i bez wglądu w znaleziska pozostałych.",
-    "survival": "<strong>Runda przechodzi, gdy</strong> {{survival}}.",
-    "inThisWorkflow": "W tym przepływie pracy",
+    "survival": "Recenzja powtarza się, aż runda nie znajdzie nic do poprawy, najwyżej tyle razy.",
     "removeStep": "Usuń krok",
-    "takesOut": "Usuń {{step}} z tego przepływu pracy. Dodasz go ponownie w „Dodaj krok” nad diagramem.",
-    "alwaysFirst": "Krok {{step}} jest zawsze pierwszy, więc nie można go usunąć.",
-    "alwaysLast": "Krok {{step}} jest zawsze ostatni, więc nie można go usunąć.",
-    "lockedStep": "Krok {{step}} jest zablokowany, więc nie można go usunąć."
+    "takesOut": "Usuń {{step}} z tego przepływu pracy. Dodasz go ponownie w „Dodaj krok” nad diagramem."
   },
   "workflowPage": {
     "title": "Przepływ pracy",
@@ -3198,7 +3188,7 @@
     "use": "Użyj tego przepływu pracy",
     "resetThis": "Zresetuj ten przepływ pracy",
     "resetTitle": "Zresetować przepływ pracy {{label}}?",
-    "resetBody": "Jego kolejność, przełączniki, nakłady, agenci z Zespołu i rundy recenzji wracają do ustawień presetu {{label}}. Pozostałe presety zachowują zmiany.",
+    "resetBody": "Wszystkie jego zmiany zostaną cofnięte: kolejność, przełączniki, nakład pracy, agenci i rundy recenzji.",
     "cancel": "Anuluj",
     "reset": "Zresetuj",
     "sectionLabel": "Przepływ pracy {{label}}",
@@ -3211,15 +3201,14 @@
     "created": "Przepływ pracy utworzony",
     "renamed": "Zmieniono nazwę",
     "deleted": "Przepływ pracy usunięty",
-    "fellBack": "Przepływ pracy, którego używał projekt, został usunięty, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
-    "fellBackNotOffered": "Przepływ pracy, którego używał projekt, nie jest już projektowi oferowany, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
-    "notOwn": "Ten przepływ pracy nie należy do tego projektu (mógł zostać usunięty), więc pokazano przepływ własny projektu.",
+    "fellBack": "Przepływ pracy tego projektu został usunięty: teraz używa on {{standard}}. Zostaw go albo wybierz inny poniżej.",
+    "fellBackNotOffered": "Przepływ pracy tego projektu nie jest już dostępny: teraz używa on {{standard}}. Zostaw go albo wybierz inny poniżej.",
+    "notOwn": "Ten projekt nie ma takiego przepływu pracy. To jest ten, którego używa.",
     "keepStandard": "Zostaw: {{label}}",
-    "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok. Przegląd w środku (jego fazy i to, co uruchamiają) pochodzi z: {{base}}.",
-    "notOffered": "Ten przepływ pracy nie jest oferowany temu projektowi, więc tutaj można go tylko przemianować lub usunąć.",
+    "customNote": "Dodawaj, usuwaj i przesuwaj jego kroki. To, co robi recenzja, pochodzi z: {{base}}.",
+    "notOffered": "Niedostępny dla tego projektu: tutaj możesz tylko zmienić jego nazwę lub go usunąć.",
     "summary_few": "{{count}} kroki · recenzja: {{rounds}}",
-    "summary_many": "{{count}} kroków · recenzja: {{rounds}}",
-    "resetCustomBody": "Jego kroki, kolejność, przełączniki, nakłady, agenci z Zespołu i rundy recenzji wracają do stanu z chwili utworzenia przepływu pracy {{label}}. Jego nazwa zostaje, a pozostałe przepływy pracy zachowują zmiany."
+    "summary_many": "{{count}} kroków · recenzja: {{rounds}}"
   },
   "workflowPresets": {
     "group": "Presety przepływu pracy",
@@ -3323,13 +3312,6 @@
       "intent": "Zablokowane powyżej niskiej: każde zgłoszenie powyżej niskiej złożoności jest sprawdzane z własnymi słowami człowieka, zanim zostanie przekazane.",
       "rounds": "Zablokowane: człowiek sprawdza szkic przed przekazaniem.",
       "always": "Zablokowane: zgłoszenia nie można przekazać bez tego."
-    },
-    "survival": {
-      "light": "przebieg recenzji nie odtworzył żadnego znaleziska, a dowody z kroku budowy obejmują każde kryterium akceptacji (OFF-HOST accepted)",
-      "standard": "werdykt to SHIP, works check to YES, base check to NO, a każde kryterium akceptacji ma PASS or OFF-HOST na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść)",
-      "thoroughIntent": "werdykt to SHIP, works check to YES, base check to NO, każde kryterium akceptacji ma PASS or OFF-HOST na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść), a kontrola intent na końcu rundy się zgadza",
-      "maximum": "obie recenzje przechodzą ({{standard}}), a uzgodnienie nie zostawia otwartego żadnego znaleziska",
-      "maximumIntent": "obie recenzje przechodzą ({{standard}}), uzgodnienie nie zostawia otwartego żadnego znaleziska, a kontrola intent na końcu rundy się zgadza"
     },
     "move": {
       "after": "{{step}}: musi być po {{other}}",

@@ -2973,14 +2973,13 @@
   "workflowCustom": {
     "name": "Nombre",
     "new": "Nuevo flujo de trabajo",
-    "newDescription": "Una copia de un flujo de trabajo de este proyecto que cambias por tu cuenta: añade y quita pasos, reordénalos y elige quién ejecuta cada uno. La revisión que contiene viene con el preset del que se copió.",
+    "newDescription": "Una copia que puedes cambiar: añade, quita y mueve sus pasos.",
     "startFrom": "Partir de",
     "create": "Crear flujo de trabajo",
     "rename": "Renombrar",
     "renameTitle": "Renombrar flujo de trabajo",
-    "renameDescription": "Los tickets y el proyecto siguen usándolo con su nuevo nombre.",
     "deleteTitle": "¿Eliminar el flujo de trabajo {{name}}?",
-    "deleteDescription": "Si el proyecto lo usa, vuelve a {{standard}}, y un ticket que lo nombra pasa a seguir el flujo de trabajo del proyecto. Los presets no se tocan. Esto no se puede deshacer.",
+    "deleteDescription": "Si el proyecto lo sigue, vuelve a {{standard}}. Los tickets que lo indican siguen el del proyecto. No se puede deshacer.",
     "deleteWorkflow": "Eliminar flujo de trabajo",
     "addStep": "Añadir un paso",
     "allIn": "Ya están todos"
@@ -3000,9 +2999,9 @@
     "noRoundsOn": "Sin rondas de revisión en complejidad {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Elige un paso del gráfico para ver qué hace y para cambiar quién lo ejecuta, su esfuerzo, si se ejecuta y su lugar en el orden.",
-    "runnerAgents": "El agente del ticket ejecuta /feature-review por sí mismo. Sus fases ejecutan sus propios agentes del Equipo, elegidos en los nodos de fase.",
-    "selfAgent": "El agente del ticket lo hace por sí mismo: no hay ningún agente del Equipo que elegir.",
+    "idle": "Elige un paso para verlo o cambiarlo.",
+    "runnerAgents": "Cada fase tiene su propio agente: elige una fase para seleccionarlo.",
+    "selfAgent": "Esto lo hace el propio agente del ticket.",
     "whatItDoes": "Qué hace",
     "handoffTo": "Traspaso a {{next}}",
     "result": "Resultado",
@@ -3014,25 +3013,16 @@
       "runsAs": "Se ejecuta con el agente del equipo elegido para él. Sus instrucciones están en la página del equipo.",
       "runsAsDefault": "Se ejecuta con el agente predeterminado. Sus instrucciones están en la página del equipo."
     },
-    "placeInOrder": "Lugar en el orden",
     "moveUp": "Subir",
     "moveDown": "Bajar",
     "moveUpTip": "Subir: {{step}} se ejecuta antes",
     "moveDownTip": "Bajar: {{step}} se ejecuta después",
-    "runs": "Se ejecuta",
     "run": "Ejecutar {{step}}",
     "alsoRunOnLow": "Ejecutar también {{step}} en tickets de complejidad baja",
-    "aboveLowNote": "Este interruptor solo decide si también se ejecuta en un ticket de complejidad baja.",
     "effort": "Esfuerzo",
-    "effortHint": "Se pasa como esfuerzo de la herramienta Agent. {{hint}}.",
-    "reviewRuns": "Ejecuta {{total}} ejecuciones separadas de /feature-review en cada ronda: {{runs}}, cada una con su propio nombre de agente y sin ver nunca los hallazgos de las demás.",
-    "survival": "<strong>Una ronda se supera cuando</strong> {{survival}}.",
-    "inThisWorkflow": "En este flujo de trabajo",
+    "survival": "La revisión se repite hasta que una ronda no encuentra nada que corregir, con este máximo de rondas.",
     "removeStep": "Quitar paso",
-    "takesOut": "Saca {{step}} de este flujo de trabajo. Vuelve a añadirlo desde Añadir un paso encima del gráfico.",
-    "alwaysFirst": "El paso {{step}} es siempre el primero, así que no se puede quitar.",
-    "alwaysLast": "El paso {{step}} es siempre el último, así que no se puede quitar.",
-    "lockedStep": "El paso {{step}} está bloqueado, así que no se puede quitar."
+    "takesOut": "Saca {{step}} de este flujo de trabajo. Vuelve a añadirlo desde Añadir un paso encima del gráfico."
   },
   "workflowPage": {
     "title": "Flujo de trabajo",
@@ -3040,7 +3030,7 @@
     "use": "Usar este flujo de trabajo",
     "resetThis": "Restablecer este flujo de trabajo",
     "resetTitle": "¿Restablecer el flujo de trabajo {{label}}?",
-    "resetBody": "Su orden, interruptores, esfuerzos, agentes del Equipo y rondas de revisión vuelven a lo que trae de serie el preset {{label}}. Los demás presets conservan lo que se cambió en ellos.",
+    "resetBody": "Se deshacen todos los cambios que tenga: orden, interruptores, esfuerzos, agentes y rondas de revisión.",
     "cancel": "Cancelar",
     "reset": "Restablecer",
     "sectionLabel": "Flujo de trabajo {{label}}",
@@ -3051,13 +3041,12 @@
     "created": "Flujo de trabajo creado",
     "renamed": "Renombrado",
     "deleted": "Flujo de trabajo eliminado",
-    "fellBack": "El flujo de trabajo que seguía el proyecto se eliminó, así que ahora sigue {{standard}}. Los tickets que lo nombraban siguen el flujo de trabajo del proyecto. Mantén {{standard}} para cerrar este aviso, o elige otro flujo de trabajo abajo y pulsa Usar este flujo de trabajo.",
-    "fellBackNotOffered": "El flujo de trabajo que seguía el proyecto ya no se ofrece al proyecto, así que ahora sigue {{standard}}. Los tickets que lo nombraban siguen el flujo de trabajo del proyecto. Mantén {{standard}} para cerrar este aviso, o elige otro flujo de trabajo abajo y pulsa Usar este flujo de trabajo.",
-    "notOwn": "Ese flujo de trabajo no es de este proyecto (puede que se haya eliminado), así que se muestra el del proyecto.",
+    "fellBack": "Se eliminó el flujo de trabajo que seguía este proyecto: ahora sigue {{standard}}. Quédate con él o elige otro abajo.",
+    "fellBackNotOffered": "El flujo de trabajo que seguía este proyecto ya no se ofrece: ahora sigue {{standard}}. Quédate con él o elige otro abajo.",
+    "notOwn": "Este proyecto no tiene ese flujo de trabajo. Este es el que sigue.",
     "keepStandard": "Mantener {{label}}",
-    "customNote": "Tu propio flujo de trabajo, copiado de {{base}}. Añade pasos de los tipos indicados, quita los que no están bloqueados y muévelos dentro de lo que permite cada paso. La revisión que contiene (sus fases y lo que ejecutan) viene de {{base}}.",
-    "notOffered": "Este workflow no se ofrece a este proyecto, así que aquí solo se puede renombrar o eliminar.",
-    "resetCustomBody": "Sus pasos, orden, interruptores, esfuerzos, agentes del Equipo y rondas de revisión vuelven a como se creó el flujo de trabajo {{label}}. Su nombre se mantiene y los demás flujos de trabajo conservan lo que se cambió en ellos."
+    "customNote": "Añade, quita y mueve sus pasos. Lo que ejecuta su revisión viene de {{base}}.",
+    "notOffered": "No se ofrece a este proyecto: aquí solo puedes renombrarlo o eliminarlo."
   },
   "workflowPresets": {
     "group": "Presets de flujo de trabajo",
@@ -3159,13 +3148,6 @@
       "intent": "Fijo por encima de baja: todo ticket por encima de baja se comprueba con las propias palabras de la persona antes de entregarlo.",
       "rounds": "Bloqueado: la persona revisa el borrador antes de la entrega.",
       "always": "Fijo: el ticket no puede entregarse sin él."
-    },
-    "survival": {
-      "light": "la pasada de revisión no reprodujo ningún hallazgo y la evidencia del paso de construcción cubre cada criterio de aceptación (OFF-HOST accepted)",
-      "standard": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
-      "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
-      "maximum": "las dos revisiones se superan ({{standard}}) y la reconciliación no deja ningún hallazgo abierto",
-      "maximumIntent": "las dos revisiones se superan ({{standard}}), la reconciliación no deja ningún hallazgo abierto y la comprobación de intención al final de la ronda coincide"
     },
     "move": {
       "after": "{{step}} debe ir después de {{other}}",

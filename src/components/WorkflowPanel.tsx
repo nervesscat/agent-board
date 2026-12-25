@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, MinusCircle, MousePointerClick, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, MinusCircle, MousePointerClick, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogTitle } from '#/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
-import { currentLocale } from '#/i18n'
 import type { Complexity } from '#/lib/constants'
 import {
   WORKFLOW_EFFORTS,
@@ -21,14 +20,7 @@ import {
   type WorkflowStepId,
 } from '#/lib/workflow'
 import { nodeView, type GraphNode, type NodeView } from '#/lib/workflowGraph'
-import {
-  EFFORT_NAMES,
-  autoEffortHint,
-  effortText,
-  lockReasonText,
-  moveReason,
-  survivalText,
-} from '#/lib/workflowView'
+import { EFFORT_NAMES, autoEffortHint, effortText, lockReasonText, moveReason } from '#/lib/workflowView'
 import { cn } from '#/lib/utils'
 
 /** What the human can change in the panel: each call saves at once (the page owns the saving). */
@@ -158,12 +150,7 @@ function PanelBody({
       <div className="flex items-start gap-2 pr-8 sm:pr-0">
         <div className="min-w-0 flex-1 space-y-1.5">
           {heading}
-          <div className="flex flex-wrap items-center gap-1">
-            {view.lock && (
-              <Chip tone="lock">
-                {view.lock === 'always' ? t('workflowChips.locked') : t('workflowChips.lockedAboveLow')}
-              </Chip>
-            )}
+          <div className="flex flex-wrap items-center gap-1 empty:hidden">
             {view.skipped && <Chip tone="skipped">{view.skipped}</Chip>}
             {!view.skipped && view.skipsOnLow && (
               <Chip tone="skipped">{t('workflowChips.skippedOnLow')}</Chip>
@@ -194,17 +181,19 @@ function PanelBody({
       </section>
 
       {node.kind === 'step' && (
-        <section className="space-y-1">
-          <h3 className="text-xs font-medium text-muted-foreground">
+        // Another step opens closed again.
+        <details key={node.id} className="group" data-handoff>
+          <summary className="flex w-fit cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
             {node.next ? t('workflowPanel.handoffTo', { next: node.next }) : t('workflowPanel.result')}
-          </h3>
+          </summary>
           <div
             data-handoff-text
-            className="border-l-2 border-border pl-2.5 text-[0.8125rem] leading-relaxed wrap-anywhere text-foreground/85"
+            className="mt-1.5 border-l-2 border-border pl-2.5 text-[0.8125rem] leading-relaxed wrap-anywhere text-foreground/85"
           >
             <Markdown>{node.step.handoff}</Markdown>
           </div>
-        </section>
+        </details>
       )}
 
       {step?.review && (
@@ -307,7 +296,6 @@ function StepSettings({
   edits: WorkflowEdits
   workflow: ResolvedWorkflow
 }) {
-  const { t } = useTranslation()
   const body = useRef<HTMLDivElement>(null)
   // After a move the step is somewhere else in the list: the keyboard stays on the button that moved it.
   const moved = useRef<{ id: string; direction: 'up' | 'down'; preset: string } | null>(null)
@@ -347,59 +335,33 @@ function StepSettings({
         <EffortSelect step={step} text={effort} onChange={(e) => edits.setEffort(step.id, e)} />
       )}
       <EnabledSwitch step={step} onChange={(enabled) => edits.setEnabled(step.id, enabled)} />
-      <section className="space-y-1.5">
-        <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.placeInOrder')}</h3>
-        <div className="flex flex-wrap gap-2">
-          <MoveButton step={step} direction="up" onMove={move} />
-          <MoveButton step={step} direction="down" onMove={move} />
-        </div>
-        {(step.moveBlocked.up ?? step.moveBlocked.down) && (
-          <p data-move-reason className="text-xs text-muted-foreground">
-            {[step.moveBlocked.up, step.moveBlocked.down]
-              .filter((r): r is string => r !== null)
-              .map(moveReason)
-              .join('. ')}
-            .
-          </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <MoveButton step={step} direction="up" onMove={move} />
+        <MoveButton step={step} direction="down" onMove={move} />
+        {edits.remove && removable(step) && (
+          <RemoveStep step={step} onRemove={() => edits.remove?.(step.id)} />
         )}
-      </section>
-      {edits.remove && <RemoveStep step={step} onRemove={() => edits.remove?.(step.id)} />}
+      </div>
     </div>
   )
 }
 
-/**
- * Takes a step out of a custom workflow. A step with a lock cannot go, and says so: the lock's own reason is
- * already shown under its switch. The kind can be added again from the page's Add a step list.
- */
+/** Whether a step can be taken out of a custom workflow: not a locked one (its reason is beside its switch), nor either end. */
+const removable = (step: ResolvedStep) => step.lock === null && step.id !== 'claim' && step.id !== 'handoff'
+
+/** Takes a step out of a custom workflow. The kind can be added again from the page's Add a step list. */
 function RemoveStep({ step, onRemove }: { step: ResolvedStep; onRemove: () => void }) {
   const { t } = useTranslation()
-  const removable = step.lock === null && step.id !== 'claim' && step.id !== 'handoff'
   return (
-    <section className="space-y-1.5">
-      <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.inThisWorkflow')}</h3>
-      {removable ? (
-        <>
-          <div className="flex items-center gap-1.5">
-            <button type="button" data-remove-step={step.id} className={MOVE_BUTTON} onClick={onRemove}>
-              <MinusCircle className="size-3.5" aria-hidden /> {t('workflowPanel.removeStep')}
-            </button>
-            <InfoTip
-              label={t('infoTip.about', { name: t('workflowPanel.removeStep') })}
-              text={t('workflowPanel.takesOut', { step: step.label })}
-            />
-          </div>
-        </>
-      ) : (
-        <p data-remove-reason className="text-xs text-muted-foreground">
-          {step.id === 'claim'
-            ? t('workflowPanel.alwaysFirst', { step: step.label })
-            : step.id === 'handoff'
-              ? t('workflowPanel.alwaysLast', { step: step.label })
-              : t('workflowPanel.lockedStep', { step: step.label })}
-        </p>
-      )}
-    </section>
+    <span className="inline-flex items-center gap-1">
+      <button type="button" data-remove-step={step.id} className={MOVE_BUTTON} onClick={onRemove}>
+        <MinusCircle className="size-3.5" aria-hidden /> {t('workflowPanel.removeStep')}
+      </button>
+      <InfoTip
+        label={t('infoTip.about', { name: t('workflowPanel.removeStep') })}
+        text={t('workflowPanel.takesOut', { step: step.label })}
+      />
+    </span>
   )
 }
 
@@ -454,7 +416,6 @@ function EnabledSwitch({ step, onChange }: { step: ResolvedStep; onChange: (enab
     : t('workflowPanel.run', { step: step.label })
   return (
     <section className="space-y-1.5">
-      <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.runs')}</h3>
       <div className="flex items-center gap-2.5">
         <Tip content={lockReasonText(step) ?? undefined}>
           <span className={cn('inline-flex', locked && 'cursor-not-allowed')}>
@@ -473,7 +434,6 @@ function EnabledSwitch({ step, onChange }: { step: ResolvedStep; onChange: (enab
       {step.lockReason && (
         <p data-lock-reason className="text-xs text-muted-foreground">
           {lockReasonText(step)}
-          {aboveLow && ` ${t('workflowPanel.aboveLowNote')}`}
         </p>
       )}
     </section>
@@ -496,10 +456,7 @@ function EffortSelect({
     <section className="space-y-1.5">
       <div className="flex items-center gap-1.5">
         <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.effort')}</h3>
-        <InfoTip
-          label={t('infoTip.about', { name: t('workflowPanel.effort') })}
-          text={t('workflowPanel.effortHint', { hint: autoEffortHint() })}
-        />
+        <InfoTip label={t('infoTip.about', { name: t('workflowPanel.effort') })} text={autoEffortHint()} />
       </div>
       <Select
         value={value}
@@ -521,7 +478,7 @@ function EffortSelect({
   )
 }
 
-/** The Review step's own settings: how many rounds each complexity gets, how its runs go and when a round survives. */
+/** The Review step's own settings: how many rounds each complexity gets, and when they stop. */
 function ReviewSettings({
   review,
   workflow,
@@ -536,15 +493,6 @@ function ReviewSettings({
   flightOf: (level: Complexity) => RoundsFlight
 }) {
   const { t } = useTranslation()
-  const runsText =
-    review.runs.length > 1
-      ? t('workflowPanel.reviewRuns', {
-          total: review.runs.length,
-          runs: new Intl.ListFormat(currentLocale(), { type: 'conjunction' }).format(
-            review.runs.map((r) => r.label.toLowerCase()),
-          ),
-        })
-      : null
   return (
     <div className="flex flex-col gap-3 border-t pt-4">
       <RoundsEditor
@@ -554,16 +502,7 @@ function ReviewSettings({
         complexity={complexity}
         flightOf={flightOf}
         onChange={edits.setRounds}
-        help={
-          <>
-            {runsText !== null && <>{runsText} </>}
-            <Trans
-              i18nKey="workflowPanel.survival"
-              values={{ survival: survivalText(workflow.base, review) }}
-              components={{ strong: <span className="font-medium" /> }}
-            />
-          </>
-        }
+        help={t('workflowPanel.survival')}
       />
     </div>
   )

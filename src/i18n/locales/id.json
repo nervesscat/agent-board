@@ -2894,14 +2894,13 @@
   "workflowCustom": {
     "name": "Nama",
     "new": "Alur kerja baru",
-    "newDescription": "Salinan alur kerja proyek ini yang Anda ubah sendiri: tambah dan hapus langkah, atur ulang urutannya, pilih siapa yang menjalankan tiap langkah. Tinjauan di dalamnya ikut dengan preset tempat ia disalin.",
+    "newDescription": "Salinan yang bisa Anda ubah: tambah, hapus, dan pindahkan langkahnya.",
     "startFrom": "Mulai dari",
     "create": "Buat alur kerja",
     "rename": "Ganti nama",
     "renameTitle": "Ganti nama alur kerja",
-    "renameDescription": "Tiket dan proyek tetap mengikutinya dengan nama barunya.",
     "deleteTitle": "Hapus alur kerja {{name}}?",
-    "deleteDescription": "Jika proyek mengikutinya, proyek kembali ke {{standard}}, dan tiket yang menyebutnya akan mengikuti alur kerja proyek. Preset tidak diubah. Ini tidak bisa dibatalkan.",
+    "deleteDescription": "Jika proyek mengikutinya, proyek kembali ke {{standard}}. Tiket yang memilihnya mengikuti milik proyek. Ini tidak bisa dibatalkan.",
     "deleteWorkflow": "Hapus alur kerja",
     "addStep": "Tambah langkah",
     "allIn": "Semua jenis sudah ada"
@@ -2921,9 +2920,9 @@
     "noRoundsOn": "Tanpa putaran tinjauan pada {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Pilih langkah di grafik untuk melihat fungsinya dan mengubah siapa yang menjalankannya, effort-nya, apakah dijalankan, dan tempatnya dalam urutan.",
-    "runnerAgents": "Agen tiket menjalankan /feature-review sendiri. Fasenya menjalankan agen Tim masing-masing, yang dipilih pada node fase.",
-    "selfAgent": "Agen tiket mengerjakannya sendiri: tidak ada agen Tim untuk dipilih.",
+    "idle": "Pilih sebuah langkah untuk melihat atau mengubahnya.",
+    "runnerAgents": "Setiap fase punya agennya sendiri: pilih sebuah fase untuk menentukannya.",
+    "selfAgent": "Ini dikerjakan agen tiket itu sendiri.",
     "whatItDoes": "Fungsinya",
     "handoffTo": "Serah terima ke {{next}}",
     "result": "Hasil",
@@ -2935,25 +2934,16 @@
       "runsAs": "Berjalan dengan agen Tim yang dipilih untuknya. Instruksinya ditulis di halaman Tim.",
       "runsAsDefault": "Berjalan dengan agen bawaan. Instruksinya ditulis di halaman Tim."
     },
-    "placeInOrder": "Tempat dalam urutan",
     "moveUp": "Naikkan",
     "moveDown": "Turunkan",
     "moveUpTip": "Naikkan: {{step}} berjalan lebih awal",
     "moveDownTip": "Turunkan: {{step}} berjalan lebih akhir",
-    "runs": "Dijalankan",
     "run": "Jalankan {{step}}",
     "alsoRunOnLow": "Jalankan {{step}} juga pada tiket low",
-    "aboveLowNote": "Sakelar ini hanya menentukan apakah langkah ini juga berjalan untuk tiket low.",
     "effort": "Effort",
-    "effortHint": "Diteruskan sebagai effort alat Agent. {{hint}}.",
-    "reviewRuns": "Menjalankan {{total}} eksekusi /feature-review terpisah setiap putaran: {{runs}}, masing-masing dengan nama agennya sendiri dan tidak pernah melihat temuan yang lain.",
-    "survival": "<strong>Putaran lolos jika</strong> {{survival}}.",
-    "inThisWorkflow": "Dalam alur kerja ini",
+    "survival": "Tinjauan diulang sampai satu putaran tidak menemukan yang perlu diperbaiki, paling banyak sejumlah ini.",
     "removeStep": "Hapus langkah",
-    "takesOut": "Keluarkan {{step}} dari alur kerja ini. Tambahkan lagi lewat Tambah langkah di atas grafik.",
-    "alwaysFirst": "{{step}} selalu menjadi langkah pertama, jadi tidak bisa dihapus.",
-    "alwaysLast": "{{step}} selalu menjadi langkah terakhir, jadi tidak bisa dihapus.",
-    "lockedStep": "{{step}} terkunci, jadi tidak bisa dihapus."
+    "takesOut": "Keluarkan {{step}} dari alur kerja ini. Tambahkan lagi lewat Tambah langkah di atas grafik."
   },
   "workflowPage": {
     "title": "Alur kerja",
@@ -2961,7 +2951,7 @@
     "use": "Pakai alur kerja ini",
     "resetThis": "Setel ulang alur kerja ini",
     "resetTitle": "Setel ulang alur kerja {{label}}?",
-    "resetBody": "Urutan, sakelar, effort, agen Tim, dan putaran tinjauannya kembali ke bawaan preset {{label}}. Preset lain tetap mempertahankan perubahannya.",
+    "resetBody": "Semua perubahan padanya dibatalkan: urutan, sakelar, upaya, agen, dan putaran tinjauan.",
     "cancel": "Batal",
     "reset": "Setel ulang",
     "sectionLabel": "Alur kerja {{label}}",
@@ -2970,13 +2960,12 @@
     "created": "Alur kerja dibuat",
     "renamed": "Namanya diganti",
     "deleted": "Alur kerja dihapus",
-    "fellBack": "Alur kerja yang diikuti proyek ini telah dihapus, jadi sekarang proyek mengikuti {{standard}}. Tiket yang menyebutnya mengikuti alur kerja proyek. Biarkan {{standard}} untuk menutup pemberitahuan ini, atau pilih alur kerja lain di bawah lalu tekan Pakai alur kerja ini.",
-    "fellBackNotOffered": "Alur kerja yang diikuti proyek ini tidak lagi ditawarkan untuk proyek, jadi sekarang proyek mengikuti {{standard}}. Tiket yang menyebutnya mengikuti alur kerja proyek. Biarkan {{standard}} untuk menutup pemberitahuan ini, atau pilih alur kerja lain di bawah lalu tekan Pakai alur kerja ini.",
-    "notOwn": "Alur kerja itu bukan milik proyek ini (mungkin sudah dihapus), jadi yang ditampilkan adalah alur kerja milik proyek.",
+    "fellBack": "Alur kerja yang diikuti proyek ini dihapus: sekarang proyek mengikuti {{standard}}. Pertahankan, atau pilih yang lain di bawah.",
+    "fellBackNotOffered": "Alur kerja yang diikuti proyek ini tidak lagi ditawarkan: sekarang proyek mengikuti {{standard}}. Pertahankan, atau pilih yang lain di bawah.",
+    "notOwn": "Proyek ini tidak punya alur kerja itu. Ini yang diikutinya.",
     "keepStandard": "Pertahankan {{label}}",
-    "customNote": "Alur kerja Anda sendiri, disalin dari {{base}}. Tambahkan langkah dari jenis yang tercantum, hapus yang tidak terkunci, dan pindahkan dalam batas yang diizinkan tiap langkah. Tinjauan di dalamnya (fasenya dan apa yang dijalankannya) ikut dari {{base}}.",
-    "notOffered": "Alur kerja ini tidak ditawarkan untuk proyek ini, jadi di sini hanya bisa diganti nama atau dihapus.",
-    "resetCustomBody": "Langkah, urutan, sakelar, effort, agen Tim, dan putaran tinjauannya kembali seperti saat alur kerja {{label}} dibuat. Namanya tetap, dan alur kerja lain tetap mempertahankan perubahannya."
+    "customNote": "Tambah, hapus, dan pindahkan langkahnya. Yang dijalankan tinjauannya berasal dari {{base}}.",
+    "notOffered": "Tidak ditawarkan ke proyek ini: di sini Anda hanya bisa mengganti namanya atau menghapusnya."
   },
   "workflowPresets": {
     "group": "Preset alur kerja",
@@ -3076,13 +3065,6 @@
       "intent": "Terkunci di atas low: setiap tiket di atas low diperiksa terhadap kata-kata manusia sendiri sebelum diserahkan.",
       "rounds": "Terkunci: manusia meninjau draf sebelum serah terima.",
       "always": "Terkunci: tiket tidak bisa diserahkan tanpanya."
-    },
-    "survival": {
-      "light": "pass tinjauan tidak mereproduksi temuan apa pun dan bukti langkah build mencakup setiap kriteria penerimaan (OFF-HOST accepted)",
-      "standard": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
-      "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
-      "maximum": "kedua tinjauan lolos ({{standard}}) dan rekonsiliasi tidak menyisakan temuan terbuka",
-      "maximumIntent": "kedua tinjauan lolos ({{standard}}), rekonsiliasi tidak menyisakan temuan terbuka, dan pemeriksaan maksud di akhir putaran sesuai"
     },
     "move": {
       "after": "{{step}} harus berada setelah {{other}}",

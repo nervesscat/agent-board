@@ -2973,14 +2973,13 @@
   "workflowCustom": {
     "name": "Nome",
     "new": "Novo workflow",
-    "newDescription": "Uma cópia de um workflow deste projeto que você altera por conta própria: adicione e remova etapas, reordene-as, escolha quem executa cada uma. A revisão dentro dele vem do preset de onde foi copiado.",
+    "newDescription": "Uma cópia que você pode mudar: adicione, remova e mova os passos.",
     "startFrom": "Partir de",
     "create": "Criar workflow",
     "rename": "Renomear",
     "renameTitle": "Renomear workflow",
-    "renameDescription": "Os tickets e o projeto continuam seguindo-o com o novo nome.",
     "deleteTitle": "Excluir o workflow {{name}}?",
-    "deleteDescription": "Se o projeto o segue, ele volta para {{standard}}, e um ticket que o nomeia passa a seguir o workflow do projeto. Os presets não são alterados. Isso não pode ser desfeito.",
+    "deleteDescription": "Se o projeto o segue, volta para {{standard}}. Os tickets que o indicam seguem o do projeto. Isso não pode ser desfeito.",
     "deleteWorkflow": "Excluir workflow",
     "addStep": "Adicionar uma etapa",
     "allIn": "Todas as etapas já estão"
@@ -3000,9 +2999,9 @@
     "noRoundsOn": "Sem rodadas de revisão na complexidade {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Selecione um passo no grafo para ver o que ele faz e para mudar quem o executa, seu esforço, se ele roda e sua posição na ordem.",
-    "runnerAgents": "O agente do ticket executa /feature-review por conta própria. Suas fases executam seus próprios agentes da Equipe, escolhidos nos nós das fases.",
-    "selfAgent": "O agente do ticket faz isso por conta própria: não há agente da Equipe para escolher.",
+    "idle": "Selecione um passo para vê-lo ou alterá-lo.",
+    "runnerAgents": "Cada fase tem seu próprio agente: selecione uma fase para escolhê-lo.",
+    "selfAgent": "O próprio agente do ticket faz isto.",
     "whatItDoes": "O que faz",
     "handoffTo": "Entrega a {{next}}",
     "result": "Resultado",
@@ -3014,25 +3013,16 @@
       "runsAs": "Roda com o agente da Equipe escolhido para ela. As instruções dele estão escritas na página Equipe.",
       "runsAsDefault": "Roda com o agente padrão. As instruções dele estão escritas na página Equipe."
     },
-    "placeInOrder": "Posição na ordem",
     "moveUp": "Mover para cima",
     "moveDown": "Mover para baixo",
     "moveUpTip": "Mover para cima: {{step}} roda antes",
     "moveDownTip": "Mover para baixo: {{step}} roda depois",
-    "runs": "Executa",
     "run": "Executar {{step}}",
     "alsoRunOnLow": "Executar {{step}} também em tickets de complexidade baixa",
-    "aboveLowNote": "Esta chave só decide se ele também roda em um ticket de complexidade baixa.",
     "effort": "Esforço",
-    "effortHint": "Repassado como o esforço da ferramenta Agent. {{hint}}.",
-    "reviewRuns": "Executa {{total}} execuções separadas de /feature-review a cada rodada: {{runs}}, cada uma com o próprio nome de agente e sem nunca ver os achados da outra.",
-    "survival": "<strong>Uma rodada sobrevive quando</strong> {{survival}}.",
-    "inThisWorkflow": "Neste workflow",
+    "survival": "A revisão se repete até uma rodada não encontrar nada a corrigir, no máximo este número de rodadas.",
     "removeStep": "Remover etapa",
-    "takesOut": "Tire {{step}} deste workflow. Adicione-a de novo em Adicionar uma etapa acima do gráfico.",
-    "alwaysFirst": "A etapa {{step}} é sempre a primeira, por isso não pode ser removida.",
-    "alwaysLast": "A etapa {{step}} é sempre a última, por isso não pode ser removida.",
-    "lockedStep": "A etapa {{step}} está bloqueada, por isso não pode ser removida."
+    "takesOut": "Tire {{step}} deste workflow. Adicione-a de novo em Adicionar uma etapa acima do gráfico."
   },
   "workflowPage": {
     "title": "Workflow",
@@ -3040,7 +3030,7 @@
     "use": "Usar este workflow",
     "resetThis": "Restaurar este workflow",
     "resetTitle": "Restaurar o workflow {{label}}?",
-    "resetBody": "Sua ordem, chaves, esforços, agentes da Equipe e rodadas de revisão voltam ao que o preset {{label}} traz. Os outros presets mantêm o que foi alterado neles.",
+    "resetBody": "Todas as alterações nele são desfeitas: ordem, chaves, esforços, agentes e rodadas de revisão.",
     "cancel": "Cancelar",
     "reset": "Restaurar",
     "sectionLabel": "Workflow {{label}}",
@@ -3051,13 +3041,12 @@
     "created": "Workflow criado",
     "renamed": "Renomeado",
     "deleted": "Workflow excluído",
-    "fellBack": "O workflow que este projeto seguia foi excluído, então ele agora segue {{standard}}. Os tickets que o nomeavam seguem o workflow do projeto. Mantenha {{standard}} para fechar este aviso, ou escolha outro workflow abaixo e clique em Usar este workflow.",
-    "fellBackNotOffered": "O workflow que este projeto seguia não é mais oferecido ao projeto, então ele agora segue {{standard}}. Os tickets que o nomeavam seguem o workflow do projeto. Mantenha {{standard}} para fechar este aviso, ou escolha outro workflow abaixo e clique em Usar este workflow.",
-    "notOwn": "Esse workflow não é deste projeto (pode ter sido excluído), então é mostrado o do próprio projeto.",
+    "fellBack": "O workflow que este projeto seguia foi excluído: agora ele segue {{standard}}. Fique com ele ou escolha outro abaixo.",
+    "fellBackNotOffered": "O workflow que este projeto seguia não é mais oferecido: agora ele segue {{standard}}. Fique com ele ou escolha outro abaixo.",
+    "notOwn": "Este projeto não tem esse workflow. Este é o que ele segue.",
     "keepStandard": "Manter {{label}}",
-    "customNote": "Seu próprio workflow, copiado de {{base}}. Adicione etapas dos tipos listados, remova as que não estão bloqueadas e mova-as dentro do que cada etapa permite. A revisão dentro dele (suas fases e o que elas executam) vem de {{base}}.",
-    "notOffered": "Este workflow não é oferecido a este projeto, então aqui ele só pode ser renomeado ou excluído.",
-    "resetCustomBody": "Suas etapas, ordem, chaves, esforços, agentes da Equipe e rodadas de revisão voltam a como o workflow {{label}} foi criado. O nome fica, e os outros workflows mantêm o que foi alterado neles."
+    "customNote": "Adicione, remova e mova seus passos. O que a revisão executa vem de {{base}}.",
+    "notOffered": "Não oferecido a este projeto: aqui você só pode renomeá-lo ou excluí-lo."
   },
   "workflowPresets": {
     "group": "Presets de workflow",
@@ -3159,13 +3148,6 @@
       "intent": "Fixo acima de baixa: todo ticket acima de baixa é conferido com as próprias palavras da pessoa antes de ser entregue.",
       "rounds": "Bloqueado: você revisa o rascunho antes da entrega.",
       "always": "Fixo: o ticket não pode ser entregue sem ele."
-    },
-    "survival": {
-      "light": "a passada de revisão não reproduziu nenhum achado e a evidência da etapa de build cobre todo critério de aceitação (OFF-HOST accepted)",
-      "standard": "o veredito é SHIP, a checagem de funcionamento é YES, a checagem da base é NO e todo critério de aceitação é PASS or OFF-HOST por execução (UNVERIFIED só por um motivo que as regras de escalonamento citam e que não foi possível superar)",
-      "thoroughIntent": "o veredito é SHIP, a checagem de funcionamento é YES, a checagem da base é NO e todo critério de aceitação é PASS or OFF-HOST por execução (UNVERIFIED só por um motivo que as regras de escalonamento citam e que não foi possível superar), e a checagem de intenção ao fim da rodada confere",
-      "maximum": "as duas revisões sobrevivem ({{standard}}) e a reconciliação não deixa nenhum achado em aberto",
-      "maximumIntent": "as duas revisões sobrevivem ({{standard}}), a reconciliação não deixa nenhum achado em aberto e a checagem de intenção ao fim da rodada confere"
     },
     "move": {
       "after": "{{step}} deve vir depois de {{other}}",

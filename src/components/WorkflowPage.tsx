@@ -392,9 +392,7 @@ export function WorkflowPage({
                     {tr('workflowPage.resetTitle', { label: presetLabel })}
                   </AlertDialogTitle>
                   <AlertDialogDescription className="wrap-anywhere">
-                    {current.custom
-                      ? tr('workflowPage.resetCustomBody', { label: current.label })
-                      : tr('workflowPage.resetBody', { label: presetLabel })}
+                    {tr('workflowPage.resetBody')}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -416,7 +414,17 @@ export function WorkflowPage({
 
       <section aria-label={tr('workflowPage.sectionLabel', { label: presetLabel })} className="space-y-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="text-base font-semibold wrap-anywhere">{presetLabel}</h2>
+          <div className="flex min-w-0 items-center gap-1">
+            <h2 className="min-w-0 text-base font-semibold wrap-anywhere">{presetLabel}</h2>
+            {current.custom && (
+              <InfoTip
+                label={tr('infoTip.about', { name: presetLabel })}
+                text={tr('workflowPage.customNote', {
+                  base: tr(`workflowPresets.${current.custom.base}.label`),
+                })}
+              />
+            )}
+          </div>
           <p className="text-xs text-muted-foreground" data-summary>
             {workflow.order.includes('review')
               ? tr('workflowPage.summary', { count: workflow.numbered, rounds: roundsText(rounds) })
@@ -435,11 +443,6 @@ export function WorkflowPage({
             </div>
           )}
         </div>
-        {current.custom && (
-          <p className="text-xs text-muted-foreground" data-custom-note>
-            {tr('workflowPage.customNote', { base: tr(`workflowPresets.${current.custom.base}.label`) })}
-          </p>
-        )}
         {!current.offered && (
           <p className="text-xs text-muted-foreground" data-not-offered>
             {tr('workflowPage.notOffered')}

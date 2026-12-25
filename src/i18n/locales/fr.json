@@ -2974,14 +2974,13 @@
   "workflowCustom": {
     "name": "Nom",
     "new": "Nouveau workflow",
-    "newDescription": "Une copie d’un workflow de ce projet que vous modifiez à part : ajoutez et retirez des étapes, réordonnez-les, choisissez qui exécute chacune. La revue qu’il contient vient du préréglage dont il a été copié.",
+    "newDescription": "Une copie que vous pouvez modifier : ajoutez, retirez et déplacez ses étapes.",
     "startFrom": "Partir de",
     "create": "Créer le workflow",
     "rename": "Renommer",
     "renameTitle": "Renommer le workflow",
-    "renameDescription": "Les tickets et le projet continuent de le suivre sous son nouveau nom.",
     "deleteTitle": "Supprimer le workflow {{name}} ?",
-    "deleteDescription": "Si le projet le suit, il revient à {{standard}}, et un ticket qui le nomme suit à la place le workflow du projet. Les préréglages ne sont pas touchés. Cette action est irréversible.",
+    "deleteDescription": "Si le projet le suit, il revient à {{standard}}. Les tickets qui le nomment suivent celui du projet. C’est irréversible.",
     "deleteWorkflow": "Supprimer le workflow",
     "addStep": "Ajouter une étape",
     "allIn": "Toutes les étapes sont déjà là"
@@ -3001,9 +3000,9 @@
     "noRoundsOn": "Aucun tour de revue en complexité {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Sélectionnez une étape du graphe pour voir ce qu’elle fait et modifier qui l’exécute, son effort, si elle s’exécute et sa place dans l’ordre.",
-    "runnerAgents": "L’agent du ticket exécute /feature-review lui-même. Ses phases font tourner leurs propres agents de l’Équipe, choisis sur les nœuds de phase.",
-    "selfAgent": "L’agent du ticket s’en charge lui-même : il n’y a pas d’agent de l’Équipe à choisir.",
+    "idle": "Sélectionnez une étape pour la voir ou la modifier.",
+    "runnerAgents": "Chaque phase a son propre agent : sélectionnez une phase pour le choisir.",
+    "selfAgent": "C’est l’agent du ticket qui s’en charge.",
     "whatItDoes": "Ce qu’elle fait",
     "handoffTo": "Remise à {{next}}",
     "result": "Résultat",
@@ -3015,25 +3014,16 @@
       "runsAs": "S'exécute avec l'agent de l'équipe choisi pour elle. Ses instructions sont écrites sur la page Équipe.",
       "runsAsDefault": "S'exécute avec l'agent par défaut. Ses instructions sont écrites sur la page Équipe."
     },
-    "placeInOrder": "Place dans l’ordre",
     "moveUp": "Monter",
     "moveDown": "Descendre",
     "moveUpTip": "Monter : {{step}} s’exécute plus tôt",
     "moveDownTip": "Descendre : {{step}} s’exécute plus tard",
-    "runs": "Exécution",
     "run": "Exécuter {{step}}",
     "alsoRunOnLow": "Exécuter aussi {{step}} sur les tickets de complexité faible",
-    "aboveLowNote": "Cet interrupteur décide seulement si elle s’exécute aussi pour un ticket de complexité faible.",
     "effort": "Effort",
-    "effortHint": "Transmis comme effort de l’outil Agent. {{hint}}.",
-    "reviewRuns": "Lance {{total}} exécutions /feature-review distinctes à chaque tour : {{runs}}, chacune sous son propre nom d’agent, sans jamais voir les constats de l’autre.",
-    "survival": "<strong>Un tour est validé quand</strong> {{survival}}.",
-    "inThisWorkflow": "Dans ce workflow",
+    "survival": "La revue se répète jusqu’à ce qu’un tour ne trouve rien à corriger, dans la limite de ce nombre de tours.",
     "removeStep": "Retirer l’étape",
-    "takesOut": "Retirez {{step}} de ce workflow. Ajoutez-la de nouveau depuis Ajouter une étape au-dessus du graphe.",
-    "alwaysFirst": "L’étape {{step}} est toujours la première, elle ne peut donc pas être retirée.",
-    "alwaysLast": "L’étape {{step}} est toujours la dernière, elle ne peut donc pas être retirée.",
-    "lockedStep": "L’étape {{step}} est verrouillée, elle ne peut donc pas être retirée."
+    "takesOut": "Retirez {{step}} de ce workflow. Ajoutez-la de nouveau depuis Ajouter une étape au-dessus du graphe."
   },
   "workflowPage": {
     "title": "Workflow",
@@ -3041,7 +3031,7 @@
     "use": "Utiliser ce workflow",
     "resetThis": "Réinitialiser ce workflow",
     "resetTitle": "Réinitialiser le workflow {{label}} ?",
-    "resetBody": "Son ordre, ses interrupteurs, ses efforts, ses agents de l’Équipe et ses tours de revue reviennent à ce que livre le préréglage {{label}}. Les autres préréglages gardent ce qui y a été modifié.",
+    "resetBody": "Toutes ses modifications sont annulées : ordre, interrupteurs, efforts, agents et tours de revue.",
     "cancel": "Annuler",
     "reset": "Réinitialiser",
     "sectionLabel": "Workflow {{label}}",
@@ -3052,13 +3042,12 @@
     "created": "Workflow créé",
     "renamed": "Renommé",
     "deleted": "Workflow supprimé",
-    "fellBack": "Le workflow suivi par ce projet a été supprimé : il suit maintenant {{standard}}. Les tickets qui le nommaient suivent le workflow du projet. Gardez {{standard}} pour fermer ce message, ou choisissez un autre workflow ci-dessous et cliquez sur Utiliser ce workflow.",
-    "fellBackNotOffered": "Le workflow suivi par ce projet n'est plus proposé au projet : il suit maintenant {{standard}}. Les tickets qui le nommaient suivent le workflow du projet. Gardez {{standard}} pour fermer ce message, ou choisissez un autre workflow ci-dessous et cliquez sur Utiliser ce workflow.",
-    "notOwn": "Ce workflow n’appartient pas à ce projet (il a peut-être été supprimé), on affiche donc celui du projet.",
+    "fellBack": "Le workflow que suivait ce projet a été supprimé : il suit maintenant {{standard}}. Gardez-le ou choisissez-en un autre ci-dessous.",
+    "fellBackNotOffered": "Le workflow que suivait ce projet n’est plus proposé : il suit maintenant {{standard}}. Gardez-le ou choisissez-en un autre ci-dessous.",
+    "notOwn": "Ce projet n’a pas ce workflow. Voici celui qu’il suit.",
     "keepStandard": "Garder {{label}}",
-    "customNote": "Votre propre workflow, copié de {{base}}. Ajoutez des étapes des types listés, retirez celles qui ne sont pas verrouillées et déplacez-les dans les limites de chaque étape. La revue qu’il contient (ses phases et ce qu’elles exécutent) vient de {{base}}.",
-    "notOffered": "Ce workflow n'est pas proposé à ce projet : il ne peut être ici que renommé ou supprimé.",
-    "resetCustomBody": "Ses étapes, leur ordre, ses interrupteurs, ses efforts, ses agents de l’Équipe et ses tours de revue reviennent à ce qu’ils étaient à la création du workflow {{label}}. Son nom reste, et les autres workflows gardent ce qui y a été modifié."
+    "customNote": "Ajoutez, retirez et déplacez ses étapes. Ce que lance sa revue vient de {{base}}.",
+    "notOffered": "Non proposé à ce projet : ici, vous pouvez seulement le renommer ou le supprimer."
   },
   "workflowPresets": {
     "group": "Préréglages de workflow",
@@ -3160,13 +3149,6 @@
       "intent": "Verrouillée au-dessus de faible : tout ticket au-dessus de faible est comparé aux propres mots de l’humain avant sa remise.",
       "rounds": "Verrouillé : vous relisez le brouillon avant la remise.",
       "always": "Verrouillée : le ticket ne peut pas être remis sans elle."
-    },
-    "survival": {
-      "light": "la passe de revue n’a reproduit aucun constat et les preuves de l’étape build couvrent chaque critère d’acceptation (OFF-HOST accepted)",
-      "standard": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS or OFF-HOST par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever)",
-      "thoroughIntent": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS or OFF-HOST par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever), et la vérification de l’intention en fin de tour concorde",
-      "maximum": "les deux revues sont validées ({{standard}}) et la réconciliation ne laisse aucun constat ouvert",
-      "maximumIntent": "les deux revues sont validées ({{standard}}), la réconciliation ne laisse aucun constat ouvert et la vérification de l’intention en fin de tour concorde"
     },
     "move": {
       "after": "{{step}} doit venir après {{other}}",

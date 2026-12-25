@@ -2973,14 +2973,13 @@
   "workflowCustom": {
     "name": "Name",
     "new": "Neuer Workflow",
-    "newDescription": "Eine Kopie eines Workflows dieses Projekts, die du eigenständig änderst: Schritte hinzufügen und entfernen, sie umordnen, festlegen, wer jeden ausführt. Die Review darin kommt mit dem Preset, von dem sie kopiert wurde.",
+    "newDescription": "Eine Kopie, die du ändern kannst: Schritte hinzufügen, entfernen und verschieben.",
     "startFrom": "Ausgehen von",
     "create": "Workflow erstellen",
     "rename": "Umbenennen",
     "renameTitle": "Workflow umbenennen",
-    "renameDescription": "Tickets und das Projekt folgen ihm weiterhin unter dem neuen Namen.",
     "deleteTitle": "Den Workflow {{name}} löschen?",
-    "deleteDescription": "Wenn das Projekt ihm folgt, wechselt es zum Workflow {{standard}}, und ein Ticket, das ihn nennt, folgt stattdessen dem Workflow des Projekts. Die Presets bleiben unberührt. Das kann nicht rückgängig gemacht werden.",
+    "deleteDescription": "Folgt das Projekt ihm, geht es zurück zu {{standard}}. Tickets, die ihn nennen, folgen dem des Projekts. Das lässt sich nicht rückgängig machen.",
     "deleteWorkflow": "Workflow löschen",
     "addStep": "Schritt hinzufügen",
     "allIn": "Alle Arten sind schon drin"
@@ -3000,9 +2999,9 @@
     "noRoundsOn": "Keine Review-Runden bei {{complexity}}"
   },
   "workflowPanel": {
-    "idle": "Wähle im Diagramm einen Schritt, um zu sehen, was er tut, und um zu ändern, wer ihn ausführt, mit welchem Aufwand, ob er läuft und an welcher Stelle der Reihenfolge.",
-    "runnerAgents": "Der Ticket-Agent führt /feature-review selbst aus. Seine Phasen laufen mit eigenen Team-Agents, die an den Phasenknoten gewählt werden.",
-    "selfAgent": "Das erledigt der Ticket-Agent selbst: Es gibt keinen Team-Agent zu wählen.",
+    "idle": "Wähle einen Schritt, um ihn anzusehen oder zu ändern.",
+    "runnerAgents": "Jede Phase hat ihren eigenen Agent: Wähle eine Phase, um ihn festzulegen.",
+    "selfAgent": "Das macht der Agent des Tickets selbst.",
     "whatItDoes": "Was der Schritt tut",
     "handoffTo": "Übergabe an {{next}}",
     "result": "Ergebnis",
@@ -3014,25 +3013,16 @@
       "runsAs": "Läuft mit dem dafür gewählten Team-Agenten. Seine Anweisungen stehen auf der Team-Seite.",
       "runsAsDefault": "Läuft mit dem Standard-Agenten. Seine Anweisungen stehen auf der Team-Seite."
     },
-    "placeInOrder": "Platz in der Reihenfolge",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
     "moveUpTip": "Nach oben: {{step}} läuft früher",
     "moveDownTip": "Nach unten: {{step}} läuft später",
-    "runs": "Läuft",
     "run": "{{step}} ausführen",
     "alsoRunOnLow": "{{step}} auch bei Niedrig ausführen",
-    "aboveLowNote": "Dieser Schalter entscheidet nur, ob er auch bei Niedrig läuft.",
     "effort": "Aufwand",
-    "effortHint": "Wird als Aufwand des Agent-Tools weitergegeben. {{hint}}.",
-    "reviewRuns": "Führt je Runde {{total}} getrennte /feature-review-Runs aus: {{runs}}, jeden unter eigenem Agent-Namen und ohne die Befunde des anderen zu sehen.",
-    "survival": "<strong>Eine Runde besteht, wenn</strong> {{survival}}.",
-    "inThisWorkflow": "In diesem Workflow",
+    "survival": "Das Review wiederholt sich, bis eine Runde nichts mehr zu beheben findet, höchstens so viele Runden.",
     "removeStep": "Schritt entfernen",
-    "takesOut": "Nimm {{step}} aus diesem Workflow heraus. Füge ihn über „Schritt hinzufügen“ über dem Graphen wieder hinzu.",
-    "alwaysFirst": "Der Schritt {{step}} ist immer der erste und kann daher nicht entfernt werden.",
-    "alwaysLast": "Der Schritt {{step}} ist immer der letzte und kann daher nicht entfernt werden.",
-    "lockedStep": "Der Schritt {{step}} ist gesperrt und kann daher nicht entfernt werden."
+    "takesOut": "Nimm {{step}} aus diesem Workflow heraus. Füge ihn über „Schritt hinzufügen“ über dem Graphen wieder hinzu."
   },
   "workflowPage": {
     "title": "Workflow",
@@ -3040,7 +3030,7 @@
     "use": "Diesen Workflow verwenden",
     "resetThis": "Diesen Workflow zurücksetzen",
     "resetTitle": "Workflow {{label}} zurücksetzen?",
-    "resetBody": "Reihenfolge, Schalter, Aufwände, Team-Agents und Review-Runden gehen zurück auf das, womit das Preset {{label}} kommt. Die anderen Presets behalten ihre Änderungen.",
+    "resetBody": "Jede Änderung daran wird rückgängig gemacht: Reihenfolge, Schalter, Aufwand, Agents und Review-Runden.",
     "cancel": "Abbrechen",
     "reset": "Zurücksetzen",
     "sectionLabel": "Workflow {{label}}",
@@ -3051,13 +3041,12 @@
     "created": "Workflow erstellt",
     "renamed": "Umbenannt",
     "deleted": "Workflow gelöscht",
-    "fellBack": "Der Workflow, dem dieses Projekt folgte, wurde gelöscht, daher folgt es jetzt dem Workflow {{standard}}. Tickets, die ihn nannten, folgen dem Workflow des Projekts. Behalte {{standard}}, um diesen Hinweis zu schließen, oder wähle unten einen anderen Workflow und drücke Diesen Workflow verwenden.",
-    "fellBackNotOffered": "Der Workflow, dem dieses Projekt folgte, wird dem Projekt nicht mehr angeboten, daher folgt es jetzt dem Workflow {{standard}}. Tickets, die ihn nannten, folgen dem Workflow des Projekts. Behalte {{standard}}, um diesen Hinweis zu schließen, oder wähle unten einen anderen Workflow und drücke Diesen Workflow verwenden.",
-    "notOwn": "Dieser Workflow gehört nicht zu diesem Projekt (er wurde vielleicht gelöscht), daher wird der des Projekts angezeigt.",
+    "fellBack": "Der Workflow, dem dieses Projekt folgte, wurde gelöscht: Es folgt jetzt {{standard}}. Behalte ihn oder wähle unten einen anderen.",
+    "fellBackNotOffered": "Der Workflow, dem dieses Projekt folgte, wird nicht mehr angeboten: Es folgt jetzt {{standard}}. Behalte ihn oder wähle unten einen anderen.",
+    "notOwn": "Diesen Workflow hat das Projekt nicht. Hier ist der, dem es folgt.",
     "keepStandard": "{{label}} behalten",
-    "customNote": "Dein eigener Workflow, kopiert von {{base}}. Füge Schritte der aufgeführten Arten hinzu, entferne die nicht gesperrten und verschiebe sie innerhalb dessen, was jeder Schritt erlaubt. Die Review darin (ihre Phasen und was sie ausführen) stammt von {{base}}.",
-    "notOffered": "Dieser Workflow wird diesem Projekt nicht angeboten, daher kann er hier nur umbenannt oder gelöscht werden.",
-    "resetCustomBody": "Schritte, Reihenfolge, Schalter, Aufwände, Team-Agents und Review-Runden gehen zurück auf den Stand, mit dem der Workflow {{label}} angelegt wurde. Sein Name bleibt, und die anderen Workflows behalten ihre Änderungen."
+    "customNote": "Füge Schritte hinzu, entferne und verschiebe sie. Was das Review ausführt, kommt von {{base}}.",
+    "notOffered": "Für dieses Projekt nicht angeboten: Hier kannst du ihn nur umbenennen oder löschen."
   },
   "workflowPresets": {
     "group": "Workflow-Presets",
@@ -3159,13 +3148,6 @@
       "intent": "Fest über Niedrig: Jedes Ticket über Niedrig wird vor der Übergabe an den eigenen Worten des Menschen geprüft.",
       "rounds": "Gesperrt: Du prüfst den Entwurf vor der Übergabe.",
       "always": "Fest: Ohne diesen Schritt kann das Ticket nicht übergeben werden."
-    },
-    "survival": {
-      "light": "der Review-Durchgang keinen Befund reproduzieren konnte und die Belege des Build-Schritts jedes Akzeptanzkriterium abdecken (OFF-HOST accepted)",
-      "standard": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
-      "thoroughIntent": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
-      "maximum": "beide Reviews bestehen ({{standard}}) und der Abgleich keinen Befund offen lässt",
-      "maximumIntent": "beide Reviews bestehen ({{standard}}), der Abgleich keinen Befund offen lässt und die Absichtsprüfung am Ende der Runde übereinstimmt"
     },
     "move": {
       "after": "{{step}} muss nach {{other}} kommen",

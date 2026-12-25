@@ -1221,11 +1221,11 @@ answers 400.
   phases in order, those that run side by side (verify and the hunts) forking from the phase before and
   joining again, and the fix pass and the gate drawn as the arrow back to the start of the round,
   labelled with the rounds the complexity picked gets. The layout is automatic: nothing is dragged,
-  zoomed or stored. A node shows its number, its Team agent (the role in a muted way), its effort, a lock
-  where the step cannot be turned off, a mark where the human changed it, and is dimmed where it is
-  skipped on low or switched off. Selecting a node opens its settings beside the graph, and as a bottom
+  zoomed or stored. A node shows its number, its name and a lock where the step cannot be turned off, then
+  only what sets it apart: a Team agent picked for it, an effort other than Auto, a mark where the human
+  changed it. It is dimmed where it is skipped on low or switched off. Selecting a node opens its settings beside the graph, and as a bottom
   sheet on a phone: the Team agent (not for the review step, whose phases have theirs), the effort, the switch and Move up and Move down of a step, the round
-  counts of the review, and the read-only text of what it does and hands on; a review phase has only its
+  counts of the review, and the read-only text of what it does and, folded, what it hands on; a review phase has only its
   Team agent.
 - **Tweakable, per preset.** The order of the steps, which steps run, each step's effort (`auto`, which
   follows the ticket's complexity, or `low`, `medium`, `high`), the Team agent each agent-starting step and
