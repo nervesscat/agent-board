@@ -949,9 +949,10 @@ function TicketSearch({ q, onSearch }: { q: string; onSearch: (q: string) => voi
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key !== 'Escape' || !text || composing(e)) return
+          if (e.key !== 'Escape' || !text) return
+          // Held back in the middle of a word too: Chrome empties a search field on Escape by itself.
           e.preventDefault()
-          clear()
+          if (!composing(e)) clear()
         }}
         className="pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
       />

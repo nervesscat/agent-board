@@ -19,6 +19,7 @@ import { Input } from '#/components/ui/input'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { ApiError, errorMessage, get, post, type DirListing } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import { crumbsOf } from '#/lib/folderCrumbs'
 import { lastFolder, nativeFolderPicker, rememberFolder } from '#/lib/folderPick'
 
@@ -384,7 +385,7 @@ export function FolderPicker({
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'ArrowDown') {
+              if (e.key === 'ArrowDown' && !composing(e)) {
                 e.preventDefault()
                 focusEntry(0)
               }

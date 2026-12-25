@@ -784,9 +784,10 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key !== 'Escape' || !text || composing(e)) return
+          if (e.key !== 'Escape' || !text) return
+          // Held back in the middle of a word too: Chrome empties a search field on Escape by itself.
           e.preventDefault()
-          clear()
+          if (!composing(e)) clear()
         }}
         className="h-8 pr-9 pl-8 max-sm:h-11 [&::-webkit-search-cancel-button]:hidden"
       />
