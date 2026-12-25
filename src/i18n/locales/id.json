@@ -655,6 +655,7 @@
     "start": "Start",
     "startPreviewPlaceholder": "node server.js (membaca PORT)",
     "port": "Port",
+    "portAuto": "otomatis",
     "healthPath": "Path health",
     "envPreview": "Environment, untuk perintah start: {port} dalam sebuah nilai adalah port-nya; PORT dan HOST diatur",
     "env": "Environment, untuk perintah start",

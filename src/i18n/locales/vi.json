@@ -655,6 +655,7 @@
     "start": "Start",
     "startPreviewPlaceholder": "node server.js (đọc PORT)",
     "port": "Cổng",
+    "portAuto": "tự động",
     "healthPath": "Đường dẫn health",
     "envPreview": "Biến môi trường, cho lệnh start: {port} trong giá trị là cổng của nó; PORT và HOST được đặt sẵn",
     "env": "Biến môi trường, cho lệnh start",

@@ -685,6 +685,7 @@
     "start": "Запуск",
     "startPreviewPlaceholder": "node server.js (читает PORT)",
     "port": "Порт",
+    "portAuto": "авто",
     "healthPath": "Путь health",
     "envPreview": "Окружение для команды запуска: {port} в значении — это её порт; заданы PORT и HOST",
     "env": "Окружение для команды запуска",

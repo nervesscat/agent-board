@@ -655,6 +655,7 @@
     "start": "起動",
     "startPreviewPlaceholder": "node server.js(PORT を読み取る)",
     "port": "ポート",
+    "portAuto": "自動",
     "healthPath": "ヘルスパス",
     "envPreview": "起動コマンド用の環境変数です。値の中の {port} はそのポートになり、PORT と HOST が設定されます",
     "env": "起動コマンド用の環境変数",

@@ -655,6 +655,7 @@
     "start": "启动",
     "startPreviewPlaceholder": "node server.js（读取 PORT）",
     "port": "端口",
+    "portAuto": "自动",
     "healthPath": "健康检查路径",
     "envPreview": "启动命令的环境变量：值中的 {port} 会替换为它的端口；PORT 和 HOST 已设置",
     "env": "启动命令的环境变量",

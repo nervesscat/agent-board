@@ -665,6 +665,7 @@
     "start": "Avvio",
     "startPreviewPlaceholder": "node server.js (legge PORT)",
     "port": "Porta",
+    "portAuto": "auto",
     "healthPath": "Percorso health",
     "envPreview": "Ambiente, per il comando di avvio: {port} in un valore è la sua porta; PORT e HOST sono impostate",
     "env": "Ambiente, per il comando di avvio",

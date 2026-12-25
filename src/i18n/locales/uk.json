@@ -685,6 +685,7 @@
     "start": "Запуск",
     "startPreviewPlaceholder": "node server.js (читає PORT)",
     "port": "Порт",
+    "portAuto": "авто",
     "healthPath": "Шлях health",
     "envPreview": "Середовище для команди запуску: {port} у значенні — це її порт; PORT і HOST задано",
     "env": "Середовище для команди запуску",

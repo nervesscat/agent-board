@@ -665,6 +665,7 @@
     "start": "Démarrage",
     "startPreviewPlaceholder": "node server.js (lit PORT)",
     "port": "Port",
+    "portAuto": "auto",
     "healthPath": "Chemin de santé",
     "envPreview": "Environnement, pour la commande de démarrage : {port} dans une valeur est son port ; PORT et HOST sont définis",
     "env": "Environnement, pour la commande de démarrage",

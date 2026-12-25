@@ -685,6 +685,7 @@
     "start": "Start",
     "startPreviewPlaceholder": "node server.js (czyta PORT)",
     "port": "Port",
+    "portAuto": "auto",
     "healthPath": "Ścieżka health",
     "envPreview": "Środowisko dla polecenia startowego: {port} w wartości to jego port; PORT i HOST są ustawione",
     "env": "Środowisko dla polecenia startowego",

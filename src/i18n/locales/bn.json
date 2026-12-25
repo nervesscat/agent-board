@@ -665,6 +665,7 @@
     "start": "চালু",
     "startPreviewPlaceholder": "node server.js (PORT পড়ে)",
     "port": "পোর্ট",
+    "portAuto": "স্বয়ংক্রিয়",
     "healthPath": "হেলথ পাথ",
     "envPreview": "চালু করার কমান্ডের এনভায়রনমেন্ট: মানের ভেতর {port} হলো এর পোর্ট; PORT ও HOST সেট থাকে",
     "env": "চালু করার কমান্ডের এনভায়রনমেন্ট",

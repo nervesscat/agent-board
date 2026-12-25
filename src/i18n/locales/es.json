@@ -665,6 +665,7 @@
     "start": "Arranque",
     "startPreviewPlaceholder": "node server.js (lee PORT)",
     "port": "Puerto",
+    "portAuto": "auto",
     "healthPath": "Ruta de salud",
     "envPreview": "Entorno, para el comando de arranque: {port} en un valor es su puerto; PORT y HOST ya están definidos",
     "env": "Entorno, para el comando de arranque",

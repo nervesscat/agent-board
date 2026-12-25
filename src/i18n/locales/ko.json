@@ -655,6 +655,7 @@
     "start": "시작",
     "startPreviewPlaceholder": "node server.js (PORT를 읽음)",
     "port": "포트",
+    "portAuto": "자동",
     "healthPath": "상태 확인 경로",
     "envPreview": "시작 명령용 환경 변수: 값 안의 {port}는 해당 포트이며, PORT와 HOST는 설정돼요",
     "env": "시작 명령용 환경 변수",

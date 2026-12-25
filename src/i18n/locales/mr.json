@@ -665,6 +665,7 @@
     "start": "स्टार्ट",
     "startPreviewPlaceholder": "node server.js (PORT वाचते)",
     "port": "पोर्ट",
+    "portAuto": "ऑटो",
     "healthPath": "Health पाथ",
     "envPreview": "स्टार्ट कमांडसाठी एन्व्हायर्नमेंट: व्हॅल्यूमधील {port} म्हणजे त्याचा पोर्ट; PORT आणि HOST सेट असतात",
     "env": "स्टार्ट कमांडसाठी एन्व्हायर्नमेंट",

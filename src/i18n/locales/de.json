@@ -665,6 +665,7 @@
     "start": "Start",
     "startPreviewPlaceholder": "node server.js (liest PORT)",
     "port": "Port",
+    "portAuto": "auto",
     "healthPath": "Health-Pfad",
     "envPreview": "Umgebung für den Startbefehl: {port} in einem Wert ist sein Port; PORT und HOST sind gesetzt",
     "env": "Umgebung für den Startbefehl",

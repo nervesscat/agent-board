@@ -665,6 +665,7 @@
     "start": "స్టార్ట్",
     "startPreviewPlaceholder": "node server.js (PORT చదువుతుంది)",
     "port": "పోర్ట్",
+    "portAuto": "ఆటో",
     "healthPath": "హెల్త్ పాత్",
     "envPreview": "స్టార్ట్ కమాండ్ కోసం ఎన్విరాన్‌మెంట్: విలువలోని {port} దాని పోర్ట్; PORT, HOST సెట్ అవుతాయి",
     "env": "స్టార్ట్ కమాండ్ కోసం ఎన్విరాన్‌మెంట్",

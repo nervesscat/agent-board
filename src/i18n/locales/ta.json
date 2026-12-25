@@ -665,6 +665,7 @@
     "start": "தொடக்கம்",
     "startPreviewPlaceholder": "node server.js (PORT ஐப் படிக்கும்)",
     "port": "போர்ட்",
+    "portAuto": "தானாக",
     "healthPath": "Health பாதை",
     "envPreview": "தொடக்கக் கட்டளைக்கான சூழல்: மதிப்பில் {port} அதன் போர்ட்; PORT, HOST அமைக்கப்படும்",
     "env": "தொடக்கக் கட்டளைக்கான சூழல்",

@@ -665,6 +665,7 @@
     "start": "Başlatma",
     "startPreviewPlaceholder": "node server.js (PORT'u okur)",
     "port": "Port",
+    "portAuto": "otomatik",
     "healthPath": "Sağlık yolu",
     "envPreview": "Başlatma komutu için ortam: bir değerdeki {port} onun portudur; PORT ve HOST ayarlıdır",
     "env": "Başlatma komutu için ortam",
