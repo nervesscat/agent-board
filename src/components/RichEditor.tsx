@@ -33,7 +33,7 @@ import { useTranslation } from 'react-i18next'
 import { LinkButton } from '#/components/LinkButton'
 import { Tip } from '#/components/ui/tooltip'
 import { linksItself } from '#/lib/address'
-import { editorLanguage, hasFormatting, kindOfPaste, withAddresses } from '#/lib/pasted'
+import { editorLanguage, hasFormatting, kindOfPaste, withAddresses, withWordLists } from '#/lib/pasted'
 import { cn } from '#/lib/utils'
 
 /**
@@ -342,8 +342,12 @@ export function RichEditor({
         }
         return false
       },
-      handlePaste: (view, event) =>
-        takeFiles(event, event.clipboardData?.files) || takeText(view, event.clipboardData),
+      handlePaste: (view, event) => {
+        // A step of its own to take back, not part of the words typed just before it.
+        view.dispatch(closeHistory(view.state.tr))
+        return takeFiles(event, event.clipboardData?.files) || takeText(view, event.clipboardData)
+      },
+      transformPastedHTML: withWordLists,
       handleDrop: (_view, event) => takeFiles(event, (event as DragEvent).dataTransfer?.files),
     },
     onUpdate: ({ editor }) => {
@@ -366,7 +370,6 @@ export function RichEditor({
   /**
    * A pasted text goes in as it was copied: markdown formatted, a trace or a program as a code block, the rest letter
    * by letter. What a document or a page says about its own formatting is kept by the editor itself (false here).
-   * It is a step of its own to undo, however soon after the last key it came.
    */
   function takeText(view: EditorView, data: DataTransfer | null): boolean {
     const text = (data?.getData('text/plain') ?? '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '')
@@ -381,7 +384,6 @@ export function RichEditor({
     const plain = (view as unknown as { input: { shiftKey: boolean } }).input.shiftKey
     const several = text.includes('\n')
     const kind = plain ? 'text' : language && several && language !== 'markdown' ? 'code' : kindOfPaste(text)
-    view.dispatch(closeHistory(tr))
     if (kind === 'markdown') return editor.commands.insertContent(text, { contentType: 'markdown' })
     if (kind === 'code') {
       const last = selection.$to.after(1) === view.state.doc.content.size
@@ -405,7 +407,7 @@ export function RichEditor({
     )
     // Open at both ends: the first line goes on from the caret, and what follows the caret goes on after the last.
     view.dispatch(
-      view.state.tr
+      tr
         .replaceSelection(new Slice(Fragment.from(paragraphs), 1, 1))
         .setMeta('preventAutolink', true)
         .scrollIntoView(),

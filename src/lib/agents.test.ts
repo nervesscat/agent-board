@@ -3,7 +3,9 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
+  AGENT_NAME,
   AGENT_NAME_WORDS,
+  agentNameOf,
   AGENT_TOKEN_NAME,
   AGENTS,
   boardAddress,
@@ -361,5 +363,19 @@ describe('the random name the page starts the agent token with', () => {
       for (const word of list) expect(word, word).toMatch(/^[a-z]+$/)
     }
     expect(adjectives.length * nouns.length).toBeGreaterThanOrEqual(3000)
+  })
+})
+
+describe('the name an agent gets from what a person typed', () => {
+  it('has hyphens for spaces, and none at its ends', () => {
+    expect(agentNameOf(' Mix  engineer ')).toBe('Mix-engineer')
+    expect(agentNameOf('reviewer')).toBe('reviewer')
+    expect(agentNameOf('   ')).toBe('')
+  })
+
+  it('is refused in letters that @name cannot find in a thread', () => {
+    for (const name of ['Mix-engineer', 'qa_2', '9lives']) expect(AGENT_NAME.test(name), name).toBe(true)
+    for (const name of ['', '-qa', 'Prüfer', 'Звук', 'a.b', 'x'.repeat(41)])
+      expect(AGENT_NAME.test(name), name).toBe(false)
   })
 })

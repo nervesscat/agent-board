@@ -21,7 +21,7 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
-import { AGENT_TOKEN_NAME } from '#/lib/agents'
+import { AGENT_TOKEN_NAME, agentNameOf } from '#/lib/agents'
 import { del, errorMessage, get, post } from '#/lib/api'
 import { ago, stamp } from '#/lib/format'
 import type { AgentTokenRow, NewAgentToken } from '#/server/tokens'
@@ -104,7 +104,8 @@ export function AgentNameField({
   token: NewAgentToken | null
 }) {
   const { t } = useTranslation()
-  const valid = AGENT_TOKEN_NAME.test(name.trim())
+  const called = agentNameOf(name)
+  const valid = AGENT_TOKEN_NAME.test(called)
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1">
@@ -124,8 +125,8 @@ export function AgentNameField({
         className="max-w-48 font-mono text-xs"
         aria-invalid={!valid}
       />
-      {token && (
-        <p className="text-xs text-muted-foreground" role="status">
+      <p className="text-xs text-muted-foreground empty:hidden" role="status">
+        {token ? (
           <Trans
             i18nKey={
               token.role === 'orchestrator'
@@ -135,8 +136,10 @@ export function AgentNameField({
             values={{ name: token.name, until: stamp(token.expiresAt) }}
             components={{ strong: <strong /> }}
           />
-        </p>
-      )}
+        ) : (
+          valid && called !== name.trim() && t('projectAgents.called', { name: called })
+        )}
+      </p>
     </div>
   )
 }

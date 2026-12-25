@@ -70,7 +70,7 @@ test('tasks nest one level: subtasks under their task, counted with it, ticked i
   await expect(box('a')).toHaveCount(0)
   await expect(box('a1')).toHaveCount(0)
   await expect(card).toContainText('2/2')
-  // The board removes them once the time to take it back has passed.
+  // The board is asked once the time to undo it has passed (e2e/undo.spec.ts).
   await expect
     .poll(async () => (await read()).tasks.map((x) => [x.text, x.parentId]))
     .toEqual([

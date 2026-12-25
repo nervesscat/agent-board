@@ -482,10 +482,10 @@ test('the ticket instructions have attach in the editor toolbar while editing, a
   await expect(editor).toHaveText('Old instructions. More.')
   expect((await api.getTicket(t.id)).body).toBe('Old instructions.')
 
-  // Cancel drops the edit, once that is meant, and keeps the file.
+  // Cancel drops the edit, once asked, and keeps the file.
   await instructions.getByRole('button', { name: 'Cancel' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Discard' }).click()
-  await expect(editor).toBeHidden()
+  await expect(editor).toHaveCount(0)
   await expect(listed('from-toolbar.png')).toBeVisible()
   await expect(attach).toHaveCount(1)
   const saved = await api.getTicket(t.id)

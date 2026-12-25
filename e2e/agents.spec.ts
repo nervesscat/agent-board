@@ -172,7 +172,7 @@ test('the agent token is made by the first copy of its MCP line, under the name 
   await expectTooltip(row.getByText('never used'), /^made just now · never used · expires .+/)
   await expect(tokens).not.toContainText(renamed.token)
   // A name no agent can go by is not sent: the copy says why and makes nothing.
-  await name.fill('two words')
+  await name.fill('two/words')
   await copyStep1(page).click()
   await expect(page.getByText('Name the agent first')).toBeVisible()
   expect(mints).toHaveLength(names.length + 1)

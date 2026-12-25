@@ -900,7 +900,7 @@ function Row({
         >
           <span className="shrink-0 font-mono text-xs text-muted-foreground">#{row.id}</span>
           <Tip content={row.title}>
-            <span className={`line-clamp-2 min-w-0 ${lane ? 'text-[13px]' : 'font-medium'}`}>
+            <span className={`line-clamp-2 min-w-0 wrap-anywhere ${lane ? 'text-[13px]' : 'font-medium'}`}>
               {row.title}
             </span>
           </Tip>

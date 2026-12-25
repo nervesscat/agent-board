@@ -33,6 +33,7 @@ import { TabsContent } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { RichEditor } from '#/components/RichEditor'
+import { AGENT_NAME, agentNameOf } from '#/lib/agents'
 import { del, errorMessage, get, patch, post, type ProjectAgent, type TicketRow, upload } from '#/lib/api'
 import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
@@ -356,8 +357,12 @@ function AgentForm({
   const [avatar, setAvatar] = useState<{ id: number; url: string } | null>(
     agent?.avatarId ? { id: agent.avatarId, url: agent.avatarUrl! } : null,
   )
+  // What it will be called: the spaces of the name typed as hyphens. A name in other letters is refused beside it.
+  const called = agentNameOf(name)
+  const refused = called !== '' && !AGENT_NAME.test(called)
+  const nameField = useRef<HTMLInputElement>(null)
   const changed =
-    name !== (agent?.name ?? '') ||
+    called !== (agent?.name ?? '') ||
     instructions !== (agent?.instructions ?? '') ||
     delegation !== (agent?.delegation ?? '') ||
     reportTemplate !== (agent?.reportTemplate ?? defaultTemplate ?? '') ||
@@ -371,7 +376,7 @@ function AgentForm({
   const save = useMutation({
     mutationFn: () => {
       const body = {
-        name,
+        name: called,
         instructions,
         delegation,
         reportTemplate,
@@ -396,10 +401,11 @@ function AgentForm({
       className={cn('space-y-4 p-4', !agent && 'rounded-lg border')}
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (refused) nameField.current?.focus()
+        else save.mutate()
       }}
     >
-      <div className="flex items-end gap-4">
+      <div className="flex items-start gap-4">
         <div className="space-y-2">
           <Label>{t('projectAgents.picture')}</Label>
           <div className="relative">
@@ -447,6 +453,7 @@ function AgentForm({
         <div className="flex-1 space-y-2">
           <Label htmlFor="agent-name">{t('runsSettings.name')}</Label>
           <Input
+            ref={nameField}
             id="agent-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -454,9 +461,16 @@ function AgentForm({
             required
             autoFocus
             maxLength={40}
-            pattern="[A-Za-z0-9][A-Za-z0-9_\-]*"
-            title={t('projectAgents.nameRule')}
+            aria-invalid={refused || undefined}
+            aria-describedby="agent-name-note"
           />
+          <p id="agent-name-note" role="status" className="text-xs text-muted-foreground empty:hidden">
+            {refused ? (
+              <span className="text-destructive">{t('projectAgents.nameRule')}</span>
+            ) : (
+              called !== name.trim() && t('projectAgents.called', { name: `@${called}` })
+            )}
+          </p>
         </div>
       </div>
       <div className="space-y-2">

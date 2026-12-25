@@ -8,6 +8,7 @@ import { getProject } from './projects'
 import commonReportTemplate from './skill/review/run-reports/common.md?raw'
 import { attachmentUrl, getAttachment } from './uploads'
 import { carryAgentDelete, carryAgentRename } from './workflowAgents'
+import { AGENT_NAME } from '#/lib/agents'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -17,9 +18,6 @@ import { escapeMarkdown } from '#/lib/markdownPlain'
  */
 
 export type ProjectAgent = ReturnType<typeof view>
-
-/** Letters, digits, `-` and `_`, so `@name` in a thread can be told apart from the text around it. */
-const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/
 
 /**
  * The run report template every agent starts with: the common part every template carries (shipped
@@ -72,7 +70,7 @@ export function mentions(body: string): string[] {
 }
 
 function checkName(projectId: number, name: string, self?: number) {
-  if (!NAME.test(name))
+  if (!AGENT_NAME.test(name))
     throw new HttpError(400, 'a name is 1–40 letters, digits, - or _, starting with a letter or digit')
   const n = name.toLowerCase()
   if (listAgents(projectId).some((a) => a.id !== self && a.name.toLowerCase() === n))

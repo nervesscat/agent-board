@@ -98,6 +98,44 @@ export const hasFormatting = (html: string) =>
     html,
   )
 
+/**
+ * A page as Word and Outlook copy it, its lists as lists. They write each item as a paragraph that notes its level
+ * and has its bullet or number in letters, and pasted as they are the items were lines that start with a "·" and a
+ * gap. Other programs copy a list as one.
+ */
+export function withWordLists(html: string): string {
+  if (!/mso-list:\s*l\d/i.test(html)) return html
+  const page = new DOMParser().parseFromString(html, 'text/html')
+  // The lists open at this point, the outermost first.
+  const open: HTMLElement[] = []
+  for (const item of page.querySelectorAll<HTMLElement>('p[style*="mso-list"]')) {
+    const level = Number(/mso-list:[^;]*\blevel(\d+)/i.exec(item.getAttribute('style')!)?.[1])
+    if (!level) continue
+    const mark = item.querySelector('[style*="mso-list:Ignore" i]')
+    const sign = mark?.textContent?.trim() ?? ''
+    mark?.remove()
+    const kind = /^\(?([\da-z]{1,5})[.)]$/i.test(sign) ? 'ol' : 'ul'
+    // Another paragraph since the last item ends the lists; so does another kind of list at this level.
+    if (item.previousElementSibling !== open[0]) open.length = 0
+    open.length = Math.min(open.length, level)
+    if (open.length === level && open.at(-1)!.localName !== kind) open.length = level - 1
+    while (open.length < level) {
+      const list = page.createElement(open.length === level - 1 ? kind : 'ul')
+      const start = parseInt(sign.replace('(', ''), 10)
+      if (kind === 'ol' && start > 1) list.setAttribute('start', String(start))
+      const outer = open.at(-1)
+      if (outer) (outer.lastElementChild ?? outer.appendChild(page.createElement('li'))).append(list)
+      else item.before(list)
+      open.push(list)
+    }
+    const entry = page.createElement('li')
+    entry.append(...item.childNodes)
+    open.at(-1)!.append(entry)
+    item.remove()
+  }
+  return page.body.innerHTML
+}
+
 /** The web addresses in a text and what stands between them, in order. */
 export function withAddresses(text: string): { text: string; href?: string }[] {
   const parts: { text: string; href?: string }[] = []

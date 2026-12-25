@@ -19,15 +19,16 @@ import { Switch } from '#/components/ui/switch'
 import { ReviewSkills, useShell, useSkillsStatus } from '#/components/ReviewSkills'
 import { McpConnectButton, McpStatusLine } from '#/components/McpConnect'
 import {
+  agentNameOf,
   AGENTS,
-  SHELLS,
   TOKEN_PLACEHOLDER,
-  type Shell,
   boardAddress,
   goldenRulesSkillInstall,
   mcpSetup,
   randomAgentName,
   sessionSkillInstall,
+  type Shell,
+  SHELLS,
   skillInstall,
 } from '#/lib/agents'
 import { errorMessage, get, post } from '#/lib/api'
@@ -157,7 +158,7 @@ function ConnectAgents() {
   // The agent's name, the token's name: a random one on each open and each CLI change, whatever is typed wins.
   const [name, setName] = useState(randomAgentName)
   // The agent token the first copy of an MCP line made under this name: shown once, never stored here.
-  const agentToken = useAgentToken(name)
+  const agentToken = useAgentToken(agentNameOf(name))
   const token = agentToken.shown?.token ?? ''
   // The install lines' own credential: short-lived, minted by the first copy, carried by every line after.
   const { made: skillToken, copyLine } = useSkillToken()
@@ -252,7 +253,7 @@ function ConnectAgents() {
             <McpConnectButton
               key={`${client}-${viaTailnet}`}
               client={client}
-              name={name}
+              name={agentNameOf(name)}
               agent={agent.label}
               tailnet={viaTailnet}
               onDone={readSetup}

@@ -699,7 +699,7 @@ function AlertCardView({
             <span className="sr-only">{t('notifications.new')}</span>
           </span>
         )}
-        <span className="min-w-0 flex-1 text-sm font-medium">{item.title}</span>
+        <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{item.title}</span>
         {item.dismissible && <Dismiss label={item.title} onDismiss={onDismiss} />}
       </div>
       {item.body && (

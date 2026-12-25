@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 
-import { expect, test } from './fixtures'
+import type { TicketFull } from '#/lib/api'
+import { expect, ok, test } from './fixtures'
 
 const TRACE = `Error: cannot read properties of undefined (reading 'id')
     at renderRow (/srv/app/list.js:42:13)
@@ -128,4 +129,45 @@ test('Ctrl+Shift+V pastes the letters, and a paste into a code block stays in it
   await paste(editor, { 'text/plain': '# install\n\nnpm ci' })
   await expect(editor.locator('pre')).toHaveText('# install\n\nnpm ci')
   await expect(editor.locator('h1')).toHaveCount(0)
+})
+
+/** An item of a list as Word copies it: a paragraph with its bullet or number in letters, and a note of its level. */
+const wordItem = (sign: string, text: string, level = 1, list = 0) =>
+  `<p class=MsoListParagraphCxSpMiddle style='text-indent:-18.0pt;mso-list:l${list} level${level} lfo1'>` +
+  `<![if !supportLists]><span style='font-family:Symbol'><span style='mso-list:Ignore'>${sign}` +
+  `<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp; </span></span></span><![endif]>${text}<o:p></o:p></p>`
+
+test('a list copied from Word stays a list, with its levels and its numbers', async ({
+  page,
+  api,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'The flyer' })
+  const editor = await editorOf(page, t)
+  await paste(editor, {
+    'text/html':
+      `<html xmlns:o="urn:schemas-microsoft-com:office:office"><body><!--StartFragment-->` +
+      `<p class=MsoNormal>It <b>needs</b>:<o:p></o:p></p>` +
+      wordItem('·', 'The date') +
+      wordItem('·', 'The band') +
+      wordItem('o', 'a photo', 2) +
+      wordItem('o', 'the names', 2) +
+      wordItem('·', 'The price') +
+      `<p class=MsoNormal>By then:<o:p></o:p></p>` +
+      wordItem('1.', 'draw it', 1, 1) +
+      wordItem('2.', 'print it', 1, 1) +
+      `<!--EndFragment--></body></html>`,
+    'text/plain': 'It needs:\r\n·\tThe date\r\n',
+  })
+  await expect(editor.locator(':scope > ul > li')).toHaveCount(3)
+  await expect(editor.locator('ul ul > li')).toHaveText(['a photo', 'the names'])
+  await expect(editor.locator('ol > li')).toHaveText(['draw it', 'print it'])
+  await expect(editor).not.toContainText('·')
+
+  await page.getByRole('button', { name: 'Post', exact: true }).click()
+  await expect(page.getByRole('article').locator('ul ul > li')).toHaveCount(2)
+  const posts = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
+  expect(posts.updates[0]!.body).toBe(
+    'It **needs**:\n\n- The date\n- The band\n  - a photo\n  - the names\n- The price\n\nBy then:\n\n1. draw it\n2. print it',
+  )
 })

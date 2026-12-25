@@ -914,7 +914,7 @@ test('a truncated path or URL shows in full in its tooltip, wrapped on screen', 
     .filter({ hasText: 'Left a worktree' })
     .locator('div[data-slot="tooltip-trigger"]')
     .filter({ hasText: folder })
-  // Cut short on the page, at its start (the box around the path's own text), whole in the tooltip.
+  // Cut short on the page (at the path's start, in the box around its text), whole in the tooltip.
   const shown = cell.getByText(worktree, { exact: true }).locator('..')
   expect(await shown.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
   await expectTooltip(cell, worktree)
