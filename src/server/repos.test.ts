@@ -173,6 +173,40 @@ describe('deleteRepo and the review results of its PRs', () => {
   })
 })
 
+describe('the comments under the review results of a removed repo or project', () => {
+  it.each(['repo', 'project'])('go with the %s, and so do their files', async (what) => {
+    const { db, schema } = await import('#/db')
+    const reviews = await import('./reviews')
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const projectId = db
+      .insert(schema.projects)
+      .values({ name: `review comments of a ${what}` })
+      .returning()
+      .get().id
+    const repo = db
+      .insert(schema.repos)
+      .values({ projectId, name: 'one', repoPath: `/r/review-comments-${what}`, baseBranch: 'main' })
+      .returning()
+      .get()
+    const result = reviews.postResult(
+      projectId,
+      { prNumber: 5, sha: 'abc1234', verdict: 'SHIP', summaryMd: '', repoId: repo.id },
+      'claude',
+    )
+    const log = await uploads.saveBase64('log.txt', Buffer.from('log').toString('base64'), 'enrique')
+    const comment = features.addComment(
+      { parentType: 'review', parentId: result.id, body: 'the log', attachmentIds: [log.id] },
+      'enrique',
+    )
+    expect(fs.existsSync(fileStore.localPath(log.storedAs))).toBe(true)
+    if (what === 'repo') await repos.deleteRepo(repo.id, 'enrique')
+    else await projects.deleteProject(projectId, 'enrique')
+    expect(db.select().from(schema.comments).where(eq(schema.comments.id, comment.id)).all()).toEqual([])
+    expect(fs.existsSync(fileStore.localPath(log.storedAs))).toBe(false)
+  })
+})
+
 describe('POST /api/repos', () => {
   it('takes a body written by hand with \\\\ separators and stores the path exactly', async () => {
     const { db, schema } = await import('#/db')

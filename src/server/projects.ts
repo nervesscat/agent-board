@@ -43,7 +43,7 @@ import { listAgents } from './projectAgents'
 import { listFolders, firstFolder } from './projectFolders'
 import { listRepos, unlinkRepoLessPrs } from './repos'
 import { listStages } from './stages'
-import { removeFilesOf, repliesUnder } from './unattached'
+import { commentsUnderReviews, removeFilesOf, repliesUnder } from './unattached'
 import { ensureProjectWorkFolder } from './workFolder'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
@@ -476,6 +476,7 @@ export async function deleteProject(id: number, actor: string) {
             db.select({ id: schema.reports.id }).from(schema.reports).where(eq(schema.reports.projectId, id)),
           ),
           inArray(schema.attachments.commentId, repliesUnder(tickets)),
+          inArray(schema.attachments.commentId, commentsUnderReviews(eq(schema.reviewResults.projectId, id))),
         ),
       )
       .all(),

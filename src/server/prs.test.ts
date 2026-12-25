@@ -1546,6 +1546,43 @@ describe('PR tickets', () => {
       },
     )
 
+    it.each([
+      ['when the path is changed', false],
+      ['at the refresh that tells', true],
+    ])('drops the replies on their tickets and every file with them: %s', async (what, later) => {
+      const { db, schema } = await import('#/db')
+      const features = await import('./features')
+      const uploads = await import('./uploads')
+      const { fileStore } = await import('./storage')
+      const f = await heldPr(`other repo, ${what}`, 'acme/wrong')
+      const files = await Promise.all(
+        ['spec.md', 'reply.txt'].map((name) =>
+          uploads.saveBase64(name, Buffer.from(name).toString('base64'), 'enrique'),
+        ),
+      )
+      features.attachToTicket(f.ticketId, [files[0]!.id], 'enrique')
+      const post = db.select().from(schema.updates).where(eq(schema.updates.ticketId, f.ticketId)).get()!
+      const reply = features.addComment(
+        { parentType: 'update', parentId: post.id, body: 'she said yes', attachmentIds: [files[1]!.id] },
+        'enrique',
+      )
+      const onDisk = () => files.map((x) => fs.existsSync(fileStore.localPath(x.storedAs)))
+      expect(onDisk()).toEqual([true, true])
+      const dir = gitCheckout('https://github.com/acme/right.git')
+      ghSees(dir, 'acme/right')
+      renamedTo = { 'acme/wrong': null }
+      signedOut = later
+      await f.move(dir)
+      if (later) {
+        expect(onDisk()).toEqual([true, true])
+        signedOut = false
+        await prs.refreshPrs(f.projectId)
+      }
+      expect(db.select().from(schema.tickets).where(eq(schema.tickets.id, f.ticketId)).all()).toEqual([])
+      expect(db.select().from(schema.comments).where(eq(schema.comments.id, reply.id)).all()).toEqual([])
+      expect(onDisk()).toEqual([false, false])
+    })
+
     it("does not ask the new repo about the old one's PRs when it lists none of its own", async () => {
       const { db, schema } = await import('#/db')
       const f = await heldPr('other repo, no PRs', 'acme/wrong')

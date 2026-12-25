@@ -36,7 +36,9 @@ import {
 } from './prTickets'
 import { getRepo, githubNameOf, listRepos, ticketRepo } from './repos'
 import { isSameCommit, roundsOf } from './reviews'
+import { deleteThreadsOf } from './threadRemoval'
 import { ticketRepoList, ticketRepoRows } from './ticketRepos'
+import { prTicketFilesOf, removeFilesOf } from './unattached'
 import { kindOf, listStages } from './stages'
 import { noteBoardEvent } from './workTimeline'
 import { escapeMarkdown } from '#/lib/markdownPlain'
@@ -763,7 +765,8 @@ export async function storedPrsAreAnothers(
 /**
  * Drops the PR rows of a repo (holds, notes, merge states) and their own tickets: a PR's own ticket is for its PR,
  * and would read as a feature ticket naming the PR that has its number now. Their previews stop, as deleting a
- * repo stops them. A ticket that named one of the PRs keeps its own fields.
+ * repo stops them. The replies under their posts go too; the caller removes the files first (`prTicketFilesOf`).
+ * A ticket that named one of the PRs keeps its own fields.
  */
 export function dropRepoPrs(tx: Pick<typeof db, 'select' | 'delete'>, repoId: number, actor: string) {
   const repoPrIds = tx.select({ id: schema.prs.id }).from(schema.prs).where(eq(schema.prs.repoId, repoId))
@@ -775,6 +778,7 @@ export function dropRepoPrs(tx: Pick<typeof db, 'select' | 'delete'>, repoId: nu
     .all()) {
     forgetPreview(w.id, actor)
   }
+  deleteThreadsOf(tx, inArray(schema.tickets.prId, repoPrIds))
   tx.delete(schema.tickets).where(inArray(schema.tickets.prId, repoPrIds)).run()
   tx.delete(schema.prs).where(eq(schema.prs.repoId, repoId)).run()
 }
@@ -846,7 +850,10 @@ async function applyRepoPrs(
     .where(eq(schema.repos.id, repo.id))
     .get()
   if (now?.projectId !== projectId) return []
-  if (others) db.transaction((tx) => dropRepoPrs(tx, repo.id, 'board'))
+  if (others) {
+    await removeFilesOf(prTicketFilesOf(repo.id))
+    db.transaction((tx) => dropRepoPrs(tx, repo.id, 'board'))
+  }
   // The rows that leave the open queue now.
   const left: schema.Pr[] = []
   const changes: RowChange[] = []

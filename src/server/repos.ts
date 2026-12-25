@@ -16,7 +16,7 @@ import { approvalPatch, listStages, movePatch, stageOf } from './stages'
 import { dropRepoPrs, relinkMergeTime, storedPrsAreAnothers } from './prs'
 import { noteStageMove } from './workTimeline'
 import { forgetRepoRuns, stopRunsFor } from './runs'
-import { removeFilesOf, repliesUnder } from './unattached'
+import { commentsUnderReviews, prTicketFilesOf, removeFilesOf } from './unattached'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { deleteThreadsOf } from './threadRemoval'
 
@@ -434,6 +434,7 @@ export async function updateRepo(
       repoPath: patch.repoPath,
       githubRepo: set.githubRepo,
     }).catch(() => false)
+    if (othersPrs) await removeFilesOf(prTicketFilesOf(id))
   }
   const moved = patch.projectId !== undefined && patch.projectId !== before.projectId
   // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.
@@ -627,35 +628,17 @@ export async function deleteRepo(id: number, actor: string) {
   const r = getRepo(id)
   // The project's first repo is the one a ticket with no repo of its own is on.
   const implicitPrimary = listRepos(r.projectId)[0]?.id === id
-  // The files of the PR tickets that go with it are removed before their rows, as deleteTicket does.
-  const prTickets = db
-    .select({ id: schema.tickets.id })
-    .from(schema.tickets)
-    .where(
-      inArray(
-        schema.tickets.prId,
-        db.select({ id: schema.prs.id }).from(schema.prs).where(eq(schema.prs.repoId, id)),
-      ),
-    )
-  await removeFilesOf(
-    db
+  // The files of the PR tickets that go with it, and of the comments under its review results, are removed before
+  // their rows, as deleteTicket does.
+  const itsReviews = eq(schema.reviewResults.repoId, id)
+  await removeFilesOf([
+    ...prTicketFilesOf(id),
+    ...db
       .select({ storedAs: schema.attachments.storedAs })
       .from(schema.attachments)
-      .where(
-        or(
-          inArray(schema.attachments.ticketId, prTickets),
-          inArray(
-            schema.attachments.updateId,
-            db
-              .select({ id: schema.updates.id })
-              .from(schema.updates)
-              .where(inArray(schema.updates.ticketId, prTickets)),
-          ),
-          inArray(schema.attachments.commentId, repliesUnder(prTickets)),
-        ),
-      )
+      .where(inArray(schema.attachments.commentId, commentsUnderReviews(itsReviews)))
       .all(),
-  )
+  ])
   // What runs from its worktrees goes with it: its run configs and ticket rows go with the row.
   forgetRepoRuns(id, actor)
   // The tickets that lose a link to the repo, primary or not: each takes the merge time of what is left.
@@ -675,10 +658,10 @@ export async function deleteRepo(id: number, actor: string) {
         .where(inArray(schema.workspaces.ticketId, prTicketIds))
         .all()
       for (const w of workspaces) forgetPreview(w.id, actor)
-      deleteThreadsOf(tx, inArray(schema.tickets.prId, repoPrIds))
+      deleteThreadsOf(tx, inArray(schema.tickets.prId, repoPrIds), itsReviews)
       tx.delete(schema.tickets).where(inArray(schema.tickets.prId, repoPrIds)).run()
       // Its review results go too: left without a repo, they would count for every repo's PR with the same number.
-      tx.delete(schema.reviewResults).where(eq(schema.reviewResults.repoId, id)).run()
+      tx.delete(schema.reviewResults).where(itsReviews).run()
       for (const t of tx
         .select({ id: schema.ticketRepos.ticketId })
         .from(schema.ticketRepos)
