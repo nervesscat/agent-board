@@ -310,7 +310,6 @@ function Cleanup() {
         <DelayedLoading label={tr('loading.cleanup')}>
           <div aria-hidden className="space-y-1.5">
             <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-4 w-2/3" />
             <div className="space-y-2">
               {Array.from({ length: 4 }, (_, i) => (
                 <div key={i} className="flex items-center gap-3 rounded-lg border p-3">
