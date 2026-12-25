@@ -1286,6 +1286,73 @@ describe('RichEditor numbered items with bullets or paragraphs under them', () =
   })
 })
 
+/** A footnote: its reference in the text and its note, both kept as they are written. */
+describe('RichEditor footnotes', () => {
+  it.each([
+    ['a note of some words', 'It is fast[^1].\n\n[^1]: Measured on a laptop.\n\nThen'],
+    ['a note of one word', 'It is fast[^1].\n\n[^1]: note\n\nThen'],
+    ['a note that is an address', 'See[^src].\n\n[^src]: https://example.com/a_b'],
+    [
+      'a note with markdown in it',
+      'A[^long-note].\n\n[^long-note]: See **the** `pnpm test` [run](https://x.io).',
+    ],
+    [
+      'a note of two paragraphs and code',
+      'A[^1].\n\n[^1]: First.\n\n    Second.\n\n    ```\n    a\n\n\n    b\n    ```\n\nThen',
+    ],
+    ['a note wrapped on the next line', 'A[^1].\n\n[^1]: Measured on\na laptop.\n\nThen'],
+    ['two references side by side', 'A[^1][^2].\n\n[^1]: one\n\n[^2]: two'],
+    ['a reference in bold text', 'A **fast[^1] one** here.\n\n[^1]: note'],
+    [
+      'a reference in a heading, a list and a quote',
+      '## Fast[^1]\n\n- a[^1]\n\n- [ ] b[^1]\n\n> c[^1]\n\n[^1]: note',
+    ],
+    ['a note under a list item and in a quote', '- a[^1]\n\n  [^1]: one\n- b\n\n> c[^2]\n>\n> [^2]: two'],
+    ['a reference before a word in brackets', 'A[^1](see below) and [^1] (b).\n\n[^1]: note'],
+  ])('keeps %s', (_name, md) => {
+    expect(roundTrip(md)).toBe(md)
+  })
+
+  it('keeps notes right under each other, and one right under its text, as notes', () => {
+    const saved = 'A[^1] b[^2].\n\n[^1]: one\n\n[^2]: two\n\n- then'
+    expect(roundTrip('A[^1] b[^2].\n[^1]: one\n[^2]: two\n- then')).toBe(saved)
+    expect(roundTrip(saved)).toBe(saved)
+  })
+
+  it('keeps the footnote when the text around it is edited or listed', () => {
+    const editor = new Editor({
+      element: null,
+      extensions,
+      content: 'It is fast[^1].\n\n[^1]: Measured on a *laptop*.',
+      contentType: 'markdown',
+    })
+    const typeAtEnd = (text: string) =>
+      editor.view.dispatch(editor.state.tr.insertText(text, editor.state.doc.content.size - 1))
+    typeAtEnd(' And [not] a desk.')
+    expect(tidy(editor.getMarkdown())).toBe(
+      'It is fast[^1].\n\n[^1]: Measured on a *laptop*. And \\[not\\] a desk.',
+    )
+    editor.commands.selectAll()
+    toggleBlock(editor, 'bulletList')
+    expect(tidy(editor.getMarkdown())).toBe(
+      '- It is fast[^1].\n- [^1]: Measured on a *laptop*. And \\[not\\] a desk.',
+    )
+    editor.destroy()
+  })
+
+  it('leaves brackets that are no footnote, links and code as they were', () => {
+    for (const md of [
+      'A \\[^1\\] in brackets.',
+      'A [^1](https://example.com) link.',
+      'Code `[^1]` stays.',
+      '```\n[^1]: note\n```',
+    ])
+      expect(roundTrip(md)).toBe(md)
+    const [first] = markdown.parse('A [^1](https://example.com) link.').content ?? []
+    expect(first?.content?.[1]?.marks?.[0]?.type).toBe('link')
+  })
+})
+
 /**
  * A code block that holds fence lines of its own: a sample inside a longer fence, or inside a tilde fence. It is saved
  * with a fence longer than any run of backticks in it, so it reads back as one block.

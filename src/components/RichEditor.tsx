@@ -1,7 +1,9 @@
 import {
   type ChainedCommands,
   type Editor,
+  Extension,
   type JSONContent,
+  Mark,
   Node as EditorNode,
   type MarkdownRendererHelpers,
   type RenderContext,
@@ -381,6 +383,86 @@ export const shouldAutoLinkAddress = (url: string) =>
 export const takesPastedFiles = (clipboard: { types: readonly string[]; files: ArrayLike<File> }) =>
   clipboard.files.length > 0 && !clipboard.types.includes('text/plain')
 
+/** The width of a line's indent in columns (a tab goes to the next multiple of four, as markdown counts it). */
+function columnsOf(line: string): number {
+  let at = 0
+  for (const c of /^\s*/.exec(line)?.[0] ?? '') at += c === '\t' ? 4 - (at % 4) : 1
+  return at
+}
+
+/** A footnote's label in brackets: `[^1]`. A label has no spaces, and brackets in it are escaped. */
+const FOOTNOTE_LABEL = String.raw`\[\^(?:\\[[\]\\]|\\(?![[\]\\])|[^\s[\]\\])+\]`
+/** A reference in the text. `[^1](address)` and `[^1][name]` are links, as they are without a note of that label. */
+const footnoteReference = new RegExp(
+  String.raw`^${FOOTNOTE_LABEL}(?!\([^\s()]*(?:\s+["'(][^\n]*)?\)|\[(?!\^))`,
+)
+/** The first line of a note: `[^1]: ` and its text. */
+const footnoteNote = new RegExp(String.raw`^ {0,3}${FOOTNOTE_LABEL}:[ \t]*(.*)$`)
+const footnoteNoteBelow = new RegExp(String.raw`\n {0,3}${FOOTNOTE_LABEL}:`)
+/** A line that starts a block of its own right under a line of text, so it is not more of that text. */
+const startsBlock =
+  /^ {0,3}(?:[-+*][ \t]|\d+[.)][ \t]|>|#{1,6}(?:[ \t]|$)|`{3}|~{3}|<|(?:-[ \t]*){3,}$|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)/
+
+/**
+ * A footnote, kept as it is written: the page draws it, the editor shows its markdown. Its text is saved as it stands (it
+ * is code to the serializer, which escapes brackets in other text), and what is typed after it is plain text. This mark
+ * reads the references; `FootnoteNote` reads the notes.
+ */
+const Footnote = Mark.create({
+  name: 'footnote',
+  code: true,
+  inclusive: false,
+  parseHTML: () => [{ tag: 'span[data-footnote]' }],
+  renderHTML: () => ['span', { 'data-footnote': '' }, 0],
+  markdownTokenizer: {
+    name: 'footnote',
+    level: 'inline',
+    start: (src: string) => src.indexOf('[^'),
+    tokenize(src) {
+      const raw = footnoteReference.exec(src)?.[0]
+      return raw ? { type: 'footnote', raw } : undefined
+    },
+  },
+  parseMarkdown: (token, helpers) => helpers.applyMark('footnote', [helpers.createTextNode(token.raw ?? '')]),
+  renderMarkdown: (node, h) => h.renderChildren(node.content ?? []),
+})
+
+/**
+ * A footnote's note, read as a paragraph that holds the note as it is written. The note goes on over the lines indented by
+ * four columns, and over a line right under its text that starts no block of its own.
+ */
+const FootnoteNote = Extension.create({
+  name: 'footnoteNote',
+  markdownTokenizer: {
+    name: 'footnoteNote',
+    level: 'block',
+    start: (src: string) => {
+      const at = footnoteNoteBelow.exec(src)?.index
+      return at === undefined ? -1 : at + 1
+    },
+    tokenize(src) {
+      const lines = src.split('\n')
+      const first = footnoteNote.exec(lines[0])
+      if (!first) return
+      let end = 1
+      let underText = first[1].trim() !== ''
+      for (let i = 1; i < lines.length; i++) {
+        const blank = lines[i].trim() === ''
+        const indented = columnsOf(lines[i]) >= 4
+        const more = underText && !startsBlock.test(lines[i]) && !footnoteNote.test(lines[i])
+        if (!blank && !indented && !more) break
+        underText = !blank
+        if (!blank) end = i + 1
+      }
+      return { type: 'footnoteNote', raw: lines.slice(0, end).join('\n') }
+    },
+  },
+  parseMarkdown: (token, helpers) => {
+    const text = helpers.createTextNode((token.raw ?? '').trim())
+    return helpers.createNode('paragraph', undefined, [{ ...text, marks: [{ type: 'footnote' }] }])
+  },
+})
+
 /** What the editor understands; each one reads and writes its own markdown. */
 export function richExtensions(placeholder = '') {
   return [
@@ -404,6 +486,8 @@ export function richExtensions(placeholder = '') {
     TableKit,
     TaskList,
     TaskItemWithParagraphs.configure({ nested: true }),
+    Footnote,
+    FootnoteNote,
     Placeholder.configure({ placeholder }),
   ]
 }
