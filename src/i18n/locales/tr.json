@@ -512,7 +512,8 @@
     "folders": {
       "title": "Klasörler",
       "description": "Bu makinede, projenin işinin tutulduğu düz klasörler; git yoktur. Ajan, ticket'ının belirttiği klasörde, yoksa ilkinde çalışır. Yazılım projesinde bunların yerine repolar olur.",
-      "empty": "Henüz klasör yok: siz bir tane ekleyene kadar ajanlar işlerini projenin yönetilen çalışma klasöründe tutar.",
+      "empty": "Henüz klasör yok. Sen bir tane ekleyene kadar ajanlar bu projenin dosyalarını burada tutar:",
+      "copyPath": "Yolu kopyala",
       "add": "Klasör ekle",
       "name": "Ad",
       "namePlaceholder": "Masters",

@@ -512,7 +512,8 @@
     "folders": {
       "title": "Dossiers",
       "description": "De simples dossiers de cette machine où se trouve le travail de ce projet, sans git. Un agent travaille dans le dossier que nomme son ticket, sinon dans le premier. Un projet logiciel a plutôt des dépôts.",
-      "empty": "Aucun dossier pour l'instant : les agents rangent leur travail dans le dossier de travail géré du projet tant que vous n'en ajoutez pas.",
+      "empty": "Aucun dossier pour l’instant. Tant que vous n’en ajoutez pas, les agents rangent ici les fichiers de ce projet :",
+      "copyPath": "Copier le chemin",
       "add": "Ajouter un dossier",
       "name": "Nom",
       "namePlaceholder": "Masters",

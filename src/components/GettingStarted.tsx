@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 
 import { Empty } from '#/components/Empty'
 import { NewTicket } from '#/components/NewTicket'
+import { CopyPath } from '#/components/PathText'
 import { NewProject } from '#/components/ProjectSwitcher'
 import { Button } from '#/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
@@ -24,7 +25,7 @@ import {
   steps as stepsOf,
 } from '#/lib/onboarding'
 import { hasGitSide } from '#/lib/kinds'
-import { useProjects } from '#/lib/project'
+import { useProject, useProjects } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
 import { cn } from 'cn'
 
@@ -371,6 +372,9 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
               components={{ code: <code /> }}
             />
           </Hint>
+          {ticketProject(o) && !hasGitSide(ticketProject(o)!.kinds) && (
+            <WorkFolder projectId={ticketProject(o)!.id} />
+          )}
           <Failed step={step} o={o} />
           {ticketProject(o) ? (
             <Button type="button" variant="outline" size="sm" onClick={onNewTicket}>
@@ -382,6 +386,12 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
         </>
       )
   }
+}
+
+/** Where a project with no code keeps its files: the folder to start an agent in. */
+function WorkFolder({ projectId }: { projectId: number }) {
+  const { data } = useProject(projectId)
+  return data?.workFolder ? <CopyPath path={data.workFolder} /> : null
 }
 
 function CheckAgain() {

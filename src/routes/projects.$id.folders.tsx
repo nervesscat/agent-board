@@ -47,7 +47,12 @@ function Folders() {
           </Button>
         </div>
       ) : project ? (
-        <ProjectFolders key={`folders-${id}`} projectId={id} folders={project.folders} />
+        <ProjectFolders
+          key={`folders-${id}`}
+          projectId={id}
+          folders={project.folders}
+          workFolder={project.workFolder}
+        />
       ) : isError ? (
         <p className="text-sm text-destructive">{errorMessage(error)}</p>
       ) : null}

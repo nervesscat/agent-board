@@ -512,7 +512,8 @@
     "folders": {
       "title": "Folders",
       "description": "Plain folders on this machine where this project’s work is kept, with no git. An agent works in the folder its ticket names, else in the first. A software project has repositories instead.",
-      "empty": "No folders yet: agents keep their work in the project's managed work folder until you add one.",
+      "empty": "No folders yet. Until you add one, agents keep this project's files here:",
+      "copyPath": "Copy the path",
       "add": "Add folder",
       "name": "Name",
       "namePlaceholder": "Masters",

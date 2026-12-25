@@ -512,7 +512,8 @@
     "folders": {
       "title": "Ordner",
       "description": "Einfache Ordner auf diesem Rechner, in denen die Arbeit dieses Projekts liegt, ohne Git. Ein Agent arbeitet in dem Ordner, den sein Ticket nennt, sonst im ersten. Ein Softwareprojekt hat stattdessen Repositories.",
-      "empty": "Noch keine Ordner: Agents legen ihre Arbeit im verwalteten Arbeitsordner des Projekts ab, bis du einen hinzufügst.",
+      "empty": "Noch keine Ordner. Bis du einen hinzufügst, legen Agents die Dateien dieses Projekts hier ab:",
+      "copyPath": "Pfad kopieren",
       "add": "Ordner hinzufügen",
       "name": "Name",
       "namePlaceholder": "Masters",

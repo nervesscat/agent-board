@@ -512,7 +512,8 @@
     "folders": {
       "title": "Cartelle",
       "description": "Semplici cartelle di questo computer in cui si conserva il lavoro del progetto, senza git. Un agente lavora nella cartella indicata dal suo ticket, altrimenti nella prima. Un progetto software ha invece dei repository.",
-      "empty": "Nessuna cartella ancora: gli agenti conservano il lavoro nella cartella di lavoro gestita del progetto finché non ne aggiungi una.",
+      "empty": "Ancora nessuna cartella. Finché non ne aggiungi una, gli agenti tengono qui i file di questo progetto:",
+      "copyPath": "Copia il percorso",
       "add": "Aggiungi cartella",
       "name": "Nome",
       "namePlaceholder": "Masters",

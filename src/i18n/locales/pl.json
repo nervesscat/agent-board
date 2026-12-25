@@ -528,7 +528,8 @@
     "folders": {
       "title": "Foldery",
       "description": "Zwykłe foldery na tym komputerze, w których leży praca tego projektu, bez gita. Agent pracuje w folderze wskazanym w swoim zgłoszeniu, a jeśli go nie ma, w pierwszym. Projekt programistyczny ma zamiast nich repozytoria.",
-      "empty": "Brak folderów: agenci trzymają pracę w zarządzanym folderze roboczym projektu, dopóki nie dodasz własnego.",
+      "empty": "Nie ma jeszcze folderów. Dopóki nie dodasz własnego, agenci trzymają pliki tego projektu tutaj:",
+      "copyPath": "Kopiuj ścieżkę",
       "add": "Dodaj folder",
       "name": "Nazwa",
       "namePlaceholder": "Masters",

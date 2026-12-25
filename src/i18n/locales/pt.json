@@ -512,7 +512,8 @@
     "folders": {
       "title": "Pastas",
       "description": "Pastas comuns desta máquina onde fica o trabalho deste projeto, sem git. Um agente trabalha na pasta que o ticket indica, senão na primeira. Um projeto de software tem repositórios no lugar delas.",
-      "empty": "Ainda não há pastas: os agentes guardam o trabalho na pasta de trabalho gerida do projeto até você adicionar uma.",
+      "empty": "Ainda não há pastas. Até você adicionar uma, os agentes guardam aqui os arquivos deste projeto:",
+      "copyPath": "Copiar o caminho",
       "add": "Adicionar pasta",
       "name": "Nome",
       "namePlaceholder": "Masters",

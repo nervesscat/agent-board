@@ -179,6 +179,9 @@ test('a first project with no code needs no tools, and leads to its Overview, no
   await stepState(page, 'Tools on this machine', 'Not needed')
   await stepState(page, 'Create a project and add its first repository', 'Done')
   await expect(checklist(page)).toContainText("in the project's folder")
+  // And where that is.
+  const { workFolder } = await ok<{ workFolder: string }>(human.get(`/api/projects/${projectId}`))
+  await expect(checklist(page).getByText(workFolder, { exact: true })).toBeVisible()
   await expect(checklist(page)).not.toContainText('gh is not signed in')
   expect((await human.delete(`/api/projects/${projectId}`)).ok()).toBe(true)
 })

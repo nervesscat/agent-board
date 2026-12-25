@@ -512,7 +512,8 @@
     "folders": {
       "title": "Carpetas",
       "description": "Carpetas normales de esta máquina donde se guarda el trabajo de este proyecto, sin git. Un agente trabaja en la carpeta que indica su ticket o, si no, en la primera. Un proyecto de software tiene repositorios en su lugar.",
-      "empty": "Aún no hay carpetas: los agentes guardan su trabajo en la carpeta de trabajo gestionada del proyecto hasta que añadas una.",
+      "empty": "Aún no hay carpetas. Hasta que añadas una, los agentes guardan aquí los archivos de este proyecto:",
+      "copyPath": "Copiar la ruta",
       "add": "Añadir carpeta",
       "name": "Nombre",
       "namePlaceholder": "Masters",

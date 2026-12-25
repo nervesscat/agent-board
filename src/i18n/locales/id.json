@@ -504,7 +504,8 @@
     "folders": {
       "title": "Folder",
       "description": "Folder biasa di mesin ini tempat pekerjaan proyek ini disimpan, tanpa git. Agen bekerja di folder yang disebut tiketnya, jika tidak, di yang pertama. Proyek perangkat lunak memakai repositori.",
-      "empty": "Belum ada folder: agen menyimpan pekerjaannya di folder kerja terkelola proyek sampai Anda menambahkan satu.",
+      "empty": "Belum ada folder. Sampai Anda menambahkan satu, agen menyimpan file proyek ini di sini:",
+      "copyPath": "Salin path",
       "add": "Tambah folder",
       "name": "Nama",
       "namePlaceholder": "Masters",
