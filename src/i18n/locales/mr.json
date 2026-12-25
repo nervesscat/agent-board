@@ -2709,7 +2709,7 @@
       "workflowRevertBlockedTip": "त्यानंतर वर्कफ्लो पुन्हा बदलला: आधी नंतरचा बदल परत घ्या",
       "workflowReviewed": "वर्कफ्लो बदल पुनरावलोकित म्हणून चिन्हांकित",
       "workflowReverted": "वर्कफ्लो बदल परत घेतला",
-      "last": "शेवटचे",
+      "last": "शेवटचा निरोप:",
       "waitingDays_one": "{{count}} दिवसांपासून वाट पाहत",
       "waitingDays_other": "{{count}} दिवसांपासून वाट पाहत"
     },

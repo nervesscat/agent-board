@@ -2711,7 +2711,7 @@
       "workflowRevertBlockedTip": "El flujo de trabajo cambió de nuevo: revierte primero el cambio posterior",
       "workflowReviewed": "Cambio del flujo marcado como revisado",
       "workflowReverted": "Cambio del flujo de trabajo revertido",
-      "last": "último:",
+      "last": "última señal:",
       "waitingDays_one": "esperando desde hace {{count}} día",
       "waitingDays_other": "esperando desde hace {{count}} días"
     },

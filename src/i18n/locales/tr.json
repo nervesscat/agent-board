@@ -2709,7 +2709,7 @@
       "workflowRevertBlockedTip": "İş akışı bundan sonra yeniden değişti: önce sonraki değişikliği geri al",
       "workflowReviewed": "İş akışı değişikliği incelendi olarak işaretlendi",
       "workflowReverted": "İş akışı değişikliği geri alındı",
-      "last": "son",
+      "last": "son haber:",
       "waitingDays_one": "{{count}} gündür bekliyor",
       "waitingDays_other": "{{count}} gündür bekliyor"
     },

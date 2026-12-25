@@ -2637,7 +2637,7 @@
       "workflowRevertBlockedTip": "Quy trình đã thay đổi lại: hoàn tác thay đổi sau đó trước",
       "workflowReviewed": "Đã đánh dấu thay đổi quy trình là đã xem",
       "workflowReverted": "Đã hoàn tác thay đổi quy trình",
-      "last": "cuối",
+      "last": "tin cuối:",
       "waitingDays_other": "chờ {{count}} ngày"
     },
     "lost": {

@@ -2637,7 +2637,7 @@
       "workflowRevertBlockedTip": "工作流之后又有更改：请先撤销之后的更改",
       "workflowReviewed": "工作流更改已标记为已审阅",
       "workflowReverted": "工作流更改已撤销",
-      "last": "最后",
+      "last": "最近消息：",
       "waitingDays_other": "等待 {{count}} 天"
     },
     "lost": {

@@ -2637,7 +2637,7 @@
       "workflowRevertBlockedTip": "이후 워크플로가 다시 변경됐어요. 나중 변경을 먼저 되돌리세요",
       "workflowReviewed": "워크플로 변경을 검토됨으로 표시했어요",
       "workflowReverted": "워크플로 변경을 되돌렸어요",
-      "last": "마지막",
+      "last": "마지막 소식:",
       "waitingDays_other": "{{count}}일째 대기 중"
     },
     "lost": {

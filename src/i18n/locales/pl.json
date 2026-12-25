@@ -2852,7 +2852,7 @@
       "workflowRevertBlockedTip": "Przepływ pracy zmieniono ponownie: najpierw cofnij późniejszą zmianę",
       "workflowReviewed": "Zmiana przepływu oznaczona jako przejrzana",
       "workflowReverted": "Zmiana przepływu pracy cofnięta",
-      "last": "ostatnia",
+      "last": "ostatnia wieść:",
       "waitingDays_one": "czeka {{count}} dzień",
       "waitingDays_few": "czeka {{count}} dni",
       "waitingDays_many": "czeka {{count}} dni",

@@ -2709,7 +2709,7 @@
       "workflowRevertBlockedTip": "Le flux de travail a encore changé : annulez d'abord le changement suivant",
       "workflowReviewed": "Modification du flux marquée comme relue",
       "workflowReverted": "Modification du flux de travail annulée",
-      "last": "dernière",
+      "last": "dernier signe :",
       "waitingDays_one": "en attente depuis {{count}} jour",
       "waitingDays_other": "en attente depuis {{count}} jours",
       "newReplies_one": "{{count}} nouvelle · ",

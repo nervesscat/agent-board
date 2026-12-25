@@ -2637,7 +2637,7 @@
       "workflowRevertBlockedTip": "Alur kerja berubah lagi: batalkan perubahan yang lebih baru dulu",
       "workflowReviewed": "Perubahan alur kerja ditandai sudah ditinjau",
       "workflowReverted": "Perubahan alur kerja dibatalkan",
-      "last": "terakhir",
+      "last": "kabar terakhir:",
       "waitingDays_other": "menunggu {{count}} hari"
     },
     "lost": {

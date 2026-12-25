@@ -2852,7 +2852,7 @@
       "workflowRevertBlockedTip": "Робочий процес знову змінили: спершу скасуйте пізнішу зміну",
       "workflowReviewed": "Зміну процесу позначено як переглянуту",
       "workflowReverted": "Зміну робочого процесу скасовано",
-      "last": "остання",
+      "last": "востаннє чути:",
       "waitingDays_one": "чекає {{count}} день",
       "waitingDays_few": "чекає {{count}} дні",
       "waitingDays_many": "чекає {{count}} днів",

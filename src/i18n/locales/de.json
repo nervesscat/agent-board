@@ -2709,7 +2709,7 @@
       "workflowRevertBlockedTip": "Der Workflow wurde seitdem erneut geändert: Zuerst die spätere Änderung rückgängig machen",
       "workflowReviewed": "Workflow-Änderung als geprüft markiert",
       "workflowReverted": "Workflow-Änderung rückgängig gemacht",
-      "last": "letzte",
+      "last": "zuletzt gehört:",
       "waitingDays_one": "wartet seit {{count}} Tag",
       "waitingDays_other": "wartet seit {{count}} Tagen"
     },

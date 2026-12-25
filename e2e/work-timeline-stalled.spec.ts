@@ -155,7 +155,7 @@ test("a stalled row names a worker's event under the name 'board' as a claim, wi
       has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Board-named heartbeat`) }),
     })
   await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-  await expect(row).toContainText(/\d+m: .*last board\s*by\s*claude\s*Agent/)
+  await expect(row).toContainText(/\d+m: .*last heard: board\s*by\s*claude\s*Agent/)
   await expect(row.getByTestId('claimed-name')).toHaveText('board')
   await expect(row.getByTestId('last-assignee')).toHaveCount(0)
   await expect(row.locator('[data-role="board"]')).toHaveCount(0)
@@ -188,7 +188,7 @@ test('a stalled row with no agent heard from names the assignee as plain text, w
         has: page.getByRole('link', { name: new RegExp(`No word \\d+m: #${t.id} Assigned, silent`) }),
       })
     await expect(row.getByTestId('work-line')).toHaveAccessibleName(/No word \d+m/)
-    await expect(row).toContainText(new RegExp(`\\d+m: .*last ${name}$`))
+    await expect(row).toContainText(new RegExp(`\\d+m: .*last heard: ${name}$`))
     await expect(row.getByTestId('last-assignee')).toHaveText(name)
     await expect(row.locator('[data-role]')).toHaveCount(0)
     await expect(row.getByTestId('event-by')).toHaveCount(0)
