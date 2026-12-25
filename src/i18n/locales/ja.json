@@ -2847,6 +2847,7 @@
     "decidedBy": "<actor/> が{{when}}に判断 ·",
     "change": "変更",
     "decisionNeededHere": "あなたの判断が必要です",
+    "stillWaiting": "送信しました。エージェントはまだあなたの判断を待っています。選択肢を選んでください。",
     "recommended": "推奨",
     "saidInChat": "チャットでのあなたの発言:",
     "agentNotePlaceholder": "エージェントへのメモ(任意)",

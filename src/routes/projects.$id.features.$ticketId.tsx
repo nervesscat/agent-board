@@ -153,7 +153,15 @@ import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { usePending } from '#/lib/pending'
 import { useProject, useStages } from '#/lib/project'
-import { type Anchor, anchorId, cameBack, revealAgain, useAnchor, useReveal } from '#/lib/reveal'
+import {
+  type Anchor,
+  anchorId,
+  cameBack,
+  revealAgain,
+  revealElement,
+  useAnchor,
+  useReveal,
+} from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
@@ -2446,6 +2454,7 @@ function Activity({
   onLaneFeed: (v: boolean) => void
 }) {
   const { t: tr } = useTranslation()
+  const stillWaiting = useStillWaiting()
   const [body, setBody, bodySent] = useDraft(`post.${t.id}`)
   const [files, setFiles] = useState<File[]>([])
   const [tab, setTab] = useEntryChoice<FeedTab>(`feed.tab.${t.id}`, 'main', FEED_TABS)
@@ -2476,6 +2485,8 @@ function Activity({
       await onChange()
       bodySent(sent.body)
       setFiles((now) => now.filter((file) => !sent.files.includes(file)))
+      const question = t.updates.find((u) => isOpenQuestion(u) && !u.lane)
+      if (question) stillWaiting(question.id)
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -2492,9 +2503,8 @@ function Activity({
     .sort((a, b) => lastActivity(b).localeCompare(lastActivity(a)) || b.id - a.id)
   const agents = shown.filter((u) => u.tab === 'agents')
   // Open decisions on top, newest first among them; the rest keep their order.
-  const open = (u: UpdateRow) => u.decision && !u.decidedAt
   const list = tab === 'main' ? main : agents
-  const feed = [...list.filter(open), ...list.filter((u) => !open(u))]
+  const feed = [...list.filter(isOpenQuestion), ...list.filter((u) => !isOpenQuestion(u))]
   const fresh = useNewAgentPosts(t, agents, tab === 'agents')
 
   return (
@@ -2994,6 +3004,23 @@ function TimelineRow({
   )
 }
 
+/** A decision card nobody has answered yet: the agent that asked goes on only once an option is picked. */
+const isOpenQuestion = (u: UpdateRow) => u.decision !== null && !u.decidedAt
+
+/**
+ * Said after words were sent on a ticket whose question is still open: written as a post or a reply they look like
+ * the answer, and the agent would go on waiting for the option. Its button brings the card back into view.
+ */
+function useStillWaiting() {
+  const { t: tr } = useTranslation()
+  const client = useQueryClient()
+  return (postId: number) =>
+    toast(tr('ticketPage.stillWaiting'), {
+      duration: 7_000,
+      action: { label: tr('ticketPage.decide'), onClick: () => revealElement(`post-${postId}`, client) },
+    })
+}
+
 /**
  * One post: who, progress or not, the text and files, then its actions as icons, and its replies behind
  * the first of them, opening right under the row.
@@ -3008,6 +3035,7 @@ function PostCard({
   onChange: () => Promise<void>
 }) {
   const { t: tr } = useTranslation()
+  const stillWaiting = useStillWaiting()
   const [thread, setThread] = useEntryFlag(`post.thread.${u.id}`)
   const [editing, setEditing] = useState(false)
   const onError = (err: unknown) => toast.error(errorMessage(err))
@@ -3122,7 +3150,12 @@ function PostCard({
       </div>
       {thread && (
         <div className="mx-3 mb-3 border-t pt-3">
-          <Thread parentType="update" parentId={u.id} compact />
+          <Thread
+            parentType="update"
+            parentId={u.id}
+            compact
+            onSent={isOpenQuestion(u) ? () => stillWaiting(u.id) : undefined}
+          />
         </div>
       )}
     </article>

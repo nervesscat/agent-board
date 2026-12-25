@@ -133,10 +133,13 @@ export function Thread({
   parentType,
   parentId,
   compact = false,
+  onSent,
 }: {
   parentType: Parent
   parentId: number
   compact?: boolean
+  /** Once a reply written here is in the thread. */
+  onSent?: () => void
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
@@ -163,6 +166,7 @@ export function Thread({
       bodySent(sent.body)
       setFiles((now) => now.filter((file) => !sent.files.includes(file)))
       setReplyTo(null)
+      onSent?.()
     },
     onError: (err) => toast.error(errorMessage(err)),
   })

@@ -2847,6 +2847,7 @@
     "decidedBy": "quyết định bởi <actor/> {{when}} ·",
     "change": "đổi",
     "decisionNeededHere": "Cần bạn quyết định",
+    "stillWaiting": "Đã gửi. Agent vẫn đang chờ quyết định của bạn: hãy chọn một phương án.",
     "recommended": "đề xuất",
     "saidInChat": "Điều bạn đã nói trong chat:",
     "agentNotePlaceholder": "Một ghi chú cho agent (tùy chọn)",

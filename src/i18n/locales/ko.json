@@ -2847,6 +2847,7 @@
     "decidedBy": "<actor/>이(가) {{when}} 결정함 ·",
     "change": "변경",
     "decisionNeededHere": "당신의 결정이 필요해요",
+    "stillWaiting": "보냈어요. 에이전트는 아직 결정을 기다리고 있어요. 옵션을 하나 고르세요.",
     "recommended": "추천",
     "saidInChat": "채팅에서 당신이 한 말:",
     "agentNotePlaceholder": "에이전트에게 남길 메모(선택)",

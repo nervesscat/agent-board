@@ -2926,6 +2926,7 @@
     "decidedBy": "<actor/> {{when}} నిర్ణయించారు ·",
     "change": "మార్చు",
     "decisionNeededHere": "మీ నిర్ణయం కావాలి",
+    "stillWaiting": "పంపబడింది. ఏజెంట్ ఇంకా మీ నిర్ణయం కోసం వేచి ఉంది: ఒక ఎంపికను ఎంచుకోండి.",
     "recommended": "సిఫార్సు",
     "saidInChat": "మీరు చాట్‌లో చెప్పినది:",
     "agentNotePlaceholder": "ఏజెంట్‌కు ఒక నోట్ (ఐచ్ఛికం)",

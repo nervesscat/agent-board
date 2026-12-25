@@ -2926,6 +2926,7 @@
     "decidedBy": "<actor/> ने {{when}} तय किया ·",
     "change": "बदलें",
     "decisionNeededHere": "आपका फ़ैसला चाहिए",
+    "stillWaiting": "भेज दिया। एजेंट अब भी आपके फ़ैसले का इंतज़ार कर रहा है: एक विकल्प चुनें।",
     "recommended": "सुझाया गया",
     "saidInChat": "आपने चैट में कहा:",
     "agentNotePlaceholder": "एजेंट के लिए एक नोट (वैकल्पिक)",

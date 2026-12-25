@@ -2847,6 +2847,7 @@
     "decidedBy": "diputuskan oleh <actor/> {{when}} ·",
     "change": "ubah",
     "decisionNeededHere": "Keputusan Anda diperlukan",
+    "stillWaiting": "Terkirim. Agen masih menunggu keputusan Anda: pilih salah satu opsi.",
     "recommended": "disarankan",
     "saidInChat": "Yang Anda katakan di chat:",
     "agentNotePlaceholder": "Pesan untuk agen (opsional)",

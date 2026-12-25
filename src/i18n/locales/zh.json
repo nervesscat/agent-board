@@ -2847,6 +2847,7 @@
     "decidedBy": "{{when}}由 <actor/> 决定 ·",
     "change": "更改",
     "decisionNeededHere": "需要你做决定",
+    "stillWaiting": "已发送。智能体仍在等你决定：请选择一个选项。",
     "recommended": "推荐",
     "saidInChat": "你在聊天中说的：",
     "agentNotePlaceholder": "给智能体的备注（可选）",

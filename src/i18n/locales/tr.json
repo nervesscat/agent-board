@@ -2926,6 +2926,7 @@
     "decidedBy": "karar veren: <actor/> {{when}} ·",
     "change": "değiştir",
     "decisionNeededHere": "Kararın gerekli",
+    "stillWaiting": "Gönderildi. Ajan hâlâ kararını bekliyor: bir seçenek seç.",
     "recommended": "önerilen",
     "saidInChat": "Sohbette söylediğin:",
     "agentNotePlaceholder": "Ajan için bir not (isteğe bağlı)",

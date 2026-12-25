@@ -2926,6 +2926,7 @@
     "decidedBy": "<actor/> ने {{when}} ठरवले ·",
     "change": "बदला",
     "decisionNeededHere": "तुमचा निर्णय हवा आहे",
+    "stillWaiting": "पाठवले. एजंट अजूनही तुमच्या निर्णयाची वाट पाहत आहे: एक पर्याय निवडा.",
     "recommended": "शिफारस",
     "saidInChat": "तुम्ही चॅटमध्ये जे म्हणालात:",
     "agentNotePlaceholder": "एजंटसाठी नोट (ऐच्छिक)",

@@ -3079,6 +3079,7 @@
     "decidedBy": "вирішив <actor/> {{when}} ·",
     "change": "змінити",
     "decisionNeededHere": "Потрібне ваше рішення",
+    "stillWaiting": "Надіслано. Агент досі чекає на ваше рішення: виберіть варіант.",
     "recommended": "рекомендовано",
     "saidInChat": "Що ви сказали в чаті:",
     "agentNotePlaceholder": "Нотатка для агента (необов’язково)",

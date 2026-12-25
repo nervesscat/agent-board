@@ -2926,6 +2926,7 @@
     "decidedBy": "entschieden von <actor/> {{when}} ·",
     "change": "ändern",
     "decisionNeededHere": "Deine Entscheidung ist nötig",
+    "stillWaiting": "Gesendet. Der Agent wartet noch auf deine Entscheidung: Wähle eine Option.",
     "recommended": "empfohlen",
     "saidInChat": "Was du im Chat gesagt hast:",
     "agentNotePlaceholder": "Eine Notiz für den Agent (optional)",
