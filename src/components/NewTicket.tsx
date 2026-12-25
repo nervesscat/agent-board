@@ -282,21 +282,28 @@ export function NewTicket({
             className="sticky -top-4 z-10 -mx-4 -mt-4 mb-0 rounded-t-xl bg-popover p-4"
           >
             <DialogTitle>{titleText}</DialogTitle>
-            <DialogDescription>
-              {parent ? (
+            {parent && (
+              <DialogDescription>
                 <Trans
-                  i18nKey={
-                    hasGitSide(project?.kinds)
-                      ? 'newTicket.laneDescription'
-                      : 'newTicket.laneDescriptionNoCode'
-                  }
+                  i18nKey="newTicket.partOf"
                   values={{ title: parent.title }}
                   components={{ parent: <span className="text-foreground" /> }}
-                />
-              ) : (
-                t('newTicket.description')
-              )}
-            </DialogDescription>
+                />{' '}
+                {(parent.branch || parent.baseBranch) && (
+                  <InfoTip
+                    label={t('infoTip.about', { name: t('ticketPage.branch') })}
+                    text={
+                      <Trans
+                        i18nKey="newTicket.branchesOff"
+                        values={{ branch: parent.branch || parent.baseBranch }}
+                        components={{ branch: <span className="font-mono" /> }}
+                      />
+                    }
+                    className="align-middle"
+                  />
+                )}
+              </DialogDescription>
+            )}
           </DialogHeader>
           {needsRepo && (
             <div className="flex flex-col gap-3 rounded-lg border bg-muted/50 p-3 text-sm sm:flex-row sm:items-center">
@@ -484,15 +491,6 @@ export function NewTicket({
               </div>
             )}
           </div>
-          {parent && (parent.branch || parent.baseBranch) && (
-            <p className="text-xs text-muted-foreground">
-              <Trans
-                i18nKey="newTicket.branchesOff"
-                values={{ branch: parent.branch || parent.baseBranch }}
-                components={{ branch: <span className="font-mono" /> }}
-              />
-            </p>
-          )}
           <DialogFooter
             className={cn(
               'sticky -bottom-4 z-10 bg-popover bg-linear-to-b from-muted/50 to-muted/50',
