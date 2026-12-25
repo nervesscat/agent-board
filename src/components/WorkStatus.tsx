@@ -46,9 +46,6 @@ export const WORK_STATE_ICON: Record<WorkLineState, { Icon: LucideIcon; tone: st
   nothing: { Icon: CircleDashed, tone: 'text-muted-foreground' },
 }
 
-/** The duration a line ends with (`40m`, `2d`), which a surface with room keeps beside the icon. */
-const measureOf = (text: string) => text.match(/(\d+[mhd])$/)?.[1] ?? ''
-
 /**
  * One ticket's work-state line, as its state's icon: one element per ticket row (`data-testid="work-line"`,
  * `data-state` one of the seven). Its accessible name is the line's text, and its tooltip the full line,
@@ -123,7 +120,7 @@ export function WorkLine({
   const why = [line.why, ...line.detail.filter((d) => !line.why.includes(d))].filter(Boolean).join('\n')
   const tipped = tooltip
   const { Icon, tone } = WORK_STATE_ICON[line.state]
-  const measure = variant === 'inline' ? measureOf(line.text) : ''
+  const measure = variant === 'inline' ? line.measure : ''
   const icon = (
     <span
       role="img"

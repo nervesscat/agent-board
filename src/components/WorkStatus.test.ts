@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { LANGUAGES, shared } from '#/i18n'
 import { timelineFromActivity } from '#/lib/activityTimeline'
 import { ago, clock } from '#/lib/format'
 import type { WorkTimelineLike } from '#/lib/workStatus'
@@ -199,6 +200,35 @@ describe('WorkLine', () => {
       const t = timeline({ now: at('12:30'), liveness: liveness({ state: 'lost', since: at('11:44') }) })
       expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Lost contact · 46m')
     })
+  })
+})
+
+describe('the time beside a state’s icon', () => {
+  const states = {
+    'no-word': timeline({ liveness: liveness({ state: 'stalled', lastSignalAt: at('04:30'), spans: [] }) }),
+    'your-turn': timeline({ stage: { key: 'review', kind: 'review', since: '2026-10-18T12:30:00.000Z' } }),
+    lost: timeline({ liveness: liveness({ state: 'lost', since: at('11:40') }) }),
+    quiet: timeline({ progressAt: '2026-10-17T12:00:00.000Z', liveness: liveness({ spans: [] }) }),
+    working: timeline({ liveness: liveness() }),
+  }
+  afterEach(() => shared.changeLanguage('en'))
+
+  it('is there in English, as short as it goes', () => {
+    const shown = Object.values(states).map((t) =>
+      text(html(createElement(WorkLine, { timeline: t, now: NOW }))),
+    )
+    expect(shown).toEqual(['8h', '2d', '50m', '3d', '12m'])
+  })
+
+  it.each(LANGUAGES)('is there in %s, in its own units', async (language) => {
+    await shared.changeLanguage(language)
+    for (const [state, t] of Object.entries(states)) {
+      const out = html(createElement(WorkLine, { timeline: t, now: NOW }))
+      expect(out).toContain(`data-state="${state}"`)
+      expect(text(out), `${state}: ${name(out)}`).toMatch(/\d/)
+      // The same words as in the line a screen reader reads.
+      expect(name(out)).toContain(text(out))
+    }
   })
 })
 
