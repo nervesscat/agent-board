@@ -113,7 +113,8 @@ function Settings() {
             {project && (
               <TabsTrigger
                 value="project"
-                className="min-w-0"
+                // As wide as its words, not half of the list as the tabs are by default, and narrower only at the page's edge.
+                className="min-w-0 flex-auto"
                 aria-label={t('settings.tabs.projectLabel', { name: project.name })}
               >
                 {t('settings.tabs.project')}
