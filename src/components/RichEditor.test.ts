@@ -88,6 +88,51 @@ describe('RichEditor markdown', () => {
     }
   })
 
+  /**
+   * The links in the editor after `text` is typed and a space follows it, or after it is pasted, by the plugins the
+   * editor runs in a page (it has them only once it is drawn, so they are given to its state here).
+   */
+  function linksAfter(text: string, how: 'typed' | 'pasted'): string[] {
+    const editor = new Editor({ extensions, content: { type: 'doc', content: [{ type: 'paragraph' }] } })
+    try {
+      let state = editor.state.reconfigure({ plugins: editor.extensionManager.plugins })
+      if (how === 'pasted') state = state.apply(state.tr.insertText(text).setMeta('uiEvent', 'paste'))
+      else for (const char of `${text} `) state = state.apply(state.tr.insertText(char))
+      expect(state.doc.textContent.trimEnd()).toBe(text)
+      const links: string[] = []
+      state.doc.descendants((node) => {
+        const link = node.marks.find((m) => m.type.name === 'link')
+        if (link) links.push(`${node.text} -> ${link.attrs.href}`)
+      })
+      return links
+    } finally {
+      editor.destroy()
+    }
+  }
+
+  it.each(['typed', 'pasted'] as const)(
+    'leaves a file name that is %s as text, and links an address',
+    (how) => {
+      for (const text of [
+        'Read AGENTS.md',
+        'Run setup.sh',
+        '(main.py)',
+        'docs/index.md',
+        'Ask example.com',
+      ]) {
+        expect(linksAfter(text, how), text).toEqual([])
+      }
+      expect(linksAfter('See https://example.com/a.md', how)).toEqual([
+        'https://example.com/a.md -> https://example.com/a.md',
+      ])
+      expect(linksAfter('See www.example.com', how)).toEqual(['www.example.com -> http://www.example.com'])
+      // The page links an e-mail address too.
+      expect(linksAfter('Ask first.last@example.com', how)).toEqual([
+        'first.last@example.com -> mailto:first.last@example.com',
+      ])
+    },
+  )
+
   it('takes a pasted picture, and leaves a paste that also carries text to the editor', () => {
     const picture = new File([new Uint8Array([137, 80, 78, 71])], 'cells.png', { type: 'image/png' })
     // A spreadsheet's cells: their text, an HTML table and a picture of them.

@@ -337,12 +337,12 @@ const CodeBlockWithIndentedFence = CodeBlock.extend({
 })
 
 /**
- * Which text the editor makes a link while it is typed or pasted: a web address, with its scheme or a `www.` start, as
- * the reader of markdown links it. A bare name such as `AGENTS.md` or `main.py` has a country domain at its end, which
+ * Which text the editor makes a link while it is typed or pasted: a web address, with its scheme or a `www.` start, or
+ * an e-mail address, as the page links them. A bare name such as `AGENTS.md` or `main.py` has a country domain at its end, which
  * the default would link (to a website), so it stays text.
  */
 export const shouldAutoLinkAddress = (url: string) =>
-  /^[a-z][a-z0-9+.-]*:\/\//i.test(url) || /^www\./i.test(url)
+  /^(?:[a-z][a-z0-9+.-]*:\/\/|www\.|[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$)/i.test(url)
 
 /**
  * Whether a paste is files for the attach window: a paste that also carries text is left to the editor. A spreadsheet
