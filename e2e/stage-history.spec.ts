@@ -74,5 +74,6 @@ test('a ticket with no recorded moves shows an empty history', async ({ page, pr
   const card = page.getByRole('region', { name: 'Stage history' })
   await card.getByRole('button', { name: 'Show more' }).click()
   await expect(card.getByText('No stage moves recorded.')).toBeVisible()
-  await expect(card.getByTestId('send-back-count')).toHaveText('Send-backs: 0')
+  // Never sent back: no count of zero.
+  await expect(card.getByTestId('send-back-count')).toHaveCount(0)
 })

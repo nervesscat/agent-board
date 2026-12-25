@@ -27,7 +27,7 @@ function whoMoved(e: TicketFull['stageHistory'][number], tr: TFunction): string 
  * The ticket's stage history: each move between stages, oldest first, with who made it and how (the
  * human's move, the verdict, an agent, the board), the human's send-backs from review marked with their
  * reason (the human picks it here), and when its PR was merged. A ticket with nothing recorded says
- * that it has none. The header line (title, merged time, send-backs) always shows; the moves sit under
+ * that it has none. The header line (title, merged time, send-backs if any) always shows; the moves sit under
  * "Show more", folded, so a status change does not change the card's height.
  */
 export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () => void }) {
@@ -82,16 +82,16 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
             {tr('stageHistory.merged', { at: stamp(t.mergedAt) })}
           </p>
         )}
-        <span
-          className={`shrink-0 text-xs text-muted-foreground ${t.mergedAt ? '' : 'ml-auto'}`}
-          data-testid="send-back-count"
-        >
-          {tr('stageHistory.sendBacks', { count: t.sendBackCount })}
-        </span>
+        {/* A count worth a word is one of something: none is what a ticket starts with. */}
+        {t.sendBackCount > 0 && (
+          <span className="shrink-0 text-xs text-muted-foreground" data-testid="send-back-count">
+            {tr('stageHistory.sendBacks', { count: t.sendBackCount })}
+          </span>
+        )}
         <Button
           variant="ghost"
           size="sm"
-          className="shrink-0"
+          className="ml-auto shrink-0"
           aria-expanded={more}
           aria-controls="stage-history-moves"
           onClick={() => setMore((v) => !v)}
