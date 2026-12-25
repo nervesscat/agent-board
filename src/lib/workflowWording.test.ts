@@ -21,7 +21,7 @@ const KEYS = [
   ['workflowPresets', 'content', 'description'],
   ['kinds', 'principal', 'hint'],
   ['workflowView', 'survival', 'light'],
-  ['complexity', 'levelHint', 'low'],
+  ['complexity', 'workflowHint'],
   // The page's Team agent select and chips: they name the pick or nothing, never a default agent.
   ['workflowPanel', 'team', 'default'],
   ['workflowPanel', 'team', 'runsAs'],

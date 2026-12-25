@@ -2914,13 +2914,7 @@
       "high": "Alta",
       "max": "Máxima"
     },
-    "workflowHint": "Baja: sin spec ni revisión en el flujo Estándar. Media, Alta y Máxima: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: una, tres, hasta diez). Máxima es para trabajo hecho desde cero; una feature en un código existente nunca es máxima, por difícil que sea.",
-    "levelHint": {
-      "low": "Baja: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: ninguna).",
-      "mid": "Media: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: una).",
-      "high": "Alta: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: hasta tres).",
-      "max": "Máxima: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: hasta diez), para un sitio o una app completos hechos desde cero, un producto nuevo o un servicio independiente; se detiene en la primera ronda que se supera. Una feature en un código existente es como mucho alta, por difícil que sea."
-    }
+    "workflowHint": "Cuánta revisión recibe antes de llegarte. En el flujo Estándar: Baja ninguna, Media una ronda, Alta hasta tres, Máxima hasta diez."
   },
   "agentsAtWork": {
     "title": "Agentes trabajando",

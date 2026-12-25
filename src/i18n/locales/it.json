@@ -2914,13 +2914,7 @@
       "high": "Alta",
       "max": "Massima"
     },
-    "workflowHint": "Bassa: nessuna specifica né revisione nel workflow Standard. Media, Alta e Massima: i round di revisione stabiliti dal workflow del progetto (Standard: uno, tre, fino a dieci). Massima è per il lavoro costruito da zero; una funzionalità in una codebase esistente non è mai massima, per quanto difficile.",
-    "levelHint": {
-      "low": "Bassa: i round di revisione stabiliti dal workflow del progetto (Standard: nessuno).",
-      "mid": "Media: i round di revisione stabiliti dal workflow del progetto (Standard: uno).",
-      "high": "Alta: i round di revisione stabiliti dal workflow del progetto (Standard: fino a tre).",
-      "max": "Massima: i round di revisione stabiliti dal workflow del progetto (Standard: fino a dieci), per un intero sito o app costruiti da zero, un nuovo prodotto o un servizio autonomo; si ferma al primo round superato. Una funzionalità in una codebase esistente è al massimo alta, per quanto difficile."
-    }
+    "workflowHint": "Quanta revisione riceve prima di arrivare a te. Nel workflow Standard: Bassa nessuna, Media un round, Alta fino a tre, Massima fino a dieci."
   },
   "agentsAtWork": {
     "title": "Agenti al lavoro",

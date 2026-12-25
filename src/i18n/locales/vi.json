@@ -2839,13 +2839,7 @@
       "high": "Cao",
       "max": "Tối đa"
     },
-    "workflowHint": "Thấp: không có spec hay review trong quy trình Chuẩn. Vừa, Cao và Tối đa: số vòng review do quy trình của dự án đặt (Chuẩn: một, ba, tối đa mười). Tối đa dành cho công việc xây từ đầu; một tính năng trong codebase có sẵn không bao giờ là tối đa, dù khó đến đâu.",
-    "levelHint": {
-      "low": "Thấp: số vòng review do quy trình của dự án đặt (Chuẩn: không có).",
-      "mid": "Vừa: số vòng review do quy trình của dự án đặt (Chuẩn: một).",
-      "high": "Cao: số vòng review do quy trình của dự án đặt (Chuẩn: tối đa ba).",
-      "max": "Tối đa: số vòng review do quy trình của dự án đặt (Chuẩn: tối đa mười), cho cả một site hay app xây từ đầu, một sản phẩm mới hoặc một dịch vụ độc lập, và dừng ở vòng đầu tiên đạt. Một tính năng trong codebase có sẵn tối đa là cao, dù khó đến đâu."
-    }
+    "workflowHint": "Mức độ review trước khi đến tay bạn. Trong quy trình Chuẩn: Thấp không có, Vừa một vòng, Cao đến ba vòng, Tối đa đến mười vòng."
   },
   "agentsAtWork": {
     "title": "Agent đang làm việc",
