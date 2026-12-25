@@ -217,7 +217,7 @@ export function TicketBoard({
                           }`}
                         >
                           {/* The chip is a word of the title: the second line wraps under it, at the card's edge. */}
-                          <div className="line-clamp-2 min-w-0 font-medium leading-snug max-md:line-clamp-none">
+                          <div className="line-clamp-2 min-w-0 font-medium leading-snug wrap-anywhere max-md:line-clamp-none">
                             <ComplexityChip level={t.complexity} className="mr-1.5 align-middle" />
                             <span className="text-muted-foreground">#{t.id}</span> {t.title}
                           </div>

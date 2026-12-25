@@ -48,6 +48,36 @@ test('a title that is one long word, an address, wraps on the ticket, the List a
   expect(await sideways(page), 'archive').toBe(0)
 })
 
+test('a title that ends in a path wraps in every list of tickets, and is not cut without a sign', async ({
+  page,
+  project,
+  api,
+}) => {
+  const path = 'src/routes/projects.$id.features.$ticketId.tsx'
+  await api.ticket({ title: `Fix the types in ${path}`, status: 'in_progress' })
+  const places = ['', '/features?view=board', '/features?view=list', '/roadmap']
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const place of places) {
+      await page.goto(`/projects/${project.id}${place}`)
+      const title = page.locator('main').getByText(path).filter({ visible: true }).first()
+      await expect(title).toBeVisible()
+      // How far the letters go, and how far the boxes around them let them be seen.
+      const beyond = await title.evaluate((el) => {
+        const letters = document.createRange()
+        letters.selectNodeContents(el)
+        const right = Math.max(...[...letters.getClientRects()].map((r) => r.right))
+        let seen = window.innerWidth
+        for (let box: Element | null = el; box; box = box.parentElement)
+          if (getComputedStyle(box).overflowX !== 'visible')
+            seen = Math.min(seen, box.getBoundingClientRect().right)
+        return right - seen
+      })
+      expect(beyond, `${place || 'Overview'} at ${width}`).toBeLessThanOrEqual(1)
+    }
+  }
+})
+
 test('on a phone the note of an answer has a line to itself, over the button', async ({
   page,
   project,

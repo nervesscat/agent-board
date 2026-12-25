@@ -2348,7 +2348,7 @@ function Lanes({
                     </span>
                   </Tip>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm leading-snug">
+                    <div className="text-sm leading-snug wrap-anywhere">
                       <span className="text-muted-foreground">#{l.id}</span>{' '}
                       <span className={kindOf(l) === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
                         {l.title}

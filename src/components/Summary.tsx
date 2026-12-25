@@ -299,7 +299,8 @@ function Row({
     <li className="flex min-w-0 items-start gap-2.5">
       {icon && <span className="mt-0.5 shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span>}
       <div className="min-w-0 flex-1">
-        <div className="text-sm leading-snug">{title}</div>
+        {/* A title may be one long word: an address, a path. */}
+        <div className="text-sm leading-snug wrap-anywhere">{title}</div>
         {meta && (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
             {meta}
