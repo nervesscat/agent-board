@@ -4,8 +4,11 @@ import { age, create, errorsOn, record, stalledTicket } from './workTimeline'
 /**
  * The Roadmap has no agent-work UI: no work-state line with per-agent detail, no work timeline chart,
  * no worked/waited/on-you summary and no project work summary, stats or time-axis chooser. What remains
- * is the ticket and lane list with stage, assignee, tasks, progress, filters and counts.
+ * is the ticket and lane list with stage, assignee, tasks, progress and filters, whose tabs count what they show.
  */
+
+/** A line that counts what the tabs count already. */
+const COUNTS = /^\d+ (tickets?|lanes?|blocked|in review)$/
 
 test('a Roadmap row shows no work-state line, work timeline or summary, and the page requests no project work', async ({
   page,
@@ -58,13 +61,11 @@ test('a Roadmap row shows no work-state line, work timeline or summary, and the 
   await expect(ticket).toContainText('Importer docs')
   await expect(ticket).toContainText('Blocked')
 
-  // The filter and count summary remain: tickets, lanes, blocked and in review.
-  await expect(page.getByText(/^1 ticket$/)).toBeVisible()
-  await expect(page.locator('span', { hasText: /^1 lane$/ })).toBeVisible()
-  await expect(page.getByText(/^1 blocked$/)).toBeVisible()
-  await expect(page.getByText(/^0 in review$/)).toBeVisible()
-  await expect(page.getByRole('tab', { name: /^Blocked/ })).toBeVisible()
-  await expect(page.getByRole('tab', { name: /^Needs review/ })).toBeVisible()
+  // The filters remain, each with its count, and nothing counts the same again.
+  await expect(page.getByRole('tab', { name: /^All\s*1$/ })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^Blocked\s*1$/ })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^Needs review\s*0$/ })).toBeVisible()
+  await expect(page.getByText(COUNTS)).toHaveCount(0)
 
   // No agent-work UI anywhere on the page.
   await expect(roadmap.getByTestId('work-line')).toHaveCount(0)
@@ -93,7 +94,7 @@ test('a stalled ticket keeps its Roadmap row without the work-state line or the 
   const ticket = roadmap.getByRole('region', { name: `#${t.id} Ship the importer` })
   await expect(ticket).toBeVisible()
   await expect(ticket).toContainText('In progress')
-  await expect(ticket).toContainText('No tasks yet.')
+  await expect(ticket).not.toContainText('No tasks yet.')
   await expect(ticket).toContainText('Importer docs')
   // It would have read No word on its work-state line, and the page would have counted it.
   await expect(ticket.getByTestId('work-line')).toHaveCount(0)
@@ -101,6 +102,6 @@ test('a stalled ticket keeps its Roadmap row without the work-state line or the 
   await expect(roadmap.getByTestId('work-summary')).toHaveCount(0)
   await expect(page.getByText(/^1 no word$/)).toHaveCount(0)
   await expect(page.getByText(/^\d+ working now$/)).toHaveCount(0)
-  await expect(page.getByText(/^1 ticket$/)).toBeVisible()
-  await expect(page.locator('span', { hasText: /^1 lane$/ })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^All\s*1$/ })).toBeVisible()
+  await expect(page.getByText(COUNTS)).toHaveCount(0)
 })

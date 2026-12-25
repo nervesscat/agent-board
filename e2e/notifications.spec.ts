@@ -148,9 +148,9 @@ test('a failed job shows its reason in the destructive style, and X dismisses it
   await bell.click()
   const panel = panelOf(page)
   const card = panel.getByRole('listitem').filter({ hasText: job.title })
-  await expect(card.getByRole('status')).toContainText('Failed', { timeout: 15_000 })
-  await expect(card.getByRole('status')).toContainText('The test job was asked to fail')
-  await expect(card.getByRole('status')).toContainText(/\d+(?:\.\d+)? s/)
+  await expect(card.getByRole('status')).toHaveText('Failed · The test job was asked to fail', {
+    timeout: 15_000,
+  })
   await expect(card.getByRole('status')).toHaveClass(/text-destructive/)
 
   await card.getByRole('button', { name: `Dismiss ${job.title}` }).click()
