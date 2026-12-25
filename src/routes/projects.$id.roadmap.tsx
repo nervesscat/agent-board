@@ -947,9 +947,9 @@ function Row({
           {total > 0 && (
             <Tip content={tr('roadmap.progress', { done, total })}>
               <span className="ml-auto inline-flex items-center gap-1.5">
-                <span className="h-1 w-11 overflow-hidden rounded-full bg-muted">
+                <span className="h-1 w-11 overflow-hidden rounded-full bg-muted forced-colors:outline">
                   <span
-                    className="block h-full rounded-full bg-muted-foreground"
+                    className="block h-full rounded-full bg-muted-foreground forced-colors:bg-[CanvasText]"
                     style={{ width: `${(100 * done) / total}%` }}
                   />
                 </span>
@@ -1072,7 +1072,7 @@ function LaneLink({ spine, last, dot }: { spine: number; last: boolean; dot: str
         <span className={`absolute top-[calc(50%-11px)] bottom-0 border-l ${line}`} style={{ left: spine }} />
       )}
       <span
-        className={`absolute top-[calc(50%-11px)] size-1.5 -translate-y-1/2 rounded-full ring-[3px] ring-card ${dot}`}
+        className={`absolute top-[calc(50%-11px)] size-1.5 -translate-y-1/2 rounded-full ring-[3px] ring-card forced-color-adjust-none ${dot}`}
         style={{ left: spine + 10 }}
       />
     </span>

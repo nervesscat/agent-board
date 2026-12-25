@@ -239,8 +239,14 @@ export function WorkSummary({ totals, className = '' }: { totals: Totals; classN
           </span>
         </span>
       </Tip>
-      <div aria-hidden className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-foreground/70 dark:bg-foreground/60" style={{ width: `${s.worked}%` }} />
+      <div
+        aria-hidden
+        className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted forced-colors:outline"
+      >
+        <div
+          className="h-full bg-foreground/70 dark:bg-foreground/60 forced-colors:bg-[CanvasText]!"
+          style={{ width: `${s.worked}%` }}
+        />
         <div
           className="h-full bg-muted-foreground/40"
           style={{ width: `${s.waited}%`, backgroundImage: STRIPES }}

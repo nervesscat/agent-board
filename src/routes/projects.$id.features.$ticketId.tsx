@@ -1893,8 +1893,11 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }
           {progress.done}/{progress.total} · {pct}%
         </span>
       </div>
-      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted forced-colors:outline">
+        <div
+          className="h-full bg-primary transition-all forced-colors:bg-[CanvasText]"
+          style={{ width: `${pct}%` }}
+        />
       </div>
       {tasks.length + added.length === 0 && (
         <p className="text-sm text-muted-foreground">

@@ -317,7 +317,8 @@ function ColorPick({ value, onChange }: { value: StageColor; onChange: (c: Stage
         <SelectValue>
           {(c: StageColor) => (
             <span className="inline-flex items-center gap-1.5">
-              <span className={`size-3 rounded-full ${STAGE_DOT[c]}`} /> {t(`stagesEditor.color.${c}`)}
+              <span className={`size-3 rounded-full forced-color-adjust-none ${STAGE_DOT[c]}`} />{' '}
+              {t(`stagesEditor.color.${c}`)}
             </span>
           )}
         </SelectValue>
@@ -326,7 +327,8 @@ function ColorPick({ value, onChange }: { value: StageColor; onChange: (c: Stage
         {STAGE_COLORS.map((c) => (
           <SelectItem key={c} value={c}>
             <span className="inline-flex items-center gap-1.5">
-              <span className={`size-3 rounded-full ${STAGE_DOT[c]}`} /> {t(`stagesEditor.color.${c}`)}
+              <span className={`size-3 rounded-full forced-color-adjust-none ${STAGE_DOT[c]}`} />{' '}
+              {t(`stagesEditor.color.${c}`)}
             </span>
           </SelectItem>
         ))}

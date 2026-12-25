@@ -4,6 +4,7 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/bricolage-grotesque';
 @import './styles/motion.css';
+@import './styles/high-contrast.css';
 @import './themes/terminal/theme.css';
 @import './themes/editorial/index.css';
 @import './themes/blueprint/theme.css';
