@@ -1712,10 +1712,8 @@
     "newProject": "নতুন প্রজেক্ট…",
     "manage": "প্রজেক্ট পরিচালনা…",
     "newTitle": "নতুন প্রজেক্ট",
-    "newDescription": "একটি প্রজেক্ট তার ticket, ফাইল ও এজেন্টদের এক জায়গায় রাখে।",
     "name": "নাম",
     "create": "তৈরি করুন",
-    "manageDescription": "প্রজেক্টের নাম বদলান বা মুছুন। এর রিপোজিটরি পাতায় repo যোগ, সরানো বা বাদ দিন।",
     "renamed": "নাম বদলে {{name}} হয়েছে",
     "nameOf": "{{name}}-এর নাম",
     "rename": "নাম বদলান",
@@ -1723,9 +1721,7 @@
     "deleteTitle": "{{name}} মুছবেন?",
     "deleteText": "সাথে যায়: {{repos}}, {{tickets}}, {{openPrs}}, এবং এর রিভিউ ও দৈনিক লগ। ডিস্কের checkout অক্ষত থাকে। কোনো repo রাখতে চাইলে আগে তা অন্য প্রজেক্টে সরান।",
     "keep": "রাখুন",
-    "delete": "মুছুন",
-    "noRepos": "কোনো repo নেই",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "মুছুন"
   },
   "newTicket": {
     "newTicket": "নতুন ticket",

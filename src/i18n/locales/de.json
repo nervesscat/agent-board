@@ -1712,10 +1712,8 @@
     "newProject": "Neues Projekt…",
     "manage": "Projekte verwalten…",
     "newTitle": "Neues Projekt",
-    "newDescription": "Ein Projekt hält seine Tickets, Dateien und Agents an einem Ort zusammen.",
     "name": "Name",
     "create": "Erstellen",
-    "manageDescription": "Projekt umbenennen oder löschen. Repos hinzufügen, verschieben oder entfernen auf seiner Seite Repositories.",
     "renamed": "Umbenannt in {{name}}",
     "nameOf": "Name von {{name}}",
     "rename": "Umbenennen",
@@ -1723,9 +1721,7 @@
     "deleteTitle": "{{name}} löschen?",
     "deleteText": "Es gehen mit: {{repos}}, {{tickets}}, {{openPrs}} sowie seine Reviews und sein Tageslog. Die Checkouts auf der Platte bleiben unberührt. Um ein Repo zu behalten, verschiebe es zuerst in ein anderes Projekt.",
     "keep": "Behalten",
-    "delete": "Löschen",
-    "noRepos": "keine Repos",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "Löschen"
   },
   "newTicket": {
     "newTicket": "Neues Ticket",

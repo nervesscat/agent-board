@@ -1712,10 +1712,8 @@
     "newProject": "New project…",
     "manage": "Manage projects…",
     "newTitle": "New project",
-    "newDescription": "A project keeps its tickets, files and agents in one place.",
     "name": "Name",
     "create": "Create",
-    "manageDescription": "Rename or delete a project. Add, move or remove its repos on its Repositories page.",
     "renamed": "Renamed to {{name}}",
     "nameOf": "Name of {{name}}",
     "rename": "Rename",
@@ -1723,9 +1721,7 @@
     "deleteTitle": "Delete {{name}}?",
     "deleteText": "Goes with it: {{repos}}, {{tickets}}, {{openPrs}}, and its reviews and daily log. The checkouts on disk are untouched. To keep a repo, move it to another project first.",
     "keep": "Keep",
-    "delete": "Delete",
-    "noRepos": "no repos",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "Delete"
   },
   "newTicket": {
     "newTicket": "New ticket",

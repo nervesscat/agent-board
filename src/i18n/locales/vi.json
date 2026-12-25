@@ -1665,10 +1665,8 @@
     "newProject": "Dự án mới…",
     "manage": "Quản lý dự án…",
     "newTitle": "Dự án mới",
-    "newDescription": "Dự án giữ các ticket, tệp và agent của nó ở một nơi.",
     "name": "Tên",
     "create": "Tạo",
-    "manageDescription": "Đổi tên hoặc xóa dự án. Thêm, chuyển hoặc gỡ repo của nó ở trang Repo của dự án.",
     "renamed": "Đã đổi tên thành {{name}}",
     "nameOf": "Tên của {{name}}",
     "rename": "Đổi tên",
@@ -1676,9 +1674,7 @@
     "deleteTitle": "Xóa {{name}}?",
     "deleteText": "Đi theo nó: {{repos}}, {{tickets}}, {{openPrs}}, cùng các review và nhật ký hằng ngày. Các checkout trên đĩa không bị động đến. Để giữ một repo, hãy chuyển nó sang dự án khác trước.",
     "keep": "Giữ",
-    "delete": "Xóa",
-    "noRepos": "không có repo",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "Xóa"
   },
   "newTicket": {
     "newTicket": "Ticket mới",

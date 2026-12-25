@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
-import { Check, ChevronsUpDown, FolderGit2, Plus, Settings2 } from 'lucide-react'
+import { Check, ChevronsUpDown, Plus, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -19,14 +19,7 @@ import {
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
@@ -241,7 +234,6 @@ export function NewProject({
         >
           <DialogHeader>
             <DialogTitle>{t('projectSwitcher.newTitle')}</DialogTitle>
-            <DialogDescription>{t('projectSwitcher.newDescription')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="new-project-name">{t('projectSwitcher.name')}</Label>
@@ -288,7 +280,6 @@ function ManageProjects({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('projectSwitcher.projects')}</DialogTitle>
-          <DialogDescription>{t('projectSwitcher.manageDescription')}</DialogDescription>
         </DialogHeader>
         <ul className="max-h-[60vh] divide-y overflow-y-auto rounded-md border">
           {projects.map((p) => (
@@ -331,7 +322,7 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
   const openPrs = t('projectSwitcher.openPrs', { count: p.counts.openPrs })
 
   return (
-    <li className="space-y-1.5 p-3">
+    <li className="p-3">
       <form
         className="flex items-center gap-2"
         onSubmit={(e) => {
@@ -380,20 +371,6 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
           </AlertDialogContent>
         </AlertDialog>
       </form>
-      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-        {p.repos.length ? (
-          p.repos.map((r) => (
-            <Tip key={r.id} content={r.repoPath}>
-              <span className="inline-flex items-center gap-1 font-mono">
-                <FolderGit2 className="size-3" /> {r.name}
-              </span>
-            </Tip>
-          ))
-        ) : hasGitSide(p.kinds) ? (
-          <span>{t('projectSwitcher.noRepos')}</span>
-        ) : null}
-        <span className="ml-auto">{t('projectSwitcher.counts', { tickets, openPrs })}</span>
-      </div>
     </li>
   )
 }

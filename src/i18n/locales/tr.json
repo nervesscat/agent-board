@@ -1712,10 +1712,8 @@
     "newProject": "Yeni proje…",
     "manage": "Projeleri yönet…",
     "newTitle": "Yeni proje",
-    "newDescription": "Bir proje ticket'larını, dosyalarını ve ajanlarını tek yerde tutar.",
     "name": "Ad",
     "create": "Oluştur",
-    "manageDescription": "Bir projeyi yeniden adlandır ya da sil. Repolarını Repolar sayfasında ekle, taşı ya da kaldır.",
     "renamed": "Yeni ad: {{name}}",
     "nameOf": "Ad: {{name}}",
     "rename": "Yeniden adlandır",
@@ -1723,9 +1721,7 @@
     "deleteTitle": "{{name}} silinsin mi?",
     "deleteText": "Onunla gider: {{repos}}, {{tickets}}, {{openPrs}}, incelemeleri ve günlük kaydı. Diskteki checkout'lara dokunulmaz. Bir repoyu saklamak için önce başka bir projeye taşı.",
     "keep": "Sakla",
-    "delete": "Sil",
-    "noRepos": "repo yok",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "Sil"
   },
   "newTicket": {
     "newTicket": "Yeni ticket",

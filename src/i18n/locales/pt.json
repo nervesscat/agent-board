@@ -1712,10 +1712,8 @@
     "newProject": "Novo projeto…",
     "manage": "Gerenciar projetos…",
     "newTitle": "Novo projeto",
-    "newDescription": "Um projeto reúne seus tickets, arquivos e agentes em um só lugar.",
     "name": "Nome",
     "create": "Criar",
-    "manageDescription": "Renomeie ou exclua um projeto. Adicione, mova ou remova os repositórios dele na página Repositórios.",
     "renamed": "Renomeado para {{name}}",
     "nameOf": "Nome de {{name}}",
     "rename": "Renomear",
@@ -1723,9 +1721,7 @@
     "deleteTitle": "Excluir {{name}}?",
     "deleteText": "Vão junto: {{repos}}, {{tickets}}, {{openPrs}}, e as revisões e o diário dele. Os checkouts no disco não são alterados. Para manter um repositório, mova-o antes para outro projeto.",
     "keep": "Manter",
-    "delete": "Excluir",
-    "noRepos": "sem repositórios",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "Excluir"
   },
   "newTicket": {
     "newTicket": "Novo ticket",

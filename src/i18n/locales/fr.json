@@ -1712,10 +1712,8 @@
     "newProject": "Nouveau projet…",
     "manage": "Gérer les projets…",
     "newTitle": "Nouveau projet",
-    "newDescription": "Un projet réunit ses tickets, ses fichiers et ses agents au même endroit.",
     "name": "Nom",
     "create": "Créer",
-    "manageDescription": "Renommez ou supprimez un projet. Ajoutez, déplacez ou retirez ses dépôts sur sa page Dépôts.",
     "renamed": "Renommé en {{name}}",
     "nameOf": "Nom de {{name}}",
     "rename": "Renommer",
@@ -1723,9 +1721,7 @@
     "deleteTitle": "Supprimer {{name}} ?",
     "deleteText": "Partent avec lui : {{repos}}, {{tickets}}, {{openPrs}}, ainsi que ses revues et son journal quotidien. Les checkouts sur le disque ne sont pas touchés. Pour garder un dépôt, déplacez-le d’abord vers un autre projet.",
     "keep": "Conserver",
-    "delete": "Supprimer",
-    "noRepos": "aucun dépôt",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "Supprimer"
   },
   "newTicket": {
     "newTicket": "Nouveau ticket",

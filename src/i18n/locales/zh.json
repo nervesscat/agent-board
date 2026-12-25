@@ -1665,10 +1665,8 @@
     "newProject": "新项目…",
     "manage": "管理项目…",
     "newTitle": "新项目",
-    "newDescription": "项目把它的 ticket、文件和智能体放在一处。",
     "name": "名称",
     "create": "创建",
-    "manageDescription": "重命名或删除项目。在它的“仓库”页添加、移动或移除仓库。",
     "renamed": "已重命名为 {{name}}",
     "nameOf": "{{name}} 的名称",
     "rename": "重命名",
@@ -1676,9 +1674,7 @@
     "deleteTitle": "删除 {{name}}？",
     "deleteText": "会一并删除：{{repos}}、{{tickets}}、{{openPrs}}，以及它的评审和日报记录。磁盘上的 checkout 不受影响。若要保留某个仓库，请先把它移到另一个项目。",
     "keep": "保留",
-    "delete": "删除",
-    "noRepos": "没有仓库",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "删除"
   },
   "newTicket": {
     "newTicket": "新建 ticket",

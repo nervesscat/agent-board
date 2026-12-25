@@ -1665,10 +1665,8 @@
     "newProject": "Proyek baru…",
     "manage": "Kelola proyek…",
     "newTitle": "Proyek baru",
-    "newDescription": "Proyek menyimpan tiket, file, dan agennya di satu tempat.",
     "name": "Nama",
     "create": "Buat",
-    "manageDescription": "Ganti nama atau hapus proyek. Tambah, pindah, atau hapus repo-nya di halaman Repositori.",
     "renamed": "Diganti namanya menjadi {{name}}",
     "nameOf": "Nama {{name}}",
     "rename": "Ganti nama",
@@ -1676,9 +1674,7 @@
     "deleteTitle": "Hapus {{name}}?",
     "deleteText": "Ikut terhapus: {{repos}}, {{tickets}}, {{openPrs}}, serta tinjauan dan log hariannya. Checkout di disk tidak disentuh. Untuk mempertahankan repo, pindahkan dulu ke proyek lain.",
     "keep": "Pertahankan",
-    "delete": "Hapus",
-    "noRepos": "tanpa repo",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "Hapus"
   },
   "newTicket": {
     "newTicket": "Tiket baru",

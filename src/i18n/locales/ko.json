@@ -1665,10 +1665,8 @@
     "newProject": "새 프로젝트…",
     "manage": "프로젝트 관리…",
     "newTitle": "새 프로젝트",
-    "newDescription": "프로젝트는 티켓, 파일, 에이전트를 한곳에 모아 둬요.",
     "name": "이름",
     "create": "만들기",
-    "manageDescription": "프로젝트의 이름을 바꾸거나 삭제해요. 저장소 추가, 이동, 제거는 저장소 페이지에서 해요.",
     "renamed": "프로젝트 이름 변경됨: {{name}}",
     "nameOf": "{{name}}의 이름",
     "rename": "이름 변경",
@@ -1676,9 +1674,7 @@
     "deleteTitle": "{{name}} 프로젝트를 삭제할까요?",
     "deleteText": "함께 삭제되는 것: {{repos}}, {{tickets}}, {{openPrs}}, 그리고 리뷰와 일일 로그. 디스크의 체크아웃은 그대로예요. 저장소를 유지하려면 먼저 다른 프로젝트로 옮기세요.",
     "keep": "유지",
-    "delete": "삭제",
-    "noRepos": "저장소 없음",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "delete": "삭제"
   },
   "newTicket": {
     "newTicket": "새 티켓",
