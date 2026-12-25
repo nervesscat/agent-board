@@ -243,7 +243,7 @@ function Cleanup() {
       <div className="flex items-start justify-between gap-3">
         <TitleTip
           as="h1"
-          title={tr('cleanup.title')}
+          heading={tr('cleanup.title')}
           about={<Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />}
           className="text-xl font-semibold tracking-tight"
         />
@@ -361,7 +361,7 @@ function Cleanup() {
             return (
               <section key={g.key} className="space-y-1.5">
                 <TitleTip
-                  title={title}
+                  heading={title}
                   count={items.length}
                   about={tr(`cleanup.group.${g.key}.hint`)}
                   className="text-sm font-medium"
@@ -554,7 +554,7 @@ function Cleanup() {
             <section className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <TitleTip
-                  title={tr('cleanup.remote.title')}
+                  heading={tr('cleanup.remote.title')}
                   count={remote.length}
                   about={tr('cleanup.remote.intro')}
                   className="text-sm font-medium"
@@ -694,7 +694,7 @@ function Cleanup() {
           {!!data?.untracked.length && (
             <section className="space-y-1.5">
               <TitleTip
-                title={tr('cleanup.untracked.title')}
+                heading={tr('cleanup.untracked.title')}
                 count={data.untracked.length}
                 about={tr('cleanup.untracked.intro')}
                 className="text-sm font-medium"
@@ -725,7 +725,7 @@ function Cleanup() {
       {!!uploads?.count && (
         <section className="space-y-1.5">
           <TitleTip
-            title={tr('cleanup.uploads.title')}
+            heading={tr('cleanup.uploads.title')}
             about={tr('cleanup.uploads.intro')}
             className="text-sm font-medium"
           />

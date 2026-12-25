@@ -41,7 +41,7 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
       className="max-w-3xl scroll-mt-16 space-y-3"
     >
       <TitleTip
-        title={tr('notificationSettings.title')}
+        heading={tr('notificationSettings.title')}
         about={tr('notificationSettings.intro')}
         className="text-xl font-semibold tracking-tight"
       />

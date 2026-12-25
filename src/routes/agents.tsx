@@ -280,7 +280,7 @@ function ConnectAgents() {
       {mode === 'automatic' ? (
         <section id="review-skills" className="scroll-mt-16 space-y-2">
           <TitleTip
-            title={t('connect.install.title')}
+            heading={t('connect.install.title')}
             about={
               <Trans
                 i18nKey={INSTALL_TEXT[client]}
@@ -307,7 +307,7 @@ function ConnectAgents() {
           <section className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <TitleTip
-                title={t('connect.step2.title')}
+                heading={t('connect.step2.title')}
                 about={
                   <Trans
                     i18nKey={
@@ -420,7 +420,7 @@ function ConnectAgents() {
           <section id="review-skills" className="scroll-mt-16 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <TitleTip
-                title={t('connect.step3.title')}
+                heading={t('connect.step3.title')}
                 about={
                   <>
                     <Trans i18nKey="skills.intro" components={{ code: <code /> }} />{' '}

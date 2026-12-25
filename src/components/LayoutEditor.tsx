@@ -172,7 +172,7 @@ export function LayoutEditor({ projectId, saved, lead }: { projectId: string; sa
   return (
     <section id="layout" aria-label={t('layoutEditor.title')} className="max-w-5xl scroll-mt-16 space-y-3">
       <TitleTip
-        title={t('layoutEditor.title')}
+        heading={t('layoutEditor.title')}
         about={
           <Trans
             i18nKey="layoutEditor.description"

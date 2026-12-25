@@ -64,7 +64,7 @@ function InstructionsSection({ action, children }: { action?: ReactNode; childre
       <div className="flex min-h-7 items-center justify-between gap-3">
         <TitleTip
           as="h1"
-          title={t('instructions.pageTitle')}
+          heading={t('instructions.pageTitle')}
           about={t('instructions.pageDescription')}
           className="text-xl font-semibold tracking-tight"
         />

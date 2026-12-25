@@ -220,7 +220,7 @@ export function PreviewBadge({
   url,
   check,
   unchecked,
-  title,
+  about,
   dot = false,
   className,
 }: {
@@ -229,7 +229,7 @@ export function PreviewBadge({
   /** Why it was not checked: an error, or a link off this machine. */
   unchecked?: string | null
   /** Said on hover in place of when it answered: where the board runs it, or why it has no Stop. */
-  title?: string
+  about?: string
   /** The heading over the row says whether it runs: a dot, with the word on hover and for a screen reader. */
   dot?: boolean
   className?: string
@@ -240,7 +240,7 @@ export function PreviewBadge({
     ? check.running
       ? {
           label: t('runsCard.status.running'),
-          title: title ?? t('previews.answered', { status: check.status, time: clock(check.checkedAt) }),
+          title: about ?? t('previews.answered', { status: check.status, time: clock(check.checkedAt) }),
           className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
         }
       : {

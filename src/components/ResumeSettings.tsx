@@ -74,7 +74,7 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
   return (
     <section id="resume" aria-label={t('resumeSettings.title')} className="max-w-3xl scroll-mt-16 space-y-3">
       <TitleTip
-        title={t('resumeSettings.title')}
+        heading={t('resumeSettings.title')}
         about={t('resumeSettings.about')}
         className="text-xl font-semibold tracking-tight"
       />

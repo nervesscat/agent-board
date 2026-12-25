@@ -107,7 +107,7 @@ function ProjectKinds({
       className="max-w-3xl scroll-mt-16 space-y-3"
     >
       <TitleTip
-        title={t('projectSettings.kinds.title')}
+        heading={t('projectSettings.kinds.title')}
         about={t('projectSettings.kinds.description')}
         className={SECTION_TITLE}
       />
@@ -165,7 +165,7 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
       className="max-w-3xl scroll-mt-16 space-y-3"
     >
       <TitleTip
-        title={t('projectSettings.phases.title')}
+        heading={t('projectSettings.phases.title')}
         about={t('projectSettings.phases.description')}
         className={SECTION_TITLE}
       />
@@ -244,7 +244,7 @@ function TagSuggestions({ projectId, saved, lead }: { projectId: string; saved: 
       className="max-w-3xl scroll-mt-16 space-y-3"
     >
       <TitleTip
-        title={t('projectSettings.tags.title')}
+        heading={t('projectSettings.tags.title')}
         about={t('projectSettings.tags.description')}
         className={SECTION_TITLE}
       />

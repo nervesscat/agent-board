@@ -207,7 +207,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
       <div className="flex flex-wrap items-center gap-2">
         <TitleTip
           as="h3"
-          title={t('reportSettings.template')}
+          heading={t('reportSettings.template')}
           about={t('reportSettings.templateAbout')}
           className="text-sm font-medium"
         />

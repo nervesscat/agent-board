@@ -44,7 +44,7 @@ export function RunsSettings({ projectId }: { projectId: string }) {
   return (
     <section id="runs" aria-label={t('runsSettings.title')} className="max-w-3xl scroll-mt-16 space-y-3">
       <TitleTip
-        title={t('runsSettings.title')}
+        heading={t('runsSettings.title')}
         about={<Trans i18nKey="runsSettings.description" components={{ strong: <strong /> }} />}
         className="text-xl font-semibold tracking-tight"
       />

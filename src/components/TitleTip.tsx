@@ -10,13 +10,13 @@ import { cn } from '#/lib/utils'
  */
 export function TitleTip({
   as: Heading = 'h2',
-  title,
+  heading,
   count,
   about,
   className,
 }: {
   as?: 'h1' | 'h2' | 'h3'
-  title: string
+  heading: string
   /** How many there are under it, after the title and quieter. */
   count?: ReactNode
   /** The text behind the icon: a string, or a node when it holds emphasis or an icon (a `<Trans>`). */
@@ -27,10 +27,10 @@ export function TitleTip({
   return (
     <div className="flex min-w-0 items-center gap-1">
       <Heading className={cn('min-w-0', className)}>
-        {title}
+        {heading}
         {count !== undefined && <span className="text-muted-foreground"> · {count}</span>}
       </Heading>
-      <InfoTip label={t('infoTip.about', { name: title })} text={about} />
+      <InfoTip label={t('infoTip.about', { name: heading })} text={about} />
     </div>
   )
 }

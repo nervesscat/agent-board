@@ -56,8 +56,7 @@ const ALLOWED: Record<string, (t: { tag: string; attrs: string[] }) => boolean> 
   'components/Gallery.tsx': (t) => t.tag === 'iframe',
   // An iframe's title is what names it to a screen reader, never a tooltip.
   'components/PreviewWindow.tsx': (t) => t.tag === 'iframe',
-  'routes/projects.$id.agents.tsx': (t) =>
-    (t.tag === 'Input' && t.attrs.includes('pattern')) || t.tag === 'AgentText',
+  'routes/projects.$id.agents.tsx': (t) => t.tag === 'Input' && t.attrs.includes('pattern'),
   'components/Summary.tsx': (t) => ['Section', 'Row', 'TicketLink'].includes(t.tag),
 }
 

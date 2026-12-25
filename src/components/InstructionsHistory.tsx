@@ -71,7 +71,7 @@ export function InstructionsHistory({ projectId }: { projectId: string }) {
   return (
     <section id="instructions-history" aria-label={t('instructions.historyTitle')} className="space-y-2">
       <TitleTip
-        title={t('instructions.historyTitle')}
+        heading={t('instructions.historyTitle')}
         about={t('instructions.historyDescription')}
         className="text-sm font-medium"
       />

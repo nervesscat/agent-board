@@ -410,7 +410,7 @@ function PreviewItem({
           url={p.url}
           check={p.check}
           unchecked={tr('previews.uncheckedLink')}
-          title={about}
+          about={about}
           dot
           className="ml-auto"
         />

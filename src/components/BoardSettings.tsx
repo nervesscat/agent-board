@@ -51,7 +51,7 @@ export function BoardSettings() {
     <div className="max-w-3xl space-y-6">
       <section id="default-agent" className="scroll-mt-16 space-y-2">
         <TitleTip
-          title={t('settings.board.defaultAgent.title')}
+          heading={t('settings.board.defaultAgent.title')}
           about={<Trans i18nKey="settings.board.defaultAgent.text" components={{ goto: <span /> }} />}
           className="text-sm font-medium"
         />
@@ -184,7 +184,7 @@ function LanguagePicker() {
   return (
     <section id="language" className="scroll-mt-16 space-y-2">
       <TitleTip
-        title={t('settings.board.language.title')}
+        heading={t('settings.board.language.title')}
         about={t('settings.board.language.text')}
         className="text-sm font-medium"
       />

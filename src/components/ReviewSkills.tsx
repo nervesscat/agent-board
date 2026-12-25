@@ -238,7 +238,7 @@ function GlobalSkills({
       <div className="flex items-center justify-between gap-2">
         <TitleTip
           as="h3"
-          title={t('skills.onMachine')}
+          heading={t('skills.onMachine')}
           about={
             <Trans
               i18nKey={installTo === null ? 'skills.globalText' : 'skills.globalHomeText'}
@@ -297,7 +297,7 @@ function RepoSkills({
       <div className="flex items-center justify-between gap-2">
         <TitleTip
           as="h3"
-          title={t('skills.inRepos')}
+          heading={t('skills.inRepos')}
           about={<Trans i18nKey="skills.reposText" components={{ code: <code /> }} />}
           className="text-xs font-medium"
         />
