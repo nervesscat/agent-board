@@ -378,8 +378,13 @@ function TicketPage() {
   if (!t) return null
 
   // The fields on screen are this ticket's: a save names it (the page can show a previous ticket while the next loads).
+  // `opts` is told of the answer to this save, also when another was made meanwhile: mutate's own callbacks run for
+  // the last call only.
   const save = (p: Record<string, unknown>, opts?: RepoSaveAnswer) =>
-    update.mutate({ ...p, ticketId: String(t.id) }, opts)
+    void update.mutateAsync({ ...p, ticketId: String(t.id) }).then(
+      (data) => opts?.onSettled(data, null),
+      (err: unknown) => opts?.onSettled(undefined, err),
+    )
   const kind = stageOf(stages, t.status).kind
   // null: a section with nothing to show on this ticket. It is left out of its column, so a column
   // with nothing left to show is not drawn and the other one takes the page's width.

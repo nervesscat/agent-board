@@ -303,4 +303,23 @@ test('picks made while an earlier save is still on its way all stay on the ticke
       ['shop-web', 'feat/web-2'],
       ['shop-docs', 'feat/docs'],
     ])
+
+  // With every save answered the page goes by the board again: a branch an agent sets for one repo is not written
+  // back to the one picked here by a later pick for another.
+  await ok(
+    human.patch(`/api/tickets/${t.id}`, {
+      data: { repos: [{ repoId: api.id }, { repoId: web.id, branch: 'feat/agent' }, { repoId: docs.id }] },
+    }),
+  )
+  await expect(webField.getByRole('combobox')).toContainText('feat/agent', { timeout: 30_000 })
+  await docsField.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'main', exact: true }).click()
+  await release(3)
+  await expect
+    .poll(() => reposOf(human, t.id), { timeout: 60_000 })
+    .toEqual([
+      ['shop-api', 'feat/api'],
+      ['shop-web', 'feat/agent'],
+      ['shop-docs', 'main'],
+    ])
 })
