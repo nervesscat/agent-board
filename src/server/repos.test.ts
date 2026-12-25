@@ -168,7 +168,7 @@ describe('deleteRepo and the review results of its PRs', () => {
       'claude',
     )
     expect(reviews.listResults(projectId, 100, { prNumber: 5, repoId: two.id })).toEqual([])
-    repos.deleteRepo(one.id, 'enrique')
+    await repos.deleteRepo(one.id, 'enrique')
     expect(reviews.listResults(projectId, 100, { prNumber: 5, repoId: two.id })).toEqual([])
   })
 })
@@ -272,7 +272,7 @@ describe("a repo moved to another project takes its tickets' history with them",
     expect(moved.runReports.map((r) => r.projectId)).toEqual([to])
     expect(moved.workflowChanges.map((w) => w.projectId)).toEqual([to])
 
-    projects.deleteProject(from, 'enrique')
+    await projects.deleteProject(from, 'enrique')
     expect(history()).toEqual(moved)
     expect(features.getTicket(t.id)).toMatchObject({ projectId: to })
   })
@@ -309,7 +309,7 @@ describe('the lanes of a repo moved to another project', () => {
     expect(features.getTicket(lane.id)).toMatchObject({ projectId: to, parentId: null })
     expect(features.getTicket(parent.id)).toMatchObject({ projectId: from })
 
-    projects.deleteProject(from, 'enrique')
+    await projects.deleteProject(from, 'enrique')
     expect(features.getTicket(lane.id)).toMatchObject({ projectId: to, parentId: null })
   })
 

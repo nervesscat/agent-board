@@ -1253,7 +1253,7 @@ describe('PR tickets', () => {
     const renumbered = features.createTicket(projectId, { title: 'renumbered', prNumber: 1 }, 'claude')
     features.updateTicket(renumbered.id, { prNumber: 2 }, 'claude', { agent: true })
     const deleted = features.createTicket(projectId, { title: 'deleted', prNumber: 3 }, 'claude')
-    features.deleteTicket(deleted.id, 'enrique')
+    await features.deleteTicket(deleted.id, 'enrique')
     // PR 4's own ticket is cancelled by hand: no feature ticket names it, and it stays cancelled.
     features.updateTicket((await storedPr(projectId, 4)).ticket!.id, { status: 'cancelled' }, 'enrique')
     await prs.refreshPrs(projectId)

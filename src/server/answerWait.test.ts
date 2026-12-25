@@ -579,7 +579,7 @@ describe('a decision card deleted before it is answered', () => {
     expect(wait.hasWaiter(ticket.id, post.id)).toBe(true)
     expect(features.getTicket(ticket.id).status).toBe('blocked')
 
-    features.deletePost(post.id, AGENT)
+    await features.deletePost(post.id, AGENT)
     expect(await p).toMatchObject({ answered: false, removed: true, postId: post.id })
     expect(wait.hasWaiter(ticket.id, post.id)).toBe(false)
     expect(features.getTicket(ticket.id).status).toBe('in_progress')
@@ -592,7 +592,7 @@ describe('a decision card deleted before it is answered', () => {
       { body: 'Which cache?', options: [{ label: 'none' }, { label: 'Redis' }] },
       AGENT,
     )
-    features.deletePost(post.id, HUMAN, { human: true })
+    await features.deletePost(post.id, HUMAN, { human: true })
     expect(features.getTicket(ticket.id).status).toBe('blocked')
 
     const p = wait.waitForAnswer({
@@ -602,7 +602,7 @@ describe('a decision card deleted before it is answered', () => {
       heartbeatMs: 1_000,
     })
     await sleep(20)
-    features.deletePost(second.id, HUMAN, { human: true })
+    await features.deletePost(second.id, HUMAN, { human: true })
     expect(await p).toMatchObject({ answered: false, removed: true, postId: second.id })
     expect(features.getTicket(ticket.id).status).toBe('in_progress')
   })

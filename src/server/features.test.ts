@@ -2326,7 +2326,7 @@ describe('the approved kind and the last done stage', () => {
 })
 
 describe('the replies of a deleted ticket or project', () => {
-  it('a ticket’s replies, and those under its lanes’ posts, are gone with it, and another ticket’s stay', () => {
+  it('a ticket’s replies, and those under its lanes’ posts, are gone with it, and another ticket’s stay', async () => {
     const t = features.createTicket(projectId, { title: 'thread goes', repoId: otherRepo }, 'enrique')
     const lane = features.createTicket(
       projectId,
@@ -2350,7 +2350,7 @@ describe('the replies of a deleted ticket or project', () => {
       'enrique',
     )
 
-    features.deleteTicket(t.id, 'enrique')
+    await features.deleteTicket(t.id, 'enrique')
 
     const left = db
       .select({ id: schema.comments.id })
@@ -2385,7 +2385,7 @@ describe('the replies of a deleted ticket or project', () => {
       'enrique',
     )
 
-    projects.deleteProject(doomed, 'enrique')
+    await projects.deleteProject(doomed, 'enrique')
 
     const left = db
       .select({ id: schema.comments.id })
@@ -2411,7 +2411,7 @@ describe('the replies of a deleted ticket or project', () => {
       INSERT INTO updates (ticket_id, author, body) SELECT ${t.id}, 'enrique', 'x' FROM n
     `)
 
-    projects.deleteProject(big, 'enrique')
+    await projects.deleteProject(big, 'enrique')
 
     expect(db.select().from(schema.projects).where(eq(schema.projects.id, big)).all()).toEqual([])
   }, 120000)
