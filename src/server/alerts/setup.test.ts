@@ -990,6 +990,22 @@ describe('idea 19: a host tool is missing or broken', () => {
     expect(await check(tool())).toEqual([])
   })
 
+  it('says nothing on a board whose projects have no code: they use none of these tools', async () => {
+    fakes.tools = toolsWith({ git: { path: null } })
+    const kinds = db.select().from(schema.projects).all()
+    expect(kinds.length).toBeGreaterThan(0)
+    db.update(schema.projects)
+      .set({ kinds: ['music'] })
+      .run()
+    try {
+      expect(await check(tool())).toEqual([])
+    } finally {
+      for (const p of kinds)
+        db.update(schema.projects).set({ kinds: p.kinds }).where(eq(schema.projects.id, p.id)).run()
+    }
+    expect(await check(tool())).toHaveLength(1)
+  })
+
   it('does not cover claude or gh', async () => {
     fakes.tools = toolsWith({ claude: { path: null }, gh: { path: null } })
     expect(await check(tool())).toEqual([])

@@ -519,9 +519,10 @@ with `PATHEXT`, so `pnpm.cmd` counts), and for `claude` at `CLAUDE_BIN`, never t
 program that starts the board with its own PATH gets the same answer it would. The desktop app on
 Linux starts it with your login shell's PATH (Linux, above), so the check sees what a terminal would.
 The check runs as the board starts and again from the warning's **Check again**
-(`POST /api/host-tools/check`). While one is missing, or `gh` is signed out, every page shows a warning
-naming it, what it breaks and the fix; each can be dismissed until the next check finds it still
-missing. `claude` is optional, so its absence is not on every page: the Reports page says it where its
+(`POST /api/host-tools/check`). While one is missing, or `gh` is signed out, every page of a project with
+the software kind (and Home, with one such project) shows a warning naming it, what it breaks and the
+fix; each can be dismissed until the next check finds it still missing. A project with no software kind
+uses none of these tools, so its pages say nothing about them. `claude` is optional, so its absence is not on every page: the Reports page says it where its
 Generate action is, with the same reason and fix. The PR queue, previews, the Cleanup page and report
 generation say the same where they fail, and agents read it as `hostTools` on `get_project`.
 A tool installed into a folder that was not on the board's PATH needs a restart of the board. Signed
