@@ -1,7 +1,6 @@
 import { Check, Copy } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
 import { AgentIcon } from '#/components/AgentIcon'
 import { Button } from '#/components/ui/button'
@@ -9,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Tip } from '#/components/ui/tooltip'
 import { AGENTS } from '#/lib/agents'
 import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
-import { shared } from '#/i18n'
+import { copyText } from '#/lib/copyText'
 
 /** One icon per agent CLI; only the picked one's setup shows. */
 export function AgentPicker({
@@ -41,17 +40,6 @@ export function AgentPicker({
       </TabsList>
     </Tabs>
   )
-}
-
-export async function copyText(text: string, what = shared.t('connect.copied')) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.success(what)
-    return true
-  } catch {
-    toast.error(shared.t('connect.browserNoCopy'))
-    return false
-  }
 }
 
 /** A command or config snippet with a copy button; `title` says what it is for, where the text around it does not. */

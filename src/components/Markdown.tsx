@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import remarkGfm from 'remark-gfm'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
+import { CodeBlock } from '#/components/CodeBlock'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import type { ProjectAgent } from '#/lib/api'
@@ -165,7 +166,13 @@ function componentsOf({ inline, links, agents, t }: Drawn): Components {
       )
     }
 
-  if (!inline) return { a: anchor, img: image, table: table('div') }
+  if (!inline)
+    return {
+      a: anchor,
+      img: image,
+      table: table('div'),
+      pre: ({ node: _n, ...props }) => <CodeBlock {...props} />,
+    }
   return {
     a: anchor,
     img: image,
