@@ -1208,8 +1208,6 @@
         "hint": "Des workspaces encore enregistrés sans branche, ou une branche sans base de comparaison."
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace enregistré",
-    "workspacesRegistered_other": "{{count}} workspaces enregistrés",
     "previewStop": "preview {{state}} : arrêtez-la sur le ticket",
     "notLocal": "non locale",
     "worktreeKept": "{{path}} : conservé, {{reason}}",
@@ -1219,9 +1217,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branche",
-      "reach": "Intégration",
+      "reach": "État",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Branche sur origin"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "Envois non rattachés",
       "intro": "Fichiers envoyés il y a plus d’un jour que rien sur le tableau n’utilise : une fenêtre Nouveau ticket fermée sans création, un fichier retiré d’une publication avant l’envoi. Le tableau les supprime chaque heure ; les fichiers de moins d’un jour sont laissés.",
-      "introRecent": "Fichiers envoyés il y a plus d’un jour que rien sur le tableau n’utilise : une fenêtre Nouveau ticket fermée sans création, un fichier retiré d’une publication avant l’envoi. Le tableau les supprime chaque heure ; les fichiers de moins d’un jour sont laissés ({{recent}} actuellement).",
       "summary_one": "{{count}} fichier, {{size}}",
       "summary_other": "{{count}} fichiers, {{size}}",
       "deleteNow": "Supprimer maintenant",
@@ -1258,7 +1254,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "arrête sa preview ({{state}})",
     "stopsServer": "arrête le serveur sur :{{port}} s’il s’exécute depuis ce worktree",
-    "confirmChecked": "Chacune est revérifiée juste avant sa suppression, et conservée si quelque chose a changé ; rien n’est forcé. Les commandes de restauration s’affichent ensuite.",
+    "confirmChecked": "Les commandes de restauration s’affichent ensuite.",
     "toDelete": "À supprimer",
     "toDeleteEdited": "À supprimer, modifiées",
     "editedOnTheWay": "Modifiés en chemin : ces commits diffèrent de la base, mais fusionner n’ajouterait rien",

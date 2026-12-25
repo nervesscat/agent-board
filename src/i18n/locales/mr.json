@@ -1208,8 +1208,6 @@
         "hint": "branch शिवाय अजूनही नोंदलेले workspace, किंवा तपासायला base नसलेली branch."
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace नोंदलेला",
-    "workspacesRegistered_other": "{{count}} workspace नोंदलेले",
     "previewStop": "preview {{state}}: ticket वर तो थांबवा",
     "notLocal": "स्थानिक नाही",
     "worktreeKept": "{{path}}: ठेवले, {{reason}}",
@@ -1219,9 +1217,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branch",
-      "reach": "पोहोच",
+      "reach": "स्थिती",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "origin वरील branch"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "न जोडलेले अपलोड",
       "intro": "एका दिवसापेक्षा जुन्या अपलोड केलेल्या फाइली ज्या बोर्डवर कोणीही वापरत नाही: तयार न करता बंद केलेली नवीन ticket विंडो, पाठवण्याआधी पोस्टमधून काढलेली फाइल. बोर्ड त्या दर तासाला हटवते; एका दिवसापेक्षा नवीन फाइलींना हात लावला जात नाही.",
-      "introRecent": "एका दिवसापेक्षा जुन्या अपलोड केलेल्या फाइली ज्या बोर्डवर कोणीही वापरत नाही: तयार न करता बंद केलेली नवीन ticket विंडो, पाठवण्याआधी पोस्टमधून काढलेली फाइल. बोर्ड त्या दर तासाला हटवते; एका दिवसापेक्षा नवीन फाइलींना हात लावला जात नाही (आता {{recent}}).",
       "summary_one": "{{count}} फाइल, {{size}}",
       "summary_other": "{{count}} फाइली, {{size}}",
       "deleteNow": "आता हटवा",
@@ -1258,7 +1254,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "त्याचा preview थांबवते ({{state}})",
     "stopsServer": "सर्व्हर या worktree मधून चालत असेल तर :{{port}} वरील तो थांबवते",
-    "confirmChecked": "प्रत्येक जाण्याआधी पुन्हा तपासले जाते, आणि काही बदलले असेल तर ठेवले जाते; काहीही जबरदस्तीने होत नाही. रिस्टोअर कमांड नंतर दाखवल्या जातात.",
+    "confirmChecked": "रिस्टोअर कमांड नंतर दाखवल्या जातात.",
     "toDelete": "हटवायचे",
     "toDeleteEdited": "हटवायचे, बदललेले",
     "editedOnTheWay": "वाटेत बदललेले: हे commit base पेक्षा वेगळे आहेत, पण merge केल्याने काहीही जोडले जाणार नाही",

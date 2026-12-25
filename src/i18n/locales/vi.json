@@ -1170,7 +1170,6 @@
         "hint": "Workspace vẫn đăng ký nhưng không có branch, hoặc branch không có branch gốc để đối chiếu."
       }
     },
-    "workspacesRegistered_other": "{{count}} workspace đã đăng ký",
     "previewStop": "preview {{state}}: hãy dừng nó trên ticket",
     "notLocal": "không phải cục bộ",
     "worktreeKept": "{{path}}: được giữ, {{reason}}",
@@ -1180,9 +1179,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branch",
-      "reach": "Đã vào gốc",
+      "reach": "Trạng thái",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Branch trên origin"
     },
     "remote": {
@@ -1199,7 +1197,6 @@
     "uploads": {
       "title": "Tệp tải lên chưa gắn",
       "intro": "Các tệp tải lên hơn một ngày trước mà không có gì trên board dùng: cửa sổ Ticket mới đóng mà không tạo, tệp bị gỡ khỏi bài đăng trước khi gửi. Board xóa chúng mỗi giờ; tệp mới hơn một ngày được để yên.",
-      "introRecent": "Các tệp tải lên hơn một ngày trước mà không có gì trên board dùng: cửa sổ Ticket mới đóng mà không tạo, tệp bị gỡ khỏi bài đăng trước khi gửi. Board xóa chúng mỗi giờ; tệp mới hơn một ngày được để yên (hiện có {{recent}}).",
       "summary_other": "{{count}} tệp, {{size}}",
       "deleteNow": "Xóa ngay",
       "confirmTitle": "Xóa các tệp tải lên chưa gắn?",
@@ -1217,7 +1214,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "dừng preview của nó ({{state}})",
     "stopsServer": "dừng máy chủ trên :{{port}} nếu nó chạy từ worktree này",
-    "confirmChecked": "Mỗi mục được kiểm tra lại ngay trước khi xóa, và được giữ nếu có gì thay đổi; không có gì bị ép. Các lệnh khôi phục hiện sau đó.",
+    "confirmChecked": "Các lệnh khôi phục hiện sau đó.",
     "toDelete": "Sẽ xóa",
     "toDeleteEdited": "Sẽ xóa, đã sửa",
     "editedOnTheWay": "Đã sửa khi vào: các commit này khác với branch gốc, nhưng merge sẽ không thêm gì",

@@ -1170,7 +1170,6 @@
         "hint": "Workspace yang masih terdaftar tanpa branch, atau branch tanpa dasar untuk diperiksa."
       }
     },
-    "workspacesRegistered_other": "{{count}} workspace terdaftar",
     "previewStop": "preview {{state}}: hentikan di tiket",
     "notLocal": "bukan lokal",
     "worktreeKept": "{{path}}: dipertahankan, {{reason}}",
@@ -1180,9 +1179,8 @@
     "col": {
       "ticket": "Tiket",
       "branch": "Branch",
-      "reach": "Jangkauan",
+      "reach": "Status",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Branch di origin"
     },
     "remote": {
@@ -1199,7 +1197,6 @@
     "uploads": {
       "title": "Unggahan tanpa lampiran",
       "intro": "File yang diunggah lebih dari sehari lalu dan tidak dipakai apa pun di papan: jendela Tiket baru yang ditutup tanpa membuat, file yang dihapus dari kiriman sebelum dikirim. Papan menghapusnya setiap jam; file yang lebih muda dari sehari dibiarkan.",
-      "introRecent": "File yang diunggah lebih dari sehari lalu dan tidak dipakai apa pun di papan: jendela Tiket baru yang ditutup tanpa membuat, file yang dihapus dari kiriman sebelum dikirim. Papan menghapusnya setiap jam; file yang lebih muda dari sehari dibiarkan ({{recent}} sekarang).",
       "summary_other": "{{count}} file, {{size}}",
       "deleteNow": "Hapus sekarang",
       "confirmTitle": "Hapus unggahan tanpa lampiran?",
@@ -1217,7 +1214,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "menghentikan preview-nya ({{state}})",
     "stopsServer": "menghentikan server di :{{port}} jika berjalan dari worktree ini",
-    "confirmChecked": "Masing-masing diperiksa lagi tepat sebelum dihapus, dan dipertahankan jika ada yang berubah; tidak ada yang dipaksa. Perintah pemulihan ditampilkan sesudahnya.",
+    "confirmChecked": "Perintah pemulihan ditampilkan sesudahnya.",
     "toDelete": "Akan dihapus",
     "toDeleteEdited": "Akan dihapus, diubah",
     "editedOnTheWay": "Diubah saat masuk: commit ini berbeda dari dasar, tetapi merge tidak akan menambah apa pun",

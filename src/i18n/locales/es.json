@@ -1208,8 +1208,6 @@
         "hint": "Workspaces aún registrados sin branch, o un branch sin base contra la que comprobarlo."
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace registrado",
-    "workspacesRegistered_other": "{{count}} workspaces registrados",
     "previewStop": "preview {{state}}: detenlo en el ticket",
     "notLocal": "no local",
     "worktreeKept": "{{path}}: conservado, {{reason}}",
@@ -1219,9 +1217,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branch",
-      "reach": "Alcance",
+      "reach": "Estado",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Branch en origin"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "Subidas sin adjuntar",
       "intro": "Archivos subidos hace más de un día que nada en el tablero usa: una ventana de nuevo ticket cerrada sin crear, un archivo quitado de una publicación antes de enviarla. El tablero los elimina cada hora; los archivos de menos de un día no se tocan.",
-      "introRecent": "Archivos subidos hace más de un día que nada en el tablero usa: una ventana de nuevo ticket cerrada sin crear, un archivo quitado de una publicación antes de enviarla. El tablero los elimina cada hora; los archivos de menos de un día no se tocan ({{recent}} ahora).",
       "summary_one": "{{count}} archivo, {{size}}",
       "summary_other": "{{count}} archivos, {{size}}",
       "deleteNow": "Eliminar ahora",
@@ -1258,7 +1254,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "detiene su preview ({{state}})",
     "stopsServer": "detiene el servidor en :{{port}} si se ejecuta desde este worktree",
-    "confirmChecked": "Cada uno se comprueba de nuevo justo antes de eliminarse, y se conserva si algo cambió; nada se fuerza. Los comandos de restauración se muestran después.",
+    "confirmChecked": "Los comandos de restauración se muestran después.",
     "toDelete": "Para eliminar",
     "toDeleteEdited": "Para eliminar, editados",
     "editedOnTheWay": "Editados al integrarse: estos commits difieren de la base, pero fusionar no añadiría nada",

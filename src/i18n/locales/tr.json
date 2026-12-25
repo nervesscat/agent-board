@@ -1208,8 +1208,6 @@
         "hint": "Branch'siz kayıtlı workspace'ler ya da karşılaştırılacak base'i olmayan bir branch."
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace kayıtlı",
-    "workspacesRegistered_other": "{{count}} workspace kayıtlı",
     "previewStop": "preview {{state}}: ticket'tan durdur",
     "notLocal": "yerel değil",
     "worktreeKept": "{{path}}: saklandı, {{reason}}",
@@ -1221,7 +1219,6 @@
       "branch": "Branch",
       "reach": "Durum",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Origin'deki branch"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "Bağlanmamış yüklemeler",
       "intro": "Bir günden önce yüklenmiş ve panoda hiçbir şeyin kullanmadığı dosyalar: oluşturulmadan kapatılan bir Yeni ticket penceresi, göndermeden önce bir gönderiden çıkarılan dosya. Pano bunları her saat siler; bir günden yeni dosyalara dokunulmaz.",
-      "introRecent": "Bir günden önce yüklenmiş ve panoda hiçbir şeyin kullanmadığı dosyalar: oluşturulmadan kapatılan bir Yeni ticket penceresi, göndermeden önce bir gönderiden çıkarılan dosya. Pano bunları her saat siler; bir günden yeni dosyalara dokunulmaz (şu an {{recent}}).",
       "summary_one": "{{count}} dosya, {{size}}",
       "summary_other": "{{count}} dosya, {{size}}",
       "deleteNow": "Şimdi sil",
@@ -1258,7 +1254,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "preview'ını durdurur ({{state}})",
     "stopsServer": "bu worktree'den çalışıyorsa :{{port}} üzerindeki sunucuyu durdurur",
-    "confirmChecked": "Her biri gitmeden hemen önce yeniden denetlenir, bir şey değiştiyse saklanır; hiçbir şey zorlanmaz. Geri yükleme komutları sonrasında gösterilir.",
+    "confirmChecked": "Geri yükleme komutları sonrasında gösterilir.",
     "toDelete": "Silinecek",
     "toDeleteEdited": "Silinecek, düzenlenmiş",
     "editedOnTheWay": "Girerken düzenlenmiş: bu commit'ler base'ten farklı, ama merge etmek hiçbir şey eklemez",

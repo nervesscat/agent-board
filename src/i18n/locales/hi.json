@@ -1208,8 +1208,6 @@
         "hint": "बिना branch के अब भी रजिस्टर workspace, या ऐसी branch जिसका जाँचने को कोई बेस नहीं।"
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace रजिस्टर",
-    "workspacesRegistered_other": "{{count}} workspace रजिस्टर",
     "previewStop": "preview {{state}}: उसे ticket पर रोकें",
     "notLocal": "लोकल नहीं",
     "worktreeKept": "{{path}}: रखा गया, {{reason}}",
@@ -1219,9 +1217,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branch",
-      "reach": "पहुँच",
+      "reach": "स्थिति",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "origin पर branch"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "बिना जुड़े अपलोड",
       "intro": "एक दिन से पुरानी अपलोड की गई फ़ाइलें जिन्हें बोर्ड पर कोई इस्तेमाल नहीं करता: बिना बनाए बंद की गई नए ticket की विंडो, भेजने से पहले पोस्ट से हटाई गई फ़ाइल। बोर्ड इन्हें हर घंटे मिटाता है; एक दिन से नई फ़ाइलें छुई नहीं जातीं।",
-      "introRecent": "एक दिन से पुरानी अपलोड की गई फ़ाइलें जिन्हें बोर्ड पर कोई इस्तेमाल नहीं करता: बिना बनाए बंद की गई नए ticket की विंडो, भेजने से पहले पोस्ट से हटाई गई फ़ाइल। बोर्ड इन्हें हर घंटे मिटाता है; एक दिन से नई फ़ाइलें छुई नहीं जातीं (अभी {{recent}})।",
       "summary_one": "{{count}} फ़ाइल, {{size}}",
       "summary_other": "{{count}} फ़ाइलें, {{size}}",
       "deleteNow": "अभी मिटाएँ",
@@ -1258,7 +1254,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "इसका preview रोकता है ({{state}})",
     "stopsServer": "अगर :{{port}} का सर्वर इसी worktree से चलता है तो उसे रोकता है",
-    "confirmChecked": "हर एक जाने से ठीक पहले फिर जाँचा जाता है, और कुछ बदला हो तो रखा जाता है; कुछ ज़बरदस्ती नहीं होता। रीस्टोर कमांड बाद में दिखाए जाते हैं।",
+    "confirmChecked": "रीस्टोर कमांड बाद में दिखाए जाते हैं।",
     "toDelete": "मिटाने को",
     "toDeleteEdited": "मिटाने को, बदले हुए",
     "editedOnTheWay": "आते समय बदले: ये commit बेस से अलग हैं, पर merge से कुछ नहीं जुड़ेगा",

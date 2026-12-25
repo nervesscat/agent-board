@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import type { CleanupReport, DailyPayload, JobState, TicketFull } from '#/lib/api'
 import { AGENT, commitFile, e2eEnv, git } from './env'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 const hasRef = (ref: string) => {
   try {
@@ -684,9 +684,8 @@ test('an agent deletes landed local branches alone: a request with a worktree or
 
   // The Cleanup page says as much to the human.
   await page.goto(`/projects/${id}/cleanup`)
-  const intro = page.locator('p', { hasText: 'Agents may delete local branches that landed' })
-  await expect(intro).toContainText('cleanup_delete')
-  await expect(intro).toContainText(
-    'removing worktrees and deleting branches on origin stay yours, from this page',
+  await expectTooltip(
+    page.getByRole('button', { name: 'About Cleanup' }),
+    /^Agents may delete local branches that landed \(cleanup_delete\); removing worktrees and deleting branches on origin stay yours/,
   )
 })

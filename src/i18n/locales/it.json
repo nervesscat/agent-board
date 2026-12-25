@@ -1208,8 +1208,6 @@
         "hint": "Workspace ancora registrati senza un branch, o un branch senza una base con cui confrontarlo."
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace registrato",
-    "workspacesRegistered_other": "{{count}} workspace registrati",
     "previewStop": "preview {{state}}: fermala dal ticket",
     "notLocal": "non locale",
     "worktreeKept": "{{path}}: mantenuto, {{reason}}",
@@ -1221,7 +1219,6 @@
       "branch": "Branch",
       "reach": "Stato",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Branch su origin"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "Upload non collegati",
       "intro": "File caricati più di un giorno fa che nulla sulla bacheca usa: una finestra Nuovo ticket chiusa senza creare, un file tolto da un post prima dell'invio. La bacheca li elimina ogni ora; i file più recenti di un giorno non vengono toccati.",
-      "introRecent": "File caricati più di un giorno fa che nulla sulla bacheca usa: una finestra Nuovo ticket chiusa senza creare, un file tolto da un post prima dell'invio. La bacheca li elimina ogni ora; i file più recenti di un giorno non vengono toccati ({{recent}} ora).",
       "summary_one": "{{count}} file, {{size}}",
       "summary_other": "{{count}} file, {{size}}",
       "deleteNow": "Elimina ora",
@@ -1258,7 +1254,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "ferma la sua preview ({{state}})",
     "stopsServer": "ferma il server su :{{port}} se gira da questo worktree",
-    "confirmChecked": "Ognuno viene ricontrollato subito prima di essere eliminato e mantenuto se qualcosa è cambiato; nulla viene forzato. I comandi di ripristino vengono mostrati dopo.",
+    "confirmChecked": "I comandi di ripristino vengono mostrati dopo.",
     "toDelete": "Da eliminare",
     "toDeleteEdited": "Da eliminare, modificati",
     "editedOnTheWay": "Modificati nel passaggio: questi commit differiscono dalla base, ma il merge non aggiungerebbe nulla",

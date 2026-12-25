@@ -1208,8 +1208,6 @@
         "hint": "branch ছাড়াই নিবন্ধিত থাকা workspace, বা যে branch মিলিয়ে দেখার কোনো বেস নেই।"
       }
     },
-    "workspacesRegistered_one": "{{count}}টি workspace নিবন্ধিত",
-    "workspacesRegistered_other": "{{count}}টি workspace নিবন্ধিত",
     "previewStop": "preview {{state}}: ticket-এ গিয়ে বন্ধ করুন",
     "notLocal": "লোকাল নয়",
     "worktreeKept": "{{path}}: রাখা হয়েছে, {{reason}}",
@@ -1219,9 +1217,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branch",
-      "reach": "অন্তর্ভুক্তি",
+      "reach": "অবস্থা",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "origin-এর branch"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "সংযুক্তিহীন আপলোড",
       "intro": "একদিনের বেশি আগে আপলোড হওয়া যে ফাইল বোর্ডের কিছুই ব্যবহার করে না: তৈরি না করে বন্ধ করা নতুন ticket উইন্ডো, পাঠানোর আগে পোস্ট থেকে সরানো ফাইল। বোর্ড প্রতি ঘণ্টায় এগুলো মোছে; একদিনের কম পুরনো ফাইল ছোঁয়া হয় না।",
-      "introRecent": "একদিনের বেশি আগে আপলোড হওয়া যে ফাইল বোর্ডের কিছুই ব্যবহার করে না: তৈরি না করে বন্ধ করা নতুন ticket উইন্ডো, পাঠানোর আগে পোস্ট থেকে সরানো ফাইল। বোর্ড প্রতি ঘণ্টায় এগুলো মোছে; একদিনের কম পুরনো ফাইল ছোঁয়া হয় না (এখন {{recent}}টি)।",
       "summary_one": "{{count}}টি ফাইল, {{size}}",
       "summary_other": "{{count}}টি ফাইল, {{size}}",
       "deleteNow": "এখনই মুছুন",
@@ -1258,7 +1254,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "তার preview বন্ধ করে ({{state}})",
     "stopsServer": "এই worktree থেকে চললে :{{port}}-এর সার্ভার বন্ধ করে",
-    "confirmChecked": "প্রতিটি যাওয়ার ঠিক আগে আবার পরীক্ষা হয়, কিছু বদলে থাকলে রাখা হয়; জোর করা হয় না। পুনরুদ্ধারের কমান্ড পরে দেখানো হয়।",
+    "confirmChecked": "পুনরুদ্ধারের কমান্ড পরে দেখানো হয়।",
     "toDelete": "মুছতে",
     "toDeleteEdited": "মুছতে, বদলানো",
     "editedOnTheWay": "পথে বদলেছে: এই commit বেস থেকে আলাদা, কিন্তু merge করলে কিছুই যোগ হবে না",

@@ -1170,7 +1170,6 @@
         "hint": "브랜치 없이 등록된 워크스페이스, 또는 비교할 기본 브랜치가 없는 브랜치예요."
       }
     },
-    "workspacesRegistered_other": "등록된 워크스페이스 {{count}}개",
     "previewStop": "미리보기 {{state}}: 티켓에서 중지하세요",
     "notLocal": "로컬 아님",
     "worktreeKept": "{{path}}: 유지됨, {{reason}}",
@@ -1180,9 +1179,8 @@
     "col": {
       "ticket": "티켓",
       "branch": "브랜치",
-      "reach": "반영",
+      "reach": "상태",
       "worktree": "워크트리",
-      "origin": "origin",
       "branchOnOrigin": "origin의 브랜치"
     },
     "remote": {
@@ -1199,7 +1197,6 @@
     "uploads": {
       "title": "첨부되지 않은 업로드",
       "intro": "하루 넘게 전에 업로드했고 보드의 어디에서도 쓰지 않는 파일이에요. 만들지 않고 닫은 새 티켓 창이나, 보내기 전에 게시물에서 뺀 파일 등이에요. 보드는 매시간 이를 삭제하며, 하루가 안 된 파일은 건드리지 않아요.",
-      "introRecent": "하루 넘게 전에 업로드했고 보드의 어디에서도 쓰지 않는 파일이에요. 만들지 않고 닫은 새 티켓 창이나, 보내기 전에 게시물에서 뺀 파일 등이에요. 보드는 매시간 이를 삭제하며, 하루가 안 된 파일은 건드리지 않아요(현재 {{recent}}).",
       "summary_other": "파일 {{count}}개, {{size}}",
       "deleteNow": "지금 삭제",
       "confirmTitle": "첨부되지 않은 업로드를 삭제할까요?",
@@ -1217,7 +1214,7 @@
     "worktreePath": "워크트리 {{path}}",
     "stopsPreview": "미리보기를 중지해요({{state}})",
     "stopsServer": "이 워크트리에서 실행 중이면 :{{port}}의 서버를 중지해요",
-    "confirmChecked": "삭제 직전에 각 항목을 다시 확인하고, 바뀐 것이 있으면 유지해요. 강제로 삭제하지 않아요. 복원 명령은 삭제 후에 보여줘요.",
+    "confirmChecked": "복원 명령은 삭제 후에 보여줘요.",
     "toDelete": "삭제할 항목",
     "toDeleteEdited": "삭제할 항목, 수정됨",
     "editedOnTheWay": "반영 과정에서 수정됨: 이 커밋들은 기본 브랜치와 다르지만 병합해도 추가되는 것이 없어요",

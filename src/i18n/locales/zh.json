@@ -1170,7 +1170,6 @@
         "hint": "仍登记着但没有分支的 workspace，或没有基础分支可供对照的分支。"
       }
     },
-    "workspacesRegistered_other": "已登记{{count}}个 workspace",
     "previewStop": "preview {{state}}：请在 ticket 上停止它",
     "notLocal": "非本地",
     "worktreeKept": "{{path}}：已保留，{{reason}}",
@@ -1180,9 +1179,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "分支",
-      "reach": "合入情况",
+      "reach": "状态",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "origin 上的分支"
     },
     "remote": {
@@ -1199,7 +1197,6 @@
     "uploads": {
       "title": "未关联的上传",
       "intro": "一天前上传、看板上无任何地方使用的文件：关闭而未创建的“新建 ticket”窗口、发送前从动态中移除的文件。看板每小时删除一次；不足一天的文件不动。",
-      "introRecent": "一天前上传、看板上无任何地方使用的文件：关闭而未创建的“新建 ticket”窗口、发送前从动态中移除的文件。看板每小时删除一次；不足一天的文件不动（目前 {{recent}} 个）。",
       "summary_other": "{{count}}个文件，{{size}}",
       "deleteNow": "立即删除",
       "confirmTitle": "删除未关联的上传？",
@@ -1217,7 +1214,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "停止其 preview（{{state}}）",
     "stopsServer": "如果 :{{port}}上的服务器运行自这个 worktree，则停止它",
-    "confirmChecked": "每一项在删除前都会再检查一次，有任何变化就会保留；不会强制执行。之后会显示还原命令。",
+    "confirmChecked": "之后会显示还原命令。",
     "toDelete": "待删除",
     "toDeleteEdited": "待删除，已编辑",
     "editedOnTheWay": "并入途中被编辑：这些 commit 与基础分支不同，但合并不会带来任何新内容",

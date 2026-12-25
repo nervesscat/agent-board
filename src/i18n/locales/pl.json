@@ -1284,8 +1284,6 @@
         "hint": "Obszary robocze nadal zarejestrowane bez gałęzi albo gałąź bez bazy, względem której można ją sprawdzić."
       }
     },
-    "workspacesRegistered_one": "{{count}} zarejestrowany obszar roboczy",
-    "workspacesRegistered_other": "{{count}} zarejestrowanego obszaru roboczego",
     "previewStop": "podgląd: {{state}}; zatrzymaj go w zgłoszeniu",
     "notLocal": "nie lokalna",
     "worktreeKept": "{{path}}: zachowany, {{reason}}",
@@ -1295,9 +1293,8 @@
     "col": {
       "ticket": "Zgłoszenie",
       "branch": "Gałąź",
-      "reach": "Zasięg",
+      "reach": "Stan",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Gałąź na origin"
     },
     "remote": {
@@ -1314,7 +1311,6 @@
     "uploads": {
       "title": "Niepodpięte pliki",
       "intro": "Pliki przesłane ponad dobę temu, których nic na tablicy nie używa: okno Nowe zgłoszenie zamknięte bez utworzenia, plik usunięty z wpisu przed wysłaniem. Tablica usuwa je co godzinę; pliki młodsze niż doba są nietykane.",
-      "introRecent": "Pliki przesłane ponad dobę temu, których nic na tablicy nie używa: okno Nowe zgłoszenie zamknięte bez utworzenia, plik usunięty z wpisu przed wysłaniem. Tablica usuwa je co godzinę; pliki młodsze niż doba są nietykane (teraz: {{recent}}).",
       "summary_one": "{{count}} plik, {{size}}",
       "summary_other": "{{count}} pliku, {{size}}",
       "deleteNow": "Usuń teraz",
@@ -1338,7 +1334,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "zatrzymuje jej podgląd ({{state}})",
     "stopsServer": "zatrzymuje serwer na :{{port}}, jeśli działa z tego worktree",
-    "confirmChecked": "Każda jest sprawdzana jeszcze raz tuż przed usunięciem i zachowana, jeśli coś się zmieniło; nic nie jest wymuszane. Polecenia przywracania są pokazane potem.",
+    "confirmChecked": "Polecenia przywracania są pokazane potem.",
     "toDelete": "Do usunięcia",
     "toDeleteEdited": "Do usunięcia, zmienione",
     "editedOnTheWay": "Zmienione po drodze: te commity różnią się od bazy, ale scalenie niczego by nie dodało",
@@ -1362,9 +1358,7 @@
       "title": "Ostatnie usuwanie",
       "retry": "Ponów dla zachowanych",
       "dismiss": "Zamknij"
-    },
-    "workspacesRegistered_few": "{{count}} zarejestrowane obszary robocze",
-    "workspacesRegistered_many": "{{count}} zarejestrowanych obszarów roboczych"
+    }
   },
   "gallery": {
     "kind": {

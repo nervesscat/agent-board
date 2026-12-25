@@ -1208,8 +1208,6 @@
         "hint": "Workspaces, die noch ohne Branch registriert sind, oder ein Branch ohne Basis zum Vergleichen."
       }
     },
-    "workspacesRegistered_one": "{{count}} Workspace registriert",
-    "workspacesRegistered_other": "{{count}} Workspaces registriert",
     "previewStop": "Preview {{state}}: am Ticket stoppen",
     "notLocal": "nicht lokal",
     "worktreeKept": "{{path}}: behalten, {{reason}}",
@@ -1219,9 +1217,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branch",
-      "reach": "Stand",
+      "reach": "Status",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Branch auf origin"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "Nicht zugeordnete Uploads",
       "intro": "Vor mehr als einem Tag hochgeladene Dateien, die nichts im Board nutzt: ein geschlossenes Fenster „Neues Ticket“ ohne Erstellen, eine vor dem Senden aus einem Beitrag entfernte Datei. Das Board löscht sie stündlich; Dateien, die jünger als ein Tag sind, bleiben unberührt.",
-      "introRecent": "Vor mehr als einem Tag hochgeladene Dateien, die nichts im Board nutzt: ein geschlossenes Fenster „Neues Ticket“ ohne Erstellen, eine vor dem Senden aus einem Beitrag entfernte Datei. Das Board löscht sie stündlich; Dateien, die jünger als ein Tag sind, bleiben unberührt (jetzt {{recent}}).",
       "summary_one": "{{count}} Datei, {{size}}",
       "summary_other": "{{count}} Dateien, {{size}}",
       "deleteNow": "Jetzt löschen",
@@ -1258,7 +1254,7 @@
     "worktreePath": "Worktree {{path}}",
     "stopsPreview": "stoppt seine Preview ({{state}})",
     "stopsServer": "stoppt den Server auf :{{port}}, falls er aus diesem Worktree läuft",
-    "confirmChecked": "Jeder wird direkt vor dem Entfernen erneut geprüft und behalten, wenn sich etwas geändert hat; nichts wird erzwungen. Die Wiederherstellungsbefehle werden danach gezeigt.",
+    "confirmChecked": "Die Wiederherstellungsbefehle werden danach gezeigt.",
     "toDelete": "Zu löschen",
     "toDeleteEdited": "Zu löschen, geändert",
     "editedOnTheWay": "Beim Übernehmen geändert: Diese Commits weichen von der Basis ab, aber ein Merge würde nichts hinzufügen",

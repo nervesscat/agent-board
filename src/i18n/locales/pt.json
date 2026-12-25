@@ -1208,8 +1208,6 @@
         "hint": "Workspaces ainda registrados sem branch, ou um branch sem base para comparar."
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace registrado",
-    "workspacesRegistered_other": "{{count}} workspaces registrados",
     "previewStop": "preview {{state}}: pare-o no ticket",
     "notLocal": "não local",
     "worktreeKept": "{{path}}: mantido, {{reason}}",
@@ -1219,9 +1217,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branch",
-      "reach": "Alcance",
+      "reach": "Estado",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Branch no origin"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "Uploads sem vínculo",
       "intro": "Arquivos enviados há mais de um dia que nada no quadro usa: uma janela de Novo ticket fechada sem criar, um arquivo removido de uma publicação antes de enviar. O quadro os exclui a cada hora; arquivos com menos de um dia são deixados em paz.",
-      "introRecent": "Arquivos enviados há mais de um dia que nada no quadro usa: uma janela de Novo ticket fechada sem criar, um arquivo removido de uma publicação antes de enviar. O quadro os exclui a cada hora; arquivos com menos de um dia são deixados em paz ({{recent}} agora).",
       "summary_one": "{{count}} arquivo, {{size}}",
       "summary_other": "{{count}} arquivos, {{size}}",
       "deleteNow": "Excluir agora",
@@ -1258,7 +1254,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "para o preview dele ({{state}})",
     "stopsServer": "para o servidor em :{{port}} se ele roda deste worktree",
-    "confirmChecked": "Cada um é conferido de novo logo antes de sair e mantido se algo mudou; nada é forçado. Os comandos de restauração aparecem depois.",
+    "confirmChecked": "Os comandos de restauração aparecem depois.",
     "toDelete": "A excluir",
     "toDeleteEdited": "A excluir, editados",
     "editedOnTheWay": "Editado no caminho: estes commits diferem da base, mas mesclar não acrescentaria nada",

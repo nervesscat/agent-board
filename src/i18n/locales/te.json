@@ -1208,8 +1208,6 @@
         "hint": "branch లేకుండా ఇంకా నమోదైన workspaces, లేదా సరిచూడటానికి బేస్ లేని branch."
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace నమోదైంది",
-    "workspacesRegistered_other": "{{count}} workspaces నమోదయ్యాయి",
     "previewStop": "preview {{state}}: ticketలో ఆపండి",
     "notLocal": "లోకల్ కాదు",
     "worktreeKept": "{{path}}: ఉంచబడింది, {{reason}}",
@@ -1219,9 +1217,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branch",
-      "reach": "చేరిక",
+      "reach": "స్థితి",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "originలో branch"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "జోడించని అప్‌లోడ్‌లు",
       "intro": "ఒక రోజు కంటే ముందు అప్‌లోడ్ చేసి, బోర్డ్‌లో ఏదీ వాడని ఫైల్‌లు: సృష్టించకుండా మూసిన కొత్త ticket విండో, పంపే ముందు పోస్ట్ నుండి తీసిన ఫైల్. బోర్డ్ వాటిని ప్రతి గంటకు తొలగిస్తుంది; ఒక రోజు కంటే కొత్త ఫైల్‌లను వదిలేస్తుంది.",
-      "introRecent": "ఒక రోజు కంటే ముందు అప్‌లోడ్ చేసి, బోర్డ్‌లో ఏదీ వాడని ఫైల్‌లు: సృష్టించకుండా మూసిన కొత్త ticket విండో, పంపే ముందు పోస్ట్ నుండి తీసిన ఫైల్. బోర్డ్ వాటిని ప్రతి గంటకు తొలగిస్తుంది; ఒక రోజు కంటే కొత్త ఫైల్‌లను వదిలేస్తుంది (ఇప్పుడు {{recent}}).",
       "summary_one": "{{count}} ఫైల్, {{size}}",
       "summary_other": "{{count}} ఫైల్‌లు, {{size}}",
       "deleteNow": "ఇప్పుడే తొలగించు",
@@ -1258,7 +1254,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "దాని preview ఆగుతుంది ({{state}})",
     "stopsServer": "ఈ worktree నుండి నడుస్తుంటే :{{port}}పై సర్వర్ ఆగుతుంది",
-    "confirmChecked": "ప్రతిదీ పోయే ముందు మళ్లీ సరిచూడబడుతుంది, ఏదైనా మారితే ఉంచబడుతుంది; ఏదీ బలవంతంగా చేయరు. రీస్టోర్ కమాండ్‌లు తర్వాత చూపబడతాయి.",
+    "confirmChecked": "రీస్టోర్ కమాండ్‌లు తర్వాత చూపబడతాయి.",
     "toDelete": "తొలగించేవి",
     "toDeleteEdited": "తొలగించేవి, మారినవి",
     "editedOnTheWay": "దారిలో మారినవి: ఈ commitలు బేస్ నుండి భిన్నం, కానీ merge చేస్తే ఏదీ జోడించదు",

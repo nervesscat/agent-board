@@ -1208,8 +1208,6 @@
         "hint": "Workspaces still registered without a branch, or a branch with no base to check against."
       }
     },
-    "workspacesRegistered_one": "{{count}} workspace registered",
-    "workspacesRegistered_other": "{{count}} workspaces registered",
     "previewStop": "preview {{state}}: stop it on the ticket",
     "notLocal": "not local",
     "worktreeKept": "{{path}}: kept, {{reason}}",
@@ -1219,9 +1217,8 @@
     "col": {
       "ticket": "Ticket",
       "branch": "Branch",
-      "reach": "Reach",
+      "reach": "State",
       "worktree": "Worktree",
-      "origin": "Origin",
       "branchOnOrigin": "Branch on origin"
     },
     "remote": {
@@ -1238,7 +1235,6 @@
     "uploads": {
       "title": "Unattached uploads",
       "intro": "Files uploaded more than a day ago that nothing on the board uses: a New ticket window closed without creating, a file removed from a post before sending. The board deletes them every hour; files younger than a day are left alone.",
-      "introRecent": "Files uploaded more than a day ago that nothing on the board uses: a New ticket window closed without creating, a file removed from a post before sending. The board deletes them every hour; files younger than a day are left alone ({{recent}} now).",
       "summary_one": "{{count}} file, {{size}}",
       "summary_other": "{{count}} files, {{size}}",
       "deleteNow": "Delete now",
@@ -1258,7 +1254,7 @@
     "worktreePath": "worktree {{path}}",
     "stopsPreview": "stops its preview ({{state}})",
     "stopsServer": "stops the server on :{{port}} if it runs from this worktree",
-    "confirmChecked": "Each is checked again just before it goes, and kept if anything changed; nothing is forced. The restore commands are shown afterwards.",
+    "confirmChecked": "The restore commands are shown afterwards.",
     "toDelete": "To delete",
     "toDeleteEdited": "To delete, edited",
     "editedOnTheWay": "Edited on the way in: these commits differ from the base, but merging would add nothing",
