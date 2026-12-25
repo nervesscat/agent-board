@@ -179,7 +179,7 @@ export function TagsInput({
               if (document.activeElement !== input.current) commit()
             })
           }}
-          className="h-6 min-w-16 flex-1 bg-transparent outline-none placeholder:text-muted-foreground focus-visible:ring-0"
+          className="h-6 min-w-16 flex-1 bg-transparent text-ellipsis outline-none placeholder:text-muted-foreground focus-visible:ring-0"
         />
       </div>
       {offered.length > 0 && value.length < MAX_TAGS && (
