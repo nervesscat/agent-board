@@ -113,7 +113,7 @@ const TOOLS: { tool: Tool; Icon: typeof Pencil }[] = [
 
 /** A tool on a phone is its icon alone, as large as a fingertip: with the words the toolbar takes four rows. */
 const ICON_ON_PHONE =
-  "max-sm:h-9 max-sm:w-10 max-sm:px-0 max-sm:has-data-[icon=inline-start]:pl-0 max-sm:[&_svg:not([class*='size-'])]:size-4.5"
+  "max-sm:size-9 max-sm:px-0 max-sm:has-data-[icon=inline-start]:pl-0 max-sm:[&_svg:not([class*='size-'])]:size-4.5"
 
 const DEFAULT_COLOR = '#e11d48'
 const DEFAULT_WIDTH = 4
@@ -1187,7 +1187,7 @@ export function AnnotateImage({
                 value={width}
                 onChange={(e) => setWidth(Number(e.target.value))}
                 disabled={busy}
-                className="w-24 accent-primary max-sm:w-18"
+                className="w-24 accent-primary max-sm:w-14"
               />
             </Tip>
             <label className="flex items-center gap-1.5 text-xs">
