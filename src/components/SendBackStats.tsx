@@ -5,18 +5,8 @@ import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
 import { Button } from '#/components/ui/button'
 import { errorMessage, get } from '#/lib/api'
-import { formatNumber } from '#/lib/format'
-import { currentLocale } from '#/i18n'
+import { dayName, formatNumber } from '#/lib/format'
 import type { SendBackStats } from '#/server/sendBackStats'
-
-/** A week's Monday (YYYY-MM-DD, UTC) as the language writes a date. */
-const weekLabel = (week: string) =>
-  new Date(`${week}T00:00:00Z`).toLocaleDateString(currentLocale(), {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
 
 /**
  * The send-back panel of the Agents page: per week, the tickets handed off to review, the send-backs by
@@ -95,7 +85,7 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
                   data-testid={`send-back-week-${week.week}`}
                 >
                   <th scope="row" className="py-1.5 pr-3 font-normal whitespace-nowrap">
-                    {weekLabel(week.week)}
+                    {dayName(week.week)}
                   </th>
                   <td className="py-1.5 pr-3 tabular-nums">{formatNumber(week.handedOff)}</td>
                   <td className="py-1.5 pr-3">
