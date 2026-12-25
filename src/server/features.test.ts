@@ -825,6 +825,25 @@ describe('the agent loop', () => {
     expect(forAgent()).toEqual([])
   })
 
+  it('keeps an earlier question waiting when only a later one is answered', () => {
+    const t = features.createTicket(pid, { title: 'two questions', assignee: 'claude' }, 'enrique')
+    const first = features.postUpdate(t.id, 'Should drafts be included?', [], 'claude', { progress: false })
+    const second = features.postUpdate(t.id, 'Which colour?', [], 'claude', { progress: false })
+    features.addComment({ parentType: 'update', parentId: second.id, body: 'blue' }, 'enrique')
+    const forHuman = () => features.listHumanThreads(pid, ['enrique']).filter((th) => th.ticketId === t.id)
+    expect(forHuman()).toMatchObject([{ parentType: 'ticket', parentId: t.id, last: { id: first.id } }])
+
+    // The same for the agent: the human's later post is answered, the earlier one still waits on the agent.
+    const hFirst = features.postUpdate(t.id, 'first human post', [], 'enrique', { progress: false })
+    const hSecond = features.postUpdate(t.id, 'second human post', [], 'enrique', { progress: false })
+    features.addComment({ parentType: 'update', parentId: hSecond.id, body: 'noted' }, 'claude')
+    const forAgent = () =>
+      features
+        .listOpenThreads(pid, 'claude')
+        .filter((th) => th.parentType === 'ticket' && th.parentId === t.id)
+    expect(forAgent()).toMatchObject([{ parentType: 'ticket', parentId: t.id, last: { id: hFirst.id } }])
+  })
+
   it("counts only progress posts as a lane's last update", () => {
     const parent = features.createTicket(pid, { title: 'parent' }, 'enrique')
     const lane = features.createTicket(pid, { title: 'lane', parentId: parent.id }, 'claude')

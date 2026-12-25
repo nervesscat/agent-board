@@ -2741,7 +2741,9 @@ function openThreads(
   const threads = new Map<string, Said[]>()
   // A ticket's conversation is its posts, in order; a post's, PR's or review's is its comments.
   const posts = opts.discussion ? updates.filter((u) => !u.progress) : updates
-  const decisions = new Set(updates.filter((u) => u.decision).map((u) => u.id))
+  // A decision card is the human's to answer: its answer is not a comment. A decided one is left out of the posts
+  // below; an open one is the decision itself, so a feed ending on it is no thread for the human.
+  const decisions = new Map(updates.filter((u) => u.decision).map((u) => [u.id, !!u.decidedAt]))
   // A post one of the listed names replied under is answered: the replies carry on as their own threads.
   const answeredHere = new Set(
     comments.filter((c) => c.parentType === 'update' && isMe(c.author)).map((c) => c.parentId),
@@ -2767,8 +2769,18 @@ function openThreads(
   const postTab = new Map(updates.map((u) => [u.id, u.tab]))
   const out = []
   for (const [key, list] of threads) {
+    // The posts still open: not one a listed name answered, and for the human not a decided card. The thread goes by the
+    // last of them, so an earlier question still waiting is not hidden by a later one that was answered.
+    const open = list.filter(
+      (c) =>
+        !(
+          c.parentType === 'ticket' &&
+          (answeredHere.has(c.id) || (opts.discussion && decisions.get(c.id) === true))
+        ),
+    )
+    if (!open.length) continue
     const subject = subjects.get(key)!
-    const last = list[list.length - 1]!
+    const last = open[open.length - 1]!
     const entry = (who: (name: string) => boolean, as: string | null) => ({
       parentType: last.parentType,
       parentId: last.parentId,
@@ -2783,7 +2795,7 @@ function openThreads(
             : null,
       // Set when the thread waits on one of the project's agents: answer with comment as: <that name>.
       as,
-      waiting: list.length - 1 - list.map((c) => who(c.author)).lastIndexOf(true),
+      waiting: open.length - 1 - open.map((c) => who(c.author)).lastIndexOf(true),
       // The last line is parsed only when it is read: check_inbox returns no text, and its first poll returns every thread.
       last: {
         id: last.id,
@@ -2795,9 +2807,8 @@ function openThreads(
       },
     })
     const wanted = () => !opts.pick || opts.pick(last, subject.ticketId)
-    // A decision card is the human's to answer, decided or not: its answer is not a comment, so its card is no thread.
+    // An open decision card ends the feed for the human: the card itself is the thread, as it is in Needs you.
     if (opts.discussion && last.parentType === 'ticket' && decisions.has(last.id)) continue
-    if (last.parentType === 'ticket' && answeredHere.has(last.id)) continue
     const spoke = list.some((c) => isMe(c.author))
     const named = mentions(last.body)
     const lower = (s: string) => s.toLowerCase()
