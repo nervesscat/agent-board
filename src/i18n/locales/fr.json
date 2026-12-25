@@ -87,19 +87,15 @@
       },
       "theme": {
         "title": "Thème",
-        "text": "Le choix est conservé dans ce navigateur, pas sur le tableau.",
         "system": "Système",
         "light": "Clair",
         "dark": "Sombre"
       },
       "look": {
         "title": "Apparence",
-        "text": "Le choix est gardé dans ce navigateur, pas sur le tableau.",
         "default": "Par défaut",
         "colour": "Couleur principale",
-        "colourDefault": "La couleur propre à l’apparence",
         "colourReset": "Utiliser la couleur de l’apparence",
-        "colourText": "Les boutons et les badges prennent cette couleur dans toutes les apparences, et dans l’apparence par défaut aussi.",
         "sample": {
           "todo": "À faire",
           "progress": "En cours",
@@ -580,8 +576,6 @@
     "description": "Les colonnes du tableau des fonctionnalités, de gauche à droite. Le type indique au tableau ce que signifie une étape : vous attend, en revue, terminée.",
     "moveEarlier": "Avancer {{name}}",
     "moveLater": "Reculer {{name}}",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} tickets",
     "newPlaceholder": "Nouvelle étape, p. ex. QA",
     "add": "Ajouter l’étape",
     "moveAnyway": "Les déplacer quand même",

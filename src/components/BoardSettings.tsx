@@ -107,11 +107,7 @@ function Theme() {
   }, [])
   return (
     <section id="theme" className="scroll-mt-16 space-y-2">
-      <TitleTip
-        title={t('settings.board.theme.title')}
-        about={t('settings.board.theme.text')}
-        className="text-sm font-medium"
-      />
+      <h2 className="text-sm font-medium">{t('settings.board.theme.title')}</h2>
       <Tabs
         value={theme}
         onValueChange={(value) => {

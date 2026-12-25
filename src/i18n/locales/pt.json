@@ -87,19 +87,15 @@
       },
       "theme": {
         "title": "Tema",
-        "text": "A escolha fica salva neste navegador, não no quadro.",
         "system": "Sistema",
         "light": "Claro",
         "dark": "Escuro"
       },
       "look": {
         "title": "Aparência",
-        "text": "A escolha fica neste navegador, não no quadro.",
         "default": "Padrão",
         "colour": "Cor principal",
-        "colourDefault": "A cor própria da aparência",
         "colourReset": "Usar a cor da aparência",
-        "colourText": "Botões e selos usam esta cor em todas as aparências, e também na padrão.",
         "sample": {
           "todo": "A fazer",
           "progress": "Em andamento",
@@ -580,8 +576,6 @@
     "description": "As colunas do quadro de funcionalidades, da esquerda para a direita. O tipo diz ao quadro o que uma etapa significa: esperando você, em revisão, concluída.",
     "moveEarlier": "Mover {{name}} para antes",
     "moveLater": "Mover {{name}} para depois",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} tickets",
     "newPlaceholder": "Nova etapa, ex.: QA",
     "add": "Adicionar etapa",
     "moveAnyway": "Mover mesmo assim",

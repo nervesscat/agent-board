@@ -83,19 +83,15 @@
       },
       "theme": {
         "title": "Giao diện",
-        "text": "Lựa chọn được lưu trong trình duyệt này, không lưu trên board.",
         "system": "Hệ thống",
         "light": "Sáng",
         "dark": "Tối"
       },
       "look": {
         "title": "Giao diện",
-        "text": "Lựa chọn được lưu trong trình duyệt này, không lưu trên board.",
         "default": "Mặc định",
         "colour": "Màu chính",
-        "colourDefault": "Màu riêng của giao diện",
         "colourReset": "Dùng màu của giao diện",
-        "colourText": "Nút và huy hiệu nhận màu này trong mọi giao diện, kể cả giao diện mặc định.",
         "sample": {
           "todo": "Cần làm",
           "progress": "Đang làm",
@@ -572,7 +568,6 @@
     "description": "Các cột của board tính năng, từ trái sang phải. Loại cho board biết một cột nghĩa là gì: đang chờ bạn, đang review, đã xong.",
     "moveEarlier": "Chuyển {{name}} lên trước",
     "moveLater": "Chuyển {{name}} ra sau",
-    "tickets_other": "{{count}} ticket",
     "newPlaceholder": "Cột mới, ví dụ QA",
     "add": "Thêm cột",
     "moveAnyway": "Vẫn chuyển",

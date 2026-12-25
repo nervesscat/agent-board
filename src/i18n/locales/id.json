@@ -83,19 +83,15 @@
       },
       "theme": {
         "title": "Tema",
-        "text": "Pilihan disimpan di browser ini, bukan di papan.",
         "system": "Sistem",
         "light": "Terang",
         "dark": "Gelap"
       },
       "look": {
         "title": "Tampilan",
-        "text": "Pilihan disimpan di peramban ini, bukan di papan.",
         "default": "Bawaan",
         "colour": "Warna utama",
-        "colourDefault": "Warna milik tampilan",
         "colourReset": "Pakai warna tampilan",
-        "colourText": "Tombol dan lencana memakai warna ini di setiap tampilan, dan juga di tampilan bawaan.",
         "sample": {
           "todo": "Dikerjakan",
           "progress": "Sedang dikerjakan",
@@ -572,7 +568,6 @@
     "description": "Kolom papan fitur, dari kiri ke kanan. Jenisnya memberi tahu papan arti sebuah tahap: menunggu Anda, ditinjau, selesai.",
     "moveEarlier": "Majukan {{name}}",
     "moveLater": "Mundurkan {{name}}",
-    "tickets_other": "{{count}} tiket",
     "newPlaceholder": "Tahap baru, mis. QA",
     "add": "Tambah tahap",
     "moveAnyway": "Pindahkan saja",

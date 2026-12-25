@@ -87,19 +87,15 @@
       },
       "theme": {
         "title": "Tema",
-        "text": "La elección se guarda en este navegador, no en el tablero.",
         "system": "Sistema",
         "light": "Claro",
         "dark": "Oscuro"
       },
       "look": {
         "title": "Aspecto",
-        "text": "La elección se guarda en este navegador, no en el tablero.",
         "default": "Predeterminado",
         "colour": "Color principal",
-        "colourDefault": "El color propio del aspecto",
         "colourReset": "Usar el color del aspecto",
-        "colourText": "Los botones y las insignias toman este color en todos los aspectos, y también en el predeterminado.",
         "sample": {
           "todo": "Por hacer",
           "progress": "En curso",
@@ -580,8 +576,6 @@
     "description": "Las columnas del tablero de features, de izquierda a derecha. El tipo le dice al tablero qué significa una etapa: te espera, en revisión, hecha.",
     "moveEarlier": "Mover {{name}} antes",
     "moveLater": "Mover {{name}} después",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} tickets",
     "newPlaceholder": "Nueva etapa, p. ej. QA",
     "add": "Añadir etapa",
     "moveAnyway": "Moverlos igualmente",

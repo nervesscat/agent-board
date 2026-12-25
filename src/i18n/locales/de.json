@@ -87,19 +87,15 @@
       },
       "theme": {
         "title": "Design",
-        "text": "Die Wahl wird in diesem Browser gespeichert, nicht im Board.",
         "system": "System",
         "light": "Hell",
         "dark": "Dunkel"
       },
       "look": {
         "title": "Aussehen",
-        "text": "Die Wahl wird in diesem Browser gespeichert, nicht auf dem Board.",
         "default": "Standard",
         "colour": "Primärfarbe",
-        "colourDefault": "Die eigene Farbe des Aussehens",
         "colourReset": "Farbe des Aussehens verwenden",
-        "colourText": "Schaltflächen und Abzeichen nehmen diese Farbe in jedem Aussehen an, auch im Standard.",
         "sample": {
           "todo": "Zu erledigen",
           "progress": "In Arbeit",
@@ -580,8 +576,6 @@
     "description": "Die Spalten des Feature-Boards, von links nach rechts. Die Art sagt dem Board, was eine Stufe bedeutet: wartet auf dich, im Review, erledigt.",
     "moveEarlier": "{{name}} nach vorn",
     "moveLater": "{{name}} nach hinten",
-    "tickets_one": "{{count}} Ticket",
-    "tickets_other": "{{count}} Tickets",
     "newPlaceholder": "Neue Stufe, z. B. QA",
     "add": "Stufe hinzufügen",
     "moveAnyway": "Trotzdem verschieben",

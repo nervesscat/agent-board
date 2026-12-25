@@ -3,8 +3,6 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
-import { InfoTip } from '#/components/InfoTip'
-import { TitleTip } from '#/components/TitleTip'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -77,22 +75,12 @@ export function LookPicker() {
 
   return (
     <section id="look" className="scroll-mt-16 space-y-3">
-      <TitleTip
-        title={t('settings.board.look.title')}
-        about={t('settings.board.look.text')}
-        className="text-sm font-medium"
-      />
+      <h2 className="text-sm font-medium">{t('settings.board.look.title')}</h2>
 
       <div className="space-y-2">
-        <div className="flex items-center gap-1">
-          <Label htmlFor="look-colour" className="text-sm">
-            {t('settings.board.look.colour')}
-          </Label>
-          <InfoTip
-            label={t('infoTip.about', { name: t('settings.board.look.colour') })}
-            text={t('settings.board.look.colourText')}
-          />
-        </div>
+        <Label htmlFor="look-colour" className="text-sm">
+          {t('settings.board.look.colour')}
+        </Label>
         <div className="flex flex-wrap items-center gap-2">
           {/* A complete #rrggbb typed here is kept at once. (There is no native colour wheel: a native colour
               input reports no change when the colour it shows is picked again, so a colour could not always be kept.) */}
@@ -130,22 +118,22 @@ export function LookPicker() {
               />
             ))}
           </div>
-          <span className="text-sm text-muted-foreground">
-            {primary ? primary.toUpperCase() : t('settings.board.look.colourDefault')}
-          </span>
           {primary && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setDraft('')
-                pickColour(null)
-                field.current?.focus()
-              }}
-            >
-              {t('settings.board.look.colourReset')}
-            </Button>
+            <>
+              <span className="text-sm text-muted-foreground">{primary.toUpperCase()}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setDraft('')
+                  pickColour(null)
+                  field.current?.focus()
+                }}
+              >
+                {t('settings.board.look.colourReset')}
+              </Button>
+            </>
           )}
         </div>
       </div>

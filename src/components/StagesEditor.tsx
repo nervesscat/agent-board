@@ -154,8 +154,8 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
                 ))}
               </SelectContent>
             </Select>
-            <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="tabular-nums">{t('stagesEditor.tickets', { count: s.tickets })}</span>
+            {/* How many tickets it holds is what its deletion asks about. */}
+            <span className="ml-auto text-muted-foreground">
               <DeleteStage
                 stage={s}
                 others={stages.filter((o) => o.id !== s.id)}

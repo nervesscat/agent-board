@@ -83,19 +83,15 @@
       },
       "theme": {
         "title": "テーマ",
-        "text": "選択はボードではなく、このブラウザーに保存されます。",
         "system": "システム",
         "light": "ライト",
         "dark": "ダーク"
       },
       "look": {
         "title": "見た目",
-        "text": "選択はこのブラウザに保存され、ボードには保存されません。",
         "default": "既定",
         "colour": "メインカラー",
-        "colourDefault": "見た目自身の色",
         "colourReset": "見た目の色を使う",
-        "colourText": "ボタンとバッジは、どの見た目でもこの色を使います。",
         "sample": {
           "todo": "やること",
           "progress": "進行中",
@@ -572,7 +568,6 @@
     "description": "機能ボードの列で、左から右に並びます。種類は、そのステージの意味をボードに伝えます。あなた待ち、レビュー中、完了などです。",
     "moveEarlier": "{{name}} を前へ移動",
     "moveLater": "{{name}} を後ろへ移動",
-    "tickets_other": "{{count}}件のチケット",
     "newPlaceholder": "新しいステージ(例: QA)",
     "add": "ステージを追加",
     "moveAnyway": "それでも移動",

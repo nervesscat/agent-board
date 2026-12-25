@@ -87,19 +87,15 @@
       },
       "theme": {
         "title": "Theme",
-        "text": "The choice is kept in this browser, not on the board.",
         "system": "System",
         "light": "Light",
         "dark": "Dark"
       },
       "look": {
         "title": "Look",
-        "text": "The choice is kept in this browser, not on the board.",
         "default": "Default",
         "colour": "Primary colour",
-        "colourDefault": "The look’s own colour",
         "colourReset": "Use the look’s colour",
-        "colourText": "Buttons, badges and the marks of the board take this colour in every look that has a primary colour.",
         "sample": {
           "todo": "To do",
           "progress": "In progress",
@@ -580,8 +576,6 @@
     "description": "The columns of the features board, left to right. A stage's kind tells the board what it means: waiting on you, in review, done.",
     "moveEarlier": "Move {{name}} earlier",
     "moveLater": "Move {{name}} later",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} tickets",
     "newPlaceholder": "New stage, e.g. QA",
     "add": "Add stage",
     "moveAnyway": "Move them anyway",

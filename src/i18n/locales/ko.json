@@ -83,19 +83,15 @@
       },
       "theme": {
         "title": "테마",
-        "text": "선택은 보드가 아니라 이 브라우저에 저장돼요.",
         "system": "시스템",
         "light": "라이트",
         "dark": "다크"
       },
       "look": {
         "title": "모양",
-        "text": "선택은 보드가 아니라 이 브라우저에 저장됩니다.",
         "default": "기본",
         "colour": "기본 색상",
-        "colourDefault": "모양 고유의 색",
         "colourReset": "모양의 색 사용",
-        "colourText": "버튼과 배지는 모든 모양에서 이 색을 쓰며, 기본 모양에서도 마찬가지입니다.",
         "sample": {
           "todo": "할 일",
           "progress": "진행 중",
@@ -572,7 +568,6 @@
     "description": "기능 보드의 열이며 왼쪽에서 오른쪽 순서예요. 종류는 단계의 의미를 보드에 알려줘요. 당신을 기다림, 리뷰 중, 완료 같은 것이에요.",
     "moveEarlier": "{{name}} 앞으로 이동",
     "moveLater": "{{name}} 뒤로 이동",
-    "tickets_other": "티켓 {{count}}개",
     "newPlaceholder": "새 단계(예: QA)",
     "add": "단계 추가",
     "moveAnyway": "그래도 이동",

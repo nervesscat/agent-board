@@ -95,19 +95,15 @@
       },
       "theme": {
         "title": "Motyw",
-        "text": "Wybór jest zapamiętany w tej przeglądarce, nie na tablicy.",
         "system": "Systemowy",
         "light": "Jasny",
         "dark": "Ciemny"
       },
       "look": {
         "title": "Wygląd",
-        "text": "Wybór zapisuje się w tej przeglądarce, a nie na tablicy.",
         "default": "Domyślny",
         "colour": "Kolor główny",
-        "colourDefault": "Własny kolor wyglądu",
         "colourReset": "Użyj koloru wyglądu",
-        "colourText": "Przyciski i odznaki przyjmują ten kolor w każdym wyglądzie, także w domyślnym.",
         "sample": {
           "todo": "Do zrobienia",
           "progress": "W toku",
@@ -596,8 +592,6 @@
     "description": "Kolumny tablicy funkcji, od lewej do prawej. Rodzaj mówi tablicy, co znaczy etap: czeka na ciebie, w recenzji, gotowe.",
     "moveEarlier": "Przesuń {{name}} wcześniej",
     "moveLater": "Przesuń {{name}} później",
-    "tickets_one": "{{count}} zgłoszenie",
-    "tickets_other": "{{count}} zgłoszenia",
     "newPlaceholder": "Nowy etap, np. QA",
     "add": "Dodaj etap",
     "moveAnyway": "Przenieś mimo to",
@@ -647,8 +641,6 @@
     "moveTo": "Przenieś je do…",
     "cancel": "Anuluj",
     "deleteConfirm": "Usuń",
-    "tickets_few": "{{count}} zgłoszenia",
-    "tickets_many": "{{count}} zgłoszeń",
     "holds_few": "Zawiera {{count}} zgłoszenia (razem ze ścieżkami). Wybierz etap, do którego przejdą.",
     "holds_many": "Zawiera {{count}} zgłoszeń (razem ze ścieżkami). Wybierz etap, do którego przejdą.",
     "keyTip": "Agenci nazywają go {{key}}"

@@ -87,19 +87,15 @@
       },
       "theme": {
         "title": "Tema",
-        "text": "Seçim panoda değil, bu tarayıcıda saklanır.",
         "system": "Sistem",
         "light": "Açık",
         "dark": "Koyu"
       },
       "look": {
         "title": "Görünüm",
-        "text": "Seçim bu tarayıcıda tutulur, panoda değil.",
         "default": "Varsayılan",
         "colour": "Ana renk",
-        "colourDefault": "Görünümün kendi rengi",
         "colourReset": "Görünümün rengini kullan",
-        "colourText": "Düğmeler ve rozetler her görünümde bu rengi alır, varsayılan görünümde de.",
         "sample": {
           "todo": "Yapılacak",
           "progress": "Devam ediyor",
@@ -580,8 +576,6 @@
     "description": "Özellik panosunun sütunları, soldan sağa. Tür, bir aşamanın ne anlama geldiğini panoya söyler: seni bekliyor, incelemede, bitti.",
     "moveEarlier": "{{name}} aşamasını öne al",
     "moveLater": "{{name}} aşamasını geri al",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} ticket",
     "newPlaceholder": "Yeni aşama, ör. QA",
     "add": "Aşama ekle",
     "moveAnyway": "Yine de taşı",

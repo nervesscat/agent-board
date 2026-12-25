@@ -87,19 +87,15 @@
       },
       "theme": {
         "title": "Tema",
-        "text": "La scelta resta in questo browser, non sulla bacheca.",
         "system": "Sistema",
         "light": "Chiaro",
         "dark": "Scuro"
       },
       "look": {
         "title": "Aspetto",
-        "text": "La scelta resta in questo browser, non sulla bacheca.",
         "default": "Predefinito",
         "colour": "Colore principale",
-        "colourDefault": "Il colore proprio dell’aspetto",
         "colourReset": "Usa il colore dell’aspetto",
-        "colourText": "Pulsanti ed etichette prendono questo colore in ogni aspetto, e anche in quello predefinito.",
         "sample": {
           "todo": "Da fare",
           "progress": "In corso",
@@ -580,8 +576,6 @@
     "description": "Le colonne della bacheca delle funzionalità, da sinistra a destra. Il tipo dice alla bacheca che cosa significa una colonna: aspetta te, in revisione, fatta.",
     "moveEarlier": "Sposta {{name}} prima",
     "moveLater": "Sposta {{name}} dopo",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} ticket",
     "newPlaceholder": "Nuova colonna, es. QA",
     "add": "Aggiungi colonna",
     "moveAnyway": "Sposta comunque",
