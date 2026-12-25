@@ -296,13 +296,7 @@ function paintNoteNumbers(
 }
 
 /** The selection's box, its handles and its tip, and the marquee being dragged, on screen only. */
-function paintOverlay(
-  ctx: CanvasRenderingContext2D,
-  canvas: HTMLCanvasElement,
-  bitmap: ImageBitmap,
-  overlay: Overlay,
-  k: number,
-) {
+function paintOverlay(ctx: CanvasRenderingContext2D, bitmap: ImageBitmap, overlay: Overlay, k: number) {
   ctx.save()
   ctx.strokeStyle = '#0ea5e9'
   ctx.fillStyle = '#ffffff'
@@ -373,7 +367,7 @@ function paint(
   ctx.drawImage(bitmap, 0, 0)
   for (const item of items) drawMark(ctx, item, k)
   // The numbers go on top of the selection's handles on screen, so a selected mark's number is never covered.
-  if (overlay) paintOverlay(ctx, canvas, bitmap, overlay, k)
+  if (overlay) paintOverlay(ctx, bitmap, overlay, k)
   paintNoteNumbers(ctx, canvas, items, k)
 }
 
@@ -877,7 +871,7 @@ export function AnnotateImage({
       return
     }
     const point = at(e)
-    const hit = items.findLast((a) => a.kind === 'text' && insideBox(markBounds(a), point))
+    const hit = items.filter((a) => a.kind === 'text' && insideBox(markBounds(a), point)).at(-1)
     setWriting({ at: hit?.from ?? point, k: pixelsPerPixel(e.currentTarget), id: hit?.id ?? null })
     setSelected(new Set(hit ? [hit.id] : []))
     textField.current?.focus()
