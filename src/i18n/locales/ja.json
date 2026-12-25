@@ -124,7 +124,6 @@
     "turnOff": "オフにする",
     "checkAgain": "再確認",
     "title": "エージェントの接続",
-    "intro": "CLI を接続します。ボードは、接続 を押すか、コマンドのどれかをコピーした時点でトークンを作ります。スキルはこのマシンではボタンで（別のマシンでは行で）インストールします。既定の CLI は<goto>設定</goto>で決めます。",
     "step1": {
       "title": "1. MCPサーバーを接続",
       "command": "ターミナルで1回実行します。全リポジトリ向けにサーバーを登録します。",
@@ -152,9 +151,9 @@
       "readFailed": "OpenCodeの設定を読み込めませんでした",
       "readFailedText": "そのファイルを修正してから、再確認してください。設定を読み込めるまで、多段階委任はオフのままです。",
       "on": "多段階委任はオンです(深さ {{depth}})",
-      "readFrom": "<code>{{source}}</code> から読み込みました。システム全体の設定は、グローバルやプロジェクトの設定より優先されます。",
+      "readFrom": "<code>{{source}}</code> から読み込みました。",
       "off": "多段階委任はオフです。サブエージェントはサブエージェントを起動できません",
-      "offText": "次を <code>{{source}}</code> に追加し(<code>experimental</code> ブロックがあればその中に)、OpenCodeを再起動してください。<code>experimental</code> ブロックを定義している最後の設定ファイルが採用されます。システム全体の設定はグローバルやプロジェクトの設定より優先されるため、後のファイルが先の深さを上書きすることがあります。ボードはファイルを読むだけです。",
+      "offText": "次を <code>{{source}}</code> に追加し(<code>experimental</code> ブロックがあればその中に)、OpenCodeを再起動してください。",
       "copySnippet": "スニペットをコピー",
       "deprecated": "<code>{{source}}</code> のトップレベルの <code>subagent_depth</code> はOpenCodeでは読み込まれなくなりました。有効なのは <code>experimental.subagent_depth</code> だけです。",
       "autoText": "サブエージェントはサブエージェントを起動できません。ボードは OpenCode のグローバル設定でこれをオンにし、ファイルの他の部分はそのままにします。その後、OpenCode の新しいセッションを開始してください。",
@@ -163,9 +162,9 @@
     "generate": {
       "agentName": "エージェント名",
       "nameInvalid": "先にエージェント名を入力してください。英数字で始まり、英数字・「.」「_」「-」のみ、40 文字以内です。",
-      "newOrchestrator": "コマンドには <strong>{{name}}</strong> 用の新しいオーケストレーター トークンが入っています（{{until}} まで有効）。一度だけ表示されるので、必要なものを今コピーしてください。ページを離れると失われます。別の名前でコピーすると別のトークンができます。",
-      "newWorker": "コマンドには <strong>{{name}}</strong> 用の新しいワーカー トークンが入っています（{{until}} まで有効）。一度だけ表示されるので、必要なものを今コピーしてください。ページを離れると失われます。別の名前でコピーすると別のトークンができます。",
-      "intro": "このエージェントの MCP 行を初めてコピーするか「接続」を押した時点でボードがトークンを作り、以降のコピーには同じトークンが入ります。既定は<strong>オーケストレーター</strong>で、プロジェクトの指示も変更できます。設定の「エージェントトークン」でワーカーにできます。トークンは取り消すまで 1 年間有効で、一度だけ表示されます。"
+      "newOrchestrator": "コマンドには <strong>{{name}}</strong> 用の新しいオーケストレーター トークンが入っています（{{until}} まで有効）。一度だけ表示されるので、必要なものを今コピーしてください。",
+      "newWorker": "コマンドには <strong>{{name}}</strong> 用の新しいワーカー トークンが入っています（{{until}} まで有効）。一度だけ表示されるので、必要なものを今コピーしてください。",
+      "intro": "既定は<strong>オーケストレーター</strong>で、プロジェクトの指示も変更できます。設定の「エージェントトークン」でワーカーにできます。トークンは取り消すまで 1 年間有効で、一度だけ表示されます。"
     },
     "mode": {
       "automatic": "自動",
@@ -181,21 +180,20 @@
       "connect": "接続",
       "connected": "接続しました：このマシンの {{agent}} にボードの MCP サーバーが入りました。",
       "already": "接続済み：このマシンの {{agent}} には、このアドレスのボードの MCP サーバーが既にあります。変更はありません。",
-      "at": "{{at}} に応答",
       "connectedAria": "MCP サーバーに接続しました",
       "alreadyAria": "MCP サーバーは接続済みでした",
       "failed": "MCP サーバーに接続できませんでした",
       "failedAria": "MCP サーバーに接続できませんでした",
       "failedHint": "上の理由を直してから、再試行を押してください。",
       "retry": "再試行",
-      "where": "<code>{{file}}</code> に書き込みました。",
       "restart": "読み込むには、{{agent}} の新しいセッションを開始してください。"
     },
     "install": {
       "title": "2. スキルをインストール",
-      "text": "ボードが動いているこのマシンに、{{agent}} 用のボードのスキルと <code>/session</code> スキル、レビュー用のスキルを <code>~/.claude</code> にインストールします。同じ名前のファイルは置き換えられます。",
-      "textCodex": "ボードが動いているこのマシンにインストールします：ボードのスキルと <code>/session</code> スキルを {{agent}} 用に <code>~/.agents/skills</code> へ、レビュー用スキルもそこへ、レビュー一式を <code>~/.claude</code> へ。同名のファイルは置き換えます。",
-      "textOpencode": "ボードが動いているこのマシンにインストールします：ボードのスキルと <code>/session</code> スキルを {{agent}} 用に <code>~/.config/opencode/skills</code> へ、レビュー用スキルを <code>~/.claude</code> へ（{{agent}} も読みます）。同名のファイルは置き換えます。"
+      "text": "ボードが動いているこのマシンに、{{agent}} 用のボードのスキルと <code>/session</code> スキル、レビュー用のスキルを <code>~/.claude</code> にインストールします。",
+      "textCodex": "ボードが動いているこのマシンにインストールします：ボードのスキルと <code>/session</code> スキルを {{agent}} 用に <code>~/.agents/skills</code> へ、レビュー用スキルもそこへ、レビュー一式を <code>~/.claude</code> へ。",
+      "textOpencode": "ボードが動いているこのマシンにインストールします：ボードのスキルと <code>/session</code> スキルを {{agent}} 用に <code>~/.config/opencode/skills</code> へ、レビュー用スキルを <code>~/.claude</code> へ（{{agent}} も読みます）。",
+      "replaces": "同名のファイルは置き換えます。"
     },
     "status": {
       "checking": "このマシンの {{agent}} を確認しています…",
@@ -210,7 +208,6 @@
   },
   "tokens": {
     "title": "エージェントトークン",
-    "listText": "このページで作られるトークンと、そのロールの一覧です。ロールはオーケストレーター(プロジェクトの指示も変更できる)かワーカーで、どちらも設定の「エージェントトークン」で変更できます(新規はオーケストレーター)。無効化すると、そのトークンを使うエージェントは次のリクエストでログアウトされます。",
     "none": "まだありません。",
     "meta": "作成 {{made}} · {{used}} · 有効期限 {{at}}",
     "metaExpired": "作成 {{made}} · {{used}} · 失効 {{at}}",
@@ -372,7 +369,7 @@
       "outdated": "古い",
       "missing": "なし"
     },
-    "intro": "<code>/todo-review</code> はTo doのチケットを引き渡しまで進め、<code>/review-queue</code> はPRキューをレビューします。どちらもこれらのエージェントに委任します。<code>/feature-review</code> は、各変更に対して実行されるレビューです。1行のコマンドで、この3つをエージェントごと <code>~/.claude</code> にインストールします(Claude Code用。OpenCodeもスキルを読みます)。同名のファイルは置き換えられます。画面を作成・レビューするときに従うルールである <code>/golden-rules</code> も含まれます。",
+    "intro": "<code>/todo-review</code> はTo doのチケットを引き渡しまで進め、<code>/review-queue</code> はPRキューをレビューします。どちらもこれらのエージェントに委任します。<code>/feature-review</code> は、各変更に対して実行されるレビューです。",
     "placeholderNote": "コマンドをコピーするまでは <code>{{placeholder}}</code> が入っています。コピーすると、ボードがこのページのすべてのインストール用コマンドに、約10分間有効なダウンロードトークンを発行します。",
     "filesInstalled_other": "インストールされるファイル {{count}}件",
     "track": "追跡",

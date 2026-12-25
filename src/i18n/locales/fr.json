@@ -128,7 +128,6 @@
     "turnOff": "Désactiver",
     "checkAgain": "Revérifier",
     "title": "Connecter un agent",
-    "intro": "Connecter une CLI : le tableau crée son token quand vous cliquez sur Connecter ou copiez l'une de ses commandes, et le skill s'installe sur cette machine avec un bouton (ou avec la ligne, sur une autre machine). La CLI par défaut se règle dans <goto>Paramètres</goto>.",
     "step1": {
       "title": "1. Connecter le serveur MCP",
       "command": "À exécuter une fois dans un terminal ; il enregistre le serveur pour tous les dépôts.",
@@ -156,9 +155,9 @@
       "readFailed": "Impossible de lire la configuration d’OpenCode",
       "readFailedText": "Corrigez ce fichier, puis revérifiez. La délégation multiniveau reste désactivée tant que la configuration n’est pas lisible.",
       "on": "Délégation multiniveau activée (profondeur {{depth}})",
-      "readFrom": "Lue depuis <code>{{source}}</code>. La configuration système prime sur les fichiers globaux et de projet.",
+      "readFrom": "Lue depuis <code>{{source}}</code>.",
       "off": "La délégation multiniveau est désactivée : les sous-agents ne peuvent pas lancer de sous-agents",
-      "offText": "Ajoutez ceci à <code>{{source}}</code> (dans son bloc <code>experimental</code> s’il en a un), puis redémarrez OpenCode. Le dernier fichier de configuration qui définit un bloc <code>experimental</code> l’emporte ; la configuration système prime sur les fichiers globaux et de projet, donc un fichier plus tardif peut remplacer une profondeur antérieure. Le tableau ne fait que lire les fichiers.",
+      "offText": "Ajoutez ceci à <code>{{source}}</code> (dans son bloc <code>experimental</code> s’il en a un), puis redémarrez OpenCode.",
       "copySnippet": "Copier l’extrait",
       "deprecated": "Le <code>subagent_depth</code> de premier niveau dans <code>{{source}}</code> n’est plus lu par OpenCode ; seul <code>experimental.subagent_depth</code> compte.",
       "autoText": "Les sous-agents ne peuvent pas lancer de sous-agents. Le tableau l'active dans la configuration globale d'OpenCode, en gardant le reste du fichier. Ouvrez ensuite une nouvelle session OpenCode.",
@@ -167,9 +166,9 @@
     "generate": {
       "agentName": "Nom de l’agent",
       "nameInvalid": "Nommez d'abord l'agent : une lettre ou un chiffre, puis des lettres, chiffres, « . », « _ » ou « - », 40 caractères au plus.",
-      "newOrchestrator": "Les commandes portent un nouveau token d'orchestrateur pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
-      "newWorker": "Les commandes portent un nouveau token de worker pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
-      "intro": "Le tableau crée son token la première fois que vous copiez la ligne MCP de cet agent ou cliquez sur Connecter ; chaque copie suivante porte ce même token. Par défaut, c'est un <strong>orchestrateur</strong>, qui peut aussi modifier les instructions des projets ; dans Paramètres, Tokens d’agent, vous pouvez en faire un worker. Un token ouvre une session pendant 1 an, sauf révocation, et n'est affiché qu'une fois."
+      "newOrchestrator": "Les commandes portent un nouveau token d'orchestrateur pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin.",
+      "newWorker": "Les commandes portent un nouveau token de worker pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin.",
+      "intro": "Par défaut, c'est un <strong>orchestrateur</strong>, qui peut aussi modifier les instructions des projets ; dans Paramètres, Tokens d’agent, vous pouvez en faire un worker. Un token ouvre une session pendant 1 an, sauf révocation, et n'est affiché qu'une fois."
     },
     "mode": {
       "automatic": "Automatique",
@@ -185,21 +184,20 @@
       "connect": "Connecter",
       "connected": "Connecté : {{agent}} sur cette machine a le serveur MCP du tableau.",
       "already": "Déjà connecté : {{agent}} sur cette machine a le serveur MCP du tableau à cette adresse. Rien n'a changé.",
-      "at": "Répondu à {{at}}",
       "connectedAria": "Serveur MCP connecté",
       "alreadyAria": "Le serveur MCP était déjà connecté",
       "failed": "Impossible de connecter le serveur MCP",
       "failedAria": "Impossible de connecter le serveur MCP",
       "failedHint": "Corrigez la raison ci-dessus, puis cliquez sur Réessayer.",
       "retry": "Réessayer",
-      "where": "Inscrit dans <code>{{file}}</code>.",
       "restart": "Ouvrez une nouvelle session de {{agent}} pour le charger."
     },
     "install": {
       "title": "2. Installer les skills",
-      "text": "Installe sur cette machine, où tourne le tableau : le skill du tableau et le skill <code>/session</code> pour {{agent}}, et les skills de revue dans <code>~/.claude</code>. Les fichiers de même nom sont remplacés.",
-      "textCodex": "Installé sur cette machine, où tourne le tableau : le skill du tableau et celui de <code>/session</code> dans <code>~/.agents/skills</code> pour {{agent}}, les skills de revue aussi là, et le paquet de revue dans <code>~/.claude</code>. Les fichiers de même nom sont remplacés.",
-      "textOpencode": "Installé sur cette machine, où tourne le tableau : le skill du tableau et celui de <code>/session</code> dans <code>~/.config/opencode/skills</code> pour {{agent}}, et les skills de revue dans <code>~/.claude</code>, que {{agent}} lit aussi. Les fichiers de même nom sont remplacés."
+      "text": "Installe sur cette machine, où tourne le tableau : le skill du tableau et le skill <code>/session</code> pour {{agent}}, et les skills de revue dans <code>~/.claude</code>.",
+      "textCodex": "Installé sur cette machine, où tourne le tableau : le skill du tableau et celui de <code>/session</code> dans <code>~/.agents/skills</code> pour {{agent}}, les skills de revue aussi là, et le paquet de revue dans <code>~/.claude</code>.",
+      "textOpencode": "Installé sur cette machine, où tourne le tableau : le skill du tableau et celui de <code>/session</code> dans <code>~/.config/opencode/skills</code> pour {{agent}}, et les skills de revue dans <code>~/.claude</code>, que {{agent}} lit aussi.",
+      "replaces": "Les fichiers de même nom sont remplacés."
     },
     "status": {
       "checking": "Vérification de {{agent}} sur cette machine…",
@@ -214,7 +212,6 @@
   },
   "tokens": {
     "title": "Tokens d’agent",
-    "listText": "Les tokens créés sur cette page, chacun avec son rôle : orchestrateur, qui modifie aussi les instructions des projets, ou worker (les deux se règlent dans Paramètres, Tokens d’agent ; un nouveau est un orchestrateur). Révoquez-en un et l’agent qui l’utilise est déconnecté à sa prochaine requête.",
     "none": "Aucun pour l’instant.",
     "meta": "créé {{made}} · {{used}} · expire {{at}}",
     "metaExpired": "créé {{made}} · {{used}} · expiré {{at}}",
@@ -378,7 +375,7 @@
       "outdated": "obsolète",
       "missing": "manquant"
     },
-    "intro": "<code>/todo-review</code> traite les tickets À faire jusqu’à la remise et <code>/review-queue</code> passe en revue la file des PR, tous deux en déléguant à ces agents. <code>/feature-review</code> est la revue qu’ils lancent sur chaque changement. Une seule ligne installe les trois, avec leurs agents, dans <code>~/.claude</code> (Claude Code ; OpenCode lit aussi ses skills), en remplaçant les fichiers du même nom. Elle contient aussi <code>/golden-rules</code>, les règles selon lesquelles ils construisent et passent en revue les interfaces.",
+    "intro": "<code>/todo-review</code> traite les tickets À faire jusqu’à la remise et <code>/review-queue</code> passe en revue la file des PR, tous deux en déléguant à ces agents. <code>/feature-review</code> est la revue qu’ils lancent sur chaque changement.",
     "placeholderNote": "Elle contient <code>{{placeholder}}</code> jusqu’à la copie d’une ligne : le tableau génère alors un token de téléchargement, valable environ dix minutes, pour chaque ligne d’installation de cette page.",
     "filesInstalled_one": "{{count}} fichier qu’il installe",
     "filesInstalled_other": "{{count}} fichiers qu’il installe",

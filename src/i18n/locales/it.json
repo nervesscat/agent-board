@@ -128,7 +128,6 @@
     "turnOff": "Disattiva",
     "checkAgain": "Ricontrolla",
     "title": "Connetti un agente",
-    "intro": "Connetti una CLI: la bacheca crea il suo token quando premi Connetti o copi uno dei suoi comandi, e la skill si installa su questa macchina con un pulsante (o con la riga, su un'altra macchina). La CLI predefinita si imposta in <goto>Impostazioni</goto>.",
     "step1": {
       "title": "1. Collega il server MCP",
       "command": "Esegui una volta in un terminale: registra il server per ogni repository.",
@@ -156,9 +155,9 @@
       "readFailed": "Impossibile leggere la configurazione di OpenCode",
       "readFailedText": "Correggi quel file, poi ricontrolla. La delega a più livelli resta disattivata finché la configurazione non è leggibile.",
       "on": "Delega a più livelli attiva (profondità {{depth}})",
-      "readFrom": "Letta da <code>{{source}}</code>. La configurazione di sistema ha la precedenza su quelle globali e di progetto.",
+      "readFrom": "Letta da <code>{{source}}</code>.",
       "off": "La delega a più livelli è disattivata: i subagenti non possono avviare subagenti",
-      "offText": "Aggiungi questo a <code>{{source}}</code> (dentro il suo blocco <code>experimental</code>, se ce l'ha), poi riavvia OpenCode. Decide l'ultimo file di configurazione che definisce un blocco <code>experimental</code>; la configurazione di sistema ha la precedenza su quelle globali e di progetto, quindi una successiva può sostituire una profondità precedente. La bacheca si limita a leggere i file.",
+      "offText": "Aggiungi questo a <code>{{source}}</code> (dentro il suo blocco <code>experimental</code>, se ce l'ha), poi riavvia OpenCode.",
       "copySnippet": "Copia lo snippet",
       "deprecated": "OpenCode non legge più <code>subagent_depth</code> al livello superiore in <code>{{source}}</code>: conta solo <code>experimental.subagent_depth</code>.",
       "autoText": "I subagenti non possono avviare subagenti. La bacheca lo attiva nella configurazione globale di OpenCode, lasciando il resto del file com'è. Poi apri una nuova sessione di OpenCode.",
@@ -167,9 +166,9 @@
     "generate": {
       "agentName": "Nome dell'agente",
       "nameInvalid": "Dai prima un nome all'agente: una lettera o una cifra, poi lettere, cifre, «.», «_» o «-», al massimo 40 caratteri.",
-      "newOrchestrator": "I comandi portano un nuovo token da orchestratore per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
-      "newWorker": "I comandi portano un nuovo token da worker per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
-      "intro": "La bacheca crea il token la prima volta che copi la riga MCP di questo agente o premi Connetti; ogni copia successiva porta lo stesso token. È di default un <strong>orchestratore</strong>, che può anche cambiare le istruzioni dei progetti; in Impostazioni, Token degli agenti puoi renderlo un worker. Un token accede per 1 anno, salvo revoca, e viene mostrato una sola volta."
+      "newOrchestrator": "I comandi portano un nuovo token da orchestratore per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve.",
+      "newWorker": "I comandi portano un nuovo token da worker per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve.",
+      "intro": "È di default un <strong>orchestratore</strong>, che può anche cambiare le istruzioni dei progetti; in Impostazioni, Token degli agenti puoi renderlo un worker. Un token accede per 1 anno, salvo revoca, e viene mostrato una sola volta."
     },
     "mode": {
       "automatic": "Automatico",
@@ -185,21 +184,20 @@
       "connect": "Connetti",
       "connected": "Connesso: {{agent}} su questa macchina ha il server MCP della bacheca.",
       "already": "Già connesso: {{agent}} su questa macchina ha il server MCP della bacheca a questo indirizzo. Non è cambiato nulla.",
-      "at": "Risposta alle {{at}}",
       "connectedAria": "Server MCP connesso",
       "alreadyAria": "Il server MCP era già connesso",
       "failed": "Impossibile connettere il server MCP",
       "failedAria": "Impossibile connettere il server MCP",
       "failedHint": "Risolvi la causa qui sopra, poi premi Riprova.",
       "retry": "Riprova",
-      "where": "Scritto in <code>{{file}}</code>.",
       "restart": "Apri una nuova sessione di {{agent}} per caricarlo."
     },
     "install": {
       "title": "2. Installa le skill",
-      "text": "Installa su questa macchina, dove gira la bacheca: la skill della bacheca e la skill <code>/session</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>. I file con lo stesso nome vengono sostituiti.",
-      "textCodex": "Installato su questa macchina, dove gira la bacheca: la skill della bacheca e quella di <code>/session</code> in <code>~/.agents/skills</code> per {{agent}}, le skill di revisione anche lì, e il pacchetto di revisione in <code>~/.claude</code>. I file con lo stesso nome vengono sostituiti.",
-      "textOpencode": "Installato su questa macchina, dove gira la bacheca: la skill della bacheca e quella di <code>/session</code> in <code>~/.config/opencode/skills</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>, che {{agent}} legge anche. I file con lo stesso nome vengono sostituiti."
+      "text": "Installa su questa macchina, dove gira la bacheca: la skill della bacheca e la skill <code>/session</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>.",
+      "textCodex": "Installato su questa macchina, dove gira la bacheca: la skill della bacheca e quella di <code>/session</code> in <code>~/.agents/skills</code> per {{agent}}, le skill di revisione anche lì, e il pacchetto di revisione in <code>~/.claude</code>.",
+      "textOpencode": "Installato su questa macchina, dove gira la bacheca: la skill della bacheca e quella di <code>/session</code> in <code>~/.config/opencode/skills</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>, che {{agent}} legge anche.",
+      "replaces": "I file con lo stesso nome vengono sostituiti."
     },
     "status": {
       "checking": "Verifica di {{agent}} su questa macchina…",
@@ -214,7 +212,6 @@
   },
   "tokens": {
     "title": "Token degli agenti",
-    "listText": "I token creati da questa pagina, ciascuno con il suo ruolo: orchestratore, che modifica anche le istruzioni dei progetti, o worker (entrambi si impostano in Impostazioni, Token degli agenti; un nuovo token è un orchestratore). Se ne revochi uno, l'agente che lo usa viene disconnesso alla richiesta successiva.",
     "none": "Ancora nessuno.",
     "meta": "creato {{made}} · {{used}} · scade {{at}}",
     "metaExpired": "creato {{made}} · {{used}} · scaduto {{at}}",
@@ -378,7 +375,7 @@
       "outdated": "obsoleto",
       "missing": "mancante"
     },
-    "intro": "<code>/todo-review</code> porta i ticket To do fino alla consegna e <code>/review-queue</code> rivede la coda delle PR, entrambi delegando a questi agenti. <code>/feature-review</code> è la revisione che eseguono su ogni modifica. Una sola riga installa tutte e tre, con i loro agenti, in <code>~/.claude</code> (Claude Code; anche OpenCode ne legge le skill), sostituendo i file con lo stesso nome. Contiene anche <code>/golden-rules</code>, le regole con cui costruiscono e rivedono le interfacce.",
+    "intro": "<code>/todo-review</code> porta i ticket To do fino alla consegna e <code>/review-queue</code> rivede la coda delle PR, entrambi delegando a questi agenti. <code>/feature-review</code> è la revisione che eseguono su ogni modifica.",
     "placeholderNote": "Contiene <code>{{placeholder}}</code> finché non copi una riga: allora la bacheca genera un token di download, valido circa dieci minuti, per ogni riga di installazione di questa pagina.",
     "filesInstalled_one": "{{count}} file che installa",
     "filesInstalled_other": "{{count}} file che installa",

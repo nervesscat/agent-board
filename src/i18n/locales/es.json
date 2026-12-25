@@ -128,7 +128,6 @@
     "turnOff": "Desactivar",
     "checkAgain": "Comprobar de nuevo",
     "title": "Conectar un agente",
-    "intro": "Conecta una CLI: el tablero genera su token al pulsar Conectar o copiar uno de sus comandos, y la skill se instala en esta máquina con un botón (o con la línea, en otra máquina). La CLI predeterminada se elige en <goto>Ajustes</goto>.",
     "step1": {
       "title": "1. Conecta el servidor MCP",
       "command": "Ejecútalo una vez en una terminal; registra el servidor para todos los repositorios.",
@@ -156,9 +155,9 @@
       "readFailed": "No se pudo leer la configuración de OpenCode",
       "readFailedText": "Corrige ese archivo y vuelve a comprobar. La delegación multinivel sigue desactivada hasta que se pueda leer la configuración.",
       "on": "Delegación multinivel activada (profundidad {{depth}})",
-      "readFrom": "Leído de <code>{{source}}</code>. La configuración de todo el sistema tiene prioridad sobre los archivos globales y de proyecto.",
+      "readFrom": "Leído de <code>{{source}}</code>.",
       "off": "La delegación multinivel está desactivada: los subagentes no pueden lanzar subagentes",
-      "offText": "Añade esto a <code>{{source}}</code> (dentro de su bloque <code>experimental</code> si lo tiene) y reinicia OpenCode. Decide el último archivo de configuración que define un bloque <code>experimental</code>; la configuración de todo el sistema tiene prioridad sobre los archivos globales y de proyecto, así que uno posterior puede sobrescribir una profundidad anterior. El tablero solo lee archivos.",
+      "offText": "Añade esto a <code>{{source}}</code> (dentro de su bloque <code>experimental</code> si lo tiene) y reinicia OpenCode.",
       "copySnippet": "Copiar fragmento",
       "deprecated": "OpenCode ya no lee el <code>subagent_depth</code> de nivel superior de <code>{{source}}</code>; solo cuenta <code>experimental.subagent_depth</code>.",
       "autoText": "Los subagentes no pueden lanzar subagentes. El tablero lo activa en la configuración global de OpenCode, manteniendo el resto de ese archivo. Después abre una sesión nueva de OpenCode.",
@@ -167,9 +166,9 @@
     "generate": {
       "agentName": "Nombre del agente",
       "nameInvalid": "Primero nombra al agente: una letra o un dígito, y después letras, dígitos, «.», «_» o «-», 40 caracteres como máximo.",
-      "newOrchestrator": "Los comandos llevan un token nuevo de orquestador para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página, se pierde; copiar con otro nombre crea otro.",
-      "newWorker": "Los comandos llevan un token nuevo de trabajador para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página, se pierde; copiar con otro nombre crea otro.",
-      "intro": "El tablero genera su token la primera vez que copias la línea MCP de este agente o pulsas Conectar; cada copia posterior lleva ese mismo token. Por defecto es un <strong>orquestador</strong>, que también puede cambiar las instrucciones de los proyectos; en Ajustes, Tokens de agente, puedes hacerlo trabajador. Un token inicia sesión durante 1 año, salvo que se revoque, y se muestra una sola vez."
+      "newOrchestrator": "Los comandos llevan un token nuevo de orquestador para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites.",
+      "newWorker": "Los comandos llevan un token nuevo de trabajador para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites.",
+      "intro": "Por defecto es un <strong>orquestador</strong>, que también puede cambiar las instrucciones de los proyectos; en Ajustes, Tokens de agente, puedes hacerlo trabajador. Un token inicia sesión durante 1 año, salvo que se revoque, y se muestra una sola vez."
     },
     "mode": {
       "automatic": "Automático",
@@ -185,21 +184,20 @@
       "connect": "Conectar",
       "connected": "Conectado: {{agent}} en esta máquina tiene el servidor MCP del tablero.",
       "already": "Ya conectado: {{agent}} en esta máquina tiene el servidor MCP del tablero en esta dirección. No se cambió nada.",
-      "at": "Respondido a las {{at}}",
       "connectedAria": "Servidor MCP conectado",
       "alreadyAria": "El servidor MCP ya estaba conectado",
       "failed": "No se pudo conectar el servidor MCP",
       "failedAria": "No se pudo conectar el servidor MCP",
       "failedHint": "Corrige el motivo de arriba y después pulsa Reintentar.",
       "retry": "Reintentar",
-      "where": "Escrito en <code>{{file}}</code>.",
       "restart": "Abre una sesión nueva de {{agent}} para que lo cargue."
     },
     "install": {
       "title": "2. Instalar las skills",
-      "text": "Se instala en este equipo, donde corre el tablero: la skill del tablero y la skill <code>/session</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan.",
-      "textCodex": "Se instala en esta máquina, donde corre el tablero: la skill del tablero y la de <code>/session</code> en <code>~/.agents/skills</code> para {{agent}}, las skills de revisión allí también y el paquete de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan.",
-      "textOpencode": "Se instala en esta máquina, donde corre el tablero: la skill del tablero y la de <code>/session</code> en <code>~/.config/opencode/skills</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>, que {{agent}} también lee. Los archivos con el mismo nombre se reemplazan."
+      "text": "Se instala en este equipo, donde corre el tablero: la skill del tablero y la skill <code>/session</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>.",
+      "textCodex": "Se instala en esta máquina, donde corre el tablero: la skill del tablero y la de <code>/session</code> en <code>~/.agents/skills</code> para {{agent}}, las skills de revisión allí también y el paquete de revisión en <code>~/.claude</code>.",
+      "textOpencode": "Se instala en esta máquina, donde corre el tablero: la skill del tablero y la de <code>/session</code> en <code>~/.config/opencode/skills</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>, que {{agent}} también lee.",
+      "replaces": "Los archivos con el mismo nombre se reemplazan."
     },
     "status": {
       "checking": "Comprobando {{agent}} en esta máquina…",
@@ -214,7 +212,6 @@
   },
   "tokens": {
     "title": "Tokens de agente",
-    "listText": "Los tokens que crea esta página, cada uno con su rol: orquestador, que también cambia las instrucciones de los proyectos, o trabajador (ambos se eligen en Ajustes, Tokens de agente; uno nuevo es orquestador). Revoca uno y el agente que lo usa cierra sesión en su siguiente petición.",
     "none": "Aún no hay ninguno.",
     "meta": "creado {{made}} · {{used}} · caduca {{at}}",
     "metaExpired": "creado {{made}} · {{used}} · caducó {{at}}",
@@ -378,7 +375,7 @@
       "outdated": "obsoleto",
       "missing": "falta"
     },
-    "intro": "<code>/todo-review</code> trabaja los tickets de To do hasta la entrega y <code>/review-queue</code> revisa la cola de PR, ambos delegando en estos agentes. <code>/feature-review</code> es la revisión que ejecutan sobre cada cambio. Una línea instala las tres, con sus agentes, en <code>~/.claude</code> (Claude Code; OpenCode también lee sus skills), reemplazando los archivos del mismo nombre. También incluye <code>/golden-rules</code>, las reglas con las que construyen y revisan interfaces.",
+    "intro": "<code>/todo-review</code> trabaja los tickets de To do hasta la entrega y <code>/review-queue</code> revisa la cola de PR, ambos delegando en estos agentes. <code>/feature-review</code> es la revisión que ejecutan sobre cada cambio.",
     "placeholderNote": "Lleva <code>{{placeholder}}</code> hasta que se copia una línea: entonces el tablero crea un token de descarga, válido unos diez minutos, para todas las líneas de instalación de esta página.",
     "filesInstalled_one": "{{count}} archivo que instala",
     "filesInstalled_other": "{{count}} archivos que instala",

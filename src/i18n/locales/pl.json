@@ -136,7 +136,6 @@
     "turnOff": "Wyłącz",
     "checkAgain": "Sprawdź ponownie",
     "title": "Połącz agenta",
-    "intro": "Połącz CLI: tablica tworzy swój token, gdy naciśniesz Połącz albo skopiujesz jedno z jej poleceń, a skill instaluje się na tym komputerze przyciskiem (albo linią, na innym komputerze). Domyślne CLI ustawia się w <goto>Ustawieniach</goto>.",
     "step1": {
       "title": "1. Połącz serwer MCP",
       "command": "Uruchom raz w terminalu; rejestruje serwer dla każdego repozytorium.",
@@ -164,9 +163,9 @@
       "readFailed": "Nie udało się odczytać konfiguracji OpenCode",
       "readFailedText": "Napraw ten plik i sprawdź ponownie. Wielopoziomowe delegowanie pozostaje wyłączone, dopóki konfiguracji nie da się odczytać.",
       "on": "Wielopoziomowe delegowanie włączone (głębokość {{depth}})",
-      "readFrom": "Odczytano z <code>{{source}}</code>. Konfiguracja systemowa ma pierwszeństwo przed globalną i projektową.",
+      "readFrom": "Odczytano z <code>{{source}}</code>.",
       "off": "Wielopoziomowe delegowanie jest wyłączone: subagenci nie mogą uruchamiać subagentów",
-      "offText": "Dodaj to do <code>{{source}}</code> (do bloku <code>experimental</code>, jeśli już jest), a potem uruchom OpenCode ponownie. Decyduje ostatni plik konfiguracji, który definiuje blok <code>experimental</code>; konfiguracja systemowa ma pierwszeństwo przed globalną i projektową, więc późniejsza może nadpisać wcześniejszą głębokość. Tablica tylko czyta pliki.",
+      "offText": "Dodaj to do <code>{{source}}</code> (do bloku <code>experimental</code>, jeśli już jest), a potem uruchom OpenCode ponownie.",
       "copySnippet": "Kopiuj fragment",
       "deprecated": "OpenCode nie czyta już <code>subagent_depth</code> na najwyższym poziomie w <code>{{source}}</code>; liczy się tylko <code>experimental.subagent_depth</code>.",
       "autoText": "Subagenci nie mogą uruchamiać subagentów. Tablica włącza to w globalnej konfiguracji OpenCode, zachowując resztę tego pliku. Potem uruchom nową sesję OpenCode.",
@@ -175,9 +174,9 @@
     "generate": {
       "agentName": "Nazwa agenta",
       "nameInvalid": "Najpierw nazwij agenta: litera lub cyfra, potem litery, cyfry, „.”, „_” lub „-”, najwyżej 40 znaków.",
-      "newOrchestrator": "Polecenia zawierają nowy token orkiestratora dla <strong>{{name}}</strong>, ważny do {{until}}. Pokazuje się tylko raz: skopiuj teraz, czego potrzebujesz. Opuszczenie strony go gubi; kopiowanie pod inną nazwą tworzy kolejny.",
-      "newWorker": "Polecenia zawierają nowy token workera dla <strong>{{name}}</strong>, ważny do {{until}}. Pokazuje się tylko raz: skopiuj teraz, czego potrzebujesz. Opuszczenie strony go gubi; kopiowanie pod inną nazwą tworzy kolejny.",
-      "intro": "Tablica tworzy jego token przy pierwszym skopiowaniu linii MCP tego agenta albo po naciśnięciu Połącz; każde kolejne kopiowanie zawiera ten sam token. Domyślnie to <strong>orkiestrator</strong>, który może też zmieniać instrukcje projektów; w Ustawieniach, Tokeny agentów można go zmienić na workera. Token loguje przez 1 rok, chyba że zostanie unieważniony, i pokazuje się tylko raz."
+      "newOrchestrator": "Polecenia zawierają nowy token orkiestratora dla <strong>{{name}}</strong>, ważny do {{until}}. Pokazuje się tylko raz: skopiuj teraz, czego potrzebujesz.",
+      "newWorker": "Polecenia zawierają nowy token workera dla <strong>{{name}}</strong>, ważny do {{until}}. Pokazuje się tylko raz: skopiuj teraz, czego potrzebujesz.",
+      "intro": "Domyślnie to <strong>orkiestrator</strong>, który może też zmieniać instrukcje projektów; w Ustawieniach, Tokeny agentów można go zmienić na workera. Token loguje przez 1 rok, chyba że zostanie unieważniony, i pokazuje się tylko raz."
     },
     "mode": {
       "automatic": "Automatycznie",
@@ -193,21 +192,20 @@
       "connect": "Połącz",
       "connected": "Połączono: {{agent}} na tym komputerze ma serwer MCP tablicy.",
       "already": "Już połączono: {{agent}} na tym komputerze ma serwer MCP tablicy pod tym adresem. Nic nie zmieniono.",
-      "at": "Odpowiedziano o {{at}}",
       "connectedAria": "Serwer MCP połączony",
       "alreadyAria": "Serwer MCP był już połączony",
       "failed": "Nie udało się połączyć serwera MCP",
       "failedAria": "Nie udało się połączyć serwera MCP",
       "failedHint": "Popraw przyczynę powyżej, potem naciśnij Ponów.",
       "retry": "Ponów",
-      "where": "Zapisano w <code>{{file}}</code>.",
       "restart": "Aby go wczytać, uruchom nową sesję: {{agent}}."
     },
     "install": {
       "title": "2. Zainstaluj skille",
-      "text": "Instaluje na tym komputerze, na którym działa tablica: skill tablicy i skill <code>/session</code> dla {{agent}} oraz skille recenzji w <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
-      "textCodex": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.agents/skills</code> dla {{agent}}, skille recenzji tam też, a pakiet recenzji do <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
-      "textOpencode": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.config/opencode/skills</code> dla {{agent}}, a skille recenzji do <code>~/.claude</code>, które {{agent}} też czyta. Pliki o tej samej nazwie są zastępowane."
+      "text": "Instaluje na tym komputerze, na którym działa tablica: skill tablicy i skill <code>/session</code> dla {{agent}} oraz skille recenzji w <code>~/.claude</code>.",
+      "textCodex": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.agents/skills</code> dla {{agent}}, skille recenzji tam też, a pakiet recenzji do <code>~/.claude</code>.",
+      "textOpencode": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.config/opencode/skills</code> dla {{agent}}, a skille recenzji do <code>~/.claude</code>, które {{agent}} też czyta.",
+      "replaces": "Pliki o tej samej nazwie są zastępowane."
     },
     "status": {
       "checking": "Sprawdzanie {{agent}} na tym komputerze…",
@@ -222,7 +220,6 @@
   },
   "tokens": {
     "title": "Tokeny agentów",
-    "listText": "Tokeny tworzone na tej stronie, każdy z rolą: orkiestrator, który zmienia też instrukcje projektów, albo worker (oba ustawia się w Ustawieniach, Tokeny agentów; nowy jest orkiestratorem). Unieważnij token, a agent, który go używa, zostanie wylogowany przy następnym żądaniu.",
     "none": "Na razie brak.",
     "meta": "utworzono {{made}} · {{used}} · wygasa {{at}}",
     "metaExpired": "utworzono {{made}} · {{used}} · wygasł {{at}}",
@@ -390,7 +387,7 @@
       "outdated": "nieaktualny",
       "missing": "brak"
     },
-    "intro": "<code>/todo-review</code> prowadzi zgłoszenia z To do aż do przekazania, a <code>/review-queue</code> recenzuje kolejkę PR; oba delegują pracę do tych agentów. <code>/feature-review</code> to recenzja, którą uruchamiają dla każdej zmiany. Jedno polecenie instaluje wszystkie trzy, razem z agentami, w <code>~/.claude</code> (Claude Code; OpenCode też czyta jego skille), zastępując pliki o tej samej nazwie. Zawiera też <code>/golden-rules</code>, zasady, według których budują i recenzują interfejsy.",
+    "intro": "<code>/todo-review</code> prowadzi zgłoszenia z To do aż do przekazania, a <code>/review-queue</code> recenzuje kolejkę PR; oba delegują pracę do tych agentów. <code>/feature-review</code> to recenzja, którą uruchamiają dla każdej zmiany.",
     "placeholderNote": "Zawiera <code>{{placeholder}}</code>, dopóki nie skopiujesz polecenia: wtedy tablica tworzy token pobierania, ważny przez około dziesięć minut, dla każdego polecenia instalacji na tej stronie.",
     "filesInstalled_one": "{{count}} instalowany plik",
     "filesInstalled_other": "{{count}} instalowanego pliku",

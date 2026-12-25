@@ -128,7 +128,6 @@
     "turnOff": "Turn off",
     "checkAgain": "Check again",
     "title": "Connect an agent",
-    "intro": "Connect a CLI: the board makes its token when you press Connect or copy one of its commands, and the skill installs on this machine with a button (or with the line, on another machine). The default CLI is set in <goto>Settings</goto>.",
     "step1": {
       "title": "1. Connect the MCP server",
       "command": "Run once in a terminal; it registers the server for every repo.",
@@ -156,9 +155,9 @@
       "readFailed": "Could not read the OpenCode config",
       "readFailedText": "Fix that file, then check again. Multilevel delegation stays off until the config can be read.",
       "on": "Multilevel delegation on (depth {{depth}})",
-      "readFrom": "Read from <code>{{source}}</code>. The system-wide config outranks global and project files.",
+      "readFrom": "Read from <code>{{source}}</code>.",
       "off": "Multilevel delegation is off: subagents cannot launch subagents",
-      "offText": "Add this to <code>{{source}}</code> (inside its <code>experimental</code> block if it has one), then restart OpenCode. The last config file that defines an <code>experimental</code> block decides; the system-wide config outranks global and project files, so a later one can override an earlier depth. The board only reads files.",
+      "offText": "Add this to <code>{{source}}</code> (inside its <code>experimental</code> block if it has one), then restart OpenCode.",
       "copySnippet": "Copy snippet",
       "deprecated": "The top-level <code>subagent_depth</code> in <code>{{source}}</code> is no longer read by OpenCode; only <code>experimental.subagent_depth</code> counts.",
       "autoText": "Subagents cannot launch subagents. The board turns this on in OpenCode's global config, keeping the rest of that file. Then start a new OpenCode session.",
@@ -167,9 +166,9 @@
     "generate": {
       "agentName": "Agent name",
       "nameInvalid": "Name the agent first: a letter or digit, then letters, digits, \".\", \"_\" or \"-\", 40 at most.",
-      "newOrchestrator": "The commands carry a new orchestrator token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
-      "newWorker": "The commands carry a new worker token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
-      "intro": "The board makes its token the first time you copy this agent's MCP line or press Connect; every later copy carries that token. It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. A token signs in for 1 year, unless revoked, and is shown only once."
+      "newOrchestrator": "The commands carry a new orchestrator token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now.",
+      "newWorker": "The commands carry a new worker token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now.",
+      "intro": "It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. A token signs in for 1 year, unless revoked, and is shown only once."
     },
     "mode": {
       "automatic": "Automatic",
@@ -185,21 +184,20 @@
       "connect": "Connect",
       "connected": "Connected: {{agent}} on this machine has the board's MCP server.",
       "already": "Already connected: {{agent}} on this machine has the board's MCP server at this address. Nothing changed.",
-      "at": "Answered at {{at}}",
       "connectedAria": "Connected the MCP server",
       "alreadyAria": "The MCP server was already connected",
       "failed": "Could not connect the MCP server",
       "failedAria": "Could not connect the MCP server",
       "failedHint": "Fix the reason above, then press Retry.",
       "retry": "Retry",
-      "where": "Written to <code>{{file}}</code>.",
       "restart": "Start a new {{agent}} session to load it."
     },
     "install": {
       "title": "2. Install the skills",
-      "text": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill for {{agent}}, and the review skills, into <code>~/.claude</code>. Files of the same name are replaced.",
-      "textCodex": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.agents/skills</code> for {{agent}}, the review skills there too, and the review bundle into <code>~/.claude</code>. Files of the same name are replaced.",
-      "textOpencode": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.config/opencode/skills</code> for {{agent}}, and the review skills into <code>~/.claude</code>, which {{agent}} reads too. Files of the same name are replaced."
+      "text": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill for {{agent}}, and the review skills, into <code>~/.claude</code>.",
+      "textCodex": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.agents/skills</code> for {{agent}}, the review skills there too, and the review bundle into <code>~/.claude</code>.",
+      "textOpencode": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.config/opencode/skills</code> for {{agent}}, and the review skills into <code>~/.claude</code>, which {{agent}} reads too.",
+      "replaces": "Files of the same name are replaced."
     },
     "status": {
       "checking": "Checking {{agent}} on this machine…",
@@ -214,7 +212,6 @@
   },
   "tokens": {
     "title": "Agent tokens",
-    "listText": "The tokens this page makes, each with its role: an orchestrator, which also changes the projects' instructions, or a worker (both set in Settings, Agent tokens; a new one is an orchestrator). Revoke one and the agent using it is signed out at its next request.",
     "none": "None yet.",
     "meta": "made {{made}} · {{used}} · expires {{at}}",
     "metaExpired": "made {{made}} · {{used}} · expired {{at}}",
@@ -378,7 +375,7 @@
       "outdated": "outdated",
       "missing": "missing"
     },
-    "intro": "<code>/todo-review</code> works the To do tickets to hand-off and <code>/review-queue</code> reviews the PR queue, both delegating to these agents. <code>/feature-review</code> is the review they run on each change. One line installs all three, with their agents, into <code>~/.claude</code> (Claude Code; OpenCode reads its skills too), replacing files of the same name. It also carries <code>/golden-rules</code>, the rules they build and review interfaces by.",
+    "intro": "<code>/todo-review</code> works the To do tickets to hand-off and <code>/review-queue</code> reviews the PR queue, both delegating to these agents. <code>/feature-review</code> is the review they run on each change.",
     "placeholderNote": "It carries <code>{{placeholder}}</code> until a line is copied: the board then mints a download token, good for about ten minutes, for every install line on this page.",
     "filesInstalled_one": "{{count}} files it installs",
     "filesInstalled_other": "{{count}} files it installs",

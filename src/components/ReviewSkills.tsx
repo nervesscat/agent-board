@@ -7,17 +7,11 @@ import { toast } from 'sonner'
 
 import { CopyBlock } from '#/components/AgentPicker'
 import { SkillFileDiffDialog } from '#/components/SkillFileDiff'
+import { TitleTip } from '#/components/TitleTip'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
-import {
-  SHELLS,
-  SHELL_KEY,
-  type Shell,
-  TOKEN_PLACEHOLDER,
-  repoClaudeDir,
-  reviewSkillsInstall,
-} from '#/lib/agents'
+import { SHELLS, SHELL_KEY, type Shell, repoClaudeDir, reviewSkillsInstall } from '#/lib/agents'
 import { errorMessage, get, patch } from '#/lib/api'
 import type { SkillsTracking } from '#/lib/constants'
 import { remember, useRestoreRemembered } from '#/lib/remembered'
@@ -84,19 +78,7 @@ export function ReviewSkills({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          <Trans i18nKey="skills.intro" components={{ code: <code className="rounded bg-muted px-1" /> }} />
-          {!token && (
-            <>
-              {' '}
-              <Trans
-                i18nKey="skills.placeholderNote"
-                values={{ placeholder: TOKEN_PLACEHOLDER }}
-                components={{ code: <code className="rounded bg-muted px-1" /> }}
-              />
-            </>
-          )}
-        </p>
+        <p className="text-xs text-muted-foreground">{t('connect.install.replaces')}</p>
         <Tabs value={shell} onValueChange={(v) => onShellChange(v as Shell)}>
           <TabsList>
             {/* i18n-ignore: shell names */}
@@ -254,24 +236,19 @@ function GlobalSkills({
   return (
     <section className="space-y-2" aria-label={t('skills.onMachine')}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium">{t('skills.onMachine')}</h3>
+        <TitleTip
+          as="h3"
+          title={t('skills.onMachine')}
+          about={
+            <Trans
+              i18nKey={installTo === null ? 'skills.globalText' : 'skills.globalHomeText'}
+              components={{ code: <code /> }}
+            />
+          }
+          className="text-xs font-medium"
+        />
         <CheckAgain status={status} />
       </div>
-      {installTo === null ? (
-        <p className="text-xs text-muted-foreground">
-          <Trans
-            i18nKey="skills.globalText"
-            components={{ code: <code className="rounded bg-muted px-1" /> }}
-          />
-        </p>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          <Trans
-            i18nKey="skills.globalHomeText"
-            components={{ code: <code className="rounded bg-muted px-1" /> }}
-          />
-        </p>
-      )}
       {error && <p className="text-xs text-destructive">{errorMessage(error)}</p>}
       {data && (
         <ul className="divide-y rounded-md border">
@@ -318,12 +295,14 @@ function RepoSkills({
   return (
     <section className="space-y-2" aria-label={t('skills.inRepos')}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium">{t('skills.inRepos')}</h3>
+        <TitleTip
+          as="h3"
+          title={t('skills.inRepos')}
+          about={<Trans i18nKey="skills.reposText" components={{ code: <code /> }} />}
+          className="text-xs font-medium"
+        />
         <CheckAgain status={status} />
       </div>
-      <p className="text-xs text-muted-foreground">
-        <Trans i18nKey="skills.reposText" components={{ code: <code className="rounded bg-muted px-1" /> }} />
-      </p>
       {error && <p className="text-xs text-destructive">{errorMessage(error)}</p>}
       {data &&
         (data.repos.length === 0 ? (

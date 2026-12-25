@@ -128,7 +128,6 @@
     "turnOff": "Ausschalten",
     "checkAgain": "Erneut prüfen",
     "title": "Agent verbinden",
-    "intro": "Verbinde eine CLI: Das Board erstellt sein Token, sobald du Verbinden drückst oder einen seiner Befehle kopierst. Der Skill wird per Button auf diesem Rechner installiert (auf einem anderen per Zeile). Die Standard-CLI legst du in den <goto>Einstellungen</goto> fest.",
     "step1": {
       "title": "1. MCP-Server verbinden",
       "command": "Einmal im Terminal ausführen; registriert den Server für alle Repos.",
@@ -156,9 +155,9 @@
       "readFailed": "OpenCode-Konfiguration nicht lesbar",
       "readFailedText": "Repariere die Datei und prüfe dann erneut. Die mehrstufige Delegation bleibt aus, bis die Konfiguration lesbar ist.",
       "on": "Mehrstufige Delegation an (Tiefe {{depth}})",
-      "readFrom": "Gelesen aus <code>{{source}}</code>. Die systemweite Konfiguration hat Vorrang vor globalen und Projektdateien.",
+      "readFrom": "Gelesen aus <code>{{source}}</code>.",
       "off": "Mehrstufige Delegation ist aus: Subagents können keine Subagents starten",
-      "offText": "Füge das zu <code>{{source}}</code> hinzu (in den <code>experimental</code>-Block, falls vorhanden) und starte OpenCode neu. Die letzte Konfigurationsdatei, die einen <code>experimental</code>-Block definiert, entscheidet; die systemweite Konfiguration hat Vorrang vor globalen und Projektdateien, daher kann eine spätere eine frühere Tiefe überschreiben. Das Board liest Dateien nur.",
+      "offText": "Füge das zu <code>{{source}}</code> hinzu (in den <code>experimental</code>-Block, falls vorhanden) und starte OpenCode neu.",
       "copySnippet": "Snippet kopieren",
       "deprecated": "Das <code>subagent_depth</code> auf oberster Ebene in <code>{{source}}</code> liest OpenCode nicht mehr; nur <code>experimental.subagent_depth</code> zählt.",
       "autoText": "Subagents können keine Subagents starten. Das Board schaltet das in OpenCodes globaler Konfiguration ein und lässt den Rest dieser Datei unverändert. Starte danach eine neue OpenCode-Sitzung.",
@@ -167,9 +166,9 @@
     "generate": {
       "agentName": "Agent-Name",
       "nameInvalid": "Benenne den Agent zuerst: ein Buchstabe oder eine Ziffer, dann Buchstaben, Ziffern, „.“, „_“ oder „-“, höchstens 40 Zeichen.",
-      "newOrchestrator": "Die Befehle tragen ein neues Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
-      "newWorker": "Die Befehle tragen ein neues Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
-      "intro": "Das Board erstellt das Token, sobald du die MCP-Zeile dieses Agents kopierst oder „Verbinden“ drückst; jede weitere Kopie trägt dasselbe Token. Standardmäßig ist es ein <strong>Orchestrator</strong>, der auch die Anweisungen der Projekte ändern kann; unter Einstellungen, Agent-Tokens machst du ihn zum Worker. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
+      "newOrchestrator": "Die Befehle tragen ein neues Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst.",
+      "newWorker": "Die Befehle tragen ein neues Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst.",
+      "intro": "Standardmäßig ist es ein <strong>Orchestrator</strong>, der auch die Anweisungen der Projekte ändern kann; unter Einstellungen, Agent-Tokens machst du ihn zum Worker. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
     },
     "mode": {
       "automatic": "Automatisch",
@@ -185,21 +184,20 @@
       "connect": "Verbinden",
       "connected": "Verbunden: {{agent}} auf diesem Rechner hat den MCP-Server des Boards.",
       "already": "Schon verbunden: {{agent}} auf diesem Rechner hat den MCP-Server des Boards unter dieser Adresse. Nichts geändert.",
-      "at": "Antwort um {{at}}",
       "connectedAria": "MCP-Server verbunden",
       "alreadyAria": "MCP-Server war schon verbunden",
       "failed": "MCP-Server konnte nicht verbunden werden",
       "failedAria": "MCP-Server konnte nicht verbunden werden",
       "failedHint": "Behebe den Grund oben, dann drücke Erneut versuchen.",
       "retry": "Erneut versuchen",
-      "where": "Eingetragen in <code>{{file}}</code>.",
       "restart": "Starte eine neue {{agent}}-Sitzung, damit sie ihn lädt."
     },
     "install": {
       "title": "2. Skills installieren",
-      "text": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den <code>/session</code>-Skill für {{agent}} sowie die Review-Skills in <code>~/.claude</code>. Dateien mit demselben Namen werden ersetzt.",
-      "textCodex": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den Skill <code>/session</code> nach <code>~/.agents/skills</code> für {{agent}}, dazu die Review-Skills dort und das Review-Paket nach <code>~/.claude</code>. Dateien mit gleichem Namen werden ersetzt.",
-      "textOpencode": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den Skill <code>/session</code> nach <code>~/.config/opencode/skills</code> für {{agent}}, und die Review-Skills nach <code>~/.claude</code>, das {{agent}} ebenfalls liest. Dateien mit gleichem Namen werden ersetzt."
+      "text": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den <code>/session</code>-Skill für {{agent}} sowie die Review-Skills in <code>~/.claude</code>.",
+      "textCodex": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den Skill <code>/session</code> nach <code>~/.agents/skills</code> für {{agent}}, dazu die Review-Skills dort und das Review-Paket nach <code>~/.claude</code>.",
+      "textOpencode": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den Skill <code>/session</code> nach <code>~/.config/opencode/skills</code> für {{agent}}, und die Review-Skills nach <code>~/.claude</code>, das {{agent}} ebenfalls liest.",
+      "replaces": "Dateien mit gleichem Namen werden ersetzt."
     },
     "status": {
       "checking": "{{agent}} auf diesem Rechner wird geprüft…",
@@ -214,7 +212,6 @@
   },
   "tokens": {
     "title": "Agent-Tokens",
-    "listText": "Die Tokens, die diese Seite erstellt, jeweils mit ihrer Rolle: Orchestrator, der auch die Anweisungen der Projekte ändert, oder Worker (beides in den Einstellungen unter Agent-Tokens; ein neuer ist ein Orchestrator). Widerrufst du einen, wird der Agent, der ihn nutzt, bei seiner nächsten Anfrage abgemeldet.",
     "none": "Noch keine.",
     "meta": "erstellt {{made}} · {{used}} · läuft ab {{at}}",
     "metaExpired": "erstellt {{made}} · {{used}} · abgelaufen {{at}}",
@@ -378,7 +375,7 @@
       "outdated": "veraltet",
       "missing": "fehlt"
     },
-    "intro": "<code>/todo-review</code> arbeitet die To-do-Tickets bis zur Übergabe ab und <code>/review-queue</code> prüft die PR-Warteschlange, beide delegieren an diese Agents. <code>/feature-review</code> ist das Review, das sie für jede Änderung ausführen. Eine Zeile installiert alle drei samt ihren Agents nach <code>~/.claude</code> (Claude Code; OpenCode liest seine Skills ebenfalls) und ersetzt gleichnamige Dateien. Dabei ist auch <code>/golden-rules</code>, die Regeln, nach denen sie Oberflächen bauen und prüfen.",
+    "intro": "<code>/todo-review</code> arbeitet die To-do-Tickets bis zur Übergabe ab und <code>/review-queue</code> prüft die PR-Warteschlange, beide delegieren an diese Agents. <code>/feature-review</code> ist das Review, das sie für jede Änderung ausführen.",
     "placeholderNote": "Sie enthält <code>{{placeholder}}</code>, bis eine Zeile kopiert wird: Das Board erzeugt dann für jede Installationszeile auf dieser Seite einen Download-Token, gültig etwa zehn Minuten.",
     "filesInstalled_one": "{{count}} Datei, die er installiert",
     "filesInstalled_other": "{{count}} Dateien, die er installiert",

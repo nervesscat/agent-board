@@ -110,9 +110,10 @@ test('the agent token is made by the first copy of its MCP line, under the name 
   expect(mints).toHaveLength(0)
   await expect(page.getByRole('button', { name: 'Generate commands' })).toHaveCount(0)
   await expect(name).toHaveValue(RANDOM_NAME)
-  await expect(page.getByText('The board makes its token the first time')).toContainText('1 year')
-  await expect(page.getByText('The board makes its token the first time')).toContainText('shown only once')
-  await expect(page.getByText('The board makes its token the first time')).toContainText('orchestrator')
+  await expectTooltip(
+    page.getByRole('button', { name: 'About Agent name' }),
+    /^It is an orchestrator by default, .*signs in for 1 year, unless revoked, and is shown only once\.$/,
+  )
   await expect(page.locator('main')).not.toContainText(/gate_|gate token|passkey gate/i)
 
   const names: string[] = []
@@ -162,7 +163,7 @@ test('the agent token is made by the first copy of its MCP line, under the name 
   expect(renamed.name).toBe('review-bot')
   await expect.poll(clipboard).toBe(mcpSetup('opencode', boardUrl, renamed.token).text)
   const row = tokens.getByRole('listitem').filter({ hasText: 'review-bot' })
-  await expect(row).toContainText('expires')
+  await expectTooltip(row.getByText('never used'), /^made just now · never used · expires .+/)
   await expect(tokens).not.toContainText(renamed.token)
   // A name no agent can go by is not sent: the copy says why and makes nothing.
   await name.fill('two words')

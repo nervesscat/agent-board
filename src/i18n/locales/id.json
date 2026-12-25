@@ -124,7 +124,6 @@
     "turnOff": "Matikan",
     "checkAgain": "Periksa lagi",
     "title": "Hubungkan agen",
-    "intro": "Hubungkan CLI: papan membuat tokennya saat Anda menekan Hubungkan atau menyalin salah satu perintahnya, dan skill dipasang di mesin ini dengan tombol (atau dengan baris itu, di mesin lain). CLI bawaan diatur di <goto>Pengaturan</goto>.",
     "step1": {
       "title": "1. Hubungkan server MCP",
       "command": "Jalankan sekali di terminal; ini mendaftarkan server untuk semua repo.",
@@ -152,9 +151,9 @@
       "readFailed": "Tidak bisa membaca konfigurasi OpenCode",
       "readFailedText": "Perbaiki file itu, lalu periksa lagi. Delegasi bertingkat tetap mati sampai konfigurasi bisa dibaca.",
       "on": "Delegasi bertingkat aktif (kedalaman {{depth}})",
-      "readFrom": "Dibaca dari <code>{{source}}</code>. Konfigurasi sistem mengalahkan file global dan proyek.",
+      "readFrom": "Dibaca dari <code>{{source}}</code>.",
       "off": "Delegasi bertingkat mati: subagen tidak bisa meluncurkan subagen",
-      "offText": "Tambahkan ini ke <code>{{source}}</code> (di dalam blok <code>experimental</code> jika ada), lalu mulai ulang OpenCode. File konfigurasi terakhir yang mendefinisikan blok <code>experimental</code> menentukan; konfigurasi sistem mengalahkan file global dan proyek, jadi yang belakangan bisa menimpa kedalaman sebelumnya. Papan hanya membaca file.",
+      "offText": "Tambahkan ini ke <code>{{source}}</code> (di dalam blok <code>experimental</code> jika ada), lalu mulai ulang OpenCode.",
       "copySnippet": "Salin cuplikan",
       "deprecated": "<code>subagent_depth</code> tingkat atas di <code>{{source}}</code> tidak lagi dibaca OpenCode; hanya <code>experimental.subagent_depth</code> yang dihitung.",
       "autoText": "Subagen tidak bisa menjalankan subagen. Papan mengaktifkannya di konfigurasi global OpenCode, dengan bagian lain berkas itu tetap. Lalu mulai sesi OpenCode yang baru.",
@@ -163,9 +162,9 @@
     "generate": {
       "agentName": "Nama agen",
       "nameInvalid": "Beri nama agen dulu: huruf atau angka, lalu huruf, angka, «.», «_» atau «-», maksimal 40.",
-      "newOrchestrator": "Perintah membawa token orkestrator baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
-      "newWorker": "Perintah membawa token pekerja baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
-      "intro": "Papan membuat tokennya saat pertama kali Anda menyalin baris MCP agen ini atau menekan Hubungkan; setiap salinan berikutnya membawa token yang sama. Secara bawaan ini <strong>orkestrator</strong>, yang juga dapat mengubah instruksi proyek; di Pengaturan, Token agen, bisa dijadikan pekerja. Token berlaku 1 tahun, kecuali dicabut, dan hanya ditampilkan sekali."
+      "newOrchestrator": "Perintah membawa token orkestrator baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang.",
+      "newWorker": "Perintah membawa token pekerja baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang.",
+      "intro": "Secara bawaan ini <strong>orkestrator</strong>, yang juga dapat mengubah instruksi proyek; di Pengaturan, Token agen, bisa dijadikan pekerja. Token berlaku 1 tahun, kecuali dicabut, dan hanya ditampilkan sekali."
     },
     "mode": {
       "automatic": "Otomatis",
@@ -181,21 +180,20 @@
       "connect": "Hubungkan",
       "connected": "Terhubung: {{agent}} di mesin ini sudah punya server MCP papan.",
       "already": "Sudah terhubung: {{agent}} di mesin ini sudah punya server MCP papan di alamat ini. Tidak ada yang diubah.",
-      "at": "Dijawab pada {{at}}",
       "connectedAria": "Server MCP terhubung",
       "alreadyAria": "Server MCP sudah terhubung",
       "failed": "Server MCP tidak dapat dihubungkan",
       "failedAria": "Server MCP tidak dapat dihubungkan",
       "failedHint": "Perbaiki penyebab di atas, lalu tekan Coba lagi.",
       "retry": "Coba lagi",
-      "where": "Ditulis di <code>{{file}}</code>.",
       "restart": "Mulai sesi {{agent}} yang baru untuk memuatnya."
     },
     "install": {
       "title": "2. Pasang skill",
-      "text": "Memasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> untuk {{agent}}, serta skill tinjauan ke <code>~/.claude</code>. Berkas dengan nama sama akan diganti.",
-      "textCodex": "Dipasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> ke <code>~/.agents/skills</code> untuk {{agent}}, skill review juga di sana, dan paket review ke <code>~/.claude</code>. Berkas dengan nama sama diganti.",
-      "textOpencode": "Dipasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> ke <code>~/.config/opencode/skills</code> untuk {{agent}}, dan skill review ke <code>~/.claude</code>, yang juga dibaca {{agent}}. Berkas dengan nama sama diganti."
+      "text": "Memasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> untuk {{agent}}, serta skill tinjauan ke <code>~/.claude</code>.",
+      "textCodex": "Dipasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> ke <code>~/.agents/skills</code> untuk {{agent}}, skill review juga di sana, dan paket review ke <code>~/.claude</code>.",
+      "textOpencode": "Dipasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> ke <code>~/.config/opencode/skills</code> untuk {{agent}}, dan skill review ke <code>~/.claude</code>, yang juga dibaca {{agent}}.",
+      "replaces": "Berkas dengan nama sama diganti."
     },
     "status": {
       "checking": "Memeriksa {{agent}} di mesin ini…",
@@ -210,7 +208,6 @@
   },
   "tokens": {
     "title": "Token agen",
-    "listText": "Token yang dibuat halaman ini, masing-masing dengan perannya: orkestrator, yang juga mengubah instruksi proyek, atau pekerja (keduanya diatur di Pengaturan, Token agen; yang baru adalah orkestrator). Cabut satu dan agen yang memakainya keluar pada permintaan berikutnya.",
     "none": "Belum ada.",
     "meta": "dibuat {{made}} · {{used}} · kedaluwarsa {{at}}",
     "metaExpired": "dibuat {{made}} · {{used}} · kedaluwarsa {{at}}",
@@ -372,7 +369,7 @@
       "outdated": "usang",
       "missing": "hilang"
     },
-    "intro": "<code>/todo-review</code> mengerjakan tiket To do sampai serah terima dan <code>/review-queue</code> meninjau antrean PR, keduanya mendelegasikan ke agen-agen ini. <code>/feature-review</code> adalah tinjauan yang mereka jalankan pada setiap perubahan. Satu baris memasang ketiganya, beserta agennya, ke <code>~/.claude</code> (Claude Code; OpenCode juga membaca skill-nya), menimpa file bernama sama. Baris itu juga membawa <code>/golden-rules</code>, aturan yang mereka pakai untuk membangun dan meninjau antarmuka.",
+    "intro": "<code>/todo-review</code> mengerjakan tiket To do sampai serah terima dan <code>/review-queue</code> meninjau antrean PR, keduanya mendelegasikan ke agen-agen ini. <code>/feature-review</code> adalah tinjauan yang mereka jalankan pada setiap perubahan.",
     "placeholderNote": "Ini membawa <code>{{placeholder}}</code> sampai satu baris disalin: papan lalu membuat token unduhan, berlaku sekitar sepuluh menit, untuk setiap baris pemasangan di halaman ini.",
     "filesInstalled_other": "{{count}} file yang dipasangnya",
     "track": "Lacak",

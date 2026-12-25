@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import { CheckCircle2, Copy, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -10,6 +10,7 @@ import { BackToModule } from '#/components/BackToModule'
 import { AgentPicker, CopyBlock, copyText } from '#/components/AgentPicker'
 import { AgentNameField, AgentTokenList, useAgentToken } from '#/components/AgentTokens'
 import { InfoTip } from '#/components/InfoTip'
+import { TitleTip } from '#/components/TitleTip'
 import { SkillInstallButton, useSkillToken } from '#/components/SkillInstall'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
@@ -20,6 +21,7 @@ import { McpConnectButton, McpStatusLine } from '#/components/McpConnect'
 import {
   AGENTS,
   SHELLS,
+  TOKEN_PLACEHOLDER,
   type Shell,
   boardAddress,
   goldenRulesSkillInstall,
@@ -115,22 +117,16 @@ function TailnetSwitch({
   const { t } = useTranslation()
   const id = useId()
   return (
-    <div className="flex items-start gap-3">
-      <Switch
-        id={id}
-        aria-describedby={`${id}-hint`}
-        className="mt-0.5"
-        checked={on}
-        disabled={disabled}
-        onCheckedChange={onChange}
-      />
-      <div className="min-w-0 space-y-0.5">
+    <div className="flex items-center gap-3">
+      <Switch id={id} checked={on} disabled={disabled} onCheckedChange={onChange} />
+      <div className="flex min-w-0 items-center gap-1">
         <Label htmlFor={id} className="text-sm font-medium">
           {t('connect.tailnet.label')}
         </Label>
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-          {t('connect.tailnet.hint', { address })}
-        </p>
+        <InfoTip
+          label={t('infoTip.about', { name: t('connect.tailnet.label') })}
+          text={t('connect.tailnet.hint', { address })}
+        />
       </div>
     </div>
   )
@@ -204,15 +200,6 @@ function ConnectAgents() {
       <div className="space-y-2">
         <BackToModule />
         <h1 className="text-xl font-semibold tracking-tight">{t('connect.title')}</h1>
-        <p className="text-sm text-muted-foreground">
-          <Trans
-            i18nKey="connect.intro"
-            components={{
-              strong: <strong />,
-              goto: <Link to="/settings" className="underline hover:text-foreground" />,
-            }}
-          />
-        </p>
       </div>
 
       <AgentPicker
@@ -292,14 +279,18 @@ function ConnectAgents() {
 
       {mode === 'automatic' ? (
         <section id="review-skills" className="scroll-mt-16 space-y-2">
-          <h2 className="text-sm font-medium">{t('connect.install.title')}</h2>
-          <p className="text-xs text-muted-foreground">
-            <Trans
-              i18nKey={INSTALL_TEXT[client]}
-              values={{ agent: agent.label }}
-              components={{ code: <code className="rounded bg-muted px-1" /> }}
-            />
-          </p>
+          <TitleTip
+            title={t('connect.install.title')}
+            about={
+              <Trans
+                i18nKey={INSTALL_TEXT[client]}
+                values={{ agent: agent.label }}
+                components={{ code: <code /> }}
+              />
+            }
+            className="text-sm font-medium"
+          />
+          <p className="text-xs text-muted-foreground">{t('connect.install.replaces')}</p>
           {/* Keyed by the CLI and the address: the install answer is reset when the address choice changes. */}
           <SkillInstallButton
             key={`${client}-${viaTailnet}`}
@@ -315,7 +306,26 @@ function ConnectAgents() {
         <>
           <section className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-medium">{t('connect.step2.title')}</h2>
+              <TitleTip
+                title={t('connect.step2.title')}
+                about={
+                  <Trans
+                    i18nKey={
+                      client === 'codex'
+                        ? 'connect.step2.textCodex'
+                        : client === 'opencode'
+                          ? 'connect.step2.textOpencode'
+                          : 'connect.step2.text'
+                    }
+                    values={{
+                      path: `${shell === 'bash' ? agent.skillDir.unix : agent.skillDir.windows}/SKILL.md`,
+                      agent: agent.label,
+                    }}
+                    components={{ code: <code /> }}
+                  />
+                }
+                className="text-sm font-medium"
+              />
               <Tabs value={shell} onValueChange={(v) => pickShell(v as Shell)}>
                 <TabsList>
                   {/* i18n-ignore: shell names */}
@@ -325,22 +335,6 @@ function ConnectAgents() {
                 </TabsList>
               </Tabs>
             </div>
-            <p className="text-xs text-muted-foreground">
-              <Trans
-                i18nKey={
-                  client === 'codex'
-                    ? 'connect.step2.textCodex'
-                    : client === 'opencode'
-                      ? 'connect.step2.textOpencode'
-                      : 'connect.step2.text'
-                }
-                values={{
-                  path: `${shell === 'bash' ? agent.skillDir.unix : agent.skillDir.windows}/SKILL.md`,
-                  agent: agent.label,
-                }}
-                components={{ code: <code className="rounded bg-muted px-1" /> }}
-              />
-            </p>
             <CopyBlock
               text={skillInstall(client, shell, addr, skillTokenValue)}
               onCopy={() => copyLine((tok) => skillInstall(client, shell, addr, tok))}
@@ -425,7 +419,22 @@ function ConnectAgents() {
 
           <section id="review-skills" className="scroll-mt-16 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-medium">{t('connect.step3.title')}</h2>
+              <TitleTip
+                title={t('connect.step3.title')}
+                about={
+                  <>
+                    <Trans i18nKey="skills.intro" components={{ code: <code /> }} />{' '}
+                    {!skillTokenValue && (
+                      <Trans
+                        i18nKey="skills.placeholderNote"
+                        values={{ placeholder: TOKEN_PLACEHOLDER }}
+                        components={{ code: <code /> }}
+                      />
+                    )}
+                  </>
+                }
+                className="text-sm font-medium"
+              />
               <SkillInstallButton
                 kind="review-skills"
                 installed={reviewInstalled}
@@ -536,12 +545,15 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
           <p className="flex items-center gap-1.5 text-sm">
             <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
             <span>{t('connect.opencode.on', { depth: config.depth })}</span>
-          </p>
-          <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-            <Trans
-              i18nKey="connect.opencode.readFrom"
-              values={{ source: config.source }}
-              components={{ code: <code className="rounded bg-muted px-1" /> }}
+            <InfoTip
+              label={t('infoTip.about', { name: t('connect.opencode.section') })}
+              text={
+                <Trans
+                  i18nKey="connect.opencode.readFrom"
+                  values={{ source: config.source }}
+                  components={{ code: <code /> }}
+                />
+              }
             />
           </p>
           {config.error && (
@@ -571,13 +583,6 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
           <p className="text-sm font-medium">{t('connect.opencode.off')}</p>
           {automatic ? (
             <>
-              <p className="text-xs [overflow-wrap:anywhere]">
-                <Trans
-                  i18nKey="connect.opencode.readFrom"
-                  values={{ source: config.source }}
-                  components={{ code: <code className="rounded bg-black/10 px-1 dark:bg-white/10" /> }}
-                />
-              </p>
               {config.ignoredDeprecated && <IgnoredDeprecated source={config.ignoredDeprecated} />}
               <div className="flex items-center gap-1.5">
                 <Button variant="outline" size="sm" disabled={turnOn.isPending} onClick={pressTurnOn}>

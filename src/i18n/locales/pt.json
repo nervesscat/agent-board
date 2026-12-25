@@ -128,7 +128,6 @@
     "turnOff": "Desativar",
     "checkAgain": "Verificar de novo",
     "title": "Conectar um agente",
-    "intro": "Conecte uma CLI: o quadro cria o token dela quando você clica em Conectar ou copia um dos comandos, e a skill é instalada nesta máquina com um botão (ou com a linha, em outra máquina). A CLI padrão é definida em <goto>Configurações</goto>.",
     "step1": {
       "title": "1. Conectar o servidor MCP",
       "command": "Execute uma vez em um terminal; ele registra o servidor para todos os repositórios.",
@@ -156,9 +155,9 @@
       "readFailed": "Não foi possível ler a configuração do OpenCode",
       "readFailedText": "Corrija esse arquivo e verifique de novo. A delegação multinível fica desativada até a configuração poder ser lida.",
       "on": "Delegação multinível ativada (profundidade {{depth}})",
-      "readFrom": "Lido de <code>{{source}}</code>. A configuração do sistema tem precedência sobre os arquivos global e do projeto.",
+      "readFrom": "Lido de <code>{{source}}</code>.",
       "off": "A delegação multinível está desativada: subagentes não podem iniciar subagentes",
-      "offText": "Adicione isto a <code>{{source}}</code> (dentro do bloco <code>experimental</code>, se ele tiver um) e reinicie o OpenCode. Vale o último arquivo de configuração que define um bloco <code>experimental</code>; a configuração do sistema tem precedência sobre os arquivos global e do projeto, então um posterior pode substituir uma profundidade anterior. O quadro só lê arquivos.",
+      "offText": "Adicione isto a <code>{{source}}</code> (dentro do bloco <code>experimental</code>, se ele tiver um) e reinicie o OpenCode.",
       "copySnippet": "Copiar trecho",
       "deprecated": "O <code>subagent_depth</code> de nível superior em <code>{{source}}</code> não é mais lido pelo OpenCode; só vale <code>experimental.subagent_depth</code>.",
       "autoText": "Subagentes não podem iniciar subagentes. O quadro ativa isso na configuração global do OpenCode, mantendo o resto desse arquivo. Depois abra uma nova sessão do OpenCode.",
@@ -167,9 +166,9 @@
     "generate": {
       "agentName": "Nome do agente",
       "nameInvalid": "Dê um nome ao agente primeiro: uma letra ou dígito, depois letras, dígitos, «.», «_» ou «-», no máximo 40.",
-      "newOrchestrator": "Os comandos levam um novo token de orquestrador para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
-      "newWorker": "Os comandos levam um novo token de executor para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
-      "intro": "O quadro cria o token na primeira vez que você copia a linha MCP deste agente ou clica em Conectar; cada cópia seguinte leva o mesmo token. Por padrão é um <strong>orquestrador</strong>, que também pode mudar as instruções dos projetos; em Configurações, Tokens de agente, dá para torná-lo executor. Um token entra por 1 ano, salvo revogação, e é mostrado uma só vez."
+      "newOrchestrator": "Os comandos levam um novo token de orquestrador para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa.",
+      "newWorker": "Os comandos levam um novo token de executor para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa.",
+      "intro": "Por padrão é um <strong>orquestrador</strong>, que também pode mudar as instruções dos projetos; em Configurações, Tokens de agente, dá para torná-lo executor. Um token entra por 1 ano, salvo revogação, e é mostrado uma só vez."
     },
     "mode": {
       "automatic": "Automático",
@@ -185,21 +184,20 @@
       "connect": "Conectar",
       "connected": "Conectado: o {{agent}} desta máquina tem o servidor MCP do quadro.",
       "already": "Já conectado: o {{agent}} desta máquina tem o servidor MCP do quadro neste endereço. Nada mudou.",
-      "at": "Respondido às {{at}}",
       "connectedAria": "Servidor MCP conectado",
       "alreadyAria": "O servidor MCP já estava conectado",
       "failed": "Não foi possível conectar o servidor MCP",
       "failedAria": "Não foi possível conectar o servidor MCP",
       "failedHint": "Corrija o motivo acima e depois clique em Tentar de novo.",
       "retry": "Tentar de novo",
-      "where": "Escrito em <code>{{file}}</code>.",
       "restart": "Abra uma nova sessão do {{agent}} para carregá-lo."
     },
     "install": {
       "title": "2. Instalar as skills",
-      "text": "Instala nesta máquina, onde o quadro roda: a skill do quadro e a skill <code>/session</code> para {{agent}}, e as skills de revisão em <code>~/.claude</code>. Arquivos com o mesmo nome são substituídos.",
-      "textCodex": "Instala nesta máquina, onde o quadro roda: a skill do quadro e a de <code>/session</code> em <code>~/.agents/skills</code> para o {{agent}}, as skills de revisão lá também, e o pacote de revisão em <code>~/.claude</code>. Arquivos com o mesmo nome são substituídos.",
-      "textOpencode": "Instala nesta máquina, onde o quadro roda: a skill do quadro e a de <code>/session</code> em <code>~/.config/opencode/skills</code> para o {{agent}}, e as skills de revisão em <code>~/.claude</code>, que o {{agent}} também lê. Arquivos com o mesmo nome são substituídos."
+      "text": "Instala nesta máquina, onde o quadro roda: a skill do quadro e a skill <code>/session</code> para {{agent}}, e as skills de revisão em <code>~/.claude</code>.",
+      "textCodex": "Instala nesta máquina, onde o quadro roda: a skill do quadro e a de <code>/session</code> em <code>~/.agents/skills</code> para o {{agent}}, as skills de revisão lá também, e o pacote de revisão em <code>~/.claude</code>.",
+      "textOpencode": "Instala nesta máquina, onde o quadro roda: a skill do quadro e a de <code>/session</code> em <code>~/.config/opencode/skills</code> para o {{agent}}, e as skills de revisão em <code>~/.claude</code>, que o {{agent}} também lê.",
+      "replaces": "Arquivos com o mesmo nome são substituídos."
     },
     "status": {
       "checking": "Verificando o {{agent}} desta máquina…",
@@ -214,7 +212,6 @@
   },
   "tokens": {
     "title": "Tokens de agente",
-    "listText": "Os tokens que esta página cria, cada um com seu papel: orquestrador, que também altera as instruções dos projetos, ou executor (ambos definidos em Configurações, Tokens de agente; um novo é orquestrador). Revogue um e o agente que o usa é desconectado na próxima requisição.",
     "none": "Nenhum ainda.",
     "meta": "criado {{made}} · {{used}} · expira {{at}}",
     "metaExpired": "criado {{made}} · {{used}} · expirou {{at}}",
@@ -378,7 +375,7 @@
       "outdated": "desatualizado",
       "missing": "ausente"
     },
-    "intro": "<code>/todo-review</code> leva os tickets de To do até a entrega e <code>/review-queue</code> revisa a fila de PRs, ambos delegando a estes agentes. <code>/feature-review</code> é a revisão que eles executam em cada alteração. Uma linha instala as três, com seus agentes, em <code>~/.claude</code> (Claude Code; o OpenCode também lê as skills dele), substituindo arquivos de mesmo nome. Também traz <code>/golden-rules</code>, as regras pelas quais eles constroem e revisam interfaces.",
+    "intro": "<code>/todo-review</code> leva os tickets de To do até a entrega e <code>/review-queue</code> revisa a fila de PRs, ambos delegando a estes agentes. <code>/feature-review</code> é a revisão que eles executam em cada alteração.",
     "placeholderNote": "Ela leva <code>{{placeholder}}</code> até uma linha ser copiada: o quadro então gera um token de download, válido por cerca de dez minutos, para todas as linhas de instalação desta página.",
     "filesInstalled_one": "{{count}} arquivo que ela instala",
     "filesInstalled_other": "{{count}} arquivos que ela instala",

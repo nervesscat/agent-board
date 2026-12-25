@@ -128,7 +128,6 @@
     "turnOff": "Kapat",
     "checkAgain": "Yeniden kontrol et",
     "title": "Ajan bağla",
-    "intro": "Bir CLI bağla: pano, Bağlan'a bastığında ya da komutlarından birini kopyaladığında onun token'ını oluşturur; skill bu makineye bir düğmeyle (başka bir makinedeyse satırla) kurulur. Varsayılan CLI <goto>Ayarlar</goto> bölümünde seçilir.",
     "step1": {
       "title": "1. MCP sunucusunu bağla",
       "command": "Terminalde bir kez çalıştır; sunucuyu tüm repolar için kaydeder.",
@@ -156,9 +155,9 @@
       "readFailed": "OpenCode yapılandırması okunamadı",
       "readFailedText": "Dosyayı düzelt, sonra yeniden kontrol et. Yapılandırma okunana kadar çok katmanlı devretme kapalı kalır.",
       "on": "Çok katmanlı devretme açık (derinlik {{depth}})",
-      "readFrom": "<code>{{source}}</code> kaynağından okundu. Sistem genelindeki yapılandırma, genel ve proje dosyalarından önceliklidir.",
+      "readFrom": "<code>{{source}}</code> kaynağından okundu.",
       "off": "Çok katmanlı devretme kapalı: alt ajanlar başka alt ajan başlatamaz",
-      "offText": "Bunu <code>{{source}}</code> dosyasına ekle (varsa <code>experimental</code> bloğunun içine), sonra OpenCode'u yeniden başlat. <code>experimental</code> bloğu tanımlayan son yapılandırma dosyası belirleyicidir; sistem genelindeki yapılandırma genel ve proje dosyalarından önceliklidir, bu yüzden sonraki bir dosya önceki bir derinliği ezebilir. Pano yalnızca dosyaları okur.",
+      "offText": "Bunu <code>{{source}}</code> dosyasına ekle (varsa <code>experimental</code> bloğunun içine), sonra OpenCode'u yeniden başlat.",
       "copySnippet": "Parçayı kopyala",
       "deprecated": "<code>{{source}}</code> içindeki üst düzey <code>subagent_depth</code> artık OpenCode tarafından okunmuyor; yalnızca <code>experimental.subagent_depth</code> geçerli.",
       "autoText": "Alt ajanlar başka alt ajanları başlatamaz. Pano bunu OpenCode'un genel yapılandırmasında açar, dosyanın geri kalanını olduğu gibi bırakır. Sonra yeni bir OpenCode oturumu başlatın.",
@@ -167,9 +166,9 @@
     "generate": {
       "agentName": "Ajan adı",
       "nameInvalid": "Önce ajana ad verin: bir harf ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
-      "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orchestrator token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala. Sayfadan ayrılırsan kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
-      "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir worker token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala. Sayfadan ayrılırsan kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
-      "intro": "Pano, bu ajanın MCP satırını ilk kopyaladığında ya da Bağlan'a bastığında token'ı oluşturur; sonraki her kopya aynı token'ı taşır. Varsayılan olarak bir <strong>orchestrator</strong>'dır; proje talimatlarını da değiştirebilir. Ayarlar, Ajan token'ları bölümünde worker yapabilirsin. Token iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
+      "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orchestrator token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala.",
+      "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir worker token'ı taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacın olanı şimdi kopyala.",
+      "intro": "Varsayılan olarak bir <strong>orchestrator</strong>'dır; proje talimatlarını da değiştirebilir. Ayarlar, Ajan token'ları bölümünde worker yapabilirsin. Token iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
     },
     "mode": {
       "automatic": "Otomatik",
@@ -185,21 +184,20 @@
       "connect": "Bağlan",
       "connected": "Bağlandı: bu makinedeki {{agent}}, panonun MCP sunucusuna sahip.",
       "already": "Zaten bağlı: bu makinedeki {{agent}}, bu adreste panonun MCP sunucusuna sahip. Hiçbir şey değişmedi.",
-      "at": "{{at}} itibarıyla yanıtlandı",
       "connectedAria": "MCP sunucusu bağlandı",
       "alreadyAria": "MCP sunucusu zaten bağlıydı",
       "failed": "MCP sunucusu bağlanamadı",
       "failedAria": "MCP sunucusu bağlanamadı",
       "failedHint": "Yukarıdaki nedeni düzeltin, sonra Yeniden dene'ye basın.",
       "retry": "Yeniden dene",
-      "where": "<code>{{file}}</code> dosyasına yazıldı.",
       "restart": "Yüklemek için {{agent}} için yeni bir oturum başlatın."
     },
     "install": {
       "title": "2. Skill'leri kur",
-      "text": "Panonun çalıştığı bu makineye kurar: {{agent}} için pano skill'ini ve <code>/session</code> skill'ini, ayrıca inceleme skill'lerini <code>~/.claude</code> içine. Aynı adlı dosyalar değiştirilir.",
-      "textCodex": "Panonun çalıştığı bu makineye kurulur: pano skill'i ve <code>/session</code> skill'i {{agent}} için <code>~/.agents/skills</code> içine, inceleme skill'leri de oraya, inceleme paketi <code>~/.claude</code> içine. Aynı adlı dosyalar değiştirilir.",
-      "textOpencode": "Panonun çalıştığı bu makineye kurulur: pano skill'i ve <code>/session</code> skill'i {{agent}} için <code>~/.config/opencode/skills</code> içine, inceleme skill'leri <code>~/.claude</code> içine ({{agent}} de okur). Aynı adlı dosyalar değiştirilir."
+      "text": "Panonun çalıştığı bu makineye kurar: {{agent}} için pano skill'ini ve <code>/session</code> skill'ini, ayrıca inceleme skill'lerini <code>~/.claude</code> içine.",
+      "textCodex": "Panonun çalıştığı bu makineye kurulur: pano skill'i ve <code>/session</code> skill'i {{agent}} için <code>~/.agents/skills</code> içine, inceleme skill'leri de oraya, inceleme paketi <code>~/.claude</code> içine.",
+      "textOpencode": "Panonun çalıştığı bu makineye kurulur: pano skill'i ve <code>/session</code> skill'i {{agent}} için <code>~/.config/opencode/skills</code> içine, inceleme skill'leri <code>~/.claude</code> içine ({{agent}} de okur).",
+      "replaces": "Aynı adlı dosyalar değiştirilir."
     },
     "status": {
       "checking": "Bu makinedeki {{agent}} kontrol ediliyor…",
@@ -214,7 +212,6 @@
   },
   "tokens": {
     "title": "Ajan token'ları",
-    "listText": "Bu sayfanın oluşturduğu token'lar, her biri rolüyle: projelerin talimatlarını da değiştiren bir orchestrator ya da bir worker (ikisi de Ayarlar, Ajan token'ları'ndan seçilir; yeni token orchestrator olur). Birini geçersiz kıl; onu kullanan ajanın oturumu bir sonraki isteğinde kapanır.",
     "none": "Henüz yok.",
     "meta": "oluşturma {{made}} · {{used}} · bitiş {{at}}",
     "metaExpired": "oluşturma {{made}} · {{used}} · doldu {{at}}",
@@ -378,7 +375,7 @@
       "outdated": "eski",
       "missing": "eksik"
     },
-    "intro": "<code>/todo-review</code> To do ticket'larını devre kadar yürütür, <code>/review-queue</code> PR kuyruğunu inceler; ikisi de bu ajanlara devreder. <code>/feature-review</code> ise her değişiklikte çalıştırdıkları incelemedir. Tek satır üçünü de ajanlarıyla birlikte <code>~/.claude</code> içine kurar (Claude Code; OpenCode da skill'lerini okur), aynı adlı dosyaların üzerine yazar. <code>/golden-rules</code>'u da içerir: arayüzleri yaparken ve incelerken uydukları kurallar.",
+    "intro": "<code>/todo-review</code> To do ticket'larını devre kadar yürütür, <code>/review-queue</code> PR kuyruğunu inceler; ikisi de bu ajanlara devreder. <code>/feature-review</code> ise her değişiklikte çalıştırdıkları incelemedir.",
     "placeholderNote": "Bir satır kopyalanana kadar <code>{{placeholder}}</code> taşır: pano o zaman bu sayfadaki her kurulum satırı için yaklaşık on dakika geçerli bir indirme token'ı üretir.",
     "filesInstalled_one": "Kurduğu {{count}} dosya",
     "filesInstalled_other": "Kurduğu {{count}} dosya",

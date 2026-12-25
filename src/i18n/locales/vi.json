@@ -124,7 +124,6 @@
     "turnOff": "Tắt",
     "checkAgain": "Kiểm tra lại",
     "title": "Kết nối agent",
-    "intro": "Kết nối một CLI: board tạo token cho nó khi bạn bấm Kết nối hoặc sao chép một trong các lệnh của nó; skill được cài trên máy này bằng nút (hoặc bằng dòng lệnh, trên máy khác). CLI mặc định đặt trong <goto>Cài đặt</goto>.",
     "step1": {
       "title": "1. Kết nối máy chủ MCP",
       "command": "Chạy một lần trong terminal; lệnh đăng ký máy chủ cho mọi repo.",
@@ -152,9 +151,9 @@
       "readFailed": "Không đọc được cấu hình OpenCode",
       "readFailedText": "Hãy sửa tệp đó rồi kiểm tra lại. Ủy quyền nhiều cấp vẫn tắt cho đến khi đọc được cấu hình.",
       "on": "Ủy quyền nhiều cấp đang bật (độ sâu {{depth}})",
-      "readFrom": "Đọc từ <code>{{source}}</code>. Cấu hình toàn hệ thống có ưu tiên cao hơn tệp global và tệp của dự án.",
+      "readFrom": "Đọc từ <code>{{source}}</code>.",
       "off": "Ủy quyền nhiều cấp đang tắt: subagent không thể khởi chạy subagent",
-      "offText": "Thêm đoạn này vào <code>{{source}}</code> (bên trong khối <code>experimental</code> nếu đã có), rồi khởi động lại OpenCode. Tệp cấu hình cuối cùng định nghĩa khối <code>experimental</code> sẽ quyết định; cấu hình toàn hệ thống có ưu tiên cao hơn tệp global và tệp của dự án, nên tệp sau có thể ghi đè độ sâu của tệp trước. Board chỉ đọc tệp.",
+      "offText": "Thêm đoạn này vào <code>{{source}}</code> (bên trong khối <code>experimental</code> nếu đã có), rồi khởi động lại OpenCode.",
       "copySnippet": "Sao chép đoạn mã",
       "deprecated": "<code>subagent_depth</code> ở cấp cao nhất trong <code>{{source}}</code> không còn được OpenCode đọc; chỉ <code>experimental.subagent_depth</code> có tác dụng.",
       "autoText": "Subagent không thể khởi chạy subagent khác. Board bật tính năng này trong cấu hình chung của OpenCode, giữ nguyên phần còn lại của tệp. Sau đó mở một phiên OpenCode mới.",
@@ -163,9 +162,9 @@
     "generate": {
       "agentName": "Tên agent",
       "nameInvalid": "Hãy đặt tên cho agent trước: một chữ cái hoặc số, sau đó là chữ, số, «.», «_» hoặc «-», tối đa 40 ký tự.",
-      "newOrchestrator": "Các lệnh mang một token orchestrator mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay. Rời trang sẽ mất; sao chép với tên khác sẽ tạo token khác.",
-      "newWorker": "Các lệnh mang một token worker mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay. Rời trang sẽ mất; sao chép với tên khác sẽ tạo token khác.",
-      "intro": "Board tạo token lần đầu bạn sao chép dòng MCP của agent này hoặc bấm Kết nối; mỗi lần sao chép sau đó đều mang cùng token. Mặc định đó là một <strong>orchestrator</strong>, có thể cả đổi chỉ dẫn của dự án; trong Cài đặt, Token agent có thể đổi thành worker. Token đăng nhập được 1 năm, trừ khi bị thu hồi, và chỉ được hiển thị một lần."
+      "newOrchestrator": "Các lệnh mang một token orchestrator mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay.",
+      "newWorker": "Các lệnh mang một token worker mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay.",
+      "intro": "Mặc định đó là một <strong>orchestrator</strong>, có thể cả đổi chỉ dẫn của dự án; trong Cài đặt, Token agent có thể đổi thành worker. Token đăng nhập được 1 năm, trừ khi bị thu hồi, và chỉ được hiển thị một lần."
     },
     "mode": {
       "automatic": "Tự động",
@@ -181,21 +180,20 @@
       "connect": "Kết nối",
       "connected": "Đã kết nối: {{agent}} trên máy này đã có máy chủ MCP của board.",
       "already": "Đã kết nối từ trước: {{agent}} trên máy này đã có máy chủ MCP của board ở địa chỉ này. Không có gì thay đổi.",
-      "at": "Trả lời lúc {{at}}",
       "connectedAria": "Đã kết nối máy chủ MCP",
       "alreadyAria": "Máy chủ MCP đã được kết nối trước đó",
       "failed": "Không thể kết nối máy chủ MCP",
       "failedAria": "Không thể kết nối máy chủ MCP",
       "failedHint": "Sửa nguyên nhân ở trên, rồi bấm Thử lại.",
       "retry": "Thử lại",
-      "where": "Đã ghi vào <code>{{file}}</code>.",
       "restart": "Hãy mở một phiên {{agent}} mới để nạp nó."
     },
     "install": {
       "title": "2. Cài các skill",
-      "text": "Cài trên máy này, nơi board chạy: skill của board và skill <code>/session</code> cho {{agent}}, cùng các skill review vào <code>~/.claude</code>. Tệp trùng tên sẽ được thay thế.",
-      "textCodex": "Cài trên máy này, nơi board chạy: skill của board và skill <code>/session</code> vào <code>~/.agents/skills</code> cho {{agent}}, các skill review cũng ở đó, và gói review vào <code>~/.claude</code>. Tệp trùng tên sẽ được thay thế.",
-      "textOpencode": "Cài trên máy này, nơi board chạy: skill của board và skill <code>/session</code> vào <code>~/.config/opencode/skills</code> cho {{agent}}, và các skill review vào <code>~/.claude</code>, nơi {{agent}} cũng đọc. Tệp trùng tên sẽ được thay thế."
+      "text": "Cài trên máy này, nơi board chạy: skill của board và skill <code>/session</code> cho {{agent}}, cùng các skill review vào <code>~/.claude</code>.",
+      "textCodex": "Cài trên máy này, nơi board chạy: skill của board và skill <code>/session</code> vào <code>~/.agents/skills</code> cho {{agent}}, các skill review cũng ở đó, và gói review vào <code>~/.claude</code>.",
+      "textOpencode": "Cài trên máy này, nơi board chạy: skill của board và skill <code>/session</code> vào <code>~/.config/opencode/skills</code> cho {{agent}}, và các skill review vào <code>~/.claude</code>, nơi {{agent}} cũng đọc.",
+      "replaces": "Tệp trùng tên sẽ được thay thế."
     },
     "status": {
       "checking": "Đang kiểm tra {{agent}} trên máy này…",
@@ -210,7 +208,6 @@
   },
   "tokens": {
     "title": "Token agent",
-    "listText": "Các token do trang này tạo ra, mỗi token kèm vai trò: orchestrator, cũng đổi được hướng dẫn của dự án, hoặc worker (cả hai đặt trong Cài đặt, Token agent; token mới là orchestrator). Thu hồi một token thì agent đang dùng nó bị đăng xuất ở yêu cầu kế tiếp.",
     "none": "Chưa có.",
     "meta": "tạo {{made}} · {{used}} · hết hạn {{at}}",
     "metaExpired": "tạo {{made}} · {{used}} · đã hết hạn {{at}}",
@@ -372,7 +369,7 @@
       "outdated": "cũ",
       "missing": "thiếu"
     },
-    "intro": "<code>/todo-review</code> xử lý các ticket To do đến khi bàn giao và <code>/review-queue</code> review hàng đợi PR, cả hai đều giao việc cho các agent này. <code>/feature-review</code> là review chúng chạy trên từng thay đổi. Một dòng lệnh cài cả ba, cùng các agent, vào <code>~/.claude</code> (Claude Code; OpenCode cũng đọc skill của nó), ghi đè tệp cùng tên. Dòng lệnh này cũng mang theo <code>/golden-rules</code>, các quy tắc chúng dùng để xây dựng và review giao diện.",
+    "intro": "<code>/todo-review</code> xử lý các ticket To do đến khi bàn giao và <code>/review-queue</code> review hàng đợi PR, cả hai đều giao việc cho các agent này. <code>/feature-review</code> là review chúng chạy trên từng thay đổi.",
     "placeholderNote": "Nó mang <code>{{placeholder}}</code> cho đến khi một dòng được sao chép: khi đó board tạo token tải xuống, dùng được khoảng mười phút, cho mọi dòng cài đặt trên trang này.",
     "filesInstalled_other": "{{count}} tệp được cài",
     "track": "Theo dõi",

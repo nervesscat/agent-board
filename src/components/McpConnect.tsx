@@ -8,7 +8,6 @@ import { Button } from '#/components/ui/button'
 import { AGENT_TOKEN_NAME } from '#/lib/agents'
 import { ApiError, errorMessage, post } from '#/lib/api'
 import type { AgentClient } from '#/lib/constants'
-import { stamp } from '#/lib/format'
 import type { McpConnectResult, McpStatus } from '#/server/mcpConnect'
 
 /**
@@ -111,15 +110,6 @@ export function McpConnectButton({
       onDone?.()
     },
   })
-  const where = result?.file ? (
-    <p className="text-xs opacity-80 [overflow-wrap:anywhere]">
-      <Trans
-        i18nKey="connect.mcp.where"
-        values={{ file: result.file }}
-        components={{ code: <code className="rounded bg-black/10 px-1 dark:bg-white/10" /> }}
-      />
-    </p>
-  ) : null
   const press = () => {
     if (pressing.current || !valid) return
     pressing.current = true
@@ -173,9 +163,7 @@ export function McpConnectButton({
           />
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-medium">{t('connect.mcp.connected', { agent })}</p>
-            {where}
             <p className="text-xs">{t('connect.mcp.restart', { agent })}</p>
-            <p className="text-xs opacity-80">{t('connect.mcp.at', { at: stamp(result.at) })}</p>
           </div>
         </div>
       )}
@@ -193,7 +181,6 @@ export function McpConnectButton({
           />
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-medium">{t('connect.mcp.already', { agent })}</p>
-            <p className="text-xs opacity-80">{t('connect.mcp.at', { at: stamp(result.at) })}</p>
           </div>
         </div>
       )}
