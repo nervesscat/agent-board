@@ -3,9 +3,10 @@ import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
 import { cn } from 'cn'
 
 import { useFocusPastTips } from '#/components/ui/tooltip'
+import { useRootWindow } from '#/lib/windows'
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />
+  return <PopoverPrimitive.Root data-slot="popover" {...props} {...useRootWindow(props)} />
 }
 
 function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {

@@ -14,6 +14,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 
+import { BackClosesWindows } from '#/components/BackClosesWindows'
 import { CrossBoardMark } from '#/components/CrossBoardMark'
 import { CommandPalette } from '#/components/CommandPalette'
 import { ConnectionNotice } from '#/components/ConnectionNotice'
@@ -215,6 +216,7 @@ function Board() {
       <Gallery />
       <PreviewWindows />
       <UnsavedGuard />
+      <BackClosesWindows />
       <Toaster />
     </TooltipProvider>
   )

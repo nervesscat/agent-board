@@ -105,7 +105,16 @@ export function ReviewResultView({ r }: { r: ReviewResult }) {
 }
 
 /** A dialog with one review result, loaded by id; `resultId` null keeps it closed. */
-export function ReviewResultDialog({ resultId, onClose }: { resultId: number | null; onClose: () => void }) {
+export function ReviewResultDialog({
+  resultId,
+  onClose,
+  inAddress,
+}: {
+  resultId: number | null
+  onClose: () => void
+  /** The address names the result, so the browser's Back closes it by itself. */
+  inAddress?: boolean
+}) {
   const { t } = useTranslation()
   // Keeps showing the last result while the dialog animates closed.
   const [last, setLast] = useState(resultId)
@@ -117,7 +126,7 @@ export function ReviewResultDialog({ resultId, onClose }: { resultId: number | n
     enabled: shownId !== null,
   })
   return (
-    <Dialog open={resultId !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={resultId !== null} onOpenChange={(open) => !open && onClose()} inAddress={inAddress}>
       <DialogContent className="max-h-[85vh] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{t('reviewResult.title')}</DialogTitle>

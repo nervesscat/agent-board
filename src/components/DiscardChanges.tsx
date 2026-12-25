@@ -14,6 +14,7 @@ import {
 } from '#/components/ui/alert-dialog'
 import { currentLocale } from '#/i18n'
 import { useUnsavedSections } from '#/lib/unsaved'
+import { anyWindowOpen } from '#/lib/windows'
 
 /**
  * The page a place shows. Settings is several at one path: each of its tabs, and each project of the project's tab.
@@ -48,8 +49,10 @@ export function useDiscardChanges(
   const left = useRef<Element | null>(null)
   const stayed = useRef(false)
   const blocker = useBlocker({
-    // A jump within the page (a section, a filter) leaves the editor where it is.
-    shouldBlockFn: ({ current, next }) => {
+    // A jump within the page (a section, a filter) leaves the editor where it is, and Back with a window open over
+    // the page only closes that one (BackClosesWindows).
+    shouldBlockFn: ({ action, current, next }) => {
+      if (action === 'BACK' && anyWindowOpen()) return false
       left.current = document.activeElement
       return pageOf(current) !== pageOf(next)
     },

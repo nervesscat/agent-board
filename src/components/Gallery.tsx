@@ -1,4 +1,5 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
+import { useRouterState } from '@tanstack/react-router'
 import {
   ChevronLeftIcon,
   MinusIcon,
@@ -18,6 +19,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { viewKind } from '#/lib/fileKinds'
 import { formatNumber } from '#/lib/format'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
+import { useWindow } from '#/lib/windows'
 
 /**
  * Anything on the page marked with `data-gallery-src` opens in a full-screen viewer on click, and the
@@ -88,6 +90,10 @@ export function Gallery() {
   }, [])
 
   const open = index !== null
+  useWindow(open, () => setIndex(null))
+  // A picture is of the page it was opened on: it does not stay over another one.
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  useEffect(() => setIndex(null), [pathname])
   const many = items.length > 1
   const step = (by: number) => setIndex((i) => (i === null ? i : (i + by + items.length) % items.length))
 

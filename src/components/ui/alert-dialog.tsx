@@ -4,9 +4,10 @@ import { cn } from 'cn'
 
 import { Button } from '#/components/ui/button.tsx'
 import { useFocusPastTips } from '#/components/ui/tooltip'
+import { useRootWindow } from '#/lib/windows'
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
+  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} {...useRootWindow(props)} />
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
