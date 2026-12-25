@@ -187,9 +187,11 @@ test('an answer written as a post or a reply says that the agent still waits for
   await card.getByRole('button', { name: 'Reply', exact: true }).last().click()
   await expect(said).toBeVisible()
 
+  // Picking an option takes the line away at once: it may stand over the button that decides.
+  await card.getByRole('radio', { name: /Drop it/ }).click()
+  await expect(said).toHaveCount(0, { timeout: 3_000 })
   // Decided, the agent goes on: nothing is said about the next post.
   await decide(page, 'Should the cache go?')
-  await expect(said).toHaveCount(0, { timeout: 15_000 })
   await page.getByRole('textbox', { name: 'New post' }).fill('Thanks.')
   await page.getByRole('button', { name: 'Post', exact: true }).click()
   await expect(rows(page).filter({ hasText: 'Thanks.' })).toHaveCount(1)

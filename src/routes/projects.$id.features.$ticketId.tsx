@@ -3007,6 +3007,8 @@ function TimelineRow({
 /** A decision card nobody has answered yet: the agent that asked goes on only once an option is picked. */
 const isOpenQuestion = (u: UpdateRow) => u.decision !== null && !u.decidedAt
 
+const STILL_WAITING = 'still-waiting'
+
 /**
  * Said after words were sent on a ticket whose question is still open: written as a post or a reply they look like
  * the answer, and the agent would go on waiting for the option. Its button brings the card back into view.
@@ -3016,6 +3018,7 @@ function useStillWaiting() {
   const client = useQueryClient()
   return (postId: number) =>
     toast(tr('ticketPage.stillWaiting'), {
+      id: STILL_WAITING,
       duration: 7_000,
       action: { label: tr('ticketPage.decide'), onClick: () => revealElement(`post-${postId}`, client) },
     })
@@ -3180,6 +3183,11 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
   const relayed = decided && u.relayedBy !== ''
   const [changing, setChanging] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
+  // The reminder that an option is waited for has done its work, and stands over the button that sends it.
+  const pick = (option: number) => {
+    setPicked(option)
+    toast.dismiss(STILL_WAITING)
+  }
   const [note, setNote] = useDraft(`note.${u.id}`)
   const optionRefs = useRef<(HTMLDivElement | null)[]>([])
   const choosing = !decided || changing
@@ -3261,13 +3269,13 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
                 }
                 onClick={(e) => {
                   if (!choosing || (e.target instanceof Element && e.target.closest('a'))) return
-                  setPicked(i)
+                  pick(i)
                 }}
                 onKeyDown={(e) => {
                   if (!choosing || e.target !== e.currentTarget) return
                   if (e.key === ' ' || e.key === 'Enter') {
                     e.preventDefault()
-                    setPicked(i)
+                    pick(i)
                     return
                   }
                   const to =
@@ -3282,7 +3290,7 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
                             : null
                   if (to === null) return
                   e.preventDefault()
-                  setPicked(to)
+                  pick(to)
                   optionRefs.current[to]?.focus()
                 }}
                 className={cn(
