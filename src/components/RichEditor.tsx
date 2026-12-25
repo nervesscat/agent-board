@@ -58,8 +58,7 @@ const FENCED_CODE =
  * blocks, where blank lines are part of the code. It also writes an empty list item as a marker and a
  * space; a marker alone reads back as a list, one with a space after it does not, so the space goes. A heading of
  * spaces alone is written with its spaces as entities: a heading with nothing in it does not read back, and a line of
- * spaces does not either. A `**` after punctuation with a letter or digit behind it does not close bold (markdown wants a
- * space or punctuation there), so the letter is written as a character reference: the bold ends, and the text reads the same.
+ * spaces does not either.
  */
 export function tidy(markdown: string): string {
   // The text at the even indexes, the code blocks (fences included) at the odd ones.
@@ -77,32 +76,16 @@ export function tidy(markdown: string): string {
       if (i % 2) return part
       // A line that ends where a code block starts is not an empty item: its marker is followed by the block.
       const lineEnd = i === parts.length - 1 ? '$' : '(?=\\n)'
-      return outsideInlineCode(
-        part
-          .replace(/\n{3,}/g, '\n\n')
-          .replace(new RegExp(`^([ \\t]*[-+*])[ \\t]+${lineEnd}`, 'gm'), '$1')
-          .replace(
-            /^(#{1,6}) ( +)$/gm,
-            (_line, hashes: string, spaces: string) => `${hashes} ${'&#32;'.repeat(spaces.length)}`,
-          ),
-        (text) =>
-          text.replace(
-            /([!-/:-@[-`{-~])\*\*([\p{L}\p{N}])/gu,
-            (_mark, punctuation: string, next: string) =>
-              `${punctuation}**&#x${next.codePointAt(0)!.toString(16)};`,
-          ),
-      )
+      return part
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(new RegExp(`^([ \\t]*[-+*])[ \\t]+${lineEnd}`, 'gm'), '$1')
+        .replace(
+          /^(#{1,6}) ( +)$/gm,
+          (_line, hashes: string, spaces: string) => `${hashes} ${'&#32;'.repeat(spaces.length)}`,
+        )
     })
     .join('')
     .trimEnd()
-}
-
-/** Applies `fix` to the text outside inline code spans, where the markdown is written as it is. */
-function outsideInlineCode(text: string, fix: (text: string) => string): string {
-  return text
-    .split(/(`[^`\n]+`)/)
-    .map((part, i) => (i % 2 ? part : fix(part)))
-    .join('')
 }
 
 /** The character of an HTML code (`&rarr;`), as the page reads it: the same parser says. A name it does not know stays as it is. */
@@ -216,8 +199,99 @@ const bare = (text: string) =>
 const unbare = (text: string) =>
   text.replace(/[﷐-﷙]/g, (char) => ESCAPED_CHARS[char.charCodeAt(0) - STAND_IN])
 
+/** Bold and italic, whose marks run into one another, and strikethrough. */
+const STARS = ['bold', 'italic']
+const STYLES = [...STARS, 'strike']
+/** Whether markdown takes a character for punctuation, and for a letter. The two readers disagree on an emoji: both. */
+const isPunctuation = (char: string) => /[\p{P}\p{S}]/u.test(char)
+const isLetter = (char: string) => char.length > 1 || !(/\s/.test(char) || isPunctuation(char))
+const asCode = (char: string) => `${bare('&')}#x${char.codePointAt(0)!.toString(16)};`
+
 const linkOf = (node?: JSONContent): string | undefined =>
   node?.marks?.find((mark) => mark.type === 'link')?.attrs?.href
+
+/**
+ * Texts side by side, with the character next to a style's mark written as its code (`**Warning!**&#x64;o`) where the
+ * mark would not count: markdown does not end a style between punctuation and a letter, nor start one between a letter
+ * and punctuation. A code starts and ends with punctuation, so the mark counts, and the text reads the same.
+ */
+function encodeNeighbours(nodes: JSONContent[]): JSONContent[] {
+  const starts = new Set<number>()
+  const ends = new Set<number>()
+  for (let i = 1; i < nodes.length; i++) {
+    const [left, right] = [nodes[i - 1], nodes[i]]
+    if (!left.text || !right.text) continue
+    const ending = STYLES.filter((style) => hasMark(left, style) && !hasMark(right, style))
+    const starting = STYLES.filter((style) => hasMark(right, style) && !hasMark(left, style))
+    // The marks that end on the left stand between the text and those that start on the right, unless they are one run.
+    const oneRun = STARS.some((s) => ending.includes(s)) && STARS.some((s) => starting.includes(s))
+    const last = [...unbare(left.text)].at(-1)!
+    const first = [...unbare(right.text)][0]
+    const endFails =
+      ending.length > 0 &&
+      (oneRun || !starting.length) &&
+      markStandsByPunctuation(nodes, i - 1, -1, last, ending)
+    const startFails =
+      starting.length > 0 &&
+      (oneRun || !ending.length) &&
+      markStandsByPunctuation(nodes, i, 1, first, starting)
+    const underscoreEnds = !starting.length && goesOn(nodes, i - 1)
+    if (endFails || underscoreEnds || (oneRun && first.length > 1))
+      if (canEncode(right, left, first)) starts.add(i)
+    if (startFails || (oneRun && last.length > 1)) if (canEncode(left, right, last)) ends.add(i - 1)
+  }
+  return nodes.map((node, i) => {
+    if (!node.text) return node
+    const chars = [...node.text]
+    if (starts.has(i)) chars[0] = asCode(chars[0])
+    if (ends.has(i) && !(starts.has(i) && chars.length === 1)) chars.push(asCode(chars.pop()!))
+    return { ...node, text: chars.join('') }
+  })
+}
+
+/** Whether the character of `node` next to `other` is one to encode: a letter, with no mark of code or a link before it. */
+const canEncode = (node: JSONContent, other: JSONContent, char: string) =>
+  isLetter(char) && !hasMark(node, 'code') && (!linkOf(node) || linkOf(node) === linkOf(other))
+
+/**
+ * Whether the marks of `styles`, which end (`step` -1) or start (1) with the text at `index`, have punctuation on their
+ * inner side: that of the text, of code, of a link inside the style, or another mark. A style inside a link stands next
+ * to the link's own bracket, so its outer side is never a letter.
+ */
+function markStandsByPunctuation(
+  nodes: JSONContent[],
+  index: number,
+  step: 1 | -1,
+  char: string,
+  styles: string[],
+): boolean {
+  const link = linkOf(nodes[index])
+  if (link !== undefined && link !== linkOf(nodes[index - step])) {
+    let beyond = index
+    while (nodes[beyond] && linkOf(nodes[beyond]) === link) beyond += step
+    return styles.some((style) => nodes[beyond] && hasMark(nodes[beyond], style))
+  }
+  return (
+    isPunctuation(char) || hasMark(nodes[index], 'code') || (styles.includes('strike') && styles.length > 1)
+  )
+}
+
+/**
+ * Whether italic or bold at `index` goes on after the style around it ended (see `REOPENED`), so it is written with
+ * underscores: one never ends before a letter.
+ */
+function goesOn(nodes: JSONContent[], index: number): boolean {
+  return STARS.some((style) => {
+    if (!hasMark(nodes[index], style) || (nodes[index + 1] && hasMark(nodes[index + 1], style))) return false
+    let start = index
+    while (start > 0 && hasMark(nodes[start - 1], style)) start--
+    if (start === index || start === 0) return false
+    const around = (at: number, other: string) => hasMark(nodes[at], other)
+    return STYLES.some(
+      (other) => around(start - 1, other) && around(start, other) && !around(start + 1, other),
+    )
+  })
+}
 
 /**
  * The inline text of a paragraph or a heading. In a table cell a non-breaking space is written as its code: the table
@@ -233,7 +307,7 @@ function renderInline(content: JSONContent[], h: MarkdownRendererHelpers, inCell
       text = `${text.slice(0, -1)}${bare('\\')}!`
     return { ...node, text }
   })
-  return unbare(h.renderChildren(children))
+  return unbare(h.renderChildren(encodeNeighbours(children)))
 }
 
 const hasMark = (node: JSONContent, type: string) => Boolean(node.marks?.some((mark) => mark.type === type))

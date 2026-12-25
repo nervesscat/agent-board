@@ -151,14 +151,16 @@ describe('RichEditor markdown', () => {
   const page = (saved: string) => renderToStaticMarkup(createElement(Markdown, { children: saved }))
   /** A text with marks: `['two', 'bold', 'italic']`. */
   const styled = (...runs: [text: string, ...marks: string[]][]) =>
-    schema.node('paragraph', null, [
-      ...runs.map(([text, ...marks]) =>
+    schema.node(
+      'paragraph',
+      null,
+      runs.map(([text, ...marks]) =>
         schema.text(
           text,
           marks.map((mark) => schema.marks[mark].create()),
         ),
       ),
-    ])
+    )
 
   it('writes styles that overlap in markdown, never as an HTML tag, which the page shows as text', () => {
     const cases: [...Parameters<typeof styled>][] = [
@@ -251,6 +253,62 @@ describe('RichEditor markdown', () => {
     const saved = tidy(markdown.serialize(doc.toJSON()))
     expect(Node.fromJSON(schema, markdown.parse(saved)).toJSON(), saved).toEqual(doc.toJSON())
     expect(roundTrip(saved)).toBe(saved)
+  })
+
+  it('writes any style so that it counts between punctuation and a letter, at its end and its start', () => {
+    const shown: Record<string, string> = { bold: 'strong', italic: 'em', strike: 'del' }
+    for (const mark of ['bold', 'italic', 'strike']) {
+      const as = (text: string) => `<${shown[mark]}>${text}</${shown[mark]}>`
+      const cases: [string, ...Parameters<typeof styled>][] = [
+        [`${as('Note:')}read this`, ['Note:', mark], ['read this']],
+        [`word${as('(x)')}word`, ['word'], ['(x)', mark], ['word']],
+        [`caf\u00e9${as('\u00a1ol\u00e9!')}\u00e9`, ['caf\u00e9'], ['\u00a1ol\u00e9!', mark], ['\u00e9']],
+        [`${as('done \u{1f389}')}next`, ['done \u{1f389}', mark], ['next']],
+      ]
+      for (const [expected, ...runs] of cases) {
+        const doc = schema.node('doc', null, [styled(...runs)])
+        const saved = tidy(markdown.serialize(doc.toJSON()))
+        expect(Node.fromJSON(schema, markdown.parse(saved)).textContent, saved).toBe(doc.textContent)
+        expect(page(saved), saved).toContain(`<p>${expected}</p>`)
+        expect(page(roundTrip(saved)), saved).toBe(page(saved))
+      }
+    }
+  })
+
+  it('writes a letter next to a style as its code only where the style would not count', () => {
+    const cases: [string, ...Parameters<typeof styled>][] = [
+      ['(**bold**)', ['('], ['bold', 'bold'], [')']],
+      ['a**b**c', ['a'], ['b', 'bold'], ['c']],
+      ['**Note:** read', ['Note:', 'bold'], [' read']],
+      ['**Note:** read', ['Note: ', 'bold'], ['read']],
+      ['see **(x)**, or', ['see '], ['(x)', 'bold'], [', or']],
+    ]
+    for (const [expected, ...runs] of cases) {
+      expect(tidy(markdown.serialize(schema.node('doc', null, [styled(...runs)]).toJSON()))).toBe(expected)
+    }
+    // Overlapping styles with a word right after, and a style that ends with a link.
+    const overlap = styled(['one', 'bold'], ['two', 'bold', 'italic'], ['three', 'italic'], ['four'])
+    expect(page(tidy(markdown.serialize(overlap.toJSON())))).toContain(
+      '<strong>one<em>two</em></strong><em>three</em>four',
+    )
+    const link = schema.marks.link.create({ href: 'https://x.example/a' })
+    // Bold code with a word right after, as an edit of an agent's text leaves it.
+    const code = [{ type: 'bold' }, { type: 'code' }]
+    const content = [
+      { type: 'text', text: 'npm i', marks: code },
+      { type: 'text', text: 's' },
+    ]
+    expect(
+      page(tidy(markdown.serialize({ type: 'doc', content: [{ type: 'paragraph', content }] }))),
+    ).toMatch(/<strong><code>npm i<\/code><\/strong>s/)
+    const linked = schema.node('paragraph', null, [
+      schema.text('see ', [schema.marks.bold.create()]),
+      schema.text('it', [link, schema.marks.bold.create()]),
+      schema.text('now'),
+    ])
+    expect(page(tidy(markdown.serialize(linked.toJSON())))).toMatch(
+      /<strong>see <a [^>]*>it<\/a><\/strong>now/,
+    )
   })
 
   it('leaves inline code as it is when it has a bold mark or an escaped underscore after punctuation', () => {
