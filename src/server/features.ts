@@ -841,13 +841,19 @@ function touch(ticketId: number) {
   if (row?.parentId) touch(row.parentId)
 }
 
-/** Trimmed, cut to `MAX_TAG_LENGTH` characters each, no repeats in any casing, at most `MAX_TAGS`. */
+/** Trimmed, cut to `MAX_TAG_LENGTH` units each (never inside a character), no repeats in any casing, at most `MAX_TAGS`. */
 export function cleanTags(tags: string[]): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const raw of tags) {
-    // Cut by characters, not units, so an emoji is never half of one; and trimmed after the cut, which may end in a space.
-    const tag = Array.from(raw.replace(/\s+/g, ' ').trim()).slice(0, MAX_TAG_LENGTH).join('').trim()
+    // Cut to MAX_TAG_LENGTH UTF-16 units, as the page and the tag check count them, but never inside a character (an
+    // emoji is two units, and is dropped whole when it does not fit); trimmed after the cut, which may end in a space.
+    let cut = ''
+    for (const ch of raw.replace(/\s+/g, ' ').trim()) {
+      if (cut.length + ch.length > MAX_TAG_LENGTH) break
+      cut += ch
+    }
+    const tag = cut.trim()
     if (!tag || seen.has(tag.toLowerCase())) continue
     seen.add(tag.toLowerCase())
     out.push(tag)
