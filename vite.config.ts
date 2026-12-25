@@ -16,6 +16,7 @@ import { adoptCheckedEnv } from './src/server/devEnv.ts'
 import { entranceGuard } from './src/server/devEntrance.ts'
 import { keepAliveLonger } from './src/server/keepAlive.ts'
 import { devFetchDest, useAppBase } from './src/server/previewPaths.ts'
+import { previewBodiesReachTheBoard } from './src/server/requestBody.ts'
 import { endRunsWhenViteEnds, runsStateFile } from './src/server/runsLeftBehind.ts'
 
 /**
@@ -142,6 +143,7 @@ export default defineConfig(({ mode }) => {
       // Ahead of Nitro's and Vite's own middlewares: Vite's files and its WebSocket are behind it too.
       entranceGuard(),
       apiIsNeverAnAsset(),
+      previewBodiesReachTheBoard(),
       nitro({
         plugins: [
           // First, so that even a refusal to start (startup.ts) leaves its exit line.

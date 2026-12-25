@@ -19,6 +19,7 @@ import {
   verifyPreviewValue,
 } from './previewLink'
 import { PREVIEW_PATH, isPreviewPath, previewCookieName, previewPathOf } from './previewPaths'
+import { bodyOfNodeRequest } from './requestBody'
 import { type RunState, runState, runStatus } from './runs'
 
 /**
@@ -786,18 +787,6 @@ export function ownOriginOf(request: Request, url: URL, secure: boolean): string
   } catch {
     return null
   }
-}
-
-/**
- * The body of a request the server hands over without one. srvx gives a GET or HEAD no body stream even when the
- * caller sent one (its Content-Length or chunked coding says so), and keeps the Node request it came in on as
- * `runtime.node.req`: that request's bytes are the body. Null when the request declares none.
- */
-function bodyOfNodeRequest(request: Request): ReadableStream<Uint8Array> | null {
-  const node = (request as Request & { runtime?: { node?: { req?: IncomingMessage } } }).runtime?.node?.req
-  if (!node) return null
-  if (!Number(node.headers['content-length']) && !node.headers['transfer-encoding']) return null
-  return Readable.toWeb(node) as ReadableStream<Uint8Array>
 }
 
 /**
