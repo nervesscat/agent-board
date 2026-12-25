@@ -170,30 +170,35 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
     <section className="rounded-lg border p-3" aria-label={tr('runsSettings.title')}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-medium">{tr('runsSettings.title')}</h2>
+        {/* Each while there is something for it to do. */}
         {(canStartAll || canStopAll) && several && (
           <div className="ml-auto flex flex-wrap gap-1.5">
-            <Tip content={tr('runsCard.startAllTip')}>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={all.isPending || !canStartAll}
-                onClick={() => all.mutate('start')}
-              >
-                <Pressed busy={all.isPending && all.variables === 'start'} icon={Play} />{' '}
-                {tr('runsCard.startAll')}
-              </Button>
-            </Tip>
-            <Tip content={tr('runsCard.stopAllTip')}>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={all.isPending || !canStopAll}
-                onClick={() => all.mutate('stop')}
-              >
-                <Pressed busy={all.isPending && all.variables === 'stop'} icon={Square} />{' '}
-                {tr('runsCard.stopAll')}
-              </Button>
-            </Tip>
+            {canStartAll && (
+              <Tip content={tr('runsCard.startAllTip')}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={all.isPending}
+                  onClick={() => all.mutate('start')}
+                >
+                  <Pressed busy={all.isPending && all.variables === 'start'} icon={Play} />{' '}
+                  {tr('runsCard.startAll')}
+                </Button>
+              </Tip>
+            )}
+            {canStopAll && (
+              <Tip content={tr('runsCard.stopAllTip')}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={all.isPending}
+                  onClick={() => all.mutate('stop')}
+                >
+                  <Pressed busy={all.isPending && all.variables === 'stop'} icon={Square} />{' '}
+                  {tr('runsCard.stopAll')}
+                </Button>
+              </Tip>
+            )}
           </div>
         )}
       </div>
