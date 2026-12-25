@@ -596,7 +596,7 @@ test('a software project with no repository says so as the dialog opens, adds on
 
     await dialog.getByRole('button', { name: 'Add repository' }).click()
     const repo = page.getByRole('dialog', { name: 'New repository' })
-    await repo.getByLabel('Repository path').fill(e2eEnv().repoPath)
+    await repo.getByLabel('Repository path', { exact: true }).fill(e2eEnv().repoPath)
     await repo.getByRole('button', { name: 'Add repository' }).click()
     await expect(repo).toBeHidden()
 

@@ -62,7 +62,7 @@ test('the edit dialog moves a repo to a checkout typed with backslashes, at exac
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
   await card(page, name).click()
   const dialog = page.getByRole('dialog', { name: `Edit ${name}` })
-  await dialog.getByLabel('Repository path').fill(repoPath)
+  await dialog.getByLabel('Repository path', { exact: true }).fill(repoPath)
   await dialog.getByRole('button', { name: 'Save' }).click()
 
   await expect(dialog).toHaveCount(0)
@@ -87,7 +87,7 @@ test('the New repository dialog adds a checkout typed with backslashes, at exact
   const dialog = page.getByRole('dialog', { name: 'New repository' })
   // The page's project is the one the repo goes to.
   await expect(dialog.getByLabel('Project').locator('[data-slot="select-value"]')).toHaveText(name)
-  await dialog.getByLabel('Repository path').fill(repoPath)
+  await dialog.getByLabel('Repository path', { exact: true }).fill(repoPath)
   await dialog.getByLabel('Name').fill(name)
   await dialog.getByRole('button', { name: 'Add repository' }).click()
 

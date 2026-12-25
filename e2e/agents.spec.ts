@@ -100,7 +100,7 @@ test('the agent token is made by the first copy of its MCP line, under the name 
   })
   const shown = (text: string) => page.getByText(text, { exact: true })
   const tokens = page.getByRole('list', { name: 'Agent tokens' })
-  const name = page.getByLabel('Agent name')
+  const name = page.getByLabel('Agent name', { exact: true })
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
 
   await page.goto('/agents?shell=bash')
@@ -262,14 +262,14 @@ test("a token that answers after the page moved to another CLI never fills that 
   await page.goto('/agents?shell=bash')
   await command(page)
   await page.getByRole('tab', { name: AGENTS.claude.label }).click()
-  await expect(page.getByLabel('Agent name')).toHaveValue(RANDOM_NAME)
+  await expect(page.getByLabel('Agent name', { exact: true })).toHaveValue(RANDOM_NAME)
   const answered = page.waitForResponse(
     (r) => new URL(r.url()).pathname === '/api/agent-tokens' && r.request().method() === 'POST',
   )
   await copyStep1(page).click()
   await atBoard
   await page.getByRole('tab', { name: AGENTS.codex.label }).click()
-  await expect(page.getByLabel('Agent name')).toHaveValue(RANDOM_NAME)
+  await expect(page.getByLabel('Agent name', { exact: true })).toHaveValue(RANDOM_NAME)
   release()
   const made = (await (await answered).json()) as { name: string; token: string }
 
@@ -1324,7 +1324,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
       /^They write the spec, build the change, .*install on Connect an agent\.$/,
     )
     // No install surface of its own: no name field, no token, no install line, no Track toggle.
-    await expect(page.getByLabel('Agent name')).toHaveCount(0)
+    await expect(page.getByLabel('Agent name', { exact: true })).toHaveCount(0)
     await expect(page.getByRole('tablist', { name: 'Track' })).toHaveCount(0)
     await expect(page.getByText(/mkdir -p|Join-Path/)).toHaveCount(0)
     // The cycle's agents still add from here; with nothing left to add, the offer is gone.
