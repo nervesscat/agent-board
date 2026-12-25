@@ -49,3 +49,32 @@ test('the look picker is a named radio group, and the Default card is named by i
   await expect(group.getByRole('radio', { name: 'Default', exact: true })).toBeVisible()
   await expect(page.getByText('The board as it is by default.')).toHaveCount(0)
 })
+
+test('a card on the board leaves out a tag it has no room for, and cuts none', async ({
+  page,
+  project,
+  api,
+}) => {
+  const tags = ['High', 'Accessibility', 'Catalogue', 'Performance', 'Translation']
+  const t = await api.ticket({ title: 'Many tags', status: 'in_progress', tags })
+  await page.goto(`/projects/${project.id}/features?view=board`)
+  const card = page.locator(`[data-card="${t.id}"]`)
+  await expect(card.getByText('High', { exact: true })).toBeVisible()
+  const { row, chips } = await card.getByText('High', { exact: true }).evaluate((chip) => {
+    const box = (el: Element) => {
+      const { top, bottom, right } = el.getBoundingClientRect()
+      return { top, bottom, right }
+    }
+    const parent = chip.parentElement!
+    return { row: box(parent), chips: [...parent.children].map(box) }
+  })
+  expect(chips).toHaveLength(tags.length)
+  const shown = chips.filter((c) => c.top < row.bottom)
+  // Some fit and some do not; the ones that do are whole.
+  expect(shown.length).toBeGreaterThan(0)
+  expect(shown.length).toBeLessThan(tags.length)
+  for (const c of shown) {
+    expect(c.right).toBeLessThanOrEqual(row.right + 0.5)
+    expect(c.bottom).toBeLessThanOrEqual(row.bottom + 0.5)
+  }
+})

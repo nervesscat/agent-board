@@ -226,7 +226,7 @@ export function TicketBoard({
                           </div>
                           {hasWork(kind) || t.tags.length > 0 ? (
                             // One row: the state, the tags, then the time at the end. It never wraps, so
-                            // the time shares the line; the tags clip first when the card is narrow.
+                            // the time shares the line; on a narrow card the tags that do not fit are left out.
                             <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
                               <WorkLine
                                 timeline={work}
@@ -236,9 +236,10 @@ export function TicketBoard({
                                 className="shrink-0"
                               />
                               {t.tags.length > 0 && (
-                                <div className="flex min-w-0 gap-1 overflow-hidden">
+                                // As high as one tag: one with no room goes to the next line, which is not shown.
+                                <div className="flex h-[calc(1lh+2px)] min-w-0 flex-wrap gap-1 overflow-hidden text-[11px]">
                                   {[...t.tags].sort(compareTags).map((tag) => (
-                                    <Tag key={tag} tag={tag} className="shrink-0" />
+                                    <Tag key={tag} tag={tag} className="block max-w-full truncate" />
                                   ))}
                                 </div>
                               )}
