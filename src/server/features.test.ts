@@ -2455,6 +2455,26 @@ describe('a reply that asks an agent by its name', () => {
       { as: null },
     ])
   })
+
+  it('keeps a reply that also names the connected agent with it, not with an agent it merely mentions', () => {
+    const t = features.createTicket(pid, { title: 'named too' }, 'enrique')
+    const own = features.postUpdate(t.id, 'my own note', [], 'codex')
+    features.addComment(
+      { parentType: 'update', parentId: own.id, body: '@codex please redo this, @Writer found a bug in it' },
+      'enrique',
+    )
+    expect(features.listOpenThreads(pid, 'codex').filter((th) => th.parentId === own.id)).toMatchObject([
+      { as: null, last: { author: 'enrique' } },
+    ])
+    const again = features.postUpdate(t.id, 'a second note', [], 'codex')
+    features.addComment(
+      { parentType: 'update', parentId: again.id, body: '@codex fix what @Writer reported in this post' },
+      'enrique',
+    )
+    expect(features.listOpenThreads(pid, 'codex').filter((th) => th.parentId === again.id)).toMatchObject([
+      { as: null },
+    ])
+  })
 })
 
 describe('a search for text the reader sees', () => {

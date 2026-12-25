@@ -2841,12 +2841,15 @@ function openThreads(
     const named = mentions(last.body)
     const lower = (s: string) => s.toLowerCase()
     // A project agent the last word names, other than the connected one and the one who wrote it, is asked whoever
-    // the post is by: a mention wins over an agent that only spoke there or owns the post.
-    const mentioned = opts.agents
-      ? agents.find(
-          (a) => named.includes(lower(a.name)) && !isMe(a.name) && lower(last.author) !== lower(a.name),
-        )
-      : undefined
+    // the post is by: a mention wins over an agent that only spoke there or owns the post. A last word that names
+    // the connected agent too is asked of it, so the mention does not hand the thread away from it.
+    const addressedToMe = me.some((name) => named.includes(lower(name)))
+    const mentioned =
+      opts.agents && !addressedToMe
+        ? agents.find(
+            (a) => named.includes(lower(a.name)) && !isMe(a.name) && lower(last.author) !== lower(a.name),
+          )
+        : undefined
     if (!isMe(last.author) && (spoke || subject.owners.some(isMe)) && !mentioned) {
       if (wanted()) out.push(entry(isMe, null))
       continue
