@@ -68,10 +68,13 @@ test('tasks nest one level: subtasks under their task, counted with it, ticked i
   await expect(box('a')).toHaveCount(0)
   await expect(box('a1')).toHaveCount(0)
   await expect(card).toContainText('2/2 · 100%')
-  expect((await read()).tasks.map((x) => [x.text, x.parentId])).toEqual([
-    ['b', null],
-    ['b1', b.id],
-  ])
+  // The board is asked once the time to undo it has passed (e2e/undo.spec.ts).
+  await expect
+    .poll(async () => (await read()).tasks.map((x) => [x.text, x.parentId]))
+    .toEqual([
+      ['b', null],
+      ['b1', b.id],
+    ])
 
   await page.goto(`/projects/${project.id}/features`)
   await expect(page.getByRole('link', { name: /Nested plan/ })).toContainText('2/2')
