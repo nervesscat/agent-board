@@ -502,7 +502,7 @@
     },
     "folders": {
       "title": "Folder",
-      "description": "Folder biasa di mesin ini tempat pekerjaan proyek ini disimpan, tanpa git. Agen bekerja di folder yang disebut tiketnya, jika tidak, di yang pertama. Proyek perangkat lunak memakai repositori.",
+      "description": "Folder biasa di mesin ini tempat pekerjaan proyek ini disimpan, tanpa git. Agen bekerja di folder yang disebut tiketnya, jika tidak, di yang pertama.",
       "empty": "Belum ada folder: agen menyimpan pekerjaannya di folder kerja terkelola proyek sampai Anda menambahkan satu.",
       "add": "Tambah folder",
       "name": "Nama",
@@ -847,7 +847,7 @@
     "revert": "Batalkan",
     "diffLabel": "Yang berubah pada instruksi",
     "pageTitle": "Instruksi",
-    "pageDescription": "Yang dibaca setiap agen sebelum bekerja di sini. Setiap perubahan disimpan di bawah.",
+    "pageDescription": "Yang dibaca setiap agen sebelum bekerja di sini.",
     "reposLine": "Repo: <goto>halaman Repositori</goto>. Ganti nama atau hapus proyek: menu proyek → Kelola proyek.",
     "foldersLine": "Folder: <goto>halaman Folder</goto>. Ganti nama atau hapus proyek: menu proyek → Kelola proyek.",
     "sectionLabel": "Instruksi proyek",
@@ -908,7 +908,6 @@
   },
   "daily": {
     "title": "Harian",
-    "subtitle": "Laporan periode, dan apa yang selesai jam demi jam.",
     "loadError": "Tidak bisa memuat hari tersebut: {{error}}",
     "previousDay": "Hari sebelumnya",
     "nextDay": "Hari berikutnya",
@@ -1148,7 +1147,6 @@
     },
     "noReasonGiven": "tanpa alasan",
     "title": "Pembersihan",
-    "intro": "Pekerjaan selesai yang perlu dibersihkan, diperiksa terhadap dasarnya.",
     "refresh": "Segarkan",
     "agentsNote": "Agen boleh menghapus branch lokal yang sudah mendarat (<tool>cleanup_delete</tool>); menghapus worktree dan branch di origin tetap hak Anda, dari halaman ini.",
     "deleteOff": "Penghapusan mati: {{reason}}.",
@@ -1275,7 +1273,6 @@
     },
     "page": {
       "title": "Galeri",
-      "intro": "Setiap file pada tiket proyek.",
       "filters": "Filter",
       "fileType": "Tipe file",
       "from": "Dari",
@@ -1912,9 +1909,6 @@
     "formatting": "Pemformatan"
   },
   "projectNav": {
-    "homeText": "Semua proyek sekilas: yang menunggu Anda, yang sedang dikerjakan, yang selesai hari ini, dan yang berikutnya.",
-    "homeProjectText": "Apa yang menunggu Anda, apa yang sedang berjalan, apa yang selesai hari ini, dan apa yang berikutnya di proyek ini.",
-    "overviewText": "Yang perlu Anda, yang bergerak, yang berikutnya.",
     "page": "Halaman proyek",
     "toggle": {
       "expanded": "Ciutkan bilah samping",
@@ -2276,7 +2270,6 @@
   },
   "prQueue": {
     "title": "Antrean PR",
-    "subtitle": "PR untuk ditinjau dan milik Anda, menurut status tinjauan.",
     "loadError": "Tidak bisa memuat PR: {{error}}",
     "filters": {
       "me": {
@@ -2523,7 +2516,6 @@
   },
   "roadmap": {
     "title": "Roadmap",
-    "subtitle": "Setiap tiket yang berjalan: selesai, sekarang, berikutnya.",
     "filter": {
       "all": "Semua",
       "blocked": "Terblokir",
@@ -2583,11 +2575,6 @@
   "overview": {
     "loadError": "Tidak bisa memuat ringkasan: {{error}}",
     "projectOverview": "{{name}}: ikhtisar",
-    "headline": {
-      "waiting": "{{count}} menunggu Anda",
-      "inProgress": "{{count}} dikerjakan",
-      "doneToday": "{{count}} selesai hari ini"
-    },
     "allHidden": "Semua kartu ikhtisar ini tersembunyi. <goto>Tampilkan lagi di pengaturan tata letak</goto>.",
     "showFewer": "Tampilkan lebih sedikit",
     "viewAll": "Lihat semua {{count}}",
@@ -2986,7 +2973,7 @@
   },
   "workflowPage": {
     "title": "Alur kerja",
-    "intro": "Bagaimana sebuah tiket berjalan dari To do sampai serah terima: langkah yang dijalankan agennya, berurutan, siapa yang menjalankan masing-masing, dan apa yang diserahkan ke langkah berikutnya. Proyek mengikuti satu alur kerja; sebuah tiket bisa memilih yang lain di halamannya. Agen membacanya dari papan, jadi perubahan di sini diikuti mulai eksekusi mereka berikutnya.",
+    "intro": "Langkah yang diikuti agen untuk sebuah tiket, dari To do sampai serah terima. Perubahan di sini berlaku mulai eksekusi berikutnya.",
     "graphShows": "Grafik menampilkan tiket {{complexity}}.",
     "projectFollows": "Proyek mengikuti alur kerja ini",
     "use": "Pakai alur kerja ini",

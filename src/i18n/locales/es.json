@@ -510,7 +510,7 @@
     },
     "folders": {
       "title": "Carpetas",
-      "description": "Carpetas normales de esta máquina donde se guarda el trabajo de este proyecto, sin git. Un agente trabaja en la carpeta que indica su ticket o, si no, en la primera. Un proyecto de software tiene repositorios en su lugar.",
+      "description": "Carpetas normales de esta máquina donde se guarda el trabajo de este proyecto, sin git. Un agente trabaja en la carpeta que indica su ticket o, si no, en la primera.",
       "empty": "Aún no hay carpetas: los agentes guardan su trabajo en la carpeta de trabajo gestionada del proyecto hasta que añadas una.",
       "add": "Añadir carpeta",
       "name": "Nombre",
@@ -858,7 +858,7 @@
     "revert": "Revertir",
     "diffLabel": "Qué cambió en las instrucciones",
     "pageTitle": "Instrucciones",
-    "pageDescription": "Lo que lee cada agente antes de trabajar aquí. Cada cambio se guarda abajo.",
+    "pageDescription": "Lo que lee cada agente antes de trabajar aquí.",
     "reposLine": "Repositorios: <goto>página Repositorios</goto>. Renombra o elimina el proyecto: menú del proyecto → Gestionar proyectos.",
     "foldersLine": "Carpetas: <goto>página Carpetas</goto>. Renombra o elimina el proyecto: menú del proyecto → Gestionar proyectos.",
     "sectionLabel": "Instrucciones del proyecto",
@@ -919,7 +919,6 @@
   },
   "daily": {
     "title": "Diario",
-    "subtitle": "El informe del periodo y lo que se hizo, hora a hora.",
     "loadError": "No se pudo cargar este día: {{error}}",
     "previousDay": "Día anterior",
     "nextDay": "Día siguiente",
@@ -1186,7 +1185,6 @@
     },
     "noReasonGiven": "sin motivo",
     "title": "Limpieza",
-    "intro": "Trabajo terminado que limpiar, comprobado contra su base.",
     "refresh": "Actualizar",
     "agentsNote": "Los agentes pueden eliminar los branches locales que ya se integraron (<tool>cleanup_delete</tool>); quitar worktrees y eliminar branches en origin sigue siendo cosa tuya, desde esta página.",
     "deleteOff": "Eliminar está desactivado: {{reason}}.",
@@ -1316,7 +1314,6 @@
     },
     "page": {
       "title": "Galería",
-      "intro": "Todos los archivos de los tickets del proyecto.",
       "filters": "Filtros",
       "fileType": "Tipo de archivo",
       "from": "Desde",
@@ -1967,9 +1964,6 @@
     "formatting": "Formato"
   },
   "projectNav": {
-    "homeText": "Todos los proyectos de un vistazo: lo que te espera, lo que está en curso, lo que se hizo hoy y lo que viene.",
-    "homeProjectText": "Lo que te espera en este proyecto, lo que está en curso, lo que se hizo hoy y lo que viene.",
-    "overviewText": "Qué te necesita, qué avanza y qué viene.",
     "page": "Página del proyecto",
     "toggle": {
       "expanded": "Reducir la barra lateral",
@@ -2340,7 +2334,6 @@
   },
   "prQueue": {
     "title": "Cola de PR",
-    "subtitle": "PR por revisar y los tuyos, por estado de revisión.",
     "loadError": "No se pudieron cargar los PR: {{error}}",
     "filters": {
       "me": {
@@ -2589,7 +2582,6 @@
   },
   "roadmap": {
     "title": "Hoja de ruta",
-    "subtitle": "Cada ticket en curso: hecho, ahora, después.",
     "filter": {
       "all": "Todos",
       "blocked": "Bloqueados",
@@ -2653,13 +2645,6 @@
   "overview": {
     "loadError": "No se pudo cargar el resumen: {{error}}",
     "projectOverview": "{{name}}: resumen",
-    "headline": {
-      "inProgress": "{{count}} en curso",
-      "waiting_one": "{{count}} te espera",
-      "waiting_other": "{{count}} te esperan",
-      "doneToday_one": "{{count}} hecho hoy",
-      "doneToday_other": "{{count}} hechos hoy"
-    },
     "allHidden": "Todas las tarjetas de este resumen están ocultas. <goto>Muéstralas de nuevo en los ajustes de diseño</goto>.",
     "showFewer": "Mostrar menos",
     "viewAll": "Ver todo ({{count}})",
@@ -3070,7 +3055,7 @@
   },
   "workflowPage": {
     "title": "Flujo de trabajo",
-    "intro": "Cómo pasa un ticket de To do a la entrega: los pasos que ejecuta su agente, en orden, quién ejecuta cada uno y qué pasa cada uno al siguiente. El proyecto sigue un flujo de trabajo; un ticket puede nombrar otro en su página. Los agentes lo leen del tablero, así que un cambio aquí se aplica desde su siguiente ejecución.",
+    "intro": "Los pasos que sigue un agente con un ticket, de To do a la entrega. Un cambio aquí vale desde su siguiente ejecución.",
     "graphShows": "El gráfico muestra un ticket de complejidad {{complexity}}.",
     "projectFollows": "El proyecto sigue este flujo de trabajo",
     "use": "Usar este flujo de trabajo",

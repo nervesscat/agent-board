@@ -526,7 +526,7 @@
     },
     "folders": {
       "title": "Foldery",
-      "description": "Zwykłe foldery na tym komputerze, w których leży praca tego projektu, bez gita. Agent pracuje w folderze wskazanym w swoim zgłoszeniu, a jeśli go nie ma, w pierwszym. Projekt programistyczny ma zamiast nich repozytoria.",
+      "description": "Zwykłe foldery na tym komputerze, w których leży praca tego projektu, bez gita. Agent pracuje w folderze wskazanym w swoim zgłoszeniu, a jeśli go nie ma, w pierwszym.",
       "empty": "Brak folderów: agenci trzymają pracę w zarządzanym folderze roboczym projektu, dopóki nie dodasz własnego.",
       "add": "Dodaj folder",
       "name": "Nazwa",
@@ -880,7 +880,7 @@
     "revert": "Cofnij",
     "diffLabel": "Co zmieniło się w instrukcjach",
     "pageTitle": "Instrukcje",
-    "pageDescription": "To, co każdy agent czyta, zanim zacznie tu pracować. Każda zmiana jest zachowana poniżej.",
+    "pageDescription": "To, co każdy agent czyta, zanim zacznie tu pracować.",
     "reposLine": "Repozytoria: <goto>strona Repozytoria</goto>. Zmiana nazwy lub usunięcie projektu: menu projektu → Zarządzaj projektami.",
     "foldersLine": "Foldery: <goto>strona Foldery</goto>. Zmiana nazwy lub usunięcie projektu: menu projektu → Zarządzaj projektami.",
     "sectionLabel": "Instrukcje projektu",
@@ -941,7 +941,6 @@
   },
   "daily": {
     "title": "Dzienny",
-    "subtitle": "Raport z okresu i to, co zostało zrobione godzina po godzinie.",
     "loadError": "Nie udało się wczytać tego dnia: {{error}}",
     "previousDay": "Poprzedni dzień",
     "nextDay": "Następny dzień",
@@ -1262,7 +1261,6 @@
     },
     "noReasonGiven": "nie podano powodu",
     "title": "Porządki",
-    "intro": "Zakończona praca do uprzątnięcia, sprawdzona względem swojej bazy.",
     "refresh": "Odśwież",
     "agentsNote": "Agenci mogą usuwać gałęzie lokalne, które trafiły do bazy (<tool>cleanup_delete</tool>); usuwanie worktree i gałęzi na origin zostaje po twojej stronie, z tej strony.",
     "deleteOff": "Usuwanie jest wyłączone: {{reason}}.",
@@ -1398,7 +1396,6 @@
     },
     "page": {
       "title": "Galeria",
-      "intro": "Każdy plik ze zgłoszeń projektu.",
       "filters": "Filtry",
       "fileType": "Typ pliku",
       "from": "Od",
@@ -2077,9 +2074,6 @@
     "formatting": "Formatowanie"
   },
   "projectNav": {
-    "homeText": "Każdy projekt w skrócie: co czeka na ciebie, co jest w toku, co zrobiono dziś i co dalej.",
-    "homeProjectText": "Co czeka na Ciebie, co jest w toku, co zostało dziś zrobione i co jest dalej w tym projekcie.",
-    "overviewText": "Co czeka na ciebie, co się rusza, co dalej.",
     "page": "Strona projektu",
     "toggle": {
       "expanded": "Zwiń panel boczny",
@@ -2468,7 +2462,6 @@
   },
   "prQueue": {
     "title": "Kolejka PR",
-    "subtitle": "PR do recenzji i twoje własne, według stanu recenzji.",
     "loadError": "Nie udało się wczytać PR-ów: {{error}}",
     "filters": {
       "me": {
@@ -2721,7 +2714,6 @@
   },
   "roadmap": {
     "title": "Roadmapa",
-    "subtitle": "Każde zgłoszenie w toku: zrobione, teraz, następne.",
     "filter": {
       "all": "Wszystkie",
       "blocked": "Zablokowane",
@@ -2793,14 +2785,6 @@
   "overview": {
     "loadError": "Nie udało się wczytać podsumowania: {{error}}",
     "projectOverview": "{{name}}: przegląd",
-    "headline": {
-      "inProgress": "{{count}} w toku",
-      "doneToday": "{{count}} gotowe dziś",
-      "waiting_one": "{{count}} czeka na ciebie",
-      "waiting_few": "{{count}} czekają na ciebie",
-      "waiting_many": "{{count}} czeka na ciebie",
-      "waiting_other": "{{count}} czeka na ciebie"
-    },
     "allHidden": "Każda karta tego przeglądu jest ukryta. <goto>Pokaż je ponownie w ustawieniach układu</goto>.",
     "showFewer": "Pokaż mniej",
     "viewAll": "Pokaż wszystkie ({{count}})",
@@ -3235,7 +3219,7 @@
   },
   "workflowPage": {
     "title": "Przepływ pracy",
-    "intro": "Jak zgłoszenie przechodzi od To do do przekazania: kroki, które wykonuje jego agent, w kolejności, kto wykonuje każdy i co każdy przekazuje następnemu. Projekt działa według jednego przepływu pracy; zgłoszenie może wskazać inny na swojej stronie. Agenci czytają go z tablicy, więc zmiana tutaj obowiązuje od ich następnego uruchomienia.",
+    "intro": "Kroki, które agent wykonuje dla zgłoszenia, od To do do przekazania. Zmiana tutaj obowiązuje od jego następnego uruchomienia.",
     "graphShows": "Wykres pokazuje zgłoszenie o złożoności: {{complexity}}.",
     "projectFollows": "Projekt działa według tego przepływu pracy",
     "use": "Użyj tego przepływu pracy",

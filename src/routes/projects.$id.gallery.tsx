@@ -158,10 +158,7 @@ function GalleryPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{t('gallery.page.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('gallery.page.intro')}</p>
-      </div>
+      <h1 className="text-xl font-semibold tracking-tight">{t('gallery.page.title')}</h1>
 
       <div
         className="flex flex-wrap items-center gap-x-4 gap-y-3"

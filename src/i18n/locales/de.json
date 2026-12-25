@@ -510,7 +510,7 @@
     },
     "folders": {
       "title": "Ordner",
-      "description": "Einfache Ordner auf diesem Rechner, in denen die Arbeit dieses Projekts liegt, ohne Git. Ein Agent arbeitet in dem Ordner, den sein Ticket nennt, sonst im ersten. Ein Softwareprojekt hat stattdessen Repositories.",
+      "description": "Einfache Ordner auf diesem Rechner, in denen die Arbeit dieses Projekts liegt, ohne Git. Ein Agent arbeitet in dem Ordner, den sein Ticket nennt, sonst im ersten.",
       "empty": "Noch keine Ordner: Agents legen ihre Arbeit im verwalteten Arbeitsordner des Projekts ab, bis du einen hinzufügst.",
       "add": "Ordner hinzufügen",
       "name": "Name",
@@ -858,7 +858,7 @@
     "revert": "Zurücknehmen",
     "diffLabel": "Was sich an den Anweisungen geändert hat",
     "pageTitle": "Anweisungen",
-    "pageDescription": "Was jeder Agent liest, bevor er hier arbeitet. Jede Änderung bleibt unten erhalten.",
+    "pageDescription": "Was jeder Agent liest, bevor er hier arbeitet.",
     "reposLine": "Repos: <goto>Seite Repositories</goto>. Projekt umbenennen oder löschen: Projektmenü → Projekte verwalten.",
     "foldersLine": "Ordner: <goto>Seite Ordner</goto>. Projekt umbenennen oder löschen: Projektmenü → Projekte verwalten.",
     "sectionLabel": "Projektanweisungen",
@@ -919,7 +919,6 @@
   },
   "daily": {
     "title": "Daily",
-    "subtitle": "Der Bericht der Periode und was Stunde für Stunde erledigt wurde.",
     "loadError": "Dieser Tag konnte nicht geladen werden: {{error}}",
     "previousDay": "Voriger Tag",
     "nextDay": "Nächster Tag",
@@ -1186,7 +1185,6 @@
     },
     "noReasonGiven": "kein Grund angegeben",
     "title": "Aufräumen",
-    "intro": "Abgeschlossene Arbeit zum Aufräumen, gegen ihre Basis geprüft.",
     "refresh": "Aktualisieren",
     "agentsNote": "Agents dürfen gelandete lokale Branches löschen (<tool>cleanup_delete</tool>); Worktrees entfernen und Branches auf origin löschen bleibt deine Sache, auf dieser Seite.",
     "deleteOff": "Löschen ist aus: {{reason}}.",
@@ -1316,7 +1314,6 @@
     },
     "page": {
       "title": "Galerie",
-      "intro": "Jede Datei an den Tickets des Projekts.",
       "filters": "Filter",
       "fileType": "Dateityp",
       "from": "Von",
@@ -1967,9 +1964,6 @@
     "formatting": "Formatierung"
   },
   "projectNav": {
-    "homeText": "Alle Projekte auf einen Blick: was auf dich wartet, was in Arbeit ist, was heute erledigt wurde und was als Nächstes kommt.",
-    "homeProjectText": "Was in diesem Projekt auf dich wartet, was in Arbeit ist, was heute erledigt wurde und was als Nächstes kommt.",
-    "overviewText": "Was dich braucht, was sich bewegt, was als Nächstes kommt.",
     "page": "Projektseite",
     "toggle": {
       "expanded": "Seitenleiste verkleinern",
@@ -2340,7 +2334,6 @@
   },
   "prQueue": {
     "title": "PR-Warteschlange",
-    "subtitle": "PRs zum Prüfen und deine eigenen, nach Review-Status.",
     "loadError": "Die PRs konnten nicht geladen werden: {{error}}",
     "filters": {
       "me": {
@@ -2589,7 +2582,6 @@
   },
   "roadmap": {
     "title": "Roadmap",
-    "subtitle": "Jedes Ticket in Bewegung: erledigt, jetzt, als Nächstes.",
     "filter": {
       "all": "Alle",
       "blocked": "Blockiert",
@@ -2653,11 +2645,6 @@
   "overview": {
     "loadError": "Die Zusammenfassung konnte nicht geladen werden: {{error}}",
     "projectOverview": "{{name}}: Übersicht",
-    "headline": {
-      "waiting": "{{count}} warten auf dich",
-      "inProgress": "{{count}} in Arbeit",
-      "doneToday": "{{count}} heute erledigt"
-    },
     "allHidden": "Jede Karte dieser Übersicht ist verborgen. <goto>Zeige sie wieder in den Layout-Einstellungen</goto>.",
     "showFewer": "Weniger zeigen",
     "viewAll": "Alle {{count}} ansehen",
@@ -3068,7 +3055,7 @@
   },
   "workflowPage": {
     "title": "Workflow",
-    "intro": "Wie ein Ticket von „To do“ bis zur Übergabe kommt: die Schritte, die sein Agent der Reihe nach ausführt, wer jeden ausführt und was jeder an den nächsten übergibt. Das Projekt folgt einem Workflow; ein Ticket kann auf seiner Seite einen anderen nennen. Die Agents lesen ihn vom Board, eine Änderung hier gilt also ab ihrem nächsten Run.",
+    "intro": "Die Schritte, denen ein Agent für ein Ticket folgt, von „To do“ bis zur Übergabe. Eine Änderung hier gilt ab seinem nächsten Run.",
     "graphShows": "Das Diagramm zeigt ein Ticket mit Komplexität {{complexity}}.",
     "projectFollows": "Das Projekt folgt diesem Workflow",
     "use": "Diesen Workflow verwenden",

@@ -510,7 +510,7 @@
     },
     "folders": {
       "title": "Pastas",
-      "description": "Pastas comuns desta máquina onde fica o trabalho deste projeto, sem git. Um agente trabalha na pasta que o ticket indica, senão na primeira. Um projeto de software tem repositórios no lugar delas.",
+      "description": "Pastas comuns desta máquina onde fica o trabalho deste projeto, sem git. Um agente trabalha na pasta que o ticket indica, senão na primeira.",
       "empty": "Ainda não há pastas: os agentes guardam o trabalho na pasta de trabalho gerida do projeto até você adicionar uma.",
       "add": "Adicionar pasta",
       "name": "Nome",
@@ -858,7 +858,7 @@
     "revert": "Reverter",
     "diffLabel": "O que mudou nas instruções",
     "pageTitle": "Instruções",
-    "pageDescription": "O que todo agente lê antes de trabalhar aqui. Cada alteração fica guardada abaixo.",
+    "pageDescription": "O que todo agente lê antes de trabalhar aqui.",
     "reposLine": "Repositórios: <goto>página Repositórios</goto>. Para renomear ou excluir o projeto: menu do projeto → Gerenciar projetos.",
     "foldersLine": "Pastas: <goto>página Pastas</goto>. Para renomear ou excluir o projeto: menu do projeto → Gerenciar projetos.",
     "sectionLabel": "Instruções do projeto",
@@ -919,7 +919,6 @@
   },
   "daily": {
     "title": "Diário",
-    "subtitle": "O relatório do período e o que foi feito hora a hora.",
     "loadError": "Não foi possível carregar este dia: {{error}}",
     "previousDay": "Dia anterior",
     "nextDay": "Próximo dia",
@@ -1186,7 +1185,6 @@
     },
     "noReasonGiven": "nenhum motivo informado",
     "title": "Limpeza",
-    "intro": "Trabalho concluído para limpar, conferido com sua base.",
     "refresh": "Atualizar",
     "agentsNote": "Os agentes podem excluir branches locais já incorporados (<tool>cleanup_delete</tool>); remover worktrees e excluir branches no origin continuam com você, nesta página.",
     "deleteOff": "A exclusão está desativada: {{reason}}.",
@@ -1316,7 +1314,6 @@
     },
     "page": {
       "title": "Galeria",
-      "intro": "Todos os arquivos dos tickets do projeto.",
       "filters": "Filtros",
       "fileType": "Tipo de arquivo",
       "from": "De",
@@ -1967,9 +1964,6 @@
     "formatting": "Formatação"
   },
   "projectNav": {
-    "homeText": "Todos os projetos num relance: o que espera você, o que está em andamento, o que foi concluído hoje e o que vem a seguir.",
-    "homeProjectText": "O que espera por você, o que está em andamento, o que foi concluído hoje e o que vem a seguir neste projeto.",
-    "overviewText": "O que precisa de você, o que está andando, o que vem a seguir.",
     "page": "Página do projeto",
     "toggle": {
       "expanded": "Recolher barra lateral",
@@ -2340,7 +2334,6 @@
   },
   "prQueue": {
     "title": "Fila de PRs",
-    "subtitle": "PRs para revisar e os seus, por estado de revisão.",
     "loadError": "Não foi possível carregar os PRs: {{error}}",
     "filters": {
       "me": {
@@ -2589,7 +2582,6 @@
   },
   "roadmap": {
     "title": "Roadmap",
-    "subtitle": "Todo ticket em andamento: concluído, agora, a seguir.",
     "filter": {
       "all": "Todos",
       "blocked": "Bloqueados",
@@ -2653,11 +2645,6 @@
   "overview": {
     "loadError": "Não foi possível carregar o resumo: {{error}}",
     "projectOverview": "{{name}}: visão geral",
-    "headline": {
-      "waiting": "{{count}} esperando você",
-      "inProgress": "{{count}} em andamento",
-      "doneToday": "{{count}} concluídos hoje"
-    },
     "allHidden": "Todos os cartões desta visão geral estão ocultos. <goto>Mostre-os de novo nas configurações de layout</goto>.",
     "showFewer": "Mostrar menos",
     "viewAll": "Ver todos os {{count}}",
@@ -3068,7 +3055,7 @@
   },
   "workflowPage": {
     "title": "Workflow",
-    "intro": "Como um ticket vai de To do até a entrega: os passos que seu agente executa, em ordem, quem executa cada um e o que cada um passa ao próximo. O projeto segue um workflow; um ticket pode indicar outro na sua página. Os agentes o leem do quadro, então uma mudança aqui vale a partir da próxima execução deles.",
+    "intro": "Os passos que um agente segue para um ticket, de To do até a entrega. Uma mudança aqui vale a partir da próxima execução dele.",
     "graphShows": "O grafo mostra um ticket de complexidade {{complexity}}.",
     "projectFollows": "O projeto segue este workflow",
     "use": "Usar este workflow",

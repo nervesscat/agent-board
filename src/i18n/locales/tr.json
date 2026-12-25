@@ -510,7 +510,7 @@
     },
     "folders": {
       "title": "Klasörler",
-      "description": "Bu makinede, projenin işinin tutulduğu düz klasörler; git yoktur. Ajan, ticket'ının belirttiği klasörde, yoksa ilkinde çalışır. Yazılım projesinde bunların yerine repolar olur.",
+      "description": "Bu makinede, projenin işinin tutulduğu düz klasörler; git yoktur. Ajan, ticket'ının belirttiği klasörde, yoksa ilkinde çalışır.",
       "empty": "Henüz klasör yok: siz bir tane ekleyene kadar ajanlar işlerini projenin yönetilen çalışma klasöründe tutar.",
       "add": "Klasör ekle",
       "name": "Ad",
@@ -858,7 +858,7 @@
     "revert": "Geri al",
     "diffLabel": "Talimatlarda ne değişti",
     "pageTitle": "Talimatlar",
-    "pageDescription": "Her ajanın burada çalışmadan önce okuduğu metin. Her değişiklik aşağıda saklanır.",
+    "pageDescription": "Her ajanın burada çalışmadan önce okuduğu metin.",
     "reposLine": "Repolar: <goto>Repolar sayfası</goto>. Projeyi yeniden adlandırmak ya da silmek için: proje menüsü → Projeleri yönet.",
     "foldersLine": "Klasörler: <goto>Klasörler sayfası</goto>. Projeyi yeniden adlandırmak ya da silmek için: proje menüsü → Projeleri yönet.",
     "sectionLabel": "Proje talimatları",
@@ -919,7 +919,6 @@
   },
   "daily": {
     "title": "Günlük",
-    "subtitle": "Dönemin raporu ve saat saat yapılanlar.",
     "loadError": "Bu gün yüklenemedi: {{error}}",
     "previousDay": "Önceki gün",
     "nextDay": "Sonraki gün",
@@ -1186,7 +1185,6 @@
     },
     "noReasonGiven": "neden belirtilmedi",
     "title": "Temizlik",
-    "intro": "Temizlenecek biten işler, base'ine göre denetlenmiş.",
     "refresh": "Yenile",
     "agentsNote": "Ajanlar base'e ulaşmış yerel branch'leri silebilir (<tool>cleanup_delete</tool>); worktree'leri kaldırmak ve origin'deki branch'leri silmek bu sayfadan senin elinde kalır.",
     "deleteOff": "Silme kapalı: {{reason}}.",
@@ -1316,7 +1314,6 @@
     },
     "page": {
       "title": "Galeri",
-      "intro": "Projenin ticket'larındaki tüm dosyalar.",
       "filters": "Filtreler",
       "fileType": "Dosya türü",
       "from": "Başlangıç",
@@ -1967,9 +1964,6 @@
     "formatting": "Biçimlendirme"
   },
   "projectNav": {
-    "homeText": "Tüm projeler bir bakışta: seni bekleyenler, süren işler, bugün biten işler ve sıradakiler.",
-    "homeProjectText": "Bu projede seni bekleyenler, süren işler, bugün biten işler ve sıradakiler.",
-    "overviewText": "Seni bekleyenler, ilerleyenler, sıradakiler.",
     "page": "Proje sayfası",
     "toggle": {
       "expanded": "Kenar çubuğunu daralt",
@@ -2340,7 +2334,6 @@
   },
   "prQueue": {
     "title": "PR kuyruğu",
-    "subtitle": "İncelenecek PR'lar ve kendi PR'ların, inceleme durumuna göre.",
     "loadError": "PR'lar yüklenemedi: {{error}}",
     "filters": {
       "me": {
@@ -2589,7 +2582,6 @@
   },
   "roadmap": {
     "title": "Yol haritası",
-    "subtitle": "Yoldaki her ticket: biten, şimdiki, sıradaki.",
     "filter": {
       "all": "Tümü",
       "blocked": "Engelli",
@@ -2653,11 +2645,6 @@
   "overview": {
     "loadError": "Özet yüklenemedi: {{error}}",
     "projectOverview": "{{name}}: genel bakış",
-    "headline": {
-      "waiting": "{{count}} seni bekliyor",
-      "inProgress": "{{count}} sürüyor",
-      "doneToday": "{{count}} bugün bitti"
-    },
     "allHidden": "Bu genel bakışın tüm kartları gizli. <goto>Düzen ayarlarında yeniden göster</goto>.",
     "showFewer": "Daha az göster",
     "viewAll": "{{count}} öğenin tümünü gör",
@@ -3068,7 +3055,7 @@
   },
   "workflowPage": {
     "title": "İş akışı",
-    "intro": "Bir ticket'ın To do'dan devire kadar nasıl ilerlediği: ajanının sırayla çalıştırdığı adımlar, her birini kimin çalıştırdığı ve her birinin sonrakine ne devrettiği. Proje tek bir iş akışını izler; bir ticket kendi sayfasında başka birini seçebilir. Ajanlar bunu panodan okur, bu yüzden burada yapılan değişiklik sonraki çalıştırmalarından itibaren geçerli olur.",
+    "intro": "Bir ajanın bir ticket için To do'dan devire kadar izlediği adımlar. Buradaki değişiklik sonraki çalıştırmasından itibaren geçerlidir.",
     "graphShows": "Grafik, karmaşıklığı {{complexity}} olan bir ticket'ı gösterir.",
     "projectFollows": "Proje bu iş akışını izliyor",
     "use": "Bu iş akışını kullan",

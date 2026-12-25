@@ -502,7 +502,7 @@
     },
     "folders": {
       "title": "Thư mục",
-      "description": "Các thư mục thường trên máy này, nơi lưu công việc của dự án, không dùng git. Agent làm việc trong thư mục mà ticket nêu, nếu không thì thư mục đầu tiên. Dự án phần mềm có repo thay cho chúng.",
+      "description": "Các thư mục thường trên máy này, nơi lưu công việc của dự án, không dùng git. Agent làm việc trong thư mục mà ticket nêu, nếu không thì thư mục đầu tiên.",
       "empty": "Chưa có thư mục nào: agent giữ công việc trong thư mục làm việc được quản lý của dự án cho đến khi bạn thêm một thư mục.",
       "add": "Thêm thư mục",
       "name": "Tên",
@@ -847,7 +847,7 @@
     "revert": "Hoàn tác",
     "diffLabel": "Những gì đã đổi trong hướng dẫn",
     "pageTitle": "Hướng dẫn",
-    "pageDescription": "Những gì mọi agent đọc trước khi làm việc ở đây. Mọi thay đổi được giữ bên dưới.",
+    "pageDescription": "Những gì mọi agent đọc trước khi làm việc ở đây.",
     "reposLine": "Repo: <goto>trang Repo</goto>. Đổi tên hoặc xóa dự án: menu dự án → Quản lý dự án.",
     "foldersLine": "Thư mục: <goto>trang Thư mục</goto>. Đổi tên hoặc xóa dự án: menu dự án → Quản lý dự án.",
     "sectionLabel": "Hướng dẫn của dự án",
@@ -908,7 +908,6 @@
   },
   "daily": {
     "title": "Hằng ngày",
-    "subtitle": "Báo cáo của kỳ, và những gì đã xong theo từng giờ.",
     "loadError": "Không tải được ngày này: {{error}}",
     "previousDay": "Ngày trước",
     "nextDay": "Ngày sau",
@@ -1148,7 +1147,6 @@
     },
     "noReasonGiven": "không nêu lý do",
     "title": "Dọn dẹp",
-    "intro": "Công việc đã xong cần dọn, đã đối chiếu với branch gốc.",
     "refresh": "Làm mới",
     "agentsNote": "Agent có thể xóa các branch cục bộ đã vào gốc (<tool>cleanup_delete</tool>); gỡ worktree và xóa branch trên origin vẫn là việc của bạn, từ trang này.",
     "deleteOff": "Xóa đang tắt: {{reason}}.",
@@ -1275,7 +1273,6 @@
     },
     "page": {
       "title": "Thư viện",
-      "intro": "Mọi tệp trên các ticket của dự án.",
       "filters": "Bộ lọc",
       "fileType": "Loại tệp",
       "from": "Từ",
@@ -1912,9 +1909,6 @@
     "formatting": "Định dạng"
   },
   "projectNav": {
-    "homeText": "Mọi dự án trong một cái nhìn: việc chờ bạn, việc đang làm, việc đã xong hôm nay và việc tiếp theo.",
-    "homeProjectText": "Những việc đang chờ bạn, việc đang làm, việc đã xong hôm nay và việc tiếp theo trong dự án này.",
-    "overviewText": "Việc cần bạn, việc đang chạy, việc tiếp theo.",
     "page": "Trang dự án",
     "toggle": {
       "expanded": "Thu gọn thanh bên",
@@ -2276,7 +2270,6 @@
   },
   "prQueue": {
     "title": "Hàng đợi PR",
-    "subtitle": "PR cần review và PR của bạn, theo trạng thái review.",
     "loadError": "Không tải được các PR: {{error}}",
     "filters": {
       "me": {
@@ -2523,7 +2516,6 @@
   },
   "roadmap": {
     "title": "Lộ trình",
-    "subtitle": "Mọi ticket đang diễn ra: xong, đang làm, tiếp theo.",
     "filter": {
       "all": "Tất cả",
       "blocked": "Bị chặn",
@@ -2583,11 +2575,6 @@
   "overview": {
     "loadError": "Không tải được tóm tắt: {{error}}",
     "projectOverview": "{{name}}: tổng quan",
-    "headline": {
-      "waiting": "{{count}} đang chờ bạn",
-      "inProgress": "{{count}} đang làm",
-      "doneToday": "{{count}} xong hôm nay"
-    },
     "allHidden": "Mọi thẻ của tổng quan này đều bị ẩn. <goto>Hiện lại trong cài đặt bố cục</goto>.",
     "showFewer": "Hiện ít hơn",
     "viewAll": "Xem tất cả {{count}}",
@@ -2986,7 +2973,7 @@
   },
   "workflowPage": {
     "title": "Quy trình",
-    "intro": "Cách một ticket đi từ To do đến bàn giao: các bước agent của nó chạy, theo thứ tự, ai chạy từng bước và mỗi bước bàn giao gì cho bước sau. Dự án theo một quy trình; một ticket có thể chọn quy trình khác ở trang của nó. Các agent đọc quy trình từ board, nên thay đổi ở đây được áp dụng từ lượt chạy kế tiếp của chúng.",
+    "intro": "Các bước agent theo cho một ticket, từ To do đến bàn giao. Thay đổi ở đây có hiệu lực từ lượt chạy kế tiếp.",
     "graphShows": "Biểu đồ cho thấy một ticket mức {{complexity}}.",
     "projectFollows": "Dự án theo quy trình này",
     "use": "Dùng quy trình này",

@@ -261,10 +261,7 @@ function Roadmap() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{tr('roadmap.title')}</h1>
-          <p className="text-sm text-muted-foreground">{tr('roadmap.subtitle')}</p>
-        </div>
+        <h1 className="text-xl font-semibold tracking-tight">{tr('roadmap.title')}</h1>
         <ChipTabs
           chips={[
             { key: 'all', label: tr('roadmap.filter.all'), count: n(tickets.length) },

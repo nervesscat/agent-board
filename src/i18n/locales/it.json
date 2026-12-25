@@ -510,7 +510,7 @@
     },
     "folders": {
       "title": "Cartelle",
-      "description": "Semplici cartelle di questo computer in cui si conserva il lavoro del progetto, senza git. Un agente lavora nella cartella indicata dal suo ticket, altrimenti nella prima. Un progetto software ha invece dei repository.",
+      "description": "Semplici cartelle di questo computer in cui si conserva il lavoro del progetto, senza git. Un agente lavora nella cartella indicata dal suo ticket, altrimenti nella prima.",
       "empty": "Nessuna cartella ancora: gli agenti conservano il lavoro nella cartella di lavoro gestita del progetto finché non ne aggiungi una.",
       "add": "Aggiungi cartella",
       "name": "Nome",
@@ -858,7 +858,7 @@
     "revert": "Annulla modifica",
     "diffLabel": "Cosa è cambiato nelle istruzioni",
     "pageTitle": "Istruzioni",
-    "pageDescription": "Ciò che ogni agente legge prima di lavorare qui. Ogni modifica è conservata qui sotto.",
+    "pageDescription": "Ciò che ogni agente legge prima di lavorare qui.",
     "reposLine": "Repository: <goto>pagina Repository</goto>. Rinomina o elimina il progetto: menu del progetto → Gestisci progetti.",
     "foldersLine": "Cartelle: <goto>pagina Cartelle</goto>. Rinomina o elimina il progetto: menu del progetto → Gestisci progetti.",
     "sectionLabel": "Istruzioni del progetto",
@@ -919,7 +919,6 @@
   },
   "daily": {
     "title": "Giornaliero",
-    "subtitle": "Il report del periodo e ciò che è stato fatto ora per ora.",
     "loadError": "Impossibile caricare questo giorno: {{error}}",
     "previousDay": "Giorno precedente",
     "nextDay": "Giorno successivo",
@@ -1186,7 +1185,6 @@
     },
     "noReasonGiven": "nessun motivo indicato",
     "title": "Pulizia",
-    "intro": "Lavoro finito da ripulire, confrontato con la sua base.",
     "refresh": "Aggiorna",
     "agentsNote": "Gli agenti possono eliminare i branch locali già integrati (<tool>cleanup_delete</tool>); rimuovere i worktree ed eliminare i branch su origin resta compito tuo, da questa pagina.",
     "deleteOff": "L'eliminazione è disattivata: {{reason}}.",
@@ -1316,7 +1314,6 @@
     },
     "page": {
       "title": "Galleria",
-      "intro": "Ogni file nei ticket del progetto.",
       "filters": "Filtri",
       "fileType": "Tipo di file",
       "from": "Da",
@@ -1967,9 +1964,6 @@
     "formatting": "Formattazione"
   },
   "projectNav": {
-    "homeText": "Ogni progetto a colpo d'occhio: cosa aspetta te, cosa è in corso, cosa è stato fatto oggi e cosa viene dopo.",
-    "homeProjectText": "Cosa aspetta te, cosa è in corso, cosa è stato completato oggi e cosa viene dopo in questo progetto.",
-    "overviewText": "Cosa serve a te, cosa si muove, cosa viene dopo.",
     "page": "Pagina del progetto",
     "toggle": {
       "expanded": "Riduci la barra laterale",
@@ -2340,7 +2334,6 @@
   },
   "prQueue": {
     "title": "Coda PR",
-    "subtitle": "PR da rivedere e le tue, per stato di revisione.",
     "loadError": "Impossibile caricare le PR: {{error}}",
     "filters": {
       "me": {
@@ -2589,7 +2582,6 @@
   },
   "roadmap": {
     "title": "Roadmap",
-    "subtitle": "Ogni ticket in corso: fatto, adesso, prossimo.",
     "filter": {
       "all": "Tutti",
       "blocked": "Bloccati",
@@ -2653,11 +2645,6 @@
   "overview": {
     "loadError": "Impossibile caricare il riepilogo: {{error}}",
     "projectOverview": "{{name}}: panoramica",
-    "headline": {
-      "waiting": "{{count}} in attesa di te",
-      "inProgress": "{{count}} in corso",
-      "doneToday": "{{count}} fatti oggi"
-    },
     "allHidden": "Ogni scheda di questa panoramica è nascosta. <goto>Mostrale di nuovo nelle impostazioni del layout</goto>.",
     "showFewer": "Mostra meno",
     "viewAll": "Vedi tutti i {{count}}",
@@ -3068,7 +3055,7 @@
   },
   "workflowPage": {
     "title": "Workflow",
-    "intro": "Come un ticket passa da To do alla consegna: i passaggi che il suo agente esegue, in ordine, chi esegue ciascuno e cosa passa al successivo. Il progetto segue un solo workflow; un ticket può indicarne un altro nella sua pagina. Gli agenti lo leggono dalla bacheca, quindi una modifica qui vale dalla loro prossima esecuzione.",
+    "intro": "I passaggi che un agente segue per un ticket, da To do alla consegna. Una modifica qui vale dalla sua prossima esecuzione.",
     "graphShows": "Il grafico mostra un ticket di complessità {{complexity}}.",
     "projectFollows": "Il progetto segue questo workflow",
     "use": "Usa questo workflow",

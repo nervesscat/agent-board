@@ -510,7 +510,7 @@
     },
     "folders": {
       "title": "Folders",
-      "description": "Plain folders on this machine where this project’s work is kept, with no git. An agent works in the folder its ticket names, else in the first. A software project has repositories instead.",
+      "description": "Plain folders on this machine where this project’s work is kept, with no git. An agent works in the folder its ticket names, else in the first.",
       "empty": "No folders yet: agents keep their work in the project's managed work folder until you add one.",
       "add": "Add folder",
       "name": "Name",
@@ -858,7 +858,7 @@
     "revert": "Revert",
     "diffLabel": "What changed in the instructions",
     "pageTitle": "Instructions",
-    "pageDescription": "What every agent reads before working here. Every change is kept below.",
+    "pageDescription": "What every agent reads before working here.",
     "reposLine": "Repos: <goto>Repositories page</goto>. Rename or delete the project: project menu → Manage projects.",
     "foldersLine": "Folders: <goto>Folders page</goto>. Rename or delete the project: project menu → Manage projects.",
     "sectionLabel": "Project instructions",
@@ -919,7 +919,6 @@
   },
   "daily": {
     "title": "Daily",
-    "subtitle": "The period's report, and what got done hour by hour.",
     "loadError": "Could not load this day: {{error}}",
     "previousDay": "Previous day",
     "nextDay": "Next day",
@@ -1186,7 +1185,6 @@
     },
     "noReasonGiven": "no reason given",
     "title": "Cleanup",
-    "intro": "Finished work to clean up, checked against its base.",
     "refresh": "Refresh",
     "agentsNote": "Agents may delete local branches that landed (<tool>cleanup_delete</tool>); removing worktrees and deleting branches on origin stay yours, from this page.",
     "deleteOff": "Deleting is off: {{reason}}.",
@@ -1316,7 +1314,6 @@
     },
     "page": {
       "title": "Gallery",
-      "intro": "Every file on the project's tickets.",
       "filters": "Filters",
       "fileType": "File type",
       "from": "From",
@@ -1967,9 +1964,6 @@
     "formatting": "Formatting"
   },
   "projectNav": {
-    "homeText": "Every project at a glance: what waits on you, what is in progress, what got done today and what is next.",
-    "homeProjectText": "What waits on you, what is in progress, what got done today and what is next in this project.",
-    "overviewText": "What needs you, what is moving, what is next.",
     "page": "Project page",
     "toggle": {
       "expanded": "Shrink sidebar",
@@ -2340,7 +2334,6 @@
   },
   "prQueue": {
     "title": "PR queue",
-    "subtitle": "PRs to review and your own, by review state.",
     "loadError": "Could not load the PRs: {{error}}",
     "filters": {
       "me": {
@@ -2589,7 +2582,6 @@
   },
   "roadmap": {
     "title": "Roadmap",
-    "subtitle": "Every ticket in flight: done, now, next.",
     "filter": {
       "all": "All",
       "blocked": "Blocked",
@@ -2653,11 +2645,6 @@
   "overview": {
     "loadError": "Could not load the summary: {{error}}",
     "projectOverview": "{{name}}: overview",
-    "headline": {
-      "waiting": "{{count}} waiting on you",
-      "inProgress": "{{count}} in progress",
-      "doneToday": "{{count}} done today"
-    },
     "allHidden": "Every card of this overview is hidden. <goto>Show them again in the layout settings</goto>.",
     "showFewer": "Show fewer",
     "viewAll": "View all {{count}}",
@@ -3068,7 +3055,7 @@
   },
   "workflowPage": {
     "title": "Workflow",
-    "intro": "How a ticket goes from To do to hand-off: the steps its agent runs, in order, who runs each and what each hands to the next. The project follows one workflow; a ticket can name another on its page. The agents read it from the board, so a change here is followed from their next run.",
+    "intro": "The steps an agent follows for a ticket, from To do to hand-off. A change here counts from its next run.",
     "graphShows": "The graph shows a {{complexity}} ticket.",
     "projectFollows": "The project follows this workflow",
     "use": "Use this workflow",

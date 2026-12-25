@@ -502,7 +502,7 @@
     },
     "folders": {
       "title": "文件夹",
-      "description": "本机上存放该项目工作的普通文件夹，不使用 git。智能体在其 ticket 指定的文件夹中工作，没有指定则用第一个。软件项目则使用仓库。",
+      "description": "本机上存放该项目工作的普通文件夹，不使用 git。智能体在其 ticket 指定的文件夹中工作，没有指定则用第一个。",
       "empty": "还没有文件夹：在您添加之前，智能体把工作放在项目的托管工作文件夹中。",
       "add": "添加文件夹",
       "name": "名称",
@@ -847,7 +847,7 @@
     "revert": "还原",
     "diffLabel": "说明中的更改内容",
     "pageTitle": "说明",
-    "pageDescription": "每个智能体在这里工作前都会读到的内容。每次更改都保留在下面。",
+    "pageDescription": "每个智能体在这里工作前都会读到的内容。",
     "reposLine": "仓库：<goto>仓库页面</goto>。重命名或删除项目：项目菜单 → 管理项目。",
     "foldersLine": "文件夹：<goto>文件夹页面</goto>。重命名或删除项目：项目菜单 → 管理项目。",
     "sectionLabel": "项目说明",
@@ -908,7 +908,6 @@
   },
   "daily": {
     "title": "日报",
-    "subtitle": "本期报告，以及按小时记录的完成事项。",
     "loadError": "无法加载这一天：{{error}}",
     "previousDay": "前一天",
     "nextDay": "后一天",
@@ -1148,7 +1147,6 @@
     },
     "noReasonGiven": "未给出原因",
     "title": "清理",
-    "intro": "已完成的工作，对照其基础分支检查后可清理。",
     "refresh": "刷新",
     "agentsNote": "智能体可以删除已并入的本地分支（<tool>cleanup_delete</tool>）；移除 worktree 和删除 origin 上的分支仍由你在此页面操作。",
     "deleteOff": "删除已关闭：{{reason}}。",
@@ -1275,7 +1273,6 @@
     },
     "page": {
       "title": "图库",
-      "intro": "项目 ticket 上的所有文件。",
       "filters": "筛选",
       "fileType": "文件类型",
       "from": "从",
@@ -1912,9 +1909,6 @@
     "formatting": "格式"
   },
   "projectNav": {
-    "homeText": "一览所有项目：什么在等你、什么在进行、今天完成了什么、接下来是什么。",
-    "homeProjectText": "此项目中等待您处理的事项、进行中的工作、今天完成的工作以及接下来要做的事。",
-    "overviewText": "什么需要你、什么在推进、接下来是什么。",
     "page": "项目页面",
     "toggle": {
       "expanded": "收窄侧栏",
@@ -2276,7 +2270,6 @@
   },
   "prQueue": {
     "title": "PR 队列",
-    "subtitle": "待评审的 PR 和你自己的 PR，按评审状态分类。",
     "loadError": "无法加载 PR：{{error}}",
     "filters": {
       "me": {
@@ -2523,7 +2516,6 @@
   },
   "roadmap": {
     "title": "路线图",
-    "subtitle": "所有在途的 ticket：已完成、进行中、接下来。",
     "filter": {
       "all": "全部",
       "blocked": "已阻塞",
@@ -2583,11 +2575,6 @@
   "overview": {
     "loadError": "无法加载摘要：{{error}}",
     "projectOverview": "{{name}}：概览",
-    "headline": {
-      "waiting": "{{count}}项待你处理",
-      "inProgress": "{{count}}项进行中",
-      "doneToday": "今日完成{{count}}项"
-    },
     "allHidden": "此概览的所有卡片都已隐藏。<goto>在布局设置中重新显示它们</goto>。",
     "showFewer": "显示更少",
     "viewAll": "查看全部{{count}}",
@@ -2986,7 +2973,7 @@
   },
   "workflowPage": {
     "title": "工作流",
-    "intro": "ticket 从待办到交接的过程：其智能体按顺序运行的步骤、各步由谁运行，以及各步交给下一步什么。项目遵循一个工作流；ticket 可以在自己的页面上指定另一个。智能体从看板读取它，所以这里的更改从它们的下一次运行起生效。",
+    "intro": "智能体处理 ticket 时遵循的步骤，从待办到交接。这里的更改从它的下一次运行起生效。",
     "graphShows": "图中显示的是复杂度为{{complexity}}的 ticket。",
     "projectFollows": "项目遵循此工作流",
     "use": "使用此工作流",

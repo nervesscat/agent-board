@@ -6,6 +6,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useDiscardChanges } from '#/components/DiscardChanges'
+import { InfoTip } from '#/components/InfoTip'
 import { InstructionsHistory, instructionChangesKey } from '#/components/InstructionsHistory'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
@@ -33,9 +34,12 @@ function InstructionsPage() {
   useReveal(useAnchor(), { page: id, ready: p !== undefined })
   return (
     <div className="max-w-3xl space-y-5">
-      <div>
+      <div className="flex items-center gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{t('instructions.pageTitle')}</h1>
-        <p className="text-sm text-muted-foreground">{t('instructions.pageDescription')}</p>
+        <InfoTip
+          label={t('infoTip.about', { name: t('instructions.pageTitle') })}
+          text={t('instructions.pageDescription')}
+        />
       </div>
       {/* A new editor per project: an edit never follows the page to another one. */}
       {p ? (

@@ -55,7 +55,6 @@ export function DailyView({
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight">{t('daily.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('daily.subtitle')}</p>
           {projectId !== undefined && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {/* Nothing is ever pushed from a project with no code. */}

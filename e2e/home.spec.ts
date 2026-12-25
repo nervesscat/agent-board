@@ -114,7 +114,12 @@ test('Home and Overview sum up the work: what needs you, in progress, done today
   const mine = block(project.name)
   await expect(link(section(mine, 'In progress'), yesterday)).toBeVisible()
   await expect(link(section(mine, 'Done today'), shipped)).toBeVisible()
-  await expect(mine).toContainText('2 waiting on you · 3 in progress · 1 done today')
+  for (const [card, count] of [
+    ['Needs you', 2],
+    ['In progress', 3],
+    ['Done today', 1],
+  ] as const)
+    await expect(section(mine, card)).toContainText(new RegExp(`${card}\\s*${count}(?!\\d)`))
   await expect(mine.getByText('Elsewhere')).toHaveCount(0)
   await expect(
     section(block(other.name), 'In progress').getByRole('link', { name: /Elsewhere/ }),

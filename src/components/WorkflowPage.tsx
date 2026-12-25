@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Empty } from '#/components/Empty'
+import { InfoTip } from '#/components/InfoTip'
 import {
   AddStepSelect,
   DeleteWorkflowButton,
@@ -324,9 +325,12 @@ export function WorkflowPage({
 
   return (
     <div className="max-w-6xl space-y-6">
-      <div className="space-y-1">
+      <div className="flex items-center gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{tr('workflowPage.title')}</h1>
-        <p className="text-sm text-muted-foreground">{tr('workflowPage.intro')}</p>
+        <InfoTip
+          label={tr('infoTip.about', { name: tr('workflowPage.title') })}
+          text={tr('workflowPage.intro')}
+        />
       </div>
 
       {(data.fellBack || missing) && (

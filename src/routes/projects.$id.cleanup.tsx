@@ -234,10 +234,7 @@ function Cleanup() {
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">{tr('cleanup.title')}</h1>
-          <p className="text-sm text-muted-foreground">{tr('cleanup.intro')}</p>
-        </div>
+        <h1 className="min-w-0 text-xl font-semibold tracking-tight">{tr('cleanup.title')}</h1>
         <Button
           className="shrink-0"
           variant="outline"

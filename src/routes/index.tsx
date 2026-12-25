@@ -46,17 +46,7 @@ function Home() {
   }, [hydrated, addressNames, remembered])
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('shell.home')}</h1>
-        {/* Blank until the choice is known, so a remembered project's page does not say "every project" first. */}
-        <p className="min-h-5 text-sm text-muted-foreground">
-          {choice.kind === 'pending'
-            ? null
-            : choice.kind === 'project'
-              ? t('projectNav.homeProjectText')
-              : t('projectNav.homeText')}
-        </p>
-      </div>
+      <h1 className="text-xl font-semibold tracking-tight">{t('shell.home')}</h1>
       {choice.kind === 'pending' ? (
         <DelayedLoading label={t('loading.tickets')}>
           <SummarySkeleton />

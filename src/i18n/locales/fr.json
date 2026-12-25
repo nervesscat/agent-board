@@ -510,7 +510,7 @@
     },
     "folders": {
       "title": "Dossiers",
-      "description": "De simples dossiers de cette machine où se trouve le travail de ce projet, sans git. Un agent travaille dans le dossier que nomme son ticket, sinon dans le premier. Un projet logiciel a plutôt des dépôts.",
+      "description": "De simples dossiers de cette machine où se trouve le travail de ce projet, sans git. Un agent travaille dans le dossier que nomme son ticket, sinon dans le premier.",
       "empty": "Aucun dossier pour l'instant : les agents rangent leur travail dans le dossier de travail géré du projet tant que vous n'en ajoutez pas.",
       "add": "Ajouter un dossier",
       "name": "Nom",
@@ -858,7 +858,7 @@
     "revert": "Annuler",
     "diffLabel": "Ce qui a changé dans les instructions",
     "pageTitle": "Instructions",
-    "pageDescription": "Ce que chaque agent lit avant de travailler ici. Chaque modification est conservée ci-dessous.",
+    "pageDescription": "Ce que chaque agent lit avant de travailler ici.",
     "reposLine": "Dépôts : <goto>page Dépôts</goto>. Renommer ou supprimer le projet : menu du projet → Gérer les projets.",
     "foldersLine": "Dossiers : <goto>page Dossiers</goto>. Renommer ou supprimer le projet : menu du projet → Gérer les projets.",
     "sectionLabel": "Instructions du projet",
@@ -919,7 +919,6 @@
   },
   "daily": {
     "title": "Quotidien",
-    "subtitle": "Le rapport de la période, et ce qui a été fait heure par heure.",
     "loadError": "Impossible de charger cette journée : {{error}}",
     "previousDay": "Jour précédent",
     "nextDay": "Jour suivant",
@@ -1186,7 +1185,6 @@
     },
     "noReasonGiven": "aucune raison donnée",
     "title": "Nettoyage",
-    "intro": "Le travail terminé à nettoyer, vérifié par rapport à sa base.",
     "refresh": "Actualiser",
     "agentsNote": "Les agents peuvent supprimer les branches locales déjà intégrées (<tool>cleanup_delete</tool>) ; retirer des worktrees et supprimer des branches sur origin reste de votre ressort, depuis cette page.",
     "deleteOff": "La suppression est désactivée : {{reason}}.",
@@ -1316,7 +1314,6 @@
     },
     "page": {
       "title": "Galerie",
-      "intro": "Tous les fichiers des tickets du projet.",
       "filters": "Filtres",
       "fileType": "Type de fichier",
       "from": "Du",
@@ -1967,9 +1964,6 @@
     "formatting": "Mise en forme"
   },
   "projectNav": {
-    "homeText": "Tous les projets d’un coup d’œil : ce qui vous attend, ce qui est en cours, ce qui a été fait aujourd’hui et la suite.",
-    "homeProjectText": "Ce qui attend votre action, ce qui est en cours, ce qui a été terminé aujourd'hui et ce qui vient ensuite dans ce projet.",
-    "overviewText": "Ce qui vous attend, ce qui avance, la suite.",
     "page": "Page du projet",
     "toggle": {
       "expanded": "Réduire la barre latérale",
@@ -2340,7 +2334,6 @@
   },
   "prQueue": {
     "title": "File des PR",
-    "subtitle": "Les PR à revoir et les vôtres, par état de revue.",
     "loadError": "Impossible de charger les PR : {{error}}",
     "filters": {
       "me": {
@@ -2589,7 +2582,6 @@
   },
   "roadmap": {
     "title": "Roadmap",
-    "subtitle": "Chaque ticket en cours : fait, maintenant, ensuite.",
     "filter": {
       "all": "Tout",
       "blocked": "Bloqués",
@@ -2653,12 +2645,6 @@
   "overview": {
     "loadError": "Impossible de charger le résumé : {{error}}",
     "projectOverview": "{{name}} : aperçu général",
-    "headline": {
-      "waiting": "{{count}} à traiter",
-      "inProgress": "{{count}} en cours",
-      "doneToday_one": "{{count}} terminé aujourd’hui",
-      "doneToday_other": "{{count}} terminés aujourd’hui"
-    },
     "allHidden": "Toutes les cartes de cet aperçu sont masquées. <goto>Réaffichez-les dans les paramètres de disposition</goto>.",
     "showFewer": "Afficher moins",
     "viewAll": "Tout voir ({{count}})",
@@ -3070,7 +3056,7 @@
   },
   "workflowPage": {
     "title": "Workflow",
-    "intro": "Comment un ticket passe de À faire à la remise : les étapes que son agent exécute, dans l’ordre, qui exécute chacune et ce que chacune transmet à la suivante. Le projet suit un seul workflow ; un ticket peut en nommer un autre sur sa page. Les agents le lisent depuis le tableau : un changement ici est suivi dès leur prochaine exécution.",
+    "intro": "Les étapes qu’un agent suit pour un ticket, de À faire à la remise. Un changement ici compte dès sa prochaine exécution.",
     "graphShows": "Le graphe montre un ticket de complexité {{complexity}}.",
     "projectFollows": "Le projet suit ce workflow",
     "use": "Utiliser ce workflow",

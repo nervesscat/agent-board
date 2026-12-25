@@ -227,10 +227,7 @@ function PrQueue() {
     <div className="space-y-4">
       {/* On a phone Refresh sits beside the name, over the filters: after them it took a row of its own. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{tr('prQueue.title')}</h1>
-          <p className="text-sm text-muted-foreground">{tr('prQueue.subtitle')}</p>
-        </div>
+        <h1 className="text-xl font-semibold tracking-tight">{tr('prQueue.title')}</h1>
         {/* The filter choices and Refresh sit top right on every filter, and wrap among themselves and,
             when they cannot sit beside the title, onto a line of their own: a phone shows no sideways scroll. */}
         <div className="contents sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:gap-2">

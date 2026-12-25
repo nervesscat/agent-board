@@ -86,16 +86,13 @@ export function Summary({ projectId }: { projectId?: number }) {
       <PhoneGettingStarted />
       {projects.map((p) => (
         <section key={p.project.id} className="space-y-3">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="text-lg font-semibold tracking-tight">
-              <Tip content={tr('overview.projectOverview', { name: p.project.name })}>
-                <Link to="/projects/$id" params={{ id: String(p.project.id) }} className="hover:underline">
-                  {p.project.name}
-                </Link>
-              </Tip>
-            </h2>
-            <span className="text-xs text-muted-foreground">{headline(p)}</span>
-          </div>
+          <h2 className="text-lg font-semibold tracking-tight">
+            <Tip content={tr('overview.projectOverview', { name: p.project.name })}>
+              <Link to="/projects/$id" params={{ id: String(p.project.id) }} className="hover:underline">
+                {p.project.name}
+              </Link>
+            </Tip>
+          </h2>
           <ProjectBlock p={p} now={now} dismiss={dismiss} />
         </section>
       ))}
@@ -128,16 +125,6 @@ export function SummarySkeleton() {
 
 /** What every Overview card is given: the project, the clock, and how to remember an opened entry. */
 type CardProps = { p: ProjectSummary; now: number; dismiss: (key: string) => void }
-
-/** The block's counts in one line, beside the project's name on Home. */
-const headline = (p: ProjectSummary) =>
-  [
-    p.needsYou.total ? shared.t('overview.headline.waiting', { count: p.needsYou.total }) : null,
-    shared.t('overview.headline.inProgress', { count: p.inProgress.length }),
-    shared.t('overview.headline.doneToday', { count: p.doneToday.tickets.length }),
-  ]
-    .filter(Boolean)
-    .join(' · ')
 
 /** Each card of the block; which show and in what order is the project's layout. */
 const CARDS: Record<AreaId<'overview'>, (props: CardProps) => ReactNode> = {

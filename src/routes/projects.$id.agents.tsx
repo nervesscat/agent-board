@@ -64,10 +64,13 @@ function Agents() {
   const complete = project !== undefined && !missingDefaults(project.agents, project.kinds).length
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-1">
           <h1 className="text-xl font-semibold tracking-tight">{tr('projectAgents.title')}</h1>
-          <p className="text-sm text-muted-foreground">{tr('projectAgents.text')}</p>
+          <InfoTip
+            label={tr('infoTip.about', { name: tr('projectAgents.title') })}
+            text={tr('projectAgents.text')}
+          />
         </div>
         {!adding && (
           <Button className="w-full shrink-0 sm:w-auto" onClick={() => setAdding(true)}>

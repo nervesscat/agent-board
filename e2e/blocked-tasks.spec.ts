@@ -164,7 +164,7 @@ test('blocked tasks show on the summary, not on the Ongoing features cards or li
   )
   await expect(inProgress.getByRole('listitem').filter({ hasText: 'All clear' })).not.toContainText('blocked')
 
-  // On Home, the project's line counts them as waiting on the human. Home shows the project this page is in,
+  // On Home, the project's Needs you counts them too. Home shows the project this page is in,
   // so every project's block needs All projects picked first.
   await page.goto('/')
   await page.getByRole('button', { name: 'Project', exact: true }).click()
@@ -172,7 +172,7 @@ test('blocked tasks show on the summary, not on the Ongoing features cards or li
   const block = page
     .getByRole('heading', { level: 2, name: project.name, exact: true })
     .locator('xpath=ancestor::section[1]')
-  await expect(block).toContainText('2 waiting on you')
+  await expect(section(block, 'Needs you')).toContainText(/Needs you\s*2/)
 
   // The link lands on the task.
   await page.goto(`/projects/${project.id}`)
@@ -259,7 +259,7 @@ test('a blocked task reaches the board only when it is the next step', async ({ 
   const block = page
     .getByRole('heading', { level: 2, name: project.name, exact: true })
     .locator('xpath=ancestor::section[1]')
-  await expect(block).toContainText('1 waiting on you')
+  await expect(section(block, 'Needs you')).toContainText(/Needs you\s*1/)
 
   // Unblocking it takes it off again.
   await page.goto(`/projects/${project.id}/features/${t.id}`)
