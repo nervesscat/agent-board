@@ -488,7 +488,8 @@
     "folders": {
       "title": "Pastas",
       "description": "Pastas comuns desta máquina onde fica o trabalho deste projeto, sem git. Um agente trabalha na pasta que o ticket indica, senão na primeira.",
-      "empty": "Ainda não há pastas: os agentes guardam o trabalho na pasta de trabalho gerida do projeto até você adicionar uma.",
+      "empty": "Ainda não há pastas. Até você adicionar uma, os agentes guardam aqui os arquivos deste projeto:",
+      "copyPath": "Copiar o caminho",
       "add": "Adicionar pasta",
       "name": "Nome",
       "namePlaceholder": "Masters",
@@ -523,6 +524,7 @@
   "kinds": {
     "legend": "Para que serve o projeto",
     "hint": "Software adiciona os repositórios, branches, PRs, CI, previews e Limpeza. Os outros tipos mantêm o trabalho fora do git: o quadro mostra o que eles usam.",
+    "pickOne": "Escolha pelo menos um.",
     "label": {
       "software": "Software",
       "music": "Música",
@@ -1663,7 +1665,8 @@
     "state": {
       "done": "Concluído",
       "checking": "Verificando…",
-      "notDone": "Não concluído"
+      "notDone": "Não concluído",
+      "notNeeded": "Não é necessário"
     },
     "couldNotCheck": "Não foi possível verificar este passo: {{error}}",
     "tools": {
@@ -1679,6 +1682,7 @@
     },
     "ticket": {
       "hint": "Depois, no seu repositório, execute <code>claude</code> e diga <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Escreva o que fazer como um ticket. Depois, na pasta do projeto, execute <code>claude</code> e diga <code>/board pick up the next ticket</code>.",
       "write": "Escrever um ticket",
       "createFirst": "Crie antes um projeto (passo 2)."
     },

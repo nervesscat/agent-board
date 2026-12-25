@@ -504,7 +504,8 @@
     "folders": {
       "title": "Foldery",
       "description": "Zwykłe foldery na tym komputerze, w których leży praca tego projektu, bez gita. Agent pracuje w folderze wskazanym w swoim zgłoszeniu, a jeśli go nie ma, w pierwszym.",
-      "empty": "Brak folderów: agenci trzymają pracę w zarządzanym folderze roboczym projektu, dopóki nie dodasz własnego.",
+      "empty": "Nie ma jeszcze folderów. Dopóki nie dodasz własnego, agenci trzymają pliki tego projektu tutaj:",
+      "copyPath": "Kopiuj ścieżkę",
       "add": "Dodaj folder",
       "name": "Nazwa",
       "namePlaceholder": "Masters",
@@ -539,6 +540,7 @@
   "kinds": {
     "legend": "Do czego służy projekt",
     "hint": "Software dodaje repozytoria, gałęzie, PR, CI, podglądy i Porządki. Inne rodzaje trzymają swoją pracę poza gitem: tablica pokazuje to, czego używają.",
+    "pickOne": "Wybierz co najmniej jeden.",
     "label": {
       "software": "Software",
       "music": "Muzyka",
@@ -1749,7 +1751,8 @@
     "state": {
       "done": "Gotowe",
       "checking": "Sprawdzanie…",
-      "notDone": "Niegotowe"
+      "notDone": "Niegotowe",
+      "notNeeded": "Niepotrzebne"
     },
     "couldNotCheck": "Nie udało się sprawdzić tego kroku: {{error}}",
     "tools": {
@@ -1765,6 +1768,7 @@
     },
     "ticket": {
       "hint": "Potem w swoim repozytorium uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Napisz, co zrobić, jako zgłoszenie. Potem w folderze projektu uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",
       "write": "Napisz zgłoszenie",
       "createFirst": "Najpierw utwórz projekt (krok 2)."
     },

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { BrowseButton } from '#/components/FolderPicker'
-import { PathText } from '#/components/PathText'
+import { CopyPath, PathText } from '#/components/PathText'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -30,9 +30,18 @@ export type Folder = Project['folders'][number]
 /**
  * The plain folders a project with no software kind keeps its work in, by name: a ticket names one of
  * them, and agents read the list in get_project. The project's Folders page shows it (a project with a
- * software kind has none: its repositories are its work).
+ * software kind has none: its repositories are its work). While there is none, `workFolder` is the one the board keeps
+ * for the project, and the page says where it is: the files an agent makes are there.
  */
-export function ProjectFolders({ projectId, folders }: { projectId: string; folders: Folder[] }) {
+export function ProjectFolders({
+  projectId,
+  folders,
+  workFolder,
+}: {
+  projectId: string
+  folders: Folder[]
+  workFolder: string | null
+}) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [editing, setEditing] = useState<number | 'new' | null>(null)
@@ -65,7 +74,10 @@ export function ProjectFolders({ projectId, folders }: { projectId: string; fold
   return (
     <section aria-label={t('projectSettings.folders.title')} className="space-y-3">
       {folders.length === 0 && editing !== 'new' && (
-        <p className="text-sm text-muted-foreground">{t('projectSettings.folders.empty')}</p>
+        <div>
+          <p className="text-sm text-muted-foreground">{t('projectSettings.folders.empty')}</p>
+          {workFolder && <CopyPath path={workFolder} />}
+        </div>
       )}
       <ul className="space-y-2">
         {folders.map((f) =>

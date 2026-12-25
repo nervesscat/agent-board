@@ -488,7 +488,8 @@
     "folders": {
       "title": "Dossiers",
       "description": "De simples dossiers de cette machine où se trouve le travail de ce projet, sans git. Un agent travaille dans le dossier que nomme son ticket, sinon dans le premier.",
-      "empty": "Aucun dossier pour l'instant : les agents rangent leur travail dans le dossier de travail géré du projet tant que vous n'en ajoutez pas.",
+      "empty": "Aucun dossier pour l’instant. Tant que vous n’en ajoutez pas, les agents rangent ici les fichiers de ce projet :",
+      "copyPath": "Copier le chemin",
       "add": "Ajouter un dossier",
       "name": "Nom",
       "namePlaceholder": "Masters",
@@ -523,6 +524,7 @@
   "kinds": {
     "legend": "À quoi sert le projet",
     "hint": "Logiciel ajoute les dépôts, branches, PR, CI, previews et le Nettoyage. Les autres types gardent leur travail hors de git : le tableau affiche ce qu’ils utilisent.",
+    "pickOne": "Choisissez au moins un type.",
     "label": {
       "software": "Logiciel",
       "music": "Musique",
@@ -1663,7 +1665,8 @@
     "state": {
       "done": "Fait",
       "checking": "Vérification…",
-      "notDone": "Pas fait"
+      "notDone": "Pas fait",
+      "notNeeded": "Pas nécessaire"
     },
     "couldNotCheck": "Impossible de vérifier cette étape : {{error}}",
     "tools": {
@@ -1679,6 +1682,7 @@
     },
     "ticket": {
       "hint": "Puis, dans votre dépôt, lancez <code>claude</code> et dites <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Écrivez ce qu’il faut faire sous forme de ticket. Puis, dans le dossier du projet, lancez <code>claude</code> et dites <code>/board pick up the next ticket</code>.",
       "write": "Écrire un ticket",
       "createFirst": "Créez d’abord un projet (étape 2)."
     },

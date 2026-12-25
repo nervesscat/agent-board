@@ -488,7 +488,8 @@
     "folders": {
       "title": "Klasörler",
       "description": "Bu makinede, projenin işinin tutulduğu düz klasörler; git yoktur. Ajan, ticket'ının belirttiği klasörde, yoksa ilkinde çalışır.",
-      "empty": "Henüz klasör yok: siz bir tane ekleyene kadar ajanlar işlerini projenin yönetilen çalışma klasöründe tutar.",
+      "empty": "Henüz klasör yok. Sen bir tane ekleyene kadar ajanlar bu projenin dosyalarını burada tutar:",
+      "copyPath": "Yolu kopyala",
       "add": "Klasör ekle",
       "name": "Ad",
       "namePlaceholder": "Masters",
@@ -523,6 +524,7 @@
   "kinds": {
     "legend": "Projenin ne için olduğu",
     "hint": "Yazılım; repoları, branch'leri, PR'ları, CI'ı, preview'ları ve Temizlik'i ekler. Diğer türler işlerini git dışında tutar: pano kullandıklarını gösterir.",
+    "pickOne": "En az birini seç.",
     "label": {
       "software": "Yazılım",
       "music": "Müzik",
@@ -1663,7 +1665,8 @@
     "state": {
       "done": "Bitti",
       "checking": "Denetleniyor…",
-      "notDone": "Bitmedi"
+      "notDone": "Bitmedi",
+      "notNeeded": "Gerekmiyor"
     },
     "couldNotCheck": "Bu adım denetlenemedi: {{error}}",
     "tools": {
@@ -1679,6 +1682,7 @@
     },
     "ticket": {
       "hint": "Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
+      "hintNoCode": "Yapılacakları bir ticket olarak yaz. Sonra projenin klasöründe <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
       "write": "Ticket yaz",
       "createFirst": "Önce bir proje oluştur (2. adım)."
     },

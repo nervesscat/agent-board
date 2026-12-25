@@ -82,6 +82,25 @@ test('the human adds, changes and removes the folders of a project with no softw
   expect((await ok<Project>(human.get(`/api/projects/${music.id}`))).name).toBe('Studio folders')
 })
 
+test('with no folder yet, the page says where the agents keep the files, and copies the path', async ({
+  page,
+  context,
+  human,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const project = await ok<{ id: number; workFolder: string }>(
+    human.post('/api/projects', { data: { name: `Cover ${Date.now()}`, kinds: ['art'] } }),
+  ).then((p) => ok<{ id: number; workFolder: string }>(human.get(`/api/projects/${p.id}`)))
+  expect(fs.existsSync(project.workFolder)).toBe(true)
+  await page.goto(`/projects/${project.id}/folders`)
+  const folders = page.getByRole('region', { name: 'Folders' })
+  await expect(folders).toContainText('No folders yet')
+  await expect(folders.getByText(project.workFolder, { exact: true })).toBeVisible()
+  await folders.getByRole('button', { name: 'Copy the path' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(project.workFolder)
+  await human.delete(`/api/projects/${project.id}`)
+})
+
 test('Settings no longer has a Folders section for a project with no software kind', async ({
   page,
   human,

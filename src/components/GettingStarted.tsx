@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 
 import { Empty } from '#/components/Empty'
 import { NewTicket } from '#/components/NewTicket'
+import { CopyPath } from '#/components/PathText'
 import { NewProject } from '#/components/ProjectSwitcher'
 import { Button } from '#/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
@@ -24,7 +25,7 @@ import {
   steps as stepsOf,
 } from '#/lib/onboarding'
 import { hasGitSide } from '#/lib/kinds'
-import { useProjects } from '#/lib/project'
+import { useProject, useProjects } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
 
 /**
@@ -259,11 +260,13 @@ function Checklist({ o, onGo, onNewProject, onNewTicket }: { o: Onboarding } & A
 }
 
 const state = (s: Step, t: TFunction) =>
-  s.done
-    ? t('gettingStarted.state.done')
-    : s.pending
-      ? t('gettingStarted.state.checking')
-      : t('gettingStarted.state.notDone')
+  s.needless
+    ? t('gettingStarted.state.notNeeded')
+    : s.done
+      ? t('gettingStarted.state.done')
+      : s.pending
+        ? t('gettingStarted.state.checking')
+        : t('gettingStarted.state.notDone')
 
 function Hint({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{children}</p>
@@ -351,8 +354,19 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
       return (
         <>
           <Hint>
-            <Trans i18nKey="gettingStarted.ticket.hint" components={{ code: <code /> }} />
+            {/* A project with no code has a folder, not a repository. */}
+            <Trans
+              i18nKey={
+                ticketProject(o) && !hasGitSide(ticketProject(o)!.kinds)
+                  ? 'gettingStarted.ticket.hintNoCode'
+                  : 'gettingStarted.ticket.hint'
+              }
+              components={{ code: <code /> }}
+            />
           </Hint>
+          {ticketProject(o) && !hasGitSide(ticketProject(o)!.kinds) && (
+            <WorkFolder projectId={ticketProject(o)!.id} />
+          )}
           <Failed step={step} o={o} />
           {ticketProject(o) ? (
             <Button type="button" variant="outline" size="sm" onClick={onNewTicket}>
@@ -364,6 +378,12 @@ function StepBody({ step, o, onGo, onNewProject, onNewTicket }: { step: Step; o:
         </>
       )
   }
+}
+
+/** Where a project with no code keeps its files: the folder to start an agent in. */
+function WorkFolder({ projectId }: { projectId: number }) {
+  const { data } = useProject(projectId)
+  return data?.workFolder ? <CopyPath path={data.workFolder} /> : null
 }
 
 function CheckAgain() {
@@ -410,7 +430,13 @@ function useStepDialogs(o: Onboarding, onGo?: () => void) {
       <NewProject
         open={open === 'project'}
         onOpenChange={(next) => setOpen(next ? 'project' : null)}
-        onCreated={(p) => void navigate({ to: '/projects/$id/repositories', params: { id: String(p.id) } })}
+        // Its next step: a repository, which only a project with code has.
+        onCreated={(p) =>
+          void navigate({
+            to: hasGitSide(p.kinds) ? '/projects/$id/repositories' : '/projects/$id',
+            params: { id: String(p.id) },
+          })
+        }
       />
       {project && asked && (
         <NewTicket

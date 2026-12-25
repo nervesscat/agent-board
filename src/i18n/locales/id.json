@@ -480,7 +480,8 @@
     "folders": {
       "title": "Folder",
       "description": "Folder biasa di mesin ini tempat pekerjaan proyek ini disimpan, tanpa git. Agen bekerja di folder yang disebut tiketnya, jika tidak, di yang pertama.",
-      "empty": "Belum ada folder: agen menyimpan pekerjaannya di folder kerja terkelola proyek sampai Anda menambahkan satu.",
+      "empty": "Belum ada folder. Sampai Anda menambahkan satu, agen menyimpan file proyek ini di sini:",
+      "copyPath": "Salin path",
       "add": "Tambah folder",
       "name": "Nama",
       "namePlaceholder": "Masters",
@@ -515,6 +516,7 @@
   "kinds": {
     "legend": "Untuk apa proyek ini",
     "hint": "Software menambahkan repositori, branch, PR, CI, preview, dan Pembersihan. Jenis lain menjaga pekerjaannya di luar git: papan menampilkan yang mereka pakai.",
+    "pickOne": "Pilih setidaknya satu.",
     "label": {
       "software": "Software",
       "music": "Musik",
@@ -1620,7 +1622,8 @@
     "state": {
       "done": "Selesai",
       "checking": "Memeriksa…",
-      "notDone": "Belum selesai"
+      "notDone": "Belum selesai",
+      "notNeeded": "Tidak perlu"
     },
     "couldNotCheck": "Tidak bisa memeriksa langkah ini: {{error}}",
     "tools": {
@@ -1636,6 +1639,7 @@
     },
     "ticket": {
       "hint": "Lalu, di repo Anda, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Tulis yang harus dikerjakan sebagai tiket. Lalu, di folder proyek, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
       "write": "Tulis tiket",
       "createFirst": "Buat proyek dulu (langkah 2)."
     },

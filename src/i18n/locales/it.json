@@ -488,7 +488,8 @@
     "folders": {
       "title": "Cartelle",
       "description": "Semplici cartelle di questo computer in cui si conserva il lavoro del progetto, senza git. Un agente lavora nella cartella indicata dal suo ticket, altrimenti nella prima.",
-      "empty": "Nessuna cartella ancora: gli agenti conservano il lavoro nella cartella di lavoro gestita del progetto finché non ne aggiungi una.",
+      "empty": "Ancora nessuna cartella. Finché non ne aggiungi una, gli agenti tengono qui i file di questo progetto:",
+      "copyPath": "Copia il percorso",
       "add": "Aggiungi cartella",
       "name": "Nome",
       "namePlaceholder": "Masters",
@@ -523,6 +524,7 @@
   "kinds": {
     "legend": "A cosa serve il progetto",
     "hint": "Software aggiunge repository, branch, PR, CI, preview e Cleanup. Gli altri tipi tengono il lavoro fuori da git: la bacheca mostra ciò che usano.",
+    "pickOne": "Scegline almeno uno.",
     "label": {
       "software": "Software",
       "music": "Musica",
@@ -1663,7 +1665,8 @@
     "state": {
       "done": "Fatto",
       "checking": "Controllo…",
-      "notDone": "Non fatto"
+      "notDone": "Non fatto",
+      "notNeeded": "Non serve"
     },
     "couldNotCheck": "Impossibile controllare questo passaggio: {{error}}",
     "tools": {
@@ -1679,6 +1682,7 @@
     },
     "ticket": {
       "hint": "Poi, nel tuo repository, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Scrivi cosa fare come ticket. Poi, nella cartella del progetto, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",
       "write": "Scrivi un ticket",
       "createFirst": "Prima crea un progetto (passaggio 2)."
     },

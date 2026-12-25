@@ -480,7 +480,8 @@
     "folders": {
       "title": "Thư mục",
       "description": "Các thư mục thường trên máy này, nơi lưu công việc của dự án, không dùng git. Agent làm việc trong thư mục mà ticket nêu, nếu không thì thư mục đầu tiên.",
-      "empty": "Chưa có thư mục nào: agent giữ công việc trong thư mục làm việc được quản lý của dự án cho đến khi bạn thêm một thư mục.",
+      "empty": "Chưa có thư mục nào. Cho đến khi bạn thêm một thư mục, agent giữ tệp của dự án này ở đây:",
+      "copyPath": "Sao chép đường dẫn",
       "add": "Thêm thư mục",
       "name": "Tên",
       "namePlaceholder": "Masters",
@@ -515,6 +516,7 @@
   "kinds": {
     "legend": "Dự án dùng để làm gì",
     "hint": "Phần mềm thêm repo, branch, PR, CI, preview và Dọn dẹp. Các loại khác giữ công việc ngoài git: board hiển thị những gì chúng dùng.",
+    "pickOne": "Chọn ít nhất một loại.",
     "label": {
       "software": "Phần mềm",
       "music": "Âm nhạc",
@@ -1620,7 +1622,8 @@
     "state": {
       "done": "Xong",
       "checking": "Đang kiểm tra…",
-      "notDone": "Chưa xong"
+      "notDone": "Chưa xong",
+      "notNeeded": "Không cần"
     },
     "couldNotCheck": "Không kiểm tra được bước này: {{error}}",
     "tools": {
@@ -1636,6 +1639,7 @@
     },
     "ticket": {
       "hint": "Rồi, trong repo của bạn, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Viết việc cần làm thành một ticket. Rồi, trong thư mục của dự án, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",
       "write": "Viết ticket",
       "createFirst": "Hãy tạo dự án trước (bước 2)."
     },

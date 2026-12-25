@@ -7,7 +7,8 @@ import { KINDS, type Kind, principalOf, toggleKind } from '#/lib/kinds'
 /**
  * The kinds a project is for, one or more, as checkboxes. Software is the git side of the board. With `onPrincipalChange`
  * the principal kind (the lead, one of the kinds checked) is picked as well, once there are two to pick from: a single
- * kind leads by itself. It is the first kind checked while the one named is not among them.
+ * kind leads by itself. It is the first kind checked while the one named is not among them. Every kind can be taken
+ * off, in any order; it says that one is needed while none is left, and the form around it does not save none.
  */
 export function KindPicker({
   value,
@@ -55,6 +56,9 @@ export function KindPicker({
           </label>
         ))}
       </div>
+      <p role="status" className="text-xs text-destructive empty:hidden">
+        {value.length === 0 && t('kinds.pickOne')}
+      </p>
       {onPrincipalChange && value.length > 1 && (
         <div role="radiogroup" aria-label={t('kinds.principal.legend')} className="space-y-2 pt-2">
           <div className="flex items-center gap-1.5">

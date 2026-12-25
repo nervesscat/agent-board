@@ -488,7 +488,8 @@
     "folders": {
       "title": "Folders",
       "description": "Plain folders on this machine where this project’s work is kept, with no git. An agent works in the folder its ticket names, else in the first.",
-      "empty": "No folders yet: agents keep their work in the project's managed work folder until you add one.",
+      "empty": "No folders yet. Until you add one, agents keep this project's files here:",
+      "copyPath": "Copy the path",
       "add": "Add folder",
       "name": "Name",
       "namePlaceholder": "Masters",
@@ -523,6 +524,7 @@
   "kinds": {
     "legend": "What the project is for",
     "hint": "Software adds the repositories, branches, PRs, CI, previews and Cleanup. Other kinds keep their work out of git: the board shows what they use.",
+    "pickOne": "Pick at least one.",
     "label": {
       "software": "Software",
       "music": "Music",
@@ -1663,7 +1665,8 @@
     "state": {
       "done": "Done",
       "checking": "Checking…",
-      "notDone": "Not done"
+      "notDone": "Not done",
+      "notNeeded": "Not needed"
     },
     "couldNotCheck": "Could not check this step: {{error}}",
     "tools": {
@@ -1679,6 +1682,7 @@
     },
     "ticket": {
       "hint": "Then, in your repo, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
+      "hintNoCode": "Write what to do as a ticket. Then, in the project's folder, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
       "write": "Write a ticket",
       "createFirst": "Create a project first (step 2)."
     },

@@ -480,7 +480,8 @@
     "folders": {
       "title": "フォルダ",
       "description": "このプロジェクトの作業を置く、このマシン上のふつうのフォルダーです。gitは使いません。エージェントはチケットが指定するフォルダー、なければ最初のフォルダーで作業します。",
-      "empty": "フォルダはまだありません。追加するまで、エージェントはプロジェクトの管理作業フォルダに作業を置きます。",
+      "empty": "フォルダーはまだありません。追加するまで、エージェントはこのプロジェクトのファイルをここに置きます。",
+      "copyPath": "パスをコピー",
       "add": "フォルダを追加",
       "name": "名前",
       "namePlaceholder": "Masters",
@@ -515,6 +516,7 @@
   "kinds": {
     "legend": "プロジェクトの用途",
     "hint": "ソフトウェアを選ぶと、リポジトリ、ブランチ、PR、CI、プレビュー、クリーンアップが加わります。それ以外の種類は作業をgitの外に置き、ボードは実際に使うものだけを表示します。",
+    "pickOne": "少なくとも 1 つ選んでください。",
     "label": {
       "software": "ソフトウェア",
       "music": "音楽",
@@ -1620,7 +1622,8 @@
     "state": {
       "done": "完了",
       "checking": "確認中…",
-      "notDone": "未完了"
+      "notDone": "未完了",
+      "notNeeded": "不要"
     },
     "couldNotCheck": "このステップを確認できませんでした: {{error}}",
     "tools": {
@@ -1636,6 +1639,7 @@
     },
     "ticket": {
       "hint": "その後、リポジトリで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
+      "hintNoCode": "やることをチケットに書きます。その後、プロジェクトのフォルダーで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
       "write": "チケットを書く",
       "createFirst": "先にプロジェクトを作成してください(ステップ2)。"
     },

@@ -9,6 +9,7 @@ import { DAY_MS } from '#/lib/alerts'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
 import { AGENTS, repoClaudeDir, reviewSkillsInstall, sessionSkillInstall, skillInstall } from '#/lib/agents'
+import { hasGitSide } from '#/lib/kinds'
 import type { UpdatesState } from '#/lib/updates'
 import { addressFor, asBoardAddress } from '../boardAddress'
 import * as agents from '../agents'
@@ -684,6 +685,14 @@ export function toolFault(t: HostTool): { problem: string; fix: string } | null 
   return null
 }
 
+/** Whether any project has a git side: the tools serve nothing else (pull requests, branches, previews, cleanup). */
+const gitSideInUse = () =>
+  db
+    .select({ kinds: schema.projects.kinds })
+    .from(schema.projects)
+    .all()
+    .some((p) => hasGitSide(p.kinds))
+
 function hostToolType(edges: SetupEdges): AlertType {
   const faults = (result: HostTools | null) =>
     (result?.tools ?? []).flatMap((t) => {
@@ -700,7 +709,7 @@ function hostToolType(edges: SetupEdges): AlertType {
     description: 'git, node or pnpm is missing, does not run or is older than the board needs',
     scope: 'board',
     check: () =>
-      faults(edges.tools.last()).map(({ tool, problem, fix }) => ({
+      (gitSideInUse() ? faults(edges.tools.last()) : []).map(({ tool, problem, fix }) => ({
         subject: tool.name,
         // Optional tools only limit a feature; the others break previews or branch status.
         severity: tool.optional ? 'info' : 'problem',
