@@ -28,7 +28,9 @@ export function StatusSelect({
       <SelectTrigger id={id} size={size} className={className}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      {/* Under the button, all the stages in sight: laid over it, a late stage would push the first ones out of the
+          top of the window, where the ticket's bar stays. */}
+      <SelectContent alignItemWithTrigger={false} align="start">
         {all.map((s) => (
           <SelectItem key={s.key} value={s.key}>
             {s.name}
