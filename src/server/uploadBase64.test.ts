@@ -53,4 +53,15 @@ describe('base64 uploads', () => {
       uploads.saveBase64('lost-two.png', longer.slice(0, 20) + longer.slice(22), 'ana'),
     ).rejects.toMatchObject({ status: 400 })
   })
+
+  it('refuses a long run of padding that is not at the end without holding the server up', async () => {
+    // The check runs on the server's only thread: its time must not grow with the square of the length.
+    const run = '='.repeat(100_000)
+    for (const text of [`${run}x`, `iVBO${run}Rw0K`, `data:image/png;base64,iVBO${run}x`]) {
+      const before = process.cpuUsage()
+      await expect(uploads.saveBase64('shot.png', text, 'ana')).rejects.toMatchObject({ status: 400 })
+      const used = process.cpuUsage(before)
+      expect((used.user + used.system) / 1000).toBeLessThan(2000)
+    }
+  }, 60_000)
 })

@@ -162,10 +162,14 @@ export async function saveBase64(name: string, data: string, actor: string, mime
   const prefix = /^data:([^;,]*)(?:;[^,]*)?;base64,/i.exec(data)
   const text = (prefix ? data.slice(prefix[0].length) : data).replace(/\s+/g, '')
   // The padding counts toward the length, not the data: 4n+1 data characters can never be base64, and padding
-  // is there only to make the length a multiple of 4.
-  const body = text.replace(/=+$/, '')
-  const padded = body.length !== text.length
-  if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(text) || body.length % 4 === 1 || (padded && text.length % 4 !== 0))
+  // is there only to make the length a multiple of 4. One anchored match reads both, so the time stays in
+  // proportion to the length: taking the padding off with /=+$/ took the square of it on a long run of '='.
+  const padding = /^[A-Za-z0-9+/_-]*(={0,2})$/.exec(text)?.[1]
+  if (
+    padding === undefined ||
+    (text.length - padding.length) % 4 === 1 ||
+    (padding !== '' && text.length % 4 !== 0)
+  )
     throw new HttpError(400, 'base64 is not base64 text: send the file as base64, or as a data URL')
   const bytes = Buffer.from(text, 'base64')
   if (!bytes.length) throw new HttpError(400, 'base64 has no bytes to store')
