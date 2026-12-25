@@ -245,7 +245,7 @@ test.describe('the Report switch', () => {
     await page.keyboard.press('Enter')
     await expect(toggle).toBeChecked()
     await expect(notice).toHaveCount(0)
-    await expect(card).toContainText('weekly on Wednesdays by 11:59 PM, text')
+    await expect(settings).toContainText('weekly on Wednesdays by 11:59 PM, text')
     expect(await settingsOf(human, project.id)).toMatchObject({
       enabled: true,
       cadence: 'weekly',

@@ -908,16 +908,14 @@ test('a truncated path or URL shows in full in its tooltip, wrapped on screen', 
   const worktree = report.tickets.find((t) => t.id === done.id)!.branches[0]!.worktrees[0]!.path
   expect(worktree).toContain(folder)
 
-  // A window too narrow for a path that long.
-  await page.setViewportSize({ width: 900, height: 720 })
   await page.goto(`/projects/${project.id}/cleanup`)
   const cell = page
     .getByRole('row')
     .filter({ hasText: 'Left a worktree' })
     .locator('div[data-slot="tooltip-trigger"]')
     .filter({ hasText: folder })
-  // Cut short on the page (the path's own text, beside the icon), whole in the tooltip.
-  const shown = cell.getByText(worktree, { exact: true })
+  // Cut short on the page, at its start (the box around the path's own text), whole in the tooltip.
+  const shown = cell.getByText(worktree, { exact: true }).locator('..')
   expect(await shown.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
   await expectTooltip(cell, worktree)
   await expectWrappedOnScreen(page)

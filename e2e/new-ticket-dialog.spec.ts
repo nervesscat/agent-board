@@ -178,10 +178,10 @@ async function expectBackspaceJoinUnderHeadingInSight(page: Page, dialog: Locato
   await expect(lines.nth(n)).toHaveText(`Line ${n + 1} of the instructions`)
   await expectCaretLineInSight(page, dialog, 'the line split again by undo')
 
-  // A narrower window wraps the heading over more lines: the room under it grows with it.
+  // A narrower window wraps the heading over one more line at least: the room under it grows with it.
   const was = await box(header(dialog))
   await page.setViewportSize({ width: 320, height: page.viewportSize()!.height })
-  await expect.poll(async () => (await box(header(dialog))).height).toBeGreaterThan(was.height + 20)
+  await expect.poll(async () => (await box(header(dialog))).height).toBeGreaterThanOrEqual(was.height + 20)
   // Once it has settled: the same height for ten frames in a row.
   await expect
     .poll(() =>

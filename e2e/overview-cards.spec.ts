@@ -296,7 +296,8 @@ test('a ticket a person moves into work is not shown as worked until an agent ta
 
   await ok(agent.post(`/api/tickets/${t.id}/claim`, { data: { branch: 'feat/by-hand' } }))
   await page.reload()
-  await expect(line).toHaveAccessibleName(/Working now · last word \d+m/)
+  await expect(line).toHaveAttribute('data-state', 'working')
+  await expect(line).toHaveAccessibleName('Working now · no word yet')
 })
 
 test('a busy card with no other badge shows what it is doing now, as icon and time', async ({

@@ -4,19 +4,19 @@ import { inDatabase } from './db'
 import { type Api, expect, expectTooltip, ok, test } from './fixtures'
 
 /**
- * A ticket whose feed has a tall post from now, then two one-line posts from weeks back: the longest
- * legends there are, on the shortest posts.
+ * A ticket whose feed has a tall post from now, then two one-line posts, from the last hour and from weeks back: the
+ * first has the longest legend there is ("51 minutes ago"), on the shortest post.
  */
 async function feed(api: Api, human: APIRequestContext) {
   const t = await api.ticket({ title: 'A feed to lay out' })
   const post = (body: string) =>
     ok<{ id: number }>(human.post(`/api/tickets/${t.id}/updates`, { data: { body } }))
-  for (const [weeks, body] of [
-    [4, 'Older.'],
-    [3, 'Old.'],
+  for (const [minutes, body] of [
+    [4 * 7 * 24 * 60, 'Older.'],
+    [50, 'Old.'],
   ] as const) {
     const { id } = await post(body)
-    const at = new Date(Date.now() - weeks * 7 * 86_400_000).toISOString()
+    const at = new Date(Date.now() - minutes * 60_000).toISOString()
     inDatabase((db) => db.prepare('update updates set "createdAt" = ? where id = ?').run(at, id))
   }
   await post(Array.from({ length: 6 }, (_, i) => `Paragraph ${i + 1} of a long post.`).join('\n\n'))
@@ -92,9 +92,10 @@ async function checkFeed(page: Page) {
   const times = page.locator('ol > li > time')
   for (let i = 0; i < measured.length; i++) await expectTooltip(times.nth(i), /\d{1,2}:\d{2}/)
   await page.mouse.move(0, 0)
-  const [now, old] = measured
+  const [now, old, older] = measured
   expect(now!.text).toMatch(/^(\d+ minutes? ago|just now)$/)
-  expect(old!.text).toBe('3 weeks ago')
+  expect(old!.text).toMatch(/^5\d minutes ago$/)
+  expect(older!.text).toBe('4 weeks ago')
   return measured
 }
 
@@ -139,8 +140,7 @@ test('with a large minimum font size, the feed legend widens its column and stay
   // The browser's own setting (Chrome: Appearance > Customize fonts), which rem-sized columns ignore.
   const browser = await playwright.chromium.launch({ args: ['--blink-settings=minimumFontSize=24'] })
   try {
-    // Wide enough for a post's header on one line, whatever the font size: the old post is no taller than that.
-    const page = await browser.newPage({ baseURL, viewport: { width: 700, height: 800 } })
+    const page = await browser.newPage({ baseURL, viewport: { width: 500, height: 800 } })
     const t = await feed(api, human)
     await page.goto(`/projects/${t.projectId}/features/${t.id}`)
     await expect(page.getByText('Paragraph 6 of a long post.')).toBeVisible()
