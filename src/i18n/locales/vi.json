@@ -92,13 +92,7 @@
         "default": "Mặc định",
         "colour": "Màu chính",
         "colourReset": "Dùng màu của giao diện",
-        "sample": {
-          "todo": "Cần làm",
-          "progress": "Đang làm",
-          "ticket": "Tiêu đề thẻ",
-          "badge": "Huy hiệu",
-          "button": "Nút"
-        }
+        "sample": "Tiêu đề thẻ"
       },
       "language": {
         "title": "Ngôn ngữ",

@@ -96,13 +96,7 @@
         "default": "Predeterminado",
         "colour": "Color principal",
         "colourReset": "Usar el color del aspecto",
-        "sample": {
-          "todo": "Por hacer",
-          "progress": "En curso",
-          "ticket": "Título de la tarjeta",
-          "badge": "Insignia",
-          "button": "Botón"
-        }
+        "sample": "Título de la tarjeta"
       },
       "language": {
         "title": "Idioma",

@@ -96,13 +96,7 @@
         "default": "Par défaut",
         "colour": "Couleur principale",
         "colourReset": "Utiliser la couleur de l’apparence",
-        "sample": {
-          "todo": "À faire",
-          "progress": "En cours",
-          "ticket": "Titre de la carte",
-          "badge": "Badge",
-          "button": "Bouton"
-        }
+        "sample": "Titre de la carte"
       },
       "language": {
         "title": "Langue",

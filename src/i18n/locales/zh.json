@@ -92,13 +92,7 @@
         "default": "默认",
         "colour": "主色",
         "colourReset": "使用外观的颜色",
-        "sample": {
-          "todo": "待办",
-          "progress": "进行中",
-          "ticket": "卡片标题",
-          "badge": "徽章",
-          "button": "按钮"
-        }
+        "sample": "卡片标题"
       },
       "language": {
         "title": "语言",

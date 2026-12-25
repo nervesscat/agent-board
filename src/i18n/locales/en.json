@@ -96,13 +96,7 @@
         "default": "Default",
         "colour": "Primary colour",
         "colourReset": "Use the look’s colour",
-        "sample": {
-          "todo": "To do",
-          "progress": "In progress",
-          "ticket": "Ticket title",
-          "badge": "Badge",
-          "button": "Button"
-        }
+        "sample": "Ticket title"
       },
       "language": {
         "title": "Language",

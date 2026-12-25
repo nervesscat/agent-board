@@ -96,13 +96,7 @@
         "default": "डीफॉल्ट",
         "colour": "मुख्य रंग",
         "colourReset": "रूपाचा रंग वापरा",
-        "sample": {
-          "todo": "करायचे",
-          "progress": "प्रगतीपथावर",
-          "ticket": "कार्डाचे शीर्षक",
-          "badge": "बॅज",
-          "button": "बटण"
-        }
+        "sample": "कार्डाचे शीर्षक"
       },
       "language": {
         "title": "भाषा",

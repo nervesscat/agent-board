@@ -104,13 +104,7 @@
         "default": "Domyślny",
         "colour": "Kolor główny",
         "colourReset": "Użyj koloru wyglądu",
-        "sample": {
-          "todo": "Do zrobienia",
-          "progress": "W toku",
-          "ticket": "Tytuł karty",
-          "badge": "Odznaka",
-          "button": "Przycisk"
-        }
+        "sample": "Tytuł karty"
       },
       "language": {
         "title": "Język",

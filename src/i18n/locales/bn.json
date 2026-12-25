@@ -96,13 +96,7 @@
         "default": "ডিফল্ট",
         "colour": "প্রধান রং",
         "colourReset": "চেহারার রং ব্যবহার করুন",
-        "sample": {
-          "todo": "করণীয়",
-          "progress": "চলমান",
-          "ticket": "কার্ডের শিরোনাম",
-          "badge": "ব্যাজ",
-          "button": "বোতাম"
-        }
+        "sample": "কার্ডের শিরোনাম"
       },
       "language": {
         "title": "ভাষা",

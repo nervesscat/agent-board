@@ -96,13 +96,7 @@
         "default": "Varsayılan",
         "colour": "Ana renk",
         "colourReset": "Görünümün rengini kullan",
-        "sample": {
-          "todo": "Yapılacak",
-          "progress": "Devam ediyor",
-          "ticket": "Kart başlığı",
-          "badge": "Rozet",
-          "button": "Düğme"
-        }
+        "sample": "Kart başlığı"
       },
       "language": {
         "title": "Dil",

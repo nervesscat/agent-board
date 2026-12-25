@@ -96,13 +96,7 @@
         "default": "Standard",
         "colour": "Primärfarbe",
         "colourReset": "Farbe des Aussehens verwenden",
-        "sample": {
-          "todo": "Zu erledigen",
-          "progress": "In Arbeit",
-          "ticket": "Kartentitel",
-          "badge": "Abzeichen",
-          "button": "Schaltfläche"
-        }
+        "sample": "Kartentitel"
       },
       "language": {
         "title": "Sprache",

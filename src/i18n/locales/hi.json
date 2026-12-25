@@ -96,13 +96,7 @@
         "default": "डिफ़ॉल्ट",
         "colour": "मुख्य रंग",
         "colourReset": "रूप का रंग इस्तेमाल करें",
-        "sample": {
-          "todo": "करने हैं",
-          "progress": "प्रगति में",
-          "ticket": "कार्ड का शीर्षक",
-          "badge": "बैज",
-          "button": "बटन"
-        }
+        "sample": "कार्ड का शीर्षक"
       },
       "language": {
         "title": "भाषा",

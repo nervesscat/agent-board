@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -280,40 +280,30 @@ function defaultScene(dark: boolean): CSSProperties {
   } as CSSProperties
 }
 
-/** What the miniature draws: two columns, a ticket card with a badge, and a button, in the card's look. */
+/**
+ * What the miniature draws, in the card's look: two columns, a ticket card with a badge and one with a button. One
+ * title shows the letters; the rest is shapes, as the same words on every card would only be read again.
+ */
 function Scene({ slug, dark }: { slug?: string; dark: boolean }) {
   const { t } = useTranslation()
+  const card = 'space-y-1.5 rounded-md border bg-card p-1.5 text-card-foreground shadow-sm'
   return (
     <div
       data-theme={slug}
-      className={`${dark ? 'dark ' : ''}bg-background text-foreground grid min-h-28 grid-cols-2 gap-2 p-2 text-[11px] leading-tight`}
+      className={`${dark ? 'dark ' : ''}bg-background text-foreground grid min-h-20 grid-cols-2 gap-2 p-2 text-[11px] leading-tight`}
       style={slug ? undefined : defaultScene(dark)}
     >
-      <div className="space-y-1.5 rounded-md bg-muted/60 p-1.5">
-        <div className="text-[10px] font-medium text-muted-foreground">
-          {t('settings.board.look.sample.todo')}
-        </div>
-        <div
-          data-slot="card"
-          className="space-y-1 rounded-md border bg-card p-1.5 text-card-foreground shadow-sm"
-        >
-          <div className="font-medium">{t('settings.board.look.sample.ticket')}</div>
-          <Badge variant="secondary" className="h-4 px-1.5 text-[9px]">
-            {t('settings.board.look.sample.badge')}
-          </Badge>
+      <div className="rounded-md bg-muted/60 p-1.5">
+        <div data-slot="card" className={card}>
+          <div className="font-medium">{t('settings.board.look.sample')}</div>
+          <Badge variant="secondary" className="h-4 w-9" />
         </div>
       </div>
-      <div className="space-y-1.5 rounded-md bg-muted/60 p-1.5">
-        <div className="text-[10px] font-medium text-muted-foreground">
-          {t('settings.board.look.sample.progress')}
-        </div>
-        <div
-          data-slot="card"
-          className="space-y-1.5 rounded-md border bg-card p-1.5 text-card-foreground shadow-sm"
-        >
-          <div className="font-medium">{t('settings.board.look.sample.ticket')}</div>
-          <Button size="sm" className="h-5 px-2 text-[10px]">
-            {t('settings.board.look.sample.button')}
+      <div className="rounded-md bg-muted/60 p-1.5">
+        <div data-slot="card" className={card}>
+          <div className="my-1 h-1.5 w-3/4 rounded-full bg-muted-foreground/40" />
+          <Button size="sm" className="h-5 px-2">
+            <Plus className="size-3" />
           </Button>
         </div>
       </div>

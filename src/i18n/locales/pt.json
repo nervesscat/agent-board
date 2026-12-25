@@ -96,13 +96,7 @@
         "default": "Padrão",
         "colour": "Cor principal",
         "colourReset": "Usar a cor da aparência",
-        "sample": {
-          "todo": "A fazer",
-          "progress": "Em andamento",
-          "ticket": "Título do cartão",
-          "badge": "Selo",
-          "button": "Botão"
-        }
+        "sample": "Título do cartão"
       },
       "language": {
         "title": "Idioma",

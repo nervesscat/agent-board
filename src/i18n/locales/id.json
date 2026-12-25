@@ -92,13 +92,7 @@
         "default": "Bawaan",
         "colour": "Warna utama",
         "colourReset": "Pakai warna tampilan",
-        "sample": {
-          "todo": "Dikerjakan",
-          "progress": "Sedang dikerjakan",
-          "ticket": "Judul kartu",
-          "badge": "Lencana",
-          "button": "Tombol"
-        }
+        "sample": "Judul kartu"
       },
       "language": {
         "title": "Bahasa",

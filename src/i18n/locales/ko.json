@@ -92,13 +92,7 @@
         "default": "기본",
         "colour": "기본 색상",
         "colourReset": "모양의 색 사용",
-        "sample": {
-          "todo": "할 일",
-          "progress": "진행 중",
-          "ticket": "카드 제목",
-          "badge": "배지",
-          "button": "버튼"
-        }
+        "sample": "카드 제목"
       },
       "language": {
         "title": "언어",

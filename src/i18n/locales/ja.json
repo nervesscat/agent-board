@@ -92,13 +92,7 @@
         "default": "既定",
         "colour": "メインカラー",
         "colourReset": "見た目の色を使う",
-        "sample": {
-          "todo": "やること",
-          "progress": "進行中",
-          "ticket": "カードのタイトル",
-          "badge": "バッジ",
-          "button": "ボタン"
-        }
+        "sample": "カードのタイトル"
       },
       "language": {
         "title": "言語",

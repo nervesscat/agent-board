@@ -96,13 +96,7 @@
         "default": "Predefinito",
         "colour": "Colore principale",
         "colourReset": "Usa il colore dell’aspetto",
-        "sample": {
-          "todo": "Da fare",
-          "progress": "In corso",
-          "ticket": "Titolo della scheda",
-          "badge": "Etichetta",
-          "button": "Pulsante"
-        }
+        "sample": "Titolo della scheda"
       },
       "language": {
         "title": "Lingua",
