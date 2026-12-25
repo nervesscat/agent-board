@@ -117,13 +117,16 @@ test('the Branch card says once how far the branch is, and a workspace adds its 
   const partSha = commitFile(sha, 'far-3.txt', 'far\n', 'third commit')
   git('update-ref', `refs/heads/${part}`, partSha)
   await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'one part', branch: part } }))
-  const workspaces = async () =>
-    (await ok<TicketGit>(human.get(`/api/tickets/${t.id}/git`))).workspaces.map((w) => w.info)
+  const workspaces = async () => (await ok<TicketGit>(human.get(`/api/tickets/${t.id}/git`))).workspaces
   await expect
-    .poll(async () => (await workspaces()).map((info) => info?.sha).sort())
+    .poll(async () => (await workspaces()).map((w) => w.info?.sha).sort())
     .toEqual([sha, partSha].sort())
+  // It reads the worktrees a few seconds at a time too, apart from the branches: wait until it has the folder.
+  await expect
+    .poll(async () => (await workspaces()).some((w) => w.worktree?.path.includes(folder)))
+    .toBe(true)
   // A worktree on the ticket's own branch is as far from the base as the ticket is.
-  expect((await workspaces()).find((info) => info?.sha === sha)).toMatchObject({ ahead: 2, behind: 0 })
+  expect((await workspaces()).find((w) => w.info?.sha === sha)?.info).toMatchObject({ ahead: 2, behind: 0 })
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = (title: string) => page.getByRole('region', { name: title, exact: true })
