@@ -189,8 +189,8 @@ test('an annotated picture lists its notes in the gallery lightbox', async ({
   // What the canvas stores beside the flattened picture: each mark, and what it means.
   const annotations = {
     version: 1,
-    width: 64,
-    height: 64,
+    width: 1600,
+    height: 1200,
     items: [
       {
         id: 'mark-1',
@@ -205,7 +205,7 @@ test('an annotated picture lists its notes in the gallery lightbox', async ({
   const image = await ok<Upload>(
     human.post('/api/uploads', {
       multipart: {
-        file: { name: 'shot.png', mimeType: 'image/png', buffer: png(64) },
+        file: { name: 'shot.png', mimeType: 'image/png', buffer: png(1600, [220, 40, 40], 0, 1200) },
         annotations: JSON.stringify(annotations),
       },
     }),
@@ -217,9 +217,19 @@ test('an annotated picture lists its notes in the gallery lightbox', async ({
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator(`img[src="${image.url}"]`)).toBeVisible()
   // The notes ride with the picture into the lightbox, numbered as the picture numbers them.
-  await expect(dialog.locator('[aria-label="Notes on the picture"]')).toContainText(
-    '1. the header is missing',
-  )
+  const notes = dialog.locator('[aria-label="Notes on the picture"]')
+  await expect(notes).toContainText('1. the header is missing')
+
+  // Beside the picture on a wide window, under it on a narrow one, never over the marks they explain.
+  const picture = dialog.locator(`img[src="${image.url}"]`)
+  const over = async () => {
+    const [a, b] = [(await picture.boundingBox())!, (await notes.boundingBox())!]
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+  }
+  await expect.poll(over).toBe(false)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(notes).toBeVisible()
+  await expect.poll(over).toBe(false)
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 })
