@@ -689,8 +689,8 @@ function TicketPage() {
 type CrumbsProps = { projectId: string; t: TicketFull; filter: LaneFilter }
 
 /**
- * The path to the ticket: Ongoing features, the tickets it is a lane of, the ticket. At the top of the page,
- * and again in the floating header (`compact`) while the page's own is scrolled away.
+ * The path to the ticket: Ongoing features and the tickets it is a lane of. The ticket itself is the title under it.
+ * At the top of the page, and again in the floating header (`compact`) while the page's own is scrolled away.
  */
 function Breadcrumbs({
   projectId,
@@ -733,8 +733,6 @@ function Breadcrumbs({
           </Link>
         </span>
       ))}
-      <ChevronRight className="size-3.5 shrink-0" />
-      <span className={cn('shrink-0', !compact && 'text-foreground')}>#{t.id}</span>
     </nav>
   )
 }

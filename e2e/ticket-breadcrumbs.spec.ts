@@ -44,7 +44,9 @@ test("the floating header shows the breadcrumbs only while the page's own are sc
   await scrollTo(page, 'bottom')
   await expect(barCrumbs(page)).toBeVisible()
   await expect(barCrumbs(page).getByRole('link', { name: 'Ongoing features' })).toBeVisible()
-  await expect(barCrumbs(page)).toContainText(`#${t.id}`)
+  // The path ends above the ticket: its number is in the title under it.
+  await expect(barCrumbs(page)).not.toContainText(`#${t.id}`)
+  await expect(title(page)).toContainText(`#${t.id}`)
   await expect(pageCrumbs(page)).not.toBeInViewport()
   expect(await crumbsOnScreen(page)).toEqual([true])
   // The bar sits in the stuck header, under the top bar.
