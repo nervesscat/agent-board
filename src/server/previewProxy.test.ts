@@ -5,7 +5,7 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import type { Duplex } from 'node:stream'
+import { type Duplex, Readable } from 'node:stream'
 
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1268,15 +1268,19 @@ describe('a status with no body', () => {
 })
 
 describe('a GET or HEAD that carries a body', () => {
-  it('sends the body on, so a Content-Length the preview waits for is answered at once', async () => {
-    states.set(key(wsA, RUN), runningState({ port: previewPort }))
-    // A real HTTP server, as the board's: the request it hands the proxy is built as srvx builds one, with no body
-    // for a GET or HEAD and the Node request it came in on (runtime.node.req), which holds the bytes.
+  /**
+   * Sends `chunks` as the body through a real HTTP server, as the board's: the request it hands the proxy is built
+   * as srvx builds one, with no body for a GET or HEAD and the Node request it came in on (runtime.node.req), which
+   * holds the bytes. Answers the status.
+   */
+  async function send(method: string, headers: Record<string, string>, chunks: string[]) {
     const board = http.createServer(async (nodeReq, nodeRes) => {
+      const bodiless = method === 'GET' || method === 'HEAD'
       const req = new Request(`http://${LOCAL}${nodeReq.url}`, {
         method: nodeReq.method,
         headers: new Headers(nodeReq.headers as Record<string, string>),
-      })
+        ...(bodiless ? {} : { body: Readable.toWeb(nodeReq) as ReadableStream, duplex: 'half' }),
+      } as RequestInit)
       Object.defineProperty(req, 'runtime', { value: { name: 'node', node: { req: nodeReq, res: nodeRes } } })
       const res = (await proxy.servePreview(req, {}, deps({ upstreamMs: 1000 })))!
       nodeRes.writeHead(res.status, { 'content-type': res.headers.get('content-type') ?? 'text/plain' })
@@ -1285,34 +1289,56 @@ describe('a GET or HEAD that carries a body', () => {
     await new Promise<void>((resolve) => board.listen(0, '127.0.0.1', resolve))
     const port = (board.address() as net.AddressInfo).port
     try {
-      for (const method of ['GET', 'HEAD']) {
-        const answer = await new Promise<{ status: number | undefined }>((resolve, reject) => {
-          const out = http.request(
-            {
-              host: '127.0.0.1',
-              port,
-              method,
-              path: previewPath(wsA, RUN, 'echo?a=1'),
-              headers: {
-                host: LOCAL,
-                'content-type': 'application/json',
-                'content-length': '5',
-                ...bearer(TOKEN.builder),
-              },
+      return await new Promise<number | undefined>((resolve, reject) => {
+        const out = http.request(
+          {
+            host: '127.0.0.1',
+            port,
+            method,
+            path: previewPath(wsA, RUN, 'echo?a=1'),
+            headers: {
+              host: LOCAL,
+              'content-type': 'application/json',
+              ...headers,
+              ...bearer(TOKEN.builder),
             },
-            (res) => {
-              res.resume()
-              res.on('end', () => resolve({ status: res.statusCode }))
-            },
-          )
-          out.on('error', reject)
-          out.end('hello')
-        })
-        expect(answer.status, method).toBe(200)
-        expect(seen.at(-1), method).toMatchObject({ method, url: '/echo?a=1', body: 'hello' })
-      }
+          },
+          (res) => {
+            res.resume()
+            res.on('end', () => resolve(res.statusCode))
+          },
+        )
+        out.on('error', reject)
+        for (const chunk of chunks) out.write(chunk)
+        out.end()
+      })
     } finally {
       await new Promise<void>((resolve) => board.close(() => resolve()))
+    }
+  }
+
+  it('sends the body on, so a Content-Length the preview waits for is answered at once', async () => {
+    states.set(key(wsA, RUN), runningState({ port: previewPort }))
+    for (const method of ['GET', 'HEAD']) {
+      expect(await send(method, { 'content-length': '5' }, ['hello']), method).toBe(200)
+      expect(seen.at(-1), method).toMatchObject({ method, url: '/echo?a=1', body: 'hello' })
+    }
+  })
+
+  it('sends a body that came in chunks on in chunks, whatever the method', async () => {
+    states.set(key(wsA, RUN), runningState({ port: previewPort }))
+    for (const method of ['GET', 'HEAD', 'DELETE', 'OPTIONS', 'POST']) {
+      expect(await send(method, { 'transfer-encoding': 'chunked' }, ['hello', 'again']), method).toBe(200)
+      expect(seen.at(-1), method).toMatchObject({ method, url: '/echo?a=1', body: 'helloagain' })
+    }
+  })
+
+  it('sends a request without a body with no body coding', async () => {
+    states.set(key(wsA, RUN), runningState({ port: previewPort }))
+    for (const method of ['GET', 'HEAD', 'DELETE']) {
+      expect(await send(method, {}, []), method).toBe(200)
+      expect(seen.at(-1), method).toMatchObject({ method, body: '' })
+      expect(seen.at(-1)!.headers, method).not.toHaveProperty('transfer-encoding')
     }
   })
 })

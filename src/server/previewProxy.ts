@@ -789,10 +789,6 @@ export function ownOriginOf(request: Request, url: URL, secure: boolean): string
 }
 
 /**
- * The board's answer for `/p/<w>/<r>/...`, or null when the path is none of the proxy's. `peer` is the
- * connection's address when the caller knows it (the guard counts forwarded headers only from loopback).
- */
-/**
  * The body of a request the server hands over without one. srvx gives a GET or HEAD no body stream even when the
  * caller sent one (its Content-Length or chunked coding says so), and keeps the Node request it came in on as
  * `runtime.node.req`: that request's bytes are the body. Null when the request declares none.
@@ -804,6 +800,10 @@ function bodyOfNodeRequest(request: Request): ReadableStream<Uint8Array> | null 
   return Readable.toWeb(node) as ReadableStream<Uint8Array>
 }
 
+/**
+ * The board's answer for `/p/<w>/<r>/...`, or null when the path is none of the proxy's. `peer` is the
+ * connection's address when the caller knows it (the guard counts forwarded headers only from loopback).
+ */
 export async function servePreview(
   request: Request,
   opts: { peer?: string | undefined } = {},
@@ -870,6 +870,9 @@ export async function servePreview(
   // serves it; a plain preview is served at `/` and gets the path under the prefix as it always did.
   const path = `${state.previewBase ? prefix + rest.slice(1) : rest}${url.search}`
   const headers = upstreamHeaders(request.headers, state.port, ownOriginOf(request, url, secure))
+  // The caller's chunked coding was for its own connection and is not passed on, so a body sent that way needs one
+  // here: Node adds none for a GET, HEAD or DELETE, and the preview would read the bytes as the next request.
+  if (request.headers.has('transfer-encoding')) headers['transfer-encoding'] = 'chunked'
   let res: IncomingMessage
   try {
     res = await upstream(
