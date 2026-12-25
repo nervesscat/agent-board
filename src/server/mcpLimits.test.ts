@@ -144,7 +144,7 @@ describe('MCP tools hold a value to the bounds the REST route gives it', () => {
       ['claim_ticket', { ticketId, repos: [{ repoId, branch: 'b'.repeat(201) }] }],
       ['set_ticket_summary', { ticketId, body: 'x'.repeat(50_001) }],
       ['set_ticket_summary', { ticketId, body: '' }],
-      ['merge_tickets', { projectId, ticketIds: [ticketId], body: 'b'.repeat(50_001) }],
+      ['merge_tickets', { projectId, title: 'ok', ticketIds: [ticketId], body: 'b'.repeat(50_001) }],
     ]
     for (const [name, args] of refusals) {
       const got = await call(name, args)
@@ -169,15 +169,142 @@ describe('MCP tools hold a value to the bounds the REST route gives it', () => {
   })
 
   it('refuses a body over 50,000 characters on the merge route as on the MCP tool', async () => {
+    const lanes = ['one', 'two'].map((title) => features.createTicket(projectId, { title }, 'enrique').id)
     const before = tickets()
-    const res = await handle(
-      new Request(`http://localhost/api/projects/${projectId}/tickets/merge`, {
-        method: 'POST',
+    const merge = (body: string) =>
+      handle(
+        new Request(`http://localhost/api/projects/${projectId}/tickets/merge`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ title: 'the new parent', body, ticketIds: lanes }),
+        }),
+      )
+    const refused = await merge('b'.repeat(50_001))
+    expect(refused.status).toBe(400)
+    expect(((await refused.json()) as { error: string }).error).toContain('at body')
+    expect(tickets()).toBe(before)
+    expect(lanes.map((id) => features.getTicket(id).parentId)).toEqual([null, null])
+    // The same request with a body at the bound is taken, so the length alone was refused.
+    expect((await merge('b'.repeat(50_000))).status).toBe(201)
+  })
+
+  it("holds a reply's new body to the 20,000 characters the ticket page can save, a post's to 50,000", async () => {
+    const post = features.postUpdate(ticketId, 'a post', [], 'claude')
+    const made = await call('comment', { parentType: 'update', parentId: post.id, body: 'kept reply' })
+    expect(made.refused).toBe(false)
+    const reply = () => features.listComments('update', post.id)[0]!
+    const { id } = reply()
+
+    const over = await call('edit_post', { kind: 'reply', id, body: 'r'.repeat(20_001) })
+    expect(over.refused).toBe(true)
+    expect(over.text).toContain('20000')
+    expect(reply().body).toBe('kept reply')
+
+    expect((await call('edit_post', { kind: 'reply', id, body: 'r'.repeat(20_000) })).refused).toBe(false)
+    expect(reply().body).toHaveLength(20_000)
+    // The person can save an edit of what the agent stored.
+    const saved = await handle(
+      new Request(`http://localhost/api/comments/${id}`, {
+        method: 'PATCH',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ body: 'b'.repeat(50_001), ticketIds: [ticketId] }),
+        body: JSON.stringify({ body: `${'r'.repeat(19_999)}s` }),
       }),
     )
-    expect(res.status).toBe(400)
-    expect(tickets()).toBe(before)
+    expect(saved.status).toBe(200)
+    expect((await call('edit_post', { id: post.id, body: 'p'.repeat(20_001) })).refused).toBe(false)
+  })
+
+  it("holds a workspace's preview link to 500 characters, when it is added and when it is set", async () => {
+    const url = (length: number) => 'http://localhost:47101/'.padEnd(length, 'a')
+    const workspaces = () =>
+      dbm.db.select().from(dbm.schema.workspaces).where(eq(dbm.schema.workspaces.ticketId, ticketId)).all()
+    expect((await call('add_workspace', { ticketId, name: 'long', previewUrl: url(501) })).refused).toBe(true)
+    expect(workspaces()).toHaveLength(0)
+    expect((await call('add_workspace', { ticketId, name: 'fits', previewUrl: url(500) })).refused).toBe(
+      false,
+    )
+    const [workspace] = workspaces()
+    const set = (previewUrl: string) => call('set_preview', { workspaceId: workspace!.id, previewUrl })
+    expect((await set(url(501))).refused).toBe(true)
+    expect(workspaces()[0]!.previewUrl).toBe(url(500))
+    expect((await set('')).refused).toBe(false)
+  })
+
+  it('holds the hold note, the reports and the lists of needs and repos to the bounds of their routes', async () => {
+    const repoId = dbm.db
+      .select()
+      .from(dbm.schema.repos)
+      .where(eq(dbm.schema.repos.projectId, projectId))
+      .get()!.id
+    const pr = dbm.db
+      .insert(dbm.schema.prs)
+      .values({
+        projectId,
+        repoId,
+        number: 7,
+        title: 'a change',
+        url: 'https://github.com/acme/app/pull/7',
+        author: 'ana',
+        headRef: 'feat/7',
+        baseRef: 'main',
+        headSha: 'abc1234',
+        updatedAt: '2026-10-01T10:00:00Z',
+        fetchedAt: '2026-10-01T10:00:00Z',
+      })
+      .returning()
+      .get()
+    const needed = Array.from(
+      { length: 51 },
+      (_, i) => features.createTicket(projectId, { title: `needed ${i}` }, 'enrique').id,
+    )
+    const extra = Array.from(
+      { length: 20 },
+      (_, i) =>
+        dbm.db
+          .insert(dbm.schema.repos)
+          .values({ projectId, name: `extra ${i}`, repoPath: `/r/extra-${i}`, baseBranch: 'main' })
+          .returning()
+          .get().id,
+    )
+    const spans = [repoId, ...extra].map((id) => ({ repoId: id }))
+    const needs = () =>
+      dbm.db.select().from(dbm.schema.ticketNeeds).where(eq(dbm.schema.ticketNeeds.ticketId, ticketId)).all()
+        .length
+    const reports = () => dbm.db.select().from(dbm.schema.reports).all().length
+    // A project whose reports are off refuses any report, whatever its length.
+    expect((await call('set_report_settings', { projectId, cadence: 'daily' })).refused).toBe(false)
+    const before = { tickets: tickets(), reports: reports() }
+
+    const refusals: [string, Record<string, unknown>][] = [
+      ['set_pr_hold', { prId: pr.id, hold: true, note: 'n'.repeat(2_001) }],
+      ['post_report', { projectId, body: 'r'.repeat(100_001) }],
+      ['post_daily_summary', { projectId, body: 'r'.repeat(100_001) }],
+      ['create_ticket', { projectId, title: 'ok', repoId, needs: needed }],
+      ['update_ticket', { ticketId, needs: needed }],
+      ['create_ticket', { projectId, title: 'ok', repos: spans }],
+      ['update_ticket', { ticketId, repos: spans }],
+    ]
+    const stored: string[] = []
+    for (const [name, args] of refusals) if (!(await call(name, args)).refused) stored.push(name)
+    expect(stored).toEqual([])
+    expect(tickets()).toBe(before.tickets)
+    expect(reports()).toBe(before.reports)
+    expect(needs()).toBe(0)
+    expect(dbm.db.select().from(dbm.schema.prs).where(eq(dbm.schema.prs.id, pr.id)).get()!).toMatchObject({
+      hold: false,
+      holdNote: '',
+    })
+
+    // At the bounds they are taken.
+    const taken: [string, Record<string, unknown>][] = [
+      ['set_pr_hold', { prId: pr.id, hold: true, note: 'n'.repeat(2_000) }],
+      ['post_report', { projectId, body: 'r'.repeat(100_000) }],
+      ['update_ticket', { ticketId, needs: needed.slice(0, 50) }],
+      ['update_ticket', { ticketId, repos: spans.slice(0, 20) }],
+    ]
+    for (const [name, args] of taken) {
+      const got = await call(name, args)
+      expect(got.refused, `${name} ${got.text.slice(0, 200)}`).toBe(false)
+    }
   })
 })

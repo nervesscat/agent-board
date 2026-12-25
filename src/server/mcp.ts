@@ -194,6 +194,10 @@ const MCP_INSTRUCTIONS = z.string().max(50_000)
 const ASSIGNEE = z.string().max(80)
 const TASK_TEXT = z.string().min(1).max(500)
 const POST_BODY = z.string().min(1).max(50_000)
+const MAX_REPLY = 20_000
+const PREVIEW_LINK = z.string().max(500)
+const REPORT_BODY = z.string().max(100_000)
+const NEEDS_IDS = z.array(z.number().int()).max(50)
 const DEFAULT_PHASES =
   "start with the project's default phases (get_project's defaultPhases) as the top-level tasks. Left out: a top-level ticket does, a lane does not (its parent carries the hand-off). false: the tasks exactly as given, no phases; true: a lane gets them too."
 const NEW_TASKS = z.array(
@@ -207,14 +211,16 @@ const NEW_TASKS = z.array(
     }),
   ]),
 )
-const REPOS = z.array(
-  z.object({
-    repoId: z.number().int(),
-    branch: z.string().max(200).optional(),
-    baseBranch: z.string().max(200).optional(),
-    prNumber: z.number().int().positive().nullable().optional(),
-  }),
-)
+const REPOS = z
+  .array(
+    z.object({
+      repoId: z.number().int(),
+      branch: z.string().max(200).optional(),
+      baseBranch: z.string().max(200).optional(),
+      prNumber: z.number().int().positive().nullable().optional(),
+    }),
+  )
+  .max(20)
 const REPOS_TEXT =
   "The repos the ticket's work spans, each a repo of the project with its own branch, baseBranch and prNumber; at least one, none twice. The first is the primary: the ticket's repoId, branch, baseBranch and prNumber are its."
 const TAGS = `Short labels the human filters tickets and lanes by: the module the ticket touches (a short name such as Auth, Board, MCP), a kind (Bug, UI, Implementation, Report…) or a severity (Critical, High, Medium, Low, Cosmetic). One or two words each; before tagging, read get_project's tagSuggestions and usedTags (or the tags list_tickets returns) and reuse a tag already there in its exact casing rather than a new spelling; keep them out of the title (no "[High] …").`
@@ -726,7 +732,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   tool(
     'set_pr_hold',
     'Put an open PR on hold with a note (or release it back to its stage). Board-side only; GitHub is never written. A merged PR stays done.',
-    { prId: z.number().int(), hold: z.boolean(), note: z.string().default('') },
+    { prId: z.number().int(), hold: z.boolean(), note: z.string().max(2000).default('') },
     ({ prId, hold, note }) => prs.setPrHold(prId, hold, note, actor),
   )
   tool(
@@ -912,7 +918,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .describe(
           "the PR opened from this ticket's branch; a PR of the queue that had its own ticket has it cancelled, and this ticket takes the PR over",
         ),
-      needs: z.array(z.number().int()).optional().describe(NEEDS),
+      needs: NEEDS_IDS.optional().describe(NEEDS),
       repos: REPOS.optional().describe(
         `${REPOS_TEXT} The first replaces repoId, branch, baseBranch and prNumber when those are left out.`,
       ),
@@ -975,12 +981,9 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .describe(
           "the PR opened from this ticket's branch, in the ticket's repo; null unlinks it. A PR of the queue that had its own ticket has it cancelled, and this ticket takes the PR over",
         ),
-      needs: z
-        .array(z.number().int())
-        .optional()
-        .describe(
-          `${NEEDS} Replaces the whole list; [] clears it, except the needs the board added (auto: true), which stay: only the human removes those.`,
-        ),
+      needs: NEEDS_IDS.optional().describe(
+        `${NEEDS} Replaces the whole list; [] clears it, except the needs the board added (auto: true), which stay: only the human removes those.`,
+      ),
       repos: REPOS.optional().describe(
         `${REPOS_TEXT} Replaces the whole list; what an entry leaves out stays as it was for that repo. A repo removed from the list has its runs for the ticket stopped.`,
       ),
@@ -1062,7 +1065,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       branch: z.string().max(200).default(''),
       path: z.string().max(500).default(''),
       agent: ASSIGNEE.optional(),
-      previewUrl: z.string().optional().describe(PREVIEW_URL),
+      previewUrl: PREVIEW_LINK.optional().describe(PREVIEW_URL),
       repoId: z
         .number()
         .int()
@@ -1076,7 +1079,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     'Set the link where a workspace\'s branch runs for the human to try (after you start its server), or clear it with "" once you stop the server. The ticket page shows it on its Runs card with an Open button and whether it is running.',
     {
       workspaceId: z.number().int(),
-      previewUrl: z.string().describe(`${PREVIEW_URL}; "" clears it`),
+      previewUrl: PREVIEW_LINK.describe(`${PREVIEW_URL}; "" clears it`),
     },
     ({ workspaceId, previewUrl }) => features.setWorkspacePreview(workspaceId, previewUrl, actor),
   )
@@ -1578,7 +1581,12 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .number()
         .int()
         .describe('the post id (from get_ticket updates) or the reply id (from list_comments)'),
-      body: z.string().min(1).max(50_000).optional(),
+      body: z
+        .string()
+        .min(1)
+        .max(50_000)
+        .optional()
+        .describe(`the new text; a reply's is at most ${MAX_REPLY} characters`),
       progress: z.boolean().optional().describe('posts only'),
       tab: z
         .enum(FEED_TABS)
@@ -1588,6 +1596,8 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     ({ kind, id, body, progress, tab }) => {
       if (kind === 'post') return features.editPost(id, { body, progress, tab }, actor)
       if (body === undefined) throw new HttpError(400, 'give the new body')
+      if (body.length > MAX_REPLY)
+        throw new HttpError(400, `body: a reply is at most ${MAX_REPLY} characters`)
       return features.editComment(id, body, actor)
     },
   )
@@ -1651,7 +1661,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     {
       parentType: z.enum(COMMENT_PARENTS),
       parentId: z.number().int(),
-      body: z.string().min(1).max(20_000),
+      body: z.string().min(1).max(MAX_REPLY),
       replyTo: z.number().int().optional(),
       files: z.array(z.string()).default([]),
       as: AS,
@@ -1701,7 +1711,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   tool(
     'post_daily_summary',
     "The same as post_report for the project's current period, kept for older instructions: use post_report. Stores body as a new version of the current period's report and answers with it.",
-    { projectId: z.number().int(), body: z.string() },
+    { projectId: z.number().int(), body: REPORT_BODY },
     ({ projectId, body }) => reports.postReport(projectId, { body }, actor),
   )
 
@@ -1726,7 +1736,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     {
       projectId: z.number().int(),
       period: z.string().optional().describe('YYYY-MM-DD, local; defaults to the current period'),
-      body: z.string().optional(),
+      body: REPORT_BODY.optional(),
       files: z.array(z.string()).default([]).describe('absolute paths to attach'),
     },
     ({ projectId, ...input }) => reports.postReport(projectId, input, actor),
