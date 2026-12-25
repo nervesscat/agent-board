@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useDiscardChanges } from '#/components/DiscardChanges'
+import { InfoTip } from '#/components/InfoTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
@@ -109,6 +110,10 @@ const TOOLS: { tool: Tool; Icon: typeof Pencil }[] = [
   { tool: 'text', Icon: Type },
   { tool: 'note', Icon: MessageSquarePlus },
 ]
+
+/** A tool on a phone is its icon alone, as large as a fingertip: with the words the toolbar takes four rows. */
+const ICON_ON_PHONE =
+  "max-sm:h-9 max-sm:w-10 max-sm:px-0 max-sm:has-data-[icon=inline-start]:pl-0 max-sm:[&_svg:not([class*='size-'])]:size-4.5"
 
 const DEFAULT_COLOR = '#e11d48'
 const DEFAULT_WIDTH = 4
@@ -1124,8 +1129,19 @@ export function AnnotateImage({
     >
       <DialogContent className="sm:max-w-4xl" finalFocus={finalFocus}>
         <DialogHeader>
-          <DialogTitle>{t('annotate.title')}</DialogTitle>
-          <DialogDescription>{t('annotate.description', { name: file.name })}</DialogDescription>
+          <div className="flex items-center gap-1">
+            <DialogTitle>{t('annotate.title')}</DialogTitle>
+            {/* A phone keeps its height for the picture: these three lines wait behind the icon there. */}
+            <span className="-my-1 inline-flex sm:hidden">
+              <InfoTip
+                label={t('infoTip.about', { name: t('annotate.title') })}
+                text={t('annotate.description', { name: file.name })}
+              />
+            </span>
+          </div>
+          <DialogDescription className="max-sm:sr-only">
+            {t('annotate.description', { name: file.name })}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div
@@ -1143,12 +1159,14 @@ export function AnnotateImage({
                   aria-pressed={tool === name}
                   onClick={() => pickTool(name)}
                   disabled={busy}
+                  className={ICON_ON_PHONE}
                 >
-                  <Icon data-icon="inline-start" /> {t(`annotate.tool.${name}.label`)}
+                  <Icon data-icon="inline-start" />{' '}
+                  <span className="max-sm:sr-only">{t(`annotate.tool.${name}.label`)}</span>
                 </Button>
               </Tip>
             ))}
-            <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
+            <span className="mx-1 h-5 w-px bg-border max-sm:hidden" aria-hidden="true" />
             <Tip content={t('annotate.colour')}>
               <input
                 type="color"
@@ -1169,7 +1187,7 @@ export function AnnotateImage({
                 value={width}
                 onChange={(e) => setWidth(Number(e.target.value))}
                 disabled={busy}
-                className="w-24 accent-primary"
+                className="w-24 accent-primary max-sm:w-18"
               />
             </Tip>
             <label className="flex items-center gap-1.5 text-xs">
@@ -1193,18 +1211,19 @@ export function AnnotateImage({
                 enterKeyHint="done"
                 disabled={busy}
                 placeholder={t('annotate.textToPlace')}
-                className="h-7 w-48"
+                className="h-7 w-48 max-sm:order-last max-sm:h-9 max-sm:w-full"
               />
             )}
-            <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
+            <span className="mx-1 h-5 w-px bg-border max-sm:hidden" aria-hidden="true" />
             <Button
               type="button"
               size="sm"
               variant="ghost"
               onClick={() => travel('undo')}
               disabled={!canUndo}
+              className={ICON_ON_PHONE}
             >
-              <Undo2 data-icon="inline-start" /> {t('annotate.undo')}
+              <Undo2 data-icon="inline-start" /> <span className="max-sm:sr-only">{t('annotate.undo')}</span>
             </Button>
             <Button
               type="button"
@@ -1212,8 +1231,9 @@ export function AnnotateImage({
               variant="ghost"
               onClick={() => travel('redo')}
               disabled={!canRedo}
+              className={ICON_ON_PHONE}
             >
-              <Redo2 data-icon="inline-start" /> {t('annotate.redo')}
+              <Redo2 data-icon="inline-start" /> <span className="max-sm:sr-only">{t('annotate.redo')}</span>
             </Button>
             <Button
               type="button"
@@ -1225,8 +1245,10 @@ export function AnnotateImage({
                 setSelected(new Set())
               }}
               disabled={!items.length || busy}
+              className={ICON_ON_PHONE}
             >
-              <TrashIcon data-icon="inline-start" /> {t('annotate.clear')}
+              <TrashIcon data-icon="inline-start" />{' '}
+              <span className="max-sm:sr-only">{t('annotate.clear')}</span>
             </Button>
           </div>
           <div className="flex items-center gap-2">
@@ -1242,7 +1264,7 @@ export function AnnotateImage({
               onChange={(e) => setNote(e.target.value)}
               disabled={!selectedItem || busy}
               placeholder={selectedItem ? t('annotate.notePlaceholder') : t('annotate.notePlaceholderEmpty')}
-              className="h-8"
+              className="h-8 max-sm:placeholder:text-xs"
             />
           </div>
           <div
@@ -1289,18 +1311,24 @@ export function AnnotateImage({
             </div>
           )}
         </div>
-        <DialogFooter>
+        <DialogFooter className="max-sm:flex-row max-sm:flex-wrap">
           {busy && (
             // Said outright, not only through greyed controls: what is drawn here goes into the
             // picture being encoded now, so edits made meanwhile would be silently left out.
-            <p role="status" className="text-xs text-muted-foreground sm:mr-auto">
+            <p role="status" className="text-xs text-muted-foreground max-sm:basis-full sm:mr-auto">
               {t('annotate.locked')}
             </p>
           )}
-          <Button type="button" variant="outline" onClick={onAttachOriginal} disabled={busy}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onAttachOriginal}
+            disabled={busy}
+            className="max-sm:flex-auto"
+          >
             {t('annotate.attachOriginal')}
           </Button>
-          <Button type="button" onClick={attach} disabled={!bitmap || busy}>
+          <Button type="button" onClick={attach} disabled={!bitmap || busy} className="max-sm:flex-auto">
             {busy ? t('annotate.attaching') : t('annotate.attach')}
           </Button>
         </DialogFooter>

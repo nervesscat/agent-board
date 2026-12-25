@@ -92,9 +92,9 @@ async function attachAndCreate(
 /**
  * The window fits the screen with a tall picture: the picture shrinks to the room left and keeps its
  * shape, the toolbar and the buttons stay on screen without the page scrolling, and a drawn box lands at
- * the picture's own pixels (not the scaled ones).
+ * the picture's own pixels (not the scaled ones). `share` is how much of the window's height it has at the least.
  */
-function fitsTheScreen(name: string) {
+function fitsTheScreen(name: string, share: number) {
   test(name, async ({ page, project, human }) => {
     const { dialog, canvas } = await openTall(page, project.id, 'Tall picture')
 
@@ -105,6 +105,11 @@ function fitsTheScreen(name: string) {
     await inViewport(page, control(canvas, 'Attach'))
     await inViewport(page, control(canvas, 'Attach original'))
     await inViewport(page, pictureOf(canvas))
+
+    // Most of the window is the picture's: on a phone the tools are their icons, in two rows.
+    const all = (await canvasOf(page).boundingBox())!
+    const picture = (await pictureOf(canvas).boundingBox())!
+    expect(picture.height / all.height).toBeGreaterThan(share)
 
     // The picture is scaled, not cropped: its shape is the picture's own.
     // The client size leaves out the picture's border, so the ratio is the picture's own, to a pixel.
@@ -132,17 +137,17 @@ const FITS = 'fits the screen, keeps the shape, and maps a drawn box to the pict
 test.describe('an attach window with a tall picture', () => {
   test.describe('on a phone, 390 by 844', () => {
     test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
-    fitsTheScreen(FITS)
+    fitsTheScreen(FITS, 0.6)
   })
 
   test.describe('on a small phone, 375 by 667', () => {
     test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true })
-    fitsTheScreen(FITS)
+    fitsTheScreen(FITS, 0.5)
   })
 
   test.describe('on a desktop, 1280 by 720', () => {
     test.use({ viewport: { width: 1280, height: 720 } })
-    fitsTheScreen(FITS)
+    fitsTheScreen(FITS, 0.5)
   })
 })
 
