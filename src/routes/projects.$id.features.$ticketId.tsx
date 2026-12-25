@@ -153,6 +153,8 @@ import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#
 import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { usePending } from '#/lib/pending'
+import { useTakesPageDrops } from '#/lib/pageDrop'
+import { composing } from '#/lib/composing'
 import { useProject, useStages } from '#/lib/project'
 import {
   type Anchor,
@@ -1011,6 +1013,7 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
         onChange={(e) => setValue(e.target.value)}
         onBlur={() => done(true)}
         onKeyDown={(e) => {
+          if (composing(e)) return
           // A held Enter that opened the field must not close it again through its repeats.
           if (e.key === 'Enter' && e.repeat) return
           if (e.key === 'Enter' || e.key === 'Escape') returnFocus.current = true
@@ -1100,7 +1103,7 @@ function InlineTags({
           done(true)
         }}
         onKeyDown={(e) => {
-          if (e.defaultPrevented || e.nativeEvent.isComposing) return
+          if (e.defaultPrevented || composing(e)) return
           // Enter in the text saves; Enter on a suggested chip is the chip's own, and adds its tag.
           if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !text.trim()) {
             e.preventDefault()
@@ -1841,7 +1844,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') setBlocking(null)
+                if (e.key === 'Escape' && !composing(e)) setBlocking(null)
               }}
               maxLength={500}
               placeholder={tr('ticketPage.blockedPlaceholder')}
@@ -1928,7 +1931,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }
                       value={subtext}
                       onChange={(e) => setSubtext(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Escape') setSubtaskOf(null)
+                        if (e.key === 'Escape' && !composing(e)) setSubtaskOf(null)
                       }}
                       placeholder={tr('ticketPage.addSubtask')}
                       aria-label={tr('ticketPage.newSubtaskOf', { name: task.text })}
@@ -2474,6 +2477,12 @@ function Activity({
   // A picture opens the canvas before it joins the post's files; the rest go straight in.
   const annotate = useAnnotations((added) => setFiles((prev) => [...prev, ...added]))
   const drop = useFileDrop(annotate.add)
+  // One let go beside the form is for it as well, wherever the page is scrolled: the form comes to show it.
+  const form = useRef<HTMLFormElement>(null)
+  useTakesPageDrops((dropped) => {
+    form.current?.scrollIntoView({ block: 'center' })
+    annotate.add(dropped)
+  })
 
   // A link to a post (or to a reply under one) in the other tab opens that tab, once per link.
   const anchor = useContext(ShownAnchor)
@@ -2553,6 +2562,7 @@ function Activity({
         )}
       </div>
       <form
+        ref={form}
         {...drop.props}
         className={cn('mb-4 space-y-2 rounded-lg border p-3', drop.className)}
         onSubmit={(e) => {

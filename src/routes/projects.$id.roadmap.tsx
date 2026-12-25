@@ -18,6 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type RoadmapTicket } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
 import { useProject } from '#/lib/project'
 import { forget, recall, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
@@ -770,8 +771,9 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key !== 'Escape' || !text) return
+          // Held back in the middle of a word too: Chrome empties a search field on Escape by itself.
           e.preventDefault()
-          clear()
+          if (!composing(e)) clear()
         }}
         className="h-8 pr-9 pl-8 max-sm:h-11 [&::-webkit-search-cancel-button]:hidden"
       />

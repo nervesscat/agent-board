@@ -1403,7 +1403,8 @@
       "loadFailed": "Nie udało się wczytać tego pliku.",
       "empty": "(pusty plik)",
       "cut": "Pokazano pierwsze {{limit}} znaków. Pobierz plik, aby zobaczyć resztę."
-    }
+    },
+    "dropOnPage": "Upuść, aby dołączyć do swojego wpisu"
   },
   "annotate": {
     "cannotDraw": "ta przeglądarka nie potrafi narysować obrazu",

@@ -1289,7 +1289,8 @@
       "loadFailed": "Tidak bisa memuat file ini.",
       "empty": "(file kosong)",
       "cut": "Menampilkan {{limit}} karakter pertama. Unduh file untuk sisanya."
-    }
+    },
+    "dropOnPage": "Lepaskan untuk melampirkannya ke kiriman Anda"
   },
   "annotate": {
     "cannotDraw": "browser ini tidak bisa menggambar gambarnya",

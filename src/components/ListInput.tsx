@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Tip } from '#/components/ui/tooltip'
+import { composing } from '#/lib/composing'
 import { addTasks } from '#/lib/tasks'
 
 /**
@@ -137,9 +138,8 @@ export function ListInput({
           value={text}
           onChange={(e) => onTextChange(e.target.value)}
           onKeyDown={(e) => {
-            // An Enter that commits an IME conversion is not an item. Safari ends the composition just
-            // before that keydown, so only its keyCode 229 tells it apart.
-            if (e.nativeEvent.isComposing || e.keyCode === 229 || e.key !== 'Enter') return
+            // An Enter that accepts a word being composed is not an item.
+            if (composing(e) || e.key !== 'Enter') return
             // An item, never the form submitted.
             e.preventDefault()
             add()

@@ -48,6 +48,7 @@ import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post, type TicketRow } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import type { SendBackReason } from '#/lib/constants'
 import { rowWorkLine } from '#/lib/activityTimeline'
 import { usePageArrive } from '#/lib/motion'
@@ -798,8 +799,7 @@ function TagFilter({
             placeholder={tr('ticketList.searchTags')}
             aria-label={tr('ticketList.searchTags')}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && searching && waiting && !e.nativeEvent.isComposing)
-                entered.current = true
+              if (e.key === 'Enter' && searching && waiting && !composing(e)) entered.current = true
             }}
           />
           <ComboboxScroller>
@@ -950,8 +950,9 @@ function TicketSearch({ q, onSearch }: { q: string; onSearch: (q: string) => voi
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key !== 'Escape' || !text) return
+          // Held back in the middle of a word too: Chrome empties a search field on Escape by itself.
           e.preventDefault()
-          clear()
+          if (!composing(e)) clear()
         }}
         className="pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
       />

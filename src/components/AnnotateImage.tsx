@@ -83,6 +83,7 @@ import {
 import type { Annotation, AnnotationDoc, AnnotationKind } from '#/lib/annotations'
 import { ANNOTATION_TEXT_MAX, annotatable, keepAnnotations } from '#/lib/annotations'
 import { errorMessage } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import { cn } from '#/lib/utils'
 
 /**
@@ -981,7 +982,7 @@ export function AnnotateImage({
   // its own typing and undo.
   const onKeyDown = (e: globalThis.KeyboardEvent) => {
     // The question in front of the canvas has the keys, and so has a word being composed (Japanese, Chinese).
-    if (asking || e.isComposing) return
+    if (asking || composing(e)) return
     // A key pressed during a pointer gesture waits: the gesture commits its own step on release. A drawing
     // tool's press is a gesture too (its origin is set until release). Escape is still taken here, so the
     // dialog does not close on the picture while a button is held on the canvas, whatever the tool.
@@ -1197,7 +1198,7 @@ export function AnnotateImage({
                 maxLength={ANNOTATION_TEXT_MAX}
                 onChange={(e) => write(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key !== 'Enter' || e.nativeEvent.isComposing || !writing) return
+                  if (e.key !== 'Enter' || composing(e) || !writing) return
                   e.preventDefault()
                   endWriting()
                 }}

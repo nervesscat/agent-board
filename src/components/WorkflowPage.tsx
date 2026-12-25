@@ -33,6 +33,7 @@ import {
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import type { Complexity } from '#/lib/constants'
 import { hasGitSide, principalOf } from '#/lib/kinds'
 import { levelDefFor } from '#/lib/workflowKinds'
@@ -455,7 +456,8 @@ export function WorkflowPage({
           onKeyDownCapture={(e) => {
             // The read-only text under the graph is not the settings: Escape in it leaves them open.
             const inReads = e.target instanceof Element && e.target.closest('details') !== null
-            if (e.key === 'Escape' && wide && selected !== null && !inReads && !listOpen()) close()
+            if (e.key !== 'Escape' || composing(e)) return
+            if (wide && selected !== null && !inReads && !listOpen()) close()
           }}
         >
           <div className="min-w-0 rounded-xl border bg-muted/20 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:18px_18px] p-3 sm:p-4">

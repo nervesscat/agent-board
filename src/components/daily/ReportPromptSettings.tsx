@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, patch, type ReportSettingsView } from '#/lib/api'
+import { composing } from '#/lib/composing'
 import type { ReportFormat } from '#/lib/constants'
 import { DEFAULT_REPORT_TEMPLATE, templateHeadings } from '#/lib/reportTemplate'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
@@ -238,7 +239,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') cancel()
+              if (e.key === 'Escape' && !composing(e)) cancel()
             }}
             autoFocus
             spellCheck={false}

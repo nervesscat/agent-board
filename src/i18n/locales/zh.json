@@ -1289,7 +1289,8 @@
       "loadFailed": "无法加载此文件。",
       "empty": "（空文件）",
       "cut": "显示前 {{limit}} 个字符。下载文件可查看其余部分。"
-    }
+    },
+    "dropOnPage": "松开即可附到你的动态"
   },
   "annotate": {
     "cannotDraw": "此浏览器无法绘制图片",

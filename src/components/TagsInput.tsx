@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Tag } from '#/components/Tag'
 import { Tip } from '#/components/ui/tooltip'
+import { composing } from '#/lib/composing'
 import { useProject } from '#/lib/project'
 import {
   addTags,
@@ -153,7 +154,7 @@ export function TagsInput({
             onTextChange(rest.trimStart())
           }}
           onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return
+            if (composing(e)) return
             if (e.key === 'Enter' && text.trim()) {
               // A chip, not the form submitted.
               e.preventDefault()

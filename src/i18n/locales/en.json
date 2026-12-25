@@ -1327,7 +1327,8 @@
       "loadFailed": "Could not load this file.",
       "empty": "(empty file)",
       "cut": "Showing the first {{limit}} characters. Download the file for the rest."
-    }
+    },
+    "dropOnPage": "Let go to attach it to your post"
   },
   "annotate": {
     "cannotDraw": "this browser cannot draw the picture",
