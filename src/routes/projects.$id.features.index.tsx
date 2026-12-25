@@ -53,7 +53,8 @@ import type { SendBackReason } from '#/lib/constants'
 import { rowWorkLine } from '#/lib/activityTimeline'
 import { usePageArrive } from '#/lib/motion'
 import { useProject, useStages } from '#/lib/project'
-import { boardLabel, leadKindOf } from '#/lib/kindWords'
+import { useProjectFrame } from '#/lib/projectFrame'
+import { boardLabel } from '#/lib/kindWords'
 import {
   forget,
   recallJson,
@@ -295,6 +296,7 @@ function Features() {
   const { data: known } = useProject(id)
   // Read after mount: the project may answer before React has hydrated this page, whose server had none.
   const project = useHydrated() ? known : undefined
+  const { lead } = useProjectFrame(project)
   // The Tags and State filters of the List reach the lanes too, unsearched: every ticket not archived, lanes
   // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
   const filtering = Boolean(tag || parseWorkStates(state).length)
@@ -392,9 +394,7 @@ function Features() {
             its own on a phone, and left the screen on a tablet. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-4 lg:flex lg:flex-wrap lg:justify-between lg:gap-4">
         <div className="lg:min-w-32 lg:flex-1">
-          <h1 className="text-xl font-semibold tracking-tight">
-            {boardLabel(leadKindOf(project?.kinds, project?.principalKind), t)}
-          </h1>
+          <h1 className="text-xl font-semibold tracking-tight">{boardLabel(lead, t)}</h1>
         </div>
         <div className="contents lg:ml-auto lg:flex lg:max-w-full lg:shrink-0 lg:flex-wrap lg:items-center lg:gap-1.5">
           <div className="order-last col-span-full flex flex-wrap items-center gap-2 lg:contents">

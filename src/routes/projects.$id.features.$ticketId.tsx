@@ -155,6 +155,7 @@ import { usePending } from '#/lib/pending'
 import { useTakesPageDrops } from '#/lib/pageDrop'
 import { composing } from '#/lib/composing'
 import { useProject, useStages } from '#/lib/project'
+import { useProjectFrame } from '#/lib/projectFrame'
 import {
   type Anchor,
   anchorId,
@@ -719,7 +720,7 @@ function Breadcrumbs({
 }: CrumbsProps & { compact?: boolean; ref?: Ref<HTMLElement> }) {
   const { t: tr } = useTranslation()
   const { data: project } = useProject(projectId)
-  const lead = leadKindOf(project?.kinds, project?.principalKind)
+  const { lead } = useProjectFrame(project)
   return (
     <nav
       ref={ref}

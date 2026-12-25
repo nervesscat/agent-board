@@ -40,6 +40,7 @@ import {
   useProjectChoice,
   useProjects,
 } from '#/lib/project'
+import { useOpeningName } from '#/lib/projectFrame'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
 import { useHydrated } from '#/lib/useHydrated'
 
@@ -65,13 +66,14 @@ export function ProjectSwitcher() {
   // from it would not match the server's "Select a project".
   const hydrated = useHydrated()
   const current = hydrated ? projects?.find((p) => String(p.id) === id) : undefined
+  const openingName = useOpeningName()
   const label =
     choice.kind === 'none'
       ? t('projectSwitcher.select')
       : choice.kind === 'all'
         ? t('projectSwitcher.all')
         : choice.kind === 'project'
-          ? current?.name
+          ? (current?.name ?? openingName)
           : undefined
   const module = onProjectTab
     ? 'settings'
