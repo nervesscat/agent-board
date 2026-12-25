@@ -366,24 +366,31 @@ test('the top bar folds its pages into a menu that opens, and Daily is not one o
   await expect(menu).toBeHidden()
 })
 
-test('the CrossBoard lockup stays on one row beside the test mode badge, and the menu stays on screen', async ({
-  page,
-}) => {
+/** The Pages menu, the last thing in the top bar, is whole on the screen, and the page does not scroll sideways. */
+async function menuOnScreen(page: Page, width: number) {
+  const menu = page.getByRole('button', { name: 'Pages' })
+  await expect(menu).toBeInViewport({ ratio: 1 })
+  const m = await menu.boundingBox()
+  expect(m!.x + m!.width, `${width}px`).toBeLessThanOrEqual(width)
+  expect(await scrollsSideways(page), `${width}px`).toBe(false)
+}
+
+test('the CrossBoard lockup stays on one row, and the menu stays on screen', async ({ page }) => {
+  // As on a board that asks people to sign in: no badge.
+  const me = await ok<Record<string, unknown>>(page.request.get('/api/me'))
+  await page.route('**/api/me', (route) => route.fulfill({ json: { ...me, authOff: false } }))
   for (const width of [390, 400]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto(`/projects/${seededProject().id}/prs`)
     await expect(page.getByRole('heading', { name: 'PR queue' })).toBeVisible()
     const bar = page.getByRole('banner')
-    const badge = bar.getByText('test mode')
-    await expect(badge).toBeVisible()
     const home = bar.getByRole('link', { name: 'CrossBoard', exact: true })
-    const [mark, word, link, tag] = await Promise.all(
-      [home.locator('svg'), home.getByText('CrossBoard', { exact: true }), home, badge].map((l) =>
-        l.boundingBox(),
-      ),
+    const [mark, word] = await Promise.all(
+      [home.locator('svg'), home.getByText('CrossBoard', { exact: true })].map((l) => l.boundingBox()),
     )
     // One line of 17px type, to the right of the 22px mark and level with it, with nothing cut off.
     expect(mark!.width, `${width}px`).toBeCloseTo(22, 0)
+    expect(word!.width, `${width}px`).toBeGreaterThan(60)
     expect(word!.height, `${width}px`).toBeLessThanOrEqual(17 * 1.4)
     expect(word!.x, `${width}px`).toBeGreaterThanOrEqual(mark!.x + mark!.width)
     expect(
@@ -391,12 +398,32 @@ test('the CrossBoard lockup stays on one row beside the test mode badge, and the
       `${width}px`,
     ).toBeLessThanOrEqual(1.5)
     expect(await home.evaluate((e) => e.scrollWidth <= e.clientWidth), `${width}px`).toBe(true)
-    expect(tag!.x, `${width}px`).toBeGreaterThanOrEqual(link!.x + link!.width)
-    const menu = page.getByRole('button', { name: 'Pages' })
-    await expect(menu).toBeInViewport({ ratio: 1 })
-    const m = await menu.boundingBox()
-    expect(m!.x + m!.width, `${width}px`).toBeLessThanOrEqual(width)
-    expect(await scrollsSideways(page), `${width}px`).toBe(false)
+    await menuOnScreen(page, width)
+  }
+})
+
+test('beside the test mode badge the mark stands alone, and the project keeps the room for its name', async ({
+  page,
+  project,
+}) => {
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(`/projects/${project.id}/prs`)
+    await expect(page.getByRole('heading', { name: 'PR queue' })).toBeVisible()
+    const bar = page.getByRole('banner')
+    const badge = bar.getByText('test mode', { exact: true })
+    await expect(badge).toBeVisible()
+    const home = bar.getByRole('link', { name: 'CrossBoard', exact: true })
+    const switcher = bar.getByRole('button', { name: 'Project', exact: true })
+    await expect(switcher).toContainText(project.name)
+    const [mark, tag, name] = await Promise.all(
+      [home.locator('svg'), badge, switcher].map((l) => l.boundingBox()),
+    )
+    expect(mark!.width, `${width}px`).toBeCloseTo(22, 0)
+    expect(tag!.x, `${width}px`).toBeGreaterThanOrEqual(mark!.x + mark!.width)
+    expect(name!.x, `${width}px`).toBeGreaterThanOrEqual(tag!.x + tag!.width)
+    expect(name!.width, `${width}px`).toBeGreaterThan(75)
+    await menuOnScreen(page, width)
   }
 })
 

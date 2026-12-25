@@ -10,17 +10,19 @@ import { Button } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { isMissing } from '#/lib/api'
-import { visibleNavPages } from '#/lib/kinds'
-import { type AreaId, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
-import { leadKindOf } from '#/lib/kindWords'
+import { type AreaId, layoutLabel } from '#/lib/layout'
 import { usePageArrive } from '#/lib/motion'
 import { LAST_MODULE, encodeModule } from '#/lib/lastModule'
 import { rememberCurrentProject, useProject } from '#/lib/project'
+import { openingFrame, useProjectFrame } from '#/lib/projectFrame'
 import { remember } from '#/lib/remembered'
 import { nextSidebarMode, sidebarToggleLabel, useSidebarMode } from '#/lib/sidebar'
 import { useHydrated } from '#/lib/useHydrated'
 
 export const Route = createFileRoute('/projects/$id')({
+  loader: ({ params, context }) => openingFrame(params.id, context.queryClient),
+  // Only for the opening: what the browser reads of the project comes after it, and wins.
+  staleTime: Infinity,
   component: ProjectLayout,
   notFoundComponent: () => <NotFound what="page" />,
 })
@@ -76,7 +78,6 @@ function ProjectLayout() {
   // Read after mount: the project may answer before React has hydrated this page, and a sidebar drawn
   // from it would not match the one the server sent (which had no project yet).
   const hydrated = useHydrated()
-  // The defaults until the project has loaded.
   const project = hydrated ? data : undefined
   // A link that names no project (the old `/daily`) opens this one.
   useEffect(() => rememberCurrentProject(id), [id])
@@ -175,15 +176,13 @@ function ProjectLayout() {
       document.documentElement.removeEventListener('mouseleave', onLeave)
     }
   }, [hiddenNow, showPeek, openPeek, closePeekSoon])
-  // A project with no software kind has no git side: its git pages are hidden whatever its layout says.
-  const pages = visibleNavPages(shownIn(project?.layout ?? defaultLayout(), 'nav'), project?.kinds)
+  const { pages, lead } = useProjectFrame(project)
   // The page the URL is on, for the phone-sized picker. The Overview's URL starts every other page's.
   const current =
     pages.find((page) => {
       const to = MODULES[page].replace('$id', id)
       return page === 'nav.overview' ? pathname === to : pathname.startsWith(to)
     }) ?? pages[0]
-  const lead = leadKindOf(project?.kinds, project?.principalKind)
   const pageItems = Object.fromEntries(pages.map((page) => [page, layoutLabel(page, t, lead)]))
   const ToggleIcon = TOGGLE_ICON[mode]
   // The one toggle, inside the sidebar (its first row), so it goes where the sidebar goes: hidden with it, back

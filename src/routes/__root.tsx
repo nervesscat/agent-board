@@ -158,15 +158,16 @@ function Board() {
       <header className="sticky top-0 z-20 border-b bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
         {/* gap-2 under sm: at 360 px the lockup, the test mode badge, the switcher, the search button
             and the Pages menu fit only with the tighter gap. */}
-        <nav className="mx-auto flex h-12 max-w-7xl items-center gap-2 px-4 text-sm sm:gap-5">
+        <nav className="group/bar mx-auto flex h-12 max-w-7xl items-center gap-2 px-4 text-sm sm:gap-5">
           <Tip content={t('shell.home')}>
             <Link to="/" className="flex shrink-0 items-center gap-2">
               <CrossBoardMark className="size-[22px] shrink-0" />
               {/* Below 390 px the wordmark leaves the row (the mark alone links home, its name kept
-                  for screen readers): with the test mode badge, the switcher, the search button, the
-                  notifications and the Pages menu, the row would otherwise push the page wider than
-                  the screen at 360 and 375 px. */}
-              <span className="font-brand text-[17px] leading-none font-bold tracking-[-0.035em] whitespace-nowrap max-[389px]:sr-only">
+                  for screen readers): with the switcher, the search button, the notifications and the
+                  Pages menu, the row would otherwise push the page wider than the screen at 360 and
+                  375 px. With a badge in the row it does so on every phone: the room is the project's
+                  name's, which would be cut to nothing. */}
+              <span className="font-brand text-[17px] leading-none font-bold tracking-[-0.035em] whitespace-nowrap max-[389px]:sr-only max-sm:group-has-[[data-bar-badge]]/bar:sr-only">
                 CrossBoard
               </span>
             </Link>
@@ -253,7 +254,7 @@ function AuthOffBadge() {
   if (!hydrated || !me?.authOff) return null
   return (
     <Tip content={t('shell.authOffTip', { env: me.boardEnv, actor: me.actor })}>
-      <Badge variant="destructive" className="shrink-0 uppercase">
+      <Badge data-bar-badge="" variant="destructive" className="shrink-0 uppercase">
         {me.boardEnv === 'test' ? t('shell.testMode') : t('shell.authOff')}
       </Badge>
     </Tip>

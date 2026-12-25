@@ -109,3 +109,33 @@ test('a stage keeps its name until the new one is composed', async ({ page, proj
     (await ok<Project>(await page.request.get(`/api/projects/${project.id}`))).stages.map((s) => s.name)
   await expect.poll(async () => (await stages())[0]).toBe('未着手')
 })
+
+test('in the Tags field a Japanese comma ends a tag, and a word being composed is left as it is', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}/features`)
+  await page.getByRole('button', { name: 'New ticket' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Stage')).toBeVisible()
+  const tags = dialog.getByLabel('Tags (optional)')
+  const chips = tags.locator('..').locator(':scope > span')
+  await tags.click()
+
+  const keyboard = await japaneseKeyboard(page)
+  // The comma is part of what is still being composed: nothing is taken from under it.
+  await keyboard.write('たか、ふぉーむ')
+  await expect(tags).toHaveValue('たか、ふぉーむ')
+  await expect(chips).toHaveCount(0)
+  await keyboard.accept('高、フォーム')
+  await expect(chips).toHaveText(['高'])
+  await expect(tags).toHaveValue('フォーム')
+  await page.keyboard.press('Enter')
+  await expect(chips).toHaveText(['高', 'フォーム'])
+
+  // A Chinese keyboard gives its comma at once.
+  await page.keyboard.insertText('表单')
+  await page.keyboard.insertText('，')
+  await expect(chips).toHaveText(['高', 'フォーム', '表单'])
+  await expect(tags).toHaveValue('')
+})

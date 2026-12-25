@@ -490,7 +490,7 @@ test('a new project of a non-software lead is offered its fault word as a tag', 
   const art = await ok<{ tagSuggestions: string[] }>(
     human.post('/api/projects', { data: { name: `Art tags ${Date.now()}`, kinds: ['art'] } }),
   )
-  expect(art.tagSuggestions).toEqual(['Revision', 'UI', 'Implementation', 'Report'])
+  expect(art.tagSuggestions).toEqual(['Revision', 'Report'])
 })
 
 test('the search palette names the board for the project lead kind', async ({ page, human }) => {

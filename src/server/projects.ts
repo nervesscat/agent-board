@@ -303,8 +303,8 @@ export function createProject(
         kinds,
         principalKind,
         workflowPreset: DEFAULT_WORKFLOW_PRESET,
-        // The tags offered first: the built-in ones, with the fault tag of the lead kind (`#/lib/kindWords`).
-        tagSuggestions: defaultTagSuggestionsFor(principalKind, DEFAULT_TAG_SUGGESTIONS),
+        // The tags offered first: the built-in ones, in the words of its kinds (`#/lib/kindWords`).
+        tagSuggestions: defaultTagSuggestionsFor(kinds, principalKind, DEFAULT_TAG_SUGGESTIONS),
       })
       .returning()
       .get()

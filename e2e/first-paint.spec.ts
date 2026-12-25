@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, ok, test } from './fixtures'
 
@@ -66,4 +66,73 @@ test('the page the server sends does not start with what stands at its end', asy
     await page.goto(`/projects/${project.id}/${path}`)
     await expect(last).toBeVisible()
   }
+})
+
+/** The pages the project's menu names, in order. */
+const menu = (page: Page) => page.locator('aside nav').getByRole('link')
+const PAGES = ['Overview', 'Ongoing tracks', 'Roadmap', 'Gallery', 'Team', 'Workflow', 'Daily', 'Folders']
+const musicProject = (human: APIRequestContext) =>
+  ok<{ id: number; name: string }>(
+    human.post('/api/projects', { data: { name: `Winter EP ${Date.now()}`, kinds: ['music'] } }),
+  )
+
+test('the page the server sends has the menu and the name of its project, not of any other', async ({
+  browser,
+  baseURL,
+  human,
+  project,
+}) => {
+  const music = await musicProject(human)
+  // A software project that hides two of its pages.
+  await ok(
+    human.patch(`/api/projects/${project.id}`, {
+      data: {
+        layout: [
+          { id: 'nav.gallery', area: 'nav', hidden: true },
+          { id: 'nav.cleanup', area: 'nav', hidden: true },
+        ],
+      },
+    }),
+  )
+  const bare = await browser.newContext({ javaScriptEnabled: false, baseURL })
+  const sent = await bare.newPage()
+
+  await sent.goto(`/projects/${music.id}/features`)
+  await expect(menu(sent)).toHaveText([...PAGES, 'Instructions'])
+  await expect(sent.getByRole('heading', { level: 1 })).toHaveText('Ongoing tracks')
+  await expect(sent.getByRole('button', { name: 'Project', exact: true })).toHaveText(music.name)
+
+  await sent.goto(`/projects/${project.id}`)
+  await expect(menu(sent).filter({ hasText: 'PR queue' })).toBeVisible()
+  await expect(menu(sent).filter({ hasText: /^(Gallery|Cleanup|Folders)$/ })).toHaveCount(0)
+
+  // One that is not there has none to show: the page still comes.
+  await sent.goto('/projects/99999999')
+  await expect(sent.getByRole('button', { name: 'Project', exact: true })).toHaveText('')
+  await bare.close()
+})
+
+test('going to another project shows its own menu at once, before the project itself is read', async ({
+  page,
+  human,
+  project,
+}) => {
+  const music = await musicProject(human)
+  await page.goto(`/projects/${project.id}`)
+  await expect(menu(page).filter({ hasText: 'PR queue' })).toBeVisible()
+  let release = () => {}
+  const held = new Promise<void>((go) => (release = go))
+  await page.route(
+    (url) => url.pathname === `/api/projects/${music.id}`,
+    async (route) => {
+      await held
+      await route.continue().catch(() => {})
+    },
+  )
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: music.name }).click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${music.id}$`))
+  await expect(menu(page)).toHaveText([...PAGES, 'Instructions'])
+  release()
+  await expect(menu(page)).toHaveText([...PAGES, 'Instructions'])
 })

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import en from '#/i18n/locales/en.json'
 import { DEFAULT_TAG_SUGGESTIONS } from '#/lib/tags'
-import { KINDS } from '#/lib/kinds'
+import { type Kind, KINDS } from '#/lib/kinds'
 import { boardSentence, defaultTagSuggestionsFor, faultTagOf, leadKindOf } from '#/lib/kindWords'
 import { layoutLabel } from '#/lib/layout'
 
@@ -62,11 +62,24 @@ describe('the fault tag', () => {
   })
 
   it('a new project is offered the built-in tags, with its fault tag in place of Bug', () => {
-    expect(defaultTagSuggestionsFor('software', DEFAULT_TAG_SUGGESTIONS)).toEqual(DEFAULT_TAG_SUGGESTIONS)
-    expect(defaultTagSuggestionsFor('writing', DEFAULT_TAG_SUGGESTIONS)).toEqual([
+    const offered = (kinds: Kind[], lead: Kind) =>
+      defaultTagSuggestionsFor(kinds, lead, DEFAULT_TAG_SUGGESTIONS)
+    expect(offered(['software'], 'software')).toEqual(DEFAULT_TAG_SUGGESTIONS)
+    expect(offered(['software', 'writing'], 'writing')).toEqual([
       'Revision',
       'UI',
       'Implementation',
+      'Report',
+    ])
+  })
+
+  it('a new project with no code is offered no word of a program', () => {
+    expect(defaultTagSuggestionsFor(['writing'], 'writing', DEFAULT_TAG_SUGGESTIONS)).toEqual([
+      'Revision',
+      'Report',
+    ])
+    expect(defaultTagSuggestionsFor(['accountant', 'life'], 'accountant', DEFAULT_TAG_SUGGESTIONS)).toEqual([
+      'Discrepancy',
       'Report',
     ])
   })
