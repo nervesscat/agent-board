@@ -351,6 +351,8 @@ function AgentForm({
   useEffect(() => {
     if (!agent && defaultTemplate) setReportTemplate((current) => current || defaultTemplate)
   }, [agent, defaultTemplate])
+  // Long, and seldom changed: folded until it is asked for.
+  const [templateOpen, setTemplateOpen] = useState(false)
   const [avatar, setAvatar] = useState<{ id: number; url: string } | null>(
     agent?.avatarId ? { id: agent.avatarId, url: agent.avatarUrl! } : null,
   )
@@ -491,19 +493,35 @@ function AgentForm({
       </div>
       <div className="space-y-2">
         <div className="flex items-center gap-1.5">
-          <Label htmlFor="agent-report-template">{t('projectAgents.templateLabel')}</Label>
+          <button
+            type="button"
+            aria-expanded={templateOpen}
+            onClick={() => setTemplateOpen(!templateOpen)}
+            className="inline-flex items-center gap-1 rounded-sm text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {t('projectAgents.templateLabel')}
+            <ChevronRight
+              className={cn(
+                'size-4 shrink-0 text-muted-foreground transition-transform',
+                templateOpen && 'rotate-90',
+              )}
+              aria-hidden
+            />
+          </button>
           <InfoTip
             label={t('infoTip.about', { name: t('projectAgents.templateLabel') })}
             text={t('projectAgents.templateText')}
           />
         </div>
-        <Textarea
-          id="agent-report-template"
-          value={reportTemplate}
-          onChange={(e) => setReportTemplate(e.target.value)}
-          className="min-h-40 font-mono text-xs"
-          placeholder={t('projectAgents.templatePlaceholder')}
-        />
+        {templateOpen && (
+          <Textarea
+            aria-label={t('projectAgents.templateLabel')}
+            value={reportTemplate}
+            onChange={(e) => setReportTemplate(e.target.value)}
+            className="max-h-96 min-h-40 font-mono text-xs"
+            placeholder={t('projectAgents.templatePlaceholder')}
+          />
+        )}
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={cancel}>
