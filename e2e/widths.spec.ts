@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import type { TicketFull } from '#/lib/api'
 
@@ -99,6 +99,48 @@ test('on a phone the note of an answer has a line to itself, over the button', a
   expect(Math.abs(note.width - option.width)).toBeLessThanOrEqual(1)
   expect(decide.y).toBeGreaterThanOrEqual(note.y + note.height)
   expect(Math.abs(decide.width - note.width)).toBeLessThanOrEqual(1)
+})
+
+test.describe('on a phone, in German', () => {
+  test.use({ viewport: { width: 390, height: 844 }, locale: 'de-DE' })
+
+  test('a ticket’s own controls stay on one line, under a decision it waits for', async ({
+    page,
+    project,
+    api,
+    agent,
+  }) => {
+    const t = await api.ticket({ title: 'Which tea first?', status: 'in_progress' })
+    await ok(
+      agent.post(`/api/tickets/${t.id}/decisions`, {
+        data: { body: 'Which tea first?', options: [{ label: 'Green' }, { label: 'Black' }] },
+      }),
+    )
+    await page.goto(`/projects/${project.id}/features/${t.id}`)
+    await expect(page.getByRole('link', { name: 'Entscheidung nötig' })).toBeVisible()
+    const middle = async (of: Locator) => {
+      const box = (await of.boundingBox())!
+      return Math.round(box.y + box.height / 2)
+    }
+    const stage = await middle(page.getByRole('combobox', { name: 'Stufe' }))
+    expect(await middle(page.getByRole('combobox', { name: 'Komplexität' }))).toBe(stage)
+    expect(await middle(page.getByRole('button', { name: 'Ticket löschen' }))).toBe(stage)
+  })
+
+  test('a hint too long for its field ends in a sign of it, and a text that wraps starts at the edge', async ({
+    page,
+    project,
+    api,
+  }) => {
+    const t = await api.ticket({ title: 'Nothing written yet' })
+    await page.goto(`/projects/${project.id}/features/${t.id}`)
+    const hint = page.getByRole('region', { name: 'Aufgaben' }).getByPlaceholder(/^Phase hinzufügen/)
+    await expect(hint).toHaveCSS('text-overflow', 'ellipsis')
+    const empty = page
+      .getByRole('region', { name: 'Anweisungen' })
+      .getByRole('button', { name: /^Noch keine/ })
+    await expect(empty).toHaveCSS('text-align', /^(left|start)$/)
+  })
 })
 
 test.describe('on a touch screen', () => {
