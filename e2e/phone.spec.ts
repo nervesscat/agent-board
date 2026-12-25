@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 
 import type { TicketFull } from '#/lib/api'
 import { named, pushedPill, reminder, seedDailyPage, today, yesterday } from './dailyPage'
-import { expect, ok, seededProject, test } from './fixtures'
+import { expect, ok, seededProject, test, tooltip } from './fixtures'
 
 // A daily report left missing shows its reminder on every later test's pages once its shift has ended,
 // so each test here turns its project's reports off when it is done (as `quiet()` does in dailyPage.ts).
@@ -181,7 +181,7 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
       },
     }),
   )
-  // A running link the board will not stop, and the limit and Stop all above.
+  // A running link the board will not stop, with a long reason, and the limit and Stop all above.
   const live = http.createServer((_req, res) => res.end('a preview'))
   await new Promise<void>((resolve) => live.listen(0, '127.0.0.1', resolve))
   try {
@@ -196,6 +196,10 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
     )
     await page.goto(`/projects/${project.id}/previews?stage=_all`)
     await expect(page.getByRole('link', { name: 'Open in browser' })).toHaveCount(2)
+    // Why it has no Stop is said at a tap on its state.
+    await page.getByRole('img', { name: 'Running', exact: true }).tap()
+    await expect(tooltip(page)).toHaveText(/^The board will not stop it: a-very-long-relative/)
+    expect(await scrollsSideways(page)).toBe(false)
     await expect(page.getByLabel('Preview limit', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Stop all' })).toBeVisible()
     expect(await scrollsSideways(page)).toBe(false)

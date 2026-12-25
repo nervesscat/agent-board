@@ -154,56 +154,85 @@ const PRESS_SLOP_PX = 10
 /** How long the tooltip stays once the finger is gone. */
 const AFTER_PRESS_MS = 1500
 
+/** What a finger presses for what it does. Anything else with a tooltip is a mark: a state's icon, a time, a name. */
+const CONTROL =
+  'a[href], button, input, textarea, select, summary, label, [contenteditable="true"], [role="button"], [role="link"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="radio"], [role="combobox"]'
+
+type Press = { x: number; y: number; timer: number; shown: boolean; mark: boolean }
+
 /**
- * A finger resting on a button, for its tooltip: a touch screen has no hover, and an icon alone has no other name a
- * person can see. The press that showed it is not one on the button: the click it may end in is swallowed. Only for a
- * button: on a link a long press is the browser's.
+ * A finger on something with a tooltip: a touch screen has no hover, and an icon alone has no other name a person can
+ * see. Resting on a button shows it, and that press is not one on the button: the click it may end in is swallowed. On
+ * a link a long press is the browser's. A mark, which does nothing by itself, shows it on a tap, until the next one.
  */
-function useLongPress(on: boolean, show: (shown: boolean) => void) {
-  const press = React.useRef<{ x: number; y: number; timer: number; shown: boolean } | null>(null)
+function useFinger(on: boolean, show: (shown: boolean) => void) {
+  const press = React.useRef<Press | null>(null)
   const hide = React.useRef(0)
-  React.useEffect(
-    () => () => {
-      window.clearTimeout(press.current?.timer)
-      window.clearTimeout(hide.current)
-    },
-    [],
-  )
+  // Stops listening for the tap elsewhere that closes a mark's tooltip.
+  const away = React.useRef<(() => void) | null>(null)
+  const release = React.useCallback(() => {
+    window.clearTimeout(press.current?.timer)
+    window.clearTimeout(hide.current)
+    away.current?.()
+    away.current = null
+    press.current = null
+  }, [])
+  React.useEffect(() => release, [release])
   const end = () => {
     const p = press.current
     if (!p) return
     window.clearTimeout(p.timer)
     if (!p.shown) press.current = null
-    else
+    else if (!p.mark)
       hide.current = window.setTimeout(() => {
         press.current = null
         show(false)
       }, AFTER_PRESS_MS)
   }
   return {
-    /** Whether the tooltip is a press's: the finger going away is not a pointer that left. */
+    /** Whether the tooltip is a finger's: the finger going away is not a pointer that left. */
     holds: () => press.current?.shown === true,
+    /** The tooltip is closed: nothing of the press is left. */
+    release,
     handlers: {
       onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-        window.clearTimeout(hide.current)
-        window.clearTimeout(press.current?.timer)
-        press.current = null
+        const again = press.current?.mark && press.current.shown
+        release()
+        if (!on || e.pointerType !== 'touch') return
+        // A second tap on a mark closes it.
+        if (again) return show(false)
         // A button that is off has its tooltip on a span around it.
-        if (!on || e.pointerType !== 'touch' || !e.currentTarget.matches('button, span:has(> button)')) return
-        const p = { x: e.clientX, y: e.clientY, timer: 0, shown: false }
-        p.timer = window.setTimeout(() => {
-          p.shown = true
-          show(true)
-        }, LONG_PRESS_MS)
+        const button = e.currentTarget.matches('button, span:has(> button)')
+        if (!button && (e.target as Element).closest(CONTROL)) return
+        const p = { x: e.clientX, y: e.clientY, timer: 0, shown: false, mark: !button }
+        if (button)
+          p.timer = window.setTimeout(() => {
+            p.shown = true
+            show(true)
+          }, LONG_PRESS_MS)
         press.current = p
       },
-      onPointerUp: end,
+      onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+        const p = press.current
+        if (!p?.mark || p.shown) return end()
+        const trigger = e.currentTarget
+        const close = (event: PointerEvent) => {
+          const at = event.target instanceof Element ? event.target : null
+          if (trigger.contains(at) || at?.closest('[data-slot="tooltip-content"]')) return
+          release()
+          show(false)
+        }
+        document.addEventListener('pointerdown', close, true)
+        away.current = () => document.removeEventListener('pointerdown', close, true)
+        p.shown = true
+        show(true)
+      },
       onPointerCancel: end,
       onContextMenu: (e: React.MouseEvent) => {
-        if (press.current) e.preventDefault()
+        if (press.current && !press.current.mark) e.preventDefault()
       },
       onClickCapture: (e: React.MouseEvent) => {
-        if (!press.current?.shown) return
+        if (!press.current?.shown || press.current.mark) return
         e.preventDefault()
         e.stopPropagation()
       },
@@ -223,9 +252,9 @@ function atPoint(p: Point) {
 
 /**
  * The app's tooltip on one element, where a `title` would go: it shows `content` on hover, on
- * keyboard focus, and while a finger rests on a button. The element stays what it is (a span stays a span, a link a link, a button is not
- * wrapped in another): it becomes the trigger through `render`, so it must take a ref and spread the
- * props it is given. With no `content` the tooltip is off and nothing shows. Like a native title it
+ * keyboard focus, while a finger rests on a button, and on a tap on what is no control (`useFinger`). The element stays
+ * what it is (a span stays a span, a link a link, a button is not wrapped in another): it becomes the trigger through
+ * `render`, so it must take a ref and spread the props it is given. With no `content` the tooltip is off and nothing shows. Like a native title it
  * closes as the pointer leaves the element, and never catches the pointer itself. Line breaks in the
  * text are kept, and a long path or URL wraps inside the bubble. `open` and `onOpenChange` hold it open
  * from outside, for a surface that opens it on a tap.
@@ -287,17 +316,27 @@ function Tip({
   // Whether the popup has been measured for this hover (it is measured once, before it is painted).
   const measured = React.useRef(false)
 
+  // A tip whose open state the caller holds is opened by the caller.
+  const press = useFinger(!off && open === undefined && !hoverOnly, (next) => {
+    following.current = false
+    setPoint(null)
+    setShown(next)
+  })
+  const { release } = press
+
   // An open tip closes first on Escape: the surface it sits in (a popover, say) reads its open tips when it
   // handles the same key, and would stay open for it. Synchronous, so the tip is closed by then. A tip whose
   // open state the caller holds is left to the caller.
   React.useEffect(() => {
     if (open !== undefined || !shown) return
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') flushSync(() => setShown(false))
+      if (event.key !== 'Escape') return
+      release()
+      flushSync(() => setShown(false))
     }
     window.addEventListener('keydown', onEscape, { capture: true })
     return () => window.removeEventListener('keydown', onEscape, { capture: true })
-  }, [open, shown])
+  }, [open, shown, release])
 
   // Places the bubble for the pointer now: the side and anchor it fits with, from the hover's start and the
   // pointer's current place.
@@ -398,13 +437,6 @@ function Tip({
     [],
   )
 
-  // A tip whose open state the caller holds is opened by the caller.
-  const press = useLongPress(!off && open === undefined && !hoverOnly, (next) => {
-    following.current = false
-    setPoint(null)
-    setShown(next)
-  })
-
   useReopenAfterScroll(scrolledAway, tipId, pointer, (at, trigger) => {
     startHover(at.y, at, trigger.getBoundingClientRect())
     setScrolledAway(false)
@@ -421,7 +453,7 @@ function Tip({
         if (next && dragging) return
         // Hover only: not on keyboard focus.
         if (next && hoverOnly && details.reason === 'trigger-focus') return
-        // The finger that rested on it is gone: the tooltip stays a moment.
+        // The finger that opened it is gone: the tooltip stays, a moment after a press, until the next tap after a tap.
         if (!next && press.holds() && ['trigger-hover', 'trigger-press'].includes(details.reason)) return
         if (next) {
           const h = hover.current
@@ -448,6 +480,7 @@ function Tip({
           setScrolledAway(false)
         }
         if (!next) {
+          release()
           if (active.current) observers.current.get(active.current)?.disconnect()
           active.current = null
         }

@@ -695,6 +695,33 @@ test.describe('on a touch screen', () => {
     await expect(tooltip(page)).toHaveCount(0)
   })
 
+  test('a tap on what is no control shows its tooltip, until the next tap', async ({
+    page,
+    project,
+    human,
+    api,
+  }) => {
+    const t = await api.ticket({ title: 'Put away', status: 'done' })
+    await ok(human.post(`/api/tickets/${t.id}/archive`))
+    await page.goto(`/projects/${project.id}/features?view=archived`)
+    const row = page.getByRole('listitem').filter({ hasText: 'Put away' })
+    const time = row.getByText('just now')
+    await time.tap()
+    await expect(tooltip(page)).toHaveText(/^By enrique, .+[AP]M$/)
+    // It stays to be read, and a tap elsewhere closes it, as a second one on it does.
+    await page.waitForTimeout(PAST_THE_DELAY)
+    await expect(tooltip(page)).toBeVisible()
+    await page.getByRole('heading', { level: 1 }).tap()
+    await expect(tooltip(page)).toHaveCount(0)
+    await time.tap()
+    await expect(tooltip(page)).toBeVisible()
+    await time.tap()
+    await expect(tooltip(page)).toHaveCount(0)
+    // A link with one is followed at the first tap.
+    await row.getByRole('link', { name: /Put away/ }).tap()
+    await expect(page).toHaveURL(new RegExp(`/features/${t.id}$`))
+  })
+
   test('a finger resting on an icon button shows its name and does not press it', async ({ page, api }) => {
     const t = await api.ticket({ title: 'Held, then tapped' })
     await page.goto(`/projects/${t.projectId}/features/${t.id}`)
