@@ -1738,8 +1738,6 @@
     "dialogTitle": "Notes ({{count}})",
     "empty": "Une note est un fait court que chaque agent lit avant de travailler ici : une date, un chemin, une règle, un rappel.",
     "exampleLabel": "Commande de release",
-    "exampleLabel2": "Ports des previews",
-    "exampleBody2": "47101 et plus, un par exécution",
     "unpinTip": "Désépingler cette note",
     "pinTip": "Épingler cette note au-dessus des autres",
     "unpin": "Désépingler {{label}}",

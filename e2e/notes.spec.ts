@@ -38,8 +38,7 @@ test('the human adds, edits and deletes a note on the Overview, and the empty st
   await page.goto(`/projects/${project.id}`)
   const card = notes(page)
   await expect(card).toContainText('A note is one short fact that every agent reads before working here')
-  await expect(card).toContainText('pnpm release 0.2.5')
-  await expect(card).toContainText('47101 and up, one per run')
+  await expect(card.getByRole('listitem')).toHaveCount(0)
 
   // Add: label and body are plain text; a limit shows once little of it is left.
   await card.getByRole('button', { name: 'Add note' }).click()

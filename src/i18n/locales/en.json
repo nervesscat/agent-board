@@ -1738,8 +1738,6 @@
     "dialogTitle": "Notes ({{count}})",
     "empty": "A note is one short fact that every agent reads before working here: a date, a path, a rule, a reminder.",
     "exampleLabel": "Release command",
-    "exampleLabel2": "Preview ports",
-    "exampleBody2": "47101 and up, one per run",
     "unpinTip": "Unpin this note",
     "pinTip": "Pin this note above the others",
     "unpin": "Unpin {{label}}",

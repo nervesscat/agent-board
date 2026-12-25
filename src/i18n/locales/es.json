@@ -1738,8 +1738,6 @@
     "dialogTitle": "Notas ({{count}})",
     "empty": "Una nota es un dato breve que cada agente lee antes de trabajar aquí: una fecha, una ruta, una regla, un recordatorio.",
     "exampleLabel": "Comando de release",
-    "exampleLabel2": "Puertos de los previews",
-    "exampleBody2": "del 47101 en adelante, uno por ejecución",
     "unpinTip": "Desfijar esta nota",
     "pinTip": "Fijar esta nota sobre las demás",
     "unpin": "Desfijar {{label}}",

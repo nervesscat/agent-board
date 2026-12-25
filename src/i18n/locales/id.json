@@ -1692,8 +1692,6 @@
     "dialogTitle": "Catatan ({{count}})",
     "empty": "Catatan adalah satu fakta singkat yang dibaca setiap agen sebelum bekerja di sini: tanggal, path, aturan, pengingat.",
     "exampleLabel": "Perintah rilis",
-    "exampleLabel2": "Port preview",
-    "exampleBody2": "47101 ke atas, satu per eksekusi",
     "unpinTip": "Lepas sematan catatan ini",
     "pinTip": "Sematkan catatan ini di atas yang lain",
     "unpin": "Lepas sematan {{label}}",

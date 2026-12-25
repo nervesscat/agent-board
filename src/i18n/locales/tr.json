@@ -1738,8 +1738,6 @@
     "dialogTitle": "Notlar ({{count}})",
     "empty": "Not, her ajanın burada çalışmaya başlamadan önce okuduğu kısa bir bilgidir: bir tarih, bir yol, bir kural, bir hatırlatma.",
     "exampleLabel": "Sürüm komutu",
-    "exampleLabel2": "Preview portları",
-    "exampleBody2": "47101 ve üstü, çalıştırma başına bir",
     "unpinTip": "Bu notun sabitlemesini kaldır",
     "pinTip": "Bu notu diğerlerinin üstüne sabitle",
     "unpin": "Sabitlemeyi kaldır: {{label}}",

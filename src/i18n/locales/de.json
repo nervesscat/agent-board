@@ -1738,8 +1738,6 @@
     "dialogTitle": "Notizen ({{count}})",
     "empty": "Eine Notiz ist ein kurzer Fakt, den jeder Agent liest, bevor er hier arbeitet: ein Datum, ein Pfad, eine Regel, eine Erinnerung.",
     "exampleLabel": "Release-Befehl",
-    "exampleLabel2": "Preview-Ports",
-    "exampleBody2": "47101 aufwärts, einer pro Run",
     "unpinTip": "Diese Notiz lösen",
     "pinTip": "Diese Notiz über den anderen anpinnen",
     "unpin": "{{label}} lösen",

@@ -62,7 +62,7 @@ export function Notes({ p }: { p: ProjectSummary }) {
     queryFn: () => get<ProjectNote[]>(`/api/projects/${projectId}/notes`),
     refetchInterval: 30_000,
   })
-  // The examples are a developer's: a project of another kind is told what a note is, and shown none.
+  // The form's examples are a developer's: a project of another kind is shown none.
   const kinds = useProjects().data?.find((row) => row.id === projectId)?.kinds
   const examples = kinds !== undefined && hasGitSide(kinds)
   const changed = () => qc.invalidateQueries({ queryKey: key })
@@ -168,7 +168,7 @@ export function Notes({ p }: { p: ProjectSummary }) {
           // A first load that failed says so; a later failed refetch keeps the notes already shown.
           <p className="text-sm text-destructive">{errorMessage(error)}</p>
         ) : !notes.length && !adding ? (
-          <EmptyNotes examples={examples} />
+          <EmptyNotes />
         ) : (
           <ul className="space-y-2">{shown.map((note) => row(note, false))}</ul>
         )}
@@ -193,26 +193,10 @@ export function Notes({ p }: { p: ProjectSummary }) {
   )
 }
 
-/** What a note is for, with two examples where they fit, so an empty card still explains the feature. */
-function EmptyNotes({ examples }: { examples: boolean }) {
+/** What a note is for, so an empty card still explains the feature. */
+function EmptyNotes() {
   const { t } = useTranslation()
-  const what = <p className="text-sm text-muted-foreground">{t('notes.empty')}</p>
-  if (!examples) return what
-  return (
-    <div className="space-y-2">
-      {what}
-      <ul className="space-y-1 text-sm">
-        <li>
-          <span className="font-medium">{t('notes.exampleLabel')}</span> {/* i18n-ignore: a command */}
-          <span className="text-muted-foreground">pnpm release 0.2.5</span>
-        </li>
-        <li>
-          <span className="font-medium">{t('notes.exampleLabel2')}</span>{' '}
-          <span className="text-muted-foreground">{t('notes.exampleBody2')}</span>
-        </li>
-      </ul>
-    </div>
-  )
+  return <p className="text-sm text-muted-foreground">{t('notes.empty')}</p>
 }
 
 function NoteRow({

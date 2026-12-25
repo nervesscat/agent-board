@@ -1692,8 +1692,6 @@
     "dialogTitle": "메모({{count}})",
     "empty": "메모는 모든 에이전트가 여기서 일하기 전에 읽는 짧은 사실 하나예요. 날짜, 경로, 규칙, 알림 같은 것이죠.",
     "exampleLabel": "릴리스 명령",
-    "exampleLabel2": "미리보기 포트",
-    "exampleBody2": "47101부터, 실행당 하나",
     "unpinTip": "이 메모 고정 해제",
     "pinTip": "이 메모를 다른 메모 위에 고정",
     "unpin": "{{label}} 고정 해제",

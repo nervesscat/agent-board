@@ -1692,8 +1692,6 @@
     "dialogTitle": "Ghi chú ({{count}})",
     "empty": "Ghi chú là một sự việc ngắn mà mọi agent đọc trước khi làm việc ở đây: một ngày, một đường dẫn, một quy tắc, một lời nhắc.",
     "exampleLabel": "Lệnh phát hành",
-    "exampleLabel2": "Cổng preview",
-    "exampleBody2": "47101 trở lên, mỗi lượt chạy một cổng",
     "unpinTip": "Bỏ ghim ghi chú này",
     "pinTip": "Ghim ghi chú này lên trên các ghi chú khác",
     "unpin": "Bỏ ghim {{label}}",
