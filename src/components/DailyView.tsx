@@ -93,8 +93,8 @@ export function DailyView({
       </div>
 
       <SettingsChangeNotice projectId={projectId} />
-      {/* The report beside its calendar; stacked on a phone. */}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      {/* The report beside its calendar (it has one while it is on); stacked on a phone. */}
+      <div className="grid items-start gap-4 lg:[&:has(>:nth-child(2))]:grid-cols-[minmax(0,1fr)_20rem]">
         <ReportCard
           projectId={projectId}
           date={date}

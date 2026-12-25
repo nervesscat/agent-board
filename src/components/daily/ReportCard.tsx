@@ -81,7 +81,9 @@ export function ReportCard({
   return (
     <section
       className={cn(
-        'relative min-w-0 rounded-lg border p-4',
+        'relative min-w-0 rounded-lg border',
+        // Off, it is the switch alone: a line as tall as the settings' under it.
+        cadence ? 'p-4' : 'px-4',
         isPlaceholderData && 'opacity-60 transition-opacity',
       )}
       aria-label={t('reportCard.region')}
