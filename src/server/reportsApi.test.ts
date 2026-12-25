@@ -5,6 +5,8 @@ import path from 'node:path'
 import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { timeOfDay } from '#/lib/format'
+
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-reports-api-'))
 process.env.DATA_DIR = tmp
@@ -76,7 +78,7 @@ describe('the daily summary is gone', () => {
     await call('PATCH', `/api/projects/${p}/report-settings`, { cadence: 'daily' })
     const day = await tool('daily_report', { projectId: p })
     expect(day.activity.map((a: { text: string }) => a.text)).toContain(
-      'turned the report on (daily by 17:00, text)',
+      `turned the report on (daily by ${timeOfDay('17:00')}, text)`,
     )
     expect(day).not.toHaveProperty('summaries')
     const described = (await toolList()).find((t) => t.name === 'daily_report')!
