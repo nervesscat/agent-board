@@ -131,6 +131,14 @@ export const markdownReader = new Marked().use({
     reflink(src, links) {
       return decodeTarget(Tokenizer.prototype.reflink.call(this as Tokenizer, src, links))
     },
+    def(src) {
+      const token = Tokenizer.prototype.def.call(this as Tokenizer, src)
+      // The lexer drops an address line whose label it has seen, and a numbered item's lines are lexed twice (see
+      // `orderedItemTokens`). Such a line gets a label no text can have, so it stays and the first address still counts.
+      const { links } = (this as Tokenizer).lexer.tokens
+      while (token && links[token.tag]) token.tag += '\n'
+      return token
+    },
     link(src) {
       const token = decodeTarget(Tokenizer.prototype.link.call(this as Tokenizer, src))
       // A picture that links somewhere is one picture with its address, not a link around text.
@@ -511,18 +519,86 @@ function orderedItemText(raw: string): string {
 /** A line of an HTML block that starts a block of its own (see `startsBlock`), so it is not more of the HTML. */
 const startsBlockInHtml = (line: string) => startsBlock.test(line) && !/^ *</.test(line)
 
+/** A list item, or a quote, with nothing in it: the page draws only its marker. */
+const isEmptyBlock = (token?: MarkdownToken) => !token?.tokens?.some((child) => child.type !== 'space')
+
+/**
+ * How many lines at the start of a list are a marker alone, which the editor has no text for: numbers (`10.`), or a list
+ * that is all `*` or `+` where an item starts (`first`), since the editor writes any bullet as `-`.
+ */
+function bareMarkerLines(token: MarkdownToken, first: boolean): number {
+  if (token.type !== 'list' || !isEmptyBlock(token.items?.[0])) return 0
+  const lines = (token.raw ?? '').trimEnd().split('\n')
+  if (!token.ordered) return first && lines.every((line) => /^\s*[*+]?\s*$/.test(line)) ? lines.length : 0
+  const end = lines.findIndex((line) => !/^\s*(?:\d+[.)])?\s*$/.test(line))
+  return end < 0 ? lines.length : end
+}
+
+/**
+ * A block with no text in the editor, though its line has some: a link's address line, a `#` alone, or a `>` alone where
+ * an item starts.
+ */
+const isBareBlock = (token: MarkdownToken, first: boolean) =>
+  token.type === 'def' ||
+  (token.type === 'heading' && !token.text?.trim()) ||
+  (first && token.type === 'blockquote' && isEmptyBlock(token))
+
+/** The line of a bare block. A label's bracket is escaped, or the label would be read as a link to its own address. */
+const bareBlockText = (token: MarkdownToken) =>
+  (token.raw ?? '').trim().replace(/^\[/, token.type === 'def' ? '\\[' : '[')
+
+/**
+ * The blocks in a bullet or a quote of a numbered item, those without text in the editor as paragraphs. `atStart`: the
+ * first of them starts an item.
+ */
+function bareBlocksAsText(
+  tokens: MarkdownToken[],
+  lexer: MarkdownLexerConfiguration,
+  atStart = true,
+): MarkdownToken[] {
+  const paragraph = (text: string) => ({
+    type: 'paragraph',
+    raw: text,
+    text,
+    tokens: lexer.inlineTokens(text),
+  })
+  return tokens.flatMap((token, i): MarkdownToken | MarkdownToken[] => {
+    const first = atStart && i === 0
+    if (isBareBlock(token, first)) return paragraph(bareBlockText(token))
+    if (token.type === 'blockquote') return { ...token, tokens: bareBlocksAsText(token.tokens ?? [], lexer) }
+    if (token.type !== 'list') return token
+    const bare = bareMarkerLines(token, first)
+    if (bare) {
+      const lines = (token.raw ?? '').trimEnd().split('\n')
+      const rest = lexer.blockTokens(lines.slice(bare).join('\n'))
+      return [paragraph(lines.slice(0, bare).join('\n').trim()), ...bareBlocksAsText(rest, lexer)]
+    }
+    // A numbered list has read its own items this way.
+    if (token.ordered) return token
+    const items = token.items?.map((item) => ({
+      ...item,
+      tokens: bareBlocksAsText(item.tokens ?? [], lexer),
+    }))
+    return { ...token, items }
+  })
+}
+
 /**
  * The blocks of a numbered item's text (see `orderedItemText`). A line that starts with a tag (`<title>`) opens an HTML
  * block, which takes every line up to a blank one: the bullets, quotes and text under it would be read as HTML and lost
  * on the next save. In an item such a block ends at the first line that starts a block of its own, and its lines are
  * text, more of the paragraph right above it if there is one. An HTML block after a blank line that holds no such line
  * is read as HTML, and so is a closed `<pre>`, whose lines are its code.
+ *
+ * A step's text can also be a block's marker alone (`10.`, `#`) or a link's address line (`[label]: address`). Those
+ * blocks have no text in the editor, so the next save would drop what the person wrote: they are read as text.
  */
 function orderedItemTokens(text: string, lexer: MarkdownLexerConfiguration): MarkdownToken[] {
   const tokens: MarkdownToken[] = []
   let at = 0
-  // The kind of lines the last token holds when the next line can be more of its paragraph.
-  let open: 'text' | 'html' | null = null
+  // The kind of lines the last token holds when the next line can be more of its paragraph. `kept` lines (HTML and bare
+  // markers) take the text right under them into their paragraph.
+  let open: 'text' | 'kept' | null = null
   const addText = (raw: string) => {
     const above = open ? `${tokens.pop()?.raw?.trimEnd()}\n` : ''
     const lines = `${above}${raw}`.trimEnd()
@@ -541,16 +617,38 @@ function orderedItemTokens(text: string, lexer: MarkdownLexerConfiguration): Mar
       const end = lines.findIndex((line, i) => i > 0 && startsBlockInHtml(line))
       if (end > 0 || !afterBlank) {
         addText(lines.slice(0, end > 0 ? end : undefined).join('\n'))
-        open = end > 0 ? null : 'html'
+        open = end > 0 ? null : 'kept'
         if (end > 0) tokens.push(...orderedItemTokens(lines.slice(end).join('\n'), lexer))
         continue
       }
     }
+    const first = !tokens.length
+    const bare = bareMarkerLines(token, first)
+    if (bare) {
+      const lines = raw.trimEnd().split('\n')
+      for (const line of lines.slice(0, bare)) {
+        if (line.trim()) addText(line.trim())
+        open = line.trim() ? 'kept' : null
+      }
+      if (bare < lines.length) {
+        tokens.push(...orderedItemTokens(lines.slice(bare).join('\n'), lexer))
+        open = null
+      }
+      continue
+    }
+    if (isBareBlock(token, first)) {
+      // A `#` right under a line of text would leave the item when it is written, so it gets a paragraph of its own.
+      if (token.type !== 'def') open = null
+      addText(bareBlockText(token))
+      open = 'kept'
+      continue
+    }
     // The lines are lexed as text or as a paragraph depending on the lexer's state, which differs from one item to the
     // next. Text is read by the editor as plain text, so each line of text is a paragraph, as a loose item's lines are.
     const isText = token.type === 'paragraph' || (token.type === 'text' && 'tokens' in token)
-    if (isText && open === 'html') addText(raw)
-    else tokens.push(isText ? { ...token, type: 'paragraph' } : token)
+    if (isText && open === 'kept') addText(raw)
+    else if (isText) tokens.push({ ...token, type: 'paragraph' })
+    else tokens.push(...bareBlocksAsText([token], lexer, first))
     if (!isText) open = null
     else open ??= 'text'
   }

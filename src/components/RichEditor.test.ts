@@ -1669,6 +1669,64 @@ describe('RichEditor numbered items with a line that starts with a tag', () => {
 })
 
 /** A footnote: its reference in the text and its note, both kept as they are written. */
+describe('RichEditor numbered items whose text is a marker or an address line', () => {
+  const step = (...text: string[]) => lines('Totals', '', `1. ${text.join('\n   ')}`, '2. next', '', 'End')
+
+  it.each([
+    ['a number', step('10.')],
+    ['a number and a bracket', step('5)')],
+    ['two numbers', step('10. 11.')],
+    ['a number after a number', step('10.', '20.')],
+    ['a number with a bullet under it', step('10.', '- a')],
+    ['a number under a line of text', step('a', '10.')],
+    ['a number in a bullet', step('- 10.')],
+    ['a number in a quote', step('> 10.')],
+    ['a plus', step('+')],
+    ['a hash', step('#')],
+    ['two hashes', step('##')],
+    ['a hash in a bullet', step('- #')],
+    ['a hash in a quote', step('> #')],
+    ['a hash with a bullet under it', step('#', '- a')],
+    ['a number in a list under a bullet', lines('- k', '  1. 10.', '  2. next', '', 'End')],
+    ['a hash in a list under a bullet', lines('- k', '  1. #', '  2. next', '', 'End')],
+  ])('keeps %s as written', (_name, md) => {
+    expect(roundTrip(md)).toBe(md)
+  })
+
+  it.each([
+    [
+      'a step',
+      step('[staging]: https://x.io/app'),
+      step('\\[staging\\]: [https://x.io/app](https://x.io/app)'),
+    ],
+    ['a bullet in a step', step('- [s]: https://x.io'), step('- \\[s\\]: [https://x.io](https://x.io)')],
+    ['a quote in a step', step('> [s]: https://x.io'), step('> \\[s\\]: [https://x.io](https://x.io)')],
+    ['a step with text under it', step('[s]: x', '- a'), step('\\[s\\]: x', '- a')],
+    ['a later paragraph of a step', step('a\n', '[s]: x'), step('a\n', '\\[s\\]: x')],
+    [
+      'two steps with one label',
+      step('[s]: x\n2. [s]: y'),
+      lines('Totals', '', '1. \\[s\\]: x', '2. \\[s\\]: y', '3. next', '', 'End'),
+    ],
+    ['a step, with a > alone', step('>'), step('&gt;')],
+    ['a step, with a * alone', step('*'), step('\\*')],
+  ])('keeps the text of %s, save after save', (_name, md, saved) => {
+    expect(roundTrip(md)).toBe(saved)
+    expect(roundTrip(saved)).toBe(saved)
+  })
+
+  it('does not turn an empty quote or bullet under the text of a step into the text of its marker', () => {
+    expect(roundTrip(step('a', '>'))).not.toContain('&gt;')
+    expect(roundTrip(step('a\n', '+'))).not.toContain('+')
+  })
+
+  it('reads a label in another step as a link to its address, as the page shows it', () => {
+    expect(roundTrip('1. [s]: https://x.io\n2. open [s]')).toBe(
+      '1. \\[s\\]: [https://x.io](https://x.io)\n2. open [s](https://x.io)',
+    )
+  })
+})
+
 describe('RichEditor footnotes', () => {
   it.each([
     ['a note of some words', 'It is fast[^1].\n\n[^1]: Measured on a laptop.\n\nThen'],
