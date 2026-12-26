@@ -3549,18 +3549,21 @@ export async function deleteComment(id: number, actor: string, opts: { human?: b
   const projectId = commentProject(c.parentType, c.parentId)
   mayChange(c, actor, opts.human ?? false)
   // The replies nested under it at any depth go too, and their files: one left pointing at a reply that is gone is
-  // shown nowhere.
-  const gone = [id]
-  for (let i = 0; i < gone.length; i++)
-    gone.push(
-      ...db
-        .select({ id: schema.comments.id })
-        .from(schema.comments)
-        .where(eq(schema.comments.replyTo, gone[i]!))
-        .all()
-        .map((r) => r.id),
-    )
-  await removeFiles(inArray(schema.attachments.commentId, gone))
+  // shown nowhere. The files go first (a store that refuses keeps the rows), and the store is awaited, so a reply that
+  // comes in meanwhile is found by the next round: each round takes the replies under the last one's, and the round
+  // that finds none is followed by the delete with no await between them.
+  const gone: number[] = []
+  let round = [id]
+  while (round.length) {
+    gone.push(...round)
+    await removeFiles(inArray(schema.attachments.commentId, round))
+    round = db
+      .select({ id: schema.comments.id })
+      .from(schema.comments)
+      .where(inArray(schema.comments.replyTo, round))
+      .all()
+      .map((r) => r.id)
+  }
   db.delete(schema.comments).where(inArray(schema.comments.id, gone)).run()
   logActivity({
     projectId,

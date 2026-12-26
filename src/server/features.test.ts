@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { eq, sql } from 'drizzle-orm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { CommentParent } from '#/lib/constants'
 import { plainText } from '#/lib/markdownPlain'
@@ -1014,6 +1014,41 @@ describe('the agent loop', () => {
     )
     await features.deleteComment(r.id, 'enrique')
     expect(onDisk(nested.storedAs)).toBe(false)
+  })
+
+  it('leaves no reply pointing at a reply whose files are still being removed', async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const t = features.createTicket(pid, { title: 'a reply deleted while another comes in' }, 'enrique')
+    features.postUpdate(t.id, 'a post under which the reply goes', [], 'claude')
+    const postId = features
+      .getTicketFull(t.id)
+      .updates.find((u) => u.body === 'a post under which the reply goes')!.id
+    const file = await uploads.saveBase64('slow-reply.txt', Buffer.from('slow').toString('base64'), 'enrique')
+    const r = features.addComment(
+      { parentType: 'update', parentId: postId, body: 'a reply', attachmentIds: [file.id] },
+      'enrique',
+    )
+    // A store that takes time to remove a file: a reply to r comes in while the file is removed.
+    const removeFile = fileStore.delete.bind(fileStore)
+    let late = false
+    const slow = vi.spyOn(fileStore, 'delete').mockImplementation(async (key) => {
+      if (!late) {
+        late = true
+        features.addComment(
+          { parentType: 'update', parentId: postId, replyTo: r.id, body: 'answer that came too late' },
+          'claude',
+        )
+      }
+      await removeFile(key)
+    })
+    try {
+      await features.deleteComment(r.id, 'enrique')
+    } finally {
+      slow.mockRestore()
+    }
+    expect(late).toBe(true)
+    expect(features.listComments('update', postId)).toEqual([])
   })
 
   it("takes the files of the replies under a deleted ticket's posts off the store", async () => {
