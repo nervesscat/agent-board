@@ -5,7 +5,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 
 import { HttpError } from './http'
-import { nextTurn } from './turns'
+import { nextTurn, slices } from './turns'
 
 /**
  * The board never writes to GitHub, and writes to git only for the human's Cleanup actions:
@@ -984,36 +984,67 @@ export async function mergedInto(repoPath: string, sha: string, base: string): P
   return firstParent !== sha
 }
 
-/**
- * `notOnOrigin` for many commits from one read of git: how many commits reachable from each are on no
- * branch of origin. One whose own history off origin is too long to count here is left out.
- */
-export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<Map<string, number>> {
-  const out = await git(repoPath, ['rev-list', '--parents', '--stdin', '--not', '--remotes=origin'], {
+/** Which of these commits the checkout holds, from one read of git. */
+async function commitsHere(repoPath: string, shas: string[]): Promise<string[]> {
+  const out = await git(repoPath, ['cat-file', '--batch-check=%(objecttype)'], {
     input: shas.join('\n') + '\n',
     maxBuffer: MANY_BUFFER,
   })
-  const parents = new Map<string, string[]>()
-  for (const line of out ? out.split('\n') : []) {
-    const [sha, ...from] = line.split(' ')
-    parents.set(sha!, from)
+  const types = out.split('\n')
+  return shas.filter((_, i) => types[i] === 'commit')
+}
+
+/**
+ * `notOnOrigin` for many commits from one read of git: how many commits reachable from each are on no
+ * branch of origin. One whose object is missing here (a damaged checkout) fails the whole read, so the
+ * others are then asked for again without it, and it is left out of the answer.
+ */
+export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<Map<string, number>> {
+  const list = (of: string[]) =>
+    git(repoPath, ['rev-list', '--parents', '--stdin', '--not', '--remotes=origin'], {
+      input: of.join('\n') + '\n',
+      maxBuffer: MANY_BUFFER,
+    })
+  let asked = shas
+  const out = await list(shas).catch(async (err: unknown) => {
+    asked = await commitsHere(repoPath, shas)
+    if (asked.length === shas.length) throw err
+    return asked.length ? list(asked) : ''
+  })
+  // A repo never pushed has its whole history here, walked once per branch: commits as numbers keep each
+  // step cheap, and a long walk gives the event loop its turns.
+  const pause = slices()
+  const ids = new Map<string, number>()
+  const idOf = (sha: string) => {
+    let id = ids.get(sha)
+    if (id === undefined) ids.set(sha, (id = ids.size))
+    return id
+  }
+  const parents: number[][] = []
+  for (let at = 0, n = 1; at < out.length; n++) {
+    const end = out.indexOf('\n', at)
+    const [sha, ...from] = out.slice(at, end < 0 ? undefined : end).split(' ')
+    parents[idOf(sha!)] = from.map(idOf)
+    at = end < 0 ? out.length : end + 1
+    if (n % 1000 === 0) await pause()
   }
   const counts = new Map<string, number>()
-  // Counted here only while that is quick: a repo never pushed can have its whole history off origin.
-  let steps = 50_000
-  for (const sha of shas) {
-    const seen = new Set<string>()
-    const next = [sha]
-    while (next.length && steps > 0) {
-      const at = next.pop()!
-      const from = parents.get(at)
-      if (!from || seen.has(at)) continue
-      steps--
-      seen.add(at)
-      next.push(...from)
+  // Which walk last came by each commit. One without parents listed is on origin.
+  const walked = new Int32Array(ids.size)
+  let steps = 0
+  for (const [i, sha] of asked.entries()) {
+    const id = ids.get(sha)
+    const next = id === undefined ? [] : [id]
+    let count = 0
+    while (next.length) {
+      const commit = next.pop()!
+      if (!parents[commit] || walked[commit] === i + 1) continue
+      walked[commit] = i + 1
+      count++
+      for (const parent of parents[commit]) next.push(parent)
+      if (++steps % 10_000 === 0) await pause()
     }
-    if (steps <= 0) break
-    counts.set(sha, seen.size)
+    counts.set(sha, count)
   }
   return counts
 }

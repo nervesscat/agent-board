@@ -275,7 +275,7 @@ export async function pushStates(
   fetchRepo(repoPath)
   const refs = await readRefs(repoPath)
   const { checkedAt } = fetchStatus(repoPath)
-  if (refs) await countLocalOnly(repoPath, branches, bases, refs)
+  const missing = refs ? await countLocalOnly(repoPath, branches, bases, refs) : null
   const out = new Map<string, Push>()
   await Promise.all(
     [...new Set(branches)].map(async (branch) => {
@@ -284,7 +284,7 @@ export async function pushStates(
         !branch
           ? NO_PUSH
           : refs
-            ? await pushOf(repoPath, branch, bases.get(branch), refs, checkedAt)
+            ? await pushOf(repoPath, branch, bases.get(branch), refs, checkedAt, missing!)
             : UNKNOWN_PUSH,
       )
     }),
@@ -295,25 +295,27 @@ export async function pushStates(
 /**
  * What `pushOf` asks of each branch origin lacks, worked out for all of them together where it is not
  * kept yet: one read of git for their commits on no origin branch, two per base for the merged ones,
- * instead of up to three per branch (again for each of them whenever the base moves). What such a read
- * cannot answer `pushOf` asks for its branch alone, so one bad branch never hides the others.
+ * instead of up to three per branch (again for each of them whenever the base moves). Answers the commits
+ * git does not hold, whose branches nothing can be said of; when a whole read fails `pushOf` asks for each
+ * branch alone, so one bad branch never hides the others.
  */
 async function countLocalOnly(
   repoPath: string,
   branches: string[],
   bases: ReadonlyMap<string, string>,
   refs: Refs,
-) {
+): Promise<Set<string>> {
   const localOnly = [...new Set(branches)].filter((b) => refs.local.has(b) && !refs.remote.has(b))
   const shaOf = (branch: string) => refs.local.get(branch)!
   const uncounted = [...new Set(localOnly.map(shaOf))].filter((sha) => !counts.has(sha))
+  const missing = new Set<string>()
   if (uncounted.length > 1) {
-    const all = notOnOriginOf(repoPath, uncounted).catch(() => new Map<string, number>())
-    // Read (and its failure told) by `pushOf`.
-    for (const sha of uncounted)
-      memo(counts, sha, async () => [(await all).get(sha) ?? (await notOnOrigin(repoPath, sha)), 0]).catch(
-        () => {},
-      )
+    const all = await notOnOriginOf(repoPath, uncounted).catch(() => null)
+    for (const sha of all ? uncounted : []) {
+      const ahead = all!.get(sha)
+      if (ahead === undefined) missing.add(sha)
+      else void memo(counts, sha, async () => [ahead, 0])
+    }
   }
   const byBase = new Map<string, Set<string>>()
   for (const branch of localOnly) {
@@ -333,6 +335,7 @@ async function countLocalOnly(
         async () => (await all).get(sha) ?? (await mergedInto(repoPath, sha, onBase)),
       ).catch(() => {})
   }
+  return missing
 }
 
 async function pushOf(
@@ -341,6 +344,7 @@ async function pushOf(
   base: string | undefined,
   refs: Refs,
   checkedAt: string | null,
+  missing: ReadonlySet<string>,
 ): Promise<Push> {
   const local = refs.local.get(branch)
   const remote = refs.remote.get(branch)
@@ -354,6 +358,7 @@ async function pushOf(
       return { state: ahead ? 'ahead' : 'pushed', ahead, behind, ...at }
     }
     if (local) {
+      if (missing.has(local)) return { ...UNKNOWN_PUSH, ...at }
       const [ahead] = await memo(counts, local, async () => [await notOnOrigin(repoPath, local), 0])
       // Every commit is on origin somewhere: perhaps in its base, its PR merged and the branch deleted.
       const onBase = base && base !== branch ? refs.remote.get(base) : undefined

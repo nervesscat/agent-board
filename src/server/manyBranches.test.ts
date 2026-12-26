@@ -13,6 +13,8 @@ import * as git from './git'
  */
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-many-branches-'))
+// Before `push` opens the database.
+process.env.DATA_DIR = path.join(tmp, 'data')
 const repo = path.join(tmp, 'repo')
 const run = (...args: string[]) =>
   execFileSync('git', args, {
@@ -126,6 +128,82 @@ describe('many branches from one read of git', () => {
     } finally {
       fs.rmSync(broken)
     }
+  })
+})
+
+describe('odd repos', () => {
+  it('keeps a branch name git cannot have from shifting the dates of the others', async () => {
+    for (const odd of ['own\n', '\nown', 'a\0b']) {
+      const names = [odd, 'merged', 'own', 'orphan']
+      const dates = await git.lastCommitDates(repo, names)
+      expect(names.map((b) => dates.get(b) ?? null)).toEqual([
+        null,
+        ...(await Promise.all(names.slice(1).map((b) => git.lastCommitAt(repo, b)))),
+      ])
+    }
+  })
+
+  /** A repo without origin: `history` commits on main (a merge every tenth) and `n` branches with one of their own. */
+  function neverPushed(name: string, history: number, n: number) {
+    const dir = path.join(tmp, name)
+    execFileSync('git', ['init', '-q', '-b', 'main', dir])
+    const lines: string[] = []
+    const add = (ref: string, from: string, merge = '') =>
+      lines.push(
+        `commit ${ref}`,
+        `mark :${++mark}`,
+        `committer t <t@t> ${clock + mark} +0000`,
+        'data 1',
+        'x',
+        from,
+        merge,
+      )
+    let mark = 0
+    for (let i = 0; i < history; i++)
+      add('refs/heads/main', mark ? `from :${mark}` : '', i % 10 === 9 ? `merge :${mark - 5}` : '')
+    const top = mark
+    for (let i = 0; i < n; i++) add(`refs/heads/b${i}`, `from :${top - i}`)
+    execFileSync('git', ['fast-import', '--quiet'], {
+      cwd: dir,
+      input: lines.filter(Boolean).join('\n') + '\n',
+    })
+    return dir
+  }
+  const names = (n: number) => Array.from({ length: n }, (_, i) => `b${i}`)
+
+  it('asks as little about many branches as about a few when a long history is not on origin', async () => {
+    const { pushStates } = await import('./push')
+    const costs = []
+    for (const n of [8, 60]) {
+      const dir = neverPushed(`long-${n}`, 3000, n)
+      const { value, count } = await spawned(() => pushStates(dir, names(n)))
+      costs.push(count)
+      const last = value.get(`b${n - 1}`)!
+      expect(last).toMatchObject({ state: 'local-only', ahead: await git.notOnOrigin(dir, `b${n - 1}`) })
+      expect(last.ahead).toBeGreaterThan(2900)
+    }
+    expect(costs[1]).toBe(costs[0])
+  })
+
+  it('says nothing of branches whose commit is missing, and asks no more for the others', async () => {
+    const { pushStates } = await import('./push')
+    const costs = []
+    for (const n of [8, 40]) {
+      const dir = neverPushed(`damaged-${n}`, 100, n)
+      const lost = names(n).filter((_, i) => i % 4 === 0)
+      for (const [i, b] of lost.entries())
+        fs.writeFileSync(path.join(dir, '.git', 'refs', 'heads', b), `${String(i + 1).padStart(40, '1')}\n`)
+      const first = await spawned(() => pushStates(dir, names(n)))
+      const again = await spawned(() => pushStates(dir, names(n)))
+      costs.push([first.count, again.count])
+      for (const { value } of [first, again])
+        for (const b of names(n)) {
+          if (lost.includes(b)) expect(value.get(b)).toMatchObject({ state: 'none', unknown: true })
+          else
+            expect(value.get(b)).toMatchObject({ ahead: await git.notOnOrigin(dir, b), state: 'local-only' })
+        }
+    }
+    expect(costs[1]).toEqual(costs[0])
   })
 })
 
