@@ -1752,6 +1752,19 @@ describe('RichEditor numbered items with a Unicode space after the number', () =
   })
 })
 
+describe('RichEditor numbered items indented less than the first', () => {
+  it.each([
+    ['a list', 'x\n\n   1. a\n1. b\n2. c', 'x\n\n1. a\n\n1. b\n2. c'],
+    [
+      'a step, under a line with a non-breaking space after its number',
+      '1. Do:\n   1. Open\n      1. x\n   2. Close\n2. n',
+      '1. Do:\n   1. Open\n   1. x\n   \n   2. Close\n2. n',
+    ],
+  ])('are kept in %s', (_name, md, saved) => {
+    expect(roundTrip(md)).toBe(saved)
+  })
+})
+
 /** A footnote: its reference in the text and its note, both kept as they are written. */
 describe('RichEditor numbered items whose text is a marker or an address line', () => {
   const step = (...text: string[]) => lines('Totals', '', `1. ${text.join('\n   ')}`, '2. next', '', 'End')

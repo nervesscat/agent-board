@@ -727,6 +727,9 @@ function orderedItemTokens(text: string, lexer: MarkdownLexerConfiguration): Mar
   return tokens
 }
 
+/** A line the library reads as an item of a numbered list: a number, a Roman number or a letter, and any space. */
+const orderedItemLine = /^\s*(?:\d+|[ivxlcdm]+|[a-z]{1,2})[.)]\s/i
+
 /**
  * A numbered list in a list item that does not start at 1 cannot follow a paragraph or a quote on the next line: the
  * reader takes its first line for more of that text. It goes after a blank line.
@@ -737,7 +740,13 @@ const OrderedListWithBlankLine = OrderedList.extend({
     level: 'block',
     start: () => -1,
     tokenize(src, tokens, lexer) {
-      const list = OrderedList.config.markdownTokenizer?.tokenize(src, tokens, lexer)
+      const read = (text: string) => OrderedList.config.markdownTokenizer?.tokenize(text, tokens, lexer)
+      let list = read(src)
+      // The library drops the items that are indented less than the first one, so the list ends before them.
+      const indented = (list?.raw ?? '').split('\n')
+      const indent = columnsOf(indented[0])
+      const end = indented.findIndex((line) => orderedItemLine.test(line) && columnsOf(line) < indent)
+      if (end > 0) list = read(indented.slice(0, end).join('\n'))
       if (!list || !list.items) return list
       // The library reads a start of 0 as 1 (`number || 1`), so the first number is read again.
       if (/^\s*0[.)](?:\s|$)/.test(list.raw ?? '')) list.start = 0
