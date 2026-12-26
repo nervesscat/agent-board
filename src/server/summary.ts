@@ -5,7 +5,7 @@ import { type StageKind, URGENT_TODO_DAYS, URGENT_TODO_TAGS } from '#/lib/consta
 import { faultTagOf, leadKindOf } from '#/lib/kindWords'
 import { mergeLayout, shownIn } from '#/lib/layout'
 import { askingHuman, asksHuman } from '#/lib/needsYou'
-import { stageColumn } from '#/lib/stages'
+import { isClosed, stageColumn } from '#/lib/stages'
 import { nextTask } from '#/lib/tasks'
 import { activityOf, STALE_MS } from '#/lib/workTimeline'
 import { dayBounds } from './activity'
@@ -281,8 +281,10 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     kindOfTicket,
   )
   // Active tickets and lanes nobody was heard from on for longer than the project allows (the work timeline).
-  const timelines = timelinesFor(tickets, now)
-  const stalled = tickets
+  // A closed ticket has no state, waits on nobody and is in no list below: its history is not read.
+  const unclosed = tickets.filter((t) => !isClosed(kind(t.status) ?? 'open'))
+  const timelines = timelinesFor(unclosed, now)
+  const stalled = unclosed
     .flatMap((t) => {
       const state = timelines.get(t.id)!.timeline.liveness?.state
       const s = timelines.get(t.id)!.timeline.stalled
@@ -307,7 +309,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     .sort((a, b) => Date.parse(a.lastSignalAt) - Date.parse(b.lastSignalAt))
   // A run whose lease expired with its span still open: the agent is gone, which is not the human's turn.
   // It has its own block, outside Needs you, and is not counted in `needsYou.total`.
-  const lostContact = tickets
+  const lostContact = unclosed
     .flatMap((t) => {
       const l = timelines.get(t.id)!.timeline.liveness
       if (l?.state !== 'lost') return []
