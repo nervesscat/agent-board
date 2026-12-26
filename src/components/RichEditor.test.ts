@@ -1829,6 +1829,62 @@ describe('RichEditor text that starts with a letter or a short word and a full s
   })
 })
 
+/**
+ * A line under a step that is indented less than the step's text: it is not in the step, so it does not underline the
+ * text above it as a heading.
+ */
+describe('RichEditor lines of dashes or equals signs right under a numbered list', () => {
+  const page = (md: string) => renderToStaticMarkup(createElement(Markdown, null, md))
+
+  it.each([
+    [
+      'a divider after one space',
+      '1. Build it\n2. Ship it\n ---\nNotes',
+      '1. Build it\n2. Ship it\n\n---\n\nNotes',
+    ],
+    ['a divider after two spaces', '1. a\n  ---\nNotes', '1. a\n\n---\n\nNotes'],
+    ['a divider after three spaces, under step 10', '10. a\n   ---\nNotes', '10. a\n\n---\n\nNotes'],
+    ['a divider of stars', '1. a\n ***\nNotes', '1. a\n\n---\n\nNotes'],
+    ['a divider between steps', '1. a\n ---\n2. b', '1. a\n\n---\n\n2. b'],
+    ['a divider under a step in a step', '1. a\n   1. b\n ---\n2. c', '1. a\n   1. b\n\n---\n\n2. c'],
+    ['a divider under a later paragraph', '1. a\n\n   b\n ---\nc', '1. a\n\n   b\n\n---\n\nc'],
+    ['a divider under a list in a quote', '> 1. a\n>  ---\n> b', '> 1. a\n>\n> ---\n>\n> b'],
+    ['an empty bullet', '1. Build it\n2. Ship it\n-', '1. Build it\n2. Ship it\n\n-'],
+    ['an empty bullet after a space', '1. a\n -\n2. b', '1. a\n\n-\n\n2. b'],
+    ['equals signs', '1. Build it\n2. Ship it\n=====\nNotes', '1. Build it\n2. Ship it\n=====\nNotes'],
+    ['equals signs after a space', '1. a\n ==\n   - b\n2. c', '1. a\n==\n   - b\n2. c'],
+    ['equals signs under a second line', '1. a\nb\n===\nc', '1. a\nb\n===\nc'],
+    ['equals signs under a step of a bullet', '- x\n  1. a\n  ===\n  b', '- x\n  1. a\n  ===\n  b'],
+    ['two dashes', '1. a\n--\nb', '1. a\n--\nb'],
+    ['equals signs under a bullet in a step', '1. - b\n===\nc', '1. - b\n   \\===\n   c'],
+    ['equals signs under a quote in a step', '1. > b\n===', '1. > b\n   > \\==='],
+  ])('keeps %s as the page shows it', (_name, md, saved) => {
+    expect(roundTrip(md)).toBe(saved)
+    expect(page(saved)).toBe(page(md))
+    expect(roundTrip(saved)).toBe(saved)
+  })
+
+  it.each([
+    ['dashes', '1. a\n   ---\n2. b', '1. ## a\n2. b'],
+    ['equals signs', '1. a\n   ===\n2. b', '1. # a\n2. b'],
+  ])('still reads %s under the text of a step as its heading', (_name, md, saved) => {
+    expect(roundTrip(md)).toBe(saved)
+    expect(page(saved)).toBe(page(md))
+  })
+
+  it('leaves such lines in the code of a step as they are', () => {
+    const md = '1. a\n   ```yaml\n   a: 1\n ---\n ===\n   b: 2\n   ```\n2. b'
+    expect(codeBlockTexts(md)).toEqual(['a: 1\n---\n===\nb: 2'])
+  })
+
+  it('writes a line of dashes or equals signs in a text so that it is no heading', () => {
+    for (const md of ['a\n\\===\nb', 'a  \n\\---', '> a\n> \\=='] as const) {
+      expect(roundTrip(md)).toBe(md)
+    }
+    expect(roundTrip('a\n`===`')).toBe('a\n`===`')
+  })
+})
+
 /** A footnote: its reference in the text and its note, both kept as they are written. */
 describe('RichEditor numbered items whose text is a marker or an address line', () => {
   const step = (...text: string[]) => lines('Totals', '', `1. ${text.join('\n   ')}`, '2. next', '', 'End')

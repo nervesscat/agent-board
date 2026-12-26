@@ -335,6 +335,14 @@ function renderInline(content: JSONContent[], h: MarkdownRendererHelpers, inCell
     // A `!` right before a link would make a picture of it.
     if (text.endsWith('!') && linkOf(nodes[i + 1]) && linkOf(nodes[i + 1]) !== linkOf(node))
       text = `${text.slice(0, -1)}${bare('\\')}!`
+    // A line of `=` or `-` alone would make a heading of the line above it. (A cell has no lines.)
+    if (!inCell) {
+      const startsLine = nodes[i - 1]?.type === 'hardBreak'
+      const endsLine = !nodes[i + 1] || nodes[i + 1].type === 'hardBreak'
+      text = text.replace(/(^|\n)(?=(?:=+|-+)[ \t]*(\n|$))/g, (start, before: string, after: string) =>
+        (before || startsLine) && (after || endsLine) ? `${before}${bare('\\')}` : start,
+      )
+    }
     return { ...node, text }
   })
   return unbare(h.renderChildren(encodeNeighbours(children)))
@@ -505,6 +513,8 @@ const ListItemWithParagraphs = ListItem.extend({
     // leaves one), which would read back as text after the list.
     if (ctx?.parentType === 'orderedList') {
       const width = /^\S+\s/.exec(output)?.[0].length ?? 0
+      // Those lines are not indented, so one of `=` or `--` underlines nothing and needs no escape (see `renderInline`).
+      output = output.replace(/^\\(?==+[ \t]*$|--[ \t]*$)/gm, '')
       const lines = output.split('\n')
       const leavesItem = (line: string, above: string) =>
         /^\S/.test(line) &&
@@ -540,19 +550,68 @@ const TaskItemWithParagraphs = TaskItem.extend({
  * one loses its fence. Each item is lexed again from this text (see `orderedItemTokens`), so the marker always goes: the
  * library takes any space after a number (a non-breaking one, or the full-width one of Japanese text), and a text that
  * kept its marker would be read as the same list again, without end.
+ *
+ * A line of `=`, or one or two `-`, right under a text underlines it as a heading only from inside the item. One that is
+ * indented less than the item's text is more of that text, so it is escaped here.
  */
 function orderedItemText(raw: string): string {
-  const [first = ''] = raw.split('\n')
-  const marker = /^\s*\S+?[.)](?:[ \t]+|\s|$)/.exec(first)?.[0] ?? ''
-  return raw
-    .split('\n')
+  const lines = raw.split('\n')
+  const marker = itemMarker(lines[0])
+  const inCode = codeLines(lines)
+  return lines
     .map((line, i) => {
       if (i === 0) return line.slice(marker.length)
+      const underText = lines[i - 1].trim() !== '' && !inCode[i]
+      if (underText && columnsOf(line) < markerWidth(marker) && /^\s*(?:=+|-{1,2})\s*$/.test(line))
+        return `\\${line.trim()}`
       const indent = line.length - line.trimStart().length
       return line.slice(Math.min(indent, marker.length))
     })
     .join('\n')
 }
+
+/** The marker of a numbered item's first line, with the space around it. */
+const itemMarker = (line: string) => /^\s*\S+?[.)](?:[ \t]+|\s|$)/.exec(line)?.[0] ?? ''
+
+/** The column the text after a marker starts at. */
+const markerWidth = (marker: string) => columnsOf(marker.replace(/\S/g, ' '))
+
+/** Which lines are in a fenced code block that a line above them opened, its closing fence included. */
+function codeLines(lines: string[]): boolean[] {
+  let fence = ''
+  return lines.map((line) => {
+    if (!fence) {
+      fence = /^(?:\s|[-+*>]\s|\d+[.)]\s)*(`{3,}(?=[^`]*$)|~{3,})/.exec(line)?.[1] ?? ''
+      return false
+    }
+    const closing = /^[\s>]*(`{3,}|~{3,})\s*$/.exec(line)?.[1]
+    if (closing?.startsWith(fence)) fence = ''
+    return true
+  })
+}
+
+/**
+ * The index of the line the library's numbered list ends before (-1: none). The library drops the items that are indented
+ * less than the first one. It also takes an indented divider for a line of the step above it, but one that is indented
+ * less than the step's text comes after the list, as one with no indent does.
+ */
+function orderedListEnd(lines: string[]): number {
+  const indent = columnsOf(lines[0])
+  const inCode = codeLines(lines)
+  let width = 0
+  return lines.findIndex((line, i) => {
+    const columns = columnsOf(line)
+    if (orderedItemLine.test(line)) {
+      if (columns < indent) return true
+      if (columns === indent) width = markerWidth(itemMarker(line))
+      return false
+    }
+    return !inCode[i] && columns < width && dividerLine.test(line)
+  })
+}
+
+/** A divider, or an empty bullet (`-`), which markdown does not read as more of the text above it either. */
+const dividerLine = /^\s*(?:-|(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/
 
 /**
  * A line of an HTML block that starts a block of its own (see `startsBlock`), so it is not more of the HTML. A number is a
@@ -786,11 +845,9 @@ const OrderedListWithBlankLine = OrderedList.extend({
       if (startsWithWord(src)) return undefined
       const read = (text: string) => OrderedList.config.markdownTokenizer?.tokenize(text, tokens, lexer)
       let list = read(src)
-      // The library drops the items that are indented less than the first one, so the list ends before them.
-      const indented = (list?.raw ?? '').split('\n')
-      const indent = columnsOf(indented[0])
-      const end = indented.findIndex((line) => orderedItemLine.test(line) && columnsOf(line) < indent)
-      if (end > 0) list = read(indented.slice(0, end).join('\n'))
+      const lines = (list?.raw ?? '').split('\n')
+      const end = orderedListEnd(lines)
+      if (end > 0) list = read(lines.slice(0, end).join('\n'))
       if (!list || !list.items) return list
       // The library reads a start of 0 as 1 (`number || 1`), so the first number is read again.
       if (/^\s*0[.)](?:\s|$)/.test(list.raw ?? '')) list.start = 0

@@ -23,6 +23,16 @@ for (const [name, body, saved] of [
     'Ask\n\n1. Dr. Smith signs it\n2. No. Not yet\n3. a) first\n\nEnd',
     'Ask\n\n1. Dr. Smith signs it\n2. No. Not yet\n3. a) first\n\nEnd x',
   ],
+  [
+    'text with a line of equals signs under the list',
+    '1. Build it\n2. Ship it\n=====\n\nEnd',
+    '1. Build it\n2. Ship it\n=====\n\nEnd x',
+  ],
+  [
+    'text with a divider under the list',
+    '1. Build it\n2. Ship it\n ---\nEnd',
+    '1. Build it\n2. Ship it\n\n---\n\nEnd x',
+  ],
 ] as const) {
   test(`an edit at the end of the instructions keeps a numbered step that is ${name}`, async ({
     page,
