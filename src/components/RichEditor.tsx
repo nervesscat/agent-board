@@ -486,7 +486,7 @@ const ListItemWithParagraphs = ListItem.extend({
       const width = /^\S+\s/.exec(output)?.[0].length ?? 0
       const lines = output.split('\n')
       const leavesItem = (line: string, above: string) =>
-        /^\d+[.)](?:[ \t]|$)/.test(line) || (/^\S/.test(line) && /^(?:\d+[.)])?\s*$/.test(above))
+        /^\d+[.)](?:\s|$)/.test(line) || (/^\S/.test(line) && /^(?:\d+[.)])?\s*$/.test(above))
       output = lines
         .map((line, i) => (i && leavesItem(line, lines[i - 1]) ? ' '.repeat(width) + line : line))
         .join('\n')
@@ -515,11 +515,13 @@ const TaskItemWithParagraphs = TaskItem.extend({
  * The text of a numbered item without its marker and the space after it, each continuation line cut by the width of the
  * marker. The library cuts those lines one column short (it counts `1` for `1.`) and trims only the first of them, so
  * a bullet or paragraph under the item drifts a column to the right on each save, and a fenced block after the first
- * one loses its fence. Each item is lexed again from this text (see `orderedItemTokens`).
+ * one loses its fence. Each item is lexed again from this text (see `orderedItemTokens`), so the marker always goes: the
+ * library takes any space after a number (a non-breaking one, or the full-width one of Japanese text), and a text that
+ * kept its marker would be read as the same list again, without end.
  */
 function orderedItemText(raw: string): string {
   const [first = ''] = raw.split('\n')
-  const marker = /^\s*\S+?[.)](?:[ \t]+|$)/.exec(first)?.[0] ?? ''
+  const marker = /^\s*\S+?[.)](?:[ \t]+|\s|$)/.exec(first)?.[0] ?? ''
   return raw
     .split('\n')
     .map((line, i) => {
@@ -682,11 +684,11 @@ const OrderedListWithBlankLine = OrderedList.extend({
       const list = OrderedList.config.markdownTokenizer?.tokenize(src, tokens, lexer)
       if (!list || !list.items) return list
       // The library reads a start of 0 as 1 (`number || 1`), so the first number is read again.
-      if (/^\s*0[.)](?:[ \t]|$)/.test(list.raw ?? '')) list.start = 0
+      if (/^\s*0[.)](?:\s|$)/.test(list.raw ?? '')) list.start = 0
       // The item's lines are taken from the list's text: an item's raw leaves out the numbered items nested in it.
       const texts: string[] = []
       for (const line of (list.raw ?? '').split('\n')) {
-        if (!texts.length || /^\d+[.)](?:[ \t]|$)/.test(line)) texts.push(line)
+        if (!texts.length || /^\d+[.)](?:\s|$)/.test(line)) texts.push(line)
         else texts[texts.length - 1] += `\n${line}`
       }
       if (texts.length !== list.items.length) return list

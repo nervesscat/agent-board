@@ -1707,6 +1707,33 @@ describe('RichEditor numbered items with a line that starts with a tag', () => {
   })
 })
 
+/**
+ * A number followed by another space than the plain one, as text pasted from Word, the web or a Japanese page has it. The
+ * library reads those as a numbered list too, and the editor writes the list with a plain space.
+ */
+describe('RichEditor numbered items with a Unicode space after the number', () => {
+  it.each([
+    [
+      'a non-breaking space',
+      'The plan.\n\n1.\u00A0Open the app\n\nEnd',
+      'The plan.\n\n1. Open the app\n\nEnd',
+    ],
+    ['a full-width space', '1.\u3000手順', '1. 手順'],
+    ['a narrow non-breaking space', '1)\u202FOpen', '1. Open'],
+    ['two such spaces', '1.\u00A0\u00A0Open', '1. \u00A0Open'],
+    ['one in a list from 0', '0.\u00A0Open', '0. Open'],
+    ['one in a list under a bullet', '- a\n  1.\u00A0b', '- a\n  1. b'],
+    ['one in a list under a step', '1. Do\n\n   1.\u00A0x', '1. Do\n   1. x'],
+    ['one in a quote', '> 1.\u00A0b', '> 1. b'],
+    ['one with bullets under the step', '1.\u00A0a\n   - **b**\n   - c', '1. a\n   - **b**\n   - c'],
+    ['one in each of two steps', '1.\u00A0a **b**\n2.\u00A0c', '1. a **b**\n2. c'],
+    ['one on a line of text in a step', '1. a\n   2.\u00A0b\n2. c', '1. a\n   2.\u00A0b\n2. c'],
+  ])('reads %s, and keeps the text save after save', (_name, md, saved) => {
+    expect(roundTrip(md)).toBe(saved)
+    expect(roundTrip(saved)).toBe(saved)
+  })
+})
+
 /** A footnote: its reference in the text and its note, both kept as they are written. */
 describe('RichEditor numbered items whose text is a marker or an address line', () => {
   const step = (...text: string[]) => lines('Totals', '', `1. ${text.join('\n   ')}`, '2. next', '', 'End')
