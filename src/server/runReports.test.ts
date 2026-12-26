@@ -568,6 +568,42 @@ describe('the hand-off opens the run, and the report closes it', () => {
     expect(missingReports(t.id)).toEqual([expect.objectContaining({ agent: 'hunt', runs: 2, reports: 1 })])
   })
 
+  it('takes a return that both sides recorded as one, so the next brief is a run of its own', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'return recorded twice')
+    const brief = work.handoff(pid, t.id, { to: 'orch/runner-1' }, 'orch/t7')
+    await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'runner-1',
+      round: null,
+      runId: brief.runId,
+    })
+    // The runner records its return, and the agent that briefed it records the same one.
+    work.handoff(pid, t.id, { to: 'orch/t7' }, 'orch/runner-1')
+    work.handoff(pid, t.id, { from: 'orch/runner-1', to: 'orch/t7' }, 'orch/t7')
+    expect(missingReports(t.id)).toEqual([])
+    // A second brief, with no report yet, is flagged; so is the one after another return recorded twice.
+    work.handoff(pid, t.id, { to: 'orch/runner-1' }, 'orch/t7')
+    expect(missingReports(t.id)).toEqual([expect.objectContaining({ agent: 'runner', runs: 2, reports: 1 })])
+    work.handoff(pid, t.id, { to: 'orch/t7' }, 'orch/runner-1')
+    work.handoff(pid, t.id, { from: 'orch/runner-1', to: 'orch/t7' }, 'orch/t7')
+    work.handoff(pid, t.id, { to: 'orch/runner-1' }, 'orch/t7')
+    expect(missingReports(t.id)).toEqual([expect.objectContaining({ agent: 'runner', runs: 3, reports: 1 })])
+  })
+
+  it('takes a hand-back to the runner that both sides recorded as no run of the runner', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'hand back recorded twice')
+    work.handoff(pid, t.id, { to: 'orch/runner-1' }, 'orch/t7')
+    work.handoff(pid, t.id, { to: 'orch/hunt-1' }, 'orch/runner-1')
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'hunt-1', round: null })
+    work.handoff(pid, t.id, { to: 'orch/runner-1' }, 'orch/hunt-1')
+    work.handoff(pid, t.id, { from: 'orch/hunt-1', to: 'orch/runner-1' }, 'orch/runner-1')
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'runner', round: null })
+    expect(missingReports(t.id)).toEqual([])
+  })
+
   it('does not fold a runner-like name that is not the runner role into the runner kind', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'bad runner name')

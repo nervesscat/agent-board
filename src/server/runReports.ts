@@ -643,21 +643,20 @@ export interface MissingRunReport {
 
 /**
  * A hand-off back up to the agent it came from: the sender is one of the receiver's sub-agents (`orch/runner/hunt`
- * handing to `orch/runner`), or the receiver handed work to the sender earlier and no return has closed that yet
- * (`orch/runner` briefing `orch/hunt`, which hands back to `orch/runner`). The board asks an agent to record that
- * return, and it is no run of its own. Any other hand-off is a brief, and opens one.
+ * handing to `orch/runner`), or the receiver briefed the sender earlier (`orch/runner` briefing `orch/hunt`, which
+ * hands back to `orch/runner`). The board asks both sides to record that return, so one return may be here twice:
+ * between two agents the first hand-off says who briefs whom, and every one the other way is a return, however many
+ * there are. A return is no run of its own. Any other hand-off is a brief.
  */
 const handBacks = (handoffs: { id: number; from: string; to: string }[]) => {
   const key = (from: string, to: string) => `${from.trim().toLowerCase()}>${to.trim().toLowerCase()}`
-  const open = new Set<string>()
+  const briefs = new Set<string>()
   const back = new Set<number>()
   for (const h of handoffs) {
     const nested =
       h.to.trim() !== '' && h.from.trim().toLowerCase().startsWith(`${h.to.trim().toLowerCase()}/`)
-    if (nested || open.has(key(h.to, h.from))) {
-      back.add(h.id)
-      open.delete(key(h.to, h.from))
-    } else open.add(key(h.from, h.to))
+    if (nested || briefs.has(key(h.to, h.from))) back.add(h.id)
+    else briefs.add(key(h.from, h.to))
   }
   return back
 }
