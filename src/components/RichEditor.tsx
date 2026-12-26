@@ -5,7 +5,9 @@ import {
   type JSONContent,
   Mark,
   Node as EditorNode,
+  type MarkdownLexerConfiguration,
   type MarkdownRendererHelpers,
+  type MarkdownToken,
   type RenderContext,
 } from '@tiptap/core'
 import Blockquote from '@tiptap/extension-blockquote'
@@ -457,12 +459,15 @@ const ListItemWithParagraphs = ListItem.extend({
     if (ctx?.parentType === 'orderedList' && ctx.meta?.parentAttrs?.start === 0)
       output = output.replace(/^\d+/, String(ctx.index))
     // The library does not indent the lines of an item's first paragraph after the first, so one that starts like a
-    // numbered step would read back as the next step. It goes under the step's text, as the item's other lines do.
+    // numbered step would read back as the next step. It goes under the step's text, as the item's other lines do. So
+    // does a line under an empty one (a tag alone on its line leaves one), which would read back as text after the list.
     if (ctx?.parentType === 'orderedList') {
       const width = /^\S+\s/.exec(output)?.[0].length ?? 0
-      output = output
-        .split('\n')
-        .map((line, i) => (i && /^\d+[.)](?:[ \t]|$)/.test(line) ? ' '.repeat(width) + line : line))
+      const lines = output.split('\n')
+      const leavesItem = (line: string, above: string) =>
+        /^\d+[.)](?:[ \t]|$)/.test(line) || (/^\S/.test(line) && /^(?:\d+[.)])?\s*$/.test(above))
+      output = lines
+        .map((line, i) => (i && leavesItem(line, lines[i - 1]) ? ' '.repeat(width) + line : line))
         .join('\n')
     }
     // A numbered step that starts with a checkbox keeps its brackets as written: the page draws the box from them.
@@ -488,7 +493,7 @@ const TaskItemWithParagraphs = TaskItem.extend({
  * The text of a numbered item without its marker and the space after it, each continuation line cut by the width of the
  * marker. The library cuts those lines one column short (it counts `1` for `1.`) and trims only the first of them, so
  * a bullet or paragraph under the item drifts a column to the right on each save, and a fenced block after the first
- * one loses its fence. Each item is lexed again from this text (see the tokenizer of `OrderedListWithBlankLine`).
+ * one loses its fence. Each item is lexed again from this text (see `orderedItemTokens`).
  */
 function orderedItemText(raw: string): string {
   const [first = ''] = raw.split('\n')
@@ -501,6 +506,55 @@ function orderedItemText(raw: string): string {
       return line.slice(Math.min(indent, marker.length))
     })
     .join('\n')
+}
+
+/** A line of an HTML block that starts a block of its own (see `startsBlock`), so it is not more of the HTML. */
+const startsBlockInHtml = (line: string) => startsBlock.test(line) && !/^ *</.test(line)
+
+/**
+ * The blocks of a numbered item's text (see `orderedItemText`). A line that starts with a tag (`<title>`) opens an HTML
+ * block, which takes every line up to a blank one: the bullets, quotes and text under it would be read as HTML and lost
+ * on the next save. In an item such a block ends at the first line that starts a block of its own, and its lines are
+ * text, more of the paragraph right above it if there is one. An HTML block after a blank line that holds no such line
+ * is read as HTML, and so is a closed `<pre>`, whose lines are its code.
+ */
+function orderedItemTokens(text: string, lexer: MarkdownLexerConfiguration): MarkdownToken[] {
+  const tokens: MarkdownToken[] = []
+  let at = 0
+  // The kind of lines the last token holds when the next line can be more of its paragraph.
+  let open: 'text' | 'html' | null = null
+  const addText = (raw: string) => {
+    const above = open ? `${tokens.pop()?.raw?.trimEnd()}\n` : ''
+    const lines = `${above}${raw}`.trimEnd()
+    tokens.push({ type: 'paragraph', raw: lines, text: lines, tokens: lexer.inlineTokens(lines) })
+  }
+  for (const token of lexer.blockTokens(text)) {
+    const raw = token.raw ?? ''
+    // A token's text may leave out the blank lines after it, so they are looked up in the item's text.
+    const start = Math.max(at, text.indexOf(raw, at))
+    const afterBlank = /\n[ \t]*\n$/.test(text.slice(0, start))
+    at = start + raw.length
+    if (token.type === 'space') continue
+    if (afterBlank) open = null
+    if (token.type === 'html' && !/^ *<pre[\s>][^]*<\/pre>/i.test(raw)) {
+      const lines = raw.split('\n')
+      const end = lines.findIndex((line, i) => i > 0 && startsBlockInHtml(line))
+      if (end > 0 || !afterBlank) {
+        addText(lines.slice(0, end > 0 ? end : undefined).join('\n'))
+        open = end > 0 ? null : 'html'
+        if (end > 0) tokens.push(...orderedItemTokens(lines.slice(end).join('\n'), lexer))
+        continue
+      }
+    }
+    // The lines are lexed as text or as a paragraph depending on the lexer's state, which differs from one item to the
+    // next. Text is read by the editor as plain text, so each line of text is a paragraph, as a loose item's lines are.
+    const isText = token.type === 'paragraph' || (token.type === 'text' && 'tokens' in token)
+    if (isText && open === 'html') addText(raw)
+    else tokens.push(isText ? { ...token, type: 'paragraph' } : token)
+    if (!isText) open = null
+    else open ??= 'text'
+  }
+  return tokens
 }
 
 /**
@@ -524,15 +578,8 @@ const OrderedListWithBlankLine = OrderedList.extend({
         else texts[texts.length - 1] += `\n${line}`
       }
       if (texts.length !== list.items.length) return list
-      // The lines are lexed as text or as a paragraph depending on the lexer's state, which differs from one item to the
-      // next. Text is read by the editor as plain text, so each line of text is a paragraph, as a loose item's lines are.
       list.items.forEach((item, i) => {
-        item.tokens = lexer
-          .blockTokens(orderedItemText(texts[i]))
-          .filter((token) => token.type !== 'space')
-          .map((token) =>
-            token.type === 'text' && 'tokens' in token ? { ...token, type: 'paragraph' } : token,
-          )
+        item.tokens = orderedItemTokens(orderedItemText(texts[i]), lexer)
       })
       return list
     },

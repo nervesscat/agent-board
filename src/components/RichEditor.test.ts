@@ -1583,6 +1583,91 @@ describe('RichEditor numbered items with bullets or paragraphs under them', () =
   })
 })
 
+/**
+ * A line of a numbered item that starts with a tag, as agents write placeholders (`<title>`): the lines under it stay.
+ * There is no page here, so the reader keeps a tag as its text; in a page it is read as HTML (e2e/editor-html-lines.spec.ts).
+ */
+describe('RichEditor numbered items with a line that starts with a tag', () => {
+  it.each([
+    [
+      'a bullet under a tag',
+      '1. <title>\n   - at most 200\n2. next',
+      '1. &lt;title&gt;\n   - at most 200\n2. next',
+    ],
+    [
+      'a bullet under a tag and words',
+      '1. <title> is\n   - at most 200\n2. next',
+      '1. &lt;title&gt; is\n   - at most 200\n2. next',
+    ],
+    [
+      'a quote under a tag',
+      '1. <title>\n   > see `docs`\n2. next',
+      '1. &lt;title&gt;\n   > see `docs`\n2. next',
+    ],
+    [
+      'a bullet under a tag on the second line',
+      '1. text\n   <title>\n   - a\n2. n',
+      '1. text\n&lt;title&gt;\n   - a\n2. n',
+    ],
+    [
+      'a bullet under a tag no page knows',
+      '1. <branch-name>\n   - pushed first\n2. next',
+      '1. &lt;branch-name&gt;\n   - pushed first\n2. next',
+    ],
+    [
+      'numbered steps under a tag',
+      '1. <details>\n   1. a\n   2. b\n2. next',
+      '1. &lt;details&gt;\n   1. a\n   2. b\n2. next',
+    ],
+    [
+      'code under a tag',
+      '1. <details>\n   ```\n   a\n   ```\n2. next',
+      '1. &lt;details&gt;\n   ```\n   a\n   ```\n2. next',
+    ],
+    [
+      'a bullet under a tag in a paragraph of its own',
+      '1. text\n\n   <title>\n   - a\n2. n',
+      '1. text\n\n   &lt;title&gt;\n   - a\n2. n',
+    ],
+    [
+      'a second tag among the bullets',
+      '1. <title>\n   - a\n\n   <details>\n   - b\n2. n',
+      '1. &lt;title&gt;\n   - a\n\n   &lt;details&gt;\n   - b\n2. n',
+    ],
+    [
+      'a bullet under a tag in a nested step',
+      '1. a\n   1. <title>\n      - b\n   2. c\n2. n',
+      '1. a\n   1. &lt;title&gt;\n      - b\n   2. c\n2. n',
+    ],
+  ])('keeps %s', (_name, md, saved) => {
+    expect(roundTrip(md)).toBe(saved)
+    expect(roundTrip(saved)).toBe(saved)
+  })
+
+  // What a page's reader makes of a tag alone on its line: an empty line in the paragraph.
+  it.each([
+    ['between two lines', 'a\n\nb', '1. a\n\n   b\n   - c\n2. n'],
+    ['on the first line', '\nb', '1. \n   b\n   - c\n2. n'],
+  ])('keeps the text under an empty line %s in its step', (_name, text, saved) => {
+    const paragraph = (words: string) => ({ type: 'paragraph', content: [{ type: 'text', text: words }] })
+    const item = (...content: JSONContent[]) => ({ type: 'listItem', content })
+    const bullets = { type: 'bulletList', content: [item(paragraph('c'))] }
+    const list = { type: 'orderedList', content: [item(paragraph(text), bullets), item(paragraph('n'))] }
+    expect(tidy(markdown.serialize({ type: 'doc', content: [list] }))).toBe(saved)
+    const [read, ...after] = markdown.parse(saved).content ?? []
+    expect(read?.content?.length).toBe(2)
+    expect(after).toEqual([])
+  })
+
+  it('reads the lines of text around a tag as one paragraph, with their marks', () => {
+    const [list] = markdown.parse('1. **one**\n   <details> two\n   `three`\n2. n').content ?? []
+    const blocks = list?.content?.[0]?.content
+    expect(blocks?.map((block) => block.type)).toEqual(['paragraph'])
+    expect(blocks?.[0]?.content?.map((node) => node.text).join('')).toBe('one\n<details> two\nthree')
+    expect(blocks?.[0]?.content?.at(-1)?.marks).toEqual([{ type: 'code' }])
+  })
+})
+
 /** A footnote: its reference in the text and its note, both kept as they are written. */
 describe('RichEditor footnotes', () => {
   it.each([
