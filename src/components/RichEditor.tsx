@@ -517,10 +517,11 @@ const ListItemWithParagraphs = ListItem.extend({
       output = output.replace(/^\\(?==+[ \t]*$|--[ \t]*$)/gm, '')
       const lines = output.split('\n')
       const leavesItem = (line: string, above: string) =>
-        /^\S/.test(line) &&
-        (orderedItemLine.test(line) || /^\d+[.)]$/.test(line) || /^(?:\d+[.)])?\s*$/.test(above))
+        (columnsOf(line) < width && orderedItemLine.test(line)) ||
+        /^\d+[.)]$/.test(line) ||
+        (/^\S/.test(line) && /^(?:\d+[.)])?\s*$/.test(above))
       output = lines
-        .map((line, i) => (i && leavesItem(line, lines[i - 1]) ? ' '.repeat(width) + line : line))
+        .map((line, i) => (i && leavesItem(line, lines[i - 1]) ? ' '.repeat(width) + line.trimStart() : line))
         .join('\n')
     }
     // A numbered step that starts with a checkbox keeps its brackets as written: the page draws the box from them.
@@ -592,23 +593,41 @@ function codeLines(lines: string[]): boolean[] {
 
 /**
  * The index of the line the library's numbered list ends before (-1: none). The library drops the items that are indented
- * less than the first one. It also takes an indented divider for a line of the step above it, but one that is indented
+ * less than the first one, and numbers a line that starts with a word or a letter of its own (`No. `) as the next item, so
+ * the word would be lost. It also takes an indented divider for a line of the step above it, but one that is indented
  * less than the step's text comes after the list, as one with no indent does.
  */
 function orderedListEnd(lines: string[]): number {
   const indent = columnsOf(lines[0])
   const inCode = codeLines(lines)
+  const [first = ''] = /[a-z\d]+/i.exec(lines[0]) ?? []
+  const type = detectMarkerType(first)
+  let position = markerToStart(first) - 1
   let width = 0
   return lines.findIndex((line, i) => {
     const columns = columnsOf(line)
     if (orderedItemLine.test(line)) {
-      if (columns < indent) return true
-      if (columns === indent) width = markerWidth(itemMarker(line))
-      return false
+      if (columns > indent || isWordUnderStep(lines, i)) return false
+      const marker = itemMarker(line)
+      width = markerWidth(marker)
+      const inList = type ? `${marker.trim()} ` === getListMarker(type, position++) : /^\s*\d/.test(marker)
+      return columns < indent || !inList
     }
     return !inCode[i] && columns < width && dividerLine.test(line)
   })
 }
+
+/**
+ * Whether the line is more of the text of a numbered step above it, though the library reads it as the next item: it
+ * starts with a letter or a short word and a full stop, which is no marker in a list of numbers.
+ */
+const isWordUnderStep = (lines: string[], i: number) =>
+  i > 0 &&
+  /^\s*\d/.test(lines[0]) &&
+  /^\s*[a-z]/i.test(lines[i]) &&
+  orderedItemLine.test(lines[i]) &&
+  columnsOf(lines[i]) <= columnsOf(lines[0]) &&
+  lines[i - 1].trim() !== ''
 
 /** A divider, or an empty bullet (`-`), which markdown does not read as more of the text above it either. */
 const dividerLine = /^\s*(?:-|(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/
@@ -843,17 +862,24 @@ const OrderedListWithBlankLine = OrderedList.extend({
     start: () => -1,
     tokenize(src, tokens, lexer) {
       if (startsWithWord(src)) return undefined
-      const read = (text: string) => OrderedList.config.markdownTokenizer?.tokenize(text, tokens, lexer)
-      let list = read(src)
-      const lines = (list?.raw ?? '').split('\n')
-      const end = orderedListEnd(lines)
-      if (end > 0) list = read(lines.slice(0, end).join('\n'))
+      const readList = (text: string) => OrderedList.config.markdownTokenizer?.tokenize(text, tokens, lexer)
+      let list = readList(src)
+      const all = (list?.raw ?? '').split('\n')
+      const end = orderedListEnd(all)
+      const lines = end > 0 ? all.slice(0, end) : all
+      // With an indent, a line is not read as the next item.
+      const indent = /^\s*/.exec(lines[0])?.[0] ?? ''
+      const read = lines.map((line, i) =>
+        isWordUnderStep(lines, i) ? `${indent} ${line.trimStart()}` : line,
+      )
+      if (read.join('\n') !== list?.raw) list = readList(read.join('\n'))
       if (!list || !list.items) return list
+      list.raw = lines.join('\n')
       // The library reads a start of 0 as 1 (`number || 1`), so the first number is read again.
       if (/^\s*0[.)](?:\s|$)/.test(list.raw ?? '')) list.start = 0
       // The item's lines are taken from the list's text: an item's raw leaves out the numbered items nested in it.
       const texts: string[] = []
-      for (const line of (list.raw ?? '').split('\n')) {
+      for (const line of read) {
         if (!texts.length || /^\d+[.)](?:\s|$)/.test(line)) texts.push(line)
         else texts[texts.length - 1] += `\n${line}`
       }

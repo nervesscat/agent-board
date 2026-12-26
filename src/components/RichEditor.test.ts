@@ -1818,6 +1818,19 @@ describe('RichEditor text that starts with a letter or a short word and a full s
     expect(page(saved)).toBe(page(md))
   })
 
+  it.each([
+    ['a line right under a step', '1. Ask\nNo. Not yet\n2. next', '1. Ask\n   No. Not yet\n2. next'],
+    ['lettered lines right under a step', '1. a\na. b\nb. c\n2. d', '1. a\n   a. b\n   b. c\n2. d'],
+    ['a line under an indented list', '- x\n\n 1. a\nNo. b', '- x\n\n1. a\n   No. b'],
+    ['a line with a number, far under a step', '1. foo\n     2. bar', '1. foo\n   2. bar'],
+    ['a paragraph after a list', '1. Ask\n\nNo. Not yet', '1. Ask\n\nNo. Not yet'],
+    ['lettered lines that skip a letter', 'a. one\nb. two\nd. four', 'a. one\nb. two\n\nd. four'],
+    ['a word after a line with letters', 'OK. Then\nNo. Not yet', 'OK. Then\n\nNo. Not yet'],
+  ])('does not number %s as the next step', (_name, md, saved) => {
+    expect(roundTrip(md)).toBe(saved)
+    expect(roundTrip(saved)).toBe(saved)
+  })
+
   it('still reads a lettered list, and writes it with its letters', () => {
     const md = 'a. one\nb. two\n\nThen\n\nII. two\nIII. three'
     expect(markdown.parse(md).content?.map((node) => node.type)).toEqual([
