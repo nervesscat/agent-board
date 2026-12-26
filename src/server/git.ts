@@ -994,10 +994,18 @@ async function commitsHere(repoPath: string, shas: string[]): Promise<string[]> 
   return shas.filter((_, i) => types[i] === 'commit')
 }
 
+/** Whether every branch of origin can be read here: one that points at a missing or corrupt commit fails them all. */
+const originReads = (repoPath: string) =>
+  git(repoPath, ['rev-list', '-n', '1', '--remotes=origin']).then(
+    () => true,
+    () => false,
+  )
+
 /**
  * `notOnOrigin` for many commits from one read of git: how many commits reachable from each are on no
- * branch of origin. One whose object is missing here (a damaged checkout) fails the whole read, so the
- * others are then asked for again without it, and it is left out of the answer.
+ * branch of origin. In a damaged checkout the whole read fails for one bad commit: one of those asked for
+ * is left out of the answer and the others are asked for again without it, and with one of origin's nothing
+ * can be said of any.
  */
 export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<Map<string, number>> {
   const list = (of: string[]) =>
@@ -1007,7 +1015,7 @@ export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<M
     })
   let asked = shas
   const out = await list(shas).catch(async (err: unknown) => {
-    asked = await commitsHere(repoPath, shas)
+    asked = (await originReads(repoPath)) ? await commitsHere(repoPath, shas) : []
     if (asked.length === shas.length) throw err
     return asked.length ? list(asked) : ''
   })
@@ -1104,26 +1112,42 @@ export async function lastCommitDates(repoPath: string, branches: string[]): Pro
   const dates = new Map<string, string>()
   if (!names.length) return dates
   const refs = names.flatMap((b) => [`refs/heads/${b}`, `refs/remotes/origin/${b}`])
-  // One character per byte: git gives each commit's size in bytes.
-  const out = await git(repoPath, ['cat-file', '--batch'], {
-    input: refs.map((ref) => `${ref}^{commit}\n`).join(''),
-    encoding: 'latin1',
-    maxBuffer: MANY_BUFFER,
-  })
-  // An answer per ref, in the order asked: `<sha> commit <size>` and the commit, or a line saying it is missing.
-  let at = 0
-  for (const [i] of refs.entries()) {
-    const end = out.indexOf('\n', at)
-    const head = out.slice(at, end < 0 ? undefined : end)
-    const size = /^[0-9a-f]+ commit (\d+)$/.exec(head)?.[1]
-    at += head.length + 1
-    if (size === undefined) continue
-    const commit = out.slice(at, at + Number(size))
-    at += Number(size) + 1
-    const branch = names[i >> 1]!
-    const seconds = /^committer .*> (\d+) [+-]\d+$/m.exec(commit)?.[1]
-    if (seconds !== undefined && !dates.has(branch))
-      dates.set(branch, new Date(Number(seconds) * 1000).toISOString())
+  for (let from = 0; from < refs.length; ) {
+    let whole = true
+    // One character per byte: git gives each commit's size in bytes.
+    const out = await git(repoPath, ['cat-file', '--batch'], {
+      input: refs
+        .slice(from)
+        .map((ref) => `${ref}^{commit}\n`)
+        .join(''),
+      encoding: 'latin1',
+      maxBuffer: MANY_BUFFER,
+    }).catch((err: { stdout?: unknown; stderr?: unknown }) => {
+      // git stops at a commit it finds but cannot unpack, and names it: what it answered before stands, and
+      // the read goes on after that ref. Any other failure is the repo's, not one commit's.
+      if (!/\b[0-9a-f]{40,64}\b/.test(String(err.stderr))) throw err
+      whole = false
+      return String(err.stdout)
+    })
+    // An answer per ref, in the order asked: `<sha> commit <size>` and the commit, or a line saying it is missing.
+    let at = 0
+    for (; from < refs.length; from++) {
+      const end = out.indexOf('\n', at)
+      if (!whole && end < 0) break
+      const head = out.slice(at, end < 0 ? undefined : end)
+      const size = /^[0-9a-f]+ commit (\d+)$/.exec(head)?.[1]
+      at += head.length + 1
+      if (size === undefined) continue
+      if (!whole && at + Number(size) >= out.length) break
+      const commit = out.slice(at, at + Number(size))
+      at += Number(size) + 1
+      const branch = names[from >> 1]!
+      const seconds = /^committer .*> (\d+) [+-]\d+$/m.exec(commit)?.[1]
+      if (seconds !== undefined && !dates.has(branch))
+        dates.set(branch, new Date(Number(seconds) * 1000).toISOString())
+    }
+    // The ref it stopped at.
+    from++
   }
   return dates
 }

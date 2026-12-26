@@ -37,12 +37,12 @@ const processes = ChildProcess.prototype as unknown as { spawn: (options: unknow
 const BRANCHES = ['merged', 'forwarded', 'fresh', 'old', 'own', 'stacked', 'orphan', 'both']
 const sha = (ref: string) => run('rev-parse', ref)
 
-/** The processes started while `work` runs. */
+/** The processes started while `work` runs, but for the background fetch of origin, which comes when it comes. */
 async function spawned<T>(work: () => Promise<T>): Promise<{ value: T; count: number }> {
   const spawn = processes.spawn
   let count = 0
   processes.spawn = function (this: ChildProcess, options) {
-    count++
+    if (!(options as { args: string[] }).args.includes('fetch')) count++
     return spawn.call(this, options)
   }
   try {
@@ -131,6 +131,36 @@ describe('many branches from one read of git', () => {
   })
 })
 
+/** A repo without origin: `history` commits on main (a merge every tenth) and `n` branches with one of their own. */
+function neverPushed(name: string, history: number, n: number) {
+  const dir = path.join(tmp, name)
+  execFileSync('git', ['init', '-q', '-b', 'main', dir])
+  const lines: string[] = []
+  const add = (ref: string, from: string, merge = '') =>
+    lines.push(
+      `commit ${ref}`,
+      `mark :${++mark}`,
+      `committer t <t@t> ${clock + mark} +0000`,
+      'data 1',
+      'x',
+      from,
+      merge,
+    )
+  let mark = 0
+  for (let i = 0; i < history; i++)
+    add('refs/heads/main', mark ? `from :${mark}` : '', i % 10 === 9 ? `merge :${mark - 5}` : '')
+  const top = mark
+  for (let i = 0; i < n; i++) add(`refs/heads/b${i}`, `from :${top - i}`)
+  execFileSync('git', ['fast-import', '--quiet'], {
+    cwd: dir,
+    input: lines.filter(Boolean).join('\n') + '\n',
+  })
+  // The next repo's commits are others: a count is kept by the commit's id.
+  clock += mark
+  return dir
+}
+const names = (n: number) => Array.from({ length: n }, (_, i) => `b${i}`)
+
 describe('odd repos', () => {
   it('keeps a branch name git cannot have from shifting the dates of the others', async () => {
     for (const odd of ['own\n', '\nown', 'a\0b']) {
@@ -142,34 +172,6 @@ describe('odd repos', () => {
       ])
     }
   })
-
-  /** A repo without origin: `history` commits on main (a merge every tenth) and `n` branches with one of their own. */
-  function neverPushed(name: string, history: number, n: number) {
-    const dir = path.join(tmp, name)
-    execFileSync('git', ['init', '-q', '-b', 'main', dir])
-    const lines: string[] = []
-    const add = (ref: string, from: string, merge = '') =>
-      lines.push(
-        `commit ${ref}`,
-        `mark :${++mark}`,
-        `committer t <t@t> ${clock + mark} +0000`,
-        'data 1',
-        'x',
-        from,
-        merge,
-      )
-    let mark = 0
-    for (let i = 0; i < history; i++)
-      add('refs/heads/main', mark ? `from :${mark}` : '', i % 10 === 9 ? `merge :${mark - 5}` : '')
-    const top = mark
-    for (let i = 0; i < n; i++) add(`refs/heads/b${i}`, `from :${top - i}`)
-    execFileSync('git', ['fast-import', '--quiet'], {
-      cwd: dir,
-      input: lines.filter(Boolean).join('\n') + '\n',
-    })
-    return dir
-  }
-  const names = (n: number) => Array.from({ length: n }, (_, i) => `b${i}`)
 
   it('asks as little about many branches as about a few when a long history is not on origin', async () => {
     const { pushStates } = await import('./push')
@@ -204,6 +206,115 @@ describe('odd repos', () => {
         }
     }
     expect(costs[1]).toEqual(costs[0])
+  })
+})
+
+describe('a damaged checkout', () => {
+  /** A repo with branches c0 to c5, each a commit of its own on main, and what damages the commit at a ref's tip. */
+  function sixBranches(name: string) {
+    const dir = path.join(tmp, name)
+    const at = (...args: string[]) =>
+      execFileSync('git', args, {
+        cwd: dir,
+        env: { ...process.env, GIT_COMMITTER_DATE: `${clock++} +0200`, GIT_AUTHOR_DATE: `${clock} +0200` },
+      })
+        .toString()
+        .trim()
+    fs.mkdirSync(dir)
+    at('init', '-q', '-b', 'main')
+    const save = (message: string) =>
+      at('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', message)
+    save('main')
+    for (let i = 0; i < 6; i++) {
+      at('checkout', '-q', '-b', `c${i}`, 'main')
+      save(`c${i}`)
+    }
+    at('checkout', '-q', 'main')
+    const damage = (ref: string, how: 'zeroed' | 'cut early' | 'cut late') => {
+      const sha = at('rev-parse', ref)
+      const file = path.join(dir, '.git', 'objects', sha.slice(0, 2), sha.slice(2))
+      const bytes = fs.readFileSync(file)
+      fs.chmodSync(file, 0o644)
+      fs.writeFileSync(
+        file,
+        how === 'zeroed'
+          ? Buffer.alloc(bytes.length)
+          : bytes.subarray(0, how === 'cut early' ? 12 : bytes.length - 6),
+      )
+    }
+    return { dir, at, damage }
+  }
+  const six = Array.from({ length: 6 }, (_, i) => `c${i}`)
+
+  it.each([
+    ['zeroed', ['c0']],
+    ['zeroed', ['c3']],
+    ['zeroed', ['c5']],
+    ['cut early', ['c2']],
+    ['cut late', ['c2']],
+    ['cut late', ['c1', 'c2', 'c5']],
+  ] as const)('a commit %s costs only its own branch its date: %j', async (how, bad) => {
+    const { dir, damage } = sixBranches(`corrupt-${how.replace(' ', '-')}-${bad.join('')}`)
+    for (const b of bad) damage(b, how)
+    const { value: dates, count } = await spawned(() => git.lastCommitDates(dir, six))
+    for (const b of six) expect(dates.get(b) ?? null).toBe(await git.lastCommitAt(dir, b))
+    expect([...dates.keys()]).toEqual(six.filter((b) => !(bad as readonly string[]).includes(b)))
+    expect(count).toBeLessThanOrEqual(1 + bad.length)
+  })
+
+  it('dates a branch from origin when only its local commit is corrupt', async () => {
+    const { dir, at, damage } = sixBranches('corrupt-local')
+    at('update-ref', 'refs/remotes/origin/c3', 'c1')
+    damage('c3', 'zeroed')
+    const dates = await git.lastCommitDates(dir, six)
+    expect(dates.get('c3')).toBe(dates.get('c1'))
+    expect(dates.get('c3')).toBe(await git.lastCommitAt(dir, 'c3'))
+  })
+
+  it('answers nothing where git cannot read at all', async () => {
+    const dir = path.join(tmp, 'no-repo')
+    fs.mkdirSync(dir)
+    await expect(git.lastCommitDates(dir, six)).rejects.toThrow()
+  })
+
+  it('asks no more for many branches than for a few when a branch of origin is broken', async () => {
+    const { pushStates } = await import('./push')
+    const costs = []
+    for (const n of [8, 40]) {
+      const dir = neverPushed(`broken-origin-${n}`, 100, n)
+      const ref = path.join(dir, '.git', 'refs', 'remotes', 'origin', 'x')
+      fs.mkdirSync(path.dirname(ref), { recursive: true })
+      fs.writeFileSync(ref, `${'1'.repeat(40)}\n`)
+      const first = await spawned(() => pushStates(dir, names(n)))
+      const again = await spawned(() => pushStates(dir, names(n)))
+      costs.push([first.count, again.count])
+      for (const { value } of [first, again])
+        for (const b of names(n)) expect(value.get(b)).toMatchObject({ state: 'none', unknown: true })
+      // Nothing of it is kept: repaired, each branch has its count again.
+      fs.rmSync(ref)
+      const { value } = await spawned(() => pushStates(dir, names(n)))
+      for (const b of names(n))
+        expect(value.get(b)).toMatchObject({ state: 'local-only', ahead: await git.notOnOrigin(dir, b) })
+    }
+    expect(costs[1]).toEqual(costs[0])
+  })
+
+  it('shares one read between calls that overlap', async () => {
+    const { pushStates } = await import('./push')
+    const costs = []
+    for (const callers of [1, 5]) {
+      const dir = neverPushed(`shared-${callers}`, 50, 40)
+      const { value, count } = await spawned(() =>
+        Promise.all(Array.from({ length: callers }, () => pushStates(dir, names(40)))),
+      )
+      costs.push(count)
+      for (const states of value) expect(states).toEqual(value[0])
+      expect(value[0]!.get('b0')).toMatchObject({
+        state: 'local-only',
+        ahead: await git.notOnOrigin(dir, 'b0'),
+      })
+    }
+    expect(costs[1]).toBe(costs[0])
   })
 })
 
