@@ -31,6 +31,94 @@ function keeps(cases: [name: string, md: string][]) {
   })
 }
 
+/** What marked and the editor's library read otherwise than the page, found by saving many texts and comparing their pages. */
+describe('RichEditor numbered lists read as the page reads them', () => {
+  keeps([
+    ['a step with no text and no space after its number', '1. a\n2.'],
+    ['a step with no text, with its number and bracket, as a list of its own', '1. a\n2)'],
+    ['two lists side by side with another mark after the numbers', '1. a\n1) b\n2) c'],
+    ['an empty bullet with spaces after it, under a step', '9. a\n -  '],
+    ['a step indented by less than the text of the step above', '2. a\n  3. b'],
+    ['the dashes of a table right under a step', '1. a\n:-:\n2. b'],
+    ['a line of dashes with a pipe right under a step', '1. a | b\n---|---'],
+    ['a step that starts on the line under its number', '3.\n   a\n   1. b   >'],
+    ['a line right under a step with an empty bullet', '1. -\na'],
+    ['a line that starts with a # and no space', '1. a\n#12\n2. b'],
+    ['a line that starts with a tag in the text', '1. a\n<b>x</b> y\n2. b'],
+    ['a line of code signs with a deep indent, as text', '2. a\n       ~~~\n3. b'],
+    ['tabs in the code of a step', '1. a\n   ```\n   \tb\n   ```'],
+    ['a full-width space at the end of a step', '1. a 　\n2. b'],
+    ['a heading of two lines in a step', '1. a\n   b\n   ---'],
+    ['the text of a step with a deep indent after a list', '5. 1. a\n\n      b'],
+    ['a quote with a list from another number', '- a\n\n  > 7. b'],
+    ['a number under a step that is text', '0. a\n   1. 2) b'],
+    ['a list with a number alone in a bullet', '- a\n\n  1.'],
+    ['a step and lines of a bullet that is under a number in a bullet', '- 1. a\n     - b\n     - c\n  2. d'],
+  ])
+
+  it('keeps a line that starts with a tag under the text of a step, and the step after it', () => {
+    expect(saved(saved('1. a\n<title> is b\n2. c'))).toBe('1. a\n&lt;title&gt; is b\n2. c')
+  })
+
+  it('writes no space before the text of a step with a list under it, which would leave the step', () => {
+    const doc = markdown.parse('4. a\n   - b')
+    const [step] = doc.content?.[0].content ?? []
+    step.content![0].content = [{ type: 'text', text: ' a' }]
+    expect(tidy(markdown.serialize(doc))).toBe('4. a\n   - b')
+  })
+
+  // The time doubled with each level: it never ended.
+  it('writes steps in bullets in steps, many levels deep', () => {
+    const nested = Array.from({ length: 24 }, (_, i) => `${' '.repeat(i * 5)}1. - a\n`).join('\n')
+    expect(saved(nested).match(/a/g)).toHaveLength(24)
+  })
+})
+
+/** The page has no lettered lists: `a. text` is text there, and the lines under it are read as those of any text. */
+describe('RichEditor lettered lists read as the page reads them', () => {
+  keeps([
+    ['a star or a plus after the letter', 'a. * b\nb. + c'],
+    ['a # after the letter', 'a.   # b\nc'],
+    ['a number after the letter', 'a. 2) b'],
+    ['a list that starts at c, right after another one', 'b. a\n ```\n ```\nc. a\nd. a'],
+    ['a line of dashes under the text, as a heading', 'c. 10.\n ---'],
+    ['a dash under the text, as a heading', 'x. a\n-'],
+    ['a code block under the text', 'a. a\n ~~~\nb\n~~~\nb. c'],
+    ['code with a numbered line under the text', 'a. a\n   ```\n   1. b\n   ```\nb. c'],
+    ['a code block under a long marker', 'II. a\n   ```\n   b\n   ```'],
+    ['a table under the text', 'a. a\nb | c\n-|-\nd | e'],
+    ['a note mark at the start of a line, as text', 'a. a\n    [^1]: b'],
+    ['a line with a deep indent, as text', 'II. a\n    - b'],
+    ['a word at the start of a bullet and the line under it', '* K. a\nz. b'],
+    ['a word at the start of a bullet with a paragraph under it', '- vs. a\n\n  b'],
+  ])
+
+  it('keeps a line that starts with a tag under a lettered text', () => {
+    expect(saved(saved('a. one\n<title> is b\nb. two'))).toBe('a. one\n&lt;title&gt; is b\nb. two')
+  })
+
+  it('does not move the lines under a lettered item to the right on each save', () => {
+    const md = 'a. one\n\n   two\n   three\n   - b\n   - c'
+    const once = saved(md)
+    expect(saved(saved(once))).toBe(once)
+  })
+})
+
+describe('RichEditor bullets and checkboxes read as the page reads them', () => {
+  keeps([
+    ['a number at the start of a line of a bullet', '- a\n  2. b\n- c'],
+    ['a line of dashes right under a bullet, as text', '- a\n--\n- b'],
+    ['a line of equals signs right under a bullet, as text', '- a\n===\n- b'],
+    ['a line with a deep indent, as text', '- a\n      ~~~\n- b'],
+    ['a table under a bullet', '- a\n\n  b | c\n  ---|---'],
+    ['a text right under a checkbox with no indent', '- [ ] a\nb\n- [ ] c'],
+    ['a text right under a checkbox that is indented by one column', '- [ ] one\n two\n- [ ] c'],
+    ['a line that starts with a letter under a checkbox', '- [ ] a\n  b. c'],
+    ['a list of checkboxes indented by one column', ' - [ ] one\n   - [x] two\n - [ ] three'],
+    ['checkboxes with a tab under a step', '1. a\n\t- [ ] b\n\t  - [ ] c'],
+  ])
+})
+
 describe('RichEditor quotes, tables and headings read as the page reads them', () => {
   keeps([
     ['a numbered list right under a quote', '> a\n11. b'],
@@ -38,5 +126,25 @@ describe('RichEditor quotes, tables and headings read as the page reads them', (
     ['a line with a deep indent under a quote, as text', '> - a\n    b'],
     ['a line of equals signs right under a quote, as text', '> a\n==='],
     ['a numbered list right under a table', '| a |\n|---|\n| b |\n2. c'],
+    ['a heading of two lines', 'a\nb\n---'],
+    ['a heading that starts with a # and no space', '#12 is done\n==='],
   ])
+})
+
+/** The editor writes no blank line between the items of a list, nor in one, so their texts are closer to each other. */
+describe('RichEditor items with a blank line between their blocks', () => {
+  const tight = (md: string) =>
+    page(md)
+      .replace(/<\/?p>/g, '')
+      .replace(/> | </g, (gap) => gap.trim())
+
+  it.each([
+    ['a word at the start of a bullet with a quote under it', '- A. a\n\n  > b'],
+    ['a bullet with nothing but a space after it', '- a\n\n- \n- b'],
+    ['a bullet with nothing but a space after it, and its text under it', '- \n  a\n- b'],
+  ])('keeps %s', (_name, md) => {
+    const once = saved(md)
+    expect(tight(once), once).toBe(tight(md))
+    expect(tight(saved(once)), once).toBe(tight(md))
+  })
 })
