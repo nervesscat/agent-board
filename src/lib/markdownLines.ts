@@ -190,12 +190,12 @@ export function joined(above = '', line: string): string {
 
 /**
  * Whether the text above a line ends with a line break, which it would lose if the line joined it. A line that would start a
- * block at the text's column joins it all the same.
+ * block at the text's column, or make a heading of the text, joins it all the same.
  */
-export const breaksAbove = (above = '', line: string) =>
-  /(?: {2}|\\)$/.test(above) &&
-  goesOn(line.trimStart()) &&
-  !/^(?:\d+[.)]|[^\p{L}\p{N}])/u.test(line.trimStart())
+export const breaksAbove = (above = '', line: string) => {
+  const text = line.trimStart()
+  return /(?: {2}|\\)$/.test(above) && goesOn(text) && !isUnderline(text) && !/^[*+]\s*$/.test(text)
+}
 
 /**
  * The lines, each as `read` gives it, with one difference: a line that has four columns more than the text above it is more

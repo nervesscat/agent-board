@@ -479,7 +479,7 @@ function numbersUnderTextAsText(tokens: MarkdownToken[] = [], lexer?: ItemLexer)
     const isList = token.type === 'list' && /^ *0[.)][ \t]+\S/.test(token.raw ?? '')
     const blocks = underText && !isList ? [numberAsText(token, lexer)].flat() : [token]
     if (blocks[0] !== token && token.type === 'list' && blocks[0]?.type === 'paragraph' && above?.raw) {
-      const raw = `${read.pop()?.raw?.trimEnd()}\n${blocks.shift()?.raw}`
+      const raw = `${read.pop()?.raw?.replace(/\n$/, '')}\n${blocks.shift()?.raw}`
       read.push(looseTextAsParagraph({ type: 'text', raw }, lexer))
     }
     read.push(...blocks)
@@ -684,8 +684,7 @@ function taskListOf(
     (line, { width, deep }, breaks) =>
       deep ||
       (columnsOf(line) < width && !(breaks && width > indent + 2)) ||
-      /^\s*(?!1[.)]\s+\S)\d+[.)](?:\s|$)/.test(line) ||
-      letteredLine.test(line),
+      (!breaks && (/^\s*(?!1[.)]\s+\S)\d+[.)](?:\s|$)/.test(line) || letteredLine.test(line))),
   )
   const sourceOf = (count: number) => source.slice(0, from[count] ?? source.length).join('\n')
   const list = TaskList.config.markdownTokenizer?.tokenize(lines.join('\n'), tokens, lexer)

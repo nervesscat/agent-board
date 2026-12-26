@@ -115,8 +115,25 @@ describe('RichEditor bullets and checkboxes read as the page reads them', () => 
     ['a text right under a checkbox that is indented by one column', '- [ ] one\n two\n- [ ] c'],
     ['a line that starts with a letter under a checkbox', '- [ ] a\n  b. c'],
     ['a list of checkboxes indented by one column', ' - [ ] one\n   - [x] two\n - [ ] three'],
+    ['a line break in a bullet under a checkbox, before code', '- [ ] a\n  - b  \n    `c`\n  - d'],
+    ['a line break in a bullet under a checkbox, before bold', '- [ ] a\n  - b  \n    **c**\n  - d'],
+    [
+      'a line break in a step under a checkbox, before a link',
+      '- [ ] a\n  1. b  \n     [c](https://e.co)\n  2. d',
+    ],
+    ['a line break in a bullet under a checkbox, before a number', '- [ ] a\n  - b  \n    1.5 GB\n  - c'],
+    [
+      'a line break in a bullet under a checkbox, before a number that is no step',
+      '- [ ] a\n  - b  \n    2. c',
+    ],
+    ['a line break in a bullet under a checkbox, before a word like No.', '- [ ] a\n  - b  \n    No. c'],
+    ['a line break in a text under a checkbox, before a number that is no step', '- [ ] a\n\n  b  \n  2. c'],
     ['checkboxes with a tab under a step', '1. a\n\t- [ ] b\n\t  - [ ] c'],
   ])
+
+  it('joins a star alone with a deep indent to the text above it, also after a line break', () => {
+    expect(saved('- a  \n      * \n- b')).toBe('- a \\* \n- b')
+  })
 })
 
 describe('RichEditor quotes, tables and headings read as the page reads them', () => {
