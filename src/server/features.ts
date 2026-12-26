@@ -2768,9 +2768,13 @@ function openThreads(
   // A decision card is the human's to answer: its answer is not a comment. A decided one is left out of the posts
   // below; an open one is the decision itself, so a feed ending on it is no thread for the human.
   const decisions = new Map(updates.filter((u) => u.decision).map((u) => [u.id, !!u.decidedAt]))
-  // A post one of the listed names replied under is answered: the replies carry on as their own threads.
+  // A post by someone else that one of the listed names replied under is answered: the replies carry on as their own
+  // threads. A listed name's own post is not: its reply is the name's word on its own thread, and the thread goes by it.
+  const postAuthor = new Map(updates.map((u) => [u.id, u.author]))
   const answeredHere = new Set(
-    comments.filter((c) => c.parentType === 'update' && isMe(c.author)).map((c) => c.parentId),
+    comments
+      .filter((c) => c.parentType === 'update' && isMe(c.author) && !isMe(postAuthor.get(c.parentId) ?? ''))
+      .map((c) => c.parentId),
   )
   for (const u of [...posts].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)) {
     const key = `ticket:${u.ticketId}`

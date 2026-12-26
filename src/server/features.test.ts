@@ -867,6 +867,43 @@ describe('the agent loop', () => {
     expect(forAgent()).toMatchObject([{ parentType: 'ticket', parentId: t.id, last: { id: hFirst.id } }])
   })
 
+  it("does not wait on an earlier question once the reply under the answer post is the caller's own", () => {
+    const t = features.createTicket(pid, { title: 'own answer', assignee: 'claude' }, 'enrique')
+    // The human's question, answered by the agent's post that is answered under by a reply from each in turn.
+    const question = features.postUpdate(t.id, 'Should drafts be included?', [], 'claude', {
+      progress: false,
+    })
+    const forHuman = () => features.listHumanThreads(pid, ['enrique']).filter((th) => th.ticketId === t.id)
+    expect(forHuman()).toMatchObject([{ parentType: 'ticket', parentId: t.id, last: { id: question.id } }])
+    const answer = features.postUpdate(t.id, 'Yes, include drafts', [], 'enrique', { progress: false })
+    expect(forHuman()).toEqual([])
+    features.addComment(
+      { parentType: 'update', parentId: answer.id, body: 'done, drafts included' },
+      'claude',
+    )
+    expect(forHuman()).toMatchObject([{ parentType: 'update', parentId: answer.id }])
+    features.addComment({ parentType: 'update', parentId: answer.id, body: 'thanks' }, 'enrique')
+    expect(forHuman()).toEqual([])
+
+    // The same for the agent, on a ticket of its own: the human's post is answered by the agent's post, which the human
+    // replies under and the agent replies under in turn.
+    const tabs = features.createTicket(pid, { title: 'tabs', assignee: 'claude' }, 'enrique')
+    const ask = features.postUpdate(tabs.id, 'Please use tabs, not spaces', [], 'enrique', {
+      progress: false,
+    })
+    const forAgent = () => features.listOpenThreads(pid, 'claude').filter((th) => th.ticketId === tabs.id)
+    expect(forAgent()).toMatchObject([{ parentType: 'ticket', parentId: tabs.id, last: { id: ask.id } }])
+    const done = features.postUpdate(tabs.id, 'Done: tabs everywhere', [], 'claude', { progress: false })
+    expect(forAgent()).toEqual([])
+    features.addComment(
+      { parentType: 'update', parentId: done.id, body: 'Thanks, also the tests?' },
+      'enrique',
+    )
+    expect(forAgent()).toMatchObject([{ parentType: 'update', parentId: done.id }])
+    features.addComment({ parentType: 'update', parentId: done.id, body: 'Yes, the tests too' }, 'claude')
+    expect(forAgent()).toEqual([])
+  })
+
   it("counts only progress posts as a lane's last update", () => {
     const parent = features.createTicket(pid, { title: 'parent' }, 'enrique')
     const lane = features.createTicket(pid, { title: 'lane', parentId: parent.id }, 'claude')
