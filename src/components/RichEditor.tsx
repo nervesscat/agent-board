@@ -524,8 +524,15 @@ const OrderedListWithBlankLine = OrderedList.extend({
         else texts[texts.length - 1] += `\n${line}`
       }
       if (texts.length !== list.items.length) return list
+      // The lines are lexed as text or as a paragraph depending on the lexer's state, which differs from one item to the
+      // next. Text is read by the editor as plain text, so each line of text is a paragraph, as a loose item's lines are.
       list.items.forEach((item, i) => {
-        item.tokens = lexer.blockTokens(orderedItemText(texts[i])).filter((token) => token.type !== 'space')
+        item.tokens = lexer
+          .blockTokens(orderedItemText(texts[i]))
+          .filter((token) => token.type !== 'space')
+          .map((token) =>
+            token.type === 'text' && 'tokens' in token ? { ...token, type: 'paragraph' } : token,
+          )
       })
       return list
     },

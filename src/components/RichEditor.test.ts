@@ -1858,6 +1858,36 @@ describe('RichEditor markdown after a numbered list in a bullet item', () => {
   })
 })
 
+/**
+ * The numbered list under a bullet (or a quote, or a deeper bullet): its first step is read with its inline markup, as
+ * every other step is, so the text is kept and does not grow escapes on each save.
+ */
+describe('RichEditor inline markup in the first step of a numbered list under a bullet', () => {
+  it.each([
+    ['code and bold in the steps', '- Setup\n  1. Run `pnpm install`\n  2. Then **restart**\n- Next'],
+    [
+      'bold and an ampersand in the first step',
+      '- Steps:\n  1. **First** do A &amp; B\n  2. **Second** do C',
+    ],
+    ['bold in a quote', '> - a\n>   1. **b** c'],
+    ['bold at the third level', '- a\n  - x\n    1. **b** c'],
+  ])('keeps %s as written, save after save', (_name, md) => {
+    const once = roundTrip(md)
+    expect(once).toBe(md)
+    let saved = once
+    for (let i = 0; i < 3; i++) saved = roundTrip(saved)
+    expect(saved).toBe(once)
+  })
+
+  it('reads the first step of the list as a paragraph with its code mark', () => {
+    const md = '- Setup\n  1. Run `pnpm install`\n  2. Then **restart**\n- Next'
+    const numbered = markdown.parse(md).content?.[0]?.content?.[0]?.content?.[1]
+    const first = numbered?.content?.[0]?.content?.[0]
+    expect(first?.type).toBe('paragraph')
+    expect(first?.content?.some((node) => node.marks?.some((mark) => mark.type === 'code'))).toBe(true)
+  })
+})
+
 /** The editor with `md` loaded, the «» markers taken out, and the text between them selected. */
 function setup(md: string): Editor {
   const editor = new Editor({ extensions, content: md, contentType: 'markdown' })
