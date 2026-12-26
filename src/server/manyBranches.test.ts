@@ -155,4 +155,15 @@ describe('a burst of git reads', () => {
     expect(new Set(turns).size).toBe(40)
     expect(most).toBeLessThanOrEqual(6)
   })
+
+  it('lets a read asked later go before the rest of a big batch', async () => {
+    let done = 0
+    const batch = Array.from({ length: 60 }, () => git.headSha(repo).then(() => done++))
+    // The batch is under way when the other one asks.
+    await Promise.race(batch)
+    await git.headSha(repo)
+    expect(done).toBeLessThan(30)
+    await Promise.all(batch)
+    expect(done).toBe(60)
+  })
 })

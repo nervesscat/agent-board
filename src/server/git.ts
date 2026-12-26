@@ -112,7 +112,9 @@ let starting = false
 /**
  * Starting a process holds the server's thread for as long as the fork takes (longer the more memory the
  * server uses), so a burst of starts in one turn of the event loop answers nothing until the last. Each
- * git read waits for its turn here instead: one start per turn of the loop, `GIT_AT_ONCE` at a time.
+ * git read waits for its turn here instead: one start per turn of the loop, `GIT_AT_ONCE` at a time. The
+ * newest goes first: the Cleanup report asks thousands at once, and a page's few reads would otherwise wait
+ * for all of them. Nothing goes by the order: what must follow another read (or a write) awaits it.
  */
 function startNext() {
   if (starting || reading >= GIT_AT_ONCE || !waiting.length) return
@@ -120,7 +122,7 @@ function startNext() {
   void nextTurn().then(() => {
     starting = false
     reading++
-    waiting.shift()!()
+    waiting.pop()!()
     startNext()
   })
 }
