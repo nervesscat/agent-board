@@ -296,8 +296,8 @@ export async function pushStates(
  * What `pushOf` asks of each branch origin lacks, worked out for all of them together where it is not
  * kept yet: one read of git for their commits on no origin branch, two per base for the merged ones,
  * instead of up to three per branch (again for each of them whenever the base moves). A read is kept while it
- * runs, so a call that comes meanwhile waits for it instead of reading again. Answers the commits git could
- * not count, whose branches nothing can be said of.
+ * runs, so a call that comes meanwhile waits for it instead of reading again; when git fails it, each branch
+ * is asked for alone. Answers the commits git could not count either way, so nobody asks for them again.
  */
 async function countLocalOnly(
   repoPath: string,
@@ -314,11 +314,8 @@ async function countLocalOnly(
     for (const sha of uncounted)
       memo(counts, sha, async () => {
         const all = await reading
-        // The whole read failed, and not for a commit that is missing: each is asked for alone.
-        if (!all) return [await notOnOrigin(repoPath, sha), 0]
-        const ahead = all.get(sha)
-        if (ahead === undefined) throw new Error(`${repoPath}: git cannot count from ${sha}`)
-        return [ahead, 0]
+        // git could not read one of them: each is asked for alone, and only the bad ones fail.
+        return [all?.get(sha) ?? (await notOnOrigin(repoPath, sha)), 0]
       }).catch(() => {})
   }
   const unknown = new Set<string>()

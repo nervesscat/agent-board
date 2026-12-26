@@ -984,40 +984,14 @@ export async function mergedInto(repoPath: string, sha: string, base: string): P
   return firstParent !== sha
 }
 
-/** Which of these commits the checkout holds, from one read of git. */
-async function commitsHere(repoPath: string, shas: string[]): Promise<string[]> {
-  const out = await git(repoPath, ['cat-file', '--batch-check=%(objecttype)'], {
-    input: shas.join('\n') + '\n',
-    maxBuffer: MANY_BUFFER,
-  })
-  const types = out.split('\n')
-  return shas.filter((_, i) => types[i] === 'commit')
-}
-
-/** Whether every branch of origin can be read here: one that points at a missing or corrupt commit fails them all. */
-const originReads = (repoPath: string) =>
-  git(repoPath, ['rev-list', '-n', '1', '--remotes=origin']).then(
-    () => true,
-    () => false,
-  )
-
 /**
  * `notOnOrigin` for many commits from one read of git: how many commits reachable from each are on no
- * branch of origin. In a damaged checkout the whole read fails for one bad commit: one of those asked for
- * is left out of the answer and the others are asked for again without it, and with one of origin's nothing
- * can be said of any.
+ * branch of origin. Throws when git cannot read one of them: what the others are is then asked one by one.
  */
 export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<Map<string, number>> {
-  const list = (of: string[]) =>
-    git(repoPath, ['rev-list', '--parents', '--stdin', '--not', '--remotes=origin'], {
-      input: of.join('\n') + '\n',
-      maxBuffer: MANY_BUFFER,
-    })
-  let asked = shas
-  const out = await list(shas).catch(async (err: unknown) => {
-    asked = (await originReads(repoPath)) ? await commitsHere(repoPath, shas) : []
-    if (asked.length === shas.length) throw err
-    return asked.length ? list(asked) : ''
+  const out = await git(repoPath, ['rev-list', '--parents', '--stdin', '--not', '--remotes=origin'], {
+    input: shas.join('\n') + '\n',
+    maxBuffer: MANY_BUFFER,
   })
   // A repo never pushed has its whole history here, walked once per branch: commits as numbers keep each
   // step cheap, and a long walk gives the event loop its turns.
@@ -1040,7 +1014,7 @@ export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<M
   // Which walk last came by each commit. One without parents listed is on origin.
   const walked = new Int32Array(ids.size)
   let steps = 0
-  for (const [i, sha] of asked.entries()) {
+  for (const [i, sha] of shas.entries()) {
     const id = ids.get(sha)
     const next = id === undefined ? [] : [id]
     let count = 0
@@ -1102,9 +1076,13 @@ export async function lastCommitAt(repoPath: string, branch: string): Promise<st
   return null
 }
 
+/** A committer line whose date reads the same in git's ISO form and here: a year of four digits, a real time zone. */
+const PLAIN_COMMITTER = /^committer .*> (\d{1,11}) [+-][01]\d[0-5]\d$/m
+
 /**
- * `lastCommitAt` for many branches from one read of git: a branch is left out when neither its local nor
- * its origin copy can be read, which says nothing about the others.
+ * `lastCommitAt` for many branches from one read of git. What that read does not answer plainly (git
+ * failing on a damaged object, a parent that is missing, an odd date) `lastCommitAt` is asked for the
+ * branch alone, so the answers are always its own. A branch with no date is left out.
  */
 export async function lastCommitDates(repoPath: string, branches: string[]): Promise<Map<string, string>> {
   // One name per line of git's input: a name holding a line break is no branch, and would shift every answer after it.
@@ -1112,43 +1090,44 @@ export async function lastCommitDates(repoPath: string, branches: string[]): Pro
   const dates = new Map<string, string>()
   if (!names.length) return dates
   const refs = names.flatMap((b) => [`refs/heads/${b}`, `refs/remotes/origin/${b}`])
-  for (let from = 0; from < refs.length; ) {
-    let whole = true
-    // One character per byte: git gives each commit's size in bytes.
-    const out = await git(repoPath, ['cat-file', '--batch'], {
-      input: refs
-        .slice(from)
-        .map((ref) => `${ref}^{commit}\n`)
-        .join(''),
-      encoding: 'latin1',
-      maxBuffer: MANY_BUFFER,
-    }).catch((err: { stdout?: unknown; stderr?: unknown }) => {
-      // git stops at a commit it finds but cannot unpack, and names it: what it answered before stands, and
-      // the read goes on after that ref. Any other failure is the repo's, not one commit's.
-      if (!/\b[0-9a-f]{40,64}\b/.test(String(err.stderr))) throw err
-      whole = false
-      return String(err.stdout)
-    })
-    // An answer per ref, in the order asked: `<sha> commit <size>` and the commit, or a line saying it is missing.
-    let at = 0
-    for (; from < refs.length; from++) {
-      const end = out.indexOf('\n', at)
-      if (!whole && end < 0) break
-      const head = out.slice(at, end < 0 ? undefined : end)
-      const size = /^[0-9a-f]+ commit (\d+)$/.exec(head)?.[1]
-      at += head.length + 1
-      if (size === undefined) continue
-      if (!whole && at + Number(size) >= out.length) break
-      const commit = out.slice(at, at + Number(size))
-      at += Number(size) + 1
-      const branch = names[from >> 1]!
-      const seconds = /^committer .*> (\d+) [+-]\d+$/m.exec(commit)?.[1]
-      if (seconds !== undefined && !dates.has(branch))
-        dates.set(branch, new Date(Number(seconds) * 1000).toISOString())
-    }
-    // The ref it stopped at.
-    from++
+  // The parents too: `git log` reads them before it answers.
+  const asked = refs.flatMap((ref) => [`${ref}^{commit}`, `${ref}^1`, `${ref}^2`])
+  // One character per byte: git gives each commit's size in bytes.
+  const out = await git(repoPath, ['cat-file', '--batch'], {
+    input: asked.join('\n') + '\n',
+    encoding: 'latin1',
+    maxBuffer: MANY_BUFFER,
+  }).catch(() => null)
+  let at = 0
+  /** The headers of the next commit asked for, null where git has none: `<sha> commit <size>` and the commit, or a line saying it is missing. */
+  const next = () => {
+    const end = out!.indexOf('\n', at)
+    const head = out!.slice(at, end < 0 ? undefined : end)
+    const size = /^[0-9a-f]+ commit (\d+)$/.exec(head)?.[1]
+    at += head.length + 1
+    if (size === undefined) return null
+    const commit = out!.slice(at, at + Number(size))
+    at += Number(size) + 1
+    return commit.split('\n\n', 1)[0]!
   }
+  const alone: string[] = []
+  for (const name of names) {
+    // The local copy's, else origin's.
+    const copies =
+      out === null ? [] : Array.from({ length: 2 }, () => ({ tip: next(), parents: [next(), next()] }))
+    const copy = copies.find((c) => c.tip !== null)
+    const seconds = copy && PLAIN_COMMITTER.exec(copy.tip!)?.[1]
+    const whole = copy?.tip!.match(/^parent /gm)?.length ?? 0
+    if (seconds && copy.parents.filter((p) => p !== null).length === whole)
+      dates.set(name, new Date(Number(seconds) * 1000).toISOString())
+    else if (copy || out === null) alone.push(name)
+  }
+  await Promise.all(
+    alone.map(async (name) => {
+      const date = await lastCommitAt(repoPath, name).catch(() => null)
+      if (date) dates.set(name, date)
+    }),
+  )
   return dates
 }
 

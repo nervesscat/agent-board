@@ -187,118 +187,6 @@ describe('odd repos', () => {
     expect(costs[1]).toBe(costs[0])
   })
 
-  it('says nothing of branches whose commit is missing, and asks no more for the others', async () => {
-    const { pushStates } = await import('./push')
-    const costs = []
-    for (const n of [8, 40]) {
-      const dir = neverPushed(`damaged-${n}`, 100, n)
-      const lost = names(n).filter((_, i) => i % 4 === 0)
-      for (const [i, b] of lost.entries())
-        fs.writeFileSync(path.join(dir, '.git', 'refs', 'heads', b), `${String(i + 1).padStart(40, '1')}\n`)
-      const first = await spawned(() => pushStates(dir, names(n)))
-      const again = await spawned(() => pushStates(dir, names(n)))
-      costs.push([first.count, again.count])
-      for (const { value } of [first, again])
-        for (const b of names(n)) {
-          if (lost.includes(b)) expect(value.get(b)).toMatchObject({ state: 'none', unknown: true })
-          else
-            expect(value.get(b)).toMatchObject({ ahead: await git.notOnOrigin(dir, b), state: 'local-only' })
-        }
-    }
-    expect(costs[1]).toEqual(costs[0])
-  })
-})
-
-describe('a damaged checkout', () => {
-  /** A repo with branches c0 to c5, each a commit of its own on main, and what damages the commit at a ref's tip. */
-  function sixBranches(name: string) {
-    const dir = path.join(tmp, name)
-    const at = (...args: string[]) =>
-      execFileSync('git', args, {
-        cwd: dir,
-        env: { ...process.env, GIT_COMMITTER_DATE: `${clock++} +0200`, GIT_AUTHOR_DATE: `${clock} +0200` },
-      })
-        .toString()
-        .trim()
-    fs.mkdirSync(dir)
-    at('init', '-q', '-b', 'main')
-    const save = (message: string) =>
-      at('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', message)
-    save('main')
-    for (let i = 0; i < 6; i++) {
-      at('checkout', '-q', '-b', `c${i}`, 'main')
-      save(`c${i}`)
-    }
-    at('checkout', '-q', 'main')
-    const damage = (ref: string, how: 'zeroed' | 'cut early' | 'cut late') => {
-      const sha = at('rev-parse', ref)
-      const file = path.join(dir, '.git', 'objects', sha.slice(0, 2), sha.slice(2))
-      const bytes = fs.readFileSync(file)
-      fs.chmodSync(file, 0o644)
-      fs.writeFileSync(
-        file,
-        how === 'zeroed'
-          ? Buffer.alloc(bytes.length)
-          : bytes.subarray(0, how === 'cut early' ? 12 : bytes.length - 6),
-      )
-    }
-    return { dir, at, damage }
-  }
-  const six = Array.from({ length: 6 }, (_, i) => `c${i}`)
-
-  it.each([
-    ['zeroed', ['c0']],
-    ['zeroed', ['c3']],
-    ['zeroed', ['c5']],
-    ['cut early', ['c2']],
-    ['cut late', ['c2']],
-    ['cut late', ['c1', 'c2', 'c5']],
-  ] as const)('a commit %s costs only its own branch its date: %j', async (how, bad) => {
-    const { dir, damage } = sixBranches(`corrupt-${how.replace(' ', '-')}-${bad.join('')}`)
-    for (const b of bad) damage(b, how)
-    const { value: dates, count } = await spawned(() => git.lastCommitDates(dir, six))
-    for (const b of six) expect(dates.get(b) ?? null).toBe(await git.lastCommitAt(dir, b))
-    expect([...dates.keys()]).toEqual(six.filter((b) => !(bad as readonly string[]).includes(b)))
-    expect(count).toBeLessThanOrEqual(1 + bad.length)
-  })
-
-  it('dates a branch from origin when only its local commit is corrupt', async () => {
-    const { dir, at, damage } = sixBranches('corrupt-local')
-    at('update-ref', 'refs/remotes/origin/c3', 'c1')
-    damage('c3', 'zeroed')
-    const dates = await git.lastCommitDates(dir, six)
-    expect(dates.get('c3')).toBe(dates.get('c1'))
-    expect(dates.get('c3')).toBe(await git.lastCommitAt(dir, 'c3'))
-  })
-
-  it('answers nothing where git cannot read at all', async () => {
-    const dir = path.join(tmp, 'no-repo')
-    fs.mkdirSync(dir)
-    await expect(git.lastCommitDates(dir, six)).rejects.toThrow()
-  })
-
-  it('asks no more for many branches than for a few when a branch of origin is broken', async () => {
-    const { pushStates } = await import('./push')
-    const costs = []
-    for (const n of [8, 40]) {
-      const dir = neverPushed(`broken-origin-${n}`, 100, n)
-      const ref = path.join(dir, '.git', 'refs', 'remotes', 'origin', 'x')
-      fs.mkdirSync(path.dirname(ref), { recursive: true })
-      fs.writeFileSync(ref, `${'1'.repeat(40)}\n`)
-      const first = await spawned(() => pushStates(dir, names(n)))
-      const again = await spawned(() => pushStates(dir, names(n)))
-      costs.push([first.count, again.count])
-      for (const { value } of [first, again])
-        for (const b of names(n)) expect(value.get(b)).toMatchObject({ state: 'none', unknown: true })
-      // Nothing of it is kept: repaired, each branch has its count again.
-      fs.rmSync(ref)
-      const { value } = await spawned(() => pushStates(dir, names(n)))
-      for (const b of names(n))
-        expect(value.get(b)).toMatchObject({ state: 'local-only', ahead: await git.notOnOrigin(dir, b) })
-    }
-    expect(costs[1]).toEqual(costs[0])
-  })
-
   it('shares one read between calls that overlap', async () => {
     const { pushStates } = await import('./push')
     const costs = []
@@ -315,6 +203,156 @@ describe('a damaged checkout', () => {
       })
     }
     expect(costs[1]).toBe(costs[0])
+  })
+})
+
+/**
+ * Where the one read fails, the answers are those of asking about each branch alone, whatever the damage:
+ * the bad branch is not known, the others are.
+ */
+describe('a damaged checkout', () => {
+  const NAMES = ['one', 'two', 'three', 'forked', 'landed', 'origin-too', 'origin-only']
+
+  /**
+   * A repo with an origin main, branches of their own commits off it, one merged into it, one that origin
+   * has at another commit and one only origin has; and what does the damage.
+   */
+  function damageable(name: string) {
+    const dir = path.join(tmp, name)
+    const at = (...args: string[]) =>
+      execFileSync('git', args, {
+        cwd: dir,
+        env: { ...process.env, GIT_COMMITTER_DATE: `${clock++} +0200`, GIT_AUTHOR_DATE: `${clock} +0200` },
+      })
+        .toString()
+        .trim()
+    fs.mkdirSync(dir)
+    at('init', '-q', '-b', 'main')
+    at('config', 'user.name', 't')
+    at('config', 'user.email', 't@t')
+    const save = (message: string) => at('commit', '-q', '--allow-empty', '-m', message)
+    const cut = (b: string, from: string, n: number) => {
+      at('checkout', '-q', '-b', b, from)
+      for (let i = 0; i < n; i++) save(`${b} ${i}`)
+    }
+    save('root')
+    save('main')
+    cut('landed', 'main', 2)
+    at('checkout', '-q', 'main')
+    at('merge', '-q', '--no-ff', '-m', 'Merge landed', 'landed')
+    cut('one', 'main', 1)
+    cut('two', 'main', 2)
+    cut('three', 'main', 3)
+    cut('forked', 'three', 1)
+    at('merge', '-q', '--no-ff', '-m', 'Merge two', 'two')
+    cut('origin-too', 'main', 1)
+    at('update-ref', 'refs/remotes/origin/origin-too', 'origin-too')
+    save('origin-too, not pushed')
+    cut('origin-only', 'main', 1)
+    at('update-ref', 'refs/remotes/origin/origin-only', 'origin-only')
+    at('checkout', '-q', 'main')
+    at('branch', '-q', '-D', 'origin-only')
+    at('update-ref', 'refs/remotes/origin/main', 'main')
+    const object = (rev: string) => {
+      const sha = at('rev-parse', rev)
+      return path.join(dir, '.git', 'objects', sha.slice(0, 2), sha.slice(2))
+    }
+    return {
+      lose: (rev: string) => fs.rmSync(object(rev), { force: true }),
+      spoil: (rev: string, how: 'zeroed' | 'cut early' | 'cut late') => {
+        const file = object(rev)
+        const bytes = fs.readFileSync(file)
+        fs.chmodSync(file, 0o644)
+        fs.writeFileSync(
+          file,
+          how === 'zeroed'
+            ? Buffer.alloc(bytes.length)
+            : bytes.subarray(0, how === 'cut early' ? 12 : bytes.length - 6),
+        )
+      },
+      point: (ref: string, sha: string) => fs.writeFileSync(path.join(dir, '.git', ref), `${sha}\n`),
+      /** The branch's last commit made again with another date, as another tool might have written it. */
+      redate: (b: string, when: string) => {
+        const text = at('cat-file', 'commit', b).replace(/^(committer .*>) .*$/m, `$1 ${when}`)
+        const sha = execFileSync('git', ['hash-object', '-t', 'commit', '-w', '--stdin', '--literally'], {
+          cwd: dir,
+          input: `${text}\n`,
+        })
+        at('update-ref', `refs/heads/${b}`, sha.toString().trim())
+      },
+      dir,
+    }
+  }
+  type Damageable = ReturnType<typeof damageable>
+
+  /** What the push state of a branch origin lacks is, from git asked about it alone. */
+  async function pushAlone(dir: string, branch: string) {
+    const sha = fs.readFileSync(path.join(dir, '.git', 'refs', 'heads', branch), 'utf8').trim()
+    try {
+      const ahead = await git.notOnOrigin(dir, sha)
+      return !ahead && (await git.mergedInto(dir, sha, 'refs/remotes/origin/main'))
+        ? { state: 'merged', ahead }
+        : { state: 'local-only', ahead }
+    } catch {
+      return { state: 'none', unknown: true }
+    }
+  }
+
+  const cases: [string, (r: Damageable) => void][] = [
+    ['nothing', () => {}],
+    ['a missing tip', (r) => r.lose('one')],
+    ['a branch at a commit that never was', (r) => r.point('refs/heads/one', '1'.repeat(40))],
+    ['a zeroed tip', (r) => r.spoil('two', 'zeroed')],
+    ['a tip cut early', (r) => r.spoil('one', 'cut early')],
+    ['a tip cut late', (r) => r.spoil('one', 'cut late')],
+    ['a missing parent', (r) => r.lose('three~1')],
+    ['a zeroed parent', (r) => r.spoil('three~1', 'zeroed')],
+    ['a missing second parent', (r) => r.lose('forked^2')],
+    ['a missing root', (r) => r.lose('main~2')],
+    ['a merged branch with a missing commit', (r) => r.lose('landed~1')],
+    ['a broken branch of origin', (r) => r.point('refs/remotes/origin/x', '1'.repeat(40))],
+    ['a corrupt branch of origin', (r) => r.spoil('refs/remotes/origin/origin-only', 'zeroed')],
+    ['a local tip missing that origin has older', (r) => r.lose('origin-too')],
+    ['a missing tip and a missing parent on origin', (r) => (r.lose('one'), r.lose('origin-too~2'))],
+    ['two corrupt tips', (r) => (r.spoil('one', 'zeroed'), r.spoil('forked', 'cut late'))],
+    ['a time in microseconds', (r) => r.redate('one', '1790000000000000 +0000')],
+    ['a time in milliseconds', (r) => r.redate('one', '1790000000000 +0000')],
+    ['a time before 1970', (r) => r.redate('one', '-5 +0000')],
+    ['an impossible time zone', (r) => r.redate('origin-too', '1790000000 +9960')],
+  ]
+  it.each(cases)('with %s, answers as each branch alone does', async (what, damage) => {
+    const { pushStates } = await import('./push')
+    const r = damageable(`damage ${what}`)
+    damage(r)
+    const dates = await git.lastCommitDates(r.dir, NAMES)
+    const alone = await Promise.all(NAMES.map((b) => git.lastCommitAt(r.dir, b).catch(() => null)))
+    expect(NAMES.map((b) => dates.get(b) ?? null)).toEqual(alone)
+    // Never the whole repo for one bad commit.
+    expect(alone.filter(Boolean).length).toBeGreaterThanOrEqual(4)
+
+    const local = ['one', 'two', 'three', 'forked', 'landed']
+    const states = await pushStates(r.dir, local, new Map(local.map((b) => [b, 'main'])))
+    for (const b of local) expect(states.get(b), b).toMatchObject(await pushAlone(r.dir, b))
+  })
+
+  it('keeps nothing of a read that failed: repaired, each branch has its count', async () => {
+    const { pushStates } = await import('./push')
+    const r = damageable('repaired')
+    const ref = path.join(r.dir, '.git', 'refs', 'remotes', 'origin', 'x')
+    fs.writeFileSync(ref, `${'1'.repeat(40)}\n`)
+    const broken = await pushStates(r.dir, ['one', 'two'])
+    expect([...broken.values()].map((p) => p.unknown)).toEqual([true, true])
+    fs.rmSync(ref)
+    const { dropListings } = await import('./push')
+    dropListings(r.dir)
+    const states = await pushStates(r.dir, ['one', 'two'])
+    expect([...states.values()].map((p) => p.ahead)).toEqual([1, 2])
+  })
+
+  it('has no date where git cannot read at all', async () => {
+    const dir = path.join(tmp, 'no-repo')
+    fs.mkdirSync(dir)
+    expect(await git.lastCommitDates(dir, NAMES)).toEqual(new Map())
   })
 })
 
