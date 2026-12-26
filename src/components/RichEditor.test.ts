@@ -1879,6 +1879,15 @@ describe('RichEditor inline markup in the first step of a numbered list under a 
     expect(saved).toBe(once)
   })
 
+  it.each([
+    ['a link', '- Steps:\n  1. Open [the page](https://e.com)\n  2. Then stop.'],
+    ['a picture', '- Steps:\n  1. ![p](/api/uploads/3)\n  2. Then stop.'],
+  ])('keeps %s in the first step as written, save after save', (_name, md) => {
+    const once = roundTrip(md)
+    expect(once).toBe(md)
+    expect(roundTrip(once)).toBe(once)
+  })
+
   it('reads the first step of the list as a paragraph with its code mark', () => {
     const md = '- Setup\n  1. Run `pnpm install`\n  2. Then **restart**\n- Next'
     const numbered = markdown.parse(md).content?.[0]?.content?.[0]?.content?.[1]
