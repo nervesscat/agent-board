@@ -1584,6 +1584,45 @@ describe('RichEditor numbered items with bullets or paragraphs under them', () =
 })
 
 /**
+ * A picture alone on its line in a list item is a block of its own. Right under a nested list, a quote or a text it would
+ * read back as more of that, so it keeps the blank line in front of it, as a paragraph does.
+ */
+describe('RichEditor pictures in a list item', () => {
+  const page = (md: string) => renderToStaticMarkup(createElement(Markdown, null, md))
+
+  it.each([
+    ['bullets of a step', '1. Open:\n   - save\n   - wait\n\n   ![p](/p.svg)\n2. Next'],
+    ['bullets of a step numbered from ten', '10. Open:\n    - save\n\n    ![p](/p.svg)\n11. Next'],
+    ['steps of a step', '1. Open:\n   1. save\n   2. wait\n\n   ![p](/p.svg)\n2. Next'],
+    ['checkboxes of a step', '1. Open:\n   - [ ] save\n\n   ![p](/p.svg)\n2. Next'],
+    ['bullets of a bullet', '- Open:\n  - save\n  - wait\n\n  ![p](/p.svg)\n- Next'],
+    ['bullets of a checkbox', '- [ ] Open:\n  - save\n\n  ![p](/p.svg)\n- [ ] Next'],
+    ['bullets of a nested bullet', '1. A\n   - Open:\n     - save\n\n     ![p](/p.svg)\n2. Next'],
+    ['a quote', '1. Open:\n   > save\n\n   ![p](/p.svg)\n2. Next'],
+    ['the text of a step', '1. Open:\n\n   ![p](/p.svg)\n2. Next'],
+    ['another picture', '1. Open:\n   - save\n\n   ![p](/p.svg)\n\n   ![q](/q.svg)\n2. Next'],
+    ['bullets, with a link around it', '1. Open:\n   - save\n\n   [![p](/p.svg)](/x)\n2. Next'],
+    ['bullets, with text after it', '1. Open:\n   - save\n\n   ![p](/p.svg)\n\n   more\n2. Next'],
+  ])('keeps a picture after %s where it is', (_name, md) => {
+    const saved = roundTrip(md)
+    // The library indents a blank line inside a nested item.
+    expect(saved.replace(/^ +$/gm, '')).toBe(md)
+    expect(page(saved)).toBe(page(md))
+    expect(roundTrip(saved)).toBe(saved)
+  })
+
+  it.each([
+    ['a step', '1. Open:\n\n   ![p](/p.svg)\n\n   ---\n2. Next'],
+    ['a step that starts with the picture', '1. ![p](/p.svg)\n\n   ---\n2. Next'],
+    ['a bullet', '- Open:\n\n  ![p](/p.svg)\n\n  ---\n- Next'],
+  ])('keeps a divider under a picture in %s a divider, not a heading', (_name, md) => {
+    const saved = roundTrip(md)
+    expect(page(saved)).toBe(page(md))
+    expect(roundTrip(saved)).toBe(saved)
+  })
+})
+
+/**
  * A line of a numbered item that starts with a tag, as agents write placeholders (`<title>`): the lines under it stay.
  * There is no page here, so the reader keeps a tag as its text; in a page it is read as HTML (e2e/editor-html-lines.spec.ts).
  */

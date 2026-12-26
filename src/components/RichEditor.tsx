@@ -396,6 +396,18 @@ function looseTextAsParagraph(token: { type?: string; raw?: string; text?: strin
 }
 
 /**
+ * A list item with each of its pictures in a paragraph, to be written as one: after a blank line. A picture is a block of
+ * its own, and the library writes such a block on the next line, where markdown reads it as more of the bullet, quote or
+ * text above it.
+ */
+function picturesAsParagraphs(item: JSONContent): JSONContent {
+  const content = item.content?.map((child) =>
+    child.type === 'image' ? { type: 'paragraph', content: [child] } : child,
+  )
+  return { ...item, content }
+}
+
+/**
  * The helpers an item's children are written with, where a divider that follows text gets a blank line in front: `---`
  * right under a line reads back as a heading, so the divider is written as a block of its own, as a quote is.
  */
@@ -461,7 +473,8 @@ const ListItemWithParagraphs = ListItem.extend({
     endRun()
     return { ...parsed, content }
   },
-  renderMarkdown(node, h, ctx) {
+  renderMarkdown(item, h, ctx) {
+    const node = picturesAsParagraphs(item)
     let output = indentFirstBlock(node, this.parent?.(node, itemHelpers(node, h), ctx) ?? '', h, ctx)
     // A numbered list from 0: the library writes its items from 1 (it reads a start of 0 as 1), so the item's number is written here.
     if (ctx?.parentType === 'orderedList' && ctx.meta?.parentAttrs?.start === 0)
@@ -492,7 +505,8 @@ const TaskItemWithParagraphs = TaskItem.extend({
     const nestedTokens = token.nestedTokens?.map(looseTextAsParagraph)
     return this.parent?.({ ...token, nestedTokens }, helpers) ?? []
   },
-  renderMarkdown(node, h, ctx) {
+  renderMarkdown(item, h, ctx) {
+    const node = picturesAsParagraphs(item)
     return indentFirstBlock(node, this.parent?.(node, itemHelpers(node, h), ctx) ?? '', h, ctx)
   },
 })
