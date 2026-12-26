@@ -872,6 +872,27 @@ describe('threads waiting on the human', () => {
   })
 })
 
+describe('answered questions in needs you', () => {
+  it('leave needs you when the human replies under their own answer post', () => {
+    const pid = project('answers')
+    const { db, schema } = dbm
+    const t = ticket(pid, 'Port', { status: 'review', assignee: 'claude' })
+    post(t.id, 'Which port should I use?', at(7, 9), { progress: false })
+    const answer = post(t.id, 'Port 8080', at(7, 10), { progress: false, author: HUMAN })
+    expect(take(pid).needsYou.threads).toEqual([])
+    db.insert(schema.comments)
+      .values({
+        parentType: 'update',
+        parentId: answer.id,
+        author: HUMAN,
+        body: 'and 8081 for tests',
+        createdAt: iso(at(7, 11)),
+      })
+      .run()
+    expect(take(pid).needsYou.threads).toEqual([])
+  })
+})
+
 describe('archived tickets', () => {
   it('never appear in any section', () => {
     const pid = project('archive')
