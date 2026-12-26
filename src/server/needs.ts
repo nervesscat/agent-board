@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { SendBackReason } from '#/lib/constants'
@@ -106,6 +106,20 @@ export function needIds(ticketId: number): number[] {
 }
 
 /**
+ * The needs of a ticket that are tickets of another project now (a repo moved to another project takes its
+ * tickets along): no list shows them, and they count again if they come back.
+ */
+function needsElsewhere(t: Pick<Ticket, 'id' | 'projectId'>): number[] {
+  return db
+    .select({ id: schema.ticketNeeds.needsId })
+    .from(schema.ticketNeeds)
+    .innerJoin(schema.tickets, eq(schema.tickets.id, schema.ticketNeeds.needsId))
+    .where(and(eq(schema.ticketNeeds.ticketId, t.id), ne(schema.tickets.projectId, t.projectId)))
+    .all()
+    .map((r) => r.id)
+}
+
+/**
  * A list of needs for `subject`, checked: each a ticket of the same project, not the ticket itself,
  * and none already needing it (directly or through others), which would make a cycle. Repeats go.
  */
@@ -172,10 +186,17 @@ export function setNeeds(
     agent?: boolean
     /** The needs the agent named itself, when `ids` is the list as it stands with a change made to it (default: all of `ids`). */
     declared?: number[]
+    /** Needs that are not in `ids` and are left as they are: neither checked nor removed. */
+    leave?: number[]
   } = {},
 ) {
   const t = features.getTicket(ticketId)
-  const rows = db.select().from(schema.ticketNeeds).where(eq(schema.ticketNeeds.ticketId, ticketId)).all()
+  const rows = db
+    .select()
+    .from(schema.ticketNeeds)
+    .where(eq(schema.ticketNeeds.ticketId, ticketId))
+    .all()
+    .filter((r) => !opts.leave?.includes(r.needsId))
   const named = checkNeeds(t, ids)
   const kept = opts.agent ? rows.filter((r) => r.auto).map((r) => r.needsId) : []
   const namedByAgent = opts.declared ?? named
@@ -1000,12 +1021,16 @@ export async function changeTicket(
     refuseAgentApproved(before.projectId, patch.status, before.status)
   // From Approved an agent may still not close the work of a project with no software kind.
   if (opts.agent) refuseAgentDone(before.projectId, patch.status, before.status)
+  // A change leaves alone the needs that are in another project now, unless it names them: the page does not
+  // show them, and the check of the list would refuse every change for them.
+  const leftAlone = (): number[] =>
+    needsAdd || needsRemove ? needsElsewhere(before).filter((x) => !needsRemove?.includes(x)) : []
   // The list the write sets: the whole list given, or the list as it stands now with the change made to it.
-  const listNow = (): number[] | undefined =>
-    wholeList ??
-    (needsAdd || needsRemove
-      ? [...needIds(id).filter((x) => !needsRemove?.includes(x)), ...(needsAdd ?? [])]
-      : undefined)
+  const listNow = (): number[] | undefined => {
+    if (wholeList || !(needsAdd || needsRemove)) return wholeList
+    const without = new Set([...leftAlone(), ...(needsRemove ?? [])])
+    return [...needIds(id).filter((x) => !without.has(x)), ...(needsAdd ?? [])]
+  }
   // An agent's list leaves the needs the board added as they are: they count for the move too.
   const needs = listNow()
   const named = needs !== undefined ? checkNeeds(before, needs) : undefined
@@ -1035,6 +1060,7 @@ export async function changeTicket(
           agent: opts.agent,
           // A change names only the need it takes on: the board's other rows in the list stay the board's.
           declared: wholeList === undefined ? (needsAdd ?? []) : undefined,
+          leave: leftAlone(),
         })
       if (sendBackReason && patch.status === undefined)
         throw new HttpError(

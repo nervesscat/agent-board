@@ -186,6 +186,45 @@ describe("a change to a ticket's needs", () => {
       needs.changeTicket(mine.id, { needsAdd: [declared.id] }, 'claude', human),
     ).resolves.toBeDefined()
   })
+
+  it('goes through while a need is in another project (its repo was moved there), and leaves that need as it is', async () => {
+    const repos = await import('./repos')
+    const { db, schema } = await import('#/db')
+    const project = (name: string) => db.insert(schema.projects).values({ name }).returning().get().id
+    const [from, to] = [project('moved from'), project('moved to')]
+    const addRepo = (name: string) => {
+      const repoPath = path.join(tmp, name)
+      execFileSync('git', ['init', '-q', '-b', 'main', repoPath])
+      const row = { projectId: from, name, repoPath, baseBranch: 'main' }
+      return db.insert(schema.repos).values(row).returning().get().id
+    }
+    const [stays, moves] = [addRepo('stays'), addRepo('moves')]
+    const make = (title: string, repoId: number) =>
+      features.createTicket(from, { title, repoId }, 'claude').id
+    const [away, kept, added] = [make('away', moves), make('kept', stays), make('added', stays)]
+    const mine = make('mine', stays)
+    await needs.changeTicket(mine, { needs: [away, kept] }, 'claude', agent)
+    await repos.updateRepo(moves, { projectId: to }, 'enrique')
+    const shown = async () => (await needs.ticketView(mine)).needs.map((n) => n.id)
+    expect(await shown()).toEqual([kept])
+
+    await needs.changeTicket(mine, { needsAdd: [added] }, 'enrique', human)
+    expect(await shown()).toEqual([kept, added])
+    await needs.changeTicket(mine, { needsRemove: [kept] }, 'enrique', human)
+    expect(await shown()).toEqual([added])
+    // Naming it is still refused: only what the change does not name is left alone.
+    await expect(needs.changeTicket(mine, { needsAdd: [away] }, 'enrique', human)).rejects.toThrow(
+      `#${away} is in another project`,
+    )
+    // Nobody took it off: it is back when its repo is.
+    await repos.updateRepo(moves, { projectId: from }, 'enrique')
+    expect(await shown()).toEqual([away, added])
+
+    // Named in needsRemove, it goes, from the other project too.
+    await repos.updateRepo(moves, { projectId: to }, 'enrique')
+    await needs.changeTicket(mine, { needsRemove: [away] }, 'enrique', human)
+    expect(needs.needIds(mine)).toEqual([added])
+  })
 })
 
 describe('merged', () => {
