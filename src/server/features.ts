@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { retryWhileLocked } from '#/db/busy'
@@ -2635,7 +2635,9 @@ function openThreads(
           id: schema.updates.id,
           ticketId: schema.updates.ticketId,
           author: schema.updates.author,
-          body: schema.updates.body,
+          // A project has megabytes of posts. The agents' read looks for names in them; the human's shows a
+          // line of the few it returns, read then (`textOf`).
+          body: opts.agents ? schema.updates.body : sql<null>`null`,
           progress: schema.updates.progress,
           decision: schema.updates.decision,
           decidedAt: schema.updates.decidedAt,
@@ -2651,6 +2653,11 @@ function openThreads(
         )
         .all()
     : []
+  const textOf = (u: { id: number; body: string | null }) =>
+    u.body ??
+    db.select({ body: schema.updates.body }).from(schema.updates).where(eq(schema.updates.id, u.id)).get()
+      ?.body ??
+    ''
   const reviews = db
     .select({
       id: schema.reviewResults.id,
@@ -2686,7 +2693,7 @@ function openThreads(
     subjects.set(`update:${u.id}`, {
       ticketId: u.ticketId,
       title: () =>
-        `post on #${u.ticketId} ${escapeMarkdown(ticketById.get(u.ticketId)?.title ?? '')}: ${gist(u.body, 60)}`,
+        `post on #${u.ticketId} ${escapeMarkdown(ticketById.get(u.ticketId)?.title ?? '')}: ${gist(textOf(u), 60)}`,
       owners: [u.author],
     })
   for (const r of reviews)
@@ -2696,20 +2703,27 @@ function openThreads(
       owners: [r.author],
     })
 
-  const ids = (type: string) =>
-    [...subjects.keys()].filter((k) => k.startsWith(`${type}:`)).map((k) => Number(k.split(':')[1]))
+  const parents = { update: updates.map((u) => u.id), review: reviews.map((r) => r.id) }
   const comments = (['update', 'review'] as const).flatMap((type) => {
-    const parentIds = ids(type)
+    const parentIds = parents[type]
     return parentIds.length
       ? db
           .select()
           .from(schema.comments)
-          .where(and(eq(schema.comments.parentType, type), inArray(schema.comments.parentId, parentIds)))
+          .where(
+            and(
+              eq(schema.comments.parentType, type),
+              // Every post of the project: one parameter for them all, not thousands.
+              sql`${schema.comments.parentId} in (select value from json_each(${JSON.stringify(parentIds)}))`,
+            ),
+          )
           .orderBy(asc(schema.comments.createdAt), asc(schema.comments.id))
           .all()
       : []
   })
-  type Said = Pick<schema.Comment, 'id' | 'parentType' | 'parentId' | 'author' | 'body' | 'createdAt'>
+  type Said = Pick<schema.Comment, 'id' | 'parentType' | 'parentId' | 'author' | 'createdAt'> & {
+    body: string | null
+  }
   const threads = new Map<string, Said[]>()
   // A ticket's conversation is its posts, in order; a post's, PR's or review's is its comments.
   const posts = opts.discussion ? updates.filter((u) => !u.progress) : updates
@@ -2757,7 +2771,7 @@ function openThreads(
         id: last.id,
         author: last.author,
         get text() {
-          return gist(last.body)
+          return gist(textOf(last))
         },
         createdAt: last.createdAt,
       },
@@ -2771,7 +2785,7 @@ function openThreads(
     }
     if (!opts.agents) continue
     // Else it may wait on one of the project's agents: mentioned last, or it spoke there, or it is its subject.
-    const named = mentions(last.body)
+    const named = mentions(textOf(last))
     const lower = (s: string) => s.toLowerCase()
     const agent = agents.find((a) => {
       const n = lower(a.name)
