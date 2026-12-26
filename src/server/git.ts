@@ -1068,7 +1068,8 @@ export async function lastCommitAt(repoPath: string, branch: string): Promise<st
  * its origin copy can be read, which says nothing about the others.
  */
 export async function lastCommitDates(repoPath: string, branches: string[]): Promise<Map<string, string>> {
-  const names = [...new Set(branches)].filter(Boolean)
+  // One name per line of git's input: a name holding a line break is no branch, and would shift every answer after it.
+  const names = [...new Set(branches)].filter((b) => b && !/[\n\0]/.test(b))
   const dates = new Map<string, string>()
   if (!names.length) return dates
   const refs = names.flatMap((b) => [`refs/heads/${b}`, `refs/remotes/origin/${b}`])
