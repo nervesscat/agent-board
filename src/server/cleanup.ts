@@ -457,8 +457,11 @@ export interface CleanupReport {
     branches: number
     remote: number
   }
-  /** Uploads nothing on the whole board points at (not just this project's). */
-  uploads: UnattachedUploads
+  /**
+   * Uploads nothing on the whole board points at (not just this project's); null where the report leaves
+   * them out: finding them reads every text the board keeps, which a quick count or a delete's check does not need.
+   */
+  uploads: UnattachedUploads | null
 }
 
 /**
@@ -667,8 +670,8 @@ const verdict = (reason: string | null): Verdict => ({ ok: !reason, reason })
 /**
  * The project's closed tickets that still have a registered workspace, a local or origin branch, or a
  * worktree, each branch checked against the ticket's base chain (skip that with `reach: false` for a
- * quick count). `only` looks at those tickets alone, every branch of theirs kept, even one gone
- * everywhere: what a delete checks again before it acts.
+ * quick count, which leaves the uploads out too). `only` looks at those tickets alone, every branch of
+ * theirs kept, even one gone everywhere: what a delete checks again before it acts.
  */
 export async function cleanupReport(
   projectId: number,
@@ -713,11 +716,20 @@ export async function cleanupReport(
   const previews = activePreviews()
   const linkedAt = linkedPreviews()
   const isOpen = (t: schema.Ticket) => !t.archivedAt && !isClosed(kindOf(stages, t.status))
+  const spaces = new Map<number, schema.Workspace[]>()
+  for (const w of workspaces) spaces.set(w.ticketId, [...(spaces.get(w.ticketId) ?? []), w])
+  const spacesOf = (t: schema.Ticket) => spaces.get(t.id) ?? []
   const namesOf = (t: schema.Ticket) => [
-    ...new Set(
-      [t.branch, ...workspaces.filter((w) => w.ticketId === t.id).map((w) => w.branch)].filter(Boolean),
-    ),
+    ...new Set([t.branch, ...spacesOf(t).map((w) => w.branch)].filter(Boolean)),
   ]
+  // Read once for every branch below, by the branch they were merged from.
+  const mergedPrs = new Map<string, schema.Pr[]>()
+  for (const pr of db
+    .select()
+    .from(schema.prs)
+    .where(and(eq(schema.prs.projectId, projectId), isNotNull(schema.prs.mergedAt)))
+    .all())
+    mergedPrs.set(pr.headRef, [...(mergedPrs.get(pr.headRef) ?? []), pr])
   const registered = (tree: Worktree) => workspaces.some((w) => w.path && same(w.path, tree.path))
 
   // A detached worktree has no branch to go by: it belongs to the tickets of its repo whose branch
@@ -747,7 +759,7 @@ export async function cleanupReport(
   const tickets = await Promise.all(
     closed.map(async (t): Promise<LeftoverTicket> => {
       const repo = repoOf(t)
-      const own = workspaces.filter((w) => w.ticketId === t.id)
+      const own = spacesOf(t)
       const chain = baseChain(t, byId, repo)
       const names = namesOf(t)
       const state = repo ? await git(repo.repoPath) : null
@@ -804,19 +816,7 @@ export async function cleanupReport(
           ])
           const pr =
             repo && remote
-              ? db
-                  .select()
-                  .from(schema.prs)
-                  .where(
-                    and(
-                      eq(schema.prs.projectId, projectId),
-                      eq(schema.prs.headRef, name),
-                      eq(schema.prs.headSha, remote),
-                      isNotNull(schema.prs.mergedAt),
-                    ),
-                  )
-                  .all()
-                  .find((p) => !p.repoId || p.repoId === repo.id)
+              ? mergedPrs.get(name)?.find((p) => p.headSha === remote && (!p.repoId || p.repoId === repo.id))
               : undefined
           const paths = own.filter((w) => w.branch === name && w.path).map((w) => w.path)
           const tip = local ?? remote
@@ -968,9 +968,7 @@ export async function cleanupReport(
     ? tickets
     : tickets.filter((t) => t.workspaces.length || t.previews.length || t.branches.length)
 
-  const known = new Set(
-    all.flatMap((t) => [t.branch, ...workspaces.filter((w) => w.ticketId === t.id).map((w) => w.branch)]),
-  )
+  const known = new Set(all.flatMap((t) => [t.branch, ...spacesOf(t).map((w) => w.branch)]))
   const listings = await Promise.all(repos.map(async (r) => ({ r, ...(await git(r.repoPath)) })))
   const untracked = listings.flatMap(({ r, worktrees }) =>
     worktrees
@@ -995,6 +993,6 @@ export async function cleanupReport(
       branches: branches.filter((b) => b.local).length,
       remote: branches.filter((b) => b.remote).length,
     },
-    uploads: unattachedUploads(),
+    uploads: reach && !opts.only ? await unattachedUploads() : null,
   }
 }
