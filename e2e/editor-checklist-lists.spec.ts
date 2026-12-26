@@ -13,6 +13,11 @@ for (const [name, list, shown] of [
     '- [ ] Deploy\n  1. Preview  \n     [link](https://example.com)\n  2. Check',
     'ol > li:has-text("Preview") > br + a',
   ],
+  [
+    'a bullet in a step of a list from 2 under a checkbox after a bullet',
+    '- a\n- [ ] b\n\n  2. step two\n     - its bullet\n  3. step three',
+    'ol[start="2"]:has(> li:nth-child(2)) > li:first-child > ul > li:has-text("its bullet")',
+  ],
 ] as const) {
   test(`${name} stays when another line is edited`, async ({ page, project, api, human }) => {
     const ticket = await api.ticket({ title: 'Lists under a checkbox', body: `Intro\n\n${list}` })

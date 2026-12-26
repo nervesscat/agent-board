@@ -531,7 +531,9 @@ function itemHelpers(node: JSONContent, h: MarkdownRendererHelpers): MarkdownRen
   const renderChild = (child: JSONContent, index: number) => {
     const text = h.renderChild?.(child, index) ?? h.renderChildren([child])
     const above = node.content?.[index - 1]
-    const underText = above?.type === 'paragraph' && Boolean(above.content?.length)
+    // A checkbox with no text is the text `[ ]` on the page.
+    const isBox = node.type === 'taskItem' && index === 1
+    const underText = above?.type === 'paragraph' && (isBox || Boolean(above.content?.length))
     return underText &&
       !text.startsWith('\n') &&
       (child.type === 'horizontalRule' || startsWithNumber(child, true))
@@ -674,7 +676,8 @@ function taskListOf(
   const { lines, from } = joinDeepLines(
     source,
     (raw, { moreText, inCode, width }) => {
-      const line = inCode ? raw : expandTabs(raw)
+      // The library takes a box with no text for one only if a space is after it.
+      const line = inCode ? raw : expandTabs(raw).replace(/^(\s*[-+*][ \t]+\[[ xX]\])$/, '$1 ')
       if (moreText && columnsOf(line) < width) return ' '.repeat(width - indent) + line.trimStart()
       if (!moreText && !inCode && columnsOf(line) < indent && line.trim()) indent = columnsOf(line)
       return columnsOf(line) - indent < 2 ? line.trimStart() : withoutIndent(line, indent, inCode)
@@ -823,6 +826,16 @@ function bulletListOf(tokenizer: Tokenizer, source: string[]): Tokens.List | und
     return inCode ? line : expandTabs(line).replace(/^(\s*[-+*])[ \t]+$/, '$1')
   })
   const list = Tokenizer.prototype.list.call(tokenizer, lines.join('\n'))
+  // The checkboxes after a bullet are a list of their own (see `TaskListAsOnPage`). The library splits a list of both too,
+  // but it leaves out the blank line under a checkbox's text, so a number after it would be more of that text.
+  const box = list?.items.findIndex((item, i) => i > 0 && checkbox.test(item.raw)) ?? -1
+  if (list && box > 0) {
+    list.items.length = box
+    list.raw = list.items
+      .map((item) => item.raw)
+      .join('')
+      .replace(/\n$/, '')
+  }
   // The whole last line: marked leaves a non-breaking space at its end for the next block.
   if (list) list.raw = source.slice(0, from[list.raw.split('\n').length] ?? source.length).join('\n')
   return list
@@ -1016,39 +1029,12 @@ function bareBlocksAsText(tokens: MarkdownToken[], lexer: ItemLexer, atStart = t
     }
     // A numbered list has read its own items this way.
     if (token.ordered) return token
-    const lists = splitCheckboxes(token)
-    if (lists.length > 1)
-      return lists.flatMap((list) =>
-        isCheckbox(list.items?.[0])
-          ? bareBlocksAsText(lexer.blockTokens(list.raw ?? ''), lexer, false)
-          : bareBlocksAsText([list], lexer, false),
-      )
     const items = token.items?.map((item) => ({
       ...item,
       tokens: bareBlocksAsText(item.tokens ?? [], lexer),
     }))
     return { ...token, items }
   })
-}
-
-const isCheckbox = (item?: MarkdownToken) => /^\s*[-+*]\s+\[[ xX]\]\s/.test(item?.raw ?? '')
-
-/**
- * A bullet list as lists of bullets alone and of checkboxes alone. The library splits a mixed list itself, but it reads
- * the checkboxes again from their text then, so what is done to their blocks here would be lost.
- */
-function splitCheckboxes(token: MarkdownToken): MarkdownToken[] {
-  const groups: MarkdownToken[][] = []
-  for (const item of token.items ?? []) {
-    const group = groups.at(-1)
-    if (group && isCheckbox(group[0]) === isCheckbox(item)) group.push(item)
-    else groups.push([item])
-  }
-  return groups.map((items) => ({
-    ...token,
-    items,
-    raw: items.map((item) => (item.raw ?? '').replace(/\n$/, '')).join('\n'),
-  }))
 }
 
 /**

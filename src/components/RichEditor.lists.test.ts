@@ -129,6 +129,22 @@ describe('RichEditor bullets and checkboxes read as the page reads them', () => 
     ['a line break in a bullet under a checkbox, before a word like No.', '- [ ] a\n  - b  \n    No. c'],
     ['a line break in a text under a checkbox, before a number that is no step', '- [ ] a\n\n  b  \n  2. c'],
     ['checkboxes with a tab under a step', '1. a\n\t- [ ] b\n\t  - [ ] c'],
+    ['a numbered list from 2 under a checkbox after a bullet', '- a\n- [ ] b\n\n  2. c\n     - d\n  3. e'],
+    [
+      'code in a step of a list from 2 under a checkbox after a bullet',
+      '- a\n- [ ] b\n\n  2. c\n     ```\n     d\n     ```',
+    ],
+    [
+      'a list in a step of a list from 3 under a checkbox after a bullet',
+      '- a\n- [ ] b\n\n  3. c\n  4. d\n     1. e',
+    ],
+    [
+      'a numbered list from 2 under a checkbox after a bullet in a step',
+      '1. - a\n   - [ ] b\n\n     2. c\n        - d',
+    ],
+    ['a quote with a number under a checkbox after a bullet', '- a\n- [ ] b\n\n  > 2. c'],
+    ['a numbered list from 2 under a checkbox with no text', '- a\n- [ ]\n\n  2. c\n     - d'],
+    ['a divider under a checkbox with no text', '- a\n- [ ]\n\n  ---'],
   ])
 
   it('joins a star alone with a deep indent to the text above it, also after a line break', () => {
@@ -158,6 +174,11 @@ describe('RichEditor items with a blank line between their blocks', () => {
 
   it.each([
     ['a word at the start of a bullet with a quote under it', '- A. a\n\n  > b'],
+    [
+      'a paragraph in a step of a list from 2 under a checkbox after a bullet',
+      '- a\n- [ ] b\n\n  2. c\n\n     d',
+    ],
+    ['a checkbox with no text between bullets and checkboxes', '- a\n- [x] b\n- [ ]\n- [x] c\n- d'],
     ['a bullet with nothing but a space after it', '- a\n\n- \n- b'],
     ['a bullet with nothing but a space after it, and its text under it', '- \n  a\n- b'],
   ])('keeps %s', (_name, md) => {
