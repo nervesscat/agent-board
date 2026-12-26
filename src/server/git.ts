@@ -5,6 +5,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 
 import { HttpError } from './http'
+import { nextTurn } from './turns'
 
 /**
  * The board never writes to GitHub, and writes to git only for the human's Cleanup actions:
@@ -85,19 +86,71 @@ export function folderGone(err: unknown, cwd: string): HttpError | null {
   return null
 }
 
-async function run(file: string, args: string[], opts: ExecFileOptions & { cwd: string }) {
+type RunOptions = ExecFileOptions & { cwd: string; encoding?: BufferEncoding; input?: string }
+
+async function run(file: string, args: string[], { input, ...opts }: RunOptions) {
   const cwd = assertCwdFits(opts.cwd)
   try {
-    return await execFileAsync(file, args, { ...opts, cwd, encoding: 'utf8' })
+    const running = execFileAsync(file, args, { ...opts, cwd, encoding: opts.encoding ?? 'utf8' })
+    if (input !== undefined) {
+      // A command that fails before it read all of it closes the pipe: its exit says why.
+      running.child.stdin?.on('error', () => {})
+      running.child.stdin?.end(input)
+    }
+    return await running
   } catch (err) {
     throw folderGone(err, opts.cwd) ?? err
   }
 }
 
-async function git(cwd: string, args: string[]): Promise<string> {
-  const { stdout } = await run('git', args, { cwd, windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
+/** How many git reads run at once. */
+const GIT_AT_ONCE = 6
+const waiting: (() => void)[] = []
+let reading = 0
+let starting = false
+
+/**
+ * Starting a process holds the server's thread for as long as the fork takes (longer the more memory the
+ * server uses), so a burst of starts in one turn of the event loop answers nothing until the last. Each
+ * git read waits for its turn here instead: one start per turn of the loop, `GIT_AT_ONCE` at a time.
+ */
+function startNext() {
+  if (starting || reading >= GIT_AT_ONCE || !waiting.length) return
+  starting = true
+  void nextTurn().then(() => {
+    starting = false
+    reading++
+    waiting.shift()!()
+    startNext()
+  })
+}
+
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  await new Promise<void>((resolve) => {
+    waiting.push(resolve)
+    startNext()
+  })
+  try {
+    return await work()
+  } finally {
+    reading--
+    startNext()
+  }
+}
+
+async function git(
+  cwd: string,
+  args: string[],
+  opts: Pick<RunOptions, 'encoding' | 'input' | 'maxBuffer'> = {},
+): Promise<string> {
+  const { stdout } = await inTurn(() =>
+    run('git', args, { cwd, windowsHide: true, maxBuffer: 8 * 1024 * 1024, ...opts }),
+  )
   return stdout.trim()
 }
+
+/** For one read about many branches: their whole answer in one output. */
+const MANY_BUFFER = 64 * 1024 * 1024
 
 async function gh<T>(cwd: string, args: string[]): Promise<T> {
   const { stdout } = await run('gh', args, { cwd, windowsHide: true, maxBuffer: 32 * 1024 * 1024 })
@@ -930,6 +983,59 @@ export async function mergedInto(repoPath: string, sha: string, base: string): P
 }
 
 /**
+ * `notOnOrigin` for many commits from one read of git: how many commits reachable from each are on no
+ * branch of origin. One whose own history off origin is too long to count here is left out.
+ */
+export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<Map<string, number>> {
+  const out = await git(repoPath, ['rev-list', '--parents', '--stdin', '--not', '--remotes=origin'], {
+    input: shas.join('\n') + '\n',
+    maxBuffer: MANY_BUFFER,
+  })
+  const parents = new Map<string, string[]>()
+  for (const line of out ? out.split('\n') : []) {
+    const [sha, ...from] = line.split(' ')
+    parents.set(sha!, from)
+  }
+  const counts = new Map<string, number>()
+  // Counted here only while that is quick: a repo never pushed can have its whole history off origin.
+  let steps = 50_000
+  for (const sha of shas) {
+    const seen = new Set<string>()
+    const next = [sha]
+    while (next.length && steps > 0) {
+      const at = next.pop()!
+      const from = parents.get(at)
+      if (!from || seen.has(at)) continue
+      steps--
+      seen.add(at)
+      next.push(...from)
+    }
+    if (steps <= 0) break
+    counts.set(sha, seen.size)
+  }
+  return counts
+}
+
+/** `mergedInto` for many commits against one base commit, from two reads of git however many there are. */
+export async function mergedIntoOf(
+  repoPath: string,
+  shas: string[],
+  base: string,
+): Promise<Map<string, boolean>> {
+  const outside = await git(repoPath, ['rev-list', '--stdin', '--not', base], {
+    input: shas.join('\n') + '\n',
+    maxBuffer: MANY_BUFFER,
+  })
+  const notInBase = new Set(outside.split('\n'))
+  const inBase = shas.filter((sha) => !notInBase.has(sha))
+  const line = inBase.length
+    ? await git(repoPath, ['rev-list', '--first-parent', base], { maxBuffer: MANY_BUFFER })
+    : ''
+  const onLine = new Set(line.split('\n'))
+  return new Map(shas.map((sha) => [sha, !notInBase.has(sha) && !onLine.has(sha)]))
+}
+
+/**
  * Whether merging commit `head` into commit `base` conflicts, as `merge-tree` works it out without a
  * checkout: true or false, or null when git cannot tell (a commit missing here, as a fork's head is,
  * or no common history). Like `branchReach`, it writes no ref and touches no worktree.
@@ -953,6 +1059,39 @@ export async function lastCommitAt(repoPath: string, branch: string): Promise<st
     if (at) return new Date(at).toISOString()
   }
   return null
+}
+
+/**
+ * `lastCommitAt` for many branches from one read of git: a branch is left out when neither its local nor
+ * its origin copy can be read, which says nothing about the others.
+ */
+export async function lastCommitDates(repoPath: string, branches: string[]): Promise<Map<string, string>> {
+  const names = [...new Set(branches)].filter(Boolean)
+  const dates = new Map<string, string>()
+  if (!names.length) return dates
+  const refs = names.flatMap((b) => [`refs/heads/${b}`, `refs/remotes/origin/${b}`])
+  // One character per byte: git gives each commit's size in bytes.
+  const out = await git(repoPath, ['cat-file', '--batch'], {
+    input: refs.map((ref) => `${ref}^{commit}\n`).join(''),
+    encoding: 'latin1',
+    maxBuffer: MANY_BUFFER,
+  })
+  // An answer per ref, in the order asked: `<sha> commit <size>` and the commit, or a line saying it is missing.
+  let at = 0
+  for (const [i] of refs.entries()) {
+    const end = out.indexOf('\n', at)
+    const head = out.slice(at, end < 0 ? undefined : end)
+    const size = /^[0-9a-f]+ commit (\d+)$/.exec(head)?.[1]
+    at += head.length + 1
+    if (size === undefined) continue
+    const commit = out.slice(at, at + Number(size))
+    at += Number(size) + 1
+    const branch = names[i >> 1]!
+    const seconds = /^committer .*> (\d+) [+-]\d+$/m.exec(commit)?.[1]
+    if (seconds !== undefined && !dates.has(branch))
+      dates.set(branch, new Date(Number(seconds) * 1000).toISOString())
+  }
+  return dates
 }
 
 /**

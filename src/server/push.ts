@@ -11,7 +11,9 @@ import {
   listRefs,
   listWorktrees,
   mergedInto,
+  mergedIntoOf,
   notOnOrigin,
+  notOnOriginOf,
   type Refs,
   type Worktree,
 } from './git'
@@ -259,7 +261,8 @@ function memo<T>(cache: Map<string, Promise<T>>, key: string, work: () => Promis
 
 /**
  * The push state of each branch in one checkout: one `for-each-ref` for all of them (cached a few
- * seconds), then a `rev-list` only for a branch whose local and origin shas differ (cached per pair).
+ * seconds), one count for all the branches origin lacks (`countLocalOnly`), then a `rev-list` only for a
+ * branch whose local and origin shas differ (cached per pair, so asked once until either moves).
  * `bases` gives a branch's base (its ticket's): a branch gone from origin that was merged into
  * origin's copy of it is `merged`. Starts a background fetch when origin's copy is stale; never waits
  * for it.
@@ -272,6 +275,7 @@ export async function pushStates(
   fetchRepo(repoPath)
   const refs = await readRefs(repoPath)
   const { checkedAt } = fetchStatus(repoPath)
+  if (refs) await countLocalOnly(repoPath, branches, bases, refs)
   const out = new Map<string, Push>()
   await Promise.all(
     [...new Set(branches)].map(async (branch) => {
@@ -286,6 +290,49 @@ export async function pushStates(
     }),
   )
   return out
+}
+
+/**
+ * What `pushOf` asks of each branch origin lacks, worked out for all of them together where it is not
+ * kept yet: one read of git for their commits on no origin branch, two per base for the merged ones,
+ * instead of up to three per branch (again for each of them whenever the base moves). What such a read
+ * cannot answer `pushOf` asks for its branch alone, so one bad branch never hides the others.
+ */
+async function countLocalOnly(
+  repoPath: string,
+  branches: string[],
+  bases: ReadonlyMap<string, string>,
+  refs: Refs,
+) {
+  const localOnly = [...new Set(branches)].filter((b) => refs.local.has(b) && !refs.remote.has(b))
+  const shaOf = (branch: string) => refs.local.get(branch)!
+  const uncounted = [...new Set(localOnly.map(shaOf))].filter((sha) => !counts.has(sha))
+  if (uncounted.length > 1) {
+    const all = notOnOriginOf(repoPath, uncounted).catch(() => new Map<string, number>())
+    // Read (and its failure told) by `pushOf`.
+    for (const sha of uncounted)
+      memo(counts, sha, async () => [(await all).get(sha) ?? (await notOnOrigin(repoPath, sha)), 0]).catch(
+        () => {},
+      )
+  }
+  const byBase = new Map<string, Set<string>>()
+  for (const branch of localOnly) {
+    const base = bases.get(branch)
+    const onBase = base && base !== branch ? refs.remote.get(base) : undefined
+    if (!onBase || merges.has(`${shaOf(branch)}>${onBase}`)) continue
+    const counted = await counts.get(shaOf(branch))?.catch(() => null)
+    if (counted?.[0] === 0) byBase.set(onBase, (byBase.get(onBase) ?? new Set()).add(shaOf(branch)))
+  }
+  for (const [onBase, shas] of byBase) {
+    if (shas.size < 2) continue
+    const all = mergedIntoOf(repoPath, [...shas], onBase).catch(() => new Map<string, boolean>())
+    for (const sha of shas)
+      memo(
+        merges,
+        `${sha}>${onBase}`,
+        async () => (await all).get(sha) ?? (await mergedInto(repoPath, sha, onBase)),
+      ).catch(() => {})
+  }
 }
 
 async function pushOf(
