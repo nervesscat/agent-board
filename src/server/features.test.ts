@@ -1051,6 +1051,37 @@ describe('the agent loop', () => {
     expect(features.listComments('update', postId)).toEqual([])
   })
 
+  it("leaves no reply pointing at a deleted reply when it comes in while a nested reply's files are removed", async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const t = features.createTicket(pid, { title: 'a thread deleted while a reply comes in' }, 'enrique')
+    const postId = features.postUpdate(t.id, 'a post whose thread goes', [], 'claude').id
+    const reply = (body: string, replyTo?: number, attachmentIds?: number[]) =>
+      features.addComment({ parentType: 'update', parentId: postId, replyTo, body, attachmentIds }, 'enrique')
+    const root = reply('a reply with no file')
+    const file = await uploads.saveBase64(
+      'nested-slow.txt',
+      Buffer.from('slow').toString('base64'),
+      'enrique',
+    )
+    reply('nested, with a file', root.id, [file.id])
+    // The nested reply's file is removed in a later round than the root's: the answer to the root comes in then.
+    const removeFile = fileStore.delete.bind(fileStore)
+    let late = false
+    const slow = vi.spyOn(fileStore, 'delete').mockImplementation(async (key) => {
+      if (!late) reply('an answer to the root reply', root.id)
+      late = true
+      await removeFile(key)
+    })
+    try {
+      await features.deleteComment(root.id, 'enrique')
+    } finally {
+      slow.mockRestore()
+    }
+    expect(late).toBe(true)
+    expect(features.listComments('update', postId)).toEqual([])
+  })
+
   it("takes the files of the replies under a deleted ticket's posts off the store", async () => {
     const uploads = await import('./uploads')
     const { fileStore } = await import('./storage')

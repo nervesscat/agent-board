@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { retryWhileLocked } from '#/db/busy'
@@ -3550,8 +3550,8 @@ export async function deleteComment(id: number, actor: string, opts: { human?: b
   mayChange(c, actor, opts.human ?? false)
   // The replies nested under it at any depth go too, and their files: one left pointing at a reply that is gone is
   // shown nowhere. The files go first (a store that refuses keeps the rows), and the store is awaited, so a reply that
-  // comes in meanwhile is found by the next round: each round takes the replies under the last one's, and the round
-  // that finds none is followed by the delete with no await between them.
+  // comes in meanwhile, under any of them, is found by the next round: each round takes the replies under all that go,
+  // and the round that finds none is followed by the delete with no await between them.
   const gone: number[] = []
   let round = [id]
   while (round.length) {
@@ -3560,7 +3560,7 @@ export async function deleteComment(id: number, actor: string, opts: { human?: b
     round = db
       .select({ id: schema.comments.id })
       .from(schema.comments)
-      .where(inArray(schema.comments.replyTo, round))
+      .where(and(inArray(schema.comments.replyTo, gone), notInArray(schema.comments.id, gone)))
       .all()
       .map((r) => r.id)
   }
