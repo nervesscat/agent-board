@@ -114,6 +114,10 @@ describe('RichEditor bullets and checkboxes read as the page reads them', () => 
     ['a text right under a checkbox with no indent', '- [ ] a\nb\n- [ ] c'],
     ['a text right under a checkbox that is indented by one column', '- [ ] one\n two\n- [ ] c'],
     ['a line that starts with a letter under a checkbox', '- [ ] a\n  b. c'],
+    ['a line break in the text of a checkbox', '- [ ] a\\\n  b\n- [ ] c'],
+    ['a line break in the text of a checkbox, before a line with no indent', '- [ ] a  \nb\n- [ ] c'],
+    ['a line break in a lettered line under a checkbox', '- [x] a\n  b. c\\\n     d\n- [ ] e'],
+    ['an escaped # at the start of a line under a step under a checkbox', '- [ ] a\n  1. b\n  \\# c'],
     ['a list of checkboxes indented by one column', ' - [ ] one\n   - [x] two\n - [ ] three'],
     ['a line break in a bullet under a checkbox, before code', '- [ ] a\n  - b  \n    `c`\n  - d'],
     ['a line break in a bullet under a checkbox, before bold', '- [ ] a\n  - b  \n    **c**\n  - d'],
@@ -147,6 +151,23 @@ describe('RichEditor bullets and checkboxes read as the page reads them', () => 
     ['a divider under a checkbox with no text', '- a\n- [ ]\n\n  ---'],
   ])
 
+  it.each([
+    ['lettered lines under a checkbox', '- [ ] a\n  a. b\n  b. c\n  c. d\n- [ ] e'],
+    ['numbered lines under a checkbox that are no steps', '- [ ] a\n  2. b\n  3. c\n- [ ] d'],
+    ['lines of text under a checkbox', '- [ ] a\n  b\n  c\n- [ ] d'],
+    ['lettered lines under a checkbox in a checkbox', '- [ ] a\n  - [ ] b\n    a. c\n    b. d\n- [ ] e'],
+    ['lettered lines under a checkbox in a step', '1. a\n   - [ ] b\n     a. c\n     b. d\n2. e'],
+    ['lettered lines in a paragraph of a checkbox', '- [ ] a\n\n  b\n  a. c\n  b. d\n- [ ] e'],
+  ])('leaves %s as they are written', (_name, md) => {
+    expect(saved(md)).toBe(md)
+  })
+
+  it('keeps each lettered line of a bullet under a checkbox on a line of its own', () => {
+    const once = saved('- [ ] a\n  - b\n    a. c\n    b. d\n- [ ] e')
+    expect(once.split('\n').map((line) => line.trim())).toEqual(['- [ ] a', '- b', 'a. c', 'b. d', '- [ ] e'])
+    expect(saved(once)).toBe(once)
+  })
+
   it('joins a star alone with a deep indent to the text above it, also after a line break', () => {
     expect(saved('- a  \n      * \n- b')).toBe('- a \\* \n- b')
   })
@@ -179,6 +200,7 @@ describe('RichEditor items with a blank line between their blocks', () => {
       '- a\n- [ ] b\n\n  2. c\n\n     d',
     ],
     ['a checkbox with no text between bullets and checkboxes', '- a\n- [x] b\n- [ ]\n- [x] c\n- d'],
+    ['a table right under a checkbox', '- [ ] a\n  | b |\n  |---|\n  | c |'],
     ['a bullet with nothing but a space after it', '- a\n\n- \n- b'],
     ['a bullet with nothing but a space after it, and its text under it', '- \n  a\n- b'],
   ])('keeps %s', (_name, md) => {

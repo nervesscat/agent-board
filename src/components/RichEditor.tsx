@@ -60,6 +60,7 @@ import {
   isUnderline,
   joined,
   joinDeepLines,
+  type LineOnPage,
   linesOnPage,
   withoutIndent,
 } from '#/lib/markdownLines'
@@ -673,28 +674,52 @@ function taskListOf(
   lexer: MarkdownLexerConfiguration,
 ): MarkdownToken | undefined {
   let indent = columnsOf(source[0])
+  // Whether the text above a line is the one right after a box.
+  let inBoxText = false
   const { lines, from } = joinDeepLines(
     source,
-    (raw, { moreText, inCode, width }) => {
+    (raw, onPage) => {
+      const { moreText, inCode, width } = onPage
       // The library takes a box with no text for one only if a space is after it.
       const line = inCode ? raw : expandTabs(raw).replace(/^(\s*[-+*][ \t]+\[[ xX]\])$/, '$1 ')
+      if (!moreText) inBoxText = !inCode && /^\s*[-+*][ \t]+\[[ xX]\][ \t]/.test(line)
+      if (isBoxText(line, onPage)) return keptBreak + ' '.repeat(width - indent) + line.trimStart()
       if (moreText && columnsOf(line) < width) return ' '.repeat(width - indent) + line.trimStart()
       if (!moreText && !inCode && columnsOf(line) < indent && line.trim()) indent = columnsOf(line)
       return columnsOf(line) - indent < 2 ? line.trimStart() : withoutIndent(line, indent, inCode)
     },
-    // The library drops a letter of a text that is indented by one column, ends the list at one with no indent, and
-    // reads a number as a list and a letter as a text of its own.
-    (line, { width, deep }, breaks) =>
-      deep ||
-      (columnsOf(line) < width && !(breaks && width > indent + 2)) ||
-      (!breaks && (/^\s*(?!1[.)]\s+\S)\d+[.)](?:\s|$)/.test(line) || letteredLine.test(line))),
+    // A line that would underline the text above it joins that, and so does one that starts with an escape: the editor
+    // writes none at the start of a line, but for one that would underline a text.
+    (line, onPage, breaks) => {
+      const escaped = !breaks && /^\s*\\(?:[^\w\s]|$)/.test(line) && !isUnderline(line.replace('\\', ''))
+      const joins = escaped || isUnderline(line)
+      if (isBoxText(line, onPage)) return joins
+      return columnsOf(line) < onPage.width && (inBoxText || joins || (onPage.inHead && !breaks))
+    },
   )
+  /** A line of the text of a box, which the library would read as a text of its own. A tag there is read as HTML. */
+  function isBoxText(line: string, { moreText, inHead }: LineOnPage) {
+    return inBoxText && moreText && !inHead && !/^\s*<[a-z!/]/i.test(line)
+  }
   const sourceOf = (count: number) => source.slice(0, from[count] ?? source.length).join('\n')
-  const list = TaskList.config.markdownTokenizer?.tokenize(lines.join('\n'), tokens, lexer)
+  const withBreaks = (text: string) => text.replaceAll(keptBreak, '\n')
+  const inlineWithBreaks = (text: string) => text.replace(/\0 */g, '\n').trimStart()
+  const list = TaskList.config.markdownTokenizer?.tokenize(
+    lines.join('\n').replaceAll(`\n${keptBreak}`, keptBreak),
+    tokens,
+    {
+      ...lexer,
+      inlineTokens: (src) => lexer.inlineTokens(inlineWithBreaks(src)),
+      blockTokens: (src) => lexer.blockTokens(withBreaks(src)),
+    },
+  )
   if (!list) return undefined
-  const count = (list.raw ?? '').split('\n').length - 1
+  const count = withBreaks(list.raw ?? '').split('\n').length - 1
   return { ...list, raw: count < source.length ? `${sourceOf(count)}\n` : sourceOf(count) }
 }
+
+/** A line break in the text of a box, which the library reads from one line only. No text has this character. */
+const keptBreak = '\0'
 
 const checkbox = /^ {0,3}[-+*][ \t]+\[[ xX]\]\s/
 
@@ -739,7 +764,13 @@ const TaskItemWithParagraphs = TaskItem.extend({
   renderMarkdown(item, h, ctx) {
     const node = picturesAsParagraphs(item)
     const helpers = itemHelpers(node, h)
-    return indentFirstBlock(node, this.parent?.(node, helpers, ctx) ?? '', helpers, ctx)
+    const output = indentFirstBlock(node, this.parent?.(node, helpers, ctx) ?? '', helpers, ctx)
+    const [first] = node.content ?? []
+    if (first?.type !== 'paragraph') return output
+    // The library writes the lines of the box's text with no indent. They go under it, as the item's other blocks do.
+    const box = output.length - output.replace(/^- \[[ x]\] /, '').length
+    const end = box + helpers.renderChildren([first]).length
+    return output.slice(0, end).replace(/\n(?=[^\n])/g, `\n${h.indent('')}`) + output.slice(end)
   },
 })
 

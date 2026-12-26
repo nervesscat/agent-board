@@ -65,6 +65,8 @@ export interface LineOnPage {
   moreText: boolean
   /** It is more of that text because it has four columns more than the item it is in: whatever it starts with is text. */
   deep: boolean
+  /** A line under it makes a heading of its text, or a table of which it is the head. */
+  inHead: boolean
   /** It is in a fenced code block that a line above it opened, or it is the end of that block. */
   inFence: boolean
   /** It is in a code block, fenced or indented. */
@@ -93,6 +95,8 @@ export function linesOnPage(lines: string[]): LineOnPage[] {
   let last = ''
   let quotes = 0
   let above: 'text' | 'quote' | 'other' = 'other'
+  // The lines of the text above, but for its first one.
+  let textLines: LineOnPage[] = []
   const width = () => items.at(-1) ?? 0
   const leave = (columns: number) => {
     while (items.length && width() > columns) items.pop()
@@ -121,13 +125,14 @@ export function linesOnPage(lines: string[]): LineOnPage[] {
     if (fence) {
       const [, prefix = '', closing] = /^([\s>]*)(`{3,}|~{3,})\s*$/.exec(line) ?? []
       if (closing?.startsWith(fence) && countOf(prefix, '>') === quotes) fence = ''
-      return { width: width(), moreText: false, deep: false, inFence: true, inCode: true }
+      return { width: width(), moreText: false, deep: false, inHead: false, inFence: true, inCode: true }
     }
     if (!line.trim()) {
       above = 'other'
+      textLines = []
       inTable = false
       inQuotedTable = false
-      return { width: width(), moreText: false, deep: false, inFence: false, inCode: false }
+      return { width: width(), moreText: false, deep: false, inHead: false, inFence: false, inCode: false }
     }
     const text = line.trimStart()
     const markers = MARKERS.exec(line)?.[0]
@@ -145,8 +150,13 @@ export function linesOnPage(lines: string[]): LineOnPage[] {
     const isHeading = isTight && !isMarker && (isTable || /^(?:=+|-+)\s*$/.test(text))
     last = markers ? line.slice(markers.length) : text
     inTable = isHeading ? isTable : inTable && !isMarker && goesOn(text)
-    if (underText && (deep || (!isMarker && !isHeading && goesOn(text))))
-      return { width: width(), moreText: true, deep, inFence: false, inCode: false }
+    if (underText && (deep || (!isMarker && !isHeading && goesOn(text)))) {
+      const read = { width: width(), moreText: true, deep, inHead: false, inFence: false, inCode: false }
+      textLines.push(read)
+      return read
+    }
+    if (isHeading) for (const read of isTable ? textLines.slice(-1) : textLines) read.inHead = true
+    textLines = []
     leave(columns)
     const inCode = columns >= width() + 4
     if (inCode) above = 'other'
@@ -176,7 +186,7 @@ export function linesOnPage(lines: string[]): LineOnPage[] {
       else startText(line.slice(markers.length))
     } else if (isHeading || inTable) above = 'other'
     else startText(text)
-    return { width: width(), moreText: false, deep: false, inFence: false, inCode }
+    return { width: width(), moreText: false, deep: false, inHead: false, inFence: false, inCode }
   })
 }
 
