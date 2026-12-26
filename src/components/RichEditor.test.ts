@@ -1765,6 +1765,17 @@ describe('RichEditor numbered items indented less than the first', () => {
   })
 })
 
+describe('RichEditor quotes that end with a list only the editor reads', () => {
+  it.each([
+    ['a non-breaking space after the number', '> 1. a\nb', '> 1. a\n> b'],
+    ['a letter for its number', '> a. one\nb', '> a. one\n> b'],
+    ['a letter for its number, in a step', '1. x\n   > a. one\n   b', '1. x\n   > a. one\n   > b'],
+  ])('reads the line under a list with %s', (_name, md, saved) => {
+    expect(roundTrip(md)).toBe(saved)
+    expect(roundTrip(saved)).toBe(saved)
+  })
+})
+
 /** A footnote: its reference in the text and its note, both kept as they are written. */
 describe('RichEditor numbered items whose text is a marker or an address line', () => {
   const step = (...text: string[]) => lines('Totals', '', `1. ${text.join('\n   ')}`, '2. next', '', 'End')

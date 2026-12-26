@@ -139,6 +139,18 @@ export const markdownReader = new Marked().use({
       while (token && links[token.tag]) token.tag += '\n'
       return token
     },
+    list(src) {
+      const list = Tokenizer.prototype.list.call(this as Tokenizer, src)
+      if (list) return list
+      // A quote reads its last list again with the text under it. That list can be one only the editor's extension
+      // reads (`a. text`, or a number with a non-breaking space), and marked would go on without a token, and fail.
+      const { lexer } = this as Tokenizer
+      for (const extension of lexer.options.extensions?.block ?? []) {
+        const token = extension.call({ lexer }, src, []) as Tokens.Generic | undefined
+        if (token?.type === 'list') return token as Tokens.List
+      }
+      return undefined
+    },
     link(src) {
       const token = decodeTarget(Tokenizer.prototype.link.call(this as Tokenizer, src))
       // A picture that links somewhere is one picture with its address, not a link around text.
