@@ -23,7 +23,7 @@ import {
   TaskList,
 } from '@tiptap/extension-list'
 import { Marked, Tokenizer, type Tokens, type marked } from 'marked'
-import { TableKit } from '@tiptap/extension-table'
+import { Table, TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
 import { type Node, type ResolvedPos } from '@tiptap/pm/model'
@@ -1047,6 +1047,15 @@ const FootnoteNote = Extension.create({
   },
 })
 
+/** The library asks `start` for each paragraph, and splits the whole text after it to read its first two lines. */
+const tableTokenizer = Table.config.markdownTokenizer && {
+  ...Table.config.markdownTokenizer,
+  start: (src: string) => {
+    const { start } = Table.config.markdownTokenizer ?? {}
+    return typeof start === 'function' ? start(src.split('\n', 2).join('\n')) : -1
+  },
+}
+
 /**
  * The table, with the lines of a cell (Enter in it makes a paragraph) written as one text with line breaks: the library
  * joins such paragraphs itself, without the paragraph's own writer. A break in a cell is saved as `<br>`, the one way
@@ -1056,7 +1065,7 @@ const Tables = TableKit.extend({
   addExtensions() {
     return (this.parent?.() ?? []).map((extension) =>
       extension.name === 'table'
-        ? extension.extend({
+        ? extension.extend({ markdownTokenizer: tableTokenizer }).extend({
             renderMarkdown(node: JSONContent, h: MarkdownRendererHelpers, ctx: RenderContext) {
               const rows = node.content?.map((row) => ({ ...row, content: row.content?.map(cellAsOneText) }))
               return this.parent?.({ ...node, content: rows }, h, ctx) ?? ''
