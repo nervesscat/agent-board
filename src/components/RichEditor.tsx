@@ -806,7 +806,8 @@ const BlockquoteWithBlankLine = Blockquote.extend({
  * A fenced code block may be indented by up to three spaces, and a list item leaves one space in front of a fence that is
  * indented under it by more than its marker. The library reads only a fence that starts its line and drops any other code
  * block, so the reader takes an indented fence too. The lexer takes the fence's indentation off the lines of a backtick
- * fence only, so a tilde fence's lines lose it here. An indented code block keeps the library's reading.
+ * fence only, so a tilde fence's lines lose it here. An indented code block keeps the library's reading, also when its
+ * code starts with a tilde fence.
  */
 const CodeBlockWithIndentedFence = CodeBlock.extend({
   parseMarkdown: (token, helpers) => {
@@ -814,7 +815,7 @@ const CodeBlockWithIndentedFence = CodeBlock.extend({
     if (raw !== undefined && !/^ {0,3}(```|~~~)/.test(raw) && token.codeBlockStyle !== 'indented') return []
     let text = token.text ?? ''
     const indent = /^ */.exec(raw ?? '')?.[0].length ?? 0
-    if (indent && /^ *~~~/.test(raw ?? ''))
+    if (indent && token.codeBlockStyle !== 'indented' && /^ *~~~/.test(raw ?? ''))
       text = text
         .split('\n')
         .map((line) => line.slice(Math.min(indent, /^ */.exec(line)?.[0].length ?? 0)))

@@ -1510,6 +1510,22 @@ describe('RichEditor code blocks indented under a step', () => {
     expect(roundTrip(once)).toBe(once)
   })
 
+  const sample = ['~~~yaml', 'jobs:', '  build:', '    steps: 1', '~~~']
+  it.each([
+    ['a paragraph', 'As a fence:', '    '],
+    ['a bullet', '- As a fence:', '      '],
+    ['a numbered step', '1. As a fence:', '       '],
+  ])(
+    'keeps the indentation of indented code that starts with a tilde fence, under %s',
+    (_name, text, indent) => {
+      const md = lines(text, '', ...sample.map((line) => indent + line))
+      expect(codeBlockTexts(md)).toEqual([lines(...sample)])
+      const once = roundTrip(md)
+      expect(codeBlockTexts(once)).toEqual([lines(...sample)])
+      expect(roundTrip(once)).toBe(once)
+    },
+  )
+
   it('keeps the code block under its step when the text is saved', () => {
     const saved = roundTrip('1. Install:\n\n    ```sh\n    pnpm install\n    ```\n\n2. Start it.\n\nThen')
     expect(saved).toBe('1. Install:\n   ```sh\n   pnpm install\n   ```\n2. Start it.\n\nThen')
