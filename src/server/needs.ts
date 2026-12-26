@@ -42,7 +42,7 @@ import {
   resolveStage,
   stageOf,
 } from './stages'
-import { timelinesFor, workOf } from './workTimeline'
+import { timelinesFor, timelinesInSlices, workOf } from './workTimeline'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -365,7 +365,7 @@ export async function ticketRows(projectId: number, filter: features.TicketFilte
   const rows = features.listTickets(projectId, filter)
   followBranches(projectId)
   const needs = await needsFor(rows, context(projectId))
-  const timelines = timelinesFor(rows)
+  const timelines = await timelinesInSlices(rows)
   // The run reports' rounds, by ticket: the card's review round is the highest of its spans' and reports'.
   const reportRounds = new Map<number, (number | null)[]>()
   const ids = rows.map((t) => t.id)

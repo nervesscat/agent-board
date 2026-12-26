@@ -33,6 +33,7 @@ import { listAgents } from './projectAgents'
 import { recordedRun } from './runRecord'
 import { HttpError, notFound } from './http'
 import { kindOf, listStages, type Stage } from './stages'
+import { slices } from './turns'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -831,6 +832,23 @@ export function timelinesFor(
       return [t.id, { events, timeline }] as const
     }),
   )
+}
+
+/** How many tickets a slice of `timelinesInSlices` reads. */
+const TICKETS = 100
+
+/**
+ * `timelinesFor` for a whole project's list, some tickets at a time with the event loop's turn in between:
+ * finished tickets are in it too, and all of their history in one go holds the server.
+ */
+export async function timelinesInSlices(tickets: TimelineTicket[], now: Date = new Date()) {
+  const all: ReturnType<typeof timelinesFor> = new Map()
+  const pause = slices()
+  for (let i = 0; i < tickets.length; i += TICKETS) {
+    for (const [id, timeline] of timelinesFor(tickets.slice(i, i + TICKETS), now)) all.set(id, timeline)
+    await pause()
+  }
+  return all
 }
 
 /** One ticket's events, newest first (every kind), and its timeline. */
