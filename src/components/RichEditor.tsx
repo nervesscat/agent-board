@@ -178,10 +178,7 @@ export const markdownReader = new Marked().use({
     table(src) {
       // A numbered list ends a table on the page, from any number.
       const end = /\n {0,3}\d{1,9}[.)](?:\s|$)/.exec(src)?.index
-      return Tokenizer.prototype.table.call(
-        this as Tokenizer,
-        end === undefined ? src : src.slice(0, end + 1),
-      )
+      return Tokenizer.prototype.table.call(this as Tokenizer, src.slice(0, end))
     },
     lheading(src) {
       const heading = Tokenizer.prototype.lheading.call(this as Tokenizer, src)
@@ -1345,12 +1342,19 @@ const FootnoteNote = Extension.create({
   },
 })
 
-/** The library asks `start` for each paragraph, and splits the whole text after it to read its first two lines. */
-const tableTokenizer = Table.config.markdownTokenizer && {
-  ...Table.config.markdownTokenizer,
-  start: (src: string) => {
-    const { start } = Table.config.markdownTokenizer ?? {}
-    return typeof start === 'function' ? start(src.split('\n', 2).join('\n')) : -1
+/**
+ * The library's reader of a table with a `|` in code, given what it needs only. It asks `start` for each paragraph, and
+ * splits the whole text after it to read its first two lines. A list right under the table lost its first line to it.
+ */
+const libraryTable = Table.config.markdownTokenizer
+const tableTokenizer = libraryTable && {
+  ...libraryTable,
+  start: (src: string) =>
+    typeof libraryTable.start === 'function' ? libraryTable.start(src.split('\n', 2).join('\n')) : -1,
+  tokenize: (src: string, tokens: MarkdownToken[], lexer: MarkdownLexerConfiguration) => {
+    const lines = src.slice(0, /\n[ \t]*\n/.exec(src)?.index).split('\n')
+    const end = lines.findIndex((line, i) => i > 1 && /^ {0,3}(?:[-+*]|\d{1,9}[.)])[ \t]/.test(line))
+    return libraryTable.tokenize(lines.slice(0, end < 0 ? undefined : end).join('\n'), tokens, lexer)
   },
 }
 

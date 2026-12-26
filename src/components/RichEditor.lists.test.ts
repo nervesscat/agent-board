@@ -125,6 +125,7 @@ describe('RichEditor quotes, tables and headings read as the page reads them', (
     ['a line right under a list in a quote', '> 1. a\nb\n>    - c'],
     ['a line with a deep indent under a quote, as text', '> - a\n    b'],
     ['a line of equals signs right under a quote, as text', '> a\n==='],
+    ['a numbered list with a pipe in code right under a table', '| a | b |\n|---|---|\n1. `c|d`\n2. e'],
     ['a numbered list right under a table', '| a |\n|---|\n| b |\n2. c'],
     ['a heading of two lines', 'a\nb\n---'],
     ['a heading that starts with a # and no space', '#12 is done\n==='],
