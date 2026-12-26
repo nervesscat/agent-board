@@ -13,7 +13,15 @@ import {
 import Blockquote from '@tiptap/extension-blockquote'
 import CodeBlock from '@tiptap/extension-code-block'
 import Image from '@tiptap/extension-image'
-import { ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
+import {
+  detectMarkerType,
+  getListMarker,
+  ListItem,
+  markerToStart,
+  OrderedList,
+  TaskItem,
+  TaskList,
+} from '@tiptap/extension-list'
 import { Marked, Tokenizer, type Tokens, type marked } from 'marked'
 import { TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
@@ -492,13 +500,15 @@ const ListItemWithParagraphs = ListItem.extend({
     if (ctx?.parentType === 'orderedList' && ctx.meta?.parentAttrs?.start === 0)
       output = output.replace(/^\d+/, String(ctx.index))
     // The library does not indent the lines of an item's first paragraph after the first, so one that starts like a
-    // numbered step would read back as the next step. It goes under the step's text, as the item's other lines do. So
-    // does a line under an empty one (a tag alone on its line leaves one), which would read back as text after the list.
+    // numbered step, or with a letter or a short word and a full stop (`No. `), would read back as the next step. It goes
+    // under the step's text, as the item's other lines do. So does a line under an empty one (a tag alone on its line
+    // leaves one), which would read back as text after the list.
     if (ctx?.parentType === 'orderedList') {
       const width = /^\S+\s/.exec(output)?.[0].length ?? 0
       const lines = output.split('\n')
       const leavesItem = (line: string, above: string) =>
-        /^\d+[.)](?:\s|$)/.test(line) || (/^\S/.test(line) && /^(?:\d+[.)])?\s*$/.test(above))
+        /^\S/.test(line) &&
+        (orderedItemLine.test(line) || /^\d+[.)]$/.test(line) || /^(?:\d+[.)])?\s*$/.test(above))
       output = lines
         .map((line, i) => (i && leavesItem(line, lines[i - 1]) ? ' '.repeat(width) + line : line))
         .join('\n')
@@ -668,6 +678,9 @@ function splitCheckboxes(token: MarkdownToken): MarkdownToken[] {
   }))
 }
 
+/** The text of the numbered item that is being lexed: a letter or a short word at its start is no list marker. */
+let stepText: string | undefined
+
 /**
  * The blocks of a numbered item's text (see `orderedItemText`). A line that starts with a tag (`<title>`) opens an HTML
  * block, which takes every line up to a blank one: the bullets, quotes and text under it would be read as HTML and lost
@@ -689,7 +702,10 @@ function orderedItemTokens(text: string, lexer: MarkdownLexerConfiguration): Mar
     const lines = `${above}${raw}`.trimEnd()
     tokens.push({ type: 'paragraph', raw: lines, text: lines, tokens: lexer.inlineTokens(lines) })
   }
-  for (const token of lexer.blockTokens(text)) {
+  stepText = text
+  const blocks = lexer.blockTokens(text)
+  stepText = undefined
+  for (const token of blocks) {
     const raw = token.raw ?? ''
     // A token's text may leave out the blank lines after it, so they are looked up in the item's text.
     const start = Math.max(at, text.indexOf(raw, at))
@@ -743,6 +759,21 @@ function orderedItemTokens(text: string, lexer: MarkdownLexerConfiguration): Mar
 const orderedItemLine = /^\s*(?:\d+|[ivxlcdm]+|[a-z]{1,2})[.)]\s/i
 
 /**
+ * Whether the text starts with a letter or a short word that the library would read as a list's marker, though it is
+ * text: the page has no lettered lists. The library takes any one or two letters (`Dr. Smith`, `No. Not yet`, `a) first`)
+ * and writes the ones that are no number of its own as `1.`, so a list is only read from a marker that it writes back as
+ * it is. A numbered item's text starts with none at all: `1. a. first` is a step with the text `a. first`.
+ */
+function startsWithWord(src: string): boolean {
+  const [, marker, end] = /^\s*([a-z]+)([.)])\s/i.exec(src) ?? []
+  if (!marker) return false
+  return (
+    src === stepText ||
+    getListMarker(detectMarkerType(marker), markerToStart(marker) - 1) !== `${marker}${end} `
+  )
+}
+
+/**
  * A numbered list in a list item that does not start at 1 cannot follow a paragraph or a quote on the next line: the
  * reader takes its first line for more of that text. It goes after a blank line.
  */
@@ -752,6 +783,7 @@ const OrderedListWithBlankLine = OrderedList.extend({
     level: 'block',
     start: () => -1,
     tokenize(src, tokens, lexer) {
+      if (startsWithWord(src)) return undefined
       const read = (text: string) => OrderedList.config.markdownTokenizer?.tokenize(text, tokens, lexer)
       let list = read(src)
       // The library drops the items that are indented less than the first one, so the list ends before them.

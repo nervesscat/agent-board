@@ -1792,6 +1792,43 @@ describe('RichEditor quotes that end with a list only the editor reads', () => {
   })
 })
 
+/**
+ * The library reads one or two letters and a full stop or a bracket as a list's marker, which the page does not. A step
+ * is text from its first letter, and a word the library cannot write back as a marker is text anywhere.
+ */
+describe('RichEditor text that starts with a letter or a short word and a full stop', () => {
+  const page = (md: string) => renderToStaticMarkup(createElement(Markdown, null, md))
+
+  it.each([
+    ['steps', 'Ask\n\n1. Dr. Smith signs it\n2. No. Do not ship it yet\n3. Go. Then wait\n4. a) first'],
+    ['more steps', '1. St. Mary\n2. Mr. X\n3. Is. It\n4. OK. Go\n5. c. third\n6. Mix. it'],
+    ['a step in a quote', '> 1. No. not yet'],
+    ['a quote in a step', '1. > No. not yet\n   > a) first\n2. next'],
+    ['a step under a bullet', '- step\n  1. No. Not yet'],
+    ['a step under a step', '1. step\n   1. No. Not yet\n   2. Go. Then wait\n2. next'],
+    ['a step with bullets under it', '1. No. Not yet\n   - **a**\n   - Dr. b\n2. next'],
+    ['a line under the text of a step', '1. Ask\n   Dr. Smith\n2. next'],
+    ['lettered lines under the text of a step', '1. Ask\n   a. one\n   b. two\n2. next'],
+    ['lettered lines of a step out of order', '1. a. one\n   d. four\n2. next'],
+    ['a later paragraph of a step', '1. Ask\n\n   No. Not yet\n2. next'],
+    ['a paragraph', 'Ask\n\nNo. Not yet'],
+  ])('keeps the word in %s, save after save', (_name, md) => {
+    const saved = roundTrip(md)
+    expect(saved).toBe(md)
+    expect(page(saved)).toBe(page(md))
+  })
+
+  it('still reads a lettered list, and writes it with its letters', () => {
+    const md = 'a. one\nb. two\n\nThen\n\nII. two\nIII. three'
+    expect(markdown.parse(md).content?.map((node) => node.type)).toEqual([
+      'orderedList',
+      'paragraph',
+      'orderedList',
+    ])
+    expect(roundTrip(md)).toBe(md)
+  })
+})
+
 /** A footnote: its reference in the text and its note, both kept as they are written. */
 describe('RichEditor numbered items whose text is a marker or an address line', () => {
   const step = (...text: string[]) => lines('Totals', '', `1. ${text.join('\n   ')}`, '2. next', '', 'End')

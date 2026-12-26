@@ -2,7 +2,8 @@ import type { TicketFull } from '#/lib/api'
 import { expect, ok, test } from './fixtures'
 
 /**
- * A numbered step whose whole text markdown reads as a block with nothing in it (a number, a `#`, a link's address line).
+ * A numbered step whose whole text markdown reads as a block with nothing in it (a number, a `#`, a link's address line),
+ * or whose first word the editor's list reader takes for a list's marker (`No.`).
  * An edit elsewhere in the instructions must not take the step's text with it.
  */
 for (const [name, body, saved] of [
@@ -17,6 +18,11 @@ for (const [name, body, saved] of [
     'Links\n\n1. \\[staging\\]: [https://staging.example.com/app](https://staging.example.com/app)\n2. deploy\n\nEnd x',
   ],
   ['a hash', '1. #\n2. x\n\nEnd', '1. #\n2. x\n\nEnd x'],
+  [
+    'text that starts with a short word and a full stop',
+    'Ask\n\n1. Dr. Smith signs it\n2. No. Not yet\n3. a) first\n\nEnd',
+    'Ask\n\n1. Dr. Smith signs it\n2. No. Not yet\n3. a) first\n\nEnd x',
+  ],
 ] as const) {
   test(`an edit at the end of the instructions keeps a numbered step that is ${name}`, async ({
     page,
