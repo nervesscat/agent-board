@@ -50,15 +50,33 @@ const INLINE_TYPES = new Set([
 ])
 const PLAIN_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/
 
+/** The inline types that are text: a browser without their charset reads them as windows-1252. */
+const TEXT_TYPES = new Set(['text/plain', 'text/markdown', 'application/json'])
+const PLAIN_PARAM = /^([a-z0-9!#$&^_.+-]+)=(?:([a-z0-9!#$&^_.:+-]+)|"([a-z0-9!#$&^_.:+-]*)")$/
+
+/** The charset a mime names, or null when it names none or anything after its type is not a plain `name=value`. */
+function charsetIn(params: string[]): string | null {
+  let charset: string | null = null
+  for (const param of params.map((p) => p.trim().toLowerCase()).filter(Boolean)) {
+    const m = PLAIN_PARAM.exec(param)
+    if (!m) return null
+    if (m[1] === 'charset') charset ??= m[2] ?? m[3] ?? null
+  }
+  return charset || null
+}
+
 /**
- * How an upload is served: the one type its stored mime names (what follows a `;` is left out, and a value
- * naming more than one type is not a type, so it is served as octet-stream), and whether it may be shown
- * inline. Markup (HTML, SVG, XML) and any type not in the list is a download.
+ * How an upload is served: the one type its stored mime names (what follows a `;` is left out, but for the
+ * charset of a text type, and a value naming more than one type is not a type, so it is served as
+ * octet-stream), and whether it may be shown inline. Markup (HTML, SVG, XML) and any type not in the list is
+ * a download.
  */
 export function serveAs(mime: string): { type: string; inline: boolean } {
-  const type = mime.split(';', 1)[0]!.trim().toLowerCase()
+  const [first, ...params] = mime.split(';')
+  const type = first!.trim().toLowerCase()
   if (!PLAIN_TYPE.test(type)) return { type: 'application/octet-stream', inline: false }
-  return { type, inline: INLINE_TYPES.has(type) }
+  const charset = TEXT_TYPES.has(type) ? charsetIn(params) : null
+  return { type: charset ? `${type}; charset=${charset}` : type, inline: INLINE_TYPES.has(type) }
 }
 
 /**

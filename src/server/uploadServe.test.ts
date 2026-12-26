@@ -108,6 +108,29 @@ describe('an uploaded file is served without running as the board', () => {
     }
   })
 
+  it('keeps the charset a text file was stored with, and only a plain one', async () => {
+    const cases: [string, string][] = [
+      ['text/plain; charset=utf-8', 'text/plain; charset=utf-8'],
+      ['TEXT/PLAIN;Charset="UTF-8"', 'text/plain; charset=utf-8'],
+      ['text/markdown; format=flowed; charset=windows-1251', 'text/markdown; charset=windows-1251'],
+      ['application/json; charset=utf-8', 'application/json; charset=utf-8'],
+      ['text/plain', 'text/plain'],
+      ['image/png; charset=utf-8', 'image/png'],
+      ['text/plain; charset=utf-8, text/html', 'text/plain'],
+      ['text/plain; charset=utf-8;,text/html', 'text/plain'],
+      ['text/plain; charset=utf-8; a=b,text/html', 'text/plain'],
+      ['text/plain; charset="utf-8,text/html"', 'text/plain'],
+      ['text/plain; charset="utf-8', 'text/plain'],
+    ]
+    for (const [mime, served] of cases) {
+      const file = await upload('build.log', mime, 'build ok ✓ / café / 日本語')
+      const res = await call('GET', `/api/uploads/${file.id}`, 'human:enrique')
+      expect(res.headers.get('content-type'), mime).toBe(served)
+      expect(res.headers.get('content-disposition'), mime).toMatch(/^inline;/)
+      expect(await res.text(), mime).toBe('build ok ✓ / café / 日本語')
+    }
+  })
+
   it('keeps a range request for markup a download too', async () => {
     const page = await upload('range.html', 'text/html', `<p>${SCRIPT}</p>`)
     const res = await call('GET', `/api/uploads/${page.id}`, 'human:enrique', undefined, {
