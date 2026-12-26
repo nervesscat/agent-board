@@ -38,6 +38,27 @@ for (const [name, list, kept] of [
     '1. a\n   <!-- note -->\n   b\n   - c\n2. next',
     ['1. a', '\n   b\n   - c', '2. next'],
   ],
+  [
+    'the bold and the link of a list under a tag in a bullet',
+    '1. Set up\n   - Start it:\n     <branch>\n     1. use **pnpm dev**, see [the guide](https://example.com/a_b)\n2. next',
+    [
+      '1. Set up\n   - Start it:\n',
+      '\n     1. use **pnpm dev**, see [the guide](https://example.com/a_b)\n2. next',
+    ],
+  ],
+  [
+    'the bold and the link of a list under a tag in a checkbox',
+    '1. Set up\n   - [ ] Start it:\n     <branch>\n     1. use **pnpm dev**, see [the guide](https://example.com/a_b)\n2. next',
+    [
+      '1. Set up\n   - [ ] Start it:\n',
+      '\n     1. use **pnpm dev**, see [the guide](https://example.com/a_b)\n2. next',
+    ],
+  ],
+  [
+    'the bold and the link of a list in a bullet that starts with a tag',
+    '1. Set up\n   - <branch>\n     1. use **pnpm dev**, see [the guide](https://example.com/a_b)\n2. next',
+    ['1. Set up\n   - ', '\n     1. use **pnpm dev**, see [the guide](https://example.com/a_b)\n2. next'],
+  ],
 ] as const) {
   test(`an edit at the end of the instructions keeps ${name} in a numbered step`, async ({
     page,

@@ -1683,6 +1683,24 @@ describe('RichEditor numbered items with a line that starts with a tag', () => {
     expect(roundTrip(saved)).toBe(saved)
   })
 
+  it.each([
+    ['a bullet with text', ['   - Start:', '     <branch>'], '     '],
+    ['a checkbox', ['   - [ ] Start:', '     <branch>'], '     '],
+    ['a checkbox after a bullet', ['   - plain', '   - [ ] Start:', '     <branch>'], '     '],
+    ['a bullet that is only the tag', ['   - <branch>'], '     '],
+    ['a bullet under a bullet', ['   - a', '     - b', '       <branch>'], '       '],
+  ])('keeps the marks and links of a list under a tag line in %s', (_name, above, indent) => {
+    const marks = 'use **pnpm dev**, see [the guide](https://example.com/a_b)'
+    const step = (marker: string) => lines('1. Set up', ...above, `${indent}${marker}${marks}`, '2. Check')
+    for (const marker of ['1. ', '- ', '- [ ] ', '> ']) {
+      const saved = roundTrip(step(marker))
+      expect(saved).toContain('&lt;branch&gt;')
+      expect(saved).toContain(`\n${indent}${marker}${marks}\n2. Check`)
+      expect(roundTrip(saved)).toBe(saved)
+    }
+    expect(roundTrip(step('1. '))).toBe(roundTrip(step('1. ')))
+  })
+
   // What a page's reader makes of a tag alone on its line: an empty line in the paragraph.
   it.each([
     ['between two lines', 'a\n\nb', '1. a\n\n   b\n   - c\n2. n'],

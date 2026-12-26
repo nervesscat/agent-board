@@ -532,8 +532,22 @@ function orderedItemText(raw: string): string {
     .join('\n')
 }
 
-/** A line of an HTML block that starts a block of its own (see `startsBlock`), so it is not more of the HTML. */
-const startsBlockInHtml = (line: string) => startsBlock.test(line) && !/^ *</.test(line)
+/**
+ * A line of an HTML block that starts a block of its own (see `startsBlock`), so it is not more of the HTML. A number is a
+ * step with any space after it, as the library reads it.
+ */
+const startsBlockInHtml = (line: string) =>
+  (startsBlock.test(line) && !/^ *</.test(line)) || /^ {0,3}\d+[.)]\s/.test(line)
+
+/**
+ * The lines of an HTML block in a numbered item, and the index of the first that starts a block of its own (-1 if none
+ * does). A closed `<pre>` has none: its lines are its code.
+ */
+function htmlLines(raw: string): { lines: string[]; end: number } {
+  const lines = raw.split('\n')
+  const closedPre = /^ *<pre[\s>][^]*<\/pre>/i.test(raw)
+  return { lines, end: closedPre ? -1 : lines.findIndex((line, i) => i > 0 && startsBlockInHtml(line)) }
+}
 
 /** A list item, or a quote, with nothing in it: the page draws only its marker. */
 const isEmptyBlock = (token?: MarkdownToken) => !token?.tokens?.some((child) => child.type !== 'space')
@@ -564,8 +578,9 @@ const bareBlockText = (token: MarkdownToken) =>
   (token.raw ?? '').trim().replace(/^\[/, token.type === 'def' ? '\\[' : '[')
 
 /**
- * The blocks in a bullet or a quote of a numbered item, those without text in the editor as paragraphs. `atStart`: the
- * first of them starts an item.
+ * The blocks in a bullet, a checklist or a quote of a numbered item, those without text in the editor as paragraphs. An
+ * HTML block among them ends at the first line that starts a block of its own (see `orderedItemTokens`): the list under a
+ * tag line is a list, with its marks and links. `atStart`: the first of the blocks starts an item.
  */
 function bareBlocksAsText(
   tokens: MarkdownToken[],
@@ -582,6 +597,21 @@ function bareBlocksAsText(
     const first = atStart && i === 0
     if (isBareBlock(token, first)) return paragraph(bareBlockText(token))
     if (token.type === 'blockquote') return { ...token, tokens: bareBlocksAsText(token.tokens ?? [], lexer) }
+    if (token.type === 'html') {
+      const { lines, end } = htmlLines(token.raw ?? '')
+      if (end < 0) return token
+      const html = `${lines.slice(0, end).join('\n')}\n`
+      const rest = lexer.blockTokens(lines.slice(end).join('\n'))
+      return [{ ...token, raw: html, text: html }, ...bareBlocksAsText(rest, lexer, false)]
+    }
+    if (token.type === 'taskList') {
+      const items = token.items?.map((item) => ({
+        ...item,
+        // The box's own text comes before these, so none of them starts the item.
+        nestedTokens: item.nestedTokens && bareBlocksAsText(item.nestedTokens, lexer, false),
+      }))
+      return { ...token, items }
+    }
     if (token.type !== 'list') return token
     const bare = bareMarkerLines(token, first)
     if (bare) {
@@ -591,12 +621,39 @@ function bareBlocksAsText(
     }
     // A numbered list has read its own items this way.
     if (token.ordered) return token
+    const lists = splitCheckboxes(token)
+    if (lists.length > 1)
+      return lists.flatMap((list) =>
+        isCheckbox(list.items?.[0])
+          ? bareBlocksAsText(lexer.blockTokens(list.raw ?? ''), lexer, false)
+          : bareBlocksAsText([list], lexer, false),
+      )
     const items = token.items?.map((item) => ({
       ...item,
       tokens: bareBlocksAsText(item.tokens ?? [], lexer),
     }))
     return { ...token, items }
   })
+}
+
+const isCheckbox = (item?: MarkdownToken) => /^\s*[-+*]\s+\[[ xX]\]\s/.test(item?.raw ?? '')
+
+/**
+ * A bullet list as lists of bullets alone and of checkboxes alone. The library splits a mixed list itself, but it reads
+ * the checkboxes again from their text then, so what is done to their blocks here would be lost.
+ */
+function splitCheckboxes(token: MarkdownToken): MarkdownToken[] {
+  const groups: MarkdownToken[][] = []
+  for (const item of token.items ?? []) {
+    const group = groups.at(-1)
+    if (group && isCheckbox(group[0]) === isCheckbox(item)) group.push(item)
+    else groups.push([item])
+  }
+  return groups.map((items) => ({
+    ...token,
+    items,
+    raw: items.map((item) => (item.raw ?? '').replace(/\n$/, '')).join('\n'),
+  }))
 }
 
 /**
@@ -629,8 +686,7 @@ function orderedItemTokens(text: string, lexer: MarkdownLexerConfiguration): Mar
     if (token.type === 'space') continue
     if (afterBlank) open = null
     if (token.type === 'html' && !/^ *<pre[\s>][^]*<\/pre>/i.test(raw)) {
-      const lines = raw.split('\n')
-      const end = lines.findIndex((line, i) => i > 0 && startsBlockInHtml(line))
+      const { lines, end } = htmlLines(raw)
       if (end > 0 || !afterBlank) {
         addText(lines.slice(0, end > 0 ? end : undefined).join('\n'))
         open = end > 0 ? null : 'kept'
