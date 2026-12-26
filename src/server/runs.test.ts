@@ -186,9 +186,12 @@ const run = (repo: RepoOnDisk, over: Partial<RunConfigInput> & { name: string })
   )
 
 /** A ticket in progress in `repo` with a workspace on a fresh worktree of it. */
-function ticketIn(repo: RepoOnDisk, over: { branch?: string; files?: Record<string, string> } = {}) {
+function ticketIn(
+  repo: RepoOnDisk,
+  over: { branch?: string; files?: Record<string, string>; project?: number } = {},
+) {
   const t = features.createTicket(
-    projectId,
+    over.project ?? projectId,
     { title: 'run me', status: 'in_progress', repoId: repo.id, branch: over.branch ?? '' },
     'claude',
   )
@@ -914,6 +917,34 @@ describe('stops by itself', () => {
     await vi.waitFor(() => expect(fake.killed).toContain(server.pid))
     expect(runs.activeRuns().some((r) => r.repoId === repo.id)).toBe(false)
   })
+
+  it('when its project is deleted, also one started while the files of the project are removed', async () => {
+    useFake()
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const project = dbm.db.insert(dbm.schema.projects).values({ name: 'going' }).returning().get().id
+    const repo = addRepo('going', project)
+    const worker = run(repo, { name: 'Worker', type: 'job', start: 'python w.py', healthPath: '' })
+    const before = ticketIn(repo, { project })
+    const during = ticketIn(repo, { project })
+    await running(before.ws.id, worker.id)
+    const file = await uploads.saveBase64('slow.txt', Buffer.from('slow').toString('base64'), 'enrique')
+    features.attachToTicket(during.t.id, [file.id], 'enrique')
+    // A store that takes time to remove a file: an agent starts the run of the other ticket meanwhile.
+    const removeFile = fileStore.delete.bind(fileStore)
+    const slow = vi.spyOn(fileStore, 'delete').mockImplementation(async (key) => {
+      await running(during.ws.id, worker.id)
+      await removeFile(key)
+    })
+    try {
+      expect((await call('DELETE', `/api/projects/${project}`)).status).toBe(200)
+    } finally {
+      slow.mockRestore()
+    }
+    expect(fake.calls.filter((c) => path.basename(c.log) === 'server.log')).toHaveLength(2)
+    expect(runs.activeRuns().filter((r) => r.repoId === repo.id)).toEqual([])
+    for (const c of fake.calls.slice(-2)) await vi.waitFor(() => expect(fake.killed).toContain(c.pid))
+  }, 30000)
 
   it('when the ticket moves to done, with its link cleared', async () => {
     useFake()

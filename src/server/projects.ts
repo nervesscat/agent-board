@@ -42,6 +42,7 @@ import { layoutShowsModule } from './modules'
 import { listAgents } from './projectAgents'
 import { listFolders, firstFolder } from './projectFolders'
 import { listRepos, unlinkRepoLessPrs } from './repos'
+import { stopProjectRuns } from './runs'
 import { listStages } from './stages'
 import { commentsUnderReviews, removeFilesOf, repliesUnder } from './unattached'
 import { ensureProjectWorkFolder } from './workFolder'
@@ -481,6 +482,8 @@ export async function deleteProject(id: number, actor: string) {
       )
       .all(),
   )
+  // Stopped once its files are gone and right before the rows: a run started while they are removed stops too.
+  stopProjectRuns(id, actor)
   // The replies under its posts and the comments under its review results go with it: no foreign key reaches them.
   deleteThreadsOf(db, eq(schema.tickets.projectId, id), eq(schema.reviewResults.projectId, id))
   db.delete(schema.projects).where(eq(schema.projects.id, id)).run()
