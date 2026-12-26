@@ -52,6 +52,7 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 
 import { Tip } from '#/components/ui/tooltip'
+import { expandTabs, isUnderline, joinDeepLines, linesOnPage } from '#/lib/markdownLines'
 import { cn } from '#/lib/utils'
 
 /**
@@ -146,6 +147,31 @@ export const markdownReader = new Marked().use({
       const { links } = (this as Tokenizer).lexer.tokens
       while (token && links[token.tag]) token.tag += '\n'
       return token
+    },
+    blockquote(src) {
+      if (!/^ {0,3}>/.test(src)) return undefined
+      // Without its `>`, a line is in the quote only if it is more of a text in it. Marked also takes one after an empty line
+      // of the quote, one that starts a numbered list, and one with a deep indent as code.
+      const lines = src.slice(0, /\n[ \t]*\n/.exec(src)?.index).split('\n')
+      const onPage = linesOnPage(lines)
+      const end = lines.findIndex((line, i) => i > 0 && !/^ {0,3}>/.test(line) && !onPage[i].moreText)
+      const quoted = lines.slice(0, end < 0 ? undefined : end)
+      const read = joinDeepLines(quoted, (line, { inCode }) => {
+        if (/^ {0,3}>/.test(line)) return inCode ? line : expandTabs(line)
+        return `> ${isUnderline(line) ? '\\' : ''}${line.trimStart()}`
+      })
+      const token = Tokenizer.prototype.blockquote.call(this as Tokenizer, `${read.lines.join('\n')}\n`)
+      if (!token) return undefined
+      const count = token.raw.replace(/\n$/, '').split('\n').length
+      return { ...token, raw: quoted.slice(0, read.from[count] ?? quoted.length).join('\n') }
+    },
+    table(src) {
+      // A numbered list ends a table on the page, from any number.
+      const end = /\n {0,3}\d{1,9}[.)](?:\s|$)/.exec(src)?.index
+      return Tokenizer.prototype.table.call(
+        this as Tokenizer,
+        end === undefined ? src : src.slice(0, end + 1),
+      )
     },
     list(src) {
       const list = Tokenizer.prototype.list.call(this as Tokenizer, src)
