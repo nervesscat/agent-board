@@ -1,9 +1,11 @@
-import { execFileSync } from 'node:child_process'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { ChildProcess, execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 
+import Database from 'better-sqlite3'
 import { and, eq, isNull } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -983,4 +985,108 @@ describe('without anyone reading the ticket', () => {
     expect(polled.tickets.find((x) => x.id === t.id)!.push.state).toBe('pushed')
     expect(ticks(t.id).Pushed).toBe(true)
   }, 30_000)
+})
+
+/** What every way to start a process ends in; its types leave it out. */
+const processes = ChildProcess.prototype as unknown as { spawn: (options: unknown) => boolean }
+
+describe('the cost of a pass over a project', () => {
+  /** The processes `work` starts and the statements it gives SQLite, not what a read left running beside it. */
+  async function cost(work: () => Promise<unknown>) {
+    const own = new AsyncLocalStorage<boolean>()
+    const spawn = processes.spawn
+    const prepare = Database.prototype.prepare
+    const seen = { processes: 0, statements: 0 }
+    processes.spawn = function (this: ChildProcess, options) {
+      if (own.getStore()) seen.processes++
+      return spawn.call(this, options)
+    }
+    Database.prototype.prepare = function (this: Database.Database, source: string) {
+      if (own.getStore()) seen.statements++
+      return prepare.call(this, source)
+    } as typeof prepare
+    try {
+      await own.run(true, work)
+    } finally {
+      processes.spawn = spawn
+      Database.prototype.prepare = prepare
+    }
+    return seen
+  }
+
+  /** A project of `n` tickets on branches of its own repo: local only, on origin, merged and gone in turn. */
+  async function projectOf(n: number) {
+    const own = path.join(tmp, `cost-${n}`)
+    gitIn(tmp, 'clone', '-q', origin, own)
+    gitIn(own, 'config', 'user.email', 't@t')
+    gitIn(own, 'config', 'user.name', 't')
+    const { projectId, repoId } = newProject(own)
+    // The queue has rows of this repo, so it knows which tickets have no PR.
+    prRow(projectId, repoId, n, {
+      headRef: `cost-${n}/1`,
+      checks: [{ name: 'check', state: 'pass', url: null }],
+    })
+    const tickets: number[] = []
+    for (let i = 0; i < n; i++) {
+      const branch = `cost-${n}/${i}`
+      if (i % 4 !== 3) {
+        gitIn(own, 'checkout', '-q', '-b', branch, 'main')
+        gitIn(own, 'commit', '-q', '--allow-empty', '-m', branch)
+        if (i % 4 === 1) gitIn(own, 'push', '-q', 'origin', branch)
+        gitIn(own, 'checkout', '-q', 'main')
+        if (i % 4 === 2) gitIn(own, 'merge', '-q', '--no-ff', '-m', `Merge ${branch}`, branch)
+      }
+      const t = await newTicket(projectId, { branch })
+      if (i % 3) features.setSummary(t.id, { body: 'Done.' }, 'claude')
+      tickets.push(t.id)
+    }
+    gitIn(own, 'push', '-q', 'origin', 'main')
+    push.dropListings(own)
+    return { projectId, tickets, own }
+  }
+
+  it('starts as many processes for 40 tickets as for 8, and reads the database as often', async () => {
+    const few = await projectOf(8)
+    const many = await projectOf(40)
+    const passes: Awaited<ReturnType<typeof cost>>[][] = []
+    for (const { projectId, own } of [few, many]) {
+      // Waited for here, so no background fetch falls into the count.
+      await push.fetchRepo(own, { force: true })
+      push.dropListings(own)
+      const first = await cost(() => auto.reconcileProject(projectId))
+      push.dropListings(own)
+      const settled = await cost(() => auto.reconcileProject(projectId))
+      passes.push([first, settled])
+    }
+    expect(passes[1]!.map((c) => c.processes)).toEqual(passes[0]!.map((c) => c.processes))
+    expect(passes[0]![0]!.processes).toBeGreaterThan(0)
+    // Only the first pass writes; once the ticks are right nothing is read per ticket.
+    expect(passes[1]![1]!.statements).toBe(passes[0]![1]!.statements)
+  }, 120_000)
+
+  it('ticks what reading each ticket ticks', async () => {
+    const { projectId, tickets, own } = await projectOf(12)
+    await push.fetchRepo(own, { force: true })
+    const seeded = tickets.map(ticks)
+    await auto.reconcileProject(projectId)
+    const pass = tickets.map(ticks)
+    expect(pass).not.toEqual(seeded)
+    // Every tick turned over, then each ticket brought in line alone.
+    const states = await push.pushStates(
+      own,
+      tickets.map((id) => features.getTicket(id).branch),
+      new Map(tickets.map((id) => [features.getTicket(id).branch, 'main'])),
+    )
+    for (const id of tickets) {
+      for (const [text, done] of Object.entries(ticks(id))) if (text !== 'Merged') setTick(id, text, !done)
+      const t = features.getTicket(id)
+      await auto.reconcileTicket(t, states.get(t.branch)!, [])
+    }
+    // Merged work is only ever ticked, so what the pass left open on it stays as it was turned.
+    const landed = (x: Record<string, boolean>) => x.Merged
+    expect(tickets.map(ticks).filter((x) => !landed(x))).toEqual(
+      pass.filter((x) => !landed(x)).map((x) => ({ ...x, Implementation: !x.Implementation })),
+    )
+    expect(pass.some(landed)).toBe(true)
+  }, 120_000)
 })
