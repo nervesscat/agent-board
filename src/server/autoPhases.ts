@@ -15,7 +15,7 @@ import { type Push, pushStates } from './push'
 import { listRepos, ticketRepo } from './repos'
 import { activeRuns } from './runs'
 import { kindOf, listStages } from './stages'
-import { slices } from './turns'
+import { nextTurn, slices } from './turns'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -375,6 +375,7 @@ export async function reconcileProject(
     }
     return byTicket
   }
+  await nextTurn()
   const first = phaseTasks()
   const pause = slices()
   const due: schema.Ticket[] = []
