@@ -94,3 +94,38 @@ test('a web address typed at the end of a text is saved as the link it is', asyn
   const other = box.getByRole('link', { name: address.replace('items', 'lines'), exact: true })
   await expect(other).toHaveAttribute('href', address.replace('items', 'lines'))
 })
+
+test('plain lines that start like a block are shown as the lines they are once they are saved', async ({
+  page,
+  context,
+  api,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const script = ['# install the tools', 'pnpm install', '# then run it', 'pnpm dev', '    --verbose']
+  const list = '1. one\n2.\n3. three'
+  const t = await api.ticket({ title: 'Plain lines', body: `${list}\n\n2026\\. was a good year` })
+  const { box, open, save } = await editing(page, t)
+  await page.keyboard.press('Enter')
+  await page.evaluate((text) => navigator.clipboard.writeText(text), script.join('\n'))
+  await page.keyboard.press('ControlOrMeta+v')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Totals')
+  await page.keyboard.press('Shift+Enter')
+  await page.keyboard.type('--------')
+  await page.keyboard.press('Shift+Enter')
+  await page.keyboard.type('42')
+  await save()
+
+  const lines = ['2026. was a good year', ...script.map((line) => line.trim())]
+  const check = async () => {
+    await expect(box.locator('.prose > p')).toHaveText([...lines, /^Totals\s*--------\s*42/])
+    await expect(box.locator('.prose').locator('h1, h2, hr, pre, blockquote')).toHaveCount(0)
+    // The step with no text is still there.
+    await expect(box.locator('.prose li')).toHaveText(['one', '', 'three'])
+  }
+  await check()
+  await open()
+  await page.keyboard.type(' in all')
+  await save()
+  await check()
+})

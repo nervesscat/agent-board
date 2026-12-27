@@ -350,11 +350,36 @@ function writeAddresses(node: JSONContent): JSONContent[] {
   return parts
 }
 
+/** A block's marker alone on a line, which the reader keeps as text in a numbered item (see `orderedItemTokens`). */
+const bareMarker = /^(?:\d{1,9}[.)]|#{1,6}|\+)$/
+/** Whether the text being written is in a numbered item. */
+let inNumberedItem = false
+
 /**
- * A line of a paragraph, so that it reads back as the text it is. A tag that is written as it is would start a block of HTML
- * there, so a space goes before it, which the reader takes off.
+ * The lines of a paragraph, so that each reads back as the text it is and not as a block. A heading, a list item or a divider
+ * gets a backslash; under another line only a 1 with text after it starts a numbered list. An indent that would make code of
+ * the first line, or that a list item would take a part of after a line break, has its first character written as its code.
+ * The serializer escapes the other marks a block starts with wherever they are, and `renderInline` a line that would
+ * underline the one above it.
+ *
+ * A tag that is written as it is would start a block of HTML, so a space goes before it, which the reader takes off.
  */
-const escapeLineStart = (line: string) => (opensHtmlBlock(line) ? `&#32;${line}` : line)
+function escapeLineStarts(text: string, afterBox: boolean): string {
+  return text
+    .split('\n')
+    .map((line, i, lines) => {
+      const isFirst = !lines[i - 1]?.trim()
+      const afterBreak = / {2}$/.test(lines[i - 1] ?? '')
+      if ((isFirst || afterBreak) && /^[ \t]+\S/.test(line) && columnsOf(line) >= 4)
+        return `&#${line.charCodeAt(0)};${line.slice(1)}`
+      // The first line of a checkbox's text comes after its box.
+      if ((afterBox && !i) || (inNumberedItem && bareMarker.test(line))) return line
+      if (opensHtmlBlock(line)) return `&#32;${line}`
+      const number = isFirst ? /^ {0,3}\d{1,9}(?=[.)](?:\s|$))/ : /^ {0,3}1(?=[.)][ \t]+\S)/
+      return line.replace(/^ {0,3}(?=#{1,6}(?:\s|$)|[-+](?:\s|$)|-{3,}\s*$)/, '$&\\').replace(number, '$&\\')
+    })
+    .join('\n')
+}
 
 /** Bold and italic, whose marks run into one another, and strikethrough. */
 const STARS = ['bold', 'italic']
@@ -519,7 +544,10 @@ const Paragraph = EditorNode.create({
     // The table writes its cells itself, so a paragraph in one has the table for its parent.
     const inCell = ctx?.parentType === 'table'
     const written = renderInline(content, h, inCell)
-    const text = inCell ? written : written.split('\n').map(escapeLineStart).join('\n')
+    // A cell has no lines, and a footnote's note is kept as it is written.
+    const isNote = content.length === 1 && hasMark(content[0], 'footnote')
+    const afterBox = ctx?.parentType === 'taskItem' && ctx.index === 0
+    const text = inCell || isNote ? written : escapeLineStarts(written, afterBox)
     // A paragraph of spaces alone reads back as nothing, so its spaces are written as entities (not in a task item,
     // where the reader drops the entity's `&`, see below).
     if (/^ +$/.test(text) && ctx?.parentType !== 'taskItem') return text.replace(/ /g, '&#32;')
@@ -794,11 +822,9 @@ function taskListOf(
       if (!moreText && !inCode && columnsOf(line) < indent && line.trim()) indent = columnsOf(line)
       return columnsOf(line) - indent < 2 ? line.trimStart() : withoutIndent(line, indent, inCode)
     },
-    // A line that would underline the text above it joins that, and so does one that starts with an escape: the editor
-    // writes none at the start of a line, but for one that would underline a text.
+    // A line that would underline the text above it joins that.
     (line, onPage, breaks) => {
-      const escaped = !breaks && /^\s*\\(?:[^\w\s]|$)/.test(line) && !isUnderline(line.replace('\\', ''))
-      const joins = escaped || isUnderline(line)
+      const joins = isUnderline(line)
       if (isBoxText(line, onPage)) return joins
       return columnsOf(line) < onPage.width && (inBoxText || joins || (onPage.inHead && !breaks))
     },
@@ -1314,7 +1340,14 @@ const OrderedListWithBlankLine = OrderedList.extend({
     return { ...parsed, ...(Object.keys(attrs).length && { attrs: { ...parsed.attrs, ...attrs } }) }
   },
   renderMarkdown(node, h, ctx) {
-    let list = this.parent?.(node, h, ctx) ?? ''
+    const inOther = inNumberedItem
+    inNumberedItem = true
+    let list = ''
+    try {
+      list = this.parent?.(node, h, ctx) ?? ''
+    } finally {
+      inNumberedItem = inOther
+    }
     const above = ctx?.previousNode
     if (above?.type === 'orderedList' && !node.attrs?.type && above.attrs?.bracket !== node.attrs?.bracket)
       list = list.replace(/^(\d+)\.(?=\s|$)/gm, '$1)')
@@ -1554,7 +1587,9 @@ const Kit = StarterKit.extend({
           const startsBlockInText = text.split('\n').some((line) => startsBlock.test(line))
           if (level < 3 && text.includes('\n') && !startsBlockInText)
             return `${text}\n${level === 1 ? '===' : '---'}`
-          return `${'#'.repeat(level)} ${text.replace(/\s*\n\s*/g, ' ')}`
+          // A `#` at the end is the end mark of a heading, and markdown drops it.
+          const line = text.replace(/\s*\n\s*/g, ' ').replace(/(^|\s)(#+\s*)$/, '$1\\$2')
+          return `${'#'.repeat(level)} ${line}`
         },
       })
     })

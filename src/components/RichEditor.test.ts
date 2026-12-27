@@ -197,6 +197,114 @@ describe('RichEditor markdown', () => {
     }
   })
 
+  /** Lines a person typed or pasted as plain text, each of which would read as a block of its own. */
+  const plainLines = [
+    ['# install the tools', 'pnpm install', '# then run it', 'pnpm dev'],
+    ['Totals', '--------', '42'],
+    ['Totals', '=====', '42'],
+    ['2026. was a good year'],
+    ['1) one', '2) two'],
+    ['see', '1. one', '2. two'],
+    ['    return x'],
+    ['\treturn x'],
+    ['if x:', '    return x', '\treturn y'],
+    ['- item', '- item'],
+    ['+ item'],
+    ['* item'],
+    ['> quoted'],
+    ['---'],
+    ['- - -'],
+    ['#'],
+    ['-'],
+    ['a | b', '--|--', '1 | 2'],
+    ['a', ':--'],
+    ['~~~'],
+    ['#12 is no heading', '-5 is no item', '1.5 GB'],
+  ]
+  const paragraph = (...text: string[]) => ({
+    type: 'paragraph',
+    content: text.flatMap((line, i) => [...(i ? [{ type: 'hardBreak' }] : []), { type: 'text', text: line }]),
+  })
+  const read = (doc: JSONContent) => Node.fromJSON(schema, doc).toJSON()
+
+  it.each(plainLines.map((text) => [text.join(' / '), text]))(
+    'saves the plain lines %s as the lines they are',
+    (_name, text) => {
+      const plain = text as string[]
+      for (const content of [[paragraph(...plain)], plain.map((line) => paragraph(line))]) {
+        const doc = { type: 'doc', content }
+        const once = tidy(markdown.serialize(doc))
+        expect(read(markdown.parse(once)), once).toEqual(read(doc))
+        expect(roundTrip(once)).toBe(once)
+        const shown = page(once).replace(/^<div[^>]*>|<\/div>$/g, '')
+        expect(
+          shown.match(/<(?!\/)[^>]*>/g)?.every((tag) => /^<(?:p|br\/)>$/.test(tag)),
+          shown,
+        ).toBe(true)
+      }
+    },
+  )
+
+  it.each(plainLines.map((text) => [text.join(' / '), text]))(
+    'saves the plain lines %s as they are in a list, a checklist and a quote',
+    (_name, text) => {
+      const plain = text as string[]
+      const item = (type: string, ...content: JSONContent[]) => ({ type, content })
+      // In a numbered item a `#` alone is kept as an agent wrote it (see the tests of bare steps).
+      const content = [
+        item(
+          'bulletList',
+          item('listItem', paragraph(...plain), paragraph(...plain)),
+          item('listItem', paragraph('b')),
+        ),
+        item(
+          'taskList',
+          item('taskItem', paragraph(...plain), paragraph(...plain)),
+          item('taskItem', paragraph('b')),
+        ),
+        item('blockquote', paragraph(...plain), paragraph(...plain)),
+        item(
+          'orderedList',
+          item('listItem', paragraph(...plain), paragraph(...plain)),
+          item('listItem', paragraph('b')),
+        ),
+      ]
+      for (const block of content) {
+        const doc = { type: 'doc', content: [block] }
+        const once = tidy(markdown.serialize(doc))
+        expect(read(markdown.parse(once)), once).toEqual(read(doc))
+        expect(roundTrip(once)).toBe(once)
+      }
+    },
+  )
+
+  it('keeps the # at the end of a heading', () => {
+    for (const title of ['Learn C #', '#', 'a ##', 'Learn C# and F#']) {
+      const doc = { type: 'doc', content: [{ ...paragraph(title), type: 'heading', attrs: { level: 2 } }] }
+      const once = tidy(markdown.serialize(doc))
+      expect(read(markdown.parse(once)), once).toEqual(read(doc))
+      expect(page(once)).toContain(`<h2>${title}</h2>`)
+    }
+  })
+
+  it('keeps the escape of a line an agent wrote as text', () => {
+    for (const md of ['2026\\. was a good year', '\\# not a heading', '- 2026\\. was', '\\- a\n\\+ b'])
+      expect(roundTrip(md)).toBe(md)
+  })
+
+  it.each([
+    '1. a\n2.\n3. c',
+    '1.\n2. b',
+    '1. a\n2.\n\nEnd',
+    '1. a\n2.\n   - b\n3. c',
+    '- a\n  1. b\n  2.\n  3. d',
+    '1. a\n2. #\n3. 10.\n4. +',
+  ])('keeps a step with no text in %j', (md) => {
+    const once = roundTrip(md)
+    expect(page(once), once).toBe(page(md))
+    expect(roundTrip(once)).toBe(once)
+  })
+
   it('links a web address typed in a text, and does not link a file name that a country domain would make one', () => {
     for (const name of ['AGENTS.md', 'setup.sh', 'main.py', 'docs/index.md', 'AGENTS.md,']) {
       expect(shouldAutoLinkAddress(name), name).toBe(false)
