@@ -17,14 +17,20 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const node = process.execPath
 const waited = { timeout: 20_000, interval: 50 }
 
-/** The board: answers /api/health, and passes /op/<op> to the app as the update routes do. */
+/**
+ * The board: answers /api/health with the version it was started as, keeps the text sent to /save, and passes
+ * /op/<op> to the app as the update routes do.
+ */
 const BOARD = `
+import fs from 'node:fs'
 import http from 'node:http'
 const asked = new Map()
 let n = 0
 process.on('message', (m) => asked.get(m.id)?.(m))
+process.on('disconnect', () => process.exit())
 http.createServer((req, res) => {
   const op = /^\\/op\\/(\\w+)$/.exec(req.url)?.[1]
+  if (req.url === '/save') return req.pipe(fs.createWriteStream(process.env.SAVED)).on('finish', () => res.end())
   if (!op) return res.end('{"ok":true}')
   const id = String(++n)
   asked.set(id, (m) => res.end(JSON.stringify(m)))
@@ -57,13 +63,26 @@ describe.runIf(process.platform === 'linux')('the app', () => {
   afterEach(async () => {
     for (const app of apps) {
       if (app.exitCode !== null || app.signalCode !== null) continue
-      app.send({ unsaved: null, quit: true })
+      // Not a quit, which would start an installed version. Its board ends with it.
+      app.kill('SIGKILL')
       await once(app, 'exit')
     }
     apps = []
+    // An installed version the test started, and the process that waits for its answer.
+    for (const pid of fs.readdirSync('/proc').filter((name) => /^\d+$/.test(name))) {
+      try {
+        if (fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes(dir))
+          process.kill(Number(pid), 'SIGKILL')
+      } catch {
+        // gone, or not ours to read
+      }
+    }
+    await vi.waitFor(async () => expect(await boardUp()).toBe(false), waited)
     fs.rmSync(dir, { recursive: true, force: true })
   })
 
+  const boardUp = async () =>
+    (await fetch(`http://127.0.0.1:${port}/api/health`).catch(() => null))?.ok ?? false
   const op = async (/** @type {string} */ name) =>
     /** @type {any} */ (await (await fetch(`http://127.0.0.1:${port}/op/${name}`)).json())
 
@@ -145,5 +164,118 @@ describe.runIf(process.platform === 'linux')('the app', () => {
       },
       40_000,
     )
+  })
+
+  describe('an update of the installed package', () => {
+    const saved = () => fs.readFileSync(at('saved'), 'utf8')
+    /** What the installed version wrote down when it started: whether the old copy still ran. */
+    const newVersion = () =>
+      fs.existsSync(at('started')) ? fs.readFileSync(at('started'), 'utf8') : 'not started'
+    /** The text in the window goes to the board, as Save does. */
+    const save = async (/** @type {string} */ text) =>
+      (await fetch(`http://127.0.0.1:${port}/save`, { method: 'POST', body: text })).status
+    const installs = () => fs.readFileSync(at('installs'), 'utf8').trim().split('\n').length
+    const errors = () =>
+      fs.readFileSync(at('home', '.local', 'share', 'agent-board', 'data', 'logs', 'board.err.log'), 'utf8')
+
+    beforeEach(() => {
+      write(at('app', 'resources', 'package-type'), 'deb')
+      // Run as Node it is the board's server (and the process that waits); else it is the app: the new
+      // version, whose board answers on the port.
+      write(
+        at('app', 'agent-board'),
+        `#!/bin/sh
+if [ -n "$ELECTRON_RUN_AS_NODE" ]; then exec '${node}' "$@"; fi
+if grep -q "^State:.[^Z]" "/proc/$(cat '${at('old.pid')}')/status"; then echo beside; else echo alone; fi >> '${at('started')}'
+exec '${node}' '${at('app', 'resources', 'board', '.output', 'server', 'index.mjs')}'
+`,
+        0o755,
+      )
+      write(at('bin', 'pkexec'), '#!/bin/sh\nshift\nexec "$@"\n', 0o755)
+      write(at('bin', 'dpkg'), `#!/bin/sh\necho "$@" >> '${at('installs')}'\n`, 0o755)
+      write(at('agent-board_0.3.0_amd64.deb'), 'a package')
+    })
+    async function startOld() {
+      const app = await start({ STUB_OFFER: at('agent-board_0.3.0_amd64.deb'), SAVED: at('saved') })
+      write(at('old.pid'), String(app.pid))
+      return app
+    }
+
+    it('starts the new version once the old one has ended, never beside it', async () => {
+      const app = await startOld()
+      await install()
+      await once(app, 'exit')
+      await vi.waitFor(async () => expect(await boardUp()).toBe(true), waited)
+      expect(newVersion()).toBe('alone\n')
+    }, 40_000)
+
+    it('Cancel at the unsaved text question leaves a window whose text can be saved', async () => {
+      const app = await startOld()
+      app.send({ unsaved: 'cancel' })
+      await install()
+      await vi.waitFor(() => expect(fs.existsSync(at('installs'))).toBe(true), waited)
+      // The question comes once the package is in; whatever stops for it is back a moment later.
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      await vi.waitFor(async () => expect(await boardUp()).toBe(true), waited)
+      expect(app.exitCode).toBe(null)
+      expect(await save('half a thought')).toBe(200)
+      expect(saved()).toBe('half a thought')
+    }, 40_000)
+
+    it('after a Cancel the new version waits for the quit, and pressing install again installs nothing twice', async () => {
+      const app = await startOld()
+      app.send({ unsaved: 'cancel' })
+      const waits = async () => {
+        const { state } = await op('state')
+        expect(state.error).toMatch(/^0\.3\.0 is installed, and starts when you quit the app/)
+      }
+      await install()
+      await vi.waitFor(waits, waited)
+      await install()
+      await vi.waitFor(waits, waited)
+      expect(newVersion()).toBe('not started')
+      expect(await save('kept')).toBe(200)
+      app.send({ unsaved: null, quit: true })
+      await once(app, 'exit')
+      await vi.waitFor(async () => expect(await boardUp()).toBe(true), waited)
+      expect(newVersion()).toBe('alone\n')
+      expect(installs()).toBe(1)
+      expect(saved()).toBe('kept')
+    }, 60_000)
+
+    it('pressed again after a Cancel, and answered with Quit, closes the app and starts the new version', async () => {
+      const app = await startOld()
+      app.send({ unsaved: 'cancel' })
+      await install()
+      await vi.waitFor(async () => expect((await op('state')).state.status).toBe('error'), waited)
+      app.send({ unsaved: 'quit' })
+      await install()
+      await once(app, 'exit')
+      await vi.waitFor(async () => expect(await boardUp()).toBe(true), waited)
+      expect(newVersion()).toBe('alone\n')
+      expect(installs()).toBe(1)
+    }, 60_000)
+
+    it('says in the log that a new version did not come up', async () => {
+      const binary = at('app', 'agent-board')
+      write(at('bin', 'dpkg'), `#!/bin/sh\necho '#!/no/such/loader' > '${binary}'\n`, 0o755)
+      const app = await startOld()
+      await install()
+      await once(app, 'exit')
+      expect(errors()).toMatch(/the new version (could not be started|did not answer)/)
+      expect(errors()).toContain(`start ${binary} by hand`)
+    }, 90_000)
+
+    it('starts no version when nothing was installed: a normal quit, cancelled or not, is as before', async () => {
+      const app = await startOld()
+      app.send({ unsaved: 'cancel', quit: true })
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      expect(app.exitCode).toBe(null)
+      expect(await boardUp()).toBe(true)
+      app.send({ unsaved: null, quit: true })
+      await once(app, 'exit')
+      expect(await boardUp()).toBe(false)
+      expect(newVersion()).toBe('not started')
+    }, 40_000)
   })
 })

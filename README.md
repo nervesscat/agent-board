@@ -286,9 +286,12 @@ the sha512 in the release's `latest.yml` (Linux: `latest-linux.yml`), and one th
 refused with nothing installed. Then the app stops its board server (as Quit does), runs the new
 installer for you alone, as the first one did (no admin prompt), and starts the new version. With the
 Linux deb, rpm and pacman packages the order is the same for all three: the board's server is stopped
-before the package manager runs, then the app starts the installed version itself and waits until it
-answers on its port; a start that does not come back is written to `board.err.log` with the binary to
-run by hand. The data folder and `config.env` stay as they are. These settings are kept in `updates.json` beside
+before the package manager runs, then the app closes, and the installed version starts once it has: two
+copies at once would share the window's saved choices, and the new one would open without them. A start
+that does not answer on its port within a minute is written to `board.err.log` with the binary to run by
+hand. On Linux the app asks before it closes over unsaved text in the window, as on a Quit: Cancel keeps
+the app and its board running, and the installed version starts when you quit the app later (pressing
+Download and install again quits it too, and installs nothing twice). The data folder and `config.env` stay as they are. These settings are kept in `updates.json` beside
 `config.env`. The update state and its actions are on the board's API (`/api/updates`) for the
 signed-in human only: an agent's token gets 403, so no agent can start an install. A board not inside
 the app has no updater: it checks for releases itself and its Updates section says how to update it
@@ -444,12 +447,13 @@ entry in the applications menu and its icons):
 None is signed. Each updates itself from Settings, Updates, as on Windows (Updating, above), and installing
 a newer one over it by hand works too, the data kept:
 
-- **AppImage:** the new AppImage, once its sha512 matched, replaces the old file where it is, and starts.
+- **AppImage:** the new AppImage, once its sha512 matched, replaces the old file where it is, and starts
+  once the app has closed.
 - **deb, rpm, pacman:** the app installs the downloaded package with the system's package manager
   (`dpkg -i` or `apt`, `dnf`, `zypper` or `rpm`, `pacman -U`) through polkit's `pkexec`, which asks for
   your authorization in its own dialog; the app never asks for or keeps a password. It stops the board's
-  server before the package manager runs, so no old board is left on the port, then starts the installed
-  version itself and waits until it answers on that port; a start that does not come back is written to
+  server before the package manager runs, so no old board is left on the port, then closes, and the
+  installed version starts once it has; a start that does not answer on that port is written to
   `board.err.log` with the binary to run by hand (e.g. `/opt/CrossBoard/agent-board`). It asks polkit
   once per press of Download and install. Without `pkexec` (polkit not installed), with the authorization
   declined, or with the package manager failing, the board comes back (it is only stopped for an install
