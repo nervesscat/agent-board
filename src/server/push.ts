@@ -247,8 +247,9 @@ export function dropListings(repoPath: string) {
 
 function memo<T>(cache: Map<string, Promise<T>>, key: string, work: () => Promise<T>) {
   if (!cache.has(key)) {
-    // Shas are forever, but branches move: keep the memo from growing without end. The oldest goes, not all of
-    // them: a count for many branches that is still being read would be forgotten, and asked for one by one.
+    // Shas are forever, but branches move: keep the memo from growing without end. The one longest not asked
+    // for goes, not all of them: a count for many branches that is still being read would be forgotten, and
+    // asked for one by one.
     if (cache.size > 5000) cache.delete(cache.keys().next().value!)
     cache.set(
       key,
@@ -258,7 +259,11 @@ function memo<T>(cache: Map<string, Promise<T>>, key: string, work: () => Promis
       }),
     )
   }
-  return cache.get(key)!
+  const kept = cache.get(key)!
+  // Asked for again, it goes last: a branch every poll still asks for is not the next to go.
+  cache.delete(key)
+  cache.set(key, kept)
+  return kept
 }
 
 /**

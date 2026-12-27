@@ -341,6 +341,43 @@ describe('the counts kept', () => {
     }
     expect(costs[1]).toBe(costs[0])
   })
+
+  it('at their limit lose what is no longer asked for, not the branches every read still asks for', async () => {
+    const costs = []
+    for (const n of [8, 40]) {
+      vi.resetModules()
+      const { dropListings, pushStates } = await import('./push')
+      const live = Array.from({ length: n }, (_, i) => `live${i}`)
+      const dir = lone(
+        `live-${n}`,
+        live.map((b) => `refs/heads/${b}`),
+      )
+      const old = Array.from({ length: 5001 - n }, (_, i) => `old${i}`)
+      await pushStates(dir, live)
+      await pushStates(
+        lone(
+          `old-${n}`,
+          old.map((b) => `refs/heads/${b}`),
+        ),
+        old,
+      )
+      const passes = []
+      for (const pass of [0, 1, 2, 3]) {
+        // The last branch gets a commit: its new count needs a place, and the first branch's is the oldest.
+        if (pass === 1) {
+          const last = live.at(-1)!
+          const own = ['-c', 'user.name=t', '-c', 'user.email=t@t']
+          const more = [...own, 'commit-tree', '-m', 'more', '-p', last, `${last}^{tree}`]
+          const sha = execFileSync('git', more, { cwd: dir }).toString().trim()
+          execFileSync('git', ['update-ref', `refs/heads/${last}`, sha], { cwd: dir })
+        }
+        dropListings(dir)
+        passes.push((await spawned(() => pushStates(dir, live))).count)
+      }
+      costs.push(passes)
+    }
+    expect(costs[1]).toEqual(costs[0])
+  })
 })
 
 describe('a damaged checkout', () => {
