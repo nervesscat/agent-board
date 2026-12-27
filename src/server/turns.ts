@@ -9,8 +9,12 @@ const immediate = setImmediate
 /** How long a slice of work runs before the event loop gets its turn. */
 const SLICE_MS = 50
 
-/** Resolves on the event loop's next turn, once the requests waiting for it were served. */
-export const nextTurn = () => new Promise<void>((resolve) => void immediate(resolve))
+/**
+ * Resolves on the event loop's next turn, once the timers and requests waiting for it were served. Twice
+ * around: what a request or a finished read starts runs before the loop's own immediates, so the first of
+ * them still comes in the same turn, with nothing served in between.
+ */
+export const nextTurn = () => new Promise<void>((resolve) => void immediate(() => immediate(resolve)))
 
 /** A pause to await between the steps of a long job: it gives a turn away once `ms` have run since the last. */
 export function slices(ms = SLICE_MS) {
