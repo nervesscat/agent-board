@@ -181,6 +181,10 @@ export const markdownReader = new Marked().use({
       const raw = (this as Tokenizer).rules.inline.tag.exec(src)?.[0]
       return raw ? ({ type: 'tag', raw, text: raw } as unknown as Tokens.Tag) : undefined
     },
+    url(src) {
+      // The page does not link one of these.
+      return /^ftp:/i.test(src) ? undefined : Tokenizer.prototype.url.call(this as Tokenizer, src)
+    },
     reflink(src, links) {
       return decodeTarget(Tokenizer.prototype.reflink.call(this as Tokenizer, src, links))
     },
@@ -302,11 +306,49 @@ const bare = (text: string) =>
 const unbare = (text: string) =>
   text.replace(/[﷐-﷙]/g, (char) => ESCAPED_CHARS[char.charCodeAt(0) - STAND_IN])
 
-const TAGS = new RegExp(TAG, 'g')
 /** Whether a tag holds an address, which the page links in an escaped tag. */
 const holdsAddress = (tag: string) => /:\/\/|www\.|@/i.test(tag)
-/** A text with the tags that hold an address (`<a href="https://…">`) as they are: the page shows those as written. */
-const keepTags = (text: string) => text.replace(TAGS, (tag) => (holdsAddress(tag) ? bare(tag) : tag))
+/** A tag, or where a web or an e-mail address may start: not inside a word. */
+const TAG_OR_ADDRESS = new RegExp(
+  String.raw`${TAG}|(?<![a-z])https?:\/\/|(?<![\p{L}\p{N}])www\.|(?<![\p{L}\p{N}._+\-])[a-z\d._+\-]+@`,
+  'giu',
+)
+
+/** The address at the start of a text, by the reader's own rule for where it ends (a full stop after it is not part of it). */
+function addressAt(text: string): { raw: string; href: string } | undefined {
+  const [word] = text.split(/[\s<>]/, 1)
+  const [link] = new markdownReader.Lexer(markdownReader.defaults).inlineTokens(word)
+  return link?.type === 'link' ? { raw: link.raw, href: link.href } : undefined
+}
+
+/**
+ * A text with the addresses in it written as the page shows them. A tag that holds one (`<a href="https://…">`) stays as it
+ * is: the page shows it as written. Any other is the link it is on the page, also one that is no link in the editor yet, as
+ * nothing was typed after it: as text its `_` and `&` would be escaped, and an address keeps the escapes as a part of it.
+ */
+function writeAddresses(node: JSONContent): JSONContent[] {
+  if (!node.text || hasMark(node, 'code') || hasMark(node, 'footnote')) return [node]
+  const { text } = node
+  const parts: JSONContent[] = []
+  let at = 0
+  const add = (end: number, part: JSONContent) => {
+    if (part.text) parts.push(part)
+    at = end
+  }
+  for (const { 0: found, index } of text.matchAll(TAG_OR_ADDRESS)) {
+    if (index < at) continue
+    const isTag = found.startsWith('<')
+    const link = isTag || linkOf(node) !== undefined ? undefined : addressAt(text.slice(index))
+    if (!link && !(isTag && holdsAddress(found))) continue
+    add(index, { ...node, text: text.slice(at, index) })
+    if (link) {
+      const marks = [...(node.marks ?? []), { type: 'link', attrs: { href: link.href } }]
+      add(index + link.raw.length, { ...node, text: link.raw, marks })
+    } else add(index + found.length, { ...node, text: bare(found) })
+  }
+  add(text.length, { ...node, text: text.slice(at) })
+  return parts
+}
 
 /**
  * A line of a paragraph, so that it reads back as the text it is. A tag that is written as it is would start a block of HTML
@@ -413,9 +455,9 @@ function goesOn(nodes: JSONContent[], index: number): boolean {
  * extension makes one space of any other whitespace.
  */
 function renderInline(content: JSONContent[], h: MarkdownRendererHelpers, inCell = false): string {
-  const children = content.map((node, i, nodes) => {
+  const children = content.flatMap(writeAddresses).map((node, i, nodes) => {
     if (!node.text || hasMark(node, 'code')) return node
-    let text = keepTags(node.text)
+    let { text } = node
     if (inCell) text = text.replaceAll(NBSP_CHAR, bare(EMPTY_PARAGRAPH_MARKDOWN))
     // A `!` right before a link would make a picture of it.
     if (text.endsWith('!') && linkOf(nodes[i + 1]) && linkOf(nodes[i + 1]) !== linkOf(node))

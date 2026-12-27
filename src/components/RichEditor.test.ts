@@ -132,6 +132,71 @@ describe('RichEditor markdown', () => {
     expect(Node.fromJSON(schema, list).child(0).textContent).toMatch(/ a\nsecond$/)
   })
 
+  it('writes an address that nothing was typed after as the link it is on the page', () => {
+    const address = 'https://shop.example/order_items?from_day=1&to_day=2'
+    const cases: [text: string, words: string, href?: string][] = [
+      [`See ${address}`, address],
+      [`See ${address}.`, address],
+      [`See (${address})`, address],
+      [`Say "${address}", then`, address],
+      [`手順${address}`, address],
+      ['See https://x.example/a*b*c/~d~/[id]', 'https://x.example/a*b*c/~d~/[id]'],
+      ['See www.shop.example/a_b', 'www.shop.example/a_b', 'http://www.shop.example/a_b'],
+      ['Ask first_last@x.example', 'first_last@x.example', 'mailto:first_last@x.example'],
+      // A code in an address is part of it.
+      ['See https://x.example/?a=1&copy=2', 'https://x.example/?a=1&copy=2'],
+      ['See http://localhost:3000/a_b', 'http://localhost:3000/a_b'],
+      // Typed in angle brackets, it ends before the second one.
+      ['See <https://x.example/a_b>', 'https://x.example/a_b'],
+    ]
+    for (const type of ['paragraph', 'heading']) {
+      for (const [text, words, href = words] of cases) {
+        const doc = { type: 'doc', content: [{ type, content: [{ type: 'text', text }] }] }
+        const once = tidy(markdown.serialize(doc))
+        const read = Node.fromJSON(schema, markdown.parse(once))
+        expect(read.textContent, once).toBe(text)
+        const links: unknown[] = []
+        read.descendants((node) => {
+          for (const mark of node.marks) links.push([mark.type.name, node.text, mark.attrs.href])
+        })
+        expect(links, once).toEqual([['link', words, href]])
+        expect(roundTrip(once)).toBe(once)
+        // The page asks for the project's agents where a text has an `@`, and there is no project here.
+        if (text.includes('@')) continue
+        const shown = page(once).replaceAll('&amp;', '&')
+        expect(shown, once).toContain(`href="${href.replace('[id]', '%5Bid%5D')}"`)
+      }
+    }
+  })
+
+  it('writes an address in a list item, a cell and italic text as a link, and leaves one in code or a tag', () => {
+    const link = '[https://x.example/a\\_b](https://x.example/a_b)'
+    const typed = (md: string) => {
+      const doc = JSON.parse(
+        JSON.stringify(markdown.parse(md)).replaceAll('ADDRESS', 'https://x.example/a_b'),
+      )
+      const once = tidy(markdown.serialize(doc))
+      expect(roundTrip(once)).toBe(once)
+      return once
+    }
+    expect(typed('- a\n- see ADDRESS')).toBe(`- a\n- see ${link}`)
+    expect(typed('- [ ] ADDRESS\n- [x] b')).toBe(`- [ ] ${link}\n- [x] b`)
+    expect(typed('| a |\n| --- |\n| ADDRESS |')).toContain(`| ${link} |`)
+    expect(typed('*See ADDRESS* or `ADDRESS`')).toBe(`*See ${link}* or \`https://x.example/a_b\``)
+    expect(typed('<a href="ADDRESS">ADDRESS</a>')).toBe(`<a href="https://x.example/a_b">${link}&lt;/a&gt;`)
+    expect(roundTrip('Get ftp://x.example/a\\_b')).toBe('Get ftp://x.example/a\\_b')
+  })
+
+  it('keeps the link of an address in angle brackets', () => {
+    for (const address of ['https://x.example/a_b?c=1&d=2', 'https://x.example/a']) {
+      for (const md of [`<${address}>`, `See <${address}>.`, `- a\n- <${address}>`]) {
+        const once = roundTrip(md)
+        expect(page(once), once).toBe(page(md))
+        expect(roundTrip(once)).toBe(once)
+      }
+    }
+  })
+
   it('links a web address typed in a text, and does not link a file name that a country domain would make one', () => {
     for (const name of ['AGENTS.md', 'setup.sh', 'main.py', 'docs/index.md', 'AGENTS.md,']) {
       expect(shouldAutoLinkAddress(name), name).toBe(false)

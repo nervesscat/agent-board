@@ -69,3 +69,28 @@ test('an edit keeps the lines under a tag with a web address in their list item,
   await expect(box.locator('li').last()).toHaveText('next')
   await expect(box.locator('td').first().locator('br')).toHaveCount(1)
 })
+
+test('a web address typed at the end of a text is saved as the link it is', async ({ page, api }) => {
+  const address = 'https://shop.example/order_items?from_day=1&to_day=2'
+  const t = await api.ticket({
+    title: 'Address at the end',
+    body: 'Read <https://x.example/a_b?c=1&d=2> first.',
+  })
+  const { box, open, save } = await editing(page, t)
+  await page.keyboard.press('Enter')
+  await page.keyboard.type(`See ${address}`)
+  await save()
+  const link = box.getByRole('link', { name: address, exact: true })
+  await expect(link).toHaveAttribute('href', address)
+  // An address in angle brackets keeps its own.
+  const inBrackets = box.getByRole('link', { name: 'https://x.example/a_b?c=1&d=2', exact: true })
+  await expect(inBrackets).toHaveAttribute('href', 'https://x.example/a_b?c=1&d=2')
+
+  await open()
+  await page.keyboard.press('Enter')
+  await page.keyboard.type(`Or ${address.replace('items', 'lines')}.`)
+  await save()
+  await expect(link).toHaveAttribute('href', address)
+  const other = box.getByRole('link', { name: address.replace('items', 'lines'), exact: true })
+  await expect(other).toHaveAttribute('href', address.replace('items', 'lines'))
+})
