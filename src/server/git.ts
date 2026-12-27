@@ -985,16 +985,20 @@ export async function mergedInto(repoPath: string, sha: string, base: string): P
 }
 
 /**
- * `notOnOrigin` for many commits from one read of git: how many commits reachable from each are on no
- * branch of origin. Throws when git cannot read one of them: what the others are is then asked one by one.
+ * The commits reachable from `tips` (without those `not` reaches), from one read of git, and a count over
+ * them: how many are reachable from `from`, less the ones `without` reaches. A repo never pushed can have
+ * its whole history here, walked for each tip: commits as numbers keep each step cheap, and a long walk
+ * gives the event loop its turns. Throws when git cannot read one of them.
  */
-export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<Map<string, number>> {
-  const out = await git(repoPath, ['rev-list', '--parents', '--stdin', '--not', '--remotes=origin'], {
-    input: shas.join('\n') + '\n',
-    maxBuffer: MANY_BUFFER,
-  })
-  // A repo never pushed has its whole history here, walked once per branch: commits as numbers keep each
-  // step cheap, and a long walk gives the event loop its turns.
+async function historyOf(repoPath: string, tips: string[], not: string[]) {
+  const out = await git(
+    repoPath,
+    ['rev-list', '--parents', '--stdin', ...(not.length ? ['--not', ...not] : [])],
+    {
+      input: tips.join('\n') + '\n',
+      maxBuffer: MANY_BUFFER,
+    },
+  )
   const pause = slices()
   const ids = new Map<string, number>()
   const idOf = (sha: string) => {
@@ -1010,24 +1014,58 @@ export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<M
     at = end < 0 ? out.length : end + 1
     if (n % 1000 === 0) await pause()
   }
-  const counts = new Map<string, number>()
-  // Which walk last came by each commit. One without parents listed is on origin.
+  // Which walk last came by each commit. One without parents listed is not in this history.
   const walked = new Int32Array(ids.size)
+  let walk = 0
   let steps = 0
-  for (const [i, sha] of shas.entries()) {
+  /** Marks what `sha` reaches, up to what the walk before it marked when `past` says so; how many it marked. */
+  const reach = async (sha: string, past = false) => {
+    const before = walk++
     const id = ids.get(sha)
     const next = id === undefined ? [] : [id]
     let count = 0
     while (next.length) {
       const commit = next.pop()!
-      if (!parents[commit] || walked[commit] === i + 1) continue
-      walked[commit] = i + 1
+      if (!parents[commit] || walked[commit] === walk || (past && walked[commit] === before)) continue
+      walked[commit] = walk
       count++
       for (const parent of parents[commit]) next.push(parent)
       if (++steps % 10_000 === 0) await pause()
     }
-    counts.set(sha, count)
+    return count
   }
+  return async (from: string, without?: string) => {
+    if (without === undefined) return reach(from)
+    await reach(without)
+    return reach(from, true)
+  }
+}
+
+/** `notOnOrigin` for many commits from one read of git: how many commits reachable from each are on no branch of origin. */
+export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<Map<string, number>> {
+  const count = await historyOf(repoPath, shas, ['--remotes=origin'])
+  const counts = new Map<string, number>()
+  for (const sha of shas) counts.set(sha, await count(sha))
+  return counts
+}
+
+/** The most commits named in one argument list: Windows takes some 32,000 characters of them. */
+const MANY_ARGS = 600
+
+/**
+ * `aheadBehind` for many pairs of commits, by `a...b`, from one read of git (and one for the history they
+ * all share, which is left out of it) however many there are.
+ */
+export async function aheadBehindOf(
+  repoPath: string,
+  pairs: [string, string][],
+): Promise<Map<string, [number, number]>> {
+  const tips = [...new Set(pairs.flat())]
+  const shared =
+    tips.length <= MANY_ARGS ? await git(repoPath, ['merge-base', '--octopus', ...tips]).catch(() => '') : ''
+  const count = await historyOf(repoPath, tips, shared ? [shared] : [])
+  const counts = new Map<string, [number, number]>()
+  for (const [a, b] of pairs) counts.set(`${a}...${b}`, [await count(a, b), await count(b, a)])
   return counts
 }
 

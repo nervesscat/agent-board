@@ -7,6 +7,7 @@ import { db, schema } from '#/db'
 import { isClosed } from '#/lib/stages'
 import {
   aheadBehind,
+  aheadBehindOf,
   fetchOrigin,
   listRefs,
   listWorktrees,
@@ -261,8 +262,8 @@ function memo<T>(cache: Map<string, Promise<T>>, key: string, work: () => Promis
 
 /**
  * The push state of each branch in one checkout: one `for-each-ref` for all of them (cached a few
- * seconds), one count for all the branches origin lacks (`countLocalOnly`), then a `rev-list` only for a
- * branch whose local and origin shas differ (cached per pair, so asked once until either moves).
+ * seconds), then one count for all the branches whose local and origin shas differ (`countDiffering`) and
+ * one for all those origin lacks (`countLocalOnly`), each kept for the shas it was made for.
  * `bases` gives a branch's base (its ticket's): a branch gone from origin that was merged into
  * origin's copy of it is `merged`. Starts a background fetch when origin's copy is stale; never waits
  * for it.
@@ -275,6 +276,7 @@ export async function pushStates(
   fetchRepo(repoPath)
   const refs = await readRefs(repoPath)
   const { checkedAt } = fetchStatus(repoPath)
+  if (refs) countDiffering(repoPath, branches, refs)
   const unknown = refs ? await countLocalOnly(repoPath, branches, bases, refs) : null
   const out = new Map<string, Push>()
   await Promise.all(
@@ -290,6 +292,28 @@ export async function pushStates(
     }),
   )
   return out
+}
+
+/**
+ * Starts the count `pushOf` asks of each branch origin has at another commit, for all of them together
+ * where it is not kept yet. Kept while it is read, as in `countLocalOnly`; when git fails it, each pair is
+ * asked for alone.
+ */
+function countDiffering(repoPath: string, branches: string[], refs: Refs) {
+  const pairs = new Map<string, [string, string]>()
+  for (const branch of branches) {
+    const local = refs.local.get(branch)
+    const remote = refs.remote.get(branch)
+    const key = `${local}...${remote}`
+    if (local && remote && local !== remote && !counts.has(key)) pairs.set(key, [local, remote])
+  }
+  if (pairs.size < 2) return
+  const reading = aheadBehindOf(repoPath, [...pairs.values()]).catch(() => null)
+  for (const [key, [local, remote]] of pairs)
+    memo(counts, key, async () => (await reading)?.get(key) ?? aheadBehind(repoPath, local, remote)).catch(
+      // Told by `pushOf`, which reads it.
+      () => {},
+    )
 }
 
 /**

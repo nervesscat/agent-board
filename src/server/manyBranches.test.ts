@@ -108,6 +108,92 @@ describe('many branches from one read of git', () => {
     expect(alone).toEqual([true, false, false, false, false, false, false, false])
   })
 
+  it('counts how far pairs of commits are apart as each pair alone does', async () => {
+    const tips = [
+      ...BRANCHES,
+      'main',
+      'main~1',
+      'main~3',
+      'merged~1',
+      'own~2',
+      'stacked~1',
+      'origin/both',
+    ].map(sha)
+    const pairs = tips.flatMap((a) => tips.filter((b) => b !== a).map((b): [string, string] => [a, b]))
+    const { value, count } = await spawned(() => git.aheadBehindOf(repo, pairs))
+    // The history they share, and the rest: with an unrelated branch among them they share none.
+    expect(count).toBe(2)
+    const related = pairs.filter((pair) => !pair.includes(sha('orphan')))
+    const near = await git.aheadBehindOf(repo, related)
+    for (const [a, b] of pairs) {
+      const alone = await git.aheadBehind(repo, a, b)
+      expect(value.get(`${a}...${b}`)).toEqual(alone)
+      if (near.has(`${a}...${b}`)) expect(near.get(`${a}...${b}`)).toEqual(alone)
+    }
+    expect(near.size).toBeGreaterThan(50)
+  })
+
+  it('asks as little about many branches that differ from origin as about a few, and shares the read', async () => {
+    const push = await import('./push')
+    const { pushStates } = push
+    const costs = []
+    for (const [n, callers] of [
+      [8, 1],
+      [40, 1],
+      [40, 5],
+    ] as const) {
+      const dir = path.join(tmp, `differs-${n}-${callers}`)
+      execFileSync('git', ['clone', '-q', path.join(tmp, 'origin.git'), dir])
+      // A fetch would drop the branches made up below: origin cannot be reached.
+      execFileSync('git', ['remote', 'set-url', 'origin', path.join(tmp, 'away.git')], { cwd: dir })
+      const tree = sha('main^{tree}')
+      const lines = Array.from({ length: n }, (_, i) => {
+        // Ahead, behind or both, by a few commits.
+        const made = (from: string, count: number, of: string) => {
+          for (let k = 0; k < count; k++)
+            from = execFileSync(
+              'git',
+              [
+                '-c',
+                'user.name=t',
+                '-c',
+                'user.email=t@t',
+                'commit-tree',
+                tree,
+                '-p',
+                from,
+                '-m',
+                `${of} ${k}`,
+              ],
+              { cwd: dir, encoding: 'utf8' },
+            ).trim()
+          return from
+        }
+        const from = sha('origin/main')
+        return [
+          `create refs/heads/d${i} ${made(from, i % 3 === 1 ? 0 : 1 + (i % 4), `here ${i}`)}`,
+          `create refs/remotes/origin/d${i} ${made(from, i % 3 === 0 ? 0 : 1 + (i % 2), `there ${i}`)}`,
+        ].join('\n')
+      })
+      execFileSync('git', ['update-ref', '--stdin'], { cwd: dir, input: `${lines.join('\n')}\n` })
+      const branches = Array.from({ length: n }, (_, i) => `d${i}`)
+      const { value, count } = await spawned(() =>
+        Promise.all(Array.from({ length: callers }, () => pushStates(dir, branches))),
+      )
+      costs.push(count)
+      for (const b of branches) {
+        const [ahead, behind] = await git.aheadBehind(dir, `refs/heads/${b}`, `refs/remotes/origin/${b}`)
+        for (const states of value)
+          expect(states.get(b)).toMatchObject({ state: ahead ? 'ahead' : 'pushed', ahead, behind })
+      }
+      // Kept: the next call only lists the branches again.
+      push.dropListings(dir)
+      expect((await spawned(() => pushStates(dir, branches))).count).toBe(1)
+    }
+    expect(costs[1]).toBe(costs[0])
+    expect(costs[2]).toBe(costs[0])
+  }, 60_000)
+
   it('dates the last commits as each branch alone does, local first, else origin', async () => {
     const names = [...BRANCHES, 'gone-here', 'never-was']
     const { value, count } = await spawned(() => git.lastCommitDates(repo, names))

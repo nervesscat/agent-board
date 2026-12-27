@@ -1014,7 +1014,7 @@ describe('the cost of a pass over a project', () => {
     return seen
   }
 
-  /** A project of `n` tickets on branches of its own repo: local only, on origin, merged and gone in turn. */
+  /** A project of `n` tickets on branches of its own repo: local only, on origin with a commit less, merged and gone in turn. */
   async function projectOf(n: number) {
     const own = path.join(tmp, `cost-${n}`)
     gitIn(tmp, 'clone', '-q', origin, own)
@@ -1033,6 +1033,7 @@ describe('the cost of a pass over a project', () => {
         gitIn(own, 'checkout', '-q', '-b', branch, 'main')
         gitIn(own, 'commit', '-q', '--allow-empty', '-m', branch)
         if (i % 4 === 1) gitIn(own, 'push', '-q', 'origin', branch)
+        if (i % 4 === 1) gitIn(own, 'commit', '-q', '--allow-empty', '-m', `${branch}, not pushed`)
         gitIn(own, 'checkout', '-q', 'main')
         if (i % 4 === 2) gitIn(own, 'merge', '-q', '--no-ff', '-m', `Merge ${branch}`, branch)
       }
