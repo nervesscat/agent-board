@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import * as git from './git'
 
@@ -296,6 +296,53 @@ describe('odd repos', () => {
  * Where the one read fails, the answers are those of asking about each branch alone, whatever the damage:
  * the bad branch is not known, the others are.
  */
+describe('the counts kept', () => {
+  /** A repo whose branches, by full ref name, each hold one commit of their own. */
+  function lone(name: string, refs: string[]) {
+    const dir = path.join(tmp, name)
+    execFileSync('git', ['init', '-q', '-b', 'main', dir])
+    const lines = refs.map(
+      (ref, i) => `commit ${ref}\ncommitter t <t@t> ${clock + i} +0000\ndata ${name} ${i}`,
+    )
+    execFileSync('git', ['fast-import', '--quiet'], {
+      cwd: dir,
+      input: lines.map((l) => l.replace(/data (.*)$/, (_, m: string) => `data ${m.length}\n${m}\n`)).join(''),
+    })
+    return dir
+  }
+
+  it('are not all dropped at their limit: a read of many branches under way there is still shared', async () => {
+    const costs = []
+    for (const kept of [0, 4970]) {
+      // A module of its own, so nothing but what is asked here is kept.
+      vi.resetModules()
+      const { pushStates } = await import('./push')
+      const names = (of: string, n: number) => Array.from({ length: n }, (_, i) => `${of}${i}`)
+      const full = names('full', kept)
+      if (kept)
+        await pushStates(
+          lone(
+            'kept',
+            full.map((b) => `refs/heads/${b}`),
+          ),
+          full,
+        )
+      const branches = [...names('differs', 40), ...names('here', 40)]
+      const dir = lone(`limit-${kept}`, [
+        ...branches.map((b) => `refs/heads/${b}`),
+        ...names('differs', 40).map((b) => `refs/remotes/origin/${b}`),
+      ])
+      const { value, count } = await spawned(() => pushStates(dir, branches))
+      costs.push(count)
+      for (const b of branches)
+        expect(value.get(b)).toMatchObject(
+          b.startsWith('here') ? { state: 'local-only', ahead: 1 } : { state: 'ahead', ahead: 1, behind: 1 },
+        )
+    }
+    expect(costs[1]).toBe(costs[0])
+  })
+})
+
 describe('a damaged checkout', () => {
   const NAMES = ['one', 'two', 'three', 'forked', 'landed', 'origin-too', 'origin-only']
 
