@@ -1,4 +1,5 @@
 import {
+  type AnyExtension,
   type ChainedCommands,
   type Editor,
   Extension,
@@ -9,6 +10,7 @@ import {
   type MarkdownParseHelpers,
   type MarkdownRendererHelpers,
   type MarkdownToken,
+  PasteRule,
   type RenderContext,
 } from '@tiptap/core'
 import Blockquote from '@tiptap/extension-blockquote'
@@ -28,7 +30,7 @@ import { Table, TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
 import { type Node, type ResolvedPos } from '@tiptap/pm/model'
-import { AllSelection, TextSelection, type Transaction } from '@tiptap/pm/state'
+import { AllSelection, Plugin, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { findWrapping, liftTarget } from '@tiptap/pm/transform'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -480,7 +482,7 @@ function goesOn(nodes: JSONContent[], index: number): boolean {
  * extension makes one space of any other whitespace.
  */
 function renderInline(content: JSONContent[], h: MarkdownRendererHelpers, inCell = false): string {
-  const children = content.flatMap(writeAddresses).map((node, i, nodes) => {
+  const children = splitCode(content.flatMap(writeAddresses)).map((node, i, nodes) => {
     if (!node.text || hasMark(node, 'code')) return node
     let { text } = node
     if (inCell) text = text.replaceAll(NBSP_CHAR, bare(EMPTY_PARAGRAPH_MARKDOWN))
@@ -1564,14 +1566,71 @@ const REOPENED: Record<string, { open: string; close: string }> = {
   bold: { open: '__', close: '__' },
 }
 
+/**
+ * Text with each piece of code that has other marks than the one before it numbered as a piece of its own. The serializer
+ * keeps code open while the next text is code too, and would write the marks of a bold part inside it, as text.
+ */
+function splitCode(nodes: JSONContent[]): JSONContent[] {
+  let piece = 0
+  return nodes.map((node, i) => {
+    if (!hasMark(node, 'code')) return node
+    const others = (of?: JSONContent) => JSON.stringify(of?.marks?.filter((mark) => mark.type !== 'code'))
+    if (others(node) !== others(nodes[i - 1])) piece++
+    return {
+      ...node,
+      marks: node.marks?.map((mark) => (mark.type === 'code' ? { ...mark, attrs: { piece } } : mark)),
+    }
+  })
+}
+
+/** The marks whose signs (`*`, `~~`, an address) are read in a paste. */
+const PASTED = [...STYLES, 'code', 'link']
+
+/**
+ * A mark that leaves code alone in a paste: what is pasted into code is part of the code as it is, and an address pasted over
+ * a part of it takes that part's place.
+ */
+const outsideCode = (extension: AnyExtension): AnyExtension =>
+  (extension as Mark).extend({
+    addPasteRules() {
+      return (this.parent?.() ?? []).map(
+        ({ find, handler }) =>
+          new PasteRule({
+            find,
+            handler: (paste) =>
+              hasCode(paste.state.doc, paste.range.from, paste.range.to) ? undefined : handler(paste),
+          }),
+      )
+    },
+    addProseMirrorPlugins() {
+      return (this.parent?.() ?? []).map((plugin) => {
+        const { handlePaste } = plugin.props
+        if (!handlePaste) return plugin
+        const props: typeof plugin.props = {
+          ...plugin.props,
+          handlePaste(view, event, slice) {
+            const { from, to } = view.state.selection
+            return !hasCode(view.state.doc, from, to) && handlePaste.call(plugin, view, event, slice)
+          },
+        }
+        return new Plugin({ ...plugin.spec, props })
+      })
+    },
+  })
+const hasCode = (doc: Node, from: number, to: number) =>
+  doc.rangeHasMark(from, to, doc.type.schema.marks.code)
+
 /** The starter kit, with the styles written as above, and the text of a heading written as the text of a paragraph is. */
 const Kit = StarterKit.extend({
   addExtensions() {
-    return (this.parent?.() ?? []).map((extension) => {
+    return (this.parent?.() ?? []).map((kitExtension) => {
+      const extension = PASTED.includes(kitExtension.name) ? outsideCode(kitExtension) : kitExtension
       const htmlReopen = REOPENED[extension.name]
       if (htmlReopen) return extension.extend({ markdownOptions: { htmlReopen } })
-      // Marks are written from the highest priority in: code goes innermost, or `*` around it would be part of it.
-      if (extension.name === 'code') return extension.extend({ priority: 10 })
+      // Marks are written from the highest priority in: code goes innermost, or `*` around it would be part of it. The
+      // library's code refuses every other mark, so an edit on the line of struck out code would drop the strike.
+      if (extension.name === 'code')
+        return (extension as Mark).extend({ priority: 10, excludes: 'code footnote' })
       if (extension.name === 'link')
         return extension.extend({
           renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers) =>

@@ -129,3 +129,46 @@ test('plain lines that start like a block are shown as the lines they are once t
   await save()
   await check()
 })
+
+test('struck out and bold code keeps its marks when words are typed on its line and under it', async ({
+  page,
+  api,
+  human,
+}) => {
+  const body = 'Never run ~~`npm start`~~, use <b> and **`npm test`** here'
+  const t = await api.ticket({ title: 'Marked code', body })
+  const { box, open, save } = await editing(page, t)
+  const check = async (saved: string) => {
+    await expect(box.locator('del code')).toHaveText('npm start')
+    await expect(box.locator('strong code')).toHaveText('npm test')
+    expect((await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))).body).toBe(saved)
+  }
+  const kept = body.replace('<b>', '&lt;b&gt;')
+  await page.keyboard.type(' now')
+  await save()
+  await check(`${kept} now`)
+  await open()
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Thanks')
+  await save()
+  await check(`${kept} now\n\nThanks`)
+})
+
+test('a paste into inline code is part of the code as it is', async ({ page, context, api, human }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const t = await api.ticket({ title: 'Paste in code', body: 'Run `npm test`' })
+  const { text, save } = await editing(page, t)
+  const paste = async (words: string) => {
+    await page.evaluate((copied) => navigator.clipboard.writeText(copied), words)
+    await page.keyboard.press('ControlOrMeta+v')
+  }
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft')
+  await paste('_a_ *b* **c** ~~d~~ ')
+  await expect(text.locator('code')).toHaveText('npm _a_ *b* **c** ~~d~~ test')
+  // An address over a part of it takes that part's place.
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowRight')
+  await paste('https://x.example/a_b')
+  await save()
+  const { body } = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
+  expect(body).toBe('Run `npm _a_ *b* **c** ~~d~~ https://x.example/a_b`')
+})

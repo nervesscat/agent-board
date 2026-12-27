@@ -1,6 +1,7 @@
 import { Editor, getSchema, type JSONContent } from '@tiptap/core'
 import { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
+import { type Transaction } from '@tiptap/pm/state'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -2117,6 +2118,72 @@ describe('RichEditor lines of dashes or equals signs right under a numbered list
       expect(roundTrip(md)).toBe(md)
     }
     expect(roundTrip('a\n`===`')).toBe('a\n`===`')
+  })
+})
+
+/** Inline code that is also struck out, bold, italic or a link: those marks go around the code, never inside it. */
+describe('RichEditor code with other marks', () => {
+  /** What the editor saves for `md` once `edit` ran on it, with the plugins it has in a page. */
+  function edited(md: string, edit: (tr: Transaction, code: number) => Transaction): string {
+    const editor = new Editor({ element: null, extensions, content: md, contentType: 'markdown' })
+    try {
+      const state = editor.state.reconfigure({ plugins: editor.extensionManager.plugins })
+      let code = -1
+      state.doc.descendants((node, pos) => {
+        if (code < 0 && node.marks.some((mark) => mark.type.name === 'code')) code = pos
+      })
+      const { doc } = state.apply(edit(state.tr, code))
+      doc.check()
+      return tidy(markdown.serialize(doc.toJSON()))
+    } finally {
+      editor.destroy()
+    }
+  }
+
+  it.each([
+    'Never run ~~`npm start`~~ now.',
+    'Always run **`npm test`** now.',
+    'Maybe run *`npm test`* now.',
+    'Never run **~~`npm start`~~** now.',
+    'Read [`npm test`](https://example.com) now.',
+    'Read [~~`npm test`~~](https://example.com) now.',
+    'Drop ~~the `npm start` step~~ and **the `x` one** now.',
+    '~~`a`~~ `b` **`c`** now.',
+    '~~``a`b``~~ now.',
+    '## Never ~~`npm start`~~ now.',
+    '`a`**`b`**`c` now.',
+    'Use &lt;b&gt;**`<b>`** and ~~`https://x.example/a_b`~~ now.',
+  ])('keeps %s when a word is typed on its line and when it is not', (md) => {
+    expect(roundTrip(md)).toBe(md)
+    expect(edited(md, (tr) => tr.insertText('x', tr.doc.content.size - 1))).toBe(`${md}x`)
+  })
+
+  it.each([
+    ['in a paragraph', '`npm run test`', '`npm` **`run`** `test`'],
+    ['in a heading', '## `npm run test`', '## `npm` **`run`** `test`'],
+    ['in struck out code', '~~`npm run test`~~', '~~`npm` **`run`** `test`~~'],
+  ])('writes bold on a part of code around that part: %s', (_name, md, expected) => {
+    const saved = edited(md, (tr, code) => tr.addMark(code + 4, code + 7, schema.marks.bold.create()))
+    expect(saved).toBe(expected)
+    expect(roundTrip(saved)).toBe(saved)
+  })
+
+  it('takes a paste into code as it is, in one piece of code', () => {
+    const paste = (md: string, text: string) =>
+      edited(md, (tr, code) => tr.insertText(text, code + 3).setMeta('uiEvent', 'paste'))
+    const text = ' _a_ *b* **c** ~~d~~ https://x.example/a_b '
+    expect(paste('Run `npm test` now', text)).toBe(`Run \`npm${text} test\` now`)
+  })
+
+  it('takes a paste into struck out code as it is, and keeps the strike', () => {
+    const paste = (tr: Transaction, code: number) =>
+      tr.insertText(' _a_ *b*', code + 3).setMeta('uiEvent', 'paste')
+    expect(edited('Run ~~`npm test`~~ now', paste)).toBe('Run ~~`npm _a_ *b* test`~~ now')
+  })
+
+  it('reads the marks of a paste beside code', () => {
+    const paste = (tr: Transaction) => tr.insertText('*a* and ~~b~~ ', 1).setMeta('uiEvent', 'paste')
+    expect(edited('then `npm _x_`', paste)).toBe('*a* and ~~b~~ then `npm _x_`')
   })
 })
 
