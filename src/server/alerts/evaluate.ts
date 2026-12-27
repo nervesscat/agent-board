@@ -116,6 +116,8 @@ export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<Evalua
         result.failed.push({ type: type.type, projectId, error })
         continue
       }
+      // Deleted while the check ran: its alerts went with it, and a row for it cannot be written.
+      if (projectId !== null && !tryProject(projectId)) continue
       // A layout save may have hidden or shown the page while the check ran: the answer is reconciled
       // with the layout as it is now, so a row a save resolved is not started again by this pass.
       if (hiddenNow()) candidates = []

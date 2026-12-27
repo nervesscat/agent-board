@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { FeedItem } from './feed'
@@ -664,6 +665,20 @@ describe('a check that fails', () => {
     expect(shown).toContain('stays')
     expect(shown).toContain('good two')
     expect(shown).not.toContain('good one')
+  })
+
+  it('leaves out a project deleted while its check ran, and goes on with the others', async () => {
+    const gone = newProject('deleted meanwhile')
+    const other = newProject('still there')
+    const { type } = typeWith()
+    type.check = async (ctx) => {
+      if (ctx.projectId === gone) db.delete(schema.projects).where(eq(schema.projects.id, gone)).run()
+      return [candidate({ title: `about ${ctx.projectId}` })]
+    }
+    const out = await evaluate.evaluateAlerts({ type: type.type })
+    expect(out.failed).toEqual([])
+    expect(out.started.map((a) => a.projectId)).not.toContain(gone)
+    expect(await titles(other)).toContain(`about ${other}`)
   })
 
   it('gives up on a check that never returns after the timeout and leaves its alerts', async () => {
