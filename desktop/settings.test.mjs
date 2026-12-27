@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { parseEnv } from 'node:util'
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   appFolders,
@@ -12,6 +12,7 @@ import {
   autostartEntry,
   autostartExec,
   autostartFile,
+  autostartTarget,
   boardAddress,
   closeAction,
   CONFIG_FILE,
@@ -36,9 +37,12 @@ import {
   resolveSettings,
   RESTART_DELAYS_MS,
   RESTART_LIMIT,
+  repairAutostart,
   restartPlan,
   runLater,
   runCapture,
+  followAutostart,
+  runningImage,
   setAutostart,
   SettingsError,
   tail,
@@ -1153,5 +1157,91 @@ describe('autostart', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it('takes the image for the running one only when the executable is in its mount', () => {
+    const env = { APPIMAGE: '/home/me/Apps/a.AppImage', APPDIR: '/tmp/.mount_aXYZ' }
+    expect(runningImage(env, '/tmp/.mount_aXYZ/agent-board')).toBe('/home/me/Apps/a.AppImage')
+    // Inherited from a terminal that is itself an AppImage, or half of it.
+    expect(runningImage(env, '/opt/CrossBoard/agent-board')).toBe('')
+    expect(runningImage({ APPIMAGE: env.APPIMAGE }, '/opt/CrossBoard/agent-board')).toBe('')
+    expect(runningImage({}, '/opt/CrossBoard/agent-board')).toBe('')
+  })
+
+  describe('an entry whose AppImage was renamed', () => {
+    let dir = ''
+    let file = ''
+    let old = ''
+    let next = ''
+    beforeEach(() => {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-autostart-'))
+      file = path.join(dir, 'agent-board.desktop')
+      // The $ and the space: a path the entry quotes and escapes.
+      old = path.join(dir, 'my $& apps', 'agent-board-0.2.15-x86_64.AppImage')
+      next = path.join(dir, 'my $& apps', 'agent-board-0.2.16-x86_64.AppImage')
+      fs.mkdirSync(path.dirname(next))
+      fs.writeFileSync(next, '')
+    })
+    afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+    const entry = (/** @type {string} */ exec) => autostartEntry({ exec, name: 'CrossBoard' })
+
+    it('is left alone when it runs another file, or there is none', () => {
+      fs.writeFileSync(file, entry('/elsewhere/other.AppImage'))
+      expect(followAutostart(file, old, next)).toBe(false)
+      expect(followAutostart(file, '', next)).toBe(false)
+      expect(fs.readFileSync(file, 'utf8')).toBe(entry('/elsewhere/other.AppImage'))
+      expect(followAutostart(path.join(dir, 'none.desktop'), old, next)).toBe(false)
+      expect(repairAutostart(path.join(dir, 'none.desktop'), next)).toBe(false)
+    })
+
+    it('is not repaired when its file exists, was in another folder, or the app runs from no AppImage', () => {
+      const other = path.join(path.dirname(next), 'other-program')
+      fs.writeFileSync(other, '')
+      for (const [exec, running] of [
+        [other, next],
+        ['/elsewhere/agent-board-0.2.15-x86_64.AppImage', next],
+        [old, ''],
+        [next, next],
+      ]) {
+        fs.writeFileSync(file, entry(exec))
+        expect(repairAutostart(file, running), exec).toBe(false)
+        expect(fs.readFileSync(file, 'utf8')).toBe(entry(exec))
+      }
+    })
+
+    it.each([
+      ['as the app wrote it', (/** @type {string} */ t) => t],
+      [
+        'switched off by the desktop',
+        (/** @type {string} */ t) => t.replace('enabled=true', 'enabled=false'),
+      ],
+      ['hidden by the desktop', (/** @type {string} */ t) => `${t}Hidden=true\n`],
+      ['given a delay', (/** @type {string} */ t) => `${t}X-GNOME-Autostart-Delay=20\n`],
+      ['given a name of its own', (/** @type {string} */ t) => t.replace('Name=CrossBoard', 'Name=My board')],
+      [
+        'run with an argument',
+        (/** @type {string} */ t) => t.replace(/^Exec=.*$/m, (exec) => `${exec} --flag`),
+      ],
+    ])('changes only its program, %s', (_, edit) => {
+      const after = edit(entry(next))
+      for (const change of [() => followAutostart(file, old, next), () => repairAutostart(file, next)]) {
+        fs.writeFileSync(file, edit(entry(old)))
+        expect(change()).toBe(true)
+        expect(fs.readFileSync(file, 'utf8')).toBe(after)
+      }
+      expect(repairAutostart(file, next)).toBe(false)
+    })
+  })
+
+  it('reads back the program an entry runs, as autostartEntry wrote it', () => {
+    for (const exec of [
+      '/opt/CrossBoard/agent-board',
+      '/home/me/My Apps/agent-board 0.2.16.AppImage',
+      '/home/me/a$b`c"d\\e%f.AppImage',
+    ])
+      expect(autostartTarget(autostartEntry({ exec, name: 'CrossBoard' }))).toBe(exec)
+    expect(autostartTarget('[Desktop Entry]\nName=x\n')).toBe('')
+    expect(autostartTarget('[Desktop Entry]\nExec="/a b/c" --flag\n')).toBe('/a b/c')
+    expect(autostartTarget('[Desktop Entry]\nExec="/a b/c\n')).toBe('')
   })
 })

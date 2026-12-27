@@ -49,14 +49,17 @@ import {
   configTemplate,
   ensureWritableDir,
   exitReason,
+  followAutostart,
   nearestFolder,
   portBlock,
   portBusyMessage,
   portDeniedMessage,
   readConfigFile,
+  repairAutostart,
   resolveSettings,
   restartPlan,
   runLater,
+  runningImage,
   setAutostart,
   SettingsError,
   tail,
@@ -240,6 +243,12 @@ if (homeError) {
 async function start() {
   await Promise.race([refreshLanguage(), new Promise((r) => setTimeout(r, 500))])
   watchLanguage()
+  // An update renamed this AppImage and the entry still names the old file, as earlier versions left it.
+  try {
+    repairAutostart(autostart().file, runningImage(process.env, process.execPath))
+  } catch (err) {
+    console.error(`agent-board desktop: ${errorText(err)}`)
+  }
   // Back from sleep: a check when one is due or the last one failed (updates.mjs).
   powerMonitor.on('resume', () => updates?.resume())
   try {
@@ -360,6 +369,17 @@ function startUpdates({ checkOnly = false } = {}) {
     onOffer: (offer) => {
       if (offer) notice.offer(offer.version)
       refreshMenus()
+    },
+    onAppImageRenamed: (to) => {
+      const from = runningImage(process.env, process.execPath)
+      if (!from) return
+      // This copy may run on (a quit can be cancelled): what it writes from here on names the file there is.
+      process.env.APPIMAGE = to
+      try {
+        followAutostart(autostart().file, from, to)
+      } catch (err) {
+        console.error(line(err))
+      }
     },
     installed: app.getVersion(),
     type,

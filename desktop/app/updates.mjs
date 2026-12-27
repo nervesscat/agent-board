@@ -893,10 +893,13 @@ export function updateError(err) {
  *   log?: Logger,
  *   checkOnly?: boolean,
  *   onOffer?: (offer: Offer | null) => void,
+ *   onAppImageRenamed?: (to: string) => void,
  * }} o
  * `checkOnly`: remote mode, where the board is another machine's: checks, and never downloads or installs.
  * `onOffer`: told of the release each check offers, and of none (null) when a check finds no newer one, so the
  * menus drop an entry for a release that was withdrawn (the app's notification and tray).
+ * `onAppImageRenamed`: told of the AppImage's new path when an install gave it the new version's name and
+ * deleted the old file, so what names that file (the Start at login entry) can follow.
  * `packaged`: the app is an installed or unpacked build (electron-builder's app.isPackaged). Not packaged
  * (a run from source) there is no release to check against: nothing is checked.
  * `canInstall`: the app can install an update to this copy itself (canInstallPackage). A copy that cannot
@@ -929,6 +932,7 @@ export function createUpdates({
   log = console,
   checkOnly = false,
   onOffer = () => {},
+  onAppImageRenamed = () => {},
 }) {
   let settings = { ...initial }
   /** @type {UpdatesState} */
@@ -976,6 +980,8 @@ export function createUpdates({
     if (state.status === 'downloading')
       set({ progress: { percent: Math.round(p.percent), transferred: p.transferred, total: p.total } })
   })
+
+  updater.on('appimage-filename-updated', (/** @type {string} */ to) => onAppImageRenamed(to))
 
   /** @param {Partial<UpdatesState>} change */
   const set = (change) => {
