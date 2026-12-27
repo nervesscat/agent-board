@@ -83,6 +83,55 @@ describe('RichEditor markdown', () => {
     ])
   })
 
+  /** The page shows a tag as written. A browser's own HTML reader is not here: e2e/editor-plain-text.spec.ts has it. */
+  it.each([
+    ['tags in a text', 'The <button> next to the <textarea> stays grey.'],
+    ['words between two angle brackets', 'Stop when i<b and j>k.'],
+    ['a style between two angle brackets', 'Stop when i<b and **bold** or ~~this~~ and j>k.'],
+    ['a style that ends inside a tag only', '**a <b title="**"> c**'],
+    ['a tag that holds a web address', 'Use <a href="https://x.example/a_b*c">docs</a> and <b>this</b>.'],
+    ['a code written inside a tag', 'Use <a title="&amp; &lt;" href="https://x.example/?a=1&amp;b=2">.'],
+    ['a <br> outside a table', 'Replace every <br> tag.'],
+    ['a <br> in a table cell', '| a | b |\n| --- | --- |\n| x<br>**y**<br/>z | <kbd>K</kbd> |'],
+    [
+      'a tag with an address and a line under it in a bullet',
+      '- <a href="https://x.example/a">b</a> c\n  d_e\n- f',
+    ],
+    ['tags saved with codes', 'The &lt;button&gt; and \\<button> of order\\_items'],
+  ])('keeps %s as the page shows it', (_name, md) => {
+    const once = roundTrip(md)
+    expect(page(once), once).toBe(page(md))
+    expect(roundTrip(once)).toBe(once)
+  })
+
+  it('keeps a tag with an address that is alone on its line a line of its text', () => {
+    const tag = '<img src="https://x.example/a_b.png">'
+    for (const [before, under] of [
+      ['', ''],
+      ['- ', '  '],
+      ['1. ', '   '],
+      ['- [ ] ', '  '],
+      ['> ', '> '],
+    ]) {
+      const md = `${before}${tag}\n${under}more_words`
+      const read = markdown.parse(md)
+      const once = roundTrip(md)
+      expect(Node.fromJSON(schema, read).textContent).toBe(`${tag}\nmore_words`)
+      expect(markdown.parse(once), once).toEqual(read)
+      expect(page(once).replace(/<[^>]*>|\s+/g, ''), once).toBe(page(md).replace(/<[^>]*>|\s+/g, ''))
+      expect(roundTrip(once)).toBe(once)
+    }
+  })
+
+  it('keeps the lines under a tag that holds an address in their list item', () => {
+    const [list, ...rest] = markdown.parse(
+      roundTrip('- <a href="https://x.example/docs">docs</a> a\n  second\n- c'),
+    ).content!
+    expect(rest).toEqual([])
+    expect(list.content).toHaveLength(2)
+    expect(Node.fromJSON(schema, list).child(0).textContent).toMatch(/ a\nsecond$/)
+  })
+
   it('links a web address typed in a text, and does not link a file name that a country domain would make one', () => {
     for (const name of ['AGENTS.md', 'setup.sh', 'main.py', 'docs/index.md', 'AGENTS.md,']) {
       expect(shouldAutoLinkAddress(name), name).toBe(false)
@@ -1640,7 +1689,7 @@ describe('RichEditor pictures in a list item', () => {
 
 /**
  * A line of a numbered item that starts with a tag, as agents write placeholders (`<title>`): the lines under it stay.
- * There is no page here, so the reader keeps a tag as its text; in a page it is read as HTML (e2e/editor-html-lines.spec.ts).
+ * The same in a page: e2e/editor-html-lines.spec.ts.
  */
 describe('RichEditor numbered items with a line that starts with a tag', () => {
   it.each([
@@ -1717,7 +1766,7 @@ describe('RichEditor numbered items with a line that starts with a tag', () => {
     expect(roundTrip(step('1. '))).toBe(roundTrip(step('1. ')))
   })
 
-  // What a page's reader makes of a tag alone on its line: an empty line in the paragraph.
+  // A line of the paragraph with nothing on it.
   it.each([
     ['between two lines', 'a\n\nb', '1. a\n\n   b\n   - c\n2. n'],
     ['on the first line', '\nb', '1. \n   b\n   - c\n2. n'],

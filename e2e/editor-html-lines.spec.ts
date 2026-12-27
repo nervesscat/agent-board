@@ -2,8 +2,8 @@ import type { TicketFull } from '#/lib/api'
 import { expect, ok, test } from './fixtures'
 
 /**
- * A numbered step with a line that starts with a tag, as agents write placeholders (`<title>`). In a page the editor reads
- * the tag as HTML, so an edit elsewhere in the text must not take the lines under the tag with it.
+ * A numbered step with a line that starts with a tag, as agents write placeholders (`<title>`). In a page the tag
+ * could be read as HTML: an edit elsewhere in the text must not take the lines under the tag with it.
  */
 for (const [name, list, kept] of [
   [
@@ -36,7 +36,7 @@ for (const [name, list, kept] of [
   [
     'the text under a comment',
     '1. a\n   <!-- note -->\n   b\n   - c\n2. next',
-    ['1. a', '\n   b\n   - c', '2. next'],
+    ['1. a\n&lt;!-- note --&gt;\nb\n   - c\n2. next'],
   ],
   [
     'the bold and the link of a list under a tag in a bullet',
