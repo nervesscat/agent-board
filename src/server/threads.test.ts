@@ -405,6 +405,67 @@ describe('a reply', () => {
       ['an answer under v1', under.body.id],
     ])
   })
+
+  it('deleting a reply takes the replies nested under it at any depth, and their files', async () => {
+    const t = newTicket('deleted chain')
+    const v1 = features.setSummary(t.id, { body: 'v1' }, 'claude')
+    const uploads = await import('./uploads')
+    const file = await uploads.saveUpload(new File(['c'], 'deep.txt', { type: 'text/plain' }), 'claude')
+    const one = (
+      await call('POST', '/api/comments', HUMAN, { parentType: 'update', parentId: v1.postId, body: 'one' })
+    ).body
+    const two = (
+      await call('POST', '/api/comments', AGENT, {
+        parentType: 'update',
+        parentId: v1.postId,
+        replyTo: one.id,
+        body: 'two',
+      })
+    ).body
+    const three = (
+      await call('POST', '/api/comments', HUMAN, {
+        parentType: 'update',
+        parentId: v1.postId,
+        replyTo: two.id,
+        body: 'three',
+        attachmentIds: [file.id],
+      })
+    ).body
+    expect(three).toMatchObject({ replyTo: two.id })
+
+    expect((await call('DELETE', `/api/comments/${one.id}`, HUMAN)).status).toBe(200)
+    expect(features.listComments('update', v1.postId)).toEqual([])
+    expect(
+      dbm.db
+        .select()
+        .from(dbm.schema.attachments)
+        .all()
+        .filter((a) => a.id === file.id),
+    ).toEqual([])
+  })
+
+  it('refuses a file that is not there or already attached without writing the reply, and the retry is the first', async () => {
+    const t = newTicket('refused reply files')
+    const v1 = features.setSummary(t.id, { body: 'v1' }, 'claude')
+    const uploads = await import('./uploads')
+    const used = await uploads.saveUpload(new File(['a'], 'a.txt', { type: 'text/plain' }), 'claude')
+    const other = newTicket('holds the file')
+    features.setSummary(other.id, { body: 'other', attachmentIds: [used.id] }, 'claude')
+    const reply = (attachmentIds: number[]) =>
+      call('POST', '/api/comments', HUMAN, {
+        parentType: 'update',
+        parentId: v1.postId,
+        body: 'my reply',
+        attachmentIds,
+      })
+
+    expect((await reply([used.id])).status).toBe(409)
+    expect((await reply([999_999])).status).toBe(404)
+    expect(features.listComments('update', v1.postId)).toEqual([])
+
+    expect((await reply([])).status).toBe(201)
+    expect(features.listComments('update', v1.postId).map((c) => c.body)).toEqual(['my reply'])
+  })
 })
 
 describe('Needs you from either tab', () => {

@@ -5,6 +5,10 @@ export default {
   retryNow: 'Reintentar ahora',
   startAtLogin: 'Iniciar con el sistema',
   quit: 'Salir',
+  unsavedQuit: 'Hay texto sin guardar. ¿Salir de todos modos?',
+  unsavedQuitDetail:
+    'Salir detiene el tablero. Cancelar deja la app y el tablero en marcha, y el texto sigue en la ventana.',
+  cancel: 'Cancelar',
   openSettings: 'Abrir el archivo de ajustes',
   openLogs: 'Abrir la carpeta de registros',
   chooseFolder: 'Elegir una carpeta',

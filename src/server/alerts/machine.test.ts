@@ -272,6 +272,9 @@ describe('the machine alert types', () => {
 })
 
 describe('4 agent login or CLI problem', () => {
+  // The tools checked, as a board that has started: the login cases are about the reports, not the tools.
+  beforeEach(() => tools())
+
   it('is raised when the claude CLI is missing, and not when it was found', async () => {
     tools({ claude: { path: null } })
     const [found] = await check('agent-login')
@@ -284,8 +287,26 @@ describe('4 agent login or CLI problem', () => {
     expect(found!.buttons).toEqual([{ id: 'check', label: 'Check again', kind: 'action', primary: true }])
     tools()
     expect(await check('agent-login')).toEqual([])
+    // Not checked since a restart: the check cannot tell, so it says so rather than answering nothing.
     hostTools.setHostTools(null)
-    expect(await check('agent-login')).toEqual([])
+    await expect(check('agent-login')).rejects.toBeInstanceOf(registry.StateUnknown)
+  })
+
+  it('keeps a dismissed alert through a restart while the tools have not been checked yet', async () => {
+    tools({ claude: { path: null } })
+    const open = (await raise('agent-login')).find((r) => r.subject === 'cli')
+    expect(open).toBeDefined()
+    db.update(schema.alerts)
+      .set({ seenAt: '2030-06-15T12:00:00.000Z', dismissedAt: '2030-06-15T12:00:00.000Z' })
+      .where(eq(schema.alerts.id, open!.id))
+      .run()
+    const row = () => db.select().from(schema.alerts).where(eq(schema.alerts.id, open!.id)).get()
+    const before = row()
+    // The board restarts; the first alert run comes before the tools check has answered.
+    hostTools.setHostTools(null)
+    await raise('agent-login')
+    expect(row()).toEqual(before)
+    expect(row()).toMatchObject({ resolvedAt: null, dismissedAt: '2030-06-15T12:00:00.000Z' })
   })
 
   it('is raised when the claude CLI is older than the board takes', async () => {
@@ -555,7 +576,7 @@ describe('5 GitHub access', () => {
     ghFails = 'HTTP 401: Bad credentials'
     await expect(prs.refreshPrs(doomed)).rejects.toThrow()
     expect(await check('github-access')).toHaveLength(1)
-    projects.deleteProject(doomed, 'enrique')
+    await projects.deleteProject(doomed, 'enrique')
     expect(prs.prRefreshFailures().map((f) => f.projectId)).not.toContain(doomed)
     expect(await check('github-access')).toEqual([])
   })
@@ -1073,11 +1094,11 @@ describe('23 tailnet entrance not reachable', () => {
     expect(asked).toBe(2)
   })
 
-  it('does not wait for an entrance that never answers', async () => {
+  it('does not wait for an entrance that never answers, and cannot tell until it does', async () => {
     machine.edges.entrance = () => entrance
     machine.edges.checkEntrance = () => new Promise(() => {})
     const started = Date.now()
-    expect(await check('tailnet-entrance')).toEqual([])
+    await expect(check('tailnet-entrance')).rejects.toBeInstanceOf(registry.StateUnknown)
     expect(Date.now() - started).toBeLessThan(machine.SLOW_WAIT_MS + 1000)
   })
 

@@ -23,7 +23,7 @@ import { HttpError } from './http'
 import { getProject } from './projects'
 import { generationState } from './reportGenerate'
 import { pendingChanges, recordSettingsChanges, type PendingChange } from './reportSettingsHistory'
-import { attachTo, attachmentView, saveFromPath } from './uploads'
+import { attachTo, attachmentView, saveFromPaths } from './uploads'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -270,12 +270,19 @@ export type ReportView = ReturnType<typeof withFiles>[number]
  */
 export async function postReport(
   projectId: number,
-  input: { period?: string; body?: string; attachmentIds?: number[]; files?: string[] },
+  input: {
+    period?: string
+    body?: string
+    attachmentIds?: number[]
+    files?: string[]
+    // The cadence the report was written for (a run keeps the one it started with); the schedule's when none.
+    cadence?: TrackedCadence
+  },
   actor: string,
   now = new Date(),
 ) {
   const settings = readReportSettings(projectId)
-  const cadence = tracked(settings)
+  const cadence = input.cadence ?? tracked(settings)
   const current = periodOf(cadence, now)
   const period = input.period ? periodOf(cadence, checkDay(input.period, 'period')) : current
   if (period > current) throw new HttpError(400, `the period ${period} has not started yet`)
@@ -285,7 +292,7 @@ export async function postReport(
     throw new HttpError(400, "this project's reports are files: attach the report (files)")
   if (!body && !fileCount) throw new HttpError(400, 'a report needs a body or a file')
 
-  const saved = await Promise.all((input.files ?? []).map((f) => saveFromPath(f, actor)))
+  const saved = await saveFromPaths(input.files ?? [], actor)
   const ids = [...(input.attachmentIds ?? []), ...saved.map((a) => a.id)]
   const row = db.transaction(() => {
     const r = db

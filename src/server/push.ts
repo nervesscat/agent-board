@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -150,14 +151,46 @@ function repoState(repoPath: string): RepoState {
   return s
 }
 
+/** origin's URL in this checkout, read a minute at a time: a fetch writes the URL it read from, not the remote's name. */
+const originUrls = new Map<string, { url: string | null; at: number }>()
+function originUrlOf(repoPath: string): string | null {
+  const hit = originUrls.get(repoPath)
+  if (hit && Date.now() - hit.at < 60_000) return hit.url
+  let url: string | null = null
+  try {
+    url =
+      execFileSync('git', ['-C', repoPath, 'remote', 'get-url', 'origin'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim() || null
+  } catch {
+    url = null
+  }
+  originUrls.set(repoPath, { url, at: Date.now() })
+  return url
+}
+
 /**
- * The last fetch of anyone (a `git fetch` or `git pull` by hand too), from FETCH_HEAD in the checkout.
- * A failed fetch leaves it empty, so an empty one says nothing.
+ * The last fetch of origin (a `git fetch` or `git pull` of it by hand too), from FETCH_HEAD in the checkout.
+ * A fetch of another remote writes the same file, so only one that read origin's URL counts. A failed
+ * fetch leaves it empty, so an empty one says nothing.
  */
 function fetchHeadTime(repoPath: string): number | null {
   try {
-    const st = fs.statSync(path.join(repoPath, '.git', 'FETCH_HEAD'))
-    return st.size ? st.mtimeMs : null
+    const file = path.join(repoPath, '.git', 'FETCH_HEAD')
+    const st = fs.statSync(file)
+    if (!st.size) return null
+    // git writes the URL without a user or password, a trailing slash or `.git`: `of /x/origin` for
+    // `/x/origin.git`, `of host:path` for `git@host:path`, `of ssh://host/path` for `ssh://git@host/path`.
+    const url = originUrlOf(repoPath)
+    if (!url) return null
+    const origin = url
+      .replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/]*@/i, '$1')
+      .replace(/^[^/:@]+@(?=[^/:]+:)/, '')
+      .replace(/\/+$/, '')
+      .replace(/\/?\.git$/, '')
+    const lines = fs.readFileSync(file, 'utf8').split('\n')
+    return lines.some((l) => l.endsWith(` of ${origin}`)) ? st.mtimeMs : null
   } catch {
     return null
   }
@@ -325,8 +358,12 @@ async function pushOf(
   return { ...NO_PUSH, ...at }
 }
 
-/** Not pushed: the human should hear about these (a merged branch is not one of them). */
-export const unpushed = (p: Pick<Push, 'state'>) => p.state === 'ahead' || p.state === 'local-only'
+/**
+ * Not pushed: the human should hear about these (a merged branch is not one of them, and a local branch with no
+ * commit that no origin branch has, a fresh one, has nothing to lose).
+ */
+export const unpushed = (p: Pick<Push, 'state' | 'ahead'>) =>
+  (p.state === 'ahead' || p.state === 'local-only') && p.ahead > 0
 
 export interface ProjectPush {
   /** Each repo of the project: when origin was last fetched into it, and the board's last try. */
@@ -334,6 +371,9 @@ export interface ProjectPush {
   /** Every ticket and lane with a branch that is still in work (not done, cancelled or archived). */
   tickets: { id: number; repoId: number | null; branch: string; push: Push }[]
 }
+
+/** A branch's push state as one base reads it: the same branch on two bases is two states. */
+const pushKey = (base: string, branch: string) => `${base}\n${branch}`
 
 /**
  * The push state of every branch the project's tickets in work hold: one batch of git per repo, so a
@@ -353,26 +393,31 @@ export async function projectPush(projectId: number): Promise<ProjectPush> {
     .map((t) => ({ t, repo: (t.repoId ? byId.get(t.repoId) : list[0]) ?? null }))
   const states = new Map(
     await Promise.all(
-      list.map(
-        async (r) =>
-          [
-            r.id,
-            await pushStates(
+      list.map(async (r) => {
+        const mine = tickets.filter(({ repo }) => repo?.id === r.id).map(({ t }) => t)
+        // A branch can serve tickets on other bases (a lane on its ticket's branch), and merged is judged
+        // against each one's base: each base is read on its own.
+        const bases = [...new Set(mine.map((t) => t.baseBranch))]
+        const reads = await Promise.all(
+          (bases.length ? bases : ['']).map(async (base) => {
+            const onBase = mine.filter((t) => t.baseBranch === base)
+            const read = await pushStates(
               r.repoPath,
-              tickets.filter(({ repo }) => repo?.id === r.id).map(({ t }) => t.branch),
-              new Map(
-                tickets.filter(({ repo }) => repo?.id === r.id).map(({ t }) => [t.branch, t.baseBranch]),
-              ),
-            ),
-          ] as const,
-      ),
+              onBase.map((t) => t.branch),
+              new Map(onBase.map((t) => [t.branch, t.baseBranch])),
+            )
+            return [...read].map(([branch, push]) => [pushKey(base, branch), push] as const)
+          }),
+        )
+        return [r.id, new Map(reads.flat())] as const
+      }),
     ),
   )
   const rows = tickets.map(({ t, repo }) => ({
     id: t.id,
     repoId: repo?.id ?? null,
     branch: t.branch,
-    push: (repo && states.get(repo.id)?.get(t.branch)) ?? NO_PUSH,
+    push: (repo && states.get(repo.id)?.get(pushKey(t.baseBranch, t.branch))) ?? NO_PUSH,
   }))
   // The board's poll of its cards: the automatic phases of these tickets follow what it just read.
   await reconcileProject(projectId, {

@@ -118,6 +118,22 @@ export async function repoNameWithOwner(repoPath: string): Promise<string | null
   }
 }
 
+/**
+ * What GitHub calls the repo `slug` (`owner/name`) of `host` now: a renamed or transferred one answers with its new
+ * name. Null when GitHub has no such repo for this login; throws when it cannot say (signed out, or out of reach).
+ */
+export async function githubRepoNow(repoPath: string, host: string, slug: string): Promise<string | null> {
+  try {
+    const r = await gh<{ full_name?: string }>(repoPath, ['api', '--hostname', host, `repos/${slug}`])
+    return r.full_name ?? null
+  } catch (err) {
+    // Gone, blocked, or closed to this login: an answer about that repo. A rate limit is a 403 too, and is none.
+    const said = err instanceof Error ? err.message : ''
+    if (/HTTP (403|404|451)\b/.test(said) && !/rate limit/i.test(said)) return null
+    throw err
+  }
+}
+
 export async function currentGithubLogin(repoPath: string): Promise<string | null> {
   try {
     const r = await gh<{ login: string }>(repoPath, ['api', 'user'])
@@ -146,6 +162,10 @@ export interface GhPr {
   url: string
   author: { login: string }
   headRefName: string
+  /** The owner of the repository the head branch is in: a fork's owner for a PR from a fork. */
+  headRepositoryOwner?: { login: string } | null
+  /** The head branch is in another repository than the base's (a PR from a fork). */
+  isCrossRepository?: boolean
   baseRefName: string
   headRefOid: string
   isDraft: boolean
@@ -174,7 +194,7 @@ export interface MyGhPr extends GhPr {
 }
 
 const PR_FIELDS =
-  'number,title,url,author,headRefName,baseRefName,headRefOid,isDraft,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup,updatedAt,mergedAt,reviews,reviewRequests,comments'
+  'number,title,url,author,headRefName,headRepositoryOwner,isCrossRepository,baseRefName,headRefOid,isDraft,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup,updatedAt,mergedAt,reviews,reviewRequests,comments'
 
 /** How many PRs one search returns: open ones, and the recently merged ones. */
 const OPEN_LIMIT = 100
@@ -292,7 +312,8 @@ export const NO_BRANCH: BranchInfo = {
 
 /** A commit's subject and when it was authored. */
 export async function commitSummary(repoPath: string, sha: string) {
-  const line = await git(repoPath, ['log', '-1', '--format=%s%x1f%aI', sha, '--'])
+  // --no-show-signature: a person's log.showSignature would print the check before the subject.
+  const line = await git(repoPath, ['log', '-1', '--no-show-signature', '--format=%s%x1f%aI', sha, '--'])
   const [subject = '', authoredAt = ''] = line.split('\x1f')
   return { subject, authoredAt }
 }
@@ -399,8 +420,9 @@ async function gitDirOf(worktreePath: string): Promise<string | null> {
 }
 
 export async function listBranches(repoPath: string): Promise<string[]> {
-  const out = await git(repoPath, ['branch', '--list', '--format=%(refname:short)'])
-  return out ? out.split('\n') : []
+  // refs/heads only: `git branch` also prints a detached HEAD as a line of its own.
+  const out = await git(repoPath, ['for-each-ref', '--format=%(refname)', 'refs/heads'])
+  return out ? out.split('\n').map((ref) => ref.slice('refs/heads/'.length)) : []
 }
 
 export interface Refs {
@@ -949,7 +971,9 @@ export async function mergeConflicts(repoPath: string, base: string, head: strin
 export async function lastCommitAt(repoPath: string, branch: string): Promise<string | null> {
   if (!branch) return null
   for (const ref of [`refs/heads/${branch}`, `refs/remotes/origin/${branch}`]) {
-    const at = await git(repoPath, ['log', '-1', '--format=%cI', ref, '--']).catch(() => '')
+    const at = await git(repoPath, ['log', '-1', '--no-show-signature', '--format=%cI', ref, '--']).catch(
+      () => '',
+    )
     if (at) return new Date(at).toISOString()
   }
   return null
@@ -969,7 +993,10 @@ export interface Reach {
   state: ReachState
   /** The base ref the verdict is against: the first that holds the work, else the nearest. */
   into: string
-  /** The branch's commits whose patch is not in `into` (only for `edited` and `unique`). */
+  /**
+   * The branch's commits whose patch is not in `into` (only for `edited` and `unique`); when all are, the
+   * merge commits whose own change is not (`unlandedMerges`).
+   */
   unique: { sha: string; subject: string }[]
 }
 
@@ -1018,6 +1045,28 @@ export async function addsNothing(repoPath: string, base: string, ref: string): 
     git(repoPath, ['rev-parse', `${base}^{tree}`]),
   ])
   return merged.split('\n')[0] === baseTree
+}
+
+/**
+ * The merge commits `ref` has whose own change `base` lacks, which `git cherry` never lists (a merge commit
+ * has no patch). A merge's own change is what its tree holds beyond the merge git makes of its two parents:
+ * a merge that took the base in cleanly has none. One with a change of its own must add nothing to `base`,
+ * as `addsNothing` says. None for a branch with no merge of its own, however the base has edited since.
+ */
+export async function unlandedMerges(repoPath: string, base: string, ref: string): Promise<Reach['unique']> {
+  const merges = await git(repoPath, ['rev-list', '--merges', ref, '--not', base])
+  const unique: Reach['unique'] = []
+  for (const merge of merges.split('\n').filter(Boolean)) {
+    const [, ...parents] = (await git(repoPath, ['rev-list', '--parents', '-n', '1', merge])).split(' ')
+    const tree = await git(repoPath, ['rev-parse', `${merge}^{tree}`])
+    const auto =
+      parents.length === 2
+        ? await git(repoPath, ['merge-tree', '--write-tree', parents[0]!, parents[1]!]).catch(() => '')
+        : ''
+    if (auto.split('\n')[0] === tree || (await addsNothing(repoPath, base, merge))) continue
+    unique.push({ sha: merge, subject: (await commitSummary(repoPath, merge)).subject })
+  }
+  return unique
 }
 
 /**

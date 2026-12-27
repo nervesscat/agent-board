@@ -48,11 +48,7 @@ export function seedRepo(repo: Pick<schema.Repo, 'id' | 'repoPath' | 'runsSeeded
         .where(and(eq(schema.runConfigs.repoId, repo.id), eq(schema.runConfigs.name, DEFAULT_RUN.name)))
         .get()
       if (!taken) {
-        const position = tx
-          .select()
-          .from(schema.runConfigs)
-          .where(eq(schema.runConfigs.repoId, repo.id))
-          .all().length
+        const position = nextRunPosition(tx, repo.id)
         tx.insert(schema.runConfigs)
           .values({ ...DEFAULT_RUN, repoId: repo.id, position, createdBy: 'board' })
           .run()
@@ -132,6 +128,20 @@ function getRepoRow(repoId: number) {
   return repo
 }
 
+/**
+ * The position a new run takes: after the last one. Deleting runs leaves gaps, so the number of runs is not it: a run
+ * added after two were deleted would land among the others.
+ */
+const nextRunPosition = (executor: Pick<typeof db, 'select'>, repoId: number) => {
+  const positions = executor
+    .select({ position: schema.runConfigs.position })
+    .from(schema.runConfigs)
+    .where(eq(schema.runConfigs.repoId, repoId))
+    .all()
+    .map((r) => r.position)
+  return positions.length ? Math.max(...positions) + 1 : 0
+}
+
 const logRun = (repo: schema.Repo, actor: string, text: string) =>
   logActivity({ projectId: repo.projectId, actor, kind: 'project', text, refType: 'repo', refId: repo.id })
 
@@ -139,11 +149,7 @@ export function createRunConfig(repoId: number, input: Partial<RunConfigInput>, 
   const repo = getRepoRow(repoId)
   const run = normalize(input)
   assertValid(run, repoId)
-  const position = db
-    .select()
-    .from(schema.runConfigs)
-    .where(eq(schema.runConfigs.repoId, repoId))
-    .all().length
+  const position = nextRunPosition(db, repoId)
   const row = db
     .insert(schema.runConfigs)
     .values({ ...run, repoId, position, createdBy: actor })

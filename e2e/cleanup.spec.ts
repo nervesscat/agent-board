@@ -289,6 +289,57 @@ test('the last deletion says a shared reason once and lists every ticket it kept
   expect(repo.hasRef(`refs/heads/${branch}`)).toBe(true)
 })
 
+test('a ticket over two repos has the branch of each on its own row, and each is deleted in its repo', async ({
+  page,
+  human,
+}) => {
+  const { id } = await ok<{ id: number }>(human.post('/api/projects', { data: { name: 'Two repos' } }))
+  const branch = 'both-work'
+  const [front, back] = await Promise.all(
+    ['front', 'back'].map(async (name) => {
+      const dir = path.join(e2eEnv().root, `two-${name}-${id}`)
+      const repo = ownRepo(dir)
+      // Its own work in each repo, all in main there.
+      repo.git('commit', '-q', '--allow-empty', '-m', `${name} work`)
+      repo.git('branch', branch)
+      const row = await ok<{ id: number }>(
+        human.post('/api/repos', { data: { projectId: id, repoPath: dir, name } }),
+      )
+      return { ...repo, id: row.id, sha: repo.git('rev-parse', branch) }
+    }),
+  )
+  const t = await ok<TicketFull>(
+    human.post(`/api/projects/${id}/tickets`, {
+      data: {
+        title: 'In both repos',
+        status: 'done',
+        repos: [
+          { repoId: front!.id, branch },
+          { repoId: back!.id, branch },
+        ],
+      },
+    }),
+  )
+  const sent: unknown[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/cleanup/delete')) sent.push(r.postDataJSON())
+  })
+
+  await page.goto(`/projects/${id}/cleanup`)
+  const rows = page.locator(`tr[data-branch="${branch}"]`)
+  await expect(rows).toHaveCount(2)
+  await rows.filter({ hasText: 'back' }).getByRole('button', { name: 'Delete branch', exact: true }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog.getByRole('listitem')).toHaveText(new RegExp(`· back.*${back!.sha.slice(0, 7)}`))
+  await dialog.getByRole('button', { name: 'Delete 1 local branch' }).click()
+  await expect(rows).toHaveCount(1)
+  expect(sent).toEqual([
+    { items: [{ ticketId: t.id, branch, kind: 'local', sha: back!.sha, repoId: back!.id }] },
+  ])
+  expect(back!.hasRef(`refs/heads/${branch}`)).toBe(false)
+  expect(front!.hasRef(`refs/heads/${branch}`)).toBe(true)
+})
+
 test('a removal that fails part-way keeps the worktree it removed and its restore command', async ({
   page,
   human,

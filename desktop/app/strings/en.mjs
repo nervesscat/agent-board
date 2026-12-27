@@ -5,6 +5,10 @@ export default {
   retryNow: 'Retry now',
   startAtLogin: 'Start at login',
   quit: 'Quit',
+  unsavedQuit: 'Some text has not been saved yet. Quit anyway?',
+  unsavedQuitDetail:
+    'Quit stops the board. Cancel keeps the app and the board running, with the text still in the window.',
+  cancel: 'Cancel',
   openSettings: 'Open the settings file',
   openLogs: 'Open the logs folder',
   chooseFolder: 'Choose a folder',

@@ -52,7 +52,7 @@ export function TicketBoard({
   onMove: (ticketId: number, status: string) => void
   /** Put a card right above or below another card of its column (of the ones shown). */
   onPlace: (ticketId: number, to: Placement) => void
-  onArchiveAll?: (status: string) => void
+  onArchiveAll?: (status: string, ids: number[]) => void
   /** The scroller of the columns: the page's StageScroll steps it. */
   scroller: RefObject<HTMLDivElement | null>
 }) {
@@ -109,7 +109,8 @@ export function TicketBoard({
   )
   const frame = useRef<HTMLDivElement>(null)
   useFillHeight(frame)
-  useRememberedScroll(`features.board.${projectId}`, scroller, stages.length > 0)
+  const scrollKey = `features.board.${projectId}`
+  useRememberedScroll(scrollKey, scroller, stages.length > 0)
   return (
     <div ref={frame} className="flex flex-col md:min-h-80">
       {stages.length > 0 && activeStage && (
@@ -129,7 +130,11 @@ export function TicketBoard({
         </div>
       )}
       {/* Fixed-width columns side by side, scrolling sideways; each one as tall as the board, scrolling its own cards. */}
-      <div ref={scroller} className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-auto pb-2 md:flex-row">
+      <div
+        ref={scroller}
+        data-scroll-restoration-id={scrollKey}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-auto pb-2 md:flex-row"
+      >
         {stages.map(({ key: status, name, kind }) => {
           const column = stageColumn(items, status)
           const own = dragging !== null && draggedStatus === status
@@ -169,12 +174,25 @@ export function TicketBoard({
                 <span className="truncate">{name}</span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {onArchiveAll && isClosed(kind) && column.length > 0 && (
-                    <ArchiveAll stage={name} n={column.length} onConfirm={() => onArchiveAll(status)} />
+                    <ArchiveAll
+                      stage={name}
+                      n={column.length}
+                      onConfirm={() =>
+                        onArchiveAll(
+                          status,
+                          column.map((t) => t.id),
+                        )
+                      }
+                    />
                   )}
                   <span className="tabular-nums">{column.length}</span>
                 </span>
               </div>
-              <div data-column={status} className="min-h-12 flex-1 space-y-2 md:overflow-y-auto">
+              <div
+                data-column={status}
+                data-scroll-restoration-id={`${scrollKey}.${status}`}
+                className="min-h-12 flex-1 space-y-2 md:overflow-y-auto"
+              >
                 {column.map((t, i) => {
                   // The card's work, from what its row carries: the one line words its stage and facts.
                   const work = timelineFromActivity(t.activity, t.stalled, hasWork(kind))
@@ -447,20 +465,23 @@ function useRememberedStage(key: string, stages: StageLike[]): [string | undefin
 /**
  * Where the board was scrolled, sideways and in each column, for this tab: restored when the page
  * comes back, however it is reached (a link, the menu, Back). `ready` once the columns are drawn.
+ *
+ * The board's elements stay when only the project changes. The router carries the scroll of an element from
+ * the page left to the page reached, after this hook has restored it: the elements are named per project
+ * (`data-scroll-restoration-id`), so one project's place is never put on another's board.
  */
 function useRememberedScroll(key: string, scroller: RefObject<HTMLDivElement | null>, ready: boolean) {
-  const restored = useRef(false)
+  const restoredFor = useRef<string | undefined>(undefined)
   useLayoutEffect(() => {
     const el = scroller.current
     if (!el || !ready) return
     const columns = () => [...el.querySelectorAll<HTMLElement>('[data-column]')]
-    if (!restored.current) {
-      restored.current = true
+    // Once per board: this project's own place, or the start when it has none, in place of the last project's.
+    if (restoredFor.current !== key) {
+      restoredFor.current = key
       const saved = readScroll(key)
-      if (saved) {
-        el.scrollLeft = saved.left ?? 0
-        for (const c of columns()) c.scrollTop = saved.columns?.[c.dataset.column!] ?? 0
-      }
+      el.scrollLeft = saved?.left ?? 0
+      for (const c of columns()) c.scrollTop = saved?.columns?.[c.dataset.column!] ?? 0
     }
     let pending = 0
     const save = () => {

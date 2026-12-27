@@ -5,6 +5,10 @@ export default {
   retryNow: 'Réessayer maintenant',
   startAtLogin: 'Lancer à l’ouverture de session',
   quit: 'Quitter',
+  unsavedQuit: 'Du texte n’est pas encore enregistré. Quitter quand même ?',
+  unsavedQuitDetail:
+    'Quitter arrête le tableau. Annuler garde l’application et le tableau en marche, et le texte reste dans la fenêtre.',
+  cancel: 'Annuler',
   openSettings: 'Ouvrir le fichier de paramètres',
   openLogs: 'Ouvrir le dossier des journaux',
   chooseFolder: 'Choisir un dossier',

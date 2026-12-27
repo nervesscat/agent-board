@@ -81,7 +81,7 @@ const mimeStarts = (prefixes: string[]) => prefixes.map((p) => sql`${a.mime} GLO
 const nameEnds = (extensions: string[]) => extensions.map((e) => sql`lower(${a.name}) GLOB ${`*.${e}`}`)
 export const kindSql: SQL<FileKind> = sql<FileKind>`CASE
   WHEN ${a.mime} GLOB 'image/*' THEN 'image'
-  WHEN ${a.mime} GLOB 'video/*' THEN 'video'
+  WHEN ${a.mime} GLOB 'video/*' AND NOT (${a.mime} = 'video/mp2t' AND ${or(...nameEnds(TEXT_EXTENSIONS))}) THEN 'video'
   WHEN ${a.mime} = 'application/pdf' THEN 'pdf'
   WHEN ${or(
     ...mimeStarts(TEXT_MIMES),

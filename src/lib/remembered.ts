@@ -149,6 +149,31 @@ function entryKey(): string {
   return typeof state?.__TSR_key === 'string' ? state.__TSR_key : ''
 }
 
+/**
+ * A page that replaces its own history entry while it stays the same page (a filter change) keeps what it
+ * remembers on the new entry: the router gives a replaced entry a new key, and a reload reads the choices
+ * under that key. `from` is the key of the entry the page was on before (`historyKey()`).
+ */
+export function carryEntryChoices(from: string) {
+  const to = entryKey()
+  if (!from || !to || from === to) return
+  const suffix = `#${from}`
+  try {
+    const found: string[] = []
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i)
+      if (k?.endsWith(suffix)) found.push(k)
+    }
+    for (const k of found) {
+      const v = sessionStorage.getItem(k)
+      if (v !== null) sessionStorage.setItem(`${k.slice(0, -suffix.length)}#${to}`, v)
+    }
+  } catch {}
+}
+
+/** The key of the history entry shown now, which a page's choices are kept under. */
+export const historyKey = entryKey
+
 function sessionRecall<T extends string>(key: string, allowed: readonly T[]): T | undefined {
   try {
     const saved = sessionStorage.getItem(key)

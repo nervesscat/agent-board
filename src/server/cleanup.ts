@@ -21,6 +21,7 @@ import {
   originHead,
   originUrl,
   refsContaining,
+  unlandedMerges,
   type Reach,
   type Refs,
   type Worktree,
@@ -31,6 +32,7 @@ import { activePreviews, type ManagedPreview } from './managedPreview'
 import { getProject } from './projects'
 import { readRefs, readWorktrees } from './push'
 import { listRepos } from './repos'
+import { ticketRepoList, ticketRepoRows } from './ticketRepos'
 import { kindOf, listStages } from './stages'
 import { unattachedUploads, type UnattachedUploads } from './unattached'
 
@@ -154,7 +156,7 @@ export async function reachOf(repoPath: string, branch: string, chain: string[],
   if (!ref) return null
   // A branch is not its own destination (a workspace on the ticket's own branch).
   const bases = baseRefs(chain, refs).filter((b) => b !== ref && b !== branch)
-  return reachAt(repoPath, refSha(ref, refs)!, bases, refs)
+  return workReachAt(repoPath, refSha(ref, refs)!, bases, refs)
 }
 
 /** How far commit `sha` (one copy of a branch) got into `bases`, refs as `baseRefs` names them. */
@@ -168,6 +170,31 @@ export function reachAt(repoPath: string, sha: string, bases: string[], refs: Re
     // Bases at the same commit answer alike and the first of them is kept: so is its name.
     return reach && { ...reach, into: bases[shas.indexOf(reach.into)]! }
   })
+}
+
+const mergesMemo = new Map<string, Promise<Reach['unique']>>()
+
+/**
+ * `reachAt` for whoever goes by its state alone: a copy whose patches are in a base, but not a change
+ * made in one of its merge commits, reads `unique` with those merges, unless a further base holds it all.
+ * Null when git cannot tell. (Cleanup asks more of a `rebased` copy, and says it in its reason: `contentIn`.)
+ */
+export async function workReachAt(
+  repoPath: string,
+  sha: string,
+  bases: string[],
+  refs: Refs,
+): Promise<Reach | null> {
+  const reach = await reachAt(repoPath, sha, bases, refs)
+  if (reach?.state !== 'rebased') return reach
+  const baseSha = refSha(reach.into, refs)!
+  const unique = await memo(mergesMemo, REACH_MEMO_MAX, [repoPath, baseSha, sha].join('\0'), () =>
+    unlandedMerges(repoPath, baseSha, sha),
+  ).catch(() => null)
+  if (!unique?.length) return unique && reach
+  const rest = bases.filter((b) => b !== reach.into)
+  const further = rest.length ? await workReachAt(repoPath, sha, rest, refs) : null
+  return further && further.state !== 'unique' ? further : { state: 'unique', into: reach.into, unique }
 }
 
 /**
@@ -332,6 +359,13 @@ function folderKeys() {
 export const shellArg = (word: string) =>
   /^[\w./@+:-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`
 
+/**
+ * How a command that restores something in `repo` starts: `git` in the ticket's first repo, where it is
+ * run; in another of its repos with that checkout's path, so it never lands in the first.
+ */
+export const gitCommand = (repo: { id: number; path: string } | null, first: { id: number } | null) =>
+  !repo || repo.id === first?.id ? 'git' : `git -C ${shellArg(repo.path)}`
+
 /** Whether the human may delete it from the Cleanup page; `reason` says why not. */
 export interface Verdict {
   ok: boolean
@@ -391,6 +425,8 @@ export interface LeftoverWorktree {
 
 export interface LeftoverBranch {
   name: string
+  /** The repo it is a branch of: a ticket may span several, each with a branch of its own (often one name). */
+  repo: { id: number; name: string; path: string } | null
   /** Sha of the local branch; null when it is gone locally. */
   local: string | null
   /** Sha of origin's branch as of the last fetch; null when origin has none. */
@@ -406,6 +442,11 @@ export interface LeftoverBranch {
   remoteReach: Reach | null
   /** A merged PR whose head is origin's very commit: that copy landed through it, whatever its reach. */
   mergedPr: { number: number; url: string } | null
+  /**
+   * Whether all its work is in a base, by the copy `reach` is of: false for a `unique` branch, and for a
+   * `rebased` one whose content is not in the base though its patches are.
+   */
+  landed: boolean
   /** Recreates the branch here after it was deleted. */
   restore: string | null
   /** Puts origin's copy back after it was deleted there. */
@@ -424,16 +465,17 @@ export interface LeftoverTicket {
   title: string
   status: string
   parentId: number | null
+  /** Its first repo, the primary; each branch names its own. */
   repo: { id: number; name: string; path: string } | null
-  /** Where the work should have landed, nearest first. */
+  /** Where the work should have landed in its first repo, nearest first. */
   chain: string[]
   workspaces: schema.Workspace[]
   /** Previews the board still builds or runs from its workspaces. */
   previews: ManagedPreview[]
   branches: LeftoverBranch[]
   /**
-   * True when every branch's work landed (merged, rebased or edited in), here and on origin, and none
-   * of it is protected or in use elsewhere. False when any is unique, unknown or kept.
+   * True when every branch's work landed (merged, rebased or edited in), here and on origin, in each of
+   * its repos, and none of it is protected or in use elsewhere. False when any is unique, unknown or kept.
    */
   safe: boolean
 }
@@ -577,6 +619,68 @@ async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => strin
   return { branches, origin, inUse, paths, claims, checkouts: everyRepo.map((r) => r.repoPath) }
 }
 
+/** A ticket's work in one repo: its branch and base there, and the branch names with its workspaces'. */
+interface RepoWork<R extends number | null = number> {
+  repoId: R
+  branch: string
+  baseBranch: string
+  primary: boolean
+  names: string[]
+  workspaces: schema.Workspace[]
+}
+
+/**
+ * A ticket's work by repo: `entries`, the repos it spans with the primary first, each with its
+ * workspaces there (one that names no repo of the project is the primary's), then any other repo a
+ * workspace of it is still in, since dropped from the ticket: no branch of its own there, and the repo's
+ * base.
+ */
+function workByRepo<R extends number | null>(
+  entries: { repoId: R; branch: string; baseBranch: string; primary: boolean }[],
+  own: schema.Workspace[],
+  repos: Map<number, RepoRow>,
+): RepoWork<R | number>[] {
+  const primary = entries.find((e) => e.primary)?.repoId
+  const repoOf = (w: schema.Workspace) => (w.repoId && repos.has(w.repoId) ? w.repoId : primary)
+  const dropped = [...new Set(own.map(repoOf))].filter(
+    (id): id is number => !!id && !entries.some((e) => e.repoId === id),
+  )
+  return [
+    ...entries,
+    ...dropped.map((repoId) => ({
+      repoId,
+      branch: '',
+      baseBranch: repos.get(repoId)!.baseBranch,
+      primary: false,
+    })),
+  ].map(({ repoId, branch, baseBranch, primary }) => {
+    const workspaces = own.filter((w) => repoOf(w) === repoId)
+    const names = [...new Set([branch, ...workspaces.map((w) => w.branch)].filter(Boolean))]
+    return { repoId, branch, baseBranch, primary, names, workspaces }
+  })
+}
+
+/**
+ * Where a ticket's work in one of its repos should end up, as `baseChain` gives it for the primary: that
+ * repo's base for the ticket, then the base there of each ticket above it that works in the repo, then
+ * the repo's base branch.
+ */
+function entryChain(
+  t: schema.Ticket,
+  e: { repoId: number; baseBranch: string },
+  byId: Map<number, schema.Ticket>,
+  repo: RepoRow | null,
+): string[] {
+  const chain = [e.baseBranch]
+  for (let p = t.parentId ? byId.get(t.parentId) : undefined; p; ) {
+    const above = ticketRepoList(p).find((x) => x.repoId === e.repoId)
+    if (above) chain.push(above.baseBranch)
+    p = p.parentId ? byId.get(p.parentId) : undefined
+  }
+  if (repo) chain.push(repo.baseBranch)
+  return [...new Set(chain.filter(Boolean))]
+}
+
 /**
  * What the tickets in work and the open PRs of these repo rows use: each branch name to `keep` with
  * why, and to `using` with the ticket; each workspace path registered on one to `registered`; each
@@ -602,14 +706,11 @@ export function workOf(
     )
       continue
     const stages = listStages(projectId)
-    const projectRepos = listRepos(projectId)
+    const projectRepos = new Map(listRepos(projectId).map((r) => [r.id, r]))
     const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
     const byId = new Map(all.map((t) => [t.id, t]))
-    const repoOf = (t: schema.Ticket) =>
-      (t.repoId ? projectRepos.find((r) => r.id === t.repoId) : projectRepos[0]) ?? null
-    const working = all.filter(
-      (t) => rowIds.has(repoOf(t)?.id ?? -1) && !t.archivedAt && !isClosed(kindOf(stages, t.status)),
-    )
+    // A ticket in work counts for each of its repos in this checkout: its branch, base and worktrees there.
+    const working = all.filter((t) => !t.archivedAt && !isClosed(kindOf(stages, t.status)))
     const spaces = working.length
       ? db
           .select()
@@ -624,15 +725,17 @@ export function workOf(
       : []
     for (const t of working) {
       const own = spaces.filter((w) => w.ticketId === t.id)
-      const names = [...new Set([t.branch, ...own.map((w) => w.branch)].filter(Boolean))]
-      for (const name of names) {
-        keep(name, `in use by #${t.id}`)
-        using(name, t.id)
+      for (const e of workByRepo(ticketRepoList(t), own, projectRepos)) {
+        if (!rowIds.has(e.repoId)) continue
+        for (const name of e.names) {
+          keep(name, `in use by #${t.id}`)
+          using(name, t.id)
+        }
+        const chain = entryChain(t, e, byId, projectRepos.get(e.repoId) ?? null)
+        for (const name of chain) keep(name, `the base of #${t.id}`)
+        for (const w of e.workspaces) if (w.path) registered(w.path, t.id)
+        ticket({ id: t.id, names: e.names, chain })
       }
-      const chain = baseChain(t, byId, repoOf(t))
-      for (const name of chain) keep(name, `the base of #${t.id}`)
-      for (const w of own) if (w.path) registered(w.path, t.id)
-      ticket({ id: t.id, names, chain })
     }
     const open = db
       .select()
@@ -713,11 +816,32 @@ export async function cleanupReport(
   const previews = activePreviews()
   const linkedAt = linkedPreviews()
   const isOpen = (t: schema.Ticket) => !t.archivedAt && !isClosed(kindOf(stages, t.status))
-  const namesOf = (t: schema.Ticket) => [
-    ...new Set(
-      [t.branch, ...workspaces.filter((w) => w.ticketId === t.id).map((w) => w.branch)].filter(Boolean),
-    ),
-  ]
+  const spanned = ticketRepoRows(all.map((t) => t.id)).sort((a, b) => a.position - b.position)
+  // Each ticket's work in each of its repos, the primary first, with where it should land there.
+  const works = new Map(
+    all.map((t) => {
+      const primary = repoOf(t)
+      const others = spanned.filter(
+        (e) => e.ticketId === t.id && e.repoId !== primary?.id && repoById.has(e.repoId),
+      )
+      const entries = [
+        { repoId: primary?.id ?? null, branch: t.branch, baseBranch: t.baseBranch, primary: true },
+        ...others.map((e) => ({ ...e, primary: false })),
+      ]
+      const own = workspaces.filter((w) => w.ticketId === t.id)
+      const byRepo = workByRepo<number | null>(entries, own, repoById).map((work) => {
+        const repo = work.repoId ? repoById.get(work.repoId)! : null
+        const chain =
+          work.primary || !work.repoId
+            ? baseChain(t, byId, repo)
+            : entryChain(t, { ...work, repoId: work.repoId }, byId, repo)
+        return { ...work, repo, chain }
+      })
+      return [t.id, byRepo] as const
+    }),
+  )
+  // A ticket that names no repo goes by the project's first: with several, that is a guess.
+  const guessed = (t: schema.Ticket) => !t.repoId && repos.length > 1
   const registered = (tree: Worktree) => workspaces.some((w) => w.path && same(w.path, tree.path))
 
   // A detached worktree has no branch to go by: it belongs to the tickets of its repo whose branch
@@ -728,9 +852,12 @@ export async function cleanupReport(
       const { refs, worktrees } = await git(r.repoPath)
       const detached = worktrees.slice(1).filter((tree) => !tree.branch && tree.head && !registered(tree))
       if (!detached.length) return
-      const mine = all
-        .filter((t) => repoOf(t)?.id === r.id)
-        .map((t) => ({ id: t.id, names: namesOf(t), chain: baseChain(t, byId, r) }))
+      const mine = all.flatMap((t) =>
+        works
+          .get(t.id)!
+          .filter((work) => work.repo?.id === r.id)
+          .map(({ names, chain }) => ({ id: t.id, names, chain })),
+      )
       await Promise.all(
         detached.map(async (tree) => {
           const found = await detachedClaims(r.repoPath, tree.head!, refs, mine)
@@ -746,27 +873,30 @@ export async function cleanupReport(
   )
   const tickets = await Promise.all(
     closed.map(async (t): Promise<LeftoverTicket> => {
-      const repo = repoOf(t)
+      const primary = repoOf(t)
       const own = workspaces.filter((w) => w.ticketId === t.id)
-      const chain = baseChain(t, byId, repo)
-      const names = namesOf(t)
-      const state = repo ? await git(repo.repoPath) : null
-      const kept = repo ? await guard(repo.repoPath) : null
-      // A ticket that names no repo goes by the project's first: with several, that is a guess.
-      const unsure =
-        !t.repoId && repos.length > 1 ? 'the ticket names no repo and the project has several' : null
-      const common = off ?? state?.error ?? unsure
+      const unsure = guessed(t) ? 'the ticket names no repo and the project has several' : null
+      // Each repo's branches are looked up, judged and guarded in that repo.
+      const inRepos = await Promise.all(
+        works.get(t.id)!.map(async (work) => {
+          const state = work.repo ? await git(work.repo.repoPath) : null
+          const kept = work.repo ? await guard(work.repo.repoPath) : null
+          return { ...work, state, kept, common: off ?? state?.error ?? unsure }
+        }),
+      )
       // A detached worktree several of the ticket's branches hold is one worktree: it goes with the
       // first of them, the ticket's own branch when that is one (claims follow `names`).
       const claimedBy = (tree: Worktree) => claimed.get(tree)?.find((c) => c.ticketId === t.id)?.branch
       // Why each branch's local and origin copies may not go for where their work got; null when they may.
-      const unlandedOf = new Map<string, { local: string | null; remote: string | null }>()
+      const unlandedOf = new Map<LeftoverBranch, { local: string | null; remote: string | null }>()
+      const named = inRepos.flatMap((work) => work.names.map((name) => ({ ...work, name })))
       const branches = await Promise.all(
-        names.map(async (name): Promise<LeftoverBranch> => {
+        named.map(async (work): Promise<LeftoverBranch> => {
+          const { name, repo, chain, state, kept, common } = work
           const local = state?.refs.local.get(name) ?? null
           const remote = state?.refs.remote.get(name) ?? null
-          // A workspace on its own sub-branch should land in the ticket's branch first.
-          const into = name === t.branch || !t.branch ? chain : [t.branch, ...chain]
+          // A workspace on its own sub-branch should land in the ticket's branch in that repo first.
+          const into = name === work.branch || !work.branch ? chain : [work.branch, ...chain]
           // A symbolic ref is an alias of another branch: deleting it deletes that branch too, so it is kept.
           const alias = state?.refs.symrefs.get(name)
           const guarded =
@@ -818,8 +948,10 @@ export async function cleanupReport(
                   .all()
                   .find((p) => !p.repoId || p.repoId === repo.id)
               : undefined
-          const paths = own.filter((w) => w.branch === name && w.path).map((w) => w.path)
+          const paths = work.workspaces.filter((w) => w.branch === name && w.path).map((w) => w.path)
           const tip = local ?? remote
+          const at = repo && { id: repo.id, name: repo.name, path: repo.repoPath }
+          const gitHere = gitCommand(at, primary)
           const worktrees = await Promise.all(
             (state?.worktrees ?? [])
               .map((tree, i) => ({ tree, main: i === 0 }))
@@ -857,17 +989,20 @@ export async function cleanupReport(
             local: unlanded(localReach, into, localHeld),
             remote: unlanded(originReach, into, originHeld),
           }
-          unlandedOf.set(name, notLanded)
-          return {
+          const leftover: LeftoverBranch = {
             name,
+            repo: at,
             local,
             remote,
             worktrees,
             reach: reachOfBranch,
             remoteReach: originReach,
+            landed: !(local ? notLanded.local : notLanded.remote),
             mergedPr: pr ? { number: pr.number, url: pr.url } : null,
-            restore: tip ? `git branch ${shellArg(name)} ${tip}` : null,
-            restoreRemote: remote ? `git push origin ${shellArg(`${remote}:refs/heads/${name}`)}` : null,
+            restore: tip ? `${gitHere} branch ${shellArg(name)} ${tip}` : null,
+            restoreRemote: remote
+              ? `${gitHere} push origin ${shellArg(`${remote}:refs/heads/${name}`)}`
+              : null,
             protected: guarded ?? unsure,
             can: {
               local: verdict(
@@ -888,10 +1023,15 @@ export async function cleanupReport(
                     ? 'no worktree to remove'
                     : blocked
                       ? `${blocked.path}: ${blocked.protected}`
-                      : notLanded[local ? 'local' : 'remote']),
+                      : // With no copy of the branch left, each worktree's own commit was checked above.
+                        local || remote
+                        ? notLanded[local ? 'local' : 'remote']
+                        : null),
               ),
             },
           }
+          unlandedOf.set(leftover, notLanded)
+          return leftover
 
           /** Why a worktree listed under this branch may not be removed with it; null when it may. */
           async function treeGuard(tree: Worktree, main: boolean): Promise<string | null> {
@@ -919,7 +1059,15 @@ export async function cleanupReport(
             if (tipOf) return `at the tip of ${tipOf[0]}, in use by #${tipOf[1]}`
             // Deleting the branch with it loses nothing only when the branch holds its commit.
             if (claimedBy(tree) === name || head === tip) return null
-            const held = repo && tip ? await isAncestor(repo.repoPath, head, tip) : false
+            // With the branch gone everywhere, the commit may stay only if one of the bases holds it.
+            const against = tip ? [tip] : state ? baseRefs(into, state.refs) : []
+            let held = false
+            for (const ref of against) {
+              if (repo && (await isAncestor(repo.repoPath, head, ref))) {
+                held = true
+                break
+              }
+            }
             return held ? null : `detached at ${head.slice(0, 7)}, which ${name} does not hold`
           }
 
@@ -944,21 +1092,20 @@ export async function cleanupReport(
         title: t.title,
         status: t.status,
         parentId: t.parentId,
-        repo: repo ? { id: repo.id, name: repo.name, path: repo.repoPath } : null,
-        chain,
+        repo: primary && { id: primary.id, name: primary.name, path: primary.repoPath },
+        chain: inRepos[0]!.chain,
         workspaces: own,
         previews: previews.filter((p) => p.ticketId === t.id),
         branches: listed,
         safe:
-          !state?.error &&
-          (!!repo || !names.length) &&
+          inRepos.every((work) => !work.state?.error && (!!work.repo || !work.names.length)) &&
           !unsure &&
           branches.every(
-            (b) =>
+            (b, i) =>
               !b.protected &&
-              (!b.local || !unlandedOf.get(b.name)!.local) &&
+              (!b.local || !unlandedOf.get(b)!.local) &&
               (!b.remote ||
-                ((!unlandedOf.get(b.name)!.remote || !!b.mergedPr) && !kept?.origin.has(b.name))) &&
+                ((!unlandedOf.get(b)!.remote || !!b.mergedPr) && !named[i]!.kept?.origin.has(b.name))) &&
               b.worktrees.every((w) => w.main || !w.protected),
           ),
       }
@@ -968,15 +1115,30 @@ export async function cleanupReport(
     ? tickets
     : tickets.filter((t) => t.workspaces.length || t.previews.length || t.branches.length)
 
-  const known = new Set(
-    all.flatMap((t) => [t.branch, ...workspaces.filter((w) => w.ticketId === t.id).map((w) => w.branch)]),
+  // Each repository by its main checkout: rows reading it through different worktrees share its branches.
+  const listings = await Promise.all(
+    repos.map(async (r) => {
+      const listed = await git(r.repoPath)
+      return { r, root: key(listed.worktrees[0]?.path ?? r.repoPath), ...listed }
+    }),
   )
-  const listings = await Promise.all(repos.map(async (r) => ({ r, ...(await git(r.repoPath)) })))
-  const untracked = listings.flatMap(({ r, worktrees }) =>
+  // A ticket accounts for its branches in the repos it works in, or in any while its repo is a guess.
+  const known = (root: string, branch: string) =>
+    all.some((t) =>
+      works
+        .get(t.id)!
+        .some(
+          (work) =>
+            work.names.includes(branch) &&
+            (guessed(t) || listings.some((l) => l.r.id === work.repo?.id && l.root === root)),
+        ),
+    )
+  const untracked = listings.flatMap(({ r, root, worktrees }) =>
     worktrees
       .slice(1)
       .filter(
-        (tree) => !(tree.branch && known.has(tree.branch)) && !registered(tree) && !claimed.get(tree)?.length,
+        (tree) =>
+          !(tree.branch && known(root, tree.branch)) && !registered(tree) && !claimed.get(tree)?.length,
       )
       .map((tree) => ({ repo: r.name, path: tree.path, branch: tree.branch, head: tree.head })),
   )

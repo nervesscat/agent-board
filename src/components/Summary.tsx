@@ -77,13 +77,32 @@ export function Summary({ projectId }: { projectId?: number }) {
   // browser whose clock is off shows the same minutes as the ticket page. 0 before the summary arrives.
   const now = onServerClock(Date.now(), useServerOffset(data?.generatedAt))
   if (isLoading) return <SummarySkeleton />
-  if (error || !data) return <Empty>{tr('overview.loadError', { error: errorMessage(error) })}</Empty>
-  if (!data.projects.length) return <GettingStarted />
+  // A refetch that fails keeps the summary it had: the error is a line above it, and the open notes stay.
+  if (!data) return <Empty>{tr('overview.loadError', { error: errorMessage(error) })}</Empty>
+  const refreshError = error ? (
+    <p role="alert" className="text-sm break-words text-destructive">
+      {tr('overview.loadError', { error: errorMessage(error) })}
+    </p>
+  ) : null
+  if (!data.projects.length)
+    return (
+      <>
+        {refreshError}
+        <GettingStarted />
+      </>
+    )
   // Only the entries the human has not opened yet, and counts to match.
   const projects = data.projects.map((p) => undismissed(p, dismissed))
-  if (projectId) return <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
+  if (projectId)
+    return (
+      <>
+        {refreshError}
+        <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
+      </>
+    )
   return (
     <div className="space-y-10">
+      {refreshError}
       <PhoneGettingStarted />
       {projects.map((p) => (
         <section key={p.project.id} className="space-y-3">

@@ -103,7 +103,7 @@ describe('declaring needs', () => {
     expect(needs.needIds(created.id)).toEqual([])
 
     // Deleting a ticket takes its needs and what needs it with it.
-    features.deleteTicket(c.id, 'me')
+    await features.deleteTicket(c.id, 'me')
     expect(needs.needIds(b.id)).toEqual([a.id])
   })
 
@@ -167,6 +167,66 @@ describe('with needs', () => {
   })
 })
 
+describe("a change to a ticket's needs", () => {
+  it('adds or takes off one need of the list as it is now, so a need another writer set meanwhile stays', async () => {
+    // The page read the ticket with no needs; an agent declares one before the human's change lands.
+    const mine = ticket('mine', 'feat/none-yet')
+    const declared = ticket('declared', 'feat/none-yet-2')
+    const added = ticket('added', 'feat/landed')
+    await needs.changeTicket(mine.id, { needs: [declared.id] }, 'claude', agent)
+    await needs.changeTicket(mine.id, { needsAdd: [added.id] }, 'claude', human)
+    expect(needs.needIds(mine.id).sort((x, y) => x - y)).toEqual([declared.id, added.id])
+    await needs.changeTicket(mine.id, { needsRemove: [added.id] }, 'claude', human)
+    expect(needs.needIds(mine.id)).toEqual([declared.id])
+    // The same checks as a whole list: not itself, and no cycle.
+    await expect(needs.changeTicket(mine.id, { needsAdd: [mine.id] }, 'claude', human)).rejects.toThrow(
+      /itself/,
+    )
+    await expect(
+      needs.changeTicket(mine.id, { needsAdd: [declared.id] }, 'claude', human),
+    ).resolves.toBeDefined()
+  })
+
+  it('goes through while a need is in another project (its repo was moved there), and leaves that need as it is', async () => {
+    const repos = await import('./repos')
+    const { db, schema } = await import('#/db')
+    const project = (name: string) => db.insert(schema.projects).values({ name }).returning().get().id
+    const [from, to] = [project('moved from'), project('moved to')]
+    const addRepo = (name: string) => {
+      const repoPath = path.join(tmp, name)
+      execFileSync('git', ['init', '-q', '-b', 'main', repoPath])
+      const row = { projectId: from, name, repoPath, baseBranch: 'main' }
+      return db.insert(schema.repos).values(row).returning().get().id
+    }
+    const [stays, moves] = [addRepo('stays'), addRepo('moves')]
+    const make = (title: string, repoId: number) =>
+      features.createTicket(from, { title, repoId }, 'claude').id
+    const [away, kept, added] = [make('away', moves), make('kept', stays), make('added', stays)]
+    const mine = make('mine', stays)
+    await needs.changeTicket(mine, { needs: [away, kept] }, 'claude', agent)
+    await repos.updateRepo(moves, { projectId: to }, 'enrique')
+    const shown = async () => (await needs.ticketView(mine)).needs.map((n) => n.id)
+    expect(await shown()).toEqual([kept])
+
+    await needs.changeTicket(mine, { needsAdd: [added] }, 'enrique', human)
+    expect(await shown()).toEqual([kept, added])
+    await needs.changeTicket(mine, { needsRemove: [kept] }, 'enrique', human)
+    expect(await shown()).toEqual([added])
+    // Naming it is still refused: only what the change does not name is left alone.
+    await expect(needs.changeTicket(mine, { needsAdd: [away] }, 'enrique', human)).rejects.toThrow(
+      `#${away} is in another project`,
+    )
+    // Nobody took it off: it is back when its repo is.
+    await repos.updateRepo(moves, { projectId: from }, 'enrique')
+    expect(await shown()).toEqual([away, added])
+
+    // Named in needsRemove, it goes, from the other project too.
+    await repos.updateRepo(moves, { projectId: to }, 'enrique')
+    await needs.changeTicket(mine, { needsRemove: [away] }, 'enrique', human)
+    expect(needs.needIds(mine)).toEqual([added])
+  })
+})
+
 describe('merged', () => {
   it('reads the need from git: in the base, done and landed, done and deleted, stacked', async () => {
     const met = async (need: number, on: { baseBranch?: string } = {}) => {
@@ -189,6 +249,183 @@ describe('merged', () => {
     // Built on the needed branch: it counts once that branch is in its own base.
     expect(await met(ticket('a', 'feat/a').id, { baseBranch: 'feat/a' })).toBe(false)
     expect(await met(ticket('landed', 'feat/landed').id, { baseBranch: 'feat/landed' })).toBe(true)
+    // Cut from the base and never committed to: in the base, not merged into it, while in progress.
+    git('branch', 'feat/cut', 'main')
+    expect(await met(ticket('cut', 'feat/cut').id)).toBe(false)
+    // Once done, its branch is in the base: as before.
+    expect(await met(ticket('cut', 'feat/cut', { status: 'done' }).id)).toBe(true)
+    // Built on that branch while it is cut and never committed to: not merged until the need is done.
+    git('branch', 'feat/cut-stack', 'main')
+    const onCut = { baseBranch: 'feat/cut-stack' }
+    expect(await met(ticket('cut stack', 'feat/cut-stack').id, onCut)).toBe(false)
+    expect(await met(ticket('cut stack', 'feat/cut-stack', { status: 'done' }).id, onCut)).toBe(true)
+  })
+})
+
+describe('merged, when a merge commit of the branch carried a change', () => {
+  it('is not merged while its fix never reached the base, and is once a real rebase lands', async () => {
+    const met = async (need: number) => {
+      const t = ticket('t', 'feat/subject')
+      await needs.changeTicket(t.id, { needs: [need] }, 'claude', agent)
+      return (await needs.ticketView(t.id)).needs[0]!.merged
+    }
+    // feat/m: its own commit, then main merged in with fix.txt in the merge commit.
+    git('checkout', '-q', '-b', 'feat/m', 'main')
+    commit('m.txt', 'm\n', 'm work')
+    git('checkout', '-q', 'main')
+    commit('main-moves.txt', 'main\n', 'main moves')
+    git('checkout', '-q', 'feat/m')
+    git('merge', '-q', '--no-ff', '--no-commit', 'main')
+    commit('fix.txt', 'fix\n', 'fix in the merge')
+    // Only its ordinary commit is copied into main: fix.txt never reaches it.
+    git('checkout', '-q', 'main')
+    git('cherry-pick', 'feat/m^1')
+    const m = ticket('m', 'feat/m')
+    expect(await met(m.id)).toBe(false)
+    const mDone = ticket('m done', 'feat/m', { status: 'done' })
+    expect(await met(mDone.id)).toBe(false)
+    // A real rebase: its commit copied into main, and merging it would change nothing. Cut before main's
+    // last commit, so the copy is a commit of its own (cut from main's tip, it would be the same commit).
+    git('checkout', '-q', '-b', 'feat/r', 'main~1')
+    commit('r.txt', 'r\n', 'r work')
+    git('checkout', '-q', 'main')
+    git('cherry-pick', 'feat/r')
+    expect(await met(ticket('r', 'feat/r').id)).toBe(true)
+  })
+
+  it('is merged once a real rebase landed, though the base has edited the same lines since', async () => {
+    const met = async (need: number) => {
+      const t = ticket('t', 'feat/subject')
+      await needs.changeTicket(t.id, { needs: [need] }, 'claude', agent)
+      return (await needs.ticketView(t.id)).needs[0]!.merged
+    }
+    // feat/late has no merge of its own: its commit is copied into main (main moved on first, so the
+    // copy is not a fast-forward), then main edits the same file.
+    git('checkout', '-q', '-b', 'feat/late', 'main')
+    commit('late.txt', 'one\n', 'late work')
+    git('checkout', '-q', 'main')
+    commit('main-moves-late.txt', 'moved\n', 'main moves before the copy')
+    git('cherry-pick', 'feat/late')
+    commit('late.txt', 'two\n', 'main edits late')
+    expect(await met(ticket('late', 'feat/late').id)).toBe(true)
+    // feat/clean merged main in cleanly, and only its ordinary commit was copied: the merge adds nothing.
+    git('checkout', '-q', '-b', 'feat/clean', 'main')
+    commit('clean.txt', 'clean\n', 'clean work')
+    git('checkout', '-q', 'main')
+    commit('main-next.txt', 'next\n', 'main next')
+    git('checkout', '-q', 'feat/clean')
+    git('merge', '-q', '--no-ff', '-m', 'merge main into feat/clean', 'main')
+    git('checkout', '-q', 'main')
+    git('cherry-pick', 'feat/clean^1')
+    expect(await met(ticket('clean', 'feat/clean').id)).toBe(true)
+  })
+})
+
+describe('merged, while origin has more of the branch', () => {
+  it('is not merged while origin’s copy holds a commit the base lacks, as the local copy is', async () => {
+    git('checkout', '-q', '-b', 'feat/o', 'main')
+    commit('o.txt', 'o\n', 'o work')
+    git('checkout', '-q', 'main')
+    git('merge', '-q', '--no-ff', '-m', 'merge feat/o', 'feat/o')
+    const local = git('rev-parse', 'feat/o')
+    // Another clone pushes one more commit to feat/o: origin has it, this checkout is not pulled yet.
+    git('checkout', '-q', '-b', 'other', 'feat/o')
+    commit('o2.txt', 'o2\n', 'o2 work')
+    const pushed = git('rev-parse', 'HEAD')
+    git('checkout', '-q', 'main')
+    git('branch', '-q', '-D', 'other')
+    git('update-ref', 'refs/remotes/origin/feat/o', pushed)
+    try {
+      const a = ticket('a', 'feat/o')
+      const b = ticket('needs a', 'feat/needs-o')
+      await needs.changeTicket(b.id, { needs: [a.id] }, 'claude', agent)
+      const merged = async () => (await needs.ticketView(b.id)).needs[0]!.merged
+      expect(await merged()).toBe(false)
+      // Pulled: origin's copy is the local one again, and it is in main.
+      git('update-ref', 'refs/remotes/origin/feat/o', local)
+      expect(await merged()).toBe(true)
+    } finally {
+      git('update-ref', '-d', 'refs/remotes/origin/feat/o')
+    }
+  })
+
+  it('is not merged while origin’s copy holds a merge that brought a change main lacks', async () => {
+    // feat/mo: one commit, merged into main; origin's copy adds a commit and a merge of main with fix.txt.
+    git('checkout', '-q', '-b', 'feat/mo', 'main')
+    commit('mo.txt', 'mo\n', 'mo work')
+    const local = git('rev-parse', 'HEAD')
+    git('checkout', '-q', 'main')
+    commit('main-mo.txt', 'main\n', 'main moves')
+    const mainMoves = git('rev-parse', 'HEAD')
+    git('merge', '-q', '--no-ff', '-m', 'merge feat/mo', 'feat/mo')
+    git('checkout', '-q', '-b', 'other', local)
+    commit('mo2.txt', 'mo2\n', 'mo2 work')
+    const ordinary = git('rev-parse', 'HEAD')
+    git('merge', '-q', '--no-ff', '--no-commit', mainMoves)
+    commit('fix.txt', 'fix\n', 'fix in the merge')
+    const pushed = git('rev-parse', 'HEAD')
+    // Only the ordinary commit is copied into main: fix.txt never reaches it.
+    git('checkout', '-q', 'main')
+    git('cherry-pick', ordinary)
+    git('update-ref', 'refs/remotes/origin/feat/mo', pushed)
+    try {
+      const a = ticket('mo', 'feat/mo')
+      const b = ticket('needs mo', 'feat/needs-mo')
+      await needs.changeTicket(b.id, { needs: [a.id] }, 'claude', agent)
+      const merged = async () => (await needs.ticketView(b.id)).needs[0]!.merged
+      expect(await merged()).toBe(false)
+      // Origin's copy is the local one again: its work is all in main.
+      git('update-ref', 'refs/remotes/origin/feat/mo', local)
+      expect(await merged()).toBe(true)
+    } finally {
+      git('update-ref', '-d', 'refs/remotes/origin/feat/mo')
+    }
+  })
+})
+
+describe('merged, while git cannot read the repo', () => {
+  it('is not merged when the repo folder is moved away, and is again once it is back', async () => {
+    const { db, schema } = await import('#/db')
+    const home = path.join(tmp, 'moved')
+    const away = `${home}-away`
+    fs.mkdirSync(home)
+    const inHome = (...args: string[]) =>
+      execFileSync('git', args, { cwd: home, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+    inHome('init', '-q', '-b', 'main')
+    inHome('config', 'user.email', 't@t')
+    inHome('config', 'user.name', 't')
+    fs.writeFileSync(path.join(home, 'base.txt'), 'base\n')
+    inHome('add', 'base.txt')
+    inHome('commit', '-q', '-m', 'base')
+    inHome('checkout', '-q', '-b', 'feat/moved')
+    fs.writeFileSync(path.join(home, 'moved.txt'), 'moved\n')
+    inHome('add', 'moved.txt')
+    inHome('commit', '-q', '-m', 'moved work')
+    inHome('checkout', '-q', 'main')
+    const own = db.insert(schema.projects).values({ name: 'moved' }).returning().get().id
+    const moved = db
+      .insert(schema.repos)
+      .values({ projectId: own, name: 'moved', repoPath: home, baseBranch: 'main' })
+      .returning()
+      .get()
+    // A is done, its branch never landed; B needs it.
+    const a = features.createTicket(
+      own,
+      { title: 'a', status: 'done', repos: [{ repoId: moved.id, branch: 'feat/moved' }] },
+      'claude',
+    )
+    const b = features.createTicket(own, { title: 'b', branch: 'feat/b' }, 'claude')
+    await needs.changeTicket(b.id, { needs: [a.id] }, 'claude', agent)
+    const merged = async () => (await needs.ticketView(b.id)).needs[0]!.merged
+    expect(await merged()).toBe(false)
+    fs.renameSync(home, away)
+    try {
+      // git cannot read the folder: that says nothing, so the need is not met.
+      expect(await merged()).toBe(false)
+    } finally {
+      fs.renameSync(away, home)
+    }
+    expect(await merged()).toBe(false)
   })
 })
 
@@ -332,6 +569,51 @@ describe('includes', () => {
   })
 })
 
+describe('the needs the board adds, after an agent’s list dropped one', () => {
+  it('adds the need back on the next look, while its branch still holds the other ticket’s work', async () => {
+    const { db, schema } = await import('#/db')
+    const p = db.insert(schema.projects).values({ name: 'added-back' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: p, name: 'repo', repoPath: repo, baseBranch: 'main' }).run()
+    // feat/b is built on feat/a, which is not merged.
+    const a = features.createTicket(p, { title: 'a', branch: 'feat/a' }, 'claude')
+    const b = features.createTicket(p, { title: 'b', branch: 'feat/b' }, 'claude')
+    await needs.syncAutoNeeds(p)
+    expect(needs.needIds(b.id)).toEqual([a.id])
+    // The agent sends back the list it read, then an empty list.
+    await needs.changeTicket(b.id, { needs: [a.id] }, 'claude', agent)
+    await needs.changeTicket(b.id, { needs: [] }, 'claude', agent)
+    expect(needs.needIds(b.id)).toEqual([])
+    // Nothing the human removed: the next look finds the commits again and adds the need.
+    await needs.syncAutoNeeds(p)
+    expect(needs.needIds(b.id)).toEqual([a.id])
+  })
+})
+
+describe('a need the board added, whose branch was fast-forwarded into the base', () => {
+  it('is merged while it is still in progress: the board saw its own commits, so its branch was never empty', async () => {
+    const { db, schema } = await import('#/db')
+    const p = db.insert(schema.projects).values({ name: 'fast-forwarded' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: p, name: 'repo', repoPath: repo, baseBranch: 'main' }).run()
+    git('branch', 'ff/base', 'main')
+    git('checkout', '-q', '-b', 'ff/a', 'main')
+    commit('ff-a.txt', 'a\n', 'ff a')
+    git('checkout', '-q', '-b', 'ff/b')
+    commit('ff-b.txt', 'b\n', 'ff b')
+    git('checkout', '-q', 'main')
+    const a = features.createTicket(p, { title: 'a', branch: 'ff/a', status: 'in_progress' }, 'claude')
+    const b = features.createTicket(p, { title: 'b', branch: 'ff/b', baseBranch: 'ff/base' }, 'claude')
+    // Its branches are new: the listing read by the tests before does not have them.
+    ;(await import('./push')).dropListings(repo)
+    await needs.syncAutoNeeds(p)
+    const need = async () => (await needs.ticketView(b.id)).needs
+    expect(await need()).toMatchObject([{ id: a.id, auto: true, merged: false }])
+    // The base takes its commit with no merge commit.
+    git('update-ref', 'refs/heads/ff/base', 'ff/a')
+    ;(await import('./push')).dropListings(repo)
+    expect(await need()).toMatchObject([{ id: a.id, auto: true, merged: true }])
+  })
+})
+
 describe('PR tickets', () => {
   it('are left out of the ticket rows, and get no hand-off when they move to review', async () => {
     const { db, schema } = await import('#/db')
@@ -451,6 +733,27 @@ describe('an approved-kind stage with another key', () => {
     const moved = await needs.changeTicket(t.id, { status: go.key }, 'enrique', { agent: false })
     expect(moved.status).toBe(go.key)
     expect(moved).not.toHaveProperty('open')
+  })
+})
+
+describe('deleting a stage', () => {
+  it('into Approved settles the lanes of a parent moved there into the last done stage left', async () => {
+    const { createStage } = await import('./stages')
+    // A done stage of its own, the last one: deleting it must not send the lanes to its deleted key.
+    const shipped = createStage(projectId, { name: 'Shipped', kind: 'done' }, 'enrique')
+    const parent = features.createTicket(
+      projectId,
+      { title: 'shipped parent', status: shipped.key },
+      'enrique',
+    )
+    const lane = features.createTicket(
+      projectId,
+      { title: 'shipped lane', parentId: parent.id, status: 'in_progress' },
+      'claude',
+    )
+    await needs.removeStage(projectId, shipped.id, { moveTo: 'approved' }, 'enrique')
+    expect(features.getTicket(parent.id)).toMatchObject({ status: 'approved', approvedBy: 'enrique' })
+    expect(features.getTicket(lane.id).status).toBe('done')
   })
 })
 

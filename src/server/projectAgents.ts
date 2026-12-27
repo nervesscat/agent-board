@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { logActivity } from './activity'
@@ -127,6 +127,9 @@ export function createAgent(
   return view(row)
 }
 
+/** The tickets held under an agent's name, in any casing: a session named like it claims in its own spelling. */
+const heldBy = (name: string) => sql`lower(${schema.tickets.assignee}) = lower(${name})`
+
 /** A rename carries the tickets reserved for the agent along; past updates keep the name they were posted under. */
 export function updateAgent(
   id: number,
@@ -152,7 +155,7 @@ export function updateAgent(
   if (name && name !== before.name)
     db.update(schema.tickets)
       .set({ assignee: name })
-      .where(and(eq(schema.tickets.projectId, before.projectId), eq(schema.tickets.assignee, before.name)))
+      .where(and(eq(schema.tickets.projectId, before.projectId), heldBy(before.name)))
       .run()
   if (name && name !== before.name) carryAgentRename(before.projectId, before.name, name)
   logActivity({
@@ -174,7 +177,7 @@ export function deleteAgent(id: number, actor: string) {
   const a = getAgent(id)
   db.update(schema.tickets)
     .set({ assignee: '' })
-    .where(and(eq(schema.tickets.projectId, a.projectId), eq(schema.tickets.assignee, a.name)))
+    .where(and(eq(schema.tickets.projectId, a.projectId), heldBy(a.name)))
     .run()
   db.delete(schema.agents).where(eq(schema.agents.id, id)).run()
   carryAgentDelete(a.projectId, a.name)

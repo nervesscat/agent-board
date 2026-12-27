@@ -39,6 +39,7 @@ export const HELLO_WAIT_MS = 3_000
 export interface DesktopChannel {
   send?: (message: unknown, callback?: (err: Error | null) => void) => boolean
   on(event: 'message', listener: (message: unknown) => void): unknown
+  once(event: 'disconnect', listener: () => void): unknown
   /** The IPC channel's handle (process.channel), which a 'message' listener keeps ref'd. */
   channel?: { unref(): void }
 }
@@ -99,6 +100,14 @@ export function listenForDesktop(channel: DesktopChannel = process as DesktopCha
   // The server ends on SIGTERM by closing its HTTP server, which waits for the requests in flight: one
   // waiting for the hello would hold it for HELLO_WAIT_MS, so the wait ends with the shutdown too.
   process.once('SIGTERM', endHelloWait)
+  // The app can end without stopping the server (a crash, the out-of-memory killer, kill -9): its end closes
+  // this channel, and nothing else would end the server, which would then hold the port with no app to stop
+  // it. It ends as it does on SIGTERM. A stop by the app sends SIGTERM first, so the server is already ending.
+  channel.once('disconnect', () => {
+    process.kill(process.pid, 'SIGTERM')
+    // Graceful shutdown can stop listening and still leave the process running, with no app to end it: it ends here.
+    setTimeout(() => process.exit(0), 5000).unref()
+  })
   channel.on('message', (message) => {
     if (!isRecord(message) || message.channel !== BRIDGE) return
     if (message.hello === true) {

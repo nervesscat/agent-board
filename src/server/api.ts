@@ -72,7 +72,6 @@ import {
   restartPreview,
   startPreview,
   stopPreview,
-  stopProjectPreviews,
 } from './managedPreview'
 import { handleMcp } from './mcp'
 import { linkFor } from './previewProxy'
@@ -165,6 +164,10 @@ const TicketPatch = z.object({
   prNumber: z.number().int().positive().nullable().optional(),
   // The tickets whose branches must be merged into this one's base before it can be done; replaces the list.
   needs: z.array(z.number().int()).max(50).optional(),
+  // One need taken on and one taken off, against the list as it stands when the write lands (the ticket
+  // page's way: a need another writer set meanwhile stays). Not with needs.
+  needsAdd: z.array(z.number().int()).max(50).optional(),
+  needsRemove: z.array(z.number().int()).max(50).optional(),
   // The repos its work spans, each with its branch (base, PR); the first is the primary, the one repoId,
   // branch, baseBranch and prNumber above are. Replaces the list; an empty one is refused, in the words
   // the rest of its checks use (ticketRepos.ts).
@@ -476,7 +479,7 @@ api.post('/api/projects', async ({ request, actor }) => {
   const body = await readJson(
     request,
     z.object({
-      name: z.string().min(1).max(100),
+      name: z.string().trim().min(1).max(100),
       instructions: Instructions.optional(),
       kinds: ProjectKinds.optional(),
       principalKind: z.enum(KINDS).optional(),
@@ -521,7 +524,7 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   const body = await readJson(
     request,
     z.object({
-      name: z.string().min(1).max(100).optional(),
+      name: z.string().trim().min(1).max(100).optional(),
       instructions: Instructions.optional(),
       defaultPhases: DefaultPhases.optional(),
       tagSuggestions: projects.TagSuggestions.optional(),
@@ -688,9 +691,9 @@ api.post('/api/instructions/changes/:id/revert', ({ request, params, actor }) =>
   humanReviews(request)
   return json(instructions.revertInstructionChange(id(params), actor))
 })
-api.delete('/api/projects/:id', ({ params, actor }) => {
-  stopProjectPreviews(id(params), actor)
-  projects.deleteProject(id(params), actor)
+api.delete('/api/projects/:id', async ({ request, params, actor }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human deletes a project')
+  await projects.deleteProject(id(params), actor)
   return json({ ok: true })
 })
 
@@ -706,7 +709,8 @@ const humanOnly = (request: Request) => {
 api.get('/api/projects/:id/stages', ({ params }) => {
   const pid = id(params)
   projects.getProject(pid)
-  const counts = stages.stageCounts(pid)
+  // The count a removal of the stage goes by (its PR tickets move too), so the page asks where they go.
+  const counts = stages.stageCounts(pid, { prTickets: true })
   return json(stages.listStages(pid).map((s) => ({ ...s, tickets: counts[s.key] ?? 0 })))
 })
 api.post('/api/projects/:id/stages', async ({ request, params, actor }) => {
@@ -823,7 +827,7 @@ api.post('/api/repos', async ({ request, actor }) => {
     request,
     z.object({
       projectId: z.number().int().optional(),
-      projectName: z.string().min(1).max(100).optional(),
+      projectName: z.string().trim().min(1).max(100).optional(),
       name: z.string().max(100).optional(),
       repoPath: z.string().min(1),
       baseBranch: z.string().max(200).optional(),
@@ -856,9 +860,9 @@ api.patch('/api/repos/:id', async ({ request, params, actor }) => {
   if (!moves || changes) humanRepos(request)
   return json(await repos.updateRepo(id(params), body, actor))
 })
-api.delete('/api/repos/:id', ({ request, params, actor }) => {
+api.delete('/api/repos/:id', async ({ request, params, actor }) => {
   humanRepos(request)
-  repos.deleteRepo(id(params), actor)
+  await repos.deleteRepo(id(params), actor)
   return json({ ok: true })
 })
 // An agent's own: the repos of one project, named by the project in the path (another project's repo is a 403).
@@ -871,8 +875,8 @@ const RepoPatch = z.object({
 api.patch('/api/projects/:id/repos/:repoId', async ({ request, params, actor }) =>
   json(await repos.editRepo(id(params), id(params, 'repoId'), await readJson(request, RepoPatch), actor)),
 )
-api.delete('/api/projects/:id/repos/:repoId', ({ params, actor }) =>
-  json(repos.deleteRepoIn(id(params), id(params, 'repoId'), actor)),
+api.delete('/api/projects/:id/repos/:repoId', async ({ params, actor }) =>
+  json(await repos.deleteRepoIn(id(params), id(params, 'repoId'), actor)),
 )
 // --- folders: the plain folders of a project with no software kind, named by the project in the path ---
 // The project's GET (`folders`) lists them; a ticket names one with its folderId.
@@ -976,10 +980,10 @@ api.get('/api/projects/:id/tickets', async ({ params, url }) => {
     await needs.ticketRows(id(params), {
       parentId,
       tag: q.get('tag') ?? undefined,
-      status: status ? z.array(Status).parse(status.split(',')) : undefined,
+      status: status ? query(z.array(Status), status.split(','), 'status') : undefined,
       assignee: q.get('assignee') ?? undefined,
       q: q.get('q') ?? undefined,
-      archived: archived ? z.enum(['include', 'only']).parse(archived) : undefined,
+      archived: archived ? query(z.enum(['include', 'only']), archived, 'archived') : undefined,
     }),
   )
 })
@@ -1007,8 +1011,8 @@ api.post('/api/projects/:id/tickets/merge', async ({ request, params, actor }) =
     request,
     z.object({
       parentId: z.number().int().optional(),
-      title: z.string().max(500).optional(),
-      body: z.string().optional(),
+      title: z.string().min(1).max(200).optional(),
+      body: z.string().max(50_000).optional(),
       status: z.string().optional(),
       complexity: z.enum(COMPLEXITIES).optional(),
       tags: z.array(z.string()).optional(),
@@ -1031,7 +1035,8 @@ api.get('/api/tickets/:id', async ({ request, params, url }) =>
 )
 // An agent cannot reassign a ticket reserved for one of the project's agents; the human can. A move to a
 // done stage is a 409 (code: needs) while what it needs is not merged; force: true is the human's way past.
-// position (1-based) places it in its stage's column, the new stage's when status comes with it.
+// position (1-based) places it in its stage's column, the new stage's when status comes with it. beside names
+// the card a drop on the board was right above or below: it goes there though the column has changed since.
 api.patch('/api/tickets/:id', async ({ request, params, actor }) =>
   json(
     await needs.changeTicket(
@@ -1041,6 +1046,7 @@ api.patch('/api/tickets/:id', async ({ request, params, actor }) =>
         TicketPatch.extend({
           force: z.boolean().optional(),
           position: z.number().int().positive().optional(),
+          beside: z.object({ ticketId: z.number().int(), side: z.enum(['above', 'below']) }).optional(),
           // The human's reason for a move from a review stage back to work (a send-back); with any other move a 400.
           sendBackReason: SendBackReason.optional(),
         }),
@@ -1106,13 +1112,13 @@ api.post('/api/tickets/:id/attachments', async ({ request, params, actor }) => {
   const body = await readJson(request, z.object({ attachmentIds: z.array(z.number().int()).min(1) }))
   return json(features.attachToTicket(id(params), body.attachmentIds, actor), 201)
 })
-api.delete('/api/tickets/:id/attachments/:attachmentId', ({ params, actor }) => {
-  features.removeTicketFile(id(params), id(params, 'attachmentId'), actor)
+api.delete('/api/tickets/:id/attachments/:attachmentId', async ({ params, actor }) => {
+  await features.removeTicketFile(id(params), id(params, 'attachmentId'), actor)
   return json({ ok: true })
 })
 // ?keepLanes=1 moves the lanes up a level instead of deleting them.
-api.delete('/api/tickets/:id', ({ params, url, actor }) => {
-  features.deleteTicket(id(params), actor, { keepLanes: url.searchParams.get('keepLanes') === '1' })
+api.delete('/api/tickets/:id', async ({ params, url, actor }) => {
+  await features.deleteTicket(id(params), actor, { keepLanes: url.searchParams.get('keepLanes') === '1' })
   return json({ ok: true })
 })
 // Approval is the human's: agents read approvedAt/approvedBy on the ticket but cannot set them.
@@ -1150,8 +1156,11 @@ const humanArchive = (request: Request) => {
 // Every top-level ticket in one done or cancelled stage (status: its key, name or kind).
 api.post('/api/projects/:id/tickets/archive', async ({ request, params, actor }) => {
   humanArchive(request)
-  const body = await readJson(request, z.object({ status: Status }))
-  return json(features.archiveStage(id(params), body.status, actor))
+  const body = await readJson(
+    request,
+    z.object({ status: Status, ids: z.array(z.number().int()).optional() }),
+  )
+  return json(features.archiveStage(id(params), body.status, actor, body.ids))
 })
 // One top-level ticket in a done or cancelled stage; its page keeps working.
 api.post('/api/tickets/:id/archive', ({ request, params, actor }) => {
@@ -1761,8 +1770,8 @@ api.patch('/api/updates/:id', async ({ request, params, actor }) => {
   )
   return json(features.editPost(id(params), body, actor, { human: !isAgent(request) }))
 })
-api.delete('/api/updates/:id', ({ request, params, actor }) => {
-  features.deletePost(id(params), actor, { human: !isAgent(request) })
+api.delete('/api/updates/:id', async ({ request, params, actor }) => {
+  await features.deletePost(id(params), actor, { human: !isAgent(request) })
   return json({ ok: true })
 })
 
@@ -1816,8 +1825,8 @@ api.patch('/api/comments/:id', async ({ request, params, actor }) => {
   const body = await readJson(request, z.object({ body: z.string().min(1).max(20_000) }))
   return json(features.editComment(id(params), body.body, actor, { human: !isAgent(request) }))
 })
-api.delete('/api/comments/:id', ({ request, params, actor }) => {
-  features.deleteComment(id(params), actor, { human: !isAgent(request) })
+api.delete('/api/comments/:id', async ({ request, params, actor }) => {
+  await features.deleteComment(id(params), actor, { human: !isAgent(request) })
   return json({ ok: true })
 })
 
@@ -1865,16 +1874,19 @@ api.delete('/api/uploads/unattached', async ({ request }) => {
 api.get('/api/uploads/:id/info', async ({ params }) =>
   json(await uploads.ensureLocalFiles(uploads.attachmentView(uploads.getAttachment(id(params))))),
 )
-// The bytes, whole or the one range asked for (videos seek with Range).
+// The bytes, whole or the one range asked for (videos seek with Range). A page or markup (HTML, SVG, XML) runs
+// script in the browser, on this origin with the viewer's session, so only the types in uploads.serveAs are shown.
 api.get('/api/uploads/:id', async ({ request, params }) => {
   const a = uploads.getAttachment(id(params))
   const range = parseRange(request.headers.get('range'), a.size)
   const stream = await fileStore.read(a.storedAs, range ?? undefined)
+  const served = uploads.serveAs(a.mime)
   const headers: Record<string, string> = {
-    'content-type': a.mime,
+    'content-type': served.type,
     'accept-ranges': 'bytes',
     'cache-control': 'private, max-age=31536000, immutable',
-    'content-disposition': `inline; filename="${encodeURIComponent(a.name)}"`,
+    'content-disposition': `${served.inline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(a.name)}"`,
+    'x-content-type-options': 'nosniff',
   }
   const body = Readable.toWeb(stream) as ReadableStream
   if (!range) return new Response(body, { headers: { ...headers, 'content-length': String(a.size) } })
@@ -2016,7 +2028,7 @@ const query = <T extends z.ZodType>(schema: T, value: unknown, name: string): z.
   return parsed.data
 }
 api.get('/api/daily', ({ url }) => {
-  const date = Day.parse(url.searchParams.get('date') ?? today())
+  const date = query(Day, url.searchParams.get('date') ?? today(), 'date')
   const project = url.searchParams.get('projectId')
   return json(dailyReport(date, project ? intParam(project, 'projectId') : undefined))
 })

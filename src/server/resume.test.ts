@@ -507,6 +507,33 @@ describe('resume: failure', () => {
     expect(resume.ticketResume(ticket.id).current).toMatchObject({ state: 'failed' })
   })
 
+  it('still posts the notice for a ticket with a title of 190 characters, the title cut to fit', async () => {
+    setCommand(commandFor(outFile(), '3'))
+    const { ticket, post } = asked('Which database?')
+    features.updateTicket(ticket.id, { title: 'L'.repeat(190) }, HUMAN)
+    const before = notices().length
+    features.decide(post.id, 0, '', HUMAN)
+    const row = rowsOf(ticket.id)[0]!
+    await until(() => rowState(row.id).state === 'failed')
+    expect(notices()).toHaveLength(before + 1)
+    expect(notices()[0]!.title.length).toBeLessThanOrEqual(200)
+    expect(notices()[0]!.title).toMatch(new RegExp(`^The board could not resume #${ticket.id} L+$`))
+  })
+
+  it('cuts a title with an emoji to the length the notice takes, without splitting the emoji', async () => {
+    setCommand(commandFor(outFile(), '3'))
+    const { ticket, post } = asked('Which database?')
+    // An emoji is two UTF-16 units: the notice counts its title in those, not in characters.
+    features.updateTicket(ticket.id, { title: '\u{1F680} ' + 'L'.repeat(180) }, HUMAN)
+    const before = notices().length
+    features.decide(post.id, 0, '', HUMAN)
+    const row = rowsOf(ticket.id)[0]!
+    await until(() => rowState(row.id).state === 'failed')
+    expect(notices()).toHaveLength(before + 1)
+    const head = `The board could not resume #${ticket.id} `
+    expect(notices()[0]!.title).toBe(`${head}\u{1F680} ${'L'.repeat(200 - head.length - 3)}`)
+  })
+
   it('records the board as the one that moved it when a failed resume blocks the ticket again', async () => {
     const { ticket } = await failed(commandFor(outFile(), '3'))
     const { stageHistoryOf } = await import('./stageHistory')
@@ -1896,6 +1923,48 @@ describe('resume templates: the session an answer continues', () => {
       exitCode: 1,
       reason: 'started fresh: older than 10 hours; the command exited with code 1',
     })
+  })
+
+  it('a second answer after a failed template run starts a run: the start beat the board wrote is no live agent', async () => {
+    const spawned: unknown[] = []
+    resume.setResumeRunner({
+      spawn: (opts) => {
+        spawned.push(opts)
+        return { pid: 4242, exited: Promise.resolve(1) }
+      },
+      killTree: async () => {},
+      alive: () => true,
+      identity: () => null,
+    })
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Two questions', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const first = ask(ticket.id, 'Which?')
+    const second = ask(ticket.id, 'And which?')
+    // Both questions were asked, and the agent ended its turn, a while ago (its own records with them).
+    const longAgo = new Date(Date.now() - 5 * 60_000).toISOString()
+    for (const p of [first, second])
+      dbm.db
+        .update(dbm.schema.updates)
+        .set({ createdAt: longAgo })
+        .where(eq(dbm.schema.updates.id, p.id))
+        .run()
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: longAgo })
+      .where(eq(dbm.schema.ticketEvents.ticketId, ticket.id))
+      .run()
+    features.decide(first.id, 0, '', HUMAN)
+    await until(() => rowsOf(ticket.id).at(-1)?.state === 'failed')
+    features.decide(second.id, 0, '', HUMAN)
+    expect(rowsOf(ticket.id).at(-1)!.state).not.toBe('skipped')
+    expect(spawned).toHaveLength(2)
+    await until(() => rowsOf(ticket.id).at(-1)?.state === 'failed')
   })
 
   it('an answer resumes the stored id after the record holds other text, while its file is still there', async () => {

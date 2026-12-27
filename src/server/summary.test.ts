@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -109,6 +109,32 @@ describe('moveParser', () => {
     expect(parse('withdrew the approval of ticket #4 Login (back to In review)')?.to.key).toBe('review')
     expect(parse('updated ticket #4 Login (status Old name → Done)')).toBeNull()
     expect(parse('updated ticket #4 Login (renamed)')).toBeNull()
+  })
+
+  it('reads a stage name the log writes escaped, as the writers escape it', async () => {
+    const { escapeMarkdown } = await import('#/lib/markdownPlain')
+    const pid = project('parser marks')
+    const renamed: Record<string, string> = { done: 'Done [prod]', review: 'In review*' }
+    const stages = stagesMod.listStages(pid).map((s) => ({ ...s, name: renamed[s.key] ?? s.name }))
+    const parse = summary.moveParser(stages)
+    expect(
+      parse(`updated ticket #4 Login (status In progress → ${escapeMarkdown('Done [prod]')})`),
+    ).toMatchObject({
+      from: { key: 'in_progress' },
+      to: { key: 'done' },
+    })
+    expect(
+      parse(`updated ticket #4 Login (status ${escapeMarkdown('In review*')} → In progress)`)?.from?.key,
+    ).toBe('review')
+    expect(parse(`approved ticket #4 Login (${escapeMarkdown('Done [prod]')})`)).toMatchObject({
+      from: null,
+      to: { key: 'done' },
+    })
+    expect(
+      parse(`withdrew the approval of ticket #4 Login (back to ${escapeMarkdown('In review*')})`)?.to.key,
+    ).toBe('review')
+    // A name written plain, as lines written before the escaping have it, still reads.
+    expect(parse('updated ticket #4 Login (status In progress → Done [prod])')?.to.key).toBe('done')
   })
 })
 
@@ -295,6 +321,24 @@ describe('done today', () => {
     expect(s.doneToday.prs).toMatchObject([{ number: 12, tickets: [{ id: today.id }] }])
     // Today's lines in the project: four ticket moves, the archived one's and the task.
     expect(s.doneToday.activity).toBe(7)
+  })
+
+  it('counts a ticket moved to a done stage whose name has markdown marks in it', async () => {
+    const { escapeMarkdown } = await import('#/lib/markdownPlain')
+    const pid = project('done marks')
+    dbm.db
+      .update(dbm.schema.stages)
+      .set({ name: 'Done [prod]' })
+      .where(and(eq(dbm.schema.stages.projectId, pid), eq(dbm.schema.stages.key, 'done')))
+      .run()
+    const shipped = ticket(pid, 'Shipped to prod', { status: 'done' })
+    log(
+      pid,
+      shipped.id,
+      `updated ticket #${shipped.id} Shipped to prod (status In progress → ${escapeMarkdown('Done [prod]')})`,
+      at(7, 10),
+    )
+    expect(take(pid).doneToday.tickets.map((t) => t.id)).toEqual([shipped.id])
   })
 })
 
@@ -828,6 +872,27 @@ describe('threads waiting on the human', () => {
   })
 })
 
+describe('answered questions in needs you', () => {
+  it('leave needs you when the human replies under their own answer post', () => {
+    const pid = project('answers')
+    const { db, schema } = dbm
+    const t = ticket(pid, 'Port', { status: 'review', assignee: 'claude' })
+    post(t.id, 'Which port should I use?', at(7, 9), { progress: false })
+    const answer = post(t.id, 'Port 8080', at(7, 10), { progress: false, author: HUMAN })
+    expect(take(pid).needsYou.threads).toEqual([])
+    db.insert(schema.comments)
+      .values({
+        parentType: 'update',
+        parentId: answer.id,
+        author: HUMAN,
+        body: 'and 8081 for tests',
+        createdAt: iso(at(7, 11)),
+      })
+      .run()
+    expect(take(pid).needsYou.threads).toEqual([])
+  })
+})
+
 describe('archived tickets', () => {
   it('never appear in any section', () => {
     const pid = project('archive')
@@ -1157,6 +1222,20 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
     const five = inStage(pid, 'Five days', 'review', 5)
     const six = inStage(pid, 'Six days', 'review', 6)
     expect(take(pid).needsYou.waitingLong.map((w) => w.ticketId)).toEqual([six.id, five.id])
+  })
+
+  it('leaves out lanes under a cancelled ticket, in review or in To do, whatever their wait', () => {
+    const pid = project('waiting closed')
+    const dropped = ticket(pid, 'Dropped', { status: 'cancelled' })
+    inStage(pid, 'Four days in review', 'review', 4, { parentId: dropped.id })
+    inStage(pid, 'Two days in review', 'review', 2, { parentId: dropped.id })
+    inStage(pid, 'Five days in To do', 'todo', 5, { parentId: dropped.id })
+    const finished = ticket(pid, 'Finished', { status: 'done' })
+    inStage(pid, 'Lane under a finished ticket', 'review', 4, { parentId: finished.id })
+    const s = take(pid).needsYou
+    expect(s.waitingLong).toEqual([])
+    expect(s.reviews).toEqual([])
+    expect(s.total).toBe(0)
   })
 
   it('follows the project’s setting: lowering it lists the tickets waiting past the new number', () => {

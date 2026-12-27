@@ -200,6 +200,34 @@ describe('vite dev with sign-in on, through the tailnet entrance', () => {
     expect(res.location).toBeUndefined()
   })
 
+  it("hands a skill download's path to the board with no session, which checks its own credential", async () => {
+    // The install lines carry a short-lived download credential, not a session (auth.ts): through the entrance the
+    // board must get them, as it does on the built server. With no board behind this Vite, a path handed on is a 404.
+    for (const target of [
+      '/api/agent-setup/skill?client=claude&tailnet=1',
+      '/api/agent-setup/session-skill?client=codex',
+      '/api/agent-setup/golden-rules-skill',
+      '/api/agent-setup/review-skills/',
+    ]) {
+      const res = await send(on, target, { host: PUBLIC, ...SERVE })
+      expect(res.status, target).toBe(404)
+      expect(res.body, target).not.toContain('sign in')
+    }
+  })
+
+  it('keeps every other agent-setup route behind the session on the entrance', async () => {
+    for (const target of [
+      '/api/agent-setup/skill/install',
+      '/api/agent-setup/review-skills/status',
+      '/api/agent-setup/review-skills/diff',
+      '/api/agent-setup/skill-token',
+    ]) {
+      const res = await send(on, target, { host: PUBLIC, ...SERVE })
+      expect(res.status, target).toBe(401)
+      expect(res.body, target).toBe('{"error":"sign in"}')
+    }
+  })
+
   it("takes the dev server's own preview base for the app's path, not for a preview to pass through", async () => {
     // A preview of the board runs `pnpm dev` with its base (`vite.config.ts`): under that base it is the
     // app, and the entrance guard must ask for a session as it does for every other page.

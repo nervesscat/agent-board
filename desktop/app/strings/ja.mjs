@@ -5,6 +5,10 @@ export default {
   retryNow: '今すぐ再試行',
   startAtLogin: 'ログイン時に起動',
   quit: '終了',
+  unsavedQuit: '保存していない文章があります。それでも終了しますか？',
+  unsavedQuitDetail:
+    '終了するとボードが止まります。キャンセルするとアプリとボードは動いたままで、文章はウィンドウに残ります。',
+  cancel: 'キャンセル',
   openSettings: '設定ファイルを開く',
   openLogs: 'ログフォルダーを開く',
   chooseFolder: 'フォルダーを選択',

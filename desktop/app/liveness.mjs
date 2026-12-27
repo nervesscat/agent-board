@@ -63,3 +63,39 @@ export function watchLiveness({ check, onLost, intervalMs = LIVENESS_INTERVAL_MS
     stop,
   }
 }
+
+/**
+ * The statuses a proxy in front of the board answers when it cannot reach the board behind it (a
+ * tailscale serve address while the board restarts, say). They are the proxy's answer, not the board's.
+ */
+const GATEWAY_ANSWERS = new Set([502, 503, 504])
+
+/**
+ * Whether an HTTP status is a gateway's answer for a board it cannot reach: the page of a main-frame load
+ * that got one is no board's page (main.mjs's did-navigate), and a check that got one says the board is gone.
+ * @param {number} status
+ */
+export function isGatewayAnswer(status) {
+  return GATEWAY_ANSWERS.has(status)
+}
+
+/**
+ * Whether the board at `url` answers at all. Any HTTP answer of the board counts: a board on a tailnet asks
+ * for sign-in at /api/health (401) and one with no account yet answers 409. A connection that cannot be
+ * made, no answer in time, or a gateway's answer for a board it cannot reach says the board is not there.
+ * @param {string} url The board's address.
+ * @param {number} timeoutMs
+ * @returns {Promise<boolean>}
+ */
+export async function boardAnswers(url, timeoutMs) {
+  try {
+    const res = await fetch(`${url}/api/health`, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    await res.body?.cancel()
+    return !isGatewayAnswer(res.status)
+  } catch {
+    return false
+  }
+}

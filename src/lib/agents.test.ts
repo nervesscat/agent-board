@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -246,7 +249,7 @@ describe('the golden rules skill install line', () => {
       claude: { unix: '~/.claude/skills/golden-rules', windows: '$HOME\\.claude\\skills\\golden-rules' },
       codex: { unix: '~/.agents/skills/golden-rules', windows: '$HOME\\.agents\\skills\\golden-rules' },
       opencode: {
-        unix: '~/.config/opencode/skills/golden-rules',
+        unix: '"${XDG_CONFIG_HOME:-$HOME/.config}"/opencode/skills/golden-rules',
         windows: '$HOME\\.config\\opencode\\skills\\golden-rules',
       },
     }
@@ -310,7 +313,49 @@ describe('the session skill install line', () => {
       windows: '$HOME\\.claude\\skills\\session',
     })
     expect(AGENTS.codex.sessionSkillDir.unix).toBe('~/.agents/skills/session')
-    expect(AGENTS.opencode.sessionSkillDir.unix).toBe('~/.config/opencode/skills/session')
+    expect(AGENTS.opencode.sessionSkillDir.unix).toBe(
+      '"${XDG_CONFIG_HOME:-$HOME/.config}"/opencode/skills/session',
+    )
+  })
+})
+
+describe('the OpenCode skill folders in the install lines follow XDG_CONFIG_HOME', () => {
+  // The lines are run by a shell on the person's machine: the folder they make is the one OpenCode reads.
+  const folderMade = (line: string, env: Record<string, string>) => {
+    const mkdir = line.split(' && ')[0]!
+    execFileSync('bash', ['-c', mkdir], { env: { PATH: process.env.PATH ?? '', ...env } })
+  }
+
+  it('makes each OpenCode skill folder under $XDG_CONFIG_HOME when it is set, and under ~/.config when not', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-xdg-'))
+    const home = path.join(root, 'home')
+    const xdg = path.join(root, 'xdg')
+    fs.mkdirSync(home)
+    fs.mkdirSync(xdg)
+    try {
+      const lines = {
+        board: skillInstall('opencode', 'bash', board, 'tok'),
+        session: sessionSkillInstall('opencode', 'bash', board, 'tok'),
+        goldenRules: goldenRulesSkillInstall('opencode', 'bash', board, 'tok'),
+      }
+      const names = { board: 'board', session: 'session', goldenRules: 'golden-rules' } as const
+      for (const key of Object.keys(lines) as (keyof typeof lines)[]) {
+        folderMade(lines[key], { HOME: home, XDG_CONFIG_HOME: xdg })
+        expect(fs.existsSync(path.join(xdg, 'opencode', 'skills', names[key])), key).toBe(true)
+      }
+      // Not set: the folder is ~/.config, as before.
+      for (const key of Object.keys(lines) as (keyof typeof lines)[]) {
+        folderMade(lines[key], { HOME: home })
+        expect(fs.existsSync(path.join(home, '.config', 'opencode', 'skills', names[key])), key).toBe(true)
+      }
+      // A home folder with a space in it is one folder, not two.
+      const spaced = path.join(root, 'home with space')
+      fs.mkdirSync(spaced)
+      folderMade(lines.board, { HOME: spaced })
+      expect(fs.existsSync(path.join(spaced, '.config', 'opencode', 'skills', 'board'))).toBe(true)
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
   })
 })
 

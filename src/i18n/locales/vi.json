@@ -1396,7 +1396,7 @@
     },
     "rebased": {
       "label": "đã rebase",
-      "title": "Các commit đã được rebase hoặc cherry-pick; cùng các patch đã có trong branch gốc. An toàn để xóa."
+      "title": "Các commit đã được rebase hoặc cherry-pick; cùng các patch đã có trong branch gốc. Dọn dẹp cũng kiểm tra nội dung trước khi xóa."
     },
     "edited": {
       "label": "đã sửa khi vào",
@@ -2173,7 +2173,7 @@
     "archiveTip_other": "Lưu trữ {{count}} ticket trong {{stage}}",
     "archiveAll": "Lưu trữ tất cả",
     "archiveTitle_other": "Lưu trữ {{count}} ticket?",
-    "archiveDescription": "Mọi ticket trong {{stage}} rời khỏi board, cùng các lane. Chúng ở lại trong Đã lưu trữ, nơi mỗi ticket có thể khôi phục, và các trang của chúng vẫn mở được.",
+    "archiveDescription": "Mọi ticket đang hiển thị trong {{stage}} rời khỏi board, cùng các lane. Chúng ở lại trong Đã lưu trữ, nơi mỗi ticket có thể khôi phục, và các trang của chúng vẫn mở được.",
     "cancel": "Hủy",
     "archive": "Lưu trữ",
     "decisions_other": "cần {{count}} quyết định",

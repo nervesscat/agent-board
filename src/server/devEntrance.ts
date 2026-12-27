@@ -19,7 +19,9 @@ import {
   isForwardingHeader,
   isLoopbackPeer,
   isSignInPath,
+  isSkillDownloadPath,
   loginLocation,
+  REMOTE_PEER_HEADER,
   wantsHtml,
 } from './entrance.ts'
 import { savedEntrance } from './tailnetStore.ts'
@@ -80,6 +82,17 @@ export function dropForwarding(req: IncomingMessage) {
   for (let i = 0; i < req.rawHeaders.length; i += 2)
     if (!isForwardingHeader(req.rawHeaders[i]!)) raw.push(req.rawHeaders[i]!, req.rawHeaders[i + 1]!)
   req.rawHeaders = raw
+}
+
+/**
+ * A request of a peer that is not loopback, as the board behind this takes it: its forwarded headers gone, and
+ * marked as another machine's, which the board cannot see for itself (auth.ts onThisMachine: setup is refused).
+ * The mark goes with the request whatever its path, so no spelling of a path the board's router takes gets past.
+ */
+export function fromElsewhere(req: IncomingMessage) {
+  dropForwarding(req)
+  req.headers[REMOTE_PEER_HEADER] = '1'
+  req.rawHeaders.push(REMOTE_PEER_HEADER, '1')
 }
 
 function answer(res: ServerResponse, status: number, body: unknown) {
@@ -156,7 +169,7 @@ export function entranceMiddleware(live: () => GuardConfig, check: SignInCheck) 
       const cfg = live()
       const verdict = guardRequest({ method: req.method ?? 'GET', headers, peer, path: pathOf(req) }, cfg)
       if (!verdict.allow) return answer(res, verdict.status, { error: verdict.error })
-      if (!isLoopbackPeer(peer)) dropForwarding(req)
+      if (!isLoopbackPeer(peer)) fromElsewhere(req)
       if (!verdict.entrance) return next()
       const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
       // The board's own sign-in pages and endpoints: it answers them, and they hold none of Vite's files.
@@ -164,6 +177,9 @@ export function entranceMiddleware(live: () => GuardConfig, check: SignInCheck) 
       // A running preview's path is the board's to answer (previewProxy.ts): it signs the caller in itself
       // and answers 401 JSON, never this login redirect, so the request goes on to the board.
       if (isPreviewPath(pathname)) return next()
+      // A skill download carries its own credential, which the board checks (auth.ts) with no session, as the
+      // built board does through the entrance; the install lines a person copies to another machine need it.
+      if (isSkillDownloadPath(pathname)) return next()
       if (check.signedIn(headers, verdict.entrance.host)) return next()
       if (wantsHtml(req.method, headers.get('accept'))) {
         res.writeHead(302, { location: loginLocation(pathAndSearch(req.url)) })
@@ -189,7 +205,7 @@ export function entranceUpgradeGuard(
       live(),
     )
     if (!verdict.allow) return refuseUpgrade(socket, verdict.status, verdict.error)
-    if (!isLoopbackPeer(peer)) dropForwarding(req)
+    if (!isLoopbackPeer(peer)) fromElsewhere(req)
     // A preview's WebSocket is the preview proxy's: Vite's process forwards it to the board, which signs
     // the caller in itself (previewProxy.ts), as it does for the preview's HTTP.
     if (isPreviewPath(pathname)) return forward(req, socket, head)

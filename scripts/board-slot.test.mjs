@@ -178,7 +178,7 @@ describe('claim', () => {
     })
     expect(sleeps).toBe(1)
     expect(got.slot).toBe('tests-1-1')
-    expect(fs.readdirSync(path.join(locks, 'queue'))).toEqual([])
+    expect(fs.readdirSync(path.join(locks, 'queue-1'))).toEqual([])
   })
 
   it('claim gives up after the timeout and names the holders', async () => {
@@ -203,7 +203,38 @@ describe('claim', () => {
     expect(named).toContain('tests-1-1')
     expect(named).toContain('#3 build')
     expect(named).toContain('#4 review')
-    expect(fs.readdirSync(path.join(locks, 'queue'))).toEqual([])
+    expect(fs.readdirSync(path.join(locks, 'queue-1'))).toEqual([])
+  })
+
+  it('a claim that gives up names the holder that keeps it waiting, whichever kind of claim it is', async () => {
+    const giveUp = (locks, full) => {
+      let clock = Date.now()
+      return claim({
+        locks,
+        repo: '1',
+        holder: '7 smoke',
+        pid: process.pid,
+        full,
+        timeoutMs: 3 * MIN,
+        pollMs: MIN,
+        now: () => clock,
+        sleep: async (ms) => {
+          clock += ms
+        },
+      })
+    }
+    // A full run waits for the numbered slot that is held.
+    const numbered = newLocks()
+    holdSlot(numbered, 'tests-1-1', { holder: '3 build' })
+    const full = await giveUp(numbered, true)
+    expect(full.ok).toBe(false)
+    expect(full.holders.join('\n')).toContain('#3 build')
+    // A numbered run waits for the full folder, while its own slots are free.
+    const fullHeld = newLocks()
+    holdSlot(fullHeld, 'tests-1-full', { holder: '5 e2e' })
+    const waiting = await giveUp(fullHeld, false)
+    expect(waiting.ok).toBe(false)
+    expect(waiting.holders.join('\n')).toContain('#5 e2e')
   })
 
   it('claim records the wait on the ticket: wait_start, then wait_end with its waitId', async () => {
@@ -421,7 +452,7 @@ describe('claim', () => {
 
   it('a queue file of a live pid, not refreshed for two minutes, is dead and does not block a claim', async () => {
     const locks = newLocks()
-    const queue = path.join(locks, 'queue')
+    const queue = path.join(locks, 'queue-1')
     fs.mkdirSync(queue)
     // The pid is this process's, so it is alive; only the age of the file says the waiter is gone.
     const stale = path.join(queue, `2026-01-01T00-00-00-000Z-${process.pid}`)
@@ -461,7 +492,7 @@ describe('claim', () => {
     const start = seen.find((r) => r.body.kind === 'wait_start')
     const end = seen.find((r) => r.body.kind === 'wait_end')
     expect(end.body.waitId).toBe(start.waitId)
-    expect(fs.readdirSync(path.join(locks, 'queue'))).toEqual([])
+    expect(fs.readdirSync(path.join(locks, 'queue-1'))).toEqual([])
   })
 
   it('a stop signal while the wait end is posted gives the granted slot back and exits 3', async () => {
@@ -513,7 +544,7 @@ describe('claim', () => {
       expect(out).toEqual({ code: 3, signal: null })
       expect(posted).toEqual(['wait_start', 'wait_end'])
       expect(fs.existsSync(freed)).toBe(false)
-      expect(fs.readdirSync(path.join(locks, 'queue'))).toEqual([])
+      expect(fs.readdirSync(path.join(locks, 'queue-1'))).toEqual([])
     } finally {
       if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
       slow.close()
@@ -532,7 +563,7 @@ describe('claim', () => {
       pollMs: 5,
       timeoutMs: 2000,
     })
-    const queue = path.join(locks, 'queue')
+    const queue = path.join(locks, 'queue-1')
     await waitFor(() => fs.existsSync(queue) && fs.readdirSync(queue).length === 1)
     fs.rmSync(one, { recursive: true })
     const newcomer = claim({
@@ -551,6 +582,127 @@ describe('claim', () => {
     const next = await newcomer
     expect(next.slot).toBe('tests-1-1')
   })
+
+  it('a waiter for one repo does not hold back a claim for another repo whose slot is free', async () => {
+    const locks = newLocks()
+    const one = holdSlot(locks, 'tests-1-1', { token: 'held-1' })
+    holdSlot(locks, 'tests-1-2', { token: 'held-2' })
+    const waiting = claim({
+      locks,
+      repo: '1',
+      holder: '7 smoke',
+      pid: process.pid,
+      pollMs: 5,
+      timeoutMs: 20000,
+    })
+    // The repo 1 waiter is queued once it has a file in the queue (the queue folder of its repo).
+    await waitFor(() =>
+      fs
+        .readdirSync(locks)
+        .filter((name) => name.startsWith('queue'))
+        .some((name) => fs.readdirSync(path.join(locks, name)).length === 1),
+    )
+    const other = await claim({
+      locks,
+      repo: '2',
+      holder: '8 smoke',
+      pid: process.pid,
+      pollMs: 5,
+      timeoutMs: 2000,
+    })
+    expect(other).toMatchObject({ ok: true, slot: 'tests-2-1' })
+    expect(release(other.dir, other.token)).toBe(true)
+    fs.rmSync(one, { recursive: true })
+    const got = await waiting
+    expect(got).toMatchObject({ ok: true, slot: 'tests-1-1' })
+    expect(release(got.dir, got.token)).toBe(true)
+  }, 30_000)
+
+  it('a waiter that sat out a sleep longer than the stale limit keeps its place in line', async () => {
+    const locks = newLocks()
+    const one = holdSlot(locks, 'tests-1-1', { token: 'held-1' })
+    holdSlot(locks, 'tests-1-2', { token: 'held-2' })
+    const waiting = claim({
+      locks,
+      repo: '1',
+      holder: '7 smoke',
+      pid: process.pid,
+      pollMs: 5,
+      timeoutMs: 10000,
+    })
+    const queued = () =>
+      fs
+        .readdirSync(locks)
+        .filter((name) => name.startsWith('queue'))
+        .flatMap((name) => fs.readdirSync(path.join(locks, name)).map((file) => path.join(locks, name, file)))
+    await waitFor(() => queued().length === 1)
+    // The waiter slept for over a minute: its queue file was not refreshed in that time.
+    const stale = (Date.now() - 65_000) / 1000
+    fs.utimesSync(queued()[0], stale, stale)
+    await new Promise((r) => setTimeout(r, 100))
+    const newcomer = claim({
+      locks,
+      repo: '1',
+      holder: '8 smoke',
+      pid: process.pid,
+      pollMs: 5,
+      timeoutMs: 10000,
+    })
+    fs.rmSync(one, { recursive: true })
+    const firstOut = await Promise.race([waiting.then(() => 'waiting'), newcomer.then(() => 'newcomer')])
+    expect(firstOut).toBe('waiting')
+    const got = await waiting
+    expect(got).toMatchObject({ ok: true, slot: 'tests-1-1' })
+    expect(release(got.dir, got.token)).toBe(true)
+    const next = await newcomer
+    expect(next).toMatchObject({ ok: true, slot: 'tests-1-1' })
+    expect(release(next.dir, next.token)).toBe(true)
+  }, 30_000)
+
+  it('waiters that wake together keep their order: the one queued first starts first', async () => {
+    const locks = newLocks()
+    const one = holdSlot(locks, 'tests-1-1', { token: 'held-1' })
+    holdSlot(locks, 'tests-1-2', { token: 'held-2' })
+    const queued = () =>
+      fs
+        .readdirSync(locks)
+        .filter((name) => name.startsWith('queue'))
+        .flatMap((name) => fs.readdirSync(path.join(locks, name)).map((file) => path.join(locks, name, file)))
+    // The first waiter polls slowly, the second quickly: the second wakes first and must not pass the first.
+    const first = claim({
+      locks,
+      repo: '1',
+      holder: '7 smoke',
+      pid: process.pid,
+      pollMs: 300,
+      timeoutMs: 10000,
+      queuePid: process.pid,
+    })
+    await waitFor(() => queued().length === 1)
+    const second = claim({
+      locks,
+      repo: '1',
+      holder: '8 smoke',
+      pid: process.pid,
+      pollMs: 5,
+      timeoutMs: 10000,
+      queuePid: process.ppid,
+    })
+    await waitFor(() => queued().length === 2)
+    const stale = (Date.now() - 65_000) / 1000
+    for (const file of queued()) fs.utimesSync(file, stale, stale)
+    // The slot frees while both are stale: the quick waiter wakes and looks before the slow one has polled again.
+    await new Promise((r) => setTimeout(r, 20))
+    fs.rmSync(one, { recursive: true })
+    const firstOut = await Promise.race([first.then(() => 'first'), second.then(() => 'second')])
+    expect(firstOut).toBe('first')
+    const got = await first
+    expect(got).toMatchObject({ ok: true, slot: 'tests-1-1' })
+    expect(release(got.dir, got.token)).toBe(true)
+    const next = await second
+    expect(next).toMatchObject({ ok: true, slot: 'tests-1-1' })
+    expect(release(next.dir, next.token)).toBe(true)
+  }, 30_000)
 
   it('a reclaim that raced a new claim gives the live slot back', () => {
     const locks = newLocks()

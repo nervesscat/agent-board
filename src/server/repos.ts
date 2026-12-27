@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { and, asc, eq, inArray, isNull, ne, or } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, ne, notInArray, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { logActivity } from './activity'
@@ -12,9 +12,13 @@ import { HttpError, notFound } from './http'
 import { forgetPreview } from './managedPreview'
 import { createProject, getProject } from './projects'
 import { seedRepo } from './runConfig'
-import { relinkMergeTime } from './prs'
+import { approvalPatch, listStages, movePatch, stageOf } from './stages'
+import { dropRepoPrs, relinkMergeTime, storedPrsAreAnothers } from './prs'
+import { noteStageMove } from './workTimeline'
 import { forgetRepoRuns, stopRunsFor } from './runs'
+import { commentsUnderReviews, prTicketFilesOf, removeFilesOf } from './unattached'
 import { escapeMarkdown } from '#/lib/markdownPlain'
+import { deleteThreadsOf } from './threadRemoval'
 
 /** A local git checkout the board reads with git and gh. Every repo belongs to one project. */
 
@@ -74,6 +78,17 @@ export function githubSlug(url: string): string | null {
       url.trim(),
     )
   return m ? `${m[1]}/${m[2]}` : null
+}
+
+/**
+ * A checkout's GitHub `owner/name`: what gh says, else the GitHub origin the checkout has (read from git, so it needs
+ * no gh). Null when neither says: no GitHub remote, or gh out of reach and no GitHub origin.
+ */
+export async function githubNameOf(repoPath: string): Promise<string | null> {
+  const named = await repoNameWithOwner(repoPath)
+  if (named) return named
+  const origin = await originUrl(repoPath)
+  return origin ? githubSlug(origin) : null
 }
 
 /** A GitHub `owner/name`, as `githubRepo` is given. */
@@ -294,9 +309,9 @@ export async function editRepo(
 }
 
 /** An agent removes a repo of `projectId`: exactly the Repositories page's Remove (`deleteRepo`). Returns the removed repo. */
-export function deleteRepoIn(projectId: number, repoId: number, actor: string) {
+export async function deleteRepoIn(projectId: number, repoId: number, actor: string) {
   const repo = repoOfProject(projectId, repoId)
-  deleteRepo(repoId, actor)
+  await deleteRepo(repoId, actor)
   return repo
 }
 
@@ -371,7 +386,7 @@ export async function createRepo(
       ? createProject({ name: input.projectName }, actor).id
       : null
   if (!projectId) throw new HttpError(400, 'give projectId or projectName')
-  const githubRepo = await repoNameWithOwner(input.repoPath)
+  const githubRepo = await githubNameOf(input.repoPath)
   const firstBefore = listRepos(projectId)[0]?.id
   const row = db
     .insert(schema.repos)
@@ -407,10 +422,19 @@ export async function updateRepo(
   if (patch.projectId) getProject(patch.projectId)
   const set: Partial<schema.Repo> = { ...patch }
   const repath = !!patch.repoPath && patch.repoPath !== before.repoPath
+  let othersPrs = false
   if (patch.repoPath && repath) {
     assertRepo(patch.repoPath)
-    // A slug the caller checked is stored as given, not looked up again with gh.
-    set.githubRepo = patch.githubRepo ?? (await repoNameWithOwner(patch.repoPath))
+    // A slug the caller checked is stored as given, not looked up again with gh. The new checkout's own name is read,
+    // from gh or else its GitHub origin: the old checkout's name says nothing about this one. Null when neither says.
+    set.githubRepo = patch.githubRepo ?? (await githubNameOf(patch.repoPath))
+    // While GitHub cannot say, the PRs stay: the next refresh it answers settles whose they are.
+    othersPrs = await storedPrsAreAnothers({
+      id,
+      repoPath: patch.repoPath,
+      githubRepo: set.githubRepo,
+    }).catch(() => false)
+    if (othersPrs) await removeFilesOf(prTicketFilesOf(id))
   }
   const moved = patch.projectId !== undefined && patch.projectId !== before.projectId
   // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.
@@ -418,9 +442,13 @@ export async function updateRepo(
   const firstBefore = listRepos(before.projectId)[0]?.id
   // A move in: a repo that sorts first in the destination takes its repo-less tickets.
   const firstIntoBefore = moved ? listRepos(patch.projectId!)[0]?.id : undefined
+  // A project's stages are written when they are first read: the destination's are read before its tickets move in.
+  const stagesFrom = moved ? listStages(before.projectId) : []
+  const stagesInto = moved ? listStages(patch.projectId!) : []
   // A ticket's repos are all of its project: what the move splits apart leaves the ticket, and its
   // runs for that ticket stop once the rows are gone.
   const left: { ticketId: number; repoId: number }[] = []
+  const moves: { ticketId: number; from: string; to: string; fromKind: string }[] = []
   const row = db.transaction((tx) => {
     const r = tx.update(schema.repos).set(set).where(eq(schema.repos.id, id)).returning().get()!
     // The repo's PRs, tickets and review results move with it; threads follow their parents.
@@ -452,12 +480,58 @@ export async function updateRepo(
       }
       const to = { projectId: patch.projectId! }
       tx.update(schema.prs).set(to).where(eq(schema.prs.repoId, id)).run()
-      // On the other project's board they arrive unplaced in their columns.
-      tx.update(schema.tickets)
-        .set({ ...to, rank: null })
+      // On the other project's board they arrive unplaced in their columns, in a stage that project has: the one with
+      // their key and kind, else its first stage of their kind (its last open stage when it has none of that kind).
+      const lastOpen = stagesInto.filter((s) => s.kind === 'open').at(-1) ?? stagesInto[0]!
+      for (const t of tx
+        .select({ id: schema.tickets.id, status: schema.tickets.status, startedAt: schema.tickets.startedAt })
+        .from(schema.tickets)
         .where(eq(schema.tickets.repoId, id))
-        .run()
+        .all()) {
+        const was = stageOf(stagesFrom, t.status)
+        const stage =
+          stagesInto.find((s) => s.key === t.status && s.kind === was.kind) ??
+          stagesInto.find((s) => s.kind === was.kind) ??
+          lastOpen
+        // The move's own rules (the approval taken back, the start of work) read the stage it left and the one it lands in.
+        const between = [was, stage]
+        moves.push({ ticketId: t.id, from: t.status, to: stage.key, fromKind: was.kind })
+        tx.update(schema.tickets)
+          .set({
+            ...to,
+            ...approvalPatch(between, t.status, stage.key, actor, { noCall: true }),
+            ...movePatch(between, t.status, stage.key, t.startedAt),
+            status: stage.key,
+            rank: null,
+          })
+          .where(eq(schema.tickets.id, t.id))
+          .run()
+      }
       tx.update(schema.reviewResults).set(to).where(eq(schema.reviewResults.repoId, id)).run()
+      // A ticket's own rows carry its project too (the project-wide reads filter on it), and that project's
+      // delete cascades to them: they move with the ticket.
+      const own = tx
+        .select({ id: schema.tickets.id })
+        .from(schema.tickets)
+        .where(eq(schema.tickets.repoId, id))
+        .all()
+        .map((t) => t.id)
+      if (own.length) {
+        // A lane and its parent are of one project: a lane that left its parent behind, or a parent whose lanes stayed,
+        // leaves them top-level (as a deleted parent does).
+        tx.update(schema.tickets)
+          .set({ parentId: null, rank: null })
+          .where(and(inArray(schema.tickets.id, own), notInArray(schema.tickets.parentId, own)))
+          .run()
+        tx.update(schema.tickets)
+          .set({ parentId: null, rank: null })
+          .where(and(inArray(schema.tickets.parentId, own), notInArray(schema.tickets.id, own)))
+          .run()
+        tx.update(schema.ticketEvents).set(to).where(inArray(schema.ticketEvents.ticketId, own)).run()
+        tx.update(schema.ticketSendBacks).set(to).where(inArray(schema.ticketSendBacks.ticketId, own)).run()
+        tx.update(schema.runReports).set(to).where(inArray(schema.runReports.ticketId, own)).run()
+        tx.update(schema.workflowChanges).set(to).where(inArray(schema.workflowChanges.ticketId, own)).run()
+      }
       // A repo-less ticket is on the project's first repo: a PR number it had was in this one, and goes with it.
       if (implicitPrimary)
         tx.update(schema.tickets)
@@ -471,9 +545,15 @@ export async function updateRepo(
       tx.delete(schema.originRefs).where(eq(schema.originRefs.repoId, id)).run()
       tx.delete(schema.originRefMoves).where(eq(schema.originRefMoves.repoId, id)).run()
       tx.delete(schema.originLooks).where(eq(schema.originLooks.repoId, id)).run()
+      // Another GitHub repo: the PRs the repo had are that one's, not the new checkout's. A refresh brings the new
+      // ones in. The same GitHub repo in another checkout keeps them.
+      if (othersPrs) dropRepoPrs(tx, id, actor)
     }
     return r
   })
+  // The board moved them to the stages they landed in: each move is in its ticket's stage history, as deleting a stage's is.
+  for (const m of moves)
+    noteStageMove(m.ticketId, m.from, m.to, { by: actor, how: 'board', fromKind: m.fromKind })
   // A rename that makes another repo the first: its repo-less tickets follow it.
   if (!moved) followFirstRepo(row.projectId, firstBefore)
   else followFirstRepo(row.projectId, firstIntoBefore)
@@ -544,10 +624,21 @@ export async function updateRepo(
   return row
 }
 
-export function deleteRepo(id: number, actor: string) {
+export async function deleteRepo(id: number, actor: string) {
   const r = getRepo(id)
   // The project's first repo is the one a ticket with no repo of its own is on.
   const implicitPrimary = listRepos(r.projectId)[0]?.id === id
+  // The files of the PR tickets that go with it, and of the comments under its review results, are removed before
+  // their rows, as deleteTicket does.
+  const itsReviews = eq(schema.reviewResults.repoId, id)
+  await removeFilesOf([
+    ...prTicketFilesOf(id),
+    ...db
+      .select({ storedAs: schema.attachments.storedAs })
+      .from(schema.attachments)
+      .where(inArray(schema.attachments.commentId, commentsUnderReviews(itsReviews)))
+      .all(),
+  ])
   // What runs from its worktrees goes with it: its run configs and ticket rows go with the row.
   forgetRepoRuns(id, actor)
   // The tickets that lose a link to the repo, primary or not: each takes the merge time of what is left.
@@ -567,7 +658,10 @@ export function deleteRepo(id: number, actor: string) {
         .where(inArray(schema.workspaces.ticketId, prTicketIds))
         .all()
       for (const w of workspaces) forgetPreview(w.id, actor)
+      deleteThreadsOf(tx, inArray(schema.tickets.prId, repoPrIds), itsReviews)
       tx.delete(schema.tickets).where(inArray(schema.tickets.prId, repoPrIds)).run()
+      // Its review results go too: left without a repo, they would count for every repo's PR with the same number.
+      tx.delete(schema.reviewResults).where(itsReviews).run()
       for (const t of tx
         .select({ id: schema.ticketRepos.ticketId })
         .from(schema.ticketRepos)

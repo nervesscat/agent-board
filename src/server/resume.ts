@@ -347,7 +347,8 @@ function humanWords(ticketId: number): string {
  * Whether an agent is still working the ticket after `since` (the question was asked, or the ticket
  * went to the stage it left): any signal of an agent within the lease (the same ten minutes a heartbeat
  * keeps alive, `LEASE_TTL_MINUTES`), apart from the end of a span and the first moments after `since`,
- * which are an agent finishing its turn. The board's own events are not an agent.
+ * which are an agent finishing its turn. The board's own events are not an agent, nor is the beat the
+ * board writes when it starts a run (a run that has ended is not one either).
  */
 function liveAgent(ticketId: number, since: string | null): string | null {
   const now = Date.now()
@@ -366,6 +367,8 @@ function liveAgent(ticketId: number, since: string | null): string | null {
         e.kind !== 'span_end' &&
         e.kind !== 'stage' &&
         !isBoardRecord(e.agent, e.by) &&
+        // The start beat of a run the board started is written under the agent's name, by the board.
+        e.by !== BOARD &&
         !(e.kind === 'heartbeat' && e.note === WAIT_NOTE && !waiting) &&
         fresh(e.at),
     )
@@ -895,9 +898,17 @@ function fail(rowId: number, cause: string, code: number | null): schema.TicketR
     `The board could not resume the work: ${reason}.${tail.length ? `\n\n\`\`\`\n${tail.join('\n')}\n\`\`\`` : ''}\n\n${toBlocked ? 'The ticket is back in blocked; Retry' : 'Retry'} on the ticket starts it again.`,
   )
   if (toBlocked) moveTo(ticket, blocked.key)
+  // A notice's title is at most 200 characters, counted in UTF-16 units as the notice counts them: a long ticket title
+  // is cut to the room left after the prefix, by whole code points so that an emoji is not split.
+  const head = `The board could not resume #${ticket.id} `
+  let title = ''
+  for (const ch of ticket.title) {
+    if (head.length + title.length + ch.length > 200) break
+    title += ch
+  }
   try {
     postNotice({ name: BOARD, agent: true }, ticket.projectId, {
-      title: `The board could not resume #${ticket.id} ${ticket.title}`,
+      title: head + title,
       body: `${reason}. ${toBlocked ? 'The ticket is back in blocked. ' : ''}Open it to read the log and press Retry.`,
       reason: 'the human answered or moved the ticket and nothing is working on it',
       href: `/projects/${ticket.projectId}/features/${ticket.id}`,

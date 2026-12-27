@@ -115,7 +115,8 @@ report. A person may still open a hidden page by its link and act on it.
 - `claim_ticket` with the `branch` you will use: it assigns you and moves it to `in_progress`.
   Tickets are shared: claiming one another agent holds takes it over (the board logs it), so prefer
   unassigned ones and take over only what is stalled or handed to you. A ticket with
-  `reserved: true` belongs to one of the project's agents: claim it only with `as`, below.
+  `reserved: true` belongs to one of the project's agents: claim it only with `as`, below, unless
+  your token has that agent's name.
 - **Start of a session: read the summary first.** For every ticket you pick up or come back to,
   before anything else, read its `summary` (on `get_ticket`, the one state post at the top of
   Main): where the last session left off, what is done, the next steps, the PR and the preview.
@@ -193,7 +194,7 @@ Lanes of a ticket you are working are yours to create (next section).
     is open on the ticket: your wait on a sub-agent whose span runs reads as working. A `human` wait
     counts as blocked on the human, span or not. When you wait on an agent you briefed, pass `on`:
     the agent the work was handed to (its full name, such as `orch/builder-1`). A wait with `on` is
-    delegated work and counts as working, not waiting; `on` is 1 to 60 characters.
+    delegated work and counts as working, not waiting; `on` is 1 to 80 characters.
   - `handoff` when you brief a sub-agent and when it hands back ([Delegating](#delegating)).
     `get_ticket` → `work.open` lists your open spans and waits to close.
 - **The board is part of the work**, not a report on it: post as you go, `set_task_done` each step,
@@ -670,11 +671,13 @@ worked:
 - `get_ticket_git` answers that per branch with `reach`, against the base chain (the lane's
   parent branch, then the parent's base, then the repo's base):
   - `merged`: every commit is there as is. Safe to delete (`git branch -d`).
-  - `rebased`: the commits were rebased or cherry-picked, same patches. Safe (`git branch -D`).
+  - `rebased`: the commits were rebased or cherry-picked, same patches. Safe (`git branch -D`) unless it
+    differs from its copy in white space, which patches do not show (`git range-diff <base>...<branch>`
+    does): keep that one.
   - `edited`: patches differ (squashed, reworded, edited on the way in) but merging the branch
     would change nothing. Safe (`git branch -D`); say so in the update.
-  - `unique`: the branch still has work its bases lack; the commits are listed. Do not delete it
-    without the human's go-ahead.
+  - `unique`: the branch still has work its bases lack; the commits are listed, a merge commit among
+    them when the change was made in the merge. Do not delete it without the human's go-ahead.
 - Deleting a branch: `git branch -d|-D <name>` once no worktree holds it, then **one**
   `post_update` on the ticket listing every deleted branch with its commit hash, as `branch @ sha`
   (e.g. `lane/47 @ 9ec12e8b`). That line is the only way back: `git branch lane/47 9ec12e8b`
@@ -683,9 +686,9 @@ worked:
   removes it from the board's Cleanup page with the branch it holds (the board removes each link in
   it first, the link alone).
 - A closed ticket's (done, cancelled or archived) landed local branches: `cleanup_delete` deletes
-  them, items as `cleanup_report` gives them (`kind` `local`, the `sha` it shows). The board checks
-  each one again first, as for the human (landed, not protected, not moved since, held by no
-  worktree) and answers each with its `restore` command; post those `branch @ sha` lines as above.
+  them, items as `cleanup_report` gives them (`kind` `local`, the `sha` it shows, `repoId` the
+  branch's `repo.id`). The board checks each one again first, as for the human (landed, not
+  protected, not moved since, held by no worktree) and answers each with its `restore` command; post those `branch @ sha` lines as above.
   It takes no worktree and no branch on origin.
 - Branches on origin: never delete them (git and GitHub stay read-only for you). List the ones
   left for closed tickets in the update, so the human deletes them from the board's Cleanup page.
@@ -699,16 +702,16 @@ When the human asks to clean up (`/board cleanup`, "clean up branches", "clean u
 1. `git fetch --prune` in each repo of the project, so origin's branches are current.
 2. `cleanup_report` with your `projectId`: every ticket in a done or cancelled stage (or archived)
    that still has workspaces, local or origin branches, or worktrees, each branch with its sha, worktrees,
-   `reach` (origin's own as `remoteReach`), `protected` and `restore` command, plus `untracked`
-   worktrees no ticket accounts for, and `previews` the board still runs for it (`stop_preview` each
-   one).
+   its `repo`, `reach` (origin's own as `remoteReach`), `protected` and `restore` command, plus
+   `untracked` worktrees no ticket accounts for, and `previews` the board still runs for it
+   (`stop_preview` each one).
 3. For each `unique` branch, check it yourself before calling it: `git cherry -v <base> <branch>`
    and `git range-diff` or `git diff <base>...<branch>` show whether the listed commits' changes
    landed in another shape (split, squashed with others, moved to another branch). If they did,
    call it `edited` and say where.
-4. Show the human one table, grouped as **safe to delete** (merged, rebased), **edited but
-   present** and **still has unique work**, with columns: ticket, branch, sha, reach and base,
-   worktree path, on origin; `protected` branches go in a **kept** group with the reason. Below
+4. Show the human one table, grouped as **safe to delete** (merged, and rebased with `landed`
+   true), **edited but present** and **still has unique work** (a rebased one with `landed` false
+   too), with columns: ticket, branch, sha, reach and base, worktree path, on origin; `protected` branches go in a **kept** group with the reason. Below
    it, the `untracked` worktrees, and what is left for the human: the worktrees (with the branches
    they hold) and the origin branches, which they remove and delete from the board's Cleanup page.
 5. Wait for the human's approval (all, a group, or named rows). Then, per ticket: `cleanup_delete`

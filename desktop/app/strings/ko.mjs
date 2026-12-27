@@ -5,6 +5,10 @@ export default {
   retryNow: '지금 다시 시도',
   startAtLogin: '로그인 시 시작',
   quit: '종료',
+  unsavedQuit: '저장되지 않은 내용이 있습니다. 그래도 종료할까요?',
+  unsavedQuitDetail:
+    '종료하면 보드가 멈춥니다. 취소하면 앱과 보드가 계속 실행되고, 내용은 창에 그대로 남습니다.',
+  cancel: '취소',
   openSettings: '설정 파일 열기',
   openLogs: '로그 폴더 열기',
   chooseFolder: '폴더 선택',

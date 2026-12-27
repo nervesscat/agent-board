@@ -12,6 +12,7 @@ import { dayBounds } from './activity'
 import { listActors } from './actors'
 import { today } from './daily'
 import { inlineExcerpt } from '#/lib/markdownExcerpt'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { gist, listHumanThreads, listTickets } from './features'
 import { pendingInstructionChanges } from './instructionsHistory'
 import { pendingWorkflowChanges } from './workflowHistory'
@@ -346,6 +347,8 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       ? URGENT_TODO_DAYS
       : project.waitingLongDays
   const waiting = tickets.flatMap((t) => {
+    // A cancelled or done ticket, or a lane under one, asks nothing (as in blocked tasks above).
+    if (closed(t)) return []
     const inReview = kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved'
     if (!inReview && !inTodo(t)) return []
     const { since } = timelines.get(t.id)!.timeline.stage
@@ -430,7 +433,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   // it is in review, else one lane's row under the parent.
   const reviewFamilies = new Map<number, { root: Row; rows: Row[] }>()
   for (const t of tickets) {
-    if (!(kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved')) continue
+    if (!(kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved') || closed(t)) continue
     const root = familyRoot(t, byId)
     if (waitingRoots.has(root.id)) continue
     const family = reviewFamilies.get(root.id)
@@ -750,7 +753,9 @@ type Move = { from: Stage | null; to: Stage }
  * A name the project no longer has (a renamed stage) is not recognised, and the line is skipped.
  */
 export function moveParser(stages: Stage[]): (text: string) => Move | null {
-  const byName = new Map(stages.map((s) => [s.name, s]))
+  // The log writes a stage's name as `escapeMarkdown` leaves it (Done \[prod\]); a name written plain reads too.
+  const byName = new Map<string, Stage>()
+  for (const s of stages) byName.set(escapeMarkdown(s.name), s).set(s.name, s)
   if (!byName.size) return () => null
   const names = [...byName.keys()]
     .sort((a, b) => b.length - a.length)

@@ -79,3 +79,20 @@ test('an old upload that a post links to by its address is kept', async ({ api, 
   expect((await human.get(loose.url)).status()).toBe(404)
   expect((await human.get(linked.url)).status()).toBe(200)
 })
+
+test('a text file uploaded with its charset reads correctly when opened in a tab', async ({
+  context,
+  human,
+}) => {
+  const text = 'build ok ✓ / café, naïve / 日本語'
+  const mime = 'text/plain; charset=utf-8'
+  const file = await ok<Attachment & { url: string }>(
+    human.post('/api/uploads', {
+      data: { name: 'build.log', base64: Buffer.from(text).toString('base64'), mime },
+    }),
+  )
+  // A tab of its own, not the page fixture: that one waits for the board's app, and this is the bare file.
+  const tab = await context.newPage()
+  await tab.goto(file.url)
+  await expect(tab.locator('body')).toHaveText(text)
+})
