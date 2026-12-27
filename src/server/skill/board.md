@@ -115,7 +115,8 @@ report. A person may still open a hidden page by its link and act on it.
 - `claim_ticket` with the `branch` you will use: it assigns you and moves it to `in_progress`.
   Tickets are shared: claiming one another agent holds takes it over (the board logs it), so prefer
   unassigned ones and take over only what is stalled or handed to you. A ticket with
-  `reserved: true` belongs to one of the project's agents: claim it only with `as`, below.
+  `reserved: true` belongs to one of the project's agents: claim it only with `as`, below, unless
+  your token has that agent's name.
 - **Start of a session: read the summary first.** For every ticket you pick up or come back to,
   before anything else, read its `summary` (on `get_ticket`, the one state post at the top of
   Main): where the last session left off, what is done, the next steps, the PR and the preview.

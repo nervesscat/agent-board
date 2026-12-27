@@ -1004,7 +1004,9 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     {
       ticketId: z.number().int(),
       branch: z.string().max(200).optional().describe("the branch in the ticket's primary repo"),
-      as: AS.describe('the project agent you work this ticket as; required when it is reserved for one'),
+      as: AS.describe(
+        "the project agent you work this ticket as; required when it is reserved for one, unless your token has that agent's name",
+      ),
       repos: z
         .array(z.object({ repoId: z.number().int(), branch: z.string().max(200) }))
         .optional()

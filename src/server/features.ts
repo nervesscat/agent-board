@@ -265,12 +265,16 @@ export function listTickets(projectId: number, filter: TicketFilter = {}): Liste
   const tag = filter.tag?.trim().toLowerCase()
   const q = filter.q?.trim()
   const stages = filter.status?.length ? matchStages(listStages(projectId), filter.status) : null
+  // A project agent's name is one name in any casing, as `reservedFor` reads it.
+  const agent = filter.assignee ? findAgent(projectId, filter.assignee)?.name.toLowerCase() : undefined
   const rows = inColumnOrder(projectTickets(projectId)).filter(
     (t) =>
       (filter.parentId === undefined || t.parentId === filter.parentId) &&
       (!tag || t.tags.some((x) => x.toLowerCase() === tag)) &&
       (!stages || stages.has(t.status)) &&
-      (filter.assignee === undefined || t.assignee === filter.assignee) &&
+      (filter.assignee === undefined ||
+        t.assignee === filter.assignee ||
+        (agent !== undefined && t.assignee.toLowerCase() === agent)) &&
       (filter.archived === 'include' || (filter.archived === 'only') === Boolean(t.archivedAt)),
   )
   return q ? searchTickets(rows, q) : rows
@@ -1256,8 +1260,9 @@ export function settleLanes(
 /**
  * Take a ticket, for `actor` or, with `as`, for one of the project's agents that `actor` works it as. A
  * shared ticket can be taken over from whoever holds it; one reserved for a project agent only by acting
- * as that agent. Not in a done or cancelled stage, nor archived. The write only lands if nobody reassigned the ticket
- * since it was read, so two agents claiming at once cannot both win. A ticket waiting in an open or
+ * as that agent. A session signed in under a project agent's name is that agent, with no `as`; a worker of
+ * it (`<name>/<worker>`) is too on a ticket reserved for the agent, and itself on a shared one. Not in a
+ * done or cancelled stage, nor archived. The write only lands if nobody reassigned the ticket since it was read, so two agents claiming at once cannot both win. A ticket waiting in an open or
  * blocked stage moves to the project's work stage (`workStage`), if it has an active one.
  */
 export function claimTicket(
@@ -1293,7 +1298,10 @@ export function claimTicket(
   if (before.archivedAt) throw new HttpError(409, `ticket ${id} is archived`)
   const as = opts.as ? actingAs(before.projectId, opts.as) : null
   const holder = reservedFor(before)
-  if (holder && holder.id !== as?.id)
+  // The session is the holder itself when its name is: a token may be named like a project agent.
+  const session = actor.split('/')[0]!.toLowerCase()
+  const itself = !as && opts.agent !== false && holder?.name.toLowerCase() === session
+  if (holder && holder.id !== as?.id && !itself)
     throw new HttpError(
       409,
       as
@@ -1302,7 +1310,8 @@ export function claimTicket(
     )
   if (before.prId && opts.branch !== undefined && opts.branch !== before.branch)
     throw new HttpError(400, `ticket ${id} is PR #${before.prNumber}'s: it has no branch of its own`)
-  const assignee = as?.name ?? actor
+  // A worker of the holder's session takes it for the holder; the session itself keeps its own spelling.
+  const assignee = as?.name ?? (itself && actor.includes('/') ? before.assignee : actor)
   const active = projectWorkStage(before.projectId, stages)
   // A PR's own ticket keeps its stage: its PR's status is what sets it.
   const start = !before.prId && (from.kind === 'open' || from.kind === 'blocked') && active ? active : null
@@ -1337,13 +1346,14 @@ export function claimTicket(
     how: opts.agent === false ? 'drag' : 'agent',
   })
   if (row.parentId) touch(row.parentId)
-  const tookOver = before.assignee && before.assignee !== assignee ? ` from ${before.assignee}` : ''
+  const tookOver =
+    before.assignee && !itself && before.assignee !== assignee ? ` from ${before.assignee}` : ''
   if (before.assignee !== assignee || start)
     logActivity({
       projectId: row.projectId,
       actor: assignee,
       kind: 'ticket',
-      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(row.title)}${escapeMarkdown(tookOver)}${as ? ` (via ${escapeMarkdown(actor)})` : ''}${start ? ` (status ${escapeMarkdown(from.name)} → ${escapeMarkdown(start.name)})` : ''}`,
+      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(row.title)}${escapeMarkdown(tookOver)}${as || assignee !== actor ? ` (via ${escapeMarkdown(actor)})` : ''}${start ? ` (status ${escapeMarkdown(from.name)} → ${escapeMarkdown(start.name)})` : ''}`,
       refType: 'ticket',
       refId: id,
     })

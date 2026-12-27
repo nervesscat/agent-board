@@ -124,7 +124,7 @@ while the Daily page is hidden or reports are off. A person may still open the h
    `claim_ticket` with the `branch` you will work on: it assigns you and moves it to
    `in_progress`. Tickets are shared: claiming one another agent holds takes it over (the board
    logs it), so prefer unassigned ones. A ticket with `reserved: true` belongs to one of the
-   project's agents (below): claim it only with `as`.
+   project's agents (below): claim it only with `as`, unless your token has that agent's name.
    **Start of a session:** before anything else on a ticket you pick up or come back to, read its
    `summary` (`summary` on `get_ticket`, the one state post at the top of Main): where the last
    session left off, what is done, the next steps, the PR and the preview. Read the latest posts and
@@ -649,7 +649,8 @@ personas the human sets up on the board's Team page (the project's agents). A ti
   answers, the attachments; except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself), and post that work with `post_update` / `comment` using `as: <its name>`. It shows
   under the agent's name, via your token name, in the ticket's Agents tab; what the human must
   read goes in the summary (`set_ticket_summary`, `as` too) or a reply under their post.
-- Never take a reserved ticket as yourself or reassign it; only the human does.
+- Never take a reserved ticket as yourself or reassign it; only the human does. A session whose token has
+  the agent's name is that agent: it claims with no `as`.
 - A persona never answers a decision (step 6): the human answers the card, or the orchestrator relays
   their answer from the chat. Nor does a sub-identity: a call with `agentName` or `X-Agent-Name` is
   refused.

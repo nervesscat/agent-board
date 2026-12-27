@@ -1445,6 +1445,55 @@ describe("the project's agents", () => {
     ).toEqual([given.id, updated.id].sort())
   })
 
+  it("takes a session named like one of the project's agents for that agent when it claims", async () => {
+    const agents = await import('./projectAgents')
+    agents.createAgent(pid, { name: 'Smith', instructions: 'Forge it.' }, 'enrique')
+    agents.createAgent(pid, { name: 'Tailor' }, 'enrique')
+    // Its own claim, then the same ticket again with its branch: no `as` asked for.
+    const t = features.createTicket(pid, { title: 'forge a key' }, 'enrique')
+    expect(features.claimTicket(t.id, 'smith')).toMatchObject({ assignee: 'smith', status: 'in_progress' })
+    expect(features.claimTicket(t.id, 'smith', { branch: 'feat/key' })).toMatchObject({
+      assignee: 'smith',
+      branch: 'feat/key',
+    })
+    expect(features.getTicketFull(t.id)).toMatchObject({ reserved: true, agent: { name: 'Smith' } })
+
+    // One the human reserved for the agent is the session's to take, and its workers', for the agent.
+    const given = features.createTicket(pid, { title: 'forge a lock', assignee: 'Smith' }, 'enrique')
+    expect(features.claimTicket(given.id, 'smith/worker-1').assignee).toBe('Smith')
+    expect(features.claimTicket(given.id, 'smith').assignee).toBe('smith')
+    // A shared ticket a worker claims stays the worker's own.
+    const shared = features.createTicket(pid, { title: 'sweep the forge' }, 'enrique')
+    expect(features.claimTicket(shared.id, 'smith/worker-1').assignee).toBe('smith/worker-1')
+    // The list finds both under the name whoami gives the session, and under the agent's.
+    for (const assignee of ['smith', 'Smith'])
+      expect(
+        features
+          .listTickets(pid, { assignee })
+          .map((x) => x.id)
+          .sort(),
+      ).toEqual([t.id, given.id].sort())
+
+    // Another agent's ticket stays that agent's, `as` still says who the session works as, and nobody
+    // else gets in by a name that only starts or ends the same, the human included.
+    const other = features.createTicket(pid, { title: 'sew a coat', assignee: 'Tailor' }, 'enrique')
+    expect(() => features.claimTicket(other.id, 'smith')).toThrow(/claim it with as: "Tailor"/)
+    expect(features.claimTicket(other.id, 'smith', { as: 'tailor' }).assignee).toBe('Tailor')
+    expect(() => features.claimTicket(t.id, 'smith', { as: 'Tailor' })).toThrow(
+      /reserved for Smith, not Tailor/,
+    )
+    for (const name of ['smithy', 'codex/smith', 'codex'])
+      expect(() => features.claimTicket(t.id, name)).toThrow(/claim it with as: "Smith"/)
+    expect(() => features.claimTicket(t.id, 'smith', { agent: false })).toThrow(/claim it with as: "Smith"/)
+
+    // Renamed or removed, the agent takes the tickets along whichever spelling they carry.
+    const smith = agents.findAgent(pid, 'smith')!
+    agents.updateAgent(smith.id, { name: 'Farrier' }, 'enrique')
+    expect([t.id, given.id].map((id) => features.getTicket(id).assignee)).toEqual(['Farrier', 'Farrier'])
+    agents.deleteAgent(smith.id, 'enrique')
+    expect([t.id, given.id].map((id) => features.getTicket(id).assignee)).toEqual(['', ''])
+  })
+
   it("reserves a ticket assigned to one of the project's agents", async () => {
     const agents = await import('./projectAgents')
     agents.createAgent(pid, { name: 'Reviewer', instructions: 'Review like a hawk.' }, 'enrique')
