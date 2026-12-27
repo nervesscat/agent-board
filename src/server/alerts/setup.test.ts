@@ -16,6 +16,8 @@ import type { SetupEdges } from './setup'
 const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-setup-alerts-')))
 process.env.DATA_DIR = path.join(tmp, 'data')
 process.env.CLAUDE_HOME = path.join(tmp, 'claude-home')
+// OpenCode's folders follow XDG_CONFIG_HOME: the tests write under the home they set, never the machine's.
+delete process.env.XDG_CONFIG_HOME
 process.env.BOARD_ENV = 'test'
 
 // Count the titles escaped for a release alert: a title parses as markdown, so only the ones shown are escaped.
