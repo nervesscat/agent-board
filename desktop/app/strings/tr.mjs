@@ -5,6 +5,10 @@ export default {
   retryNow: 'Şimdi yeniden dene',
   startAtLogin: 'Oturum açılınca başlat',
   quit: 'Çık',
+  unsavedQuit: 'Kaydedilmemiş metin var. Yine de çıkılsın mı?',
+  unsavedQuitDetail:
+    'Çıkmak panoyu durdurur. İptal, uygulamayı ve panoyu çalışır bırakır; metin pencerede kalır.',
+  cancel: 'İptal',
   openSettings: 'Ayar dosyasını aç',
   openLogs: 'Günlük klasörünü aç',
   chooseFolder: 'Bir klasör seç',

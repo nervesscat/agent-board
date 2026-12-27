@@ -54,9 +54,16 @@ export const isReportDiscarded = (err: unknown) =>
   err instanceof ReportDiscarded ||
   (typeof err === 'object' && err !== null && (err as { reportDiscarded?: unknown }).reportDiscarded === true)
 
-// Kept in memory, like the run itself: a restart ends both.
-const running = new Map<number, string>()
-const failed = new Map<number, NonNullable<GenerationState['error']>>()
+// Kept outside the module, like the managed previews: the routes and the background alert run load their own
+// copies of this module, and each must see the same run and the same failure. A restart ends both.
+interface Kept {
+  running: Map<number, string>
+  failed: Map<number, NonNullable<GenerationState['error']>>
+}
+const KEPT = Symbol.for('agent-board.reportGenerate')
+const kept = ((globalThis as { [KEPT]?: Kept })[KEPT] ??= { running: new Map(), failed: new Map() })
+const running = kept.running
+const failed = kept.failed
 
 /** What the prompt says when the project has none of its own. */
 const DEFAULT_PROMPT =
@@ -121,7 +128,8 @@ export async function generateReport(
     // A background run (an alert's Try again) discards its result if the page was hidden or reports went
     // off while claude ran: nothing is stored, and its failure is not kept either.
     if (opts.background && !reportWorkOn(projectId)) throw new ReportDiscarded()
-    const report = await postReport(projectId, { period, body }, GENERATED_BY, now)
+    // Stored as the cadence and period it was written for, even if the schedule changed while claude wrote.
+    const report = await postReport(projectId, { period, body, cadence }, GENERATED_BY, now)
     failed.delete(projectId)
     return report
   } catch (e) {

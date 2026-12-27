@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, inArray, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { HttpError } from './http'
@@ -205,6 +205,84 @@ export function deleteUnattachedUploads(opts: { store?: FileStore; now?: number 
   return (running ??= sweep(opts.store ?? fileStore, opts.now ?? Date.now()).finally(() => {
     running = null
   }))
+}
+
+/**
+ * The files of uploads a delete is about to remove with their rows (a post, a reply, a ticket, a project):
+ * the file goes first, as the sweep does, so a store that refuses keeps the rows and the files, and the
+ * delete can be asked again. A copy on a shared bucket removes nothing (see `sharedBucket`).
+ */
+export async function removeFilesOf(rows: { storedAs: string }[], store: FileStore = fileStore) {
+  if (sharedBucket(store)) return
+  for (const row of rows) await store.delete(row.storedAs)
+}
+
+/**
+ * The replies under the posts of these tickets, at any depth. A delete of a ticket or project leaves their
+ * rows (no cascade reaches them), so their files are found through them and removed with the ticket.
+ */
+export function repliesUnder(tickets: number[] | SQLWrapper) {
+  return db
+    .select({ id: schema.comments.id })
+    .from(schema.comments)
+    .where(
+      and(
+        eq(schema.comments.parentType, 'update'),
+        inArray(
+          schema.comments.parentId,
+          db
+            .select({ id: schema.updates.id })
+            .from(schema.updates)
+            .where(inArray(schema.updates.ticketId, tickets)),
+        ),
+      ),
+    )
+}
+
+/** The comments under these review results, which no foreign key reaches either. */
+export function commentsUnderReviews(reviews: SQL) {
+  return db
+    .select({ id: schema.comments.id })
+    .from(schema.comments)
+    .where(
+      and(
+        eq(schema.comments.parentType, 'review'),
+        inArray(
+          schema.comments.parentId,
+          db.select({ id: schema.reviewResults.id }).from(schema.reviewResults).where(reviews),
+        ),
+      ),
+    )
+}
+
+/** The files of a repo's own PR tickets, of the posts on them and of the replies under those: they go with its PR rows. */
+export function prTicketFilesOf(repoId: number) {
+  const prTickets = db
+    .select({ id: schema.tickets.id })
+    .from(schema.tickets)
+    .where(
+      inArray(
+        schema.tickets.prId,
+        db.select({ id: schema.prs.id }).from(schema.prs).where(eq(schema.prs.repoId, repoId)),
+      ),
+    )
+  return db
+    .select({ storedAs: a.storedAs })
+    .from(a)
+    .where(
+      or(
+        inArray(a.ticketId, prTickets),
+        inArray(
+          a.updateId,
+          db
+            .select({ id: schema.updates.id })
+            .from(schema.updates)
+            .where(inArray(schema.updates.ticketId, prTickets)),
+        ),
+        inArray(a.commentId, repliesUnder(prTickets)),
+      ),
+    )
+    .all()
 }
 
 /** The hourly run in the background, first a minute after boot. Returns what stops it. */

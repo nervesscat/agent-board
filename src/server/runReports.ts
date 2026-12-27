@@ -642,6 +642,26 @@ export interface MissingRunReport {
 }
 
 /**
+ * A hand-off back up to the agent it came from: the sender is one of the receiver's sub-agents (`orch/runner/hunt`
+ * handing to `orch/runner`), or the receiver briefed the sender earlier (`orch/runner` briefing `orch/hunt`, which
+ * hands back to `orch/runner`). The board asks both sides to record that return, so one return may be here twice:
+ * between two agents the first hand-off says who briefs whom, and every one the other way is a return, however many
+ * there are. A return is no run of its own. Any other hand-off is a brief.
+ */
+const handBacks = (handoffs: { id: number; from: string; to: string }[]) => {
+  const key = (from: string, to: string) => `${from.trim().toLowerCase()}>${to.trim().toLowerCase()}`
+  const briefs = new Set<string>()
+  const back = new Set<number>()
+  for (const h of handoffs) {
+    const nested =
+      h.to.trim() !== '' && h.from.trim().toLowerCase().startsWith(`${h.to.trim().toLowerCase()}/`)
+    if (nested || briefs.has(key(h.to, h.from))) back.add(h.id)
+    else briefs.add(key(h.from, h.to))
+  }
+  return back
+}
+
+/**
  * The subagent runs of a ticket's work timeline that no report covers, by agent and round: spans whose agent
  * is one of the default subagents or the project's own (a numbered worker counts as its agent), and the
  * hand-offs to one of them that no span was started with, which record a run of their own. A span started
@@ -695,9 +715,10 @@ export function missingReports(ticketId: number): MissingRunReport[] {
       covered: false,
     })
   }
+  const returns = handBacks(timeline.handoffs)
   for (const h of timeline.handoffs) {
     const kind = runKindOf(h.to, known)
-    if (!kind || runs.has(h.id)) continue
+    if (!kind || runs.has(h.id) || returns.has(h.id)) continue
     runs.set(h.id, { kind, span: null, start: h.at, cycle: cycleOf(h.at), round: null, covered: false })
   }
   if (!runs.size) return []

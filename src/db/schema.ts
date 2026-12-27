@@ -584,6 +584,8 @@ export const updates = sqliteTable(
     decidedOption: integer('decided_option'),
     decidedBy: text('decided_by').notNull().default(''),
     decidedAt: text('decided_at'),
+    // When the card was first answered: decidedAt moves with each change of the answer, this does not (null: not answered).
+    firstDecidedAt: text('first_decided_at'),
     // Set when the orchestrator recorded the human's answer from the chat: the connected agent that relayed
     // it, and the words as the human gave them. Both '' on a decision the human made on the board.
     relayedBy: text('relayed_by').notNull().default(''),

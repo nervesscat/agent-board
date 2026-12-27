@@ -985,6 +985,28 @@ describe('without anyone reading the ticket', () => {
     expect(polled.tickets.find((x) => x.id === t.id)!.push.state).toBe('pushed')
     expect(ticks(t.id).Pushed).toBe(true)
   }, 30_000)
+
+  it('ticks Merged for a ticket whose branch another ticket shares on another base, with no read in between', async () => {
+    const { projectId } = newProject()
+    // Merged into main, gone from origin. A second ticket on the same branch is based on another branch.
+    commitOn('feat/shared-merged', 'shared-merged.txt')
+    git('push', '-q', 'origin', 'feat/shared-merged')
+    git('checkout', '-q', 'main')
+    git('merge', '-q', '--no-ff', '-m', 'merge feat/shared-merged', 'feat/shared-merged')
+    git('push', '-q', 'origin', 'main')
+    git('push', '-q', 'origin', '--delete', 'feat/shared-merged')
+    await push.fetchRepo(repo, { force: true })
+    const t = await newTicket(projectId, { branch: 'feat/shared-merged' })
+    // Made as the other tickets here are, with the project's phases, so that the poll reads it too.
+    needs.newTicket(
+      projectId,
+      { title: 'other base', branch: 'feat/shared-merged', baseBranch: 'release', status: 'in_progress' },
+      'claude',
+      { agent: true },
+    )
+    await auto.reconcileProject(projectId)
+    expect(ticks(t.id).Merged).toBe(true)
+  }, 30_000)
 })
 
 /** What every way to start a process ends in; its types leave it out. */

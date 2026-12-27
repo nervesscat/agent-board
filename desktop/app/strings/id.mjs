@@ -5,6 +5,10 @@ export default {
   retryNow: 'Coba lagi sekarang',
   startAtLogin: 'Mulai saat login',
   quit: 'Keluar',
+  unsavedQuit: 'Ada teks yang belum disimpan. Tetap keluar?',
+  unsavedQuitDetail:
+    'Keluar menghentikan papan. Batal membiarkan aplikasi dan papan tetap berjalan, dengan teks tetap di jendela.',
+  cancel: 'Batal',
   openSettings: 'Buka file pengaturan',
   openLogs: 'Buka folder log',
   chooseFolder: 'Pilih folder',

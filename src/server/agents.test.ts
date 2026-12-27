@@ -4,10 +4,20 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { AGENT_CLIENTS } from '#/lib/constants'
 import type { ReviewSkillsStatus, SkillFileDiff } from './agents'
+
+// OpenCode's folders follow XDG_CONFIG_HOME: these tests pin the home's folders, whatever the shell sets.
+let shellXdg: string | undefined
+beforeAll(() => {
+  shellXdg = process.env.XDG_CONFIG_HOME
+  delete process.env.XDG_CONFIG_HOME
+})
+afterAll(() => {
+  if (shellXdg !== undefined) process.env.XDG_CONFIG_HOME = shellXdg
+})
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-test-'))
@@ -1533,6 +1543,30 @@ describe('installing the skills on this machine', () => {
       }
     } finally {
       homedir.mockRestore()
+    }
+  })
+
+  it('keeps OpenCode skills under XDG_CONFIG_HOME when it is set, beside its opencode.json', () => {
+    const home = '/home/me'
+    const xdg = process.env.XDG_CONFIG_HOME
+    const dirOf = (file: string) => path.dirname(file)
+    try {
+      process.env.XDG_CONFIG_HOME = path.resolve('/srv/cfg/xdg')
+      const base = path.resolve('/srv/cfg/xdg', 'opencode', 'skills')
+      expect(agents.skillDir('opencode', home)).toBe(path.join(base, 'board'))
+      expect(dirOf(agents.sessionSkillFile('opencode', home))).toBe(path.join(base, 'session'))
+      expect(dirOf(agents.goldenRulesSkillFile('opencode', home))).toBe(path.join(base, 'golden-rules'))
+      // The other CLIs keep their folders under the home folder.
+      expect(agents.skillDir('claude', home)).toBe(path.join(home, '.claude', 'skills', 'board'))
+      expect(agents.skillDir('codex', home)).toBe(path.join(home, '.agents', 'skills', 'board'))
+      // Blank is not set.
+      process.env.XDG_CONFIG_HOME = '  '
+      expect(agents.skillDir('opencode', home)).toBe(
+        path.join(home, '.config', 'opencode', 'skills', 'board'),
+      )
+    } finally {
+      if (xdg === undefined) delete process.env.XDG_CONFIG_HOME
+      else process.env.XDG_CONFIG_HOME = xdg
     }
   })
 

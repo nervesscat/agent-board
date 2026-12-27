@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { retryWhileLocked } from '#/db/busy'
@@ -12,10 +12,11 @@ import {
 import { hasGitSide } from '#/lib/kinds'
 import { judgedByStage } from '#/lib/lanes'
 import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
-import { columnOrder, isClosed, placeInColumn, stageColumn } from '#/lib/stages'
+import { type Beside, columnOrder, isClosed, placeInColumn, positionBy, stageColumn } from '#/lib/stages'
 import { nextTask, treeTasks } from '#/lib/tasks'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
 import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
+import { BOARD_NAME } from '#/lib/roles'
 import { excerptMarkdown, markdownWindow } from '#/lib/markdownExcerpt'
 import { logActivity } from './activity'
 import { reconcileTicket } from './autoPhases'
@@ -26,6 +27,7 @@ import { HttpError, notFound } from './http'
 import { moduleOn } from './modules'
 import { assertFolderOfProject, assertNoFolderInSoftware, ticketFolderOf } from './projectFolders'
 import { getProject } from './projects'
+import { deleteThreadsOf } from './threadRemoval'
 import { actingAs, findAgent, listAgents, mentions } from './projectAgents'
 import {
   cannotStart,
@@ -80,7 +82,8 @@ import {
   stageOf,
 } from './stages'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
-import { answerLanded } from './answerWait'
+import { removeFilesOf, repliesUnder } from './unattached'
+import { answerLanded, cardRemoved } from './answerWait'
 import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
 import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
 import { isSendBack, recordSendBack, sendBacksOf } from './stageHistory'
@@ -262,12 +265,16 @@ export function listTickets(projectId: number, filter: TicketFilter = {}): Liste
   const tag = filter.tag?.trim().toLowerCase()
   const q = filter.q?.trim()
   const stages = filter.status?.length ? matchStages(listStages(projectId), filter.status) : null
+  // A project agent's name is one name in any casing, as `reservedFor` reads it.
+  const agent = filter.assignee ? findAgent(projectId, filter.assignee)?.name.toLowerCase() : undefined
   const rows = inColumnOrder(projectTickets(projectId)).filter(
     (t) =>
       (filter.parentId === undefined || t.parentId === filter.parentId) &&
       (!tag || t.tags.some((x) => x.toLowerCase() === tag)) &&
       (!stages || stages.has(t.status)) &&
-      (filter.assignee === undefined || t.assignee === filter.assignee) &&
+      (filter.assignee === undefined ||
+        t.assignee === filter.assignee ||
+        (agent !== undefined && t.assignee.toLowerCase() === agent)) &&
       (filter.archived === 'include' || (filter.archived === 'only') === Boolean(t.archivedAt)),
   )
   return q ? searchTickets(rows, q) : rows
@@ -405,15 +412,19 @@ function plainWindow(text: string, needle: string): string | null {
  * does. The window is cut on the parsed text, so it never starts or ends inside a marker; a needle only
  * in a link target still counts, and is read with the target as literal words.
  */
-export function snippetOf(body: string, needle: string): string | null {
-  if (!mayMatch(body, needle)) return null
-  if (!MARKUP.test(body)) return plainWindow(body.replace(/\s+/g, ' ').trim(), needle)
-  const md = markdownWindow(body, needle, SNIPPET)
+export function snippetOf(body: string, query: string): string | null {
+  // A run of spaces between two words reads as one, in the body (a code block too) and in the needle, as it is
+  // drawn. Indentation and the spaces before a line break stay: they are markdown's.
+  const text = body.replace(/(?<=\S)[ \t]{2,}(?=\S)/g, ' ')
+  const needle = query.replace(/[ \t]+/g, ' ')
+  if (!mayMatch(text, needle)) return null
+  if (!MARKUP.test(text)) return plainWindow(text.replace(/\s+/g, ' ').trim(), needle)
+  const md = markdownWindow(text, needle, SNIPPET)
   if (md !== null) return md
-  const text = plainText(
-    body.replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2').replace(/^(\s*)\[[^\]\n]+\]:\s*(\S+)/gm, '$1$2'),
+  const plain = plainText(
+    text.replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2').replace(/^(\s*)\[[^\]\n]+\]:\s*(\S+)/gm, '$1$2'),
   )
-  const window = plainWindow(text, needle)
+  const window = plainWindow(plain, needle)
   return window === null ? null : escapeMarkdown(window)
 }
 
@@ -640,8 +651,8 @@ export async function getTicketWithPush(id: number, opts: { laneUpdates?: boolea
 }
 
 /**
- * A new ticket's own fields as `createTicket` stores them: with `repos`, the first is the primary, its
- * repo, and its branch, base and PR where the input gives none. What a create into a done stage
+ * A new ticket's own fields as `createTicket` stores them: with `repos`, the first is the primary (or the
+ * one its repoId names), its repo, and its branch, base and PR where the input gives none. What a create into a done stage
  * judges its needs against too.
  */
 export function newTicketPrimary<
@@ -653,11 +664,16 @@ export function newTicketPrimary<
     repos?: TicketRepoInput[]
   },
 >(input: T): T {
-  const first = input.repos?.[0]
-  if (input.repos && !first) throw new HttpError(400, 'repos: a ticket has at least one repo')
-  if (!first) return input
+  if (input.repos && !input.repos.length) throw new HttpError(400, 'repos: a ticket has at least one repo')
+  if (!input.repos) return input
+  // A repoId given with the list names its primary: that entry goes first, the rest keep their order.
+  const at = input.repoId == null ? 0 : input.repos.findIndex((e) => e.repoId === input.repoId)
+  if (at < 0) throw new HttpError(400, `repoId: repo ${input.repoId} is not one of the repos listed`)
+  const repos = [input.repos[at]!, ...input.repos.filter((_, i) => i !== at)]
+  const first = repos[0]!
   return {
     ...input,
+    repos,
     repoId: first.repoId,
     branch: input.branch || first.branch,
     baseBranch: input.baseBranch || first.baseBranch,
@@ -715,6 +731,8 @@ export function createTicket(
       input.repos,
     )
   if (parent?.prId) throw new HttpError(400, `ticket ${parent.id} is a PR's: it has no lanes`)
+  // A lane is archived with its ticket: one opened under an archived ticket would be on no list, and never archived.
+  if (parent?.archivedAt) throw new HttpError(400, `ticket ${parent.id} is archived`)
   // Likewise the workflow it names: a level, or one of this project's own (a retired kind id is stored as Standard).
   if (input.workflowPreset !== undefined && opts.who) assertMayChangeWorkflow(opts.who)
   const workflowPreset = assertWorkflowId(projectId, input.workflowPreset)
@@ -757,7 +775,8 @@ export function createTicket(
             // Likewise copied from the parent once, and null (the project's) for a top-level ticket.
             workflowPreset:
               input.workflowPreset !== undefined ? workflowPreset : (parent?.workflowPreset ?? null),
-            assignee: input.assignee ?? '',
+            // An agent of the project's is stored under its name, in whatever casing it was given, as updateTicket does.
+            assignee: findAgent(projectId, input.assignee ?? '')?.name ?? input.assignee ?? '',
             branch: input.branch ?? '',
             baseBranch,
             tags: cleanTags(input.tags ?? []),
@@ -793,7 +812,7 @@ export function createTicket(
           refType: 'ticket',
           refId: row.id,
         })
-        if (row.prNumber || row.branch) takeOverPrTickets(row, actor)
+        if (row.prNumber || row.branch || input.repos) takeOverPrTickets(row, actor)
         return shownTicket(row)
       },
       { behavior: 'immediate' },
@@ -826,12 +845,19 @@ function touch(ticketId: number) {
   if (row?.parentId) touch(row.parentId)
 }
 
-/** Trimmed, cut to `MAX_TAG_LENGTH` characters each, no repeats in any casing, at most `MAX_TAGS`. */
+/** Trimmed, cut to `MAX_TAG_LENGTH` units each (never inside a character), no repeats in any casing, at most `MAX_TAGS`. */
 export function cleanTags(tags: string[]): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const raw of tags) {
-    const tag = raw.replace(/\s+/g, ' ').trim().slice(0, MAX_TAG_LENGTH)
+    // Cut to MAX_TAG_LENGTH UTF-16 units, as the page and the tag check count them, but never inside a character (an
+    // emoji is two units, and is dropped whole when it does not fit); trimmed after the cut, which may end in a space.
+    let cut = ''
+    for (const ch of raw.replace(/\s+/g, ' ').trim()) {
+      if (cut.length + ch.length > MAX_TAG_LENGTH) break
+      cut += ch
+    }
+    const tag = cut.trim()
     if (!tag || seen.has(tag.toLowerCase())) continue
     seen.add(tag.toLowerCase())
     out.push(tag)
@@ -1086,7 +1112,10 @@ export function updateTicket(
     refType: 'ticket',
     refId: id,
   })
-  if (!row.prId && (patch.prNumber !== undefined || patch.branch !== undefined || patch.repoId !== undefined))
+  if (
+    !row.prId &&
+    (patch.prNumber !== undefined || patch.branch !== undefined || patch.repoId !== undefined || repos)
+  )
     takeOverPrTickets(row, actor)
   // The human sends a blocked or review ticket back to work: the board continues it (resume.ts). A
   // relayed send-back is the human's too.
@@ -1102,14 +1131,17 @@ export function updateTicket(
  * order it had (`placeInColumn`). In a review stage this is the merge order, top first; nothing
  * enforces it. A change of stage clears it. Any caller may place any ticket of the project; logged.
  * Only the ranks are written: a placement is not an edit of the ticket.
+ * `beside` names the card it goes right above or below, for a position counted in a column that may have
+ * changed since: it goes beside that card where it is now, and at `position` once that card has left.
  */
-export function placeTicket(id: number, position: number, actor: string) {
+export function placeTicket(id: number, position: number, actor: string, beside?: Beside) {
   const t = getTicket(id)
   checkPlacement(t, position)
   const placed = db.transaction(() => {
     const siblings = listTickets(t.projectId, { parentId: t.parentId })
     const column = stageColumn(siblings, t.status)
-    const ranks = placeInColumn(column, id, position)
+    const next = beside && positionBy(column, id, beside.ticketId, beside.side)
+    const ranks = placeInColumn(column, id, next ?? position)
     const at = ranks.findIndex((r) => r.id === id)
     // Already placed right there: nothing changes.
     if (column[at]?.id === id && column[at].rank !== null) return null
@@ -1167,7 +1199,7 @@ export function setTicketRepo(
 }
 
 /** A ticket that reached a done or cancelled stage has nothing left to preview. */
-function stopIfClosed(t: schema.Ticket, stages: ReturnType<typeof listStages>, actor: string) {
+export function stopIfClosed(t: schema.Ticket, stages: ReturnType<typeof listStages>, actor: string) {
   const stage = stageOf(stages, t.status)
   if (stage.kind === 'done' || stage.kind === 'cancelled')
     stopPreviewsFor([t.id], `the ticket moved to ${stage.name}`, actor)
@@ -1228,8 +1260,9 @@ export function settleLanes(
 /**
  * Take a ticket, for `actor` or, with `as`, for one of the project's agents that `actor` works it as. A
  * shared ticket can be taken over from whoever holds it; one reserved for a project agent only by acting
- * as that agent. Not in a done or cancelled stage, nor archived. The write only lands if nobody reassigned the ticket
- * since it was read, so two agents claiming at once cannot both win. A ticket waiting in an open or
+ * as that agent. A session signed in under a project agent's name is that agent, with no `as`; a worker of
+ * it (`<name>/<worker>`) is too on a ticket reserved for the agent, and itself on a shared one. Not in a
+ * done or cancelled stage, nor archived. The write only lands if nobody reassigned the ticket since it was read, so two agents claiming at once cannot both win. A ticket waiting in an open or
  * blocked stage moves to the project's work stage (`workStage`), if it has an active one.
  */
 export function claimTicket(
@@ -1265,7 +1298,10 @@ export function claimTicket(
   if (before.archivedAt) throw new HttpError(409, `ticket ${id} is archived`)
   const as = opts.as ? actingAs(before.projectId, opts.as) : null
   const holder = reservedFor(before)
-  if (holder && holder.id !== as?.id)
+  // The session is the holder itself when its name is: a token may be named like a project agent.
+  const session = actor.split('/')[0]!.toLowerCase()
+  const itself = !as && opts.agent !== false && holder?.name.toLowerCase() === session
+  if (holder && holder.id !== as?.id && !itself)
     throw new HttpError(
       409,
       as
@@ -1274,7 +1310,8 @@ export function claimTicket(
     )
   if (before.prId && opts.branch !== undefined && opts.branch !== before.branch)
     throw new HttpError(400, `ticket ${id} is PR #${before.prNumber}'s: it has no branch of its own`)
-  const assignee = as?.name ?? actor
+  // A worker of the holder's session takes it for the holder; the session itself keeps its own spelling.
+  const assignee = as?.name ?? (itself && actor.includes('/') ? before.assignee : actor)
   const active = projectWorkStage(before.projectId, stages)
   // A PR's own ticket keeps its stage: its PR's status is what sets it.
   const start = !before.prId && (from.kind === 'open' || from.kind === 'blocked') && active ? active : null
@@ -1309,17 +1346,18 @@ export function claimTicket(
     how: opts.agent === false ? 'drag' : 'agent',
   })
   if (row.parentId) touch(row.parentId)
-  const tookOver = before.assignee && before.assignee !== assignee ? ` from ${before.assignee}` : ''
+  const tookOver =
+    before.assignee && !itself && before.assignee !== assignee ? ` from ${before.assignee}` : ''
   if (before.assignee !== assignee || start)
     logActivity({
       projectId: row.projectId,
       actor: assignee,
       kind: 'ticket',
-      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(row.title)}${escapeMarkdown(tookOver)}${as ? ` (via ${escapeMarkdown(actor)})` : ''}${start ? ` (status ${escapeMarkdown(from.name)} → ${escapeMarkdown(start.name)})` : ''}`,
+      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(row.title)}${escapeMarkdown(tookOver)}${as || assignee !== actor ? ` (via ${escapeMarkdown(actor)})` : ''}${start ? ` (status ${escapeMarkdown(from.name)} → ${escapeMarkdown(start.name)})` : ''}`,
       refType: 'ticket',
       refId: id,
     })
-  if (!row.prId && opts.branch !== undefined) takeOverPrTickets(row, assignee)
+  if (!row.prId && (opts.branch !== undefined || others.length)) takeOverPrTickets(row, assignee)
   return shownTicket(row)
 }
 
@@ -1482,7 +1520,7 @@ export function setVerdict(
 }
 
 /** Lanes go with the ticket unless `keepLanes`, which moves them up to the ticket's own parent. */
-export function deleteTicket(id: number, actor: string, opts: { keepLanes?: boolean } = {}) {
+export async function deleteTicket(id: number, actor: string, opts: { keepLanes?: boolean } = {}) {
   const t = getTicket(id)
   // A PR's ticket is kept, not deleted: while its PR is open the next refresh would open it again, and the
   // human archives it like any finished ticket.
@@ -1490,6 +1528,20 @@ export function deleteTicket(id: number, actor: string, opts: { keepLanes?: bool
   // Its workspaces go with it (and its lanes', unless they are kept).
   const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, t.projectId)).all()
   const gone = [id, ...(opts.keepLanes ? [] : laneTree(all, id).map((l) => l.id))]
+  // Its files, its posts' files and the files of the replies under those posts go with it.
+  await removeFiles(
+    or(
+      inArray(schema.attachments.ticketId, gone),
+      inArray(
+        schema.attachments.updateId,
+        db
+          .select({ id: schema.updates.id })
+          .from(schema.updates)
+          .where(inArray(schema.updates.ticketId, gone)),
+      ),
+      inArray(schema.attachments.commentId, repliesUnder(gone)),
+    ),
+  )
   for (const w of db.select().from(schema.workspaces).where(inArray(schema.workspaces.ticketId, gone)).all())
     forgetPreview(w.id, actor)
   if (opts.keepLanes)
@@ -1498,6 +1550,8 @@ export function deleteTicket(id: number, actor: string, opts: { keepLanes?: bool
       .set({ parentId: t.parentId, rank: null })
       .where(eq(schema.tickets.parentId, id))
       .run()
+  // The replies under the posts go with them: a comment has no foreign key to its post, so the cascade does not reach it.
+  deleteThreadsOf(db, inArray(schema.tickets.id, gone))
   db.delete(schema.tickets).where(eq(schema.tickets.id, id)).run()
   logActivity({
     projectId: t.projectId,
@@ -1678,12 +1732,14 @@ export function archiveTicket(id: number, actor: string) {
  * Archive every top-level ticket in one done or cancelled stage (a key, name or kind), lanes included.
  * Callers make sure the actor is the human.
  */
-export function archiveStage(projectId: number, status: string, actor: string) {
+export function archiveStage(projectId: number, status: string, actor: string, only?: number[]) {
   getProject(projectId)
   const stages = listStages(projectId)
   const stage = resolveStage(stages, status, projectWorkStage(projectId, stages))
   if (stage.kind !== 'done' && stage.kind !== 'cancelled')
     throw new HttpError(409, `${stage.name} is not a done or cancelled stage`)
+  // Given ids (the tickets the board shows under its filters), only those of the stage go.
+  if (only && !only.length) return { stage: stage.key, ids: [] as number[] }
   const ids = db
     .select({ id: schema.tickets.id })
     .from(schema.tickets)
@@ -1693,6 +1749,7 @@ export function archiveStage(projectId: number, status: string, actor: string) {
         eq(schema.tickets.status, stage.key),
         isNull(schema.tickets.parentId),
         isNull(schema.tickets.archivedAt),
+        ...(only ? [inArray(schema.tickets.id, only)] : []),
       ),
     )
     .all()
@@ -2100,6 +2157,11 @@ export function updateTask(id: number, patch: { done?: boolean; text?: string } 
     if (done !== undefined) {
       if (task.parentId) settleParent(task.parentId)
       else db.update(schema.tasks).set(ticked(done)).where(eq(schema.tasks.parentId, id)).run()
+    } else if (patch.text !== undefined && !task.parentId && autoPhaseOf(task) && !autoPhaseOf(r)) {
+      // Reworded out of a phase's name, it is an ordinary task again: done exactly when its steps are. The
+      // answer is the row as settled, not as it was written.
+      settleParent(id)
+      return getTask(id)
     }
     return r
   })
@@ -2737,7 +2799,17 @@ function openThreads(
   const threads = new Map<string, Said[]>()
   // A ticket's conversation is its posts, in order; a post's, PR's or review's is its comments.
   const posts = opts.discussion ? updates.filter((u) => !u.progress) : updates
-  const openDecisions = new Set(updates.filter((u) => u.decision && !u.decidedAt).map((u) => u.id))
+  // A decision card is the human's to answer: its answer is not a comment. A decided one is left out of the posts
+  // below; an open one is the decision itself, so a feed ending on it is no thread for the human.
+  const decisions = new Map(updates.filter((u) => u.decision).map((u) => [u.id, !!u.decidedAt]))
+  // A post by someone else that one of the listed names replied under is answered: the replies carry on as their own
+  // threads. A listed name's own post is not: its reply is the name's word on its own thread, and the thread goes by it.
+  const postAuthor = new Map(updates.map((u) => [u.id, u.author]))
+  const answeredHere = new Set(
+    comments
+      .filter((c) => c.parentType === 'update' && isMe(c.author) && !isMe(postAuthor.get(c.parentId) ?? ''))
+      .map((c) => c.parentId),
+  )
   for (const u of [...posts].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)) {
     const key = `ticket:${u.ticketId}`
     const said: Said = {
@@ -2758,9 +2830,23 @@ function openThreads(
   const agents = listAgents(projectId)
   const postTab = new Map(updates.map((u) => [u.id, u.tab]))
   const out = []
-  for (const [key, list] of threads) {
+  for (const [key, all] of threads) {
+    // The board's notes under a post (a run it started under a card) are no word of anyone waiting for the human: the
+    // thread goes by the last word of a person or an agent. Its own posts are kept: a notice of the board is a post.
+    const list = all.filter((c) => c.parentType === 'ticket' || c.author !== BOARD_NAME)
+    if (!list.length) continue
+    // The posts still open: not one a listed name answered, and for the human not a decided card. The thread goes by the
+    // last of them, so an earlier question still waiting is not hidden by a later one that was answered.
+    const open = list.filter(
+      (c) =>
+        !(
+          c.parentType === 'ticket' &&
+          (answeredHere.has(c.id) || (opts.discussion && decisions.get(c.id) === true))
+        ),
+    )
+    if (!open.length) continue
     const subject = subjects.get(key)!
-    const last = list[list.length - 1]!
+    const last = open[open.length - 1]!
     const entry = (who: (name: string) => boolean, as: string | null) => ({
       parentType: last.parentType,
       parentId: last.parentId,
@@ -2775,7 +2861,7 @@ function openThreads(
             : null,
       // Set when the thread waits on one of the project's agents: answer with comment as: <that name>.
       as,
-      waiting: list.length - 1 - list.map((c) => who(c.author)).lastIndexOf(true),
+      waiting: open.length - 1 - open.map((c) => who(c.author)).lastIndexOf(true),
       // The last line is parsed only when it is read: check_inbox returns no text, and its first poll returns every thread.
       last: {
         id: last.id,
@@ -2787,25 +2873,39 @@ function openThreads(
       },
     })
     const wanted = () => !opts.pick || opts.pick(last, subject.ticketId)
-    if (opts.discussion && last.parentType === 'ticket' && openDecisions.has(last.id)) continue
+    // An open decision card ends the feed for the human: the card itself is the thread, as it is in Needs you.
+    if (opts.discussion && last.parentType === 'ticket' && decisions.has(last.id)) continue
     const spoke = list.some((c) => isMe(c.author))
-    if (!isMe(last.author) && (spoke || subject.owners.some(isMe))) {
+    // The human's read asks nothing of the names in it: a post's text is then not read at all.
+    const named = opts.agents ? mentions(textOf(last)) : []
+    const lower = (s: string) => s.toLowerCase()
+    // A project agent the last word names, other than the connected one and the one who wrote it, is asked whoever
+    // the post is by: a mention wins over an agent that only spoke there or owns the post. A last word that names
+    // the connected agent too is asked of it, so the mention does not hand the thread away from it.
+    const addressedToMe = me.some((name) => named.includes(lower(name)))
+    const mentioned =
+      opts.agents && !addressedToMe
+        ? agents.find(
+            (a) => named.includes(lower(a.name)) && !isMe(a.name) && lower(last.author) !== lower(a.name),
+          )
+        : undefined
+    if (!isMe(last.author) && (spoke || subject.owners.some(isMe)) && !mentioned) {
       if (wanted()) out.push(entry(isMe, null))
       continue
     }
     if (!opts.agents) continue
     // Else it may wait on one of the project's agents: mentioned last, or it spoke there, or it is its subject.
-    const named = mentions(textOf(last))
-    const lower = (s: string) => s.toLowerCase()
-    const agent = agents.find((a) => {
-      const n = lower(a.name)
-      if (lower(last.author) === n) return false
-      return (
-        named.includes(n) ||
-        list.some((c) => lower(c.author) === n) ||
-        subject.owners.some((o) => lower(o) === n)
-      )
-    })
+    const agent =
+      mentioned ??
+      agents.find((a) => {
+        const n = lower(a.name)
+        if (lower(last.author) === n) return false
+        return (
+          named.includes(n) ||
+          list.some((c) => lower(c.author) === n) ||
+          subject.owners.some((o) => lower(o) === n)
+        )
+      })
     if (agent && wanted()) out.push(entry((name) => name === agent.name, agent.name))
   }
   return out.sort((a, b) => b.last.createdAt.localeCompare(a.last.createdAt))
@@ -2915,19 +3015,25 @@ export function addComment(
       )
   }
   const { author, via } = signer(projectId, actor, input.as)
-  const row = db
-    .insert(schema.comments)
-    .values({
-      parentType: input.parentType,
-      parentId: input.parentId,
-      replyTo: input.replyTo ?? null,
-      author,
-      via,
-      body: input.body,
-    })
-    .returning()
-    .get()
-  attachTo(input.attachmentIds ?? [], { commentId: row.id })
+  // A file that is not there or already attached is refused before anything is written, and the reply
+  // and its files land together: a refused file never leaves a reply behind (as postUpdate does).
+  assertUnattached(input.attachmentIds ?? [])
+  const row = db.transaction(() => {
+    const inserted = db
+      .insert(schema.comments)
+      .values({
+        parentType: input.parentType,
+        parentId: input.parentId,
+        replyTo: input.replyTo ?? null,
+        author,
+        via,
+        body: input.body,
+      })
+      .returning()
+      .get()
+    attachTo(input.attachmentIds ?? [], { commentId: inserted.id })
+    return inserted
+  })
   logActivity({
     projectId,
     actor: author,
@@ -2955,10 +3061,11 @@ export function attachToTicket(ticketId: number, attachmentIds: number[], actor:
   return getTicketFull(ticketId).attachments
 }
 
-export function removeTicketFile(ticketId: number, attachmentId: number, actor: string) {
+export async function removeTicketFile(ticketId: number, attachmentId: number, actor: string) {
   const ticket = getTicket(ticketId)
   const a = db.select().from(schema.attachments).where(eq(schema.attachments.id, attachmentId)).get()
   if (!a || a.ticketId !== ticketId) throw notFound('file on this ticket')
+  await removeFilesOf([a])
   db.delete(schema.attachments).where(eq(schema.attachments.id, attachmentId)).run()
   logActivity({
     projectId: ticket.projectId,
@@ -3018,6 +3125,8 @@ function postDecision(
   actor: string,
   extra: { archiveTickets?: number[]; did?: string } = {},
 ) {
+  // An archived ticket is off the board: a card on it would never show in Needs you, and would move it to blocked.
+  if (getTicket(ticketId).archivedAt) throw new HttpError(409, `ticket ${ticketId} is archived`)
   const options = input.options
     // A label is one line: its line breaks and blank lines become one space, so the reply that quotes it stays a paragraph.
     .map((o) => ({ ...o, label: o.label.replace(/\s+/g, ' ').trim(), detail: o.detail?.trim() || undefined }))
@@ -3089,12 +3198,15 @@ export function decide(
   const picked = post.decision[option]
   if (!picked) throw new HttpError(400, `no option ${option}; there are ${post.decision.length}`)
   const changed = post.decidedAt !== null
+  const at = new Date().toISOString()
   const row = db
     .update(schema.updates)
     .set({
       decidedOption: option,
       decidedBy: actor,
-      decidedAt: new Date().toISOString(),
+      decidedAt: at,
+      // A change keeps the first answer's time: the wait on the human ended then, and the agent went on.
+      firstDecidedAt: post.firstDecidedAt ?? post.decidedAt ?? at,
       relayedBy: '',
       relayedText: '',
     })
@@ -3147,12 +3259,14 @@ export function relayDecision(
   if (!picked) throw new HttpError(400, `no option ${input.option}; there are ${post.decision.length}`)
   const alreadyDecided = `decision ${postId} is already decided; the human changes it on the card`
   if (post.decidedAt !== null) throw new HttpError(409, alreadyDecided, 'decided')
+  const at = new Date().toISOString()
   const row = db
     .update(schema.updates)
     .set({
       decidedOption: input.option,
       decidedBy: '',
-      decidedAt: new Date().toISOString(),
+      decidedAt: at,
+      firstDecidedAt: at,
       relayedBy: actor,
       relayedText: words,
       // The session that asked has it: an edit of this answer starts no second agent (resume.ts).
@@ -3268,6 +3382,23 @@ export function relaySendBack(
 function settleDecision(post: { id: number; ticketId: number }, actor: string, reply: string, did: string) {
   addComment({ parentType: 'update', parentId: post.id, body: reply }, actor)
   const ticket = getTicket(post.ticketId)
+  backFromBlocked(ticket)
+  touch(ticket.id)
+  logActivity({
+    projectId: ticket.projectId,
+    actor,
+    kind: 'ticket',
+    text: `${did} on #${ticket.id} ${escapeMarkdown(ticket.title)}`,
+    refType: 'ticket',
+    refId: ticket.id,
+  })
+}
+
+/**
+ * A blocked ticket goes back to where its work starts once no decision on it is left open: answering the
+ * last card and deleting the last open one both come here.
+ */
+function backFromBlocked(ticket: ReturnType<typeof getTicket>) {
   const stages = listStages(ticket.projectId)
   const stillOpen = db
     .select({ id: schema.updates.id })
@@ -3295,15 +3426,6 @@ function settleDecision(post: { id: number; ticketId: number }, actor: string, r
       noteStageMove(ticket.id, ticket.status, back.key, BOARD_MOVE)
     }
   }
-  touch(ticket.id)
-  logActivity({
-    projectId: ticket.projectId,
-    actor,
-    kind: 'ticket',
-    text: `${did} on #${ticket.id} ${escapeMarkdown(ticket.title)}`,
-    refType: 'ticket',
-    refId: ticket.id,
-  })
 }
 
 export function getPost(id: number) {
@@ -3389,16 +3511,40 @@ export function editPost(
   return row
 }
 
+/** The stored files of the uploads these rows hold: removed before the rows are, see `removeFilesOf`. */
+async function removeFiles(held: SQL | undefined) {
+  await removeFilesOf(
+    db.select({ storedAs: schema.attachments.storedAs }).from(schema.attachments).where(held).all(),
+  )
+}
+
 /** Its replies and files go with it. */
-export function deletePost(id: number, actor: string, opts: { human?: boolean } = {}) {
+export async function deletePost(id: number, actor: string, opts: { human?: boolean } = {}) {
   const post = getPost(id)
   mayChange(post, actor, opts.human ?? false)
   keepSummary(post)
+  await removeFiles(
+    or(
+      eq(schema.attachments.updateId, id),
+      inArray(
+        schema.attachments.commentId,
+        db
+          .select({ id: schema.comments.id })
+          .from(schema.comments)
+          .where(and(eq(schema.comments.parentType, 'update'), eq(schema.comments.parentId, id))),
+      ),
+    ),
+  )
   db.delete(schema.comments)
     .where(and(eq(schema.comments.parentType, 'update'), eq(schema.comments.parentId, id)))
     .run()
   db.delete(schema.updates).where(eq(schema.updates.id, id)).run()
   const ticket = getTicket(post.ticketId)
+  // An open decision card withdrawn: its waits end, and a blocked ticket with no decision left goes back to work.
+  if (post.decision && post.decidedAt === null) {
+    cardRemoved(ticket.id, post.id)
+    backFromBlocked(ticket)
+  }
   logActivity({
     projectId: ticket.projectId,
     actor,
@@ -3432,13 +3578,28 @@ export function editComment(id: number, body: string, actor: string, opts: { hum
 }
 
 /** Replies nested under it go with it, and their files. */
-export function deleteComment(id: number, actor: string, opts: { human?: boolean } = {}) {
+export async function deleteComment(id: number, actor: string, opts: { human?: boolean } = {}) {
   const c = getComment(id)
   // Checked before the delete: a comment on a thread that no longer exists is not removed.
   const projectId = commentProject(c.parentType, c.parentId)
   mayChange(c, actor, opts.human ?? false)
-  db.delete(schema.comments).where(eq(schema.comments.replyTo, id)).run()
-  db.delete(schema.comments).where(eq(schema.comments.id, id)).run()
+  // The replies nested under it at any depth go too, and their files: one left pointing at a reply that is gone is
+  // shown nowhere. The files go first (a store that refuses keeps the rows), and the store is awaited, so a reply that
+  // comes in meanwhile, under any of them, is found by the next round: each round takes the replies under all that go,
+  // and the round that finds none is followed by the delete with no await between them.
+  const gone: number[] = []
+  let round = [id]
+  while (round.length) {
+    gone.push(...round)
+    await removeFiles(inArray(schema.attachments.commentId, round))
+    round = db
+      .select({ id: schema.comments.id })
+      .from(schema.comments)
+      .where(and(inArray(schema.comments.replyTo, gone), notInArray(schema.comments.id, gone)))
+      .all()
+      .map((r) => r.id)
+  }
+  db.delete(schema.comments).where(inArray(schema.comments.id, gone)).run()
   logActivity({
     projectId,
     actor,

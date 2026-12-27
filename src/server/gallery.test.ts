@@ -335,6 +335,16 @@ describe('filters, order and pages', () => {
     expect(ids(gallery.listGallery(p, { sort: 'oldest' }))).toEqual([a, b, c, d])
   })
 
+  it('files a .mts or .ts source the browser types video/mp2t with the text, and an MPEG-TS video as a video', () => {
+    const p = newProject('mts')
+    const post = newPost(newTicket(p, 'T').id)
+    const source = file('config.mts', { updateId: post }, { mime: 'video/mp2t' })
+    const ts = file('main.ts', { updateId: post }, { mime: 'video/mp2t' })
+    const clip = file('take.m2ts', { updateId: post }, { mime: 'video/mp2t' })
+    const kinds = new Map(gallery.listGallery(p).items.map((i) => [i.id, i.kind]))
+    expect([kinds.get(source), kinds.get(ts), kinds.get(clip)]).toEqual(['docs', 'docs', 'video'])
+  })
+
   it('pages with a cursor: every file once, even with files arriving between pages, both ways', () => {
     const p = newProject('pages')
     const post = newPost(newTicket(p, 'T').id)

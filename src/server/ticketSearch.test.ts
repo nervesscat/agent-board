@@ -69,7 +69,7 @@ describe('searching tickets', () => {
     ])
   })
 
-  it('finds a word in a post or a reply, by its current text only', () => {
+  it('finds a word in a post or a reply, by its current text only', async () => {
     const pid = newProject('thread')
     const t = ticket(pid, 'plain', { body: 'nothing here' })
     ticket(pid, 'other')
@@ -95,14 +95,14 @@ describe('searching tickets', () => {
     // A discussion post counts as much as a progress one; deleting it takes it out.
     const talk = features.addComment({ parentType: 'ticket', parentId: t.id, body: 'zebra?' }, 'enrique')
     expect(ids(pid, { q: 'zebra' })).toEqual([t.id])
-    features.deletePost(talk.id, 'enrique')
+    await features.deletePost(talk.id, 'enrique')
     expect(ids(pid, { q: 'zebra' })).toEqual([])
 
     // A deleted post takes its replies with it.
     const again = features.postUpdate(t.id, 'next step', [], 'claude')
     features.addComment({ parentType: 'update', parentId: again.id, body: 'zebra again' }, 'enrique')
     expect(ids(pid, { q: 'zebra' })).toEqual([t.id])
-    features.deletePost(again.id, 'claude')
+    await features.deletePost(again.id, 'claude')
     expect(ids(pid, { q: 'zebra' })).toEqual([])
   })
 

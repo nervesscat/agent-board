@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_STAGES, LEASE_TTL_MINUTES } from './constants'
+import { DEFAULT_STAGES, LEASE_TTL_MINUTES, type StageKind } from './constants'
 import {
   activityOf,
   buildTimeline,
@@ -183,6 +183,220 @@ describe('totals', () => {
 })
 
 describe('buildTimeline', () => {
+  it('keys each span by the run its reports name: the hand-off it started with, else its own id', () => {
+    const own = event('span_start', '10:00', { phase: 'build' })
+    const h = event('handoff', '10:10', { toAgent: 'hunt-2' })
+    const briefed = event('span_start', '10:20', { phase: 'review', round: 1, agent: 'hunt-2', refId: h.id })
+    const spans = build([own, h, briefed], '11:00').spans
+    expect(spans.find((s) => s.id === own.id)!.runRef).toBe(own.id)
+    expect(spans.find((s) => s.id === briefed.id)!.runRef).toBe(h.id)
+  })
+
+  it('says a ticket waits on a decision card since the card was posted, not since the last heartbeat', () => {
+    const beats = ['09:20', '09:40', '10:00', '10:20', '10:40', '11:00'].map((time) =>
+      event('heartbeat', time),
+    )
+    const events = [event('span_start', '09:00', { phase: 'build' }), ...beats]
+    const t = buildTimeline(events, {
+      now: ms('11:01'),
+      stages,
+      ticket: ticket(),
+      stallMinutes: 30,
+      waiting: { decision: true },
+      decisions: [{ at: at('09:10'), decidedAt: null }],
+    })
+    expect(t.liveness).toMatchObject({ state: 'waiting', since: at('09:10') })
+  })
+
+  it('says it waits since the earliest card still open, and since the blocked step was tagged', () => {
+    const beats = ['09:20', '10:00', '11:00'].map((time) => event('heartbeat', time))
+    const events = [event('span_start', '09:00', { phase: 'build' }), ...beats]
+    const opts = { now: ms('11:01'), stages, ticket: ticket(), stallMinutes: 30 }
+    const twoCards = buildTimeline(events, {
+      ...opts,
+      waiting: { decision: true },
+      decisions: [
+        { at: at('09:50'), decidedAt: null },
+        { at: at('09:10'), decidedAt: null },
+        { at: at('09:30'), decidedAt: at('09:40') },
+      ],
+    })
+    expect(twoCards.liveness).toMatchObject({ state: 'waiting', since: at('09:10') })
+    const blocked = buildTimeline(events, {
+      ...opts,
+      waiting: { blockedTask: true, blockedSince: at('09:05') },
+    })
+    expect(blocked.liveness).toMatchObject({ state: 'waiting', since: at('09:05') })
+  })
+
+  it('keeps the time worked in a stage that was deleted later: the move says what the stage was', () => {
+    // The stage Building is gone from the project; its move in was stored as active, and that is what counts.
+    const span = event('span_start', '10:00', { phase: 'build' })
+    const events = [
+      event('stage', '09:00', { toStage: 'todo', toKind: 'open' }),
+      event('stage', '09:30', { fromStage: 'todo', toStage: 'building', toKind: 'active' }),
+      span,
+      ...[
+        '10:05',
+        '10:10',
+        '10:15',
+        '10:20',
+        '10:25',
+        '10:30',
+        '10:35',
+        '10:40',
+        '10:45',
+        '10:50',
+        '10:55',
+        '11:00',
+      ].map((time) => event('heartbeat', time)),
+      event('span_end', '11:00', { refId: span.id }),
+      event('stage', '11:00', {
+        fromStage: 'building',
+        toStage: 'review',
+        toKind: 'review',
+      }),
+    ]
+    const deleted = stages.filter((s) => s.key !== 'building')
+    const t = buildTimeline(events, {
+      now: ms('12:00'),
+      stages: deleted,
+      ticket: ticket({ status: 'review' }),
+      stallMinutes: 30,
+    })
+    expect(t.totals.workingMs).toBe(60 * MIN)
+  })
+
+  it('counts a stage by the kind it had at the move, when its kind was changed later', () => {
+    const span = event('span_start', '10:00', { phase: 'build' })
+    const beats = ['10:10', '10:20', '10:30', '10:40', '10:50', '11:00'].map((time) =>
+      event('heartbeat', time),
+    )
+    const events = [
+      event('stage', '09:00', { toStage: 'todo', toKind: 'open' }),
+      event('stage', '09:30', { fromStage: 'todo', toStage: 'building', toKind: 'active' }),
+      span,
+      ...beats,
+      event('span_end', '11:00', { refId: span.id }),
+      event('stage', '11:00', {
+        fromStage: 'building',
+        toStage: 'review',
+        toKind: 'review',
+      }),
+    ]
+    // Building is still a stage, but now a review one.
+    const changed = [
+      ...stages,
+      { key: 'building', name: 'Building', kind: 'review' as const, color: 'sky' as const },
+    ]
+    const t = buildTimeline(events, {
+      now: ms('12:00'),
+      stages: changed,
+      ticket: ticket({ status: 'review' }),
+      stallMinutes: 30,
+    })
+    expect(t.totals.workingMs).toBe(60 * MIN)
+  })
+
+  it('counts the time worked while the ticket is still in a stage whose kind was changed to active', () => {
+    // Building was open or in review when the ticket moved in; it is an active stage now, and the ticket is still in it.
+    for (const movedInKind of ['open', 'review'] as const) {
+      for (const ended of [true, false]) {
+        const span = event('span_start', '10:00', { phase: 'build' })
+        const beats = ['10:10', '10:20', '10:30', '10:40', '10:50', '11:00'].map((time) =>
+          event('heartbeat', time),
+        )
+        const events = [
+          event('stage', '09:00', { toStage: 'todo', toKind: 'open' }),
+          event('stage', '09:01', {
+            fromStage: 'todo',
+            toStage: 'building',
+            toKind: movedInKind,
+          }),
+          span,
+          ...beats,
+          ...(ended ? [event('span_end', '11:00', { refId: span.id })] : []),
+        ]
+        const changed = [
+          ...stages,
+          { key: 'building', name: 'Building', kind: 'active' as const, color: 'sky' as const },
+        ]
+        const t = buildTimeline(events, {
+          now: ms(ended ? '12:00' : '11:00'),
+          stages: changed,
+          ticket: ticket({ status: 'building' }),
+          stallMinutes: 30,
+        })
+        expect(t.totals.workingMs, `moved in as ${movedInKind}, span ${ended ? 'ended' : 'open'}`).toBe(
+          60 * MIN,
+        )
+      }
+    }
+  })
+
+  describe('a stage whose kind was changed while the ticket was in it', () => {
+    // In Building from 09:30, a span worked from 10:00 to 11:00, moved on at 12:00 (or still there).
+    const stay = (cameInAs: StageKind, leftAs: StageKind, o: { movedOn: boolean; deleted?: boolean }) => {
+      const span = event('span_start', '10:00', { phase: 'build' })
+      const events = [
+        event('stage', '09:00', { toStage: 'todo', toKind: 'open' }),
+        event('stage', '09:30', {
+          fromStage: 'todo',
+          toStage: 'building',
+          fromKind: 'open',
+          toKind: cameInAs,
+        }),
+        span,
+        ...['10:10', '10:20', '10:30', '10:40', '10:50'].map((time) => event('heartbeat', time)),
+        event('span_end', '11:00', { refId: span.id }),
+        ...(o.movedOn
+          ? [
+              event('stage', '12:00', {
+                fromStage: 'building',
+                toStage: 'done',
+                fromKind: leftAs,
+                toKind: 'done',
+              }),
+            ]
+          : []),
+      ]
+      const building = { key: 'building', name: 'Building', kind: leftAs, color: 'sky' as const }
+      return buildTimeline(events, {
+        now: ms('12:00'),
+        stages: o.deleted ? stages : [...stages, building],
+        ticket: ticket({ status: o.movedOn ? 'done' : 'building' }),
+        stallMinutes: 30,
+      })
+    }
+
+    it.each<[StageKind, StageKind]>([
+      ['open', 'active'],
+      ['review', 'active'],
+      ['blocked', 'active'],
+      ['active', 'open'],
+      ['active', 'review'],
+      ['active', 'blocked'],
+    ])('keeps the time worked in it, from %s to %s, before and after the ticket moves on', (from, to) => {
+      expect(stay(from, to, { movedOn: false }).totals.workingMs, 'still in it').toBe(60 * MIN)
+      expect(stay(from, to, { movedOn: true }).totals.workingMs, 'moved on').toBe(60 * MIN)
+      expect(stay(from, to, { movedOn: true, deleted: true }).totals.workingMs, 'stage deleted').toBe(
+        60 * MIN,
+      )
+    })
+
+    it('counts the rest of a stay that became blocked as blocked, and none of one that no longer is', () => {
+      for (const movedOn of [false, true]) {
+        expect(stay('active', 'blocked', { movedOn }).totals.blockedOnHumanMs).toBe(90 * MIN)
+        expect(stay('blocked', 'active', { movedOn }).totals.blockedOnHumanMs).toBe(0)
+      }
+    })
+
+    it('counts no work in a stay that was never active', () => {
+      for (const movedOn of [false, true])
+        expect(stay('open', 'review', { movedOn }).totals.workingMs).toBe(0)
+    })
+  })
+
   it('builds the fixture from events, closing spans and waits by their start', () => {
     const a = event('span_start', '10:00', { phase: 'build' })
     const b = event('span_start', '10:30', { phase: 'review', round: 2, agent: 'reviewer' })

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 
+import { BOARD_NAME } from '#/lib/roles'
 import { listActors } from './actors'
 import { attachmentView } from './uploads'
 import { gist } from './features'
@@ -33,6 +34,8 @@ export function unansweredHumanComments(
   const prQueueHidden = !moduleOn(projectId, 'nav.prs')
   const humans = new Set(opts.humans ?? listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : [])))
   const isHuman = (name: string) => humans.has(name)
+  // An agent's words: neither a human's nor the board's (its notes under a card, its replies to a request).
+  const isAgent = (name: string) => !isHuman(name) && name !== BOARD_NAME
   const now = opts.now ?? new Date()
 
   const stages = listStages(projectId)
@@ -104,8 +107,8 @@ export function unansweredHumanComments(
     for (const p of feed) {
       if (!isHuman(p.author)) continue
       const answered =
-        feed.some((q) => !isHuman(q.author) && !q.progress && !q.summary && later(q, p)) ||
-        (repliesOf.get(p.id) ?? []).some((r) => !isHuman(r.author))
+        feed.some((q) => isAgent(q.author) && !q.progress && !q.summary && later(q, p)) ||
+        (repliesOf.get(p.id) ?? []).some((r) => isAgent(r.author))
       if (!answered)
         found.push({
           ticketId: t.id,
@@ -127,7 +130,7 @@ export function unansweredHumanComments(
     for (const r of list) {
       if (!isHuman(r.author)) continue
       if (isDecisionAnswer(p, r)) continue
-      if (list.some((q) => !isHuman(q.author) && later(q, r))) continue
+      if (list.some((q) => isAgent(q.author) && later(q, r))) continue
       found.push({
         ticketId: p.ticketId,
         parentType: 'update',

@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebasato",
-      "title": "I commit sono stati rebasati o cherry-pickati; le stesse patch sono nella base. Sicuro da eliminare."
+      "title": "I commit sono stati rebasati o cherry-pickati; le stesse patch sono nella base. La Pulizia controlla anche il contenuto prima di eliminarlo."
     },
     "edited": {
       "label": "modificato",
@@ -2231,7 +2231,7 @@
     "archiveAll": "Archivia tutti",
     "archiveTitle_one": "Archiviare {{count}} ticket?",
     "archiveTitle_other": "Archiviare {{count}} ticket?",
-    "archiveDescription": "Ogni ticket in {{stage}} esce dalla bacheca, con le sue lane. Restano in Archiviati, dove ognuno si può ripristinare, e le loro pagine si aprono ancora.",
+    "archiveDescription": "Ogni ticket mostrato in {{stage}} esce dalla bacheca, con le sue lane. Restano in Archiviati, dove ognuno si può ripristinare, e le loro pagine si aprono ancora.",
     "cancel": "Annulla",
     "archive": "Archivia",
     "decisions_one": "decisione richiesta",

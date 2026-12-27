@@ -301,7 +301,7 @@ describe('a change of stage', () => {
     const lane = features.createTicket(pid, { title: 'lane', status: 'todo', parentId: parent.id }, 'claude')
     features.placeTicket(lane.id, 1, 'claude')
     expect(features.getTicket(lane.id).rank).toBe(1)
-    features.deleteTicket(parent.id, 'enrique', { keepLanes: true })
+    await features.deleteTicket(parent.id, 'enrique', { keepLanes: true })
     expect(features.getTicket(lane.id)).toMatchObject({ parentId: null, rank: null })
 
     const placed = features.getTicket(lane.id)
@@ -477,6 +477,52 @@ describe('the order over REST and MCP', () => {
         .status,
     ).toBe(409)
     expect(features.getTicket(d!).status).toBe('done')
+  })
+
+  describe('with beside, a card dropped next to another in a column that has changed since it was read', () => {
+    /** One, Two, Three and Four, top to bottom, unplaced; `drop` puts Four beside a card, counted in that order. */
+    function setup() {
+      const pid = newProject()
+      const [four, three, two, one] = tickets(pid, 'review', ['Four', 'Three', 'Two', 'One'])
+      const ids = { one: one!, two: two!, three: three!, four: four! }
+      const drop = async (position: number, ticketId: number, side: 'above' | 'below') => {
+        const body = { position, beside: { ticketId, side } }
+        expect((await call('PATCH', `/api/tickets/${four}`, 'human:enrique', body)).status).toBe(200)
+        return column(pid, 'review')
+      }
+      return { pid, ...ids, drop }
+    }
+
+    it('lands beside that card when one above it has left', async () => {
+      const { one, two, three, four, drop } = setup()
+      await needs.changeTicket(one, { status: 'in_progress' }, 'claude', { agent: true })
+      expect(await drop(2, two, 'above')).toEqual([four, two, three])
+    })
+
+    it('lands beside that card when a new one has arrived above it, or it has moved itself', async () => {
+      const { pid, one, two, three, four, drop } = setup()
+      const added = features.createTicket(pid, { title: 'New', status: 'review' }, 'claude').id
+      expect(await drop(2, two, 'above')).toEqual([added, one, four, two, three])
+      features.placeTicket(two, 5, 'claude')
+      expect(await drop(3, two, 'below')).toEqual([added, one, three, two, four])
+    })
+
+    it('lands at the position when that card has left the column itself', async () => {
+      const { one, two, three, four, drop } = setup()
+      await needs.changeTicket(two, { status: 'in_progress' }, 'claude', { agent: true })
+      expect(await drop(2, two, 'above')).toEqual([one, four, three])
+    })
+
+    it('answers 400 for a beside without a position, or on no side', async () => {
+      const { pid, two, four } = setup()
+      const before = column(pid, 'review')
+      for (const body of [
+        { beside: { ticketId: two, side: 'above' } },
+        { position: 1, beside: { ticketId: two, side: 'left' } },
+      ])
+        expect((await call('PATCH', `/api/tickets/${four}`, 'human:enrique', body)).status).toBe(400)
+      expect(column(pid, 'review')).toEqual(before)
+    })
   })
 
   it('with status, places it in the new stage', async () => {

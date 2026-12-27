@@ -1,9 +1,10 @@
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
 
-import { and, asc, count, eq, isNull, type SQL } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, or, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
+import { deleteThreadsOf } from './threadRemoval'
 import {
   DEFAULT_WORKFLOW_PRESET,
   presetIdAsRead,
@@ -41,7 +42,9 @@ import { layoutShowsModule } from './modules'
 import { listAgents } from './projectAgents'
 import { listFolders, firstFolder } from './projectFolders'
 import { listRepos, unlinkRepoLessPrs } from './repos'
+import { stopProjectRuns } from './runs'
 import { listStages } from './stages'
+import { commentsUnderReviews, removeFilesOf, repliesUnder } from './unattached'
 import { ensureProjectWorkFolder } from './workFolder'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
@@ -122,10 +125,10 @@ export function listProjects(agent = false) {
     .map((p) => ({
       ...seenBy(withPhases(p), agent),
       repos: repos.filter((r) => r.projectId === p.id),
-      // A hidden PR queue counts no PR.
+      // A hidden PR queue (by the layout or the kinds) counts no PR.
       counts: {
         tickets: tickets.get(p.id) ?? 0,
-        openPrs: layoutShowsModule(p.layout, 'nav.prs') ? (prs.get(p.id) ?? 0) : 0,
+        openPrs: layoutShowsModule(p.layout, 'nav.prs', p.kinds) ? (prs.get(p.id) ?? 0) : 0,
       },
     }))
 }
@@ -448,8 +451,41 @@ export function setResumeTemplate(id: number, template: string | null, actor: st
   )
 }
 
-export function deleteProject(id: number, actor: string) {
+export async function deleteProject(id: number, actor: string) {
   const p = getProject(id)
+  // The files of its tickets, their posts and its reports go with it: removed before the rows.
+  const tickets = db
+    .select({ id: schema.tickets.id })
+    .from(schema.tickets)
+    .where(eq(schema.tickets.projectId, id))
+  await removeFilesOf(
+    db
+      .select({ storedAs: schema.attachments.storedAs })
+      .from(schema.attachments)
+      .where(
+        or(
+          inArray(schema.attachments.ticketId, tickets),
+          inArray(
+            schema.attachments.updateId,
+            db
+              .select({ id: schema.updates.id })
+              .from(schema.updates)
+              .where(inArray(schema.updates.ticketId, tickets)),
+          ),
+          inArray(
+            schema.attachments.reportId,
+            db.select({ id: schema.reports.id }).from(schema.reports).where(eq(schema.reports.projectId, id)),
+          ),
+          inArray(schema.attachments.commentId, repliesUnder(tickets)),
+          inArray(schema.attachments.commentId, commentsUnderReviews(eq(schema.reviewResults.projectId, id))),
+        ),
+      )
+      .all(),
+  )
+  // Stopped once its files are gone and right before the rows: a run started while they are removed stops too.
+  stopProjectRuns(id, actor)
+  // The replies under its posts and the comments under its review results go with it: no foreign key reaches them.
+  deleteThreadsOf(db, eq(schema.tickets.projectId, id), eq(schema.reviewResults.projectId, id))
   db.delete(schema.projects).where(eq(schema.projects.id, id)).run()
   logActivity({ projectId: null, actor, kind: 'project', text: `deleted project ${escapeMarkdown(p.name)}` })
 }

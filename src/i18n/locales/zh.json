@@ -1396,7 +1396,7 @@
     },
     "rebased": {
       "label": "已变基",
-      "title": "这些 commit 经过 rebase 或 cherry-pick；相同的补丁已在基础分支中。可安全删除。"
+      "title": "这些 commit 经过 rebase 或 cherry-pick；相同的补丁已在基础分支中。清理会在删除前一并核对内容。"
     },
     "edited": {
       "label": "编辑后合入",
@@ -2173,7 +2173,7 @@
     "archiveTip_other": "归档 {{stage}} 中的{{count}}个 ticket",
     "archiveAll": "全部归档",
     "archiveTitle_other": "归档{{count}}个 ticket？",
-    "archiveDescription": "{{stage}} 中的每个 ticket 连同其 lane 都会从看板移除。它们保留在“已归档”下，可逐个恢复，页面仍可打开。",
+    "archiveDescription": "{{stage}} 中显示的每个 ticket 连同其 lane 都会从看板移除。它们保留在“已归档”下，可逐个恢复，页面仍可打开。",
     "cancel": "取消",
     "archive": "归档",
     "decisions_other": "需要{{count}}项决定",

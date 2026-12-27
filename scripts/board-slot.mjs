@@ -14,11 +14,11 @@
 // `tests-<repo id>-full` once every numbered slot is free, and numbered slots wait while it exists.
 // A slot whose holder pid is dead is reclaimed. A holder with no pid line is never reclaimed (it was
 // written by hand), and a folder with no holder.txt is reclaimed once it is older than a minute.
-// Waiters queue in <locks>/queue, first in first served, and poll. A wait is recorded on the ticket:
+// Waiters queue in <locks>/queue-<repo id>, first in first served, and poll. A wait is recorded on the ticket:
 // wait_start (reason lock, the slot name as the note) when queued, wait_end with its waitId when the
 // wait ends. Without a project and ticket the wait is not recorded. A newcomer queues behind a live
 // waiter instead of taking a free slot, so the queue is served in order. A waiter refreshes its queue
-// file's mtime at each poll; a queue file not refreshed for max(60 s, 3 polls) is dead, whatever its pid.
+// file at each poll; a queue file not refreshed for max(60 s, 3 polls) is dead, whatever its pid.
 // Every claim and reclaim runs under one lock: the folder `<locks>/claim.lock` (a plain mkdir, its pid
 // written inside). A lock whose pid is dead is taken over; a live one makes the caller poll. A lock with
 // no usable pid (empty, or not a number) is taken over once it is a minute old. Releasing does not take
@@ -291,17 +291,50 @@ function liveWaiters(queueDir, { now, isAlive, pollMs }) {
   return live
 }
 
+/**
+ * Renews the queue files of every live waiter. A waiter whose own file is stale has slept, and so have the
+ * waiters queued with it (one suspend): renewing them all first keeps the sweep from taking any of them.
+ */
+function renewLive(queueDir, { now, isAlive }) {
+  let names
+  try {
+    names = fs.readdirSync(queueDir)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    const pid = Number(name.slice(name.lastIndexOf('-') + 1))
+    if (!Number.isInteger(pid) || !isAlive(pid)) continue
+    const at = now() / 1000
+    try {
+      fs.utimesSync(path.join(queueDir, name), at, at)
+    } catch {}
+  }
+}
+
+/** Whether a queue file was refreshed lately enough to count as live. */
+function isFresh(file, { now, pollMs }) {
+  try {
+    return now() - fs.statSync(file).mtimeMs <= waiterStaleMs(pollMs)
+  } catch {
+    return false
+  }
+}
+
 /** Whether this waiter is first in line: no live waiter ahead of it. */
 function isHead(queueDir, mine, waiting) {
   const live = liveWaiters(queueDir, waiting)
   return live.length === 0 || live[0] === path.basename(mine)
 }
 
-/** Refreshes a queue file's mtime (the waiter is still waiting); a file already removed is no matter. */
-function touch(file, ms) {
-  const seconds = ms / 1000
+/**
+ * Writes a waiter's queue file again (the waiter is still waiting). A file that a stale sweep removed while the
+ * waiter slept (a suspended laptop) comes back under its own name, so the waiter keeps its place in line.
+ */
+function touch(queueDir, file, pid) {
   try {
-    fs.utimesSync(file, seconds, seconds)
+    fs.mkdirSync(queueDir, { recursive: true })
+    fs.writeFileSync(file, `${pid}\n`)
   } catch {}
 }
 
@@ -390,8 +423,10 @@ async function withClaimLock(locks, fn, { owner, now, sleep, isAlive, pollMs, de
 }
 
 /** The holder.txt lines of each slot of this repo that is held, for the message that gives up. */
-export function holderLines(locks, repo, full = false) {
-  const names = full ? [fullName(repo)] : slotNames(repo)
+export function holderLines(locks, repo) {
+  // Each kind of claim waits on the other (a full run waits for every numbered slot, a numbered run while the
+  // full folder exists), so the holders of both are named, whichever kind gave up.
+  const names = [...slotNames(repo), fullName(repo)]
   return names.map((name) => {
     const slot = readSlot(path.join(locks, name))
     if (slot === null) return `  ${name}: free`
@@ -478,10 +513,11 @@ export async function claim({
       pollMs,
       deadline,
     })
-  const queueDir = path.join(locks, 'queue')
+  // One queue per repo, as the slots are: a waiter for one repo never holds back a claim for another.
+  const queueDir = path.join(locks, `queue-${repo}`)
   fs.mkdirSync(locks, { recursive: true })
   const stop = listenForStop()
-  const gaveUp = () => ({ ok: false, holders: holderLines(locks, repo, full), signal: stop.name })
+  const gaveUp = () => ({ ok: false, holders: holderLines(locks, repo), signal: stop.name })
   // Waits for a slot: the slot taken (a folder with its holder), or null when the wait ends without one.
   // The queue file is removed and the wait end is posted on every path, before this returns.
   const waitForSlot = async () => {
@@ -503,12 +539,14 @@ export async function claim({
       if (!recorder) log(`waiting for a test slot; the wait is not recorded (no project and ticket given)`)
       waitId = recorder ? await recorder.start(note) : null
       for (;;) {
+        // Renewed before the check: the sweep of a stale queue must not take this waiter's own file.
+        if (!isFresh(mine, waiting)) renewLive(queueDir, waiting)
+        touch(queueDir, mine, queuePid)
         if (isHead(queueDir, mine, waiting)) {
           const got = await attempt()
           if (got === TIMED_OUT) return null
           if (got) return got
         }
-        touch(mine, now())
         if (stop.name || now() >= deadline) return null
         await Promise.race([sleep(pollMs, stop.controller.signal), stop.stopped])
       }

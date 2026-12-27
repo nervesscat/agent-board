@@ -2016,6 +2016,7 @@ export const addableSteps = (
 export function addStep(
   order: readonly WorkflowStepId[],
   id: string,
+  ref?: WorkflowRef,
 ): { ok: true; order: WorkflowStepId[] } | { ok: false; reason: string } {
   if (!isWorkflowStep(id)) return { ok: false, reason: `"${id}" is not a kind of step the workflow has` }
   if (order.includes(id)) return { ok: false, reason: `${id} is already a step of this workflow` }
@@ -2026,15 +2027,17 @@ export function addStep(
   order.forEach((other, i) => {
     if (canon(other) < canon(id)) preferred = i + 1
   })
+  // Judged as the save judges the order (orderProblem): a copy's locked steps are those it was made with.
+  const problem = (next: string[]) => (ref === undefined ? customOrderProblem(next) : orderProblem(ref, next))
   const places = [preferred, ...Array.from({ length: order.length }, (_, i) => i)]
   for (const at of places) {
     if (at < 1 || at > order.length - 1) continue
     const next = [...order.slice(0, at), id, ...order.slice(at)]
-    if (!customOrderProblem(next)) return { ok: true, order: next }
+    if (!problem(next)) return { ok: true, order: next }
   }
   // No place: say what stands in the way, from the nearest place the step could go in.
   const near = Math.min(Math.max(preferred, 1), order.length - 1)
-  const blocked = customOrderProblem([...order.slice(0, near), id, ...order.slice(near)])
+  const blocked = problem([...order.slice(0, near), id, ...order.slice(near)])
   return {
     ok: false,
     reason: `${id} cannot be added to this order${blocked ? `: ${blocked}. Move that step first` : ''}`,

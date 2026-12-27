@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { nextTurn, slices } from './turns'
 
@@ -29,18 +29,25 @@ describe('a turn of the event loop', () => {
   })
 
   it('is given away by a sliced job at its first pause, once the slice has run', async () => {
-    const [early, late] = await fromRead(async () => {
-      let timers = 0
-      const pause = slices(20)
-      setTimeout(() => timers++, 1)
-      hold(5)
-      await pause()
-      const before = timers
-      hold(20)
-      await pause()
-      return [before, timers]
-    })
-    expect(early).toBe(0)
-    expect(late).toBe(1)
+    // The clock is the test's own: a busy machine never makes a short slice a long one.
+    let clock = 0
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => clock)
+    try {
+      const [early, late] = await fromRead(async () => {
+        let turned = false
+        const pause = slices(20)
+        // Set for the turn after this one: it runs before a pause that gives the turn away ends.
+        setImmediate(() => setImmediate(() => (turned = true)))
+        clock += 5
+        await pause()
+        const before = turned
+        clock += 20
+        await pause()
+        return [before, turned]
+      })
+      expect([early, late]).toEqual([false, true])
+    } finally {
+      now.mockRestore()
+    }
   })
 })

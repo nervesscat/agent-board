@@ -1781,3 +1781,19 @@ describe('updateError', () => {
     )
   })
 })
+
+describe('a release that is withdrawn', () => {
+  it('is told to the app as no offer, so the menus drop its entry', async () => {
+    release({ version: '0.3.0', files: linuxFiles('0.3.0') })
+    const { updater } = realUpdater('AppImageUpdater')
+    const offers = /** @type {any[]} */ ([])
+    const { updates } = setup({ updater, type: null, onOffer: (offer) => offers.push(offer) })
+    await updates.check()
+    expect(offers.at(-1)).toMatchObject({ version: '0.3.0' })
+    // Withdrawn: the feed's newest is the installed one again.
+    release({ version: '0.2.0', files: linuxFiles('0.2.0') })
+    await updates.check()
+    expect(updates.state()).toMatchObject({ status: 'none', newest: null })
+    expect(offers.at(-1)).toBeNull()
+  })
+})

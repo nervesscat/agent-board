@@ -233,6 +233,89 @@ describe('live now', () => {
     expect(after.lastHeardAt).toBe(iso(ago(4)))
   })
 
+  it('keeps a wait on the human the ticket is on after its lease ran out, until its agent ends it', () => {
+    const pid = project('human wait past its lease')
+    const t = ticket(pid, 'Needs the key', { status: 'in_progress', assignee: 'claude' })
+    event(pid, t.id, { kind: 'span_start', agent: 'opencode/ticket-900', phase: 'build', at: iso(ago(40)) })
+    event(pid, t.id, {
+      kind: 'wait_start',
+      agent: 'opencode/ticket-900',
+      reason: 'human',
+      note: 'the API key',
+      at: iso(ago(30)),
+    })
+
+    // Twenty minutes of silence: the lease ran out, and the wait is closed at the last signal, not ended.
+    const entry = read(pid).liveNow.find((x) => x.ticketId === t.id)!
+    expect(entry.waitingFor).toMatchObject({
+      reason: 'human',
+      note: 'the API key',
+      agent: 'opencode/ticket-900',
+      since: iso(ago(30)),
+    })
+    expect(entry.agents).toContain('opencode/ticket-900')
+  })
+
+  it('drops a lapsed wait on the human once the ticket has left its active stage, as the summary does', () => {
+    const pid = project('lapsed human wait after a move out')
+    const moved = [
+      { status: 'review', toKind: 'review' },
+      { status: 'todo', toKind: 'open' },
+      { status: 'blocked', toKind: 'blocked' },
+    ]
+    for (const { status, toKind } of moved) {
+      const t = ticket(pid, `Left for ${status}`, { status, assignee: 'claude' })
+      event(pid, t.id, {
+        kind: 'wait_start',
+        agent: 'opencode/ticket-903',
+        reason: 'human',
+        note: 'the API key',
+        at: iso(ago(90)),
+      })
+      event(pid, t.id, {
+        kind: 'stage',
+        agent: 'claude',
+        by: 'claude',
+        fromStage: 'in_progress',
+        toStage: status,
+        toKind,
+        at: iso(ago(60)),
+      })
+      expect(read(pid).liveNow.find((x) => x.ticketId === t.id)).toBeUndefined()
+    }
+  })
+
+  it('leaves out a lapsed wait on a builder, and drops a human wait once its agent ends it', () => {
+    const pid = project('lapsed waits')
+    const lapsed = ticket(pid, 'Lapsed builder', { status: 'in_progress', assignee: 'claude' })
+    event(pid, lapsed.id, {
+      kind: 'wait_start',
+      agent: 'opencode/ticket-901',
+      reason: 'builder',
+      note: 'waiting for the builder',
+      at: iso(ago(45)),
+    })
+    expect(read(pid).liveNow.find((x) => x.ticketId === lapsed.id)).toBeUndefined()
+
+    const t = ticket(pid, 'Answered', { status: 'in_progress', assignee: 'claude' })
+    const wait = event(pid, t.id, {
+      kind: 'wait_start',
+      agent: 'opencode/ticket-902',
+      reason: 'human',
+      note: 'the API key',
+      at: iso(ago(30)),
+    })
+    event(pid, t.id, {
+      kind: 'wait_end',
+      agent: 'opencode/ticket-902',
+      reason: 'human',
+      refId: wait.id,
+      at: iso(ago(5)),
+    })
+    const entry = read(pid).liveNow.find((x) => x.ticketId === t.id)!
+    expect(entry.waitingFor).toBeNull()
+  })
+
   it('includes a lane and the assignee when no event names an agent', () => {
     const pid = project('live-lane')
     const parent = ticket(pid, 'The whole change', { status: 'in_progress', assignee: 'codex' })

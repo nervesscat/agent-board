@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "20d35b87-f7cc-47f3-a45b-1498e3a3ae83",
-  "prevId": "dcbe270d-053a-465d-8dcb-199315ab62d9",
+  "id": "82c1d1b1-4340-47b2-85dc-8d5807fad63f",
+  "prevId": "bc9133ef-c989-46dc-95b9-976fbe3470ea",
   "tables": {
     "account": {
       "name": "account",
@@ -3346,13 +3346,6 @@
             "parent_id"
           ],
           "isUnique": false
-        },
-        "tasks_ticket": {
-          "name": "tasks_ticket",
-          "columns": [
-            "ticket_id"
-          ],
-          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -4782,15 +4775,7 @@
           "autoincrement": false
         }
       },
-      "indexes": {
-        "updates_ticket": {
-          "name": "updates_ticket",
-          "columns": [
-            "ticket_id"
-          ],
-          "isUnique": false
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "updates_ticket_id_tickets_id_fk": {
           "name": "updates_ticket_id_tickets_id_fk",

@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
+import { parseEnv } from 'node:util'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,6 +24,7 @@ import {
   exitReason,
   HEALTHY_RESET_MS,
   isPortFree,
+  portBlock,
   LOGIN_SHELL_MS,
   loginShellPath,
   mergePath,
@@ -152,6 +154,36 @@ describe('parseConfig', () => {
       TRAILING: 'value',
       EMPTY: '',
     })
+  })
+
+  it('reads a quoted value, or an empty one, followed by a comment as .env does', () => {
+    const text = [
+      'DATA_DIR="/mnt/big disk/board" # the big disk',
+      'PORT="47200" # mine',
+      'REMOTE_BOARD_URL= # back here',
+      "QUOTED='a # b' # c",
+    ].join('\n')
+    expect(parseConfig(text)).toEqual({
+      DATA_DIR: '/mnt/big disk/board',
+      PORT: '47200',
+      REMOTE_BOARD_URL: '',
+      QUOTED: 'a # b',
+    })
+    expect(parseConfig(text)).toEqual(parseEnv(text))
+  })
+
+  it('reads a quoted value followed by a comment with no space before the # as .env does', () => {
+    const text = [
+      'DATA_DIR="/mnt/big disk/board"# the big disk',
+      "QUOTED='a # b'# c",
+      'PORT="47200"#mine',
+    ].join('\n')
+    expect(parseConfig(text)).toEqual({
+      DATA_DIR: '/mnt/big disk/board',
+      QUOTED: 'a # b',
+      PORT: '47200',
+    })
+    expect(parseConfig(text)).toEqual(parseEnv(text))
   })
 
   it('refuses a line that is not KEY=value, saying which', () => {
@@ -411,6 +443,13 @@ describe('isPortFree', () => {
     const port = await listen('127.0.0.1')
     await new Promise((r) => servers.pop()?.close(r))
     expect(await isPortFree(port)).toBe(true)
+  })
+
+  it('says a port this user may not listen on is denied, not busy, and one something listens on busy', async () => {
+    // Below 1024 this user may not listen on Linux or macOS unless it is root; nothing listens on 81 here.
+    const root = process.platform !== 'win32' && process.getuid?.() === 0
+    expect(await portBlock(81)).toBe(process.platform === 'win32' || root ? null : 'denied')
+    expect(await portBlock(await listen('127.0.0.1'))).toBe('busy')
   })
 
   it('is false while something listens on 127.0.0.1', async () => {

@@ -1,5 +1,7 @@
 // The board's .env as its scripts read it (pnpm start, pnpm tailnet): the same values, the same port.
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { parseEnv } from 'node:util'
 
 /**
@@ -51,4 +53,9 @@ function expandValue(value, shell, values) {
  */
 export function boardAddress(values = readDotenv()) {
   return { port: Number(values.PORT || '47100'), host: values.HOST || '127.0.0.1' }
+}
+
+/** A path from .env as the board takes it: a leading `~` is the home folder (config.ts expandPath). */
+export function homePath(p) {
+  return p === '~' || p.startsWith('~/') ? path.join(os.homedir(), p.slice(1)) : p
 }

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { messagesOf } from './board-mcp.mjs'
+import { idleTimeoutMs, messagesOf, post } from './board-mcp.mjs'
 
 const bridge = path.join(path.dirname(fileURLToPath(import.meta.url)), 'board-mcp.mjs')
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-bridge-'))
@@ -261,4 +261,50 @@ describe('board-mcp, the stdio bridge to the board', () => {
     ).toEqual([{ id: 1 }, { id: 2 }])
     expect(messagesOf('application/json', '  ')).toEqual([])
   })
+
+  it('keeps a request open as long as the board may block on it: wait_for_answer gets its own window', () => {
+    const call = (name, args) => ({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    })
+    const minute = 60_000
+    // Ordinary calls keep the 120 s window: a board that hangs is still noticed.
+    expect(idleTimeoutMs(call('get_ticket', { ticketId: 1 }))).toBe(2 * minute)
+    expect(idleTimeoutMs({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).toBe(2 * minute)
+    // wait_for_answer blocks for its timeoutSeconds (1800 by default), and the board sends nothing meanwhile.
+    expect(idleTimeoutMs(call('wait_for_answer', { ticketId: 1 }))).toBeGreaterThanOrEqual(1800_000)
+    expect(
+      idleTimeoutMs(call('wait_for_answer', { ticketId: 1, timeoutSeconds: 600 })),
+    ).toBeGreaterThanOrEqual(600_000)
+    expect(idleTimeoutMs(call('wait_for_answer', { ticketId: 1, timeoutSeconds: 5 }))).toBe(2 * minute)
+    // A batch takes the longest window of its requests.
+    expect(
+      idleTimeoutMs([call('get_ticket', { ticketId: 1 }), call('wait_for_answer', { ticketId: 1 })]),
+    ).toBeGreaterThanOrEqual(1800_000)
+  })
+
+  it('gives a request through the proxy the window of its call, as a direct one has', async () => {
+    // A board that never answers: each request must give up at its own window (1 s here), not at the
+    // 120 s of the tunnel it went through.
+    const hung = http.createServer(() => {})
+    const hungPort = await listen(hung)
+    try {
+      const payload = JSON.stringify(init)
+      for (const proxied of [false, true]) {
+        const cfg = {
+          target: new URL(`http://127.0.0.1:${hungPort}/api/mcp`),
+          token: 'tok-secret',
+          proxy: proxied ? new URL(`http://127.0.0.1:${proxyPort}`) : null,
+        }
+        const started = Date.now()
+        await expect(post(cfg, payload, null, 1_000)).rejects.toThrow('did not answer in time')
+        expect(Date.now() - started).toBeLessThan(10_000)
+      }
+    } finally {
+      hung.closeAllConnections()
+      hung.close()
+    }
+  }, 20_000)
 })

@@ -14,6 +14,8 @@ const home = path.join(tmp, 'home')
 process.env.DATA_DIR = path.join(tmp, 'data')
 process.env.CLAUDE_HOME = path.join(home, '.claude')
 process.env.BOARD_ENV = 'test'
+// OpenCode's folders follow XDG_CONFIG_HOME: the tests write under the home they set, never the machine's.
+delete process.env.XDG_CONFIG_HOME
 
 const IN_BUNDLE = 'skills/golden-rules/SKILL.md'
 const shared = path.join(home, '.claude', ...IN_BUNDLE.split('/'))

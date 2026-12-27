@@ -66,6 +66,8 @@ const GROUPS = [
 const groupOf = (r: Row): (typeof GROUPS)[number]['key'] => {
   if (r.branch?.protected) return 'kept'
   const state = r.branch?.reach?.state
+  // Its patches are in the base but not all of its content (a fix made in a merge commit, white space).
+  if (state === 'rebased' && !r.branch?.landed) return 'unique'
   if (state === 'merged' || state === 'rebased') return 'safe'
   if (state === 'edited' || state === 'unique') return state
   return 'other'
@@ -111,11 +113,18 @@ const previewState = (p: { status: string; port: number | null }, tr: TFunction)
         ? tr('cleanup.previewState.starting')
         : p.status
 
+/** A branch's repo when it is not its ticket's first, which goes without saying; null then. */
+const otherRepo = (ticket: Leftover, branch: Branch | null) =>
+  branch?.repo && branch.repo.id !== ticket.repo?.id ? branch.repo : null
+const rowKey = (ticket: Leftover, branch: Branch | null) =>
+  `${ticket.id}:${branch?.repo?.id ?? ''}:${branch?.name ?? ''}`
+
 const itemOf = (kind: DeleteKind, { ticket, branch }: Target): DeleteItem => ({
   ticketId: ticket.id,
   branch: branch.name,
   kind,
   sha: kind === 'remote' ? branch.remote : branch.local,
+  ...(otherRepo(ticket, branch) ? { repoId: branch.repo!.id } : {}),
   ...(kind === 'worktrees' ? { worktrees: branch.worktrees.filter((w) => !w.main).map((w) => w.path) } : {}),
 })
 
@@ -366,7 +375,7 @@ function Cleanup() {
                 <p className="text-xs text-muted-foreground">{tr(`cleanup.group.${g.key}.hint`)}</p>
                 <div className="space-y-2 md:hidden">
                   {items.map(({ ticket: t, branch: b }) => (
-                    <Card key={`${t.id}:${b?.name ?? ''}`} size="sm">
+                    <Card key={rowKey(t, b)} size="sm">
                       <CardHeader>
                         <CardTitle className="flex items-start gap-1.5 text-sm">
                           {t.parentId && <Layers className="mt-0.5 size-3 shrink-0 text-muted-foreground" />}
@@ -399,6 +408,9 @@ function Cleanup() {
                               <span className="font-mono text-muted-foreground">
                                 {b.local ? shortSha(b.local) : tr('cleanup.notLocal')}
                               </span>
+                              {otherRepo(t, b) && (
+                                <span className="text-muted-foreground">{otherRepo(t, b)!.name}</span>
+                              )}
                               {b.reach && <ReachBadge reach={b.reach} />}
                             </>
                           ) : (
@@ -468,7 +480,7 @@ function Cleanup() {
                     </TableHeader>
                     <TableBody>
                       {items.map(({ ticket: t, branch: b }) => (
-                        <TableRow key={`${t.id}:${b?.name ?? ''}`} data-branch={b?.name}>
+                        <TableRow key={rowKey(t, b)} data-branch={b?.name}>
                           <TableCell className="max-w-72">
                             <Link
                               to="/projects/$id/features/$ticketId"
@@ -497,6 +509,7 @@ function Cleanup() {
                                 </div>
                                 <div className="font-mono text-[11px] text-muted-foreground">
                                   {b.local ? shortSha(b.local) : tr('cleanup.notLocal')}
+                                  {otherRepo(t, b) && ` · ${otherRepo(t, b)!.name}`}
                                 </div>
                               </>
                             ) : (
@@ -586,13 +599,14 @@ function Cleanup() {
               <p className="text-xs text-muted-foreground">{tr('cleanup.remote.intro')}</p>
               <div className="space-y-2 md:hidden">
                 {remote.map(({ ticket: t, branch: b }) => (
-                  <Card key={`${t.id}:${b.name}`} size="sm">
+                  <Card key={rowKey(t, b)} size="sm">
                     <CardHeader>
                       <CardTitle className="text-sm">
                         <span className="text-muted-foreground">#{t.id}</span> {t.title}
                       </CardTitle>
                       <CardDescription className="font-mono">
                         {b.name} · {shortSha(b.remote!)}
+                        {otherRepo(t, b) && ` · ${otherRepo(t, b)!.name}`}
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-2 text-xs">
@@ -652,7 +666,7 @@ function Cleanup() {
                   </TableHeader>
                   <TableBody>
                     {remote.map(({ ticket: t, branch: b }) => (
-                      <TableRow key={`${t.id}:${b.name}`} data-origin-branch={b.name}>
+                      <TableRow key={rowKey(t, b)} data-origin-branch={b.name}>
                         <TableCell className="max-w-72 truncate text-xs">
                           #{t.id} {t.title}
                         </TableCell>
@@ -660,6 +674,7 @@ function Cleanup() {
                           <div className="font-mono text-xs">{b.name}</div>
                           <div className="font-mono text-[11px] text-muted-foreground">
                             {shortSha(b.remote!)}
+                            {otherRepo(t, b) && ` · ${otherRepo(t, b)!.name}`}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -861,12 +876,10 @@ function ConfirmDelete({
     const reach = kind === 'remote' ? b.remoteReach : b.reach
     const trees = b.worktrees.filter((w) => !w.main)
     return (
-      <li key={`${t.ticket.id}:${b.name}`} className="space-y-0.5 rounded-md border p-2">
+      <li key={rowKey(t.ticket, b)} className="space-y-0.5 rounded-md border p-2">
         <div className="truncate font-medium">
           #{t.ticket.id} {t.ticket.title}
-          {t.ticket.repo && (
-            <span className="font-normal text-muted-foreground"> · {t.ticket.repo.name}</span>
-          )}
+          {b.repo && <span className="font-normal text-muted-foreground"> · {b.repo.name}</span>}
         </div>
         <div className="font-mono">
           {b.name} @ {sha ? shortSha(sha) : tr('cleanup.noLocalBranch')}{' '}

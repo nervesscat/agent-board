@@ -16,6 +16,8 @@ import type { SetupEdges } from './setup'
 const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-setup-alerts-')))
 process.env.DATA_DIR = path.join(tmp, 'data')
 process.env.CLAUDE_HOME = path.join(tmp, 'claude-home')
+// OpenCode's folders follow XDG_CONFIG_HOME: the tests write under the home they set, never the machine's.
+delete process.env.XDG_CONFIG_HOME
 process.env.BOARD_ENV = 'test'
 
 // Count the titles escaped for a release alert: a title parses as markdown, so only the ones shown are escaped.
@@ -877,11 +879,15 @@ describe('idea 17: an update stuck in the desktop app', () => {
   })
 
   it('is silent in the other states, on a checkout, and does not apply outside the app', async () => {
+    const { StateUnknown } = await import('./registry')
     const t = typeOf(types(), 'desktop-update-stuck')
-    for (const status of ['idle', 'checking', 'none', 'available', 'downloading', 'installing'] as const) {
+    for (const status of ['idle', 'none', 'available', 'downloading', 'installing'] as const) {
       fakes.state = desktop({ status })
       expect(await check(t), status).toEqual([])
     }
+    // Checking: the answer is still to come, so the check cannot tell and the alert stays as it is.
+    fakes.state = desktop({ status: 'checking' })
+    await expect(check(t)).rejects.toBeInstanceOf(StateUnknown)
     fakes.state = server({ status: 'error', error: 'offline' })
     expect(await check(t)).toEqual([])
     fakes.inside = false
@@ -954,10 +960,23 @@ describe('idea 18: a repo without the board skills', () => {
 describe('idea 19: a host tool is missing or broken', () => {
   const tool = () => typeOf(types(), 'host-tool-broken')
 
-  it('is silent while git, node and pnpm run, and says nothing before the first check', async () => {
-    expect(await check(tool())).toEqual([])
+  it('is silent while git, node and pnpm run; before the first check it cannot tell, and keeps its alert', async () => {
+    // Loaded here: a top-level import of the registry would open the database before the test's own folder.
+    const { StateUnknown } = await import('./registry')
+    // Not checked since a restart: StateUnknown, so an open alert is neither resolved nor raised again.
+    await expect(check(tool())).rejects.toBeInstanceOf(StateUnknown)
     fakes.tools = toolsWith({})
     expect(await check(tool())).toEqual([])
+  })
+
+  it('an update check that is running cannot tell either, so the desktop update alert stays as it is', async () => {
+    const { StateUnknown } = await import('./registry')
+    fakes.inside = true
+    fakes.state = desktop({ status: 'checking' })
+    await expect(check(typeOf(types(), 'desktop-update-stuck'))).rejects.toBeInstanceOf(StateUnknown)
+    fakes.state = desktop({ status: 'idle' })
+    expect(await check(typeOf(types(), 'desktop-update-stuck'))).toEqual([])
+    fakes.inside = false
   })
 
   it('raises a problem for a missing tool with what it breaks and the fix, and a Check again button', async () => {

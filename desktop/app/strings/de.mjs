@@ -5,6 +5,10 @@ export default {
   retryNow: 'Jetzt wiederholen',
   startAtLogin: 'Bei Anmeldung starten',
   quit: 'Beenden',
+  unsavedQuit: 'Es gibt noch ungespeicherten Text. Trotzdem beenden?',
+  unsavedQuitDetail:
+    'Beenden stoppt das Board. Abbrechen lässt die App und das Board laufen, der Text bleibt im Fenster.',
+  cancel: 'Abbrechen',
   openSettings: 'Einstellungsdatei öffnen',
   openLogs: 'Log-Ordner öffnen',
   chooseFolder: 'Ordner auswählen',

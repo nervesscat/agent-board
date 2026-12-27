@@ -1396,7 +1396,7 @@
     },
     "rebased": {
       "label": "리베이스됨",
-      "title": "커밋이 리베이스되거나 체리픽됐어요. 같은 패치가 기본 브랜치에 있어요. 삭제해도 안전해요."
+      "title": "커밋이 리베이스되거나 체리픽됐어요. 같은 패치가 기본 브랜치에 있어요. 정리는 삭제하기 전에 내용도 확인해요."
     },
     "edited": {
       "label": "수정 반영",
@@ -2173,7 +2173,7 @@
     "archiveTip_other": "{{stage}}의 티켓 {{count}}개 보관",
     "archiveAll": "모두 보관",
     "archiveTitle_other": "티켓 {{count}}개를 보관할까요?",
-    "archiveDescription": "{{stage}}의 모든 티켓이 레인과 함께 보드에서 빠져요. 보관됨에 남아 있어 각각 복원할 수 있고, 페이지도 여전히 열려요.",
+    "archiveDescription": "{{stage}}에 보이는 모든 티켓이 레인과 함께 보드에서 빠져요. 보관됨에 남아 있어 각각 복원할 수 있고, 페이지도 여전히 열려요.",
     "cancel": "취소",
     "archive": "보관",
     "decisions_other": "결정 {{count}}건 필요",

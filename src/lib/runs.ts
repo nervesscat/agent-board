@@ -60,13 +60,23 @@ export function boardEnvKeys(copyData: boolean) {
   return ['PORT', 'HOST', 'PREVIEW_PARENT_PID', ...(copyData ? ['DATA_DIR'] : [])]
 }
 
-/** The folder name of a run's logs: its name, lower case, in letters, digits, `.`, `_` and `-`. */
-export const runSlug = (name: string) =>
-  name
-    .trim()
+/**
+ * The folder name of a run's logs: its name, lower case, in letters, digits, `.`, `_` and `-`. A name that the
+ * folder cannot keep whole (in Chinese or Arabic, or with accents) gets a hash of its text as well, so two
+ * different names never share a folder just because their letters are the same or none are left.
+ */
+export function runSlug(name: string): string {
+  const text = name.trim()
+  if (!text) return 'run'
+  const slug = text
     .toLowerCase()
     .replace(/[^a-z0-9._-]+/g, '-')
-    .replace(/^[-.]+|-+$/g, '') || 'run'
+    .replace(/^[-.]+|-+$/g, '')
+  if (slug && /^[a-zA-Z0-9 ._-]+$/.test(text)) return slug
+  let hash = 0x811c9dc5
+  for (const ch of text) hash = Math.imul(hash ^ ch.codePointAt(0)!, 0x01000193) >>> 0
+  return `${slug ? `${slug}-` : 'run-'}${hash.toString(16)}`
+}
 
 /**
  * What is wrong with a run config, as `<field>: <why>`, or null when it is fine. `others` are the

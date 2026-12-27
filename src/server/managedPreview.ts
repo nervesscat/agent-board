@@ -42,7 +42,6 @@ export {
   serverEnv,
   setPreviewRunner,
   stopAllRuns as stopAllPreviews,
-  stopProjectRuns as stopProjectPreviews,
   stopRunsFor as stopPreviewsFor,
   stopRunsOnExit as stopPreviewsOnExit,
   worktreeTarget,

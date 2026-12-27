@@ -51,7 +51,42 @@ describe('listening for the desktop app', () => {
     expect(await serverUnderTheApp(false)).toBe('exit 0')
     expect(await serverUnderTheApp(true)).toBe('exit 0')
   }, 30_000)
+
+  it('ends when the app goes without stopping it: its channel closes, and nothing else would end the server', async () => {
+    expect(await serverWhenTheAppIsGone()).toBe('exit 0')
+  }, 30_000)
 })
+
+/**
+ * As serverUnderTheApp, but the app is gone without a SIGTERM (a crash, kill -9): its end closes the IPC
+ * channel, which the server hears as 'disconnect'. How it ended, or 'alive' if it had not within 5 s.
+ */
+async function serverWhenTheAppIsGone() {
+  const script = [
+    `import http from 'node:http'`,
+    `import { runnerImport } from 'vite'`,
+    `const { module: { BRIDGE, listenForDesktop } } = await runnerImport(${JSON.stringify(MODULE)})`,
+    'listenForDesktop()',
+    `const server = http.createServer().listen(0, '127.0.0.1')`,
+    `process.on('SIGTERM', () => server.close())`,
+    `server.on('listening', () => process.send({ channel: BRIDGE, ready: true }))`,
+  ].join('\n')
+  const child = spawn(process.execPath, ['--input-type=module', '--no-warnings', '-e', script], {
+    cwd: path.dirname(path.dirname(import.meta.dirname)),
+    stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
+  })
+  const ended = new Promise<string>((resolve) =>
+    child.once('exit', (code, sig) => resolve(`exit ${code ?? sig}`)),
+  )
+  try {
+    await new Promise((resolve) => child.once('message', resolve))
+    // The app's end, as the server sees it: the channel closes with no message and no SIGTERM.
+    child.disconnect()
+    return await Promise.race([ended, new Promise<string>((r) => setTimeout(() => r('alive'), 5000))])
+  } finally {
+    child.kill('SIGKILL')
+  }
+}
 
 /**
  * A real Node process with an IPC channel that listens for the app, which never says hello: what it
@@ -167,6 +202,8 @@ function fakeApp() {
     on(_event, listener) {
       listeners.push(listener)
     },
+    // The app does not go in these tests: its channel never closes.
+    once() {},
   }
   return { channel, sent, say: (message: unknown) => listeners.forEach((l) => l(message)) }
 }

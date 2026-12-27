@@ -700,6 +700,7 @@ export function timelinesFor(
           author: schema.updates.author,
           card: isNotNull(schema.updates.decision).mapWith(Boolean),
           decidedAt: schema.updates.decidedAt,
+          firstDecidedAt: schema.updates.firstDecidedAt,
           createdAt: schema.updates.createdAt,
         })
         .from(schema.updates)
@@ -708,7 +709,8 @@ export function timelinesFor(
     : []
   for (const p of postRows) {
     add(posts, p.ticketId, { at: p.createdAt, agent: p.author, human: humans.has(p.author) })
-    if (p.card) add(cards, p.ticketId, { at: p.createdAt, decidedAt: p.decidedAt })
+    // The card's answer is its first one: a changed answer does not move the time the wait on the human ended.
+    if (p.card) add(cards, p.ticketId, { at: p.createdAt, decidedAt: p.firstDecidedAt ?? p.decidedAt })
   }
   const deciding = new Set(
     [...cards].flatMap(([id, list]) => (list.some((c) => c.decidedAt === null) ? [id] : [])),
@@ -786,6 +788,17 @@ export function timelinesFor(
       (lanes.get(id) ?? []).some((lane) => !closedLane(lane) && blockedNext(lane.id, seen))
     )
   }
+  // When the blocked step that holds a ticket was tagged: its own, or a lane's blocked step it waits on (the earliest).
+  const blockedSince = (id: number, seen = new Set<number>()): string | null => {
+    if (seen.has(id)) return null
+    seen.add(id)
+    const next = nextTask(ownTasks.get(id) ?? [])
+    const own = next?.blocked ? next.blockedAt : null
+    const lanesTagged = (lanes.get(id) ?? [])
+      .filter((lane) => !closedLane(lane) && blockedNext(lane.id))
+      .map((lane) => blockedSince(lane.id, seen))
+    return [own, ...lanesTagged].filter((x): x is string => !!x).sort()[0] ?? null
+  }
   // The latest progress post on a ticket or any of its lanes: what a parent's day-long quiet counts from.
   const progressPosts = family.size
     ? db
@@ -825,7 +838,11 @@ export function timelinesFor(
         ticket: t,
         stallMinutes,
         posts: posts.get(t.id) ?? [],
-        waiting: { decision: deciding.has(t.id), blockedTask: blockedNext(t.id) },
+        waiting: {
+          decision: deciding.has(t.id),
+          blockedTask: blockedNext(t.id),
+          blockedSince: blockedSince(t.id),
+        },
         decisions: cards.get(t.id) ?? [],
         progressAt: progressAt(t.id),
       })
@@ -936,7 +953,8 @@ export function projectWork(projectId: number, now: Date = new Date()): ProjectW
 
 // --- what the MCP tools and REST take ---
 
-const Name = z.string().trim().min(1).max(60)
+// A name of an agent or a sub-agent: as long as an agent name may be (auth.ts, MAX_AGENT_NAME).
+const Name = z.string().trim().min(1).max(80)
 const Phase = z.string().trim().min(1).max(60)
 /** The agent a wait hands the work to: a name, like `agent`. */
 const On = Name

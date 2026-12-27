@@ -299,6 +299,45 @@ describe('ticketGitView', () => {
     })
   })
 
+  it('calls a branch unique while a change made in its merge commit is in no base, though its commits are copied', async () => {
+    const f = await features()
+    const own = branches('refs/heads/main', 'fixed/branch', 'fixed/clean', 'fixed/main')
+    const tree = (name: string) => git('rev-parse', `${name}^{tree}`)
+    const commitTree = (of: string, msg: string, ...parents: string[]) =>
+      git('commit-tree', of, ...parents.flatMap((p) => ['-p', p]), '-m', msg)
+    // Both take fixed/main in: fixed/clean as git merges it, fixed/branch with a fix in the merge commit.
+    mergeInto('fixed/clean', 'fixed/main')
+    mergeInto('fixed/branch', 'fixed/main')
+    const [made] = commits([
+      { ref: 'refs/heads/fixed/scratch', from: 'refs/heads/fixed/branch^0', file: 'fix.txt', msg: 'fix' },
+    ])
+    const merge = commitTree(tree(made!), 'merge main, fixing the build', own[0]!, own[2]!)
+    git('update-ref', 'refs/heads/fixed/branch', merge)
+    // fixed/main gets a copy of each branch's ordinary commit, and nothing of the merge's.
+    commitOn('fixed/main', 'fixed/branch')
+    commitOn('fixed/main', 'fixed/clean')
+    const on = (branch: string) =>
+      f.createTicket(projectId, { title: branch, branch, baseBranch: 'fixed/main' }, 't').id
+    const [t, clean] = [on('fixed/branch'), on('fixed/clean')]
+    f.addWorkspace(t, { name: 'same', branch: 'fixed/branch' }, 't')
+    later()
+    const before = await view(t)
+    const unique = [{ sha: merge, subject: 'merge main, fixing the build' }]
+    expect(before.info.reach).toEqual({ state: 'unique', into: 'fixed/main', unique })
+    expect(before.workspaces[0]!.info.reach).toEqual({ state: 'unique', into: 'fixed/main', unique })
+    expect((await view(clean)).info.reach).toEqual({ state: 'rebased', into: 'fixed/main', unique: [] })
+
+    // The fix lands in the repo's own base alone, with the rest: nothing of the branch is lacking there.
+    const main = git('rev-parse', 'main')
+    git('update-ref', 'refs/heads/main', commitTree(tree(merge), 'all of it, squashed', main))
+    try {
+      later()
+      expect((await view(t)).info.reach).toMatchObject({ state: 'edited', into: 'main' })
+    } finally {
+      git('update-ref', 'refs/heads/main', main)
+    }
+  })
+
   it('sees a branch created after it was missing, and gone again once deleted', async () => {
     const f = await features()
     const t = f.createTicket(

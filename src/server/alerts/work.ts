@@ -8,7 +8,7 @@ import { today } from '../daily'
 import { decide, getPost, postUpdate } from '../features'
 import { notFound } from '../http'
 import { getPr, prForTicket, setPrHold } from '../prs'
-import { pushStates, unpushed } from '../push'
+import { type Push, pushStates, unpushed } from '../push'
 import { ticketRepo } from '../repos'
 import { readReportSettings } from '../reports'
 import { kindOf, listStages, startStage } from '../stages'
@@ -527,13 +527,16 @@ const prWaiting: AlertType = {
           eq(schema.prs.projectId, projectId),
           eq(schema.prs.open, true),
           eq(schema.prs.waitingOn, 'me'),
+          // A PR that only shows under All PRs (involvesMe false) is nobody's to review here: no other reader counts it.
+          eq(schema.prs.involvesMe, true),
           eq(schema.prs.isDraft, false),
         ),
       )
       .all()
       .flatMap((pr): AlertCandidate[] => {
-        // Reviewed already, and not held: the author's turn, not the human's.
-        if (pr.reviewStage === 'reviewed' && !pr.hold) return []
+        // Not pending and not held on the board: the author's turn, not the human's. That is an approval, or
+        // a request for changes of the human's own that has not been answered by a push (on hold in the queue).
+        if (pr.reviewStage !== 'pending' && !pr.hold) return []
         const quiet = ctx.now() - Date.parse(pr.updatedAt)
         if (!(quiet > PR_WAIT_HOURS * HOUR_MS)) return []
         return [
@@ -634,13 +637,22 @@ const onlyHere: AlertType = {
     const keep = new Set<string>()
     const found: AlertCandidate[] = []
     for (const { repoPath, tickets: here } of byRepo.values()) {
-      const states = await pushStates(
-        repoPath,
-        here.map((t) => t.branch),
-        new Map(here.map((t) => [t.branch, t.baseBranch])),
+      // A branch can serve tickets on other bases (a lane on its ticket's branch): each base is read on its own.
+      const bases = [...new Set(here.map((t) => t.baseBranch))]
+      const pushes = new Map<number, Push>()
+      await Promise.all(
+        bases.map(async (base) => {
+          const onBase = here.filter((t) => t.baseBranch === base)
+          const states = await pushStates(
+            repoPath,
+            onBase.map((t) => t.branch),
+            new Map(onBase.map((t) => [t.branch, base])),
+          )
+          for (const t of onBase) pushes.set(t.id, states.get(t.branch)!)
+        }),
       )
       for (const t of here) {
-        const push = states.get(t.branch)
+        const push = pushes.get(t.id)
         const key = `${projectId}:${t.id}:${t.branch}`
         const known = unpushedSince.get(key)
         // Git could not say (a transient failure): no information, so the clock and the alert stay as they were.

@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebased",
-      "title": "Die Commits wurden rebased oder cherry-gepickt; dieselben Patches sind in der Basis. Sicher löschbar."
+      "title": "Die Commits wurden rebased oder cherry-gepickt; dieselben Patches sind in der Basis. Vor dem Löschen prüft das Aufräumen auch den Inhalt."
     },
     "edited": {
       "label": "geändert enthalten",
@@ -2231,7 +2231,7 @@
     "archiveAll": "Alle archivieren",
     "archiveTitle_one": "{{count}} Ticket archivieren?",
     "archiveTitle_other": "{{count}} Tickets archivieren?",
-    "archiveDescription": "Jedes Ticket in {{stage}} verschwindet mit seinen Lanes vom Board. Sie bleiben unter „Archiviert“, wo sich jedes wiederherstellen lässt, und ihre Seiten öffnen sich weiterhin.",
+    "archiveDescription": "Jedes angezeigte Ticket in {{stage}} verschwindet mit seinen Lanes vom Board. Sie bleiben unter „Archiviert“, wo sich jedes wiederherstellen lässt, und ihre Seiten öffnen sich weiterhin.",
     "cancel": "Abbrechen",
     "archive": "Archivieren",
     "decisions_one": "Entscheidung nötig",

@@ -137,6 +137,18 @@ describe('pushStates', () => {
   })
 })
 
+describe('unpushed', () => {
+  it('is true only for commits on this machine: a fresh branch with none has nothing to lose', async () => {
+    const { fetchRepo, pushStates, unpushed } = await import('./push')
+    await fetchRepo(repo, { force: true })
+    const states = await pushStates(repo, ['feat/fresh', 'feat/local', 'feat/ahead'])
+    expect(states.get('feat/fresh')).toMatchObject({ state: 'local-only', ahead: 0 })
+    expect(unpushed(states.get('feat/fresh')!)).toBe(false)
+    expect(unpushed(states.get('feat/local')!)).toBe(true)
+    expect(unpushed(states.get('feat/ahead')!)).toBe(true)
+  })
+})
+
 describe('fetchRepo', () => {
   it('fetches origin at most every few minutes, unless forced', async () => {
     const { FETCH_EVERY, fetchRepo, fetchStatus, pushStates } = await import('./push')
@@ -168,6 +180,56 @@ describe('fetchRepo', () => {
     await fetchRepo(repo, { force: true })
     expect(await state('feat/theirs')).toBe('none')
   })
+
+  it('counts only a fetch of origin as origin being checked, not another remote’s', async () => {
+    const { fetchRepo, fetchStatus } = await import('./push')
+    const upstream = path.join(tmp, 'upstream.git')
+    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', upstream], { stdio: 'ignore' })
+    git('remote', 'add', 'upstream', upstream)
+    git('push', '-q', 'upstream', 'main')
+    await fetchRepo(repo, { force: true })
+    const checked = fetchStatus(repo).checkedAt
+    expect(checked).toEqual(expect.any(String))
+    // Another remote is fetched by hand: origin was not, so its check time stays.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    git('fetch', '-q', 'upstream')
+    expect(fetchStatus(repo).checkedAt).toBe(checked)
+    // A fetch of origin by hand is one.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    git('fetch', '-q', 'origin')
+    expect(Date.parse(fetchStatus(repo).checkedAt!)).toBeGreaterThan(Date.parse(checked!))
+  })
+
+  it('reads a fetch of origin by hand as origin being checked when origin is an ssh address', async () => {
+    const { fetchRepo, fetchStatus } = await import('./push')
+    // A stand-in for ssh: it runs the command it is given in tmp, where origin is.
+    const fakeSsh = path.join(tmp, 'fake-ssh')
+    fs.writeFileSync(fakeSsh, `#!/bin/sh\nfor last; do :; done\ncd '${tmp}' && exec sh -c "$last"\n`, {
+      mode: 0o755,
+    })
+    const before = process.env.GIT_SSH_COMMAND
+    process.env.GIT_SSH_COMMAND = fakeSsh
+    try {
+      // git writes an ssh origin without its user: `host:path`, or `ssh://host/path`.
+      for (const [dir, url] of [
+        ['scp', 'git@example.test:origin.git'],
+        ['ssh-url', `ssh://git@example.test${origin}`],
+      ] as const) {
+        const checkout = path.join(tmp, dir)
+        execFileSync('git', ['clone', '-q', origin, checkout], { stdio: 'ignore' })
+        gitIn(checkout, 'remote', 'set-url', 'origin', url)
+        await fetchRepo(checkout, { force: true })
+        const checked = fetchStatus(checkout).checkedAt
+        expect(checked).toEqual(expect.any(String))
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        gitIn(checkout, 'fetch', '-q', 'origin')
+        expect(Date.parse(fetchStatus(checkout).checkedAt!)).toBeGreaterThan(Date.parse(checked!))
+      }
+    } finally {
+      if (before === undefined) delete process.env.GIT_SSH_COMMAND
+      else process.env.GIT_SSH_COMMAND = before
+    }
+  }, 60_000)
 
   it('keeps a failed fetch as the error, without throwing', async () => {
     const { fetchRepo, fetchStatus } = await import('./push')
@@ -249,5 +311,37 @@ describe('the board', () => {
       await api.handle(new Request(`http://board/api/projects/${projectId}/push`), 'claude')
     ).json()
     expect(all.tickets.find((t: { id: number }) => t.id === merged.id).push.state).toBe('merged')
+  })
+
+  it('reads a ticket on a branch shared with a lane against its own base, on the poll as on its page', async () => {
+    const { db, schema } = await import('#/db')
+    const features = await import('./features')
+    const { fetchRepo, projectPush } = await import('./push')
+    const projectId = db.insert(schema.projects).values({ name: 'shared branch' }).returning().get().id
+    db.insert(schema.repos).values({ projectId, name: 'repo', repoPath: repo, baseBranch: 'main' }).run()
+    // Merged into main and gone from origin (feat/merged, see the fixture); a lane on the same branch, whose
+    // base is that branch, the default for a lane.
+    const merged = features.createTicket(
+      projectId,
+      { title: 'merged', branch: 'feat/merged', status: 'in_progress', baseBranch: 'main' },
+      'claude',
+    )
+    const lane = features.createTicket(
+      projectId,
+      { title: 'lane', parentId: merged.id, branch: 'feat/merged', status: 'in_progress' },
+      'claude',
+    )
+    expect(lane.baseBranch).toBe('feat/merged')
+    await fetchRepo(repo, { force: true })
+    const polled = await projectPush(projectId)
+    expect(polled.tickets.find((t) => t.id === merged.id)!.push).toMatchObject({
+      state: 'merged',
+      into: 'main',
+    })
+    expect(polled.tickets.find((t) => t.id === lane.id)!.push).toMatchObject({ state: 'local-only' })
+    expect((await features.getTicketWithPush(merged.id)).push).toMatchObject({
+      state: 'merged',
+      into: 'main',
+    })
   })
 })

@@ -1437,7 +1437,7 @@
     },
     "rebased": {
       "label": "rebase হয়েছে",
-      "title": "commit-গুলো rebase বা cherry-pick হয়েছে; একই patch বেসে আছে। মুছতে নিরাপদ।"
+      "title": "commit-গুলো rebase বা cherry-pick হয়েছে; একই patch বেসে আছে। Cleanup মোছার আগে বিষয়বস্তুও মিলিয়ে দেখে।"
     },
     "edited": {
       "label": "বদলে ঢুকেছে",
@@ -2231,7 +2231,7 @@
     "archiveAll": "সব আর্কাইভ",
     "archiveTitle_one": "{{count}}টি ticket আর্কাইভ করবেন?",
     "archiveTitle_other": "{{count}}টি ticket আর্কাইভ করবেন?",
-    "archiveDescription": "{{stage}}-এর প্রতিটি ticket তার lane-সহ বোর্ড থেকে সরে যায়। সেগুলো আর্কাইভে থাকে, যেখান থেকে প্রতিটি ফিরিয়ে আনা যায়, আর তাদের পাতা তখনও খোলে।",
+    "archiveDescription": "{{stage}}-এ দেখানো প্রতিটি ticket তার lane-সহ বোর্ড থেকে সরে যায়। সেগুলো আর্কাইভে থাকে, যেখান থেকে প্রতিটি ফিরিয়ে আনা যায়, আর তাদের পাতা তখনও খোলে।",
     "cancel": "বাতিল",
     "archive": "আর্কাইভ",
     "decisions_one": "সিদ্ধান্ত দরকার",

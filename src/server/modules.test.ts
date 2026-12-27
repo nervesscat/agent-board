@@ -220,6 +220,26 @@ describe('moduleOn', () => {
   })
 })
 
+describe('the kinds of a project hide its git-side pages as its layout does', () => {
+  it('a project with no software kind gets no PR queue from the gate, the open PR count, or the background refresh', async () => {
+    prs.resetPrRefreshes()
+    const gh = fakeGh()
+    const { projectId } = projectWithRepo('kinds hide prs')
+    await prs.refreshPrs(projectId)
+    const openPrs = () => projects.listProjects().find((p) => p.id === projectId)!.counts.openPrs
+    expect(modules.moduleOn(projectId, 'nav.prs')).toBe(true)
+    expect(openPrs()).toBe(1)
+
+    projects.updateProject(projectId, { kinds: ['art'] }, 'human')
+    expect(modules.moduleOn(projectId, 'nav.prs')).toBe(false)
+    expect(openPrs()).toBe(0)
+    const before = gh.calls()
+    prs.refreshPrsInBackground(projectId)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(gh.calls()).toBe(before)
+  })
+})
+
 describe('the PR queue hidden in the layout', () => {
   it('asks nothing of GitHub while hidden, refreshes once shown with no catch-up, and its explicit page refresh still runs', async () => {
     prs.resetPrRefreshes()

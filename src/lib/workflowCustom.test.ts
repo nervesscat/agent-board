@@ -16,6 +16,7 @@ import {
   levelDef,
   moveStep,
   normalizeTweaks,
+  orderProblem,
   readCustomWorkflows,
   removableStep,
   removeStep,
@@ -179,6 +180,25 @@ describe('the steps of a custom workflow', () => {
       const r = addStep(light, id)
       expect(r.ok && customOrderProblem(r.order)).toBe(null)
     }
+  })
+
+  it('adds each kind offered for a copy of any level, judged by the steps the copy was made with', () => {
+    // A copy as the page makes it: seeded with the default order, in a project led by software or by another kind.
+    for (const kind of ['software', 'art'] as const)
+      for (const base of WORKFLOW_PRESETS) {
+        const source = customSource(
+          { id: 'custom-abcdef0123', name: 'Mine', base, seed: { order: [...levelDef(kind, base).steps] } },
+          kind,
+          true,
+        )
+        const order = resolveWorkflow(source, undefined, null).order
+        const offered = addableSteps(order, levelDef(kind, base).steps, true)
+        for (const id of offered) {
+          const added = addStep(order, id, source)
+          expect(added, `${kind} ${base}: ${id}`).toMatchObject({ ok: true })
+          expect(orderProblem(source, added.ok ? added.order : []), `${kind} ${base}: ${id}`).toBeNull()
+        }
+      }
   })
 
   it('says what stands in the way when a step has no place in the order', () => {

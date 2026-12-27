@@ -59,9 +59,10 @@ import {
   useRestoreOnArrival,
   useRestoreRemembered,
 } from '#/lib/remembered'
-import { isSendBackMove, positionBy, stageColumn, withPlacement } from '#/lib/stages'
+import { type Beside, isSendBackMove, positionBy, stageColumn, withPlacement } from '#/lib/stages'
 import { MAX_TAG_LENGTH, matchTags, tagChoices } from '#/lib/tags'
 import { type TicketsScope, keepSearchRows, ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { useHydrated } from '#/lib/useHydrated'
 import {
   WORK_LINE_STATES,
   workStateName,
@@ -146,8 +147,9 @@ function Features() {
     refetchInterval: 30_000,
   })
   const archiveAll = useMutation({
-    mutationFn: (status: string) =>
-      post<{ ids: number[] }>(`/api/projects/${id}/tickets/archive`, { status }),
+    // The tickets the board shows under its filters: the ones the dialog counted, and only those.
+    mutationFn: (v: { status: string; ids: number[] }) =>
+      post<{ ids: number[] }>(`/api/projects/${id}/tickets/archive`, v),
     onSuccess: (res) => toast.success(t('ticketList.archivedToast', { count: res.ids.length })),
     onError: (err) => toast.error(errorMessage(err)),
     onSettled: () => qc.invalidateQueries({ queryKey: ticketsKey(id) }),
@@ -224,8 +226,8 @@ function Features() {
   const place = useMutation({
     mutationKey: placing,
     scope: boardScope,
-    mutationFn: (v: { ticketId: number; position: number }) =>
-      patch(`/api/tickets/${v.ticketId}`, { position: v.position }),
+    mutationFn: (v: { ticketId: number; position: number; beside: Beside }) =>
+      patch(`/api/tickets/${v.ticketId}`, { position: v.position, beside: v.beside }),
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: key })
       const before = qc.getQueryData<TicketRow[]>(key)
@@ -244,11 +246,13 @@ function Features() {
     },
   })
   // Right above or below a card of its column, counted in the whole column: a filter may hide some of it.
+  // The card goes with the position: this copy of the column is up to 10 s old, and the board puts the
+  // ticket beside that card in the column as it is now.
   const placeBy = (ticketId: number, to: Placement) => {
     const rows = qc.getQueryData<TicketRow[]>(key) ?? []
     const self = rows.find((t) => t.id === ticketId)
     const position = self && positionBy(stageColumn(rows, self.status), ticketId, to.anchor, to.side)
-    if (position) place.mutate({ ticketId, position })
+    if (position) place.mutate({ ticketId, position, beside: { ticketId: to.anchor, side: to.side } })
   }
   // The search of the List or the Archived tickets: the server finds them, those found by name first. Both
   // cover the lanes (each row says whose lane it is): lanes are archived with their ticket.
@@ -284,7 +288,10 @@ function Features() {
   // A tag no live ticket carries, and the project does not offer, is dropped quietly once the list has
   // loaded: it would show an empty list. A tag the project offers stays, so a suggestion picked before
   // any ticket carries it still filters.
-  const { data: project } = useProject(id)
+  const { data: loaded } = useProject(id)
+  // Read after mount: the project may answer before React has hydrated this page (the layout around it asks
+  // first), and a heading drawn from it would not match the server's, which had no project yet.
+  const project = useHydrated() ? loaded : undefined
   // The Tags and State filters of the List reach the lanes too, unsearched: every ticket not archived, lanes
   // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
   const filtering = Boolean(tag || parseWorkStates(state).length)
@@ -486,7 +493,7 @@ function Features() {
                 move.mutate({ ticketId, status })
               }}
               onPlace={placeBy}
-              onArchiveAll={(status) => archiveAll.mutate(status)}
+              onArchiveAll={(status, ids) => archiveAll.mutate({ status, ids })}
               scroller={boardScroller}
             />
           </>
@@ -670,7 +677,9 @@ function TagFilter({
 }) {
   const { t: tr } = useTranslation()
   const qc = useQueryClient()
-  const { data: project } = useProject(projectId)
+  const { data: loaded } = useProject(projectId)
+  // Read after mount, as the page's heading is: the server drew the tag as the address spells it.
+  const project = useHydrated() ? loaded : undefined
   // The tag picked, in the casing the project uses for it: what the trigger shows and the list holds.
   const tags = tagChoices(project?.tagSuggestions ?? [], project?.usedTags ?? [], [], project?.tagWeek)
   const current = tags.find((t) => t.toLowerCase() === value.toLowerCase()) ?? value
