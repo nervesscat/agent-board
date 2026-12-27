@@ -1076,8 +1076,19 @@ export async function lastCommitAt(repoPath: string, branch: string): Promise<st
   return null
 }
 
-/** A committer line whose date reads the same in git's ISO form and here: a year of four digits, a real time zone. */
-const PLAIN_COMMITTER = /^committer .*> (\d{1,11}) [+-][01]\d[0-5]\d$/m
+/**
+ * A committer line whose date reads the same in git's ISO form and here: more than a day past 1970 (git gives
+ * no date for a local time before it), a year of four digits, a real time zone.
+ */
+const PLAIN_COMMITTER = /^committer .*> ([1-9]\d{5,10}) [+-][01]\d[0-5]\d$/m
+
+/** The commits a shallow checkout's history was cut at: they name parents it does not have, and git reads them as having none. */
+async function shallowCommits(repoPath: string): Promise<Set<string>> {
+  const file = await git(repoPath, ['rev-parse', '--git-path', 'shallow']).catch(() => '')
+  if (!file) return new Set()
+  const text = await fs.promises.readFile(path.resolve(repoPath, file), 'utf8').catch(() => '')
+  return new Set(text.split('\n').filter(Boolean))
+}
 
 /**
  * `lastCommitAt` for many branches from one read of git. What that read does not answer plainly (git
@@ -1097,28 +1108,36 @@ export async function lastCommitDates(repoPath: string, branches: string[]): Pro
     input: asked.join('\n') + '\n',
     encoding: 'latin1',
     maxBuffer: MANY_BUFFER,
-  }).catch(() => null)
+    // A folder that is gone, or no repo, answers nothing for any branch: asking for each alone would not either.
+  }).catch(() =>
+    git(repoPath, ['rev-parse', '--git-dir']).then(
+      () => null,
+      () => '',
+    ),
+  )
   let at = 0
   /** The headers of the next commit asked for, null where git has none: `<sha> commit <size>` and the commit, or a line saying it is missing. */
   const next = () => {
     const end = out!.indexOf('\n', at)
     const head = out!.slice(at, end < 0 ? undefined : end)
-    const size = /^[0-9a-f]+ commit (\d+)$/.exec(head)?.[1]
+    const [, sha, size] = /^([0-9a-f]+) commit (\d+)$/.exec(head) ?? []
     at += head.length + 1
-    if (size === undefined) return null
+    if (sha === undefined) return null
     const commit = out!.slice(at, at + Number(size))
     at += Number(size) + 1
-    return commit.split('\n\n', 1)[0]!
+    return { sha, text: commit.split('\n\n', 1)[0]! }
   }
   const alone: string[] = []
+  let cut: Set<string> | null = null
   for (const name of names) {
     // The local copy's, else origin's.
     const copies =
       out === null ? [] : Array.from({ length: 2 }, () => ({ tip: next(), parents: [next(), next()] }))
     const copy = copies.find((c) => c.tip !== null)
-    const seconds = copy && PLAIN_COMMITTER.exec(copy.tip!)?.[1]
-    const whole = copy?.tip!.match(/^parent /gm)?.length ?? 0
-    if (seconds && copy.parents.filter((p) => p !== null).length === whole)
+    const seconds = copy && PLAIN_COMMITTER.exec(copy.tip!.text)?.[1]
+    const whole = copy?.tip!.text.match(/^parent /gm)?.length ?? 0
+    const found = copy?.parents.filter((p) => p !== null).length
+    if (seconds && (found === whole || (cut ??= await shallowCommits(repoPath)).has(copy.tip!.sha)))
       dates.set(name, new Date(Number(seconds) * 1000).toISOString())
     else if (copy || out === null) alone.push(name)
   }

@@ -318,6 +318,10 @@ describe('a damaged checkout', () => {
     ['a time in microseconds', (r) => r.redate('one', '1790000000000000 +0000')],
     ['a time in milliseconds', (r) => r.redate('one', '1790000000000 +0000')],
     ['a time before 1970', (r) => r.redate('one', '-5 +0000')],
+    ['midnight of 1970 west of UTC', (r) => r.redate('one', '0 -0500')],
+    ['an hour past it, west of UTC', (r) => r.redate('one', '3600 -0500')],
+    ['midnight of 1970 in UTC', (r) => r.redate('one', '0 +0000')],
+    ['a date of 1973', (r) => r.redate('one', '100000000 -0500')],
     ['an impossible time zone', (r) => r.redate('origin-too', '1790000000 +9960')],
   ]
   it.each(cases)('with %s, answers as each branch alone does', async (what, damage) => {
@@ -349,10 +353,58 @@ describe('a damaged checkout', () => {
     expect([...states.values()].map((p) => p.ahead)).toEqual([1, 2])
   })
 
-  it('has no date where git cannot read at all', async () => {
+  it('has no date where git cannot read at all, and asks no more for many branches', async () => {
     const dir = path.join(tmp, 'no-repo')
     fs.mkdirSync(dir)
-    expect(await git.lastCommitDates(dir, NAMES)).toEqual(new Map())
+    for (const at of [dir, path.join(tmp, 'gone')]) {
+      const costs = []
+      for (const n of [8, 40]) {
+        const { value, count } = await spawned(() => git.lastCommitDates(at, names(n)))
+        expect(value).toEqual(new Map())
+        costs.push(count)
+      }
+      expect(costs[1]).toBe(costs[0])
+    }
+  })
+})
+
+describe('a shallow checkout', () => {
+  /** A clone with the last `depth` commits of each of `n` branches. */
+  function shallow(depth: number, n: number) {
+    const from = neverPushed(`shallow-from-${depth}-${n}`, 100, n)
+    const dir = path.join(tmp, `shallow-${depth}-${n}`)
+    execFileSync('git', ['clone', '-q', '--no-single-branch', `--depth=${depth}`, `file://${from}`, dir])
+    return dir
+  }
+
+  it.each([1, 2])('at depth %i dates many branches from as few reads as a few', async (depth) => {
+    const costs = []
+    for (const n of [8, 40]) {
+      const dir = shallow(depth, n)
+      const { value, count } = await spawned(() => git.lastCommitDates(dir, names(n)))
+      costs.push(count)
+      const alone = await Promise.all(names(n).map((b) => git.lastCommitAt(dir, b)))
+      expect(alone.every(Boolean)).toBe(true)
+      expect(names(n).map((b) => value.get(b) ?? null)).toEqual(alone)
+    }
+    expect(costs[1]).toBe(costs[0])
+  })
+
+  it('still finds no date for a branch whose parent is missing and not cut off', async () => {
+    const dir = shallow(2, 9)
+    // Loose objects, so that one of them can go.
+    const packs = path.join(dir, '.git', 'objects', 'pack')
+    const pack = path.join(packs, fs.readdirSync(packs).find((f) => f.endsWith('.pack'))!)
+    const input = fs.readFileSync(pack)
+    const parent = execFileSync('git', ['rev-parse', 'origin/b1^1'], { cwd: dir, encoding: 'utf8' }).trim()
+    fs.rmSync(packs, { recursive: true })
+    execFileSync('git', ['unpack-objects', '-q'], { cwd: dir, input })
+    fs.rmSync(path.join(dir, '.git', 'objects', parent.slice(0, 2), parent.slice(2)))
+    const dates = await git.lastCommitDates(dir, names(9))
+    const alone = await Promise.all(names(9).map((b) => git.lastCommitAt(dir, b)))
+    expect(names(9).map((b) => dates.get(b) ?? null)).toEqual(alone)
+    expect(alone[1]).toBeNull()
+    expect(alone.filter(Boolean).length).toBeGreaterThan(5)
   })
 })
 
