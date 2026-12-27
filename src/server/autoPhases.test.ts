@@ -621,6 +621,25 @@ describe('the board ticking the phases', () => {
     expect(ticks(t.id)).toMatchObject({ Summary: true, Merged: true })
   }, 60_000)
 
+  it("hands out a tick the project's own pass changed while the read waited for git", async () => {
+    const { projectId } = newProject()
+    commitOn('feat/passed-by', 'passed-by-1.txt')
+    const t = await newTicket(projectId, { branch: 'feat/passed-by' })
+    features.setSummary(t.id, { body: 'What it does.' }, 'claude')
+    await read(t.id)
+    expect(ticks(t.id).Summary).toBe(true)
+    backdateSummaries(t.id)
+    commitOn('feat/passed-by', 'passed-by-2.txt')
+    // The ticket is read, and before git answers the pass has followed the same facts.
+    const reading = read(t.id)
+    dbm.db
+      .update(dbm.schema.tasks)
+      .set({ done: false })
+      .where(and(eq(dbm.schema.tasks.ticketId, t.id), eq(dbm.schema.tasks.text, 'Summary')))
+      .run()
+    expect((await reading).tasks.find((x) => x.text === 'Summary')!.done).toBe(false)
+  })
+
   it('in a done stage only ticks: a stopped preview leaves Preview ticked', async () => {
     const { projectId } = newProject()
     const t = await newTicket(projectId)

@@ -276,6 +276,17 @@ type Context = ReturnType<typeof context>
 
 const landed = (r: Reach | null) => Boolean(r && r.state !== 'unique')
 
+const mergeMemo = new Map<string, Promise<boolean>>()
+
+/**
+ * `mergedInto` for a base by its name, kept for both commits: the lists that show needs are read every few
+ * seconds, and the answer stays until one of the branches moves.
+ */
+function mergeInto(repoPath: string, tip: string, into: string, refs: Refs): Promise<boolean> {
+  const base = refSha(into, refs) ?? into
+  return memo(mergeMemo, MEMO_MAX, [repoPath, base, tip].join('\0'), () => mergedInto(repoPath, tip, base))
+}
+
 /**
  * Whether `need`'s work is where `subject` needs it: its branch is in the subject's base (merged,
  * rebased or edited in), or it is done (or archived) and its branch reached its own base chain, or was
@@ -299,7 +310,7 @@ async function isMet(subject: Subject, need: Ticket, ctx: Context, auto = false)
   // board added is known to have had commits of its own.
   const landedNow = async (reach: Reach | null) =>
     landed(reach) &&
-    (done || auto || reach?.state !== 'merged' || (await mergedInto(repo.repoPath, tip, reach.into)))
+    (done || auto || reach?.state !== 'merged' || (await mergeInto(repo.repoPath, tip, reach.into, refs)))
   // origin's copy may hold commits the local branch lacks (pushed from another clone since): it has landed too.
   const copyLanded = async (chain: string[]) => {
     const own = refs.remote.get(need.branch)

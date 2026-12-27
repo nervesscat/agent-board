@@ -8,7 +8,7 @@ import { today } from '../daily'
 import { decide, getPost, postUpdate } from '../features'
 import { notFound } from '../http'
 import { getPr, prForTicket, setPrHold } from '../prs'
-import { type Push, pushStates, unpushed } from '../push'
+import { ticketPushes, unpushed } from '../push'
 import { ticketRepo } from '../repos'
 import { readReportSettings } from '../reports'
 import { kindOf, listStages, startStage } from '../stages'
@@ -637,20 +637,7 @@ const onlyHere: AlertType = {
     const keep = new Set<string>()
     const found: AlertCandidate[] = []
     for (const { repoPath, tickets: here } of byRepo.values()) {
-      // A branch can serve tickets on other bases (a lane on its ticket's branch): each base is read on its own.
-      const bases = [...new Set(here.map((t) => t.baseBranch))]
-      const pushes = new Map<number, Push>()
-      await Promise.all(
-        bases.map(async (base) => {
-          const onBase = here.filter((t) => t.baseBranch === base)
-          const states = await pushStates(
-            repoPath,
-            onBase.map((t) => t.branch),
-            new Map(onBase.map((t) => [t.branch, base])),
-          )
-          for (const t of onBase) pushes.set(t.id, states.get(t.branch)!)
-        }),
-      )
+      const pushes = await ticketPushes(repoPath, here)
       for (const t of here) {
         const push = pushes.get(t.id)
         const key = `${projectId}:${t.id}:${t.branch}`

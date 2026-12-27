@@ -621,6 +621,20 @@ export function placement(
 }
 
 /**
+ * Whether a task of `t` was ticked, unticked, added or removed since it was read: the project's own pass can
+ * follow the same facts while this read waits for git, and leaves it nothing to change itself.
+ */
+function tickedSince(t: { id: number; tasks: { id: number; done: boolean }[] }): boolean {
+  const read = new Map(t.tasks.map((task) => [task.id, task.done]))
+  const now = db
+    .select({ id: schema.tasks.id, done: schema.tasks.done })
+    .from(schema.tasks)
+    .where(eq(schema.tasks.ticketId, t.id))
+    .all()
+  return now.length !== read.size || now.some((task) => read.get(task.id) !== task.done)
+}
+
+/**
  * `getTicketFull` with whether each branch is on origin: `push` on the ticket (its branch) and on each
  * of its workspaces, from one batch of git in the ticket's checkout. A branch gone from origin counts
  * as merged once it is in the ticket's base. Its PR's merge state is checked in the checkout against
@@ -639,7 +653,7 @@ export async function getTicketWithPush(id: number, opts: { laneUpdates?: boolea
   // seeded before Merged was built in is looked at for it once).
   if (
     (t.tasks.some((task) => task.auto) || !t.mergedPhaseChecked) &&
-    (await reconcileTicket(t, push ? (push.get(t.branch) ?? null) : null, t.workspaces))
+    ((await reconcileTicket(t, push ? (push.get(t.branch) ?? null) : null, t.workspaces)) || tickedSince(t))
   )
     t = getTicketFull(id, opts)
   return {

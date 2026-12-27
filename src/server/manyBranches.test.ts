@@ -578,6 +578,54 @@ describe('a shallow checkout', () => {
   })
 })
 
+describe("tickets on each other's branches", () => {
+  /** A repo with origin's main: `n` tickets' branches, half of them merged into it, each with a lane's branch on it. */
+  async function lanes(n: number) {
+    const dir = path.join(tmp, `lanes-${n}`)
+    const at = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, stdio: 'pipe' })
+    execFileSync('git', ['init', '-q', '-b', 'main', dir])
+    const commit = (m: string) => at('commit', '-q', '--allow-empty', '-m', m)
+    commit('start')
+    const tickets: { id: number; branch: string; baseBranch: string }[] = []
+    for (let i = 0; i < n; i++) {
+      at('checkout', '-q', '-b', `top${i}`, 'main')
+      commit(`top ${i}`)
+      at('checkout', '-q', '-b', `lane${i}`)
+      commit(`lane ${i}`)
+      at('checkout', '-q', 'main')
+      if (i % 2) at('merge', '-q', '--no-ff', '-m', `merge ${i}`, `top${i}`)
+      const add = (branch: string, baseBranch: string) =>
+        tickets.push({ id: tickets.length + 1, branch, baseBranch })
+      add(`top${i}`, 'main')
+      add(`lane${i}`, `top${i}`)
+      // The same branch, judged against another base.
+      add(`top${i}`, `lane${i}`)
+    }
+    at('update-ref', 'refs/remotes/origin/main', 'main')
+    return { dir, tickets }
+  }
+
+  it('are read in one go however many bases there are, each against its own', async () => {
+    const { pushStates, ticketPushes } = await import('./push')
+    const costs = []
+    for (const n of [8, 40]) {
+      const { dir, tickets } = await lanes(n)
+      const { value, count } = await spawned(() => ticketPushes(dir, tickets))
+      costs.push(count)
+      expect(value.get(1)).toMatchObject({ state: 'local-only', ahead: 1 })
+      expect(value.get(2)).toMatchObject({ state: 'local-only', ahead: 2 })
+      expect(value.get(4)).toMatchObject({ state: 'merged', into: 'main' })
+      expect(value.get(6)).toMatchObject({ state: 'local-only', ahead: 0 })
+      for (const t of tickets)
+        expect(value.get(t.id)).toEqual(
+          (await pushStates(dir, [t.branch], new Map([[t.branch, t.baseBranch]]))).get(t.branch),
+        )
+    }
+    expect(costs[1]).toBe(costs[0])
+  })
+})
+
 describe('a burst of git reads', () => {
   it('starts at most one process per turn of the event loop, and a few at a time', async () => {
     const spawn = processes.spawn

@@ -11,7 +11,7 @@ import { managedPreview, type ManagedPreview } from './managedPreview'
 import { isLocalUrl, previewState } from './preview'
 import { getProject } from './projects'
 import { autoPrRow, autoPrRows, ciGreen, prsKnown, prWasMerged } from './prs'
-import { type Push, pushStates } from './push'
+import { type Push, ticketPushes } from './push'
 import { listRepos, ticketRepo } from './repos'
 import { activeRuns } from './runs'
 import { kindOf, listStages } from './stages'
@@ -394,20 +394,8 @@ export async function reconcileProject(
   await Promise.all(
     repos.map(async (r) => {
       const mine = due.filter((t) => repoOf(t)?.id === r.id && !pushes.has(t.id))
-      // A branch can serve tickets on other bases (a lane on its ticket's branch): merged is judged against
-      // each one's base, so each base is read on its own.
-      const bases = [...new Set(mine.map((t) => t.baseBranch))]
-      await Promise.all(
-        bases.map(async (base) => {
-          const onBase = mine.filter((t) => t.baseBranch === base)
-          const states = await pushStates(
-            r.repoPath,
-            onBase.map((t) => t.branch),
-            new Map(onBase.map((t) => [t.branch, base])),
-          )
-          for (const t of onBase) pushes.set(t.id, states.get(t.branch)!)
-        }),
-      )
+      if (!mine.length) return
+      for (const [id, push] of await ticketPushes(r.repoPath, mine)) pushes.set(id, push)
     }),
   )
   // The repo each ticket's facts are read from, as ticketRepo answers it.
