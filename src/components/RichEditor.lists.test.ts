@@ -209,3 +209,63 @@ describe('RichEditor items with a blank line between their blocks', () => {
     expect(tight(saved(once)), once).toBe(tight(md))
   })
 })
+
+/** An agent indents what is under a checkbox by its text, by a tab or by four: none of it is code or loses its box. */
+describe('RichEditor lines under a checkbox, at any indent', () => {
+  keeps([
+    [
+      'a line wrapped under the text',
+      '- [ ] Move the page to the new layout\n      and keep the old address\n- [x] Test',
+    ],
+    ['subtasks indented with a tab', '- [ ] Backend\n\t- [ ] route\n\t- [x] schema\n- [ ] Next'],
+    ['subtasks indented by four', '- [ ] Backend\n    - [ ] route\n    - [x] schema\n- [ ] Next'],
+    ['a wrapped line and a subtask', '- [ ] Move\n      and keep\n  - [ ] sub\n- [ ] Write'],
+    ['a wrapped line and a paragraph', '- [ ] Move\n      and keep\n\n  Then the rest.\n- [ ] Write'],
+    [
+      'a line wrapped under a subtask',
+      '- [ ] Backend\n  - [ ] route the old\n        address too\n  - [x] schema',
+    ],
+    [
+      'a line wrapped under a subtask indented with a tab',
+      '- [ ] Backend\n\t- [x] route\n\t      too\n- [ ] Next',
+    ],
+    ['a wrapped line that starts with a #', '- [ ] Fix\n      #12 and #13\n- [ ] Next'],
+    ['a line wrapped under a checkbox in a step', '1. a\n   - [x] b\n         c\n2. d'],
+    [
+      'a fence indented by four, with a blank line in it',
+      '- [ ] Run:\n    ```\n    a\n\n    b\n    ```\n- [x] Next',
+    ],
+    [
+      'a paragraph after steps indented with a tab',
+      '- [ ] Backend\n\t1. route\n\n  Then the rest.\n- [ ] Next',
+    ],
+    // The box has an indent of its own, which the paragraph under it has too.
+    [
+      'a paragraph under a checkbox in a bullet, by four',
+      '- Backend\n    - [ ] route\n\n        Keep the old address.',
+    ],
+    [
+      'a paragraph under a checkbox in a bullet, by tabs',
+      '- Backend\n\t- [ ] route\n\n\t\tKeep the old address.',
+    ],
+    [
+      'a paragraph under a checkbox in a bullet, by two',
+      '- Backend\n  - [ ] route\n\n    Keep the old address.',
+    ],
+  ])
+
+  // The blank line above them goes, and with it the paragraphs the page has in such a list.
+  it.each([
+    ['subtasks two tabs deep', '- [ ] Backend\n\n\t- [ ] route\n\t\t- [x] old\n\t- [x] schema'],
+    ['a wrapped line and code', '- [ ] Move\n      and keep\n\n  ```sh\n  pnpm test\n  ```\n- [ ] Write'],
+    [
+      'code indented by six after a blank line',
+      '- [ ] Run:\n\n      pnpm install\n      pnpm dev\n- [x] Next',
+    ],
+  ])('keeps %s', (_name, md) => {
+    const text = (html: string) => html.replace(/<\/?p>/g, '').replace(/\s+/g, '')
+    const once = saved(md)
+    expect(text(page(once)), once).toBe(text(page(md)))
+    expect(saved(once)).toBe(once)
+  })
+})
