@@ -1071,7 +1071,9 @@ async function closeWindow() {
   const action = closeAction(trayShown && (await trayHostPresent()))
   if (quitting) return
   if (action === 'hide') win?.hide()
-  else app.quit()
+  // After the window's close event, which is cancelled: Electron drops a quit that starts inside it, and the
+  // board would run on with no window.
+  else setImmediate(() => app.quit())
 }
 
 function showWindow() {

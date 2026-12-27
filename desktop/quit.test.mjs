@@ -30,4 +30,11 @@ describe('quitting the desktop app', () => {
     expect(handler).toMatch(/if \(response === 0\) event\.preventDefault\(\)/)
     expect(handler).toMatch(/else quitting = false/)
   })
+
+  it('quits only after the close event when closing the window ends the app, as Electron drops a quit inside it', () => {
+    const start = source.indexOf('async function closeWindow()')
+    expect(start).toBeGreaterThan(-1)
+    const body = source.slice(start, source.indexOf('\n}', start))
+    expect(body).toMatch(/setImmediate\(\(\) => app\.quit\(\)\)/)
+  })
 })
