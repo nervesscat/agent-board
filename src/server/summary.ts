@@ -22,6 +22,7 @@ import { listAgents } from './projectAgents'
 import { listRepos } from './repos'
 import { reportDueFor } from './reportDue'
 import { listStages, startStage, type Stage } from './stages'
+import { slices } from './turns'
 import { timelinesFor } from './workTimeline'
 
 /**
@@ -82,8 +83,8 @@ export interface SummaryOptions {
 
 export type Post = { ticketId: number; author: string; text: string; createdAt: string }
 
-/** One project's summary, or every project's (one block each, by name). */
-export function getSummary(projectId: number | undefined, opts: SummaryOptions = {}) {
+/** What a summary is of: its moment, the human's names and the projects. */
+function summaryScope(projectId: number | undefined, opts: SummaryOptions) {
   const now = opts.now ?? new Date()
   const date = today(now)
   const humans = opts.humans ?? listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : []))
@@ -91,11 +92,50 @@ export function getSummary(projectId: number | undefined, opts: SummaryOptions =
     ? [getProject(projectId)]
     : db.select().from(schema.projects).orderBy(asc(schema.projects.name)).all()
   if (opts.refreshPrs) for (const p of projects) if (moduleOn(p.id, 'nav.prs')) refreshPrsInBackground(p.id)
+  return { ctx: { now, date, humans }, projects, head: { date, generatedAt: now.toISOString() } }
+}
+
+/** One project's summary, or every project's (one block each, by name). */
+export function getSummary(projectId: number | undefined, opts: SummaryOptions = {}) {
+  const { ctx, projects, head } = summaryScope(projectId, opts)
   return {
-    date,
-    generatedAt: now.toISOString(),
-    projects: projects.map((p) => projectSummary(p, { now, date, humans })),
+    ...head,
+    projects: projects.map((p) => {
+      const steps = projectSummary(p, ctx)
+      for (;;) {
+        const step = steps.next()
+        if (step.done) return step.value
+      }
+    }),
   }
+}
+
+/**
+ * `getSummary`, giving the event loop its turn between its reads: on a big project they hold the server
+ * for a while together. What is written between two of them shows in the later one, as it would in a
+ * summary asked for a moment later. A project deleted meanwhile is left out (not found, when it was the
+ * one asked for).
+ */
+export async function getSummaryInTurns(
+  projectId: number | undefined,
+  opts: SummaryOptions = {},
+): Promise<Summary> {
+  const { ctx, projects, head } = summaryScope(projectId, opts)
+  const pause = slices()
+  const summaries: ProjectSummary[] = []
+  const there = (id: number) =>
+    !!db.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.id, id)).get()
+  for (const p of projects) {
+    const steps = projectSummary(p, ctx)
+    while (there(p.id)) {
+      const step = steps.next()
+      if (step.done) summaries.push(step.value)
+      await pause()
+      if (step.done) break
+    }
+  }
+  if (projectId && !summaries.length) getProject(projectId)
+  return { ...head, projects: summaries }
 }
 
 export type Summary = ReturnType<typeof getSummary>
@@ -109,7 +149,11 @@ export type ProjectSummary = Summary['projects'][number]
 const decisionsBeforeLayout = new WeakMap<object, ProjectSummary['needsYou']['decisions']>()
 export const decisionsOfSummary = (summary: object) => decisionsBeforeLayout.get(summary) ?? []
 
-function projectSummary(project: schema.Project, ctx: { now: Date; date: string; humans: string[] }) {
+/**
+ * A project's summary, read in steps: each `yield` is a place where a reader that must not hold the server
+ * stops for a moment (getSummaryInTurns). Nothing after one relies on the database being as it was before.
+ */
+function* projectSummary(project: schema.Project, ctx: { now: Date; date: string; humans: string[] }) {
   const { now, date, humans } = ctx
   const { from, to } = dayBounds(date)
   const stages = listStages(project.id)
@@ -129,6 +173,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     return p ? { id: p.id, title: p.title } : null
   }
   const parse = moveParser(stages)
+  yield
 
   // --- needs you ---
   // A PR's own ticket is not in the lists above: its decisions and threads show here as PR rows (`prTicket`).
@@ -215,6 +260,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       updatedAt: p.updatedAt,
     }))
   const prQueueHidden = !moduleOn(project.id, 'nav.prs')
+  yield
   const threads = humans.length
     ? askingHuman(
         // A thread the summary does not show is not built, since its title and last line parse markdown: one on
@@ -236,6 +282,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
         prTicket: th.ticketId !== null && prTicketById.has(th.ticketId),
       }))
     : []
+  yield
   // Tasks and subtasks tagged blocked on the human, on work still going: not on a done or cancelled
   // ticket, nor under one (a cancelled lane's tasks are out of the work, as in the rollup).
   const closed = (t: Row | undefined): boolean =>
@@ -283,7 +330,9 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   // Active tickets and lanes nobody was heard from on for longer than the project allows (the work timeline).
   // A closed ticket has no state, waits on nobody and is in no list below: its history is not read.
   const unclosed = tickets.filter((t) => !isClosed(kind(t.status) ?? 'open'))
+  yield
   const timelines = timelinesFor(unclosed, now)
+  yield
   const stalled = unclosed
     .flatMap((t) => {
       const state = timelines.get(t.id)!.timeline.liveness?.state
@@ -479,6 +528,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     )
     .sort((a, b) => Date.parse(a.since) - Date.parse(b.since))
 
+  yield
   // --- in progress: since when and the last progress post, for every ticket in progress ---
   const working = top.filter((t) => inProgress(kind(t.status)))
   // When the work started is on the ticket; only tickets that predate that are read from the log.
@@ -560,6 +610,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     })
     .sort((a, b) => rank(a.status) - rank(b.status) || b.updatedAt.localeCompare(a.updatedAt))
 
+  yield
   // --- done today ---
   const todays = db
     .select()
@@ -630,6 +681,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       )
       .get()?.n ?? 0
 
+  yield
   // Orchestrators' changes of the project's instructions, applied and waiting on the human's review.
   const instructionsShown = moduleOn(project.id, 'nav.instructions')
   const instructionChanges = (instructionsShown ? pendingInstructionChanges(project.id) : []).map((c) => ({

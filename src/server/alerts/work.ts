@@ -12,7 +12,7 @@ import { pushStates, unpushed } from '../push'
 import { ticketRepo } from '../repos'
 import { readReportSettings } from '../reports'
 import { kindOf, listStages, startStage } from '../stages'
-import { decisionsOfSummary, getSummary } from '../summary'
+import { decisionsOfSummary, getSummaryInTurns, type ProjectSummary } from '../summary'
 import {
   type AlertActionContext,
   type AlertButton,
@@ -79,10 +79,11 @@ export const SUMMARY_TTL_MS = 15_000
 
 /** Where the summary comes from; a test wraps `build` to count the builds. */
 export const summarySource = {
-  build: (projectId: number, now: Date) => getSummary(projectId, { now }).projects[0]!,
+  build: async (projectId: number, now: Date): Promise<ProjectSummary> =>
+    (await getSummaryInTurns(projectId, { now })).projects[0]!,
 }
 
-const kept = new Map<number, { at: number; summary: ReturnType<typeof summarySource.build> }>()
+const kept = new Map<number, { at: number; summary: Promise<ProjectSummary> }>()
 
 /** Forgets the kept summaries (the tests start each case without them). */
 export const clearSummaries = () => kept.clear()
@@ -90,15 +91,20 @@ export const clearSummaries = () => kept.clear()
 /**
  * The project's summary at the check's clock: what the Needs-you list and the work timeline say. The
  * checks of one evaluation share one build: it is reused while the clock is within `SUMMARY_TTL_MS` after
- * it, and never across a clock that went back or jumped past the TTL.
+ * it, and never across a clock that went back or jumped past the TTL. One still being built is shared too;
+ * one that failed is not kept.
  */
-function summaryOf(ctx: AlertContext) {
+function summaryOf(ctx: AlertContext): Promise<ProjectSummary> {
   const projectId = projectOf(ctx)
   const now = ctx.now()
   const hit = kept.get(projectId)
   if (hit && now >= hit.at && now - hit.at < SUMMARY_TTL_MS) return hit.summary
   const summary = summarySource.build(projectId, new Date(now))
-  kept.set(projectId, { at: now, summary })
+  const entry = { at: now, summary }
+  kept.set(projectId, entry)
+  summary.catch(() => {
+    if (kept.get(projectId) === entry) kept.delete(projectId)
+  })
   return summary
 }
 
@@ -137,10 +143,10 @@ const decisionWaiting: AlertType = {
   label: 'Decision waiting',
   description: `A decision card has gone unanswered for more than ${DECISION_WAIT_HOURS} hours`,
   scope: 'project',
-  check(ctx) {
+  async check(ctx) {
     const projectId = projectOf(ctx)
     // Every open decision card, a PR's own ticket's too: a hidden PR queue does not stop the reminder.
-    const decisions = decisionsOfSummary(summaryOf(ctx))
+    const decisions = decisionsOfSummary(await summaryOf(ctx))
     const archive = archiveRequests(decisions.map((d) => d.postId))
     return decisions.flatMap((d): AlertCandidate[] => {
       const waited = ctx.now() - Date.parse(d.createdAt)
@@ -169,9 +175,9 @@ const ticketStalled: AlertType = {
   label: 'Ticket stalled',
   description: "An active ticket is silent past the project's stall time, or its agent lost contact",
   scope: 'project',
-  check(ctx) {
+  async check(ctx) {
     const projectId = projectOf(ctx)
-    const summary = summaryOf(ctx)
+    const summary = await summaryOf(ctx)
     const now = ctx.now()
     const stalled = summary.needsYou.stalled.map(
       (s): AlertCandidate => ({
@@ -287,9 +293,9 @@ const readyForYou: AlertType = {
   label: 'Ready for your verdict',
   description: `A ticket in review has green checks and an up to date branch and has had no verdict for ${READY_WAIT_DAYS} days`,
   scope: 'project',
-  check(ctx) {
+  async check(ctx) {
     const projectId = projectOf(ctx)
-    const needs = summaryOf(ctx).needsYou
+    const needs = (await summaryOf(ctx)).needsYou
     // A review waiting longer than the project's setting is in `waitingLong`, not `reviews`.
     const since = new Map<number, number>([
       ...needs.reviews.map((r): [number, number] => [r.id, Date.parse(r.stage?.since ?? r.updatedAt)]),
@@ -338,10 +344,10 @@ const taskWaits: AlertType = {
   description: `A task has been blocked on you for more than ${BLOCKED_TASK_HOURS} hours`,
   scope: 'project',
   snoozeOptions: [DAY_MS, 7 * DAY_MS],
-  check(ctx) {
+  async check(ctx) {
     const projectId = projectOf(ctx)
+    const { blockedTasks } = (await summaryOf(ctx)).needsYou
     const tickets = new Map(projectTickets(projectId).map((t) => [t.id, t]))
-    const blockedTasks = summaryOf(ctx).needsYou.blockedTasks
     const blockedAt = blockedAtOf(blockedTasks.map((b) => b.taskId))
     return blockedTasks.flatMap((b): AlertCandidate[] => {
       // A row with no stored time (none after the migration's backfill) counts from the ticket's last change.
@@ -461,9 +467,9 @@ const needsDigest: AlertType = {
   description: `One card a workday, or when more than ${DIGEST_ITEMS} things wait on you, counting what waits`,
   scope: 'project',
   snoozeOptions: [DAY_MS, 7 * DAY_MS],
-  check(ctx) {
+  async check(ctx) {
     const projectId = projectOf(ctx)
-    const n = summaryOf(ctx).needsYou
+    const n = (await summaryOf(ctx)).needsYou
     const archive = archiveRequests(n.decisions.map((d) => d.postId))
     const counts: [number, string, string][] = [
       [n.decisions.length - archive.size, 'decision', 'decisions'],

@@ -3,6 +3,7 @@ import { and, eq, isNotNull, isNull, lt } from 'drizzle-orm'
 import { db, schema } from '#/db'
 import { moduleOn } from '../modules'
 import { getProject, listProjects } from '../projects'
+import { slices } from '../turns'
 import {
   applicableAlertTypes,
   findAlertType,
@@ -77,6 +78,8 @@ export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<Evalua
     ...opts.context,
   }
 
+  // Most checks wait for nothing: without a pause every one of them, for every project, would run in one go.
+  const pause = slices()
   for (const type of applicableAlertTypes()) {
     if (opts.type && type.type !== opts.type) continue
     let scopes: (number | null)[]
@@ -87,6 +90,7 @@ export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<Evalua
       scopes = opts.projectId !== undefined ? [opts.projectId] : projects().map((p) => p.id)
     }
     for (const projectId of scopes) {
+      await pause()
       if (projectId !== null && !tryProject(projectId)) continue
       const ctx: AlertContext = { ...base, projectId }
       // A module the project's layout hides raises nothing: its check is not run, so its rows resolve.

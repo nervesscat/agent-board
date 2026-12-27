@@ -168,6 +168,28 @@ describe('the shared summary', () => {
       work.summarySource.build = real
     }
   })
+
+  it('is shared while it is still being built, and one that failed is built again', async () => {
+    const pid = newProject()
+    const real = work.summarySource.build
+    let builds = 0
+    work.summarySource.build = async (...args) => {
+      if (++builds === 1) throw new Error('busy')
+      await new Promise((resolve) => setImmediate(resolve))
+      return real(...args)
+    }
+    try {
+      const ctx = { ...ctxOf(pid), now: () => 1_790_000_000_000 }
+      const types = ['decision-waiting', 'ticket-stalled', 'task-waits-on-you']
+      const failed = await Promise.allSettled(types.map(async (type) => typeOf(type).check(ctx)))
+      expect(failed.map((r) => r.status)).toEqual(['rejected', 'rejected', 'rejected'])
+      expect(builds).toBe(1)
+      await Promise.all(types.map((type) => typeOf(type).check(ctx)))
+      expect(builds).toBe(2)
+    } finally {
+      work.summarySource.build = real
+    }
+  })
 })
 
 describe('6: a decision waiting', () => {

@@ -2627,7 +2627,17 @@ function openThreads(
 ) {
   getProject(projectId)
   const isMe = (name: string) => me.includes(name)
-  const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
+  const tickets = db
+    .select({
+      id: schema.tickets.id,
+      title: schema.tickets.title,
+      prId: schema.tickets.prId,
+      assignee: schema.tickets.assignee,
+      createdBy: schema.tickets.createdBy,
+    })
+    .from(schema.tickets)
+    .where(eq(schema.tickets.projectId, projectId))
+    .all()
   const ticketById = new Map(tickets.map((t) => [t.id, t]))
   const updates = tickets.length
     ? db

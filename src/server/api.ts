@@ -102,7 +102,7 @@ import { fileStore, parseRange } from './storage'
 import * as skillTokens from './skillTokens'
 import * as tokens from './tokens'
 import { changeUpdateSettings, checkForUpdates, installUpdate, updatesState } from './updates'
-import { getSummary } from './summary'
+import { getSummaryInTurns } from './summary'
 import { deleteUnattachedUploads } from './unattached'
 import * as unanswered from './unanswered'
 import * as work from './workTimeline'
@@ -1989,10 +1989,10 @@ api.get('/api/run-reports/template', () => json({ template: projectAgents.common
 // --- summary: what waits on the human, in progress, done today, next, carrying over ---
 // ?projectId= for one project; every project otherwise, one block each. `actor` names who asked, for the
 // Needs you entries this browser remembers as opened for them (per actor, src/lib/needsYou.ts).
-api.get('/api/summary', ({ url, actor }) => {
+api.get('/api/summary', async ({ url, actor }) => {
   const project = url.searchParams.get('projectId')
   return json({
-    ...getSummary(project ? intParam(project, 'projectId') : undefined, { refreshPrs: true }),
+    ...(await getSummaryInTurns(project ? intParam(project, 'projectId') : undefined, { refreshPrs: true })),
     actor,
   })
 })
