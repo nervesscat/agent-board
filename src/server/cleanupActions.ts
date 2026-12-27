@@ -44,9 +44,9 @@ import { escapeMarkdown } from '#/lib/markdownPlain'
  * its worktrees. The human may do all three; an agent (the `cleanup_delete` tool, or the same route)
  * the local branch alone: a request of theirs with a worktree or a branch on origin in it is refused
  * whole, those staying the human's. Each item is checked again just before it is acted on, on git's
- * state as it is then (origin fetched first) and against the commit the caller saw, the same checks
- * for both; the deletions in one checkout run one at a time. Nothing is forced: a worktree with
- * changes, a branch that moved and an origin branch someone pushed to are all left alone. A worktree's
+ * state as it is then (origin fetched first; when it cannot be, what is here is judged as of the last
+ * fetch and nothing on origin goes) and against the commit the caller saw, the same checks for both;
+ * the deletions in one checkout run one at a time. Nothing is forced: a worktree with changes, a branch that moved and an origin branch someone pushed to are all left alone. A worktree's
  * links are removed as links before it, so git never deletes through one what lies out of it
  * (`worktreeLinks.ts`).
  */
@@ -233,8 +233,11 @@ export async function deleteLeftovers(
   await Promise.all(
     [...byRepo.values()].map(({ repoPath, at }) =>
       inTurn(repoPath, async () => {
-        // Origin's branches as they are now, not as of the last fetch.
-        if (at.some((i) => items[i]!.kind === 'remote')) await fetchRepo(repoPath, { force: true })
+        // Origin's branches as they are now, not as of the last fetch: what goes here may have landed only
+        // in a branch deleted there since. A fetch that fails (no network) stops origin's items alone.
+        // One already under way may have read origin before that: a new one follows it.
+        if (fetchStatus(repoPath).fetching) await fetchRepo(repoPath, { force: true })
+        await fetchRepo(repoPath, { force: true })
         const fetchError = fetchStatus(repoPath).error
         for (const i of at) {
           const item = items[i]!

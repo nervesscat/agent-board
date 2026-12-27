@@ -1318,7 +1318,8 @@ From that page the human deletes what landed: a local branch, a branch on origin
 its worktrees, one row or every eligible row at once, each after a dialog that lists exactly what
 will go. Agents may delete the local branches alone, never a worktree nor a branch on origin
 (below). Just before it acts, the board checks every item again on fresh git state (origin fetched
-first), the same for whoever asked:
+first; when it cannot be reached, a local branch or a worktree is judged as of the last fetch, and
+nothing on origin is deleted), the same for whoever asked:
 
 - the ticket is done, cancelled or archived;
 - the work landed: merged, rebased or edited in, or for origin's copy a merged PR whose head is that

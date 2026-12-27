@@ -263,6 +263,110 @@ describe('deleting a worked local branch', () => {
     expect(git('rev-parse', 'refs/heads/feat/b7')).toBe(sha)
   })
 
+  describe(
+    'whose work only another branch on origin held, deleted there since the last fetch',
+    { timeout: 30_000 },
+    () => {
+      /** A lane merged into its parent's branch, which only origin has, as of the checkout's last fetch. */
+      const onOriginAlone = async (name: string) => {
+        const epic = `feat/${name}-epic`
+        const lane = `feat/${name}-lane`
+        const { [lane]: sha } = land([lane], { unique: true })
+        git('push', '-q', 'origin', `${lane}:refs/heads/${epic}`)
+        git('fetch', '-q', '--prune', 'origin')
+        const parent = features.createTicket(projectId, { title: epic, branch: epic }, 'claude')
+        const t = features.createTicket(
+          projectId,
+          { title: lane, branch: lane, parentId: parent.id, status: 'done' },
+          'claude',
+        )
+        features.updateTicket(parent.id, { status: 'cancelled' }, 'enrique')
+        // The report's own background fetch ends before origin's branch goes.
+        expect((await branchOf(t.id, lane))!.can.local).toEqual({ ok: true, reason: null })
+        const { fetchStatus } = await import('./push')
+        await expect.poll(() => fetchStatus(repo).fetching).toBe(false)
+        return { t, lane, sha: sha!, dropOnOrigin: () => gitIn(origin)('branch', '-D', epic) }
+      }
+
+      it('is kept: origin is fetched first', async () => {
+        const { t, lane, sha, dropOnOrigin } = await onOriginAlone('gone')
+        dropOnOrigin()
+        const [r] = await del([{ ticketId: t.id, branch: lane, kind: 'local', sha }])
+        expect(r).toMatchObject({ ok: false, outcome: 'refused' })
+        expect(hasRef(repo, `refs/heads/${lane}`)).toBe(true)
+        const [byAgent] = await asAgent([{ ticketId: t.id, branch: lane, kind: 'local', sha }])
+        expect(byAgent).toMatchObject({ ok: false, outcome: 'refused' })
+      })
+
+      it.skipIf(process.platform === 'win32')(
+        'is kept while a fetch that read origin before goes on',
+        async () => {
+          const { t, lane, sha, dropOnOrigin } = await onOriginAlone('gone-late')
+          // Origin's side of a fetch answers, says so, and takes a while to end.
+          const answered = path.join(tmp, 'answered')
+          const slow = path.join(tmp, 'slow-upload-pack')
+          fs.writeFileSync(slow, `#!/bin/sh\ngit-upload-pack "$@"\n: > '${answered}'\nsleep 3\n`, {
+            mode: 0o755,
+          })
+          git('config', 'remote.origin.uploadpack', slow)
+          try {
+            const { fetchRepo, fetchStatus } = await import('./push')
+            const under = fetchRepo(repo, { force: true })
+            await expect.poll(() => fs.existsSync(answered), { timeout: 10_000 }).toBe(true)
+            dropOnOrigin()
+            expect(fetchStatus(repo).fetching).toBe(true)
+            const [r] = await del([{ ticketId: t.id, branch: lane, kind: 'local', sha }])
+            expect(r).toMatchObject({ ok: false, outcome: 'refused' })
+            await under
+          } finally {
+            git('config', '--unset', 'remote.origin.uploadpack')
+          }
+          expect(hasRef(repo, `refs/heads/${lane}`)).toBe(true)
+        },
+      )
+
+      it('is kept with its worktree', async () => {
+        const { t, lane, sha, dropOnOrigin } = await onOriginAlone('gone-wt')
+        git('worktree', 'add', '-q', wt('gone-wt'), lane)
+        dropOnOrigin()
+        const [r] = await del([
+          { ticketId: t.id, branch: lane, kind: 'worktrees', sha, worktrees: [wt('gone-wt')] },
+        ])
+        expect(r).toMatchObject({ ok: false, outcome: 'refused' })
+        expect(fs.existsSync(wt('gone-wt'))).toBe(true)
+        expect(hasRef(repo, `refs/heads/${lane}`)).toBe(true)
+      })
+    },
+  )
+
+  it('goes on as of the last fetch when origin cannot be reached, with worktrees too, but not on origin', async () => {
+    const shas = land(['feat/offline', 'feat/offline-wt', 'feat/offline-origin'])
+    git('push', '-q', 'origin', 'main', 'feat/offline-origin')
+    git('worktree', 'add', '-q', wt('offline'), 'feat/offline-wt')
+    const [a, b, c] = Object.keys(shas).map((name) => done(name, name))
+    git('remote', 'set-url', 'origin', path.join(tmp, 'nowhere.git'))
+    try {
+      const rs = await del([
+        { ticketId: a!.id, branch: 'feat/offline', kind: 'local', sha: shas['feat/offline']! },
+        {
+          ticketId: b!.id,
+          branch: 'feat/offline-wt',
+          kind: 'worktrees',
+          sha: shas['feat/offline-wt']!,
+          worktrees: [wt('offline')],
+        },
+        { ticketId: c!.id, branch: 'feat/offline-origin', kind: 'remote', sha: shas['feat/offline-origin']! },
+      ])
+      expect(rs.map((r) => r.outcome)).toEqual(['deleted', 'deleted', 'refused'])
+      expect(rs[2]!.reason).toContain('origin could not be fetched')
+    } finally {
+      git('remote', 'set-url', 'origin', origin)
+      await (await import('./push')).fetchRepo(repo, { force: true })
+    }
+    expect(hasRef(repo, 'refs/heads/feat/offline')).toBe(false)
+    expect(fs.existsSync(wt('offline'))).toBe(false)
+  })
+
   it('reports one deleted meanwhile as gone, also when two asks race', async () => {
     const { 'feat/b14': sha } = land(['feat/b14'])
     const t = done('b14', 'feat/b14')
