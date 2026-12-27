@@ -16,7 +16,6 @@ import {
   mergedIntoOf,
   notOnOrigin,
   notOnOriginOf,
-  originUrl,
   type Refs,
   type Worktree,
 } from './git'
@@ -160,15 +159,6 @@ const originUrls = new Map<string, { url: string | null; at: number }>()
 function originUrlOf(repoPath: string): string | null {
   const hit = originUrls.get(repoPath)
   if (hit && Date.now() - hit.at < 60_000) return hit.url
-  if (hit) {
-    // Read again beside the server's work, which waits for a process only the first time: until then, the last one.
-    hit.at = Date.now()
-    void originUrl(repoPath).then(
-      (url) => void (hit.url = url || null),
-      () => void (hit.url = null),
-    )
-    return hit.url
-  }
   let url: string | null = null
   try {
     url =
