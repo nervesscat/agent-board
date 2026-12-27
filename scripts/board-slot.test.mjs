@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import {
   claim,
@@ -837,6 +837,243 @@ describe('run', () => {
     expect(got.ok).toBe(true)
     expect(got.slot).toBe('tests-1-1')
   }, 20_000)
+})
+
+/**
+ * A command that writes down each stop it gets and cleans up on the first, slowly, or once the file `go` is there
+ * when it is given `wait`. `stops` are the ones it got, `cleaned` whether its clean-up came to its end, `pid` its
+ * process while it runs. The folder is also a package whose script `count` runs the command.
+ */
+function stopCounter() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stop-counter-'))
+  const file = path.join(dir, 'count.mjs')
+  fs.writeFileSync(
+    file,
+    `import fs from 'node:fs'
+const note = (line) => fs.appendFileSync(${JSON.stringify(path.join(dir, 'log'))}, line + '\\n')
+const done = () => { note('cleaned'); process.exit(0) }
+const cleanUp = () => {
+  if (process.argv[2] !== 'wait') return setTimeout(done, 1000)
+  setInterval(() => { if (fs.existsSync(${JSON.stringify(path.join(dir, 'go'))})) done() }, 20)
+}
+let stopped = false
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+  process.on(signal, () => { note(signal); if (!stopped) cleanUp(); stopped = true })
+setInterval(() => {}, 1000)
+note('pid ' + process.pid)
+`,
+  )
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"private":true,"scripts":{"count":"node count.mjs"}}')
+  const lines = () => {
+    const log = path.join(dir, 'log')
+    return fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').slice(0, -1) : []
+  }
+  const pid = () => Number(lines()[0]?.slice(4) ?? 0)
+  return {
+    dir,
+    command: [process.execPath, file],
+    pid,
+    stops: () => lines().filter((line) => line.startsWith('SIG')),
+    cleaned: () => lines().includes('cleaned'),
+    letGo: () => fs.writeFileSync(path.join(dir, 'go'), ''),
+    remove: () => {
+      if (pid() && pidAlive(pid())) process.kill(pid(), 'SIGKILL')
+      fs.rmSync(dir, { recursive: true, force: true })
+    },
+  }
+}
+
+// Windows has no such signals: there a kill of the wrapper cannot be heard.
+describe.skipIf(process.platform === 'win32')('a stop of a run and its command', () => {
+  const BEAT_SCRIPT = fileURLToPath(new URL('./board-beat.mjs', import.meta.url))
+  const beat = [process.execPath, BEAT_SCRIPT, '--project', '1', '--ticket', '7', '--']
+  const SLOW = 150_000
+  const WAIT = 40_000
+  let counter
+  let child
+  let exited
+  beforeEach(() => {
+    counter = stopCounter()
+    exited = null
+  })
+  afterEach(async () => {
+    if (child.exitCode === null && child.signalCode === null) process.kill(-child.pid, 'SIGKILL')
+    // Its end must not be taken for the end of the next test's run.
+    await waitFor(() => exited !== null, WAIT)
+    counter.remove()
+  })
+
+  /** Starts a run on `command` as the leader of a process group, until the command runs. */
+  async function start(locks, command) {
+    child = spawn(process.execPath, [SCRIPT, 'run', '--locks', locks, '--repo', '1', '--', ...command], {
+      cwd: counter.dir,
+      env: { ...process.env, BOARD_PROJECT: '', BOARD_TICKET: '', BOARD_URL: url, BOARD_TOKEN: 'secret' },
+      stdio: 'ignore',
+      detached: true,
+    })
+    child.on('exit', (code, signal) => (exited = { code, signal }))
+    await waitFor(() => counter.pid() > 0, WAIT)
+  }
+
+  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'])
+    it(
+      `${signal} to a run around the beater keeps the slot until the command is gone`,
+      async () => {
+        const locks = newLocks()
+        await start(locks, [...beat, ...counter.command, 'wait'])
+        child.kill(signal)
+        await waitFor(() => counter.stops().length > 0, WAIT)
+        expect(exited).toBeNull()
+        expect(fs.readdirSync(locks)).toEqual(['tests-1-1'])
+        counter.letGo()
+        await waitFor(() => exited !== null, WAIT)
+        expect(counter.cleaned()).toBe(true)
+        expect(counter.stops()).toEqual([signal])
+        expect(pidAlive(counter.pid())).toBe(false)
+        expect(exited).toEqual({ code: 0, signal: null })
+        expect(fs.readdirSync(locks)).toEqual([])
+      },
+      SLOW,
+    )
+
+  it(
+    'a run around the beater exits as 128 plus the signal that ended its command',
+    async () => {
+      const locks = newLocks()
+      const log = path.join(counter.dir, 'log')
+      const plain = `require('fs').writeFileSync(${JSON.stringify(log)}, 'pid ' + process.pid + '\\n'); setInterval(() => {}, 1000)`
+      await start(locks, [...beat, process.execPath, '-e', plain])
+      child.kill('SIGTERM')
+      await waitFor(() => exited !== null, WAIT)
+      expect(pidAlive(counter.pid())).toBe(false)
+      expect(exited).toEqual({ code: 128 + os.constants.signals.SIGTERM, signal: null })
+    },
+    SLOW,
+  )
+
+  for (const [name, wrapper] of [
+    ['a run', []],
+    ['a run around the beater', beat],
+  ])
+    it(
+      `${name} gives a command under pnpm exec one stop, and its clean-up finishes`,
+      async () => {
+        await start(newLocks(), [...wrapper, 'pnpm', 'exec', ...counter.command])
+        child.kill('SIGTERM')
+        await waitFor(() => counter.cleaned(), WAIT)
+        expect(counter.stops()).toEqual(['SIGTERM'])
+      },
+      SLOW,
+    )
+
+  it(
+    'a stop of the whole group is one stop for the command of a run',
+    async () => {
+      await start(newLocks(), counter.command)
+      process.kill(-child.pid, 'SIGINT')
+      await waitFor(() => counter.cleaned(), WAIT)
+      expect(counter.stops()).toEqual(['SIGINT'])
+    },
+    SLOW,
+  )
+
+  it(
+    'a stop of the whole group is one stop for the command of a run around the beater',
+    async () => {
+      await start(newLocks(), [...beat, ...counter.command])
+      process.kill(-child.pid, 'SIGINT')
+      await waitFor(() => counter.cleaned(), WAIT)
+      expect(counter.stops()).toEqual(['SIGINT'])
+    },
+    SLOW,
+  )
+
+  it(
+    'a pnpm script runs under a run around the beater, and a stop of the group reaches its command once',
+    async () => {
+      await start(newLocks(), [...beat, 'pnpm', 'count'])
+      process.kill(-child.pid, 'SIGINT')
+      await waitFor(() => counter.cleaned(), WAIT)
+      expect(counter.stops()).toEqual(['SIGINT'])
+    },
+    SLOW,
+  )
+
+  // What a command started is known from /proc.
+  describe.skipIf(process.platform !== 'linux')('on Linux', () => {
+    const holderPid = (locks) => readSlot(path.join(locks, 'tests-1-1'))?.holder?.pid
+    const parentOf = (pid) =>
+      Number(spawnSync('ps', ['-o', 'ppid=', '-p', String(pid)], { encoding: 'utf8' }).stdout)
+
+    for (const [name, wrapper] of [
+      ['a run', []],
+      ['a run around the beater', beat],
+    ])
+      for (const [signal, ...command] of [
+        ['SIGTERM', 'pnpm', 'count', 'wait'],
+        ['SIGINT', 'pnpm', 'count', 'wait'],
+        ['SIGHUP', 'pnpm', 'count', 'wait'],
+        ['SIGTERM', 'pnpm', 'exec', process.execPath, 'count.mjs', 'wait'],
+      ])
+        it(
+          `${signal} to ${name} of ${command.slice(0, 2).join(' ')} keeps the slot until the program is gone`,
+          async () => {
+            const locks = newLocks()
+            await start(locks, [...wrapper, ...command])
+            const parent = parentOf(counter.pid())
+            child.kill(signal)
+            await waitFor(() => counter.stops().length > 0, WAIT)
+            // On SIGINT a shell ends after its program, on the others what started the program is gone before it.
+            if (signal !== 'SIGINT') await waitFor(() => !pidAlive(parent), WAIT)
+            expect(exited).toBeNull()
+            expect(pidAlive(holderPid(locks))).toBe(true)
+            counter.letGo()
+            await waitFor(() => exited !== null, WAIT)
+            expect(counter.cleaned()).toBe(true)
+            expect(counter.stops()).toEqual([signal])
+            expect(exited).toEqual({ code: 128 + os.constants.signals[signal], signal: null })
+            expect(fs.readdirSync(locks)).toEqual([])
+          },
+          SLOW,
+        )
+
+    it(
+      'a shell script that passes the stop on by a trap of its own gives its program one stop',
+      async () => {
+        const script = `trap 'kill -TERM $!; wait' TERM; '${process.execPath}' count.mjs & wait`
+        await start(newLocks(), ['bash', '-c', script])
+        child.kill('SIGTERM')
+        await waitFor(() => counter.cleaned() && exited !== null, WAIT)
+        expect(counter.stops()).toEqual(['SIGTERM'])
+      },
+      SLOW,
+    )
+
+    it(
+      'a daemon that left the session is not stopped and does not keep the slot',
+      async () => {
+        const locks = newLocks()
+        await start(locks, ['bash', '-c', `setsid '${process.execPath}' count.mjs & sleep 600; :`])
+        child.kill('SIGTERM')
+        await waitFor(() => exited !== null, WAIT)
+        expect(pidAlive(counter.pid())).toBe(true)
+        expect(counter.stops()).toEqual([])
+        expect(fs.readdirSync(locks)).toEqual([])
+      },
+      SLOW,
+    )
+  })
+})
+
+it('the part that runs a command is the same in the slot script and the beater', () => {
+  const shared = (name) => {
+    const text = fs.readFileSync(fileURLToPath(new URL(name, import.meta.url)), 'utf8')
+    return /^\/\/ ---- Running a command[^]*^\/\/ ---- The end of the part both files share ----$/m.exec(
+      text,
+    )?.[0]
+  }
+  expect(shared('./board-slot.mjs')).toBeTruthy()
+  expect(shared('./board-slot.mjs')).toBe(shared('./board-beat.mjs'))
 })
 
 describe('the slots under concurrency and full runs', () => {

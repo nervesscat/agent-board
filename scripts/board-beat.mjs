@@ -14,9 +14,11 @@
 //   --effort <low|medium|high>        the effort the run is set to (BOARD_EFFORT)
 //
 // With a command it beats once, runs the command with its own stdio, beats every interval while it
-// runs and once when it ends. Without one it beats once, then every interval until it is stopped; use
-// it as an OpenCode plugin's background beat for a phase. --once posts one heartbeat and exits, for a
-// hook on tool start or tool end.
+// runs and once when it ends. A stop (SIGINT, SIGTERM, SIGHUP) sent to the beater is passed on to the
+// command, on Linux also to what a shell or a package script started, and the beater ends once they
+// have. Without a command it beats once, then every
+// interval until it is stopped; use it as an OpenCode plugin's background beat for a phase. --once
+// posts one heartbeat and exits, for a hook on tool start or tool end.
 //
 //   BOARD_URL         the board as http(s)://host[:port] (PORT, or BOARD_PORT on this machine)
 //   BOARD_TOKEN       the agent token (Authorization: Bearer); read from the environment, never printed
@@ -31,6 +33,8 @@
 
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const log = (msg) => process.stderr.write(`board-beat: ${msg}\n`)
@@ -234,17 +238,231 @@ export function createBeater({
   }
 }
 
-/** Runs the wrapped command with the beater's own stdio; resolves with its exit code. */
-function run(command) {
+// ---- Running a command that a stop reaches: the same in board-beat.mjs and board-slot.mjs, each served alone ----
+
+const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP']
+/** How often a stopped command's processes are looked at until they are gone. */
+const LOOK_MS = 50
+
+/**
+ * Tells a stop sent to this process alone from one sent to its whole group (a terminal's Ctrl+C, a kill of the
+ * group), which its command got as well. The witness is a `cat` in the same group: the group's stop ends it, and
+ * otherwise it echoes what it is sent. `sentToGroup` says whether the group was sent that signal.
+ */
+function watchGroup() {
+  const sent = new Set()
+  let cat
+  const start = () => {
+    cat = spawn('cat', { stdio: ['pipe', 'pipe', 'ignore'] })
+    cat.on('error', () => {})
+    cat.stdin.on('error', () => {})
+    cat.once('exit', (_code, signal) => {
+      if (!signal) return
+      sent.add(signal)
+      start()
+    })
+  }
+  start()
+  // Whether the witness is still there: false once a signal has ended it. With no `cat` to run there is none to ask,
+  // so every stop counts as sent to this process alone.
+  const echoes = () =>
+    new Promise((resolve) => {
+      if (cat.pid === undefined || cat.exitCode !== null) return resolve(true)
+      cat.once('exit', (_code, signal) => resolve(!signal))
+      cat.stdout.once('data', () => resolve(true))
+      // One that was stopped (Ctrl+Z) and not continued would not answer.
+      cat.kill('SIGCONT')
+      cat.stdin.write('.')
+    })
+  return {
+    async sentToGroup(signal) {
+      while (!sent.has(signal)) if (await echoes()) return false
+      return true
+    },
+    close() {
+      cat.removeAllListeners('exit')
+      cat.kill('SIGKILL')
+    },
+  }
+}
+
+/** Whether the command leads a group of its own, as `timeout` does: a stop of this process's group misses it. */
+const leadsOwnGroup = (child) => {
+  try {
+    return process.kill(-child.pid, 0)
+  } catch {
+    return false
+  }
+}
+
+/** A process as Linux's /proc shows it; null when it has ended, and on a system without /proc. */
+function readProcess(pid) {
+  try {
+    const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8')
+    const nameEnd = stat.lastIndexOf(')')
+    const fields = stat.slice(nameEnd + 2).split(' ')
+    if (fields[0] === 'Z' || fields[0] === 'X') return null
+    const [ppid, group, session] = fields.slice(1, 4).map(Number)
+    return {
+      pid,
+      ppid,
+      group,
+      session,
+      name: stat.slice(stat.indexOf('(') + 1, nameEnd),
+      started: fields[19],
+    }
+  } catch {
+    return null
+  }
+}
+
+/** Whether it still runs: the same process, not a later one that was given its pid. */
+const isThere = (p) => readProcess(p.pid)?.started === p.started
+
+/** What a process does with `signal`, and whether it is one of the two wrappers, which see to their own command. */
+function addHandling(p, signal) {
+  let status = ''
+  let args = []
+  let program = ''
+  try {
+    status = fs.readFileSync(`/proc/${p.pid}/status`, 'utf8')
+    args = fs.readFileSync(`/proc/${p.pid}/cmdline`, 'utf8').split('\0')
+    program = path.basename(fs.readlinkSync(`/proc/${p.pid}/exe`))
+  } catch {}
+  const has = (set, name) => {
+    const mask = new RegExp(`^${set}:\\s*([0-9a-f]+)`, 'm').exec(status)?.[1] ?? '0'
+    return ((BigInt(`0x${mask}`) >> BigInt(os.constants.signals[name] - 1)) & 1n) === 1n
+  }
+  p.ignores = has('SigIgn', signal)
+  // bash and dash always catch SIGINT, to end after the program they wait for. One that catches SIGTERM too has a
+  // trap, which may pass the stop on.
+  p.waitsOut = signal === 'SIGINT' && /^(ba|da)?sh$/.test(program) && !has('SigCgt', 'SIGTERM')
+  // It cannot pass on what it does not catch.
+  p.keepsStop = p.waitsOut || !has('SigCgt', signal)
+  p.wraps = /^board-(beat|slot)\.mjs$/.test(
+    path.basename(args.slice(1).find((arg) => !arg.startsWith('-')) ?? ''),
+  )
+}
+
+/**
+ * The command's processes as they are now: `pid`, those of `earlier` that still run, and everything they started.
+ * Left out are a process that moved to a session of its own (a daemon) and one that ignores the signal (nohup), with
+ * what they started: they are meant to outlive the command. `relay` is the process that brings the stop to this one
+ * by itself: a wrapper to its command, `timeout` to its whole group. Empty where there is no /proc.
+ */
+function commandProcesses(pid, earlier, signal) {
+  let all = []
+  try {
+    all = fs.readdirSync('/proc').filter((name) => /^\d+$/.test(name))
+  } catch {}
+  all = all.map((name) => readProcess(Number(name))).filter((p) => p !== null)
+  const before = new Map(earlier.map((p) => [p.pid, p]))
+  const found = all.filter((p) => p.pid === pid || before.get(p.pid)?.started === p.started)
+  for (const p of found) addHandling(p, signal)
+  // The list grows as it is read: each process adds the ones it started.
+  for (const parent of found)
+    for (const p of all) {
+      if (p.ppid !== parent.pid || p.session !== parent.session || found.includes(p)) continue
+      addHandling(p, signal)
+      if (!p.ignores) found.push(p)
+    }
+  const byPid = new Map(found.map((p) => [p.pid, p]))
+  for (const p of found) p.parent = byPid.get(p.ppid)
+  for (const p of found) {
+    const leader = byPid.get(p.group)
+    for (let up = p.parent; up && !p.relay; up = up.parent) if (up.wraps) p.relay = up
+    if (!p.relay && leader !== p && leader?.name === 'timeout') p.relay = leader
+    p.relay ??= before.get(p.pid)?.relay
+  }
+  return found
+}
+
+/**
+ * Brings a stop to the processes that cannot have heard it, once each, and resolves when all of them are gone.
+ * A process that catches the stop is trusted to pass it on (`pnpm exec`). One that does not ends without a word to
+ * what it started (a shell), so those get the stop once it is gone, not before: `a; b` must not go on to b.
+ */
+async function followStop(processes, signal, heard) {
+  const tell = (p) => {
+    if (heard.has(p)) return
+    heard.add(p)
+    try {
+      if (isThere(p)) process.kill(p.pid, signal)
+    } catch {}
+  }
+  for (const p of processes) if (!p.parent && !(p.relay && isThere(p.relay))) tell(p)
+  while (processes.some(isThere)) {
+    for (const p of processes) {
+      if (!p.parent || p.relay) continue
+      // A second copy means nothing to a process that keeps the stop, so it is told even if it may have heard.
+      const missed = isThere(p.parent) ? p.parent.waitsOut || p.waitsOut : p.parent.keepsStop || p.keepsStop
+      if (missed) tell(p)
+    }
+    await new Promise((resolve) => setTimeout(resolve, LOOK_MS))
+  }
+}
+
+/**
+ * Runs the command with this process's own stdio; resolves with its exit code, 128 plus the signal when one ended
+ * it. A stop sent to this process alone is passed on, and after a stop the command counts as ended only when the
+ * processes it had then are gone too. `onStart` gets the command's pid, `onStop` its processes before each stop is
+ * passed on. On Windows a console's Ctrl+C reaches the command by itself and a kill of this process cannot be heard;
+ * `windowsSignals` are the ones passed on there.
+ */
+function runWithStops(command, { onStart, onStop, windowsSignals = [] } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(command[0], command.slice(1), { stdio: 'inherit' })
+    const windows = process.platform === 'win32'
+    let child
+    let witness
+    let seen = []
+    let asked = Promise.resolve()
+    let passed = Promise.resolve()
+    const pass = (signal) => {
+      if (windows) return child.kill(signal)
+      // Before anything else: a process that ends takes with it who started what.
+      const processes = commandProcesses(child.pid, seen, signal)
+      seen = processes
+      onStop?.(processes)
+      // One at a time: each asks the witness, and its answer must not be taken for another's.
+      const toGroup = (asked = asked.then(() => witness.sentToGroup(signal)))
+      const followed = toGroup.then((group) => {
+        const own = group ? readProcess(process.pid)?.group : undefined
+        const heard = new Set(processes.filter((p) => p.pid === child.pid || p.group === own))
+        if (!group || leadsOwnGroup(child)) child.kill(signal)
+        return followStop(processes, signal, heard)
+      })
+      passed = Promise.all([passed, followed])
+    }
+    // Heard before the command starts, so that a stop never ends this process alone while the command begins.
+    const signals = windows ? windowsSignals : STOP_SIGNALS
+    for (const signal of signals) process.on(signal, pass)
+    const end = async (code) => {
+      const note = setTimeout(() => {
+        const pids = seen.filter(isThere).map((p) => p.pid)
+        log(
+          `${command[0]} has ended; waiting for what it started (pid ${pids.join(', ')}). Stop again to insist.`,
+        )
+      }, 5000)
+      // Another stop may come while the last ones are followed.
+      for (let last; last !== passed; ) await (last = passed)
+      clearTimeout(note)
+      for (const signal of signals) process.off(signal, pass)
+      witness?.close()
+      resolve(code)
+    }
+    child = spawn(command[0], command.slice(1), { stdio: 'inherit' })
+    // After the command: a stop of the group that the witness gets is one the command got too.
+    if (!windows) witness = watchGroup()
     child.on('error', (err) => {
       log(`could not start ${command[0]}: ${err.message}`)
-      resolve(127)
+      void end(127)
     })
-    child.on('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)))
+    child.on('exit', (code, signal) => void end(code ?? 128 + (os.constants.signals[signal] ?? 0)))
+    if (child.pid !== undefined) onStart?.(child.pid)
   })
 }
+
+// ---- The end of the part both files share ----
 
 async function main() {
   const cfg = parseArgs(process.argv.slice(2))
@@ -270,7 +488,7 @@ async function main() {
   }
   await beater.start()
   if (cfg.command.length) {
-    const code = await run(cfg.command)
+    const code = await runWithStops(cfg.command)
     await beater.stop()
     process.exit(code)
   }
