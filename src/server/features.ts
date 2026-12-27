@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { retryWhileLocked } from '#/db/busy'
@@ -621,6 +621,20 @@ export function placement(
 }
 
 /**
+ * Whether a task of `t` was ticked, unticked, added or removed since it was read: the project's own pass can
+ * follow the same facts while this read waits for git, and leaves it nothing to change itself.
+ */
+function tickedSince(t: { id: number; tasks: { id: number; done: boolean }[] }): boolean {
+  const read = new Map(t.tasks.map((task) => [task.id, task.done]))
+  const now = db
+    .select({ id: schema.tasks.id, done: schema.tasks.done })
+    .from(schema.tasks)
+    .where(eq(schema.tasks.ticketId, t.id))
+    .all()
+  return now.length !== read.size || now.some((task) => read.get(task.id) !== task.done)
+}
+
+/**
  * `getTicketFull` with whether each branch is on origin: `push` on the ticket (its branch) and on each
  * of its workspaces, from one batch of git in the ticket's checkout. A branch gone from origin counts
  * as merged once it is in the ticket's base. Its PR's merge state is checked in the checkout against
@@ -639,7 +653,7 @@ export async function getTicketWithPush(id: number, opts: { laneUpdates?: boolea
   // seeded before Merged was built in is looked at for it once).
   if (
     (t.tasks.some((task) => task.auto) || !t.mergedPhaseChecked) &&
-    (await reconcileTicket(t, push ? (push.get(t.branch) ?? null) : null, t.workspaces))
+    ((await reconcileTicket(t, push ? (push.get(t.branch) ?? null) : null, t.workspaces)) || tickedSince(t))
   )
     t = getTicketFull(id, opts)
   return {
@@ -2689,7 +2703,17 @@ function openThreads(
 ) {
   getProject(projectId)
   const isMe = (name: string) => me.includes(name)
-  const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
+  const tickets = db
+    .select({
+      id: schema.tickets.id,
+      title: schema.tickets.title,
+      prId: schema.tickets.prId,
+      assignee: schema.tickets.assignee,
+      createdBy: schema.tickets.createdBy,
+    })
+    .from(schema.tickets)
+    .where(eq(schema.tickets.projectId, projectId))
+    .all()
   const ticketById = new Map(tickets.map((t) => [t.id, t]))
   const updates = tickets.length
     ? db
@@ -2697,7 +2721,9 @@ function openThreads(
           id: schema.updates.id,
           ticketId: schema.updates.ticketId,
           author: schema.updates.author,
-          body: schema.updates.body,
+          // A project has megabytes of posts. The agents' read looks for names in them; the human's shows a
+          // line of the few it returns, read then (`textOf`).
+          body: opts.agents ? schema.updates.body : sql<null>`null`,
           progress: schema.updates.progress,
           decision: schema.updates.decision,
           decidedAt: schema.updates.decidedAt,
@@ -2713,6 +2739,11 @@ function openThreads(
         )
         .all()
     : []
+  const textOf = (u: { id: number; body: string | null }) =>
+    u.body ??
+    db.select({ body: schema.updates.body }).from(schema.updates).where(eq(schema.updates.id, u.id)).get()
+      ?.body ??
+    ''
   const reviews = db
     .select({
       id: schema.reviewResults.id,
@@ -2748,7 +2779,7 @@ function openThreads(
     subjects.set(`update:${u.id}`, {
       ticketId: u.ticketId,
       title: () =>
-        `post on #${u.ticketId} ${escapeMarkdown(ticketById.get(u.ticketId)?.title ?? '')}: ${gist(u.body, 60)}`,
+        `post on #${u.ticketId} ${escapeMarkdown(ticketById.get(u.ticketId)?.title ?? '')}: ${gist(textOf(u), 60)}`,
       owners: [u.author],
     })
   for (const r of reviews)
@@ -2758,20 +2789,27 @@ function openThreads(
       owners: [r.author],
     })
 
-  const ids = (type: string) =>
-    [...subjects.keys()].filter((k) => k.startsWith(`${type}:`)).map((k) => Number(k.split(':')[1]))
+  const parents = { update: updates.map((u) => u.id), review: reviews.map((r) => r.id) }
   const comments = (['update', 'review'] as const).flatMap((type) => {
-    const parentIds = ids(type)
+    const parentIds = parents[type]
     return parentIds.length
       ? db
           .select()
           .from(schema.comments)
-          .where(and(eq(schema.comments.parentType, type), inArray(schema.comments.parentId, parentIds)))
+          .where(
+            and(
+              eq(schema.comments.parentType, type),
+              // Every post of the project: one parameter for them all, not thousands.
+              sql`${schema.comments.parentId} in (select value from json_each(${JSON.stringify(parentIds)}))`,
+            ),
+          )
           .orderBy(asc(schema.comments.createdAt), asc(schema.comments.id))
           .all()
       : []
   })
-  type Said = Pick<schema.Comment, 'id' | 'parentType' | 'parentId' | 'author' | 'body' | 'createdAt'>
+  type Said = Pick<schema.Comment, 'id' | 'parentType' | 'parentId' | 'author' | 'createdAt'> & {
+    body: string | null
+  }
   const threads = new Map<string, Said[]>()
   // A ticket's conversation is its posts, in order; a post's, PR's or review's is its comments.
   const posts = opts.discussion ? updates.filter((u) => !u.progress) : updates
@@ -2843,7 +2881,7 @@ function openThreads(
         id: last.id,
         author: last.author,
         get text() {
-          return gist(last.body)
+          return gist(textOf(last))
         },
         createdAt: last.createdAt,
       },
@@ -2852,7 +2890,8 @@ function openThreads(
     // An open decision card ends the feed for the human: the card itself is the thread, as it is in Needs you.
     if (opts.discussion && last.parentType === 'ticket' && decisions.has(last.id)) continue
     const spoke = list.some((c) => isMe(c.author))
-    const named = mentions(last.body)
+    // The human's read asks nothing of the names in it: a post's text is then not read at all.
+    const named = opts.agents ? mentions(textOf(last)) : []
     const lower = (s: string) => s.toLowerCase()
     // A project agent the last word names, other than the connected one and the one who wrote it, is asked whoever
     // the post is by: a mention wins over an agent that only spoke there or owns the post. A last word that names

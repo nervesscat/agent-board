@@ -8,11 +8,14 @@ import { db, schema } from '#/db'
 import { isClosed } from '#/lib/stages'
 import {
   aheadBehind,
+  aheadBehindOf,
   fetchOrigin,
   listRefs,
   listWorktrees,
   mergedInto,
+  mergedIntoOf,
   notOnOrigin,
+  notOnOriginOf,
   type Refs,
   type Worktree,
 } from './git'
@@ -277,8 +280,10 @@ export function dropListings(repoPath: string) {
 
 function memo<T>(cache: Map<string, Promise<T>>, key: string, work: () => Promise<T>) {
   if (!cache.has(key)) {
-    // Shas are forever, but branches move: keep the memo from growing without end.
-    if (cache.size > 5000) cache.clear()
+    // Shas are forever, but branches move: keep the memo from growing without end. The one longest not asked
+    // for goes, not all of them: a count for many branches that is still being read would be forgotten, and
+    // asked for one by one.
+    if (cache.size > 5000) cache.delete(cache.keys().next().value!)
     cache.set(
       key,
       work().catch((err: unknown) => {
@@ -287,12 +292,17 @@ function memo<T>(cache: Map<string, Promise<T>>, key: string, work: () => Promis
       }),
     )
   }
-  return cache.get(key)!
+  const kept = cache.get(key)!
+  // Asked for again, it goes last: a branch every poll still asks for is not the next to go.
+  cache.delete(key)
+  cache.set(key, kept)
+  return kept
 }
 
 /**
  * The push state of each branch in one checkout: one `for-each-ref` for all of them (cached a few
- * seconds), then a `rev-list` only for a branch whose local and origin shas differ (cached per pair).
+ * seconds), then one count for all the branches whose local and origin shas differ (`countDiffering`) and
+ * one for all those origin lacks (`countLocalOnly`), each kept for the shas it was made for.
  * `bases` gives a branch's base (its ticket's): a branch gone from origin that was merged into
  * origin's copy of it is `merged`. Starts a background fetch when origin's copy is stale; never waits
  * for it.
@@ -302,23 +312,115 @@ export async function pushStates(
   branches: string[],
   bases: ReadonlyMap<string, string> = new Map(),
 ): Promise<Map<string, Push>> {
+  const names = [...new Set(branches)]
+  const states = await readPushes(
+    repoPath,
+    names.map((branch) => ({ branch, base: bases.get(branch) })),
+  )
+  return new Map(names.map((branch, i) => [branch, states[i]!]))
+}
+
+/**
+ * The push state of each ticket's branch as its own base reads it, by ticket. A branch can serve tickets on
+ * other bases (a lane on its ticket's branch), and merged is judged against each one's; git is still asked
+ * once for all of them, however many bases there are.
+ */
+export async function ticketPushes(
+  repoPath: string,
+  tickets: Pick<schema.Ticket, 'id' | 'branch' | 'baseBranch'>[],
+): Promise<Map<number, Push>> {
+  const states = await readPushes(
+    repoPath,
+    tickets.map((t) => ({ branch: t.branch, base: t.baseBranch })),
+  )
+  return new Map(tickets.map((t, i) => [t.id, states[i]!]))
+}
+
+/** A branch, and the base merged is judged against. */
+type OnBase = { branch: string; base: string | undefined }
+
+/** The state of each of `asked`, in its order. */
+async function readPushes(repoPath: string, asked: OnBase[]): Promise<Push[]> {
   fetchRepo(repoPath)
   const refs = await readRefs(repoPath)
   const { checkedAt } = fetchStatus(repoPath)
-  const out = new Map<string, Push>()
-  await Promise.all(
-    [...new Set(branches)].map(async (branch) => {
-      out.set(
-        branch,
-        !branch
-          ? NO_PUSH
-          : refs
-            ? await pushOf(repoPath, branch, bases.get(branch), refs, checkedAt)
-            : UNKNOWN_PUSH,
-      )
-    }),
+  if (refs)
+    countDiffering(
+      repoPath,
+      asked.map((a) => a.branch),
+      refs,
+    )
+  const unknown = refs ? await countLocalOnly(repoPath, asked, refs) : null
+  return Promise.all(
+    asked.map(async ({ branch, base }) =>
+      !branch ? NO_PUSH : refs ? pushOf(repoPath, branch, base, refs, checkedAt, unknown!) : UNKNOWN_PUSH,
+    ),
   )
-  return out
+}
+
+/**
+ * Starts the count `pushOf` asks of each branch origin has at another commit, for all of them together
+ * where it is not kept yet. Kept while it is read, as in `countLocalOnly`; when git fails it, each pair is
+ * asked for alone.
+ */
+function countDiffering(repoPath: string, branches: string[], refs: Refs) {
+  const pairs = new Map<string, [string, string]>()
+  for (const branch of branches) {
+    const local = refs.local.get(branch)
+    const remote = refs.remote.get(branch)
+    const key = `${local}...${remote}`
+    if (local && remote && local !== remote && !counts.has(key)) pairs.set(key, [local, remote])
+  }
+  if (pairs.size < 2) return
+  const reading = aheadBehindOf(repoPath, [...pairs.values()]).catch(() => null)
+  for (const [key, [local, remote]] of pairs)
+    memo(counts, key, async () => (await reading)?.get(key) ?? aheadBehind(repoPath, local, remote)).catch(
+      // Told by `pushOf`, which reads it.
+      () => {},
+    )
+}
+
+/**
+ * What `pushOf` asks of each branch origin lacks, worked out for all of them together where it is not
+ * kept yet: one read of git for their commits on no origin branch, two per base for the merged ones,
+ * instead of up to three per branch (again for each of them whenever the base moves). A read is kept while it
+ * runs, so a call that comes meanwhile waits for it instead of reading again; when git fails it, each branch
+ * is asked for alone. Answers the commits git could not count either way, so nobody asks for them again.
+ */
+async function countLocalOnly(repoPath: string, asked: OnBase[], refs: Refs): Promise<Set<string>> {
+  const localOnly = asked.filter((a) => refs.local.has(a.branch) && !refs.remote.has(a.branch))
+  const shaOf = (branch: string) => refs.local.get(branch)!
+  const shas = [...new Set(localOnly.map((a) => shaOf(a.branch)))]
+  const uncounted = shas.filter((sha) => !counts.has(sha))
+  if (uncounted.length > 1) {
+    const reading = notOnOriginOf(repoPath, uncounted).catch(() => null)
+    for (const sha of uncounted)
+      memo(counts, sha, async () => {
+        const all = await reading
+        // git could not read one of them: each is asked for alone, and only the bad ones fail.
+        return [all?.get(sha) ?? (await notOnOrigin(repoPath, sha)), 0]
+      }).catch(() => {})
+  }
+  const unknown = new Set<string>()
+  await Promise.all(shas.map((sha) => counts.get(sha)?.catch(() => unknown.add(sha))))
+  const byBase = new Map<string, Set<string>>()
+  for (const { branch, base } of localOnly) {
+    const onBase = base && base !== branch ? refs.remote.get(base) : undefined
+    if (!onBase || merges.has(`${shaOf(branch)}>${onBase}`)) continue
+    const counted = await counts.get(shaOf(branch))?.catch(() => null)
+    if (counted?.[0] === 0) byBase.set(onBase, (byBase.get(onBase) ?? new Set()).add(shaOf(branch)))
+  }
+  for (const [onBase, shas] of byBase) {
+    if (shas.size < 2) continue
+    const all = mergedIntoOf(repoPath, [...shas], onBase).catch(() => new Map<string, boolean>())
+    for (const sha of shas)
+      memo(
+        merges,
+        `${sha}>${onBase}`,
+        async () => (await all).get(sha) ?? (await mergedInto(repoPath, sha, onBase)),
+      ).catch(() => {})
+  }
+  return unknown
 }
 
 async function pushOf(
@@ -327,6 +429,7 @@ async function pushOf(
   base: string | undefined,
   refs: Refs,
   checkedAt: string | null,
+  unknown: ReadonlySet<string>,
 ): Promise<Push> {
   const local = refs.local.get(branch)
   const remote = refs.remote.get(branch)
@@ -340,6 +443,7 @@ async function pushOf(
       return { state: ahead ? 'ahead' : 'pushed', ahead, behind, ...at }
     }
     if (local) {
+      if (unknown.has(local)) return { ...UNKNOWN_PUSH, ...at }
       const [ahead] = await memo(counts, local, async () => [await notOnOrigin(repoPath, local), 0])
       // Every commit is on origin somewhere: perhaps in its base, its PR merged and the branch deleted.
       const onBase = base && base !== branch ? refs.remote.get(base) : undefined
@@ -372,9 +476,6 @@ export interface ProjectPush {
   tickets: { id: number; repoId: number | null; branch: string; push: Push }[]
 }
 
-/** A branch's push state as one base reads it: the same branch on two bases is two states. */
-const pushKey = (base: string, branch: string) => `${base}\n${branch}`
-
 /**
  * The push state of every branch the project's tickets in work hold: one batch of git per repo, so a
  * board can colour all its cards with one request.
@@ -395,21 +496,7 @@ export async function projectPush(projectId: number): Promise<ProjectPush> {
     await Promise.all(
       list.map(async (r) => {
         const mine = tickets.filter(({ repo }) => repo?.id === r.id).map(({ t }) => t)
-        // A branch can serve tickets on other bases (a lane on its ticket's branch), and merged is judged
-        // against each one's base: each base is read on its own.
-        const bases = [...new Set(mine.map((t) => t.baseBranch))]
-        const reads = await Promise.all(
-          (bases.length ? bases : ['']).map(async (base) => {
-            const onBase = mine.filter((t) => t.baseBranch === base)
-            const read = await pushStates(
-              r.repoPath,
-              onBase.map((t) => t.branch),
-              new Map(onBase.map((t) => [t.branch, t.baseBranch])),
-            )
-            return [...read].map(([branch, push]) => [pushKey(base, branch), push] as const)
-          }),
-        )
-        return [r.id, new Map(reads.flat())] as const
+        return [r.id, await ticketPushes(r.repoPath, mine)] as const
       }),
     ),
   )
@@ -417,7 +504,7 @@ export async function projectPush(projectId: number): Promise<ProjectPush> {
     id: t.id,
     repoId: repo?.id ?? null,
     branch: t.branch,
-    push: (repo && states.get(repo.id)?.get(pushKey(t.baseBranch, t.branch))) ?? NO_PUSH,
+    push: (repo && states.get(repo.id)?.get(t.id)) ?? NO_PUSH,
   }))
   // The board's poll of its cards: the automatic phases of these tickets follow what it just read.
   await reconcileProject(projectId, {

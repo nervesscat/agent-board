@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { and, eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-test-'))
@@ -1544,5 +1544,102 @@ describe('a menu page the layout hides', () => {
     const card = take(p)
     expect(card.project.overview).not.toContain('overview.needsYou')
     expect({ ...card, project: null }).toEqual({ ...before, project: null })
+  })
+})
+
+describe('a summary read in turns', () => {
+  /** Runs `work` with every pause taken, whatever the time since the last, and `between` in each of them. */
+  async function withTurns<T>(work: () => Promise<T>, between: (turn: number) => void = () => {}) {
+    let clock = 0
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 1_000))
+    let turns = 0
+    let reading = true
+    const turn = () => {
+      if (!reading) return
+      between(turns++)
+      setImmediate(turn)
+    }
+    setImmediate(turn)
+    try {
+      return { value: await work(), turns }
+    } finally {
+      reading = false
+      now.mockRestore()
+    }
+  }
+
+  /** A project with something in every part of its summary. */
+  function busy(name: string) {
+    const p = project(name)
+    const open = ticket(p, 'In work', { status: 'in_progress', startedAt: iso(at(5, 9)) })
+    const lane = ticket(p, 'A lane', { status: 'in_progress', parentId: open.id })
+    const review = ticket(p, 'To review', { status: 'review', updatedAt: iso(at(2, 9)) })
+    const done = ticket(p, 'Finished', { status: 'done' })
+    log(p, done.id, 'updated ticket (status In progress → Done)', at(7, 10))
+    post(open.id, 'Half way', at(6, 9))
+    const asked = post(open.id, 'Which way?', at(7, 9), {
+      progress: false,
+      decision: [{ label: 'Left' }, { label: 'Right' }],
+    })
+    post(review.id, 'Have a look?', at(7, 9), { progress: false })
+    dbm.db.insert(dbm.schema.tasks).values({ ticketId: lane.id, text: 'Sign', blocked: true }).run()
+    return { p, open, lane, review, asked }
+  }
+  const opts = { now: NOW, humans: [HUMAN] }
+
+  it('reads as one taken in one go, for a project and for all of them', async () => {
+    const { p } = busy('in turns')
+    const one = await withTurns(() => summary.getSummaryInTurns(p, opts))
+    expect(one.turns).toBeGreaterThan(5)
+    expect(one.value).toEqual(summary.getSummary(p, opts))
+    expect(one.value.projects[0]!.needsYou.total).toBeGreaterThan(2)
+    const all = await withTurns(() => summary.getSummaryInTurns(undefined, opts))
+    expect(all.value).toEqual(summary.getSummary(undefined, opts))
+  })
+
+  it('stands what is written between two of its reads, at each of them', async () => {
+    const { db, schema } = dbm
+    const { turns } = await withTurns(() => summary.getSummaryInTurns(busy('counted').p, opts))
+    for (let when = 0; when < turns; when++) {
+      const { p, open, lane, review, asked } = busy(`written at ${when}`)
+      const { value } = await withTurns(
+        () => summary.getSummaryInTurns(p, opts),
+        (turn) => {
+          if (turn !== when) return
+          const made = ticket(p, 'Made meanwhile', { status: 'in_progress' })
+          post(made.id, 'Hello?', at(7, 12), { progress: false })
+          db.update(schema.tickets).set({ status: 'done' }).where(eq(schema.tickets.id, open.id)).run()
+          db.update(schema.updates)
+            .set({ decidedAt: iso(at(7, 12)) })
+            .where(eq(schema.updates.id, asked.id))
+            .run()
+          db.delete(schema.tickets).where(eq(schema.tickets.id, review.id)).run()
+          db.delete(schema.tickets).where(eq(schema.tickets.id, lane.id)).run()
+        },
+      )
+      expect(value.projects).toHaveLength(1)
+      // The next one is of what stands now.
+      expect(summary.getSummary(p, opts).projects[0]!.inProgress.map((t) => t.title)).toEqual([
+        'Made meanwhile',
+      ])
+    }
+  })
+
+  it('leaves out a project deleted meanwhile, and does not find it when it was the one asked for', async () => {
+    const { db, schema } = dbm
+    const gone = busy('deleted in between').p
+    const drop = (turn: number) => {
+      if (turn === 1) db.delete(schema.projects).where(eq(schema.projects.id, gone)).run()
+    }
+    await expect(withTurns(() => summary.getSummaryInTurns(gone, opts), drop)).rejects.toThrow(/not found/)
+    const other = busy('also deleted').p
+    const { value } = await withTurns(
+      () => summary.getSummaryInTurns(undefined, opts),
+      (turn) => {
+        if (turn === 1) db.delete(schema.projects).where(eq(schema.projects.id, other)).run()
+      },
+    )
+    expect(value.projects.map((x) => x.project.id)).not.toContain(other)
+    expect(value.projects.length).toBeGreaterThan(1)
   })
 })

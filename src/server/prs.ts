@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm'
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { PrCheck } from '#/lib/constants'
@@ -462,6 +462,15 @@ export const prsKnown = (repoId: number) =>
   refreshedRepos.has(repoId) ||
   !!db.select({ id: schema.prs.id }).from(schema.prs).where(eq(schema.prs.repoId, repoId)).get()
 
+/** The queue's rows of a repo's PRs, last updated first: what `autoPrRow` picks from. */
+export const autoPrRows = (repoId: number, only?: SQL) =>
+  db
+    .select()
+    .from(schema.prs)
+    .where(and(eq(schema.prs.repoId, repoId), only))
+    .orderBy(desc(schema.prs.updatedAt), desc(schema.prs.id))
+    .all()
+
 /** Merged, as the searches found it or as GitHub said when it left them. */
 export const prWasMerged = (pr: Pick<schema.Pr, 'mergedAt' | 'leftAs'>) =>
   pr.mergedAt !== null || pr.leftAs === 'MERGED'
@@ -473,23 +482,22 @@ export const prWasMerged = (pr: Pick<schema.Pr, 'mergedAt' | 'leftAs'>) =>
  * branch still counts, but not one from before the ticket: a branch name used again is new work. Null
  * when there is none (a `prNumber` the queue never saw included); a PR closed without merging comes
  * back as it is when named by `prNumber`, and by the branch only while GitHub has not said it closed.
+ * `known` are the repo's rows (`autoPrRows`) when they were read already, for many tickets at once.
  */
-export function autoPrRow(ticket: Pick<schema.Ticket, 'prNumber' | 'branch' | 'createdAt'>, repoId: number) {
-  if (ticket.prNumber)
-    return (
-      db
-        .select()
-        .from(schema.prs)
-        .where(and(eq(schema.prs.repoId, repoId), eq(schema.prs.number, ticket.prNumber)))
-        .get() ?? null
-    )
-  if (!ticket.branch) return null
-  const rows = db
-    .select()
-    .from(schema.prs)
-    .where(and(eq(schema.prs.repoId, repoId), eq(schema.prs.headRef, ticket.branch)))
-    .orderBy(desc(schema.prs.updatedAt), desc(schema.prs.id))
-    .all()
+export function autoPrRow(
+  ticket: Pick<schema.Ticket, 'prNumber' | 'branch' | 'createdAt'>,
+  repoId: number,
+  known?: schema.Pr[],
+) {
+  const { prNumber, branch } = ticket
+  if (prNumber) {
+    const rows =
+      known?.filter((r) => r.number === prNumber) ?? autoPrRows(repoId, eq(schema.prs.number, prNumber))
+    return rows.reduce<schema.Pr | null>((first, r) => (first && first.id < r.id ? first : r), null)
+  }
+  if (!branch) return null
+  const rows =
+    known?.filter((r) => r.headRef === branch) ?? autoPrRows(repoId, eq(schema.prs.headRef, branch))
   const open = rows.find((r) => r.open)
   if (open) return open
   const made = Date.parse(ticket.createdAt)

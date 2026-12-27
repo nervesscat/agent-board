@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { ChildProcess, execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -807,5 +807,29 @@ describe('the ticket card’s review round', () => {
       'claude',
     )
     expect(await roundOf()).toBe(7)
+  })
+})
+
+describe('a need in its base, on a ticket still in progress', () => {
+  it('is worked out once for the commits, not on each read of the list', async () => {
+    const need = ticket('landed, still open', 'feat/landed', { status: 'in_progress' })
+    const subject = ticket('on top of it', 'feat/d', { status: 'in_progress' })
+    needs.setNeeds(subject.id, [need.id], 'claude', agent)
+    const merged = async () =>
+      (await needs.ticketRows(projectId)).find((t) => t.id === subject.id)!.needs.map((n) => n.merged)
+    expect(await merged()).toEqual([true])
+    const processes = ChildProcess.prototype as unknown as { spawn: (o: { args: string[] }) => unknown }
+    const spawn = processes.spawn
+    const walks: string[] = []
+    processes.spawn = function (o) {
+      if (o.args.includes('--first-parent')) walks.push(o.args.join(' '))
+      return spawn.call(this, o)
+    }
+    try {
+      expect(await merged()).toEqual([true])
+    } finally {
+      processes.spawn = spawn
+    }
+    expect(walks).toEqual([])
   })
 })

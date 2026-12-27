@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne } from 'drizzle-orm'
+import { and, eq, inArray, ne } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { HttpError } from './http'
@@ -34,14 +34,36 @@ type TicketFields = Pick<schema.Ticket, 'id' | 'projectId' | 'repoId' | 'branch'
  * first), then the others it names, each still a repo of its project.
  */
 export function ticketRepoList(ticket: TicketFields): TicketRepoEntry[] {
-  const primary = ticketRepo(ticket)
   const repos = new Map(listRepos(ticket.projectId).map((r) => [r.id, r]))
-  const rows = db
-    .select()
-    .from(schema.ticketRepos)
-    .where(eq(schema.ticketRepos.ticketId, ticket.id))
-    .orderBy(asc(schema.ticketRepos.position), asc(schema.ticketRepos.repoId))
-    .all()
+  return entriesOf(ticket, ticketRepo(ticket), repos, ticketRepoRows([ticket.id]))
+}
+
+/** `ticketRepoList` for tickets of one project, from one read of its repos and one of the rows of them all. */
+export function ticketRepoLists(projectId: number, tickets: TicketFields[]): Map<number, TicketRepoEntry[]> {
+  const repos = new Map(listRepos(projectId).map((r) => [r.id, r]))
+  const rows = new Map<number, schema.TicketRepo[]>()
+  for (const row of ticketRepoRows(tickets.map((t) => t.id))) {
+    const own = rows.get(row.ticketId)
+    if (own) own.push(row)
+    else rows.set(row.ticketId, [row])
+  }
+  // The repo of every ticket that names none is the same one.
+  let first: schema.Repo | null | undefined
+  const primaryOf = (t: TicketFields) => {
+    if (t.repoId) return repos.get(t.repoId) ?? ticketRepo(t)
+    if (first === undefined) first = ticketRepo(t)
+    return first
+  }
+  return new Map(tickets.map((t) => [t.id, entriesOf(t, primaryOf(t), repos, rows.get(t.id) ?? [])]))
+}
+
+function entriesOf(
+  ticket: TicketFields,
+  primary: schema.Repo | null,
+  repos: Map<number, schema.Repo>,
+  others: schema.TicketRepo[],
+): TicketRepoEntry[] {
+  const rows = [...others].sort((a, b) => a.position - b.position || a.repoId - b.repoId)
   const out: TicketRepoEntry[] = primary
     ? [
         {

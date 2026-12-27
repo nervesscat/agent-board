@@ -169,7 +169,17 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     const p = t.parentId ? byId.get(t.parentId) : undefined
     return p ? { id: p.id, title: p.title } : null
   }
-  const timelines = timelinesFor(tickets, now)
+  /** A ticket that is done, cancelled, or a lane of one: its work is out of the picture. */
+  const closed = (t: Row | undefined): boolean =>
+    !!t &&
+    (kindOf(t.status) === 'done' ||
+      kindOf(t.status) === 'cancelled' ||
+      closed(t.parentId ? byId.get(t.parentId) : undefined))
+  // Only those of open work are read below: a finished ticket's history is not.
+  const timelines = timelinesFor(
+    tickets.filter((t) => !closed(t)),
+    now,
+  )
   const timelineOf = (t: Row) => timelines.get(t.id)!.timeline
   /** When a ticket was last heard from, and by which agent: the latest event, else its last signal. */
   const heardAt = (t: Row) => {
@@ -180,12 +190,6 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     }
   }
   const silent = (at: string) => Math.max(0, Math.floor((now.getTime() - Date.parse(at)) / 60_000))
-  /** A ticket that is done, cancelled, or a lane of one: its work is out of the picture. */
-  const closed = (t: Row | undefined): boolean =>
-    !!t &&
-    (kindOf(t.status) === 'done' ||
-      kindOf(t.status) === 'cancelled' ||
-      closed(t.parentId ? byId.get(t.parentId) : undefined))
   /**
    * Who holds a ticket and what its open span is on, from its timeline: the open spans and waits, the
    * span that started last, the wait it has been on longest, the agents (a delegated wait's `on` and the

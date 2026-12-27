@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
@@ -24,7 +24,6 @@ import { nextTask } from '#/lib/tasks'
 import {
   buildTimeline,
   sumTotals,
-  type TimelineEvent,
   type TimelinePost,
   type WorkTimeline,
   type WorkTotals,
@@ -34,6 +33,7 @@ import { listAgents } from './projectAgents'
 import { recordedRun } from './runRecord'
 import { HttpError, notFound } from './http'
 import { kindOf, listStages, type Stage } from './stages'
+import { slices } from './turns'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -649,7 +649,30 @@ type TimelineTicket = Pick<
   'id' | 'projectId' | 'status' | 'archivedAt' | 'prId' | 'assignee' | 'createdAt' | 'startedAt' | 'parentId'
 >
 
-const asTimelineEvent = ({ ticketId: _t, projectId: _p, ...e }: TicketEvent): TimelineEvent => e
+const EVENT_COLUMNS = Object.entries(getTableColumns(schema.ticketEvents))
+
+/**
+ * The events of these tickets, every column. A project has tens of thousands, all plain texts and numbers,
+ * and mapping them one by one as a select does takes several times as long as reading them.
+ */
+function eventsOf(ticketIds: number[]): TicketEvent[] {
+  const columns = EVENT_COLUMNS.map(([, column]) => sql`${column}`)
+  const rows = db.values<unknown[]>(
+    sql`select ${sql.join(columns, sql`, `)} from ${schema.ticketEvents} where ${inArray(schema.ticketEvents.ticketId, ticketIds)}`,
+  )
+  return rows.map((row) => {
+    const event: Record<string, unknown> = {}
+    for (let i = 0; i < EVENT_COLUMNS.length; i++) event[EVENT_COLUMNS[i]![0]] = row[i]
+    return event as TicketEvent
+  })
+}
+
+/** Adds to a ticket's list in place: copying it for each row costs the square of a long history. */
+function add<T>(lists: Map<number, T[]>, ticketId: number, item: T) {
+  const own = lists.get(ticketId)
+  if (own) own.push(item)
+  else lists.set(ticketId, [item])
+}
 
 /**
  * Each ticket's timeline, from one read of their events, posts, decisions and tasks; the tickets may be
@@ -662,48 +685,33 @@ export function timelinesFor(
   now: Date = new Date(),
 ): Map<number, { events: TicketEvent[]; timeline: WorkTimeline }> {
   const ids = tickets.map((t) => t.id)
-  const rows = ids.length
-    ? db.select().from(schema.ticketEvents).where(inArray(schema.ticketEvents.ticketId, ids)).all()
-    : []
+  const rows = ids.length ? eventsOf(ids) : []
   const byTicket = new Map<number, TicketEvent[]>()
-  for (const r of rows) byTicket.set(r.ticketId, [...(byTicket.get(r.ticketId) ?? []), r])
+  for (const r of rows) add(byTicket, r.ticketId, r)
   // Posts: an agent's (or the board's own) refresh the lease; a human's do not.
   const humans = new Set(listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : [])))
   const posts = new Map<number, TimelinePost[]>()
+  // Every decision card: when it was posted and answered. One still unanswered makes the ticket wait on the human.
+  const cards = new Map<number, { at: string; decidedAt: string | null }[]>()
   const postRows = ids.length
     ? db
         .select({
           ticketId: schema.updates.ticketId,
           author: schema.updates.author,
+          card: isNotNull(schema.updates.decision).mapWith(Boolean),
+          decidedAt: schema.updates.decidedAt,
+          firstDecidedAt: schema.updates.firstDecidedAt,
           createdAt: schema.updates.createdAt,
         })
         .from(schema.updates)
         .where(inArray(schema.updates.ticketId, ids))
         .all()
     : []
-  for (const p of postRows)
-    posts.set(p.ticketId, [
-      ...(posts.get(p.ticketId) ?? []),
-      { at: p.createdAt, agent: p.author, human: humans.has(p.author) },
-    ])
-  // Every decision card: when it was posted and answered. One still unanswered makes the ticket wait on the human.
-  const cards = new Map<number, { at: string; decidedAt: string | null }[]>()
-  if (ids.length)
-    for (const r of db
-      .select({
-        ticketId: schema.updates.ticketId,
-        createdAt: schema.updates.createdAt,
-        decidedAt: schema.updates.decidedAt,
-        firstDecidedAt: schema.updates.firstDecidedAt,
-      })
-      .from(schema.updates)
-      .where(and(inArray(schema.updates.ticketId, ids), isNotNull(schema.updates.decision)))
-      .all())
-      cards.set(r.ticketId, [
-        ...(cards.get(r.ticketId) ?? []),
-        // The card's answer is its first one: a changed answer does not move the time the wait on the human ended.
-        { at: r.createdAt, decidedAt: r.firstDecidedAt ?? r.decidedAt ?? null },
-      ])
+  for (const p of postRows) {
+    add(posts, p.ticketId, { at: p.createdAt, agent: p.author, human: humans.has(p.author) })
+    // The card's answer is its first one: a changed answer does not move the time the wait on the human ended.
+    if (p.card) add(cards, p.ticketId, { at: p.createdAt, decidedAt: p.firstDecidedAt ?? p.decidedAt })
+  }
   const deciding = new Set(
     [...cards].flatMap(([id, list]) => (list.some((c) => c.decidedAt === null) ? [id] : [])),
   )
@@ -763,7 +771,7 @@ export function timelinesFor(
       .from(schema.tasks)
       .where(inArray(schema.tasks.ticketId, [...family]))
       .all())
-      ownTasks.set(task.ticketId, [...(ownTasks.get(task.ticketId) ?? []), task])
+      add(ownTasks, task.ticketId, task)
   const nextBlocked = new Map(
     [...family].map((id) => [id, nextTask(ownTasks.get(id) ?? [])?.blocked === true]),
   )
@@ -824,7 +832,7 @@ export function timelinesFor(
     tickets.map((t) => {
       const events = byTicket.get(t.id) ?? []
       const { stages, stallMinutes } = projectOf(t.projectId)
-      const timeline = buildTimeline(events.map(asTimelineEvent), {
+      const timeline = buildTimeline(events, {
         now,
         stages,
         ticket: t,
@@ -841,6 +849,23 @@ export function timelinesFor(
       return [t.id, { events, timeline }] as const
     }),
   )
+}
+
+/** How many tickets a slice of `timelinesInSlices` reads. */
+const TICKETS = 100
+
+/**
+ * `timelinesFor` for a whole project's list, some tickets at a time with the event loop's turn in between:
+ * finished tickets are in it too, and all of their history in one go holds the server.
+ */
+export async function timelinesInSlices(tickets: TimelineTicket[], now: Date = new Date()) {
+  const all: ReturnType<typeof timelinesFor> = new Map()
+  const pause = slices()
+  for (let i = 0; i < tickets.length; i += TICKETS) {
+    for (const [id, timeline] of timelinesFor(tickets.slice(i, i + TICKETS), now)) all.set(id, timeline)
+    await pause()
+  }
+  return all
 }
 
 /** One ticket's events, newest first (every kind), and its timeline. */

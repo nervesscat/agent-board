@@ -32,7 +32,7 @@ import { activePreviews, type ManagedPreview } from './managedPreview'
 import { getProject } from './projects'
 import { readRefs, readWorktrees } from './push'
 import { listRepos } from './repos'
-import { ticketRepoList, ticketRepoRows } from './ticketRepos'
+import { type TicketRepoEntry, ticketRepoLists, ticketRepoRows } from './ticketRepos'
 import { kindOf, listStages } from './stages'
 import { unattachedUploads, type UnattachedUploads } from './unattached'
 
@@ -499,8 +499,11 @@ export interface CleanupReport {
     branches: number
     remote: number
   }
-  /** Uploads nothing on the whole board points at (not just this project's). */
-  uploads: UnattachedUploads
+  /**
+   * Uploads nothing on the whole board points at (not just this project's); null where the report leaves
+   * them out: finding them reads every text the board keeps, which a quick count or a delete's check does not need.
+   */
+  uploads: UnattachedUploads | null
 }
 
 /**
@@ -619,6 +622,17 @@ async function guardOf(repoPath: string, git: RepoGit, key: (p: string) => strin
   return { branches, origin, inUse, paths, claims, checkouts: everyRepo.map((r) => r.repoPath) }
 }
 
+/** Rows by the ticket they are of, each ticket's in the order they came. */
+function byTicket<T extends { ticketId: number }>(rows: T[]): Map<number, T[]> {
+  const lists = new Map<number, T[]>()
+  for (const row of rows) {
+    const own = lists.get(row.ticketId)
+    if (own) own.push(row)
+    else lists.set(row.ticketId, [row])
+  }
+  return lists
+}
+
 /** A ticket's work in one repo: its branch and base there, and the branch names with its workspaces'. */
 interface RepoWork<R extends number | null = number> {
   repoId: R
@@ -670,10 +684,11 @@ function entryChain(
   e: { repoId: number; baseBranch: string },
   byId: Map<number, schema.Ticket>,
   repo: RepoRow | null,
+  reposOf: (ticketId: number) => TicketRepoEntry[],
 ): string[] {
   const chain = [e.baseBranch]
   for (let p = t.parentId ? byId.get(t.parentId) : undefined; p; ) {
-    const above = ticketRepoList(p).find((x) => x.repoId === e.repoId)
+    const above = reposOf(p.id).find((x) => x.repoId === e.repoId)
     if (above) chain.push(above.baseBranch)
     p = p.parentId ? byId.get(p.parentId) : undefined
   }
@@ -711,27 +726,31 @@ export function workOf(
     const byId = new Map(all.map((t) => [t.id, t]))
     // A ticket in work counts for each of its repos in this checkout: its branch, base and worktrees there.
     const working = all.filter((t) => !t.archivedAt && !isClosed(kindOf(stages, t.status)))
-    const spaces = working.length
-      ? db
-          .select()
-          .from(schema.workspaces)
-          .where(
-            inArray(
-              schema.workspaces.ticketId,
-              working.map((t) => t.id),
-            ),
-          )
-          .all()
-      : []
+    const spaces = byTicket(
+      working.length
+        ? db
+            .select()
+            .from(schema.workspaces)
+            .where(
+              inArray(
+                schema.workspaces.ticketId,
+                working.map((t) => t.id),
+              ),
+            )
+            .all()
+        : [],
+    )
+    // Every ticket's, not only those in work: a lane's chain goes through the tickets above it.
+    const lists = ticketRepoLists(projectId, all)
+    const reposOf = (id: number) => lists.get(id) ?? []
     for (const t of working) {
-      const own = spaces.filter((w) => w.ticketId === t.id)
-      for (const e of workByRepo(ticketRepoList(t), own, projectRepos)) {
+      for (const e of workByRepo(reposOf(t.id), spaces.get(t.id) ?? [], projectRepos)) {
         if (!rowIds.has(e.repoId)) continue
         for (const name of e.names) {
           keep(name, `in use by #${t.id}`)
           using(name, t.id)
         }
-        const chain = entryChain(t, e, byId, projectRepos.get(e.repoId) ?? null)
+        const chain = entryChain(t, e, byId, projectRepos.get(e.repoId) ?? null, reposOf)
         for (const name of chain) keep(name, `the base of #${t.id}`)
         for (const w of e.workspaces) if (w.path) registered(w.path, t.id)
         ticket({ id: t.id, names: e.names, chain })
@@ -770,8 +789,8 @@ const verdict = (reason: string | null): Verdict => ({ ok: !reason, reason })
 /**
  * The project's closed tickets that still have a registered workspace, a local or origin branch, or a
  * worktree, each branch checked against the ticket's base chain (skip that with `reach: false` for a
- * quick count). `only` looks at those tickets alone, every branch of theirs kept, even one gone
- * everywhere: what a delete checks again before it acts.
+ * quick count, which leaves the uploads out too). `only` looks at those tickets alone, every branch of
+ * theirs kept, even one gone everywhere: what a delete checks again before it acts.
  */
 export async function cleanupReport(
   projectId: number,
@@ -816,25 +835,38 @@ export async function cleanupReport(
   const previews = activePreviews()
   const linkedAt = linkedPreviews()
   const isOpen = (t: schema.Ticket) => !t.archivedAt && !isClosed(kindOf(stages, t.status))
-  const spanned = ticketRepoRows(all.map((t) => t.id)).sort((a, b) => a.position - b.position)
+  const spaces = byTicket(workspaces)
+  const spacesOf = (t: schema.Ticket) => spaces.get(t.id) ?? []
+  const spanned = byTicket(ticketRepoRows(all.map((t) => t.id)).sort((a, b) => a.position - b.position))
+  // Read once for every branch below, by the branch they were merged from.
+  const mergedPrs = new Map<string, schema.Pr[]>()
+  for (const pr of db
+    .select()
+    .from(schema.prs)
+    .where(and(eq(schema.prs.projectId, projectId), isNotNull(schema.prs.mergedAt)))
+    .all())
+    mergedPrs.set(pr.headRef, [...(mergedPrs.get(pr.headRef) ?? []), pr])
+  // Only a ticket of several repos asks what those above it work in.
+  let everyList: Map<number, TicketRepoEntry[]> | null = null
+  const lists = () => (everyList ??= ticketRepoLists(projectId, all))
   // Each ticket's work in each of its repos, the primary first, with where it should land there.
   const works = new Map(
     all.map((t) => {
       const primary = repoOf(t)
-      const others = spanned.filter(
-        (e) => e.ticketId === t.id && e.repoId !== primary?.id && repoById.has(e.repoId),
+      const others = (spanned.get(t.id) ?? []).filter(
+        (e) => e.repoId !== primary?.id && repoById.has(e.repoId),
       )
       const entries = [
         { repoId: primary?.id ?? null, branch: t.branch, baseBranch: t.baseBranch, primary: true },
         ...others.map((e) => ({ ...e, primary: false })),
       ]
-      const own = workspaces.filter((w) => w.ticketId === t.id)
+      const own = spacesOf(t)
       const byRepo = workByRepo<number | null>(entries, own, repoById).map((work) => {
         const repo = work.repoId ? repoById.get(work.repoId)! : null
         const chain =
           work.primary || !work.repoId
             ? baseChain(t, byId, repo)
-            : entryChain(t, { ...work, repoId: work.repoId }, byId, repo)
+            : entryChain(t, { ...work, repoId: work.repoId }, byId, repo, (id) => lists().get(id) ?? [])
         return { ...work, repo, chain }
       })
       return [t.id, byRepo] as const
@@ -874,7 +906,7 @@ export async function cleanupReport(
   const tickets = await Promise.all(
     closed.map(async (t): Promise<LeftoverTicket> => {
       const primary = repoOf(t)
-      const own = workspaces.filter((w) => w.ticketId === t.id)
+      const own = spacesOf(t)
       const unsure = guessed(t) ? 'the ticket names no repo and the project has several' : null
       // Each repo's branches are looked up, judged and guarded in that repo.
       const inRepos = await Promise.all(
@@ -934,19 +966,7 @@ export async function cleanupReport(
           ])
           const pr =
             repo && remote
-              ? db
-                  .select()
-                  .from(schema.prs)
-                  .where(
-                    and(
-                      eq(schema.prs.projectId, projectId),
-                      eq(schema.prs.headRef, name),
-                      eq(schema.prs.headSha, remote),
-                      isNotNull(schema.prs.mergedAt),
-                    ),
-                  )
-                  .all()
-                  .find((p) => !p.repoId || p.repoId === repo.id)
+              ? mergedPrs.get(name)?.find((p) => p.headSha === remote && (!p.repoId || p.repoId === repo.id))
               : undefined
           const paths = work.workspaces.filter((w) => w.branch === name && w.path).map((w) => w.path)
           const tip = local ?? remote
@@ -1157,6 +1177,6 @@ export async function cleanupReport(
       branches: branches.filter((b) => b.local).length,
       remote: branches.filter((b) => b.remote).length,
     },
-    uploads: unattachedUploads(),
+    uploads: reach && !opts.only ? await unattachedUploads() : null,
   }
 }

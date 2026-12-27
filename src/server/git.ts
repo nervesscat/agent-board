@@ -5,6 +5,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 
 import { HttpError } from './http'
+import { nextTurn, slices } from './turns'
 
 /**
  * The board never writes to GitHub, and writes to git only for the human's Cleanup actions:
@@ -85,19 +86,74 @@ export function folderGone(err: unknown, cwd: string): HttpError | null {
   return null
 }
 
-async function run(file: string, args: string[], opts: ExecFileOptions & { cwd: string }) {
+type RunOptions = ExecFileOptions & { cwd: string; encoding?: BufferEncoding; input?: string }
+
+async function run(file: string, args: string[], { input, ...opts }: RunOptions) {
   const cwd = assertCwdFits(opts.cwd)
   try {
-    return await execFileAsync(file, args, { ...opts, cwd, encoding: 'utf8' })
+    const running = execFileAsync(file, args, { ...opts, cwd, encoding: opts.encoding ?? 'utf8' })
+    if (input !== undefined) {
+      // A command that fails before it read all of it closes the pipe: its exit says why.
+      running.child.stdin?.on('error', () => {})
+      running.child.stdin?.end(input)
+    }
+    return await running
   } catch (err) {
     throw folderGone(err, opts.cwd) ?? err
   }
 }
 
-async function git(cwd: string, args: string[]): Promise<string> {
-  const { stdout } = await run('git', args, { cwd, windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
+/** How many git reads run at once. */
+const GIT_AT_ONCE = 6
+const waiting: (() => void)[] = []
+let reading = 0
+let starting = false
+
+/**
+ * Starting a process holds the server's thread for as long as the fork takes (longer the more memory the
+ * server uses), so a burst of starts in one turn of the event loop answers nothing until the last. Each
+ * git read waits for its turn here instead: one start per turn of the loop (at once, when none started in
+ * this one), `GIT_AT_ONCE` at a time. The newest goes first: the Cleanup report asks thousands at once, and a
+ * page's few reads would otherwise wait for all of them. Nothing goes by the order: what must follow another
+ * read (or a write) awaits it.
+ */
+function startNext() {
+  if (starting || reading >= GIT_AT_ONCE || !waiting.length) return
+  starting = true
+  reading++
+  waiting.pop()!()
+  void nextTurn().then(() => {
+    starting = false
+    startNext()
+  })
+}
+
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  await new Promise<void>((resolve) => {
+    waiting.push(resolve)
+    startNext()
+  })
+  try {
+    return await work()
+  } finally {
+    reading--
+    startNext()
+  }
+}
+
+async function git(
+  cwd: string,
+  args: string[],
+  opts: Pick<RunOptions, 'encoding' | 'input' | 'maxBuffer'> = {},
+): Promise<string> {
+  const { stdout } = await inTurn(() =>
+    run('git', args, { cwd, windowsHide: true, maxBuffer: 8 * 1024 * 1024, ...opts }),
+  )
   return stdout.trim()
 }
+
+/** For one read about many branches: their whole answer in one output. */
+const MANY_BUFFER = 64 * 1024 * 1024
 
 async function gh<T>(cwd: string, args: string[]): Promise<T> {
   const { stdout } = await run('gh', args, { cwd, windowsHide: true, maxBuffer: 32 * 1024 * 1024 })
@@ -952,6 +1008,110 @@ export async function mergedInto(repoPath: string, sha: string, base: string): P
 }
 
 /**
+ * The commits reachable from `tips` (without those `not` reaches), from one read of git, and a count over
+ * them: how many are reachable from `from`, less the ones `without` reaches. A repo never pushed can have
+ * its whole history here, walked for each tip: commits as numbers keep each step cheap, and a long walk
+ * gives the event loop its turns. Throws when git cannot read one of them.
+ */
+async function historyOf(repoPath: string, tips: string[], not: string[]) {
+  const out = await git(
+    repoPath,
+    ['rev-list', '--parents', '--stdin', ...(not.length ? ['--not', ...not] : [])],
+    {
+      input: tips.join('\n') + '\n',
+      maxBuffer: MANY_BUFFER,
+    },
+  )
+  const pause = slices()
+  const ids = new Map<string, number>()
+  const idOf = (sha: string) => {
+    let id = ids.get(sha)
+    if (id === undefined) ids.set(sha, (id = ids.size))
+    return id
+  }
+  const parents: number[][] = []
+  for (let at = 0, n = 1; at < out.length; n++) {
+    const end = out.indexOf('\n', at)
+    const [sha, ...from] = out.slice(at, end < 0 ? undefined : end).split(' ')
+    parents[idOf(sha!)] = from.map(idOf)
+    at = end < 0 ? out.length : end + 1
+    if (n % 1000 === 0) await pause()
+  }
+  // Which walk last came by each commit. One without parents listed is not in this history.
+  const walked = new Int32Array(ids.size)
+  let walk = 0
+  let steps = 0
+  /** Marks what `sha` reaches, up to what the walk before it marked when `past` says so; how many it marked. */
+  const reach = async (sha: string, past = false) => {
+    const before = walk++
+    const id = ids.get(sha)
+    const next = id === undefined ? [] : [id]
+    let count = 0
+    while (next.length) {
+      const commit = next.pop()!
+      if (!parents[commit] || walked[commit] === walk || (past && walked[commit] === before)) continue
+      walked[commit] = walk
+      count++
+      for (const parent of parents[commit]) next.push(parent)
+      if (++steps % 10_000 === 0) await pause()
+    }
+    return count
+  }
+  return async (from: string, without?: string) => {
+    if (without === undefined) return reach(from)
+    await reach(without)
+    return reach(from, true)
+  }
+}
+
+/** `notOnOrigin` for many commits from one read of git: how many commits reachable from each are on no branch of origin. */
+export async function notOnOriginOf(repoPath: string, shas: string[]): Promise<Map<string, number>> {
+  const count = await historyOf(repoPath, shas, ['--remotes=origin'])
+  const counts = new Map<string, number>()
+  for (const sha of shas) counts.set(sha, await count(sha))
+  return counts
+}
+
+/** The most commits named in one argument list: Windows takes some 32,000 characters of them. */
+const MANY_ARGS = 600
+
+/**
+ * `aheadBehind` for many pairs of commits, by `a...b`, from one read of git (and one for the history they
+ * all share, which is left out of it) however many there are.
+ */
+export async function aheadBehindOf(
+  repoPath: string,
+  pairs: [string, string][],
+): Promise<Map<string, [number, number]>> {
+  const tips = [...new Set(pairs.flat())]
+  const shared =
+    tips.length <= MANY_ARGS ? await git(repoPath, ['merge-base', '--octopus', ...tips]).catch(() => '') : ''
+  const count = await historyOf(repoPath, tips, shared ? [shared] : [])
+  const counts = new Map<string, [number, number]>()
+  for (const [a, b] of pairs) counts.set(`${a}...${b}`, [await count(a, b), await count(b, a)])
+  return counts
+}
+
+/** `mergedInto` for many commits against one base commit, from two reads of git however many there are. */
+export async function mergedIntoOf(
+  repoPath: string,
+  shas: string[],
+  base: string,
+): Promise<Map<string, boolean>> {
+  const outside = await git(repoPath, ['rev-list', '--stdin', '--not', base], {
+    input: shas.join('\n') + '\n',
+    maxBuffer: MANY_BUFFER,
+  })
+  const notInBase = new Set(outside.split('\n'))
+  const inBase = shas.filter((sha) => !notInBase.has(sha))
+  const line = inBase.length
+    ? await git(repoPath, ['rev-list', '--first-parent', base], { maxBuffer: MANY_BUFFER })
+    : ''
+  const onLine = new Set(line.split('\n'))
+  return new Map(shas.map((sha) => [sha, !notInBase.has(sha) && !onLine.has(sha)]))
+}
+
+/**
  * Whether merging commit `head` into commit `base` conflicts, as `merge-tree` works it out without a
  * checkout: true or false, or null when git cannot tell (a commit missing here, as a fork's head is,
  * or no common history). Like `branchReach`, it writes no ref and touches no worktree.
@@ -977,6 +1137,80 @@ export async function lastCommitAt(repoPath: string, branch: string): Promise<st
     if (at) return new Date(at).toISOString()
   }
   return null
+}
+
+/**
+ * A committer line whose date reads the same in git's ISO form and here: more than a day past 1970 (git gives
+ * no date for a local time before it), a year of four digits, a real time zone.
+ */
+const PLAIN_COMMITTER = /^committer .*> ([1-9]\d{5,10}) [+-][01]\d[0-5]\d$/m
+
+/** The commits a shallow checkout's history was cut at: they name parents it does not have, and git reads them as having none. */
+async function shallowCommits(repoPath: string): Promise<Set<string>> {
+  const file = await git(repoPath, ['rev-parse', '--git-path', 'shallow']).catch(() => '')
+  if (!file) return new Set()
+  const text = await fs.promises.readFile(path.resolve(repoPath, file), 'utf8').catch(() => '')
+  return new Set(text.split('\n').filter(Boolean))
+}
+
+/**
+ * `lastCommitAt` for many branches from one read of git. What that read does not answer plainly (git
+ * failing on a damaged object, a parent that is missing, an odd date) `lastCommitAt` is asked for the
+ * branch alone, so the answers are always its own. A branch with no date is left out.
+ */
+export async function lastCommitDates(repoPath: string, branches: string[]): Promise<Map<string, string>> {
+  // One name per line of git's input: a name holding a line break is no branch, and would shift every answer after it.
+  const names = [...new Set(branches)].filter((b) => b && !/[\n\0]/.test(b))
+  const dates = new Map<string, string>()
+  if (!names.length) return dates
+  const refs = names.flatMap((b) => [`refs/heads/${b}`, `refs/remotes/origin/${b}`])
+  // The parents too: `git log` reads them before it answers.
+  const asked = refs.flatMap((ref) => [`${ref}^{commit}`, `${ref}^1`, `${ref}^2`])
+  // One character per byte: git gives each commit's size in bytes.
+  const out = await git(repoPath, ['cat-file', '--batch'], {
+    input: asked.join('\n') + '\n',
+    encoding: 'latin1',
+    maxBuffer: MANY_BUFFER,
+    // A folder that is gone, or no repo, answers nothing for any branch: asking for each alone would not either.
+  }).catch(() =>
+    git(repoPath, ['rev-parse', '--git-dir']).then(
+      () => null,
+      () => '',
+    ),
+  )
+  let at = 0
+  /** The headers of the next commit asked for, null where git has none: `<sha> commit <size>` and the commit, or a line saying it is missing. */
+  const next = () => {
+    const end = out!.indexOf('\n', at)
+    const head = out!.slice(at, end < 0 ? undefined : end)
+    const [, sha, size] = /^([0-9a-f]+) commit (\d+)$/.exec(head) ?? []
+    at += head.length + 1
+    if (sha === undefined) return null
+    const commit = out!.slice(at, at + Number(size))
+    at += Number(size) + 1
+    return { sha, text: commit.split('\n\n', 1)[0]! }
+  }
+  const alone: string[] = []
+  let cut: Set<string> | null = null
+  for (const name of names) {
+    // The local copy's, else origin's.
+    const copies =
+      out === null ? [] : Array.from({ length: 2 }, () => ({ tip: next(), parents: [next(), next()] }))
+    const copy = copies.find((c) => c.tip !== null)
+    const seconds = copy && PLAIN_COMMITTER.exec(copy.tip!.text)?.[1]
+    const whole = copy?.tip!.text.match(/^parent /gm)?.length ?? 0
+    const found = copy?.parents.filter((p) => p !== null).length
+    if (seconds && (found === whole || (cut ??= await shallowCommits(repoPath)).has(copy.tip!.sha)))
+      dates.set(name, new Date(Number(seconds) * 1000).toISOString())
+    else if (copy || out === null) alone.push(name)
+  }
+  await Promise.all(
+    alone.map(async (name) => {
+      const date = await lastCommitAt(repoPath, name).catch(() => null)
+      if (date) dates.set(name, date)
+    }),
+  )
+  return dates
 }
 
 /**

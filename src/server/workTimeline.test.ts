@@ -1188,6 +1188,53 @@ describe('closing at the last signal', () => {
   })
 })
 
+describe("a whole project's list", () => {
+  it('is built with turns of the event loop in between, and reads as in one go', async () => {
+    const { db, schema } = dbm
+    // No branches and no repo: nothing else in the read waits for anything.
+    const projectId = db.insert(schema.projects).values({ name: 'long' }).returning().get().id
+    const insert = (values: Partial<typeof schema.tickets.$inferInsert>) =>
+      db
+        .insert(schema.tickets)
+        .values({ projectId, title: 't', createdBy: AGENT, ...values })
+        .returning()
+        .get().id
+    const top = insert({ status: 'in_progress' })
+    const at = ago(5 * 24 * 60)
+    db.transaction(() => {
+      for (let i = 0; i < 600; i++) {
+        // Lanes of one ticket spread over every slice, and finished tickets with a long history.
+        const id = insert(i % 50 === 0 ? { parentId: top, status: 'in_progress' } : { status: 'done' })
+        db.insert(schema.updates).values({ ticketId: id, author: AGENT, body: 'b', createdAt: at }).run()
+        db.insert(schema.ticketEvents)
+          .values(
+            Array.from({ length: 40 }, () => ({
+              ticketId: id,
+              projectId,
+              kind: 'heartbeat' as const,
+              agent: AGENT,
+              by: AGENT,
+              at,
+            })),
+          )
+          .run()
+      }
+    })
+    const { ticketRows } = await import('./needs')
+    let turns = 0
+    let reading = true
+    const tick = () => void (turns++, reading && setImmediate(tick))
+    setImmediate(tick)
+    const rows = await ticketRows(projectId)
+    reading = false
+    expect(turns).toBeGreaterThan(1)
+
+    expect(rows).toHaveLength(601)
+    const now = new Date()
+    expect(await work.timelinesInSlices(rows, now)).toEqual(work.timelinesFor(rows, now))
+  })
+})
+
 describe('quiet writes', () => {
   it('add no activity and leave the ticket’s updatedAt alone', async () => {
     const pid = newProject()

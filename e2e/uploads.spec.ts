@@ -20,7 +20,8 @@ test('the Cleanup page lists old unattached uploads and deletes them after askin
   await alone('old-uploads', async () => {
     // Old unattached uploads are the board's, not the project's: no other test makes them meanwhile.
     uploadedDaysAgo(file.id, 2)
-    const { uploads } = await ok<CleanupReport>(human.get(`/api/projects/${project.id}/cleanup?reach=0`))
+    const { uploads } = await ok<CleanupReport>(human.get(`/api/projects/${project.id}/cleanup`))
+    if (!uploads) throw new Error('the full report counts the uploads')
     expect(uploads.count).toBeGreaterThanOrEqual(1)
 
     await page.goto(`/projects/${project.id}/cleanup`)
@@ -53,8 +54,8 @@ test('a recent unattached upload is left alone', async ({ project, human }) => {
     }),
   )
   await alone('old-uploads', async () => {
-    const before = await ok<CleanupReport>(human.get(`/api/projects/${project.id}/cleanup?reach=0`))
-    expect(before.uploads.recent).toBeGreaterThanOrEqual(1)
+    const before = await ok<CleanupReport>(human.get(`/api/projects/${project.id}/cleanup`))
+    expect(before.uploads!.recent).toBeGreaterThanOrEqual(1)
     await ok(human.delete('/api/uploads/unattached'))
   })
   expect((await human.get(file.url)).status()).toBe(200)

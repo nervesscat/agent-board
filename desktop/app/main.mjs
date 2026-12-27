@@ -949,8 +949,9 @@ function loadBoard() {
 }
 
 /**
- * Remote mode: has the board the window shows checked every so often, and takes the first check that
- * fails as the board going away (showUnreachable), which retries until it answers again (loadBoard).
+ * Remote mode: has the board the window shows checked every so often, and takes several checks failing in
+ * a row as the board going away (showUnreachable), which retries until it answers again (loadBoard). One
+ * late answer leaves the page, and what is open in it, alone.
  */
 function startLiveness() {
   if (settings.mode !== 'remote' || quitting) return

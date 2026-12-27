@@ -544,7 +544,7 @@ export const tasks = sqliteTable(
     // When it was tagged blocked, kept while it stays blocked (a reworded reason does not move it); null when not blocked.
     blockedAt: text('blocked_at'),
   },
-  (t) => [index('tasks_parent').on(t.parentId)],
+  (t) => [index('tasks_parent').on(t.parentId), index('tasks_ticket').on(t.ticketId)],
 )
 
 export const workspaces = sqliteTable('workspaces', {
@@ -612,7 +612,7 @@ export const updates = sqliteTable(
     createdAt: now(),
     editedAt: text('edited_at'),
   },
-  (t) => [check('updates_tab', sql`${t.tab} IN ('main', 'agents')`)],
+  (t) => [index('updates_ticket').on(t.ticketId), check('updates_tab', sql`${t.tab} IN ('main', 'agents')`)],
 )
 
 export type DecisionOption = { label: string; detail?: string; recommended?: boolean }

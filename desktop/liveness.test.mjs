@@ -5,7 +5,14 @@ import { fileURLToPath } from 'node:url'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { boardAnswers, isGatewayAnswer, LIVENESS_INTERVAL_MS, watchLiveness } from './app/liveness.mjs'
+import {
+  boardAnswers,
+  isGatewayAnswer,
+  LIVENESS_FAILURES,
+  LIVENESS_INTERVAL_MS,
+  LIVENESS_RECHECK_MS,
+  watchLiveness,
+} from './app/liveness.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -29,6 +36,9 @@ function loss() {
   let times = 0
   return { times: () => times, onLost: () => void times++ }
 }
+
+/** What the checks after a first failed one take, until the board counts as gone. */
+const RECHECKS_MS = LIVENESS_RECHECK_MS * (LIVENESS_FAILURES - 1)
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -71,18 +81,64 @@ describe('watchLiveness', () => {
     expect(health.calls()).toBe(2)
     expect(lost.times()).toBe(0)
 
-    await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS)
-    expect(health.calls()).toBe(3)
+    await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS + RECHECKS_MS)
+    expect(health.calls()).toBe(5)
     expect(lost.times()).toBe(1)
 
     // The retry is the caller's from here: no further check and no second report.
     await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS * 10)
-    expect(health.calls()).toBe(3)
+    expect(health.calls()).toBe(5)
     expect(lost.times()).toBe(1)
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('counts a check that throws as the board gone', async () => {
+  it('leaves the page alone when one check fails, and goes back to the slow pace once one answers', async () => {
+    const health = board((call) => call !== 1)
+    const lost = loss()
+    const watch = watchLiveness({ check: health.check, onLost: lost.onLost })
+    watch.start()
+    await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS)
+    expect(health.calls()).toBe(1)
+    expect(lost.times()).toBe(0)
+
+    // Asked again soon, not an interval later.
+    await vi.advanceTimersByTimeAsync(LIVENESS_RECHECK_MS)
+    expect(health.calls()).toBe(2)
+    await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS - 1)
+    expect(health.calls()).toBe(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(health.calls()).toBe(3)
+    expect(lost.times()).toBe(0)
+  })
+
+  it('reports the board only on the third failed check in a row, within seconds of the first', async () => {
+    const health = board(() => false)
+    const lost = loss()
+    const watch = watchLiveness({ check: health.check, onLost: lost.onLost })
+    watch.start()
+    await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS + LIVENESS_RECHECK_MS)
+    expect(health.calls()).toBe(2)
+    expect(lost.times()).toBe(0)
+    await vi.advanceTimersByTimeAsync(LIVENESS_RECHECK_MS)
+    expect(health.calls()).toBe(3)
+    expect(lost.times()).toBe(1)
+  })
+
+  it('counts failed checks in a row: an answer in between starts the count over', async () => {
+    // Two failures, an answer, two failures, an answer, then nothing.
+    const health = board((call) => call === 3 || call === 6)
+    const lost = loss()
+    const watch = watchLiveness({ check: health.check, onLost: lost.onLost })
+    watch.start()
+    await vi.advanceTimersByTimeAsync((LIVENESS_INTERVAL_MS + RECHECKS_MS) * 2)
+    expect(health.calls()).toBe(6)
+    expect(lost.times()).toBe(0)
+    await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS + RECHECKS_MS)
+    expect(health.calls()).toBe(9)
+    expect(lost.times()).toBe(1)
+  })
+
+  it('counts a check that throws as a failed one', async () => {
     const lost = loss()
     const check = async () => {
       throw new Error('no answer')
@@ -90,6 +146,29 @@ describe('watchLiveness', () => {
     const watch = watchLiveness({ check, onLost: lost.onLost })
     watch.start()
     await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS)
+    expect(lost.times()).toBe(0)
+    await vi.advanceTimersByTimeAsync(RECHECKS_MS)
+    expect(lost.times()).toBe(1)
+  })
+
+  it('checks no more when it is stopped before a failed check is asked again, and starts the count over', async () => {
+    const health = board(() => false)
+    const lost = loss()
+    const watch = watchLiveness({ check: health.check, onLost: lost.onLost })
+    watch.start()
+    await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS + LIVENESS_RECHECK_MS)
+    expect(health.calls()).toBe(2)
+    watch.stop()
+    await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS * 5)
+    expect(health.calls()).toBe(2)
+    expect(lost.times()).toBe(0)
+
+    // The two failures before belong to the watch that was stopped.
+    watch.start()
+    await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS)
+    expect(health.calls()).toBe(3)
+    expect(lost.times()).toBe(0)
+    await vi.advanceTimersByTimeAsync(RECHECKS_MS)
     expect(lost.times()).toBe(1)
   })
 
@@ -104,7 +183,7 @@ describe('watchLiveness', () => {
         waiting.push(resolve)
       })
     const lost = loss()
-    const watch = watchLiveness({ check, onLost: lost.onLost })
+    const watch = watchLiveness({ check, onLost: lost.onLost, failures: 1 })
     watch.start()
 
     await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS)
@@ -148,7 +227,7 @@ describe('watchLiveness', () => {
         waiting.push(resolve)
       })
     const lost = loss()
-    const watch = watchLiveness({ check, onLost: lost.onLost })
+    const watch = watchLiveness({ check, onLost: lost.onLost, failures: 1 })
     watch.start()
     await vi.advanceTimersByTimeAsync(LIVENESS_INTERVAL_MS)
     expect(calls).toBe(1)
