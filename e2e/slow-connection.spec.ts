@@ -364,6 +364,39 @@ test('the viewer names no total and does not go round while posts wait to be dra
   await expect(total).toHaveText('4 / 4')
 })
 
+test('the total comes in the viewer also when a step is taken as the last posts are drawn', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Stepping as it grows' })
+  await withPictures(human, t.id, 2)
+  await addPosts(human, t.id, 30)
+  await withPictures(human, t.id, 3)
+  // The page's clock goes by the steps made here, so the step in the viewer comes before its next look at the page.
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 1_000)
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const waiting = page.locator('li[data-waiting]')
+  const first = page.getByRole('main').getByRole('img', { name: 'picture-1.png' }).first()
+  const until = (done: () => Promise<boolean>) =>
+    expect
+      .poll(async () => (await done()) || (await page.clock.runFor(1), false), { intervals: [20] })
+      .toBe(true)
+  await until(() => first.isVisible())
+  await first.click({ position: { x: 4, y: 40 } })
+  await expect(waiting).not.toHaveCount(0)
+  const total = viewer(page).getByText(/^\d+ \/ /)
+  await expect(total).toHaveText('1 / …')
+  await until(async () => (await waiting.count()) === 0)
+  await expect(total).toHaveText('1 / …')
+  await viewer(page).getByRole('button', { name: 'Next' }).click()
+  await expect(total).toHaveText('2 / …')
+  await page.clock.runFor(250)
+  await expect(total).toHaveText('2 / 5')
+})
+
 test('a ticket opened from the Overview shows its title and stage at once', async ({
   page,
   api,

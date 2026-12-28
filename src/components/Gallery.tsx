@@ -141,7 +141,6 @@ export function Gallery() {
   const src = open ? items[index]?.src : undefined
   useEffect(() => {
     if (src === undefined) return
-    let timer: ReturnType<typeof setTimeout> | undefined
     const read = () => {
       timer = undefined
       const all = collect(group.current)
@@ -154,6 +153,8 @@ export function Gallery() {
       setSteps(all)
       setIndex(at)
     }
+    // Read again after each step too: the step dropped the read that was due, and no other change may follow.
+    let timer: ReturnType<typeof setTimeout> | undefined = setTimeout(read, 200)
     const watch = new MutationObserver(() => (timer ??= setTimeout(read, 200)))
     for (const main of document.querySelectorAll('main'))
       watch.observe(main, { childList: true, subtree: true })
