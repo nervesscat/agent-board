@@ -591,7 +591,7 @@ not survive; the conflict or failure goes to the fix pass.
    | Check | YES when | otherwise NO, reason says |
    |---|---|---|
    | Is this reliable? | verdict is `SHIP` | the finding IDs, or "not verified: <reason>" |
-   | Did you make sure this works and is running? | every acceptance criterion is `PASS (reproduced)` by execution, not `PASS (traced)` (an `instructions` criterion read where its reader gets it and quoted is execution); an `OFF-HOST` criterion is counted separately and does not block this check; and the **Test results** are complete, for this commit, and show no failure but pre-existing ones | which criteria are unverified or failed, and why |
+   | Did you make sure this works and is running? | every acceptance criterion is `PASS (reproduced)` by execution, not `PASS (traced)` (an `instructions` criterion read where its reader gets it and quoted is execution); an `OFF-HOST` criterion is counted separately and does not block this check; and the **Test results** (a PR's CI read again now) are complete, for this commit, and show no failure but pre-existing ones | which criteria are unverified or failed, and why |
 4. Append one line to `QUEUE/ledger.jsonl`:
    `{"repo": "<origin url, or MAIN path if none>", "target": "<pr N | branch | diff>", "sha": "<commit>", "round": <ROUND>, "verdict": "<verdict>", "reproduced": n, "traced": n, "refuted": n, "unverified": n, "checks": {"reliable": "YES|NO", "works": "YES|NO"}, "stale": bool, "path": "<WORKDIR>/review.md", "at": "<ISO timestamp>"}`, plus `"agent": "<the agent= prefix>"`
    when `agent=` was given: a line with an `agent` is that run's review only (its `path` is its own

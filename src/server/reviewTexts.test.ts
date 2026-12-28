@@ -229,7 +229,7 @@ describe('the review reads the builder’s test results', () => {
     expect(skill).toContain('| `results=<path>` |')
     expect(skill).toContain('**Test results**, a section of `00-context.md`: the content of `results=`')
     expect(skill).toContain(
-      'the **Test results** are complete, for this commit, and show no failure but pre-existing ones',
+      "the **Test results** (a PR's CI read again now) are complete, for this commit, and show no failure but pre-existing ones",
     )
     expect(bundle['skills/feature-review/report-template.md']).toContain('Test results')
   })
@@ -312,7 +312,8 @@ describe('the full suite and the base branch', () => {
     const range =
       '$(git merge-tree --write-tree <last reviewed sha> <merge-base of base and commit> | head -1) <commit>'
     expect(bundle['skills/feature-review/SKILL.md']).toContain(`\`git diff ${range}\``)
-    expect(wf).toContain(`\`git diff --numstat ${range}\``)
+    expect(wf).toContain(`in the worktree \`git diff --numstat ${range}\``)
+    expect(wf).toContain('with only the base merged in (after a later push too), record that review')
     expect(wf).toContain("the PR's head SHA as `sha`")
     for (const [name, text] of [...Object.entries(bundle), ['the workflow', wf]] as const)
       expect(text, name).not.toContain('<last reviewed sha>..HEAD')

@@ -539,7 +539,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   it('takes a later round’s depth from the fix diff by a written rule, and nothing says the depth only moves up', async () => {
     const wf = flat(await workflowText('standard', 'high'))
     expect(wf).toContain(
-      '**The depth of a full round after the first** comes from the size of the fix diff, not of the branch: measure `git diff --numstat $(git merge-tree --write-tree <last reviewed sha> <merge-base of base and commit> | head -1) <commit>`',
+      '**The depth of a full round after the first** comes from the size of the fix diff, not of the branch: measure in the worktree `git diff --numstat $(git merge-tree --write-tree <last reviewed sha> <merge-base of base and commit> | head -1) <commit>`',
     )
     expect(wf).toContain(
       '(`deep` at 500 lines or 15 files or the class `auth` or `data-model`; `light` at most 50 lines in at most 3 files',
