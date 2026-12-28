@@ -674,6 +674,19 @@ describe.skipIf(process.platform === 'win32')('a stop of the wrapper and its com
       )
 
     it(
+      'what a trap runs to clean up is waited for and not stopped',
+      async () => {
+        const script = `trap 'sleep 1 && : > swept; exit 130' INT; ${node} count.mjs & wait`
+        await start(['bash', '-c', script])
+        run.child.kill('SIGINT')
+        await ended()
+        expect(fs.existsSync(path.join(counter.dir, 'swept'))).toBe(true)
+        expect(counter.stops()).toEqual(['SIGINT'])
+      },
+      SLOW,
+    )
+
+    it(
       'a program the command had left behind before the stop is not stopped, and the wrapper does not wait for it',
       async () => {
         await start(['bash', '-c', `(${node} count.mjs &); sleep 600; :`])

@@ -1073,6 +1073,25 @@ describe.skipIf(process.platform === 'win32')('a stop of a run and its command',
     )
 
     it(
+      'after a stop of the whole group that ends the shell at once the slot names a live process',
+      async () => {
+        const locks = newLocks()
+        const line = counter.command.map((word) => `'${word}'`).join(' ')
+        await start(locks, ['bash', '-c', `${line} wait; :`])
+        const parent = parentOf(counter.pid())
+        process.kill(-child.pid, 'SIGTERM')
+        await waitFor(() => counter.stops().length > 0 && !pidAlive(parent), WAIT)
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+        expect(exited).toBeNull()
+        expect(pidAlive(holderPid(locks))).toBe(true)
+        counter.letGo()
+        await waitFor(() => exited !== null, WAIT)
+        expect(counter.cleaned()).toBe(true)
+      },
+      SLOW,
+    )
+
+    it(
       'a neighbour in the group whose shell is gone is not waited for and gets no stop of the command',
       async () => {
         const neighbour = stopCounter()

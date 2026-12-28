@@ -718,6 +718,8 @@ const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP']
 const LOOK_MS = 50
 /** How long a stop of the whole group answers for the next one: two in a row can come before there is a new witness. */
 const SAME_STOP_MS = 1000
+/** How long a command that a stop ended waits for this process to hear of the stop: its end can be heard first. */
+const LATE_STOP_MS = 50
 /** In the environment of the command and what it starts: the wrapper they run under. On Linux only. */
 const WRAPPER_ENV = 'BOARD_WRAPPER'
 
@@ -898,27 +900,40 @@ function addOrphans(found, all, signal, own) {
  * Brings a stop to the processes that cannot have heard it, once each, and resolves when all of them are gone.
  * A process that catches the stop is trusted to pass it on (`pnpm exec`). One that does not ends without a word to
  * what it started (a shell), so those get the stop once it is gone, not before: `a; b` must not go on to b.
- * `addNew` adds the processes that began since the stop came: a shell may start one just before it is told.
+ * `addNew` adds the processes that began since the stop came and returns them: a shell may start one just before it
+ * is told. One that began after who started it was told is its answer to the stop (a trap that cleans up): it is
+ * waited for, and not stopped.
  */
 async function followStop(processes, signal, heard, addNew) {
+  // The processes there were when the last one was told.
+  let there = processes.find((p) => p.there)?.there
   const tell = (p) => {
     if (heard.has(p)) return
     heard.add(p)
+    p.there = there = new Set(processIds())
     try {
       if (isThere(p)) process.kill(p.pid, signal)
     } catch {}
+  }
+  const isAnswer = (p) => {
+    let up = p.parent
+    while (up && !up.there) up = up.parent
+    return up !== undefined && !up.there.has(p.pid)
   }
   for (const p of processes) if (!p.parent && !(p.relay && isThere(p.relay))) tell(p)
   for (;;) {
     // Asked first: the last one may start another just before it ends.
     const running = processes.some(isThere)
-    if (!addNew() && !running) return
+    const added = addNew()
+    if (!added.length && !running) return
+    // Who started an orphan is not known: it is an answer when it began after the last one was told.
+    for (const p of added) if (!p.parent && there && !there.has(p.pid)) heard.add(p)
     for (const p of processes) {
       if (p.relay) continue
       // A second copy means nothing to a process that keeps the stop, so it is told even if it may have heard.
       const missed =
         !p.parent || (isThere(p.parent) ? p.parent.waitsOut || p.waitsOut : p.parent.endsAlone || p.keepsStop)
-      if (missed) tell(p)
+      if (missed && !isAnswer(p)) tell(p)
     }
     await new Promise((resolve) => setTimeout(resolve, LOOK_MS))
   }
@@ -942,8 +957,10 @@ function runWithStops(command, { onStart, onLeft, windowsSignals = [] } = {}) {
     let seen = []
     let asked = Promise.resolve()
     let passed = Promise.resolve()
+    let stopped = false
     const pass = (signal) => {
       if (windows) return child.kill(signal)
+      stopped = true
       // Before anything else: a process that ends takes with it who started what.
       const pids = processIds()
       const all = readProcesses(pids)
@@ -956,7 +973,11 @@ function runWithStops(command, { onStart, onLeft, windowsSignals = [] } = {}) {
         // The group's stop may have ended who started them before the processes were read.
         if (group && own) addOrphans(processes, all.filter(inGroup), signal, own)
         const heard = new Set(processes.filter((p) => p.pid === child.pid || inGroup(p)))
-        if (!group || leadsOwnGroup(child)) child.kill(signal)
+        if (!group || leadsOwnGroup(child)) {
+          const command = processes.find((p) => p.pid === child.pid)
+          if (command) command.there = new Set(processIds())
+          child.kill(signal)
+        }
         const atStop = new Set(pids)
         return followStop(processes, signal, heard, () => {
           const known = processes.length
@@ -966,7 +987,7 @@ function runWithStops(command, { onStart, onLeft, windowsSignals = [] } = {}) {
           const added = processes.slice(known)
           // The group's stop missed none: what began after it was started by one that heard it and goes on.
           if (group) for (const p of added) heard.add(p)
-          return added.length > 0
+          return added
         })
       })
       passed = Promise.all([passed, followed])
@@ -975,7 +996,10 @@ function runWithStops(command, { onStart, onLeft, windowsSignals = [] } = {}) {
     const signals = windows ? windowsSignals : STOP_SIGNALS
     for (const signal of signals) process.on(signal, pass)
     const end = async (code) => {
-      if (seen.length) onLeft?.()
+      // Whatever was seen of it: a stop of the group can end the command before its processes are read.
+      const endedByStop = !windows && STOP_SIGNALS.some((name) => code === 128 + os.constants.signals[name])
+      if (stopped || endedByStop) onLeft?.()
+      if (!stopped && endedByStop) await new Promise((resolve) => setTimeout(resolve, LATE_STOP_MS))
       const note = setTimeout(() => {
         const pids = seen.filter(isThere).map((p) => p.pid)
         log(
