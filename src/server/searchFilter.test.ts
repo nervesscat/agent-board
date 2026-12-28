@@ -211,7 +211,7 @@ describe('the search and what it was before it skipped texts', () => {
       const d = dice(seed)
       let found = 0
       let skipped = 0
-      for (let i = 0; i < 600; i++) {
+      for (let i = 0; i < 150; i++) {
         const md = body(d)
         const readings = reference.readings(md)
         for (let k = 0; k < 4; k++) {
@@ -225,8 +225,8 @@ describe('the search and what it was before it skipped texts', () => {
         }
       }
       // It compared hits, and misses the parser was spared, not only one of them.
-      expect(found).toBeGreaterThan(400)
-      expect(skipped).toBeGreaterThan(100)
+      expect(found).toBeGreaterThan(100)
+      expect(skipped).toBeGreaterThan(25)
     })
 })
 

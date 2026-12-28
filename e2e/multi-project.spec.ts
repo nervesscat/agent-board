@@ -168,6 +168,11 @@ for (const part of [0, 1, 2])
         await expect(main(page).getByText(tickets.a.title).first()).toBeVisible()
         await expect(main(page).getByText(tickets.b.title).first()).toBeVisible()
         await expect(main(page).getByText(tickets.c.title)).toHaveCount(0)
+      } else if (name === 'Daily') {
+        await main(page).getByRole('button', { name: 'Open all' }).click()
+        await expect(main(page).getByText(tickets.a.title).first()).toBeVisible()
+        await expect(main(page).getByText(tickets.b.title).first()).toBeVisible()
+        await expect(main(page).getByText(tickets.c.title)).toHaveCount(0)
       } else if (!['Previews', 'Gallery', 'Cleanup'].includes(name)) {
         await expect(main(page).getByRole('link', { name: new RegExp(`^${a.name}`) })).toBeVisible()
         await expect(main(page).getByRole('link', { name: new RegExp(`^${b.name}`) })).toBeVisible()
@@ -318,12 +323,15 @@ const OPENED_FROM: Record<string, (human: APIRequestContext, b: Project, t: Tick
   {
     prs: (human, b, t) =>
       ok(human.patch(`/api/tickets/${t.id}`, { data: { prNumber: pr(b, 'Review of B') } })),
-    previews: (human, _, t) =>
-      ok(
+    previews: async (human, _, t) => {
+      await ok(
         human.post(`/api/tickets/${t.id}/workspaces`, {
           data: { name: 'wt', branch: '', path: '', previewUrl: 'http://127.0.0.1:9' },
         }),
-      ),
+      )
+      // The page opens on what is in review.
+      await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'review' } }))
+    },
     gallery: async (human, _, t) => {
       const file = await ok<{ id: number }>(
         human.post('/api/uploads', { data: { name: 'b.png', base64: png().toString('base64') } }),
@@ -332,7 +340,6 @@ const OPENED_FROM: Record<string, (human: APIRequestContext, b: Project, t: Tick
         human.post(`/api/tickets/${t.id}/updates`, { data: { body: 'File', attachmentIds: [file.id] } }),
       )
     },
-    daily: () => Promise.resolve(),
     cleanup: async (human, _, t) => {
       await ok(
         human.post(`/api/tickets/${t.id}/workspaces`, {
@@ -352,7 +359,12 @@ for (const [path, seed] of Object.entries(OPENED_FROM))
     const { a, b, tickets, pair } = await three(human, project)
     await seed(human, b, tickets.b)
     await page.goto(`/projects/${pair}/${path}`)
-    await main(page).locator(`a[href="/projects/${b.id}/features/${tickets.b.id}"]`).first().click()
+    // Cleanup draws each row twice, one for a phone: the one on screen.
+    await main(page)
+      .locator(`a[href="/projects/${b.id}/features/${tickets.b.id}"]`)
+      .filter({ visible: true })
+      .first()
+      .click()
     await expect.poll(() => pathOf(page)).toBe(`/projects/${b.id}/features/${tickets.b.id}`)
     await expect(page.getByRole('heading', { name: tickets.b.title })).toBeVisible()
     await expect(selector(page)).toContainText(`${a.name}+1`)
@@ -375,6 +387,7 @@ test('Daily of several projects: the day of the picked ones, and only the report
 }) => {
   const { a, b, c, tickets, pair } = await three(human, project)
   await page.goto(`/projects/${pair}/daily`)
+  await main(page).getByRole('button', { name: 'Open all' }).click()
   await expect(main(page).getByText(tickets.a.title).first()).toBeVisible()
   await expect(main(page).getByText(tickets.b.title).first()).toBeVisible()
   await expect(main(page).getByText(tickets.c.title)).toHaveCount(0)
@@ -382,7 +395,7 @@ test('Daily of several projects: the day of the picked ones, and only the report
   await expect(main(page).getByRole('heading', { name: 'Reports' })).toHaveCount(0)
   await ok(
     human.patch(`/api/projects/${b.id}/report-settings`, {
-      data: { enabled: true, cadence: 'daily', workdays: [0, 1, 2, 3, 4, 5, 6] },
+      data: { enabled: true, cadence: 'daily', workdays: [1, 2, 3, 4, 5, 6, 7] },
     }),
   )
   await page.reload()
@@ -426,23 +439,28 @@ test("an agent's picture on a combined page is its own project's, whoever else h
   human,
 }) => {
   const { a, b, tickets, pair } = await three(human, project)
-  const picture = async (p: Project, ticket: TicketFull, rgb: [number, number, number]) => {
+  const picture = async (p: Project, rgb: [number, number, number]) => {
     const file = await ok<{ id: number }>(
       human.post('/api/uploads', { data: { name: 'face.png', base64: png(8, rgb).toString('base64') } }),
     )
     const agent = await ok<{ avatarUrl: string }>(
       human.post(`/api/projects/${p.id}/agents`, { data: { name: 'painter', avatarId: file.id } }),
     )
+    return agent.avatarUrl
+  }
+  const ofA = await picture(a, [220, 40, 40])
+  const ofB = await picture(b, [40, 40, 220])
+  // Both are there before the name signs in: a project takes no agent under a name that already does.
+  for (const [p, ticket] of [
+    [a, tickets.a],
+    [b, tickets.b],
+  ] as const)
     await ok(
       human.patch(`/api/tickets/${ticket.id}`, {
         data: { assignee: 'painter', title: `Painted in ${p.name}` },
         headers: { 'X-Test-Actor': 'agent:painter' },
       }),
     )
-    return agent.avatarUrl
-  }
-  const ofA = await picture(a, tickets.a, [220, 40, 40])
-  const ofB = await picture(b, tickets.b, [40, 40, 220])
   expect(ofA).not.toBe(ofB)
   // The Roadmap: whose ticket it is. Daily: who did it.
   for (const path of ['roadmap', 'daily']) {
@@ -453,7 +471,7 @@ test("an agent's picture on a combined page is its own project's, whoever else h
       [b, ofB],
     ] as const) {
       const row = main(page)
-        .getByRole('listitem')
+        .getByRole(path === 'roadmap' ? 'region' : 'listitem')
         .filter({ hasText: `Painted in ${p.name}` })
       await expect(row.locator('img').first()).toBeVisible()
       const shown = await row
