@@ -184,8 +184,10 @@ export const markdownReader = new Marked().use({
       return raw ? ({ type: 'tag', raw, text: raw } as unknown as Tokens.Tag) : undefined
     },
     url(src) {
-      // The page does not link one of these.
-      return /^ftp:/i.test(src) ? undefined : Tokenizer.prototype.url.call(this as Tokenizer, src)
+      // The page does not link one of these, nor a version (`vite@7.1.2`): an e-mail address ends in a letter there.
+      if (/^ftp:/i.test(src)) return undefined
+      const link = Tokenizer.prototype.url.call(this as Tokenizer, src)
+      return link?.href.startsWith('mailto:') && !/[a-z]$/i.test(link.raw) ? undefined : link
     },
     reflink(src, links) {
       return decodeTarget(Tokenizer.prototype.reflink.call(this as Tokenizer, src, links))
@@ -310,17 +312,18 @@ const unbare = (text: string) =>
 
 /** Whether a tag holds an address, which the page links in an escaped tag. */
 const holdsAddress = (tag: string) => /:\/\/|www\.|@/i.test(tag)
-/** A tag, or where a web or an e-mail address may start: not inside a word. */
+/** A tag, or where a web or an e-mail address may start: not inside a word, and no e-mail address after a `/`. */
 const TAG_OR_ADDRESS = new RegExp(
-  String.raw`${TAG}|(?<![a-z])https?:\/\/|(?<![\p{L}\p{N}])www\.|(?<![\p{L}\p{N}._+\-])[a-z\d._+\-]+@`,
+  String.raw`${TAG}|(?<![a-z])https?:\/\/|(?<![\p{L}\p{N}])www\.|(?<![\p{L}\p{N}._+\-\/])[a-z\d._+\-]+@`,
   'giu',
 )
 
 /** The address at the start of a text, by the reader's own rule for where it ends (a full stop after it is not part of it). */
 function addressAt(text: string): { raw: string; href: string } | undefined {
   const [word] = text.split(/[\s<>]/, 1)
-  const [link] = new markdownReader.Lexer(markdownReader.defaults).inlineTokens(word)
-  return link?.type === 'link' ? { raw: link.raw, href: link.href } : undefined
+  // The rule alone, not a read of the whole word: that would take seconds for a long one with many `@` in it.
+  const link = new markdownReader.Lexer(markdownReader.defaults).options.tokenizer?.url(word)
+  return link ? { raw: link.raw, href: link.href } : undefined
 }
 
 /**

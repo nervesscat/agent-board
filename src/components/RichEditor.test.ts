@@ -2635,3 +2635,42 @@ describe('RichEditor block styles on a selection of empty lines', () => {
     }
   })
 })
+
+describe('RichEditor long words', () => {
+  it('writes a long word with many addresses without a wait', () => {
+    const paths = Array.from({ length: 800 }, (_, i) => `node_modules/.pnpm/pkg${i}@1.2.${i}`).join(':')
+    const mails = Array.from({ length: 800 }, (_, i) => `user${i}@x.example`).join(',')
+    const start = performance.now()
+    for (const text of [paths, mails])
+      tidy(
+        markdown.serialize({
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+        }),
+      )
+    expect(performance.now() - start).toBeLessThan(2000)
+  })
+})
+
+describe('RichEditor names with an @', () => {
+  const typed = (text: string) =>
+    tidy(
+      markdown.serialize({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+      }),
+    )
+
+  it.each(['Update to vite@7.1.2 now', 'Use actions/checkout@v4.2.1 here', 'Add @types/node@22.1.0'])(
+    'keeps %s as the text the page shows, typed and read',
+    (text) => {
+      expect(typed(text)).toBe(text)
+      expect(roundTrip(text)).toBe(text)
+    },
+  )
+
+  it('links no user of an address with another scheme, and still links an e-mail address', () => {
+    expect(typed('Clone ssh://git@host.example/a.git now')).toBe('Clone ssh://git@host.example/a.git now')
+    expect(typed('Ask me@x.example.')).toBe('Ask [me@x.example](mailto:me@x.example).')
+  })
+})
