@@ -1,41 +1,15 @@
-import type { Page, Route } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import type { Attachment } from '#/lib/api'
 import { png } from './files'
 import { expect, ok, test } from './fixtures'
+import { hold } from './loading'
 import { addPosts, scrollTo } from './scrolling'
 
 /**
  * The board on a slow connection: what a press shows before its answer is there. The answers are held back by
  * the test and let go when it says so, so nothing here depends on how fast the machine or the network is.
  */
-
-/** Holds every request whose path and query match until `release`; `asked` lists them in order. */
-async function hold(page: Page, match: RegExp) {
-  const asked: string[] = []
-  const waiting: Route[] = []
-  let open = false
-  await page.route(
-    (url) => match.test(url.pathname + url.search),
-    async (route) => {
-      const url = new URL(route.request().url())
-      asked.push(url.pathname + url.search)
-      if (open) return route.continue().catch(() => {})
-      waiting.push(route)
-    },
-  )
-  return {
-    asked,
-    /** Lets the next ones through; what already waits goes on waiting, as on a line that lost it. */
-    pass: () => {
-      open = true
-    },
-    release: async () => {
-      open = true
-      for (const route of waiting.splice(0)) await route.continue().catch(() => {})
-    },
-  }
-}
 
 type Upload = Attachment & { url: string }
 type Human = Parameters<typeof addPosts>[0]

@@ -1,4 +1,4 @@
-import type { Page, Response } from '@playwright/test'
+import type { Page, Response, Route } from '@playwright/test'
 
 /** How long `delayApi` holds a matching request back: well over the 150 ms a placeholder waits. */
 export const SLOW_MS = 1500
@@ -15,6 +15,33 @@ export async function delayApi(page: Page, match: RegExp, ms = SLOW_MS) {
       await route.continue().catch(() => {})
     },
   )
+}
+
+/** Holds every request whose path and query match until `release`; `asked` lists them in order. */
+export async function hold(page: Page, match: RegExp) {
+  const asked: string[] = []
+  const waiting: Route[] = []
+  let open = false
+  await page.route(
+    (url) => match.test(url.pathname + url.search),
+    async (route) => {
+      const url = new URL(route.request().url())
+      asked.push(url.pathname + url.search)
+      if (open) return route.continue().catch(() => {})
+      waiting.push(route)
+    },
+  )
+  return {
+    asked,
+    /** Lets the next ones through; what already waits goes on waiting, as on a line that lost it. */
+    pass: () => {
+      open = true
+    },
+    release: async () => {
+      open = true
+      for (const route of waiting.splice(0)) await route.continue().catch(() => {})
+    },
+  }
 }
 
 /** One recorded answer of the board to a GET under /api/. */
