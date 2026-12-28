@@ -137,9 +137,10 @@ export const refSha = (ref: string, refs: Refs) => {
 /**
  * Answers already worked out, by the commits they were worked out for: a verdict on the same commits
  * never changes, so the board's polling asks git again only once a branch or a base moves. Bounded:
- * the oldest answers go first.
+ * the oldest answers go first. It holds every branch of a report over all the projects: with less, each such
+ * report would push out what the next one needs.
  */
-const REACH_MEMO_MAX = 2000
+const REACH_MEMO_MAX = 20_000
 const reachMemo = new Map<string, Promise<Reach | null>>()
 
 export function memo<T>(cache: Map<string, Promise<T>>, max: number, key: string, work: () => Promise<T>) {
