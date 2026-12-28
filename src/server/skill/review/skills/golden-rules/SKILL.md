@@ -415,16 +415,13 @@ The number is the rule's own ID, so it follows 25 in its section.
 - **Say the exception:** what is the same on every row, or is the default, is not said: "Unsaved changes"
   shows, "No changes" does not. An option says how it differs from the others.
 - **Behind an i or on hover:** what a setting does (rule 21), exact times, commit ids, paths, who did it.
-- **Fold** (rule 3) long text that is rarely read or changed: its first lines, the rest one press
-  away.
+- **Fold** (rule 3) long text that is rarely read or changed: its first lines, the rest one press away.
 - **Leave out what holds nothing yet:** a bar at 0/7, a card that only reports (a history with no moves),
-  a button with nothing to do (Rename on each row before its name is changed). A dashboard
-  keeps its cards, so each is found in its place; one over many projects shows only those that hold
-  something.
+  a button with nothing to do (Rename on each row before its name is changed). A dashboard keeps its
+  cards, so each is found in its place; one over many projects shows only those that hold something.
 - **What stays, by its own rule:** the empty state of what the person can fill, one line and its action
-  (rule 5); a button that something blocks, off, with why, and a form's submit, off (rule 13; that
-  nothing changed is the one reason not said); the count beside a list's filters (rule 22); a switch's state word
-  (rule 25).
+  (rule 5); a button that something blocks and a form's submit, off, with why unless nothing changed
+  (rule 13); the count beside a list's filters (rule 22); a switch's state word (rule 25).
 - **Why:** each text is read or skipped on every visit, and the ones nobody needs hide the one that
   matters. Tried on the Team page, same data: 766 words became 76.
 - **Don't:** cut what the person or an agent wrote (fold it), or a field's only visible name (its
@@ -433,8 +430,8 @@ The number is the rule's own ID, so it follows 25 in its section.
 - **Check:** count the words before and after, on the same data. Then go through the page again: every
   field still has its name; no empty column, gap, keyboard stop or skeleton line is left behind; what
   remains reads right in every language and every variant of the text.
-- **In CrossBoard:** a ticket's Timeline keeps its story folded; what "requested" means in a
-  run report is behind one `InfoTip`.
+- **In CrossBoard:** a ticket's Timeline keeps its story folded; what "requested" means in a run
+  report is behind one `InfoTip`.
 
 ## Engineering that keeps it reliable
 
