@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import type { Attachment, Project, TicketFull } from '#/lib/api'
 import { png } from './files'
@@ -205,3 +205,98 @@ test('a move that names no other ticket leaves the page as it is, and what is ty
   await code.release()
   await expect(page.locator('h1[data-same]')).toHaveCount(0)
 })
+
+/**
+ * Stops the page's clock, and with it the taking down of a long ticket that was left: it stays put away until the
+ * clock goes on. `until` lets a few milliseconds by, one at a time, for what the page needs to show the next one.
+ */
+async function stopClock(page: Page) {
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
+  return {
+    until: async (there: Locator) => {
+      await expect
+        .poll(async () => (await there.isVisible()) || (await page.clock.runFor(1), false), {
+          intervals: [250],
+        })
+        .toBe(true)
+      await expect(page.locator('[data-put-away]')).toHaveCount(1)
+    },
+  }
+}
+
+/** The title on the page: found under a dialog too, which hides the page from the roles. */
+const titled = (page: Page, title: string) => page.locator('main h1').filter({ hasText: title })
+
+test('the step keys belong to the ticket on the screen, not to a long one put away', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const ends = [await api.ticket({ title: 'One end' })]
+  const long = await api.ticket({ title: 'Long in the middle' })
+  await addPosts(human, long.id, 14)
+  // Made last: a post brings its ticket to the top of the column.
+  ends.push(await api.ticket({ title: 'Other end' }))
+  await page.clock.install()
+  const address = `/projects/${project.id}/features/${long.id}`
+  await page.goto(address)
+  await settled(page, 14)
+  await expect(page.getByRole('link', { name: /^(Next|Previous) / })).toHaveCount(2)
+  const late = await hold(page, new RegExp(`^/api/tickets/(${ends.map((t) => t.id).join('|')})($|\\?)`))
+  const clock = await stopClock(page)
+  await page.keyboard.press(']')
+  await clock.until(titled(page, 'end'))
+  // The next one is on its way, with no steps of its own yet: those of the one left are not taken.
+  await page.keyboard.press('[')
+  await late.release()
+  await clock.until(page.locator(`main a[aria-label^="Previous"][href*="/features/${long.id}"]`))
+  await page.keyboard.press('[')
+  await expect(page).toHaveURL(address)
+  await expect(titled(page, 'Long in the middle')).toBeVisible()
+})
+
+for (const [what, ask] of [
+  [
+    'the delete question',
+    (page: Page) => page.getByRole('main').locator('header button:has(.trash-icon)').click(),
+  ],
+  [
+    'the send-back question',
+    async (page: Page) => {
+      await page.locator('[data-slot="select-trigger"]').filter({ hasText: 'In review' }).click()
+      await page.getByRole('option', { name: 'In progress' }).click()
+    },
+  ],
+  [
+    'the canvas of a picture',
+    (page: Page) =>
+      page
+        .locator('#activity form input[type=file]')
+        .setInputFiles({ name: 'shot.png', mimeType: 'image/png', buffer: png(64) }),
+  ],
+] as const)
+  test(`${what} of a long ticket closes when the ticket is left`, async ({ page, api, human, project }) => {
+    await api.ticket({ title: 'Short one', status: 'review' })
+    const long = await api.ticket({ title: 'Long one that asks', status: 'review' })
+    await addPosts(human, long.id, 14)
+    await page.clock.install()
+    await page.goto(`/projects/${project.id}/features/${long.id}`)
+    const step = page.getByRole('link', { name: /^(Next|Previous) / })
+    await step.click()
+    await settled(page, 0)
+    await step.click()
+    await settled(page, 14)
+
+    const asked = page.locator('[role=dialog][data-open], [role=alertdialog][data-open]')
+    await ask(page)
+    await expect(asked).toHaveCount(1)
+    const clock = await stopClock(page)
+    await page.goBack()
+    await clock.until(titled(page, 'Short one'))
+    await expect(asked).toHaveCount(0)
+    // Nor is it asked again on the way back.
+    await page.goForward()
+    await expect(titled(page, 'Long one that asks')).toBeVisible()
+    await expect(asked).toHaveCount(0)
+  })

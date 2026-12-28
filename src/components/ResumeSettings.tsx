@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -12,6 +11,7 @@ import { errorMessage, get, patch, put } from '#/lib/api'
 import { stamp } from '#/lib/format'
 import { useProject } from '#/lib/project'
 import { RESUME_COMMAND_MAX, RESUME_PRESETS, RESUME_TIMEOUT, resumeCommandProblem } from '#/lib/resume'
+import { useEdited } from '#/lib/useEdited'
 
 /**
  * The project's resume: a template the board ships (an agent may pick it) or a free-text command only the
@@ -41,8 +41,8 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  const [command, setCommand] = useState(p?.resumeCommand ?? '')
-  const [minutesText, setMinutesText] = useState(String(p?.resumeTimeoutMinutes ?? RESUME_TIMEOUT.default))
+  const [command, setCommand] = useEdited(p?.resumeCommand ?? '')
+  const [minutesText, setMinutesText] = useEdited(String(p?.resumeTimeoutMinutes ?? RESUME_TIMEOUT.default))
   const minutes = Number(minutesText)
   const timeoutOk =
     Number.isInteger(minutes) && minutes >= RESUME_TIMEOUT.min && minutes <= RESUME_TIMEOUT.max
@@ -52,8 +52,9 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
   const save = useMutation({
     mutationFn: () =>
       patch<{ resumeCommand: string; resumeTimeoutMinutes: number }>(`/api/projects/${projectId}`, {
-        resumeCommand: command.trim(),
-        resumeTimeoutMinutes: minutes,
+        // Only what was edited: the other one may have changed on the board since it was read.
+        ...(command.trim() !== p?.resumeCommand ? { resumeCommand: command.trim() } : {}),
+        ...(minutes !== p?.resumeTimeoutMinutes ? { resumeTimeoutMinutes: minutes } : {}),
       }),
     onSuccess: async (row) => {
       setCommand(row.resumeCommand)

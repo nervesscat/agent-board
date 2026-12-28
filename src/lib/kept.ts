@@ -3,12 +3,13 @@ import type { QueryFunctionContext } from '@tanstack/react-query'
 import { ApiError, get } from '#/lib/api'
 
 /**
- * Whether the answer just read at `url` came from the browser's own cache, by the bytes the network brought.
- * True when that cannot be told: it is then only asked for once more.
+ * Whether the answer to a read of `url` begun at `since` came from the browser's own cache, by the bytes the
+ * network brought. True when that cannot be told: it is then only asked for once more. The browser's list of
+ * reads fills up and takes no more: an entry older than the read says nothing about it.
  */
-const cameFromCache = (url: string) => {
+const cameFromCache = (url: string, since: number) => {
   const read = performance.getEntriesByName(new URL(url, location.href).href).at(-1)
-  return !(read instanceof PerformanceResourceTiming) || read.transferSize === 0
+  return !(read instanceof PerformanceResourceTiming) || read.startTime < since || read.transferSize === 0
 }
 
 /**
@@ -21,13 +22,15 @@ export const readThrough =
   <T>(url: string) =>
   async ({ client, queryKey, signal }: QueryFunctionContext): Promise<T> => {
     if (client.getQueryData(queryKey) !== undefined) return get<T>(url, signal)
+    const since = performance.now()
     try {
       const first = await get<T>(url, signal, 'force-cache')
-      if (cameFromCache(url)) setTimeout(() => void client.invalidateQueries({ queryKey, exact: true }))
+      if (cameFromCache(url, since))
+        setTimeout(() => void client.invalidateQueries({ queryKey, exact: true }))
       return first
     } catch (err) {
       // An error the browser kept (no such ticket) may no longer hold: the board says.
-      if (signal.aborted || !(err instanceof ApiError) || !cameFromCache(url)) throw err
+      if (signal.aborted || !(err instanceof ApiError) || !cameFromCache(url, since)) throw err
       return get<T>(url, signal)
     }
   }

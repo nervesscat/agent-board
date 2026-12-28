@@ -52,10 +52,25 @@ export function galleryItem(item: GalleryItem, group?: string) {
   }
 }
 
-function collect(group: string): GalleryItem[] {
+/** The files the viewer steps through. */
+interface Steps {
+  /** `counted`: every file before it is here, so its number is right. */
+  items: (GalleryItem & { counted: boolean })[]
+  /** Every file is here: the total is right, and the last one is followed by the first. */
+  whole: boolean
+}
+
+/** The files on the page now. Posts that wait to be drawn (GrowingList) may have more, where they wait. */
+function collect(group: string): Steps {
   const seen = new Set<string>()
-  const items: GalleryItem[] = []
-  for (const el of document.querySelectorAll<HTMLElement>('[data-gallery-src]')) {
+  const items: Steps['items'] = []
+  let whole = true
+  for (const el of document.querySelectorAll<HTMLElement>('[data-gallery-src], [data-waiting]')) {
+    if (el.dataset.waiting !== undefined) {
+      // Files not posted yet have a group of their own, and are all here.
+      if (!group && !el.closest('[data-put-away]')) whole = false
+      continue
+    }
     if ((el.dataset.galleryGroup ?? '') !== group || el.closest('[data-put-away]')) continue
     const src = el.dataset.gallerySrc!
     if (seen.has(src)) continue
@@ -66,9 +81,10 @@ function collect(group: string): GalleryItem[] {
       mime: el.dataset.galleryMime || 'image/*',
       ...(el.dataset.galleryNotes ? { notes: JSON.parse(el.dataset.galleryNotes) as string[] } : {}),
       ...sizeOf(el),
+      counted: whole,
     })
   }
-  return items
+  return { items, whole }
 }
 
 /** How large the item's picture is: as it was given, or as the page's own copy of it shows. */
@@ -81,7 +97,8 @@ function sizeOf(el: HTMLElement) {
 
 export function Gallery() {
   const { t } = useTranslation()
-  const [items, setItems] = useState<GalleryItem[]>([])
+  const [steps, setSteps] = useState<Steps>({ items: [], whole: true })
+  const { items, whole } = steps
   const [index, setIndex] = useState<number | null>(null)
   const group = useRef('')
   // The item whose file is here: the ones beside it are loaded from then on.
@@ -99,11 +116,11 @@ export function Gallery() {
       group.current = el.dataset.galleryGroup ?? ''
       const all = collect(group.current)
       setReady(null)
-      setItems(all)
+      setSteps(all)
       setIndex(
         Math.max(
           0,
-          all.findIndex((i) => i.src === el.dataset.gallerySrc),
+          all.items.findIndex((i) => i.src === el.dataset.gallerySrc),
         ),
       )
     }
@@ -113,7 +130,11 @@ export function Gallery() {
 
   const open = index !== null
   const many = items.length > 1
-  const step = (by: number) => setIndex((i) => (i === null ? i : (i + by + items.length) % items.length))
+  // Round from one end to the other only once all are here: what follows the last one is not known before.
+  const canStep = (by: number) => whole || (index !== null && items[index + by] !== undefined)
+  const step = (by: number) => {
+    if (canStep(by)) setIndex((i) => (i === null ? i : (i + by + items.length) % items.length))
+  }
 
   // A long page draws its last posts a moment after its first (GrowingList): their files join the steps as
   // they come, and the one being looked at stays.
@@ -124,9 +145,13 @@ export function Gallery() {
     const read = () => {
       timer = undefined
       const all = collect(group.current)
-      const at = all.findIndex((i) => i.src === src)
-      if (at < 0 || all.length === items.length) return
-      setItems(all)
+      const at = all.items.findIndex((i) => i.src === src)
+      const same =
+        all.whole === steps.whole &&
+        all.items.length === steps.items.length &&
+        all.items.every((i, n) => i.counted === steps.items[n]!.counted)
+      if (at < 0 || same) return
+      setSteps(all)
       setIndex(at)
     }
     const watch = new MutationObserver(() => (timer ??= setTimeout(read, 200)))
@@ -136,7 +161,7 @@ export function Gallery() {
       watch.disconnect()
       clearTimeout(timer)
     }
-  }, [src, items.length])
+  }, [src, steps])
   useNeighbours(items, index, src !== undefined && ready === src)
   const onReady = useCallback((of: string) => setReady(of), [])
 
@@ -176,7 +201,7 @@ export function Gallery() {
                 </DialogPrimitive.Title>
                 {many && (
                   <span className="shrink-0 text-white/60 tabular-nums">
-                    {index! + 1} / {items.length}
+                    {whole ? `${index! + 1} / ${items.length}` : item.counted && `${index! + 1} / …`}
                   </span>
                 )}
                 <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -250,6 +275,7 @@ export function Gallery() {
                       <button
                         type="button"
                         aria-label={t('files.viewer.previous')}
+                        aria-disabled={!canStep(-1)}
                         onClick={() => step(-1)}
                         className={`${arrow} left-2 sm:left-4`}
                       >
@@ -260,6 +286,7 @@ export function Gallery() {
                       <button
                         type="button"
                         aria-label={t('files.viewer.next')}
+                        aria-disabled={!canStep(1)}
                         onClick={() => step(1)}
                         className={`${arrow} right-2 sm:right-4`}
                       >
@@ -281,7 +308,7 @@ const chrome =
   'inline-flex size-8 items-center justify-center rounded-md text-white/80 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/50'
 
 const arrow =
-  'absolute top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white/90 ring-1 ring-white/15 outline-none backdrop-blur hover:bg-black/70 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60'
+  'absolute top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white/90 ring-1 ring-white/15 outline-none backdrop-blur hover:bg-black/70 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 aria-disabled:opacity-40'
 
 function Viewer({
   item,

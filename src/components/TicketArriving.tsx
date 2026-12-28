@@ -15,6 +15,7 @@ import { type Layout, defaultLayout } from '#/lib/layout'
 import { useProject } from '#/lib/project'
 import { ticketQuery, useKnownTicket } from '#/lib/ticketQuery'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
+import { useHydrated } from '#/lib/useHydrated'
 
 /**
  * A ticket's page from the press that opens it until the ticket is here. Its number shows at once, and its
@@ -25,12 +26,15 @@ export const TicketArriving = memo(function TicketArriving({
   projectId,
   ticketId,
   layout,
+  laneFeed = false,
   error,
   codeless = false,
 }: {
   projectId: string
   ticketId: string
   layout?: Layout
+  /** The page reads the ticket with its lanes' posts folded in. */
+  laneFeed?: boolean
   /** Why the ticket could not be read. */
   error?: unknown
   /** The page's own code is not here yet either. */
@@ -38,10 +42,15 @@ export const TicketArriving = memo(function TicketArriving({
 }) {
   const { t: tr } = useTranslation()
   const client = useQueryClient()
-  const { data: project } = useProject(projectId)
-  const known = useKnownTicket(projectId, ticketId)
+  // Read after mount: the project or a list may answer before React has hydrated this page, and what is drawn
+  // from it would not match the page the server sent, which had neither.
+  const hydrated = useHydrated()
+  const { data: loaded } = useProject(projectId)
+  const listed = useKnownTicket(projectId, ticketId)
+  const project = hydrated ? loaded : undefined
+  const known = hydrated ? listed : undefined
   // Here already, it is only being drawn: nothing to say about a load.
-  const { data: here } = useQuery({ ...ticketQuery(ticketId), enabled: false })
+  const { data: here } = useQuery({ ...ticketQuery(ticketId, laneFeed), enabled: false })
   const [asked, setAsked] = useState(0)
   const waiting = !error && (!here || codeless)
   const slow = useDelayedFlag(waiting)
@@ -50,7 +59,7 @@ export const TicketArriving = memo(function TicketArriving({
     setAsked((n) => n + 1)
     // A browser asks for a piece of code once: the page itself is loaded again, with what did come kept.
     if (codeless) return window.location.reload()
-    const query = ticketQuery(ticketId)
+    const query = ticketQuery(ticketId, laneFeed)
     // The one that stands still is given up first: asked again beside it, both would wait. Fetched rather than
     // refetched: nothing on the page may have asked for it yet, only the link that was pressed.
     await client.cancelQueries({ queryKey: query.queryKey, exact: true })

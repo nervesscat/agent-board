@@ -1,6 +1,6 @@
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import type { TicketFull, TicketRow } from '#/lib/api'
+import type { SummaryPayload, TicketFull, TicketRow } from '#/lib/api'
 import { readThrough } from '#/lib/kept'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 
@@ -13,7 +13,28 @@ export const ticketQuery = (ticketId: string | number, lanes = false) => ({
 /** What can be said of a ticket before it is read: its title at least, all of its row where a list has it. */
 export type KnownTicket = Pick<TicketRow, 'id' | 'title'> & Partial<TicketRow>
 
-/** What this browser already holds about a ticket: its row in any list of the project, or its place on another ticket's page. */
+/** The ticket's row in a summary (Home, Overview). Its lists of PRs are left out: their ids are not tickets'. */
+function inSummary(data: SummaryPayload, projectId: string, id: number): KnownTicket | undefined {
+  const p = data.projects.find((x) => String(x.project.id) === projectId)
+  if (!p) return undefined
+  const { decisions, humanWaits, blockedTasks, stalled, waitingLong, reviews } = p.needsYou
+  const rows: { id: number; title: string; status?: string }[] = [
+    ...p.inProgress,
+    ...p.carryingOver,
+    ...p.doneToday.tickets,
+    ...[...stalled, ...p.lostContact].map((r) => ({ ...r, id: r.ticketId })),
+    ...[...humanWaits, ...blockedTasks].map((r) => ({ ...r, id: r.ticketId, title: r.ticketTitle })),
+    // Without a stage: these name none, or that of the lane they stand for.
+    ...p.next.tickets.map(({ id, title }) => ({ id, title })),
+    ...reviews.map(({ id, title }) => ({ id, title })),
+    ...[...waitingLong, ...p.approvedToMerge].map((r) => ({ id: r.ticketId, title: r.title })),
+    ...decisions.map((r) => ({ id: r.ticketId, title: r.ticketTitle })),
+  ]
+  const row = rows.find((r) => r.id === id)
+  return row && { id, title: row.title, ...(row.status ? { status: row.status } : {}) }
+}
+
+/** What this browser already holds about a ticket: its row in any list of the project, its place on another ticket's page, or its row in a summary. */
 export function knownTicket(
   client: QueryClient,
   projectId: string,
@@ -28,6 +49,10 @@ export function knownTicket(
     // Other reads under this key (a summary's versions) are no tickets.
     const near = t && 'lanes' in t ? [t, ...t.lanes, ...t.ancestors].find((x) => x.id === id) : undefined
     if (near) return near as KnownTicket
+  }
+  for (const [, data] of client.getQueriesData<SummaryPayload>({ queryKey: ['summary'] })) {
+    const row = data && inSummary(data, projectId, id)
+    if (row) return row
   }
   return undefined
 }

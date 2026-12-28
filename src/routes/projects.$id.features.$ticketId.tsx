@@ -157,10 +157,12 @@ import {
   useReveal,
 } from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
+import { Shown } from '#/lib/shown'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
 import { ticketQuery } from '#/lib/ticketQuery'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { useNow } from '#/lib/useNow'
 
 export const Route = createFileRoute('/projects/$id/features/$ticketId')({
   component: TicketPage,
@@ -204,9 +206,6 @@ const placeOf = (l: { pathname: string; hash: string; search: unknown }): Place 
   }
 }
 
-/** Whether the ticket around it is the one the page shows, or one put away. */
-const Shown = createContext(true)
-
 /**
  * The page answers the press that opens a ticket before it draws it: what is known of the ticket shows at once,
  * the ticket before it is put away, and its own page follows in a second step that a press can interrupt. A
@@ -248,7 +247,7 @@ function TicketPage() {
   return (
     <>
       {/* One gone back to before it was taken down is still here. */}
-      {!pages.includes(asked) && <TicketArriving projectId={id} ticketId={ticketId} />}
+      {!pages.includes(asked) && <TicketArriving projectId={id} ticketId={ticketId} laneFeed={laneFeed} />}
       {/* The one drawn first: an #id both have is the one of the ticket shown. */}
       {pages.map((page) => {
         const [of = '', ticket = ''] = page.split('/')
@@ -497,7 +496,13 @@ const TicketView = memo(function TicketView({
     return (
       <>
         {landing}
-        <TicketArriving projectId={id} ticketId={ticketId} layout={layout} error={error} />
+        <TicketArriving
+          projectId={id}
+          ticketId={ticketId}
+          layout={layout}
+          laneFeed={laneFeed}
+          error={error}
+        />
       </>
     )
 
@@ -681,7 +686,7 @@ const TicketView = memo(function TicketView({
           {!t.prId && (
             // Keyed by the ticket: this page is reused when a delete returns to the parent, and the dialog
             // must not carry the lane's open state over to it.
-            <AlertDialog key={t.id}>
+            <TicketQuestion key={t.id}>
               <AlertDialogTrigger render={<Button variant="ghost" size="icon-sm" />}>
                 <TrashIcon />
               </AlertDialogTrigger>
@@ -705,7 +710,7 @@ const TicketView = memo(function TicketView({
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
-            </AlertDialog>
+            </TicketQuestion>
           )}
         </div>
         {/* The section selector and the step controls share this row, riding in the sticky header: the
@@ -754,6 +759,8 @@ const TicketView = memo(function TicketView({
             {main.filter(isUp).map((s) => (
               <Fragment key={s}>{sections[s]}</Fragment>
             ))}
+            {/* The cards still to come may have files of their own, as posts not drawn yet do (Gallery). */}
+            {!main.every(isUp) && <span hidden data-waiting="" />}
           </div>
         )}
         {side.length > 0 && (
@@ -767,6 +774,23 @@ const TicketView = memo(function TicketView({
     </>
   )
 })
+
+/**
+ * A question about the ticket around it: it closes when that ticket is put away, so it is never answered over the
+ * next one. A part of its own, as Landing is, so that being put away concerns it alone.
+ */
+function TicketQuestion({ children }: { children: ReactNode }) {
+  const shown = useContext(Shown)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!shown) setOpen(false)
+  }, [shown])
+  return (
+    <AlertDialog open={open && shown} onOpenChange={setOpen}>
+      {children}
+    </AlertDialog>
+  )
+}
 
 /** The cards drawn with the ticket's header: the first of each column. */
 const FIRST_CARDS = 2
@@ -1289,6 +1313,11 @@ function Instructions({
   const [body, setBody] = useState(t.body)
   // The text the editor was opened with: a text an agent changed meanwhile is not an edit of this editor.
   const [opened, setOpened] = useState(t.body)
+  // An editor nothing was typed in yet goes on with that text: an edit does not start from the old one.
+  if (editing && body === opened && opened !== t.body) {
+    setOpened(t.body)
+    setBody(t.body)
+  }
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
   // last one has landed.
   const [attaching, setAttaching] = useState(0)
@@ -2304,7 +2333,10 @@ function StepNav({
 }) {
   const navigate = useNavigate()
   const { t: tr } = useTranslation()
+  // One put away has other neighbours than the ticket on the screen.
+  const shown = useContext(Shown)
   useEffect(() => {
+    if (!shown) return
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || keepsKeys(e.target)) return
       const to = e.key === '[' ? prev : e.key === ']' ? next : null
@@ -2319,7 +2351,7 @@ function StepNav({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [navigate, projectId, prev, next, search, state])
+  }, [shown, navigate, projectId, prev, next, search, state])
   const step = (to: Step, dir: 'prev' | 'next') => {
     const icon = dir === 'prev' ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />
     return to ? (
@@ -2930,6 +2962,12 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
   )
 }
 
+/** A text with "7 min ago" in it: it counts each minute by itself, while the card around it is not drawn again. */
+function Counting({ children }: { children: () => ReactNode }) {
+  useNow(60_000)
+  return children()
+}
+
 /**
  * The ticket's summary, on top of Main: what the change does and where it stands, written by the agents
  * and rewritten as the work moves on: "updated <when>: <what changed>" (the exact time on hover), its
@@ -2956,14 +2994,11 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
     enabled: history,
   })
   const earlier = data?.versions.filter((v) => v.postId !== s.postId) ?? []
-  const when = tr(
-    s.fallback
-      ? 'ticketPage.summaryPosted'
-      : s.versions > 1
-        ? 'ticketPage.summaryUpdated'
-        : 'ticketPage.summaryWritten',
-    { when: ago(s.at) },
-  )
+  const when = s.fallback
+    ? 'ticketPage.summaryPosted'
+    : s.versions > 1
+      ? 'ticketPage.summaryUpdated'
+      : 'ticketPage.summaryWritten'
   return (
     // A link to the summary's post (#post-<id>) lands here, below the stuck header. Not the stand-in's:
     // that post is in the feed too (in Agents, with its replies), and a link to it opens that tab, which
@@ -2981,7 +3016,7 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
         <Actor name={s.by} via={s.via} className="text-foreground" />
         <Tip content={stamp(s.at)}>
           <span className="min-w-0 break-words">
-            {when}
+            <Counting>{() => tr(when, { when: ago(s.at) })}</Counting>
             {s.change && `: ${s.change}`}
           </span>
         </Tip>
@@ -3027,7 +3062,7 @@ const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
                 <Actor name={v.by} via={v.via} className="text-foreground" />
                 <Tip content={stamp(v.at)}>
                   <span className="min-w-0 break-words">
-                    {ago(v.at)}: {v.change || tr('ticketPage.firstVersion')}
+                    <Counting>{() => ago(v.at)}</Counting>: {v.change || tr('ticketPage.firstVersion')}
                   </span>
                 </Tip>
               </div>
@@ -3361,19 +3396,27 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
                     {tr('ticketPage.relayed')}
                   </span>
                 </Tip>{' '}
-                <Trans
-                  i18nKey="ticketPage.relayedBy"
-                  values={{ when: ago(u.decidedAt!) }}
-                  components={{ actor: <Actor name={u.relayedBy} /> }}
-                />{' '}
+                <Counting>
+                  {() => (
+                    <Trans
+                      i18nKey="ticketPage.relayedBy"
+                      values={{ when: ago(u.decidedAt!) }}
+                      components={{ actor: <Actor name={u.relayedBy} /> }}
+                    />
+                  )}
+                </Counting>{' '}
               </>
             ) : (
               <>
-                <Trans
-                  i18nKey="ticketPage.decidedBy"
-                  values={{ when: ago(u.decidedAt!) }}
-                  components={{ actor: <Actor name={u.decidedBy} /> }}
-                />{' '}
+                <Counting>
+                  {() => (
+                    <Trans
+                      i18nKey="ticketPage.decidedBy"
+                      values={{ when: ago(u.decidedAt!) }}
+                      components={{ actor: <Actor name={u.decidedBy} /> }}
+                    />
+                  )}
+                </Counting>{' '}
               </>
             )}
             <button

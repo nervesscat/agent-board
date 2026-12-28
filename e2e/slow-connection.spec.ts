@@ -316,6 +316,213 @@ test('the files of a long feed are all in the steps of the viewer', async ({ pag
   await expect(viewer(page).getByRole('heading', { name: 'picture-1.png' })).toBeVisible()
 })
 
+test('the viewer names no total and does not go round while posts wait to be drawn', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Pictures at both ends' })
+  await withPictures(human, t.id, 2)
+  await addPosts(human, t.id, 30)
+  await ok(
+    human.post(`/api/tickets/${t.id}/updates`, {
+      data: {
+        body: 'Newest.',
+        progress: false,
+        attachmentIds: [(await upload(human, 'newest.png')).id, (await upload(human, 'second.png')).id],
+      },
+    }),
+  )
+  // The page's clock stands still but for the steps made here: so do the posts still to be drawn.
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 1_000)
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const newest = page.getByRole('main').getByRole('img', { name: 'newest.png' })
+  await expect
+    .poll(async () => (await newest.isVisible()) || (await page.clock.runFor(1), false), {
+      intervals: [20],
+    })
+    .toBe(true)
+  await open(page, 'newest.png')
+  await expect(page.locator('li[data-waiting]')).not.toHaveCount(0)
+  const total = viewer(page).getByText(/^\d+ \/ /)
+  await expect(total).toHaveText('1 / …')
+  // It takes the focus by the page's clock.
+  await viewer(page).focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(viewer(page).getByRole('heading', { name: 'newest.png' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer(page).getByRole('heading', { name: 'second.png' })).toBeVisible()
+  await expect(total).toHaveText('2 / …')
+  await page.keyboard.press('ArrowLeft')
+
+  await page.clock.resume()
+  await expect(total).toHaveText('1 / 4')
+  await page.keyboard.press('ArrowLeft')
+  await expect(viewer(page).getByRole('heading', { name: 'picture-2.png' })).toBeVisible()
+  await expect(total).toHaveText('4 / 4')
+})
+
+test('a ticket opened from the Overview shows its title and stage at once', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Named on the Overview', status: 'in_progress', body: 'Its body.' })
+  // Neither the ticket nor the board's list of tickets is here yet: only the Overview's own data.
+  const late = await hold(page, new RegExp(`^/api/(tickets/${t.id}|projects/${project.id}/tickets)($|\\?)`))
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('main').getByRole('link', { name: 'Named on the Overview' }).first().click()
+  await expect(page).toHaveURL(new RegExp(`/features/${t.id}$`))
+  await expect(page.getByRole('heading', { level: 1, name: 'Named on the Overview' })).toBeVisible()
+  await expect(page.getByRole('main').locator('header')).toContainText('In progress')
+  await late.release()
+  await expect(page.getByText('Its body.')).toBeVisible()
+})
+
+test("Retry asks for the ticket with its lanes' posts when the page shows them", async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  const first = await api.ticket({ title: 'Alpha with a lane' })
+  const second = await api.ticket({ title: 'Bravo with a lane', body: 'Bravo body.' })
+  for (const t of [first, second])
+    await ok(human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'A lane', parentId: t.id } }))
+  await page.goto(`/projects/${project.id}/features/${first.id}`)
+  await page.getByRole('switch', { name: 'include lane posts' }).click()
+  await expect(step(page)).toBeVisible()
+  let broken = true
+  await page.route(`**/api/tickets/${second.id}?lanes=1`, (route) =>
+    broken ? route.abort() : route.continue(),
+  )
+  await step(page).click()
+  const problem = page.getByRole('alert').filter({ hasText: 'Could not load this ticket' })
+  await expect(problem).toBeVisible()
+  broken = false
+  const asked: string[] = []
+  page.on('request', (r) => {
+    const url = new URL(r.url())
+    if (url.pathname === `/api/tickets/${second.id}`) asked.push(url.search)
+  })
+  await problem.getByRole('button', { name: 'Retry' }).click()
+  await expect.poll(() => asked[0]).toBe('?lanes=1')
+  await expect(page.getByText('Bravo body.')).toBeVisible()
+})
+
+test('the ages on a ticket count while nothing else on it changes', async ({
+  page,
+  api,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await api.ticket({ title: 'Nothing changes here' })
+  await ok(agent.put(`/api/tickets/${t.id}/summary`, { data: { body: 'Where it stands.' } }))
+  const card = await ok<{ id: number }>(
+    agent.post(`/api/tickets/${t.id}/decisions`, {
+      data: { body: 'Which one?', options: [{ label: 'This' }, { label: 'That' }] },
+    }),
+  )
+  await ok(human.put(`/api/updates/${card.id}/decision`, { data: { option: 0 } }))
+  await page.clock.install()
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const summary = page.getByRole('article', { name: 'Summary' })
+  const decision = page.getByRole('group', { name: 'Decision', exact: true })
+  await expect(summary).toContainText('just now')
+  await expect(decision).toContainText('just now')
+  await page.clock.fastForward('03:00:30')
+  await expect(summary).toContainText('3 h ago')
+  await expect(decision).toContainText('3 h ago')
+})
+
+/** Reads the project again as the window comes back to the front: what the page holds is old by then. */
+async function comeBack(page: Page) {
+  await page.clock.fastForward(60_000)
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+}
+
+test('a settings field nobody edited follows the board, one being edited keeps what was typed', async ({
+  page,
+  project,
+  human,
+}) => {
+  const url = `/api/projects/${project.id}`
+  await ok(human.patch(url, { data: { stallMinutes: 30, waitingLongDays: 3, resumeTimeoutMinutes: 20 } }))
+  await page.clock.install()
+  await page.goto(`/settings?tab=project&project=${project.id}`)
+  const region = (name: string) => page.getByRole('region', { name, exact: true })
+  const stall = region('Stalled tickets')
+  const waiting = region('Waiting too long')
+  const resume = region('Resume')
+  await expect(stall.getByRole('spinbutton')).toHaveValue('30')
+  await waiting.getByRole('spinbutton').fill('9')
+  await resume.getByLabel('Resume command', { exact: true }).fill('claude --continue')
+
+  await ok(
+    human.patch(url, {
+      data: {
+        kinds: ['software', 'music'],
+        tagSuggestions: ['Fresh tag'],
+        stallMinutes: 77,
+        waitingLongDays: 5,
+        resumeTimeoutMinutes: 45,
+      },
+    }),
+  )
+  await comeBack(page)
+  await expect(stall.getByRole('spinbutton')).toHaveValue('77')
+  await expect(stall.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await expect(region('Tag suggestions').getByRole('listitem')).toHaveText(['Fresh tag'])
+  await expect(region('Tag suggestions').getByRole('button', { name: 'Save' })).toBeDisabled()
+  await expect(page.locator('#kinds').getByRole('button', { name: 'Save' })).toBeDisabled()
+  await expect(resume.getByLabel('Stop it after (minutes)')).toHaveValue('45')
+  // Typed, and not saved yet.
+  await expect(waiting.getByRole('spinbutton')).toHaveValue('9')
+  await expect(resume.getByLabel('Resume command', { exact: true })).toHaveValue('claude --continue')
+
+  await resume.getByRole('button', { name: 'Save' }).click()
+  await expect
+    .poll(async () => ok<object>(human.get(url)))
+    .toMatchObject({ resumeCommand: 'claude --continue', resumeTimeoutMinutes: 45, stallMinutes: 77 })
+})
+
+for (const of of ['project', 'ticket'] as const)
+  test(`the instructions of a ${of} opened before the new text is here are edited from the new text`, async ({
+    page,
+    project,
+    api,
+    human,
+  }) => {
+    const t = await api.ticket({ title: 'With instructions' })
+    const write = (text: string) =>
+      ok(
+        of === 'project'
+          ? human.patch(`/api/projects/${project.id}`, { data: { instructions: text } })
+          : human.patch(`/api/tickets/${t.id}`, { data: { body: text } }),
+      )
+    await write('Old rules.')
+    await page.clock.install()
+    await page.goto(`/projects/${project.id}/${of === 'project' ? 'instructions' : `features/${t.id}`}`)
+    await page.getByRole('main').getByText('Old rules.').first().click()
+    const editor = page.getByRole('textbox', { name: /instructions/i })
+    await expect(editor).toHaveText('Old rules.')
+    await write('New rules.')
+    await comeBack(page)
+    await expect(editor).toHaveText('New rules.')
+    // Typed in, it is the reader's own.
+    await editor.fill('Mine.')
+    await write('Newer rules.')
+    const read = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === `/api/${of}s/${of === 'project' ? project.id : t.id}`,
+    )
+    await comeBack(page)
+    await read
+    await expect(editor).toHaveText('Mine.')
+  })
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 

@@ -4,9 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
 import { readThrough } from './kept'
 
-/** What the browser says of the last read: the bytes it brought, 0 for one from its own cache. */
+/** What the browser says of the last read: the bytes it brought, 0 for one from its own cache, and when it began. */
 class Timing {
-  constructor(public transferSize: number) {}
+  constructor(
+    public transferSize: number,
+    public startTime = performance.now(),
+  ) {}
 }
 
 const url = '/api/tickets/1'
@@ -47,6 +50,16 @@ describe("a page's first read", () => {
     expect(await read(client)).toEqual({ title: 'new' })
     await new Promise((r) => setTimeout(r, 20))
     expect(again).not.toHaveBeenCalled()
+  })
+  it('is asked for again when the browser wrote down only an earlier one', async () => {
+    const client = new QueryClient()
+    const again = vi.spyOn(client, 'invalidateQueries')
+    // Its list of reads is full: the last entry is the first visit's, which came over the network.
+    const earlier = new Timing(900, 0)
+    vi.stubGlobal('performance', { now: () => 60_000, getEntriesByName: () => [earlier] })
+    answers = [{ body: { title: 'kept' }, bytes: 0 }]
+    expect(await read(client)).toEqual({ title: 'kept' })
+    await vi.waitFor(() => expect(again).toHaveBeenCalledWith({ queryKey, exact: true }))
   })
   it('asks the board from then on', async () => {
     const client = new QueryClient()

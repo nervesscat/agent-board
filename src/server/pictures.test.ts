@@ -2,9 +2,10 @@ import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
+import { Worker } from 'node:worker_threads'
 import { deflateSync, crc32 } from 'node:zlib'
 
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-pictures-'))
@@ -32,15 +33,16 @@ const chunk = (type: string, data: Buffer) => {
   return out
 }
 /** A PNG with detail in it, so that its small copy really is smaller. */
-function png(width: number, height: number, extra: Buffer[] = []) {
-  const rows = Buffer.alloc(height * (1 + width * 3))
+function png(width: number, height: number, extra: Buffer[] = [], alpha = false) {
+  const pixel = alpha ? 4 : 3
+  const rows = Buffer.alloc(height * (1 + width * pixel))
   let seed = 7
   for (let i = 0; i < rows.length; i++)
-    rows[i] = i % (1 + width * 3) === 0 ? 0 : i % 7 ? 200 : (seed = (seed * 48271) % 2147483647) % 64
+    rows[i] = i % (1 + width * pixel) === 0 ? 0 : i % 7 ? 200 : (seed = (seed * 48271) % 2147483647) % 64
   const head = Buffer.alloc(13)
   head.writeUInt32BE(width, 0)
   head.writeUInt32BE(height, 4)
-  head.set([8, 2, 0, 0, 0], 8)
+  head.set([8, alpha ? 6 : 2, 0, 0, 0], 8)
   return Buffer.concat([
     Buffer.from('89504e470d0a1a0a', 'hex'),
     chunk('IHDR', head),
@@ -195,6 +197,159 @@ describe('smaller copies of a picture', () => {
     const { removeFilesOf } = await import('./unattached')
     await removeFilesOf([a])
     expect(kept()).toEqual([])
+  })
+})
+
+describe('a copy that could not be made', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+  const dir = path.join(tmp, 'pictures')
+  /** The module as a board just started has it: no worker yet, and no picture given up. */
+  const started = async () => {
+    vi.resetModules()
+    return import('./pictures')
+  }
+  const broken = () => png(900, 600).subarray(0, 25_000)
+
+  it('is made after the next start when it was the disk, and never when the bytes do not decode', async () => {
+    const a = await upload('disk.png', png(1000, 700))
+    // Nothing can be written where the small copy goes.
+    const inTheWay = path.join(dir, `${a.storedAs}.small.webp.part`)
+    fs.mkdirSync(inTheWay, { recursive: true })
+    let board = await started()
+    expect(await board.pictureCopy(a, 'small', 60_000)).toEqual({ kind: 'not-ready' })
+    expect(fs.readdirSync(dir).filter((f) => f.startsWith(a.storedAs))).toEqual([path.basename(inTheWay)])
+    fs.rmdirSync(inTheWay)
+    board = await started()
+    expect(await board.pictureCopy(a, 'small', 60_000)).toMatchObject({ kind: 'copy' })
+
+    const b = await upload('broken.png', broken())
+    expect(await board.pictureCopy(b, 'small', 60_000)).toEqual({ kind: 'original' })
+    expect(await (await started()).pictureCopy(b, 'small', 60_000)).toEqual({ kind: 'original' })
+  })
+
+  it('makes the folder again when it goes while a copy is made', async () => {
+    const board = await started()
+    const a = await upload('folder.png', png(1700, 1000))
+    fs.rmSync(dir, { recursive: true, force: true })
+    const copy = board.pictureCopy(a, 'small', 60_000)
+    // Asked for: the folder is there, and the worker is still starting.
+    await vi.waitFor(() => expect(fs.existsSync(dir)).toBe(true), { interval: 1 })
+    fs.rmSync(dir, { recursive: true })
+    expect(await copy).toMatchObject({ kind: 'copy' })
+  })
+
+  it('leaves its worker free for the next one, whatever goes wrong', async () => {
+    // A machine with room for one worker.
+    vi.spyOn(os, 'availableParallelism').mockReturnValue(1)
+    const board = await started()
+    const [bad, good] = [await upload('bad.png', broken()), await upload('good.png', png(1000, 700))]
+    const write = vi.spyOn(fs, 'writeFileSync').mockImplementation(() => {
+      throw new Error('no space left')
+    })
+    expect(await board.pictureCopy(bad, 'small', 60_000)).toEqual({ kind: 'not-ready' })
+    write.mockRestore()
+    expect(await board.pictureCopy(good, 'small', 60_000)).toMatchObject({ kind: 'copy' })
+  })
+
+  it('is not given to a worker that is ending', async () => {
+    const board = await started()
+    const [a, b] = [await upload('before.png', png(1000, 700)), await upload('after.png', png(1000, 701))]
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    expect(await board.pictureCopy(a, 'small', 60_000)).toMatchObject({ kind: 'copy' })
+    const ended = vi.spyOn(Worker.prototype, 'terminate')
+    // The worker says it is done after its last copy: from then on it waits for its time.
+    await vi.waitFor(() => {
+      vi.advanceTimersByTime(20_000)
+      expect(ended).toHaveBeenCalled()
+    })
+    expect(await board.pictureCopy(b, 'small', 60_000)).toMatchObject({ kind: 'copy' })
+  })
+})
+
+describe('the colour profile of a picture', () => {
+  /** A profile's header and nothing after it, for colours made of `space`. */
+  const profile = (space: string) => {
+    const icc = Buffer.alloc(151, 7)
+    icc.writeUInt32BE(icc.length, 0)
+    icc.write(space, 16, 'latin1')
+    icc.write('acsp', 36, 'latin1')
+    return icc
+  }
+  const rgb = profile('RGB ')
+  const inPng = (data: Buffer) => chunk('iCCP', Buffer.concat([Buffer.from('Name\0\0', 'latin1'), data]))
+  /** The chunks of a WebP by name. */
+  const chunks = (webp: Buffer) => {
+    const found = new Map<string, Buffer>()
+    expect(webp.readUInt32LE(4)).toBe(webp.length - 8)
+    for (let at = 12; at < webp.length; ) {
+      const length = webp.readUInt32LE(at + 4)
+      found.set(webp.toString('latin1', at, at + 4), webp.subarray(at + 8, at + 8 + length))
+      at += 8 + length + (length % 2)
+    }
+    return found
+  }
+
+  const inJpeg = async () => {
+    const jpeg = await encoded('jpeg', halves(900, 600))
+    const part = (n: number, data: Buffer) => {
+      const head = Buffer.from('ffe20000' + Buffer.from('ICC_PROFILE\0').toString('hex') + '0002', 'hex')
+      head.writeUInt16BE(head.length - 2 + data.length, 2)
+      head[16] = n
+      return Buffer.concat([head, data])
+    }
+    const parts = [part(2, rgb.subarray(100)), part(1, rgb.subarray(0, 100))]
+    return Buffer.concat([jpeg.subarray(0, 2), ...parts, jpeg.subarray(2)])
+  }
+  const inWebp = async () => {
+    const webp = await encoded('webp', halves(900, 600))
+    const head = Buffer.alloc(18)
+    head.write('VP8X', 'latin1')
+    head.writeUInt32LE(10, 4)
+    head[8] = 0x20
+    head.writeUIntLE(899, 12, 3)
+    head.writeUIntLE(599, 15, 3)
+    const icc = Buffer.alloc(8 + rgb.length + 1)
+    icc.write('ICCP', 'latin1')
+    icc.writeUInt32LE(rgb.length, 4)
+    rgb.copy(icc, 8)
+    const all = Buffer.concat([webp.subarray(0, 12), head, icc, webp.subarray(12)])
+    all.writeUInt32LE(all.length - 8, 4)
+    return all
+  }
+
+  it.each([
+    ['shot.png', 'image/png', () => png(900, 600, [inPng(deflateSync(rgb))]), false],
+    ['see-through.png', 'image/png', () => png(900, 600, [inPng(deflateSync(rgb))], true), true],
+    ['photo.jpg', 'image/jpeg', inJpeg, false],
+    ['shot.webp', 'image/webp', inWebp, false],
+  ] as const)('goes with the copy of %s', async (name, mime, bytes, seeThrough) => {
+    const made = await pictures.pictureCopy(await upload(name, await bytes(), mime), 'small', 60_000)
+    if (made.kind !== 'copy') throw new Error(`no copy: ${made.kind}`)
+    const copy = fs.readFileSync(made.file)
+    expect(pictureInfo(copy)).toMatchObject({ width: 640, height: 427, animated: false })
+    const found = chunks(copy)
+    expect(found.get('ICCP')?.equals(rgb)).toBe(true)
+    // The flags: a profile, and alpha where there is some.
+    expect(found.get('VP8X')![0]).toBe(seeThrough ? 0x30 : 0x20)
+    const picture = await decoded(copy)
+    expect([picture.width, picture.height]).toEqual([640, 427])
+    expect(picture.data.some((v, i) => i % 4 === 3 && v < 255)).toBe(seeThrough)
+  })
+
+  it('has the file itself sent when a copy cannot carry it', async () => {
+    for (const [name, data] of [
+      ['grey.png', deflateSync(profile('GRAY'))],
+      ['unreadable.png', Buffer.from('not deflated')],
+      ['cut-short.png', deflateSync(rgb.subarray(0, 140))],
+    ] as const) {
+      const bytes = png(900, 600, [inPng(data)])
+      const res = await get((await upload(name, bytes)).id, '?size=small')
+      expect(res.headers.get('cache-control'), name).toContain('immutable')
+      expect(Buffer.from(await res.arrayBuffer()).equals(bytes), name).toBe(true)
+    }
   })
 })
 

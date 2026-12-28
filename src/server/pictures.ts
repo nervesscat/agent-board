@@ -83,7 +83,12 @@ const wanted: Job[] = []
 const later: Job[] = []
 /** The pictures a worker ended on: not tried again until the next start. */
 const failed = new Set<string>()
-const workers = new Set<{ thread: Worker; job: Job | null; idle?: NodeJS.Timeout }>()
+interface PictureWorker {
+  thread: Worker
+  job: Job | null
+  idle?: NodeJS.Timeout
+}
+const workers = new Set<PictureWorker>()
 let ids = 0
 
 /** The codecs with the addresses the worker imports them from: a worker made of text has no place to look from. */
@@ -107,6 +112,13 @@ function finish(job: Job) {
   for (const size of SIZES) settle(job, size, job.made.has(size))
 }
 
+/** Ends a worker. It takes a moment to go: out of `workers` first, it is given no picture meanwhile. */
+function end(worker: PictureWorker) {
+  workers.delete(worker)
+  clearTimeout(worker.idle)
+  void worker.thread.terminate()
+}
+
 function start() {
   const thread = new Worker(new URL(`data:text/javascript,${encodeURIComponent(workerSource)}`), {
     workerData: { codecs: codecs() },
@@ -114,31 +126,42 @@ function start() {
     execArgv: [],
   })
   thread.unref()
-  const worker: { thread: Worker; job: Job | null; idle?: NodeJS.Timeout } = { thread, job: null }
+  const worker: PictureWorker = { thread, job: null }
   workers.add(worker)
   const done = () => {
     const job = worker.job
     worker.job = null
     if (job) finish(job)
   }
-  thread.on('message', (m: { id: number; size?: PictureSize; done?: true; error?: string }) => {
-    const job = worker.job
-    if (!job || job.id !== m.id) return
-    if (m.size) return settle(job, m.size, true)
-    if (m.error) {
-      // Its bytes do not decode, now or later: the original is what every size gets.
-      console.error(`no smaller copy of picture ${job.key}, it is sent as it is: ${m.error}`)
-      for (const size of SIZES)
-        if (!job.made.has(size)) {
-          fs.writeFileSync(copyOf(job.key, size), '')
-          settle(job, size, true)
+  thread.on(
+    'message',
+    (m: { id: number; size?: PictureSize; done?: true; error?: string; step?: string }) => {
+      const job = worker.job
+      if (!job || job.id !== m.id) return
+      if (m.size) return settle(job, m.size, true)
+      if (m.error) {
+        console.error(`no smaller copy of picture ${job.key}, it is sent as it is: ${m.step}: ${m.error}`)
+        try {
+          // Its bytes do not decode, now or later: the original is what every size gets. Any other step (a disk
+          // that is full) may work after the next start.
+          if (m.step === 'decode') {
+            fs.mkdirSync(dir, { recursive: true })
+            for (const size of SIZES)
+              if (!job.made.has(size)) {
+                fs.writeFileSync(copyOf(job.key, size), '')
+                settle(job, size, true)
+              }
+          }
+        } catch (err) {
+          console.error(`could not note that picture ${job.key} has no smaller copy:`, err)
         }
-    }
-    done()
-    // A codec that stopped half way is not trusted with the next picture: that one gets a new worker.
-    if (m.error && workers.delete(worker)) void thread.terminate()
-    next()
-  })
+      }
+      done()
+      // A codec that stopped half way is not trusted with the next picture: that one gets a new worker.
+      if (m.error) end(worker)
+      next()
+    },
+  )
   const gone = (err?: unknown) => {
     if (!workers.delete(worker)) return
     clearTimeout(worker.idle)
@@ -176,7 +199,7 @@ function next() {
   for (const w of workers)
     if (!w.job) {
       clearTimeout(w.idle)
-      w.idle = setTimeout(() => void w.thread.terminate(), IDLE_MS)
+      w.idle = setTimeout(() => end(w), IDLE_MS)
       w.idle.unref()
     }
 }
@@ -294,6 +317,6 @@ export function startMakingCopies(delayMs = 60_000) {
   return () => {
     stopped = true
     clearTimeout(timer)
-    for (const w of workers) void w.thread.terminate()
+    for (const w of workers) end(w)
   }
 }
