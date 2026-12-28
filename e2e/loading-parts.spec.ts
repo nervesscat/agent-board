@@ -94,10 +94,12 @@ test('an attachment thumbnail shows a skeleton in a box of its own until the pic
   const height = async (name: string) => (await box(name).boundingBox())!.height
   await expect(box('shot.png')).toBeVisible()
   await expect(box('shot.png').locator('[data-slot=skeleton]')).toBeVisible()
-  // Until the bytes arrive the box already has a size, so the placeholder is not a thin line.
-  expect(await height('shot.png')).toBeGreaterThan(100)
+  // Until the bytes arrive the box already has the picture's own size (64 px), so nothing moves when it lands.
+  const waiting = await height('shot.png')
+  expect(waiting).toBe(64)
 
   await expect(box('shot.png').locator('[data-slot=skeleton]')).toHaveCount(0)
+  expect(await height('shot.png')).toBe(waiting)
   await expect(box('broken.png').locator('[data-slot=skeleton]')).toHaveCount(0)
 })
 
