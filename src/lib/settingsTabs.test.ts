@@ -36,6 +36,11 @@ describe('tabOwning', () => {
     expect(tabOwning('waiting-too-long')).toBe('project')
   })
 
+  it('places the bug and crash reports on the board tab, so their link opens there', () => {
+    expect(tabOwning('reports')).toBe('board')
+    expect(resolveSettings({ tab: 'project', project: 2 }, 'reports', undefined, [2]).tab).toBe('board')
+  })
+
   it('has no folders section any more: the folders live on their own page', () => {
     expect(SETTINGS_SECTIONS.project).not.toContain('folders')
     expect(tabOwning('folders')).toBeUndefined()
