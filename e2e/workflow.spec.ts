@@ -203,7 +203,7 @@ test('Standard at Mid is twelve nodes in the order agents run them, joined top t
   }
   // Every arrow is hidden from assistive technology, and none is a control.
   const edges = page.locator('[data-edge]')
-  expect(await edges.count()).toBeGreaterThan(20)
+  expect(await edges.count()).toBe(20)
   expect(await edges.evaluateAll((els) => els.every((el) => el.getAttribute('aria-hidden') === 'true'))).toBe(
     true,
   )
