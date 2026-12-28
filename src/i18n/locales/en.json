@@ -3377,7 +3377,6 @@
     "leftOutTitle": "Projects left out",
     "leftOut": "This page is hidden in the menu of: {{names}}",
     "failed": "Could not read {{project}}: {{error}}",
-    "none": "None yet",
     "changed": "Changed {{when}}",
     "written": "Written",
     "reports": "Reports"

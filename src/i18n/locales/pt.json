@@ -3377,7 +3377,6 @@
     "leftOutTitle": "Projetos de fora",
     "leftOut": "Esta página está oculta no menu de: {{names}}",
     "failed": "Não foi possível ler {{project}}: {{error}}",
-    "none": "Nada ainda",
     "changed": "Alterado {{when}}",
     "written": "Escrito",
     "reports": "Relatórios"

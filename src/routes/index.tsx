@@ -41,6 +41,7 @@ function Home() {
   const choice = useProjectChoice()
   const { data: projects, isFetching } = useProjects()
   const addressNames = named !== undefined
+  const namesSeveral = typeof named === 'string' && named !== ALL_PROJECTS
   // The remembered choice goes into the address once the page has arrived, so a reload, a share and Back
   // keep it. The first render sees nothing remembered (hydration), so this waits for the hydrated render.
   useEffect(() => {
@@ -70,15 +71,15 @@ function Home() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{t('shell.home')}</h1>
         {/* Blank until the choice is known, so a remembered project's page does not say "every project" first. */}
-        <p className="min-h-5 text-sm text-muted-foreground">
-          {choice.kind === 'pending'
-            ? null
-            : choice.kind === 'project'
-              ? t('projectNav.homeProjectText')
-              : choice.kind === 'several'
-                ? t('projectNav.overviewText')
+        {namesSeveral ? null : (
+          <p className="min-h-5 text-sm text-muted-foreground">
+            {choice.kind === 'pending' || choice.kind === 'several'
+              ? null
+              : choice.kind === 'project'
+                ? t('projectNav.homeProjectText')
                 : t('projectNav.homeText')}
-        </p>
+          </p>
+        )}
       </div>
       {choice.kind === 'pending' ? (
         <DelayedLoading label={t('loading.tickets')}>

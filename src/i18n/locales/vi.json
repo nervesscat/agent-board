@@ -3290,7 +3290,6 @@
     "leftOutTitle": "Dự án không được đưa vào",
     "leftOut": "Trang này bị ẩn trong menu của: {{names}}",
     "failed": "Không đọc được {{project}}: {{error}}",
-    "none": "Chưa có",
     "changed": "Đã đổi {{when}}",
     "written": "Đã viết",
     "reports": "Báo cáo"

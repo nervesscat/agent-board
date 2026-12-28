@@ -3290,7 +3290,6 @@
     "leftOutTitle": "含まれないプロジェクト",
     "leftOut": "このページは次のプロジェクトのメニューで非表示です: {{names}}",
     "failed": "{{project}} を読み込めませんでした: {{error}}",
-    "none": "まだありません",
     "changed": "{{when}}に変更",
     "written": "記入済み",
     "reports": "レポート"

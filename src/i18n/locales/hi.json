@@ -3377,7 +3377,6 @@
     "leftOutTitle": "छोड़े गए प्रोजेक्ट",
     "leftOut": "यह पेज इनके मेनू में छिपा है: {{names}}",
     "failed": "{{project}} पढ़ा नहीं जा सका: {{error}}",
-    "none": "अभी कुछ नहीं",
     "changed": "{{when}} बदला गया",
     "written": "लिखा हुआ",
     "reports": "रिपोर्ट"

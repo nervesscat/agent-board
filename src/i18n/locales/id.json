@@ -3290,7 +3290,6 @@
     "leftOutTitle": "Proyek yang tidak disertakan",
     "leftOut": "Halaman ini disembunyikan di menu: {{names}}",
     "failed": "Tidak dapat membaca {{project}}: {{error}}",
-    "none": "Belum ada",
     "changed": "Diubah {{when}}",
     "written": "Sudah ditulis",
     "reports": "Laporan"

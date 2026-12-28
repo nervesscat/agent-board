@@ -556,7 +556,7 @@ describe('Home and the day of several projects', () => {
     expect(await blocks('')).toEqual(expect.arrayContaining([a, b, hidden]))
   })
 
-  it('have the day’s activity of the picked projects, and where each one’s report stands', async () => {
+  it('have the day’s activity of the picked projects, and where each report that is on stands', async () => {
     const [p, q] = [newProject('D one'), newProject('D two')]
     const day = '2026-05-06'
     const line = (projectId: number | null, text: string) =>
@@ -575,7 +575,6 @@ describe('Home and the day of several projects', () => {
       ['in two', q, 'D two'],
     ])
     expect(before.reports).toMatchObject([
-      { projectId: p, project: 'D one', enabled: false, status: 'off', period: day, versions: 0 },
       {
         projectId: q,
         project: 'D two',
@@ -585,20 +584,27 @@ describe('Home and the day of several projects', () => {
         postedAt: null,
       },
     ])
-    expect(before.reports[1].status).not.toBe('done')
+    expect(before.reports[0].status).not.toBe('done')
     db().insert(s().reports)
       .values({ projectId: q, cadence: 'weekly', period: '2026-05-04', body: 'r', author: 'claude' }).run() // prettier-ignore
-    expect((await read()).reports[1]).toMatchObject({
+    expect((await read()).reports[0]).toMatchObject({
       status: 'done',
       versions: 1,
       postedAt: expect.any(String),
     })
     // The same state as its own list of reports says.
     const own = (await call(`/api/projects/${q}/reports?from=${day}&to=${day}`)).body.periods[0]
-    const { status, due, label, versions } = (await read()).reports[1]
+    const { status, due, label, versions } = (await read()).reports[0]
     expect({ status, due, label, versions }).toEqual({
       status: own.status, due: own.due, label: own.label, versions: own.versions,
     }) // prettier-ignore
+    // A project that makes no reports is listed for one it has, and only in that period.
+    db().insert(s().reports)
+      .values({ projectId: p, cadence: 'daily', period: day, body: 'r', author: 'claude' }).run() // prettier-ignore
+    const both = (await read()).reports
+    expect(both.map((r: any) => [r.projectId, r.enabled, r.status])).toEqual([[p, false, 'done'], [q, true, 'done']]) // prettier-ignore
+    const other = (await call(`/api/daily?date=2026-04-29&projectId=${p},${q}`)).body
+    expect(other.reports).toEqual([])
     expect((await call(`/api/daily?date=nonsense&projectId=all`)).status).toBe(400)
     // Without a project it is the whole board's day, as before.
     expect((await call(`/api/daily?date=${day}`)).body.activity).toHaveLength(4)

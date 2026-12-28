@@ -3554,7 +3554,6 @@
     "leftOutTitle": "Pominięte projekty",
     "leftOut": "Ta strona jest ukryta w menu: {{names}}",
     "failed": "Nie udało się odczytać {{project}}: {{error}}",
-    "none": "Jeszcze nic",
     "changed": "Zmieniono {{when}}",
     "written": "Napisane",
     "reports": "Raporty"

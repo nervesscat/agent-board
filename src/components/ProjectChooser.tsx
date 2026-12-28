@@ -141,7 +141,8 @@ export function ProjectChooser({
             </span>
             {more > 0 && <span className="shrink-0 text-muted-foreground tabular-nums">+{more}</span>}
           </span>
-          <ChevronsUpDown className="text-muted-foreground" />
+          {/* On the narrowest phones the name has its room. */}
+          <ChevronsUpDown className="text-muted-foreground max-[389px]:hidden" />
         </PopoverTrigger>
       </Tip>
       <span id={namesId} className="sr-only">

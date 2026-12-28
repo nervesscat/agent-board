@@ -81,7 +81,7 @@ export function reportsOverview(date: string, now = new Date()): ReportsOverview
 export interface ReportRow {
   projectId: number
   project: string
-  /** Whether the project makes reports; `status` is off when it does not. */
+  /** Whether the project makes reports; one that no longer does is listed for the report it made. */
   enabled: boolean
   cadence: 'daily' | 'weekly'
   /** The period holding the day: the day, or the Monday of its week. */
@@ -94,7 +94,10 @@ export interface ReportRow {
   versions: number
 }
 
-/** A row for each of these projects, in their order, by the rules of `reportsOverview`; one whose report is off too. */
+/**
+ * A row for each of these projects, in their order, that is asked for a report for the period holding `date`, or has
+ * one; by the rules of `reportsOverview`. The others have nothing to say on that day.
+ */
 export function reportRows(projects: readonly ProjectName[], date: string, now = new Date()): ReportRow[] {
   if (!isDay(date)) throw new HttpError(400, 'date must be a date, YYYY-MM-DD')
   const ids = projects.map((p) => p.id)
@@ -119,12 +122,14 @@ export function reportRows(projects: readonly ProjectName[], date: string, now =
       .where(and(idsIn(schema.reports.projectId, ids), inArray(schema.reports.period, periods)))
       .all(),
   )
-  return projects.map(({ id, name }) => {
+  return projects.flatMap(({ id, name }) => {
     const settings = saved.get(id) ?? defaultReportSettings(id)
     const { cadence, enabled } = settings
     const period = periodOf(cadence, date)
     const versions = posted(id).filter((r) => r.cadence === cadence && r.period === period)
-    const off = !enabled || (!versions.length && !!settings.since && period < settings.since)
+    const status = reportStatus(settings, period, versions.length > 0, now)
+    const asked = enabled && status !== 'off' && !(settings.since && period < settings.since)
+    if (!asked && !versions.length) return []
     return {
       projectId: id,
       project: name,
@@ -132,7 +137,7 @@ export function reportRows(projects: readonly ProjectName[], date: string, now =
       cadence,
       period,
       label: periodLabel(cadence, period),
-      status: off ? 'off' : reportStatus(settings, period, versions.length > 0, now),
+      status,
       due: dueAt(settings, period).toISOString(),
       postedAt: versions.reduce<string | null>((a, r) => (a && a > r.createdAt ? a : r.createdAt), null),
       versions: versions.length,

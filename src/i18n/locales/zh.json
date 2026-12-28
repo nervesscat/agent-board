@@ -3290,7 +3290,6 @@
     "leftOutTitle": "未包含的项目",
     "leftOut": "以下项目的菜单中隐藏了此页面：{{names}}",
     "failed": "无法读取 {{project}}：{{error}}",
-    "none": "暂无",
     "changed": "{{when}}更改",
     "written": "已填写",
     "reports": "报告"

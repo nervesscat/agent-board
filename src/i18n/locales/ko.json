@@ -3290,7 +3290,6 @@
     "leftOutTitle": "제외된 프로젝트",
     "leftOut": "다음 프로젝트의 메뉴에서 이 페이지가 숨겨져 있습니다: {{names}}",
     "failed": "{{project}}을(를) 읽지 못했습니다: {{error}}",
-    "none": "아직 없음",
     "changed": "{{when}} 변경됨",
     "written": "작성됨",
     "reports": "보고서"

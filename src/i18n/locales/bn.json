@@ -3377,7 +3377,6 @@
     "leftOutTitle": "বাদ পড়া প্রকল্প",
     "leftOut": "এই পাতাটি এদের মেনুতে লুকানো: {{names}}",
     "failed": "{{project}} পড়া যায়নি: {{error}}",
-    "none": "এখনও কিছু নেই",
     "changed": "{{when}} বদলেছে",
     "written": "লেখা আছে",
     "reports": "প্রতিবেদন"

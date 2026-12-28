@@ -3377,7 +3377,6 @@
     "leftOutTitle": "Dışarıda kalan projeler",
     "leftOut": "Bu sayfa şu projelerin menüsünde gizli: {{names}}",
     "failed": "{{project}} okunamadı: {{error}}",
-    "none": "Henüz yok",
     "changed": "Değişti: {{when}}",
     "written": "Yazıldı",
     "reports": "Raporlar"

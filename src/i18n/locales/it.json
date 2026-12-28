@@ -3377,7 +3377,6 @@
     "leftOutTitle": "Progetti esclusi",
     "leftOut": "Questa pagina è nascosta nel menu di: {{names}}",
     "failed": "Impossibile leggere {{project}}: {{error}}",
-    "none": "Ancora niente",
     "changed": "Modificato {{when}}",
     "written": "Scritto",
     "reports": "Report"

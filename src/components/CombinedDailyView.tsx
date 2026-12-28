@@ -62,9 +62,12 @@ export function CombinedDailyView({
                     className="flex min-h-11 min-w-0 items-center gap-3 px-3 py-2 text-sm hover:bg-muted/50"
                   >
                     <span className="min-w-0 flex-1 truncate font-medium">{r.project}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {periodLabel(r.cadence, r.period, t)}
-                    </span>
+                    {/* A day's report is the day's shown above; a week's says which week. */}
+                    {r.cadence === 'weekly' && (
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {periodLabel(r.cadence, r.period, t)}
+                      </span>
+                    )}
                     <span className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs', text)}>
                       <span aria-hidden className={cn('size-2 rounded-full', dot)} />
                       {statusLabel(r.status, t)}

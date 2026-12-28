@@ -2,6 +2,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import type { Project, TicketFull } from '#/lib/api'
 import { inDatabase } from './db'
+import { png } from './files'
 import { expect, expectTooltip, ok, seedProject, test } from './fixtures'
 
 /** The project menu: the sidebar's navigation, with the pages of what is picked. */
@@ -67,7 +68,7 @@ const newTicket = (human: APIRequestContext, projectId: number, title: string, m
   )
 
 let prNumbers = 9_000
-/** An open PR that waits on the human, written where a read of GitHub would put it. */
+/** An open PR that waits on the human, written where a read of GitHub would put it; its number. */
 function pr(project: Project, title: string) {
   const number = ++prNumbers
   const now = new Date().toISOString()
@@ -89,6 +90,7 @@ function pr(project: Project, title: string) {
         now,
       ),
   )
+  return number
 }
 
 const hide = (human: APIRequestContext, p: Project, ...pages: string[]) =>
@@ -309,6 +311,157 @@ test('a ticket opened from the Roadmap, then one from the palette, keep the choi
   await page.getByRole('option', { name: tickets.a.title }).click()
   await expect.poll(() => pathOf(page)).toBe(`/projects/${a.id}/features/${tickets.a.id}`)
   await expect(selector(page)).toContainText(`${a.name}+1`)
+})
+
+/** What puts a ticket of B on each page that is no list of tickets, and the link to it there. */
+const OPENED_FROM: Record<string, (human: APIRequestContext, b: Project, t: TicketFull) => Promise<unknown>> =
+  {
+    prs: (human, b, t) =>
+      ok(human.patch(`/api/tickets/${t.id}`, { data: { prNumber: pr(b, 'Review of B') } })),
+    previews: (human, _, t) =>
+      ok(
+        human.post(`/api/tickets/${t.id}/workspaces`, {
+          data: { name: 'wt', branch: '', path: '', previewUrl: 'http://127.0.0.1:9' },
+        }),
+      ),
+    gallery: async (human, _, t) => {
+      const file = await ok<{ id: number }>(
+        human.post('/api/uploads', { data: { name: 'b.png', base64: png().toString('base64') } }),
+      )
+      await ok(
+        human.post(`/api/tickets/${t.id}/updates`, { data: { body: 'File', attachmentIds: [file.id] } }),
+      )
+    },
+    daily: () => Promise.resolve(),
+    cleanup: async (human, _, t) => {
+      await ok(
+        human.post(`/api/tickets/${t.id}/workspaces`, {
+          data: { name: 'wt', branch: '', path: '/tmp/none-such' },
+        }),
+      )
+      await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'done' } }))
+    },
+  }
+
+for (const [path, seed] of Object.entries(OPENED_FROM))
+  test(`a ticket opened from ${path} of several projects keeps the choice`, async ({
+    page,
+    project,
+    human,
+  }) => {
+    const { a, b, tickets, pair } = await three(human, project)
+    await seed(human, b, tickets.b)
+    await page.goto(`/projects/${pair}/${path}`)
+    await main(page).locator(`a[href="/projects/${b.id}/features/${tickets.b.id}"]`).first().click()
+    await expect.poll(() => pathOf(page)).toBe(`/projects/${b.id}/features/${tickets.b.id}`)
+    await expect(page.getByRole('heading', { name: tickets.b.title })).toBeVisible()
+    await expect(selector(page)).toContainText(`${a.name}+1`)
+    await expect(sidebar(page).getByRole('link', { name: 'PR queue', exact: true })).toHaveAttribute(
+      'href',
+      `/projects/${pair}/prs`,
+    )
+    await expect(
+      page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Ongoing features' }),
+    ).toHaveAttribute('href', `/projects/${pair}/features`)
+    await page.goBack()
+    await expect.poll(() => pathOf(page)).toBe(`/projects/${pair}/${path}`)
+    await expect(selector(page)).toContainText(`${a.name}+1`)
+  })
+
+test('Daily of several projects: the day of the picked ones, and only the reports that are on', async ({
+  page,
+  project,
+  human,
+}) => {
+  const { a, b, c, tickets, pair } = await three(human, project)
+  await page.goto(`/projects/${pair}/daily`)
+  await expect(main(page).getByText(tickets.a.title).first()).toBeVisible()
+  await expect(main(page).getByText(tickets.b.title).first()).toBeVisible()
+  await expect(main(page).getByText(tickets.c.title)).toHaveCount(0)
+  // No report is on: nothing is said of them.
+  await expect(main(page).getByRole('heading', { name: 'Reports' })).toHaveCount(0)
+  await ok(
+    human.patch(`/api/projects/${b.id}/report-settings`, {
+      data: { enabled: true, cadence: 'daily', workdays: [0, 1, 2, 3, 4, 5, 6] },
+    }),
+  )
+  await page.reload()
+  const reports = main(page).getByRole('region', { name: 'Reports' })
+  await expect(reports.getByRole('link')).toHaveCount(1)
+  await expect(reports.getByRole('link', { name: new RegExp(`^${b.name}`) })).toBeVisible()
+  await reports.getByRole('link').click()
+  await expect.poll(() => pathOf(page)).toBe(`/projects/${b.id}/daily`)
+  // The bare address of every project's day goes on with what is picked.
+  await page.goto(`/projects/${pair}/roadmap`)
+  await expect(selector(page)).toContainText(`${a.name}+1`)
+  await page.goto('/daily')
+  await expect(main(page).getByRole('heading', { level: 1, name: 'Daily' })).toBeVisible()
+  await expect(selector(page)).toContainText(`${a.name}+1`)
+  await expect(main(page).getByText(tickets.b.title).first()).toBeVisible()
+  await expect(main(page).getByText(tickets.c.title)).toHaveCount(0)
+  expect(c.id).not.toBe(b.id)
+})
+
+test('the page of what each project holds says nothing of one that holds nothing', async ({
+  page,
+  project,
+  human,
+}) => {
+  const { a, b, pair } = await three(human, project)
+  await ok(human.put(`/api/projects/${a.id}/instructions`, { data: { instructions: 'Be brief.' } }))
+  await page.goto(`/projects/${pair}/instructions`)
+  const row = (p: Project) => main(page).getByRole('link', { name: new RegExp(`^${p.name}`) })
+  await expect(row(a)).toHaveText(/Changed/)
+  await expect(row(b)).toHaveText(b.name)
+  // One line, in the height a finger needs, with no room kept for a second.
+  expect((await row(b).boundingBox())!.height).toBe(44)
+  // The workflow every project starts with is not said.
+  await page.goto(`/projects/${pair}/workflow`)
+  await expect(row(a)).toHaveText(a.name)
+})
+
+test("an agent's picture on a combined page is its own project's, whoever else has the name", async ({
+  page,
+  project,
+  human,
+}) => {
+  const { a, b, tickets, pair } = await three(human, project)
+  const picture = async (p: Project, ticket: TicketFull, rgb: [number, number, number]) => {
+    const file = await ok<{ id: number }>(
+      human.post('/api/uploads', { data: { name: 'face.png', base64: png(8, rgb).toString('base64') } }),
+    )
+    const agent = await ok<{ avatarUrl: string }>(
+      human.post(`/api/projects/${p.id}/agents`, { data: { name: 'painter', avatarId: file.id } }),
+    )
+    await ok(
+      human.patch(`/api/tickets/${ticket.id}`, {
+        data: { assignee: 'painter', title: `Painted in ${p.name}` },
+        headers: { 'X-Test-Actor': 'agent:painter' },
+      }),
+    )
+    return agent.avatarUrl
+  }
+  const ofA = await picture(a, tickets.a, [220, 40, 40])
+  const ofB = await picture(b, tickets.b, [40, 40, 220])
+  expect(ofA).not.toBe(ofB)
+  // The Roadmap: whose ticket it is. Daily: who did it.
+  for (const path of ['roadmap', 'daily']) {
+    await page.goto(`/projects/${pair}/${path}`)
+    if (path === 'daily') await main(page).getByRole('button', { name: 'Open all' }).click()
+    for (const [p, src] of [
+      [a, ofA],
+      [b, ofB],
+    ] as const) {
+      const row = main(page)
+        .getByRole('listitem')
+        .filter({ hasText: `Painted in ${p.name}` })
+      await expect(row.locator('img').first()).toBeVisible()
+      const shown = await row
+        .locator('img')
+        .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('src')))])
+      expect(shown, `${path}, ${p.name}`).toEqual([src])
+    }
+  }
 })
 
 test('another page of one project picks that project', async ({ page, project, human }) => {
@@ -788,6 +941,31 @@ for (const [name, path, picker] of PHONE)
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       await noSideways(page, `${name}, ${colorScheme}`)
+    }
+  })
+
+for (const width of [390, 360])
+  test(`at ${width} px, with the test mode badge, the selector says what is picked`, async ({
+    page,
+    project,
+    human,
+  }) => {
+    const { a, b, c, pair } = await three(human, project)
+    await ok(human.patch(`/api/projects/${a.id}`, { data: { name: `A ${'long name '.repeat(8)}` } }))
+    await page.setViewportSize({ width, height: 844 })
+    const label = selector(page).locator('span.truncate')
+    for (const [picked, more] of [
+      [`${a.id}`, 0],
+      [pair, 1],
+      [`${a.id},${b.id},${c.id}`, 2],
+    ] as const) {
+      await page.goto(`/projects/${picked}/roadmap`)
+      await expect(page.getByRole('banner').getByText('Test mode')).toBeVisible()
+      await expect(label).toContainText('A long name')
+      if (more) await expect(selector(page).getByText(`+${more}`)).toBeVisible()
+      // Enough of the name to tell it by: some six letters.
+      await expect.poll(async () => (await label.boundingBox())!.width).toBeGreaterThanOrEqual(40)
+      await noSideways(page, `${width} px, ${picked}`)
     }
   })
 

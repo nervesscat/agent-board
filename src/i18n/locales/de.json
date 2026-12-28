@@ -3377,7 +3377,6 @@
     "leftOutTitle": "Ausgelassene Projekte",
     "leftOut": "Diese Seite ist ausgeblendet im Menü von: {{names}}",
     "failed": "{{project}} konnte nicht gelesen werden: {{error}}",
-    "none": "Noch nichts",
     "changed": "Geändert {{when}}",
     "written": "Geschrieben",
     "reports": "Berichte"

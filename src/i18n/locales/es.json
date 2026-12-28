@@ -3379,7 +3379,6 @@
     "leftOutTitle": "Proyectos no incluidos",
     "leftOut": "Esta página está oculta en el menú de: {{names}}",
     "failed": "No se pudo leer {{project}}: {{error}}",
-    "none": "Nada todavía",
     "changed": "Cambiado {{when}}",
     "written": "Escrito",
     "reports": "Informes"

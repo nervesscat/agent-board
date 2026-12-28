@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { ChevronRight } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,20 +15,13 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { errorMessage, get, type Combined, type ProjectHoldings } from '#/lib/api'
 import { ago } from '#/lib/format'
 import { layoutLabel } from '#/lib/layout'
-import { isWorkflowPreset } from '#/lib/workflow'
+import { DEFAULT_WORKFLOW_PRESET, isWorkflowPreset } from '#/lib/workflow'
 
 /** The menu pages that belong to one project: with several picked, each lists them. */
 type OwnPage = 'nav.agents' | 'nav.workflow' | 'nav.repositories' | 'nav.folders' | 'nav.instructions'
 
-/** Names in a line, or that there is none. */
-function Names({ names }: { names: string[] }) {
-  const { t } = useTranslation()
-  return names.length ? names.join(', ') : t('scope.none')
-}
-
-/** What the project has on the page, in a line. */
-function Holds({ page, p }: { page: OwnPage; p: ProjectHoldings }): ReactNode {
-  const { t } = useTranslation()
+/** What the project has on the page, in a line; null when that is nothing, or the workflow every project starts with. */
+function holds(page: OwnPage, p: ProjectHoldings, t: TFunction): ReactNode {
   switch (page) {
     case 'nav.agents':
       return p.agents.length ? (
@@ -39,19 +33,19 @@ function Holds({ page, p }: { page: OwnPage; p: ProjectHoldings }): ReactNode {
             </span>
           ))}
         </span>
-      ) : (
-        t('scope.none')
-      )
+      ) : null
     case 'nav.workflow':
+      if (p.workflow.id === DEFAULT_WORKFLOW_PRESET) return null
       return isWorkflowPreset(p.workflow.id) ? t(`workflowPresets.${p.workflow.id}.label`) : p.workflow.name
     case 'nav.repositories':
-      return <Names names={p.repos.map((r) => r.name)} />
+      return p.repos.map((r) => r.name).join(', ') || null
     case 'nav.folders':
-      return <Names names={p.folders.map((f) => f.name)} />
+      return p.folders.map((f) => f.name).join(', ') || null
     case 'nav.instructions':
+      if (p.instructions.empty) return null
       return p.instructions.changedAt
         ? t('scope.changed', { when: ago(p.instructions.changedAt) })
-        : t(p.instructions.empty ? 'scope.none' : 'scope.written')
+        : t('scope.written')
   }
 }
 
@@ -81,32 +75,32 @@ export function ProjectsPage({ scope, page }: { scope: string; page: OwnPage }) 
         <Empty>{t('projectSwitcher.noMatch')}</Empty>
       ) : data ? (
         <ul className="divide-y rounded-md border">
-          {data.items.map((p) => (
-            <li key={p.id}>
-              <Link
-                to={MODULES[page]}
-                params={{ id: String(p.id) }}
-                className="flex min-h-11 min-w-0 items-center gap-3 px-3 py-2.5 hover:bg-muted/50"
-              >
-                <span className="min-w-0 flex-1 space-y-1">
-                  <span className="block truncate text-sm font-medium">{p.name}</span>
-                  <span className="block text-xs break-words text-muted-foreground">
-                    <Holds page={page} p={p} />
+          {data.items.map((p) => {
+            const held = holds(page, p, t)
+            return (
+              <li key={p.id}>
+                <Link
+                  to={MODULES[page]}
+                  params={{ id: String(p.id) }}
+                  className="flex min-h-11 min-w-0 items-center gap-3 px-3 py-2.5 hover:bg-muted/50"
+                >
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="block truncate text-sm font-medium">{p.name}</span>
+                    {held && <span className="block text-xs break-words text-muted-foreground">{held}</span>}
                   </span>
-                </span>
-                <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-              </Link>
-            </li>
-          ))}
+                  <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       ) : (
         !error && (
           <DelayedLoading label={t('loading.projects')}>
             <ul aria-hidden className="divide-y rounded-md border">
               {[0, 1, 2].map((i) => (
-                <li key={i} className="space-y-2 px-3 py-3">
+                <li key={i} className="flex min-h-11 items-center px-3">
                   <Skeleton className="h-4 w-1/3" />
-                  <Skeleton className="h-3 w-1/2" />
                 </li>
               ))}
             </ul>

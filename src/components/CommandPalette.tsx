@@ -634,7 +634,7 @@ export function CommandPalette() {
       key: 'action:switch-project:all',
       kind: 'action',
       title: t('palette.switchTo', { name }),
-      subtitle: choice.kind === 'all' ? t('palette.currentProject') : t('palette.openOverview'),
+      subtitle: choice.kind === 'all' ? t('palette.currentProject') : undefined,
       keywords: [...words(t('palette.keywords.switchProject')), name],
       run: () => navigate({ to: '/projects/$id', params: { id: ALL_PROJECTS } }),
     })
