@@ -482,6 +482,8 @@ test('Daily of several projects: the day of the picked ones, and only the report
   await expect(reports.getByRole('link', { name: new RegExp(`^${b.name}`) })).toBeVisible()
   await reports.getByRole('link').click()
   await expect.poll(() => pathOf(page)).toBe(`/projects/${b.id}/daily`)
+  // Off again: left on, it is late once the day's shift ends, and says so above every other test's page.
+  await ok(human.patch(`/api/projects/${b.id}/report-settings`, { data: { enabled: false } }))
   // The bare address of every project's day goes on with what is picked.
   await page.goto(`/projects/${pair}/roadmap`)
   await expect(selector(page)).toContainText(`${a.name}+1`)
