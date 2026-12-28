@@ -54,7 +54,7 @@ import { currentLocale, shared } from '#/i18n'
 import { ago, clock, stamp } from '#/lib/format'
 import { needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { escapeMarkdown } from '#/lib/markdownPlain'
-import { RowProject } from '#/lib/project'
+import { ALL_PROJECTS, BlocksOf, RowProject } from '#/lib/project'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
@@ -129,7 +129,9 @@ export function Summary({
             </h2>
             <span className="text-xs text-muted-foreground">{headline(p)}</span>
           </div>
-          <ProjectBlock p={p} now={now} dismiss={dismiss} />
+          <BlocksOf value={scope ?? ALL_PROJECTS}>
+            <ProjectBlock p={p} now={now} dismiss={dismiss} />
+          </BlocksOf>
         </section>
       ))}
     </div>

@@ -547,6 +547,18 @@ describe('the jobs of several projects', () => {
 })
 
 describe('Home and the day of several projects', () => {
+  it('have the notes and the live work of all their blocks in one read each', async () => {
+    const [p, q, other] = [newProject('N one'), newProject('N two'), newProject('N three')]
+    for (const [id, label] of [[p, 'P'], [q, 'Q'], [other, 'O']] as const)
+      db().insert(s().projectNotes).values({ projectId: id, label, body: '', createdBy: 'claude', position: 0 }).run() // prettier-ignore
+    const notes = (await call(`/api/projects/${p},${q}/notes`)).body
+    expect(notes.items.map((n: any) => [n.projectId, n.label])).toEqual([[p, 'P'], [q, 'Q']]) // prettier-ignore
+    const live = (await call(`/api/projects/${p},${q}/live-work`)).body
+    expect(live.items.map((l: any) => l.projectId)).toEqual([p, q])
+    const { now: _, ...own } = (await call(`/api/projects/${p}/live-work`)).body
+    expect(live.items[0]).toMatchObject(own)
+  })
+
   it('have a block for each picked project, and every one without a choice', async () => {
     const blocks = async (query: string) =>
       (await call(`/api/summary${query}`)).body.projects.map((p: any) => p.project.id)

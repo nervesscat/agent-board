@@ -7,6 +7,7 @@ import { ProjectShell } from '#/components/ProjectSidebar'
 import { PhoneGettingStarted, Summary, SummarySkeleton } from '#/components/Summary'
 import {
   ALL_PROJECTS,
+  rememberCurrentProject,
   scopeOfChoice,
   textOfChoice,
   useProjectChoice,
@@ -61,6 +62,11 @@ function Home() {
     if (stale && scope)
       navigate({ to: '/', search: { project: addressOf(scope) }, hash: true, replace: true })
   }, [stale, picked])
+  // A link to several projects picks them, as their own pages do: a ticket opened from here then keeps them. A
+  // link to one is a look at it, and is not remembered.
+  useEffect(() => {
+    if (addressNames && several && picked) rememberCurrentProject(picked)
+  }, [addressNames, several, picked])
   // Settings and Connect an agent come back here, not to an earlier page of the same projects.
   useEffect(() => {
     if (several) forget(LAST_MODULE)

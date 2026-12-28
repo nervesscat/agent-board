@@ -172,6 +172,9 @@ export const useProject = (id: string | number) =>
  */
 export const RowProject = createContext<number | undefined>(undefined)
 
+/** On an Overview of several projects, all of them as a request writes them: their blocks share one read of a card. */
+export const BlocksOf = createContext<string | undefined>(undefined)
+
 /** A project's agent as a name is drawn: what every page has, whether it read the project or the list. */
 export type AgentFace = ProjectRow['agents'][number]
 

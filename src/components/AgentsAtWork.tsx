@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Bot } from 'lucide-react'
+import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AgentPet } from '#/components/AgentPet'
@@ -9,7 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { petsOf, type Pet } from '#/lib/agentsAtWork'
-import { get, type LiveWorkPayload, type ProjectSummary } from '#/lib/api'
+import { get, type Combined, type LiveWorkPayload, type ProjectSummary } from '#/lib/api'
+import { BlocksOf } from '#/lib/project'
 import { plainText } from '#/lib/markdownPlain'
 import { cn } from '#/lib/utils'
 import { useServerOffset } from '#/lib/useNow'
@@ -27,9 +29,15 @@ import { onServerClock } from '#/lib/workStatus'
 export function AgentsAtWork({ p, className }: { p: ProjectSummary; className?: string }) {
   const { t } = useTranslation()
   const projectId = p.project.id
+  const scope = useContext(BlocksOf)
   const { data, isLoading, error } = useQuery({
-    queryKey: ['live-work', projectId],
-    queryFn: () => get<LiveWorkPayload>(`/api/projects/${projectId}/live-work`),
+    queryKey: ['live-work', scope ?? projectId],
+    queryFn: () =>
+      get<LiveWorkPayload | Combined<LiveWorkPayload & { projectId: number }>>(
+        `/api/projects/${scope ?? projectId}/live-work`,
+      ),
+    select: (answer) =>
+      'items' in answer ? answer.items.find((own) => own.projectId === projectId) : answer,
     refetchInterval: 30_000,
   })
   // "Last heard" is counted on the server's clock from when this read was taken, as on the other cards.
@@ -50,7 +58,7 @@ export function AgentsAtWork({ p, className }: { p: ProjectSummary; className?: 
       <CardContent>
         {isLoading ? (
           <Skeleton className="h-12 w-full max-w-sm" />
-        ) : error ? (
+        ) : error || !data ? (
           <p className="text-sm text-muted-foreground">{t('agentsAtWork.error')}</p>
         ) : !pets.length ? (
           <div data-testid="agents-empty" className="flex min-h-11 items-center gap-2.5">

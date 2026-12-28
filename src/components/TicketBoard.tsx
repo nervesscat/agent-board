@@ -29,7 +29,7 @@ import { hasWork, stallStage, timelineFromActivity } from '#/lib/activityTimelin
 import { ago } from '#/lib/format'
 import { type Dropped, useFlip, useStagger } from '#/lib/motion'
 import { RowProject } from '#/lib/project'
-import { type MergedColumn, columnOf, mergedColumn, stageIn } from '#/lib/scopeStages'
+import { type MergedColumn, columnOf, mergedColumn, placeInMerged, stageIn } from '#/lib/scopeStages'
 import type { ScopeView } from '#/lib/scopeView'
 import { type StageLike, columnOrder, isClosed, stageBadge, stageOf } from '#/lib/stages'
 import { nameFirst } from '#/lib/tickets'
@@ -92,11 +92,16 @@ export function TicketBoard({
   // settles from there (useFlip below).
   const grip = useRef({ x: 0, y: 0 })
   const dropped = useRef<Dropped | null>(null)
+  /** Where a card dropped into gap `at` of its own column goes; null where the drop would change nothing. */
+  const placement = (stage: MergedColumn, column: TicketRow[], id: number, at: number) => {
+    const to = slotPlacement(column, id, at)
+    return to && (!view.combined || placeInMerged(column, stage, id, to.anchor, to.side)) ? to : null
+  }
   const drop = (into: MergedColumn, column: TicketRow[], at: number, pointer: { x: number; y: number }) => {
     const t = dragged
     const status = t && stageIn(into, t.projectId)
     if (!t || !status) return endDrag()
-    const to = draggedFrom === into.key ? slotPlacement(column, t.id, at) : null
+    const to = draggedFrom === into.key ? placement(into, column, t.id, at) : null
     if (draggedFrom !== into.key || to)
       dropped.current = {
         id: String(t.id),
@@ -154,7 +159,7 @@ export function TicketBoard({
           // Its project has no such stage: the column does not take the card, and says so while it is held.
           const refuses = dragged !== undefined && stageIn(stage, dragged.projectId) === undefined
           // The line where a card dragged in its own column would land; none where it would not move.
-          const line = own && slot !== null && slotPlacement(column, dragging, slot) ? slot : null
+          const line = own && slot !== null && placement(stage, column, dragging, slot) ? slot : null
           // Taking both dragenter and dragover is what marks the column as a place to drop.
           const dragOver = (e: DragEvent<HTMLDivElement>) => {
             if (dragging === null || refuses) return

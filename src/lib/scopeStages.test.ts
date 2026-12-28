@@ -101,10 +101,19 @@ describe('a merged column', () => {
       beside: { ticketId: 11, side: 'above' },
     })
     expect(placeInMerged(items, backlog!, 10, 99, 'above')).toBeNull()
-    expect(placeInMerged([card(10, 1, null), card(20, 2, 1)], backlog!, 10, 20, 'above')).toEqual({
-      position: 1,
-      beside: null,
-    })
+  })
+
+  it('has no place to set where the column would show the same order', () => {
+    // Alone of its project, already first; and past a card of the other project only.
+    expect(placeInMerged([card(10, 1, 1), card(20, 2, 1)], backlog!, 10, 20, 'above')).toBeNull()
+    expect(placeInMerged(items, backlog!, 12, 20, 'above')).toBeNull()
+  })
+
+  it('places a card alone of its project before the ones nobody placed', () => {
+    const two = [card(10, 1, null, '2026-01-01'), card(20, 2, null, '2026-01-02')]
+    expect(order(two)).toEqual([20, 10])
+    expect(placeInMerged(two, backlog!, 10, 20, 'above')).toEqual({ position: 1, beside: null })
+    expect(order(withMergedPlacement(two, 10, 1))).toEqual([10, 20])
   })
 
   it('ranks no ticket of another project', () => {

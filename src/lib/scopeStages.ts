@@ -84,8 +84,8 @@ export const mergedColumn = <T extends ScopedCard>(items: readonly T[], column: 
  * What a drop within a merged column asks the server for: the place among the tickets of the card's own
  * project and stage (1-based, the card itself not counted), and the card of its own it is then next to.
  * `items` are every ticket of the board, `anchor` the card it was dropped above or below, whichever
- * project's. `beside` is null when the card is the only one of its project there: there is no place to set.
- * Null when the card or the anchor is not in the column.
+ * project's. `beside` is null when the card is the only one of its project there.
+ * Null when the card or the anchor is not in the column, or the column would show the same order after it.
  */
 export function placeInMerged<T extends ScopedCard>(
   items: readonly T[],
@@ -104,8 +104,11 @@ export function placeInMerged<T extends ScopedCard>(
   const above = rest.slice(0, cut).filter(own)
   const below = rest.slice(cut).find(own)
   const last = above.at(-1)
+  const position = above.length + 1
+  const after = mergedColumn(withMergedPlacement([...items], id, position), column)
+  if (after.every((t, i) => t.id === shown[i]!.id)) return null
   return {
-    position: above.length + 1,
+    position,
     beside: last
       ? { ticketId: last.id, side: 'below' }
       : below

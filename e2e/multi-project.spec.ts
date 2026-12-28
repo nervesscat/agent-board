@@ -275,6 +275,51 @@ test('a link opened in a fresh browser shows the same projects, however it is wr
   await bothOf(seeded)(page)
 })
 
+test('a card alone of its project moves among the others, where the line says', async ({
+  page,
+  project,
+  human,
+}) => {
+  const { pair } = await three(human, project)
+  await page.setViewportSize({ width: 2600, height: 900 })
+  await page.goto(`/projects/${pair}/features?view=board`)
+  const cards = page.locator('[data-column="active:in progress"] [data-card]')
+  const order = () => cards.evaluateAll((els) => els.map((e) => Number((e as HTMLElement).dataset.card)))
+  await expect(cards).toHaveCount(2)
+  const [upper, lower] = await order()
+  const to = (await page.locator(`[data-card="${upper}"]`).boundingBox())!
+  const placed = page.waitForResponse((r) => r.request().method() === 'PATCH')
+  await page.locator(`[data-card="${lower}"]`).getByRole('link').hover()
+  await page.mouse.down()
+  await page.mouse.move(to.x + 60, to.y + 6, { steps: 8 })
+  await page.mouse.move(to.x + 62, to.y + 6, { steps: 2 })
+  await expect(page.locator('[data-drop-indicator]')).toBeVisible()
+  await page.mouse.up()
+  expect((await placed).ok()).toBe(true)
+  await expect.poll(order).toEqual([lower, upper])
+  await page.reload()
+  await expect.poll(order).toEqual([lower, upper])
+})
+
+test('a ticket opened from a link to Home of several projects keeps them picked', async ({
+  page,
+  project,
+  human,
+}) => {
+  const { a, b, tickets, pair } = await three(human, project)
+  // This browser has no choice yet.
+  await page.goto(`/?project=${pair}`)
+  await main(page)
+    .getByRole('link', { name: new RegExp(tickets.b.title) })
+    .first()
+    .click()
+  await expect.poll(() => pathOf(page)).toBe(`/projects/${b.id}/features/${tickets.b.id}`)
+  await expect(page.getByRole('heading', { name: tickets.b.title })).toBeVisible()
+  await expect(selector(page)).toContainText(`${a.name}+1`)
+  await page.goto('/')
+  await expect(page).toHaveURL(new RegExp(`\\?project=${pair}$`))
+})
+
 test('each combined row names its project and opens there, and the ticket keeps the choice', async ({
   page,
   project,
@@ -797,7 +842,9 @@ for (const [path, list, times = 1] of LISTS)
     if (path === 'prs') expect(new Set(read).size).toBe(1)
     else expect(read).toHaveLength(times)
     const own = [a, b].map((p) => `/api/projects/${p.id}`)
-    expect(asked.filter((u) => own.includes(u))).toEqual([])
+    expect(
+      asked.filter((u) => own.some((o) => u === o || (/^[/?]/.test(u.slice(o.length)) && u.startsWith(o)))),
+    ).toEqual([])
   })
 
 test('cleanup shows the rows at once, and nothing to delete until what is merged is known', async ({

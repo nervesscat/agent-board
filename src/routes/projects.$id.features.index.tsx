@@ -252,7 +252,7 @@ function Features() {
   const place = useMutation({
     mutationKey: placing,
     scope: boardScope,
-    mutationFn: (v: { ticketId: number; position: number; beside: Beside }) =>
+    mutationFn: (v: { ticketId: number; position: number; beside?: Beside }) =>
       patch(`/api/tickets/${v.ticketId}`, { position: v.position, beside: v.beside }),
     onMutate: (v) => draw((rows) => withMergedPlacement(rows, v.ticketId, v.position)),
     onError: (err, _v, ctx) => {
@@ -277,7 +277,7 @@ function Features() {
       // Among several projects' cards, the place is one among its own project's.
       const column = self && columnOf(scoped.columns, self)
       const own = column && placeInMerged(rows, column, ticketId, to.anchor, to.side)
-      if (own?.beside) place.mutate({ ticketId, position: own.position, beside: own.beside })
+      if (own) place.mutate({ ticketId, position: own.position, beside: own.beside ?? undefined })
       return
     }
     const position = self && positionBy(stageColumn(rows, self.status), ticketId, to.anchor, to.side)

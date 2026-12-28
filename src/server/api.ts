@@ -78,7 +78,7 @@ import {
 import { handleMcp } from './mcp'
 import { linkFor } from './previewProxy'
 import * as needs from './needs'
-import { getLiveWork } from './liveWork'
+import { combinedLiveWork, getLiveWork } from './liveWork'
 import { checkOpencodeConfig } from './opencodeConfig'
 import * as notes from './notes'
 import * as projectAgents from './projectAgents'
@@ -823,7 +823,9 @@ const NotePatch = z.object({
   // Above the unpinned notes (true) or back after them (false); the board keeps the position.
   pinned: z.boolean().optional(),
 })
-api.get('/api/projects/:id/notes', ({ params }) => json(notes.listNotes(id(params))))
+api.get('/api/projects/:id/notes', ({ params }) =>
+  scoped(params.id!, notes.listNotes, (scope) => notes.combinedNotes(pickProjects(scope))),
+)
 api.post('/api/projects/:id/notes', async ({ request, params }) =>
   json(notes.createNote(id(params), await readJson(request, NoteBody), callerInfo(request)), 201),
 )
@@ -2101,8 +2103,11 @@ api.get('/api/summary', async ({ url, actor }) => {
 // against. `?windowMinutes=` widens or narrows the live window (the project's stallMinutes by default).
 api.get('/api/projects/:id/live-work', ({ params, url }) => {
   const window = url.searchParams.get('windowMinutes')
-  return json(
-    getLiveWork(id(params), { windowMinutes: window ? intParam(window, 'windowMinutes') : undefined }),
+  const opts = { windowMinutes: window ? intParam(window, 'windowMinutes') : undefined }
+  return scoped(
+    params.id!,
+    (projectId) => getLiveWork(projectId, opts),
+    (scope) => combinedLiveWork(pickProjects(scope), opts),
   )
 })
 
