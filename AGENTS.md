@@ -426,10 +426,8 @@ while the Daily page is hidden or reports are off. A person may still open the h
       when you push with their account; GitHub never lets a PR's author be its requested reviewer,
       and the PR queue lists their own PRs under Waiting on others), and `update_ticket` with its
       `prNumber`: the PR queue then shows this ticket on the PR's card, with the PR and its latest
-      review. A PR ticket the board made for that PR is cancelled, with a post saying so. While
-      GitHub's checks do not run, comment on the PR `CI run locally: green on <sha>` with the head
-      commit the checks of item 2 passed on (`gh pr comment`): that ticks CI. Comment again after
-      each push.
+      review. A PR ticket the board made for that PR is cancelled, with a post saying so. Without
+      CI on pull requests, comment as the CI step says: that ticks CI.
    6. **Preview running**: `start_preview` on the workspace and wait for `running` (for a repo the
       board cannot build, start one the project's way and `set_preview`; see Previews above).
       Required whenever the change can be tried; when it cannot (docs only, a script), say why in

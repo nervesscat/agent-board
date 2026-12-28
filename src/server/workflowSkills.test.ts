@@ -399,9 +399,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       'Every other round that did not survive is followed by a full round with every phase the workflow lists: one with any `medium` or `major` reproduced finding,',
     )
     expect(text).toContain("whatever the severity of that round's findings; round 1 is always a full round.")
-    expect(text).toContain(
-      'The one hunt reviews the fix diff (`00-diff.patch`, `<last reviewed sha>..HEAD`) only',
-    )
+    expect(text).toContain('The one hunt reviews the fix diff (`00-diff.patch`) only')
     expect(text).toContain('| `delta` | this run is a **delta round**')
     expect(flat(review('agents/feature-review-verify.md'))).toContain(
       '**In a delta round** (the prompt says `delta`) you run only the acceptance criteria of the findings the fix pass fixed',
@@ -528,7 +526,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   it('gives a later round the fix diff, with the full diff for reference', () => {
     const text = skill()
     expect(text).toContain(
-      'In a round after the first (`round=` above 1), `00-diff.patch` is instead the **fix diff**, `git -C WORKTREE diff <last reviewed sha> <commit>`, and the full diff above goes to `00-diff-full.patch` for reference.',
+      'In a round after the first (`round=` above 1), `00-diff.patch` is instead the **fix diff**, `git diff $(git merge-tree --write-tree <last reviewed sha> <merge-base of base and commit> | head -1) <commit>` run in `WORKTREE` (nothing a merge of the base brought), and the full diff above goes to `00-diff-full.patch` for reference.',
     )
     expect(text).toContain('`<last reviewed sha>` is the commit the previous round reviewed')
     expect(text).toContain('Round 1 has only the full diff, as `00-diff.patch`.')
@@ -541,7 +539,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   it('takes a later round’s depth from the fix diff by a written rule, and nothing says the depth only moves up', async () => {
     const wf = flat(await workflowText('standard', 'high'))
     expect(wf).toContain(
-      '**The depth of a full round after the first** comes from the size of the fix diff, not of the branch: measure `git diff --numstat <last reviewed sha>..HEAD`',
+      '**The depth of a full round after the first** comes from the size of the fix diff, not of the branch: measure `git diff --numstat $(git merge-tree --write-tree <last reviewed sha> <merge-base of base and commit> | head -1) <commit>`',
     )
     expect(wf).toContain(
       '(`deep` at 500 lines or 15 files or the class `auth` or `data-model`; `light` at most 50 lines in at most 3 files',

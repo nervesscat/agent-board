@@ -526,9 +526,7 @@ Preview, Summary and Merged as their facts hold; Implementation and its steps ar
    `update_ticket` with the PR's `prNumber`: the PR queue shows this ticket on the PR's card, and
    `get_ticket` the PR with its latest review. A PR ticket the board made for that PR is cancelled,
    with a post, and this ticket takes the PR over. (A PR on the ticket's branch links by itself.)
-   While GitHub's checks do not run, comment on the PR `CI run locally: green on <sha>` with the
-   head commit the checks of item 2 passed on (`gh pr comment`): that ticks CI. Comment again after
-   each push.
+   Without CI on pull requests, comment as the CI step says: that ticks CI.
 6. **Preview running, started before the move to review.** Whenever the project has a preview
    setup and the change can be previewed, start the preview first: `start_run` (or
    `start_preview`), then `list_runs` until it is `running` (`failed`: read the log lines and fix).

@@ -4,7 +4,7 @@ own terms (no ticket numbers or board links where the repo forbids them), and `u
 
 {{if review}}When a review ran and the PR's head SHA is the SHA whose review survived, or that SHA with only the base merged in, record that review on the PR's
 ticket so the review queue does not run it again: `post_review_result` with its verdict, its `summary.md`
-as `summaryMd`, the `sha`, its checks and counts, and `repoId` when the project has several repos. It
+as `summaryMd`, the PR's head SHA as `sha`, its checks and counts, and `repoId` when the project has several repos. It
 also posts the summary there as a progress post, on the PR's ticket (`ticket` in `list_prs`). Right
 before, check `list_review_results` (with `sha`) and the ledger for a newer review of that SHA: post only
 when there is none. A newer one that did not survive is not posted over: the change did not survive, and

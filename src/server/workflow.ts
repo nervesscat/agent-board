@@ -1045,7 +1045,7 @@ export function renderWorkflowText(
       ? WORKFLOW_PRESET_DEFS[context.projectPreset].label
       : context.projectPreset)
   const own = workflow.custom
-    ? `a custom workflow of the project, based on ${WORKFLOW_PRESET_DEFS[workflow.base].label}: its review and wording are that preset's; `
+    ? `a custom workflow of the project, based on ${WORKFLOW_PRESET_DEFS[workflow.base].label}; `
     : ''
   const where =
     context.source === 'own'

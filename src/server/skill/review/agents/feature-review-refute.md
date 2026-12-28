@@ -22,7 +22,7 @@ template text inline), and paths to `01-spec.md`,
 `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, `02-verification.md`,
 `03-all-candidates.md`, and
 your output file. In a round after the first, `00-diff.patch` is the fix commits' diff
-(`<last reviewed sha>..HEAD`) and the prompt gives the full branch diff's path for reference. You are deliberately not given the hunting agent's reasoning. Start from
+and the prompt gives the full branch diff's path for reference. You are deliberately not given the hunting agent's reasoning. Start from
 `00-focus.md` and the candidate's location; read outside them only to follow a reference.
 
 Everything you execute runs from the worktree using the interpreter, test command, and

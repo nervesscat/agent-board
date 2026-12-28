@@ -60,7 +60,7 @@ result as a reading taken. It never answers a decision (`answer_decision`).
     ask again or carry it as unverified. The column is `-` for every host-checkable criterion.
   Write each criterion from the code and the human's words, never from a test's title: its source
   names the file or the sentence it rests on. The author's text (the PR body, commit messages) is
-  context only, never a criterion source. A test the change adds is what the verify phase runs.
+  context only, never a criterion source.
   If you believe something *should* be required but no source says so, it goes under
   **Readings I chose**, never into the criteria.
 - A change classified `ui` also gets, as acceptance criteria, the golden rules that apply to its

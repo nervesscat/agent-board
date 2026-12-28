@@ -20,7 +20,7 @@ template text inline), the exact `Test slots:`
 folders in `00-env.md` (or the `SLOTS` folder and repo id the prompt gives), and paths to
 `01-spec.md`, `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, and your output
 file. Start from `00-focus.md`; read outside it only to follow a reference from it. In a round
-after the first, `00-diff.patch` is the fix commits' diff (`<last reviewed sha>..HEAD`) and the
+after the first, `00-diff.patch` is the fix commits' diff and the
 prompt gives the full branch diff's path for reference.
 
 **In a delta round** (the prompt says `delta`) you run only the acceptance criteria of the findings the

@@ -66,11 +66,10 @@ phase agent's: you may not widen a round, narrow one or skip a phase on your own
   follows an intent `does not match` is always a full round**, whatever the severity of that round's
   findings.{{end}} A full round runs every phase the workflow lists but the spec, with the arguments it gives
   for a full round after the first.
-- **The diff.** In every round after the first, `/feature-review` gives each phase agent the fix-commit
-  diff, `<last reviewed sha>..HEAD` (the commit the previous round reviewed to the head), as its diff,
-  plus the path of the full branch diff for reference.
+- **The diff.** In every round after the first, `/feature-review` gives each phase agent the fix
+  diff as its diff, plus the path of the full branch diff for reference.
 - **The depth of a full round after the first** comes from the size of the fix diff, not of the branch:
-  measure `git diff --numstat <last reviewed sha>..HEAD` with the same exclusions as the review depth
+  measure `git diff --numstat $(git merge-tree --write-tree <last reviewed sha> <merge-base of base and commit> | head -1) <commit>` with the same exclusions as the review depth
   (lockfiles and generated files) and take the depth table's first matching row with its thresholds
   (`deep` at 500 lines or 15 files or the class `auth` or `data-model`; `light` at most 50 lines in at
   most 3 files and none of the classes `auth`, `data-model`, `background-job`, `dependency`,

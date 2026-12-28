@@ -1,3 +1,4 @@
+import { execFileSync, execSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -134,6 +135,13 @@ describe('the default agents', () => {
 })
 
 describe('no default review has a merge check', () => {
+  it('so no text says a custom workflow takes its review from the preset', async () => {
+    const { tools } = (await mcp('tools/list', {})) as { tools: { name: string; description: string }[] }
+    const { description } = tools.find((t) => t.name === 'get_project')!
+    expect(description).toContain('base (the preset it descends from)')
+    expect(description).not.toContain('supplies its review')
+  })
+
   it('in the text of any built-in workflow, at any complexity', async () => {
     for (const preset of [...SOFTWARE, 'content'])
       for (const complexity of COMPLEXITIES)
@@ -156,6 +164,20 @@ describe('no default review has a merge check', () => {
     for (const file of ['agents/feature-review-merge.md', 'run-reports/merge.md'])
       expect(bundle[file], file).toMatch(/lists the merge check/)
   })
+})
+
+describe('the pages in every language', () => {
+  const dir = path.join(root, 'src/i18n/locales')
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'))
+  it.each(files)(
+    '%s names no merge phase in the default team, nor a review that comes with the preset',
+    (f) => {
+      const text = fs.readFileSync(path.join(dir, f), 'utf8')
+      expect(text).not.toContain('<strong>merge</strong>')
+      const note = (JSON.parse(text) as { workflowPage: { customNote: string } }).workflowPage.customNote
+      expect(note.match(/\{\{base\}\}/g)).toHaveLength(1)
+    },
+  )
 })
 
 describe('the review reads the builder’s test results', () => {
@@ -206,8 +228,34 @@ describe('the review reads the builder’s test results', () => {
     const skill = bundle['skills/feature-review/SKILL.md']!
     expect(skill).toContain('| `results=<path>` |')
     expect(skill).toContain('**Test results**, a section of `00-context.md`: the content of `results=`')
-    expect(skill).toContain('the **Test results** show no failure but pre-existing ones')
+    expect(skill).toContain(
+      'the **Test results** are complete, for this commit, and show no failure but pre-existing ones',
+    )
     expect(bundle['skills/feature-review/report-template.md']).toContain('Test results')
+  })
+
+  it('takes the results of the pass that committed last, and passes them on through the runner', async () => {
+    const thorough = await workflowText('thorough', 'mid')
+    expect(thorough).toContain('Write the test results the last pass returned')
+    expect(thorough).toContain('Return: the commits, its test results as in the build step, a table')
+    expect(thorough).not.toContain('the test results the builder returned')
+    const runner = bundle['agents/feature-review-runner.md']!
+    expect(runner).toContain('`slots=<dir>`, `build=<path>` and `results=<path>` when the brief gives them')
+    expect(runner).toContain('carries `slots=`, `build=` and `results=` verbatim')
+    expect(flat(defaults.DEFAULT_AGENTS.find((a) => a.name === 'runner')!.delegation)).toContain(
+      "for a branch `results=<path>` (a file with the builder's test results)",
+    )
+    expect(bundle['agents/feature-review-spec.md']).not.toMatch(/what the verify phase runs/)
+    expect(bundle['agents/feature-review-env.md']).toContain(
+      'a build or a targeted end-to-end test takes one.',
+    )
+    expect(bundle['agents/feature-review-env.md']).not.toContain('every other command none')
+  })
+
+  it('gives a stored merge agent the checks its instructions read', () => {
+    expect(bundle['skills/feature-review/SKILL.md']).toContain(
+      'If `00-env.md` has no **Scoped checks** section, add one first',
+    )
   })
 })
 
@@ -227,6 +275,7 @@ describe('the full suite and the base branch', () => {
         'run the full suite yourself, once, at the end, on the final commit with the base merged in',
         'each suite through the slot script with `--full`',
         'Say a conflict or a failure on the ticket',
+        '(the push step again when the base moved since)',
       ])
         expect(text, preset).toContain(part)
       expect(text, preset).not.toMatch(/plain `mkdir`, holder/)
@@ -236,8 +285,12 @@ describe('the full suite and the base branch', () => {
       expect(text, name).not.toMatch(/keeps the full local run|run(s)? the full suite (once|locally)/i)
       if (NO_CI.test(text)) expect(text, name).toMatch(/get_workflow`?('s CI step)? says what to run/)
     }
-    for (const name of ['board.md', 'AGENTS.md', 'the MCP instructions'])
+    for (const name of ['board.md', 'AGENTS.md', 'the MCP instructions']) {
       expect(others[name], name).toMatch(NO_CI)
+      // The comment that ticks CI is the CI step's too: no list gives it for the scoped checks.
+      expect(others[name], name).toMatch(/comment as the CI step says: that ticks CI/)
+      expect(others[name], name).not.toMatch(/checks (of item 2 )?passed on/)
+    }
   })
 
   it('bring the base in once, before the push, with a conflict sent to the builder and CI green after it', async () => {
@@ -252,5 +305,48 @@ describe('the full suite and the base branch', () => {
         )
         expect(text, where).toContain('CI green on the final head is required before hand-off')
       }
+  })
+
+  it('leave what the base brought out of a later round’s diff and depth, and record the review at the new head', async () => {
+    const wf = await workflowText('standard', 'high')
+    const range =
+      '$(git merge-tree --write-tree <last reviewed sha> <merge-base of base and commit> | head -1) <commit>'
+    expect(bundle['skills/feature-review/SKILL.md']).toContain(`\`git diff ${range}\``)
+    expect(wf).toContain(`\`git diff --numstat ${range}\``)
+    expect(wf).toContain("the PR's head SHA as `sha`")
+    for (const [name, text] of [...Object.entries(bundle), ['the workflow', wf]] as const)
+      expect(text, name).not.toContain('<last reviewed sha>..HEAD')
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-fix-diff-'))
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+        cwd: dir,
+        encoding: 'utf8',
+      }).trim()
+    const commit = (file: string, text: string) => {
+      fs.writeFileSync(path.join(dir, file), text)
+      git('add', '.')
+      git('commit', '-qm', file)
+      return git('rev-parse', 'HEAD')
+    }
+    git('init', '-q', '-b', 'main')
+    commit('app.txt', 'one\n')
+    git('checkout', '-qb', 'feat')
+    const reviewed = commit('app.txt', 'two\n')
+    const files = (head: string) =>
+      execSync(
+        `git diff --name-only ${range}`
+          .replace('<last reviewed sha>', reviewed)
+          .replace('<merge-base of base and commit>', git('merge-base', 'main', head))
+          .replace('<commit>', head),
+        { cwd: dir, encoding: 'utf8' },
+      ).trim()
+    expect(files(commit('fix.txt', 'fix\n'))).toBe('fix.txt')
+    git('checkout', '-q', 'main')
+    commit('other.txt', 'theirs\n')
+    git('checkout', '-q', 'feat')
+    git('merge', '-q', '--no-ff', '-m', 'base', 'main')
+    expect(files(git('rev-parse', 'HEAD'))).toBe('fix.txt')
+    fs.rmSync(dir, { recursive: true, force: true })
   })
 })

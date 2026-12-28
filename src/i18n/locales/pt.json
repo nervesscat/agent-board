@@ -1670,7 +1670,7 @@
     "defaults": {
       "title": "Agentes padrão",
       "files": "O maker cria os arquivos do trabalho na pasta do projeto e os anexa ao ticket; a pessoa os aprova ou devolve o ticket. Edite-o depois. Um agente que trabalha neste projeto se conecta a <code>{{path}}</code> no endereço do quadro (o mesmo MCP da página Conectar um agente, com o texto e as ferramentas deste projeto).",
-      "software": "O ciclo de construção e revisão: o <strong>spec</strong> escreve os critérios de aceitação, o <strong>builder</strong> escreve o código, o <strong>runner</strong> o revisa, e as fases da revisão (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) tentam quebrá-lo; os achados voltam ao builder. Depois o <strong>intent</strong> confere o resultado com as palavras da própria pessoa. Cada um vem com suas instruções e as notas pelas quais o orquestrador delega. Edite qualquer um depois.",
+      "software": "O ciclo de construção e revisão: o <strong>spec</strong> escreve os critérios de aceitação, o <strong>builder</strong> escreve o código, o <strong>runner</strong> o revisa, e as fases da revisão (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) tentam quebrá-lo; os achados voltam ao builder. Depois o <strong>intent</strong> confere o resultado com as palavras da própria pessoa. Cada um vem com suas instruções e as notas pelas quais o orquestrador delega. Edite qualquer um depois.",
       "addAll": "Adicionar os agentes padrão",
       "addNames": "Adicionar {{names}}",
       "allAdded": "Todos adicionados",
@@ -3075,7 +3075,7 @@
     "fellBackNotOffered": "O workflow que este projeto seguia não é mais oferecido ao projeto, então ele agora segue {{standard}}. Os tickets que o nomeavam seguem o workflow do projeto. Mantenha {{standard}} para fechar este aviso, ou escolha outro workflow abaixo e clique em Usar este workflow.",
     "notOwn": "Esse workflow não é deste projeto (pode ter sido excluído), então é mostrado o do próprio projeto.",
     "keepStandard": "Manter {{label}}",
-    "customNote": "Seu próprio workflow, copiado de {{base}}. Adicione etapas dos tipos listados, remova as que não estão bloqueadas e mova-as dentro do que cada etapa permite. A revisão dentro dele (suas fases e o que elas executam) vem de {{base}}.",
+    "customNote": "Seu próprio workflow, copiado de {{base}}. Adicione etapas dos tipos listados, remova as que não estão bloqueadas e mova-as dentro do que cada etapa permite.",
     "notOffered": "Este workflow não é oferecido a este projeto, então aqui ele só pode ser renomeado ou excluído.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },

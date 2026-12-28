@@ -1758,7 +1758,7 @@
     "defaults": {
       "title": "Domyślni agenci",
       "files": "Maker tworzy pliki pracy w folderze projektu i dołącza je do zgłoszenia; człowiek je zatwierdza albo odsyła zgłoszenie z powrotem. Potem możesz go edytować. Agent pracujący w tym projekcie łączy się z <code>{{path}}</code> pod adresem tablicy (to samo MCP co na stronie Połącz agenta, z tekstem i narzędziami tego projektu).",
-      "software": "Cykl budowania i recenzji: <strong>spec</strong> pisze kryteria akceptacji, <strong>builder</strong> pisze kod, <strong>runner</strong> go recenzuje, a fazy recenzji (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) próbują go zepsuć; znaleziska wracają do buildera. Potem <strong>intent</strong> porównuje wynik ze słowami samego człowieka. Każdy ma swoje instrukcje i notatki, według których orkiestrator deleguje pracę. Potem możesz edytować każdego z nich.",
+      "software": "Cykl budowania i recenzji: <strong>spec</strong> pisze kryteria akceptacji, <strong>builder</strong> pisze kod, <strong>runner</strong> go recenzuje, a fazy recenzji (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) próbują go zepsuć; znaleziska wracają do buildera. Potem <strong>intent</strong> porównuje wynik ze słowami samego człowieka. Każdy ma swoje instrukcje i notatki, według których orkiestrator deleguje pracę. Potem możesz edytować każdego z nich.",
       "addAll": "Dodaj domyślnych agentów",
       "addNames": "Dodaj {{names}}",
       "allAdded": "Wszyscy dodani",
@@ -3244,7 +3244,7 @@
     "fellBackNotOffered": "Przepływ pracy, którego używał projekt, nie jest już projektowi oferowany, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
     "notOwn": "Ten przepływ pracy nie należy do tego projektu (mógł zostać usunięty), więc pokazano przepływ własny projektu.",
     "keepStandard": "Zostaw: {{label}}",
-    "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok. Przegląd w środku (jego fazy i to, co uruchamiają) pochodzi z: {{base}}.",
+    "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok.",
     "notOffered": "Ten przepływ pracy nie jest oferowany temu projektowi, więc tutaj można go tylko przemianować lub usunąć.",
     "summary_few": "{{count}} kroki · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "summary_many": "{{count}} kroków · złożoność: {{complexity}} · recenzja: {{rounds}}",

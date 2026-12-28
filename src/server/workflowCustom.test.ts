@@ -1471,7 +1471,7 @@ describe('using a custom workflow', () => {
       preset.steps.find((s: { id: string }) => s.id === 'review').review.runs,
     )
     expect(rest.text).toContain(
-      '# Workflow: Ours (a custom workflow of the project, based on Thorough: its review and wording are that preset',
+      '# Workflow: Ours (a custom workflow of the project, based on Thorough; set on the ticket;',
     )
     expect(rest.text).toContain("set on the ticket; the project's workflow is Standard")
     expect(

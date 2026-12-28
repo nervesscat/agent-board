@@ -151,7 +151,7 @@ points at and the proof command.
    repo's docs (CONTRIBUTING.md, README) for the vitest output line that shows console
    output and record it in `NOTES`.
    Write the exact slot folder paths (repo id filled in: `tests-<REPO_ID>-1` … `-N` and the
-   `-full` one) and N into `00-env.md`: a targeted end-to-end test takes one, every other command none.
+   `-full` one) and N into `00-env.md`: a build or a targeted end-to-end test takes one.
 6. **Seed.** If the app is up and the project has a seed script or fixture loader, run it
    against the review's data service so the UI and the API have accounts and data.
    Record the accounts and passwords it creates in `00-env.md`.

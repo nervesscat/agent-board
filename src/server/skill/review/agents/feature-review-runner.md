@@ -18,9 +18,9 @@ orchestrator only receives the summary.
 - `PORTS`: the port range assigned to you, e.g. `8200-8299`.
 - `BROWSER`: `yes` or `no`.
 - `FRONTEND` (optional): path of the UI repo checkout, passed through as `frontend=<path>`.
-- Flags to pass through: any of `deep`, `keep`, `post`, and `slots=<dir>` and `build=<path>` when
+- Flags to pass through: any of `deep`, `keep`, `post`, and `slots=<dir>`, `build=<path>` and `results=<path>` when
   the brief gives them: the review's heavy runs then take the caller's test slots and it reuses
-  the caller's build at that head instead of building again.
+  the caller's build and test results at that head.
 - `round` (optional): the review round this run is, as the brief gives it (1 for the first); passed
   to the skill as `round=<round>` so every phase's run report carries it.
 - `MODEL` (optional): the model this run is on (from `model=`); passed to the skill as
@@ -53,7 +53,7 @@ question or reading goes into its result as a reading taken. It never answers a 
 2. Invoke the `feature-review` skill through the Skill tool with the arguments:
    `repo=<REPO> <TARGET> ports=<PORTS> browser=<BROWSER> ticket=<TICKET> round=<round> <flags>`
    (leave `ticket=`, `round=`, `model=` and `effort=` out when the brief did not give them; `<flags>`
-   carries `slots=` and `build=` verbatim when the brief gave them; add `model=<MODEL>` and
+   carries `slots=`, `build=` and `results=` verbatim when the brief gave them; add `model=<MODEL>` and
    `effort=<EFFORT>` when the brief gave them).
 3. Follow the skill to completion, including its Teardown. You run unattended: when the
    skill would ask the user a question, proceed with the assumption the spec states and

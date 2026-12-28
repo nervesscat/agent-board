@@ -7,8 +7,8 @@ new head before the hand-off stands{{end}}. The board ticks CI once its checks a
 
 **Without CI on pull requests** (no workflow runs on them, or the PR's runs do not start: no checks some
 10 minutes after the push, or runs that fail in seconds with no step run), run the full suite yourself,
-once, at the end, on the final commit with the base merged in (the push step's first item again when the
-base moved since): all the project's checks, its whole unit suite with `--testTimeout=30000` and its whole
+once, at the end, on the final commit with the base merged in (the push step again when the base
+moved since): all the project's checks, its whole unit suite with `--testTimeout=30000` and its whole
 end-to-end suite, each suite through the slot script with `--full` (**Shared with the other tickets of
 this repo**). Say a conflict or a failure on the ticket; it goes back to the builder like a gate failure.
 When it passes, comment on the PR `CI run locally: green on <sha>` with that head SHA (`gh pr comment`):

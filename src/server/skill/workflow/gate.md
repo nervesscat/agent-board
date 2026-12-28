@@ -3,7 +3,7 @@ with the other tickets of this repo**), taken right before and released right af
 while you read the diff{{if review}} or write `depth.md`{{end}}, and a gate that sends the change back releases its slot
 first.
 
-Write the test results the builder returned (each command, its pass and fail counts, the commit) to
+Write the test results the last pass returned (each command, its pass and fail counts, the commit) to
 `WORKDIR/02-tests.md`{{if review}}, which the review reads{{end}}: after every build and fix pass. None, or for a
 commit that is not the head, is a gate return.
 

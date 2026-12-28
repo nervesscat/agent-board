@@ -251,7 +251,8 @@ checks each read `not run: single-reviewer plan`.
      (three-dot semantics, the same diff GitHub shows), plus the working patch if any.
      For a path target, the folder's file list and contents.
    - In a round after the first (`round=` above 1), `00-diff.patch` is instead the **fix diff**,
-     `git -C WORKTREE diff <last reviewed sha> <commit>`, and the full diff above goes to
+     `git diff $(git merge-tree --write-tree <last reviewed sha> <merge-base of base and commit> | head -1) <commit>`
+     run in `WORKTREE` (nothing a merge of the base brought), and the full diff above goes to
      `00-diff-full.patch` for reference. `<last reviewed sha>` is the commit the previous round
      reviewed: the `sha` of the newest line of `QUEUE/ledger.jsonl` for this
      target (and this `agent=`, when given) with a round below this one. Round 1 has only the full
@@ -456,7 +457,7 @@ with `E2E_SKIP_BUILD=1` in `00-env.md` it reuses the caller's build.
 criteria of the findings the fix pass fixed (the ones appended to `01-spec.md` for this round,
 Phase 1); a criterion it does not run stands only because an earlier round's
 verify recorded it `PASS (reproduced)`.
-The one hunt reviews the fix diff (`00-diff.patch`, `<last reviewed sha>..HEAD`) only, with the
+The one hunt reviews the fix diff (`00-diff.patch`) only, with the
 checklist sections the strategy table gives; code outside that diff is out of its scope.
 
 **Browser probes are a gate on a UI change.** The hunt and verify reports must show browser probes
@@ -524,7 +525,8 @@ Only when the plan lists it; last, because it changes the worktree for a moment.
 `staged` or a path, spawn no agent: write `05-merge.md` with `Result: NO ISSUE (base unchanged)` and
 record it (**On the board**, step 6). Else spawn `feature-review-merge` with `HEAD_SHA`, the base branch
 name, `slots=`, `repoId`, the paths of `00-env.md`, `00-context.md` and `00-focus.md`, and the output path
-`05-merge.md`. A git lock that stays is `UNVERIFIED (git lock on MAIN)`. If its `Worktree restored` line is not `yes`, run
+`05-merge.md`. If `00-env.md` has no **Scoped checks** section, add one first: the project's typecheck,
+lint, and the unit and end-to-end tests of the changed files. A git lock that stays is `UNVERIFIED (git lock on MAIN)`. If its `Worktree restored` line is not `yes`, run
 `git -C WORKTREE reset --hard <commit>`.
 
 Its result adds, and nothing else does: *Base compatibility* in `review.md` (the content of
@@ -589,7 +591,7 @@ not survive; the conflict or failure goes to the fix pass.
    | Check | YES when | otherwise NO, reason says |
    |---|---|---|
    | Is this reliable? | verdict is `SHIP` | the finding IDs, or "not verified: <reason>" |
-   | Did you make sure this works and is running? | every acceptance criterion is `PASS (reproduced)` by execution, not `PASS (traced)` (an `instructions` criterion read where its reader gets it and quoted is execution); an `OFF-HOST` criterion is counted separately and does not block this check; and the **Test results** show no failure but pre-existing ones | which criteria are unverified or failed, and why |
+   | Did you make sure this works and is running? | every acceptance criterion is `PASS (reproduced)` by execution, not `PASS (traced)` (an `instructions` criterion read where its reader gets it and quoted is execution); an `OFF-HOST` criterion is counted separately and does not block this check; and the **Test results** are complete, for this commit, and show no failure but pre-existing ones | which criteria are unverified or failed, and why |
 4. Append one line to `QUEUE/ledger.jsonl`:
    `{"repo": "<origin url, or MAIN path if none>", "target": "<pr N | branch | diff>", "sha": "<commit>", "round": <ROUND>, "verdict": "<verdict>", "reproduced": n, "traced": n, "refuted": n, "unverified": n, "checks": {"reliable": "YES|NO", "works": "YES|NO"}, "stale": bool, "path": "<WORKDIR>/review.md", "at": "<ISO timestamp>"}`, plus `"agent": "<the agent= prefix>"`
    when `agent=` was given: a line with an `agent` is that run's review only (its `path` is its own

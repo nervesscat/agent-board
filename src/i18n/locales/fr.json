@@ -1670,7 +1670,7 @@
     "defaults": {
       "title": "Agents par défaut",
       "files": "Le maker produit les fichiers du travail dans le dossier du projet et les joint au ticket ; l’humain les approuve ou renvoie le ticket. Modifiez-le ensuite. Un agent qui travaille sur ce projet se connecte à <code>{{path}}</code> sur l’adresse du tableau (le même MCP que la page Connecter un agent, avec le texte et les outils de ce projet).",
-      "software": "Le cycle de build et de revue : <strong>spec</strong> écrit les critères d’acceptation, <strong>builder</strong> écrit le code, <strong>runner</strong> le passe en revue, et les phases de la revue (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) tentent de le casser ; les constats retournent au builder. <strong>intent</strong> compare ensuite le résultat aux propres mots de l’humain. Chacun vient avec ses instructions et les notes sur lesquelles l’orchestrateur délègue. Modifiez-les ensuite.",
+      "software": "Le cycle de build et de revue : <strong>spec</strong> écrit les critères d’acceptation, <strong>builder</strong> écrit le code, <strong>runner</strong> le passe en revue, et les phases de la revue (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) tentent de le casser ; les constats retournent au builder. <strong>intent</strong> compare ensuite le résultat aux propres mots de l’humain. Chacun vient avec ses instructions et les notes sur lesquelles l’orchestrateur délègue. Modifiez-les ensuite.",
       "addAll": "Ajouter les agents par défaut",
       "addNames": "Ajouter {{names}}",
       "allAdded": "Tous ajoutés",
@@ -3077,7 +3077,7 @@
     "fellBackNotOffered": "Le workflow suivi par ce projet n'est plus proposé au projet : il suit maintenant {{standard}}. Les tickets qui le nommaient suivent le workflow du projet. Gardez {{standard}} pour fermer ce message, ou choisissez un autre workflow ci-dessous et cliquez sur Utiliser ce workflow.",
     "notOwn": "Ce workflow n’appartient pas à ce projet (il a peut-être été supprimé), on affiche donc celui du projet.",
     "keepStandard": "Garder {{label}}",
-    "customNote": "Votre propre workflow, copié de {{base}}. Ajoutez des étapes des types listés, retirez celles qui ne sont pas verrouillées et déplacez-les dans les limites de chaque étape. La revue qu’il contient (ses phases et ce qu’elles exécutent) vient de {{base}}.",
+    "customNote": "Votre propre workflow, copié de {{base}}. Ajoutez des étapes des types listés, retirez celles qui ne sont pas verrouillées et déplacez-les dans les limites de chaque étape.",
     "notOffered": "Ce workflow n'est pas proposé à ce projet : il ne peut être ici que renommé ou supprimé.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
