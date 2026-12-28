@@ -28,7 +28,7 @@ import { moduleOn } from './modules'
 import { assertFolderOfProject, assertNoFolderInSoftware, ticketFolderOf } from './projectFolders'
 import { getProject } from './projects'
 import { deleteThreadsOf } from './threadRemoval'
-import { actingAs, findAgent, listAgents, mentions } from './projectAgents'
+import { actingAs, currentNames, findAgent, listAgents, mentions } from './projectAgents'
 import {
   cannotStart,
   forgetPreview,
@@ -2720,6 +2720,11 @@ function openThreads(
 ) {
   getProject(projectId)
   const isMe = (name: string) => me.includes(name)
+  // Who said it, by the name they have now: a post or reply made as one of the project's agents (its via is set) is
+  // still that agent's after a rename. The human's read asks for no agent, so it needs no names but the written ones.
+  const nameNow = opts.agents ? currentNames(projectId) : (name: string) => name
+  const by = (c: { author: string; via: string; createdAt: string }) =>
+    c.via ? nameNow(c.author, c.createdAt) : c.author
   const tickets = db
     .select({
       id: schema.tickets.id,
@@ -2738,6 +2743,7 @@ function openThreads(
           id: schema.updates.id,
           ticketId: schema.updates.ticketId,
           author: schema.updates.author,
+          via: schema.updates.via,
           // A project has megabytes of posts. The agents' read looks for names in them; the human's shows a
           // line of the few it returns, read then (`textOf`).
           body: opts.agents ? schema.updates.body : sql<null>`null`,
@@ -2797,7 +2803,7 @@ function openThreads(
       ticketId: u.ticketId,
       title: () =>
         `post on #${u.ticketId} ${escapeMarkdown(ticketById.get(u.ticketId)?.title ?? '')}: ${gist(textOf(u), 60)}`,
-      owners: [u.author],
+      owners: [by(u)],
     })
   for (const r of reviews)
     subjects.set(`review:${r.id}`, {
@@ -2824,7 +2830,7 @@ function openThreads(
           .all()
       : []
   })
-  type Said = Pick<schema.Comment, 'id' | 'parentType' | 'parentId' | 'author' | 'createdAt'> & {
+  type Said = Pick<schema.Comment, 'id' | 'parentType' | 'parentId' | 'author' | 'via' | 'createdAt'> & {
     body: string | null
   }
   const threads = new Map<string, Said[]>()
@@ -2835,10 +2841,10 @@ function openThreads(
   const decisions = new Map(updates.filter((u) => u.decision).map((u) => [u.id, !!u.decidedAt]))
   // A post by someone else that one of the listed names replied under is answered: the replies carry on as their own
   // threads. A listed name's own post is not: its reply is the name's word on its own thread, and the thread goes by it.
-  const postAuthor = new Map(updates.map((u) => [u.id, u.author]))
+  const postAuthor = new Map(updates.map((u) => [u.id, by(u)]))
   const answeredHere = new Set(
     comments
-      .filter((c) => c.parentType === 'update' && isMe(c.author) && !isMe(postAuthor.get(c.parentId) ?? ''))
+      .filter((c) => c.parentType === 'update' && isMe(by(c)) && !isMe(postAuthor.get(c.parentId) ?? ''))
       .map((c) => c.parentId),
   )
   for (const u of [...posts].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)) {
@@ -2848,6 +2854,7 @@ function openThreads(
       parentType: 'ticket',
       parentId: u.ticketId,
       author: u.author,
+      via: u.via,
       body: u.body,
       createdAt: u.createdAt,
     }
@@ -2892,7 +2899,7 @@ function openThreads(
             : null,
       // Set when the thread waits on one of the project's agents: answer with comment as: <that name>.
       as,
-      waiting: open.length - 1 - open.map((c) => who(c.author)).lastIndexOf(true),
+      waiting: open.length - 1 - open.map((c) => who(by(c))).lastIndexOf(true),
       // The last line is parsed only when it is read: check_inbox returns no text, and its first poll returns every thread.
       last: {
         id: last.id,
@@ -2906,10 +2913,13 @@ function openThreads(
     const wanted = () => !opts.pick || opts.pick(last, subject.ticketId)
     // An open decision card ends the feed for the human: the card itself is the thread, as it is in Needs you.
     if (opts.discussion && last.parentType === 'ticket' && decisions.has(last.id)) continue
-    const spoke = list.some((c) => isMe(c.author))
+    const spoke = list.some((c) => isMe(by(c)))
     // The human's read asks nothing of the names in it: a post's text is then not read at all.
     const named = opts.agents ? mentions(textOf(last)) : []
     const lower = (s: string) => s.toLowerCase()
+    // The agents among them, by the names they have now; and who wrote it.
+    const asked = named.map((n) => lower(nameNow(n, last.createdAt)))
+    const lastBy = by(last)
     // A project agent the last word names, other than the connected one and the one who wrote it, is asked whoever
     // the post is by: a mention wins over an agent that only spoke there or owns the post. A last word that names
     // the connected agent too is asked of it, so the mention does not hand the thread away from it.
@@ -2917,10 +2927,10 @@ function openThreads(
     const mentioned =
       opts.agents && !addressedToMe
         ? agents.find(
-            (a) => named.includes(lower(a.name)) && !isMe(a.name) && lower(last.author) !== lower(a.name),
+            (a) => asked.includes(lower(a.name)) && !isMe(a.name) && lower(lastBy) !== lower(a.name),
           )
         : undefined
-    if (!isMe(last.author) && (spoke || subject.owners.some(isMe)) && !mentioned) {
+    if (!isMe(lastBy) && (spoke || subject.owners.some(isMe)) && !mentioned) {
       if (wanted()) out.push(entry(isMe, null))
       continue
     }
@@ -2930,10 +2940,10 @@ function openThreads(
       mentioned ??
       agents.find((a) => {
         const n = lower(a.name)
-        if (lower(last.author) === n) return false
+        if (lower(lastBy) === n) return false
         return (
-          named.includes(n) ||
-          list.some((c) => lower(c.author) === n) ||
+          asked.includes(n) ||
+          list.some((c) => lower(by(c)) === n) ||
           subject.owners.some((o) => lower(o) === n)
         )
       })

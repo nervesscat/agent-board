@@ -198,7 +198,7 @@ test('an agent sees no human-only section on the Board tab', async ({ browser, b
   await expect(region(page, 'Stages')).toBeVisible()
   await tab(page, 'Board').click()
   for (const id of BOARD_IDS) await expect(page.locator(`#${id}`)).toBeVisible()
-  for (const id of ['updates', 'agent-roles', 'tailnet', 'devices'])
+  for (const id of ['updates', 'agent-roles', 'tailnet', 'reports', 'devices'])
     await expect(page.locator(`#${id}`)).toHaveCount(0)
   await context.close()
 })

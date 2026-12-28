@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { eq, sql } from 'drizzle-orm'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { CommentParent } from '#/lib/constants'
 import { plainText } from '#/lib/markdownPlain'
@@ -2709,5 +2709,171 @@ describe('threads that follow a board note', () => {
       'board',
     )
     expect(features.listHumanThreads(pid, ['enrique']).filter((th) => th.ticketId === t.id)).toEqual([])
+  })
+})
+
+describe('threads of a renamed agent', () => {
+  let pid: number
+  let agents: typeof import('./projectAgents')
+  beforeAll(async () => {
+    agents = await import('./projectAgents')
+  })
+  beforeEach(() => {
+    pid = db.insert(schema.projects).values({ name: 'renames' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: pid, name: 'app', repoPath: '/r/renames' }).run()
+    for (const name of ['Critic', 'Tester']) agents.createAgent(pid, { name }, 'enrique')
+  })
+
+  const rename = (from: string, to: string) =>
+    agents.updateAgent(agents.findAgent(pid, from)!.id, { name: to }, 'enrique')
+  const ticket = () => features.createTicket(pid, { title: 'the layout' }, 'enrique').id
+  const under = (postId: number, body: string, who: string, as?: string) =>
+    features.addComment({ parentType: 'update', parentId: postId, body, as }, who)
+  /** What waits in a connected agent's threads, its inbox checked to say the same. */
+  const waiting = (who = 'codex') => {
+    const { threads } = features.myThreads(pid, who)
+    const inbox = features.checkInbox(pid, who)
+    expect(inbox.count).toBe(threads.length)
+    expect(inbox.threads.map((t) => [t.parentType, t.parentId, t.as])).toEqual(
+      threads.map((t) => [t.parentType, t.parentId, t.as]),
+    )
+    return threads
+      .sort((a, b) => a.parentType.localeCompare(b.parentType) || a.parentId - b.parentId)
+      .map((t) => [t.parentType, t.parentId, t.as, t.waiting])
+  }
+
+  it('keeps a reply under its post waiting for it, by its new name, until it is answered', () => {
+    const post = features.postUpdate(ticket(), 'looks odd to me', [], 'codex', { as: 'Critic' }).id
+    under(post, 'which part?', 'enrique')
+    expect(waiting()).toEqual([['update', post, 'Critic', 1]])
+    rename('Critic', 'Judge')
+    for (const who of ['codex', 'claude']) expect(waiting(who)).toEqual([['update', post, 'Judge', 1]])
+    under(post, 'the header', 'codex', 'Judge')
+    expect(waiting()).toEqual([])
+    under(post, 'and the footer?', 'enrique')
+    expect(waiting()).toEqual([['update', post, 'Judge', 1]])
+  })
+
+  it('takes an answer under the old name as its own, and a question after it as new', () => {
+    const post = features.postUpdate(ticket(), 'looks odd to me', [], 'codex', { as: 'Critic' }).id
+    under(post, 'which part?', 'enrique')
+    // Another connected agent may have given the answer: it is the agent's all the same.
+    under(post, 'the header', 'claude', 'Critic')
+    rename('Critic', 'Judge')
+    for (const who of ['codex', 'claude']) expect(waiting(who)).toEqual([])
+    under(post, 'and the footer?', 'enrique')
+    expect(waiting()).toEqual([['update', post, 'Judge', 1]])
+  })
+
+  it('follows it where it only spoke, in a feed and under a post of another', () => {
+    const t = ticket()
+    const plan = features.postUpdate(t, 'a plan', [], 'enrique').id
+    under(plan, 'too long', 'codex', 'Critic')
+    under(plan, 'what to cut?', 'enrique')
+    features.postUpdate(t, 'a shorter plan', [], 'codex', { as: 'Critic' })
+    features.postUpdate(t, 'and the dates?', [], 'enrique')
+    rename('Critic', 'Judge')
+    expect(waiting()).toEqual([
+      ['ticket', t, 'Judge', 1],
+      ['update', plan, 'Judge', 1],
+    ])
+  })
+
+  it('keeps a question that asked it by its old name', () => {
+    const t = ticket()
+    features.postUpdate(t, '@Critic what do you think?', [], 'enrique')
+    // Under a post of another agent too: it goes to the one the question names, not to the post's.
+    const post = features.postUpdate(ticket(), 'it runs', [], 'codex', { as: 'Tester' }).id
+    under(post, '@critic is it good?', 'enrique')
+    rename('Critic', 'Judge')
+    expect(waiting()).toEqual([
+      ['ticket', t, 'Judge', 1],
+      ['update', post, 'Judge', 1],
+    ])
+  })
+
+  it('follows a name through two renames, and one with an underscore', () => {
+    const post = features.postUpdate(ticket(), 'looks odd to me', [], 'codex', { as: 'Critic' }).id
+    under(post, 'which part?', 'enrique')
+    rename('Critic', 'judge_')
+    rename('judge_', 'Referee')
+    expect(waiting()).toEqual([['update', post, 'Referee', 1]])
+    // Back to the first name.
+    rename('Referee', 'Critic')
+    expect(waiting()).toEqual([['update', post, 'Critic', 1]])
+  })
+
+  it('tells it from a new agent that was given its old name', () => {
+    const at = (postId: number, createdAt: string) =>
+      db.update(schema.updates).set({ createdAt }).where(eq(schema.updates.id, postId)).run()
+    const old = features.postUpdate(ticket(), 'looks odd to me', [], 'codex', { as: 'Critic' }).id
+    at(old, '2026-01-01T10:00:00.000Z')
+    under(old, 'which part?', 'enrique')
+    rename('Critic', 'Judge')
+    agents.createAgent(pid, { name: 'Critic' }, 'enrique')
+    const fresh = features.postUpdate(ticket(), 'looks fine to me', [], 'codex', { as: 'Critic' }).id
+    at(fresh, '2099-01-01T10:00:00.000Z')
+    under(fresh, 'all of it?', 'enrique')
+    expect(waiting()).toEqual([
+      ['update', old, 'Judge', 1],
+      ['update', fresh, 'Critic', 1],
+    ])
+    // The new one's word under the old post is no answer of the renamed one's.
+    const word = under(old, 'I agree', 'codex', 'Critic')
+    db.update(schema.comments)
+      .set({ createdAt: '2099-01-01T10:00:00.000Z' })
+      .where(eq(schema.comments.id, word.id))
+      .run()
+    expect(waiting()).toContainEqual(['update', old, 'Judge', 2])
+  })
+
+  it('leaves a question to another agent with that agent, whatever the renamed one said under it', () => {
+    const t = ticket()
+    const question = features.postUpdate(t, '@Tester please run the suite', [], 'enrique').id
+    under(question, 'worth a run', 'codex', 'Critic')
+    expect(waiting()).toEqual([['ticket', t, 'Tester', 1]])
+    rename('Critic', 'Judge')
+    expect(waiting()).toEqual([['ticket', t, 'Tester', 1]])
+  })
+
+  it('leaves the threads of another agent that posts through the same connected agent', () => {
+    const post = features.postUpdate(ticket(), 'it runs', [], 'codex', { as: 'Tester' }).id
+    under(post, 'on a phone?', 'enrique')
+    under(post, 'yes', 'codex', 'Tester')
+    under(post, 'and a tablet?', 'enrique')
+    // A reply an agent made under its connected agent's own post waits for the connected agent.
+    const own = features.postUpdate(ticket(), 'done', [], 'codex').id
+    under(own, 'the footer is off', 'codex', 'Critic')
+    const before = waiting()
+    expect(before).toEqual([
+      ['update', post, 'Tester', 1],
+      ['update', own, null, 1],
+    ])
+    rename('Critic', 'Judge')
+    expect(waiting()).toEqual(before)
+  })
+
+  it('leaves a post without a connected agent, and the threads of a removed agent, as they were', () => {
+    const own = features.postUpdate(ticket(), 'my own note', [], 'codex').id
+    under(own, 'thanks', 'enrique')
+    // Posted by a session of that name itself: it still waits for that session.
+    const session = features.postUpdate(ticket(), 'a note', [], 'Critic').id
+    under(session, 'which one?', 'enrique')
+    const removed = features.postUpdate(ticket(), 'it runs', [], 'codex', { as: 'Tester' }).id
+    under(removed, 'on a phone?', 'enrique')
+    agents.deleteAgent(agents.findAgent(pid, 'Tester')!.id, 'enrique')
+    rename('Critic', 'Judge')
+    expect(waiting()).toEqual([['update', own, null, 1]])
+    expect(waiting('Critic')).toEqual([['update', session, null, 1]])
+  })
+
+  it('does not change what waits on the human, who sees each word under the name it was written with', () => {
+    const t = ticket()
+    const post = features.postUpdate(t, 'a plan', [], 'enrique').id
+    under(post, 'too long', 'codex', 'Critic')
+    const mine = () => features.listHumanThreads(pid, ['enrique']).map((th) => [th.parentId, th.last.author])
+    expect(mine()).toEqual([[post, 'Critic']])
+    rename('Critic', 'Judge')
+    expect(mine()).toEqual([[post, 'Critic']])
   })
 })

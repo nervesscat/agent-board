@@ -97,6 +97,7 @@ type SettingText =
   | 'updates'
   | 'agentRoles'
   | 'tailnet'
+  | 'reports'
   | 'devices'
   | 'instructions'
   | 'instructionsHistory'
@@ -248,6 +249,12 @@ const BOARD_SETTINGS: Section[] = [
     key: 'tailnet',
     id: 'tailnet',
     hash: 'tailnet',
+    humanOnly: true,
+  },
+  {
+    key: 'reports',
+    id: 'reports',
+    hash: 'reports',
     humanOnly: true,
   },
   {
