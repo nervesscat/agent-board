@@ -406,7 +406,7 @@ The number is the rule's own ID, so it follows 25 in its section.
 ### 27. Every text earns its place
 
 - Ask of each text: what did the person come here to do, and do they need this, here, for that? Then
-  keep it, move it, fold it or remove it.
+  keep it, move it, fold it or remove it. How the product works inside is removed.
 - **Keep, short:** a field's label, an error and what to do, a warning before something is lost, and a
   state that needs the person, in words beside its icon ("Lost contact 2h"). A state that asks nothing
   can be an icon with its tooltip.
@@ -414,7 +414,8 @@ The number is the rule's own ID, so it follows 25 in its section.
   already says. One thing is one row in a list; a second card that needs it keeps one line.
 - **Say the exception:** what is the same on every row, or is the default, is not said: "Unsaved changes"
   shows, "No changes" does not. An option says how it differs from the others.
-- **Behind an i or on hover:** what a setting does (rule 21), exact times, commit ids, paths, who did it.
+- **Behind an i or on hover:** what a setting does (rule 21), exact times, commit ids, branches, paths,
+  who did it.
 - **Fold** (rule 3) long text that is rarely read or changed: its first lines, the rest one press away.
 - **Leave out what holds nothing yet:** a bar at 0/7, a card that only reports (a history with no moves),
   a button with nothing to do (Rename on each row before its name is changed). A dashboard keeps its
