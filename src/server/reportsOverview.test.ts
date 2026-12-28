@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -83,6 +84,22 @@ describe('the reports overview', () => {
       versions: 1,
       report: { body: 'The week.', author: 'claude' },
     })
+  })
+
+  it('leaves out a project turned off, and one whose row still holds the cadence off', () => {
+    const turnedOff = tracked('Overview d turned off', { cadence: 'weekly', weekday: 2 })
+    reports.setReportSettings(turnedOff, { enabled: false }, 'enrique')
+    const legacy = tracked('Overview e legacy off', { cadence: 'daily' })
+    dbm.db
+      .update(dbm.schema.reportSettings)
+      .set({ cadence: 'off' as never, enabled: true })
+      .where(eq(dbm.schema.reportSettings.projectId, legacy))
+      .run()
+    const o = overview.reportsOverview('2026-10-06', at('2026-10-08'))
+    const ids = o.projects.map((p) => p.id)
+    expect(ids).not.toContain(turnedOff)
+    expect(ids).not.toContain(legacy)
+    expect(o.projects.every((p) => p.cadence === 'daily' || p.cadence === 'weekly')).toBe(true)
   })
 
   it('gives a period without a report its status: missing, upcoming, off on a day off or before tracking', () => {

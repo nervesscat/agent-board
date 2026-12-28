@@ -17,6 +17,17 @@ export const newTicketStage = (stages: StageLike[]): StageLike | undefined =>
 export const isClosed = (kind: StageKind) => kind === 'done' || kind === 'cancelled'
 
 /**
+ * A move that sends a ticket back from review: from a review or approved stage to an active or open
+ * one. A move between other kinds is not one, and neither is a review ticket moved to blocked or
+ * cancelled.
+ */
+export const isSendBackMove = (stages: StageLike[], fromStatus: string, toStatus: string) => {
+  const was = stageOf(stages, fromStatus).kind
+  const is = stageOf(stages, toStatus).kind
+  return (was === 'review' || was === 'approved') && (is === 'active' || is === 'open')
+}
+
+/**
  * The stage keys Overview's Carrying over lists: the project's blocked stages and its In review stage,
  * the first of kind review. Approved and Release have kinds of their own, so they are never "in review";
  * a later stage of kind review is not either.
@@ -162,6 +173,12 @@ export function placeInColumn<T extends Card>(items: T[], id: number, position: 
 export function withPlacement<T extends Card>(items: T[], id: number, position: number): T[] {
   const ranks = new Map(placeInColumn(items, id, position).map((r) => [r.id, r.rank]))
   return items.map((t) => (ranks.has(t.id) ? { ...t, rank: ranks.get(t.id)! } : t))
+}
+
+/** Right above or below another card of the column: where a dropped card was shown to land. */
+export interface Beside {
+  ticketId: number
+  side: 'above' | 'below'
 }
 
 /**

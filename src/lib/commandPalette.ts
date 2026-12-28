@@ -37,6 +37,8 @@ export interface PaletteItem {
   key: string
   kind: PaletteKind
   title: string
+  /** The line above the subtitle: a lane's parent, by number and title. */
+  parent?: string
   /** The second line, when the item has one. */
   subtitle?: string
   /** Words the item is found by beyond its title. */

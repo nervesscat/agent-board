@@ -93,6 +93,13 @@ export function isForwardingHeader(name: string): boolean {
   return n === 'forwarded' || n === 'x-real-ip' || n.startsWith('x-forwarded-') || n.startsWith('tailscale-')
 }
 
+/**
+ * Marks a request `vite dev` took from a peer that is not loopback (devEntrance.ts): the board runs behind it in
+ * Nitro's worker, which sees every request come from loopback. It only ever takes something away (setup is
+ * refused, auth.ts onThisMachine), so a caller that sends it itself gains nothing.
+ */
+export const REMOTE_PEER_HEADER = 'x-board-remote-peer'
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 // A Host header: a name or an [IPv6] literal, and an optional port. Two Host headers never match.
 const HOST = /^(\[[0-9a-f:.]+\]|[^\s:[\]]+)(?::(\d{1,5}))?$/i
@@ -247,6 +254,23 @@ export const SIGN_IN_API = new Set([
 
 /** A path answered without a session, on either origin: the sign-in pages and their endpoints. */
 export const isSignInPath = (pathname: string) => SIGN_IN_PAGES.has(pathname) || SIGN_IN_API.has(pathname)
+
+/**
+ * The only routes a skill download credential reaches: the board skill, the session skill and the review
+ * bundle, whatever their query string (`?client=`, `?transport=`, `?list`). The install lines a person copies
+ * carry that credential and no session, through the tailnet entrance too (auth.ts decides; this set is what
+ * the vite dev entrance hands on to it).
+ */
+export const SKILL_DOWNLOADS = new Set([
+  '/api/agent-setup/skill',
+  '/api/agent-setup/session-skill',
+  // The golden rules skill: a file of the review bundle, served alone for each CLI's own skills folder.
+  '/api/agent-setup/golden-rules-skill',
+  '/api/agent-setup/review-skills',
+])
+
+/** Whether a path is one of SKILL_DOWNLOADS, a trailing slash aside. */
+export const isSkillDownloadPath = (pathname: string) => SKILL_DOWNLOADS.has(pathname.replace(/\/+$/, ''))
 
 /**
  * The board's own login, on the origin the browser used (a relative Location: no forwarded host ever

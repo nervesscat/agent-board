@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { boardAddress, readDotenv } from './dotenv.mjs'
+import { boardAddress, homePath, readDotenv } from './dotenv.mjs'
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-dotenv-'))
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }))
@@ -37,5 +37,14 @@ describe("the board's address from .env (pnpm start, pnpm tailnet)", () => {
       })
       expect(addressOf(['  PORT = 47124  ', 'HOST=::1'], eol), label).toEqual({ port: 47124, host: '::1' })
     }
+  })
+})
+
+describe('a path in .env, as the board takes it', () => {
+  it('expands a leading ~ to the home folder, and leaves other paths as they are', () => {
+    expect(homePath('~/board-data')).toBe(path.join(os.homedir(), 'board-data'))
+    expect(homePath('~')).toBe(os.homedir())
+    expect(homePath('./data')).toBe('./data')
+    expect(homePath('/srv/data')).toBe('/srv/data')
   })
 })

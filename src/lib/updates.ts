@@ -5,6 +5,12 @@
  * says what it found and how it is updated, and installs nothing.
  */
 
+/**
+ * The releases list, for a desktop copy whose check failed (the feed names no page then). It shows every release,
+ * newest first, pre-releases too: /releases/latest is the newest stable one, so with pre-releases on it could name an older page.
+ */
+export const RELEASES_PAGE = 'https://github.com/nervesscat/agent-board/releases'
+
 export type UpdateStatus =
   /** This copy of the app cannot update itself (run unpacked, not from its installer or package). */
   | 'unsupported'
@@ -34,11 +40,30 @@ export interface DesktopUpdates {
   /** The app's version. */
   installed: string
   packageType: 'nsis' | 'appimage' | 'deb' | 'rpm' | 'pacman' | null
+  /**
+   * Whether the app installs an update to this copy itself. False for a copy that did not come from a
+   * package (unpacked) or sits in a folder it cannot write to: it still checks, and offers `newest.download`.
+   */
+  canInstall: boolean
   status: UpdateStatus
-  /** The newer release offered, its notes as plain text and as markdown; null when none is. */
-  newest: { version: string; notes: string; notesMarkdown: string; date: string | null } | null
+  /**
+   * The newer release offered, its notes as plain text and as markdown; null when none is. `download` is
+   * the file for this platform (the release page when the feed names none).
+   */
+  newest: {
+    version: string
+    notes: string
+    notesMarkdown: string
+    date: string | null
+    download: string
+  } | null
   progress: { percent: number; transferred: number; total: number } | null
   error: string | null
+  /**
+   * Whether `error` is from a failed check, not from a download or an install: a release found by an
+   * earlier check stays in `newest` through a failed check, so only this tells the two apart.
+   */
+  checkFailed: boolean
   /** The command that installs the downloaded package, and that file's absolute path. */
   manual: { command: string; file: string } | null
   checkedAt: string | null

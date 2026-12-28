@@ -8,7 +8,7 @@ import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { errorMessage, put, type TicketFull } from '#/lib/api'
-import { SEND_BACK_REASONS, type SendBackReason } from '#/lib/constants'
+import { SEND_BACK_REASONS, type SendBackCheck, type SendBackReason } from '#/lib/constants'
 import { stamp } from '#/lib/format'
 import { useStages } from '#/lib/project'
 
@@ -122,6 +122,7 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
                       <>
                         <Badge variant="outline">{tr('stageHistory.sentBack')}</Badge>
                         {reasonPicker(back)}
+                        <SendBackDetails b={back} />
                       </>
                     )}
                   </li>
@@ -138,6 +139,7 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
                   <span className="text-muted-foreground">{tr('stageHistory.how.drag', { by: b.by })}</span>
                   <Badge variant="outline">{tr('stageHistory.sentBack')}</Badge>
                   {reasonPicker(b)}
+                  <SendBackDetails b={b} />
                 </li>
               ))}
             </ol>
@@ -145,5 +147,77 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
         </div>
       )}
     </section>
+  )
+}
+
+/** A link when the reference is one, its text otherwise; a long word wraps rather than widening the page. */
+function RefText({ reference }: { reference: string }) {
+  if (/^https?:\/\//i.test(reference))
+    return (
+      <a
+        href={reference}
+        target="_blank"
+        rel="noreferrer"
+        className="break-all underline hover:text-foreground"
+      >
+        {reference}
+      </a>
+    )
+  return <span className="break-all">{reference}</span>
+}
+
+/** One check as it was recorded: flagged with the finding's reference, not flagged, or not recorded. */
+function CheckLine({
+  kind,
+  check,
+  reference,
+}: {
+  kind: 'intent' | 'review'
+  check: SendBackCheck | null
+  reference: string
+}) {
+  const { t: tr } = useTranslation()
+  const label = tr(`stageHistory.checks.${kind}`)
+  return (
+    <span>
+      <span className="font-medium text-foreground">{label}:</span>{' '}
+      {!check
+        ? tr('stageHistory.checks.notRecorded')
+        : check === 'flagged'
+          ? tr('stageHistory.checks.flagged')
+          : tr('stageHistory.checks.notFlagged')}
+      {check === 'flagged' && reference && (
+        <>
+          {' · '}
+          <RefText reference={reference} />
+        </>
+      )}
+    </span>
+  )
+}
+
+/**
+ * What sits under a send-back: the human's words when an orchestrator relayed it from the chat, and for
+ * a defect or misread send-back the two checks recorded next to it: whether the last intent check and
+ * the last review round had flagged the point, with the finding's reference when they had.
+ */
+function SendBackDetails({ b }: { b: TicketFull['sendBacks'][number] }) {
+  const { t: tr } = useTranslation()
+  const checks = b.reason === 'defect' || b.reason === 'misread'
+  if (!b.relayedBy && !checks) return null
+  return (
+    <div className="flex min-w-0 basis-full flex-col gap-1" data-testid={`send-back-checks-${b.id}`}>
+      {b.relayedBy && (
+        <p className="min-w-0 break-words text-muted-foreground">
+          {tr('stageHistory.relayed', { by: b.relayedBy, text: b.relayedText })}
+        </p>
+      )}
+      {checks && (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+          <CheckLine kind="intent" check={b.intentCheck} reference={b.intentRef} />
+          <CheckLine kind="review" check={b.reviewCheck} reference={b.reviewRef} />
+        </div>
+      )}
+    </div>
   )
 }

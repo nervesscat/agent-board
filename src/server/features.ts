@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { retryWhileLocked } from '#/db/busy'
@@ -12,17 +12,22 @@ import {
 import { hasGitSide } from '#/lib/kinds'
 import { judgedByStage } from '#/lib/lanes'
 import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
-import { columnOrder, isClosed, placeInColumn, stageColumn } from '#/lib/stages'
+import { type Beside, columnOrder, isClosed, placeInColumn, positionBy, stageColumn } from '#/lib/stages'
 import { nextTask, treeTasks } from '#/lib/tasks'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
+import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
+import { BOARD_NAME } from '#/lib/roles'
+import { excerptMarkdown, markdownWindow } from '#/lib/markdownExcerpt'
 import { logActivity } from './activity'
 import { reconcileTicket } from './autoPhases'
 import { isHumanName, lastHuman, listActors } from './actors'
 import { baseChain, gitCache, type GitCache, infoOf, reachOf } from './cleanup'
 import { NO_BRANCH } from './git'
 import { HttpError, notFound } from './http'
+import { moduleOn } from './modules'
 import { assertFolderOfProject, assertNoFolderInSoftware, ticketFolderOf } from './projectFolders'
 import { getProject } from './projects'
+import { deleteThreadsOf } from './threadRemoval'
 import { actingAs, findAgent, listAgents, mentions } from './projectAgents'
 import {
   cannotStart,
@@ -77,10 +82,11 @@ import {
   stageOf,
 } from './stages'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
-import { answerLanded } from './answerWait'
+import { removeFilesOf, repliesUnder } from './unattached'
+import { answerLanded, cardRemoved } from './answerWait'
 import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
 import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
-import { isSendBack, recordSendBack } from './stageHistory'
+import { isSendBack, recordSendBack, sendBacksOf } from './stageHistory'
 import { assertWorkflowId } from './workflow'
 import { assertMayChangeWorkflow, recordWorkflowWrite, snapshotOf } from './workflowHistory'
 import type { Changer } from './instructionsHistory'
@@ -259,12 +265,16 @@ export function listTickets(projectId: number, filter: TicketFilter = {}): Liste
   const tag = filter.tag?.trim().toLowerCase()
   const q = filter.q?.trim()
   const stages = filter.status?.length ? matchStages(listStages(projectId), filter.status) : null
+  // A project agent's name is one name in any casing, as `reservedFor` reads it.
+  const agent = filter.assignee ? findAgent(projectId, filter.assignee)?.name.toLowerCase() : undefined
   const rows = inColumnOrder(projectTickets(projectId)).filter(
     (t) =>
       (filter.parentId === undefined || t.parentId === filter.parentId) &&
       (!tag || t.tags.some((x) => x.toLowerCase() === tag)) &&
       (!stages || stages.has(t.status)) &&
-      (filter.assignee === undefined || t.assignee === filter.assignee) &&
+      (filter.assignee === undefined ||
+        t.assignee === filter.assignee ||
+        (agent !== undefined && t.assignee.toLowerCase() === agent)) &&
       (filter.archived === 'include' || (filter.archived === 'only') === Boolean(t.archivedAt)),
   )
   return q ? searchTickets(rows, q) : rows
@@ -341,10 +351,31 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
 const SNIPPET = 120
 
 /**
- * The words around the first place `needle` (lowercased) is in `text`, in any casing: one line of at
- * most 120 characters, `…` where it was cut. Null when it is not there.
+ * What takes words out of, or puts words into, the plain text: a link or a definition (its target is not text, but
+ * it sits in the raw body), an entity, a code fence or span, a list number. A body with none of these keeps its
+ * words in order, so the check on the words below decides it without the parser.
  */
-export function snippetOf(text: string, needle: string): string | null {
+const WORD_CHANGER = /[[&`~]|\d[.)]/
+
+/** The ASCII letters and digits of `s`, lower case: the words `plainText` keeps, whatever the markup around them. */
+const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/**
+ * Whether `needle` can be in the plain text of `body` at all. A needle with a character outside ASCII, or a body
+ * that WORD_CHANGER finds in, goes to the parser. Any other body is ruled out when its words lack the needle's:
+ * the parser keeps the letters and digits in order and only removes markup, so a needle it finds is in the body's
+ * words too.
+ */
+function mayMatch(body: string, needle: string): boolean {
+  if (WORD_CHANGER.test(body) || /[^\p{ASCII}]/u.test(needle)) return true
+  return words(body).includes(words(needle))
+}
+
+/** Markdown characters that can change the words or their formatting: such a body goes through the parser. */
+const MARKUP = /[[\]`*_~#\\&>|]|^[ \t]*(?:[-+]|\d+[.)])[ \t]/m
+
+/** A window of plain text around `needle` (lowercased), with ellipses where it was cut. */
+function plainWindow(text: string, needle: string): string | null {
   const lower = text.toLowerCase()
   const at = lower.indexOf(needle)
   if (at < 0) return null
@@ -373,6 +404,28 @@ export function snippetOf(text: string, needle: string): string | null {
   if (to < text.length && /[\uD800-\uDBFF]/.test(text[to - 1]!)) to--
   const words = text.slice(from, to).replace(/\s+/g, ' ').trim()
   return `${from > 0 ? '…' : ''}${words}${to < text.length ? '…' : ''}`
+}
+
+/**
+ * The words around the first place `needle` (lowercased) is in `body`, in any casing: one line of at
+ * most 120 visible characters, `…` where it was cut, as inline markdown so the hit renders as the body
+ * does. The window is cut on the parsed text, so it never starts or ends inside a marker; a needle only
+ * in a link target still counts, and is read with the target as literal words.
+ */
+export function snippetOf(body: string, query: string): string | null {
+  // A run of spaces between two words reads as one, in the body (a code block too) and in the needle, as it is
+  // drawn. Indentation and the spaces before a line break stay: they are markdown's.
+  const text = body.replace(/(?<=\S)[ \t]{2,}(?=\S)/g, ' ')
+  const needle = query.replace(/[ \t]+/g, ' ')
+  if (!mayMatch(text, needle)) return null
+  if (!MARKUP.test(text)) return plainWindow(text.replace(/\s+/g, ' ').trim(), needle)
+  const md = markdownWindow(text, needle, SNIPPET)
+  if (md !== null) return md
+  const plain = plainText(
+    text.replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2').replace(/^(\s*)\[[^\]\n]+\]:\s*(\S+)/gm, '$1$2'),
+  )
+  const window = plainWindow(plain, needle)
+  return window === null ? null : escapeMarkdown(window)
 }
 
 export function getTicket(id: number) {
@@ -568,6 +621,20 @@ export function placement(
 }
 
 /**
+ * Whether a task of `t` was ticked, unticked, added or removed since it was read: the project's own pass can
+ * follow the same facts while this read waits for git, and leaves it nothing to change itself.
+ */
+function tickedSince(t: { id: number; tasks: { id: number; done: boolean }[] }): boolean {
+  const read = new Map(t.tasks.map((task) => [task.id, task.done]))
+  const now = db
+    .select({ id: schema.tasks.id, done: schema.tasks.done })
+    .from(schema.tasks)
+    .where(eq(schema.tasks.ticketId, t.id))
+    .all()
+  return now.length !== read.size || now.some((task) => read.get(task.id) !== task.done)
+}
+
+/**
  * `getTicketFull` with whether each branch is on origin: `push` on the ticket (its branch) and on each
  * of its workspaces, from one batch of git in the ticket's checkout. A branch gone from origin counts
  * as merged once it is in the ticket's base. Its PR's merge state is checked in the checkout against
@@ -586,7 +653,7 @@ export async function getTicketWithPush(id: number, opts: { laneUpdates?: boolea
   // seeded before Merged was built in is looked at for it once).
   if (
     (t.tasks.some((task) => task.auto) || !t.mergedPhaseChecked) &&
-    (await reconcileTicket(t, push ? (push.get(t.branch) ?? null) : null, t.workspaces))
+    ((await reconcileTicket(t, push ? (push.get(t.branch) ?? null) : null, t.workspaces)) || tickedSince(t))
   )
     t = getTicketFull(id, opts)
   return {
@@ -598,8 +665,8 @@ export async function getTicketWithPush(id: number, opts: { laneUpdates?: boolea
 }
 
 /**
- * A new ticket's own fields as `createTicket` stores them: with `repos`, the first is the primary, its
- * repo, and its branch, base and PR where the input gives none. What a create into a done stage
+ * A new ticket's own fields as `createTicket` stores them: with `repos`, the first is the primary (or the
+ * one its repoId names), its repo, and its branch, base and PR where the input gives none. What a create into a done stage
  * judges its needs against too.
  */
 export function newTicketPrimary<
@@ -611,11 +678,16 @@ export function newTicketPrimary<
     repos?: TicketRepoInput[]
   },
 >(input: T): T {
-  const first = input.repos?.[0]
-  if (input.repos && !first) throw new HttpError(400, 'repos: a ticket has at least one repo')
-  if (!first) return input
+  if (input.repos && !input.repos.length) throw new HttpError(400, 'repos: a ticket has at least one repo')
+  if (!input.repos) return input
+  // A repoId given with the list names its primary: that entry goes first, the rest keep their order.
+  const at = input.repoId == null ? 0 : input.repos.findIndex((e) => e.repoId === input.repoId)
+  if (at < 0) throw new HttpError(400, `repoId: repo ${input.repoId} is not one of the repos listed`)
+  const repos = [input.repos[at]!, ...input.repos.filter((_, i) => i !== at)]
+  const first = repos[0]!
   return {
     ...input,
+    repos,
     repoId: first.repoId,
     branch: input.branch || first.branch,
     baseBranch: input.baseBranch || first.baseBranch,
@@ -673,6 +745,8 @@ export function createTicket(
       input.repos,
     )
   if (parent?.prId) throw new HttpError(400, `ticket ${parent.id} is a PR's: it has no lanes`)
+  // A lane is archived with its ticket: one opened under an archived ticket would be on no list, and never archived.
+  if (parent?.archivedAt) throw new HttpError(400, `ticket ${parent.id} is archived`)
   // Likewise the workflow it names: a level, or one of this project's own (a retired kind id is stored as Standard).
   if (input.workflowPreset !== undefined && opts.who) assertMayChangeWorkflow(opts.who)
   const workflowPreset = assertWorkflowId(projectId, input.workflowPreset)
@@ -715,7 +789,8 @@ export function createTicket(
             // Likewise copied from the parent once, and null (the project's) for a top-level ticket.
             workflowPreset:
               input.workflowPreset !== undefined ? workflowPreset : (parent?.workflowPreset ?? null),
-            assignee: input.assignee ?? '',
+            // An agent of the project's is stored under its name, in whatever casing it was given, as updateTicket does.
+            assignee: findAgent(projectId, input.assignee ?? '')?.name ?? input.assignee ?? '',
             branch: input.branch ?? '',
             baseBranch,
             tags: cleanTags(input.tags ?? []),
@@ -746,12 +821,12 @@ export function createTicket(
           actor,
           kind: 'ticket',
           text: parent
-            ? `opened lane #${row.id} ${row.title} under #${parent.id} ${parent.title}`
-            : `created ticket #${row.id} ${row.title}`,
+            ? `opened lane #${row.id} ${escapeMarkdown(row.title)} under #${parent.id} ${escapeMarkdown(parent.title)}`
+            : `created ticket #${row.id} ${escapeMarkdown(row.title)}`,
           refType: 'ticket',
           refId: row.id,
         })
-        if (row.prNumber || row.branch) takeOverPrTickets(row, actor)
+        if (row.prNumber || row.branch || input.repos) takeOverPrTickets(row, actor)
         return shownTicket(row)
       },
       { behavior: 'immediate' },
@@ -767,7 +842,7 @@ function takeOverPrTickets(t: schema.Ticket, actor: string) {
   for (const own of cancelSupersededPrTickets(t, actor))
     postUpdate(
       own.id,
-      `PR #${own.number} has a feature ticket now, #${t.id} ${t.title}, so this ticket is cancelled.`,
+      `PR #${own.number} has a feature ticket now, #${t.id} ${escapeMarkdown(t.title)}, so this ticket is cancelled.`,
       [],
       actor,
     )
@@ -784,12 +859,19 @@ function touch(ticketId: number) {
   if (row?.parentId) touch(row.parentId)
 }
 
-/** Trimmed, cut to `MAX_TAG_LENGTH` characters each, no repeats in any casing, at most `MAX_TAGS`. */
+/** Trimmed, cut to `MAX_TAG_LENGTH` units each (never inside a character), no repeats in any casing, at most `MAX_TAGS`. */
 export function cleanTags(tags: string[]): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const raw of tags) {
-    const tag = raw.replace(/\s+/g, ' ').trim().slice(0, MAX_TAG_LENGTH)
+    // Cut to MAX_TAG_LENGTH UTF-16 units, as the page and the tag check count them, but never inside a character (an
+    // emoji is two units, and is dropped whole when it does not fit); trimmed after the cut, which may end in a space.
+    let cut = ''
+    for (const ch of raw.replace(/\s+/g, ' ').trim()) {
+      if (cut.length + ch.length > MAX_TAG_LENGTH) break
+      cut += ch
+    }
+    const tag = cut.trim()
     if (!tag || seen.has(tag.toLowerCase())) continue
     seen.add(tag.toLowerCase())
     out.push(tag)
@@ -873,6 +955,11 @@ export function updateTicket(
     agent?: boolean
     /** The human's reason for a send-back this move makes (a review stage back to work). */
     sendBackReason?: SendBackReason
+    /**
+     * The orchestrator's relay of the human's send-back from the chat: the human it is recorded for, the
+     * connected agent that relays it, and the human's words as they gave them.
+     */
+    relayedBack?: { byHuman: string; relayedBy: string; relayedText: string }
     /** Who makes the change: a worker may not set the ticket's workflow, an orchestrator's is kept as a change. */
     who?: Changer
   } = {},
@@ -918,9 +1005,10 @@ export function updateTicket(
       ...patch,
       status: resolveStage(stages, patch.status, projectWorkStage(before.projectId, stages)).key,
     }
-  // Only the human sends a ticket back from review; an agent's or the board's move over the same stages is not one.
+  // Only the human sends a ticket back from review, or the orchestrator relaying the human's send-back
+  // from the chat; an agent's or the board's move over the same stages is not one.
   const sendBack =
-    !opts.agent &&
+    (!opts.agent || !!opts.relayedBack) &&
     !!patch.status &&
     patch.status !== before.status &&
     isSendBack(stages, before.status, patch.status)
@@ -928,6 +1016,11 @@ export function updateTicket(
     throw new HttpError(
       400,
       "sendBackReason goes with the human's move of a ticket from a review or approved stage back to an active or open one",
+    )
+  if (opts.relayedBack && !sendBack)
+    throw new HttpError(
+      400,
+      'relayedBack goes with a move of a ticket from a review or approved stage back to an active or open one',
     )
   const row = db
     .update(schema.tickets)
@@ -953,8 +1046,10 @@ export function updateTicket(
       eventId: moved?.id ?? null,
       from: before.status,
       to: row.status,
-      by: actor,
+      by: opts.relayedBack?.byHuman ?? actor,
       reason: opts.sendBackReason,
+      relayedBy: opts.relayedBack?.relayedBy,
+      relayedText: opts.relayedBack?.relayedText,
     })
   if (workflowBefore !== null && opts.who)
     recordWorkflowWrite(
@@ -967,26 +1062,40 @@ export function updateTicket(
     noteBoardEvent(id, 'pr', { note: `PR #${row.prNumber}` })
   const changes: string[] = []
   if (patch.status && patch.status !== before.status) {
-    changes.push(`status ${stageOf(stages, before.status).name} → ${stageOf(stages, patch.status).name}`)
+    changes.push(
+      `status ${escapeMarkdown(stageOf(stages, before.status).name)} → ${escapeMarkdown(stageOf(stages, patch.status).name)}`,
+    )
     stopIfClosed(row, stages, actor)
   }
+  // The human's move of a parent into Approved is its approval: it settles the family's lanes too.
+  if (
+    !opts.agent &&
+    before.parentId === null &&
+    patch.status !== undefined &&
+    patch.status !== before.status &&
+    kindOf(stages, before.status) !== 'approved' &&
+    kindOf(stages, row.status) === 'approved'
+  )
+    settleLanes(row, actor, stages)
   if (patch.assignee !== undefined && patch.assignee !== before.assignee)
-    changes.push(`assignee → ${patch.assignee || 'nobody'}`)
+    changes.push(`assignee → ${escapeMarkdown(patch.assignee || 'nobody')}`)
   if (patch.branch !== undefined && patch.branch !== before.branch)
-    changes.push(`branch → ${patch.branch || 'none'}`)
+    changes.push(`branch → ${escapeMarkdown(patch.branch || 'none')}`)
   if (patch.prNumber !== undefined && patch.prNumber !== before.prNumber)
     changes.push(`PR → ${patch.prNumber ? `#${patch.prNumber}` : 'none'}`)
   if (patch.repoId && patch.repoId !== before.repoId) {
     const from = ticketRepo(before)
     if (from?.id !== patch.repoId)
-      changes.push(`moved to repo ${getRepo(patch.repoId).name} from ${from?.name ?? 'none'}`)
+      changes.push(
+        `moved to repo ${escapeMarkdown(getRepo(patch.repoId).name)} from ${escapeMarkdown(from?.name ?? 'none')}`,
+      )
   }
   if (patch.folderId !== undefined && patch.folderId !== before.folderId)
-    changes.push(`folder → ${ticketFolderOf(patch.folderId)?.name ?? 'none'}`)
+    changes.push(`folder → ${escapeMarkdown(ticketFolderOf(patch.folderId)?.name ?? 'none')}`)
   if (patch.baseBranch !== undefined && patch.baseBranch !== before.baseBranch)
-    changes.push(`base branch → ${patch.baseBranch}`)
+    changes.push(`base branch → ${escapeMarkdown(patch.baseBranch)}`)
   if (patch.tags && patch.tags.join('\n') !== before.tags.join('\n'))
-    changes.push(`tags → ${patch.tags.join(', ') || 'none'}`)
+    changes.push(`tags → ${escapeMarkdown(patch.tags.join(', ') || 'none')}`)
   if (
     repos ||
     patch.repoId !== undefined ||
@@ -1000,7 +1109,7 @@ export function updateTicket(
     relinkMergeTime(row)
   const reposAfter = ticketRepoList(row)
   const names = (list: typeof reposAfter) => list.map((r) => r.name).join(', ')
-  if (names(reposAfter) !== names(reposBefore)) changes.push(`repos → ${names(reposAfter)}`)
+  if (names(reposAfter) !== names(reposBefore)) changes.push(`repos → ${escapeMarkdown(names(reposAfter))}`)
   // A repo the ticket no longer spans has nothing of its left to run for it.
   for (const gone of reposBefore.filter((b) => !reposAfter.some((a) => a.repoId === b.repoId)))
     stopRunsFor([id], `${gone.name} was removed from the ticket`, actor, {
@@ -1013,14 +1122,19 @@ export function updateTicket(
     projectId: row.projectId,
     actor,
     kind: 'ticket',
-    text: `updated ticket #${id} ${row.title}${changes.length ? ` (${changes.join(', ')})` : ''}`,
+    text: `updated ticket #${id} ${escapeMarkdown(row.title)}${changes.length ? ` (${changes.join(', ')})` : ''}`,
     refType: 'ticket',
     refId: id,
   })
-  if (!row.prId && (patch.prNumber !== undefined || patch.branch !== undefined || patch.repoId !== undefined))
+  if (
+    !row.prId &&
+    (patch.prNumber !== undefined || patch.branch !== undefined || patch.repoId !== undefined || repos)
+  )
     takeOverPrTickets(row, actor)
-  // The human sends a blocked or review ticket back to work: the board continues it (resume.ts).
-  if (!opts.agent && row.status !== before.status) resumeAfterMove(id, before.status, row.status)
+  // The human sends a blocked or review ticket back to work: the board continues it (resume.ts). A
+  // relayed send-back is the human's too.
+  if ((!opts.agent || !!opts.relayedBack) && row.status !== before.status)
+    resumeAfterMove(id, before.status, row.status)
   return shownTicket(row)
 }
 
@@ -1031,14 +1145,17 @@ export function updateTicket(
  * order it had (`placeInColumn`). In a review stage this is the merge order, top first; nothing
  * enforces it. A change of stage clears it. Any caller may place any ticket of the project; logged.
  * Only the ranks are written: a placement is not an edit of the ticket.
+ * `beside` names the card it goes right above or below, for a position counted in a column that may have
+ * changed since: it goes beside that card where it is now, and at `position` once that card has left.
  */
-export function placeTicket(id: number, position: number, actor: string) {
+export function placeTicket(id: number, position: number, actor: string, beside?: Beside) {
   const t = getTicket(id)
   checkPlacement(t, position)
   const placed = db.transaction(() => {
     const siblings = listTickets(t.projectId, { parentId: t.parentId })
     const column = stageColumn(siblings, t.status)
-    const ranks = placeInColumn(column, id, position)
+    const next = beside && positionBy(column, id, beside.ticketId, beside.side)
+    const ranks = placeInColumn(column, id, next ?? position)
     const at = ranks.findIndex((r) => r.id === id)
     // Already placed right there: nothing changes.
     if (column[at]?.id === id && column[at].rank !== null) return null
@@ -1052,7 +1169,7 @@ export function placeTicket(id: number, position: number, actor: string) {
       projectId: t.projectId,
       actor,
       kind: 'ticket',
-      text: `moved ${t.parentId ? 'lane' : 'ticket'} #${id} ${t.title} to ${placed.at} of ${placed.of} in ${stage.name}`,
+      text: `moved ${t.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(t.title)} to ${placed.at} of ${placed.of} in ${escapeMarkdown(stage.name)}`,
       refType: 'ticket',
       refId: id,
     })
@@ -1096,17 +1213,70 @@ export function setTicketRepo(
 }
 
 /** A ticket that reached a done or cancelled stage has nothing left to preview. */
-function stopIfClosed(t: schema.Ticket, stages: ReturnType<typeof listStages>, actor: string) {
+export function stopIfClosed(t: schema.Ticket, stages: ReturnType<typeof listStages>, actor: string) {
   const stage = stageOf(stages, t.status)
   if (stage.kind === 'done' || stage.kind === 'cancelled')
     stopPreviewsFor([t.id], `the ticket moved to ${stage.name}`, actor)
 }
 
 /**
+ * A parent's approval settles its family: every lane under it, all the way down, that is not already in a
+ * done or cancelled stage moves to the project's last done stage (Done where the project has a release
+ * close before it). Lanes are judged by their stage, so no verdict is written; a lane already done or
+ * cancelled, or archived, stays as it is. Each move is recorded as the board's, for the human whose
+ * approval made it, and the lane's previews stop.
+ */
+export function settleLanes(
+  parent: schema.Ticket,
+  actor: string,
+  stages: ReturnType<typeof listStages>,
+): number[] {
+  if (parent.parentId !== null) return []
+  const done = lastOfKind(stages, 'done')
+  if (!done) return []
+  const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, parent.projectId)).all()
+  const closed: number[] = []
+  const now = new Date().toISOString()
+  for (const lane of laneTree(all, parent.id)) {
+    if (lane.archivedAt) continue
+    const kind = kindOf(stages, lane.status)
+    if (kind === 'done' || kind === 'cancelled') continue
+    const row = db
+      .update(schema.tickets)
+      .set({
+        status: done.key,
+        ...movePatch(stages, lane.status, done.key, lane.startedAt),
+        updatedAt: now,
+        approvedAt: null,
+        approvedBy: '',
+        closedByApproval: false,
+        disapprovedAt: null,
+        disapprovedBy: '',
+      })
+      .where(eq(schema.tickets.id, lane.id))
+      .returning()
+      .get()!
+    noteStageMove(lane.id, lane.status, row.status, { by: actor, how: 'board' })
+    stopIfClosed(row, stages, actor)
+    logActivity({
+      projectId: row.projectId,
+      actor,
+      kind: 'ticket',
+      text: `closed lane #${lane.id} ${escapeMarkdown(lane.title)} with its parent #${parent.id} ${escapeMarkdown(parent.title)} (status ${escapeMarkdown(stageOf(stages, lane.status).name)} → ${escapeMarkdown(done.name)})`,
+      refType: 'ticket',
+      refId: lane.id,
+    })
+    closed.push(lane.id)
+  }
+  return closed
+}
+
+/**
  * Take a ticket, for `actor` or, with `as`, for one of the project's agents that `actor` works it as. A
  * shared ticket can be taken over from whoever holds it; one reserved for a project agent only by acting
- * as that agent. Not in a done or cancelled stage, nor archived. The write only lands if nobody reassigned the ticket
- * since it was read, so two agents claiming at once cannot both win. A ticket waiting in an open or
+ * as that agent. A session signed in under a project agent's name is that agent, with no `as`; a worker of
+ * it (`<name>/<worker>`) is too on a ticket reserved for the agent, and itself on a shared one. Not in a
+ * done or cancelled stage, nor archived. The write only lands if nobody reassigned the ticket since it was read, so two agents claiming at once cannot both win. A ticket waiting in an open or
  * blocked stage moves to the project's work stage (`workStage`), if it has an active one.
  */
 export function claimTicket(
@@ -1142,7 +1312,10 @@ export function claimTicket(
   if (before.archivedAt) throw new HttpError(409, `ticket ${id} is archived`)
   const as = opts.as ? actingAs(before.projectId, opts.as) : null
   const holder = reservedFor(before)
-  if (holder && holder.id !== as?.id)
+  // The session is the holder itself when its name is: a token may be named like a project agent.
+  const session = actor.split('/')[0]!.toLowerCase()
+  const itself = !as && opts.agent !== false && holder?.name.toLowerCase() === session
+  if (holder && holder.id !== as?.id && !itself)
     throw new HttpError(
       409,
       as
@@ -1151,7 +1324,8 @@ export function claimTicket(
     )
   if (before.prId && opts.branch !== undefined && opts.branch !== before.branch)
     throw new HttpError(400, `ticket ${id} is PR #${before.prNumber}'s: it has no branch of its own`)
-  const assignee = as?.name ?? actor
+  // A worker of the holder's session takes it for the holder; the session itself keeps its own spelling.
+  const assignee = as?.name ?? (itself && actor.includes('/') ? before.assignee : actor)
   const active = projectWorkStage(before.projectId, stages)
   // A PR's own ticket keeps its stage: its PR's status is what sets it.
   const start = !before.prId && (from.kind === 'open' || from.kind === 'blocked') && active ? active : null
@@ -1186,17 +1360,18 @@ export function claimTicket(
     how: opts.agent === false ? 'drag' : 'agent',
   })
   if (row.parentId) touch(row.parentId)
-  const tookOver = before.assignee && before.assignee !== assignee ? ` from ${before.assignee}` : ''
+  const tookOver =
+    before.assignee && !itself && before.assignee !== assignee ? ` from ${before.assignee}` : ''
   if (before.assignee !== assignee || start)
     logActivity({
       projectId: row.projectId,
       actor: assignee,
       kind: 'ticket',
-      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${row.title}${tookOver}${as ? ` (via ${actor})` : ''}${start ? ` (status ${from.name} → ${start.name})` : ''}`,
+      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(row.title)}${escapeMarkdown(tookOver)}${as || assignee !== actor ? ` (via ${escapeMarkdown(actor)})` : ''}${start ? ` (status ${escapeMarkdown(from.name)} → ${escapeMarkdown(start.name)})` : ''}`,
       refType: 'ticket',
       refId: id,
     })
-  if (!row.prId && opts.branch !== undefined) takeOverPrTickets(row, assignee)
+  if (!row.prId && (opts.branch !== undefined || others.length)) takeOverPrTickets(row, assignee)
   return shownTicket(row)
 }
 
@@ -1248,7 +1423,12 @@ export function refuseLaneVerdict(t: Pick<schema.Ticket, 'id' | 'parentId' | 'ta
  * Only the verdict and a move put a ticket in Approved: a status given as a kind never names it by
  * accident, since it has a kind of its own (`approved`), apart from `review`.
  */
-export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { reopenTo?: string } = {}) {
+export function setVerdict(
+  id: number,
+  verdict: Verdict,
+  actor: string,
+  opts: { reopenTo?: string; sendBackReason?: SendBackReason } = {},
+) {
   const t = getTicket(id)
   refuseLaneVerdict(t)
   if (t.prId && verdict !== null)
@@ -1300,6 +1480,14 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
             : t.status
   // A move into an approved-kind stage (a take-back reopening into Approved included) writes the approval the move gives.
   const granted = status !== t.status ? approvalPatch(stages, t.status, status, actor) : {}
+  // The human's take-back into work is a send-back, as the same move by PATCH is (updateTicket). Only the
+  // human's approval route reaches here, so the actor is the human.
+  const sendBack = verdict === null && status !== t.status && isSendBack(stages, t.status, status)
+  if (opts.sendBackReason && !sendBack)
+    throw new HttpError(
+      400,
+      "sendBackReason goes with the human's move of a ticket from a review or approved stage back to an active or open one",
+    )
   const row = db
     .update(schema.tickets)
     .set({
@@ -1317,22 +1505,28 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
     .returning()
     .get()!
   const moved = noteStageMove(id, t.status, row.status, { by: actor, how: 'verdict' })
-  // The human's take-back into work is a send-back, as the same move by PATCH is (updateTicket). Only the
-  // human's approval route reaches here, so the actor is the human.
-  if (verdict === null && row.status !== t.status && isSendBack(stages, t.status, row.status))
-    recordSendBack(row, { eventId: moved?.id ?? null, from: t.status, to: row.status, by: actor })
+  if (sendBack)
+    recordSendBack(row, {
+      eventId: moved?.id ?? null,
+      from: t.status,
+      to: row.status,
+      by: actor,
+      reason: opts.sendBackReason,
+    })
   if (row.status !== t.status) stopIfClosed(row, stages, actor)
-  const what = `ticket #${id} ${t.title}`
+  // Approving a parent approves the family: its lanes not already closed move to the last done stage.
+  if (verdict === 'approved') settleLanes(row, actor, stages)
+  const what = `ticket #${id} ${escapeMarkdown(t.title)}`
   logActivity({
     projectId: t.projectId,
     actor,
     kind: 'ticket',
     text:
       verdict === 'approved'
-        ? `approved ${what}${finish ? ` (${finish.name})` : approve ? ` (${approve.name})` : ''}`
+        ? `approved ${what}${finish ? ` (${escapeMarkdown(finish.name)})` : approve ? ` (${escapeMarkdown(approve.name)})` : ''}`
         : verdict === 'disapproved'
-          ? `disapproved ${what}${cancel ? ` (${cancel.name})` : ''}`
-          : `withdrew the ${before === 'approved' ? 'approval' : 'disapproval'} of ${what}${reopen ? ` (back to ${reopenTo.name})` : ''}`,
+          ? `disapproved ${what}${cancel ? ` (${escapeMarkdown(cancel.name)})` : ''}`
+          : `withdrew the ${before === 'approved' ? 'approval' : 'disapproval'} of ${what}${reopen ? ` (back to ${escapeMarkdown(reopenTo.name)})` : ''}`,
     refType: 'ticket',
     refId: id,
   })
@@ -1340,7 +1534,7 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
 }
 
 /** Lanes go with the ticket unless `keepLanes`, which moves them up to the ticket's own parent. */
-export function deleteTicket(id: number, actor: string, opts: { keepLanes?: boolean } = {}) {
+export async function deleteTicket(id: number, actor: string, opts: { keepLanes?: boolean } = {}) {
   const t = getTicket(id)
   // A PR's ticket is kept, not deleted: while its PR is open the next refresh would open it again, and the
   // human archives it like any finished ticket.
@@ -1348,6 +1542,20 @@ export function deleteTicket(id: number, actor: string, opts: { keepLanes?: bool
   // Its workspaces go with it (and its lanes', unless they are kept).
   const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, t.projectId)).all()
   const gone = [id, ...(opts.keepLanes ? [] : laneTree(all, id).map((l) => l.id))]
+  // Its files, its posts' files and the files of the replies under those posts go with it.
+  await removeFiles(
+    or(
+      inArray(schema.attachments.ticketId, gone),
+      inArray(
+        schema.attachments.updateId,
+        db
+          .select({ id: schema.updates.id })
+          .from(schema.updates)
+          .where(inArray(schema.updates.ticketId, gone)),
+      ),
+      inArray(schema.attachments.commentId, repliesUnder(gone)),
+    ),
+  )
   for (const w of db.select().from(schema.workspaces).where(inArray(schema.workspaces.ticketId, gone)).all())
     forgetPreview(w.id, actor)
   if (opts.keepLanes)
@@ -1356,8 +1564,15 @@ export function deleteTicket(id: number, actor: string, opts: { keepLanes?: bool
       .set({ parentId: t.parentId, rank: null })
       .where(eq(schema.tickets.parentId, id))
       .run()
+  // The replies under the posts go with them: a comment has no foreign key to its post, so the cascade does not reach it.
+  deleteThreadsOf(db, inArray(schema.tickets.id, gone))
   db.delete(schema.tickets).where(eq(schema.tickets.id, id)).run()
-  logActivity({ projectId: t.projectId, actor, kind: 'ticket', text: `deleted ticket #${id} ${t.title}` })
+  logActivity({
+    projectId: t.projectId,
+    actor,
+    kind: 'ticket',
+    text: `deleted ticket #${id} ${escapeMarkdown(t.title)}`,
+  })
 }
 
 export type MergeInput = {
@@ -1453,7 +1668,7 @@ export function mergeTickets(input: MergeInput, actor: string, opts: { agent?: b
             projectId,
             actor,
             kind: 'ticket',
-            text: `made ticket #${id} ${t.title} a lane of #${target.id} ${target.title}`,
+            text: `made ticket #${id} ${escapeMarkdown(t.title)} a lane of #${target.id} ${escapeMarkdown(target.title)}`,
             refType: 'ticket',
             refId: id,
           })
@@ -1520,7 +1735,7 @@ export function archiveTicket(id: number, actor: string) {
     projectId: t.projectId,
     actor,
     kind: 'ticket',
-    text: `archived ticket #${id} ${t.title}${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}`,
+    text: `archived ticket #${id} ${escapeMarkdown(t.title)}${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}`,
     refType: 'ticket',
     refId: id,
   })
@@ -1531,12 +1746,14 @@ export function archiveTicket(id: number, actor: string) {
  * Archive every top-level ticket in one done or cancelled stage (a key, name or kind), lanes included.
  * Callers make sure the actor is the human.
  */
-export function archiveStage(projectId: number, status: string, actor: string) {
+export function archiveStage(projectId: number, status: string, actor: string, only?: number[]) {
   getProject(projectId)
   const stages = listStages(projectId)
   const stage = resolveStage(stages, status, projectWorkStage(projectId, stages))
   if (stage.kind !== 'done' && stage.kind !== 'cancelled')
     throw new HttpError(409, `${stage.name} is not a done or cancelled stage`)
+  // Given ids (the tickets the board shows under its filters), only those of the stage go.
+  if (only && !only.length) return { stage: stage.key, ids: [] as number[] }
   const ids = db
     .select({ id: schema.tickets.id })
     .from(schema.tickets)
@@ -1546,6 +1763,7 @@ export function archiveStage(projectId: number, status: string, actor: string) {
         eq(schema.tickets.status, stage.key),
         isNull(schema.tickets.parentId),
         isNull(schema.tickets.archivedAt),
+        ...(only ? [inArray(schema.tickets.id, only)] : []),
       ),
     )
     .all()
@@ -1557,7 +1775,7 @@ export function archiveStage(projectId: number, status: string, actor: string) {
     projectId,
     actor,
     kind: 'ticket',
-    text: `archived ${plural(ids.length, 'ticket')} from ${stage.name} (${ids.map((id) => `#${id}`).join(', ')})${lanes ? `, with ${plural(lanes, 'lane')}` : ''}`,
+    text: `archived ${plural(ids.length, 'ticket')} from ${escapeMarkdown(stage.name)} (${ids.map((id) => `#${id}`).join(', ')})${lanes ? `, with ${plural(lanes, 'lane')}` : ''}`,
     refType: 'project',
     refId: projectId,
   })
@@ -1573,7 +1791,7 @@ export function restoreTicket(id: number, actor: string) {
     projectId: t.projectId,
     actor,
     kind: 'ticket',
-    text: `restored ticket #${id} ${t.title} from the archive${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}`,
+    text: `restored ticket #${id} ${escapeMarkdown(t.title)} from the archive${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}`,
     refType: 'ticket',
     refId: id,
   })
@@ -1638,7 +1856,9 @@ export function requestArchive(
   const body = [
     `Archive ${ids.map((id) => `#${id}`).join(', ')}?`,
     '',
-    ...tickets.map((t) => `- #${t.id} ${t.title} (${stageOf(stages, t.status).name})`),
+    ...tickets.map(
+      (t) => `- #${t.id} ${escapeMarkdown(t.title)} (${escapeMarkdown(stageOf(stages, t.status).name)})`,
+    ),
     '',
     'Archive takes them off the board, their lanes with them; any of them can be restored from the Archived tab.',
   ].join('\n')
@@ -1648,7 +1868,7 @@ export function requestArchive(
     actor,
     {
       archiveTickets: ids,
-      did: `asked to archive ${tickets.map((t) => `#${t.id} ${t.title}`).join(', ')}`,
+      did: `asked to archive ${tickets.map((t) => `#${t.id} ${escapeMarkdown(t.title)}`).join(', ')}`,
     },
   )
 }
@@ -1686,7 +1906,7 @@ function archiveRequested(post: schema.Update, human: string, relayedBy = '') {
       projectId: t.projectId,
       actor: human,
       kind: 'ticket',
-      text: `archived ticket #${id} ${t.title}${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}, as ${post.author} asked${relayedBy ? ` (answered in chat, relayed by ${relayedBy})` : ''}`,
+      text: `archived ticket #${id} ${escapeMarkdown(t.title)}${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}, as ${escapeMarkdown(post.author)} asked${relayedBy ? ` (answered in chat, relayed by ${escapeMarkdown(relayedBy)})` : ''}`,
       refType: 'ticket',
       refId: id,
     })
@@ -1706,7 +1926,9 @@ function archiveWords(result: ArchiveResult | null) {
   const already = result.already.length
     ? `\n\nAlready archived: ${result.already.map((id) => `#${id}`).join(', ')}.`
     : ''
-  const not = result.skipped.length ? `\n\nNot archived: ${result.skipped.map((s) => s.why).join('; ')}.` : ''
+  const not = result.skipped.length
+    ? `\n\nNot archived: ${result.skipped.map((s) => escapeMarkdown(s.why)).join('; ')}.`
+    : ''
   return done + already + not
 }
 
@@ -1761,7 +1983,7 @@ function repoRequested(
     projectId: req.projectId,
     actor: human,
     kind: 'project',
-    text: `added repo ${added.name} (${added.githubRepo}), as ${post.author} asked${relayedBy ? ` (answered in chat, relayed by ${relayedBy})` : ''}`,
+    text: `added repo ${escapeMarkdown(added.name)} (${escapeMarkdown(added.githubRepo ?? '')}), as ${escapeMarkdown(post.author)} asked${relayedBy ? ` (answered in chat, relayed by ${escapeMarkdown(relayedBy)})` : ''}`,
     refType: 'ticket',
     refId: post.ticketId,
   })
@@ -1773,9 +1995,10 @@ type RepoResult = ReturnType<typeof repoRequested>
 /** What an answered repo request did, for the reply under its card. */
 function repoWords(result: RepoResult | null) {
   if (!result) return ''
-  if (result.added) return `\n\nAdded repo ${result.added.name} (repo ${result.added.id}).`
-  if (result.already) return `\n\nAlready added: repo ${result.already.name} (repo ${result.already.id}).`
-  return `\n\nNot added: ${result.refused}.`
+  if (result.added) return `\n\nAdded repo ${escapeMarkdown(result.added.name)} (repo ${result.added.id}).`
+  if (result.already)
+    return `\n\nAlready added: repo ${escapeMarkdown(result.already.name)} (repo ${result.already.id}).`
+  return `\n\nNot added: ${escapeMarkdown(result.refused)}.`
 }
 
 // --- tasks ---
@@ -1907,8 +2130,8 @@ export function addTasks(
       actor,
       kind: 'task',
       text: parent
-        ? `added ${plural(rows.length, 'subtask')}${tagged} to "${parent.text}" on #${ticketId} ${ticket.title}`
-        : `added ${plural(rows.length, 'task')}${tagged} to #${ticketId} ${ticket.title}`,
+        ? `added ${plural(rows.length, 'subtask')}${tagged} to "${escapeMarkdown(parent.text)}" on #${ticketId} ${escapeMarkdown(ticket.title)}`
+        : `added ${plural(rows.length, 'task')}${tagged} to #${ticketId} ${escapeMarkdown(ticket.title)}`,
       refType: 'ticket',
       refId: ticketId,
     })
@@ -1948,6 +2171,11 @@ export function updateTask(id: number, patch: { done?: boolean; text?: string } 
     if (done !== undefined) {
       if (task.parentId) settleParent(task.parentId)
       else db.update(schema.tasks).set(ticked(done)).where(eq(schema.tasks.parentId, id)).run()
+    } else if (patch.text !== undefined && !task.parentId && autoPhaseOf(task) && !autoPhaseOf(r)) {
+      // Reworded out of a phase's name, it is an ordinary task again: done exactly when its steps are. The
+      // answer is the row as settled, not as it was written.
+      settleParent(id)
+      return getTask(id)
     }
     return r
   })
@@ -1962,13 +2190,17 @@ export function updateTask(id: number, patch: { done?: boolean; text?: string } 
       refType: 'ticket',
       refId: ticket.id,
     })
-  const on = `on #${ticket.id} ${ticket.title}`
+  const on = `on #${ticket.id} ${escapeMarkdown(ticket.title)}`
   if (patch.text !== undefined && patch.text !== task.text)
-    log(`reworded "${task.text}" to "${row.text}" ${on}`)
-  if (done !== undefined && done !== task.done) log(`${done ? 'completed' : 'reopened'} "${row.text}" ${on}`)
+    log(`reworded "${escapeMarkdown(task.text)}" to "${escapeMarkdown(row.text)}" ${on}`)
+  if (done !== undefined && done !== task.done)
+    log(`${done ? 'completed' : 'reopened'} "${escapeMarkdown(row.text)}" ${on}`)
   if (tag?.blocked && (!task.blocked || tag.blockedReason !== task.blockedReason))
-    log(`flagged "${row.text}" as blocked ${on}${tag.blockedReason ? `: ${tag.blockedReason}` : ''}`)
-  if (tag && !tag.blocked && task.blocked) log(`cleared the blocked flag on "${row.text}" ${on}`)
+    log(
+      `flagged "${escapeMarkdown(row.text)}" as blocked ${on}${tag.blockedReason ? `: ${gist(tag.blockedReason)}` : ''}`,
+    )
+  if (tag && !tag.blocked && task.blocked)
+    log(`cleared the blocked flag on "${escapeMarkdown(row.text)}" ${on}`)
   return row
 }
 
@@ -1985,7 +2217,7 @@ export function deleteTask(id: number, actor: string) {
     projectId: ticket.projectId,
     actor,
     kind: 'task',
-    text: `removed "${task.text}" from #${ticket.id} ${ticket.title}`,
+    text: `removed "${escapeMarkdown(task.text)}" from #${ticket.id} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -2032,7 +2264,7 @@ export function addWorkspace(
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `opened workspace ${row.name}${row.branch ? ` on ${row.branch}` : ''} for #${ticketId}${preview ? `, preview at ${preview}` : ''}`,
+    text: `opened workspace ${escapeMarkdown(row.name)}${row.branch ? ` on ${escapeMarkdown(row.branch)}` : ''} for #${ticketId}${preview ? `, preview at ${escapeMarkdown(preview)}` : ''}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2062,8 +2294,8 @@ export function setWorkspacePreview(id: number, value: string | null, actor: str
     actor,
     kind: 'workspace',
     text: preview
-      ? `preview of workspace ${ws.name} on #${ticket.id} at ${preview}`
-      : `stopped the preview of workspace ${ws.name} on #${ticket.id}`,
+      ? `preview of workspace ${escapeMarkdown(ws.name)} on #${ticket.id} at ${escapeMarkdown(preview)}`
+      : `stopped the preview of workspace ${escapeMarkdown(ws.name)} on #${ticket.id}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -2104,7 +2336,7 @@ export function deleteWorkspace(id: number, actor: string) {
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `closed workspace ${ws.name} on #${ticket.id}`,
+    text: `closed workspace ${escapeMarkdown(ws.name)} on #${ticket.id}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -2309,14 +2541,14 @@ export function postUpdate(
     return inserted
   })
   touch(ticketId)
-  const on = `#${ticketId} ${ticket.title}${via ? ` (via ${via})` : ''}`
+  const on = `#${ticketId} ${escapeMarkdown(ticket.title)}${via ? ` (via ${escapeMarkdown(via)})` : ''}`
   logActivity({
     projectId: ticket.projectId,
     actor: author,
     kind: summary ? 'summary' : progress ? 'update' : 'comment',
     text: opts.summary
-      ? `${opts.summary.first ? 'wrote the summary of' : 'updated the summary of'} ${on}: ${opts.summary.change || gist(body)}`
-      : `${progress ? 'posted an update on' : 'posted on'} ${on}: ${firstLine(body)}`,
+      ? `${opts.summary.first ? 'wrote the summary of' : 'updated the summary of'} ${on}: ${opts.summary.change ? excerptMarkdown(opts.summary.change, 200) : gist(body)}`
+      : `${progress ? 'posted an update on' : 'posted on'} ${on}: ${gist(body)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2360,24 +2592,9 @@ export function setSummary(
   return getTicketFull(ticketId).summary!
 }
 
-/** The first line that says something: markdown markers stripped, bare labels ("Evidence:") skipped. */
+/** The first block that says something, as one line of inline markdown cut to `max` visible characters. */
 export function gist(body: string, max = 120) {
-  const lines = body
-    .split('\n')
-    .map((l) =>
-      l
-        .replace(/^\s*(?:#+|[-*+>]|\d+\.)\s+/, '')
-        .replace(/\*\*|__|`/g, '')
-        .trim(),
-    )
-    .filter(Boolean)
-  const line = lines.find((l) => !/^[^.!?]{0,40}:$/.test(l)) ?? lines[0] ?? ''
-  return line.length > max ? `${line.slice(0, max - 1)}…` : line
-}
-
-export const firstLine = (s: string, max = 120) => {
-  const line = s.trim().split('\n')[0] ?? ''
-  return line.length > max ? `${line.slice(0, max - 1)}…` : line
+  return excerptMarkdown(body, max)
 }
 
 // --- comments (threads on tickets, updates, PRs, review results) ---
@@ -2459,23 +2676,44 @@ function threadStats(parentType: schema.CommentParent, ids: number[]) {
  * waiting on one of the project's agents come too, with `as` set to it, for `actor` to answer as that
  * agent. Newest first; `waiting` counts the comments since the actor (or agent) last spoke.
  */
-export function listOpenThreads(projectId: number, actor: string) {
-  return openThreads(projectId, [actor], { agents: true, discussion: false })
+export function listOpenThreads(projectId: number, actor: string, pick?: ThreadPick) {
+  return openThreads(projectId, [actor], { agents: true, discussion: false, pick })
 }
+
+/**
+ * Whether a thread is wanted, from its last comment and its ticket (null off a ticket). It is asked only for
+ * the threads the read would return, before one is built: a caller that drops threads (archived ones, the
+ * ones older than a cursor, the held ones) says so here, and no title or last line is parsed for them.
+ */
+type ThreadPick = (last: { parentType: string; createdAt: string }, ticketId: number | null) => boolean
 
 /**
  * The threads in a project waiting on the human, who may sign in under several names (one per
  * device). A ticket's feed counts only its discussion here: progress posts are reports, not
  * questions, and a feed ending on an open decision is left to the decision itself.
  */
-export function listHumanThreads(projectId: number, names: string[]) {
-  return openThreads(projectId, names, { agents: false, discussion: true })
+export function listHumanThreads(projectId: number, names: string[], pick?: ThreadPick) {
+  return openThreads(projectId, names, { agents: false, discussion: true, pick })
 }
 
-function openThreads(projectId: number, me: string[], opts: { agents: boolean; discussion: boolean }) {
+function openThreads(
+  projectId: number,
+  me: string[],
+  opts: { agents: boolean; discussion: boolean; pick?: ThreadPick },
+) {
   getProject(projectId)
   const isMe = (name: string) => me.includes(name)
-  const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
+  const tickets = db
+    .select({
+      id: schema.tickets.id,
+      title: schema.tickets.title,
+      prId: schema.tickets.prId,
+      assignee: schema.tickets.assignee,
+      createdBy: schema.tickets.createdBy,
+    })
+    .from(schema.tickets)
+    .where(eq(schema.tickets.projectId, projectId))
+    .all()
   const ticketById = new Map(tickets.map((t) => [t.id, t]))
   const updates = tickets.length
     ? db
@@ -2483,7 +2721,9 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
           id: schema.updates.id,
           ticketId: schema.updates.ticketId,
           author: schema.updates.author,
-          body: schema.updates.body,
+          // A project has megabytes of posts. The agents' read looks for names in them; the human's shows a
+          // line of the few it returns, read then (`textOf`).
+          body: opts.agents ? schema.updates.body : sql<null>`null`,
           progress: schema.updates.progress,
           decision: schema.updates.decision,
           decidedAt: schema.updates.decidedAt,
@@ -2499,6 +2739,11 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
         )
         .all()
     : []
+  const textOf = (u: { id: number; body: string | null }) =>
+    u.body ??
+    db.select({ body: schema.updates.body }).from(schema.updates).where(eq(schema.updates.id, u.id)).get()
+      ?.body ??
+    ''
   const reviews = db
     .select({
       id: schema.reviewResults.id,
@@ -2520,45 +2765,65 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
       .all()
       .map((p) => [p.id, p.author]),
   )
-  type Subject = { ticketId: number | null; title: string; owners: string[] }
+  // A subject's title is built only when its thread is returned (in `entry` below): a title parses the
+  // post's body, and a project has thousands of posts, most of them in no returned thread.
+  type Subject = { ticketId: number | null; title: () => string; owners: string[] }
   const subjects = new Map<string, Subject>()
   for (const t of tickets)
     subjects.set(`ticket:${t.id}`, {
       ticketId: t.id,
-      title: t.title,
+      title: () => t.title,
       owners: t.prId === null ? [t.assignee, t.createdBy] : [authors.get(t.prId) ?? ''],
     })
   for (const u of updates)
     subjects.set(`update:${u.id}`, {
       ticketId: u.ticketId,
-      title: `post on #${u.ticketId} ${ticketById.get(u.ticketId)?.title ?? ''}: ${gist(u.body, 60)}`,
+      title: () =>
+        `post on #${u.ticketId} ${escapeMarkdown(ticketById.get(u.ticketId)?.title ?? '')}: ${gist(textOf(u), 60)}`,
       owners: [u.author],
     })
   for (const r of reviews)
     subjects.set(`review:${r.id}`, {
       ticketId: null,
-      title: `review of PR #${r.prNumber} (${r.verdict})`,
+      title: () => `review of PR #${r.prNumber} (${r.verdict})`,
       owners: [r.author],
     })
 
-  const ids = (type: string) =>
-    [...subjects.keys()].filter((k) => k.startsWith(`${type}:`)).map((k) => Number(k.split(':')[1]))
+  const parents = { update: updates.map((u) => u.id), review: reviews.map((r) => r.id) }
   const comments = (['update', 'review'] as const).flatMap((type) => {
-    const parentIds = ids(type)
+    const parentIds = parents[type]
     return parentIds.length
       ? db
           .select()
           .from(schema.comments)
-          .where(and(eq(schema.comments.parentType, type), inArray(schema.comments.parentId, parentIds)))
+          .where(
+            and(
+              eq(schema.comments.parentType, type),
+              // Every post of the project: one parameter for them all, not thousands.
+              sql`${schema.comments.parentId} in (select value from json_each(${JSON.stringify(parentIds)}))`,
+            ),
+          )
           .orderBy(asc(schema.comments.createdAt), asc(schema.comments.id))
           .all()
       : []
   })
-  type Said = Pick<schema.Comment, 'id' | 'parentType' | 'parentId' | 'author' | 'body' | 'createdAt'>
+  type Said = Pick<schema.Comment, 'id' | 'parentType' | 'parentId' | 'author' | 'createdAt'> & {
+    body: string | null
+  }
   const threads = new Map<string, Said[]>()
   // A ticket's conversation is its posts, in order; a post's, PR's or review's is its comments.
   const posts = opts.discussion ? updates.filter((u) => !u.progress) : updates
-  const openDecisions = new Set(updates.filter((u) => u.decision && !u.decidedAt).map((u) => u.id))
+  // A decision card is the human's to answer: its answer is not a comment. A decided one is left out of the posts
+  // below; an open one is the decision itself, so a feed ending on it is no thread for the human.
+  const decisions = new Map(updates.filter((u) => u.decision).map((u) => [u.id, !!u.decidedAt]))
+  // A post by someone else that one of the listed names replied under is answered: the replies carry on as their own
+  // threads. A listed name's own post is not: its reply is the name's word on its own thread, and the thread goes by it.
+  const postAuthor = new Map(updates.map((u) => [u.id, u.author]))
+  const answeredHere = new Set(
+    comments
+      .filter((c) => c.parentType === 'update' && isMe(c.author) && !isMe(postAuthor.get(c.parentId) ?? ''))
+      .map((c) => c.parentId),
+  )
   for (const u of [...posts].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)) {
     const key = `ticket:${u.ticketId}`
     const said: Said = {
@@ -2579,14 +2844,28 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
   const agents = listAgents(projectId)
   const postTab = new Map(updates.map((u) => [u.id, u.tab]))
   const out = []
-  for (const [key, list] of threads) {
+  for (const [key, all] of threads) {
+    // The board's notes under a post (a run it started under a card) are no word of anyone waiting for the human: the
+    // thread goes by the last word of a person or an agent. Its own posts are kept: a notice of the board is a post.
+    const list = all.filter((c) => c.parentType === 'ticket' || c.author !== BOARD_NAME)
+    if (!list.length) continue
+    // The posts still open: not one a listed name answered, and for the human not a decided card. The thread goes by the
+    // last of them, so an earlier question still waiting is not hidden by a later one that was answered.
+    const open = list.filter(
+      (c) =>
+        !(
+          c.parentType === 'ticket' &&
+          (answeredHere.has(c.id) || (opts.discussion && decisions.get(c.id) === true))
+        ),
+    )
+    if (!open.length) continue
     const subject = subjects.get(key)!
-    const last = list[list.length - 1]!
+    const last = open[open.length - 1]!
     const entry = (who: (name: string) => boolean, as: string | null) => ({
       parentType: last.parentType,
       parentId: last.parentId,
       ticketId: subject.ticketId,
-      title: subject.title,
+      title: subject.title(),
       // The tab of the ticket's feed it is in: the last post's, or the post a reply is under; null off a ticket.
       tab:
         last.parentType === 'ticket'
@@ -2596,29 +2875,52 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
             : null,
       // Set when the thread waits on one of the project's agents: answer with comment as: <that name>.
       as,
-      waiting: list.length - 1 - list.map((c) => who(c.author)).lastIndexOf(true),
-      last: { id: last.id, author: last.author, text: gist(last.body), createdAt: last.createdAt },
+      waiting: open.length - 1 - open.map((c) => who(c.author)).lastIndexOf(true),
+      // The last line is parsed only when it is read: check_inbox returns no text, and its first poll returns every thread.
+      last: {
+        id: last.id,
+        author: last.author,
+        get text() {
+          return gist(textOf(last))
+        },
+        createdAt: last.createdAt,
+      },
     })
-    if (opts.discussion && last.parentType === 'ticket' && openDecisions.has(last.id)) continue
+    const wanted = () => !opts.pick || opts.pick(last, subject.ticketId)
+    // An open decision card ends the feed for the human: the card itself is the thread, as it is in Needs you.
+    if (opts.discussion && last.parentType === 'ticket' && decisions.has(last.id)) continue
     const spoke = list.some((c) => isMe(c.author))
-    if (!isMe(last.author) && (spoke || subject.owners.some(isMe))) {
-      out.push(entry(isMe, null))
+    // The human's read asks nothing of the names in it: a post's text is then not read at all.
+    const named = opts.agents ? mentions(textOf(last)) : []
+    const lower = (s: string) => s.toLowerCase()
+    // A project agent the last word names, other than the connected one and the one who wrote it, is asked whoever
+    // the post is by: a mention wins over an agent that only spoke there or owns the post. A last word that names
+    // the connected agent too is asked of it, so the mention does not hand the thread away from it.
+    const addressedToMe = me.some((name) => named.includes(lower(name)))
+    const mentioned =
+      opts.agents && !addressedToMe
+        ? agents.find(
+            (a) => named.includes(lower(a.name)) && !isMe(a.name) && lower(last.author) !== lower(a.name),
+          )
+        : undefined
+    if (!isMe(last.author) && (spoke || subject.owners.some(isMe)) && !mentioned) {
+      if (wanted()) out.push(entry(isMe, null))
       continue
     }
     if (!opts.agents) continue
     // Else it may wait on one of the project's agents: mentioned last, or it spoke there, or it is its subject.
-    const named = mentions(last.body)
-    const lower = (s: string) => s.toLowerCase()
-    const agent = agents.find((a) => {
-      const n = lower(a.name)
-      if (lower(last.author) === n) return false
-      return (
-        named.includes(n) ||
-        list.some((c) => lower(c.author) === n) ||
-        subject.owners.some((o) => lower(o) === n)
-      )
-    })
-    if (agent) out.push(entry((name) => name === agent.name, agent.name))
+    const agent =
+      mentioned ??
+      agents.find((a) => {
+        const n = lower(a.name)
+        if (lower(last.author) === n) return false
+        return (
+          named.includes(n) ||
+          list.some((c) => lower(c.author) === n) ||
+          subject.owners.some((o) => lower(o) === n)
+        )
+      })
+    if (agent && wanted()) out.push(entry((name) => name === agent.name, agent.name))
   }
   return out.sort((a, b) => b.last.createdAt.localeCompare(a.last.createdAt))
 }
@@ -2631,10 +2933,34 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
  */
 export function myThreads(projectId: number, actor: string, since?: string | null) {
   const from = since ? sinceTime(since) : null
-  const all = listOpenThreads(projectId, actor)
-  const threads = from === null ? all : all.filter((t) => Date.parse(t.last.createdAt) > from)
-  // Newest first, and each one after `since`, so the cursor only moves forward.
-  const cursor = threads[0]?.last.createdAt ?? (from === null ? null : new Date(from).toISOString())
+  // The PR queue's threads are left out while the layout hides that page: a PR's own ticket's, and a
+  // PR review's (its review result, no ticket).
+  const prQueueHidden = !moduleOn(projectId, 'nav.prs')
+  const prTicketIds = prQueueHidden
+    ? new Set(
+        db
+          .select({ id: schema.tickets.id })
+          .from(schema.tickets)
+          .where(and(eq(schema.tickets.projectId, projectId), isNotNull(schema.tickets.prId)))
+          .all()
+          .map((t) => t.id),
+      )
+    : new Set<number>()
+  // A thread held back while the queue is hidden is not returned, so the cursor must not pass it: once the
+  // queue is shown again, a poll from the cursor has to find it. The cursor is the newest returned thread
+  // older than the oldest held one (or `since` when there is none). The pick sees each thread the read would
+  // return, before it is built: a thread older than the cursor is left out, and a held one only counted here.
+  let heldAt = Infinity
+  const threads = listOpenThreads(projectId, actor, (last, ticketId) => {
+    if (from !== null && Date.parse(last.createdAt) <= from) return false
+    if (prQueueHidden && (last.parentType === 'review' || (ticketId !== null && prTicketIds.has(ticketId)))) {
+      heldAt = Math.min(heldAt, Date.parse(last.createdAt))
+      return false
+    }
+    return true
+  })
+  const cursorThread = threads.find((t) => Date.parse(t.last.createdAt) < heldAt)
+  const cursor = cursorThread?.last.createdAt ?? (from === null ? null : new Date(from).toISOString())
   return { cursor, threads }
 }
 
@@ -2703,24 +3029,30 @@ export function addComment(
       )
   }
   const { author, via } = signer(projectId, actor, input.as)
-  const row = db
-    .insert(schema.comments)
-    .values({
-      parentType: input.parentType,
-      parentId: input.parentId,
-      replyTo: input.replyTo ?? null,
-      author,
-      via,
-      body: input.body,
-    })
-    .returning()
-    .get()
-  attachTo(input.attachmentIds ?? [], { commentId: row.id })
+  // A file that is not there or already attached is refused before anything is written, and the reply
+  // and its files land together: a refused file never leaves a reply behind (as postUpdate does).
+  assertUnattached(input.attachmentIds ?? [])
+  const row = db.transaction(() => {
+    const inserted = db
+      .insert(schema.comments)
+      .values({
+        parentType: input.parentType,
+        parentId: input.parentId,
+        replyTo: input.replyTo ?? null,
+        author,
+        via,
+        body: input.body,
+      })
+      .returning()
+      .get()
+    attachTo(input.attachmentIds ?? [], { commentId: inserted.id })
+    return inserted
+  })
   logActivity({
     projectId,
     actor: author,
     kind: 'comment',
-    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${via})` : ''}: ${firstLine(input.body)}`,
+    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${escapeMarkdown(via)})` : ''}: ${gist(input.body)}`,
     refType: input.parentType,
     refId: input.parentId,
   })
@@ -2736,23 +3068,24 @@ export function attachToTicket(ticketId: number, attachmentIds: number[], actor:
     projectId: ticket.projectId,
     actor,
     kind: 'ticket',
-    text: `attached ${attachmentIds.length} file${attachmentIds.length === 1 ? '' : 's'} to #${ticketId} ${ticket.title}`,
+    text: `attached ${attachmentIds.length} file${attachmentIds.length === 1 ? '' : 's'} to #${ticketId} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticketId,
   })
   return getTicketFull(ticketId).attachments
 }
 
-export function removeTicketFile(ticketId: number, attachmentId: number, actor: string) {
+export async function removeTicketFile(ticketId: number, attachmentId: number, actor: string) {
   const ticket = getTicket(ticketId)
   const a = db.select().from(schema.attachments).where(eq(schema.attachments.id, attachmentId)).get()
   if (!a || a.ticketId !== ticketId) throw notFound('file on this ticket')
+  await removeFilesOf([a])
   db.delete(schema.attachments).where(eq(schema.attachments.id, attachmentId)).run()
   logActivity({
     projectId: ticket.projectId,
     actor,
     kind: 'ticket',
-    text: `removed ${a.name} from #${ticketId} ${ticket.title}`,
+    text: `removed ${escapeMarkdown(a.name)} from #${ticketId} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2806,8 +3139,11 @@ function postDecision(
   actor: string,
   extra: { archiveTickets?: number[]; did?: string } = {},
 ) {
+  // An archived ticket is off the board: a card on it would never show in Needs you, and would move it to blocked.
+  if (getTicket(ticketId).archivedAt) throw new HttpError(409, `ticket ${ticketId} is archived`)
   const options = input.options
-    .map((o) => ({ ...o, label: o.label.trim(), detail: o.detail?.trim() || undefined }))
+    // A label is one line: its line breaks and blank lines become one space, so the reply that quotes it stays a paragraph.
+    .map((o) => ({ ...o, label: o.label.replace(/\s+/g, ' ').trim(), detail: o.detail?.trim() || undefined }))
     .filter((o) => o.label)
   if (options.length < 2 || options.length > 5) throw new HttpError(400, 'give 2 to 5 options')
   if (options.filter((o) => o.recommended).length > 1)
@@ -2848,7 +3184,9 @@ function postDecision(
     projectId: ticket.projectId,
     actor: post.author,
     kind: 'ticket',
-    text: extra.did ?? `asked for a decision on #${ticketId} ${ticket.title}: ${firstLine(input.body, 80)}`,
+    text:
+      extra.did ??
+      `asked for a decision on #${ticketId} ${escapeMarkdown(ticket.title)}: ${gist(input.body, 80)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2874,12 +3212,15 @@ export function decide(
   const picked = post.decision[option]
   if (!picked) throw new HttpError(400, `no option ${option}; there are ${post.decision.length}`)
   const changed = post.decidedAt !== null
+  const at = new Date().toISOString()
   const row = db
     .update(schema.updates)
     .set({
       decidedOption: option,
       decidedBy: actor,
-      decidedAt: new Date().toISOString(),
+      decidedAt: at,
+      // A change keeps the first answer's time: the wait on the human ended then, and the agent went on.
+      firstDecidedAt: post.firstDecidedAt ?? post.decidedAt ?? at,
       relayedBy: '',
       relayedText: '',
     })
@@ -2892,8 +3233,8 @@ export function decide(
   const archive = row.archiveTickets && option === 0 ? archiveRequested(row, actor) : null
   // A repo request's card (one an agent posted before it added repos itself) answered Add adds the repo, every time it is (`opts.origin`: answerOrigin).
   const repo = row.repoRequest && option === 0 ? repoRequested(row, actor, opts.origin) : null
-  const words = `${changed ? 'Changed the decision to' : 'Decided'}: **${picked.label}**${note.trim() ? `\n\n${note.trim()}` : ''}${archiveWords(archive)}${repoWords(repo)}`
-  settleDecision(row, actor, words, `decided "${picked.label}"`)
+  const words = `${changed ? 'Changed the decision to' : 'Decided'}: **${escapeMarkdown(picked.label)}**${note.trim() ? `\n\n${note.trim()}` : ''}${archiveWords(archive)}${repoWords(repo)}`
+  settleDecision(row, actor, words, `decided "${escapeMarkdown(picked.label)}"`)
   // The agent that asked has ended its turn: the board continues the work (resume.ts).
   resumeAfterAnswer(row, words, changed)
   // An agent waiting for this answer (wait_for_answer) gets it now: the resume above saw it registered.
@@ -2932,12 +3273,14 @@ export function relayDecision(
   if (!picked) throw new HttpError(400, `no option ${input.option}; there are ${post.decision.length}`)
   const alreadyDecided = `decision ${postId} is already decided; the human changes it on the card`
   if (post.decidedAt !== null) throw new HttpError(409, alreadyDecided, 'decided')
+  const at = new Date().toISOString()
   const row = db
     .update(schema.updates)
     .set({
       decidedOption: input.option,
       decidedBy: '',
-      decidedAt: new Date().toISOString(),
+      decidedAt: at,
+      firstDecidedAt: at,
       relayedBy: actor,
       relayedText: words,
       // The session that asked has it: an edit of this answer starts no second agent (resume.ts).
@@ -2959,14 +3302,89 @@ export function relayDecision(
   settleDecision(
     row,
     actor,
-    `Decided in chat: **${picked.label}**\n\n${words}${archiveWords(archive)}${repoWords(repo)}`,
-    `relayed the decision "${picked.label}"`,
+    `Decided in chat: **${escapeMarkdown(picked.label)}**\n\n${words}${archiveWords(archive)}${repoWords(repo)}`,
+    `relayed the decision "${escapeMarkdown(picked.label)}"`,
   )
   // The session that asked has the answer in chat: its saved session (resume.ts) no longer reads as stopped.
   settleCaptured(row.id, ANSWERED_CHAT, true)
   // A relayed answer is an answer: an agent waiting for it (wait_for_answer) gets it.
   answerLanded(row.ticketId, row.id)
   return { ...row, archive, repo }
+}
+
+/** The label a send-back reason reads as in a post: Defect, Misread or New ask. */
+const SEND_BACK_REASON_LABEL: Record<SendBackReason, string> = {
+  defect: 'Defect',
+  misread: 'Misread',
+  'new-ask': 'New ask',
+}
+
+/**
+ * The orchestrator's record of the human's send-back given in the chat: the ticket is moved from a
+ * review or approved stage back to an active or open one (the project's work stage unless `status`
+ * names another), the send-back is recorded as the human's with the reason and the human's words, and
+ * a post on the ticket quotes the words. The board cannot see the chat, so it trusts the connected
+ * agent's account of it: refused to a human, to a sub-identity (`delegated`: a worker that said who it
+ * is), and to any call with `as` (one of the project's agents). The stage move is the orchestrator's
+ * (`how: agent`), the send-back itself is the human's.
+ */
+export function relaySendBack(
+  ticketId: number,
+  input: { status?: string; reason: SendBackReason; words: string; as?: string },
+  actor: string,
+  opts: { agent: boolean; delegated?: boolean },
+) {
+  if (!opts.agent)
+    throw new HttpError(
+      403,
+      'only a connected agent relays a send-back: the human moves the ticket on the board',
+    )
+  if (opts.delegated) throw new HttpError(403, 'only the session that talks to the human relays a send-back')
+  if (input.as !== undefined)
+    throw new HttpError(403, "a send-back is relayed by the orchestrator, not as one of the project's agents")
+  const words = input.words.trim()
+  if (!words || words.length > 5_000)
+    throw new HttpError(400, "give the human's words as they gave them: 1 to 5000 characters")
+  const t = getTicket(ticketId)
+  const stages = listStages(t.projectId)
+  const was = kindOf(stages, t.status)
+  if (was !== 'review' && was !== 'approved')
+    throw new HttpError(
+      400,
+      `ticket ${ticketId} is not in a review or approved stage: only a send-back from review is relayed`,
+    )
+  const target = input.status
+    ? resolveStage(stages, input.status, projectWorkStage(t.projectId, stages))
+    : projectWorkStage(t.projectId, stages)
+  if (!target || target.key === t.status || !isSendBack(stages, t.status, target.key))
+    throw new HttpError(
+      400,
+      `give the active or open stage the ticket goes back to${target ? ` (${target.name} is not one)` : ''}`,
+    )
+  const byHuman = lastHuman() ?? 'human'
+  updateTicket(ticketId, { status: target.key }, actor, {
+    agent: true,
+    sendBackReason: input.reason,
+    relayedBack: { byHuman, relayedBy: actor, relayedText: words },
+  })
+  const back = sendBacksOf(ticketId).at(-1)!
+  logActivity({
+    projectId: t.projectId,
+    actor,
+    kind: 'ticket',
+    text: `relayed the human's send-back of #${ticketId} ${escapeMarkdown(t.title)}: ${escapeMarkdown(input.reason)}`,
+    refType: 'ticket',
+    refId: ticketId,
+  })
+  addComment(
+    {
+      parentType: 'ticket',
+      parentId: ticketId,
+      body: `Relayed send-back from chat: **${SEND_BACK_REASON_LABEL[input.reason]}**\n\n${words}`,
+    },
+    actor,
+  )
+  return back
 }
 
 /**
@@ -2978,6 +3396,23 @@ export function relayDecision(
 function settleDecision(post: { id: number; ticketId: number }, actor: string, reply: string, did: string) {
   addComment({ parentType: 'update', parentId: post.id, body: reply }, actor)
   const ticket = getTicket(post.ticketId)
+  backFromBlocked(ticket)
+  touch(ticket.id)
+  logActivity({
+    projectId: ticket.projectId,
+    actor,
+    kind: 'ticket',
+    text: `${did} on #${ticket.id} ${escapeMarkdown(ticket.title)}`,
+    refType: 'ticket',
+    refId: ticket.id,
+  })
+}
+
+/**
+ * A blocked ticket goes back to where its work starts once no decision on it is left open: answering the
+ * last card and deleting the last open one both come here.
+ */
+function backFromBlocked(ticket: ReturnType<typeof getTicket>) {
   const stages = listStages(ticket.projectId)
   const stillOpen = db
     .select({ id: schema.updates.id })
@@ -3005,15 +3440,6 @@ function settleDecision(post: { id: number; ticketId: number }, actor: string, r
       noteStageMove(ticket.id, ticket.status, back.key, BOARD_MOVE)
     }
   }
-  touch(ticket.id)
-  logActivity({
-    projectId: ticket.projectId,
-    actor,
-    kind: 'ticket',
-    text: `${did} on #${ticket.id} ${ticket.title}`,
-    refType: 'ticket',
-    refId: ticket.id,
-  })
 }
 
 export function getPost(id: number) {
@@ -3092,28 +3518,52 @@ export function editPost(
     projectId: ticket.projectId,
     actor,
     kind: 'update',
-    text: `edited a post on #${ticket.id} ${ticket.title}${mark}`,
+    text: `edited a post on #${ticket.id} ${escapeMarkdown(ticket.title)}${mark}`,
     refType: 'ticket',
     refId: ticket.id,
   })
   return row
 }
 
+/** The stored files of the uploads these rows hold: removed before the rows are, see `removeFilesOf`. */
+async function removeFiles(held: SQL | undefined) {
+  await removeFilesOf(
+    db.select({ storedAs: schema.attachments.storedAs }).from(schema.attachments).where(held).all(),
+  )
+}
+
 /** Its replies and files go with it. */
-export function deletePost(id: number, actor: string, opts: { human?: boolean } = {}) {
+export async function deletePost(id: number, actor: string, opts: { human?: boolean } = {}) {
   const post = getPost(id)
   mayChange(post, actor, opts.human ?? false)
   keepSummary(post)
+  await removeFiles(
+    or(
+      eq(schema.attachments.updateId, id),
+      inArray(
+        schema.attachments.commentId,
+        db
+          .select({ id: schema.comments.id })
+          .from(schema.comments)
+          .where(and(eq(schema.comments.parentType, 'update'), eq(schema.comments.parentId, id))),
+      ),
+    ),
+  )
   db.delete(schema.comments)
     .where(and(eq(schema.comments.parentType, 'update'), eq(schema.comments.parentId, id)))
     .run()
   db.delete(schema.updates).where(eq(schema.updates.id, id)).run()
   const ticket = getTicket(post.ticketId)
+  // An open decision card withdrawn: its waits end, and a blocked ticket with no decision left goes back to work.
+  if (post.decision && post.decidedAt === null) {
+    cardRemoved(ticket.id, post.id)
+    backFromBlocked(ticket)
+  }
   logActivity({
     projectId: ticket.projectId,
     actor,
     kind: 'update',
-    text: `deleted a post by ${post.author} on #${ticket.id} ${ticket.title}: ${firstLine(post.body, 60)}`,
+    text: `deleted a post by ${escapeMarkdown(post.author)} on #${ticket.id} ${escapeMarkdown(ticket.title)}: ${gist(post.body, 60)}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -3142,18 +3592,33 @@ export function editComment(id: number, body: string, actor: string, opts: { hum
 }
 
 /** Replies nested under it go with it, and their files. */
-export function deleteComment(id: number, actor: string, opts: { human?: boolean } = {}) {
+export async function deleteComment(id: number, actor: string, opts: { human?: boolean } = {}) {
   const c = getComment(id)
   // Checked before the delete: a comment on a thread that no longer exists is not removed.
   const projectId = commentProject(c.parentType, c.parentId)
   mayChange(c, actor, opts.human ?? false)
-  db.delete(schema.comments).where(eq(schema.comments.replyTo, id)).run()
-  db.delete(schema.comments).where(eq(schema.comments.id, id)).run()
+  // The replies nested under it at any depth go too, and their files: one left pointing at a reply that is gone is
+  // shown nowhere. The files go first (a store that refuses keeps the rows), and the store is awaited, so a reply that
+  // comes in meanwhile, under any of them, is found by the next round: each round takes the replies under all that go,
+  // and the round that finds none is followed by the delete with no await between them.
+  const gone: number[] = []
+  let round = [id]
+  while (round.length) {
+    gone.push(...round)
+    await removeFiles(inArray(schema.attachments.commentId, round))
+    round = db
+      .select({ id: schema.comments.id })
+      .from(schema.comments)
+      .where(and(inArray(schema.comments.replyTo, gone), notInArray(schema.comments.id, gone)))
+      .all()
+      .map((r) => r.id)
+  }
+  db.delete(schema.comments).where(inArray(schema.comments.id, gone)).run()
   logActivity({
     projectId,
     actor,
     kind: 'comment',
-    text: `deleted a reply by ${c.author} on ${c.parentType} #${c.parentId}: ${firstLine(c.body, 60)}`,
+    text: `deleted a reply by ${escapeMarkdown(c.author)} on ${c.parentType} #${c.parentId}: ${gist(c.body, 60)}`,
     refType: c.parentType,
     refId: c.parentId,
   })

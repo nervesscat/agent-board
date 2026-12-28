@@ -81,6 +81,10 @@ whenever the repo has rule files.
 3. The schedule or trigger configuration matches what the code assumes (timezone, frequency, payload).
 4. Runtime is bounded. Large inputs are batched.
 5. The job cannot be triggered by an unauthenticated caller.
+6. A job or alert that belongs to a menu page's module does not run (and raises nothing) for a project
+   whose layout hides that page, while an explicit person's action on the page still may; a new hideable
+   page declares its background jobs (or none) and alert types in the `MODULE_WORK` registry, and its
+   alert types declare their `module`.
 
 ## llm-prompt
 

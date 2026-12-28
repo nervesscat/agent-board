@@ -23,8 +23,8 @@ const sliding = (page: Page) =>
     SLIDES,
   )
 /**
- * Records every sidebar slide that starts from now on (a transition lasts 200 ms and can start and end between two
- * polls, so a poll for a running one can miss it).
+ * Records every sidebar slide that starts from now on (a transition lasts a third of a second and can
+ * start and end between two polls, so a poll for a running one can miss it).
  */
 const recordSlides = (page: Page) =>
   page.evaluate((slides) => {

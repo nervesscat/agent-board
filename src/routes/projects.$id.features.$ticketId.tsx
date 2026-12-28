@@ -59,6 +59,7 @@ import { RichEditor } from '#/components/RichEditor'
 import { AssigneeSelect } from '#/components/AssigneeSelect'
 import { BranchSelect } from '#/components/BranchSelect'
 import { StatusSelect } from '#/components/StatusSelect'
+import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
 import { Empty } from '#/components/Empty'
 import { Markdown } from '#/components/Markdown'
@@ -74,8 +75,9 @@ import { TicketSkeleton } from '#/components/TicketSkeleton'
 import { isOtherTicket } from '#/lib/delayedFlag'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { PrState } from '#/components/PrState'
-import { type FeedTab, FEED_TABS } from '#/lib/constants'
-import { useEntryChoice, useEntryFlag } from '#/lib/remembered'
+import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
+import { carryEntryChoices, historyKey, useEntryChoice, useEntryFlag } from '#/lib/remembered'
+import { leftAfterSending } from '#/lib/sentDraft'
 import { PushBadge, PushDot, RefreshPush } from '#/components/PushDot'
 import { Tag, compareTags } from '#/components/Tag'
 import { TicketLine } from '#/components/TicketLine'
@@ -139,11 +141,12 @@ import {
   validateLaneSearch,
 } from '#/lib/lanes'
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
+import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { useProject, useStages } from '#/lib/project'
 import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
-import { type StepList, columnNeighbours, isClosed, stageBadge, stageOf } from '#/lib/stages'
+import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 
@@ -178,8 +181,9 @@ function TicketPage() {
   const [kept, setKept] = useState<{ ticketId: string; layout: Layout } | null>(null)
   const layout = kept?.ticketId === ticketId ? kept.layout : live
   if (layout && kept?.ticketId !== ticketId) setKept({ ticketId, layout })
-  const setFilter = (f: LaneFilter) =>
-    navigate({
+  const setFilter = async (f: LaneFilter) => {
+    const before = historyKey()
+    await navigate({
       to: '/projects/$id/features/$ticketId',
       params: { id, ticketId },
       search: laneSearch(f),
@@ -188,6 +192,9 @@ function TicketPage() {
       resetScroll: false,
       state: true,
     })
+    // The same page on a new entry: the activity tab and the open sections it keeps come along.
+    carryEntryChoices(before)
+  }
   const key = ['ticket', ticketId]
   // Fold the lanes' updates into this ticket's feed.
   const [laneFeed, setLaneFeed] = useState(false)
@@ -201,6 +208,20 @@ function TicketPage() {
     placeholderData: keepPreviousData,
     refetchInterval: 10_000,
   })
+  // A link under another project (its repo moved, its tickets with it): the page goes on to the ticket's own project,
+  // so its stages, layout and menu are that project's, as they are for a ticket opened from its own list. While a
+  // ticket loads, t may still be the one before (keepPreviousData): only the ticket in the address counts, and the
+  // address keeps its search and its #anchor.
+  useEffect(() => {
+    if (t && t.id === Number(ticketId) && String(t.projectId) !== id)
+      navigate({
+        to: '/projects/$id/features/$ticketId',
+        params: { id: String(t.projectId), ticketId },
+        search: true,
+        hash: true,
+        replace: true,
+      })
+  }, [t, id, ticketId, navigate])
   const { data: ticketGit, error: ticketGitError } = useQuery({
     queryKey: ['ticket-git', ticketId],
     queryFn: () => get<TicketGit>(`/api/tickets/${ticketId}/git`),
@@ -218,11 +239,33 @@ function TicketPage() {
     qc.invalidateQueries({ queryKey: ['project', id] })
   }
   const onError = (err: unknown) => toast.error(errorMessage(err))
+  // The ticket a save is for travels in its variables: a save made later (the refusal's "Mark done
+  // anyway", a field's delayed save) must not follow the address to the next ticket.
   const update = useMutation({
-    mutationFn: (p: Record<string, unknown>) => patch(`/api/tickets/${ticketId}`, p),
+    mutationFn: ({ ticketId: target, ...p }: Record<string, unknown> & { ticketId: string }) =>
+      patch(`/api/tickets/${target}`, p),
     onSuccess: invalidate,
     // A move to done refused for a need not merged yet comes with the human's way past it.
-    onError: (err, p) => toastRefusal(err, () => update.mutate({ ...p, force: true })),
+    onError: (err, v) => toastRefusal(err, () => update.mutate({ ...v, force: true })),
+  })
+  // A move from review back to work asks why before it is saved: one click, kept with the send-back.
+  const [sendBackTo, setSendBackTo] = useState<string | null>(null)
+  const [sendBackError, setSendBackError] = useState<string | null>(null)
+  // The question is about the ticket it was asked on: another ticket shown (Back, or the step to the next) closes it.
+  useEffect(() => {
+    setSendBackTo(null)
+    setSendBackError(null)
+  }, [ticketId])
+  const sendBackMove = useMutation({
+    mutationFn: (v: { status: string; sendBackReason: SendBackReason }) =>
+      patch(`/api/tickets/${ticketId}`, v),
+    onSuccess: () => {
+      setSendBackTo(null)
+      setSendBackError(null)
+      invalidate()
+    },
+    // The dialog stays open with the error, so a refused move can be retried or cancelled.
+    onError: (err) => setSendBackError(errorMessage(err)),
   })
   const remove = useMutation({
     mutationFn: (keepLanes: boolean) => del(`/api/tickets/${ticketId}${keepLanes ? '?keepLanes=1' : ''}`),
@@ -265,7 +308,9 @@ function TicketPage() {
   const anchor = useAnchor()
   const linkedTo = useLocation({ select: (l) => l.pathname.split('/').at(-1) })
   const drawn = t !== undefined && String(t.id) === ticketId && ticketId === linkedTo
-  useReveal(anchor, { page: ticketId, ready: drawn && layout !== undefined })
+  // The page is the ticket in its project: a redirect to the ticket's own project is another page, and the anchor
+  // is brought into view again on it (the layout of the first one is drawn over the reveal).
+  useReveal(anchor, { page: `${id}/${ticketId}`, ready: drawn && layout !== undefined })
   // Before a move, the window still shows the ticket being left: its scroll is kept for it.
   const router = useRouter()
   useEffect(
@@ -326,20 +371,36 @@ function TicketPage() {
   // previous ticket (or of nothing), never its data under the next one's number.
   const slow = useDelayedFlag(isOtherTicket(t, ticketId) && !error)
 
-  if (error) return <p className="text-sm text-destructive">{errorMessage(error)}</p>
+  // A refetch that fails keeps the ticket on screen, with the error above it: the open fields keep their text.
+  if (error && isOtherTicket(t, ticketId))
+    return <p className="text-sm text-destructive">{errorMessage(error)}</p>
   if (slow) return <TicketSkeleton layout={layout ?? defaultLayout()} />
   if (!t) return null
 
+  // The fields on screen are this ticket's: a save names it (the page can show a previous ticket while the next loads).
+  // `opts` is told of the answer to this save, also when another was made meanwhile: mutate's own callbacks run for
+  // the last call only.
+  const save = (p: Record<string, unknown>, opts?: RepoSaveAnswer) =>
+    void update.mutateAsync({ ...p, ticketId: String(t.id) }).then(
+      (data) => opts?.onSettled(data, null),
+      (err: unknown) => opts?.onSettled(undefined, err),
+    )
   const kind = stageOf(stages, t.status).kind
   // null: a section with nothing to show on this ticket. It is left out of its column, so a column
   // with nothing left to show is not drawn and the other one takes the page's width.
   const sections: Record<AreaId<'ticket.main'>, ReactNode> = {
     'ticket.instructions': (
       <div id="instructions" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <Instructions key={t.id} t={t} onSave={(body) => update.mutate({ body })} onChange={invalidate} />
+        <Instructions
+          key={t.id}
+          t={t}
+          onSave={(body) => update.mutateAsync({ body, ticketId: String(t.id) })}
+          onChange={invalidate}
+        />
       </div>
     ),
-    'ticket.tasks': <Tasks t={t} onChange={invalidate} />,
+    // Keyed by ticket, as the activity is: a phase typed for one ticket does not follow to the next.
+    'ticket.tasks': <Tasks key={t.id} t={t} onChange={invalidate} />,
     'ticket.timeline': (
       <div id="timeline" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
         <WorkTimelineCard key={t.id} t={t} />
@@ -348,7 +409,7 @@ function TicketPage() {
     ),
     'ticket.lanes': (
       <div id="lanes" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <Lanes t={t} filter={filter} onFilter={setFilter} />
+        <Lanes key={t.id} t={t} filter={filter} onFilter={setFilter} />
       </div>
     ),
     'ticket.activity': (
@@ -368,7 +429,7 @@ function TicketPage() {
         </DelayedLoading>
       ) : null,
     'ticket.resume': resume.shown ? <ResumeCard t={t} onChange={invalidate} /> : null,
-    'ticket.details': <Details key={t.id} t={t} git={gitSide} onSave={(p) => update.mutate(p)} />,
+    'ticket.details': <Details key={t.id} t={t} git={gitSide} onSave={(p, opts) => save(p, opts)} />,
     'ticket.branch': gitSide ? <BranchPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} /> : null,
     'ticket.workspaces': gitSide ? (
       <WorkspacesPanel t={t} git={git} gitFailed={Boolean(ticketGitError)} onChange={invalidate} />
@@ -387,6 +448,26 @@ function TicketPage() {
   return (
     <div className="flex flex-col gap-6">
       <Breadcrumbs ref={setCrumbs} projectId={id} t={t} filter={filter} />
+      {error && (
+        <p role="alert" className="text-sm break-words text-destructive">
+          {errorMessage(error)}
+        </p>
+      )}
+      <SendBackDialog
+        open={sendBackTo !== null}
+        pending={sendBackMove.isPending}
+        error={sendBackError}
+        onPick={(reason) => {
+          if (!sendBackTo) return
+          setSendBackError(null)
+          sendBackMove.mutate({ status: sendBackTo, sendBackReason: reason })
+        }}
+        onCancel={() => {
+          if (sendBackMove.isPending) return
+          setSendBackTo(null)
+          setSendBackError(null)
+        }}
+      />
 
       {/* The header stays in view once scrolled up to the top bar (h-12 and its border), with the
             page scrolling under it: opaque, above the feed's positioned bits, below the top bar.
@@ -406,9 +487,9 @@ function TicketPage() {
         )}
         {/* At least 12rem wide: a toolbar too wide to sit beside it wraps under it, not squeezes the title. */}
         <div className="min-w-48 flex-1">
-          <InlineTitle key={t.id} t={t} onSave={(title) => update.mutate({ title })} />
+          <InlineTitle key={t.id} t={t} onSave={(title) => save({ title })} />
           <TicketLine createdBy={t.createdBy} createdAt={t.createdAt} updatedAt={t.updatedAt}>
-            <InlineTags key={t.id} t={t} projectId={id} onSave={(tags) => update.mutate({ tags })} />
+            <InlineTags key={t.id} t={t} projectId={id} onSave={(tags) => save({ tags })} />
           </TicketLine>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -443,7 +524,12 @@ function TicketPage() {
           <StatusSelect
             stages={stages}
             value={t.status}
-            onChange={(status) => update.mutate({ status })}
+            onChange={(status) => {
+              if (isSendBackMove(stages, t.status, status)) {
+                setSendBackError(null)
+                setSendBackTo(status)
+              } else save({ status })
+            }}
             // At a phone's width a stage name at the character limit is wider than the row: the picker
             // gives way with the rest of the header rather than widening the page.
             className="min-w-0"
@@ -455,7 +541,7 @@ function TicketPage() {
             <ComplexitySelect
               id="complexity"
               value={t.complexity}
-              onChange={(complexity) => update.mutate({ complexity })}
+              onChange={(complexity) => save({ complexity })}
             />
           </div>
           {!t.archivedAt && !t.parentId && isClosed(kind) && (
@@ -755,7 +841,7 @@ function SideEdge({
       data-side-edge={edge}
       aria-hidden={!shown}
       className={cn(
-        'pointer-events-none absolute inset-x-0 hidden h-11 transition-opacity duration-150 motion-reduce:transition-none lg:block',
+        'pointer-events-none absolute inset-x-0 hidden h-11 transition-opacity motion-reduce:transition-none lg:block',
         top ? 'top-0' : 'bottom-0',
         shown ? 'opacity-100' : 'invisible opacity-0',
       )}
@@ -819,6 +905,8 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
   const { t: tr } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(t.title)
+  // The title the field was opened with: a title an agent changed meanwhile is not an edit of this field.
+  const [opened, setOpened] = useState(t.title)
   const titleRef = useRef<HTMLSpanElement>(null)
   // Enter or Escape closes the field from the keyboard: the focus goes back to the title, not the page.
   const returnFocus = useRef(false)
@@ -831,13 +919,14 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
     }
   }, [editing])
   const open = () => {
+    setOpened(t.title)
     setValue(t.title)
     setEditing(true)
   }
   const done = (save: boolean) => {
     setEditing(false)
     const title = value.trim()
-    if (save && title && title !== t.title) onSave(title)
+    if (save && title && value !== opened) onSave(title)
   }
   if (editing)
     return (
@@ -848,6 +937,8 @@ function InlineTitle({ t, onSave }: { t: TicketFull; onSave: (title: string) => 
         onChange={(e) => setValue(e.target.value)}
         onBlur={() => done(true)}
         onKeyDown={(e) => {
+          // The keys of an IME composition are the input method's: its Enter confirms a word, it does not save.
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return
           // A held Enter that opened the field must not close it again through its repeats.
           if (e.key === 'Enter' && e.repeat) return
           if (e.key === 'Enter' || e.key === 'Escape') returnFocus.current = true
@@ -915,6 +1006,8 @@ function InlineTags({
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState<string[]>([])
   const [text, setText] = useState('')
+  // The tags the field was opened with: tags an agent changed meanwhile are not an edit of this field.
+  const [opened, setOpened] = useState(t.tags)
   const choices = useTagChoices(projectId, value)
   const focusText = useCallback((el: HTMLDivElement | null) => el?.querySelector('input')?.focus(), [])
   const done = (save: boolean) => {
@@ -922,7 +1015,7 @@ function InlineTags({
     const tags = addTags(value, text)
     const over = overTagLimits(tags)
     // Tags the server would refuse are not sent: the ticket keeps the ones it has.
-    if (save && !over.tooMany && !over.tooLong && tags.join('\n') !== t.tags.join('\n')) onSave(tags)
+    if (save && !over.tooMany && !over.tooLong && tags.join('\n') !== opened.join('\n')) onSave(tags)
   }
   if (editing)
     return (
@@ -957,6 +1050,7 @@ function InlineTags({
       </div>
     )
   const open = () => {
+    setOpened(t.tags)
     setValue(t.tags)
     setText('')
     setEditing(true)
@@ -987,13 +1081,17 @@ function Instructions({
   onChange,
 }: {
   t: TicketFull
-  onSave: (body: string) => void
+  onSave: (body: string) => Promise<unknown>
   onChange: () => void
 }) {
   const { t: tr } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  // A save on its way: the editor is locked until the board answers.
+  const [saving, setSaving] = useState(false)
   const [body, setBody] = useState(t.body)
+  // The text the editor was opened with: a text an agent changed meanwhile is not an edit of this editor.
+  const [opened, setOpened] = useState(t.body)
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
   // last one has landed.
   const [attaching, setAttaching] = useState(0)
@@ -1028,11 +1126,24 @@ function Instructions({
   const annotate = useAnnotations(accept)
   const drop = useFileDrop(annotate.add)
   const open = () => {
+    setOpened(t.body)
     setBody(t.body)
     setEditing(true)
   }
-  const save = () => {
-    if (body !== t.body) onSave(body)
+  // The editor is locked while the save is on its way, so nothing typed then can be lost when it closes. It
+  // closes once the save is answered: a save that fails keeps the text, so Save can be pressed again.
+  const save = async () => {
+    if (saving) return
+    if (body !== opened) {
+      setSaving(true)
+      try {
+        await onSave(body)
+      } catch {
+        return
+      } finally {
+        setSaving(false)
+      }
+    }
     setEditing(false)
   }
   return (
@@ -1079,24 +1190,32 @@ function Instructions({
       </div>
       {editing ? (
         <div className="space-y-2">
-          <RichEditor
-            value={body}
-            onChange={setBody}
-            onFiles={(files) => annotate.add(files)}
-            onAttach={() => fileInput.current?.click()}
-            attaching={attaching > 0}
-            onSubmit={save}
-            onCancel={() => setEditing(false)}
-            autoFocus
-            minHeight="min-h-40"
-            label={tr('ticketPage.instructions')}
-            placeholder={tr('ticketPage.instructionsPlaceholder')}
-          />
+          <div inert={saving}>
+            <RichEditor
+              value={body}
+              onChange={setBody}
+              onFiles={(files) => annotate.add(files)}
+              onAttach={() => fileInput.current?.click()}
+              attaching={attaching > 0}
+              onSubmit={save}
+              onCancel={() => setEditing(false)}
+              autoFocus
+              minHeight="min-h-40"
+              label={tr('ticketPage.instructions')}
+              placeholder={tr('ticketPage.instructionsPlaceholder')}
+            />
+          </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={saving}
+              onClick={() => setEditing(false)}
+            >
               {tr('instructions.cancel')}
             </Button>
-            <Button type="button" size="sm" onClick={save}>
+            <Button type="button" size="sm" disabled={saving} onClick={save}>
               {tr('instructions.save')}
             </Button>
           </div>
@@ -1171,13 +1290,17 @@ function Instructions({
   )
 }
 
-/** A repo of the ticket as a write of its repos gives it back: what it has now. */
-const repoInput = (r: TicketFull['repos'][number]) => ({
-  repoId: r.repoId,
-  branch: r.branch,
-  baseBranch: r.baseBranch,
-  prNumber: r.prNumber,
-})
+/** Told when the board has answered a save (its error is set when it refused it). */
+type RepoSaveAnswer = { onSettled: (data: unknown, error: unknown) => void }
+
+/** A repo of the ticket as a write of its repos names it: `branch` only when it was picked here. */
+type RepoInput = { repoId: number; branch?: string }
+
+/**
+ * A repo as a write of the ticket's repos names it: its id alone, so the branch, base and PR the server
+ * has for it stay as they are (this page's copy of them may be older than an agent's write).
+ */
+const repoInput = (r: { repoId: number }): RepoInput => ({ repoId: r.repoId })
 
 /**
  * The ticket's repos beyond the primary (the Repository field above): each with its own branch, and
@@ -1190,20 +1313,51 @@ function OtherRepos({
 }: {
   t: TicketFull
   repos: { id: number; name: string }[]
-  onSave: (p: Record<string, unknown>) => void
+  onSave: (p: Record<string, unknown>, opts: RepoSaveAnswer) => void
 }) {
   const { t: tr } = useTranslation()
   const others = t.repos.filter((r) => !r.primary)
   const addable = repos.filter((r) => !t.repos.some((x) => x.repoId === r.id))
-  const save = (next: TicketFull['repos']) => onSave({ repos: next.map(repoInput) })
   // A branch typed by hand saves once typing stops, as the primary's does.
   const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({})
+  // The list the next save sends: every change made here, on top of the board's (a change saved a moment
+  // ago may not be in the ticket read yet). It is read again from the board only while nothing waits: no
+  // branch waiting for its save and no save on its way.
+  const list = useRef<RepoInput[]>(t.repos.map(repoInput))
+  const board = useRef(list.current)
+  const sending = useRef(0)
+  const refused = useRef(false)
+  const idle = () => !sending.current && !Object.keys(timers.current).length
+  useEffect(() => {
+    board.current = t.repos.map(repoInput)
+    if (idle()) list.current = board.current
+  }, [t.repos])
+  const save = (next: RepoInput[]) => {
+    list.current = next
+    sending.current += 1
+    onSave(
+      { repos: next },
+      {
+        onSettled: (_data, error) => {
+          sending.current -= 1
+          // A save the board refused left the ticket as it was: the list goes back to the board's, so a later
+          // save does not send a repo or branch that is not there.
+          if (error) refused.current = true
+          if (!idle()) return
+          // The branches picked here are on the board now: a later save must not send them again over a newer one.
+          list.current = refused.current ? board.current : list.current.map(repoInput)
+          refused.current = false
+        },
+      },
+    )
+  }
   const [typed, setTyped] = useState<Record<number, string>>({})
   const setBranch = (repoId: number, branch: string) => {
     setTyped((b) => ({ ...b, [repoId]: branch }))
     clearTimeout(timers.current[repoId])
     timers.current[repoId] = setTimeout(() => {
-      save(t.repos.map((r) => (r.repoId === repoId ? { ...r, branch } : r)))
+      delete timers.current[repoId]
+      save(list.current.map((r) => (r.repoId === repoId ? { repoId, branch } : r)))
       setTyped(({ [repoId]: _done, ...rest }) => rest)
     }, 700)
   }
@@ -1228,7 +1382,13 @@ function OtherRepos({
                 type="button"
                 className="ml-auto text-muted-foreground hover:text-foreground"
                 aria-label={tr('ticketPage.removeNamed', { name: r.name })}
-                onClick={() => save(t.repos.filter((x) => x.repoId !== r.repoId))}
+                onClick={() => {
+                  // A branch still waiting to be saved for this repo is dropped: it must not put the repo back.
+                  clearTimeout(timers.current[r.repoId])
+                  delete timers.current[r.repoId]
+                  setTyped(({ [r.repoId]: _gone, ...rest }) => rest)
+                  save(list.current.filter((x) => x.repoId !== r.repoId))
+                }}
               >
                 <X className="size-3.5" />
               </button>
@@ -1247,11 +1407,7 @@ function OtherRepos({
         <Select
           value=""
           onValueChange={(v) => {
-            if (v)
-              save([
-                ...t.repos,
-                { repoId: Number(v), name: '', branch: '', baseBranch: '', prNumber: null, primary: false },
-              ])
+            if (v) save([...list.current, { repoId: Number(v) }])
           }}
           items={Object.fromEntries(addable.map((r) => [String(r.id), r.name]))}
         >
@@ -1280,7 +1436,7 @@ function Details({
   t: TicketFull
   /** Whether the project has a git side: its repository, branch, base branch and needs show only then. */
   git?: boolean
-  onSave: (p: Record<string, unknown>) => void
+  onSave: (p: Record<string, unknown>, opts?: RepoSaveAnswer) => void
 }) {
   const { t: tr } = useTranslation()
   const { data: project } = useProject(t.projectId)
@@ -1471,7 +1627,7 @@ function Details({
               )}
             </Label>
           </Tip>
-          <NeedsField t={t} onSave={(needs) => onSave({ needs })} />
+          <NeedsField t={t} onSave={(change) => onSave(change)} />
         </div>
       )}
     </section>
@@ -1502,8 +1658,9 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
     mutationFn: (v: { text: string; parentTaskId?: number }) =>
       post(`/api/tickets/${t.id}/tasks`, { tasks: [v.text], parentTaskId: v.parentTaskId }),
     onSuccess: (_data, v) => {
-      if (v.parentTaskId) setSubtext('')
-      else setText('')
+      // What was typed after the send stays in the field.
+      if (v.parentTaskId) setSubtext((s) => leftAfterSending(s, v.text))
+      else setText((s) => leftAfterSending(s, v.text))
       onChange()
     },
     onError,
@@ -1637,7 +1794,9 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
           </span>
         </div>
         {task.blocked && task.blockedReason && (
-          <p className="mt-0.5 ml-6 text-xs text-amber-700 dark:text-amber-400">{task.blockedReason}</p>
+          <p className="mt-0.5 ml-6 text-xs break-words text-amber-700 dark:text-amber-400">
+            <Markdown inline>{task.blockedReason}</Markdown>
+          </p>
         )}
         {blocking === task.id && (
           <form
@@ -1720,7 +1879,9 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
                     className="mt-1.5 ml-6 flex gap-2"
                     onSubmit={(e) => {
                       e.preventDefault()
-                      if (subtext.trim()) add.mutate({ text: subtext, parentTaskId: task.id })
+                      // A second Enter while the first is on its way adds nothing: the phase would be added twice.
+                      if (subtext.trim() && !add.isPending)
+                        add.mutate({ text: subtext, parentTaskId: task.id })
                     }}
                   >
                     <Input
@@ -1756,7 +1917,8 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
         className="mt-3 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (text.trim()) add.mutate({ text })
+          // A second Enter while the first is on its way adds nothing: the phase would be added twice.
+          if (text.trim() && !add.isPending) add.mutate({ text })
         }}
       >
         <Input
@@ -2037,6 +2199,10 @@ function Lanes({
     t.lanes.filter((l) => stageOk(l, filter) && tagOk(l, filter)),
     stages,
   )
+  // The rows arrive one after the other the first time, and travel when a filter or a change reorders them.
+  const laneList = useRef<HTMLUListElement>(null)
+  const stagger = useStagger(laneList, lanes.length > 0)
+  useFlip(laneList, lanes.map((l) => l.id).join(','))
   return (
     <section className="rounded-lg border p-4">
       <div className="mb-3 flex items-center gap-3">
@@ -2093,10 +2259,15 @@ function Lanes({
               </div>
             )}
           </div>
-          <ul className="divide-y rounded-md border sm:max-h-[36rem] sm:overflow-y-auto">
+          <ul
+            ref={laneList}
+            data-motion-stagger={stagger || undefined}
+            className="divide-y rounded-md border sm:max-h-[36rem] sm:overflow-y-auto"
+          >
             {lanes.map((l) => (
               <li
                 key={l.id}
+                data-flip={l.id}
                 className="flex flex-col gap-1 p-3 transition-colors hover:bg-muted/50 sm:flex-row sm:items-start sm:p-0"
               >
                 <Link
@@ -2140,8 +2311,11 @@ function Lanes({
                         </span>
                       )}
                       {l.lastUpdate && (
-                        <span className="min-w-0 truncate">
-                          {l.lastUpdate.author}: {l.lastUpdate.text}
+                        <span className="min-w-0 break-words">
+                          {l.lastUpdate.author}:{' '}
+                          <Markdown inline links="text">
+                            {l.lastUpdate.text}
+                          </Markdown>
                         </span>
                       )}
                     </div>
@@ -2243,19 +2417,20 @@ function Activity({
   }, [anchor, linkedTab])
 
   const send = useMutation({
-    mutationFn: async () => {
-      const attachmentIds = await uploadAll(files)
+    mutationFn: async (sent: { body: string; files: File[] }) => {
+      const attachmentIds = await uploadAll(sent.files)
       // Said outright: the API makes a post progress unless told otherwise, as agents post.
-      return post(`/api/tickets/${t.id}/updates`, { body, attachmentIds, progress: false, tab })
+      return post(`/api/tickets/${t.id}/updates`, { body: sent.body, attachmentIds, progress: false, tab })
     },
-    onSuccess: () => {
-      setBody('')
-      setFiles([])
+    // What was typed after the send stays in the box, and the files added after it stay too.
+    onSuccess: (_data, sent) => {
+      setBody((b) => leftAfterSending(b, sent.body))
+      setFiles((f) => f.filter((x) => !sent.files.includes(x)))
       onChange()
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  const submit = () => body.trim() && !send.isPending && send.mutate()
+  const submit = () => body.trim() && !send.isPending && send.mutate({ body, files })
 
   // The summary's versions are behind the summary card, not in the feed; a lane's newest one shows
   // in it as a post, marked with its lane.
@@ -2362,9 +2537,14 @@ function Activity({
               : tr('ticketPage.noAgentPosts')}
         </Empty>
       ) : (
-        <Timeline>
+        <Timeline order={feed.map((u) => u.id).join(',')}>
           {feed.map((u) => (
-            <TimelineRow key={u.id} at={u.createdAt} dot={u.progress ? undefined : 'bg-sky-500/70'}>
+            <TimelineRow
+              key={u.id}
+              flip={u.id}
+              at={u.createdAt}
+              dot={u.progress ? undefined : 'bg-sky-500/70'}
+            >
               <PostCard u={u} projectId={String(t.projectId)} onChange={onChange} />
             </TimelineRow>
           ))}
@@ -2688,7 +2868,17 @@ function SummaryReplies({ postId, count }: { postId: number; count: number }) {
 const TimelineMinute = createContext(0)
 
 /** A rail down the left of its rows; moves them on every minute so "5 minutes ago" keeps counting. */
-function Timeline({ children }: { children: ReactNode }) {
+function Timeline({
+  order,
+  children,
+}: {
+  /** The rows' ids in order: the rows arrive one after the other the first time, and travel when it changes. */
+  order: string
+  children: ReactNode
+}) {
+  const list = useRef<HTMLOListElement>(null)
+  const stagger = useStagger(list)
+  useFlip(list, order)
   const [minute, tick] = useState(0)
   useEffect(() => {
     const id = setInterval(() => tick((n) => n + 1), 60_000)
@@ -2696,7 +2886,9 @@ function Timeline({ children }: { children: ReactNode }) {
   }, [])
   return (
     <TimelineMinute value={minute}>
-      <ol>{children}</ol>
+      <ol ref={list} data-motion-stagger={stagger || undefined}>
+        {children}
+      </ol>
     </TimelineMinute>
   )
 }
@@ -2709,10 +2901,13 @@ function Timeline({ children }: { children: ReactNode }) {
  * padding is pt/pb: py pads the block axis, which runs sideways in vertical text.
  */
 function TimelineRow({
+  flip,
   at,
   dot = 'bg-muted-foreground/60',
   children,
 }: {
+  /** The row's id, for its Timeline to move it when the order changes. */
+  flip: number | string
   at: string
   dot?: string
   children: ReactNode
@@ -2720,7 +2915,10 @@ function TimelineRow({
   useContext(TimelineMinute)
   const today = new Date(at).toDateString() === new Date().toDateString()
   return (
-    <li className="group grid grid-cols-[minmax(2.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(2.25rem,max-content)_1.5rem_minmax(0,1fr)]">
+    <li
+      data-flip={flip}
+      className="group grid grid-cols-[minmax(2.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(2.25rem,max-content)_1.5rem_minmax(0,1fr)]"
+    >
       <Tip content={stamp(at)}>
         <time
           dateTime={at}
@@ -2897,6 +3095,7 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
   const [changing, setChanging] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
   const [note, setNote] = useState('')
+  const optionRefs = useRef<(HTMLDivElement | null)[]>([])
   const choosing = !decided || changing
   const decide = useMutation({
     mutationFn: () => put<DecideResult>(`/api/updates/${u.id}/decision`, { option: picked, note }),
@@ -2964,39 +3163,73 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
           const selected = choosing ? picked === i : chosen
           return (
             <li key={i}>
-              <button
-                type="button"
+              <div
                 role="radio"
                 aria-checked={selected}
-                disabled={!choosing}
-                onClick={() => setPicked(i)}
+                aria-disabled={!choosing || undefined}
+                ref={(el) => {
+                  optionRefs.current[i] = el
+                }}
+                tabIndex={
+                  choosing ? (picked === null ? (i === 0 ? 0 : -1) : picked === i ? 0 : -1) : undefined
+                }
+                onClick={(e) => {
+                  if (!choosing || (e.target instanceof Element && e.target.closest('a'))) return
+                  setPicked(i)
+                }}
+                onKeyDown={(e) => {
+                  if (!choosing || e.target !== e.currentTarget) return
+                  if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault()
+                    setPicked(i)
+                    return
+                  }
+                  const to =
+                    e.key === 'ArrowRight' || e.key === 'ArrowDown'
+                      ? (i + 1) % options.length
+                      : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+                        ? (i - 1 + options.length) % options.length
+                        : e.key === 'Home'
+                          ? 0
+                          : e.key === 'End'
+                            ? options.length - 1
+                            : null
+                  if (to === null) return
+                  e.preventDefault()
+                  setPicked(to)
+                  optionRefs.current[to]?.focus()
+                }}
                 className={cn(
-                  'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors',
-                  choosing && 'hover:border-foreground/40',
+                  'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  choosing ? 'cursor-pointer hover:border-foreground/40' : 'cursor-default',
                   selected && 'border-primary ring-2 ring-primary/30',
                   !choosing && !chosen && 'opacity-50',
                 )}
               >
                 <span className="flex w-full items-center gap-2 font-medium">
                   {chosen && !choosing && <Check className="size-4 text-primary" />}
-                  {o.label}
+                  <Markdown inline>{o.label}</Markdown>
                   {o.recommended && (
                     <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
                       {tr('ticketPage.recommended')}
                     </span>
                   )}
                 </span>
-                {o.detail && <span className="text-xs text-muted-foreground">{o.detail}</span>}
-              </button>
+                {o.detail && (
+                  <span className="text-xs break-words text-muted-foreground">
+                    <Markdown inline>{o.detail}</Markdown>
+                  </span>
+                )}
+              </div>
             </li>
           )
         })}
       </ul>
       {relayed && !changing && (
-        <p className="text-sm">
-          <span className="text-xs text-muted-foreground">{tr('ticketPage.saidInChat')}</span>{' '}
-          <span className="whitespace-pre-wrap break-words">“{u.relayedText}”</span>
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-1 text-sm">
+          <span className="text-xs text-muted-foreground">{tr('ticketPage.saidInChat')}</span>
+          <Markdown className="min-w-0 flex-1 [overflow-wrap:anywhere] [&_p]:my-0">{`“${u.relayedText}”`}</Markdown>
+        </div>
       )}
       {choosing && (
         <div className="flex flex-wrap items-center gap-2">

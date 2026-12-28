@@ -17,7 +17,7 @@ export const record = (
   ticketId: number,
   data: Record<string, unknown>,
 ) =>
-  ok<{ spanId?: number; waitId?: number }>(
+  ok<{ spanId?: number; waitId?: number; runId?: number }>(
     agent.post(`/api/projects/${project.id}/tickets/${ticketId}/events`, { data }),
   )
 

@@ -5,6 +5,9 @@ export default {
   retryNow: 'Thử lại ngay',
   startAtLogin: 'Khởi động cùng hệ thống',
   quit: 'Thoát',
+  unsavedQuit: 'Có nội dung chưa lưu. Vẫn thoát?',
+  unsavedQuitDetail: 'Thoát sẽ dừng bảng. Hủy giữ ứng dụng và bảng đang chạy, nội dung vẫn còn trong cửa sổ.',
+  cancel: 'Hủy',
   openSettings: 'Mở tệp cài đặt',
   openLogs: 'Mở thư mục log',
   chooseFolder: 'Chọn thư mục',
@@ -39,6 +42,8 @@ export default {
     'Board chạy trên máy khác: hãy kiểm tra máy này đã online và board đang chạy ở đó. Ứng dụng tự thử lại, và {{retry}} thử ngay.',
   updateAvailable: '{{name}} {{version}} đã có',
   updateNotifyLocal: 'Mở để xem có gì thay đổi, và cài đặt từ Cài đặt, Cập nhật.',
+  updateNotifyDownload:
+    'Bản này không tự cài được bản cập nhật: hãy tải bản phát hành mới từ trang phát hành.',
   updateNotifyRemote:
     'Mở trang phát hành để xem có gì thay đổi. Bảng mà ứng dụng này hiển thị được cập nhật ở nơi nó chạy.',
 }

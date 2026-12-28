@@ -51,3 +51,15 @@ export const previewPathOf = (workspaceId: number, runId: number) => `/p/${works
 /** The cookie a redeemed link sets: one per run, so two previews never share one. */
 export const previewCookieName = (workspaceId: number, runId: number) =>
   `board_preview_${workspaceId}_${runId}`
+
+/**
+ * The Sec-Fetch-Dest `vite dev` gives a request, the one Nitro's dev middleware reads to tell a page from an asset
+ * (node_modules/nitro/dist/_build/vite.dev.mjs: an asset dest, or an asset extension under `empty`, goes to Vite's
+ * own files). The board's own paths get a dest that keeps them off Vite's files; anything else is left as it was.
+ */
+export function devFetchDest(url: string, dest: string | undefined): string | undefined {
+  const pathname = url.split(/[?#]/, 1)[0] ?? ''
+  if (pathname.startsWith('/api/')) return 'empty'
+  if (isPreviewPath(pathname)) return 'document'
+  return dest
+}

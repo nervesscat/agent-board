@@ -546,7 +546,7 @@ describe('needs of a ticket created straight into done with repos', () => {
     const onDev = { repos: [{ repoId: c, branch: 't-c', baseBranch: 'dev' }], status: 'done' }
 
     // Merged into main only: refused, naming dev, the base the ticket would have; nothing is stored.
-    for (const extra of [{}, { repoId: a }]) {
+    for (const extra of [{}, { repoId: c }]) {
       const before = count()
       const res = await create({ ...onDev, ...extra, needs: [mainOnly.id] })
       expect(res.status, JSON.stringify(res.body)).toBe(409)
@@ -554,8 +554,14 @@ describe('needs of a ticket created straight into done with repos', () => {
       expect(count()).toBe(before)
     }
 
-    // Merged into dev only: created, done, on c's dev; a repoId beside repos is the stored repo's.
-    for (const extra of [{}, { repoId: a }]) {
+    // Merged into dev only: created, done, on c's dev; a repoId beside repos names one of them, the others
+    // are refused (the primary is the repo the list names, as the README says), and nothing is stored.
+    const strayBefore = count()
+    const stray = await create({ ...onDev, repoId: a, needs: [devOnly.id] })
+    expect(stray.status, JSON.stringify(stray.body)).toBe(400)
+    expect(stray.body.error).toMatch(/repoId: repo .* is not one of the repos listed/)
+    expect(count()).toBe(strayBefore)
+    for (const extra of [{}, { repoId: c }]) {
       const res = await create({ ...onDev, ...extra, needs: [devOnly.id] })
       expect(res.status, JSON.stringify(res.body)).toBe(201)
       expect(res.body).toMatchObject({ repoId: c, baseBranch: 'dev', status: 'done' })

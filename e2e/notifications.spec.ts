@@ -58,7 +58,7 @@ const finishCard = (agent: APIRequestContext, project: Pick<Project, 'id'>, card
 const startJob = async (
   human: APIRequestContext,
   project: Pick<Project, 'id'>,
-  opts: { steps?: number; ms?: number; fail?: boolean } = {},
+  opts: { steps?: number; ms?: number; fail?: boolean; reason?: string } = {},
 ) =>
   ok<JobState>(human.post('/api/test/jobs', { data: { projectId: project.id, steps: 4, ms: 500, ...opts } }))
 
@@ -98,10 +98,13 @@ test('a running job advances in the panel and its card ends succeeded with the s
   project,
   human,
 }) => {
-  const job = await startJob(human, project, { steps: 8, ms: 800 })
+  // The job starts once the page is up, so its run is not spent loading the page: the open page picks
+  // it up on its idle poll (5 s), and 8 steps of 1.5 s leave it running through the checks below.
   await page.goto(`/projects/${project.id}`)
-
   const bell = bellOf(page)
+  await expect(bell).toBeVisible()
+  const job = await startJob(human, project, { steps: 8, ms: 1500 })
+
   await expect(bell).toHaveText('1')
   await bell.click()
   const panel = panelOf(page)
@@ -155,6 +158,28 @@ test('a failed job shows its reason in the destructive style, and X dismisses it
   await expect.poll(async () => (await jobsOf(human, project)).some((j) => j.id === job.id)).toBe(false)
 })
 
+test('a failed job shows its reason as plain text in its toast and in its card', async ({
+  page,
+  project,
+  human,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  const job = await startJob(human, project, {
+    steps: 2,
+    ms: 300,
+    fail: true,
+    reason: '**Broken** by [the build](https://example.com)',
+  })
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: job.title })
+  await expect(toast).toContainText('Broken by the build')
+  await expect(toast).not.toContainText('**')
+
+  await bellOf(page).click()
+  const card = panelOf(page).getByRole('listitem').filter({ hasText: job.title })
+  await expect(card.getByRole('status')).toContainText('Broken by the build', { timeout: 15_000 })
+  await expect(card.getByRole('status')).not.toContainText('**')
+})
+
 test('Clear finished removes the finished jobs and leaves the running one', async ({
   page,
   project,
@@ -190,8 +215,12 @@ test('Clear finished removes the finished jobs and leaves the running one', asyn
 })
 
 test('a job that ends while the panel is closed raises a toast', async ({ page, project, human }) => {
-  const job = await startJob(human, project, { steps: 6, ms: 700 })
+  // The job starts once the page is up: started before, it could end before the page first read the
+  // project's jobs, and a job already over at that first read is not news. 6 steps of 1.5 s keep it
+  // running past that read.
   await page.goto(`/projects/${project.id}`)
+  await expect(bellOf(page)).toBeVisible()
+  const job = await startJob(human, project, { steps: 6, ms: 1500 })
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: job.title })
   await expect(toast).toContainText('finished', { timeout: 15_000 })
 })

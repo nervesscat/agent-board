@@ -4,11 +4,13 @@ import { Bot } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { AgentPet } from '#/components/AgentPet'
+import { Markdown } from '#/components/Markdown'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { petsOf, type Pet } from '#/lib/agentsAtWork'
 import { get, type LiveWorkPayload, type ProjectSummary } from '#/lib/api'
+import { plainText } from '#/lib/markdownPlain'
 import { cn } from '#/lib/utils'
 import { useServerOffset } from '#/lib/useNow'
 import { onServerClock } from '#/lib/workStatus'
@@ -80,13 +82,13 @@ export function AgentsAtWork({ p, className }: { p: ProjectSummary; className?: 
 function PetLink({ projectId, pet, index }: { projectId: number; pet: Pet; index: number }) {
   const small = pet.size === 'small'
   return (
-    <Tip content={pet.label}>
+    <Tip interactive content={<Markdown inline>{pet.label}</Markdown>}>
       <Link
         to="/projects/$id/features/$ticketId"
         params={{ id: String(projectId), ticketId: String(pet.ticketId) }}
         data-testid="agent-pet"
         data-state={pet.state}
-        aria-label={pet.label}
+        aria-label={plainText(pet.label)}
         className={cn(
           'flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
           pet.state === 'asleep' && 'text-muted-foreground',
@@ -95,8 +97,11 @@ function PetLink({ projectId, pet, index }: { projectId: number; pet: Pet; index
         <AgentPet state={pet.state} small={small} index={index} />
         <span className="min-w-0 flex-1 text-xs leading-snug">
           <span className="block truncate font-medium text-foreground">{pet.short}</span>
-          <span className="block truncate text-muted-foreground">
-            {[pet.agent, pet.phase].filter(Boolean).join(' · ')}
+          <span className="block break-words text-muted-foreground">
+            {pet.agent && `${pet.agent} · `}
+            <Markdown inline links="text">
+              {pet.phase}
+            </Markdown>
           </span>
           <span className="block truncate text-muted-foreground">{pet.since}</span>
         </span>

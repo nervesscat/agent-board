@@ -38,7 +38,8 @@
     "repositories": "Wczytywanie: repozytoria…",
     "roadmap": "Wczytywanie: roadmapa…",
     "earlierVersions": "Wczytywanie: wcześniejsze wersje…",
-    "workspaces": "Wczytywanie: workspace'y…"
+    "workspaces": "Wczytywanie: workspace'y…",
+    "sendBackStats": "Ładowanie odsyłek…"
   },
   "shell": {
     "home": "Start",
@@ -364,14 +365,16 @@
     "installed": "Zainstalowana",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Najnowsze wydanie",
-    "unsupported": "Ta kopia aplikacji nie potrafi się sama aktualizować: działa z rozpakowanego folderu, nie z instalatora ani pakietu. Zainstaluj wydanie z GitHuba, aby dostawać tu aktualizacje.",
+    "unsupported": "Ta kopia działa ze źródeł, a nie z zainstalowanej wersji, więc nie ma wydania do sprawdzenia. Zainstaluj wydanie z GitHuba, aby dostawać tu aktualizacje.",
     "checking": "Sprawdzanie…",
     "checkNow": "Sprawdź teraz",
+    "checkFailed": "Ostatnie sprawdzenie nie mogło połączyć się z kanałem wydań, więc najnowsze wydanie mogło się zmienić. Naciśnij Sprawdź teraz, aby spróbować ponownie. Jeśli nadal się nie udaje, sprawdź połączenie z internetem albo pobierz najnowsze wydanie tutaj:",
     "install": "Pobierz i zainstaluj",
     "downloadAria": "Pobierz",
     "downloading": "Pobieranie {{version}}… {{percent}}%",
     "installing": "Instalacja {{version}}: tablica na chwilę się zatrzymuje, a aplikacja uruchamia się ponownie jako nowa wersja.",
     "whatsNew": "Co nowego w {{version}}",
+    "noNotes": "Brak informacji o wydaniu.",
     "autoCheck": "Sprawdzaj aktualizacje przy starcie i co sześć godzin",
     "prereleases": "Uwzględniaj wersje wstępne (0.3.0-beta.1 i podobne)",
     "note": "Nic nie jest pobierane ani instalowane, dopóki nie naciśniesz Pobierz i zainstaluj. Każde pobranie jest wcześniej sprawdzane z sha512 z metadanych wydania.",
@@ -386,8 +389,11 @@
       "artwork": "Grafika wydania",
       "available": "Dostępny jest CrossBoard {{version}}",
       "skip": "Pomiń tę wersję",
-      "installNow": "Zainstaluj teraz"
-    }
+      "installNow": "Zainstaluj teraz",
+      "download": "Pobierz"
+    },
+    "download": "Pobierz",
+    "byHand": "Ta kopia nie może sama zainstalować aktualizacji: działa z rozpakowanego folderu albo z folderu, do którego aplikacja nie może zapisywać. Pobierz nowe wydanie i zainstaluj je nad tą kopią. Na stronie wydania są wszystkie pakiety."
   },
   "skills": {
     "install": "Zainstaluj skill",
@@ -978,7 +984,8 @@
     "notificationsOn": "Powiadomienia włączone w tej przeglądarce",
     "notificationsBlocked": "Powiadomienia zablokowane w tej przeglądarce",
     "notifyTip": "Powiadomienie przeglądarki, gdy raport jest do oddania (gdy karta tablicy jest otwarta)",
-    "notifyMe": "Powiadamiaj mnie"
+    "notifyMe": "Powiadamiaj mnie",
+    "settings": "Ustawienia raportów"
   },
   "activityLog": {
     "region": "Aktywność",
@@ -1050,7 +1057,7 @@
   "generateReport": {
     "wrote": "claude napisał raport",
     "loading": "Wczytywanie…",
-    "off": "Raporty są wyłączone: najpierw ustaw częstotliwość w ustawieniach raportów",
+    "off": "Raporty są wyłączone: najpierw je włącz",
     "file": "Raporty tego projektu są plikami: claude pisze tylko raporty tekstowe",
     "none": "Na ten dzień nie jest wymagany żaden raport",
     "fix": "{{problem}}. Naprawa: {{fix}}.",
@@ -1085,7 +1092,7 @@
   "reportCard": {
     "region": "Raport",
     "title": "Raport",
-    "off": "Raporty są wyłączone dla tego projektu: wybierz w ustawieniach raportów, jak często jest wymagany.",
+    "off": "Raporty są wyłączone dla tego projektu.",
     "notAsked": "Na {{date}} nie jest wymagany żaden raport.",
     "due": "termin {{date}}",
     "replace": "zastąp",
@@ -1107,6 +1114,18 @@
     "postButton": "Opublikuj",
     "versions_few": "{{count}} wersje",
     "versions_many": "{{count}} wersji"
+  },
+  "reportSwitch": {
+    "label": "Raport",
+    "on": "Włączone",
+    "off": "Wyłączone",
+    "failedOn": "Nie udało się włączyć raportu.",
+    "failedOff": "Nie udało się wyłączyć raportu.",
+    "retry": "Spróbuj ponownie",
+    "turnedOff": "Raport wyłączony",
+    "undo": "Cofnij",
+    "turnOn": "Włącz",
+    "notice": "Raport jest wyłączony, więc ten harmonogram nie jest używany."
   },
   "reportSettings": {
     "region": "Ustawienia raportów",
@@ -1169,7 +1188,6 @@
     "tip": "Dzisiejsza zmiana {{span}}; teraz {{now}}, {{where}}. Raport jest do oddania na jej końcu.",
     "label": "Zmiana {{span}}, teraz {{now}}: {{where}}",
     "cadence": {
-      "off": "Wyłączone",
       "daily": "Dzienny",
       "weekly": "Tygodniowy"
     },
@@ -1527,7 +1545,7 @@
     },
     "rebased": {
       "label": "po rebase",
-      "title": "Commity zostały zrebase'owane lub przeniesione przez cherry-pick; te same łatki są w bazie. Można bezpiecznie usunąć."
+      "title": "Commity zostały zrebase'owane lub przeniesione przez cherry-pick; te same łatki są w bazie. Porządki przed usunięciem sprawdzają też zawartość."
     },
     "edited": {
       "label": "zmieniona",
@@ -1720,6 +1738,7 @@
       "unsettled": "Znaleziska, których nie rozstrzygnął, i dlaczego",
       "asked": "O co prosił człowiek, jego słowami",
       "compared": "Jak porównano każdą prośbę z wynikiem",
+      "pushbacks": "Prawdopodobne zastrzeżenia",
       "conflicts": "Scalenie, jego konflikty i jak je odczytano"
     },
     "label": "{{agent}}, runda {{round}}",
@@ -1747,6 +1766,14 @@
     "difficultyShort": "trudność {{n}}/5",
     "cycle": "cykl {{cycle}}",
     "unverified": "Niesprawdzone"
+  },
+  "runFacts": {
+    "unknown": "Nieznany",
+    "requested": "zażądano",
+    "requestedAbout": "O „zażądano”",
+    "requestedInfo": "Program uruchamiający lub agent podał model, wysiłek albo CLI. Tablica nie odczytała tego z własnego zapisu CLI.",
+    "ranOn": "Działał na",
+    "runOn": "Działał na"
   },
   "projectAgents": {
     "title": "Zespół",
@@ -1846,6 +1873,7 @@
   "projectSwitcher": {
     "project": "Projekt",
     "select": "Wybierz projekt",
+    "all": "Wszystkie projekty",
     "projects": "Projekty",
     "repos_one": "{{count}} repozytorium",
     "repos_other": "{{count}} repozytorium",
@@ -2071,6 +2099,7 @@
   },
   "projectNav": {
     "homeText": "Każdy projekt w skrócie: co czeka na ciebie, co jest w toku, co zrobiono dziś i co dalej.",
+    "homeProjectText": "Co czeka na Ciebie, co jest w toku, co zostało dziś zrobione i co jest dalej w tym projekcie.",
     "overviewText": "Co czeka na ciebie, co się rusza, co dalej.",
     "page": "Strona projektu",
     "toggle": {
@@ -2333,13 +2362,14 @@
     "promptClosed": "Okno klucza dostępu zostało zamknięte lub wygasło. Spróbuj ponownie."
   },
   "ticketBoard": {
+    "reviewRound": "Runda {{round}}",
     "stage": "Etap",
     "archiveTip_one": "Zarchiwizuj {{count}} zgłoszenie w {{stage}}",
     "archiveTip_other": "Zarchiwizuj {{count}} zgłoszenia w {{stage}}",
     "archiveAll": "Zarchiwizuj wszystkie",
     "archiveTitle_one": "Zarchiwizować {{count}} zgłoszenie?",
     "archiveTitle_other": "Zarchiwizować {{count}} zgłoszenia?",
-    "archiveDescription": "Każde zgłoszenie w {{stage}} znika z tablicy, razem ze swoimi ścieżkami. Zostają w Zarchiwizowanych, gdzie można każde przywrócić, a ich strony nadal się otwierają.",
+    "archiveDescription": "Każde wyświetlane zgłoszenie w {{stage}} znika z tablicy, razem ze swoimi ścieżkami. Zostają w Zarchiwizowanych, gdzie można każde przywrócić, a ich strony nadal się otwierają.",
     "cancel": "Anuluj",
     "archive": "Zarchiwizuj",
     "decisions_one": "wymagana decyzja",
@@ -2398,6 +2428,7 @@
     "retry": "Ponów",
     "searchTickets": "Szukaj zgłoszeń",
     "searchPlaceholder": "Szukaj po nazwie lub wątku",
+    "laneTagHint": "Tag „{{tag}}” ma tylko ścieżki. Ścieżki są na liście.",
     "clearSearchAria": "Wyczyść wyszukiwanie",
     "archivedToast_few": "Zarchiwizowano {{count}} zgłoszenia",
     "archivedToast_many": "Zarchiwizowano {{count}} zgłoszeń",
@@ -2424,7 +2455,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "potwierdzone: {{confirmed}} · prawdopodobne: {{plausible}} · niezweryfikowane: {{unverified}}",
+    "counts": "odtworzone: {{reproduced}} · prześledzone: {{traced}} · niezweryfikowane: {{unverified}}",
     "title": "Wynik recenzji"
   },
   "thread": {
@@ -2548,11 +2579,9 @@
     "lastHeard": "Ostatnia wieść {{time}}",
     "worked": "Pracował",
     "waited": "Czekał",
-    "onYou": "Na tobie",
     "defs": {
       "worked": "Pracował: czas, gdy agent miał otwartą pracę, nie czekając na człowieka.",
-      "waited": "Czekał: czas, gdy nic się nie ruszało w zgłoszeniu i nie czekano na żadnego człowieka.",
-      "onYou": "Na tobie: czas oczekiwania na człowieka (czekanie na człowieka albo zablokowany etap)."
+      "waited": "Czekał: czas, gdy nic się nie ruszało w zgłoszeniu i nie czekano na żadnego człowieka."
     }
   },
   "workTimeline": {
@@ -2702,29 +2731,48 @@
       "blocked": "Zablokowane",
       "review": "Do recenzji"
     },
-    "timeAxis": "Oś czasu, każdy wiersz:",
-    "window": {
-      "today": "Dziś",
-      "24h": "24 h",
-      "7d": "7 d",
-      "fit": "Dopasuj do wszystkich wierszy"
+    "filters": {
+      "filterButton": "Filtruj zgłoszenia",
+      "panelTitle": "Filtry",
+      "search": "Szukaj zgłoszeń",
+      "clearSearch": "Wyczyść wyszukiwanie",
+      "stage": "Etap",
+      "tag": "Tag",
+      "assignee": "Osoba odpowiedzialna",
+      "complexity": "Złożoność",
+      "repo": "Repozytorium",
+      "updated": "Zaktualizowano",
+      "anyTime": "Dowolny czas",
+      "last24h": "Ostatnie 24 godziny",
+      "last7d": "Ostatnie 7 dni",
+      "last30d": "Ostatnie 30 dni",
+      "customRange": "Własny zakres",
+      "from": "Od",
+      "to": "Do",
+      "searchTags": "Szukaj tagów",
+      "searchPeople": "Szukaj osób",
+      "searchRepos": "Szukaj repozytoriów",
+      "noOptions": "Brak dopasowań",
+      "noMatch": "Żadne zgłoszenie nie pasuje do tych filtrów.",
+      "reset": "Resetuj filtry",
+      "removeFilter": "Usuń filtr: {{field}} {{value}}",
+      "showing_one": "Pokazano {{shown}} z {{total}} zgłoszenia",
+      "showing_few": "Pokazano {{shown}} z {{total}} zgłoszeń",
+      "showing_many": "Pokazano {{shown}} z {{total}} zgłoszeń",
+      "showing_other": "Pokazano {{shown}} z {{total}} zgłoszeń"
     },
-    "range": "od {{start}} do teraz",
     "stat": {
       "tickets_one": "zgłoszenie",
       "tickets_other": "zgłoszenia",
       "lanes_one": "ścieżka",
       "lanes_other": "ścieżki",
-      "workingNow": "pracuje teraz",
       "blocked": "zablokowane",
       "inReview": "w recenzji",
-      "noWord": "brak wieści",
       "tickets_few": "zgłoszenia",
       "tickets_many": "zgłoszeń",
       "lanes_few": "ścieżki",
       "lanes_many": "ścieżek"
     },
-    "projectWork": "Praca projektu, każde zgłoszenie i ścieżka:",
     "empty": {
       "all": "Żadne zgłoszenie nie jest w toku, zablokowane ani w recenzji.",
       "blocked": "Nic nie jest zablokowane.",
@@ -2734,7 +2782,6 @@
     "lanes_other": "{{count}} ścieżki",
     "unassigned": "Nieprzypisane",
     "progress": "gotowe: {{done}} z {{total}}",
-    "workTimeline": "Oś czasu pracy",
     "noTasks": "Brak zadań.",
     "tasks": "Zadania",
     "step": {
@@ -3250,7 +3297,7 @@
     },
     "maximum": {
       "label": "Maksymalny",
-      "description": "Dokładny plus drugi, niezależny spec, druga pełna recenzja każdej rundy przez innego agenta, który nigdy nie widzi pierwszej, i wysoki nakład każdego agenta."
+      "description": "Dokładny plus drugi, niezależny spec, druga pełna recenzja każdej rundy przez innego agenta, który nigdy nie widzi pierwszej, i wysoki nakład każdego agenta poza kontrolą intencji, która podąża za złożonością ticketu, oraz kontrolami mechanicznymi, które działają z niskim nakładem."
     },
     "content": {
       "label": "Treść",
@@ -3333,9 +3380,9 @@
       "always": "Zablokowane: zgłoszenia nie można przekazać bez tego."
     },
     "survival": {
-      "light": "przebieg recenzji nie odtworzył żadnego znaleziska, a dowody z kroku budowy obejmują każde kryterium akceptacji",
-      "standard": "werdykt to SHIP, works check to YES, base check to NO, a każde kryterium akceptacji ma PASS na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść)",
-      "thoroughIntent": "werdykt to SHIP, works check to YES, base check to NO, każde kryterium akceptacji ma PASS na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść), a kontrola intent na końcu rundy się zgadza",
+      "light": "przebieg recenzji nie odtworzył żadnego znaleziska, a dowody z kroku budowy obejmują każde kryterium akceptacji (OFF-HOST accepted)",
+      "standard": "werdykt to SHIP, works check to YES, base check to NO, a każde kryterium akceptacji ma PASS or OFF-HOST na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść)",
+      "thoroughIntent": "werdykt to SHIP, works check to YES, base check to NO, każde kryterium akceptacji ma PASS or OFF-HOST na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść), a kontrola intent na końcu rundy się zgadza",
       "maximum": "obie recenzje przechodzą ({{standard}}), a uzgodnienie nie zostawia otwartego żadnego znaleziska",
       "maximumIntent": "obie recenzje przechodzą ({{standard}}), uzgodnienie nie zostawia otwartego żadnego znaleziska, a kontrola intent na końcu rundy się zgadza"
     },
@@ -3477,11 +3524,48 @@
     "reason": {
       "none": "Bez powodu",
       "defect": "Błąd",
-      "changed-mind": "Zmiana zdania",
+      "misread": "Źle zrozumiano",
       "new-ask": "Nowa prośba"
-    }
+    },
+    "checks": {
+      "intent": "Sprawdzenie intencji",
+      "review": "Recenzja",
+      "flagged": "Oznaczone",
+      "notFlagged": "Nie oznaczono",
+      "notRecorded": "Nie zapisano"
+    },
+    "relayed": "Przekazane z czatu przez {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "O: {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Dlaczego odsyłasz to zgłoszenie?",
+    "text": "Powód zapisuje się razem z przeniesieniem i zostaje w historii zgłoszenia.",
+    "defect": "Błąd",
+    "misread": "Źle zrozumiano",
+    "newAsk": "Nowa prośba",
+    "defectHint": "Widoczne na pierwszy rzut oka",
+    "misreadHint": "Prośbę odczytano zbyt wąsko",
+    "newAskHint": "Poproszono po zobaczeniu wyniku",
+    "cancel": "Anuluj"
+  },
+  "sendBackStats": {
+    "title": "Odsyłki według tygodni",
+    "info": "W podziale na tygodnie: zgłoszenia przekazane do recenzji, odsyłki według powodu i udział odsyłek z powodu błędu lub złego zrozumienia, które zaznaczyło ostatnie sprawdzenie intencji lub ostatnia runda recenzji, wraz z rundami recenzji i godzinami pracy na zgłoszenie.",
+    "week": "Tydzień",
+    "handedOff": "Przekazane",
+    "sentBack": "Odesłane",
+    "defect": "Błąd",
+    "misread": "Źle zrozumiano",
+    "newAsk": "Nowa prośba",
+    "none": "Bez powodu",
+    "flagged": "Oznaczone",
+    "flaggedShare": "{{flagged}} z {{recorded}}",
+    "rounds": "Rundy/zgłoszenie",
+    "hours": "Godziny/zgłoszenie",
+    "empty": "Brak przekazań i odsyłek.",
+    "error": "Nie udało się odczytać statystyk odsyłek.",
+    "retry": "Ponów"
   }
 }

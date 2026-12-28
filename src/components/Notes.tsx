@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
@@ -72,7 +73,7 @@ export function Notes({ p }: { p: ProjectSummary }) {
       key={note.id}
       note={note}
       saving={change.isPending || remove.isPending}
-      onSave={(input) => change.mutate({ noteId: note.id, ...input })}
+      onSave={(input) => change.mutateAsync({ noteId: note.id, ...input })}
       onPin={() => change.mutate({ noteId: note.id, pinned: !pinned(note) })}
       onDelete={() => remove.mutate(note.id)}
     />
@@ -176,7 +177,7 @@ function NoteRow({
 }: {
   note: ProjectNote
   saving: boolean
-  onSave: (input: { label: string; body: string }) => void
+  onSave: (input: { label: string; body: string }) => Promise<unknown>
   onPin: () => void
   onDelete: () => void
 }) {
@@ -189,8 +190,13 @@ function NoteRow({
           label={note.label}
           body={note.body}
           busy={saving}
-          onSubmit={(input) => {
-            onSave(input)
+          onSubmit={async (input) => {
+            // The form closes once the save is answered: a save that fails keeps the text, so Save can be pressed again.
+            try {
+              await onSave(input)
+            } catch {
+              return
+            }
             setEditing(false)
           }}
           onCancel={() => setEditing(false)}
@@ -204,8 +210,8 @@ function NoteRow({
           {pinned(note) && <Pin className="size-3 shrink-0 text-muted-foreground" />}
           <span className="break-words">{note.label}</span>
         </div>
-        <p className="line-clamp-2 break-words whitespace-pre-wrap text-sm text-muted-foreground">
-          {note.body}
+        <p className="break-words text-sm text-muted-foreground">
+          <Markdown inline>{note.body}</Markdown>
         </p>
       </div>
       <div className="flex shrink-0 items-center">
@@ -282,6 +288,7 @@ function NoteForm({
           maxLength={LABEL_MAX}
           aria-label={t('notes.labelAria')}
           placeholder={t('notes.exampleLabel')}
+          disabled={busy}
           onChange={(e) => setLabel(e.target.value)}
         />
         <p className="text-right text-xs text-muted-foreground tabular-nums">
@@ -294,6 +301,7 @@ function NoteForm({
           maxLength={BODY_MAX}
           aria-label={t('notes.bodyAria')}
           placeholder="pnpm release 0.2.5" // i18n-ignore: a command
+          disabled={busy}
           onChange={(e) => setBody(e.target.value)}
         />
         <p className="text-right text-xs text-muted-foreground tabular-nums">

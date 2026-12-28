@@ -52,7 +52,7 @@ export function GenerateReportButton({
   const busy = generate.isPending || Boolean(list?.generating)
   const why = !list
     ? t('generateReport.loading')
-    : list.cadence === 'off'
+    : !list.enabled
       ? t('generateReport.off')
       : list.format === 'file'
         ? t('generateReport.file')

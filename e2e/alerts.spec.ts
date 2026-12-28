@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import type { FeedItem, Project } from '#/lib/api'
 import { ALERT_GROUP_LABELS } from '#/lib/alerts'
@@ -13,6 +13,7 @@ interface SeedArgs {
   body?: string
   seen?: boolean
   subject?: string
+  download?: boolean
 }
 
 /** Writes an alert row through the test-only route, in a project or (null) board-wide. */
@@ -52,6 +53,74 @@ test('an alert shows with its severity, a New dot, its buttons and a badge, and 
   await expect(bell).toHaveText('')
   const seen = (await feedOf(human, project)).find((i) => i.id === alert.id)!
   expect(seen.isNew).toBe(false)
+})
+
+test('an alert link the alert marks primary is styled as the primary button, as a desktop release Download is', async ({
+  page,
+  project,
+  human,
+}) => {
+  await seed(human, project, { title: 'CrossBoard 0.3.0 is available', download: true })
+  await page.goto(`/projects/${project.id}`)
+  const bell = bellOf(page)
+  await expect(bell).toHaveText('1', { timeout: 15_000 })
+  await bell.click()
+  const item = itemOf(page, 'CrossBoard 0.3.0 is available')
+  // The class of the primary variant: its own bg-primary, not the hover one.
+  await expect(item.getByRole('link', { name: 'Download' })).toHaveClass(/(^| )bg-primary( |$)/)
+  await expect(item.getByRole('link', { name: 'Open' })).not.toHaveClass(/(^| )bg-primary( |$)/)
+})
+
+test('an alert link has the corner radius of the button beside it', async ({ page, project, human }) => {
+  await seed(human, project, { title: 'CrossBoard 0.3.0 is available', download: true })
+  await page.goto(`/projects/${project.id}`)
+  const bell = bellOf(page)
+  await expect(bell).toHaveText('1', { timeout: 15_000 })
+  await bell.click()
+  const item = itemOf(page, 'CrossBoard 0.3.0 is available')
+  const radiusOf = (control: Locator) => control.evaluate((el) => getComputedStyle(el).borderRadius)
+  const button = await radiusOf(item.getByRole('button', { name: 'Acknowledge' }))
+  expect(button).not.toBe('')
+  expect(await radiusOf(item.getByRole('link', { name: 'Download' }))).toBe(button)
+})
+
+test('a double click on an alert link that opens a file opens it once', async ({ page, project, human }) => {
+  await seed(human, project, { title: 'CrossBoard 0.3.0 is available', download: true })
+  await page.goto(`/projects/${project.id}`)
+  const bell = bellOf(page)
+  await expect(bell).toHaveText('1', { timeout: 15_000 })
+  await bell.click()
+  const item = itemOf(page, 'CrossBoard 0.3.0 is available')
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  await item.getByRole('link', { name: 'Download' }).dblclick()
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  await page.waitForTimeout(1000)
+  expect(opened).toHaveLength(1)
+})
+
+test('Enter pressed twice on an alert link that opens a file opens it once', async ({
+  page,
+  project,
+  human,
+}) => {
+  await seed(human, project, { title: 'CrossBoard 0.3.0 is available', download: true })
+  await page.goto(`/projects/${project.id}`)
+  const bell = bellOf(page)
+  await expect(bell).toHaveText('1', { timeout: 15_000 })
+  await bell.click()
+  const item = itemOf(page, 'CrossBoard 0.3.0 is available')
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  // Keyboard Enter is a click with no mouse detail: the alert stays, so the second Enter reaches the link.
+  await item.getByRole('link', { name: 'Download' }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  await page.waitForTimeout(1000)
+  expect(opened).toHaveLength(1)
 })
 
 test('the badge is coloured by the worst severity', async ({ page, project, human }) => {

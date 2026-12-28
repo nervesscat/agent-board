@@ -7,6 +7,7 @@ import path from 'node:path'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { plainText } from '#/lib/markdownPlain'
 import type { DeleteItem, DeleteResult } from './cleanupActions'
 import type { JobState } from './jobs'
 import type { PreviewRunner, Proc } from './managedPreview'
@@ -260,6 +261,110 @@ describe('deleting a worked local branch', () => {
     const [r] = await del([{ ticketId: t.id, branch: 'feat/b7', kind: 'local', sha }])
     expect(r).toMatchObject({ outcome: 'refused', reason: expect.stringMatching(/1 commit of its own/) })
     expect(git('rev-parse', 'refs/heads/feat/b7')).toBe(sha)
+  })
+
+  describe(
+    'whose work only another branch on origin held, deleted there since the last fetch',
+    { timeout: 30_000 },
+    () => {
+      /** A lane merged into its parent's branch, which only origin has, as of the checkout's last fetch. */
+      const onOriginAlone = async (name: string) => {
+        const epic = `feat/${name}-epic`
+        const lane = `feat/${name}-lane`
+        const { [lane]: sha } = land([lane], { unique: true })
+        git('push', '-q', 'origin', `${lane}:refs/heads/${epic}`)
+        git('fetch', '-q', '--prune', 'origin')
+        const parent = features.createTicket(projectId, { title: epic, branch: epic }, 'claude')
+        const t = features.createTicket(
+          projectId,
+          { title: lane, branch: lane, parentId: parent.id, status: 'done' },
+          'claude',
+        )
+        features.updateTicket(parent.id, { status: 'cancelled' }, 'enrique')
+        // The report's own background fetch ends before origin's branch goes.
+        expect((await branchOf(t.id, lane))!.can.local).toEqual({ ok: true, reason: null })
+        const { fetchStatus } = await import('./push')
+        await expect.poll(() => fetchStatus(repo).fetching).toBe(false)
+        return { t, lane, sha: sha!, dropOnOrigin: () => gitIn(origin)('branch', '-D', epic) }
+      }
+
+      it('is kept: origin is fetched first', async () => {
+        const { t, lane, sha, dropOnOrigin } = await onOriginAlone('gone')
+        dropOnOrigin()
+        const [r] = await del([{ ticketId: t.id, branch: lane, kind: 'local', sha }])
+        expect(r).toMatchObject({ ok: false, outcome: 'refused' })
+        expect(hasRef(repo, `refs/heads/${lane}`)).toBe(true)
+        const [byAgent] = await asAgent([{ ticketId: t.id, branch: lane, kind: 'local', sha }])
+        expect(byAgent).toMatchObject({ ok: false, outcome: 'refused' })
+      })
+
+      it.skipIf(process.platform === 'win32')(
+        'is kept while a fetch that read origin before goes on',
+        async () => {
+          const { t, lane, sha, dropOnOrigin } = await onOriginAlone('gone-late')
+          // Origin's side of a fetch answers, says so, and takes a while to end.
+          const answered = path.join(tmp, 'answered')
+          const slow = path.join(tmp, 'slow-upload-pack')
+          fs.writeFileSync(slow, `#!/bin/sh\ngit-upload-pack "$@"\n: > '${answered}'\nsleep 3\n`, {
+            mode: 0o755,
+          })
+          git('config', 'remote.origin.uploadpack', slow)
+          try {
+            const { fetchRepo, fetchStatus } = await import('./push')
+            const under = fetchRepo(repo, { force: true })
+            await expect.poll(() => fs.existsSync(answered), { timeout: 10_000 }).toBe(true)
+            dropOnOrigin()
+            expect(fetchStatus(repo).fetching).toBe(true)
+            const [r] = await del([{ ticketId: t.id, branch: lane, kind: 'local', sha }])
+            expect(r).toMatchObject({ ok: false, outcome: 'refused' })
+            await under
+          } finally {
+            git('config', '--unset', 'remote.origin.uploadpack')
+          }
+          expect(hasRef(repo, `refs/heads/${lane}`)).toBe(true)
+        },
+      )
+
+      it('is kept with its worktree', async () => {
+        const { t, lane, sha, dropOnOrigin } = await onOriginAlone('gone-wt')
+        git('worktree', 'add', '-q', wt('gone-wt'), lane)
+        dropOnOrigin()
+        const [r] = await del([
+          { ticketId: t.id, branch: lane, kind: 'worktrees', sha, worktrees: [wt('gone-wt')] },
+        ])
+        expect(r).toMatchObject({ ok: false, outcome: 'refused' })
+        expect(fs.existsSync(wt('gone-wt'))).toBe(true)
+        expect(hasRef(repo, `refs/heads/${lane}`)).toBe(true)
+      })
+    },
+  )
+
+  it('goes on as of the last fetch when origin cannot be reached, with worktrees too, but not on origin', async () => {
+    const shas = land(['feat/offline', 'feat/offline-wt', 'feat/offline-origin'])
+    git('push', '-q', 'origin', 'main', 'feat/offline-origin')
+    git('worktree', 'add', '-q', wt('offline'), 'feat/offline-wt')
+    const [a, b, c] = Object.keys(shas).map((name) => done(name, name))
+    git('remote', 'set-url', 'origin', path.join(tmp, 'nowhere.git'))
+    try {
+      const rs = await del([
+        { ticketId: a!.id, branch: 'feat/offline', kind: 'local', sha: shas['feat/offline']! },
+        {
+          ticketId: b!.id,
+          branch: 'feat/offline-wt',
+          kind: 'worktrees',
+          sha: shas['feat/offline-wt']!,
+          worktrees: [wt('offline')],
+        },
+        { ticketId: c!.id, branch: 'feat/offline-origin', kind: 'remote', sha: shas['feat/offline-origin']! },
+      ])
+      expect(rs.map((r) => r.outcome)).toEqual(['deleted', 'deleted', 'refused'])
+      expect(rs[2]!.reason).toContain('origin could not be fetched')
+    } finally {
+      git('remote', 'set-url', 'origin', origin)
+      await (await import('./push')).fetchRepo(repo, { force: true })
+    }
+    expect(hasRef(repo, 'refs/heads/feat/offline')).toBe(false)
+    expect(fs.existsSync(wt('offline'))).toBe(false)
   })
 
   it('reports one deleted meanwhile as gone, also when two asks race', async () => {
@@ -1309,6 +1414,24 @@ describe('links in a worktree that lead out of it', () => {
       fs.rmSync(path.join(tmp, dir), { recursive: true })
   })
 
+  it('reads a removed link and its path back as written, with no backslash in a path with _api', async () => {
+    const { 'feat/api1': sha } = land(['feat/api1'])
+    git('worktree', 'add', '-q', wt('_api1'), 'feat/api1')
+    const target = outside('api1')
+    linkDir(target, path.join(wt('_api1'), 'node_modules'))
+    expect(gitIn(wt('_api1'))('status', '--porcelain')).toBe('')
+    const t = done('api1', 'feat/api1')
+
+    const r = await delTrees(t.id, 'feat/api1', sha)
+    expect(r).toMatchObject({ ok: true, outcome: 'deleted' })
+    const line = activity(t.id)
+      .split('\n')
+      .map((x) => plainText(x))
+      .find((x) => x.startsWith('removed the link'))!
+    expect(line).toContain(`removed the link ${r.unlinked[0]!.path} to ${r.unlinked[0]!.target}`)
+    expect(line).not.toContain('\\')
+  })
+
   it('removes an ignored node_modules linked to another folder as a link, and keeps that folder’s files', async () => {
     const { 'feat/l1': sha } = land(['feat/l1'])
     git('worktree', 'add', '-q', wt('l1'), 'feat/l1')
@@ -1992,6 +2115,124 @@ describe('a repository moved, with a link left at its old path', () => {
   })
 })
 
+describe('a ticket over two repos, with a branch of one name in each', () => {
+  const back = path.join(code, 'back')
+  const backOrigin = path.join(tmp, 'back.git')
+  const inBack = gitIn(back)
+  let pid: number
+  let frontId: number
+  let backId: number
+
+  beforeAll(() => {
+    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', backOrigin], { stdio: 'ignore' })
+    fs.mkdirSync(back)
+    inBack('init', '-q', '-b', 'main')
+    inBack('config', 'user.email', 't@t')
+    inBack('config', 'user.name', 't')
+    inBack('remote', 'add', 'origin', backOrigin)
+    inBack('commit', '-q', '--allow-empty', '-m', 'base')
+    inBack('push', '-q', 'origin', 'main')
+    pid = dbm.db.insert(dbm.schema.projects).values({ name: 'two' }).returning().get().id
+    const row = (name: string, repoPath: string) =>
+      dbm.db
+        .insert(dbm.schema.repos)
+        .values({ projectId: pid, name, repoPath, baseBranch: 'main' })
+        .returning()
+        .get().id
+    frontId = row('front', repo)
+    backId = row('back', back)
+  })
+
+  /** `branch` in both repos, its work in each main; and a closed ticket over them. */
+  const both = (branch: string) => {
+    const { [branch]: front } = land([branch])
+    inBack('checkout', '-q', '-b', branch)
+    inBack('commit', '-q', '--allow-empty', '-m', branch)
+    inBack('checkout', '-q', 'main')
+    inBack('merge', '-q', '--no-ff', '-m', `merge ${branch}`, branch)
+    inBack('push', '-q', 'origin', 'main', branch)
+    const t = features.createTicket(
+      pid,
+      {
+        title: branch,
+        status: 'done',
+        repos: [
+          { repoId: frontId, branch },
+          { repoId: backId, branch },
+        ],
+      },
+      'claude',
+    )
+    return { id: t.id, front: front!, back: inBack('rev-parse', branch) }
+  }
+
+  it('deletes in the repo the item names alone, its first when it names none, and restores there', async () => {
+    const t = both('feat/two1')
+    const local = (sha: string, repoId?: number): DeleteItem => ({
+      ticketId: t.id,
+      branch: 'feat/two1',
+      kind: 'local',
+      sha,
+      ...(repoId ? { repoId } : {}),
+    })
+    // Back's commit with no repo named is not the first repo's: nothing goes.
+    const [unnamed] = await asAgent([local(t.back)], pid)
+    expect(unnamed).toMatchObject({ outcome: 'refused', reason: expect.stringContaining('moved since') })
+    const [r] = await asAgent([local(t.back, backId)], pid)
+    expect(r).toMatchObject({ outcome: 'deleted', repoId: backId })
+    expect(hasRef(back, 'refs/heads/feat/two1')).toBe(false)
+    expect(hasRef(repo, 'refs/heads/feat/two1')).toBe(true)
+    expect(plainText(activity(t.id))).toContain(`deleted the branch feat/two1 @ ${t.back} in back`)
+    // Run from the first repo, as any restore command is, it lands in the repo it was deleted from.
+    expect(r!.restore).toEqual([`git -C ${back} branch feat/two1 ${t.back}`])
+    execFileSync('sh', ['-c', r!.restore[0]!], { cwd: repo })
+    expect(inBack('rev-parse', 'refs/heads/feat/two1')).toBe(t.back)
+    const [first] = await asAgent([local(t.front)], pid)
+    expect(first).toMatchObject({ outcome: 'deleted', restore: [`git branch feat/two1 ${t.front}`] })
+    expect(hasRef(repo, 'refs/heads/feat/two1')).toBe(false)
+    expect(hasRef(back, 'refs/heads/feat/two1')).toBe(true)
+  })
+
+  it('removes the second repo’s worktree and origin’s copy there, and says where a branch is', async () => {
+    const t = both('feat/two2')
+    const tree = path.join(code, 'back-two2')
+    inBack('worktree', 'add', '-q', tree, 'feat/two2')
+    features.addWorkspace(t.id, { name: 'b', branch: 'feat/two2', path: tree, repoId: backId }, 'claude')
+    const base = { ticketId: t.id, branch: 'feat/two2', sha: t.back }
+    // Gone from the first repo's entry: an item naming no repo is answered where the branch is.
+    features.updateTicket(
+      t.id,
+      { repos: [{ repoId: frontId, branch: 'feat/none' }, { repoId: backId }] },
+      'claude',
+    )
+    const [lost] = await deleteLeftovers(pid, [{ ...base, kind: 'local' }], 'enrique')
+    expect(lost).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining(`it is in back (repoId ${backId})`),
+    })
+    const [remote, trees, none] = await deleteLeftovers(
+      pid,
+      [
+        { ...base, kind: 'remote', repoId: backId },
+        { ...base, kind: 'worktrees', repoId: backId, worktrees: [tree] },
+        { ...base, kind: 'local', repoId: 9999 },
+      ],
+      'enrique',
+    )
+    expect(remote).toMatchObject({ outcome: 'deleted' })
+    expect(hasRef(backOrigin, 'refs/heads/feat/two2')).toBe(false)
+    expect(trees).toMatchObject({ outcome: 'deleted' })
+    expect(trees!.restore).toEqual([
+      `git -C ${back} branch feat/two2 ${t.back}`,
+      `git -C ${back} worktree add ${tree} feat/two2`,
+    ])
+    expect(fs.existsSync(tree)).toBe(false)
+    expect(hasRef(back, 'refs/heads/feat/two2')).toBe(false)
+    expect(hasRef(repo, 'refs/heads/feat/two2')).toBe(true)
+    expect(none).toMatchObject({ outcome: 'refused', reason: 'repo 9999 is no repo of this project' })
+  })
+})
+
 describe('a repo it cannot be sure of', () => {
   it('refuses every item in a repo git cannot read, instead of calling it gone', async () => {
     const dir = path.join(tmp, 'not-a-repo')
@@ -2488,7 +2729,13 @@ describe('the cleanup_delete tool', () => {
     const items = entry.inputSchema.properties.items
     expect(items).toMatchObject({ type: 'array', minItems: 1, maxItems: 200 })
     expect(items.items.properties.kind.enum).toEqual(['local'])
-    expect(Object.keys(items.items.properties).sort()).toEqual(['branch', 'kind', 'sha', 'ticketId'])
+    expect(Object.keys(items.items.properties).sort()).toEqual([
+      'branch',
+      'kind',
+      'repoId',
+      'sha',
+      'ticketId',
+    ])
     expect(items.items.required).toEqual(expect.arrayContaining(['ticketId', 'branch', 'kind', 'sha']))
     expect(entry.description).toContain("closed tickets' (done, cancelled or archived) landed local branches")
     expect(entry.description).toContain('as for the human')
@@ -2926,6 +3173,7 @@ describe('a branch whose patches are in the base but its content is not', () => 
     const b = (await branchOf(t.id, 'feat/r1'))!
     expect(b.reach?.state).toBe('rebased')
     expect(b.remoteReach?.state).toBe('rebased')
+    expect(b.landed).toBe(false)
     expect(b.can.local).toEqual({ ok: false, reason: expect.stringContaining(why('main')) })
     expect(b.can.remote).toEqual({ ok: false, reason: expect.stringContaining(why('origin/main')) })
     const [local, remote] = await del([
@@ -2964,6 +3212,7 @@ describe('a branch whose patches are in the base but its content is not', () => 
 
     const b = (await branchOf(t.id, 'feat/r2'))!
     expect(b.reach?.state).toBe('rebased')
+    expect(b.landed).toBe(false)
     expect(b.can.local).toEqual({ ok: false, reason: expect.stringContaining(why('main')) })
     const [r] = await del([{ ticketId: t.id, branch: 'feat/r2', kind: 'local', sha }])
     expect(r).toMatchObject({ outcome: 'refused', reason: expect.stringContaining(why('main')) })
@@ -2981,6 +3230,7 @@ describe('a branch whose patches are in the base but its content is not', () => 
 
     const b = (await branchOf(t.id, 'feat/r3'))!
     expect(b.reach?.state).toBe('rebased')
+    expect(b.landed).toBe(true)
     expect(b.can.local).toEqual({ ok: true, reason: null })
     const [r] = await del([{ ticketId: t.id, branch: 'feat/r3', kind: 'local', sha: work }])
     expect(r).toMatchObject({ outcome: 'deleted' })

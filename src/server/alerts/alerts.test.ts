@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { FeedItem } from './feed'
@@ -20,6 +21,7 @@ const HUMAN = 'human:enrique'
 const CLAUDE = 'agent:claude'
 const HOUR = 60 * 60_000
 const DAY = 24 * HOUR
+const GB = 1024 ** 3
 
 let apiModule: typeof import('./../api')
 let projects: typeof import('../projects')
@@ -30,6 +32,7 @@ let handle: (ctx: { request: Request; actor: string }) => Promise<Response>
 let callerOf: typeof import('../auth').callerOf
 let schema: typeof import('#/db').schema
 let db: typeof import('#/db').db
+let machine: typeof import('./machine')
 
 beforeAll(async () => {
   apiModule = await import('../api')
@@ -38,6 +41,13 @@ beforeAll(async () => {
   evaluate = await import('./evaluate')
   jobs = await import('../jobs')
   ;({ db, schema } = await import('#/db'))
+  machine = await import('./machine')
+  // The board-wide machine checks read this host unless stubbed: a full disk or high load would
+  // otherwise change what evaluateAlerts finds.
+  machine.edges.disk = () => ({ free: 500 * GB, total: 1000 * GB })
+  machine.edges.load = () => ({ load: 0, cores: 4 })
+  machine.edges.memory = () => ({ free: 8 * GB, total: 16 * GB })
+  machine.edges.entrance = () => null
   const { api: guard } = await import('../http')
   handle = guard(({ request, actor }: { request: Request; actor: string }) =>
     apiModule.api.handle(request, actor),
@@ -76,6 +86,7 @@ function typeWith(over: Partial<AlertType> = {}) {
   const state: { found: AlertCandidate[]; asked: (number | null)[] } = { found: [], asked: [] }
   const type: AlertType = {
     type: `t-${++count}`,
+    module: null,
     idea: 99,
     group: 'work',
     label: 'A test type',
@@ -393,6 +404,161 @@ describe('snooze, mute and what the human does', () => {
   })
 })
 
+describe('a menu page the layout hides', () => {
+  // The board-wide alerts (a disk running low, say) are in every feed: these tests read their own alerts and jobs.
+  const shown = async (projectId: number) =>
+    (await feed(projectId)).filter((i) => i.type === undefined || i.type.startsWith('t-')).map((i) => i.title)
+  /** Saves the project's hidden menu pages; none saved is the defaults. */
+  const hide = (projectId: number, ...pages: string[]) =>
+    projects.updateProject(
+      projectId,
+      { layout: pages.length ? pages.map((id) => ({ id, area: 'nav', hidden: true })) : null },
+      'human',
+    )
+
+  it('raises nothing of its module while hidden, and starts again as new, unseen and unsnoozed, when shown', async () => {
+    const projectId = newProject('hidden module')
+    const other = newProject('shown module')
+    const { type, state } = typeWith({ module: 'nav.daily' })
+    state.found = [candidate()]
+    const [first] = (await evaluate.evaluateAlerts({ projectId, type: type.type })).started
+    await evaluate.evaluateAlerts({ projectId: other, type: type.type })
+    const id = first!.id
+    await rest('POST', `/api/alerts/${id}/seen`)
+    await rest('POST', `/api/alerts/${id}/snooze`, HUMAN, { ms: HOUR })
+
+    // Hidden: the feed has none of it at once, and the next run does not ask the check.
+    hide(projectId, 'nav.daily')
+    expect(await shown(projectId)).toEqual([])
+    const asked = state.asked.length
+    const gone = await evaluate.evaluateAlerts({ projectId, type: type.type })
+    expect(state.asked.length).toBe(asked)
+    expect(gone.resolved.map((r) => r.id)).toEqual([id])
+    expect(await shown(projectId)).toEqual([])
+    // Another project with the page shown keeps its alert.
+    expect(await shown(other)).toEqual([candidate().title])
+
+    // Shown again: back on the next run, as a new alert.
+    hide(projectId)
+    expect(await shown(projectId)).toEqual([])
+    const back = await evaluate.evaluateAlerts({ projectId, type: type.type })
+    expect(back.started.map((r) => r.id)).toEqual([id])
+    expect((await feed(projectId)).find((i) => i.key === `alert-${id}`)).toMatchObject({ isNew: true })
+  })
+
+  it('resolves at the save that hides the page and starts again as new at the save that shows it, with no run between', async () => {
+    const projectId = newProject('saved layout')
+    const { type, state } = typeWith({ module: 'nav.daily' })
+    state.found = [candidate()]
+    const [first] = (await evaluate.evaluateAlerts({ projectId, type: type.type })).started
+    const id = first!.id
+    await rest('POST', `/api/alerts/${id}/seen`)
+    await rest('POST', `/api/alerts/${id}/snooze`, HUMAN, { ms: HOUR })
+    const row = () =>
+      db
+        .select()
+        .from(schema.alerts)
+        .all()
+        .find((r) => r.id === id)
+    const layout = (hidden: boolean) => ({
+      layout: hidden ? [{ id: 'nav.daily', area: 'nav', hidden: true }] : null,
+    })
+
+    // The layout PATCH runs the evaluator for the project: the hidden page's row is resolved at once.
+    expect((await rest('PATCH', `/api/projects/${projectId}`, HUMAN, layout(true))).status).toBe(200)
+    expect(row()!.resolvedAt).not.toBeNull()
+    expect(await shown(projectId)).toEqual([])
+    // Shown again: the save starts the row as new, with its seen and snooze state cleared, and no run in between.
+    expect((await rest('PATCH', `/api/projects/${projectId}`, HUMAN, layout(false))).status).toBe(200)
+    expect(row()).toMatchObject({ resolvedAt: null, seenAt: null, snoozedUntil: null, dismissedAt: null })
+    expect((await feed(projectId)).find((i) => i.key === `alert-${id}`)).toMatchObject({ isNew: true })
+  })
+
+  it('keeps a row a save resolved when a check that began before the save answers after it', async () => {
+    const projectId = newProject('check in flight')
+    const { type, state } = typeWith({ module: 'nav.daily' })
+    state.found = [candidate()]
+    const [first] = (await evaluate.evaluateAlerts({ projectId, type: type.type })).started
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    type.check = async () => {
+      await gate
+      return [candidate()]
+    }
+    // A pass starts while the page is shown, and its check is still running when the save hides the page.
+    const inFlight = evaluate.evaluateAlerts({ projectId, type: type.type })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const saved = await rest('PATCH', `/api/projects/${projectId}`, HUMAN, {
+      layout: [{ id: 'nav.daily', area: 'nav', hidden: true }],
+    })
+    expect(saved.status).toBe(200)
+    release()
+    await inFlight
+    const row = db
+      .select()
+      .from(schema.alerts)
+      .all()
+      .find((r) => r.id === first!.id)
+    expect(row!.resolvedAt).not.toBeNull()
+    expect(await shown(projectId)).toEqual([])
+  })
+
+  it('answers a layout save within its wait while two checks hang, and lets the pass finish in the background', async () => {
+    const projectId = newProject('slow save')
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    cleanups.push(() => error.mockRestore())
+    for (const t of [typeWith(), typeWith()]) t.type.check = () => new Promise<AlertCandidate[]>(() => {})
+
+    const started = Date.now()
+    const saved = await rest('PATCH', `/api/projects/${projectId}`, HUMAN, {
+      layout: [{ id: 'nav.daily', area: 'nav', hidden: true }],
+    })
+    expect(saved.status).toBe(200)
+    // Two hanging checks would take 10 s each to give up on; the save answers after its wait, not after them.
+    expect(Date.now() - started).toBeLessThan(9_000)
+  })
+
+  it('keeps a sticky dismissal through the hiding, and a plain one does not outlast the alert', async () => {
+    const projectId = newProject('hidden sticky')
+    const sticky = typeWith({ module: 'nav.prs', stickyDismiss: true })
+    const plain = typeWith({ module: 'nav.prs' })
+    for (const t of [sticky, plain]) t.state.found = [candidate({ title: t.type.type })]
+    const out = await evaluate.evaluateAlerts({ projectId })
+    for (const ref of out.started) await rest('POST', `/api/alerts/${ref.id}/dismiss`)
+    expect(await shown(projectId)).toEqual([])
+
+    hide(projectId, 'nav.prs')
+    await evaluate.evaluateAlerts({ projectId })
+    hide(projectId)
+    for (const t of [sticky, plain]) t.state.found = [candidate({ title: t.type.type })]
+    await evaluate.evaluateAlerts({ projectId })
+    // The sticky one stays dismissed; the plain one is back, as a condition that returns brings it back.
+    expect(await shown(projectId)).toEqual([plain.type.type])
+  })
+
+  it('drops the cleanup jobs while the Cleanup page is hidden, and shows them again when it is back', async () => {
+    const { CLEANUP_DELETE_JOB } = await import('#/lib/cleanupResults')
+    const projectId = newProject('hidden cleanup')
+    // Distinct start times: the feed lists the newest job first, so "Another job" comes first.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.parse('2026-12-07T10:00:00.000Z'))
+    jobs.startJob({
+      kind: CLEANUP_DELETE_JOB,
+      title: 'Deleting the branches',
+      projectId,
+      actor: 'human',
+      total: 1,
+    })
+    vi.setSystemTime(Date.parse('2026-12-07T10:00:01.000Z'))
+    jobs.startJob({ kind: 'test', title: 'Another job', projectId, actor: 'human', total: 1 })
+    expect(await shown(projectId)).toEqual(['Another job', 'Deleting the branches'])
+    hide(projectId, 'nav.cleanup')
+    expect(await shown(projectId)).toEqual(['Another job'])
+    hide(projectId)
+    expect(await shown(projectId)).toEqual(['Another job', 'Deleting the branches'])
+  })
+})
+
 describe('the unified feed', () => {
   it('puts jobs, tracked cards and notices in one shape, newest first, and leaves the old endpoints alone', async () => {
     const projectId = newProject('unified')
@@ -499,6 +665,20 @@ describe('a check that fails', () => {
     expect(shown).toContain('stays')
     expect(shown).toContain('good two')
     expect(shown).not.toContain('good one')
+  })
+
+  it('leaves out a project deleted while its check ran, and goes on with the others', async () => {
+    const gone = newProject('deleted meanwhile')
+    const other = newProject('still there')
+    const { type } = typeWith()
+    type.check = async (ctx) => {
+      if (ctx.projectId === gone) db.delete(schema.projects).where(eq(schema.projects.id, gone)).run()
+      return [candidate({ title: `about ${ctx.projectId}` })]
+    }
+    const out = await evaluate.evaluateAlerts({ type: type.type })
+    expect(out.failed).toEqual([])
+    expect(out.started.map((a) => a.projectId)).not.toContain(gone)
+    expect(await titles(other)).toContain(`about ${other}`)
   })
 
   it('gives up on a check that never returns after the timeout and leaves its alerts', async () => {

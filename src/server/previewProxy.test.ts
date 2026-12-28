@@ -5,7 +5,7 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import type { Duplex } from 'node:stream'
+import { type Duplex, Readable } from 'node:stream'
 
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -103,6 +103,43 @@ function route(req: IncomingMessage, res: ServerResponse, body: Buffer) {
     return res.end(
       Buffer.from('<html><head><meta charset="windows-1252"></head><body>caf\xe9</body></html>', 'latin1'),
     )
+  }
+  if (p === '/reset') {
+    // 204, 205 and 304 answer with no body; 205 is the one a Response refused to carry.
+    res.writeHead(205)
+    return res.end()
+  }
+  if (p === '/no-head-end') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end('<!doctype html><title>x</title><p>hi')
+  }
+  if (p === '/head-script') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end(
+      "<!doctype html><html><head><script>fetch('/api/data')</script></head><body>head</body></html>",
+    )
+  }
+  if (p === '/commented-head') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end(
+      '<!doctype html><html><head><!-- <script src="old.js"></script> --><script>fetch(\'/api/data\')</script></head><body>x</body></html>',
+    )
+  }
+  if (p === '/conditional-head') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end(
+      '<!doctype html><html><head><!--[if lt IE 9]><script src="html5shiv.js"></script><![endif]--><script>fetch(\'/api/data\')</script></head><body>x</body></html>',
+    )
+  }
+  if (p === '/template-body') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end(
+      "<!doctype html><html><head><title>t</title></head><body><template><script>1</script></template><script>fetch('/api/data')</script></body></html>",
+    )
+  }
+  if (p === '/head-end-in-comment') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    return res.end('<!doctype html><!-- </head> --><title>x</title><p>hi')
   }
   if (p === '/big') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
@@ -228,8 +265,27 @@ function route(req: IncomingMessage, res: ServerResponse, body: Buffer) {
 
 const upstreamCount = () => seen.length
 
+/** Answers at once, before it has read the upload, then streams a line every 50 ms once the upload has ended. */
+function earlyStream(req: IncomingMessage, res: ServerResponse) {
+  res.writeHead(200, { 'content-type': 'text/plain' })
+  res.flushHeaders()
+  let bytes = 0
+  req.on('data', (c: Buffer) => (bytes += c.length))
+  req.on('end', () => {
+    let tick = 0
+    const timer = setInterval(() => {
+      res.write(`tick ${tick}\n`)
+      if (++tick === 12) {
+        clearInterval(timer)
+        res.end(`finished after ${bytes} bytes\n`)
+      }
+    }, 50)
+  })
+}
+
 beforeAll(async () => {
   previewServer = http.createServer((req, res) => {
+    if ((req.url ?? '').startsWith('/early-stream')) return earlyStream(req, res)
     const chunks: Buffer[] = []
     req.on('data', (c: Buffer) => chunks.push(c))
     req.on('end', () => {
@@ -630,6 +686,32 @@ describe('the run behind the path', () => {
     expect(await errorOf(res)).toBe('the preview is running but does not answer')
   })
 
+  it('keeps an answer that began before the upload ended, past the time for headers', async () => {
+    states.set(key(wsA, RUN), runningState({ port: previewPort }))
+    // An upload of ten 64 KB pieces, 50 ms apart: the preview answers during it, not after.
+    const piece = new TextEncoder().encode('x'.repeat(64 * 1024))
+    const upload = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        for (let i = 0; i < 10; i++) {
+          controller.enqueue(piece)
+          await new Promise((r) => setTimeout(r, 50))
+        }
+        controller.close()
+      },
+    })
+    const req = new Request(`http://${LOCAL}${previewPath(wsA, RUN, 'early-stream')}`, {
+      method: 'POST',
+      headers: { host: LOCAL, ...bearer(TOKEN.builder) },
+      body: upload,
+      duplex: 'half',
+    } as RequestInit)
+    const res = await serve(req, { upstreamMs: 150 })
+    expect(res.status).toBe(200)
+    const text = await res.text()
+    expect(text.endsWith(`finished after ${piece.length * 10} bytes\n`)).toBe(true)
+    expect(text.match(/tick \d+/g)).toHaveLength(12)
+  })
+
   it('answers 502 when nothing listens on the port (a dead target)', async () => {
     states.set(key(wsA, RUN), runningState({ port: deadPort }))
     const res = await serve(request(previewPath(), { headers: bearer(TOKEN.builder) }))
@@ -810,6 +892,47 @@ describe('the headers on each side', () => {
     expect(sent.headers['x-test-actor']).toBeUndefined()
   })
 
+  it("shows a form's Origin and Referer as the preview's own where they name the board, and leaves a foreign one", async () => {
+    const own = `http://${LOCAL}`
+    const res = await serve(
+      request(previewPath(wsA, RUN, 'echo?a=1'), {
+        method: 'POST',
+        body: 'hello',
+        headers: {
+          ...sessionHeader(SESSION.local),
+          origin: own,
+          referer: `${own}/p/${wsA}/${RUN}/form?x=1`,
+        },
+      }),
+    )
+    expect(res.status).toBe(200)
+    expect(seen.at(-1)!.headers.origin).toBe(`http://127.0.0.1:${previewPort}`)
+    expect(seen.at(-1)!.headers.referer).toBe(`http://127.0.0.1:${previewPort}/p/${wsA}/${RUN}/form?x=1`)
+
+    // Another site's origin is passed on as it came, so the preview refuses what it refuses; so is `null`.
+    await serve(
+      request(previewPath(wsA, RUN, 'echo'), {
+        method: 'POST',
+        body: 'x',
+        headers: {
+          ...bearer(TOKEN.builder),
+          origin: 'https://evil.example',
+          referer: 'https://evil.example/a',
+        },
+      }),
+    )
+    expect(seen.at(-1)!.headers.origin).toBe('https://evil.example')
+    expect(seen.at(-1)!.headers.referer).toBe('https://evil.example/a')
+    await serve(
+      request(previewPath(wsA, RUN, 'echo'), {
+        method: 'POST',
+        body: 'x',
+        headers: { ...bearer(TOKEN.builder), origin: 'null' },
+      }),
+    )
+    expect(seen.at(-1)!.headers.origin).toBe('null')
+  })
+
   it("drops a Set-Cookie named as the board's own, and keeps the preview's others on its path", async () => {
     const res = await serve(request(previewPath(wsA, RUN, 'cookies'), { headers: bearer(TOKEN.builder) }))
     expect(res.headers.getSetCookie()).toEqual([`lang=fr; Path=/p/${wsA}/${RUN}/`])
@@ -977,6 +1100,94 @@ describe('the body', () => {
     expect(await js.text()).toBe('const x = "/api/y";\r\n')
   })
 
+  it('puts the runtime before the page’s own scripts, and after the doctype when the page has no head end', async () => {
+    const head = await (
+      await serve(request(previewPath(wsA, RUN, 'head-script'), { headers: bearer(TOKEN.builder) }))
+    ).text()
+    expect(head.indexOf('<script>(function (p)')).toBeGreaterThan(-1)
+    expect(head.indexOf('<script>(function (p)')).toBeLessThan(head.indexOf("fetch('/api/data')"))
+
+    const bare = await (
+      await serve(request(previewPath(wsA, RUN, 'no-head-end'), { headers: bearer(TOKEN.builder) }))
+    ).text()
+    expect(bare.startsWith('<!doctype html><script>(function (p)')).toBe(true)
+    expect(bare.endsWith('<title>x</title><p>hi')).toBe(true)
+  })
+
+  it('never puts the runtime inside a comment or a template, where it would never run', async () => {
+    const page = async (name: string) =>
+      await (await serve(request(previewPath(wsA, RUN, name), { headers: bearer(TOKEN.builder) }))).text()
+    // Each page: the runtime comes after the part that holds no running script, and before the page's own script.
+    for (const [name, inert] of [
+      ['commented-head', '<!-- <script src="old.js"></script> -->'],
+      ['conditional-head', '<![endif]-->'],
+    ] as const) {
+      const text = await page(name)
+      const at = text.indexOf('<script>(function (p)')
+      expect(at, name).toBeGreaterThanOrEqual(text.indexOf(inert) + inert.length)
+      expect(at, name).toBeLessThan(text.indexOf("<script>fetch('/api/data')"))
+      expect(text.match(/<script>\(function \(p\)/g), name).toHaveLength(1)
+    }
+
+    // A template of the body is left as it is: the head's end comes before it.
+    const template = await page('template-body')
+    expect(template).toContain('<title>t</title><script>(function (p)')
+    expect(template).toContain('</script></head><body><template><script>1</script></template><script>fetch(')
+
+    const hidden = await page('head-end-in-comment')
+    expect(hidden.startsWith('<!doctype html><script>(function (p)')).toBe(true)
+    expect(hidden).toContain('<!-- </head> -->')
+  })
+
+  it('reads the head as a browser does to place the runtime, and never takes text of the body for a place', () => {
+    const api = "<script>fetch('/api/data')</script>"
+    // `|` is where the runtime goes.
+    for (const page of [
+      // The body holds what looks like a script and is none: a value, nested templates.
+      `<!doctype html><html><head><title>t</title>|</head><body><input value="<script src=/w.js></script>">${api}</body></html>`,
+      `<html><head>|</head><body><template><template>a</template><script>1</script></template>${api}</body></html>`,
+      `<!doctype html>|<title>x</title><input value="<script src=/w.js></script>">${api}`,
+      // The head does too, or what looks like its end.
+      `<head><meta content="<script></script></head>"><title><script></head></title>|${api}</head><body>`,
+      `<head><meta content='>"<script>' name=a><link href=/a.css /><style>/*</head>*/</style>|</head><body>${api}`,
+      `<head><noscript><link href=/a.css><script></script></noscript>|<SCRIPT src=/a.js></SCRIPT></head>`,
+      `<head>|<template><template></template><script>1</script></template>${api}</head>`,
+      // The start of the head, when nothing says where it ends.
+      `<!doctype html><html lang="a>b" data-x='<head>'>|<body>${api}`,
+      `<?xml version="1.0"?>\n<!-- <!doctype x> -->\n<!DOCTYPE html>|\n<header>x</header>${api}`,
+      `<html><head prefix="og: x">|<div>${api}</div></head>`,
+      `<!doctype html>|<!-- never ends ${api}`,
+      `<!doctype html>|<title>never ends ${api}`,
+      `|${api}`,
+      '|just text',
+      '|',
+    ]) {
+      const [before, after] = page.split('|') as [string, string]
+      const text = proxy.injectRuntime(before + after, '/p/1/2/')
+      const script = `<script>${proxy.runtimeScript('/p/1/2/')}</script>`
+      expect(text.replace(script, () => '|')).toBe(page)
+    }
+  })
+
+  it('places the runtime at once in a large page of tags that never end', () => {
+    for (const piece of [
+      '<iframe src=x>',
+      '<noscript>',
+      '<title>',
+      '<!--',
+      '<template>',
+      '<meta a="',
+      '<link ',
+    ]) {
+      for (const start of ['<!doctype html><html><head>', '<!doctype html><body>']) {
+        const page = start + piece.repeat(Math.ceil(200_000 / piece.length))
+        const from = performance.now()
+        proxy.injectRuntime(page, '/p/1/2/')
+        expect(performance.now() - from, start + piece).toBeLessThan(1000)
+      }
+    }
+  })
+
   it('decodes an HTML page by its charset, sends it as UTF-8, and refuses one bigger than the cap', async () => {
     for (const rest of ['latin', 'latin-meta']) {
       const res = await serve(request(previewPath(wsA, RUN, rest), { headers: bearer(TOKEN.builder) }))
@@ -1043,6 +1254,92 @@ describe('the body', () => {
       got += decoder.decode(value)
     }
     expect(got).toContain('event: two')
+  })
+})
+
+describe('a status with no body', () => {
+  it('answers 205 Reset Content through the board as the preview did', async () => {
+    const res = await serve(
+      request(previewPath(wsA, RUN, 'reset'), { method: 'POST', body: 'x', headers: bearer(TOKEN.builder) }),
+    )
+    expect(res.status).toBe(205)
+    expect(await res.text()).toBe('')
+  })
+})
+
+describe('a GET or HEAD that carries a body', () => {
+  /**
+   * Sends `chunks` as the body through a real HTTP server, as the board's: the request it hands the proxy is built
+   * as srvx builds one, with no body for a GET or HEAD and the Node request it came in on (runtime.node.req), which
+   * holds the bytes. Answers the status.
+   */
+  async function send(method: string, headers: Record<string, string>, chunks: string[]) {
+    const board = http.createServer(async (nodeReq, nodeRes) => {
+      const bodiless = method === 'GET' || method === 'HEAD'
+      const req = new Request(`http://${LOCAL}${nodeReq.url}`, {
+        method: nodeReq.method,
+        headers: new Headers(nodeReq.headers as Record<string, string>),
+        ...(bodiless ? {} : { body: Readable.toWeb(nodeReq) as ReadableStream, duplex: 'half' }),
+      } as RequestInit)
+      Object.defineProperty(req, 'runtime', { value: { name: 'node', node: { req: nodeReq, res: nodeRes } } })
+      const res = (await proxy.servePreview(req, {}, deps({ upstreamMs: 1000 })))!
+      nodeRes.writeHead(res.status, { 'content-type': res.headers.get('content-type') ?? 'text/plain' })
+      nodeRes.end(await res.text())
+    })
+    await new Promise<void>((resolve) => board.listen(0, '127.0.0.1', resolve))
+    const port = (board.address() as net.AddressInfo).port
+    try {
+      return await new Promise<number | undefined>((resolve, reject) => {
+        const out = http.request(
+          {
+            host: '127.0.0.1',
+            port,
+            method,
+            path: previewPath(wsA, RUN, 'echo?a=1'),
+            headers: {
+              host: LOCAL,
+              'content-type': 'application/json',
+              ...headers,
+              ...bearer(TOKEN.builder),
+            },
+          },
+          (res) => {
+            res.resume()
+            res.on('end', () => resolve(res.statusCode))
+          },
+        )
+        out.on('error', reject)
+        for (const chunk of chunks) out.write(chunk)
+        out.end()
+      })
+    } finally {
+      await new Promise<void>((resolve) => board.close(() => resolve()))
+    }
+  }
+
+  it('sends the body on, so a Content-Length the preview waits for is answered at once', async () => {
+    states.set(key(wsA, RUN), runningState({ port: previewPort }))
+    for (const method of ['GET', 'HEAD']) {
+      expect(await send(method, { 'content-length': '5' }, ['hello']), method).toBe(200)
+      expect(seen.at(-1), method).toMatchObject({ method, url: '/echo?a=1', body: 'hello' })
+    }
+  })
+
+  it('sends a body that came in chunks on in chunks, whatever the method', async () => {
+    states.set(key(wsA, RUN), runningState({ port: previewPort }))
+    for (const method of ['GET', 'HEAD', 'DELETE', 'OPTIONS', 'POST']) {
+      expect(await send(method, { 'transfer-encoding': 'chunked' }, ['hello', 'again']), method).toBe(200)
+      expect(seen.at(-1), method).toMatchObject({ method, url: '/echo?a=1', body: 'helloagain' })
+    }
+  })
+
+  it('sends a request without a body with no body coding', async () => {
+    states.set(key(wsA, RUN), runningState({ port: previewPort }))
+    for (const method of ['GET', 'HEAD', 'DELETE']) {
+      expect(await send(method, {}, []), method).toBe(200)
+      expect(seen.at(-1), method).toMatchObject({ method, body: '' })
+      expect(seen.at(-1)!.headers, method).not.toHaveProperty('transfer-encoding')
+    }
   })
 })
 

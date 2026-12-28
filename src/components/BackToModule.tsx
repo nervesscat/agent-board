@@ -6,6 +6,7 @@ import { buttonVariants } from '#/components/ui/button'
 import { LAST_MODULE, backTarget } from '#/lib/lastModule'
 import { useProjects, useSelectedProject } from '#/lib/project'
 import { useRemembered } from '#/lib/remembered'
+import { useHydrated } from '#/lib/useHydrated'
 import { cn } from 'cn'
 
 /**
@@ -18,8 +19,11 @@ export function BackToModule() {
   const { isPending } = useProjects()
   const project = useSelectedProject()
   const last = useRemembered(LAST_MODULE)
+  // The projects can answer before this part of the page hydrates: the link waits for hydration, so the
+  // first render matches the server's, which had no projects.
+  const hydrated = useHydrated()
   // Its row is always there, so the title does not move when the projects have loaded.
-  const target = isPending ? null : backTarget(project, last)
+  const target = !hydrated || isPending ? null : backTarget(project, last)
   return (
     <div className="min-h-8">
       {target && (

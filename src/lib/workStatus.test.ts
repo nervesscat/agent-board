@@ -357,13 +357,26 @@ describe('stallReason', () => {
 })
 
 describe('workShares', () => {
-  it('gives each total its share of the sum', () => {
+  it('gives worked and waited their share of their sum', () => {
     const s = workShares({ workingMs: 3, waitingMs: 1, blockedOnHumanMs: 0 })
-    expect(s).toEqual({ total: 4, worked: 75, waited: 25, onYou: 0 })
+    expect(s).toEqual({ total: 4, worked: 75, waited: 25 })
+  })
+
+  it('leaves time on you out of the shares', () => {
+    const s = workShares({ workingMs: 3, waitingMs: 1, blockedOnHumanMs: 60_000 })
+    expect(s).toEqual({ total: 4, worked: 75, waited: 25 })
   })
 
   it('gives no shares for no time', () => {
-    expect(workShares(ZERO)).toEqual({ total: 0, worked: 0, waited: 0, onYou: 0 })
+    expect(workShares(ZERO)).toEqual({ total: 0, worked: 0, waited: 0 })
+  })
+
+  it('gives no shares when only time on you was spent', () => {
+    expect(workShares({ workingMs: 0, waitingMs: 0, blockedOnHumanMs: 60_000 })).toEqual({
+      total: 0,
+      worked: 0,
+      waited: 0,
+    })
   })
 })
 

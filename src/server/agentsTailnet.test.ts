@@ -16,8 +16,9 @@ const TAILNET = 'https://board.example-tailnet.ts.net'
 process.env.PUBLIC_ORIGIN = TAILNET
 // The board's own address, as the tests run it (BOARD_URL unset).
 const LOCAL = 'http://localhost:47100'
-// The tests write the Codex file under the home they set: never the real one.
+// The tests write the Codex and OpenCode files under the home they set: never the real ones.
 delete process.env.CODEX_HOME
+delete process.env.XDG_CONFIG_HOME
 
 let agents: typeof import('./agents')
 let config: typeof import('./config')

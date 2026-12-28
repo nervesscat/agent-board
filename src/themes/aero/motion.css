@@ -9,6 +9,25 @@
  * a still one reads as stuck.
  */
 
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: what the app moves by itself (a
+   card to its new place, a page's content, a list's rows) arrives on the soft ease, travels like the
+   loading bead, leaves quickly and lets go on the spring. A press squashes as the buttons do; the
+   placeholder has its own band of light. */
+[data-theme='aero'] {
+  --motion-instant: 90ms;
+  --motion-fast: 140ms;
+  --motion-base: 260ms;
+  --motion-slow: 340ms;
+  --motion-ease-enter: var(--aero-out);
+  --motion-ease-exit: ease-in;
+  --motion-ease-move: cubic-bezier(0.45, 0.05, 0.4, 0.95);
+  --motion-ease-standard: var(--aero-out);
+  --motion-ease-spring: var(--aero-spring);
+  --motion-shift: 10px;
+  --motion-scale-from: 0.92;
+  --motion-press: 0.96;
+}
+
 /* Arriving and leaving: the keyframes. They move with `transform`, so a window the app centres with
    `translate` stays where it is. */
 @keyframes aero-rise-in {
@@ -292,7 +311,9 @@
 }
 
 /* Reduced motion: nothing of the theme's or the app's moves. Left alone: the timeline rail's edge fade,
-   which is a mask tied to scrolling, and spinners, which turn evenly instead of swirling. */
+   which is a mask tied to scrolling, and spinners, which turn evenly instead of swirling.
+   One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='aero'] {
     --animate-spin: aero-spin 1.2s linear infinite;

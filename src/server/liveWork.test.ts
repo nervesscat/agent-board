@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -232,6 +233,89 @@ describe('live now', () => {
     expect(after.lastHeardAt).toBe(iso(ago(4)))
   })
 
+  it('keeps a wait on the human the ticket is on after its lease ran out, until its agent ends it', () => {
+    const pid = project('human wait past its lease')
+    const t = ticket(pid, 'Needs the key', { status: 'in_progress', assignee: 'claude' })
+    event(pid, t.id, { kind: 'span_start', agent: 'opencode/ticket-900', phase: 'build', at: iso(ago(40)) })
+    event(pid, t.id, {
+      kind: 'wait_start',
+      agent: 'opencode/ticket-900',
+      reason: 'human',
+      note: 'the API key',
+      at: iso(ago(30)),
+    })
+
+    // Twenty minutes of silence: the lease ran out, and the wait is closed at the last signal, not ended.
+    const entry = read(pid).liveNow.find((x) => x.ticketId === t.id)!
+    expect(entry.waitingFor).toMatchObject({
+      reason: 'human',
+      note: 'the API key',
+      agent: 'opencode/ticket-900',
+      since: iso(ago(30)),
+    })
+    expect(entry.agents).toContain('opencode/ticket-900')
+  })
+
+  it('drops a lapsed wait on the human once the ticket has left its active stage, as the summary does', () => {
+    const pid = project('lapsed human wait after a move out')
+    const moved = [
+      { status: 'review', toKind: 'review' },
+      { status: 'todo', toKind: 'open' },
+      { status: 'blocked', toKind: 'blocked' },
+    ]
+    for (const { status, toKind } of moved) {
+      const t = ticket(pid, `Left for ${status}`, { status, assignee: 'claude' })
+      event(pid, t.id, {
+        kind: 'wait_start',
+        agent: 'opencode/ticket-903',
+        reason: 'human',
+        note: 'the API key',
+        at: iso(ago(90)),
+      })
+      event(pid, t.id, {
+        kind: 'stage',
+        agent: 'claude',
+        by: 'claude',
+        fromStage: 'in_progress',
+        toStage: status,
+        toKind,
+        at: iso(ago(60)),
+      })
+      expect(read(pid).liveNow.find((x) => x.ticketId === t.id)).toBeUndefined()
+    }
+  })
+
+  it('leaves out a lapsed wait on a builder, and drops a human wait once its agent ends it', () => {
+    const pid = project('lapsed waits')
+    const lapsed = ticket(pid, 'Lapsed builder', { status: 'in_progress', assignee: 'claude' })
+    event(pid, lapsed.id, {
+      kind: 'wait_start',
+      agent: 'opencode/ticket-901',
+      reason: 'builder',
+      note: 'waiting for the builder',
+      at: iso(ago(45)),
+    })
+    expect(read(pid).liveNow.find((x) => x.ticketId === lapsed.id)).toBeUndefined()
+
+    const t = ticket(pid, 'Answered', { status: 'in_progress', assignee: 'claude' })
+    const wait = event(pid, t.id, {
+      kind: 'wait_start',
+      agent: 'opencode/ticket-902',
+      reason: 'human',
+      note: 'the API key',
+      at: iso(ago(30)),
+    })
+    event(pid, t.id, {
+      kind: 'wait_end',
+      agent: 'opencode/ticket-902',
+      reason: 'human',
+      refId: wait.id,
+      at: iso(ago(5)),
+    })
+    const entry = read(pid).liveNow.find((x) => x.ticketId === t.id)!
+    expect(entry.waitingFor).toBeNull()
+  })
+
   it('includes a lane and the assignee when no event names an agent', () => {
     const pid = project('live-lane')
     const parent = ticket(pid, 'The whole change', { status: 'in_progress', assignee: 'codex' })
@@ -384,6 +468,96 @@ describe('waiting on the human', () => {
       since: iso(ago(60)),
     })
     expect(payload.totals.waitingOnHuman).toBe(3)
+  })
+})
+
+describe('the PR queue hidden in the layout', () => {
+  it("lists a PR ticket's decision while the PR queue is shown, not while it is hidden, and a plain one either way", async () => {
+    const { openPrTickets } = await import('./prTickets')
+    const pid = project('pr queue hidden')
+    db()
+      .insert(dbm.schema.prs)
+      .values({
+        projectId: pid,
+        number: 41,
+        title: 'PR 41',
+        url: 'https://github.com/o/r/pull/41',
+        author: 'me',
+        headRef: 'b41',
+        baseRef: 'main',
+        headSha: 'abc1234',
+        updatedAt: iso(ago(60)),
+        fetchedAt: iso(ago(60)),
+        open: true,
+      })
+      .run()
+    openPrTickets(pid, () => 'pending')
+    const prTicket = db()
+      .select()
+      .from(dbm.schema.tickets)
+      .all()
+      .find((t) => t.projectId === pid && t.prId !== null)!
+    const onPr = post(prTicket.id, 'Ship PR 41?', ago(30), {
+      progress: false,
+      decision: [{ label: 'Yes' }, { label: 'No' }],
+    })
+    const plain = ticket(pid, 'Plain question', { status: 'in_progress' })
+    post(plain.id, 'Which cache?', ago(30), { progress: false, decision: [{ label: 'Redis' }] })
+    const waitingIds = () => read(pid).waitingOnHuman.map((x) => x.ticketId)
+
+    expect(waitingIds()).toEqual(expect.arrayContaining([prTicket.id, plain.id]))
+    const setLayout = (layout: typeof dbm.schema.projects.$inferInsert.layout) =>
+      db().update(dbm.schema.projects).set({ layout }).where(eq(dbm.schema.projects.id, pid)).run()
+
+    setLayout([{ id: 'nav.prs', area: 'nav', hidden: true }])
+    expect(waitingIds()).toEqual([plain.id])
+    expect(read(pid).totals.waitingOnHuman).toBe(1)
+
+    setLayout(null)
+    expect(waitingIds()).toEqual(expect.arrayContaining([prTicket.id, plain.id]))
+    expect(read(pid).waitingOnHuman.find((x) => x.ticketId === prTicket.id)).toMatchObject({
+      kind: 'decision',
+      postId: onPr.id,
+    })
+  })
+
+  it("keeps a PR ticket's posts out of the recent posts while the PR queue is hidden, and a plain one's in", async () => {
+    const { openPrTickets } = await import('./prTickets')
+    const pid = project('pr queue posts hidden')
+    db()
+      .insert(dbm.schema.prs)
+      .values({
+        projectId: pid,
+        number: 41,
+        title: 'PR 41',
+        url: 'https://github.com/o/r/pull/41',
+        author: 'me',
+        headRef: 'b41',
+        baseRef: 'main',
+        headSha: 'abc1234',
+        updatedAt: iso(ago(60)),
+        fetchedAt: iso(ago(60)),
+        open: true,
+      })
+      .run()
+    openPrTickets(pid, () => 'pending')
+    const prTicket = db()
+      .select()
+      .from(dbm.schema.tickets)
+      .all()
+      .find((t) => t.projectId === pid && t.prId !== null)!
+    post(prTicket.id, 'Ship PR 41 now?', ago(30), { progress: false })
+    const plain = ticket(pid, 'Plain work', { status: 'in_progress' })
+    post(plain.id, 'Cache layer done', ago(20))
+    const lines = () => read(pid).recentPosts.map((p) => p.line)
+    const setLayout = (layout: typeof dbm.schema.projects.$inferInsert.layout) =>
+      db().update(dbm.schema.projects).set({ layout }).where(eq(dbm.schema.projects.id, pid)).run()
+
+    expect(lines()).toEqual(expect.arrayContaining(['Ship PR 41 now?', 'Cache layer done']))
+    setLayout([{ id: 'nav.prs', area: 'nav', hidden: true }])
+    expect(lines()).toEqual(['Cache layer done'])
+    setLayout(null)
+    expect(lines()).toEqual(expect.arrayContaining(['Ship PR 41 now?', 'Cache layer done']))
   })
 })
 

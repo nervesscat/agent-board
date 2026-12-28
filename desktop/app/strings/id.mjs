@@ -5,6 +5,10 @@ export default {
   retryNow: 'Coba lagi sekarang',
   startAtLogin: 'Mulai saat login',
   quit: 'Keluar',
+  unsavedQuit: 'Ada teks yang belum disimpan. Tetap keluar?',
+  unsavedQuitDetail:
+    'Keluar menghentikan papan. Batal membiarkan aplikasi dan papan tetap berjalan, dengan teks tetap di jendela.',
+  cancel: 'Batal',
   openSettings: 'Buka file pengaturan',
   openLogs: 'Buka folder log',
   chooseFolder: 'Pilih folder',
@@ -39,6 +43,8 @@ export default {
     'Papan berjalan di mesin lain: pastikan mesin ini daring dan papan berjalan di sana. Aplikasi mencoba lagi sendiri, dan {{retry}} mencoba seketika.',
   updateAvailable: '{{name}} {{version}} tersedia',
   updateNotifyLocal: 'Buka untuk melihat perubahannya, lalu pasang dari Pengaturan, Pembaruan.',
+  updateNotifyDownload:
+    'Salinan ini tidak bisa memasang pembaruan sendiri: unduh versi baru dari halaman rilis.',
   updateNotifyRemote:
     'Buka halaman rilis untuk melihat perubahannya. Papan yang ditampilkan aplikasi ini diperbarui di tempat ia berjalan.',
 }

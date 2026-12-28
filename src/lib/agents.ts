@@ -42,15 +42,15 @@ export const AGENTS: Record<
   opencode: {
     label: 'OpenCode',
     skillDir: {
-      unix: '~/.config/opencode/skills/board',
+      unix: '"${XDG_CONFIG_HOME:-$HOME/.config}"/opencode/skills/board',
       windows: '$HOME\\.config\\opencode\\skills\\board',
     },
     sessionSkillDir: {
-      unix: '~/.config/opencode/skills/session',
+      unix: '"${XDG_CONFIG_HOME:-$HOME/.config}"/opencode/skills/session',
       windows: '$HOME\\.config\\opencode\\skills\\session',
     },
     goldenRulesSkillDir: {
-      unix: '~/.config/opencode/skills/golden-rules',
+      unix: '"${XDG_CONFIG_HOME:-$HOME/.config}"/opencode/skills/golden-rules',
       windows: '$HOME\\.config\\opencode\\skills\\golden-rules',
     },
     mcpFile: '~/.config/opencode/opencode.json',

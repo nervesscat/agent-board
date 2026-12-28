@@ -8,6 +8,7 @@ import { PdfThumb } from '#/components/PdfThumb'
 import { Tip } from '#/components/ui/tooltip'
 import { annotationNotes } from '#/lib/annotations'
 import type { Attachment } from '#/lib/api'
+import { viewKind } from '#/lib/fileKinds'
 
 /**
  * Image, video and PDF thumbnails, everything else a link; a click opens the gallery. A picture that
@@ -48,7 +49,7 @@ export function Attachments({ items }: { items: (Attachment & { url: string })[]
               </ol>
             )}
           </div>
-        ) : a.mime.startsWith('video/') ? (
+        ) : viewKind(a) === 'video' ? (
           <Tip key={a.id} content={a.name}>
             <a
               href={a.url}

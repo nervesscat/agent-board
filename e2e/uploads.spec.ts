@@ -20,7 +20,8 @@ test('the Cleanup page lists old unattached uploads and deletes them after askin
   await alone('old-uploads', async () => {
     // Old unattached uploads are the board's, not the project's: no other test makes them meanwhile.
     uploadedDaysAgo(file.id, 2)
-    const { uploads } = await ok<CleanupReport>(human.get(`/api/projects/${project.id}/cleanup?reach=0`))
+    const { uploads } = await ok<CleanupReport>(human.get(`/api/projects/${project.id}/cleanup`))
+    if (!uploads) throw new Error('the full report counts the uploads')
     expect(uploads.count).toBeGreaterThanOrEqual(1)
 
     await page.goto(`/projects/${project.id}/cleanup`)
@@ -53,8 +54,8 @@ test('a recent unattached upload is left alone', async ({ project, human }) => {
     }),
   )
   await alone('old-uploads', async () => {
-    const before = await ok<CleanupReport>(human.get(`/api/projects/${project.id}/cleanup?reach=0`))
-    expect(before.uploads.recent).toBeGreaterThanOrEqual(1)
+    const before = await ok<CleanupReport>(human.get(`/api/projects/${project.id}/cleanup`))
+    expect(before.uploads!.recent).toBeGreaterThanOrEqual(1)
     await ok(human.delete('/api/uploads/unattached'))
   })
   expect((await human.get(file.url)).status()).toBe(200)
@@ -78,4 +79,21 @@ test('an old upload that a post links to by its address is kept', async ({ api, 
   })
   expect((await human.get(loose.url)).status()).toBe(404)
   expect((await human.get(linked.url)).status()).toBe(200)
+})
+
+test('a text file uploaded with its charset reads correctly when opened in a tab', async ({
+  context,
+  human,
+}) => {
+  const text = 'build ok ✓ / café, naïve / 日本語'
+  const mime = 'text/plain; charset=utf-8'
+  const file = await ok<Attachment & { url: string }>(
+    human.post('/api/uploads', {
+      data: { name: 'build.log', base64: Buffer.from(text).toString('base64'), mime },
+    }),
+  )
+  // A tab of its own, not the page fixture: that one waits for the board's app, and this is the bare file.
+  const tab = await context.newPage()
+  await tab.goto(file.url)
+  await expect(tab.locator('body')).toHaveText(text)
 })

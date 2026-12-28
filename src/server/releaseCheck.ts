@@ -192,17 +192,19 @@ export function createReleaseCheck({
   let first: unknown = null
   let tick: unknown = null
 
-  async function read(file: string): Promise<Response> {
+  /** One file of the feed, its body included: the time limit covers the answer's headers and its body alike. */
+  async function read(file: string): Promise<{ status: number; ok: boolean; text: string }> {
     const controller = new AbortController()
     const timer = timers.setTimeout(
       () => controller.abort(new Error(`the release feed did not answer within ${timeoutMs / 1000} s`)),
       timeoutMs,
     )
     try {
-      return await fetchFeed(new URL(file, config.feed).href, {
+      const res = await fetchFeed(new URL(file, config.feed).href, {
         signal: controller.signal,
         redirect: 'follow',
       })
+      return { status: res.status, ok: res.ok, text: await res.text() }
     } catch (err) {
       throw controller.signal.aborted ? controller.signal.reason : err
     } finally {
@@ -213,15 +215,9 @@ export function createReleaseCheck({
   async function latest() {
     for (const file of FEED_FILES) {
       const res = await read(file)
-      if (res.status === 404 && file !== FEED_FILES[FEED_FILES.length - 1]) {
-        await res.body?.cancel()
-        continue
-      }
-      if (!res.ok) {
-        await res.body?.cancel()
-        throw new Error(`the release feed answered ${res.status} for ${file}`)
-      }
-      return parseFeed(await res.text())
+      if (res.status === 404 && file !== FEED_FILES[FEED_FILES.length - 1]) continue
+      if (!res.ok) throw new Error(`the release feed answered ${res.status} for ${file}`)
+      return parseFeed(res.text)
     }
     throw new Error('the release feed has no metadata')
   }

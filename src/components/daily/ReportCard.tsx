@@ -11,6 +11,7 @@ import { Markdown } from '#/components/Markdown'
 import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
 import { RichEditor } from '#/components/RichEditor'
 import { GenerateReportButton } from '#/components/daily/GenerateReportButton'
+import { ReportSwitch } from '#/components/daily/ReportSwitch'
 import { refreshReports } from '#/components/daily/refresh'
 import { REPORT_STATUS, statusLabel } from '#/components/daily/status'
 import { Button } from '#/components/ui/button'
@@ -32,9 +33,20 @@ import { cn } from '#/lib/utils'
 
 /**
  * The report of the period holding the day on show: its latest version (text, or the file in the
- * gallery), the earlier ones on demand, and a form to post a new one; claude can write it too.
+ * gallery), the earlier ones on demand, and a form to post a new one; claude can write it too. Its
+ * header holds the report's on/off switch (`focusSwitch` puts keyboard focus on it once).
  */
-export function ReportCard({ projectId, date }: { projectId: number; date: string }) {
+export function ReportCard({
+  projectId,
+  date,
+  focusSwitch,
+  onSwitchFocused,
+}: {
+  projectId: number
+  date: string
+  focusSwitch?: boolean
+  onSwitchFocused?: () => void
+}) {
   const { t } = useTranslation()
   const { data: settings, error: settingsError } = useQuery({
     queryKey: ['report-settings', projectId],
@@ -61,7 +73,7 @@ export function ReportCard({ projectId, date }: { projectId: number; date: strin
         <SkeletonCard lines={5} className="min-w-0" />
       </DelayedLoading>
     )
-  const cadence = settings.cadence === 'off' ? null : settings.cadence
+  const cadence = settings.enabled ? settings.cadence : null
   const period = cadence ? (list?.periods[0] ?? null) : null
 
   return (
@@ -75,8 +87,20 @@ export function ReportCard({ projectId, date }: { projectId: number; date: strin
     >
       {/* pr-9 keeps the header's line clear of the history button, floating in the card's top-right. */}
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 pr-9">
-        <h2 className="text-sm font-medium">{t('reportCard.title')}</h2>
-        <span className="text-xs text-muted-foreground">{describeSchedule(settings, t)}</span>
+        {/* The title and the switch stay together on one line when the header wraps; a failed change
+            says so under them. */}
+        <div className="flex flex-wrap items-center gap-x-3">
+          <h2 className="text-sm font-medium">{t('reportCard.title')}</h2>
+          <ReportSwitch
+            projectId={projectId}
+            settings={settings}
+            autoFocus={focusSwitch}
+            onFocused={onSwitchFocused}
+          />
+        </div>
+        {settings.enabled && (
+          <span className="text-xs text-muted-foreground">{describeSchedule(settings, t)}</span>
+        )}
         <div className="ml-auto">
           <GenerateReportButton projectId={projectId} period={period?.period ?? null} list={list} />
         </div>

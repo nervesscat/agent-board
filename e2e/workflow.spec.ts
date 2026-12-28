@@ -1,6 +1,7 @@
 import type { APIRequestContext, Locator, Page, Route } from '@playwright/test'
 
 import type { TicketFull, WorkflowEffective, WorkflowOverview } from '#/lib/api'
+import { plainText } from '#/lib/markdownPlain'
 import { resolveWorkflow } from '#/lib/workflow'
 import { graphNodes } from '#/lib/workflowGraph'
 import { expect, expectTooltip, ok, test } from './fixtures'
@@ -222,9 +223,9 @@ test('a node shows its number, agent, effort, lock and what the human changed; a
   await expect(build.locator('[data-agent-name]')).toHaveCount(0)
   await expect(build).toContainText('Auto: medium')
   await expect(node(page, 'claim')).toContainText('you')
-  // A step run by the ticket agent has no effort; the intent check runs at low effort.
+  // A step run by the ticket agent has no effort; the intent check follows the complexity (auto: medium at mid).
   await expect(node(page, 'gate')).not.toContainText('Auto')
-  await expect(node(page, 'intent')).toContainText('Low')
+  await expect(node(page, 'intent')).toContainText('Auto: medium')
 
   // Locked steps show a lock whose accessible name and tooltip are the reason.
   for (const id of ['claim', 'build', 'gate', 'push', 'pr', 'summary', 'handoff', 'intent']) {
@@ -468,7 +469,7 @@ test('each preset has its own graph: Light, Thorough and Maximum (F7)', async ({
   expect((await box(node(page, 'review.reconcile'))).y).toBeGreaterThan(c.y + c.height - 2)
   for (const id of ['spec', 'spec2', 'build', 'tests', 'review'])
     await expect(node(page, id)).toContainText('High')
-  await expect(node(page, 'intent')).toContainText('Low')
+  await expect(node(page, 'intent')).toContainText('Auto: medium')
   expect(await scrollsSideways(page)).toBe(false)
 })
 
@@ -542,8 +543,8 @@ test('the panel shows what a step does and the hand-off to the next, in the pres
   const standard = await presetOf(human, project.id, 'standard')
   for (const s of standard.steps) {
     const side = await select(page, s.id)
-    await expect(side.locator('[data-handoff-text]')).toHaveText(s.handoff)
-    await expect(side.locator('[data-what]')).toHaveText(s.what)
+    await expect(side.locator('[data-handoff-text]')).toHaveText(plainText(s.handoff))
+    await expect(side.locator('[data-what]')).toHaveText(plainText(s.what))
   }
   await select(page, 'claim')
   await expect(panel(page)).toContainText('Hand-off to Spec')
@@ -857,6 +858,17 @@ test('a Team agent picked for a step survives an effort saved after it, and a pi
   expect((await presetOf(human, project.id, 'standard')).tweaks?.agents).toEqual({
     'review.hunt-a': 'acme-dev',
   })
+})
+
+test('the panel renders a step’s hand-off as markdown: its code is a code element, not backticks', async ({
+  page,
+  project,
+}) => {
+  await open(page, project.id)
+  // The spec step's hand-off names `wait_for_answer` in code.
+  const side = await select(page, 'spec')
+  await expect(side.locator('[data-handoff-text] code')).toHaveText('wait_for_answer')
+  await expect(side.locator('[data-handoff-text]')).not.toContainText('`')
 })
 
 test('a phase of the review round has its Team agent to pick and nothing else to change (C8, B10)', async ({

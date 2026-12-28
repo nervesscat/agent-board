@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { plainText } from './markdownPlain'
 import { MAX_PETS, TITLE_LIMIT, heardAgo, petsOf, phaseLabel } from './agentsAtWork'
 
 const NOW = Date.parse('2026-01-01T12:00:00Z')
@@ -36,10 +37,10 @@ const names = (r: ReturnType<typeof petsOf>) => r.pets.map((p) => `${p.ticketId}
 
 describe('phase text that is a property of Object', () => {
   it.each(['constructor', 'toString', '__proto__'])('shows %s as plain text', (phase) => {
-    expect(phaseLabel(phase, 2)).toBe(`${phase} round 2`)
+    expect(plainText(phaseLabel(phase, 2))).toBe(`${phase} round 2`)
     const { pets } = petsOf({ liveNow: [live({ phase, round: 3 })], recentlyActive: [] }, NOW)
-    expect(pets[0].phase).toBe(`${phase} round 3`)
-    expect(pets[0].label).toContain(`${phase} round 3`)
+    expect(plainText(pets[0].phase)).toBe(`${phase} round 3`)
+    expect(plainText(pets[0].label)).toContain(`${phase} round 3`)
   })
 })
 
@@ -124,6 +125,20 @@ describe('petsOf', () => {
     expect(r.pets.find((p) => p.ticketId === 8)!.phase).toBe('Building, quiet')
     expect(r.pets.some((p) => p.ticketId === 7)).toBe(false)
     expect(r.live).toBe(7)
+  })
+
+  it('keeps the wait note as markdown for the row to render', () => {
+    const wait = {
+      reason: 'human',
+      note: '**Check** the [runbook](https://example.com) first',
+      agent: 'a',
+      on: null,
+      since: minutesAgo(5),
+    }
+    const { pets } = petsOf({ liveNow: [live({ ticketId: 2, waitingFor: wait })], recentlyActive: [] }, NOW)
+    expect(pets[0]!.phase).toBe('Waiting: **Check** the [runbook](https://example.com) first')
+    expect(plainText(pets[0]!.phase)).toBe('Waiting: Check the runbook first')
+    expect(pets[0]!.label).toContain('**Check**')
   })
 
   it('orders waiting, working, asleep, ties by ticket then name, the same each time', () => {

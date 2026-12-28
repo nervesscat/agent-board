@@ -28,12 +28,16 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **round**: the review round the run belongs to (`round`); null outside a review.
 - **branch and head SHA**: `branch` and `headSha`: the branch worked and the commit it worked at.
 - **who briefed it**: `briefedBy`, the orchestrator or agent that started this run.
-- **run**: `runId`, the id the board answered when your run was recorded: the span start you began,
-  or the hand-off that briefed you (your brief gives it). With it the board takes your agent, round,
-  model, effort, start, end and duration from that run (`durationSource: measured`), and your
-  `durationMs` is kept as `reportedDurationMs`. Without it the duration is unknown
+- **the brief block**: your brief carries one block with `projectId`, `ticketId`, `runId`, `round`,
+  `agentName` and your report template's full text inline (never a path). Fill the report from it.
+- **run**: `runId`, the id in your brief block: the hand-off that briefed you, which opened the run.
+  `write_run_report` with it closes the run: the board takes your agent, round, model, effort, start, end
+  and duration from it (`durationSource: measured`), and your `durationMs` is kept as
+  `reportedDurationMs`. Start no span of your own. Without a `runId` the duration is unknown
   (`durationSource: unknown`): your `durationMs` is kept only as `reportedDurationMs`, and no start or
-  end is kept. Say in `brief` where a measured span would not be the whole story.
+  end is kept. Say in `brief` where the hand-off to this write would not be the whole story. One
+  report per run: a second write with the same `runId` replaces the first, and a report with no
+  non-empty section is refused.
 - **where the time went**: `time`, with `readingMs`, `runningMs`, `waitingMs` (locks, builds, another
   agent), `writingMs` and `otherMs`. They should add up to the duration; where the largest part went
   is worth a line.
@@ -57,13 +61,14 @@ or counted has its own field; only what needs a sentence goes in a section.
 ## This agent's part: what a refute's report adds
 
 - **disproof** (`disproof`): for each finding, how you tried to disprove it — reproduction, reading
-  the code, a counter-example — and what it took to confirm or refute it.
+  the code, a counter-example — and whether the outcome was reproduced by a run or traced.
 - **unsettled** (`unsettled`): findings you could not settle, and why.
-- **severity** (`severity`): the level each `CONFIRMED` or `PLAUSIBLE` finding got from the Severity
+- **severity** (`severity`): the level each `REPRODUCED` or `TRACED` finding got from the Severity
   scale in the refute agent's file (`major`, `medium` or `minor`) and why, in a line each: the
   orchestrator decides the next round from these levels.
-- **counts**: `counts` with `candidates`, `confirmed`, `plausible`, `refuted`, and `major`, `medium`,
-  `minor` (the confirmed and plausible findings at each level).
+- **counts**: `counts` with `candidates`, `reproduced`, `traced`, `refuted`, and `major`, `medium`,
+  `minor` (the reproduced and traced findings at each level). The reproduced count is candidates a run
+  reproduced; the traced count is candidates traced by reading only.
 
 ## Where it goes
 

@@ -150,10 +150,11 @@ test('the palette recents show a placeholder while the tickets they name are on 
     ([key, value]) => localStorage.setItem(key!, value!),
     ['command-palette.recents', JSON.stringify([`ticket:${project.id}:${t.id}`])],
   )
-  // The recents' list is the features page's own, so it is held back from the first load on: the palette
-  // opened while the page is still waiting for it is the state under test (a cached list is never pending).
+  // The recents' list is every ticket (no query: the palette's Recent reads the whole list, lanes included),
+  // so it is held back from the first load on: the palette opened while the page is still waiting for it is
+  // the state under test (a cached list is never pending).
   await page.route(
-    (url) => url.pathname === `/api/projects/${project.id}/tickets` && url.search === '?parent=root',
+    (url) => url.pathname === `/api/projects/${project.id}/tickets` && url.search === '',
     async (route) => {
       await new Promise((r) => setTimeout(r, 3000))
       await route.continue().catch(() => {})

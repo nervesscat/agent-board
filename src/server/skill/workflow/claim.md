@@ -1,27 +1,32 @@
-1. `get_project` (`PROJECT`): its `instructions` win over your defaults; its `agents` are the team, and
+1. `get_project` (`PROJECT`): its `instructions` win over your defaults; its `notes` hold the facts every run of this repo needs (CI, the protected branches, what the build rewrites): read them too; its `agents` are the team, and
    their `delegation` notes say when to call each and their `instructions` are what you brief a step's
-   agent with: the workflow names, for each step that runs an agent, the Team agent that runs it (the
+   agent with (read `get_project` in full for them: the short read leaves them out): the workflow names, for each step that runs an agent, the Team agent that runs it (the
    human's pick on the Workflow page, else the Team agent named like the step's role, else the built-in
    role) and its instructions are written on the Team page only. A ticket the workflow gives no spec step
    needs no spec agent; when a step's agent has no instructions and none of the Team's agents fits it, stop
    with `STATUS: error` and say which step had no agent.
 2. `get_ticket`: the instructions, the attachments (read each image and file at its local `path`: a
    ticket with an empty body and a screenshot is a bug report), the posts, the answered decisions, and the
-   **summary first** when there is one. Read every post and each reply under it (`list_comments` with the
+   **summary first** when there is one. Read every post the short read keeps and each reply under it (`list_comments` with the
    post's `parentType: update` and id), the human's above all: they are part of the ticket, not
    background. This is the ticket's context, and every brief you write carries it: its instructions, the
    human's posts and replies, the decisions with their answers, and the attachments. Say the subagent may
    read the rest itself with `get_ticket` and `list_comments`. Its `complexity` is this run's level: the
    board's value wins when it differs from `COMPLEXITY`, and `NOTES` says so. You never change a ticket's
    complexity or its workflow preset. On `RETRY`, start from the summary and posts and fix what `RETRY`
-   names before anything else.
+   names before anything else. You read the ticket with `get_ticket`
+   and `short: true` (the summary, the tasks, the workspaces, the PR and the push state, and the human's posts,
+   decisions and comments; the agents' progress posts and the run reports are left out). A reply under a post
+   is read with `list_comments`.
 3. Branch. The ticket's **own** branch is the `branch` that `get_ticket` showed in item 2, before this run
    claimed anything (a `RETRY` or re-queued run finds the one its first run claimed). Without one, choose
    a **new** name: three or four words saying what the change does, kebab-case
    (`align-author-with-text`), with no ticket number in it, that
    `git -C REPO branch -a --list <name> "origin/<name>"` does not list. Another ticket of this repo may be
    choosing a name at the same moment, so a new name is yours only once item 4 has created it.
-   `claim_ticket` with it (and `as: AS` when given).
+   `claim_ticket` with it (and `as: AS` when given). A claim can answer a stage that is not an active one (a
+   `bug_found` stage takes it when the project has no work stage): then `update_ticket` the ticket to
+   `in_progress` at once, before anything else.
 4. Worktree next to the main checkout: `<path>` = `<REPO>/../<repo folder>-<branch>`. Never work in a
    worktree that is not registered in this ticket's `workspaces`: it is someone else's.
    - Own branch: reuse the worktree registered in this ticket's `workspaces` when it is still on disk and

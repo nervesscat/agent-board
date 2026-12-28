@@ -186,9 +186,10 @@ describe('the agent tools', () => {
       ['build', AGENT, AGENT],
       ['Docs pass', 'writer', AGENT],
     ])
-    expect(
-      await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'x', round: 21 }),
-    ).toHaveProperty('error')
+    // Rounds past 20 are accepted on a span as they are on a run report.
+    const late = await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'x', round: 25 })
+    expect(late.spanId).toEqual(expect.any(Number))
+    expect(agentEvents(t.id).find((e) => e.id === late.spanId)).toMatchObject({ phase: 'x', round: 25 })
   })
 
   it('end_span closes by id or the agent’s latest open span, and refuses a second end', async () => {
@@ -279,7 +280,7 @@ describe('the agent tools', () => {
     const plain = await tool('start_wait', { projectId: pid, ticketId: t.id, reason: 'lock' })
     expect(agentEvents(t.id).find((e) => e.id === plain.waitId)!.on).toBeNull()
 
-    for (const on of ['', '   ', 'x'.repeat(61)]) {
+    for (const on of ['', '   ', 'x'.repeat(81)]) {
       expect(
         await tool('start_wait', { projectId: pid, ticketId: t.id, reason: 'builder', on }),
       ).toHaveProperty('error')
@@ -483,7 +484,7 @@ describe('REST', () => {
       expect((await post({ kind })).status).toBe(400)
     expect((await post({ kind: 'wait_start', reason: 'coffee' })).status).toBe(400)
     expect((await post({ kind: 'heartbeat', note: 'x'.repeat(501) })).status).toBe(400)
-    expect((await post({ kind: 'heartbeat', agent: 'y'.repeat(61) })).status).toBe(400)
+    expect((await post({ kind: 'heartbeat', agent: 'y'.repeat(81) })).status).toBe(400)
   })
 
   it('answers a ticket’s events newest first with its timeline, and the project’s totals', async () => {
@@ -682,6 +683,94 @@ describe('the stalled flag', () => {
     const summary = (await tool('get_summary', { projectId: pid })).projects[0]
     expect(summary.needsYou.stalled).toEqual([])
     expect(summary.lostContact).toEqual([])
+  })
+
+  it('ends the wait on a decision card at its first answer, when the answer is changed days later', () => {
+    const pid = newProject()
+    const t = activeTicket(pid, 'changed answer')
+    age(t.id, 3 * 24 * 60)
+    const posted = ago(3 * 24 * 60)
+    const card = dbm.db
+      .insert(dbm.schema.updates)
+      .values({
+        ticketId: t.id,
+        author: AGENT,
+        body: 'Which cache?',
+        decision: [{ label: 'Redis' }, { label: 'Memory' }],
+        createdAt: posted,
+      })
+      .returning()
+      .get()
+    features.decide(card.id, 0, '', HUMAN)
+    const answered = dbm.db.select().from(dbm.schema.updates).where(eq(dbm.schema.updates.id, card.id)).get()!
+    expect(answered.firstDecidedAt).toBe(answered.decidedAt)
+    // The first answer came five minutes after the card was posted; the agent went on with it.
+    const firstAt = new Date(Date.parse(posted) + 5 * MIN).toISOString()
+    dbm.db
+      .update(dbm.schema.updates)
+      .set({ decidedAt: firstAt, firstDecidedAt: firstAt })
+      .where(eq(dbm.schema.updates.id, card.id))
+      .run()
+    // Changed three days after that: the stretch on the human is still the five minutes of the first answer.
+    features.decide(card.id, 1, '', HUMAN)
+    const timeline = work.timelinesFor([features.getTicket(t.id)], new Date()).get(t.id)!.timeline
+    const stretches = timeline.humanStretches.filter((s) => s.card)
+    expect(stretches).toEqual([{ start: posted, end: firstAt, card: true }])
+  })
+
+  it('takes an 80-character sub-agent name as the to of a hand-off, the on of a wait and the agent of a span', async () => {
+    const pid = newProject()
+    const t = activeTicket(pid, 'long names')
+    // The name a sub-agent of a review can have: 66 characters, with room to 80.
+    const long = 'claude/weekly-catalogue-review/round-2-of-a-review/hunt-security-2'
+    expect(long.length).toBeGreaterThan(60)
+    expect(long.length).toBeLessThanOrEqual(80)
+    const handed = await tool('handoff', { projectId: pid, ticketId: t.id, to: long })
+    expect(handed.error).toBeUndefined()
+    expect(handed.runId).toEqual(expect.any(Number))
+    const waited = await tool('start_wait', { projectId: pid, ticketId: t.id, reason: 'builder', on: long })
+    expect(waited.error).toBeUndefined()
+    expect(waited.waitId).toEqual(expect.any(Number))
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 2,
+      agent: long,
+    })
+    expect(span.error).toBeUndefined()
+    expect(span.spanId).toEqual(expect.any(Number))
+    const rows = events(t.id)
+    expect(rows.find((e) => e.kind === 'handoff')).toMatchObject({ toAgent: long })
+    expect(rows.find((e) => e.kind === 'wait_start')).toMatchObject({ on: long })
+    expect(rows.find((e) => e.kind === 'span_start')).toMatchObject({ agent: long })
+
+    // The limit is 80 characters: exactly 80 is taken by each of the three calls, and one more is refused.
+    const exact = `claude/${'a'.repeat(73)}`
+    expect(exact.length).toBe(80)
+    const byTool: Record<string, (name: string) => Record<string, unknown>> = {
+      handoff: (name) => ({ to: name }),
+      start_wait: (name) => ({ reason: 'builder', on: name }),
+      start_span: (name) => ({ phase: 'build', agent: name }),
+    }
+    for (const [name, args] of Object.entries(byTool)) {
+      const taken = await tool(name, { projectId: pid, ticketId: t.id, ...args(exact) })
+      expect(taken.error, name).toBeUndefined()
+      const refused = await tool(name, { projectId: pid, ticketId: t.id, ...args(`${exact}a`) })
+      expect(refused.error, name).toContain('<=80 characters')
+    }
+  })
+
+  it('says a ticket waits on its blocked step since the step was tagged, not since its last heartbeat', async () => {
+    const pid = newProject()
+    const t = activeTicket(pid, 'blocked since')
+    const [task] = features.addTasks(t.id, ['Get the API key'], AGENT)
+    features.updateTask(task!.id, { blocked: true, blockedReason: 'the human gets the key' }, AGENT)
+    const tagged = new Date(Date.now() - 90 * MIN).toISOString()
+    dbm.db.update(dbm.schema.tasks).set({ blockedAt: tagged }).where(eq(dbm.schema.tasks.id, task!.id)).run()
+    await tool('heartbeat', { projectId: pid, ticketId: t.id, note: 'still here' })
+    const work = (await tool('get_ticket', { ticketId: t.id })).work
+    expect(work.liveness).toMatchObject({ state: 'waiting', since: tagged })
   })
 
   it('keeps working past a plain post on Main, and waits on a card even with block: false', async () => {
@@ -1099,6 +1188,53 @@ describe('closing at the last signal', () => {
   })
 })
 
+describe("a whole project's list", () => {
+  it('is built with turns of the event loop in between, and reads as in one go', async () => {
+    const { db, schema } = dbm
+    // No branches and no repo: nothing else in the read waits for anything.
+    const projectId = db.insert(schema.projects).values({ name: 'long' }).returning().get().id
+    const insert = (values: Partial<typeof schema.tickets.$inferInsert>) =>
+      db
+        .insert(schema.tickets)
+        .values({ projectId, title: 't', createdBy: AGENT, ...values })
+        .returning()
+        .get().id
+    const top = insert({ status: 'in_progress' })
+    const at = ago(5 * 24 * 60)
+    db.transaction(() => {
+      for (let i = 0; i < 600; i++) {
+        // Lanes of one ticket spread over every slice, and finished tickets with a long history.
+        const id = insert(i % 50 === 0 ? { parentId: top, status: 'in_progress' } : { status: 'done' })
+        db.insert(schema.updates).values({ ticketId: id, author: AGENT, body: 'b', createdAt: at }).run()
+        db.insert(schema.ticketEvents)
+          .values(
+            Array.from({ length: 40 }, () => ({
+              ticketId: id,
+              projectId,
+              kind: 'heartbeat' as const,
+              agent: AGENT,
+              by: AGENT,
+              at,
+            })),
+          )
+          .run()
+      }
+    })
+    const { ticketRows } = await import('./needs')
+    let turns = 0
+    let reading = true
+    const tick = () => void (turns++, reading && setImmediate(tick))
+    setImmediate(tick)
+    const rows = await ticketRows(projectId)
+    reading = false
+    expect(turns).toBeGreaterThan(1)
+
+    expect(rows).toHaveLength(601)
+    const now = new Date()
+    expect(await work.timelinesInSlices(rows, now)).toEqual(work.timelinesFor(rows, now))
+  })
+})
+
 describe('quiet writes', () => {
   it('add no activity and leave the ticket’s updatedAt alone', async () => {
     const pid = newProject()
@@ -1178,6 +1314,31 @@ describe('what the board records itself', () => {
     const t = features.createTicket(pid, { title: 'parked', status: extra.key }, HUMAN)
     stages.deleteStage(pid, extra.id, { moveTo: 'todo' }, HUMAN)
     expect(boardEvents(t.id, 'stage').at(-1)).toMatchObject({ fromStage: extra.key, toStage: 'todo' })
+  })
+
+  it('keeps the time worked in a stage made active, or no longer active, once its ticket moves on and it is deleted', async () => {
+    const stages = await import('./stages')
+    for (const [from, to] of [
+      ['open', 'active'],
+      ['active', 'review'],
+      ['active', 'blocked'],
+    ] as const) {
+      const pid = newProject()
+      const building = stages.createStage(pid, { name: 'Building', kind: from }, HUMAN)
+      const t = features.createTicket(pid, { title: 'built', status: building.key }, HUMAN)
+      const worked = () => Math.round(work.ticketTimeline(t.id).timeline.totals.workingMs / MIN)
+      const change = () => stages.updateStage(pid, building.id, { kind: to }, HUMAN)
+      if (to === 'active') change()
+      const { spanId } = await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'build' })
+      age(t.id, 8)
+      await tool('end_span', { projectId: pid, ticketId: t.id, spanId })
+      if (to !== 'active') change()
+      expect(worked(), `${from} to ${to}, still in it`).toBe(8)
+      features.updateTicket(t.id, { status: 'done' }, HUMAN)
+      expect(worked(), `${from} to ${to}, moved on`).toBe(8)
+      stages.deleteStage(pid, building.id, {}, HUMAN)
+      expect(worked(), `${from} to ${to}, stage deleted`).toBe(8)
+    }
   })
 
   it('a pr event when the ticket’s PR is set', async () => {
@@ -1371,5 +1532,17 @@ describe('the docs and prompts', () => {
       read('src/server/defaultAgents.ts'),
     ].map(paragraph)
     for (const p of same) expect(p).toBe(same[0])
+  })
+})
+
+describe('a board note cut to its length', () => {
+  it('cuts the plain text and then escapes it: a cut never leaves a backslash at its end', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const pid = newProject()
+    const t = activeTicket(pid)
+    // The 500th character of the escaped text would be the backslash of the star: the star is cut whole, not split.
+    const stored = work.noteBoardEvent(t.id, 'preview', { note: work.boardNote(`${'x'.repeat(499)}*tail`) })!
+    expect(stored.note.endsWith('\\')).toBe(false)
+    expect(plainText(stored.note)).toBe(`${'x'.repeat(499)}*`)
   })
 })

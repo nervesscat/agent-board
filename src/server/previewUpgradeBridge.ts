@@ -56,6 +56,9 @@ export function startPreviewUpgradeBridge(): http.Server | null {
   })
   bridge.on('error', (err) => console.error('preview upgrade bridge:', err))
   bridge.listen(0, '127.0.0.1', () => {
+    // Listening does not keep the process alive: the board ends with its own server (a built one's SIGTERM
+    // closes it, and nothing calls the close hook there), and under `vite dev` the worker stays up without it.
+    bridge.unref()
     const address = bridge.address()
     if (!address || typeof address === 'string') return
     kept.port = address.port

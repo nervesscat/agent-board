@@ -13,9 +13,26 @@
 import { z } from 'zod'
 
 import { COMPLEXITIES, type Complexity } from './constants'
+import { claudeTier } from './runFacts'
 
 export const TEMPLATE_IDS = ['claude-code', 'codex-exec', 'opencode-run'] as const
 export type TemplateId = (typeof TEMPLATE_IDS)[number]
+
+/** The CLI each template runs (the agent client it is): what a resume run records as its CLI. */
+/**
+ * The model id a template passes its CLI for a tier: the last word of the tier's flags (`gpt-5-codex` for Codex at opus).
+ * It is what the run is told to run on; the CLI's own record may name another, and that one replaces it.
+ */
+export function modelPassed(id: TemplateId, model: Model): string {
+  const args = TEMPLATES[id].model[model]
+  return args[args.length - 1]
+}
+
+export const TEMPLATE_CLI: Record<TemplateId, 'claude' | 'codex' | 'opencode'> = {
+  'claude-code': 'claude',
+  'codex-exec': 'codex',
+  'opencode-run': 'opencode',
+}
 
 export const MODELS = ['haiku', 'sonnet', 'opus'] as const
 export type Model = (typeof MODELS)[number]
@@ -27,12 +44,16 @@ export type Effort = (typeof EFFORTS)[number]
 export const CHOICES = ['run', 'complexity', 'unrecorded'] as const
 export type Choice = (typeof CHOICES)[number]
 
-/** The model and effort for each complexity when no run of the asking agent records its own. */
+/**
+ * The model and effort for each complexity when no run of the asking agent records its own. The model is
+ * Haiku at every complexity: the run writes code and tests, and the investigation steps run as Opus
+ * subagents of their own (src/lib/workflow.ts (ROLE_MODEL)). The effort rises with the complexity.
+ */
 export const COMPLEXITY_TABLE: Record<Complexity, { model: Model; effort: Effort }> = {
   low: { model: 'haiku', effort: 'medium' },
   mid: { model: 'haiku', effort: 'high' },
-  high: { model: 'opus', effort: 'high' },
-  max: { model: 'opus', effort: 'high' },
+  high: { model: 'haiku', effort: 'high' },
+  max: { model: 'haiku', effort: 'high' },
 }
 
 /** How long after an agent's question its session is still taken up: older sessions start fresh. */
@@ -113,13 +134,10 @@ const TEMPLATES: Record<TemplateId, Template> = {
       high: ['--effort', 'high'],
     },
     effortPassed: true,
-    // IS_SANDBOX lets bypassPermissions run as root; CLAUDE_CODE_SUBAGENT_MODEL is the model its subagents use.
+    // IS_SANDBOX lets bypassPermissions run as root. CLAUDE_CODE_SUBAGENT_MODEL is not set: it would send every
+    // subagent to the run's model, and the subagents name their own model (src/lib/workflow.ts (ROLE_MODEL)).
     env: { IS_SANDBOX: '1' },
-    modelEnv: {
-      haiku: { CLAUDE_CODE_SUBAGENT_MODEL: 'haiku' },
-      sonnet: { CLAUDE_CODE_SUBAGENT_MODEL: 'sonnet' },
-      opus: { CLAUDE_CODE_SUBAGENT_MODEL: 'opus' },
-    },
+    modelEnv: { haiku: NO_ENV, sonnet: NO_ENV, opus: NO_ENV },
   },
   'codex-exec': {
     id: 'codex-exec',
@@ -251,19 +269,30 @@ export interface ChosenModel {
 
 /**
  * The model and effort of one resume: the asking run's when it records valid ones, else the complexity
- * table. `run` is what the asking run recorded (`null`: no asking run to read), and its values are checked
+ * table (for a CLI that cannot start subagents, high and max take the stronger model: see below). `run` is what the asking run recorded (`null`: no asking run to read), and its values are checked
  * against the enums here, so an invalid one is ignored.
  */
 export function chooseModelEffort(
   complexity: unknown,
   run: { model: unknown; effort: unknown } | null,
+  template: TemplateId | null = null,
 ): ChosenModel {
   if (typeof complexity !== 'string' || !(COMPLEXITIES as readonly string[]).includes(complexity))
     throw new Error(`unknown complexity: ${String(complexity)}`)
-  const m = parseModel(run?.model)
+  // The asking run's model: a model id the board stores (claude-haiku-5-5) reads as its tier, so a Claude run keeps the
+  // choice it had; any other id is no tier, and the table decides, as it does for a run that recorded no model.
+  const m = parseModel(run?.model) ?? claudeTier(typeof run?.model === 'string' ? run.model : '')
   const e = parseEffort(run?.effort)
-  if (run && m && e) return { model: m, effort: e, choice: 'run' }
+  // A CLI that cannot start subagents (Codex) runs its investigation inside the resumed session, and it cannot
+  // send that to the stronger model: at high and max it takes the stronger model, even over a lighter recorded one.
+  const forced = template === 'codex-exec' && (complexity === 'high' || complexity === 'max')
+  // Lifted by the Codex rule, the model is the complexity's, not the run's: the row says so.
+  if (run && m && e) {
+    if (forced && m !== 'opus') return { model: 'opus', effort: e, choice: 'complexity' }
+    return { model: m, effort: e, choice: 'run' }
+  }
   const row = COMPLEXITY_TABLE[complexity as Complexity]
+  if (forced) return { model: 'opus', effort: row.effort, choice: 'complexity' }
   return { ...row, choice: run ? 'unrecorded' : 'complexity' }
 }
 

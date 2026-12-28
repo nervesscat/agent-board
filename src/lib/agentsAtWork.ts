@@ -1,5 +1,6 @@
 import { shared } from '#/i18n'
 import type { LiveWorkPayload } from '#/lib/api'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { gerund } from '#/lib/workStatus'
 
 /**
@@ -63,7 +64,7 @@ export function heardAgo(iso: string, now: number): string {
 /** "Building", "Reviewing round 2", "CI": the open span's phase; the raw phase when it is none of those. */
 export function phaseLabel(phase: string | null, round: number | null): string {
   if (!phase) return ''
-  const base = phase === 'ci' ? 'CI' : gerund(phase, shared.t, false) || phase
+  const base = phase === 'ci' ? 'CI' : gerund(phase, shared.t, false) || escapeMarkdown(phase)
   return round ? shared.t('agentsAtWork.round', { phase: base, round }) : base
 }
 
@@ -107,8 +108,8 @@ export function petsOf(
         since,
         label: shared.t(agent ? 'agentsAtWork.labelAgent' : 'agentsAtWork.label', {
           id: e.ticketId,
-          title: e.title,
-          agent,
+          title: escapeMarkdown(e.title),
+          agent: agent ? escapeMarkdown(agent) : agent,
           phase,
           since,
           state: shared.t(`agentsAtWork.state.${state}`),

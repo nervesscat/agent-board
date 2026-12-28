@@ -14,8 +14,18 @@ import { WorkLine } from './WorkStatus'
  */
 vi.mock('#/components/ui/tooltip', async (importOriginal) => {
   const original = await importOriginal<Record<string, unknown>>()
-  const Tip = ({ content, children }: { content: ReactNode; children: ReactElement }) =>
-    createElement('span', { 'data-said': typeof content === 'string' ? content : '' }, children)
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const Tip = ({ content, children }: { content: ReactNode; children: ReactElement }) => {
+    const said =
+      content === undefined || content === null || typeof content === 'boolean'
+        ? ''
+        : typeof content === 'string'
+          ? content
+          : renderToStaticMarkup(content as ReactElement)
+              .replace(/<[^>]+>/g, '')
+              .trim()
+    return createElement('span', { 'data-said': said }, children)
+  }
   return { ...original, Tip }
 })
 

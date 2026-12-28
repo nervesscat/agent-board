@@ -1,12 +1,22 @@
 import { McpServer, type ToolCallback } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
-import { COMMENT_PARENTS, COMPLEXITIES, FEED_TABS, STALL_MINUTES } from '#/lib/constants'
+import { db, schema } from '#/db'
+import {
+  COMMENT_PARENTS,
+  COMPLEXITIES,
+  FEED_TABS,
+  SEND_BACK_CHECKS,
+  SEND_BACK_REASONS,
+  STALL_MINUTES,
+} from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
+import { layoutElement, type AreaId } from '#/lib/layout'
 import { TemplateChoice } from '#/lib/resumeTemplates'
 import type { RunConfigInput } from '#/lib/runs'
-import { listActors, noteActor } from './actors'
+import { isHumanName, listActors, noteActor } from './actors'
 import * as agentCards from './agentCards'
 import { WAIT_DEFAULT_SECONDS, WAIT_MAX_SECONDS, waitAndReport } from './answerWait'
 import { asSubIdentity, type Caller, callerInfo } from './auth'
@@ -31,6 +41,7 @@ import { getLiveWork } from './liveWork'
 import * as needs from './needs'
 import * as notes from './notes'
 import { isActive, managedPreview, restartPreview, startPreview, stopPreview } from './managedPreview'
+import { moduleOn } from './modules'
 import * as runConfig from './runConfig'
 import { removeRunConfig } from './runs'
 import * as ticketRuns from './ticketRuns'
@@ -40,7 +51,8 @@ import * as reports from './reports'
 import * as repos from './repos'
 import * as reviews from './reviews'
 import * as runReports from './runReports'
-import { getSummary } from './summary'
+import * as stageHistory from './stageHistory'
+import { getSummaryInTurns } from './summary'
 import * as unanswered from './unanswered'
 import * as uploads from './uploads'
 import * as work from './workTimeline'
@@ -86,27 +98,55 @@ const INSTRUCTIONS = `The board is where the human and every agent coordinate wo
 
 Work only in the project of the repo you are in, and never read or write another project's tickets, PRs, reviews or daily log. If a board skill or the repo's own instructions name your projectId, use it directly. Only otherwise, call find_project with your checkout's origin (git remote get-url origin), folder name and path (git rev-parse --show-toplevel): it answers with only the project and repo that match, never the list (do not call list_projects to find yours); if it finds none, do not use the board for this repo.
 
+Hidden pages: a project's layout can hide a menu page (the PR queue, Daily, Previews, Cleanup, and others). While a page is hidden, the board runs no background work for it and raises no alerts of its module, get_summary, check_inbox and the other reads leave its work out (reportDue is null while Daily is hidden or reports are off), and its MCP tools refuse with a clear error (list_prs, set_pr_hold, post_review_result, set_finding_fixed, daily_report, post_report, post_daily_summary, list_reports, get_report_settings, set_report_settings, cleanup_report, cleanup_delete, start_preview, preview_branch, and start_run for a preview run). Do not work a hidden page's queue or write its report; a person may still open the page by its link.
+
 The rhythm:
 1. get_project before touching it; its instructions override your defaults. Its stages are the board's columns, in order, each with a key, a name and a kind (open, active, blocked, review, approved, done, cancelled). A ticket's status is a stage key; wherever status is asked for you can also give a stage's name or a kind (${KIND_RULE}). Below, todo, in_progress, blocked, review, approved, done and cancelled mean the stage of that kind. Approved is the stage of kind approved (the human's go-ahead to merge): you may pass approved as a kind, but the board refuses an agent a move or a new ticket there. Release, where a merged ticket waits for a release, is a done stage like Done: a kind given as a status is the first stage of it (a stage's own key or name wins over a kind), so done is the first done stage, Release when it comes before Done and no stage is keyed done.
 2. Starting a session, get_summary with your projectId is the picture in one read: what waits on the human, what is in progress and since when, what got done today, what is next, and what carries over from before today. Tickets in Approved (the stage of kind approved) are listed as approved, to merge: an orchestrator merges them without asking again (the board skill's Approved section). Pick up work from list_tickets (status todo, assignee "" or your name from whoami); read it with get_ticket; then claim_ticket with the branch. Tickets are shared: you may take over one another agent holds (the board logs it), so prefer unassigned ones and take over only what is clearly stalled or handed to you. A ticket with reserved: true belongs to one of the project's agents (see below). Start of a session: before anything else on a ticket you pick up or come back to, read its summary (summary in get_ticket, the one state post) and latest posts: where the last session left off, the next steps and how to resume.
 3. A new ticket starts with its project's default phases as its top-level tasks (get_project's defaultPhases; built in: Implementation, then the hand-off's Pushed, PR, CI, Preview, Summary, Merged). Tasks go two levels and no more: the concrete steps of the work go under Implementation as its subtasks (add_tasks with parentTaskId = its id). set_task_done as you finish each step: Implementation and its steps are the ones you tick. The board ticks the phases Pushed, PR, CI, Preview, Summary and Merged itself, from git, GitHub, the previews and the ticket's posts, and unticks one when its fact stops holding: Pushed while the branch is on origin with every local commit (a new commit not pushed unticks it), PR while a PR for the ticket is open or merged, CI while the PR's checks are green on its head or a PR comment whose first line is "CI run locally: green on <sha>" names its head commit (a new push unticks it until it is green again), Preview while one of the ticket's workspaces runs a preview or its link answers, Summary while an agent wrote or updated the summary (set_ticket_summary) after the branch's last commit (a new commit unticks it until the summary is rewritten; a ticket that never had a summary goes by an agent's progress post since then), Merged once the PR or the branch is merged. Nobody ticks those by hand: set_task_done and update_task done on them are refused (get_ticket marks them auto: true). When a phase does not fit, remove_task drops it (its steps go with it), update_task rewords it, and add_tasks adds one (at the end). A lane starts without phases, since its parent carries the hand-off (defaultPhases: true on create_ticket seeds it anyway), and defaultPhases: false opts a ticket out. Tickets that already exist are made the lanes of one parent in one call with merge_tickets (they keep their ids). A ticket with no tasks (an older one, a lane, one opted out) gets its phases the same way: add_tasks with the names from defaultPhases, then its steps under the first. The progress counts tasks and subtasks alike, and the open ones are what update_ticket to review answers with (open). When a step needs the human (a credential, a manual action, a call only they can make), tag that task or subtask blocked: update_task with blocked: true and blockedReason saying what the human must do. It shows on the task, on the ticket's card and in the human's Needs you (get_summary), still counts as open, and does not move the ticket: keep working on the rest. Ticking it done clears the tag; update_task with blocked: false clears it once resolved.
-4. Split parallel work into lanes: when a ticket needs several pieces worked at once (subagents, worktrees, other agents), create_ticket with parentId = the ticket for each piece, with its own branch and assignee. A lane is worked like any ticket (tasks, updates, review) and can have lanes of its own. Tag each lane (tags) so the human can filter them: severity, area or kind, the same words across sibling lanes, not in the title. Tag every ticket too with the module it touches, a short name (Auth, Board, MCP): check get_project's tagSuggestions and usedTags (or the tags list_tickets returns) first and reuse an existing tag in its casing rather than a new spelling; set_tag_suggestions replaces the project's suggestions (when the human asks, or to add a module its tickets keep touching). add_workspace registers where code runs (a worktree, a sub-branch, a sandbox): register every worktree you open, since that list is what gets cleaned up later; remove_workspace when it is gone.
+4. Split parallel work into lanes: when a ticket needs several pieces worked at once (subagents, worktrees, other agents), create_ticket with parentId = the ticket for each piece, with its own branch and assignee. A lane is worked like any ticket (tasks, updates, thread) and can have lanes of its own; lanes do not sit in review on their own, the parent carries the family's one hand-off (its summary is the gallery of every lane's result side by side, the lanes' screenshots in its files), and approving the parent closes its non-closed lanes into the last done stage. A parent with five or more lanes to run starts at most its first two as a pilot; their results are posted on the parent with one question card before the rest, whose briefs carry the human's answer and the facts the pilots found. Tag each lane (tags) so the human can filter them: severity, area or kind, the same words across sibling lanes, not in the title. Tag every ticket too with the module it touches, a short name (Auth, Board, MCP): check get_project's tagSuggestions and usedTags (or the tags list_tickets returns) first and reuse an existing tag in its casing rather than a new spelling; set_tag_suggestions replaces the project's suggestions (when the human asks, or to add a module its tickets keep touching). add_workspace registers where code runs (a worktree, a sub-branch, a sandbox): register every worktree you open, since that list is what gets cleaned up later; remove_workspace when it is gone.
 5. post_update after each meaningful step: short markdown, what changed and what is next, with screenshots or logs as absolute file paths in files. A ticket's feed of posts has two tabs, and the board puts each post in one (its tab): Agents is your working record (progress posts, which post_update makes and lane summaries and the Daily view pick out; anything posted with as, such as the spec, builder and review phases); Main is the human's and stays short and to the point (their posts with your replies under them, decision cards, your questions to them: comment on the ticket, or post_update with progress: false; and the summary on top). tab on post_update, comment and ask_decision overrides the default, edit_post with tab moves a post; a lane's posts show in its parent's tabs the same way. Every post can have replies (comment on the post's id with parentType update). edit_post and delete_post change what you posted. A PR of the queue that no feature ticket names has a ticket of its own: list_prs names it as ticket. Reviews, findings and progress on that PR are posts there, not on a daily ticket. The board moves that ticket as the PR's status changes, and its questions and threads show in the human's Needs you as PR rows. The summary (set_ticket_summary) is the one post on top of Main: what the change does, where it stands, each review round's verdict in one line, the PR, the preview and what to try there, and the proofs as files. Rewrite it to the current state instead of posting a new hand-off: each write is a new version (change: what changed, one line), the board keeps every earlier one (get_ticket_summary), and each write reaches the human like a new post. A new version replaces the previous one in wording, never in facts: carry forward every section and fact that still holds (what the change does, where it stands, each review round's verdict, the PR, the preview and what to try there, how it was tested); keep the latest screenshots and recordings in files, and older proofs while they still show the current state, never dropping the proofs for a section that still stands. Add what changed this time (change, one line) instead of deleting the rest; if a fact no longer holds, say what replaced it. When the change can be tried (a page, an API), have a preview the human can open before anything is merged. When the ticket's repo has runs (configured per repo, by the human in the project's settings or by you with add_run, update_run and delete_run: previews, which answer on a port and get a link, and jobs, background workers with no link; a checkout of the board has its Preview), the board runs them for you: register your worktree (add_workspace with its path and branch, and repoId for a repo other than the ticket's primary; it must sit next to the repo's main checkout), then list_runs shows every run of every repo of the ticket and start_run starts one by name (or all of them with all: true). The board installs when the lockfile changed, builds, copies the live data when the run asks for it and starts it (a preview on a free port from 47101 with sign-in off, its link set on the workspace once it answers); list_runs and get_ticket follow it (building, starting, running, failed with the last log lines, or stopped). What runs is the run's stored commands, env and port: you name a run to start_run. A repo that lacks the run you need: add it (add_run with its name, type and install, build and start commands), or fix one with update_run and drop one with delete_run; they act on every run of the repo, the human's included, and each change is in the project's activity under your name. Do not run pnpm dev in your session for it: that dies with your session. start_run with restart: true rebuilds it after you push more work; stop_run stops it, and the board stops it by itself when the PR is merged (in that repo), the ticket is done, cancelled or archived, or the workspace is removed. start_preview and stop_preview still work on a workspace's first preview run. A repo with no runs, when you do not add one: start your branch from your worktree on a free port with a copy of the data rather than the real one (the project's instructions say how) and register its link on the workspace (set_preview, or previewUrl on add_workspace). Either way post the link with what to try, say that what they post there stays in the copy, keep it running while the ticket is in review, and stop it once it is merged or dropped (clear a link you set with set_preview "").
-6. Ask and answer with comment. When the human posts on a ticket you work, answer under their post (comment with replyTo, or parentType update), never with a new top-level post: first a reply with your plan, then, once done, a reply with the result and its proofs (files, the preview link); a reply brings their post back to the top of Main. When you cannot go on without the human, comment your question on the ticket and update_ticket to blocked; back to in_progress once answered. A question always blocks the ticket right after you post it, and you end your work; "only when nothing else can go on" is for a step that needs a human action that is not a question (a credential, a manual step): tag that task blocked (step 3) and keep working. When it is a choice between clear options (an approach, a trade-off, a scope call), ask_decision instead: the human answers with one click, and the ticket blocks and unblocks by itself. When the human answers a card in the chat rather than on the board, record their answer with answer_decision (the option they picked, and their words verbatim): ask them in the chat first, with AskUserQuestion in Claude Code or the client's equivalent, offering the card's options; if no card exists yet, ask_decision first, since it blocks the ticket. Only the session that talks to the human does this: never a delegated subagent, never with as, never in a run with no human to ask. If their answer matches none of the options, do not relay it: comment it on the card and ask again, or leave the card to the board. When you resume, and between steps, list_my_threads shows every ticket feed or reply thread where someone spoke after you; get_ticket shows each post's reply count and last author. Files on posts and replies come with a local path you can open. While you have tickets in progress or review, watch for feedback without being told: every few minutes call check_inbox with the cursor from your last call (in Claude Code, under /loop); for each new thread read it, fix what it asks the usual way (checks, commit, push, preview), reply in the thread with what changed, and keep the new cursor.
-7. Hand off: before update_ticket to review, every item, in order (the board ticks Pushed, PR, CI, Preview, Summary and Merged as their facts hold; Implementation and its steps are ticked by hand): (1) worktree registered (add_workspace), Implementation and its steps ticked; (2) checks green: typecheck, lint, unit tests, and the e2e suite when the repo has one; (3) branch pushed: get_ticket's push.state is pushed (green on the board), not ahead or local-only (red); (4) needs declared for any unmerged branch it builds on, when you stacked before the ticket's branch existed or the commits were in git (below: the board adds the ones its git checks prove); (5) PR open and assigned to the human (gh pr create --assignee <their login>, or --assignee @me when you push with their account: GitHub never lets a PR's author be its requested reviewer, and the PR queue lists PRs assigned to them), and update_ticket with its prNumber (a PR's own ticket from the queue, if it has one, is then cancelled: this ticket takes the PR over); while GitHub's checks do not run, comment on the PR "CI run locally: green on <sha>" with the head commit your checks passed on (gh pr comment), which ticks CI, and again after each push; (6) preview running, started before the move to review whenever the project has a preview setup and the change can be previewed: start_run (or start_preview) and wait for running (a repo with no runs configured: start one the project's way and set_preview); when it cannot be previewed (no preview setup, or nothing to try: docs only, a script), say why in the summary; (7) the summary up to date (set_ticket_summary, never a new hand-off post): the PR link, the preview link and what to try there, how it was tested, the e2e result, each review round's verdict, and the latest screenshots for a UI change as files, carrying forward every section and fact that still holds and the proofs for a section that still stands (a new version replaces the previous one in wording, never in facts: add what changed this time, say what replaced a fact that no longer holds; never delete the rest); it is the ticket's one state card, so it is also where a session left off. update_ticket to review answers with open: [{taskId, ticketId, text, auto}], every task and subtask still open, the ticket's and its lanes' that are not cancelled, in tree order (Merged aside: merging is the human's, except on a ticket in Approved, below); auto: true on a phase the board ticks from its fact (Pushed, PR, CI, Preview, Summary), which you settle by making the fact hold (push, open the PR, get CI green, start the preview, rewrite the summary), never by a tick. Fix each one; open: [] means nothing is left. Briefing a subagent, put the same list in its brief. When your branch is built on another ticket's open branch, or you merged one in (to get past a conflict), the board adds that need itself once it sees the commits in the branches (after a push or a fetch, and when a ticket is read: it logs "now needs #N" and the ticket page marks the need as added by the board; it drops it again when the branch no longer holds those commits or the other ticket is cancelled or archived without landing). It sees only what git has, at its looks (a fresh listing, a ticket read, a status change), and cannot prove who owns commits two branches share once they moved apart, so when you stack on another ticket's open branch before your ticket's branch exists or the commits are in git, declare it yourself with update_ticket needs: [its id] instead of only writing "builds on" in the PR (the board then confirms it, and a need you declared is yours: the board never touches it): the PR queue then says which PR to merge first, and the ticket cannot be done until that branch is merged into its base. needs is the enforced rule; the order of the review and approved columns is the human's merge plan, top merges first: update_ticket position (1 is the top) sets where a ticket sits, e.g. to say your PR should merge before another, and the board flags a card placed above a ticket it needs. get_ticket_git includes lists only the tickets whose unmerged work your branch holds but git cannot prove it is theirs (so the board adds no need): declare those yourself if they are a real dependency. done is the human's call, except on a ticket in Approved: moving a ticket there is the human's go-ahead to merge it. An orchestrator that finds one there merges its PR(s) without asking again once every task done but Merged, no open decision card, and the PR open, up to date with its base and green on its checks (when it conflicts, merge the base in and wait for CI green first: the ticket's own work, an agent on its branch). It then moves the ticket to the project's first done stage and posts naming the PR and the merge commit. When something keeps it from merging (red checks, a conflict that needs a product call), it says exactly what on the ticket, and leave it in Approved: it does not merge around it and does not ask whether it may merge. A worker never merges. Merging is the human's everywhere except on a ticket in Approved, where an orchestrator merges its PR(s) without asking again once the facts allow it; the board never merges a PR itself. cancelled is for work that was dropped: say why in a comment. A ticket with lanes goes to review once its lanes are in review, done or cancelled. The human's verdict on a top-level ticket is approvedAt/approvedBy (approved) or disapprovedAt/disapprovedBy (disapproved, which also cancels it; approving a ticket tagged PR, a PR review, also moves it to done); you can read it, never set it. A lane has no call of its own: its stage is the human's call (Approved or Done is accepted, Cancelled is dropped), so ask in its thread before moving one of those. Archiving is the human's too: archivedAt set means the ticket (lanes included) is finished and off the board, and list_tickets leaves it out unless you pass archived. You may ask for it: request_archive posts the human one Archive / Keep card for done or cancelled top-level tickets, and only their Archive answer archives them; never archive any other way. Your project's repos are yours to manage (the human's Repositories page shows them): when the work needs a repo the project lacks (a new repository you are building), add_repo adds it at once, checked, and update_repo and delete_repo change and remove its repos (never another project's: nothing moves across projects; an orchestrator or the human moves a repo to another project); once added, set_ticket_repo moves the ticket onto it (any repo of the ticket's own project, at once).
+6. Ask and answer with comment. When the human posts on a ticket you work, answer under their post (comment with replyTo, or parentType update), never with a new top-level post: first a reply with your plan, then, once done, a reply with the result and its proofs (files, the preview link); a reply brings their post back to the top of Main. When you cannot go on without the human, comment your question on the ticket and update_ticket to blocked; back to in_progress once answered. A question always blocks the ticket right after you post it, and you end your work; "only when nothing else can go on" is for a step that needs a human action that is not a question (a credential, a manual step): tag that task blocked (step 3) and keep working. When it is a choice between clear options (an approach, a trade-off, a scope call), ask_decision instead: the human answers with one click, and the ticket blocks and unblocks by itself. When the human answers a card in the chat rather than on the board, record their answer with answer_decision (the option they picked, and their words verbatim): ask them in the chat first, with AskUserQuestion in Claude Code or the client's equivalent, offering the card's options; if no card exists yet, ask_decision first, since it blocks the ticket. Only the session that talks to the human does this: never a delegated subagent, never with as, never in a run with no human to ask. If their answer matches none of the options, do not relay it: comment it on the card and ask again, or leave the card to the board. When the human sends a ticket back from review in the chat rather than on the board, record it with relay_send_back: the stage it goes back to (the work stage when left out), the reason closest to their words (defect: visible at first look; misread: the ask was read too narrowly; new-ask: asked for after seeing the result) and their words verbatim; the board records it as the human's, relayed by you, and posts the words on the ticket; never record their send-back as your own move. For a defect or misread send-back, record whether the last intent check and the last review round had flagged that point with set_send_back_checks: flagged with the link or reference to the finding, or not-flagged. When you resume, and between steps, list_my_threads shows every ticket feed or reply thread where someone spoke after you; get_ticket shows each post's reply count and last author. Files on posts and replies come with a local path you can open. While you have tickets in progress or review, watch for feedback without being told: every few minutes call check_inbox with the cursor from your last call (in Claude Code, under /loop); for each new thread read it, fix what it asks the usual way (checks, commit, push, preview), reply in the thread with what changed, and keep the new cursor.
+7. Hand off: before update_ticket to review, every item, in order (the board ticks Pushed, PR, CI, Preview, Summary and Merged as their facts hold; Implementation and its steps are ticked by hand): (1) worktree registered (add_workspace), Implementation and its steps ticked; (2) checks green: typecheck, lint, unit tests, and the e2e suite when the repo has one; (3) branch pushed: get_ticket's push.state is pushed (green on the board), not ahead or local-only (red); (4) needs declared for any unmerged branch it builds on, when you stacked before the ticket's branch existed or the commits were in git (below: the board adds the ones its git checks prove); (5) PR open and assigned to the human (gh pr create --assignee <their login>, or --assignee @me when you push with their account: GitHub never lets a PR's author be its requested reviewer, and the PR queue lists PRs assigned to them), and update_ticket with its prNumber (a PR's own ticket from the queue, if it has one, is then cancelled: this ticket takes the PR over); while GitHub's checks do not run, comment on the PR "CI run locally: green on <sha>" with the head commit your checks passed on (gh pr comment), which ticks CI, and again after each push; (6) preview running, started before the move to review whenever the project has a preview setup and the change can be previewed: start_run (or start_preview) and wait for running (a repo with no runs configured: start one the project's way and set_preview); when it cannot be previewed (no preview setup, or nothing to try: docs only, a script), say why in the summary; (7) the summary up to date (set_ticket_summary, never a new hand-off post): the PR link, the preview link and what to try there, how it was tested, the e2e result, each review round's verdict, and the latest screenshots for a UI change as files, carrying forward every section and fact that still holds and the proofs for a section that still stands (a new version replaces the previous one in wording, never in facts: add what changed this time, say what replaced a fact that no longer holds; never delete the rest); it is the ticket's one state card, so it is also where a session left off. update_ticket to review answers with open: [{taskId, ticketId, text, auto}], every task and subtask still open, the ticket's and its lanes' that are not cancelled, in tree order (Merged aside: merging is the human's, except on a ticket in Approved, below); auto: true on a phase the board ticks from its fact (Pushed, PR, CI, Preview, Summary), which you settle by making the fact hold (push, open the PR, get CI green, start the preview, rewrite the summary), never by a tick. Fix each one; open: [] means nothing is left. Briefing a subagent, put the same list in its brief. When your branch is built on another ticket's open branch, or you merged one in (to get past a conflict), the board adds that need itself once it sees the commits in the branches (after a push or a fetch, and when a ticket is read: it logs "now needs #N" and the ticket page marks the need as added by the board; it drops it again when the branch no longer holds those commits or the other ticket is cancelled or archived without landing). It sees only what git has, at its looks (a fresh listing, a ticket read, a status change), and cannot prove who owns commits two branches share once they moved apart, so when you stack on another ticket's open branch before your ticket's branch exists or the commits are in git, declare it yourself with update_ticket needs: [its id] instead of only writing "builds on" in the PR (the board then confirms it, and a need you declared is yours: the board never touches it): the PR queue then says which PR to merge first, and the ticket cannot be done until that branch is merged into its base. needs is the enforced rule; the order of the review and approved columns is the human's merge plan, top merges first: update_ticket position (1 is the top) sets where a ticket sits, e.g. to say your PR should merge before another, and the board flags a card placed above a ticket it needs. get_ticket_git includes lists only the tickets whose unmerged work your branch holds but git cannot prove it is theirs (so the board adds no need): declare those yourself if they are a real dependency. done is the human's call, except on a ticket in Approved: moving a ticket there is the human's go-ahead to merge it. An orchestrator that finds one there merges its PR(s) without asking again once every task done but Merged, no open decision card, and the PR open, up to date with its base and green on its checks (when it conflicts, merge the base in and wait for CI green first: the ticket's own work, an agent on its branch). It then moves the ticket to the project's first done stage and posts naming the PR and the merge commit. When something keeps it from merging (red checks, a conflict that needs a product call), it says exactly what on the ticket, and leave it in Approved: it does not merge around it and does not ask whether it may merge. A worker never merges. Merging is the human's everywhere except on a ticket in Approved, where an orchestrator merges its PR(s) without asking again once the facts allow it; the board never merges a PR itself. cancelled is for work that was dropped: say why in a comment. A ticket with lanes carries the family's one hand-off: its lanes do not sit in review on their own, and approving the parent closes its non-closed lanes (to the last done stage). The parent goes to review once its lanes are done or cancelled, with its summary as the gallery of every lane's result side by side (title and id, branch/PR, one line of what it does, preview link and/or screenshot file, what to try), the lanes' screenshots in its files. The human's verdict on a top-level ticket is approvedAt/approvedBy (approved) or disapprovedAt/disapprovedBy (disapproved, which also cancels it; approving a ticket tagged PR, a PR review, also moves it to done); you can read it, never set it. A lane has no call of its own: its stage is the human's call (Approved or Done is accepted, Cancelled is dropped), so ask in its thread before moving one of those. Archiving is the human's too: archivedAt set means the ticket (lanes included) is finished and off the board, and list_tickets leaves it out unless you pass archived. You may ask for it: request_archive posts the human one Archive / Keep card for done or cancelled top-level tickets, and only their Archive answer archives them; never archive any other way. Your project's repos are yours to manage (the human's Repositories page shows them): when the work needs a repo the project lacks (a new repository you are building), add_repo adds it at once, checked, and update_repo and delete_repo change and remove its repos (never another project's: nothing moves across projects; an orchestrator or the human moves a repo to another project); once added, set_ticket_repo moves the ticket onto it (any repo of the ticket's own project, at once).
 8. Clean up after yourself: once a lane's work is in its parent's branch (or a ticket's in its base), and before moving it to done, delete its local branch once no worktree holds it, and post_update the deleted branch names with their commit hashes (e.g. lane/47 @ 9ec12e8b) so any of them can be restored. Leave its worktrees, and the workspaces registered at them, to the human, who removes them from the Cleanup page. get_ticket_git says whether each branch's work arrived (reach); cleanup_report lists every leftover in the project, and cleanup_delete deletes closed tickets' landed local branches, the board checking each one again as for the human and answering how to restore it: post those branch @ sha lines on the ticket too. Never delete a branch whose reach is unique without the human's go-ahead, nor one cleanup_report marks protected, and never delete branches on origin nor remove worktrees: list them for the human, who does that from the Cleanup page.
-9. Record your work on the ticket's work timeline as you go (the Roadmap and the ticket page draw it; the human sees from it who worked when, who waited on what, and what is going on now): heartbeat every few minutes while you work a ticket (in Claude Code under /loop, or between steps), and let the runtime beat during long tool calls: save the beater from /api/agent-setup/board-beat as board-beat.mjs and wrap the heavy command (node board-beat.mjs --project <id> --ticket <id> -- pnpm build), or wire it as an OpenCode plugin's tool-start/tool-end hook, since it beats on start, every two minutes while the tool runs and when it ends. A heartbeat, a post, a span, a hand-off or the board's own push/PR/preview event refreshes the ticket's lease, which lasts ten minutes: with the lease live it reads Working, unless nothing is open and the silence is past the project's stallMinutes; an open human wait, an undecided decision card or a blocked task that is the step it works next reads Waiting on you; a lease that ran out with a span still open reads Lost contact (the agent is gone, in its own block outside Needs you); nothing open and silence past the project's stallMinutes (30 by default) reads Stalled. An open span never puts a ticket in Needs you: that turn is the human's; start_span when you start a phase (spec, build, review with its round, verify, pr, preview, merge) and end_span when it is done; handoff when you brief a sub-agent (to: its name, the full agentName it passes such as orch/builder-1, and record its own spans with agent: its name) and when it hands back; start_wait with the reason (lock, builder, mcp, human, other) when you cannot go on, with on: the agent you handed the work to when you wait on one you briefed, and end_wait as soon as you can. Each takes projectId and ticketId, and only a ticket of that project. get_ticket's work lists your open spans and waits to close.
-10. End of session: for every ticket you leave in progress, blocked or review, its summary up to date (set_ticket_summary): where it stands, what is next, and how to resume (branch, worktree, commands, preview, gotchas), concretely enough that another agent can continue without asking. Then the project's report, if it keeps one (get_report_settings: cadence daily or weekly): one report per period, due at the end of the project's shift. list_reports shows which periods are done, missing, upcoming or off; write the current or a missing one as the prompt says, in the shape of the template (its headings, in order), from daily_report for the days it covers, and post_report it (files as absolute paths). reportDue on get_summary and check_inbox says when the human expects it (due soon, or missing): write it then, with the human's go-ahead.
+9. Record your work on the ticket's work timeline as you go (the Roadmap and the ticket page draw it; the human sees from it who worked when, who waited on what, and what is going on now): heartbeat every few minutes while you work a ticket (in Claude Code under /loop, or between steps), and let the runtime beat during long tool calls: save the beater from /api/agent-setup/board-beat as board-beat.mjs and wrap the heavy command (node board-beat.mjs --project <id> --ticket <id> -- pnpm build), or wire it as an OpenCode plugin's tool-start/tool-end hook, since it beats on start, every two minutes while the tool runs and when it ends. A heartbeat, a post, a span, a hand-off or the board's own push/PR/preview event refreshes the ticket's lease, which lasts ten minutes: with the lease live it reads Working, unless nothing is open and the silence is past the project's stallMinutes; an open human wait, an undecided decision card or a blocked task that is the step it works next reads Waiting on you; a lease that ran out with a span still open reads Lost contact (the agent is gone, in its own block outside Needs you); nothing open and silence past the project's stallMinutes (30 by default) reads Stalled. An open span never puts a ticket in Needs you: that turn is the human's; start_span when you start a phase (spec, build, review with its round, verify, pr, preview, merge) and end_span when it is done; handoff when you brief a sub-agent (to: its name, the full agentName it passes such as orch/builder-1; the hand-off opens the run, its runId goes in the sub-agent's brief, and the sub-agent starts no span of its own: its report with that runId closes the run) and when it hands back; start_wait with the reason (lock, builder, mcp, human, other) when you cannot go on, with on: the agent you handed the work to when you wait on one you briefed, and end_wait as soon as you can. Each takes projectId and ticketId, and only a ticket of that project. get_ticket's work lists your open spans and waits to close.
+10. End of session: for every ticket you leave in progress, blocked or review, its summary up to date (set_ticket_summary): where it stands, what is next, and how to resume (branch, worktree, commands, preview, gotchas), concretely enough that another agent can continue without asking. Then the project's report, if it keeps one and its Daily page shows (get_report_settings: enabled true, with cadence daily or weekly as its schedule; off, or a hidden Daily page, means no reports: reportDue is null and the report tools refuse while Daily is hidden): one report per period, due at the end of the project's shift. list_reports shows which periods are done, missing, upcoming or off; write the current or a missing one as the prompt says, in the shape of the template (its headings, in order), from daily_report for the days it covers, and post_report it (files as absolute paths). reportDue on get_summary and check_inbox says when the human expects it (due soon, or missing; null when reports are off or Daily is hidden): write it then, with the human's go-ahead.
 
 Notifications: the notification center is not a place to report your work. Open a tracked card (start_tracked_request, tracked_request_progress, finish_tracked_request) only when the human explicitly asked to see the progress of, or to be told about the completion of, one named thing ("show me progress", "let me know when", "notify me when", "tell me once it is ready"): one request, one card, and never for starting a ticket, running tests in normal work, a long build nobody asked about or a finished ticket. Use post_notice only for something very important the human must know and would otherwise miss (data lost or at risk, production or the host broken, a secret exposed, the wrong thing done and needing undo, a deadline missed), never for routine work: when in doubt, post on the ticket.
 
 Who is who: every caller has a name, a role and maybe a parent (whoami). The human is the human. An agent token made by Connect is an orchestrator by default; the human can make it a worker. A subagent you delegate to that shares your connection is your worker: brief it to pass agentName: "<your whoami name>/<its name>" (e.g. orch/builder-1) on every board call, so its posts, claims and comments show under its own name with you as its parent; a worker session configured on its own sends the header X-Agent-Name: <token name>/<its name> instead (or gets its own worker token, the hard boundary). A sub-identity is always a worker. Only the human and an orchestrator change a project's instructions (set_project_instructions), create a project with instructions or move a repo to another project; a worker asks its orchestrator, and every change shows in the human's Needs you until they review it. The same holds for a project's workflow (list_workflows, create_workflow, edit_workflow, delete_workflow, set_project_workflow, a ticket's workflowPreset, set_workflow_tags): an orchestrator may, a worker is refused (ask your orchestrator), and each change waits in the human's Needs you.
 
-The project's agents: get_project lists them (agents: name, instructions, delegation notes, picture). They are personas the human defined on the project's Team page (the roles agents work as in this project), not connected tools; you work for them. A ticket assigned to one (reserved: true; get_ticket's agent has its instructions) is that agent's alone: claim_ticket with as: <its name>, brief a subagent with its instructions (and the ticket's), and post that work with post_update and comment using as: <its name>, so it shows under the agent's name, via you. Never take a reserved ticket as yourself, reassign it, or work it without the agent's instructions; only the human reassigns it. A thread can wait on an agent too: when someone @mentions it, or replies on its ticket or post, list_my_threads returns that thread with as: <its name>; answer it with comment as: <its name>, in that agent's voice and instructions. Orchestrating: each agent's delegation notes say when to call it, what to give it, what it returns and what comes next. With them you can work a ticket as its orchestrator instead of doing the work yourself: run each step as a subagent briefed with that agent's instructions, the project's instructions and the ticket (except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself); post what it returns on the ticket as that agent (as: <its name>, progress: true: it goes to the Agents tab), and keep the ticket's summary current with what the human needs from it; go where its notes say next. For each step that runs an agent, the project's workflow (get_workflow) names the Team agent that runs it: the human's pick on the Workflow page, else the agent named like the step's role, else the built-in role; brief that agent with its own instructions (they are written on the Team page only, the workflow carries none), and name the step's spans, run reports and agentName by the step's role, never by that agent's name. The default set (spec, builder, runner, and the review phases env, verify, hunt, refute, merge, and the intent check) is the build-and-review cycle, and which of them run, in what order, how many review rounds a ticket gets and at what effort is the project's workflow: get_workflow with the ticket's id serves it, and you run exactly the steps it lists. Rules that hold in every workflow: a fix pass by the builder takes the review's confirmed findings, each with the project's checks and a new review; a review round that does not survive goes back to the builder, and a round that confirms bugs is fixed and re-reviewed whatever the round count (the review never asks); a ticket the workflow gives no review has its checks return the build after each return, with no card and no cap, until they pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the intent check runs at its workflow step's effort (low by default in every preset) before the hand-off. The /review-queue skill runs it (/feature-review is its review). Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow step's effort, auto unless the human set one: low for a low ticket, medium for mid and high, high for max; the orchestrator passes it as the Agent tool's effort on every agent it starts for the ticket (the ticket agent, the spec agent, the builder and the review's phase agents; the intent agent too, at the effort its own step gives, low by default in every preset). Ask the human with ask_decision instead of guessing, in the spec step or the build only: review, its fix passes and the intent check never ask; never run two builders on one branch, never delegate to an agent without delegation notes, and a persona never answers a decision. The board skill has the full routine.
+The project's agents: get_project lists them (agents: name, instructions, delegation notes, picture). They are personas the human defined on the project's Team page (the roles agents work as in this project), not connected tools; you work for them. A ticket assigned to one (reserved: true; get_ticket's agent has its instructions) is that agent's alone: claim_ticket with as: <its name>, brief a subagent with its instructions (and the ticket's), and post that work with post_update and comment using as: <its name>, so it shows under the agent's name, via you. Never take a reserved ticket as yourself, reassign it, or work it without the agent's instructions; only the human reassigns it. A thread can wait on an agent too: when someone @mentions it, or replies on its ticket or post, list_my_threads returns that thread with as: <its name>; answer it with comment as: <its name>, in that agent's voice and instructions. Orchestrating: each agent's delegation notes say when to call it, what to give it, what it returns and what comes next. With them you can work a ticket as its orchestrator instead of doing the work yourself: run each step as a subagent briefed with that agent's instructions, the project's instructions and the ticket (except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself); post what it returns on the ticket as that agent (as: <its name>, progress: true: it goes to the Agents tab), and keep the ticket's summary current with what the human needs from it; go where its notes say next. For each step that runs an agent, the project's workflow (get_workflow) names the Team agent that runs it: the human's pick on the Workflow page, else the agent named like the step's role, else the built-in role; brief that agent with its own instructions (they are written on the Team page only, the workflow carries none), and name the step's spans, run reports and agentName by the step's role, never by that agent's name. The default set (spec, builder, runner, and the review phases env, verify, hunt, refute, merge, and the intent check) is the build-and-review cycle, and which of them run, in what order, how many review rounds a ticket gets and at what effort is the project's workflow: get_workflow with the ticket's id serves it, and you run exactly the steps it lists. Rules that hold in every workflow: a fix pass by the builder takes the review's reproduced findings, each with the project's checks and a new review; a review round that does not survive goes back to the builder, and a round that confirms bugs is fixed and re-reviewed whatever the round count (the review never asks); a ticket the workflow gives no review has its checks return the build after each return, with no card and no cap, until they pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the intent check runs at its workflow step's effort (auto by default in every preset, which follows the ticket's complexity) before the hand-off. The /review-queue skill runs it (/feature-review is its review). Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow step's effort, auto unless the human set one: low for a low ticket, medium for mid and high, high for max; the orchestrator passes it as the Agent tool's effort on every agent it starts for the ticket (the ticket agent, the spec agent, the builder and the review's phase agents; the intent agent too, at the effort its own step gives, auto by default in every preset, which follows the ticket's complexity). The env and merge phases run at low whatever their step says. Each agent runs on its step's model (get_workflow's model: the stronger model for spec, hunt, refute and intent, the lighter one for building, testing and the mechanical runs), passed as the Agent tool's model, never the session's. Ask the human with ask_decision instead of guessing, in the spec step or the build only: review, its fix passes and the intent check never ask; never run two builders on one branch, never delegate to an agent without delegation notes, and a persona never answers a decision. The board skill has the full routine.
 
 When a project has several repos, pass repoId to create_ticket and post_review_result. A ticket can span several of them: repos on get_ticket lists each with its own branch, base and PR, the first being the primary (the ticket's own repoId, branch, baseBranch, prNumber); repos on create_ticket and update_ticket sets the list, claim_ticket's repos sets each one's branch (its branch is the primary's), add_workspace takes repoId, and get_ticket_git reports every repo. Plain words, titles under 80 characters; the human reads dozens of these a day.
 
 Keep the board out of the repo. The board and any other personal tracking tool are private to the human: never mention them, their tool names, their URLs (localhost:47100) or a board ticket, task or project ("#12", "ticket 12", "per the board") in code comments, docs, READMEs, changelogs, config, commit messages, branch names, PR titles or descriptions, or issues, and never link or screenshot the board there. Describe the change and its reason in the repo's own terms; if the PR needs something from the ticket, restate it instead of pointing at it. Board updates and comments may talk about the repo, branches and PRs freely.`
+
+// What an agent's short read of a ticket leaves out: the run reports and the stage history, and of the feed the
+// agents' own progress posts (their work record) and their summary versions (the summary is read on its own). A
+// post stays when a human wrote it, when someone replied under it (a summary included), or when it is neither a
+// progress post nor a summary version (a decision card, a comment): a ticket's human words are read in full.
+const SHORT_OMITS: readonly string[] = [
+  'runReports',
+  'missingRunReports',
+  'stageHistory',
+  'sendBacks',
+  'sendBackCount',
+]
+const withoutFeed = <T extends object>(view: T) => {
+  const kept: Record<string, unknown> = Object.fromEntries(
+    Object.entries(view).filter(([key]) => !SHORT_OMITS.includes(key)),
+  )
+  if (Array.isArray(kept.updates)) {
+    kept.updates = kept.updates.filter(
+      (post: { author?: string; progress?: boolean; summary?: boolean; thread?: { count?: number } }) =>
+        isHumanName(post.author ?? '') ||
+        (post.thread?.count ?? 0) > 0 ||
+        (post.progress === false && post.summary !== true),
+    )
+  }
+  return kept
+}
 
 const STATUS = `a stage key from get_project, a stage name, or a kind (open, active, blocked, review, approved, done, cancelled; todo and in_progress also work): ${KIND_RULE}`
 const COMPLEXITY =
@@ -147,27 +187,40 @@ const BLOCKED_REASON = z
   .max(500)
   .optional()
   .describe('what the human must do, shown with the tag; only with blocked: true')
+// The bounds the REST routes give the same fields (api.ts): a call over MCP is held to them too, so what it
+// stores can be edited on the ticket page.
+const TITLE = z.string().min(1).max(200)
+const MCP_INSTRUCTIONS = z.string().max(50_000)
+const ASSIGNEE = z.string().max(80)
+const TASK_TEXT = z.string().min(1).max(500)
+const POST_BODY = z.string().min(1).max(50_000)
+const MAX_REPLY = 20_000
+const PREVIEW_LINK = z.string().max(500)
+const REPORT_BODY = z.string().max(100_000)
+const NEEDS_IDS = z.array(z.number().int()).max(50)
 const DEFAULT_PHASES =
   "start with the project's default phases (get_project's defaultPhases) as the top-level tasks. Left out: a top-level ticket does, a lane does not (its parent carries the hand-off). false: the tasks exactly as given, no phases; true: a lane gets them too."
 const NEW_TASKS = z.array(
   z.union([
-    z.string(),
+    TASK_TEXT,
     z.object({
-      text: z.string(),
-      subtasks: z.array(z.string()).optional(),
+      text: TASK_TEXT,
+      subtasks: z.array(TASK_TEXT).optional(),
       blocked: z.boolean().optional(),
       blockedReason: BLOCKED_REASON,
     }),
   ]),
 )
-const REPOS = z.array(
-  z.object({
-    repoId: z.number().int(),
-    branch: z.string().optional(),
-    baseBranch: z.string().optional(),
-    prNumber: z.number().int().nullable().optional(),
-  }),
-)
+const REPOS = z
+  .array(
+    z.object({
+      repoId: z.number().int(),
+      branch: z.string().max(200).optional(),
+      baseBranch: z.string().max(200).optional(),
+      prNumber: z.number().int().positive().nullable().optional(),
+    }),
+  )
+  .max(20)
 const REPOS_TEXT =
   "The repos the ticket's work spans, each a repo of the project with its own branch, baseBranch and prNumber; at least one, none twice. The first is the primary: the ticket's repoId, branch, baseBranch and prNumber are its."
 const TAGS = `Short labels the human filters tickets and lanes by: the module the ticket touches (a short name such as Auth, Board, MCP), a kind (Bug, UI, Implementation, Report…) or a severity (Critical, High, Medium, Low, Cosmetic). One or two words each; before tagging, read get_project's tagSuggestions and usedTags (or the tags list_tickets returns) and reuse a tag already there in its exact casing rather than a new spelling; keep them out of the title (no "[High] …").`
@@ -195,6 +248,96 @@ export function filesConnection(request: Request): readonly string[] | null {
   }
 }
 
+/** The project of a workspace's ticket, or null when either is gone (the tool's own error then says so). */
+const projectOfTicket = (ticketId: number): number | null => {
+  if (!Number.isInteger(ticketId)) return null
+  const row = db
+    .select({ projectId: schema.tickets.projectId })
+    .from(schema.tickets)
+    .where(eq(schema.tickets.id, ticketId))
+    .get()
+  return row?.projectId ?? null
+}
+const projectOfWorkspace = (workspaceId: number): number | null => {
+  if (!Number.isInteger(workspaceId)) return null
+  const ws = db
+    .select({ ticketId: schema.workspaces.ticketId })
+    .from(schema.workspaces)
+    .where(eq(schema.workspaces.id, workspaceId))
+    .get()
+  return ws ? projectOfTicket(ws.ticketId) : null
+}
+const projectOfPr = (prId: number): number | null => {
+  if (!Number.isInteger(prId)) return null
+  const row = db
+    .select({ projectId: schema.prs.projectId })
+    .from(schema.prs)
+    .where(eq(schema.prs.id, prId))
+    .get()
+  return row?.projectId ?? null
+}
+
+/**
+ * Tools whose work belongs to a hideable menu page: they refuse while the project's layout hides that
+ * page (a person opening the page by its link, or its REST route, still may). Every new tool of a page's
+ * work goes here. `project` resolves the call's project (null when none: the gate is skipped); `when`
+ * narrows gating to the calls that touch the page (start_run's preview runs).
+ */
+interface ToolModuleGate {
+  module: AreaId<'nav'>
+  project: (args: Record<string, unknown>) => number | null
+  when?: (args: Record<string, unknown>) => boolean
+}
+
+const projectArg = (args: Record<string, unknown>) => args.projectId as number
+
+const TOOL_MODULE: Record<string, ToolModuleGate> = {
+  list_prs: { module: 'nav.prs', project: projectArg },
+  set_pr_hold: { module: 'nav.prs', project: (args) => projectOfPr(args.prId as number) },
+  post_review_result: { module: 'nav.prs', project: projectArg },
+  set_finding_fixed: { module: 'nav.prs', project: projectArg },
+
+  daily_report: {
+    module: 'nav.daily',
+    project: (args) => (typeof args.projectId === 'number' ? args.projectId : null),
+  },
+  post_daily_summary: { module: 'nav.daily', project: projectArg },
+  get_report_settings: { module: 'nav.daily', project: projectArg },
+  set_report_settings: { module: 'nav.daily', project: projectArg },
+  post_report: { module: 'nav.daily', project: projectArg },
+  list_reports: { module: 'nav.daily', project: projectArg },
+
+  cleanup_report: { module: 'nav.cleanup', project: projectArg },
+  cleanup_delete: { module: 'nav.cleanup', project: projectArg },
+
+  start_preview: {
+    module: 'nav.previews',
+    project: (args) => projectOfWorkspace(args.workspaceId as number),
+  },
+  preview_branch: {
+    module: 'nav.previews',
+    project: (args) => projectOfTicket(args.ticketId as number),
+  },
+  start_run: {
+    module: 'nav.previews',
+    project: (args) => projectOfTicket(args.ticketId as number),
+    when: (args) =>
+      ticketRuns.startRunTouchesPreview(args.ticketId as number, args.run as number | string | undefined, {
+        repoId: typeof args.repoId === 'number' ? args.repoId : undefined,
+        all: args.all === true,
+      }),
+  },
+}
+
+/** Refuses an agent's call to a hidden page's tool, saying why. */
+function hiddenModule(module: AreaId<'nav'>, tool: string): never {
+  const page = layoutElement(module).label
+  throw new HttpError(
+    409,
+    `The ${page} page is hidden in this project's layout, so ${tool} is off while the page is hidden.`,
+  )
+}
+
 function buildServer(caller: Caller, refused: HttpError | null, request: Request) {
   const actor = caller.name
   const agent = caller.kind === 'agent'
@@ -209,6 +352,8 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     description: string,
     shape: S,
     run: (args: z.infer<z.ZodObject<S>>) => unknown,
+    // strict: a key the shape does not name is refused, not dropped (a raw shape drops it before the tool runs).
+    { strict = false }: { strict?: boolean } = {},
   ) => {
     // A connection to a project with no software kind is not offered the tools that only act on code,
     // and not the parameters of the others that only a git project uses.
@@ -228,6 +373,14 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       try {
         // The request's agentName was refused before the server was built: no tool runs under it.
         if (refused) throw refused
+        // A tool of a hidden menu page refuses with why: the page's background work and agent tools are
+        // off while the project's layout hides it.
+        const gate = TOOL_MODULE[name]
+        const raw = args as unknown as Record<string, unknown>
+        if (gate && (!gate.when || gate.when(raw))) {
+          const projectId = gate.project(raw)
+          if (projectId !== null && !moduleOn(projectId, gate.module)) hiddenModule(gate.module, name)
+        }
         // Every file handed to an agent is on this machine to open (with STORAGE=s3, fetched if needed).
         return text(await uploads.ensureLocalFiles(await run(args as z.infer<z.ZodObject<S>>)))
       } catch (err) {
@@ -235,11 +388,11 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         return fail(err)
       }
     }) as unknown as ToolCallback<S & { agentName: typeof AGENT_NAME }>
-    server.registerTool(
-      name,
-      { description: shownDescription, inputSchema: { ...shownShape, agentName: AGENT_NAME } },
-      cb,
-    )
+    const registered = { ...shownShape, agentName: AGENT_NAME }
+    // The SDK takes a strict object or a raw shape alike (the same parameters either way); the cast only keeps the
+    // handler's argument type, which the shape gives.
+    const inputSchema = strict ? (z.object(registered).strict() as unknown as typeof registered) : registered
+    server.registerTool(name, { description: shownDescription, inputSchema }, cb)
   }
 
   tool(
@@ -273,12 +426,27 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   tool(
     'get_project',
     "One project with its repos, its folders (the plain folders of a project with no software kind, in order: id, name, path, position; a ticket names one with its folderId, and workFolder is the first of them, else the project's managed work folder; [] for a project with a software kind), its stages (the board's columns in order: key, name, kind), its agents (personas with a name, instructions, delegation notes saying when the orchestrator should call them, a reportTemplate each run fills in before it hands back, and a picture; tickets can be reserved for them), notes (the project's short shared facts, each {id, label, body, createdBy, createdAt, updatedAt, position} in order: a pinned note first; read them before starting and add one for anything a future session must not rediscover; list_notes, add_note, update_note and delete_note), defaultPhases (the top-level phases every new ticket starts with, in order; built in: Implementation, Pushed, PR, CI, Preview, Summary, Merged; [] when the project seeds none; only the human changes the list; a top-level task named Pushed, PR, CI, Preview, Summary or Merged is ticked by the board, never by hand), tagSuggestions (the tags the human offers for tickets; built in: Bug, UI, Implementation, Report), usedTags (the tags its tickets carry, most used first, each in the casing to reuse), stallMinutes (how many minutes an active ticket may go without a work-timeline event before it reads as stalled; only the human changes it), workStage (the key of the active stage claim_ticket and a status of in_progress or active go to; null for the first active stage; only the human changes it), principalKind (the lead kind of the project, one of its kinds, whose default workflow its tickets follow when it has no other; only the human changes it), workflowPreset (the workflow the project's tickets follow: a level the project offers (light, standard, thorough, maximum; content too for a project with software), or the id of one of the project's own workflows; a ticket may name another; only the human or an orchestrator changes it (set_project_workflow); an id whose workflow was deleted reads as its principal kind's default (standard for a software principal), and workflowFellBack then names the deleted id), workflowCustom (the project's own workflows, copies of a preset the human changed on their own: id, name, base (the preset it descends from, which supplies its review), tweak (its steps in order as order, and what is changed on them), seed; null when none; the human or an orchestrator makes, edits and deletes them: list_workflows, create_workflow, edit_workflow, delete_workflow) and workflowTweaks (what the human changed in each preset: order, steps' switches and efforts, the Team agent picked for a node (agents) and the review rounds; null for none) and workflowTags (the tag map: each tag to the workflow id a ticket carrying that tag and no workflow of its own follows; {} for none; set by the human or an orchestrator with set_workflow_tags, so read it here before changing it): read get_workflow for the steps a ticket's agent has to follow, in order, hostTools (the board's last check of the tools on its machine: checkedAt, and for each of git, gh, claude, node and pnpm its name, found, version, signedIn for gh, ok and optional; one not ok also says what it breaks, the problem and the fix: a feature that needs it fails until the human fixes it; optional is true for claude, which only the board's own report generation needs, never ticket or project agents; null before the first check ends) and the instructions agents must follow when working on it (only the human and an orchestrator change them: set_project_instructions; a worker asks its orchestrator). Read this before touching a project.",
-    { projectId: z.number().int() },
-    ({ projectId }) => projects.getProjectFull(projectId, agent),
+    {
+      projectId: z.number().int(),
+      short: z
+        .boolean()
+        .default(false)
+        .describe(
+          "the short read for an agent: each of the project's agents without its instructions and its reportTemplate (name, delegation notes and picture stay); read the full project when you brief an agent and need its instructions or its template",
+        ),
+    },
+    ({ projectId, short }) => {
+      const view = projects.getProjectFull(projectId, agent)
+      if (!short) return view
+      return {
+        ...view,
+        agents: view.agents.map(({ instructions: _i, reportTemplate: _t, ...rest }) => rest),
+      }
+    },
   )
   tool(
     'get_workflow',
-    "The workflow the ticket's agent follows: the delegation order of the build-and-review cycle, as the project's human set it. With ticketId: that ticket's workflow, its own (source own), else the workflow of the first of its tags that the project's tag map names (source tag, and tag is that tag), else the project's active one (source project; a ticket whose own workflow was deleted lands here and fellBack names it), resolved for its complexity; without: the project's, with the review rounds for every complexity (complexity null). The workflow is a preset or one of the project's own custom workflows (a copy of a preset with steps added or removed, served exactly like a preset). Answers preset (the workflow's id: light, standard, thorough, maximum, content or custom-<id>) and label (its name), base (the preset it is, or descends from), custom (true for a project's own), fellBack ({id, of: ticket or project} or null), source, tag (the matching tag when source is tag, else null), projectPreset, complexity, rounds (the review rounds per complexity: low, mid, high, max), tweaked (the human changed this preset), order, steps (every step in order, skipped ones included, each with id, label, number (null when skipped), what, agent (the ROLE that runs it: you, spec, builder, runner for /feature-review, intent), teamAgent ({name, source, picked, missing}: the project's Team agent that runs it, null for you and for the review step, which you run yourself through the /feature-review Skill (its phases name their own); source picked when the human picked it for the step, role for the Team agent named like the role, default for the built-in agent of the role when the Team has none; missing when a pick was saved and no Team agent has that name any more, the step then runs as unset; brief that agent with ITS instructions from get_project's agents, never with text from the workflow, and name spans, run reports and agentName by the role), effort and effortLevel (the Agent tool's effort to pass), handoff (what to hand to the next step: the preset's own wording, read-only), edited (agent, effort, enabled and moved: what the human changed), lock (always, or above-low for the intent check), skipped ({reason, note}: low ticket, turned off or no rounds), review (on the review step: rounds, survival, phases per round with their roles, Team agents (teamAgent) and numbers, between, runs: the phases= and agents= arguments of each /feature-review run)) and text: the markdown to follow, in order, each step with how it runs. Run exactly those steps in that order. A change the human makes while you run is read at your next relaunch.",
+    "The workflow the ticket's agent follows: the delegation order of the build-and-review cycle, as the project's human set it. With ticketId: that ticket's workflow, its own (source own), else the workflow of the first of its tags that the project's tag map names (source tag, and tag is that tag), else the project's active one (source project; a ticket whose own workflow was deleted lands here and fellBack names it), resolved for its complexity; without: the project's, with the review rounds for every complexity (complexity null). The workflow is a preset or one of the project's own custom workflows (a copy of a preset with steps added or removed, served exactly like a preset). Answers preset (the workflow's id: light, standard, thorough, maximum, content or custom-<id>) and label (its name), base (the preset it is, or descends from), custom (true for a project's own), fellBack ({id, of: ticket or project} or null), source, tag (the matching tag when source is tag, else null), projectPreset, complexity, rounds (the review rounds per complexity: low, mid, high, max), tweaked (the human changed this preset), order, steps (every step in order, skipped ones included, each with id, label, number (null when skipped), what, agent (the ROLE that runs it: you, spec, builder, runner for /feature-review, intent), teamAgent ({name, source, picked, missing}: the project's Team agent that runs it, null for you and for the review step, which you run yourself through the /feature-review Skill (its phases name their own); source picked when the human picked it for the step, role for the Team agent named like the role, default for the built-in agent of the role when the Team has none; missing when a pick was saved and no Team agent has that name any more, the step then runs as unset; brief that agent with ITS instructions from get_project's agents, never with text from the workflow, and name spans, run reports and agentName by the role), effort and effortLevel (the Agent tool's effort to pass), model (the Agent tool's model to pass: opus for investigation, haiku for building, testing and mechanical runs; never the session's), handoff (what to hand to the next step: the preset's own wording, read-only), edited (agent, effort, enabled and moved: what the human changed), lock (always, or above-low for the intent check), skipped ({reason, note}: low ticket, turned off or no rounds), review (on the review step: rounds, survival, phases per round with their roles, Team agents (teamAgent) and numbers, between, runs: the phases= and agents= arguments of each /feature-review run)) and text: the markdown to follow, in order, each step with how it runs. Run exactly those steps in that order. A change the human makes while you run is read at your next relaunch.",
     {
       projectId: z.number().int(),
       ticketId: z.number().int().optional().describe("the ticket; left out, the project's workflow"),
@@ -429,9 +597,9 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
 
   tool(
     'get_summary',
-    "Where a project stands, in one read (every project, one block each, without projectId): reportDue (the project's report while the board is reminding about it: { projectId, project, cadence, period, label, dueAt, alertAt, state due or missing, minutesLeft, negative once overdue }, null otherwise), approvedToMerge (the tickets in Approved, each labelled 'approved, to merge': an orchestrator merges their PR(s) without asking again), needsYou (the entries of tickets being worked, an active, blocked or review stage: a lined-up, done or cancelled ticket's entries are left out, but an archive request on a finished one stays answerable; open decisions, humanWaits: each open wait on the human on an active ticket ({waitId, ticketId, ticketTitle, status, assignee, parent, agent, note, since}; none when the ticket already has an open decision card), PRs waiting on the human's review, threads waiting on the human, tickets in a review stage, stalled: each ticket or lane in an active stage with nothing open and silent past the project's stallMinutes, oldest signal first (an open span is never here: it reads Lost contact); each {ticketId, title, status, assignee, parent, lastSignalAt, lastAgent, lastBy, lastFrom}; lastAgent is the name the latest event claims, or the assignee when no agent's event names one, lastBy who recorded it as signed in, '' when unknown, lastFrom 'event' or 'assignee': where lastAgent came from; how long it has been silent is generatedAt minus lastSignalAt), instructionChanges (an orchestrator's changes of the project's instructions the human has not reviewed or reverted yet: changeId, projectId, changedBy, role, createdAt, excerpt of the new text, revertable), and blockedTasks: each task or subtask tagged blocked that is the next step to work in its ticket or lane (the first open task in tree order with no open subtask), on a ticket being worked (an active, blocked or review stage), not a lined-up, done, cancelled or archived one nor under one that is: taskId, text, reason, parentTask (the text of the task it is a step of, null for a top-level one), ticketId, ticketTitle, status, parent (the ticket it is a lane of); a blocked step further down that order is left out here but still counted in its ticket's blockedTasks (blockedNext says whether a next step is blocked); total counts the listed ones), inProgress (tickets in active or blocked stages: assignee, task progress, blockedTasks, lanes, last progress post, preview, since when, stale when no progress post in 24 hours, stalled when nothing is open and silent past the project's stallMinutes, liveness: {state waiting | working | lost | stalled | idle, agent, phase, since, lastSignalAt, lastWordAt, silentMinutes, spans: each open span {phase, agent, since, lastWordAt, silentMinutes}}, activity: the open spans ({phase, agent, since}), the open waits ({reason, agent, on, since}: on is the agent a delegated wait hands the work to, null when none), lastHeard and lastClosedSpan (the span that ended last, {phase, agent, start, end}, null when none)), doneToday (tickets that reached a done stage today, PRs that left the queue today, today's activity count), next (the head of the first open stage that is not a backlog, with how many are blocked and in the backlog) and carryingOver (tickets in progress since before today, each with since, days, lastPost and stale). A PR's own ticket is in none of these lists: its decisions and threads waiting on the human are in needsYou as PR rows (prTicket true). needsYou.waitingLong lists the tickets in a review stage, or in To do, that have waited longer than the project's waitingLongDays (the human's setting, 3 days by default; a Bug or Security ticket in To do after a day), oldest first, each with its since, waitedMs and lastSummary; a review ticket listed there is not in reviews. Today is the board's local day. Read it when starting a session.",
+    "Where a project stands, in one read (every project, one block each, without projectId): reportDue (the project's report while the board is reminding about it: { projectId, project, cadence, period, label, dueAt, alertAt, state due or missing, minutesLeft, negative once overdue }, null otherwise, also while the Daily page is hidden or reports are off), approvedToMerge (the tickets in Approved, each labelled 'approved, to merge': an orchestrator merges their PR(s) without asking again), needsYou (the entries of tickets being worked, an active, blocked or review stage: a lined-up, done or cancelled ticket's entries are left out, but an archive request on a finished one stays answerable; open decisions, humanWaits: each open wait on the human on an active ticket ({waitId, ticketId, ticketTitle, status, assignee, parent, agent, note, since}; none when the ticket already has an open decision card), PRs waiting on the human's review, threads waiting on the human, tickets in a review stage, stalled: each ticket or lane in an active stage with nothing open and silent past the project's stallMinutes, oldest signal first (an open span is never here: it reads Lost contact); each {ticketId, title, status, assignee, parent, lastSignalAt, lastAgent, lastBy, lastFrom}; lastAgent is the name the latest event claims, or the assignee when no agent's event names one, lastBy who recorded it as signed in, '' when unknown, lastFrom 'event' or 'assignee': where lastAgent came from; how long it has been silent is generatedAt minus lastSignalAt), instructionChanges (an orchestrator's changes of the project's instructions the human has not reviewed or reverted yet: changeId, projectId, changedBy, role, createdAt, excerpt of the new text, revertable), and blockedTasks: each task or subtask tagged blocked that is the next step to work in its ticket or lane (the first open task in tree order with no open subtask), on a ticket being worked (an active, blocked or review stage), not a lined-up, done, cancelled or archived one nor under one that is: taskId, text, reason, parentTask (the text of the task it is a step of, null for a top-level one), ticketId, ticketTitle, status, parent (the ticket it is a lane of); a blocked step further down that order is left out here but still counted in its ticket's blockedTasks (blockedNext says whether a next step is blocked); total counts the listed ones), inProgress (tickets in active or blocked stages: assignee, task progress, blockedTasks, lanes, last progress post, preview, since when, stale when no progress post in 24 hours, stalled when nothing is open and silent past the project's stallMinutes, liveness: {state waiting | working | lost | stalled | idle, agent, phase, since, lastSignalAt, lastWordAt, silentMinutes, spans: each open span {phase, agent, since, lastWordAt, silentMinutes}}, activity: the open spans ({phase, agent, since}), the open waits ({reason, agent, on, since}: on is the agent a delegated wait hands the work to, null when none), lastHeard and lastClosedSpan (the span that ended last, {phase, agent, start, end}, null when none)), doneToday (tickets that reached a done stage today, PRs that left the queue today, today's activity count), next (the head of the first open stage that is not a backlog, with how many are blocked and in the backlog) and carryingOver (tickets in progress since before today, each with since, days, lastPost and stale). A PR's own ticket is in none of these lists: its decisions and threads waiting on the human are in needsYou as PR rows (prTicket true). needsYou.waitingLong lists the tickets in a review stage, or in To do, that have waited longer than the project's waitingLongDays (the human's setting, 3 days by default; a Bug or Security ticket in To do after a day), oldest first, each with its since, waitedMs and lastSummary; a review ticket listed there is not in reviews. needsYou.reviews and needsYou.waitingLong list each family (a top-level ticket and its lanes) once: the top-level ticket's row, never its lanes as separate items. Today is the board's local day. A hidden page's work is left out while its page is hidden: PR rows and PR threads while the PR queue is hidden, instruction changes while Instructions is hidden, workflow changes while Workflow is hidden, and reportDue is null while Daily is hidden or reports are off. Read it when starting a session.",
     { projectId: z.number().int().optional() },
-    ({ projectId }) => getSummary(projectId, { refreshPrs: true }),
+    ({ projectId }) => getSummaryInTurns(projectId, { refreshPrs: true }),
   )
   tool(
     'get_live_work',
@@ -564,7 +732,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   tool(
     'set_pr_hold',
     'Put an open PR on hold with a note (or release it back to its stage). Board-side only; GitHub is never written. A merged PR stays done.',
-    { prId: z.number().int(), hold: z.boolean(), note: z.string().default('') },
+    { prId: z.number().int(), hold: z.boolean(), note: z.string().max(2000).default('') },
     ({ prId, hold, note }) => prs.setPrHold(prId, hold, note, actor),
   )
   tool(
@@ -572,10 +740,10 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     "Record the outcome of a PR review you performed: verdict plus a markdown summary (findings, how to test, checks). The human reads it from its verdict on the PR queue. It is also posted as a progress post on the PR's ticket (list_prs ticket) when the PR has one.",
     {
       projectId: z.number().int(),
-      prNumber: z.number().int(),
-      sha: z.string().describe('head SHA that was reviewed'),
-      verdict: z.string().describe('e.g. SHIP, FIX FIRST, COULD NOT VERIFY'),
-      summaryMd: z.string(),
+      prNumber: z.number().int().positive(),
+      sha: z.string().min(7).max(64).describe('head SHA that was reviewed'),
+      verdict: z.string().min(1).max(100).describe('e.g. SHIP, FIX FIRST, COULD NOT VERIFY'),
+      summaryMd: z.string().max(100_000),
       checks: z.record(z.string(), z.string()).optional(),
       counts: z.record(z.string(), z.number()).optional(),
       repoId: z.number().int().optional().describe('required when the project has more than one repo'),
@@ -589,7 +757,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .array(z.record(z.string(), z.unknown()))
         .optional()
         .describe(
-          "the confirmed and plausible findings of this round: {id, title, severity: major|medium|minor, verdict: confirmed|plausible, origin: original-build|previous-fix|pre-existing, finder: hunt-a|hunt-b|verify}; a finding may carry its round only when it is the result's",
+          "the reproduced and traced findings of this round: {id, title, severity: major|medium|minor, verdict: reproduced|traced, origin: original-build|previous-fix|pre-existing, finder: hunt-a|hunt-b|verify}; a finding may carry its round only when it is the result's",
         ),
     },
     ({ projectId, ...rest }) => reviews.postResult(projectId, rest, actor),
@@ -630,7 +798,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   // templates under run-reports/ in the review bundle)
   tool(
     'write_run_report',
-    "Record this run's report, before you hand back: how the run went, filled in from your agent's template (the review bundle's run-reports/<agent>.md; a project agent's template is on the board's Team page). One report per run: a ticket with three review rounds has three reports of an agent, each with its round. Pass runId, the id the board answered when the run was recorded (the span start you began, or the hand-off to you): the board then takes the run's agent, round, model, effort, start and end, and the duration is measured. A span still open at the write has no end yet: its report keeps no end and no measured duration until the span is ended (end_span), which fills them in. The run's round is its span's when the span has one, else round; without it the duration is unknown and durationMs is kept only as your own estimate (reportedDurationMs). Your startedAt/endedAt are never stored as the run's times: they are checked for order, and only give reportedDurationMs when durationMs is not given. counts must carry exactly the keys your template names for a default agent, and unverified lists what the run could not check (up to 20 short sentences). Structured wherever a value is compared or counted: time (readingMs, runningMs, waitingMs, writingMs, otherMs), difficulty (1-5), steps as [{name, done, note}] and counts as numbers; the prose goes in named sections. Reports are quiet: they go nowhere in the feed or the Daily view. The ticket page's Agents side shows it, and list_run_reports reads one agent's across tickets. The orchestrator writes none; it checks for yours as it checks your result.",
+    "Record this run's report, before you hand back: how the run went, filled in from your agent's template (the review bundle's run-reports/<agent>.md; a project agent's template is on the board's Team page). One report per run: a ticket with three review rounds has three reports of an agent, each with its round. Pass runId, the id the board answered when the run was recorded (your brief block's runId, the hand-off that briefed you, or the span start you began): the board then takes the run's agent, round, model, effort, cli, the source of each (recorded from the CLI's own record, or requested), start and end, and the duration is measured from the hand-off (or its span) to this write. A model, effort or cli in this body is not stored: the run's facts come from the run only, so a report with no runId has none. A span still open at the write has no end yet: its report keeps no end and no measured duration until the span is ended (end_span), which fills them in. The run's round is its span's when the span has one, else round; without a runId the duration is unknown and durationMs is kept only as your own estimate (reportedDurationMs). A second write with the same runId replaces the first report for that run, whichever of the run's ids it names. A report needs at least one non-empty section: a report with no section is refused. Your startedAt/endedAt are never stored as the run's times: they are checked for order, and only give reportedDurationMs when durationMs is not given. counts must carry exactly the keys your template names for a default agent, and unverified lists what the run could not check (up to 20 short sentences). Structured wherever a value is compared or counted: time (readingMs, runningMs, waitingMs, writingMs, otherMs), difficulty (1-5), steps as [{name, done, note}] and counts as numbers; the prose goes in named sections. Reports are quiet: they go nowhere in the feed or the Daily view. The ticket page's Agents side shows it, and list_run_reports reads one agent's across tickets. The orchestrator writes none; it checks for yours as it checks your result.",
     { projectId: z.number().int(), ...runReports.RunReportBody.shape },
     ({ projectId, ...input }) => runReports.writeReport(projectId, input, actor),
   )
@@ -653,7 +821,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       projectId: z.number().int(),
       agent: z.string().optional().describe('only reports of this kind of run, any casing'),
       ticketId: z.number().int().optional().describe('only reports on this ticket'),
-      round: z.number().int().min(1).max(20).optional().describe('only reports of this review round'),
+      round: z.number().int().min(1).optional().describe('only reports of this review round'),
       limit: z.number().int().min(1).max(200).default(30),
     },
     ({ projectId, limit, ...filter }) => runReports.listReports(projectId, limit, filter),
@@ -692,20 +860,29 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   tool(
     'get_ticket',
-    "A ticket in full: instructions and the files attached to them (attachments, each with a local path and, when the picture was drawn on before attaching, its annotations: the shapes drawn on it and their numbered notes, the notes saying what each mark means; see get_attachment; a running preview's workspace also carries managedPreview.proxyUrl, its link through the board's origin, see preview_link), complexity (low, mid, high or max: how much review it gets), agent (the project agent it is reserved for, with its instructions; null when shared), tasks (one flat list in tree order: each top-level task followed by its subtasks; parentId is null on a top-level task, else the task it is a subtask of; blocked: true when it waits on the human, blockedReason: what they must do, '' when none; auto: true on a phase the board ticks itself, Pushed, PR, CI, Preview, Summary or Merged at the top level, which nobody ticks by hand), blockedTasks (how many of its open tasks and subtasks are blocked, over its own and its lanes' in work, as in rollup), repos (the repos its work spans, in order, each {repoId, name, branch, baseBranch, prNumber, primary}: the first is the primary, whose values the ticket's own repoId, branch, baseBranch and prNumber always are), workspaces (each with repoId: the repo it is a worktree of, null for the primary; managedPreview: its first preview run as the board runs it from it, null when it never ran one (list_runs has every run); status building | starting | running | failed | stopped, step, port, url, reason, tail: the last log lines when it failed, logs: their paths), its parent chain, its lanes with their last progress post, the feed of posts (updates: newest first, each with tab: main or agents, the tab of the feed it shows in; progress true for a step of the work or false for discussion; summary true on a version of the summary; editedAt, attachments with a local path, and thread: its reply count, last author and time), summary (the one at the top of Main: body, change, at, by, via, attachments, postId, versions: how many were written, get_ticket_summary has them; fallback: true when none was written yet and the newest agent progress post stands in; null when there is neither), thread on the ticket (how many posts, who posted last), pr: the PR it was opened as (prNumber, or the open PR on its branch) with its latest review, and push: whether its branch is on origin (state pushed: origin has every commit, behind counts what origin has on top; ahead: ahead commits are only local; local-only: origin has no such branch; merged: origin has no such branch any more and it was merged into the ticket's base, into; remote-only: only origin has it; none: no branch, or it exists nowhere; checkedAt: when origin was last fetched, every few minutes), likewise on each workspace. A ticket goes to review only with its branch pushed. open, in a review stage (null otherwise): the tasks still open, as update_ticket answers it. On a top-level ticket approvedAt/approvedBy or disapprovedAt/disapprovedBy is the human's verdict (both null: no call yet; disapproved also means cancelled); a lane has none, its stage is the call. archivedAt/archivedBy is set when the human archived it (or the ticket it is a lane of): finished, off the board. The summary is where the last session left off; read it before anything else when you pick the ticket up. needs: the tickets whose branches must be merged into its base before it can be done ({id, title, branch, prNumber, status, merged, into}); neededBy: the tickets that need this one. stalled and lastSignalAt as in list_tickets, and work: its work timeline in short (totals: workingMs, waitingMs, blockedOnHumanMs, disjoint: blocked on the human is the human waits and the time in a blocked stage, working the spans outside that, waiting the other waits outside every span and outside that; liveness: the ticket's state and per-agent facts as in list_tickets (an open span whose lease expired is Lost contact, never stalled); stalled; lastSignalAt; lastWordAt; open: the spans and waits still open, each with its id, to close with end_span and end_wait; lastHeard: the latest agent event as activity's, null when none). A decision post (decision: its options) also carries decidedOption and decidedBy, and relayedBy and relayedText when the orchestrator relayed the human's answer from the chat (decidedBy is '' then; both relay fields are '' when the human answered on the board). runReports: the run reports written on it, newest first, each in full (every section and structured value; get_run_report reads one by id). missingRunReports, in a review stage: the subagent runs its work timeline records with no report yet, as update_ticket answers it. missingReviewPhases, in a review stage: for a ticket whose workflow lists a review, with work on its timeline in a project with a software kind, the phases of the ticket's workflow its last review round lacks (for that round's shape: a later round has no spec, a delta round needs verify and one hunt, a merge recorded as base unchanged counts), as update_ticket answers it. The approval fields follow the stage: approvedAt/approvedBy are set whenever the ticket reaches an approved stage (the human's verdict, the human's move, or the board moving it there for the human), and cleared when the approval is taken back (the verdict withdrawn, or a move from Approved to a stage that is neither approved nor done, whoever makes it). stageHistory: every move between stages, oldest first, each {id, at, from (null: created there), to, by (the human's or agent's name, board for its own), how: drag (the human's move), verdict (the human's approve, disapprove or take back), agent (an agent's move or claim) or board (the board's own: a decision card, a resume, a PR's own ticket, a deleted stage's tickets)}; by and how are null on moves recorded before they were kept, and the list is empty on a ticket with none. sendBacks: the human's moves from a review or approved stage back to an active or open one, oldest first, each {id, eventId (its move in stageHistory), at, from, to, by, reason: defect, changed-mind, new-ask or null, reasonBy, reasonAt}, and sendBackCount, how many. mergedAt: GitHub's merge time of its PR (the latest of its PRs'), once the board has seen the merge; null otherwise.",
+    "A ticket in full: instructions and the files attached to them (attachments, each with a local path and, when the picture was drawn on before attaching, its annotations: the shapes drawn on it and their numbered notes, the notes saying what each mark means; see get_attachment; a running preview's workspace also carries managedPreview.proxyUrl, its link through the board's origin, see preview_link), complexity (low, mid, high or max: how much review it gets), agent (the project agent it is reserved for, with its instructions; null when shared), tasks (one flat list in tree order: each top-level task followed by its subtasks; parentId is null on a top-level task, else the task it is a subtask of; blocked: true when it waits on the human, blockedReason: what they must do, '' when none; auto: true on a phase the board ticks itself, Pushed, PR, CI, Preview, Summary or Merged at the top level, which nobody ticks by hand), blockedTasks (how many of its open tasks and subtasks are blocked, over its own and its lanes' in work, as in rollup), repos (the repos its work spans, in order, each {repoId, name, branch, baseBranch, prNumber, primary}: the first is the primary, whose values the ticket's own repoId, branch, baseBranch and prNumber always are), workspaces (each with repoId: the repo it is a worktree of, null for the primary; managedPreview: its first preview run as the board runs it from it, null when it never ran one (list_runs has every run); status building | starting | running | failed | stopped, step, port, url, reason, tail: the last log lines when it failed, logs: their paths), its parent chain, its lanes with their last progress post, the feed of posts (updates: newest first, each with tab: main or agents, the tab of the feed it shows in; progress true for a step of the work or false for discussion; summary true on a version of the summary; editedAt, attachments with a local path, and thread: its reply count, last author and time), summary (the one at the top of Main: body, change, at, by, via, attachments, postId, versions: how many were written, get_ticket_summary has them; fallback: true when none was written yet and the newest agent progress post stands in; null when there is neither), thread on the ticket (how many posts, who posted last), pr: the PR it was opened as (prNumber, or the open PR on its branch) with its latest review, and push: whether its branch is on origin (state pushed: origin has every commit, behind counts what origin has on top; ahead: ahead commits are only local; local-only: origin has no such branch; merged: origin has no such branch any more and it was merged into the ticket's base, into; remote-only: only origin has it; none: no branch, or it exists nowhere; checkedAt: when origin was last fetched, every few minutes), likewise on each workspace. A ticket goes to review only with its branch pushed. open, in a review stage (null otherwise): the tasks still open, as update_ticket answers it. On a top-level ticket approvedAt/approvedBy or disapprovedAt/disapprovedBy is the human's verdict (both null: no call yet; disapproved also means cancelled; approving a top-level ticket with lanes closes its non-closed lanes (to the done stage)); a lane has none, its stage is the call. archivedAt/archivedBy is set when the human archived it (or the ticket it is a lane of): finished, off the board. The summary is where the last session left off; read it before anything else when you pick the ticket up. needs: the tickets whose branches must be merged into its base before it can be done ({id, title, branch, prNumber, status, merged, into}); neededBy: the tickets that need this one. stalled and lastSignalAt as in list_tickets, and work: its work timeline in short (totals: workingMs, waitingMs, blockedOnHumanMs, disjoint: blocked on the human is the human waits and the time in a blocked stage, working the spans outside that, waiting the other waits outside every span and outside that; liveness: the ticket's state and per-agent facts as in list_tickets (an open span whose lease expired is Lost contact, never stalled); stalled; lastSignalAt; lastWordAt; open: the spans and waits still open, each with its id, to close with end_span and end_wait; lastHeard: the latest agent event as activity's, null when none). A decision post (decision: its options) also carries decidedOption and decidedBy, and relayedBy and relayedText when the orchestrator relayed the human's answer from the chat (decidedBy is '' then; both relay fields are '' when the human answered on the board). runReports: the run reports written on it, newest first, each in full (every section and structured value; get_run_report reads one by id). missingRunReports, in a review stage: the subagent runs its work timeline records with no report yet, as update_ticket answers it. missingReviewPhases, in a review stage: for a ticket whose workflow lists a review, with work on its timeline in a project with a software kind, the phases of the ticket's workflow its last review round lacks (for that round's shape: a later round has no spec, a delta round needs verify and one hunt, a merge recorded as base unchanged counts), as update_ticket answers it. The approval fields follow the stage: approvedAt/approvedBy are set whenever the ticket reaches an approved stage (the human's verdict, the human's move, or the board moving it there for the human), and cleared when the approval is taken back (the verdict withdrawn, or a move from Approved to a stage that is neither approved nor done, whoever makes it). stageHistory: every move between stages, oldest first, each {id, at, from (null: created there), to, by (the human's or agent's name, board for its own), how: drag (the human's move), verdict (the human's approve, disapprove or take back), agent (an agent's move or claim) or board (the board's own: a decision card, a resume, a PR's own ticket, a deleted stage's tickets)}; by and how are null on moves recorded before they were kept, and the list is empty on a ticket with none. sendBacks: the human's moves from a review or approved stage back to an active or open one, oldest first, each {id, eventId (its move in stageHistory), at, from, to, by (the human the send-back is recorded for), reason: defect (visible at first look), misread (the ask was read too narrowly), new-ask (asked for after seeing the result) or null, reasonBy, reasonAt, relayedBy (the orchestrator that relayed it from the chat, '' when the human moved it on the board), relayedText (the human's words as they gave them, when relayed), intentCheck and reviewCheck (flagged, not-flagged or null: whether the last intent check and the last review round had flagged the point, recorded with set_send_back_checks), intentRef and reviewRef (the link or reference to the finding when flagged), checksBy, checksAt}, and sendBackCount, how many. mergedAt: GitHub's merge time of its PR (the latest of its PRs'), once the board has seen the merge; null otherwise. short: true, for an agent's reader, leaves out the agents' own progress posts and their summary versions among the updates (the human's posts, decisions, comments and any post with a reply stay), runReports, missingRunReports, stageHistory, sendBacks and sendBackCount, and keeps the rest: the status, tasks, summary, workspaces and the review and delivery state.",
     {
       ticketId: z.number().int(),
       laneUpdates: z.boolean().default(false).describe("include the lanes' posts in the feed"),
+      short: z
+        .boolean()
+        .default(false)
+        .describe(
+          "the short read for an agent: leaves out the agents' own progress posts of the feed and their summary versions (their work record; the human's posts, decisions, comments and any post with a reply stay), runReports, missingRunReports and the stage history (stageHistory, sendBacks, sendBackCount), and keeps the rest",
+        ),
     },
-    ({ ticketId, laneUpdates }) => needs.ticketView(ticketId, { laneUpdates }),
+    async ({ ticketId, laneUpdates, short }) => {
+      const view = await needs.ticketView(ticketId, { laneUpdates })
+      return short ? withoutFeed(view) : view
+    },
   )
   tool(
     'create_ticket',
     "Create a ticket (a feature or piece of work) with optional initial tasks. A top-level ticket starts with its project's default phases (get_project's defaultPhases: Implementation, Pushed, PR, CI, Preview, Summary, Merged unless the project changed them): tasks given as plain texts become the steps under the first phase, and {text, subtasks} items are phases of yours that go right after it. With parentId it is a lane of that ticket: a parallel piece of it with its own assignee, branch, tasks and updates, which starts without phases unless defaultPhases is true. defaultPhases false stores the tasks exactly as given. complexity sets how much review the ticket gets (low, mid, high or max: the review rounds the project's workflow sets for the level, which the Standard workflow gives as low none, mid one, high three, max up to ten for work built from scratch; mid by default, and a lane without one copies its parent's).",
     {
       projectId: z.number().int(),
-      title: z.string(),
-      body: z.string().default('').describe('markdown instructions'),
+      title: TITLE,
+      body: MCP_INSTRUCTIONS.default('').describe('markdown instructions'),
       status: z
         .string()
         .optional()
@@ -713,9 +890,9 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       complexity: z.enum(COMPLEXITIES).optional().describe(COMPLEXITY),
       workflowPreset: z.string().max(60).nullable().optional().describe(WORKFLOW_PRESET),
       folderId: z.number().int().nullable().optional().describe(FOLDER_ID),
-      assignee: z.string().default(''),
-      branch: z.string().default(''),
-      baseBranch: z.string().optional().describe("defaults to the repo's base branch"),
+      assignee: ASSIGNEE.default(''),
+      branch: z.string().max(200).default(''),
+      baseBranch: z.string().max(200).optional().describe("defaults to the repo's base branch"),
       repoId: z
         .number()
         .int()
@@ -736,11 +913,12 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       prNumber: z
         .number()
         .int()
+        .positive()
         .optional()
         .describe(
           "the PR opened from this ticket's branch; a PR of the queue that had its own ticket has it cancelled, and this ticket takes the PR over",
         ),
-      needs: z.array(z.number().int()).optional().describe(NEEDS),
+      needs: NEEDS_IDS.optional().describe(NEEDS),
       repos: REPOS.optional().describe(
         `${REPOS_TEXT} The first replaces repoId, branch, baseBranch and prNumber when those are left out.`,
       ),
@@ -757,12 +935,8 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .int()
         .optional()
         .describe('the existing ticket that becomes the parent; give it or title, not both'),
-      title: z
-        .string()
-        .max(500)
-        .optional()
-        .describe('a new parent with this title; give it or parentId, not both'),
-      body: z.string().default('').describe("the new parent's instructions (markdown)"),
+      title: TITLE.optional().describe('a new parent with this title; give it or parentId, not both'),
+      body: z.string().max(50_000).default('').describe("the new parent's instructions (markdown)"),
       status: z
         .string()
         .optional()
@@ -778,18 +952,18 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   tool(
     'update_ticket',
-    "Change status, assignee, branch, tags, prNumber, title, instructions, complexity (the review level, low, mid, high or max) or workflowPreset (the workflow it follows), or where it sits in its board column (position). Use claim_ticket to pick a ticket up. Changing the assignee of a ticket reserved for one of the project's agents fails: only the human reassigns those. Status blocked means you are waiting on the human: say what for in a comment on the ticket. Every move is recorded in the ticket's stageHistory with you as by and how: agent (get_ticket); a move out of Approved to a stage that is neither approved nor done clears approvedAt/approvedBy. A move to done is refused while one of its needs is not merged into its base (the error says which); merge order is the human's, so leave it in review; merging is the human's everywhere except on a ticket in Approved, where an orchestrator merges its PR(s) without asking again once the facts allow it. A move to a review stage goes through and answers with open: [{taskId, ticketId, text, auto}], every task and subtask still open, of the ticket and of its lanes that are not cancelled, in tree order, without the Merged phase (merging is the human's everywhere except on a ticket in Approved, where an orchestrator merges its PR(s) without asking again once the facts allow it); auto: true on a phase the board ticks from its fact (Pushed, PR, CI, Preview, Summary: the branch on origin, a PR, CI green, a preview running, an agent's summary written after the branch's last commit), [] when nothing is left. Fix what it lists. It also answers with missingRunReports: every subagent run the work timeline records for this ticket (a span naming a default agent or one of the project's agents, with its round, or a hand-off to one) that has no run report (write_run_report): a group of that agent and round with fewer reports than runs, as {agent, round, runs, spans, reports, since}. That is a flag, not a refusal: get the reports written before the hand-off. It also answers with missingReviewPhases: for a ticket whose project has a software kind, whose workflow lists a review for it and whose timeline records work, every phase of its last review round that ran fewer times than the phases of the ticket's workflow require (get_workflow lists them), as [{round, phase, expected, found}], expected being how many runs of that phase the workflow's round needs, and a span or a run report of the phase in that round counts as a run. What a round needs depends on its shape: round 1 every phase; a later round every phase but the spec (written once, in round 1); a later round recorded as a delta round (a `review` span of the round whose note is `delta round`) one verify and one hunt per review of the round; and a `merge` span of the round whose note is `base unchanged` counts as its merge check, skipped because the base was already in the head. Also a flag, not a refusal: run each missing phase (with a fix round if it needs code) before the hand-off stands; Moving the ticket out of a review stage, to any other stage but Approved, restarts the count (only runs after the move count, from round 1): run a missing phase while the ticket stays in review. [] for a ticket whose workflow lists no review (a low ticket). A ticket only the orchestrator worked has none. position puts the ticket at that place (1 is the top) in its stage's column, after any status change in the same call (so with status: review, position: 1 it goes to the top of review); the others keep their order. In a review or approved stage the column's order is the merge order, top merges first: set it to say which PR should merge first. It is not enforced (needs is), and any move to another stage clears it.",
+    "Change status, assignee, branch, tags, prNumber, title, instructions, complexity (the review level, low, mid, high or max) or workflowPreset (the workflow it follows), or where it sits in its board column (position). Use claim_ticket to pick a ticket up. Changing the assignee of a ticket reserved for one of the project's agents fails: only the human reassigns those. Status blocked means you are waiting on the human: say what for in a comment on the ticket. Every move is recorded in the ticket's stageHistory with you as by and how: agent (get_ticket); a move from a review or approved stage back to work made by the human, or relayed from their chat words with relay_send_back, is recorded as their send-back with its reason (defect, misread or new-ask), your own such move is not one; a move out of Approved to a stage that is neither approved nor done clears approvedAt/approvedBy. A move to done is refused while one of its needs is not merged into its base (the error says which); merge order is the human's, so leave it in review; merging is the human's everywhere except on a ticket in Approved, where an orchestrator merges its PR(s) without asking again once the facts allow it. A move to a review stage goes through and answers with open: [{taskId, ticketId, text, auto}], every task and subtask still open, of the ticket and of its lanes that are not cancelled, in tree order, without the Merged phase (merging is the human's everywhere except on a ticket in Approved, where an orchestrator merges its PR(s) without asking again once the facts allow it); auto: true on a phase the board ticks from its fact (Pushed, PR, CI, Preview, Summary: the branch on origin, a PR, CI green, a preview running, an agent's summary written after the branch's last commit), [] when nothing is left. Fix what it lists. It also answers with missingRunReports: every subagent run the work timeline records for this ticket (a span naming a default agent or one of the project's agents, with its round, or a hand-off to one) that has no run report (write_run_report): a group of that agent and round with fewer reports than runs, as {agent, round, runs, spans, reports, since}. That is a flag, not a refusal: get the reports written before the hand-off. It also answers with missingReviewPhases: for a ticket whose project has a software kind, whose workflow lists a review for it and whose timeline records work, every phase of its last review round that ran fewer times than the phases of the ticket's workflow require (get_workflow lists them), as [{round, phase, expected, found}], expected being how many runs of that phase the workflow's round needs, and a span or a run report of the phase in that round counts as a run. What a round needs depends on its shape: round 1 every phase; a later round every phase but the spec (written once, in round 1); a later round recorded as a delta round (a `review` span of the round whose note is `delta round`) one verify and one hunt per review of the round; and a `merge` span of the round whose note is `base unchanged` counts as its merge check, skipped because the base was already in the head. Also a flag, not a refusal: run each missing phase (with a fix round if it needs code) before the hand-off stands; Moving the ticket out of a review stage, to any other stage but Approved, restarts the count (only runs after the move count, from round 1): run a missing phase while the ticket stays in review. [] for a ticket whose workflow lists no review (a low ticket). A ticket only the orchestrator worked has none. position puts the ticket at that place (1 is the top) in its stage's column, after any status change in the same call (so with status: review, position: 1 it goes to the top of review); the others keep their order. In a review or approved stage the column's order is the merge order, top merges first: set it to say which PR should merge first. It is not enforced (needs is), and any move to another stage clears it.",
     {
       ticketId: z.number().int(),
-      title: z.string().optional(),
-      body: z.string().optional(),
+      title: TITLE.optional(),
+      body: MCP_INSTRUCTIONS.optional(),
       status: z.string().optional().describe(STATUS),
       complexity: z.enum(COMPLEXITIES).optional().describe(COMPLEXITY),
       workflowPreset: z.string().max(60).nullable().optional().describe(WORKFLOW_PRESET),
       folderId: z.number().int().nullable().optional().describe(FOLDER_ID),
-      assignee: z.string().optional(),
-      branch: z.string().optional(),
-      baseBranch: z.string().optional(),
+      assignee: ASSIGNEE.optional(),
+      branch: z.string().max(200).optional(),
+      baseBranch: z.string().max(200).optional(),
       repoId: z
         .number()
         .int()
@@ -801,17 +975,15 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       prNumber: z
         .number()
         .int()
+        .positive()
         .nullable()
         .optional()
         .describe(
           "the PR opened from this ticket's branch, in the ticket's repo; null unlinks it. A PR of the queue that had its own ticket has it cancelled, and this ticket takes the PR over",
         ),
-      needs: z
-        .array(z.number().int())
-        .optional()
-        .describe(
-          `${NEEDS} Replaces the whole list; [] clears it, except the needs the board added (auto: true), which stay: only the human removes those.`,
-        ),
+      needs: NEEDS_IDS.optional().describe(
+        `${NEEDS} Replaces the whole list; [] clears it, except the needs the board added (auto: true), which stay: only the human removes those.`,
+      ),
       repos: REPOS.optional().describe(
         `${REPOS_TEXT} Replaces the whole list; what an entry leaves out stays as it was for that repo. A repo removed from the list has its runs for the ticket stopped.`,
       ),
@@ -831,10 +1003,12 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     "Pick a ticket up: assigns it to you (or, with as, to the project agent you work it as) and moves it from an open or blocked stage to the stage work starts in (get_project's workStage, else the first active stage), optionally setting the branch (the primary repo's) and, with repos, each repo's branch. Returns the ticket row; read its summary with get_ticket before anything else. A shared ticket someone else holds is taken over from them. Fails when the ticket is reserved for one of the project's agents and as is not that agent, or when it is in a done or cancelled stage.",
     {
       ticketId: z.number().int(),
-      branch: z.string().optional().describe("the branch in the ticket's primary repo"),
-      as: AS.describe('the project agent you work this ticket as; required when it is reserved for one'),
+      branch: z.string().max(200).optional().describe("the branch in the ticket's primary repo"),
+      as: AS.describe(
+        "the project agent you work this ticket as; required when it is reserved for one, unless your token has that agent's name",
+      ),
       repos: z
-        .array(z.object({ repoId: z.number().int(), branch: z.string() }))
+        .array(z.object({ repoId: z.number().int(), branch: z.string().max(200) }))
         .optional()
         .describe(
           "each repo's branch (get_project lists the repos); a repo of the project the ticket does not span yet is added to it. branch, when given, wins for the primary repo",
@@ -868,7 +1042,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     `Reword a task or a subtask, tick / untick it (ticks keep a task and its subtasks in step, as set_task_done says), or tag it blocked on the human and clear that. When a step needs the human (a credential, a manual action, a call only they can make), set blocked: true with blockedReason saying what they must do, and keep working on the rest; blocked: false clears the tag and its reason once resolved (ticking it done clears it too). A reason alone rewrites the reason of a blocked task. Tagging a done task reopens it, as unticking would; done: true with blocked: true is refused. A phase the board ticks (auto: true on get_ticket: Pushed, PR, CI, Preview, Summary, Merged at the top level) takes no done here, nor a blocked tag while done; rewording, removing, or tagging it blocked while open still work. The tag is for one step that needs a human action that is not a question; a question to the human blocks the whole ticket right after it is posted (update_ticket to blocked, or an ask_decision card), and the work ends. ${BLOCKED}`,
     {
       taskId: z.number().int(),
-      text: z.string().min(1).optional(),
+      text: z.string().min(1).max(500).optional(),
       done: z.boolean().optional(),
       blocked: z.boolean().optional().describe('true: waiting on the human; false: clear the tag'),
       blockedReason: BLOCKED_REASON,
@@ -889,11 +1063,11 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     "Register a worktree / sub-branch / subagent sandbox you opened for a ticket, so the board can show it. previewUrl is where its branch runs for the human to try, if it does already (set_preview sets it later). repoId is the repo it is a worktree of, one of the ticket's repos (get_ticket's repos); the ticket's primary repo when left out. A repo's runs run from its worktree.",
     {
       ticketId: z.number().int(),
-      name: z.string(),
-      branch: z.string().default(''),
-      path: z.string().default(''),
-      agent: z.string().optional(),
-      previewUrl: z.string().optional().describe(PREVIEW_URL),
+      name: z.string().min(1).max(100),
+      branch: z.string().max(200).default(''),
+      path: z.string().max(500).default(''),
+      agent: ASSIGNEE.optional(),
+      previewUrl: PREVIEW_LINK.optional().describe(PREVIEW_URL),
       repoId: z
         .number()
         .int()
@@ -907,7 +1081,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     'Set the link where a workspace\'s branch runs for the human to try (after you start its server), or clear it with "" once you stop the server. The ticket page shows it on its Runs card with an Open button and whether it is running.',
     {
       workspaceId: z.number().int(),
-      previewUrl: z.string().describe(`${PREVIEW_URL}; "" clears it`),
+      previewUrl: PREVIEW_LINK.describe(`${PREVIEW_URL}; "" clears it`),
     },
     ({ workspaceId, previewUrl }) => features.setWorkspacePreview(workspaceId, previewUrl, actor),
   )
@@ -1064,11 +1238,11 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   // the work timeline: what you record as you work a ticket (workTimeline.ts)
   const SCOPE =
-    "projectId and ticketId name the ticket: it must be a ticket of that project (another project's is refused with 403 and nothing is written; an archived ticket with 409). agent is who did the work (1 to 60 characters, a sub-agent's name too; you when left out: your whoami name, <token>/<name> for a sub-identity); the board also records you as by. note: up to 500 characters. The board takes the time itself. Nothing goes to the feed or the Daily view, and the ticket is not bumped."
+    "projectId and ticketId name the ticket: it must be a ticket of that project (another project's is refused with 403 and nothing is written; an archived ticket with 409). agent is who did the work (1 to 80 characters, a sub-agent's name too; you when left out: your whoami name, <token>/<name> for a sub-identity); the board also records you as by. note: up to 500 characters. The board takes the time itself. Nothing goes to the feed or the Daily view, and the ticket is not bumped."
   const scoped = { projectId: z.number().int(), ticketId: z.number().int(), ...work.eventBase }
   tool(
     'start_span',
-    `Start a span of work on a ticket: a phase (spec, build, review, verify, pr, preview, merge, or any other words; the known ones are stored lowercased), with round for a review round (1 to 20), and model and effort (fixed on the run: model one of opus, sonnet, haiku; effort low, medium or high). Start one at the beginning of each phase and end it (end_span) when the phase is done; it shows as a segment of the ticket's work timeline on the Roadmap and the ticket page, and counts as working time. Pass runId, the runId of the hand-off that briefed you (the handoff answered it): this span is that run's span, starts at its own time, and the run is named by the hand-off's runId. One span per hand-off: a second span with the same runId is refused (409), and a runId that is not a hand-off of this ticket is refused (400). Returns spanId, runId (the id a run report names: the hand-off's when you passed one, else the span's own) and at (the start the board measured). ${SCOPE}`,
+    `Start a span of work on a ticket: a phase (spec, build, review, verify, pr, preview, merge, or any other words; the known ones are stored lowercased), with round for a review round (1, 2, ...; rounds past 20 are accepted), and the run's facts: model (the CLI's model id, such as claude-haiku-5-5 or gpt-5-codex, or the alias opus, sonnet or haiku), effort (low, medium or high) and cli (claude, codex or opencode). What you send is requested: the CLI's own record of the run replaces the model and the cli with what it names (recorded), and a report of the run reads its facts from here, never from its own body. Left out, an agent's own run takes what its launcher gave its heartbeats (a run a hand-off's runId starts takes only what was sent for it). Start one at the beginning of each phase and end it (end_span) when the phase is done; it shows as a segment of the ticket's work timeline on the Roadmap and the ticket page, and counts as working time. Pass runId, the runId of the hand-off that briefed you (the handoff answered it): this span is that run's span, starts at its own time, and the run is named by the hand-off's runId. One span per hand-off: a second span with the same runId is refused (409), and a runId that is not a hand-off of this ticket is refused (400). Returns spanId, runId (the id a run report names: the hand-off's when you passed one, else the span's own) and at (the start the board measured). ${SCOPE}`,
     { ...scoped, ...work.eventFields.span_start },
     ({ projectId, ticketId, ...input }) => work.startSpan(projectId, ticketId, input, actor),
   )
@@ -1080,7 +1254,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   tool(
     'handoff',
-    `Record that work on a ticket passes from one agent to another: when you brief a sub-agent (to: its name, which need not be one of the project's agents or a token), or hand back to the orchestrator. from defaults to agent. model and effort, when given, are the run's (model one of opus, sonnet, haiku; effort low, medium or high): fixed on the run, read by its report. Returns runId (the id the sub-agent's report names, and the runId to pass to start_span so that its span is this run's) and at (the time the board measured). It shows as a marker on the timeline. ${SCOPE}`,
+    `Record that work on a ticket passes from one agent to another: when you brief a sub-agent (to: its name, which need not be one of the project's agents or a token), or hand back to the orchestrator. from defaults to agent. model, effort and cli, when given, are the run's facts (model: a CLI model id or opus, sonnet, haiku; effort low, medium or high; cli claude, codex or opencode): requested, replaced by the CLI's own record of the run where it names the model and the CLI (recorded), and read by its report. A sub-agent's facts are its own, never the briefing agent's. A hand-off opens the run: the board starts its clock at this hand-off, and the sub-agent's report written with this runId closes it with a measured duration, so the sub-agent starts no span of its own. Returns runId (the id the sub-agent's report names, and the runId to pass to start_span when its span is this run's) and at (the time the board measured). It shows as a marker on the timeline. ${SCOPE}`,
     { ...scoped, ...work.eventFields.handoff },
     ({ projectId, ticketId, ...input }) => work.handoff(projectId, ticketId, input, actor),
   )
@@ -1098,8 +1272,8 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   tool(
     'heartbeat',
-    `Say you are still working a ticket. Send one every few minutes while you work it (in Claude Code under /loop, or between steps), or let the runtime beat for you (save the beater from /api/agent-setup/board-beat and wrap long tool calls with it): a heartbeat refreshes the ticket's lease, which lasts ten minutes. With the lease live the ticket reads working; when it expires with a span still open the ticket reads Lost contact (the agent is gone, not waiting on the human), and with nothing open it reads stalled only once silent past the project's stallMinutes (30 by default). Needs you is the human's turn: an open span never puts a ticket there. Returns at, lastSignalAt and leaseUntil. ${SCOPE}`,
-    { ...scoped },
+    `Say you are still working a ticket. Send one every few minutes while you work it (in Claude Code under /loop, or between steps), or let the runtime beat for you (save the beater from /api/agent-setup/board-beat and wrap long tool calls with it): a heartbeat refreshes the ticket's lease, which lasts ten minutes. With the lease live the ticket reads working; when it expires with a span still open the ticket reads Lost contact (the agent is gone, not waiting on the human), and with nothing open it reads stalled only once silent past the project's stallMinutes (30 by default). Needs you is the human's turn: an open span never puts a ticket there. Returns at, lastSignalAt and leaseUntil. A launcher that starts an agent passes the run's facts here (model, effort, cli: what the agent was started with): the beat keeps them for the agent's runs that start within ten minutes of it, and fills its open run (one started within the last ten minutes) where that run has none, so the span the agent starts needs no facts of its own. What is sent is requested; the CLI's own record of the run replaces the model (and the CLI) where it names one. ${SCOPE}`,
+    { ...scoped, ...work.eventFields.heartbeat },
     ({ projectId, ticketId, ...input }) => work.heartbeat(projectId, ticketId, input, actor),
   )
 
@@ -1172,24 +1346,26 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     "Post on a ticket: markdown plus optional files (screenshots, recordings) given as absolute paths on this machine. progress (default true) marks it as a step of the work; false makes it discussion, like comment on the ticket. A progress post, and any post made with as, goes to the feed's Agents tab, out of the human's way; the hand-off is the summary (set_ticket_summary), not a post, and an answer to the human's post is a reply under it (comment with replyTo), not a new post. tab says otherwise.",
     {
       ticketId: z.number().int(),
-      body: z.string(),
+      body: POST_BODY,
       files: z.array(z.string()).default([]).describe('absolute paths to attach'),
       as: AS,
       progress: z.boolean().default(true),
       tab: TAB,
     },
     async ({ ticketId, body, files, as, progress, tab }) => {
-      const ids = (await Promise.all(files.map((f) => uploads.saveFromPath(f, actor)))).map((a) => a.id)
+      const ids = (await uploads.saveFromPaths(files, actor)).map((a) => a.id)
       return features.postUpdate(ticketId, body, ids, actor, { as, progress, tab })
     },
   )
   tool(
     'set_ticket_summary',
-    "Write the ticket's summary: the one post at the top of the feed's Main tab, for the human, and the hand-off (the board ticks the Summary phase while an agent's version is newer than the branch's last commit). Short and to the point: what the change does, where it stands now, each review round's verdict in one line, the PR, the preview and what to try there, and the proofs (screenshots, recordings) as files. Rewrite it to the current state instead of posting a new hand-off: each write replaces it, and the board keeps every earlier version as its history. A new version replaces the previous one in wording, never in facts: carry forward every section and fact that still holds (what the change does, where it stands, each review round's verdict, the PR, the preview and what to try there, how it was tested); keep the latest screenshots and recordings in files, and older proofs while they still show the current state, never dropping the proofs for a section that still stands. Add what changed this time (change, one line) instead of deleting the rest; if a fact no longer holds, say what replaced it. change says in one line what changed since the last version (required from the second version on), shown as \"updated <time>: <change>\". Like a new post, every write bumps the ticket and reaches the human's Needs you and the inboxes. Returns the summary as get_ticket shows it.",
+    "Write the ticket's summary: the one post at the top of the feed's Main tab, for the human, and the hand-off (the board ticks the Summary phase while an agent's version is newer than the branch's last commit). A parent with lanes writes the family's one hand-off here: its gallery, every lane's result side by side (title and id, branch/PR, one line of what it does, preview link and/or screenshot file, what to try), with the lanes' screenshots in files; lanes do not sit in review on their own. Short and to the point: what the change does, where it stands now, each review round's verdict in one line, the PR, the preview and what to try there, and the proofs (screenshots, recordings) as files. Rewrite it to the current state instead of posting a new hand-off: each write replaces it, and the board keeps every earlier version as its history. A new version replaces the previous one in wording, never in facts: carry forward every section and fact that still holds (what the change does, where it stands, each review round's verdict, the PR, the preview and what to try there, how it was tested); keep the latest screenshots and recordings in files, and older proofs while they still show the current state, never dropping the proofs for a section that still stands. Add what changed this time (change, one line) instead of deleting the rest; if a fact no longer holds, say what replaced it. change says in one line what changed since the last version (required from the second version on), shown as \"updated <time>: <change>\". Like a new post, every write bumps the ticket and reaches the human's Needs you and the inboxes. Returns the summary as get_ticket shows it.",
     {
       ticketId: z.number().int(),
       body: z
         .string()
+        .min(1)
+        .max(50_000)
         .describe(
           'markdown: the whole summary as it stands now, carrying forward every section and fact that still holds and keeping the latest proofs as files',
         ),
@@ -1202,7 +1378,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       as: AS,
     },
     async ({ ticketId, body, change, files, as }) => {
-      const ids = (await Promise.all(files.map((f) => uploads.saveFromPath(f, actor)))).map((a) => a.id)
+      const ids = (await uploads.saveFromPaths(files, actor)).map((a) => a.id)
       return features.setSummary(ticketId, { body, change, attachmentIds: ids, as }, actor)
     },
   )
@@ -1220,12 +1396,12 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     'Ask the human to make a call you should not make alone, as a decision card on the ticket: body is the question (markdown: the context, what each choice means for the work), options are 2 to 5 answers, each a short label with an optional detail; mark at most one recommended. The card goes to the Main tab of the feed, also when made with as. The ticket moves to blocked (block: false to keep it where it is) and goes back to in progress once decided. The answer arrives as a reply under the card (list_my_threads); get_ticket shows decision and decidedOption on the post. When the human answers in the chat instead, the orchestrator records it with answer_decision. Only the spec step and the build post one: review, its fix passes and the intent check never post one. A card posted while the ticket has an unended review span is created as asked (it blocks unless block is false); the result then carries a warning.',
     {
       ticketId: z.number().int(),
-      body: z.string().describe('the question, with the context needed to answer it'),
+      body: POST_BODY.describe('the question, with the context needed to answer it'),
       options: z
         .array(
           z.object({
-            label: z.string(),
-            detail: z.string().optional().describe('what choosing it means'),
+            label: z.string().min(1).max(200),
+            detail: z.string().max(2_000).optional().describe('what choosing it means'),
             recommended: z.boolean().optional(),
           }),
         )
@@ -1290,7 +1466,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       projectId: z.number().int().describe('the project the repo is in (get_project lists its repos)'),
       repoId: z.number().int(),
     },
-    ({ projectId, repoId }) => repos.deleteRepoIn(projectId, repoId, actor),
+    async ({ projectId, repoId }) => repos.deleteRepoIn(projectId, repoId, actor),
   )
   tool(
     'set_ticket_repo',
@@ -1332,6 +1508,73 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       }),
   )
   tool(
+    'relay_send_back',
+    "Record the human's send-back of a ticket, given in the chat, as the orchestrator. Call it only in the session that talks to the human, when they sent a ticket back from review in the chat rather than on the board: the ticket moves from its review or approved stage back to work (status: the active or open stage it goes back to; left out, the project's work stage), and the send-back is recorded as the human's, with the reason you give and the human's words verbatim. reason: defect (visible at first look), misread (the ask was read too narrowly) or new-ask (asked for after seeing the result), the closest of the three to their words. words: what the human said, verbatim (1 to 5000 characters); the board posts it on the ticket as your relay. The move is recorded in stageHistory as yours (how: agent) and the send-back as the human's, relayed by you. For a defect or misread send-back, record whether the last intent check and the last review round had flagged that point with set_send_back_checks. Returns the send-back row. Refused: a human caller; a sub-identity (a call with agentName or X-Agent-Name: a delegated worker); any call with as (one of the project's agents); empty words; a ticket not in a review or approved stage; a target that is not an active or open stage or is the stage it is in. A delegated subagent never relays a send-back either: keeping to this is your job.",
+    {
+      ticketId: z.number().int().describe('the ticket to send back'),
+      status: z
+        .string()
+        .optional()
+        .describe(`${STATUS}. Left out: the project's work stage. Must be an active or open stage`),
+      reason: z
+        .enum(SEND_BACK_REASONS)
+        .describe('defect (visible at first look), misread (the ask was read too narrowly) or new-ask'),
+      words: z.string().describe("the human's words as they gave them, verbatim (1 to 5000 characters)"),
+      as: z
+        .string()
+        .optional()
+        .describe(
+          'leave it out: a call that sets it is refused, since the orchestrator relays a send-back itself',
+        ),
+    },
+    ({ ticketId, ...input }) =>
+      features.relaySendBack(ticketId, input, actor, { agent, delegated: caller.parent !== '' }),
+  )
+  tool(
+    'set_send_back_checks',
+    "For a send-back with reason defect or misread (get_ticket's sendBacks), record whether the last intent check had flagged the point (intent) and whether the last review round had flagged it (review): flagged, with the link or reference to the finding (intentRef, reviewRef: 1 to 500 characters), or not-flagged; null clears a check, and a field left out stays as it was. A check that is not flagged carries no reference. The board shows them on the ticket page. Returns the updated send-back row. Refused: a human caller; a sub-identity (a call with agentName or X-Agent-Name: a delegated worker); any call with as (one of the project's agents); a flagged check with no reference; no check given.",
+    {
+      ticketId: z.number().int(),
+      sendBackId: z.number().int().describe("the send-back's id (get_ticket's sendBacks)"),
+      intent: z
+        .enum(SEND_BACK_CHECKS)
+        .nullable()
+        .optional()
+        .describe('whether the last intent check had flagged the point; null clears it'),
+      intentRef: z
+        .string()
+        .max(500)
+        .optional()
+        .describe('the link or reference to the finding when intent is flagged'),
+      review: z
+        .enum(SEND_BACK_CHECKS)
+        .nullable()
+        .optional()
+        .describe('whether the last review round had flagged the point; null clears it'),
+      reviewRef: z
+        .string()
+        .max(500)
+        .optional()
+        .describe('the link or reference to the finding when review is flagged'),
+      as: z.string().optional().describe('leave it out: a call that sets it is refused'),
+    },
+    ({ ticketId, sendBackId, as, ...input }) => {
+      if (!agent)
+        throw new HttpError(
+          403,
+          'only a connected agent records the checks of a send-back: the human does it on the board',
+        )
+      if (caller.parent !== '')
+        throw new HttpError(403, "only the session that talks to the human records a send-back's checks")
+      if (as !== undefined)
+        throw new HttpError(
+          403,
+          "the checks of a send-back are recorded by the session, not as one of the project's agents",
+        )
+      return stageHistory.setSendBackChecks(ticketId, sendBackId, input, actor)
+    },
+  )
+  tool(
     'edit_post',
     'Change a post you made on a ticket (its body, whether it is progress, or its tab of the feed: tab main or agents moves it), or a reply (kind reply: its body). Edits show as edited. A version of the summary is never edited: write a new one with set_ticket_summary. Nor is the body of a request_archive card or a repo card an older add_repo posted: ask again instead.',
     {
@@ -1340,7 +1583,12 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .number()
         .int()
         .describe('the post id (from get_ticket updates) or the reply id (from list_comments)'),
-      body: z.string().min(1).optional(),
+      body: z
+        .string()
+        .min(1)
+        .max(50_000)
+        .optional()
+        .describe(`the new text; a reply's is at most ${MAX_REPLY} characters`),
       progress: z.boolean().optional().describe('posts only'),
       tab: z
         .enum(FEED_TABS)
@@ -1350,6 +1598,8 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     ({ kind, id, body, progress, tab }) => {
       if (kind === 'post') return features.editPost(id, { body, progress, tab }, actor)
       if (body === undefined) throw new HttpError(400, 'give the new body')
+      if (body.length > MAX_REPLY)
+        throw new HttpError(400, `body: a reply is at most ${MAX_REPLY} characters`)
       return features.editComment(id, body, actor)
     },
   )
@@ -1357,27 +1607,27 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     'delete_post',
     'Delete a post you made on a ticket (its replies and files go with it), or a reply (kind reply).',
     { kind: z.enum(['post', 'reply']).default('post'), id: z.number().int() },
-    ({ kind, id }) => {
-      if (kind === 'post') features.deletePost(id, actor)
-      else features.deleteComment(id, actor)
+    async ({ kind, id }) => {
+      if (kind === 'post') await features.deletePost(id, actor)
+      else await features.deleteComment(id, actor)
       return { ok: true }
     },
   )
   tool(
     'get_ticket_git',
-    "Read-only git state of the ticket branch and its workspaces, its lanes' included and tagged with the lane (ahead/behind, last commit, worktrees). repos has every repo the ticket spans, the primary first, each {repo, primary, branch, baseBranch, info (the same state for that repo's branch), pr}; the top-level repo, branch and info are the primary's, and each workspace says its repo. Each branch's reach says whether its work is already in its base chain (a lane's parent branch, then the parent's base, then the repo's base): merged (as is), rebased (same patches), edited (patches differ but merging would change nothing), unique (still has work of its own, listed). merged, rebased and edited are safe to delete. Each branch's push says whether it is on origin: state pushed (origin has every commit; behind: how many origin has on top), ahead (ahead commits not pushed yet), local-only (not on origin at all), merged (gone from origin, merged into the ticket's base: into), remote-only (only on origin) or none, with checkedAt: when origin was last fetched (the board fetches every few minutes). includes: ids of open tickets whose unmerged work this ticket's branch holds (commits of their branch that are in this one but not in its base) and that the board could not prove are theirs (a copy of their commits counts), so it added no need for them and the ticket page shows each with an Add as a need button (a branch stacked on another, or one that merged it in, gets that need by itself: see get_ticket's needs with auto: true): declare one with update_ticket needs if it is a real dependency, so it is merged first.",
+    "Read-only git state of the ticket branch and its workspaces, its lanes' included and tagged with the lane (ahead/behind, last commit, worktrees). repos has every repo the ticket spans, the primary first, each {repo, primary, branch, baseBranch, info (the same state for that repo's branch), pr}; the top-level repo, branch and info are the primary's, and each workspace says its repo. Each branch's reach says whether its work is already in its base chain (a lane's parent branch, then the parent's base, then the repo's base): merged (as is), rebased (same patches), edited (patches differ but merging would change nothing), unique (still has work of its own, listed: commits, or a merge commit whose own change the base lacks). merged and edited are safe to delete, and rebased too unless it differs from the base in white space, which patches do not show: cleanup_delete compares the content and keeps such a branch. Each branch's push says whether it is on origin: state pushed (origin has every commit; behind: how many origin has on top), ahead (ahead commits not pushed yet), local-only (not on origin at all), merged (gone from origin, merged into the ticket's base: into), remote-only (only on origin) or none, with checkedAt: when origin was last fetched (the board fetches every few minutes). includes: ids of open tickets whose unmerged work this ticket's branch holds (commits of their branch that are in this one but not in its base) and that the board could not prove are theirs (a copy of their commits counts), so it added no need for them and the ticket page shows each with an Add as a need button (a branch stacked on another, or one that merged it in, gets that need by itself: see get_ticket's needs with auto: true): declare one with update_ticket needs if it is a real dependency, so it is merged first.",
     { ticketId: z.number().int() },
     ({ ticketId }) => needs.ticketGitView(ticketId, { includes: true }),
   )
   tool(
     'cleanup_report',
-    "What finished work left behind: every ticket in a done or cancelled stage (or archived) that still has a registered workspace, a local or origin branch, or a worktree. previews lists the previews the board still runs from its workspaces (stop_preview). Each branch comes with its local and origin sha, the worktrees holding it, reach against the ticket's base chain (merged, rebased, edited: safe to delete; unique: still has work, commits listed; null: nothing to compare against) and remoteReach, origin's copy judged by its own commits against origin's copies of the bases, the commands that restore each copy, protected (why it is never deleted: a base, the main checkout's branch, origin's default branch, in use by a ticket in work or an open PR; leave those) and can (what may be deleted, and why not: local by you with cleanup_delete, or by the human; worktrees and remote by the human alone, from the Cleanup page). safe is true only when every branch landed, here and on origin, and nothing is protected. repos says which repo git could not read. untracked lists worktrees no ticket or workspace accounts for. Origin branches are as of the last fetch. Never delete origin's branches nor remove worktrees: list them for the human. uploads counts the board's unattached uploads older than a day (no post, reply, ticket, agent picture or text points at them): the board deletes those by itself every hour, and the human can from the Cleanup page.",
+    "What finished work left behind: every ticket in a done or cancelled stage (or archived) that still has a registered workspace, a local or origin branch, or a worktree. previews lists the previews the board still runs from its workspaces (stop_preview). Each branch comes with its local and origin sha, the worktrees holding it, reach against the ticket's base chain (merged, edited: safe to delete; rebased: the same patches are there, safe only when landed is true; unique: still has work, commits listed; null: nothing to compare against), landed (whether all its content is in the base: false on a rebased branch whose merge commit or white space holds a change the base lacks) and remoteReach, origin's copy judged by its own commits against origin's copies of the bases, the commands that restore each copy, repo (the repo it is in: a ticket that spans several repos has the branches of each listed, judged against its base there), protected (why it is never deleted: a base, the main checkout's branch, origin's default branch, in use by a ticket in work or an open PR; leave those) and can (what may be deleted, and why not: local by you with cleanup_delete, or by the human; worktrees and remote by the human alone, from the Cleanup page). safe is true only when every branch landed, here and on origin, in each of the ticket's repos, and nothing is protected. repos says which repo git could not read. untracked lists worktrees no ticket or workspace accounts for. Origin branches are as of the last fetch. Never delete origin's branches nor remove worktrees: list them for the human. uploads counts the board's unattached uploads older than a day (no post, reply, ticket, agent picture or text points at them): the board deletes those by itself every hour, and the human can from the Cleanup page.",
     { projectId: z.number().int() },
     ({ projectId }) => cleanupReport(projectId),
   )
   tool(
     'cleanup_delete',
-    "Delete closed tickets' (done, cancelled or archived) landed local branches, as cleanup_report lists them (kind local). Each item as the report gives it: ticketId, branch, kind local and sha (the branch's local sha you read there, null when it had none; one that moved since is not deleted). The board checks each item again first, as for the human on the Cleanup page: the ticket is still closed, the work landed (reach merged, rebased or edited, never unique), the branch is not protected, and no worktree has it checked out. Never a worktree, never origin: removing worktrees and deleting branches on origin are the human's, from the Cleanup page; list them for them. Returns each item, in the order asked, with ok, outcome (deleted; gone: it was gone already; refused or failed, with the reason; one refused does not stop the next) and restore: the command that puts the branch back (git branch <name> <sha>). Post the deleted branch @ sha lines on the ticket (post_update).",
+    "Delete closed tickets' (done, cancelled or archived) landed local branches, as cleanup_report lists them (kind local). Each item as the report gives it: ticketId, branch, kind local and sha (the branch's local sha you read there, null when it had none; one that moved since is not deleted), and repoId (the branch's repo.id; the ticket's first repo when left out, so give it for a ticket that spans several). The board checks each item again first, as for the human on the Cleanup page: the ticket is still closed, the work landed (reach merged, rebased or edited, never unique), the branch is not protected, and no worktree has it checked out. Never a worktree, never origin: removing worktrees and deleting branches on origin are the human's, from the Cleanup page; list them for them. Returns each item, in the order asked, with ok, outcome (deleted; gone: it was gone already; refused or failed, with the reason; one refused does not stop the next) and restore: the command that puts the branch back (git branch <name> <sha>). Post the deleted branch @ sha lines on the ticket (post_update).",
     { projectId: z.number().int(), items: AgentDeleteItems },
     ({ projectId, items }) => startCleanupDelete(projectId, items, actor, { agent: true }).results,
   )
@@ -1391,7 +1641,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   tool(
     'check_inbox',
-    "The cheap poll for new comments while you work: what list_my_threads with since finds, without bodies. Returns { count, cursor, threads: [{ ticketId, title, parentType, parentId, as, lastAuthor, lastAt }], reportDue }. Keep cursor and pass it as since next time; read each thread with list_comments, answer it with comment (as: <it> when as is set). reportDue is the project's report while the board is reminding about it ({ projectId, project, cadence, period, label, dueAt, alertAt, state due or missing, minutesLeft, negative once overdue }; null otherwise): the human expects it, so offer to write it (post_report).",
+    "The cheap poll for new comments while you work: what list_my_threads with since finds, without bodies. Returns { count, cursor, threads: [{ ticketId, title, parentType, parentId, as, lastAuthor, lastAt }], reportDue }. Keep cursor and pass it as since next time; read each thread with list_comments, answer it with comment (as: <it> when as is set). reportDue is the project's report while the board is reminding about it ({ projectId, project, cadence, period, label, dueAt, alertAt, state due or missing, minutesLeft, negative once overdue }; null otherwise, including while the Daily page is hidden or reports are off; the report tools refuse while Daily is hidden): the human expects it, so offer to write it (post_report).",
     { projectId: z.number().int(), since: SINCE },
     ({ projectId, since }) => features.checkInbox(projectId, actor, since),
   )
@@ -1413,7 +1663,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     {
       parentType: z.enum(COMMENT_PARENTS),
       parentId: z.number().int(),
-      body: z.string(),
+      body: z.string().min(1).max(MAX_REPLY),
       replyTo: z.number().int().optional(),
       files: z.array(z.string()).default([]),
       as: AS,
@@ -1425,9 +1675,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       features.addComment(
         {
           ...rest,
-          attachmentIds: (await Promise.all(files.map((f) => uploads.saveFromPath(f, actor)))).map(
-            (a) => a.id,
-          ),
+          attachmentIds: (await uploads.saveFromPaths(files, actor)).map((a) => a.id),
         },
         actor,
       ),
@@ -1465,22 +1713,24 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   tool(
     'post_daily_summary',
     "The same as post_report for the project's current period, kept for older instructions: use post_report. Stores body as a new version of the current period's report and answers with it.",
-    { projectId: z.number().int(), body: z.string() },
+    { projectId: z.number().int(), body: REPORT_BODY },
     ({ projectId, body }) => reports.postReport(projectId, { body }, actor),
   )
 
   // reports
   tool(
     'get_report_settings',
-    "How the project's reports are made: prompt (markdown: what each report must say and how: audience, tone, what to stress, a short text or a PDF), template (the markdown skeleton a report fills: its headings, in order, are the report's sections; templateIsDefault when the project never set one), cadence (off, daily on the workdays, or weekly due on weekday 1 Monday to 7 Sunday), shiftStart and shiftEnd (local HH:MM; the report is due at the shift's end), workdays (ISO weekdays 1 to 7), alertMinutes (how long before the shift's end the board starts reminding) and format (text, or file: the report is an attached file such as a PDF). pending lists agents' changes of the prompt or template the human has not accepted or reverted yet. Follow the prompt and the template when you write a report.",
+    "How the project's reports are made: prompt (markdown: what each report must say and how: audience, tone, what to stress, a short text or a PDF), template (the markdown skeleton a report fills: its headings, in order, are the report's sections; templateIsDefault when the project never set one), enabled (whether the report is on; while false nothing is asked for and the schedule below is kept for when it is turned back on), cadence (the schedule: daily on the workdays, or weekly due on weekday 1 Monday to 7 Sunday), shiftStart and shiftEnd (local HH:MM; the report is due at the shift's end), workdays (ISO weekdays 1 to 7), alertMinutes (how long before the shift's end the board starts reminding) and format (text, or file: the report is an attached file such as a PDF). pending lists agents' changes of the prompt or template the human has not accepted or reverted yet. Follow the prompt and the template when you write a report.",
     { projectId: z.number().int() },
     ({ projectId }) => reports.getReportSettings(projectId),
   )
   tool(
     'set_report_settings',
-    "Change how the project's reports are made: any of prompt, template, cadence, weekday, shiftStart, shiftEnd, workdays, alertMinutes and format; what you leave out stays. Change prompt or template only when the human asked for that change in this conversation; each change is kept with the previous version, shows in the project's activity, and stays flagged for the human until they accept or revert it.",
+    "Change how the project's reports are made: any of prompt, template, enabled, cadence, weekday, shiftStart, shiftEnd, workdays, alertMinutes and format; what you leave out stays. enabled turns the report on or off and keeps the schedule; cadence daily or weekly sets the schedule and, without enabled, turns the report on; cadence off is still taken as enabled false. Change prompt or template only when the human asked for that change in this conversation; each change is kept with the previous version, shows in the project's activity, and stays flagged for the human until they accept or revert it.",
     { projectId: z.number().int(), ...reports.reportSettingsShape },
     ({ projectId, ...patch }) => reports.setReportSettings(projectId, patch, actor, { agent: true }),
+    // The settings' own schema is strict: a field it does not take (the old dueTime) is refused here too.
+    { strict: true },
   )
   tool(
     'post_report',
@@ -1488,7 +1738,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     {
       projectId: z.number().int(),
       period: z.string().optional().describe('YYYY-MM-DD, local; defaults to the current period'),
-      body: z.string().optional(),
+      body: REPORT_BODY.optional(),
       files: z.array(z.string()).default([]).describe('absolute paths to attach'),
     },
     ({ projectId, ...input }) => reports.postReport(projectId, input, actor),
@@ -1549,11 +1799,32 @@ export async function agentNameOf(request: Request, caller: Caller): Promise<Cal
   return asSubIdentity(caller, name, 'agentName')
 }
 
+/**
+ * Whether a request's wait_for_answer asks for progress (a progress token, and a client that takes an event
+ * stream): its answer then streams, since the JSON-only mode drops the progress messages of a request.
+ */
+async function asksForWaitProgress(request: Request): Promise<boolean> {
+  if (!request.headers.get('accept')?.includes('text/event-stream')) return false
+  let body: unknown
+  try {
+    body = await request.clone().json()
+  } catch {
+    return false
+  }
+  return (Array.isArray(body) ? body : [body]).some(
+    (m) =>
+      m?.method === 'tools/call' &&
+      m.params?.name === 'wait_for_answer' &&
+      m.params?._meta?.progressToken !== undefined,
+  )
+}
+
 export async function handleMcp(request: Request, actor: string): Promise<Response> {
-  // Stateless and JSON-only: each POST is fully answered before the response is returned, nothing outlives the request.
+  // Stateless: each POST is fully answered before the response is returned, nothing outlives the request. JSON-only
+  // (each POST answered as one document) except a wait that asks for progress, which streams its answer.
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
-    enableJsonResponse: true,
+    enableJsonResponse: !(await asksForWaitProgress(request)),
   })
   // Who calls comes with the request, its agentName included: the tools that only an agent, or only an
   // orchestrator, may call check it.

@@ -514,7 +514,8 @@
 /* One ring everywhere: a solid line in the counter colour, set off from the element, with a halo
    (a glow at night). Elements focused only by script (tabindex -1) and the text editor's own surface
    keep what the app gives them. */
-[data-theme='synthwave'] :focus-visible:not([tabindex='-1'], [contenteditable='true']) {
+[data-theme='synthwave']
+  :focus-visible:not([tabindex='-1'], [contenteditable='true'], [class*='focus-visible:ring-0']) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   --tw-ring-color: transparent;
@@ -523,7 +524,8 @@
 [data-theme='synthwave']
   :where(a, button, input, textarea, select, summary, [role], [tabindex]):focus-visible:not(
     [tabindex='-1'],
-    [contenteditable='true']
+    [contenteditable='true'],
+    [class*='focus-visible:ring-0']
   ) {
   box-shadow:
     var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000),

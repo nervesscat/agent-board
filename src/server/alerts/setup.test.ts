@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BoardAddress } from '../boardAddress'
 
 import { AGENTS } from '#/lib/agents'
@@ -16,7 +16,15 @@ import type { SetupEdges } from './setup'
 const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-setup-alerts-')))
 process.env.DATA_DIR = path.join(tmp, 'data')
 process.env.CLAUDE_HOME = path.join(tmp, 'claude-home')
+// OpenCode's folders follow XDG_CONFIG_HOME: the tests write under the home they set, never the machine's.
+delete process.env.XDG_CONFIG_HOME
 process.env.BOARD_ENV = 'test'
+
+// Count the titles escaped for a release alert: a title parses as markdown, so only the ones shown are escaped.
+vi.mock('#/lib/markdownPlain', async (importOriginal) => {
+  const real = await importOriginal<typeof import('#/lib/markdownPlain')>()
+  return { ...real, escapeMarkdown: vi.fn(real.escapeMarkdown) }
+})
 
 const DAY = 24 * 60 * 60_000
 const NOW = Date.parse('2030-06-15T12:00:00.000Z')
@@ -91,10 +99,12 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   mode: 'desktop',
   installed: '1.0.0',
   packageType: 'appimage',
+  canInstall: true,
   status: 'none',
   newest: null,
   progress: null,
   error: null,
+  checkFailed: false,
   manual: null,
   checkedAt: null,
   settings: { autoCheck: true, prereleases: false },
@@ -461,7 +471,13 @@ describe("idea 1: the golden rules skill in a CLI's own skills folder", () => {
 })
 
 describe('idea 2: a board update is available', () => {
-  const newest = { version: '1.2.0', notes: '', notesMarkdown: '', date: '2030-06-10T00:00:00.000Z' }
+  const newest = {
+    version: '1.2.0',
+    notes: '',
+    notesMarkdown: '',
+    date: '2030-06-10T00:00:00.000Z',
+    download: 'https://example.test/download',
+  }
 
   it('is raised for an offered release, whether or not a browser skipped it, with its version as the subject', async () => {
     fakes.state = desktop({ status: 'available', newest })
@@ -479,6 +495,20 @@ describe('idea 2: a board update is available', () => {
       kind: 'action',
       primary: true,
     })
+  })
+
+  it('offers the file to download, not the install, for a copy that cannot install the release itself', async () => {
+    fakes.state = desktop({ status: 'available', newest, canInstall: false })
+    const t = typeOf(types(), 'board-update-available')
+    const [alert] = await check(t)
+    expect(alert!.buttons).toContainEqual({
+      id: 'download',
+      label: 'Download',
+      kind: 'link',
+      href: 'https://example.test/download',
+      primary: true,
+    })
+    expect(alert!.buttons!.some((b) => b.kind === 'action')).toBe(false)
   })
 
   it('is silent when none is offered, while one downloads or installs, and when the check is off', async () => {
@@ -713,6 +743,26 @@ describe('idea 3: release due', () => {
     ])
   })
 
+  it('escapes only the ten titles it shows, and counts the rest', async () => {
+    const plain = await import('#/lib/markdownPlain')
+    const { projectId, put } = releaseProject({ key: 'release', name: 'Release' })
+    for (let i = 0; i < 14; i++) put(`Fix ${i}`, setup.RELEASE_DUE_DAYS)
+    vi.mocked(plain.escapeMarkdown).mockClear()
+    const [alert] = await check(release(), projectId)
+    expect(alert!.details).toHaveLength(11)
+    expect(alert!.details!.at(-1)).toBe('and 4 more')
+    // The stage's name and the ten titles shown: eleven escapes, where one per title would be fifteen.
+    expect(vi.mocked(plain.escapeMarkdown).mock.calls.length).toBeLessThanOrEqual(12)
+  })
+
+  it('shows a ticket title in the release detail as written', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const { projectId, put } = releaseProject({ key: 'release', name: 'Release' })
+    const ship = put('*Ship* 2.0', setup.RELEASE_DUE_DAYS)
+    const [alert] = await check(release(), projectId)
+    expect(plainText(alert!.details![0]!)).toBe(`#${ship.id} *Ship* 2.0 (${setup.RELEASE_DUE_DAYS} d)`)
+  })
+
   it('is not raised for a few tickets that arrived recently, and the clock decides', async () => {
     const { projectId, put } = releaseProject({ key: 'release', name: 'Release' })
     for (let i = 0; i < setup.RELEASE_DUE_TICKETS - 1; i++) put(`recent ${i}`, 1)
@@ -797,7 +847,13 @@ describe('idea 17: an update stuck in the desktop app', () => {
     const t = typeOf(types(), 'desktop-update-stuck')
     fakes.state = desktop({
       status: 'manual',
-      newest: { version: '1.3.0', notes: '', notesMarkdown: '', date: null },
+      newest: {
+        version: '1.3.0',
+        notes: '',
+        notesMarkdown: '',
+        date: null,
+        download: 'https://example.test/download',
+      },
       manual: { command: 'sudo dpkg -i /tmp/board.deb', file: '/tmp/board.deb' },
     })
     const [alert] = await check(t)
@@ -823,11 +879,15 @@ describe('idea 17: an update stuck in the desktop app', () => {
   })
 
   it('is silent in the other states, on a checkout, and does not apply outside the app', async () => {
+    const { StateUnknown } = await import('./registry')
     const t = typeOf(types(), 'desktop-update-stuck')
-    for (const status of ['idle', 'checking', 'none', 'available', 'downloading', 'installing'] as const) {
+    for (const status of ['idle', 'none', 'available', 'downloading', 'installing'] as const) {
       fakes.state = desktop({ status })
       expect(await check(t), status).toEqual([])
     }
+    // Checking: the answer is still to come, so the check cannot tell and the alert stays as it is.
+    fakes.state = desktop({ status: 'checking' })
+    await expect(check(t)).rejects.toBeInstanceOf(StateUnknown)
     fakes.state = server({ status: 'error', error: 'offline' })
     expect(await check(t)).toEqual([])
     fakes.inside = false
@@ -900,10 +960,23 @@ describe('idea 18: a repo without the board skills', () => {
 describe('idea 19: a host tool is missing or broken', () => {
   const tool = () => typeOf(types(), 'host-tool-broken')
 
-  it('is silent while git, node and pnpm run, and says nothing before the first check', async () => {
-    expect(await check(tool())).toEqual([])
+  it('is silent while git, node and pnpm run; before the first check it cannot tell, and keeps its alert', async () => {
+    // Loaded here: a top-level import of the registry would open the database before the test's own folder.
+    const { StateUnknown } = await import('./registry')
+    // Not checked since a restart: StateUnknown, so an open alert is neither resolved nor raised again.
+    await expect(check(tool())).rejects.toBeInstanceOf(StateUnknown)
     fakes.tools = toolsWith({})
     expect(await check(tool())).toEqual([])
+  })
+
+  it('an update check that is running cannot tell either, so the desktop update alert stays as it is', async () => {
+    const { StateUnknown } = await import('./registry')
+    fakes.inside = true
+    fakes.state = desktop({ status: 'checking' })
+    await expect(check(typeOf(types(), 'desktop-update-stuck'))).rejects.toBeInstanceOf(StateUnknown)
+    fakes.state = desktop({ status: 'idle' })
+    expect(await check(typeOf(types(), 'desktop-update-stuck'))).toEqual([])
+    fakes.inside = false
   })
 
   it('raises a problem for a missing tool with what it breaks and the fix, and a Check again button', async () => {

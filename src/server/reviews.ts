@@ -9,6 +9,10 @@ import { ticketForPr } from './prTickets'
 import { getProject } from './projects'
 import { resolveRepo } from './repos'
 
+/** Whether a review's SHA is the commit `head`: a short SHA names the same commit as its full one. */
+export const isSameCommit = (sha: string, head: string) =>
+  !!sha && !!head && (head.startsWith(sha) || sha.startsWith(head))
+
 export function listResults(
   projectId: number,
   limit = 100,
@@ -46,7 +50,7 @@ const findingInput = z.object({
   id: z.string().min(1).max(40),
   title: z.string().min(1).max(200),
   severity: z.enum(['major', 'medium', 'minor']),
-  verdict: z.enum(['confirmed', 'plausible']),
+  verdict: z.enum(['reproduced', 'traced']),
   origin: z.enum(['original-build', 'previous-fix', 'pre-existing']),
   finder: z.enum(['hunt-a', 'hunt-b', 'verify']),
   round: z.number().int().min(1).optional(),

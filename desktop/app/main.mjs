@@ -49,9 +49,10 @@ import {
   configTemplate,
   ensureWritableDir,
   exitReason,
-  isPortFree,
   nearestFolder,
+  portBlock,
   portBusyMessage,
+  portDeniedMessage,
   readConfigFile,
   resolveSettings,
   restartPlan,
@@ -62,7 +63,7 @@ import {
   trayHostPresent,
   withLoginPath,
 } from './settings.mjs'
-import { watchLiveness } from './liveness.mjs'
+import { boardAnswers as answersAsBoard, isGatewayAnswer, watchLiveness } from './liveness.mjs'
 import { exitLine, logServer, missingGlibc, spawnFailedLine, startLine } from './serverLog.mjs'
 import { reportDesktopCrash, sendQueuedReports } from './crashReport.mjs'
 import { languageOfTag, resolveLanguage, t as translate } from './strings.mjs'
@@ -71,10 +72,12 @@ import {
   createReleaseNotice,
   createUpdates,
   handleBridgeMessage,
+  canInstallPackage,
   packageType,
   readNotifiedVersion,
   readUpdateSettings,
   updateMenuEntry,
+  updateNotifyKey,
   writeNotifiedVersion,
   writeUpdateSettings,
 } from './updates.mjs'
@@ -248,8 +251,12 @@ if (homeError) {
   app.on('second-instance', () => showWindow())
   // The window closes to the tray (closeWindow); only Quit ends the app.
   app.on('window-all-closed', () => {})
-  app.on('before-quit', (event) => {
+  app.on('before-quit', () => {
     quitting = true
+  })
+  // Only once every window has let go: a page with unsaved text can still cancel the quit (its window asks
+  // first, createWindow), and then the board must still be running.
+  app.on('will-quit', (event) => {
     updates?.stop()
     if (restartTimer) clearTimeout(restartTimer)
     restartTimer = null
@@ -294,13 +301,21 @@ async function start() {
   }
   if (settings.mode === 'remote') return startConnect()
   // Linux: the login shell's PATH for the server, looked up while the port is checked.
-  const [free, serverEnv] = await Promise.all([
-    isPortFree(settings.port),
+  const [blocked, serverEnv] = await Promise.all([
+    portBlock(settings.port),
     withLoginPath(settings.serverEnv, { configPath: settings.configPath }),
   ])
   settings.serverEnv = serverEnv
-  if (!free)
-    return fatal('cannotStart', () => portBusyMessage(settings.port, configFile), configFile, OPEN_SETTINGS)
+  if (blocked)
+    return fatal(
+      'cannotStart',
+      () =>
+        blocked === 'denied'
+          ? portDeniedMessage(settings.port, configFile)
+          : portBusyMessage(settings.port, configFile),
+      configFile,
+      OPEN_SETTINGS,
+    )
   try {
     fs.mkdirSync(path.join(settings.dataDir, 'logs'), { recursive: true })
   } catch (err) {
@@ -375,20 +390,24 @@ function startUpdates({ checkOnly = false } = {}) {
     write: (version) => writeNotifiedVersion(home, version),
     notify: notifyUpdate,
   })
+  const type = packageType({
+    platform: process.platform,
+    env: process.env,
+    resourcesPath: process.resourcesPath,
+    execPath: process.execPath,
+    isPackaged: app.isPackaged,
+  })
   return createUpdates({
     updater,
     checkOnly,
     onOffer: (offer) => {
-      notice.offer(offer.version)
+      if (offer) notice.offer(offer.version)
       refreshMenus()
     },
     installed: app.getVersion(),
-    type: packageType({
-      platform: process.platform,
-      env: process.env,
-      resourcesPath: process.resourcesPath,
-      isPackaged: app.isPackaged,
-    }),
+    type,
+    canInstall: canInstallPackage({ type, env: process.env, execPath: process.execPath }),
+    packaged: app.isPackaged,
     settings: readUpdateSettings(home),
     saveSettings: (s) => writeUpdateSettings(home, s),
     spawnSync,
@@ -458,7 +477,7 @@ function notifyUpdate(version) {
   if (!Notification.isSupported()) return
   const note = new Notification({
     title: t('updateAvailable', { name: app.getName(), version }),
-    body: t(settings.mode === 'remote' ? 'updateNotifyRemote' : 'updateNotifyLocal'),
+    body: t(updateNotifyKey(settings.mode, updates?.state()?.canInstall ?? true)),
     icon: icon(),
   })
   const release = () => {
@@ -473,13 +492,14 @@ function notifyUpdate(version) {
 }
 
 /**
- * The tray's entry for a newer release: remote mode opens the release's page in the browser; local
- * mode the board's Settings, Updates, in the window, where it installs.
+ * The tray's entry for a newer release: remote mode opens the release's page in the browser, a copy
+ * that cannot install it its file to download; local mode the board's Settings, Updates, in the window,
+ * where it installs.
  */
 function openUpdate() {
   const entry = updateMenuEntry(updates?.state(), settings.mode)
   if (!entry) return
-  if (entry.open === 'release') {
+  if (entry.open === 'release' || entry.open === 'download') {
     void shell.openExternal(entry.url)
     return
   }
@@ -895,6 +915,25 @@ function createWindow() {
     if (process.platform === 'win32') win?.hide()
     else void closeWindow()
   })
+  // A page with unsaved text (the Instructions editor) cancels the window's unload. On a quit that is
+  // asked here: Quit goes on, Cancel keeps the app and the board running, as the page promises. Electron
+  // then abandons the quit before will-quit stops anything.
+  win.webContents.on('will-prevent-unload', (event) => {
+    const owner = win
+    if (!quitting || !owner) return
+    const response = dialog.showMessageBoxSync(owner, {
+      type: 'question',
+      title: app.getName(),
+      message: t('unsavedQuit'),
+      detail: t('unsavedQuitDetail'),
+      buttons: [t('quit'), t('cancel')],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    })
+    if (response === 0) event.preventDefault()
+    else quitting = false
+  })
   // A page that could not load (the board down for a restart) is loaded again by restartServer; a remote
   // board's absence shows the page that says so (showUnreachable). An aborted load (a navigation that
   // replaced it) is no failure.
@@ -902,6 +941,14 @@ function createWindow() {
     if (!mainFrame || code === -3) return
     pageFailed = true
     if (settings.mode === 'remote') showUnreachable()
+  })
+  // A proxy in front of a stopped remote board answers its page with 502, 503 or 504, and that is a page that
+  // loads, so did-fail-load does not see it. Its answer is the board not being there, as for the checks.
+  win.webContents.on('did-navigate', (_event, url, httpResponseCode) => {
+    if (settings.mode !== 'remote' || quitting || !ownOrigin(url) || !isGatewayAnswer(httpResponseCode))
+      return
+    pageFailed = true
+    showUnreachable()
   })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
@@ -925,22 +972,9 @@ function createWindow() {
   else void win.loadURL(`${settings.url}/`)
 }
 
-/**
- * Whether the board at the address answers at all. Any HTTP answer counts: a board on a tailnet asks
- * for sign-in at /api/health (401) and one with no account yet answers 409, where only a connection
- * that cannot be made (or no answer in time) says the address is not there.
- */
-async function boardAnswers() {
-  try {
-    const res = await fetch(`${settings.url}/api/health`, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
-    })
-    await res.body?.cancel()
-    return true
-  } catch {
-    return false
-  }
+/** Whether the board at the address answers at all (liveness.mjs). */
+function boardAnswers() {
+  return answersAsBoard(settings.url, HEALTH_TIMEOUT_MS)
 }
 
 /** Remote mode's first load: the board's page when it answers, else the page that says it does not. */
@@ -965,8 +999,9 @@ function loadBoard() {
 }
 
 /**
- * Remote mode: has the board the window shows checked every so often, and takes the first check that
- * fails as the board going away (showUnreachable), which retries until it answers again (loadBoard).
+ * Remote mode: has the board the window shows checked every so often, and takes several checks failing in
+ * a row as the board going away (showUnreachable), which retries until it answers again (loadBoard). One
+ * late answer leaves the page, and what is open in it, alone.
  */
 function startLiveness() {
   if (settings.mode !== 'remote' || quitting) return
@@ -1087,7 +1122,9 @@ async function closeWindow() {
   const action = closeAction(trayShown && (await trayHostPresent()))
   if (quitting) return
   if (action === 'hide') win?.hide()
-  else app.quit()
+  // After the window's close event, which is cancelled: Electron drops a quit that starts inside it, and the
+  // board would run on with no window.
+  else setImmediate(() => app.quit())
 }
 
 function showWindow() {

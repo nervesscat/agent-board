@@ -2,8 +2,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import Database from 'better-sqlite3'
 import { eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-unattached-'))
@@ -90,9 +91,9 @@ describe('unattached uploads', () => {
     const orphan = upload(dir, 'orphan.png')
     const young = upload(dir, 'young.png', 23 * 60 * 60 * 1000)
 
-    expect(unattached.unattachedUploads()).toEqual({ count: 1, bytes: 'orphan.png'.length, recent: 1 })
+    expect(await unattached.unattachedUploads()).toEqual({ count: 1, bytes: 'orphan.png'.length, recent: 1 })
     const { cleanupReport } = await import('./cleanup')
-    expect((await cleanupReport(projectId, { reach: false })).uploads).toMatchObject({ count: 1 })
+    expect((await cleanupReport(projectId)).uploads).toMatchObject({ count: 1 })
     expect(await unattached.deleteUnattachedUploads({ store })).toEqual({
       deleted: 1,
       bytes: 'orphan.png'.length,
@@ -104,7 +105,7 @@ describe('unattached uploads', () => {
       expect(row(kept.id)).toBeDefined()
       expect(fs.existsSync(path.join(dir, kept.storedAs))).toBe(true)
     }
-    expect(unattached.unattachedUploads()).toEqual({ count: 0, bytes: 0, recent: 1 })
+    expect(await unattached.unattachedUploads()).toEqual({ count: 0, bytes: 0, recent: 1 })
 
     // A day later the young one has had its time; an agent without its picture frees that one too.
     db.delete(schema.agents).run()
@@ -188,6 +189,93 @@ describe('what holds an upload comes from the schema', () => {
     expect(row(byColumn.id)).toBeDefined()
     expect(row(byKey.id)).toBeDefined()
     expect(row(byText.id)).toBeDefined()
+    expect(row(loose.id)).toBeUndefined()
+  })
+})
+
+/** The SQL prepared while `work` runs, as SQLite is given it. */
+async function statements(work: () => Promise<unknown>): Promise<string[]> {
+  const seen: string[] = []
+  const prepare = Database.prototype.prepare
+  Database.prototype.prepare = function (this: Database.Database, source: string) {
+    seen.push(source)
+    return prepare.call(this, source)
+  } as typeof prepare
+  try {
+    await work()
+  } finally {
+    Database.prototype.prepare = prepare
+  }
+  return seen
+}
+
+describe('the scan of every text for links to uploads', () => {
+  const scans = (seen: string[]) => seen.filter((s) => s.includes('/api/uploads/'))
+
+  it('runs for the full cleanup report, not for the quick count nor the check of one ticket', async () => {
+    const { cleanupReport } = await import('./cleanup')
+    expect(scans(await statements(() => cleanupReport(projectId))).length).toBeGreaterThan(0)
+    expect(scans(await statements(() => cleanupReport(projectId, { reach: false })))).toEqual([])
+    expect(scans(await statements(() => cleanupReport(projectId, { only: [ticketId] })))).toEqual([])
+    expect((await cleanupReport(projectId)).uploads).not.toBeNull()
+    expect((await cleanupReport(projectId, { reach: false })).uploads).toBeNull()
+  })
+
+  it('does not run for the alert that counts what finished tickets left', async () => {
+    const { checkCleanup } = await import('./alerts/housekeeping')
+    const ctx = { projectId, now: Date.now, projects: { list: () => [], get: () => undefined } }
+    expect(scans(await statements(() => checkCleanup(ctx)))).toEqual([])
+  })
+
+  it('reads every text column of a table in one pass', async () => {
+    const seen = scans(await statements(() => unattached.unattachedUploads()))
+    const tables = seen.map((s) => /from ("\w+")/.exec(s)![1])
+    expect(new Set(tables).size).toBe(tables.length)
+  })
+
+  it('gives the event loop its turn, and a file linked meanwhile is kept', async () => {
+    const dir = fs.mkdtempSync(path.join(tmp, 'race-'))
+    const linked = upload(dir, 'linked-late.png')
+    const loose = upload(dir, 'loose.png')
+    // Rows enough for several slices, and the first of them linked only once the scan has read past it.
+    const posts = db
+      .insert(schema.updates)
+      .values(Array.from({ length: 1500 }, (_, i) => ({ ticketId, author: 'claude', body: `post ${i}` })))
+      .returning({ id: schema.updates.id })
+      .all()
+    // Each slice reads as a long one, so the scan gives a turn away after every one of them.
+    let clock = 0
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 100))
+    let scanned = 0
+    const all = db.all.bind(db)
+    const spy = vi.spyOn(db, 'all').mockImplementation(((query: never) => {
+      const rows = all(query)
+      const text = JSON.stringify((query as { queryChunks?: unknown }).queryChunks ?? '')
+      if (
+        text.includes('/api/uploads/') &&
+        text.includes('updates') &&
+        text.includes('rowid') &&
+        ++scanned === 1
+      )
+        setImmediate(() =>
+          db
+            .update(schema.updates)
+            .set({ body: `![late](/api/uploads/${linked.id})` })
+            .where(eq(schema.updates.id, posts[0]!.id))
+            .run(),
+        )
+      return rows
+    }) as typeof db.all)
+    try {
+      const swept = await unattached.deleteUnattachedUploads({ store: storage.localStore(dir) })
+      expect(scanned).toBeGreaterThan(1)
+      expect(swept).toMatchObject({ deleted: 1, failed: 0 })
+    } finally {
+      spy.mockRestore()
+      now.mockRestore()
+    }
+    expect(row(linked.id)).toBeDefined()
+    expect(fs.existsSync(path.join(dir, 'linked-late.png'))).toBe(true)
     expect(row(loose.id)).toBeUndefined()
   })
 })

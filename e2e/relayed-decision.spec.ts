@@ -32,9 +32,9 @@ test("the orchestrator relays the human's chat answer, and the card shows it as 
   const card = page.getByRole('group', { name: 'Decision' })
   await expect(card).toContainText('Decided in chat by you')
   await expect(card).toContainText(`relayed by ${AGENT}`)
-  // The words exactly as given: plain text, so the Markdown marks show as they are.
-  await expect(card).toContainText(`“${words}”`)
-  await expect(card.locator('strong')).toHaveCount(0)
+  // The human's words are Markdown, as their replies elsewhere on the page: the bold shows as bold.
+  await expect(card).toContainText('“MinIO, and not bold here”')
+  await expect(card.locator('strong', { hasText: 'not bold' })).toHaveCount(1)
   // Nothing without a name: no "decided by" line, no Human badge.
   await expect(card).not.toContainText('decided by')
   await expect(card.getByText('Human', { exact: true })).toHaveCount(0)

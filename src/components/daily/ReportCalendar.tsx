@@ -12,7 +12,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { currentLocale } from '#/i18n'
 import { get, type ReportList, type ReportSettingsView, type ReportStatus } from '#/lib/api'
-import { localDate } from '#/lib/format'
+import { localDate, shiftDate } from '#/lib/format'
 import { periodOf } from '#/lib/reports'
 import { cn } from '#/lib/utils'
 
@@ -37,7 +37,7 @@ export function ReportCalendar({
     queryKey: ['report-settings', projectId],
     queryFn: () => get<ReportSettingsView>(`/api/projects/${projectId}/report-settings`),
   })
-  const tracked = Boolean(settings && settings.cadence !== 'off')
+  const tracked = Boolean(settings?.enabled)
   // The month on show follows the day on show, and moves on its own with the arrows.
   const [month, setMonth] = useState(() => monthOf(date))
   const [shownDate, setShownDate] = useState(date)
@@ -69,15 +69,20 @@ export function ReportCalendar({
         <Skeleton className="mt-3 h-4 w-32" />
       </DelayedLoading>
     )
-  if (settings.cadence === 'off') return null
+  if (!settings.enabled) return null
   const cadence = settings.cadence
 
   const byPeriod = new Map((list?.periods ?? []).map((p) => [p.period, p.status]))
   // A day the list leaves out came before tracking began: off.
   const statusOf = (d: Date): ReportStatus | null =>
     list ? (byPeriod.get(periodOf(cadence, localDate(d))) ?? 'off') : null
-  const counts = { done: 0, missing: 0, upcoming: 0, off: 0 }
-  for (const p of list?.periods ?? []) counts[p.status]++
+  // The footer counts the days the grid marks, so it agrees with the dots: a weekly report marks its seven days.
+  const counts = { done: 0, missing: 0 }
+  if (list)
+    for (let day = month; day <= last; day = shiftDate(day, 1)) {
+      const s = statusOf(new Date(`${day}T00:00:00`))
+      if (s === 'done' || s === 'missing') counts[s]++
+    }
 
   const open = periodOf(cadence, date)
   const missing = (all?.periods ?? []).filter((p) => p.status === 'missing').map((p) => p.period)

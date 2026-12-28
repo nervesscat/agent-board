@@ -5,6 +5,10 @@ export default {
   retryNow: 'Şimdi yeniden dene',
   startAtLogin: 'Oturum açılınca başlat',
   quit: 'Çık',
+  unsavedQuit: 'Kaydedilmemiş metin var. Yine de çıkılsın mı?',
+  unsavedQuitDetail:
+    'Çıkmak panoyu durdurur. İptal, uygulamayı ve panoyu çalışır bırakır; metin pencerede kalır.',
+  cancel: 'İptal',
   openSettings: 'Ayar dosyasını aç',
   openLogs: 'Günlük klasörünü aç',
   chooseFolder: 'Bir klasör seç',
@@ -40,6 +44,7 @@ export default {
     'Pano başka bir makinede çalışıyor: bu makinenin çevrimiçi olduğunu ve panonun orada çalıştığını kontrol et. Uygulama kendiliğinden yeniden dener; {{retry}} hemen dener.',
   updateAvailable: '{{name}} {{version}} kullanılabilir',
   updateNotifyLocal: "Nelerin değiştiğini görmek için açın ve Ayarlar, Güncellemeler'den kurun.",
+  updateNotifyDownload: 'Bu kopya güncellemeleri kendisi kuramaz: yeni sürümü sürüm sayfasından indirin.',
   updateNotifyRemote:
     'Nelerin değiştiğini görmek için sürüm sayfasını açın. Bu uygulamanın gösterdiği pano, çalıştığı yerde güncellenir.',
 }

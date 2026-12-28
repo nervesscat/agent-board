@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm'
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { PrCheck } from '#/lib/constants'
@@ -6,17 +6,22 @@ import { isClosed } from '#/lib/stages'
 import { logActivity } from './activity'
 import {
   currentGithubLogin,
+  githubRepoNow,
   listMyPrs,
   mergeConflicts,
+  originUrl,
   prMerged,
   prStateOf,
+  repoNameWithOwner,
   type GhCheck,
   type GhPr,
+  type MyGhPr,
 } from './git'
 import { reconcileProject } from './autoPhases'
 import { toolProblem } from './hostTools'
 import { HttpError, notFound } from './http'
-import { hasPreviews, stopPreviewsFor } from './managedPreview'
+import { forgetPreview, hasPreviews, stopPreviewsFor } from './managedPreview'
+import { moduleOn } from './modules'
 import { getProject } from './projects'
 import { fetchStatus } from './push'
 import {
@@ -25,13 +30,18 @@ import {
   movePrTicket,
   openPrTickets,
   prTicketOf,
+  reopenPrTicket,
+  repoRowsOf,
   type PrTicketStatus,
 } from './prTickets'
-import { getRepo, listRepos, ticketRepo } from './repos'
-import { roundsOf } from './reviews'
+import { getRepo, githubNameOf, listRepos, ticketRepo } from './repos'
+import { isSameCommit, roundsOf } from './reviews'
+import { deleteThreadsOf } from './threadRemoval'
 import { ticketRepoList, ticketRepoRows } from './ticketRepos'
+import { prTicketFilesOf, removeFilesOf } from './unattached'
 import { kindOf, listStages } from './stages'
 import { noteBoardEvent } from './workTimeline'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 export type PrStatus = 'pending' | 'reviewed' | 'on_hold' | 'done'
 export type ReviewStage = schema.Pr['reviewStage']
@@ -325,7 +335,15 @@ export function prRefreshFailures() {
     } catch {
       refreshFailures.delete(projectId)
     }
-  return [...refreshFailures].map(([projectId, f]) => ({ projectId, message: f.message, at: f.at }))
+  // A project hiding the PR queue does not raise the board-wide GitHub alert for its own failed refresh.
+  return [...refreshFailures].flatMap(([projectId, f]) => {
+    try {
+      if (!moduleOn(projectId, 'nav.prs')) return []
+    } catch {
+      return []
+    }
+    return [{ projectId, message: f.message, at: f.at }]
+  })
 }
 /** The repos whose PRs a refresh read from GitHub since the board started. */
 const refreshedRepos = new Set<number>()
@@ -334,18 +352,30 @@ const refreshing = new Map<number, Promise<void>>()
 /** Per project: the refresh waiting behind the running one, not started yet, which later requests join. */
 const queued = new Map<number, Promise<void>>()
 
+/** Whether the PR queue shows for the project; a project that is gone reads as off (a timer after its delete). */
+const prQueueOn = (projectId: number): boolean => {
+  try {
+    return moduleOn(projectId, 'nav.prs')
+  } catch {
+    return false
+  }
+}
+
 /**
  * Refreshes the project's queue once its previous refresh has finished, whether that succeeded or threw. Two
  * refreshes of one project never overlap, so one's reads and writes are all done before the next one starts:
  * the tickets it moves follow its own reads, and an older read cannot be written after a newer one. At most
  * one refresh waits behind the running one: a request made while one waits joins it, as it reads after them.
+ * A background refresh (the default) runs nothing while the project hides the PR queue; only an explicit
+ * page action (`explicit: true`: the queue opened by its link) goes ahead.
  */
-export function refreshPrs(projectId: number): Promise<void> {
+export function refreshPrs(projectId: number, opts: { explicit?: boolean } = {}): Promise<void> {
+  if (!opts.explicit && !prQueueOn(projectId)) return Promise.resolve()
   const waiting = queued.get(projectId)
   if (waiting) return waiting
   const run = (refreshing.get(projectId) ?? Promise.resolve()).then(() => {
     queued.delete(projectId)
-    return runRefresh(projectId)
+    return runRefresh(projectId, opts.explicit === true)
   })
   queued.set(projectId, run)
   const settled = run.catch(() => undefined)
@@ -354,15 +384,39 @@ export function refreshPrs(projectId: number): Promise<void> {
 }
 
 /**
+ * A repo with no GitHub name stored is asked for it again: a repo added while gh was signed out, or out of reach, has
+ * none stored, and a repo with no GitHub remote is simply still without one. Stored when GitHub answers now. Undefined
+ * when the repo was removed while it was asked.
+ */
+async function withGithubRepo(repo: schema.Repo): Promise<schema.Repo | undefined> {
+  if (repo.githubRepo) return repo
+  const githubRepo = await githubNameOf(repo.repoPath)
+  if (!githubRepo) return repo
+  return db.update(schema.repos).set({ githubRepo }).where(eq(schema.repos.id, repo.id)).returning().get()
+}
+
+/**
  * Every repo of the project, refreshed side by side; the queue is their union. A repo gh cannot see
  * (no GitHub remote) is skipped, and one failing repo does not hide the others' PRs. When every repo
  * fails because gh is missing or signed out, the error says that and the fix, not what the spawn said.
  * Then the PRs' own tickets follow, for every project, one without a GitHub repo included.
  */
-async function runRefresh(projectId: number) {
+async function runRefresh(projectId: number, explicit: boolean) {
   getProject(projectId)
-  const repos = listRepos(projectId).filter((r) => r.githubRepo)
-  const results = await Promise.allSettled(repos.map((r) => refreshRepoPrs(r)))
+  // The project's own refresh: nothing is asked of GitHub while it hides the PR queue.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return
+  const repos = (await Promise.all(listRepos(projectId).map(withGithubRepo))).filter(
+    (r): r is schema.Repo => !!r?.githubRepo,
+  )
+  // Every repo's GitHub read finishes before any row is written, so a layout save hiding the page while
+  // they are in flight drops the whole answer: no PR row writes, no ticket moves, no alerts.
+  const fetched = await Promise.allSettled(repos.map((r) => fetchRepoPrs(r)))
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return
+  const results = await Promise.allSettled(
+    fetched.map((r) =>
+      r.status === 'fulfilled' ? applyRepoPrs(r.value, explicit) : Promise.reject(r.reason),
+    ),
+  )
   const failed = results.flatMap((r, i) =>
     r.status === 'rejected' ? [{ repo: repos[i]!, err: r.reason }] : [],
   )
@@ -379,10 +433,16 @@ async function runRefresh(projectId: number) {
     })
     throw err
   }
+  // Hidden while the rows were stored: the tickets their PRs belong to are not moved, and automatic
+  // phases are not reconciled for a hidden page.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return
   await syncPrTickets(
     projectId,
     results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
+    explicit,
   )
+  // Hidden while the tickets' moves were read from GitHub: no ticket move, follow-up or phase tick.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return
   lastRefresh.set(projectId, Date.now())
   refreshFailures.delete(projectId)
   followUnknowns(projectId)
@@ -402,6 +462,15 @@ export const prsKnown = (repoId: number) =>
   refreshedRepos.has(repoId) ||
   !!db.select({ id: schema.prs.id }).from(schema.prs).where(eq(schema.prs.repoId, repoId)).get()
 
+/** The queue's rows of a repo's PRs, last updated first: what `autoPrRow` picks from. */
+export const autoPrRows = (repoId: number, only?: SQL) =>
+  db
+    .select()
+    .from(schema.prs)
+    .where(and(eq(schema.prs.repoId, repoId), only))
+    .orderBy(desc(schema.prs.updatedAt), desc(schema.prs.id))
+    .all()
+
 /** Merged, as the searches found it or as GitHub said when it left them. */
 export const prWasMerged = (pr: Pick<schema.Pr, 'mergedAt' | 'leftAs'>) =>
   pr.mergedAt !== null || pr.leftAs === 'MERGED'
@@ -413,23 +482,22 @@ export const prWasMerged = (pr: Pick<schema.Pr, 'mergedAt' | 'leftAs'>) =>
  * branch still counts, but not one from before the ticket: a branch name used again is new work. Null
  * when there is none (a `prNumber` the queue never saw included); a PR closed without merging comes
  * back as it is when named by `prNumber`, and by the branch only while GitHub has not said it closed.
+ * `known` are the repo's rows (`autoPrRows`) when they were read already, for many tickets at once.
  */
-export function autoPrRow(ticket: Pick<schema.Ticket, 'prNumber' | 'branch' | 'createdAt'>, repoId: number) {
-  if (ticket.prNumber)
-    return (
-      db
-        .select()
-        .from(schema.prs)
-        .where(and(eq(schema.prs.repoId, repoId), eq(schema.prs.number, ticket.prNumber)))
-        .get() ?? null
-    )
-  if (!ticket.branch) return null
-  const rows = db
-    .select()
-    .from(schema.prs)
-    .where(and(eq(schema.prs.repoId, repoId), eq(schema.prs.headRef, ticket.branch)))
-    .orderBy(desc(schema.prs.updatedAt), desc(schema.prs.id))
-    .all()
+export function autoPrRow(
+  ticket: Pick<schema.Ticket, 'prNumber' | 'branch' | 'createdAt'>,
+  repoId: number,
+  known?: schema.Pr[],
+) {
+  const { prNumber, branch } = ticket
+  if (prNumber) {
+    const rows =
+      known?.filter((r) => r.number === prNumber) ?? autoPrRows(repoId, eq(schema.prs.number, prNumber))
+    return rows.reduce<schema.Pr | null>((first, r) => (first && first.id < r.id ? first : r), null)
+  }
+  if (!branch) return null
+  const rows =
+    known?.filter((r) => r.headRef === branch) ?? autoPrRows(repoId, eq(schema.prs.headRef, branch))
   const open = rows.find((r) => r.open)
   if (open) return open
   const made = Date.parse(ticket.createdAt)
@@ -441,6 +509,9 @@ export function autoPrRow(ticket: Pick<schema.Ticket, 'prNumber' | 'branch' | 'c
     null
   )
 }
+
+/** A PR's row as it is stored at this moment (the one given when it is gone). */
+const storedRow = (pr: schema.Pr) => db.select().from(schema.prs).where(eq(schema.prs.id, pr.id)).get() ?? pr
 
 /** A PR row a refresh changed: as it was stored, and as it is now. */
 interface RowChange {
@@ -460,23 +531,54 @@ const queueState = (pr: Pick<schema.Pr, 'open' | 'mergedAt' | 'hold' | 'reviewSt
  * that left the open queue is asked of GitHub, when it has a ticket of its own: closed without merging is
  * cancelled and merged is done, while a PR that only left the searches keeps its stage.
  */
-async function syncPrTickets(projectId: number, changes: RowChange[]) {
+async function syncPrTickets(projectId: number, changes: RowChange[], explicit: boolean) {
   openPrTickets(projectId, prStatus)
+  // The tickets of open PRs that a feature ticket took over, and that no feature ticket names any more, are live again.
+  const stages = listStages(projectId)
+  for (const t of db
+    .select()
+    .from(schema.tickets)
+    .where(and(eq(schema.tickets.projectId, projectId), isNotNull(schema.tickets.prId)))
+    .all()) {
+    const pr =
+      kindOf(stages, t.status) === 'cancelled'
+        ? db.select().from(schema.prs).where(eq(schema.prs.id, t.prId!)).get()
+        : undefined
+    if (pr?.open) reopenPrTicket(pr, prStatus(pr))
+  }
   const left: RowChange[] = []
   for (const c of changes) {
     const from = queueState(c.before)
     const to = queueState(c.after)
-    if (from === to) continue
+    if (from === to) {
+      // A row that left earlier and GitHub only now says closed or merged still moves its ticket.
+      if (to === 'left' && c.after.leftAs !== null && c.before.leftAs !== c.after.leftAs) left.push(c)
+      continue
+    }
     if (to === 'left') left.push(c)
-    else movePrTicket(c.after, to)
+    else {
+      // The row as it is stored now: a hold set while this refresh was reading GitHub is what stands.
+      const now = storedRow(c.after)
+      const state = queueState(now)
+      if (state === 'left') left.push(c)
+      else movePrTicket(now, state)
+    }
   }
   const asked = left.filter((c) => hasOwnTicket(c.after))
+  // A row whose leftAs is already CLOSED or MERGED needs no GitHub read: move its ticket now, before a hide
+  // during another row's GitHub answer can drop the rest of this pass.
+  const known = asked.filter((c) => c.after.leftAs !== null)
+  for (const c of known) {
+    if (c.after.leftAs === 'CLOSED') movePrTicket(c.after, 'cancelled')
+    else if (c.after.leftAs === 'MERGED') movePrTicket(c.after, 'done')
+  }
+  const waiting = asked.filter((c) => c.after.leftAs === null)
   const states = await Promise.all(
-    asked.map(
-      async (c) => c.after.leftAs ?? (await prStateOf(c.repo.repoPath, c.after.number))?.state ?? null,
-    ),
+    waiting.map(async (c) => (await prStateOf(c.repo.repoPath, c.after.number))?.state ?? null),
   )
-  asked.forEach((c, i) => {
+  // Hidden while GitHub answered about the PRs that left: the tickets stay as they are.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return
+  waiting.forEach((c, i) => {
     if (states[i] === 'CLOSED') movePrTicket(c.after, 'cancelled')
     else if (states[i] === 'MERGED') movePrTicket(c.after, 'done')
   })
@@ -534,6 +636,7 @@ function refreshOnMove(projectId: number) {
     s.at = Date.now()
     // A move starts the follow-ups on GitHub's unknowns over.
     stopFollowUps(projectId)
+    if (!prQueueOn(projectId)) return
     void backgroundRefresh(projectId)
   }
   const wait = s.at + MOVE_EVERY - Date.now()
@@ -565,6 +668,9 @@ function followUnknowns(projectId: number) {
   if (f.due || f.step >= UNKNOWN_FOLLOW_UPS.length) return
   f.due = setTimeout(() => {
     f.due = null
+    // Hidden while a follow-up was due: it stops, and the next refresh after the page is shown starts
+    // the follow-ups over, so nothing is asked of GitHub for a hidden page.
+    if (!prQueueOn(projectId)) return stopFollowUps(projectId)
     void backgroundRefresh(projectId)
   }, UNKNOWN_FOLLOW_UPS[f.step++])
   f.due.unref()
@@ -597,6 +703,11 @@ const lastTry = new Map<number, number>()
  * project every refresh interval, so a GitHub that keeps failing is not asked on every read.
  */
 export function refreshPrsInBackground(projectId: number) {
+  // Nothing is scheduled or asked of GitHub while the PR queue is hidden; showing it runs the next pass.
+  if (!prQueueOn(projectId)) {
+    stopFollowUps(projectId)
+    return
+  }
   const now = Date.now()
   const since = Math.max(lastRefresh.get(projectId) ?? 0, lastTry.get(projectId) ?? 0)
   if (now - since <= REFRESH_MS) return
@@ -608,19 +719,149 @@ export function refreshPrsInBackground(projectId: number) {
 const MERGED_DAYS = 14
 const mergedSince = () => new Date(Date.now() - MERGED_DAYS * 86_400_000).toISOString()
 
+/** The repo's GitHub answer for one refresh, before any row is stored. */
+interface FetchedRepoPrs {
+  repo: schema.Repo
+  ghPrs: MyGhPr[]
+  me: string | null
+  fetchedAt: string
+  /** The rows stored for the repo are another GitHub repo's (`storedPrsAreAnothers`). */
+  others: boolean
+}
+
+/** The host and `owner/name` of the GitHub repo a PR's URL is in; null when it is no PR's URL. */
+function repoOfPrUrl(url: string) {
+  const m = /^https?:\/\/([^/]+)\/([^/]+\/[^/]+)\/pull\/\d+/.exec(url)
+  return m ? { host: m[1]!, slug: m[2]! } : null
+}
+
 /**
- * Pull the repo's open PRs from GitHub (flagged `involvesMe` when one of my searches finds them) and
- * my recently merged ones, and upsert the snapshot; board-side fields (hold)
- * are kept. Returns the rows that were stored before and changed.
+ * Whether the PRs stored for a repo are another GitHub repo's than its checkout's, so that a number names two PRs:
+ * the repo was pointed elsewhere. `listed` is the repo of the PRs GitHub just listed for the checkout, when it
+ * listed any. The stored PRs' own URLs say whose they are. Another name alone does not make another repo, as one
+ * renamed or transferred on GitHub is the same: GitHub is asked what it calls the stored one now. Throws when that
+ * cannot be known (gh signed out, or out of reach).
  */
-async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
-  const { projectId } = repo
+export async function storedPrsAreAnothers(
+  repo: Pick<schema.Repo, 'id' | 'repoPath' | 'githubRepo'>,
+  listed?: string,
+): Promise<boolean> {
+  const stored = new Map<string, { host: string; slug: string }>()
+  for (const { url } of db
+    .select({ url: schema.prs.url })
+    .from(schema.prs)
+    .where(eq(schema.prs.repoId, repo.id))
+    .all()) {
+    const of = repoOfPrUrl(url)
+    if (of) stored.set(of.slug.toLowerCase(), of)
+  }
+  const isStored = (slug: string | null | undefined) => !!slug && stored.has(slug.toLowerCase())
+  if (!stored.size || isStored(listed ?? repo.githubRepo)) return false
+  // The checkout's origin may still have the name from before a rename. Any host: an SSH alias, or GitHub Enterprise.
+  const origin = (await originUrl(repo.repoPath)) ?? ''
+  if (isStored(/[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(origin)?.[1])) return false
+  const name = listed ?? (await repoNameWithOwner(repo.repoPath))
+  if (!name) throw new Error(`gh does not say which GitHub repo ${repo.repoPath} is of`)
+  if (isStored(name)) return false
+  for (const { host, slug } of stored.values()) {
+    const now = await githubRepoNow(repo.repoPath, host, slug)
+    if (now?.toLowerCase() === name.toLowerCase()) return false
+  }
+  return true
+}
+
+/**
+ * Drops the PR rows of a repo (holds, notes, merge states) and their own tickets: a PR's own ticket is for its PR,
+ * and would read as a feature ticket naming the PR that has its number now. Their previews stop, as deleting a
+ * repo stops them. The replies under their posts go too; the caller removes the files first (`prTicketFilesOf`).
+ * A ticket that named one of the PRs keeps its own fields.
+ */
+export function dropRepoPrs(tx: Pick<typeof db, 'select' | 'delete'>, repoId: number, actor: string) {
+  const repoPrIds = tx.select({ id: schema.prs.id }).from(schema.prs).where(eq(schema.prs.repoId, repoId))
+  for (const w of tx
+    .select({ id: schema.workspaces.id })
+    .from(schema.workspaces)
+    .innerJoin(schema.tickets, eq(schema.workspaces.ticketId, schema.tickets.id))
+    .where(inArray(schema.tickets.prId, repoPrIds))
+    .all()) {
+    forgetPreview(w.id, actor)
+  }
+  deleteThreadsOf(tx, inArray(schema.tickets.prId, repoPrIds))
+  tx.delete(schema.tickets).where(inArray(schema.tickets.prId, repoPrIds)).run()
+  tx.delete(schema.prs).where(eq(schema.prs.repoId, repoId)).run()
+}
+
+/**
+ * The head a PR is stored with. A PR from a fork that someone else opened is stored as `owner:branch` (its author
+ * when GitHub names no owner, as for a deleted fork): its branch is in that fork, so a branch of this repo with the
+ * same name is not its, and git cannot name a branch with a colon. A PR I opened keeps the plain name whichever fork
+ * it comes from, as my work on a branch is mine to link.
+ */
+export function storedHeadRef(
+  pr: Pick<GhPr, 'author' | 'headRefName' | 'isCrossRepository' | 'headRepositoryOwner'>,
+  me: string | null,
+) {
+  if (!pr.isCrossRepository || pr.author.login === me) return pr.headRefName
+  return `${pr.headRepositoryOwner?.login ?? pr.author.login}:${pr.headRefName}`
+}
+
+/** Ask GitHub for the repo's PRs and who I am. Reads only: nothing is stored here. */
+async function fetchRepoPrs(repo: schema.Repo): Promise<FetchedRepoPrs> {
   const [ghPrs, me] = await Promise.all([
     listMyPrs(repo.repoPath, { mergedSince: mergedSince().slice(0, 10) }),
     currentGithubLogin(repo.repoPath),
   ])
+  // Without my login the waiting side, the stage and my review cannot be told: this repo's refresh fails and
+  // keeps its rows and tickets, rather than storing a null login as "nobody's".
+  if (me === null) throw new Error(`could not read the GitHub login for ${repo.name}`)
   const fetchedAt = new Date().toISOString()
-  const seen = new Set<number>()
+  const listed = ghPrs[0] && repoOfPrUrl(ghPrs[0].url)?.slug
+  return { repo, ghPrs, me, fetchedAt, others: await storedPrsAreAnothers(repo, listed) }
+}
+
+/**
+ * Store one repo's GitHub answer: upsert the PRs (flagged `involvesMe` when one of my searches found
+ * them), mark the ones that left the queue, stamp merges and stop the previews of merged ones. Returns
+ * the rows that were stored before and changed.
+ */
+async function applyRepoPrs(
+  { repo, ghPrs, me, fetchedAt, others }: FetchedRepoPrs,
+  explicit: boolean,
+): Promise<RowChange[]> {
+  const { projectId } = repo
+  const seen = new Set(ghPrs.map((pr) => pr.number))
+  // A PR that left every list was closed, merged, or beyond the open list's 100 most recent (and no
+  // longer one of mine): keep the row, mark it closed, and keep what GitHub says it became (null when it cannot say).
+  // A row that left while GitHub reported it open, or could not say, holds its branch (openOnBranch): it is asked
+  // again on each refresh, so a later CLOSED or MERGED answer releases the branch. One gh call per held row.
+  // Asked before anything is stored, so a layout save hiding the page while these reads are in flight
+  // drops the whole answer and the next shown refresh redoes it, writes, merge stamps and preview stops included.
+  const goneOpen = db
+    .select()
+    .from(schema.prs)
+    .where(
+      and(
+        eq(schema.prs.repoId, repo.id),
+        or(eq(schema.prs.open, true), and(isNull(schema.prs.mergedAt), isNull(schema.prs.leftAs))),
+      ),
+    )
+    .all()
+    // Another repo's rows are dropped below: this checkout knows nothing of them.
+    .filter((row) => !others && !seen.has(row.number))
+  const statuses = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
+  // Hidden while GitHub answered about the rows that left: nothing is stored and nothing triggers.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return []
+  // The repo moved to another project (or went) while GitHub answered: its PRs are not this project's to store.
+  const now = db
+    .select({ projectId: schema.repos.projectId })
+    .from(schema.repos)
+    .where(eq(schema.repos.id, repo.id))
+    .get()
+  if (now?.projectId !== projectId) return []
+  if (others) {
+    await removeFilesOf(prTicketFilesOf(repo.id))
+    db.transaction((tx) => dropRepoPrs(tx, repo.id, 'board'))
+  }
   // The rows that leave the open queue now.
   const left: schema.Pr[] = []
   const changes: RowChange[] = []
@@ -628,7 +869,6 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
   // (openOnBranch) must see the refresh's own open PRs, listed before or after the merged one.
   const merged: schema.Pr[] = []
   for (const pr of ghPrs) {
-    seen.add(pr.number)
     const existing = db
       .select()
       .from(schema.prs)
@@ -640,7 +880,7 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
       title: pr.title,
       url: pr.url,
       author: pr.author.login,
-      headRef: pr.headRefName,
+      headRef: storedHeadRef(pr, me),
       baseRef: pr.baseRefName,
       headSha: pr.headRefOid,
       isDraft: pr.isDraft,
@@ -685,22 +925,6 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
       if (row.mergedAt) merged.push(row)
     }
   }
-  // A PR that left every list was closed, merged, or beyond the open list's 100 most recent (and no
-  // longer one of mine): keep the row, mark it closed, and keep what GitHub says it became (null when it cannot say).
-  // A row that left while GitHub reported it open, or could not say, holds its branch (openOnBranch): it is asked
-  // again on each refresh, so a later CLOSED or MERGED answer releases the branch. One gh call per held row.
-  const goneOpen = db
-    .select()
-    .from(schema.prs)
-    .where(
-      and(
-        eq(schema.prs.repoId, repo.id),
-        or(eq(schema.prs.open, true), and(isNull(schema.prs.mergedAt), isNull(schema.prs.leftAs))),
-      ),
-    )
-    .all()
-    .filter((row) => !seen.has(row.number))
-  const statuses = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
   const goneNow = goneOpen.map((row, i) => {
     const status = statuses[i]
     const state = status?.state
@@ -719,10 +943,13 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
       db.update(schema.prs).set(set).where(eq(schema.prs.id, row.id)).run()
       changes.push({ repo, before: row, after })
     } else db.update(schema.prs).set({ fetchedAt }).where(eq(schema.prs.id, row.id)).run()
-    return { after, changed }
+    return { after, changed, wasMerged: !!row.mergedAt }
   })
   const gone = goneNow.filter((g) => g.changed).map((g) => g.after)
   left.push(...gone)
+  // A PR that left the lists merged, and no search listed it: its merge is on its tickets' timelines, as the
+  // merges the searches see are (noteMergeEvent). Only the first time the board sees it merged.
+  for (const g of goneNow) if (g.changed && !g.wasMerged && g.after.mergedAt) noteMergeEvent(repo, g.after)
   for (const row of [...merged, ...gone.filter((row) => row.mergedAt)]) stampMergeTime(repo, row)
   // A branch whose open PR ended (merged, or closed without a merge) no longer holds its tickets: the merged
   // PRs on it stamp them now, since no refresh would stamp a merged PR the board stored before. A PR GitHub
@@ -737,14 +964,14 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
       )
       .all())
       stampMergeTime(repo, row)
-  if (left.length) await stopMergedPreviews(repo, left)
+  if (left.length) await stopMergedPreviews(repo, left, explicit)
   return changes
 }
 
 /** A merge the board saw first now, on the work timeline of the PR's tickets and of its own ticket. */
 function noteMergeEvent(repo: schema.Repo, pr: schema.Pr) {
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
-  const named = featureTicketsOf(tickets, listRepos(repo.projectId), pr)
+  const named = featureTicketsOf(tickets, listRepos(repo.projectId), pr, repoRowsOf(tickets))
   const own = prTicketOf(tickets, pr.id)
   for (const t of own ? [...named, own] : named)
     noteBoardEvent(t.id, 'merge', { note: `PR #${pr.number} merged` })
@@ -760,9 +987,11 @@ function stampMergeTime(repo: schema.Repo, pr: schema.Pr) {
   const rows = ticketRepoRows(tickets.map((t) => t.id)).filter((r) => r.repoId === repo.id && r.position > 0)
   // A branch with an open PR belongs to that PR: this merge does not stamp the tickets that name it by branch.
   const branchOpen = openOnBranch(repo.id, pr.headRef)
+  const repos = listRepos(repo.projectId)
   const named = new Set(
-    featureTicketsOf(tickets, listRepos(repo.projectId), pr)
-      .filter((t) => t.prNumber !== null || !branchOpen)
+    featureTicketsOf(tickets, repos, pr, rows)
+      // Named by branch while the branch's PR is open: not this merge's. Named by number here or in another repo: it is.
+      .filter((t) => !branchOpen || (t.prNumber === pr.number && (t.repoId ?? repos[0]?.id) === pr.repoId))
       .map((t) => t.id),
   )
   for (const r of rows)
@@ -842,12 +1071,12 @@ export function relinkMergeTime(ticket: schema.Ticket) {
  * prNumber or branch) or in another of its repos. A PR that left the queue without the searches
  * finding it merged may also have been closed: GitHub is asked about it, only when it has a run going.
  */
-async function stopMergedPreviews(repo: schema.Repo, left: schema.Pr[]) {
+async function stopMergedPreviews(repo: schema.Repo, left: schema.Pr[], explicit: boolean) {
   const repos = listRepos(repo.projectId)
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
   const rows = ticketRepoRows(tickets.map((t) => t.id)).filter((r) => r.repoId === repo.id && r.position > 0)
   for (const pr of left) {
-    const named = new Set(featureTicketsOf(tickets, repos, pr).map((t) => t.id))
+    const named = new Set(featureTicketsOf(tickets, repos, pr, rows).map((t) => t.id))
     for (const r of rows)
       if (r.prNumber === pr.number || (r.prNumber === null && !!r.branch && r.branch === pr.headRef))
         named.add(r.ticketId)
@@ -855,11 +1084,11 @@ async function stopMergedPreviews(repo: schema.Repo, left: schema.Pr[]) {
     const stops = tickets
       .filter((t) => named.has(t.id) && !t.prId)
       .map((t) => ({ id: t.id, only: ticketRepoList(t).length > 1 ? { repoId: repo.id } : {} }))
-    if (
-      stops.some((s) => hasPreviews([s.id], s.only)) &&
-      (prWasMerged(pr) || (pr.leftAs === null && (await prMerged(repo.repoPath, pr.number))))
-    )
-      for (const s of stops) stopPreviewsFor([s.id], `PR #${pr.number} was merged`, 'board', s.only)
+    if (!stops.some((s) => hasPreviews([s.id], s.only))) continue
+    const merged = prWasMerged(pr) || (pr.leftAs === null && (await prMerged(repo.repoPath, pr.number)))
+    // Hidden while GitHub answered: the previews stop on the next explicit visit, not for a hidden page.
+    if (!merged || (!explicit && !moduleOn(repo.projectId, 'nav.prs'))) continue
+    for (const s of stops) stopPreviewsFor([s.id], `PR #${pr.number} was merged`, 'board', s.only)
   }
 }
 
@@ -871,7 +1100,8 @@ async function stopMergedPreviews(repo: schema.Repo, left: schema.Pr[]) {
 export async function listPrs(projectId: number, opts: { refresh?: boolean; involvingMe?: boolean } = {}) {
   getProject(projectId)
   const stale = Date.now() - (lastRefresh.get(projectId) ?? 0) > REFRESH_MS
-  if (opts.refresh || stale) await refreshPrs(projectId)
+  // Opening the queue (by its URL too, when the page is hidden) may refresh it: a person's explicit action.
+  if (opts.refresh || stale) await refreshPrs(projectId, { explicit: true })
   // Open PRs, and the ones merged within the window; a PR closed without merging is in no stage.
   const rows = db
     .select()
@@ -894,6 +1124,7 @@ export async function listPrs(projectId: number, opts: { refresh?: boolean; invo
   const repos = listRepos(projectId)
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
   const mergeAfter = mergeOrder(projectId, tickets, repos)
+  const repoRows = repoRowsOf(tickets)
   const merges = await Promise.all(
     rows.map((pr) =>
       prMerge(
@@ -904,7 +1135,7 @@ export async function listPrs(projectId: number, opts: { refresh?: boolean; invo
   )
   return rows.map((pr, i) => {
     const r = latestResult(results, pr.number, pr.repoId)
-    const from = featureTicketsOf(tickets, repos, pr)
+    const from = featureTicketsOf(tickets, repos, pr, repoRows)
     // The ticket the card opens: the feature ticket that names the PR, else the PR's own ticket.
     const opens = from.find((t) => t.prNumber === pr.number) ?? from[0] ?? prTicketOf(tickets, pr.id)
     return {
@@ -913,7 +1144,13 @@ export async function listPrs(projectId: number, opts: { refresh?: boolean; invo
       repo: repos.find((x) => x.id === pr.repoId)?.name ?? null,
       status: prStatus(pr),
       latestReview: r
-        ? { id: r.id, verdict: r.verdict, sha: r.sha, fresh: r.sha === pr.headSha, createdAt: r.createdAt }
+        ? {
+            id: r.id,
+            verdict: r.verdict,
+            sha: r.sha,
+            fresh: isSameCommit(r.sha, pr.headSha),
+            createdAt: r.createdAt,
+          }
         : null,
       // Its results per review round, each with its findings (reviews.ts roundsOf).
       reviewRounds: roundsOf(
@@ -1051,7 +1288,7 @@ export function prForTicket(ticket: schema.Ticket) {
           id: r.id,
           verdict: r.verdict,
           sha: r.sha,
-          fresh: row ? r.sha === row.headSha : null,
+          fresh: row ? isSameCommit(r.sha, row.headSha) : null,
           createdAt: r.createdAt,
         }
       : null,
@@ -1085,7 +1322,7 @@ export function setPrHold(id: number, hold: boolean, holdNote: string, actor: st
     actor,
     kind: 'pr',
     text: hold
-      ? `put PR #${pr.number} on hold${holdNote ? `: ${holdNote}` : ''}`
+      ? `put PR #${pr.number} on hold${holdNote ? `: ${escapeMarkdown(holdNote)}` : ''}`
       : `released PR #${pr.number} from hold`,
     refType: 'pr',
     refId: id,

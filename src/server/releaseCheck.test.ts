@@ -98,10 +98,18 @@ describe('against a feed on 127.0.0.1', () => {
   const served = new Map<string, string>()
   const requested: string[] = []
   let hang = false
+  let stall = false
   const held: http.ServerResponse[] = []
   const server = http.createServer((req, res) => {
     requested.push(req.url ?? '')
     if (hang) {
+      held.push(res)
+      return
+    }
+    if (stall) {
+      // Headers and the first bytes of the body, then nothing more.
+      res.writeHead(200, { 'content-type': 'text/yaml' })
+      res.write('version: ')
       held.push(res)
       return
     }
@@ -122,6 +130,7 @@ describe('against a feed on 127.0.0.1', () => {
     served.clear()
     requested.length = 0
     hang = false
+    stall = false
   })
 
   it('reads latest-linux.yml and reports the newer release with its date and page', async () => {
@@ -160,6 +169,23 @@ describe('against a feed on 127.0.0.1', () => {
     served.set('latest-linux.yml', 'not yaml at all')
     await check.check()
     expect(check.state()).toMatchObject({ status: 'error', error: expect.stringMatching(/names no version/) })
+  })
+
+  it('gives up on a feed that stops sending its body, within the same time limit', async () => {
+    stall = true
+    const check = createReleaseCheck({
+      installed: '0.2.9',
+      config: { on: true, feed },
+      timeoutMs: 1000,
+      log: quiet,
+    })
+    const first = check.check()
+    // Ended by the time limit: a body still open five seconds later would be the bug.
+    await Promise.race([first, new Promise((r) => setTimeout(r, 5000))])
+    expect(check.state()).toMatchObject({
+      status: 'error',
+      error: expect.stringMatching(/did not answer within 1 s/),
+    })
   })
 
   it('gives up on a feed that never answers, one request at a time', async () => {

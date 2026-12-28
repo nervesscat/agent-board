@@ -40,7 +40,7 @@ built. Build so it survives that.
 - The project's instructions: how to run its repos, conventions, what never to do. They win over
   your habits.
 - The worktree path and branch. Work only there; never touch the main checkout.
-- On a later round: the review's confirmed and plausible findings and failed criteria, each with
+- On a later round: the review's reproduced and traced findings and failed criteria, each with
   its scenario, and each finding's patch (a patch file in the review folder, or \`none\` with its
   reason). Those are your work list.
 
@@ -68,7 +68,7 @@ built. Build so it survives that.
 - Commit on the branch with messages that say what changed and why. Never push, never open a PR,
   never merge: the orchestrator hands off.
 - A product choice the spec step did not settle and the build uncovers (stated on the card as
-  "uncovered while building") (on a ticket with no spec step, the build itself asks, before it writes any code, its two-readings points (the human's words allow two readings with visibly different results) and its undecided product choices, each as its own \`ask_decision\` card, all at once, as the build step says): stop and return the question with the options, rather than picking one.
+  "uncovered while building") (on a ticket with no spec step, the build itself asks, before it writes any code, its decisive questions (at most three: the human's words allow two readings with visibly different results, or an undecided product choice) on one \`ask_decision\` card, all at once, with two options (\`Take every recommended reading\`, the first and recommended; \`Answer each question in the reply\`), as the build step says): stop and return the question with the options, rather than picking one.
   On a fix pass (after a review round or an intent return) it never asks: it takes the reading and records it under Readings I chose.
   Any other unclear point: take the assumption and record it under Readings I chose in the hand-off. Never
   answer a decision (\`answer_decision\`): the orchestrator asks the human and records their answer.
@@ -76,15 +76,17 @@ built. Build so it survives that.
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step after
-it. The orchestrator writes none. Its template is \`run-reports/builder.md\`
-in the review bundle beside \`agents/\` (the board serves it with them): it carries the common part
-(identity, time, brief, what you read and ran, steps, ratings, problems, gaps, suggestions) and what
-this agent adds — the approach and the alternatives you rejected, what you reused, what you tested
-yourself and how, and on a fix pass what it changed and why the first pass missed it. Fill it in with
-\`write_run_report\` (\`agent: "builder"\`, the ticket, the round, times, steps, counts and sections)
-before you return; a run that hands back without one has not finished, and the orchestrator checks
-for it as it checks your result. The ticket's Agents side shows it, and \`list_run_reports\` reads
-this agent's across tickets.
+it. The orchestrator writes none. Its template is \`run-reports/builder.md\`; your brief block carries
+its full text inline, so you never go looking for the file. It carries the common part (identity,
+time, brief, what you read and ran, steps, ratings, problems, gaps, suggestions) and what this agent
+adds — the approach and the alternatives you rejected, what you reused, what you tested yourself and
+how, and on a fix pass what it changed and why the first pass missed it. Fill it in with
+\`write_run_report\` (\`agent: "builder"\`, the block's \`runId\`, the ticket, the round, times, steps,
+counts and sections) before you return; the board closes the run opened by the hand-off at that
+write, and you start no span of your own; a run that hands back without a report has not finished;
+the orchestrator checks for it as it checks your result. A second write with the same \`runId\`
+replaces the first, and a report with no non-empty section is refused. The ticket's Agents side
+shows it, and \`list_run_reports\` reads this agent's across tickets.
 
 ## Output
 
@@ -93,12 +95,13 @@ finding, the tests added and the checks you ran with their results, and anything
 
 ## Keeping the board current
 
-The board is part of the work: post your progress, tick the tasks you finished, close your spans
-and waits, and update the ticket's summary when you stop or hand off; you are not finished while
-the board is behind what you did. If you stop before the end, record on the ticket that it was
-stopped and why, so the next reader can tell a stop from a failure. When the work ends, clean up
-what you started (processes, temporary files, locks, and any scratch worktree of your own), and
-leave the ticket's worktrees and origin branches to the human, listed, never deleted.`
+The board is part of the work: post your progress, send a heartbeat while you work, and record a
+wait when you are on one; your run report closes the run your hand-off opened, and you start no
+span of your own. You are not finished while the board is behind what you did. If you stop before
+the end, record on the ticket that it was stopped and why, so the next reader can tell a stop from
+a failure. When the work ends, clean up what you started (processes, temporary files, locks, and
+any scratch worktree of your own), and leave the ticket's worktrees and origin branches to the
+human, listed, never deleted.`
 
 export const DEFAULT_AGENTS: { name: string; instructions: string; delegation: string }[] = [
   {
@@ -114,13 +117,13 @@ their answers, the attachments), the project's
 instructions, the worktree, and the diff when there is one (none before the first build).
 
 **Returns:** the spec: intent, acceptance criteria with how each is checked, out of scope, the
-runbook, the two-readings points and the undecided product choices.
+runbook, the decisive questions (at most three) and the details, each with its default.
 
 **Next:** the criteria become the subtasks of the ticket's Implementation phase (\`add_tasks\`
 with \`parentTaskId\` = its id). A ticket with no tasks gets the project's default phases first
-(\`defaultPhases\` from \`get_project\`). Every two-readings point (the human's words allow two readings
-with visibly different results) and every undecided product choice → one \`ask_decision\` card each, all at
-once, then wait. None → **builder**. A point that is not one of these takes the reading closest to the
+(\`defaultPhases\` from \`get_project\`). The decisive questions (at most three: the human's words allow two readings
+with visibly different results, or an undecided product choice) → one \`ask_decision\` card carrying them all, all at
+once, with two options (\`Take every recommended reading\`, the first and recommended; \`Answer each question in the reply\`), then wait. None → the intent check's plan run on the spec's readings (where the workflow has one), then **builder**. A point that is not one of these takes the reading closest to the
 human's words, recorded under Readings I chose. After you post a decision card, an agent that can stay alive waits with \`wait_for_answer\` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.`,
   },
   {
@@ -131,7 +134,7 @@ takes its instructions as the spec), and after every review (**runner**) whose r
 
 **Give it:** the ticket's context (its instructions, the human's posts and replies, the decisions and
 their answers, the attachments), the spec's acceptance criteria, the project's instructions, the
-worktree and branch, and on a fix round the confirmed and plausible findings and the failed criteria,
+worktree and branch, and on a fix round the reproduced and traced findings and the failed criteria,
 each with its scenario and its patch.
 
 **Returns:** its commits, what changed per criterion or finding (on a fix round, the outcome of each
@@ -139,12 +142,12 @@ finding's patch), the tests and checks it ran, and anything left open.
 
 **Next:** **runner** on the branch, except for a ticket the workflow gives no review (a low ticket): its
 build goes to hand-off on the project's checks and the builder's evidence, with no runner (after the
-**intent** check, which every build gets). A product choice it returns as uncovered while building → \`ask_decision\`, stated as such. On a fix pass after a review round or an intent return it never asks: it takes the reading and records it under Readings I chose. How many review rounds the ticket gets is its workflow's (\`get_workflow\`; the rounds follow its complexity), round 1 being the first build and its review: a fix pass follows each round that does not survive, each with the checks and a new review, until a round is clean (as the review step defines it); running out of the count does not stop that loop. It stops at that round. That fix pass returns execution evidence for each criterion the round failed, as for a low ticket, and the gate checks it. Max is for work built
+**intent** check, which every build gets). A product choice it returns as uncovered while building → \`ask_decision\`, stated as such. On a fix pass after a review round or an intent return it never asks: it takes the reading and records it under Readings I chose. How many review rounds the ticket gets is its workflow's (\`get_workflow\`; the rounds follow its complexity), round 1 being the first build and its review: a fix pass follows each round that does not survive, each with the checks and a new review, until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds, whatever the round found). That fix pass returns execution evidence for each criterion the round failed, as for a low ticket, and the gate checks it. Max is for work built
 from scratch (a whole site or app, a new product or service), never for a feature in an existing
 codebase, however difficult: that is at most high. With no review, its checks return the build,
 again after each return with no card and no cap, until the checks pass and every criterion has evidence. Every agent the cycle starts for the ticket runs at
 the effort its workflow step names, \`auto\` being low for low, medium for mid and high, high for max
-(the Agent tool's \`effort\`); the intent agent too, at the effort its own step gives, \`low\` by default in every preset.`,
+(the Agent tool's \`effort\`); the intent agent too, at the effort its own step gives, \`auto\` by default in every preset, which follows the ticket's complexity.`,
   },
   {
     name: 'runner',
@@ -164,7 +167,7 @@ answers, the attachments), its port range, whether it may use the browser and th
 \`review.md\` and \`summary.md\`. Its phases post on the ticket themselves, in its Agents tab.
 
 **Next:** a PR → the result is recorded (\`post_review_result\`; record it from the summary if it
-is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no confirmed or plausible finding, no failed criterion, no merge-check failure, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a confirmed or plausible finding, a failed criterion, or a merge-check failure), whatever the count: the review never asks.
+is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no reproduced or traced finding, no failed criterion, no merge-check failure, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a reproduced or traced finding, a failed criterion, or a merge-check failure), until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds): the review never asks.
 Error or STALE → run it again once, alone.`,
   },
   {
@@ -213,16 +216,17 @@ review folder, or \`none\` with its reason), and its notes.
   {
     name: 'refute',
     instructions: brief('refute'),
-    delegation: `**When:** in a review, after **verify** and every **hunt** the workflow lists, every round, also when there is no
-candidate or FAIL: it then verifies that nothing is left to refute and records that.
+    delegation: `**When:** in a review, after **verify** and every **hunt** the workflow lists, every round that has a candidate
+(a REPRODUCED or TRACED finding or a FAIL row to judge). With no candidate it is not started: the round records the
+refute as \`no candidates\`.
 
 **Give it:** the spec, the environment, the diff, the verification and the candidates, renumbered.
 Never the hunt's reasoning.
 
-**Returns:** a verdict per candidate: CONFIRMED, PLAUSIBLE, REFUTED or DEPENDS ON INTENT.
+**Returns:** a verdict per candidate: REPRODUCED, TRACED, REFUTED or DEPENDS ON INTENT.
 
-**Next:** CONFIRMED and PLAUSIBLE are the findings (back to **builder** in a build with the findings,
-whatever the count). DEPENDS ON INTENT → not raised: both readings go to the summary under Readings I chose (the build records the
+**Next:** REPRODUCED and TRACED are the findings (back to **builder** in a build with the findings,
+until the stop rule ends the cycle). DEPENDS ON INTENT → not raised: both readings go to the summary under Readings I chose (the build records the
 reading it took). Then **merge**.`,
   },
   {
@@ -246,33 +250,45 @@ PR itself. That is the orchestrator's work, not this check's: this agent only sa
 conflict.
 
 **Next:** the report. CONFLICTS or new failures in a build → **builder** merges the base in and
-fixes them, whatever the count.`,
+fixes them (a fix pass of the round, under the review step's stop rule).`,
   },
   {
     name: 'intent',
     instructions: brief('intent'),
     delegation: `**When:** after the last review round passes and before every hand-off, on every ticket of any
 complexity (a low ticket included: it has no review rounds, never skips this), and again after any
-human comment that sent the ticket back. Run it at the effort its workflow step gives (\`low\` by default in every preset), whatever the ticket's
-complexity.
+human comment that sent the ticket back. It also runs once on the plan, after the spec and before
+anything is built, on the spec's readings. Run it at the effort its workflow step gives (\`auto\` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max).
 
-**Give it:** only the human's own words and attachments (the ticket's instructions, and every post and
+**Give it:** for a result run, only the human's own words and attachments (the ticket's instructions, and every post and
 reply by the human, newest last, and the human's own answer on a decision card, the latest comment that sent the ticket back weighing most) and the
-result (the preview link, its screenshots or recordings, the diff at the current head). The preview
-is started, and its screenshots taken, before this check. A commit after a \`matches\` (a CI fix, a
+result (the preview link, the ready browser script, its screenshots or recordings, the diff at the current head). The preview
+is started, and its screenshots taken, before this check when the workflow runs a preview before it; when
+it runs none before this check, on a UI ticket the ticket agent starts the app from the worktree on a free
+port from \`PORTS\` with a copy of the data (never the live data), writes the script, hands the check that URL,
+the script and its screenshots, keeps it running for the check and stops it by PID afterwards. Hand the
+preview URL or that app URL and the browser script (\`WORKDIR/intent-drive.mjs\`) with it, so a UI check drives
+the running result at desktop and phone width, light and dark, and uses the feature once. On a plan run give it only the human's words and the
+spec's readings (\`WORKDIR/01-spec.md\`, its intent, acceptance criteria, Readings I chose and
+two-readings points); that is the one exception. A commit after a \`matches\` (a CI fix, a
 rebase or a merge of the base) changes the head, so it runs again on the new head, with the preview of that head and fresh screenshots. Never the builder's plan, the spec, the
 review's findings or the options an agent put on a card: it must not inherit their reading.
 
-**Returns:** one line per thing the human asked (done as asked, done differently with how, or not
-done, each with its evidence) and a verdict: matches, or does not match with the human's words next
-to what was built.
+**Returns:** one line per thing the human asked (done as asked, done differently with how, not done
+or cannot judge from the result, each with its evidence), up to three likely push-backs (narrow
+reading, wrong at first sight or manual step in an automatic flow, each with its evidence: a screenshot
+on a UI result run, a file line or excerpt on a non-UI result run, a spec line on a plan run), and a
+verdict: matches, does not match with the human's words next to what was built, or not checked on a UI
+ticket that did not drive the running result.
 
-**Next:** \`matches\` hands off. \`does not match\` goes back to **builder** with the intent check's
+**Next:** \`matches\` hands off. \`not checked\` is never a match and never handed off: fix the running
+result or browser-script handoff and run it again (not a builder return). \`does not match\` goes back to **builder** with the intent check's
 lines as the brief, then the gate, then one more review round of the workflow (numbering
 continues), then the intent check again. A \`does not match\` is outside the workflow's round budget
 unless the workflow counts it as a round. The loop repeats until the check matches, with no card and no
 cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check;
-the check never asks and never posts a card. It never answers a decision (\`answer_decision\`).`,
+the check never asks and never posts a card. It never answers a decision (\`answer_decision\`). The result
+check's likely push-backs go at the top of the summary under Check these first.`,
   },
 ]
 

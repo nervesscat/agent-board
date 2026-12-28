@@ -3,7 +3,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { beforeAll, describe, expect, it } from 'vitest'
+import { eq } from 'drizzle-orm'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_REPORT_TEMPLATE, templateHeadings } from '#/lib/reportTemplate'
 
@@ -168,7 +169,7 @@ describe('generating a report', () => {
     happened(off, at('2026-10-06', '10:00'), 'work')
     expect(await errorOf(gen.generateReport(off, {}, now))).toMatchObject({
       status: 400,
-      message: expect.stringMatching(/set a cadence first/),
+      message: expect.stringMatching(/turn them on first/),
     })
 
     const { p: files } = tracked({ now })
@@ -357,6 +358,47 @@ describe('the template check', () => {
     reports.setReportSettings(p, { prompt: 'Short bullets.' }, 'enrique', {}, now)
     await gen.generateReport(p, {}, now)
     expect(reports.listReports(p, {}, now).generateError).toBeNull()
+  })
+
+  it('stores the report as the cadence and period it was written for, when the schedule changes while claude writes', async () => {
+    const { db, schema } = dbm
+    const now = at('2026-10-07', '16:00')
+    const { p } = tracked({ now, mode: 'slow 1500' })
+    happened(p, at('2026-10-07', '10:00'), 'work')
+    const running = gen.generateReport(p, {}, now)
+    reports.setReportSettings(p, { cadence: 'weekly' }, 'enrique', {}, now)
+    await running
+    expect(
+      db
+        .select({ cadence: schema.reports.cadence, period: schema.reports.period })
+        .from(schema.reports)
+        .where(eq(schema.reports.projectId, p))
+        .all(),
+    ).toEqual([{ cadence: 'daily', period: '2026-10-07' }])
+  })
+
+  it('shows a run in progress to another copy of this module, so its Try again and the Daily page agree', async () => {
+    const now = at('2026-10-06', '16:00')
+    const { p } = tracked({ now, mode: 'slow 1500' })
+    happened(p, at('2026-10-06', '10:00'), 'work')
+    const running = gen.generateReport(p, {}, now)
+    vi.resetModules()
+    const other = await import('./reportGenerate')
+    expect(other.generationState(p).period).toBe('2026-10-06')
+    await running
+    expect(other.generationState(p)).toEqual({ period: null, error: null })
+  })
+
+  it('shows the failure to the alerts that read it from another copy of this module (the background run has its own)', async () => {
+    const now = at('2026-10-06', '16:00')
+    const { p } = tracked({ now, mode: 'fail' })
+    happened(p, at('2026-10-06', '10:00'), 'work')
+    await errorOf(gen.generateReport(p, {}, now))
+    // The routes and the background alert run each load their own copy of the module.
+    vi.resetModules()
+    const background = await import('./reportGenerate')
+    expect(background.standingFailure(p)).toMatchObject({ period: '2026-10-06' })
+    expect(background.generationState(p).error).toMatchObject({ period: '2026-10-06' })
   })
 })
 

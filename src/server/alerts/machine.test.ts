@@ -27,6 +27,7 @@ process.env.CLAUDE_ARGS = JSON.stringify([
 const MIN = 60_000
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
+const GB = 1024 ** 3
 
 // gh is the edge of the PR refresh: it answers with what `ghFails` holds, an error, or finds nothing.
 let ghFails: string | null = null
@@ -150,6 +151,12 @@ beforeAll(async () => {
 
 // Each test has a project of its own, with the checkout's repo, so what an earlier test left stopped is not its.
 beforeEach(() => {
+  // Safe stubs instead of this machine's disk, load, memory or entrance: a full or busy host must not
+  // change what these tests see.
+  machine.edges.disk = () => ({ free: 500 * GB, total: 1000 * GB })
+  machine.edges.load = () => ({ load: 0, cores: 4 })
+  machine.edges.memory = () => ({ free: 8 * GB, total: 16 * GB })
+  machine.edges.entrance = () => null
   previewProject = projects.createProject({ name: 'previews' }, 'human').id
   db.insert(schema.repos)
     .values({
@@ -265,6 +272,9 @@ describe('the machine alert types', () => {
 })
 
 describe('4 agent login or CLI problem', () => {
+  // The tools checked, as a board that has started: the login cases are about the reports, not the tools.
+  beforeEach(() => tools())
+
   it('is raised when the claude CLI is missing, and not when it was found', async () => {
     tools({ claude: { path: null } })
     const [found] = await check('agent-login')
@@ -277,8 +287,26 @@ describe('4 agent login or CLI problem', () => {
     expect(found!.buttons).toEqual([{ id: 'check', label: 'Check again', kind: 'action', primary: true }])
     tools()
     expect(await check('agent-login')).toEqual([])
+    // Not checked since a restart: the check cannot tell, so it says so rather than answering nothing.
     hostTools.setHostTools(null)
-    expect(await check('agent-login')).toEqual([])
+    await expect(check('agent-login')).rejects.toBeInstanceOf(registry.StateUnknown)
+  })
+
+  it('keeps a dismissed alert through a restart while the tools have not been checked yet', async () => {
+    tools({ claude: { path: null } })
+    const open = (await raise('agent-login')).find((r) => r.subject === 'cli')
+    expect(open).toBeDefined()
+    db.update(schema.alerts)
+      .set({ seenAt: '2030-06-15T12:00:00.000Z', dismissedAt: '2030-06-15T12:00:00.000Z' })
+      .where(eq(schema.alerts.id, open!.id))
+      .run()
+    const row = () => db.select().from(schema.alerts).where(eq(schema.alerts.id, open!.id)).get()
+    const before = row()
+    // The board restarts; the first alert run comes before the tools check has answered.
+    hostTools.setHostTools(null)
+    await raise('agent-login')
+    expect(row()).toEqual(before)
+    expect(row()).toMatchObject({ resolvedAt: null, dismissedAt: '2030-06-15T12:00:00.000Z' })
   })
 
   it('is raised when the claude CLI is older than the board takes', async () => {
@@ -455,6 +483,25 @@ describe('4 agent login or CLI problem', () => {
     )
     expect(type.description).not.toMatch(/signed in|installed/)
   })
+  it('shows a project name in the sign-in alert as written', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const script = path.join(tmp, 'claude-logged-out-name.mjs')
+    fs.writeFileSync(
+      script,
+      "process.stdin.resume(); process.stderr.write('Invalid API key. Please run /login'); process.exit(1)\n",
+    )
+    const p = reportingProject('good')
+    db.update(schema.projects).set({ name: 'my *team*' }).where(eq(schema.projects.id, p)).run()
+    const fakeArgs = config.claudeArgs
+    config.claudeArgs = [script]
+    try {
+      await expect(gen.generateReport(p)).rejects.toThrow(/Please run \/login/)
+    } finally {
+      config.claudeArgs = fakeArgs
+    }
+    const [found] = await check('agent-login')
+    expect(plainText(found!.details![0]!)).toContain('my *team*: claude exited with 1: Invalid API key')
+  })
 })
 
 describe('5 GitHub access', () => {
@@ -529,7 +576,7 @@ describe('5 GitHub access', () => {
     ghFails = 'HTTP 401: Bad credentials'
     await expect(prs.refreshPrs(doomed)).rejects.toThrow()
     expect(await check('github-access')).toHaveLength(1)
-    projects.deleteProject(doomed, 'enrique')
+    await projects.deleteProject(doomed, 'enrique')
     expect(prs.prRefreshFailures().map((f) => f.projectId)).not.toContain(doomed)
     expect(await check('github-access')).toEqual([])
   })
@@ -619,8 +666,6 @@ describe('10 leftover processes', () => {
 })
 
 describe('11 resources', () => {
-  const GB = 1024 ** 3
-
   it('is raised for a disk below a tenth free or below 2 GB free, a problem when nearly full', async () => {
     const disk = (free: number, total: number) => (machine.edges.disk = () => ({ free, total }))
     disk(500 * GB, 1000 * GB)
@@ -693,11 +738,14 @@ describe('11 resources', () => {
     expect(await at(3)).toEqual([])
   })
 
-  it('reads this machine by default', () => {
+  it('has default edge functions, without reading the host in the tests', () => {
     const real = originalEdges
-    expect(real.disk()!.total).toBeGreaterThan(0)
-    expect(real.load().cores).toBeGreaterThan(0)
-    expect(real.memory().total).toBeGreaterThan(0)
+    expect(typeof real.disk).toBe('function')
+    expect(typeof real.load).toBe('function')
+    expect(typeof real.memory).toBe('function')
+    expect(typeof real.entrance).toBe('function')
+    expect(typeof real.tools).toBe('function')
+    expect(typeof real.store).toBe('function')
   })
 })
 
@@ -1046,11 +1094,11 @@ describe('23 tailnet entrance not reachable', () => {
     expect(asked).toBe(2)
   })
 
-  it('does not wait for an entrance that never answers', async () => {
+  it('does not wait for an entrance that never answers, and cannot tell until it does', async () => {
     machine.edges.entrance = () => entrance
     machine.edges.checkEntrance = () => new Promise(() => {})
     const started = Date.now()
-    expect(await check('tailnet-entrance')).toEqual([])
+    await expect(check('tailnet-entrance')).rejects.toBeInstanceOf(registry.StateUnknown)
     expect(Date.now() - started).toBeLessThan(machine.SLOW_WAIT_MS + 1000)
   })
 
@@ -1267,5 +1315,95 @@ describe('34 file storage unreachable', () => {
       resolved: true,
       message: 'The file storage answers.',
     })
+  })
+})
+
+describe('the Previews page hidden in the layout', () => {
+  const hide = (projectId: number, ...pages: string[]) =>
+    projects.updateProject(
+      projectId,
+      { layout: pages.length ? pages.map((id) => ({ id, area: 'nav', hidden: true })) : null },
+      'human',
+    )
+
+  it('raises no preview alert while hidden, and raises a restarted preview again as new when shown', async () => {
+    mp.setPreviewRunner(new FakeRunner())
+    const { t, ws } = ticketWithWorktree('review')
+    await startRunning(ws.id)
+    mp.stopAllPreviews()
+    const restarted = (
+      await evaluate.evaluateAlerts({ projectId: previewProject, type: 'preview-restarted' })
+    ).started
+    expect(restarted).toHaveLength(1)
+    const feedOf = async () => (await import('./feed')).notificationFeed(previewProject).map((i) => i.type)
+    expect(await feedOf()).toContain('preview-restarted')
+
+    hide(previewProject, 'nav.previews')
+    expect(await feedOf()).not.toContain('preview-restarted')
+    const gone = await evaluate.evaluateAlerts({ projectId: previewProject, type: 'preview-restarted' })
+    expect(gone.resolved.map((r) => r.id)).toEqual([restarted[0]!.id])
+
+    hide(previewProject)
+    const back = await evaluate.evaluateAlerts({ projectId: previewProject, type: 'preview-restarted' })
+    expect(back.started.map((r) => r.id)).toEqual([restarted[0]!.id])
+    expect(
+      (await import('./feed')).notificationFeed(previewProject).find((i) => i.type === 'preview-restarted'),
+    ).toMatchObject({ isNew: true, title: expect.stringContaining(`#${t.id}`) })
+  })
+
+  it('does not raise a leftover preview run, and still raises the same run once shown', async () => {
+    mp.setPreviewRunner(new FakeRunner())
+    const { ws } = ticketWithWorktree()
+    await startRunning(ws.id)
+    expect(await check('leftover-process', previewProject, 2 * HOUR)).toHaveLength(1)
+    hide(previewProject, 'nav.previews')
+    expect(await check('leftover-process', previewProject, 2 * HOUR)).toEqual([])
+    hide(previewProject)
+    expect(await check('leftover-process', previewProject, 2 * HOUR)).toHaveLength(1)
+  })
+
+  it('resolves the leftover preview row at the layout save that hides Previews, not at the next run', async () => {
+    mp.setPreviewRunner(new FakeRunner())
+    const { ws } = ticketWithWorktree()
+    await startRunning(ws.id)
+    const raised = (await raise('leftover-process', previewProject, 2 * HOUR)).filter(
+      (r) => r.projectId === previewProject,
+    )
+    expect(raised).toHaveLength(1)
+
+    // Through the layout PATCH the API uses: the save runs the evaluator, so no run is waited for.
+    const { api } = await import('../api')
+    const { api: guard } = await import('../http')
+    const { callerOf } = await import('../auth')
+    const handle = guard(({ request, actor }: { request: Request; actor: string }) =>
+      api.handle(request, actor),
+    )
+    const request = new Request(`http://localhost/api/projects/${previewProject}`, {
+      method: 'PATCH',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        'x-test-actor': 'human:enrique',
+      },
+      body: JSON.stringify({ layout: [{ id: 'nav.previews', area: 'nav', hidden: true }] }),
+    })
+    const res = await handle({ request, actor: (await callerOf(request))!.name })
+    expect(res.status).toBe(200)
+
+    const open = db
+      .select()
+      .from(schema.alerts)
+      .where(
+        and(
+          eq(schema.alerts.projectId, previewProject),
+          eq(schema.alerts.type, 'leftover-process'),
+          isNull(schema.alerts.resolvedAt),
+        ),
+      )
+      .all()
+    expect(open).toEqual([])
+    expect((await import('./feed')).notificationFeed(previewProject).map((i) => i.type)).not.toContain(
+      'leftover-process',
+    )
   })
 })

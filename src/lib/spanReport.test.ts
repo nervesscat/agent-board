@@ -26,6 +26,10 @@ const report = (over: Partial<RunReport>): RunReport => ({
   headSha: '',
   model: '',
   effort: '',
+  cli: '',
+  modelSource: '',
+  effortSource: '',
+  cliSource: '',
   runRef: null,
   briefedBy: '',
   startedAt: null,
@@ -87,6 +91,51 @@ describe('reportsForSpans: which report a span opens', () => {
   it('gives a span without a report nothing', () => {
     const s = span('reviewer-sub-1', 2, '10:00', '11:00')
     expect(reportsForSpans([s], []).size).toBe(0)
+  })
+})
+
+describe('reportsForSpans: the run a report names', () => {
+  it('opens the span of the run it names, whatever its round or agent', () => {
+    const s = span('hunt-1', null, '10:00', '11:00')
+    const named = report({ agent: 'builder', round: 1, runRef: s.id })
+    expect(reportsForSpans([s], [named]).get(s.id)).toBe(named)
+  })
+
+  it('does not open a span of another run, even one of its kind and round', () => {
+    const s = span('hunt-1', 1, '10:00', '11:00')
+    const other = report({
+      agent: 'hunt',
+      round: 1,
+      runRef: s.id + 100,
+      startedAt: at('10:05'),
+      endedAt: at('10:55'),
+    })
+    expect(reportsForSpans([s], [other]).size).toBe(0)
+  })
+
+  it('opens a span started with a hand-off by the hand-off’s run key', () => {
+    const s = { ...span('hunt-1', 1, '10:00', '11:00'), runRef: 50 }
+    const byHandoff = report({ agent: 'hunt', round: 1, runRef: 50 })
+    expect(reportsForSpans([s], [byHandoff]).get(s.id)).toBe(byHandoff)
+  })
+
+  it('gives a report that names its run to that span before one that only overlaps it', () => {
+    const s = span('hunt-1', 1, '10:00', '11:00')
+    const overlap = report({ agent: 'hunt', round: 1, startedAt: at('10:05'), endedAt: at('10:55') })
+    const named = report({
+      agent: 'hunt',
+      round: 1,
+      runRef: s.id,
+      startedAt: at('09:00'),
+      endedAt: at('09:30'),
+    })
+    expect(reportsForSpans([s], [overlap, named]).get(s.id)).toBe(named)
+  })
+
+  it('still pairs a report with no runRef by its time, as before runRef was kept', () => {
+    const s = span('hunt-1', 1, '10:00', '11:00')
+    const old = report({ agent: 'hunt', round: 1, startedAt: at('10:05'), endedAt: at('10:55') })
+    expect(reportsForSpans([s], [old]).get(s.id)).toBe(old)
   })
 })
 

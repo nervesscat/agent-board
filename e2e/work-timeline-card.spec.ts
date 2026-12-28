@@ -46,6 +46,8 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
   await expect(line).toHaveAccessibleName(/Working now · last word [01]m/)
   await expect(card.getByText(/^claude · build · \d+ min · last word \d+ min ago$/)).toBeVisible()
   await expect(card.getByTestId('work-summary')).toContainText('Waited 20 min')
+  // Time on you is not in the summary, neither in its line nor in its bar.
+  await expect(card.getByTestId('work-summary')).not.toContainText('On you')
   // The legend is gone: no key in the card, and no toggle for one.
   await expect(card.getByText('Key', { exact: true })).toHaveCount(0)
   await expect(card.locator('[data-state="no-word"]')).toHaveCount(0)
@@ -111,6 +113,47 @@ test('the ticket page has a Timeline card: what is open and the story, with no h
   await expect(turnCard.getByTestId('work-line')).toHaveAttribute('data-state', 'your-turn')
   await expect(turnCard.getByTestId('work-line')).toHaveAccessibleName(/Your turn · waiting 2d/)
   expect(errors).toEqual([])
+})
+
+test('the agent labels keep inner padding and stay inside their cells, on a desktop and on a phone', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const { t } = await workedTicket(human, agent, project)
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const bar = page.getByRole('region', { name: 'Timeline' }).getByTestId('work-timeline')
+  await expect(bar.getByTestId('agent-label').first()).toBeVisible()
+
+  // Each label sits in its own cell with at least 8 px of padding on both sides; no label is wider than its cell.
+  const labels = () =>
+    bar.evaluate((root) =>
+      [...root.querySelectorAll('[data-testid="agent-label"]')].map((el) => {
+        const cell = el.parentElement!
+        const style = getComputedStyle(cell)
+        return {
+          left: parseFloat(style.paddingLeft),
+          right: parseFloat(style.paddingRight),
+          wider: el.getBoundingClientRect().width > cell.getBoundingClientRect().width + 1,
+          overflows: el.scrollWidth > el.clientWidth + 1,
+        }
+      }),
+    )
+  const check = async () => {
+    const found = await labels()
+    expect(found.length).toBeGreaterThan(0)
+    for (const label of found) {
+      expect(label.left).toBeGreaterThanOrEqual(8)
+      expect(label.right).toBeGreaterThanOrEqual(8)
+      expect(label.wider).toBe(false)
+      expect(label.overflows).toBe(false)
+    }
+  }
+  await check()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await check()
+  expect(await scrollsSideways(page)).toBe(false)
 })
 
 test('consecutive rows of one actor fold under one actor line, and the heartbeats are not rows of it', async ({

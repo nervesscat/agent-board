@@ -511,6 +511,40 @@ describe('wait_for_answer: the MCP tool', () => {
     expect(got.relayedBy).toBeUndefined()
   })
 
+  it('streams its progress to a client that asks for it, and answers a plain call as JSON', async () => {
+    const { handleMcp } = await import('./mcp')
+    const { ticket } = asked()
+    const send = (params: Record<string, unknown>) =>
+      handleMcp(
+        new Request('http://localhost/api/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 7,
+            method: 'tools/call',
+            params: {
+              name: 'wait_for_answer',
+              arguments: { ticketId: ticket.id, timeoutSeconds: 1 },
+              ...params,
+            },
+          }),
+        }),
+        AGENT,
+      )
+    // A progress token: the beat is sent as a progress notification on the call's own stream.
+    const streamed = await send({ _meta: { progressToken: 'wait-1' } })
+    expect(streamed.headers.get('content-type')).toContain('text/event-stream')
+    const events = await streamed.text()
+    expect(events).toContain('"method":"notifications/progress"')
+    expect(events).toContain('"progressToken":"wait-1"')
+    expect(events).toContain('"id":7')
+    // Without one, the same wait is answered as one JSON document.
+    const plain = await send({})
+    expect(plain.headers.get('content-type')).toContain('application/json')
+    expect((await plain.json()).id).toBe(7)
+  })
+
   it('times out saying to call again, stops on abort, and reports errors plainly', async () => {
     const { ticket, post } = asked()
     const t = await call({ ticketId: ticket.id, timeoutSeconds: 1 })
@@ -529,5 +563,47 @@ describe('wait_for_answer: the MCP tool', () => {
 
     const none = await call({ ticketId: 999_999 })
     expect(none.isError).toBe(true)
+  })
+})
+
+describe('a decision card deleted before it is answered', () => {
+  it('ends the waits on it at once, and a blocked ticket with no decision left open goes back to work', async () => {
+    const { ticket, post } = asked()
+    const p = wait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: post.id,
+      timeoutMs: 5_000,
+      heartbeatMs: 1_000,
+    })
+    await sleep(20)
+    expect(wait.hasWaiter(ticket.id, post.id)).toBe(true)
+    expect(features.getTicket(ticket.id).status).toBe('blocked')
+
+    await features.deletePost(post.id, AGENT)
+    expect(await p).toMatchObject({ answered: false, removed: true, postId: post.id })
+    expect(wait.hasWaiter(ticket.id, post.id)).toBe(false)
+    expect(features.getTicket(ticket.id).status).toBe('in_progress')
+  })
+
+  it('the human deleting it does the same, and the ticket stays blocked while another decision is open', async () => {
+    const { ticket, post } = asked()
+    const second = features.askDecision(
+      ticket.id,
+      { body: 'Which cache?', options: [{ label: 'none' }, { label: 'Redis' }] },
+      AGENT,
+    )
+    await features.deletePost(post.id, HUMAN, { human: true })
+    expect(features.getTicket(ticket.id).status).toBe('blocked')
+
+    const p = wait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: second.id,
+      timeoutMs: 5_000,
+      heartbeatMs: 1_000,
+    })
+    await sleep(20)
+    await features.deletePost(second.id, HUMAN, { human: true })
+    expect(await p).toMatchObject({ answered: false, removed: true, postId: second.id })
+    expect(features.getTicket(ticket.id).status).toBe('in_progress')
   })
 })

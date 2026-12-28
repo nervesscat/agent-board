@@ -59,13 +59,19 @@ describe('isDay', () => {
 
 describe('dueAt', () => {
   it("is the shift's end on the day", () => {
-    const daily: ReportSchedule = { cadence: 'daily', weekday: 5, shiftEnd: '18:00', ...shift }
+    const daily: ReportSchedule = { enabled: true, cadence: 'daily', weekday: 5, shiftEnd: '18:00', ...shift }
     expect(dueAt(daily, '2026-10-04')).toEqual(at('2026-10-04', '18:00'))
     expect(dueAt({ ...daily, shiftEnd: '23:59' }, '2026-10-04')).toEqual(at('2026-10-04', '23:59'))
   })
 
   it('falls on the weekday of the week for a weekly cadence', () => {
-    const weekly: ReportSchedule = { cadence: 'weekly', weekday: 5, shiftEnd: '17:30', ...shift }
+    const weekly: ReportSchedule = {
+      enabled: true,
+      cadence: 'weekly',
+      weekday: 5,
+      shiftEnd: '17:30',
+      ...shift,
+    }
     expect(dueAt(weekly, '2026-09-28')).toEqual(at('2026-10-02', '17:30'))
     expect(dueAt({ ...weekly, weekday: 1 }, '2026-09-28')).toEqual(at('2026-09-28', '17:30'))
     expect(dueAt({ ...weekly, weekday: 7 }, '2026-09-28')).toEqual(at('2026-10-04', '17:30'))
@@ -74,7 +80,14 @@ describe('dueAt', () => {
 
 describe('reportStatus', () => {
   // Every day a workday (Oct 4 is a Sunday): this is about the due time.
-  const daily: ReportSchedule = { cadence: 'daily', weekday: 5, shiftEnd: '18:00', ...shift, workdays: ALL }
+  const daily: ReportSchedule = {
+    enabled: true,
+    cadence: 'daily',
+    weekday: 5,
+    shiftEnd: '18:00',
+    ...shift,
+    workdays: ALL,
+  }
   it('is done with a report, missing from the due time on, upcoming before it', () => {
     expect(reportStatus(daily, '2026-10-04', false, at('2026-10-04', '17:59'))).toBe('upcoming')
     expect(reportStatus(daily, '2026-10-04', false, at('2026-10-04', '18:00'))).toBe('missing')
@@ -83,7 +96,13 @@ describe('reportStatus', () => {
   })
 
   it('counts a weekly report as missing only after its weekday', () => {
-    const weekly: ReportSchedule = { cadence: 'weekly', weekday: 5, shiftEnd: '17:00', ...shift }
+    const weekly: ReportSchedule = {
+      enabled: true,
+      cadence: 'weekly',
+      weekday: 5,
+      shiftEnd: '17:00',
+      ...shift,
+    }
     expect(reportStatus(weekly, '2026-09-28', false, at('2026-10-02', '16:59'))).toBe('upcoming')
     expect(reportStatus(weekly, '2026-09-28', false, at('2026-10-02', '17:00'))).toBe('missing')
   })
@@ -101,7 +120,7 @@ describe('workdays', () => {
   })
 
   it('make a daily period off on a day off, never missing; a report still makes it done', () => {
-    const daily: ReportSchedule = { cadence: 'daily', weekday: 5, shiftEnd: '17:00', ...shift }
+    const daily: ReportSchedule = { enabled: true, cadence: 'daily', weekday: 5, shiftEnd: '17:00', ...shift }
     // Saturday, long after its shift would have ended: off.
     expect(reportStatus(daily, '2026-10-10', false, at('2026-10-12', '09:00'))).toBe('off')
     expect(reportStatus(daily, '2026-10-10', true, at('2026-10-12', '09:00'))).toBe('done')
@@ -115,7 +134,13 @@ describe('workdays', () => {
   })
 
   it('do not touch a weekly report: it is due on its weekday whatever the workdays', () => {
-    const weekly: ReportSchedule = { cadence: 'weekly', weekday: 6, shiftEnd: '12:00', ...shift }
+    const weekly: ReportSchedule = {
+      enabled: true,
+      cadence: 'weekly',
+      weekday: 6,
+      shiftEnd: '12:00',
+      ...shift,
+    }
     expect(reportStatus(weekly, '2026-10-05', false, at('2026-10-10', '12:00'))).toBe('missing')
     expect(reportStatus(weekly, '2026-10-05', false, at('2026-10-10', '11:59'))).toBe('upcoming')
   })
@@ -123,7 +148,7 @@ describe('workdays', () => {
 
 describe('reportDueOf', () => {
   // A 17:00 end with a 30 minute lead: the board reminds from 16:30.
-  const daily: ReportSchedule = { cadence: 'daily', weekday: 5, shiftEnd: '17:00', ...shift }
+  const daily: ReportSchedule = { enabled: true, cadence: 'daily', weekday: 5, shiftEnd: '17:00', ...shift }
   const due = (period: string, now: Date, hasReport = false, s = daily) =>
     reportDueOf(s, period, hasReport, now)
 
@@ -160,7 +185,7 @@ describe('reportDueOf', () => {
     // Saturday Oct 10.
     expect(due('2026-10-10', at('2026-10-10', '16:45'))).toBeNull()
     expect(due('2026-10-10', at('2026-10-10', '17:30'))).toBeNull()
-    expect(due('2026-10-05', at('2026-10-05', '16:45'), false, { ...daily, cadence: 'off' })).toBeNull()
+    expect(due('2026-10-05', at('2026-10-05', '16:45'), false, { ...daily, enabled: false })).toBeNull()
   })
 
   it('takes the lead from the settings, and never opens before the period starts', () => {
@@ -216,12 +241,14 @@ describe('periodsBetween', () => {
 
 describe('describeSchedule', () => {
   it("says how often, by when (the shift's end) and as what", () => {
-    expect(describeSchedule({ cadence: 'daily', weekday: 5, shiftEnd: '18:00', format: 'file' })).toBe(
-      'daily by 18:00, a file',
-    )
-    expect(describeSchedule({ cadence: 'weekly', weekday: 5, shiftEnd: '17:00', format: 'text' })).toBe(
-      'weekly on Fridays by 17:00, text',
-    )
-    expect(describeSchedule({ cadence: 'off', weekday: 5, shiftEnd: '17:00', format: 'text' })).toBe('off')
+    expect(
+      describeSchedule({ enabled: true, cadence: 'daily', weekday: 5, shiftEnd: '18:00', format: 'file' }),
+    ).toBe('daily by 18:00, a file')
+    expect(
+      describeSchedule({ enabled: true, cadence: 'weekly', weekday: 5, shiftEnd: '17:00', format: 'text' }),
+    ).toBe('weekly on Fridays by 17:00, text')
+    expect(
+      describeSchedule({ enabled: false, cadence: 'weekly', weekday: 5, shiftEnd: '17:00', format: 'text' }),
+    ).toBe('off')
   })
 })

@@ -30,9 +30,15 @@ const card = (page: Page, id: number) => page.locator(`[data-card="${id}"]`)
 
 /**
  * Drags card `id` within its column over the top (`above`) or bottom (`below`) edge of card `target`,
- * waits for the drop line, and drops it there.
+ * waits for the drop line, and drops it there. `meanwhile` runs while the card is held there.
  */
-async function drag(page: Page, id: number, side: 'above' | 'below', target: number) {
+async function drag(
+  page: Page,
+  id: number,
+  side: 'above' | 'below',
+  target: number,
+  meanwhile?: () => Promise<void>,
+) {
   await card(page, id).getByRole('link').hover()
   const to = (await card(page, target).boundingBox())!
   await page.mouse.down()
@@ -45,6 +51,7 @@ async function drag(page: Page, id: number, side: 'above' | 'below', target: num
   await expect(card(page, id).getByRole('link')).toHaveClass(/opacity-40/)
   await page.mouse.move(x, y, { steps: 2 })
   await expect(page.locator('[data-drop-indicator]')).toBeVisible()
+  await meanwhile?.()
   await page.mouse.up()
 }
 
@@ -141,6 +148,34 @@ test('on a filtered board, a drag places the card next to the one shown, counted
   await drag(page, c!, 'below', a!)
   await expect.poll(() => shown(page, 'todo')).toEqual([a, c])
   await expect.poll(() => listed(human, project.id, 'todo')).toEqual([b, a, c])
+})
+
+test('a card dropped above another lands there though an agent changed the column while it was held', async ({
+  page,
+  api,
+  agent,
+  human,
+  project,
+}) => {
+  const [four, three, two, one] = await column(api, 'review', ['Four', 'Three', 'Two', 'One'])
+  await page.goto(`/projects/${project.id}/features?view=board`)
+  await expect.poll(() => shown(page, 'review')).toEqual([one, two, three, four])
+
+  // The board reads its tickets every 10 s: held back until the drop, so the page has not seen the change.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(`**/api/projects/${project.id}/tickets?*`, async (route) => {
+    await held
+    await route.fallback()
+  })
+  await drag(page, four!, 'above', two!, async () => {
+    await ok(agent.patch(`/api/tickets/${one}`, { data: { status: 'in_progress' } }))
+    expect(await shown(page, 'review')).toContain(one)
+  })
+  await expect.poll(async () => (await api.getTicket(four!)).rank).not.toBeNull()
+  expect(await listed(human, project.id, 'review')).toEqual([four, two, three])
+  release()
+  await expect.poll(() => shown(page, 'review')).toEqual([four, two, three])
 })
 
 test('a placement that fails to save puts the column back as it was', async ({

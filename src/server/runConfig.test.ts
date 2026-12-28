@@ -12,6 +12,7 @@ const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-
 process.env.DATA_DIR = path.join(tmp, 'data')
 
 let rc: typeof import('./runConfig')
+let runs: typeof import('./runs')
 let dbm: typeof import('#/db')
 let projectId: number
 
@@ -32,6 +33,7 @@ const configs = (repoId: number) =>
 
 beforeAll(async () => {
   rc = await import('./runConfig')
+  runs = await import('./runs')
   dbm = await import('#/db')
   projectId = dbm.db.insert(dbm.schema.projects).values({ name: 'runs' }).returning().get().id
 })
@@ -276,5 +278,42 @@ describe('over REST', () => {
     expect(patch.status).toBe(400)
     expect(patch.body.error).toMatch(/port: a job has no port/)
     expect(configs(repo.id)).toEqual(before)
+  })
+})
+
+describe('the position of a run added after runs were deleted', () => {
+  it('goes last, after the runs left, and the first preview run stays the first', () => {
+    const repo = addRepo('run positions')
+    const made = (name: string) => rc.createRunConfig(repo.id, preview({ name }), 'enrique')
+    const old1 = made('old-1')
+    const old2 = made('old-2')
+    made('Main')
+    rc.deleteRunConfig(old1.id, 'enrique')
+    rc.deleteRunConfig(old2.id, 'enrique')
+
+    made('Experiment')
+
+    expect(rc.listRunConfigs(repo.id).map((r) => r.name)).toEqual(['Main', 'Experiment'])
+    expect(runs.defaultRunOf(repo.id)?.name).toBe('Main')
+  })
+
+  it("the board's own preview, seeded after runs were deleted, goes last too", () => {
+    const boardRepo = dbm.db
+      .insert(dbm.schema.repos)
+      .values({
+        projectId,
+        name: 'run positions seeded',
+        repoPath: checkout('agent-board-gaps', 'agent-board'),
+      })
+      .returning()
+      .get()
+    const made = (name: string) => rc.createRunConfig(boardRepo.id, preview({ name }), 'enrique')
+    const old1 = made('old-1')
+    const old2 = made('old-2')
+    made('Main')
+    rc.deleteRunConfig(old1.id, 'enrique')
+    rc.deleteRunConfig(old2.id, 'enrique')
+
+    expect(rc.listRunConfigs(boardRepo.id).map((r) => r.name)).toEqual(['Main', 'Preview'])
   })
 })

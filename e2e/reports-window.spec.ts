@@ -193,6 +193,32 @@ test('the window lists every report, newest first, and each filter narrows the l
   await expect(count(page)).toHaveText('3 of 4 reports')
 })
 
+test('a ticket with 25 rounds shows all 25, past round 20, and filters to round 25', async ({
+  page,
+  api,
+  project,
+  agent,
+}) => {
+  const t = await api.ticket({ title: 'Twenty-five rounds' })
+  for (let round = 1; round <= 25; round++)
+    await writeReport(agent, project.id, t.id, {
+      agent: 'hunt',
+      round,
+      sections: { brief: `Brief of round ${round}.` },
+    })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await card(page).getByRole('button', { name: 'Reports (25)' }).click()
+  await expect(count(page)).toHaveText('25 of 25 reports')
+  await expect(rows(page)).toHaveCount(25)
+  await expect(rows(page).first()).toContainText('round 25')
+  await expect(rows(page).last()).toContainText('round 1')
+  await pick(page, 'Round', 'Round 25')
+  await expect(count(page)).toHaveText('1 of 25 reports')
+  await order(page, [/hunt.*round 25/])
+  await rows(page).first().getByRole('button').click()
+  await expect(dialog(page).getByRole('heading', { name: 'Run report: hunt round 25' })).toBeVisible()
+})
+
 test('the sort reorders the list and keeps ties newest first', async ({ page, api, project, agent }) => {
   const t = await api.ticket({ title: 'Import the ledger' })
   await seed(agent, project.id, t.id)

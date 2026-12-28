@@ -419,7 +419,7 @@
     [role='combobox'],
     [role='menuitem'],
     [tabindex='0']
-  ):focus-visible {
+  ):focus-visible:not([class*='focus-visible:ring-0']) {
   --tw-ring-color: transparent;
   outline: 2px solid var(--ring);
   outline-offset: 2px;
@@ -499,6 +499,17 @@
 }
 
 /* ---------- Motion ---------- */
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: measured, and nothing bounces.
+   What arrives lands on the dialog's curve, what leaves eases in, a travel takes the veil's time, and the
+   placeholder keeps its own brass sheen. */
+[data-theme='deco'] {
+  --motion-slow: 420ms;
+  --motion-ease-enter: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-ease-exit: ease-in;
+  --motion-ease-standard: ease-out;
+  --motion-ease-spring: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-scale-from: 1;
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-theme='deco'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
     animation-duration: 420ms;
@@ -565,7 +576,9 @@
   }
 }
 /* Without motion: the default's zooms and slides go too (tw-animate's animate-in/out included). Spinners
-   keep turning: they say work is going on. The scroll rail's edge fade is a mask, so it stays. */
+   keep turning: they say work is going on. The scroll rail's edge fade is a mask, so it stays.
+   One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='deco'] :is([data-slot$='-content'], [data-slot$='-overlay']) {
     animation: none;

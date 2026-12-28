@@ -49,11 +49,11 @@ test('the ticket page lists the moves with who and how, the send-back with its r
   const reason = rows.nth(3).getByRole('combobox', { name: 'Send-back reason' })
   await expect(reason).toHaveText(/No reason/)
   await reason.click()
-  await page.getByRole('option', { name: 'Changed mind' }).click()
-  await expect(reason).toHaveText(/Changed mind/)
+  await page.getByRole('option', { name: 'Misread' }).click()
+  await expect(reason).toHaveText(/Misread/)
   await expect
     .poll(async () => (await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))).sendBacks[0]?.reason)
-    .toBe('changed-mind')
+    .toBe('misread')
 
   // Merged: the time GitHub gave shows with the history.
   inDatabase((db) =>

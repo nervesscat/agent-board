@@ -1,16 +1,18 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { excerptMarkdown } from '#/lib/markdownExcerpt'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { lastHuman, listActors } from '../actors'
 import { today } from '../daily'
 import { decide, getPost, postUpdate } from '../features'
 import { notFound } from '../http'
 import { getPr, prForTicket, setPrHold } from '../prs'
-import { pushStates, unpushed } from '../push'
+import { ticketPushes, unpushed } from '../push'
 import { ticketRepo } from '../repos'
 import { readReportSettings } from '../reports'
 import { kindOf, listStages, startStage } from '../stages'
-import { getSummary } from '../summary'
+import { decisionsOfSummary, getSummaryInTurns, type ProjectSummary } from '../summary'
 import {
   type AlertActionContext,
   type AlertButton,
@@ -77,10 +79,11 @@ export const SUMMARY_TTL_MS = 15_000
 
 /** Where the summary comes from; a test wraps `build` to count the builds. */
 export const summarySource = {
-  build: (projectId: number, now: Date) => getSummary(projectId, { now }).projects[0]!,
+  build: async (projectId: number, now: Date): Promise<ProjectSummary> =>
+    (await getSummaryInTurns(projectId, { now })).projects[0]!,
 }
 
-const kept = new Map<number, { at: number; summary: ReturnType<typeof summarySource.build> }>()
+const kept = new Map<number, { at: number; summary: Promise<ProjectSummary> }>()
 
 /** Forgets the kept summaries (the tests start each case without them). */
 export const clearSummaries = () => kept.clear()
@@ -88,15 +91,20 @@ export const clearSummaries = () => kept.clear()
 /**
  * The project's summary at the check's clock: what the Needs-you list and the work timeline say. The
  * checks of one evaluation share one build: it is reused while the clock is within `SUMMARY_TTL_MS` after
- * it, and never across a clock that went back or jumped past the TTL.
+ * it, and never across a clock that went back or jumped past the TTL. One still being built is shared too;
+ * one that failed is not kept.
  */
-function summaryOf(ctx: AlertContext) {
+function summaryOf(ctx: AlertContext): Promise<ProjectSummary> {
   const projectId = projectOf(ctx)
   const now = ctx.now()
   const hit = kept.get(projectId)
   if (hit && now >= hit.at && now - hit.at < SUMMARY_TTL_MS) return hit.summary
   const summary = summarySource.build(projectId, new Date(now))
-  kept.set(projectId, { at: now, summary })
+  const entry = { at: now, summary }
+  kept.set(projectId, entry)
+  summary.catch(() => {
+    if (kept.get(projectId) === entry) kept.delete(projectId)
+  })
   return summary
 }
 
@@ -127,14 +135,18 @@ function archiveRequests(postIds: number[]) {
 
 const decisionWaiting: AlertType = {
   type: 'decision-waiting',
+  // A decision card is a ticket's (Ongoing features is locked): a PR decision still reminds while the
+  // PR queue is hidden.
+  module: 'nav.features',
   idea: 6,
   group: 'work',
   label: 'Decision waiting',
   description: `A decision card has gone unanswered for more than ${DECISION_WAIT_HOURS} hours`,
   scope: 'project',
-  check(ctx) {
+  async check(ctx) {
     const projectId = projectOf(ctx)
-    const { decisions } = summaryOf(ctx).needsYou
+    // Every open decision card, a PR's own ticket's too: a hidden PR queue does not stop the reminder.
+    const decisions = decisionsOfSummary(await summaryOf(ctx))
     const archive = archiveRequests(decisions.map((d) => d.postId))
     return decisions.flatMap((d): AlertCandidate[] => {
       const waited = ctx.now() - Date.parse(d.createdAt)
@@ -144,8 +156,8 @@ const decisionWaiting: AlertType = {
           subject: String(d.postId),
           severity: 'warning',
           title: `A decision on ${label(d.ticketId, d.ticketTitle)} has waited ${span(waited)}`,
-          body: d.question,
-          details: [`Asked by ${d.author}, ${plural(d.options, 'option')}`],
+          body: excerptMarkdown(d.question, 500),
+          details: [`Asked by ${escapeMarkdown(d.author)}, ${plural(d.options, 'option')}`],
           buttons: [openTicket(projectId, d.ticketId)],
         },
       ]
@@ -157,14 +169,15 @@ const decisionWaiting: AlertType = {
 
 const ticketStalled: AlertType = {
   type: 'ticket-stalled',
+  module: 'nav.features',
   idea: 7,
   group: 'work',
   label: 'Ticket stalled',
   description: "An active ticket is silent past the project's stall time, or its agent lost contact",
   scope: 'project',
-  check(ctx) {
+  async check(ctx) {
     const projectId = projectOf(ctx)
-    const summary = summaryOf(ctx)
+    const summary = await summaryOf(ctx)
     const now = ctx.now()
     const stalled = summary.needsYou.stalled.map(
       (s): AlertCandidate => ({
@@ -172,7 +185,7 @@ const ticketStalled: AlertType = {
         severity: 'warning',
         title: `${label(s.ticketId, s.title)} is stalled`,
         body: `Nothing has been heard on it for ${span(now - Date.parse(s.lastSignalAt))}, past the project's stall time.`,
-        details: [`Last heard from ${s.lastAgent || 'nobody'}`],
+        details: [`Last heard from ${escapeMarkdown(s.lastAgent || 'nobody')}`],
         buttons: [openTicket(projectId, s.ticketId)],
       }),
     )
@@ -181,8 +194,8 @@ const ticketStalled: AlertType = {
         subject: String(l.ticketId),
         severity: 'problem',
         title: `Lost contact with ${l.agent || 'the agent'} on ${label(l.ticketId, l.title)}`,
-        body: `The agent started a step${l.phase ? ` (${l.phase})` : ''} and has not been heard from for ${span(now - Date.parse(l.lastSignalAt))}: it probably died mid-step.`,
-        details: l.spans.map((s) => `Open step: ${s.phase} by ${s.agent}`),
+        body: `The agent started a step${l.phase ? ` (${escapeMarkdown(l.phase)})` : ''} and has not been heard from for ${span(now - Date.parse(l.lastSignalAt))}: it probably died mid-step.`,
+        details: l.spans.map((s) => `Open step: ${escapeMarkdown(s.phase)} by ${escapeMarkdown(s.agent)}`),
         buttons: [openTicket(projectId, l.ticketId)],
       }),
     )
@@ -207,6 +220,7 @@ const failedChecks = (checks: { name: string; state: string }[]) =>
 
 const approvedNotMerged: AlertType = {
   type: 'approved-not-merged',
+  module: 'nav.prs',
   idea: 8,
   group: 'work',
   label: 'Approved but not merged',
@@ -227,7 +241,7 @@ const approvedNotMerged: AlertType = {
           severity: 'problem',
           title: `${label(ticket.id, ticket.title)} is approved but cannot merge`,
           body: `PR #${number}: ${why.join(' and ')}.`,
-          details: failedChecks(queue.checks).map((n) => `Failed check: ${n}`),
+          details: failedChecks(queue.checks).map((n) => `Failed check: ${escapeMarkdown(n)}`),
           buttons: [openTicket(projectId, ticket.id)],
         },
       ]
@@ -237,6 +251,7 @@ const approvedNotMerged: AlertType = {
 
 const prChecksFailed: AlertType = {
   type: 'pr-checks-failed',
+  module: 'nav.prs',
   idea: 9,
   group: 'work',
   label: 'PR checks failed or branch out of date',
@@ -262,7 +277,7 @@ const prChecksFailed: AlertType = {
           severity: failing || conflicts ? 'problem' : 'warning',
           title: `The PR of ${label(ticket.id, ticket.title)} needs work`,
           body: `PR #${number}: ${why.join(', ')}.`,
-          details: failedChecks(queue.checks).map((n) => `Failed check: ${n}`),
+          details: failedChecks(queue.checks).map((n) => `Failed check: ${escapeMarkdown(n)}`),
           buttons: [openTicket(projectId, ticket.id)],
         },
       ]
@@ -272,14 +287,15 @@ const prChecksFailed: AlertType = {
 
 const readyForYou: AlertType = {
   type: 'ready-for-you',
+  module: 'nav.prs',
   idea: 25,
   group: 'work',
   label: 'Ready for your verdict',
   description: `A ticket in review has green checks and an up to date branch and has had no verdict for ${READY_WAIT_DAYS} days`,
   scope: 'project',
-  check(ctx) {
+  async check(ctx) {
     const projectId = projectOf(ctx)
-    const needs = summaryOf(ctx).needsYou
+    const needs = (await summaryOf(ctx)).needsYou
     // A review waiting longer than the project's setting is in `waitingLong`, not `reviews`.
     const since = new Map<number, number>([
       ...needs.reviews.map((r): [number, number] => [r.id, Date.parse(r.stage?.since ?? r.updatedAt)]),
@@ -321,16 +337,17 @@ function blockedAtOf(taskIds: number[]) {
 
 const taskWaits: AlertType = {
   type: 'task-waits-on-you',
+  module: 'nav.features',
   idea: 24,
   group: 'work',
   label: 'A task waits on you',
   description: `A task has been blocked on you for more than ${BLOCKED_TASK_HOURS} hours`,
   scope: 'project',
   snoozeOptions: [DAY_MS, 7 * DAY_MS],
-  check(ctx) {
+  async check(ctx) {
     const projectId = projectOf(ctx)
+    const { blockedTasks } = (await summaryOf(ctx)).needsYou
     const tickets = new Map(projectTickets(projectId).map((t) => [t.id, t]))
-    const blockedTasks = summaryOf(ctx).needsYou.blockedTasks
     const blockedAt = blockedAtOf(blockedTasks.map((b) => b.taskId))
     return blockedTasks.flatMap((b): AlertCandidate[] => {
       // A row with no stored time (none after the migration's backfill) counts from the ticket's last change.
@@ -342,8 +359,9 @@ const taskWaits: AlertType = {
           subject: String(b.taskId),
           severity: 'warning',
           title: `${label(b.ticketId, b.ticketTitle)} is blocked on you for ${span(waited)}`,
-          body: b.reason || b.text,
-          details: [`Task: ${b.text}`],
+          // The reason is markdown the reader renders, so it is kept as inline markdown; the task text (a name) is escaped when it stands in.
+          body: b.reason ? excerptMarkdown(b.reason, 500) : escapeMarkdown(b.text),
+          details: [`Task: ${escapeMarkdown(b.text)}`],
           buttons: [openTicket(projectId, b.ticketId)],
         },
       ]
@@ -398,6 +416,7 @@ const answerArchive = (option: 0 | 1, done: string) => (ctx: AlertActionContext)
 
 const archiveRequested: AlertType = {
   type: 'archive-requested',
+  module: 'nav.features',
   idea: 26,
   group: 'work',
   label: 'Archive requested',
@@ -414,7 +433,8 @@ const archiveRequested: AlertType = {
         title: `${post.author} asks to archive ${named.map((t) => label(t.id, t.title)).join(', ')}`,
         body: 'Archive takes them off the board, their lanes with them; any can be restored from the Archived tab.',
         details: named.map(
-          (t) => `${label(t.id, t.title)} (${stages.find((s) => s.key === t.status)?.name ?? t.status})`,
+          (t) =>
+            `${escapeMarkdown(label(t.id, t.title))} (${escapeMarkdown(stages.find((s) => s.key === t.status)?.name ?? t.status)})`,
         ),
         buttons: [
           { id: 'archive', label: 'Archive', kind: 'action', primary: true },
@@ -439,15 +459,17 @@ const minutesOfDay = (hhmm: string) => {
 
 const needsDigest: AlertType = {
   type: 'needs-you-digest',
+  // The Overview's digest: a hidden page leaves the digest's own card out with it.
+  module: 'nav.overview',
   idea: 27,
   group: 'work',
   label: 'Needs-you digest',
   description: `One card a workday, or when more than ${DIGEST_ITEMS} things wait on you, counting what waits`,
   scope: 'project',
   snoozeOptions: [DAY_MS, 7 * DAY_MS],
-  check(ctx) {
+  async check(ctx) {
     const projectId = projectOf(ctx)
-    const n = summaryOf(ctx).needsYou
+    const n = (await summaryOf(ctx)).needsYou
     const archive = archiveRequests(n.decisions.map((d) => d.postId))
     const counts: [number, string, string][] = [
       [n.decisions.length - archive.size, 'decision', 'decisions'],
@@ -489,6 +511,7 @@ const needsDigest: AlertType = {
 
 const prWaiting: AlertType = {
   type: 'pr-waiting-on-you',
+  module: 'nav.prs',
   idea: 28,
   group: 'work',
   label: 'PR waiting on you',
@@ -504,13 +527,16 @@ const prWaiting: AlertType = {
           eq(schema.prs.projectId, projectId),
           eq(schema.prs.open, true),
           eq(schema.prs.waitingOn, 'me'),
+          // A PR that only shows under All PRs (involvesMe false) is nobody's to review here: no other reader counts it.
+          eq(schema.prs.involvesMe, true),
           eq(schema.prs.isDraft, false),
         ),
       )
       .all()
       .flatMap((pr): AlertCandidate[] => {
-        // Reviewed already, and not held: the author's turn, not the human's.
-        if (pr.reviewStage === 'reviewed' && !pr.hold) return []
+        // Not pending and not held on the board: the author's turn, not the human's. That is an approval, or
+        // a request for changes of the human's own that has not been answered by a push (on hold in the queue).
+        if (pr.reviewStage !== 'pending' && !pr.hold) return []
         const quiet = ctx.now() - Date.parse(pr.updatedAt)
         if (!(quiet > PR_WAIT_HOURS * HOUR_MS)) return []
         return [
@@ -519,7 +545,10 @@ const prWaiting: AlertType = {
             severity: 'info',
             title: `PR #${pr.number} ${pr.title} is waiting on you`,
             body: `${pr.hold ? 'On hold' : 'Waiting for your review'}; nothing has happened on it for ${span(quiet)}.`,
-            details: [`Author: ${pr.author}`, ...(pr.hold && pr.holdNote ? [`Hold: ${pr.holdNote}`] : [])],
+            details: [
+              `Author: ${escapeMarkdown(pr.author)}`,
+              ...(pr.hold && pr.holdNote ? [`Hold: ${escapeMarkdown(pr.holdNote)}`] : []),
+            ],
             buttons: [
               { id: 'open', label: 'Open the PR review', kind: 'link', href: `/projects/${projectId}/prs` },
               ...(pr.hold
@@ -544,6 +573,8 @@ const prWaiting: AlertType = {
 
 const noAgent: AlertType = {
   type: 'no-agent-calling',
+  // Tickets wait in To do (Ongoing features): the agent connection is not the Team page's.
+  module: 'nav.features',
   idea: 29,
   group: 'work',
   label: 'No agent has called in',
@@ -569,7 +600,7 @@ const noAgent: AlertType = {
       {
         severity: 'info',
         title: `No agent has contacted the board${silent === null ? ' yet' : ` for ${span(silent)}`}`,
-        body: `${plural(waiting.length, 'ticket is', 'tickets are')} in ${todo.name}. Is an agent running?`,
+        body: `${plural(waiting.length, 'ticket is', 'tickets are')} in ${escapeMarkdown(todo.name)}. Is an agent running?`,
         buttons: [{ id: 'connect', label: 'Open Connect an agent', kind: 'link', href: '/agents' }],
       },
     ]
@@ -583,6 +614,7 @@ const unpushedSince = new Map<string, { since: number; ahead: number }>()
 
 const onlyHere: AlertType = {
   type: 'work-only-here',
+  module: 'nav.features',
   idea: 33,
   group: 'work',
   label: 'Work only on this machine',
@@ -605,13 +637,9 @@ const onlyHere: AlertType = {
     const keep = new Set<string>()
     const found: AlertCandidate[] = []
     for (const { repoPath, tickets: here } of byRepo.values()) {
-      const states = await pushStates(
-        repoPath,
-        here.map((t) => t.branch),
-        new Map(here.map((t) => [t.branch, t.baseBranch])),
-      )
+      const pushes = await ticketPushes(repoPath, here)
       for (const t of here) {
-        const push = states.get(t.branch)
+        const push = pushes.get(t.id)
         const key = `${projectId}:${t.id}:${t.branch}`
         const known = unpushedSince.get(key)
         // Git could not say (a transient failure): no information, so the clock and the alert stay as they were.
@@ -628,7 +656,7 @@ const onlyHere: AlertType = {
           subject: String(t.id),
           severity: 'warning',
           title: `${label(t.id, t.title)} has ${plural(clock.ahead, 'commit')} only on this machine`,
-          body: `Branch ${t.branch} has not been on origin for ${span(now - clock.since)}: a disk or worktree failure would lose it.`,
+          body: `Branch ${escapeMarkdown(t.branch ?? '')} has not been on origin for ${span(now - clock.since)}: a disk or worktree failure would lose it.`,
           buttons: [
             openTicket(projectId, t.id),
             { id: 'ask-push', label: 'Ask the agent to push', kind: 'action', primary: true },

@@ -5,6 +5,14 @@
 //   node board-beat.mjs --project <id> --ticket <id> --once
 //   node board-beat.mjs --project <id> --ticket <id> [--interval <ms>]
 //
+// A launcher that starts an agent passes what it started it with: the CLI, the model and the effort. The beat sends
+// them, and the board keeps them for the runs that start within ten minutes of the beat (where a run has none of its
+// own). Left out, a beat is a plain heartbeat, as before.
+//
+//   --cli <claude|codex|opencode>     the CLI the agent runs in (BOARD_CLI)
+//   --model <id>                      the CLI's model id, such as claude-haiku-5-5 (BOARD_MODEL)
+//   --effort <low|medium|high>        the effort the run is set to (BOARD_EFFORT)
+//
 // With a command it beats once, runs the command with its own stdio, beats every interval while it
 // runs and once when it ends. Without one it beats once, then every interval until it is stopped; use
 // it as an OpenCode plugin's background beat for a phase. --once posts one heartbeat and exits, for a
@@ -17,6 +25,7 @@
 //                     (default 120000: two minutes)
 //   BOARD_BEAT_TIMEOUT_MS  how long one beat waits for the board before it is given up
 //                     (default 15000: a beat older than this is worthless)
+//   BOARD_CLI, BOARD_MODEL, BOARD_EFFORT  the run's facts, when the flags are not given
 //
 // stdout carries the command's output only; the beater's own notes go to stderr.
 
@@ -31,7 +40,24 @@ export const DEFAULT_INTERVAL_MS = 120_000
 export const DEFAULT_BEAT_TIMEOUT_MS = 15_000
 
 const USAGE =
-  'usage: board-beat.mjs --project <id> --ticket <id> [--interval <ms>, default BOARD_BEAT_MS or 120000] [--once] [-- <command>]'
+  'usage: board-beat.mjs --project <id> --ticket <id> [--interval <ms>, default BOARD_BEAT_MS or 120000] [--once] [--cli <claude|codex|opencode>] [--model <id>] [--effort <low|medium|high>] [-- <command>]'
+
+/** A problem with the run's facts as given (flags or environment), or null: each value as the board takes it. */
+export function checkFacts(facts) {
+  if (facts.cli && !RUN_CLIS.includes(facts.cli))
+    return `--cli (BOARD_CLI) must be one of: ${RUN_CLIS.join(', ')}`
+  if (facts.model && !MODEL_ID.test(facts.model))
+    return '--model (BOARD_MODEL) must be a CLI model id: letters, digits and . _ : / - (1 to 100 characters)'
+  if (facts.effort && !RUN_EFFORTS.includes(facts.effort))
+    return `--effort (BOARD_EFFORT) must be one of: ${RUN_EFFORTS.join(', ')}`
+  return null
+}
+
+/** The CLIs a run can name (the agent clients on the board, src/lib/constants.ts). */
+const RUN_CLIS = ['claude', 'codex', 'opencode']
+const RUN_EFFORTS = ['low', 'medium', 'high']
+/** A model id as the board checks it (src/lib/runFacts.ts): letters, digits and . _ : / -, 1 to 100 characters. */
+const MODEL_ID = /^[A-Za-z0-9._:/-]{1,100}$/
 
 /** The board this machine runs when BOARD_URL is not set: loopback and its port, never another host. */
 const defaultUrl = (env) => {
@@ -59,6 +85,12 @@ export function parseArgs(argv) {
     once: false,
     command: [],
   }
+  // The run's facts as given: the flags, else the environment; an empty one is left out.
+  const facts = {
+    cli: (process.env.BOARD_CLI ?? '').trim(),
+    model: (process.env.BOARD_MODEL ?? '').trim(),
+    effort: (process.env.BOARD_EFFORT ?? '').trim(),
+  }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--') {
@@ -66,13 +98,20 @@ export function parseArgs(argv) {
       break
     }
     if (arg === '--once') out.once = true
-    else if (arg === '--project' || arg === '--ticket' || arg === '--interval') {
+    else if (arg === '--cli' || arg === '--model' || arg === '--effort') {
+      const value = argv[++i]
+      if (value === undefined || value.trim().startsWith('--')) return { problem: `${arg} needs a value` }
+      // An empty value is no value: it does not clear the environment's.
+      if (value.trim() !== '') facts[arg.slice(2)] = value.trim()
+    } else if (arg === '--project' || arg === '--ticket' || arg === '--interval') {
       const value = argv[++i]
       if (arg === '--project') out.project = Number(value)
       else if (arg === '--ticket') out.ticket = Number(value)
       else out.intervalMs = Number(value)
     } else return { problem: USAGE }
   }
+  const factProblem = checkFacts(facts)
+  if (factProblem) return { problem: `${factProblem}\n${USAGE}` }
   const whole = (n) => Number.isInteger(n) && n > 0
   if (!whole(out.project) || !whole(out.ticket)) return { problem: USAGE }
   if (!whole(out.intervalMs))
@@ -94,6 +133,7 @@ export function parseArgs(argv) {
     url,
     token: process.env.BOARD_TOKEN,
     agentName: (process.env.BOARD_AGENT_NAME ?? '').trim(),
+    facts: Object.fromEntries(Object.entries(facts).filter(([, v]) => v !== '')),
   }
 }
 
@@ -105,6 +145,7 @@ export async function beatBoard({
   project,
   ticket,
   at,
+  facts = {},
   timeoutMs = DEFAULT_BEAT_TIMEOUT_MS,
   fetch: request = fetch,
 }) {
@@ -113,7 +154,8 @@ export async function beatBoard({
   const res = await request(`${url}/api/projects/${project}/tickets/${ticket}/events`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ kind: 'heartbeat', note: '' }),
+    // The run's facts ride on the beat when the launcher gave them; a plain beat's body is as it always was.
+    body: JSON.stringify({ kind: 'heartbeat', note: '', ...facts }),
     // A board that accepts the connection and never answers must not hold the wrapper before its
     // command: the beat gives up on its own timeout, as a missed beat always does.
     signal: AbortSignal.timeout(timeoutMs),
@@ -218,6 +260,7 @@ async function main() {
       project: cfg.project,
       ticket: cfg.ticket,
       timeoutMs: cfg.timeoutMs,
+      facts: cfg.facts,
       at,
     })
   const beater = createBeater({ post: http, intervalMs: cfg.intervalMs })

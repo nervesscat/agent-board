@@ -1510,6 +1510,25 @@ test('Back from the PR queue, nothing remembered, scrolled as the link is clicke
   await expectBackAt(page, project, left)
 })
 
+test('a result address that spells its number 1.0 opens the same result', async ({
+  page,
+  project,
+  human,
+}) => {
+  const result = await ok<Row>(
+    human.post(`/api/projects/${project.id}/reviews/results`, {
+      data: {
+        prNumber: 4546,
+        sha: 'abcdef1234568',
+        verdict: 'SHIP',
+        summaryMd: 'The number spelled as typed.',
+      },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/prs?result=${result.id}.0`)
+  await expect(resultDialog(page)).toContainText('The number spelled as typed.')
+})
+
 test('Back and Forward over a #link in a review result mark nothing', async ({ page, project, human }) => {
   const summaryMd = [
     'A claim with a note.[^1]',
@@ -1523,27 +1542,33 @@ test('Back and Forward over a #link in a review result mark nothing', async ({ p
   )
   await page.goto(`/projects/${project.id}/prs?result=${result.id}`)
   await expect(resultDialog(page)).toContainText('Finding 40')
+  // Each block's footnote ids carry the block's own prefix (Markdown.tsx), so the test reads them from the
+  // claim's link rather than fixing them: the note's id, and the claim's id that the note links back to.
+  const noteHref = await resultDialog(page).locator('a[href$="-fn-1"]').getAttribute('href')
+  expect(noteHref).toMatch(/^#md\w+-fn-1$/)
+  const noteId = noteHref?.slice(1) ?? ''
+  const claimId = noteId.replace(/-fn-1$/, '-fnref-1')
   // To the note, and from the note back to the claim: two steps, the window behind never moving
   // (clicked where they are, as the reader does, without scrolling anything to them first).
   await resultDialog(page)
-    .locator('a[href="#user-content-fn-1"]')
+    .locator(`a[href="#${noteId}"]`)
     .evaluate((a: HTMLElement) => a.click())
-  await expect(page).toHaveURL(/#user-content-fn-1$/)
-  await expect(page.locator('#user-content-fn-1')).toHaveAttribute('data-revealed', '')
+  await expect(page).toHaveURL(new RegExp(`#${noteId}$`))
+  await expect(page.locator(`#${noteId}`)).toHaveAttribute('data-revealed', '')
   await expectMarkGone(page)
   await resultDialog(page)
-    .locator('a[href="#user-content-fnref-1"]')
+    .locator(`a[href="#${claimId}"]`)
     .evaluate((a: HTMLElement) => a.click())
-  await expect(page).toHaveURL(/#user-content-fnref-1$/)
-  await expect(page.locator('#user-content-fnref-1')).toHaveAttribute('data-revealed', '')
+  await expect(page).toHaveURL(new RegExp(`#${claimId}$`))
+  await expect(page.locator(`#${claimId}`)).toHaveAttribute('data-revealed', '')
   await expectMarkGone(page)
 
   await recordMarks(page)
   await page.goBack()
-  await expect(page).toHaveURL(/#user-content-fn-1$/)
+  await expect(page).toHaveURL(new RegExp(`#${noteId}$`))
   await page.waitForTimeout(1_000)
   await page.goForward()
-  await expect(page).toHaveURL(/#user-content-fnref-1$/)
+  await expect(page).toHaveURL(new RegExp(`#${claimId}$`))
   await page.waitForTimeout(1_000)
   expect(await marks(page)).toEqual([])
   await expect(page.locator('[data-revealed]')).toHaveCount(0)

@@ -1,3 +1,6 @@
+/** The kinds of stage a top-level ticket is in to show on the roadmap: being worked, blocked, in review or approved. */
+export const ROADMAP_KINDS: readonly string[] = ['active', 'blocked', 'review', 'approved']
+
 /** Where one task stands on a branch's timeline. */
 export type StepState = 'done' | 'now' | 'next' | 'later' | 'blocked'
 

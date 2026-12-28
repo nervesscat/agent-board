@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { logActivity } from './activity'
 import {
   authMode,
@@ -250,7 +251,7 @@ export async function setEntrance(origin: string | null, actor: string): Promise
       projectId: null,
       actor,
       kind: 'tailnet.entrance',
-      text: `tailnet entrance ${before?.origin ?? 'none'} -> ${after?.origin ?? 'none'}`,
+      text: `tailnet entrance ${escapeMarkdown(before?.origin ?? 'none')} -> ${escapeMarkdown(after?.origin ?? 'none')}`,
     })
   })
   resetServedEntrance()

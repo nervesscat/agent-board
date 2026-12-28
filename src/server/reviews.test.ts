@@ -91,7 +91,7 @@ describe('review findings', () => {
     id,
     title: `finding ${id}`,
     severity: 'medium',
-    verdict: 'confirmed',
+    verdict: 'reproduced',
     origin: 'original-build',
     finder: 'hunt-a',
     ...over,
@@ -132,7 +132,7 @@ describe('review findings', () => {
         round: 1,
         findings: [
           finding('F1', { severity: 'major' }),
-          finding('F2', { verdict: 'plausible', origin: 'pre-existing', finder: 'verify', title: 'second' }),
+          finding('F2', { verdict: 'traced', origin: 'pre-existing', finder: 'verify', title: 'second' }),
         ],
       },
       'claude',
@@ -144,7 +144,7 @@ describe('review findings', () => {
         id: 'F1',
         title: 'finding F1',
         severity: 'major',
-        verdict: 'confirmed',
+        verdict: 'reproduced',
         origin: 'original-build',
         finder: 'hunt-a',
         round: 1,
@@ -154,13 +154,76 @@ describe('review findings', () => {
         id: 'F2',
         title: 'second',
         severity: 'medium',
-        verdict: 'plausible',
+        verdict: 'traced',
         origin: 'pre-existing',
         finder: 'verify',
         round: 1,
         fixedIn: null,
       },
     ])
+  })
+
+  it('stores reproduced and traced findings, and reads old rows written with confirmed and plausible', () => {
+    const { projectId, repoId } = project()
+    const row = (
+      prNumber: number,
+      findings: {
+        id: string
+        title: string
+        severity: string
+        verdict: string
+        origin: string
+        finder: string
+        round: number
+        fixedIn: null
+      }[],
+    ) =>
+      dbm.db
+        .insert(dbm.schema.reviewResults)
+        .values({
+          projectId,
+          repoId,
+          prNumber,
+          sha: 'abc1234',
+          verdict: 'SHIP',
+          summaryMd: '',
+          author: 'claude',
+          round: 1,
+          findings: findings as never,
+        })
+        .returning()
+        .get()
+    const base = {
+      title: 'old finding',
+      severity: 'major',
+      origin: 'original-build',
+      finder: 'hunt-a',
+      round: 1,
+      fixedIn: null,
+    }
+    const old = row(21, [
+      { ...base, id: 'F1', verdict: 'confirmed' },
+      { ...base, id: 'F2', verdict: 'plausible' },
+    ])
+    expect(reviews.getResult(old.id).findings.map((f) => f.verdict)).toEqual(['confirmed', 'plausible'])
+    // A new post still accepts only the new words.
+    expectHttp(
+      () =>
+        reviews.postResult(
+          projectId,
+          {
+            prNumber: 22,
+            sha: 'abc1234',
+            verdict: 'FIX',
+            summaryMd: '',
+            repoId,
+            round: 1,
+            findings: [finding('F1', { verdict: 'confirmed' })],
+          },
+          'claude',
+        ),
+      400,
+    )
   })
 
   it('a result posted without findings or round stores round null and no findings', () => {
@@ -301,13 +364,13 @@ describe('review findings', () => {
     reviews.postResult(projectId, { ...base, round: 1, findings: [finding('F1')] }, 'claude')
     reviews.postResult(
       projectId,
-      { ...base, round: 2, findings: [finding('F1', { verdict: 'plausible' })] },
+      { ...base, round: 2, findings: [finding('F1', { verdict: 'traced' })] },
       'claude',
     )
     const rows = reviews.listResults(projectId, 100, { prNumber: 7 })
     expect(rows.map((r) => r.round).sort()).toEqual([1, 2])
-    expect(rows.find((r) => r.round === 1)!.findings[0]!.verdict).toBe('confirmed')
-    expect(rows.find((r) => r.round === 2)!.findings[0]!.verdict).toBe('plausible')
+    expect(rows.find((r) => r.round === 1)!.findings[0]!.verdict).toBe('reproduced')
+    expect(rows.find((r) => r.round === 2)!.findings[0]!.verdict).toBe('traced')
   })
 
   it('roundsOf groups results by round, ascending, keeps findings and drops summaries; rows without a round are in no round', () => {
@@ -344,7 +407,7 @@ describe('review findings', () => {
     reviews.postResult(projectId, { ...base, round: 1, findings: [finding('F1')] }, 'claude')
     reviews.postResult(
       projectId,
-      { ...base, round: 2, findings: [finding('F1', { verdict: 'plausible' })] },
+      { ...base, round: 2, findings: [finding('F1', { verdict: 'traced' })] },
       'claude',
     )
     const withPr = dbm.db
@@ -354,7 +417,7 @@ describe('review findings', () => {
       .get()
     const view = await needs.ticketView(withPr.id)
     expect(view.reviewRounds.map((g) => g.round)).toEqual([1, 2])
-    expect(view.reviewRounds[1]!.results[0]!.findings[0]).toMatchObject({ id: 'F1', verdict: 'plausible' })
+    expect(view.reviewRounds[1]!.results[0]!.findings[0]).toMatchObject({ id: 'F1', verdict: 'traced' })
 
     const noPr = dbm.db
       .insert(dbm.schema.tickets)
@@ -388,7 +451,7 @@ describe('review findings', () => {
     reviews.postResult(projectId, { ...base, round: 1, findings: [finding('F1')] }, 'claude')
     reviews.postResult(
       projectId,
-      { ...base, round: 2, findings: [finding('F1', { verdict: 'plausible' })] },
+      { ...base, round: 2, findings: [finding('F1', { verdict: 'traced' })] },
       'claude',
     )
     const row = (await prsMod.listPrs(projectId)).find((p) => p.number === 12)!
@@ -408,10 +471,10 @@ describe('the feature-review templates emit findings in the record shape', () =>
     return text.slice(start, text.indexOf(to, start + from.length))
   }
 
-  it('the report template names all eight fields in its confirmed and plausible findings', () => {
+  it('the report template names all eight fields in its reproduced and traced findings', () => {
     const findings = section(
       'report-template.md',
-      '## Confirmed findings',
+      '## Reproduced findings',
       '## Verification of acceptance criteria',
     )
     for (const field of FIELDS) expect(findings).toMatch(new RegExp(`\\b${field}\\b`))
@@ -422,5 +485,25 @@ describe('the feature-review templates emit findings in the record shape', () =>
   it('the summary template names all eight fields in its findings bullet', () => {
     const findings = section('summary-template.md', '## Findings', '## Evidence')
     for (const field of FIELDS) expect(findings).toMatch(new RegExp(`\\b${field}\\b`))
+    expect(findings).toContain('verdict `<reproduced|traced>`')
+    expect(fs.readFileSync(path.join(dir, 'summary-template.md'), 'utf8')).toContain(
+      '**Verdict:** <verdict> — <N> reproduced, <M> traced',
+    )
+    expect(findings).toContain('(<major|medium|minor>, <reproduced|traced>)')
+  })
+
+  it('the report template keeps reproduced and traced apart, records their verdicts and has an off-host section', () => {
+    const text = fs.readFileSync(path.join(dir, 'report-template.md'), 'utf8')
+    expect(text).toContain(
+      '**Verdict:** SHIP | SHIP AFTER FIXES | DO NOT SHIP | COULD NOT VERIFY — <N> reproduced, <M> traced',
+    )
+    expect(text).toContain('## Reproduced findings')
+    expect(text).toContain('## Traced findings (traced, not reproduced)')
+    expect(text).toContain('verdict `reproduced|traced`')
+    expect(text).toContain('## Off-host criteria (checked elsewhere)')
+    expect(text).toContain(
+      'Candidates: <count> reproduced, <count> traced, <count> refuted (reasons in `04-verdicts.md`)',
+    )
+    expect(text).toContain('<count> reproduced, <count> traced, <count> refuted')
   })
 })

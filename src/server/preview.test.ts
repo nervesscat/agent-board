@@ -1,5 +1,10 @@
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
 import http from 'node:http'
-import type { AddressInfo } from 'node:net'
+import https from 'node:https'
+import net, { type AddressInfo } from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -86,6 +91,88 @@ describe('checkPreview', () => {
       running: true,
       status: 404,
     })
+  })
+
+  it('is running for an https address on this machine, whatever its own certificate says', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-cert-'))
+    const key = path.join(dir, 'key.pem')
+    const cert = path.join(dir, 'cert.pem')
+    // A self-made certificate, as a dev server makes: no authority signed it.
+    execFileSync(
+      'openssl',
+      [
+        'req',
+        '-x509',
+        '-newkey',
+        'rsa:2048',
+        '-nodes',
+        '-keyout',
+        key,
+        '-out',
+        cert,
+        '-days',
+        '1',
+        '-subj',
+        '/CN=localhost',
+      ],
+      { stdio: 'ignore' },
+    )
+    const tls = https.createServer(
+      { key: fs.readFileSync(key), cert: fs.readFileSync(cert) },
+      (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/plain' })
+        res.end('ok')
+      },
+    )
+    await new Promise<void>((resolve) => tls.listen(0, '127.0.0.1', resolve))
+    try {
+      const state = await checkPreview(`https://127.0.0.1:${(tls.address() as AddressInfo).port}/`)
+      expect(state).toMatchObject({ running: true, status: 200 })
+    } finally {
+      tls.closeAllConnections()
+      await new Promise((resolve) => tls.close(resolve))
+    }
+  })
+
+  it('is not running when the answer keeps coming past the time limit', async () => {
+    // Headers that trickle in one line at a time never finish, and each line would restart a socket timeout.
+    const sockets: net.Socket[] = []
+    const slow = net.createServer((socket) => {
+      sockets.push(socket)
+      socket.on('error', () => {})
+      socket.write('HTTP/1.1 200 OK\r\n')
+      const drip = setInterval(() => socket.write('X-Slow: 1\r\n'), 50)
+      socket.on('close', () => clearInterval(drip))
+    })
+    await new Promise<void>((resolve) => slow.listen(0, '127.0.0.1', resolve))
+    try {
+      const at = Date.now()
+      const state = await checkPreview(`http://127.0.0.1:${(slow.address() as AddressInfo).port}/`, 300)
+      expect(state.running).toBe(false)
+      expect(Date.now() - at).toBeLessThan(5000)
+    } finally {
+      for (const socket of sockets) socket.destroy()
+      await new Promise((resolve) => slow.close(resolve))
+    }
+  })
+
+  it('is not running when the answer switches protocols', async () => {
+    const sockets: net.Socket[] = []
+    const upgrading = net.createServer((socket) => {
+      sockets.push(socket)
+      socket.on('error', () => {})
+      socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n')
+    })
+    await new Promise<void>((resolve) => upgrading.listen(0, '127.0.0.1', resolve))
+    try {
+      const at = Date.now()
+      const state = await checkPreview(`http://127.0.0.1:${(upgrading.address() as AddressInfo).port}/`, 1000)
+      expect(state.running).toBe(false)
+      expect(Date.now() - at).toBeLessThan(5000)
+    } finally {
+      for (const socket of sockets) socket.destroy()
+      await new Promise((resolve) => upgrading.close(resolve))
+    }
   })
 
   it('is not running when the connection is refused', async () => {

@@ -1,9 +1,29 @@
-import { type ChainedCommands, type Editor, type JSONContent, Node as EditorNode } from '@tiptap/core'
+import {
+  type ChainedCommands,
+  type Editor,
+  Extension,
+  type JSONContent,
+  Mark,
+  Node as EditorNode,
+  type MarkdownLexerConfiguration,
+  type MarkdownRendererHelpers,
+  type MarkdownToken,
+  type RenderContext,
+} from '@tiptap/core'
 import Blockquote from '@tiptap/extension-blockquote'
+import CodeBlock from '@tiptap/extension-code-block'
 import Image from '@tiptap/extension-image'
-import { ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
-import { Lexer } from 'marked'
-import { TableKit } from '@tiptap/extension-table'
+import {
+  detectMarkerType,
+  getListMarker,
+  ListItem,
+  markerToStart,
+  OrderedList,
+  TaskItem,
+  TaskList,
+} from '@tiptap/extension-list'
+import { Marked, Tokenizer, type Tokens, type marked } from 'marked'
+import { Table, TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
 import { type Node, type ResolvedPos } from '@tiptap/pm/model'
@@ -28,9 +48,32 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
 
 import { Tip } from '#/components/ui/tooltip'
+import {
+  breaksAbove,
+  columnsOf,
+  expandTabs,
+  fenceLines,
+  isUnderline,
+  joined,
+  joinDeepLines,
+  type LineOnPage,
+  linesOnPage,
+  withoutIndent,
+} from '#/lib/markdownLines'
 import { cn } from '#/lib/utils'
+
+/**
+ * A fenced code block: its opening fence, then its lines, then a closing fence of the same kind and length. Only the
+ * markers of the lists and quotes it sits in (the first group) come before the opening fence on its line, and a backtick
+ * fence has no other backtick after it there: a fence named in inline code (` ``` `) opens nothing. A closing fence may
+ * carry the quote markers too, and a longer or shorter fence inside the block does not close it.
+ */
+const FENCED_CODE =
+  /^((?:[ \t>]|(?:[-+*]|\d+[.)]|\[[ xX]\])[ \t])*)(`{3,}(?=[^`\n]*\n)|~{3,})[^\n]*\n(?:[\s\S]*?\n)?[ \t>]*\2[ \t]*$/gm
 
 /**
  * The serializer leaves extra blank lines around tables and at the end. Collapse them, outside code
@@ -40,26 +83,313 @@ import { cn } from '#/lib/utils'
  * spaces does not either.
  */
 export function tidy(markdown: string): string {
-  return markdown
-    .split(/(```[\s\S]*?```)/)
-    .map((part, i) =>
-      i % 2
-        ? part
-        : part
-            .replace(/\n{3,}/g, '\n\n')
-            .replace(/^([ \t]*[-+*])[ \t]+$/gm, '$1')
-            .replace(
-              /^(#{1,6}) ( +)$/gm,
-              (_line, hashes: string, spaces: string) => `${hashes} ${'&#32;'.repeat(spaces.length)}`,
-            ),
-    )
+  // The text at the even indexes, the code blocks (fences included) at the odd ones.
+  const parts: string[] = []
+  let last = 0
+  for (const block of markdown.matchAll(FENCED_CODE)) {
+    const at = (block.index ?? 0) + block[1].length
+    const end = (block.index ?? 0) + block[0].length
+    parts.push(markdown.slice(last, at), markdown.slice(at, end))
+    last = end
+  }
+  parts.push(markdown.slice(last))
+  return parts
+    .map((part, i) => {
+      if (i % 2) return part
+      // A line that ends where a code block starts is not an empty item: its marker is followed by the block.
+      const lineEnd = i === parts.length - 1 ? '$' : '(?=\\n)'
+      return part
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(new RegExp(`^([ \\t]*[-+*])[ \\t]+${lineEnd}`, 'gm'), '$1')
+        .replace(
+          /^(#{1,6}) ( +)$/gm,
+          (_line, hashes: string, spaces: string) => `${hashes} ${'&#32;'.repeat(spaces.length)}`,
+        )
+    })
     .join('')
     .trimEnd()
 }
 
+/** The character of an HTML code (`&rarr;`), as the page reads it: the same parser says. A name it does not know stays as it is. */
+const codeParser = unified().use(remarkParse)
+const codes = new Map<string, string>()
+function decodeCode(code: string): string {
+  let char = codes.get(code)
+  if (char === undefined) {
+    const [block] = codeParser.parse(code).children
+    const text = block?.type === 'paragraph' ? block.children[0] : undefined
+    codes.set(code, (char = text?.type === 'text' ? text.value : code))
+  }
+  return char
+}
+
+/** A link or a picture with the codes in its address and its title decoded, as the page has them. */
+function decodeTarget<T>(token: T): T {
+  const target = token as { href?: string; title?: string | null } | undefined
+  const decode = (text: string) => text.replace(/&(?:#\d{1,7}|#x[\da-f]{1,6}|[a-z][a-z\d]*);/gi, decodeCode)
+  if (target?.href) target.href = decode(target.href)
+  if (target?.title) target.title = decode(target.title)
+  return token
+}
+
+/**
+ * The markdown reader of the editor: marked, on an instance of its own, so that what is read differently here stays here.
+ * The tokenizer calls are the library's own, so the lexer's state for links stays as it is. The reader is typed as
+ * marked's default instance, which the markdown package takes.
+ */
+export const markdownReader = new Marked().use({
+  tokenizer: {
+    inlineText(src) {
+      const token = Tokenizer.prototype.inlineText.call(this as Tokenizer, src)
+      // The library decodes only a few codes (`&lt;`, `&amp;`, …); any other would stay as its letters.
+      if (token)
+        token.text = token.text.replace(/&[a-z][a-z\d]*;/gi, (code) =>
+          decodeCode(code).replace(/&/g, '&amp;'),
+        )
+      return token
+    },
+    reflink(src, links) {
+      return decodeTarget(Tokenizer.prototype.reflink.call(this as Tokenizer, src, links))
+    },
+    def(src) {
+      const token = Tokenizer.prototype.def.call(this as Tokenizer, src)
+      // The lexer drops an address line whose label it has seen, and a list's lines can be lexed twice (see
+      // `readFirstList`). Such a line gets a label no text can have, so it stays and the first address still counts.
+      const { links } = (this as Tokenizer).lexer.tokens
+      while (token && links[token.tag]) token.tag += '\n'
+      return token
+    },
+    blockquote(src) {
+      if (!/^ {0,3}>/.test(src)) return undefined
+      // Without its `>`, a line is in the quote only if it is more of a text in it. Marked also takes one after an empty line
+      // of the quote, one that starts a numbered list, and one with a deep indent as code.
+      const lines = src.slice(0, /\n[ \t]*\n/.exec(src)?.index).split('\n')
+      const onPage = linesOnPage(lines)
+      const end = lines.findIndex((line, i) => i > 0 && !/^ {0,3}>/.test(line) && !onPage[i].moreText)
+      const quoted = lines.slice(0, end < 0 ? undefined : end)
+      const read = joinDeepLines(quoted, (line, { inCode }) => {
+        if (/^ {0,3}>/.test(line)) return inCode ? line : expandTabs(line)
+        return `> ${isUnderline(line) ? '\\' : ''}${line.trimStart()}`
+      })
+      const token = Tokenizer.prototype.blockquote.call(this as Tokenizer, `${read.lines.join('\n')}\n`)
+      if (!token) return undefined
+      const count = token.raw.replace(/\n$/, '').split('\n').length
+      return { ...token, raw: quoted.slice(0, read.from[count] ?? quoted.length).join('\n') }
+    },
+    table(src) {
+      // A numbered list ends a table on the page, from any number.
+      const end = /\n {0,3}\d{1,9}[.)](?:\s|$)/.exec(src)?.index
+      return Tokenizer.prototype.table.call(this as Tokenizer, src.slice(0, end))
+    },
+    lheading(src) {
+      const heading = Tokenizer.prototype.lheading.call(this as Tokenizer, src)
+      if (heading || !/^ {0,3}#[^\s#]/.test(src)) return heading
+      // Marked misses one that starts with a `#` that is text, so it reads another letter there.
+      const other = Tokenizer.prototype.lheading.call(this as Tokenizer, src.replace('#', 'a'))
+      if (!other) return undefined
+      const text = `#${other.text.slice(1)}`
+      return {
+        ...other,
+        raw: src.slice(0, other.raw.length),
+        text,
+        tokens: (this as Tokenizer).lexer.inline(text),
+      }
+    },
+    list(src) {
+      return numberedList(this as Tokenizer, src) ?? bulletList(this as Tokenizer, src)
+    },
+    link(src) {
+      const token = decodeTarget(Tokenizer.prototype.link.call(this as Tokenizer, src))
+      // A picture that links somewhere is one picture with its address, not a link around text.
+      const [picture] = token?.tokens ?? []
+      if (!token || token.tokens?.length !== 1 || picture?.type !== 'image') return token
+      return { ...picture, type: 'image', raw: token.raw, link: token.href } as unknown as Tokens.Image
+    },
+  },
+}) as unknown as typeof marked
+
+/**
+ * The address of a link or a picture, and its title, as markdown reads them between `(` and `)`. A space ends an address
+ * there, so it is written as `%20`; a parenthesis without its pair, a backslash and a code (`&amp;`) are escaped, and so
+ * are the quotes in a title.
+ */
+function linkTarget(href?: string | null, title?: string | null): string {
+  const escapeCodes = (text: string) => text.replace(/\\/g, '\\\\').replace(/&(?=#?\w+;)/g, '&amp;')
+  let address = escapeCodes(href ?? '')
+    .replace(/\s/g, encodeURIComponent)
+    .replace(/^</, '%3C')
+  if (!hasPairedParentheses(address)) address = address.replace(/[()]/g, '\\$&')
+  return title ? `${address} "${escapeCodes(title).replace(/"/g, '\\"')}"` : address
+}
+
+function hasPairedParentheses(text: string): boolean {
+  let open = 0
+  for (const char of text) {
+    if (char === '(') open++
+    if (char === ')' && --open < 0) return false
+  }
+  return open === 0
+}
+
+/**
+ * A picture, with the address it links to (`[![CI](/icon.svg)](https://ci.example.com/run/1)`) as its `href`. The link
+ * is one thing with the picture: it is written around the picture as it was read.
+ */
+const ImageWithLink = Image.extend({
+  addAttributes() {
+    return { ...this.parent?.(), href: { default: null } }
+  },
+  parseMarkdown: (token, helpers) => {
+    const link = (token as { link?: string }).link
+    return helpers.createNode('image', {
+      src: token.href,
+      title: token.title,
+      alt: token.text,
+      href: link ?? null,
+    })
+  },
+  renderMarkdown(node) {
+    const { src, alt, title, href } = node.attrs ?? {}
+    const picture = `![${alt ?? ''}](${linkTarget(src, title)})`
+    return href ? `[${picture}](${linkTarget(href)})` : picture
+  },
+})
+
 /** The markdown of an empty paragraph, and of a non-breaking space: a line the markdown parser keeps. */
 const EMPTY_PARAGRAPH_MARKDOWN = '&nbsp;'
 const NBSP_CHAR = '\xA0'
+
+/** The characters the serializer escapes in plain text, and the stand-ins (Unicode noncharacters) it leaves as they are. */
+const ESCAPED_CHARS = '\\`*_[]~&<>'
+const STAND_IN = 0xfdd0
+/** Text the serializer writes as it is: `renderInline` puts the characters back once the rest is escaped. */
+const bare = (text: string) =>
+  text.replace(/[\\`*_[\]~&<>]/g, (char) => String.fromCharCode(STAND_IN + ESCAPED_CHARS.indexOf(char)))
+const unbare = (text: string) =>
+  text.replace(/[﷐-﷙]/g, (char) => ESCAPED_CHARS[char.charCodeAt(0) - STAND_IN])
+
+/** Bold and italic, whose marks run into one another, and strikethrough. */
+const STARS = ['bold', 'italic']
+const STYLES = [...STARS, 'strike']
+/** Whether markdown takes a character for punctuation, and for a letter. The two readers disagree on an emoji: both. */
+const isPunctuation = (char: string) => /[\p{P}\p{S}]/u.test(char)
+const isLetter = (char: string) => char.length > 1 || !(/\s/.test(char) || isPunctuation(char))
+const asCode = (char: string) => `${bare('&')}#x${char.codePointAt(0)!.toString(16)};`
+
+const linkOf = (node?: JSONContent): string | undefined =>
+  node?.marks?.find((mark) => mark.type === 'link')?.attrs?.href
+
+/**
+ * Texts side by side, with the character next to a style's mark written as its code (`**Warning!**&#x64;o`) where the
+ * mark would not count: markdown does not end a style between punctuation and a letter, nor start one between a letter
+ * and punctuation. A code starts and ends with punctuation, so the mark counts, and the text reads the same.
+ */
+function encodeNeighbours(nodes: JSONContent[]): JSONContent[] {
+  const starts = new Set<number>()
+  const ends = new Set<number>()
+  for (let i = 1; i < nodes.length; i++) {
+    const [left, right] = [nodes[i - 1], nodes[i]]
+    if (!left.text || !right.text) continue
+    const ending = STYLES.filter((style) => hasMark(left, style) && !hasMark(right, style))
+    const starting = STYLES.filter((style) => hasMark(right, style) && !hasMark(left, style))
+    // The marks that end on the left stand between the text and those that start on the right, unless they are one run.
+    const oneRun = STARS.some((s) => ending.includes(s)) && STARS.some((s) => starting.includes(s))
+    const last = [...unbare(left.text)].at(-1)!
+    const first = [...unbare(right.text)][0]
+    const endFails =
+      ending.length > 0 &&
+      (oneRun || !starting.length) &&
+      markStandsByPunctuation(nodes, i - 1, -1, last, ending)
+    const startFails =
+      starting.length > 0 &&
+      (oneRun || !ending.length) &&
+      markStandsByPunctuation(nodes, i, 1, first, starting)
+    const underscoreEnds = !starting.length && goesOn(nodes, i - 1)
+    if (endFails || underscoreEnds || (oneRun && first.length > 1))
+      if (canEncode(right, left, first)) starts.add(i)
+    if (startFails || (oneRun && last.length > 1)) if (canEncode(left, right, last)) ends.add(i - 1)
+  }
+  return nodes.map((node, i) => {
+    if (!node.text) return node
+    const chars = [...node.text]
+    if (starts.has(i)) chars[0] = asCode(chars[0])
+    if (ends.has(i) && !(starts.has(i) && chars.length === 1)) chars.push(asCode(chars.pop()!))
+    return { ...node, text: chars.join('') }
+  })
+}
+
+/** Whether the character of `node` next to `other` is one to encode: a letter, with no mark of code or a link before it. */
+const canEncode = (node: JSONContent, other: JSONContent, char: string) =>
+  isLetter(char) && !hasMark(node, 'code') && (!linkOf(node) || linkOf(node) === linkOf(other))
+
+/**
+ * Whether the marks of `styles`, which end (`step` -1) or start (1) with the text at `index`, have punctuation on their
+ * inner side: that of the text, of code, of a link inside the style, or another mark. A style inside a link stands next
+ * to the link's own bracket, so its outer side is never a letter.
+ */
+function markStandsByPunctuation(
+  nodes: JSONContent[],
+  index: number,
+  step: 1 | -1,
+  char: string,
+  styles: string[],
+): boolean {
+  const link = linkOf(nodes[index])
+  if (link !== undefined && link !== linkOf(nodes[index - step])) {
+    let beyond = index
+    while (nodes[beyond] && linkOf(nodes[beyond]) === link) beyond += step
+    return styles.some((style) => nodes[beyond] && hasMark(nodes[beyond], style))
+  }
+  return (
+    isPunctuation(char) || hasMark(nodes[index], 'code') || (styles.includes('strike') && styles.length > 1)
+  )
+}
+
+/**
+ * Whether italic or bold at `index` goes on after the style around it ended (see `REOPENED`), so it is written with
+ * underscores: one never ends before a letter.
+ */
+function goesOn(nodes: JSONContent[], index: number): boolean {
+  return STARS.some((style) => {
+    if (!hasMark(nodes[index], style) || (nodes[index + 1] && hasMark(nodes[index + 1], style))) return false
+    let start = index
+    while (start > 0 && hasMark(nodes[start - 1], style)) start--
+    if (start === index || start === 0) return false
+    const around = (at: number, other: string) => hasMark(nodes[at], other)
+    return STYLES.some(
+      (other) => around(start - 1, other) && around(start, other) && !around(start + 1, other),
+    )
+  })
+}
+
+/**
+ * The inline text of a paragraph or a heading. In a table cell a non-breaking space is written as its code: the table
+ * extension makes one space of any other whitespace.
+ */
+function renderInline(content: JSONContent[], h: MarkdownRendererHelpers, inCell = false): string {
+  const children = content.map((node, i, nodes) => {
+    if (!node.text || hasMark(node, 'code')) return node
+    let { text } = node
+    if (inCell) text = text.replaceAll(NBSP_CHAR, bare(EMPTY_PARAGRAPH_MARKDOWN))
+    // A `!` right before a link would make a picture of it.
+    if (text.endsWith('!') && linkOf(nodes[i + 1]) && linkOf(nodes[i + 1]) !== linkOf(node))
+      text = `${text.slice(0, -1)}${bare('\\')}!`
+    // A line of `=` or `-` alone would make a heading of the line above it, and one of `-` and `|` a table. (A cell has no lines.)
+    if (!inCell) {
+      const startsLine = nodes[i - 1]?.type === 'hardBreak'
+      const endsLine = !nodes[i + 1] || nodes[i + 1].type === 'hardBreak'
+      text = text.replace(
+        /(^|\n)([ \t]*)(?=(?:=+|-+|(?=[^\n]*[|:])[ \t|:-]*-[ \t|:-]*)[ \t]*(\n|$))/g,
+        (start, before: string, indent: string, after: string) =>
+          (before || startsLine) && (after || endsLine) ? `${before}${indent}${bare('\\')}` : start,
+      )
+    }
+    return { ...node, text }
+  })
+  return unbare(h.renderChildren(encodeNeighbours(children)))
+}
+
+const hasMark = (node: JSONContent, type: string) => Boolean(node.marks?.some((mark) => mark.type === type))
 
 /**
  * The paragraph, read and written as the markdown library does, with one difference: a paragraph that follows a checklist
@@ -98,7 +428,8 @@ const Paragraph = EditorNode.create({
       const previousEmpty = !(Array.isArray(previous?.content) && previous.content.length)
       return previous?.type === 'paragraph' && previousEmpty ? EMPTY_PARAGRAPH_MARKDOWN : ''
     }
-    const text = h.renderChildren(content)
+    // The table writes its cells itself, so a paragraph in one has the table for its parent.
+    const text = renderInline(content, h, ctx?.parentType === 'table')
     // A paragraph of spaces alone reads back as nothing, so its spaces are written as entities (not in a task item,
     // where the reader drops the entity's `&`, see below).
     if (/^ +$/.test(text) && ctx?.parentType !== 'taskItem') return text.replace(/ /g, '&#32;')
@@ -123,14 +454,136 @@ const looseInline = ['text', 'hardBreak']
  * reader as loose text, with its entities and escapes still in it. It is read as a paragraph of its own, its inline text
  * lexed like any paragraph's, so `&amp;`, `\_` and `&#32;` read back as the text they stand for.
  */
-function looseTextAsParagraph(token: { type?: string; raw?: string; text?: string }) {
+function looseTextAsParagraph(
+  token: MarkdownToken,
+  lexer: Pick<ItemLexer, 'inlineTokens'> = new markdownReader.Lexer(markdownReader.defaults),
+): MarkdownToken {
   if (token.type !== 'text' || !token.raw) return token
   return {
     type: 'paragraph',
     raw: token.raw,
     text: token.text,
-    tokens: new Lexer().inlineTokens(token.raw.replace(/\n$/, '')),
+    tokens: lexer.inlineTokens(token.raw.replace(/\n$/, '')) as MarkdownToken[],
   }
+}
+
+/**
+ * The blocks of an item as the page has them where a quote or a list is right under a text: a number at its start is text
+ * there (`> 2. b`), as only a list from 1 with text can start right under a text.
+ */
+function numbersUnderTextAsText(tokens: MarkdownToken[] = [], lexer?: ItemLexer): MarkdownToken[] {
+  const read: MarkdownToken[] = []
+  for (const token of tokens) {
+    const above = read.at(-1)
+    const underText = /^(?:text|paragraph)$/.test(above?.type ?? '') && !/\n\s*\n$/.test(above?.raw ?? '')
+    // A list from 0 stays a list, as the editor has long read it. The page has text for it.
+    const isList = token.type === 'list' && /^ *0[.)][ \t]+\S/.test(token.raw ?? '')
+    const blocks = underText && !isList ? [numberAsText(token, lexer)].flat() : [token]
+    if (blocks[0] !== token && token.type === 'list' && blocks[0]?.type === 'paragraph' && above?.raw) {
+      const raw = `${read.pop()?.raw?.replace(/\n$/, '')}\n${blocks.shift()?.raw}`
+      read.push(looseTextAsParagraph({ type: 'text', raw }, lexer))
+    }
+    read.push(...blocks)
+  }
+  return read
+}
+
+function numberAsText(token: MarkdownToken, lexer?: ItemLexer): MarkdownToken | MarkdownToken[] {
+  const startOf = (tokens?: MarkdownToken[]) =>
+    tokens?.flatMap((child, i) => (i ? child : numberAsText(child, lexer)))
+  if (token.type === 'blockquote') return { ...token, tokens: startOf(token.tokens) }
+  if (token.type !== 'list' || token.typeMarker) return token
+  if (token.ordered && !/^ *1[.)]\s+\S/.test(token.raw ?? '')) {
+    const lines = (token.raw ?? '').split('\n')
+    const { width } = stepMarker(lines[0])
+    const text = lines
+      .map((line, i) =>
+        i ? withoutIndent(line, width, true) : line.trimStart().replace(/^\d+/, (number) => `${number}\\`),
+      )
+      .join('\n')
+    return lexer
+      ? lexer.blockTokens(text)
+      : (new markdownReader.Lexer(markdownReader.defaults).lex(text) as MarkdownToken[])
+  }
+  return {
+    ...token,
+    items: token.items?.map((item, i) => (i ? item : { ...item, tokens: startOf(item.tokens) })),
+  }
+}
+
+/**
+ * A list item with each of its pictures in a paragraph, to be written as one: after a blank line. A picture is a block of
+ * its own, and the library writes such a block on the next line, where markdown reads it as more of the bullet, quote or
+ * text above it.
+ */
+function picturesAsParagraphs(item: JSONContent): JSONContent {
+  const content = item.content?.map((child) =>
+    child.type === 'image' ? { type: 'paragraph', content: [child] } : child,
+  )
+  return { ...item, content }
+}
+
+/**
+ * The helpers an item's children are written with, where a divider that follows text gets a blank line in front: `---`
+ * right under a line reads back as a heading, so the divider is written as a block of its own. So is a quote or a list that
+ * starts with a number, which would be more of the text.
+ */
+function itemHelpers(node: JSONContent, h: MarkdownRendererHelpers): MarkdownRendererHelpers {
+  const renderChild = (child: JSONContent, index: number) => {
+    const text = h.renderChild?.(child, index) ?? h.renderChildren([child])
+    const above = node.content?.[index - 1]
+    // A checkbox with no text is the text `[ ]` on the page.
+    const isBox = node.type === 'taskItem' && index === 1
+    const underText = above?.type === 'paragraph' && (isBox || Boolean(above.content?.length))
+    return underText &&
+      !text.startsWith('\n') &&
+      (child.type === 'horizontalRule' || startsWithNumber(child, true))
+      ? `\n${text}`
+      : text
+  }
+  // The first block is asked for again by `indentFirstBlock`: it is written once, or each level of a list doubles the work.
+  const [first] = node.content ?? []
+  let written: string | undefined
+  const renderChildren: typeof h.renderChildren = (nodes, separator) =>
+    Array.isArray(nodes) && nodes.length === 1 && nodes[0] === first
+      ? (written ??= h.renderChildren(nodes, separator))
+      : h.renderChildren(nodes, separator)
+  return { ...h, renderChild, renderChildren }
+}
+
+/** Whether a quote or a list starts with a numbered list that is text right under a text (see `numbersUnderTextAsText`). */
+function startsWithNumber(node?: JSONContent, outer = false): boolean {
+  const first = node?.content?.[0]
+  if (!outer && node?.type === 'orderedList' && !node.attrs?.type)
+    return (node.attrs?.start ?? 1) !== 1 || !first?.content?.[0]?.content?.length || startsWithNumber(first)
+  return /^(?:blockquote|bulletList|orderedList|listItem)$/.test(node?.type ?? '') && startsWithNumber(first)
+}
+
+/**
+ * A list item whose first block is not a paragraph (a code block, say) has that block right after its marker. The library
+ * writes the lines of that block after the first with no indent, so the item ends at the block's second line. Those lines
+ * go under the marker, as the item's other blocks are written: under a numbered item's text, two spaces under a bullet.
+ */
+function indentFirstBlock(
+  node: JSONContent,
+  output: string,
+  h: MarkdownRendererHelpers,
+  ctx?: RenderContext,
+): string {
+  const first = node.content?.[0]
+  if (!first || first.type === 'paragraph') return output
+  const block = h.renderChildren([first])
+  const at = output.indexOf(block)
+  if (at < 0 || !block.includes('\n')) return output
+  const marker = output.slice(0, at)
+  const configured = h.indent('')
+  // A numbered item's lines are aligned to its text, as the library does for its other blocks.
+  const under =
+    ctx?.parentType === 'orderedList' && configured.length < marker.length
+      ? ' '.repeat(marker.length)
+      : configured
+  const lines = block.split('\n').map((line, i) => (i && line ? under + line : line))
+  return marker + lines.join('\n') + output.slice(at + block.length)
 }
 
 /**
@@ -139,8 +592,9 @@ function looseTextAsParagraph(token: { type?: string; raw?: string; text?: strin
  */
 const ListItemWithParagraphs = ListItem.extend({
   parseMarkdown(token, helpers) {
-    const tokens = token.tokens?.map(looseTextAsParagraph)
-    const parsed = this.parent?.({ ...token, tokens }, helpers)
+    const tokens = numbersUnderTextAsText(token.tokens).map((child) => looseTextAsParagraph(child))
+    // Without its text, as the library would read one that starts with a number as text alone.
+    const parsed = this.parent?.({ ...token, text: undefined, tokens }, helpers)
     if (!parsed || Array.isArray(parsed) || !parsed.content) return parsed ?? []
     const content: JSONContent[] = []
     let run: JSONContent[] = []
@@ -158,33 +612,576 @@ const ListItemWithParagraphs = ListItem.extend({
     endRun()
     return { ...parsed, content }
   },
+  renderMarkdown(item, h, ctx) {
+    const node = picturesAsParagraphs(item)
+    const helpers = itemHelpers(node, h)
+    let output = indentFirstBlock(node, this.parent?.(node, helpers, ctx) ?? '', helpers, ctx)
+    // A tag that was dropped leaves a space at the start of the text, which would move the column the other blocks are read from.
+    if (node.content?.[0]?.type === 'paragraph' && node.content.length > 1)
+      output = output.replace(/^(\S+ ) +(?=\S)/, '$1')
+    // A numbered list from 0: the library writes its items from 1 (it reads a start of 0 as 1), so the item's number is written here.
+    if (ctx?.parentType === 'orderedList' && ctx.meta?.parentAttrs?.start === 0)
+      output = output.replace(/^\d+/, String(ctx.index))
+    // The library does not indent the lines of an item's first paragraph after the first, so one that starts like a
+    // numbered step, or with a letter or a short word and a full stop (`No. `), would read back as the next step. It goes
+    // under the step's text, as the item's other lines do. So does a line under an empty one (a tag alone on its line
+    // leaves one), which would read back as text after the list.
+    if (ctx?.parentType === 'orderedList') {
+      const width = /^\S+\s/.exec(output)?.[0].length ?? 0
+      // Those lines are not indented, so one of `=` or `--` underlines nothing and needs no escape (see `renderInline`).
+      output = output.replace(/^\\(?==+[ \t]*$|--[ \t]*$)/gm, '')
+      const lines = output.split('\n')
+      const leavesItem = (line: string, above: string) =>
+        (columnsOf(line) < width && orderedItemLine.test(line)) ||
+        /^\d+[.)]$/.test(line) ||
+        (/^\S/.test(line) && /^(?:\d+[.)])?\s*$/.test(above))
+      output = lines
+        .map((line, i) => (i && leavesItem(line, lines[i - 1]) ? ' '.repeat(width) + line.trimStart() : line))
+        .join('\n')
+    }
+    // In a bullet, a number at the start of a later line would leave the bullet as a step of its own.
+    if (ctx?.parentType === 'bulletList') output = output.replace(/\n ?(?=\d{1,9}[.)](?:\s|$))/g, '\n  ')
+    // A numbered step that starts with a checkbox keeps its brackets as written: the page draws the box from them.
+    const [first] = node.content ?? []
+    const text = first?.type === 'paragraph' ? (first.content?.[0]?.text ?? '') : ''
+    if (ctx?.parentType !== 'orderedList' || !/^\[[ xX]\] /.test(text)) return output
+    return output.replace(/^(\d+[.)] )\\\[([ xX])\\\]/, '$1[$2]')
+  },
+})
+
+/**
+ * A checklist, whose lines the library cuts by the marker's two columns whatever their indent is: a line of text that is
+ * indented less would lose letters. Such a line gets the two columns first, and a list that is indented as a whole starts
+ * at the first column.
+ */
+const TaskListAsOnPage = TaskList.extend({
+  markdownTokenizer: {
+    name: 'taskList',
+    level: 'block',
+    start: () => -1,
+    tokenize(src, tokens, lexer) {
+      const [blank] = /^(?:[ \t]*\n)*/.exec(src) ?? ['']
+      if (!checkbox.test(src.slice(blank.length))) return undefined
+      const list = readFirstList(src.slice(blank.length), (source) => taskListOf(source, tokens, lexer))
+      return list && { ...list, raw: `${blank}${list.raw}` }
+    },
+  },
+})
+
+function taskListOf(
+  source: string[],
+  tokens: MarkdownToken[],
+  lexer: MarkdownLexerConfiguration,
+): MarkdownToken | undefined {
+  let indent = columnsOf(source[0])
+  // Whether the text above a line is the one right after a box.
+  let inBoxText = false
+  const { lines, from } = joinDeepLines(
+    source,
+    (raw, onPage) => {
+      const { moreText, inCode, width } = onPage
+      // The library takes a box with no text for one only if a space is after it.
+      const line = inCode ? raw : expandTabs(raw).replace(/^(\s*[-+*][ \t]+\[[ xX]\])$/, '$1 ')
+      if (!moreText) inBoxText = !inCode && /^\s*[-+*][ \t]+\[[ xX]\][ \t]/.test(line)
+      if (isBoxText(line, onPage)) return keptBreak + ' '.repeat(width - indent) + line.trimStart()
+      if (moreText && columnsOf(line) < width) return ' '.repeat(width - indent) + line.trimStart()
+      if (!moreText && !inCode && columnsOf(line) < indent && line.trim()) indent = columnsOf(line)
+      return columnsOf(line) - indent < 2 ? line.trimStart() : withoutIndent(line, indent, inCode)
+    },
+    // A line that would underline the text above it joins that, and so does one that starts with an escape: the editor
+    // writes none at the start of a line, but for one that would underline a text.
+    (line, onPage, breaks) => {
+      const escaped = !breaks && /^\s*\\(?:[^\w\s]|$)/.test(line) && !isUnderline(line.replace('\\', ''))
+      const joins = escaped || isUnderline(line)
+      if (isBoxText(line, onPage)) return joins
+      return columnsOf(line) < onPage.width && (inBoxText || joins || (onPage.inHead && !breaks))
+    },
+  )
+  /** A line of the text of a box, which the library would read as a text of its own. A tag there is read as HTML. */
+  function isBoxText(line: string, { moreText, inHead }: LineOnPage) {
+    return inBoxText && moreText && !inHead && !/^\s*<[a-z!/]/i.test(line)
+  }
+  const sourceOf = (count: number) => source.slice(0, from[count] ?? source.length).join('\n')
+  const withBreaks = (text: string) => text.replaceAll(keptBreak, '\n')
+  const inlineWithBreaks = (text: string) => text.replace(/\0 */g, '\n').trimStart()
+  const list = TaskList.config.markdownTokenizer?.tokenize(
+    lines.join('\n').replaceAll(`\n${keptBreak}`, keptBreak),
+    tokens,
+    {
+      ...lexer,
+      inlineTokens: (src) => lexer.inlineTokens(inlineWithBreaks(src)),
+      blockTokens: (src) => lexer.blockTokens(withBreaks(src)),
+    },
+  )
+  if (!list) return undefined
+  const count = withBreaks(list.raw ?? '').split('\n').length - 1
+  return { ...list, raw: count < source.length ? `${sourceOf(count)}\n` : sourceOf(count) }
+}
+
+/** A line break in the text of a box, which the library reads from one line only. No text has this character. */
+const keptBreak = '\0'
+
+const checkbox = /^ {0,3}[-+*][ \t]+\[[ xX]\]\s/
+
+/**
+ * Two blocks that depend on the text right above them, which marked's own readers are not told. A quote there can start with a
+ * number that is text (see `numbersUnderTextAsText`). A line that starts with a tag under one with a letter (`a. text`)
+ * is more of that text, as it is in a numbered step: as HTML it would be lost on the next save.
+ */
+const BlocksUnderText = Extension.create({
+  name: 'blocksUnderText',
+  markdownTokenizer: {
+    name: 'blocksUnderText',
+    level: 'block',
+    start: () => -1,
+    tokenize(src, tokens, lexer) {
+      const above = tokens.at(-1)
+      if (!/^(?:paragraph|text)$/.test(above?.type ?? '') || /\n[ \t]*\n$/.test(above?.raw ?? ''))
+        return undefined
+      if (/^ *<[a-z!/]/i.test(src) && above?.raw?.split('\n').some((line) => letteredLine.test(line))) {
+        const lines = src.split('\n')
+        const end = lines.findIndex((line, i) => !line.trim() || (i > 0 && startsBlockInHtml(line)))
+        const raw = lines.slice(0, end < 0 ? undefined : end).join('\n')
+        above.raw = above.text = `${above.raw.trimEnd()}\n${raw}`
+        above.tokens = lexer.inlineTokens(above.text)
+        return { type: 'space', raw }
+      }
+      if (!/^ {0,3}> *\d+[.)]/.test(src)) return undefined
+      const [quote] = lexer.blockTokens(src.slice(0, /\n[ \t]*\n/.exec(src)?.index))
+      return [numberAsText(quote, lexer)].flat()[0]
+    },
+  },
 })
 
 /** A task item's text after a nested list or a paragraph is loose text too: it reads the same way. */
 const TaskItemWithParagraphs = TaskItem.extend({
   parseMarkdown(token, helpers) {
-    const nestedTokens = token.nestedTokens?.map(looseTextAsParagraph)
+    // The box's own text is right above them.
+    const [, ...nested] = numbersUnderTextAsText([{ type: 'text', raw: '' }, ...(token.nestedTokens ?? [])])
+    const nestedTokens = nested.map((child) => looseTextAsParagraph(child))
     return this.parent?.({ ...token, nestedTokens }, helpers) ?? []
+  },
+  renderMarkdown(item, h, ctx) {
+    const node = picturesAsParagraphs(item)
+    const helpers = itemHelpers(node, h)
+    const output = indentFirstBlock(node, this.parent?.(node, helpers, ctx) ?? '', helpers, ctx)
+    const [first] = node.content ?? []
+    if (first?.type !== 'paragraph') return output
+    // The library writes the lines of the box's text with no indent. They go under it, as the item's other blocks do.
+    const box = output.length - output.replace(/^- \[[ x]\] /, '').length
+    const end = box + helpers.renderChildren([first]).length
+    return output.slice(0, end).replace(/\n(?=[^\n])/g, `\n${h.indent('')}`) + output.slice(end)
   },
 })
 
 /**
- * The text of a numbered item without its marker and the space after it, each continuation line cut by the same width.
- * The library cuts those lines one column short (it counts `1` for `1.`), so each line keeps a space, and a fenced block
- * after the first one loses its fence. An item with a fenced block is lexed again from this text (see the tokenizer
- * of `OrderedListWithBlankLine`); the other items read as the library reads them.
+ * A numbered list, read by marked's own rules, which are those of the page: which lines are steps, which are more of the
+ * text of a step, and where the list ends. Marked needs a little help with the lines first, and each item's text is taken
+ * from them, as marked's has its tabs turned into spaces, and is lexed once, here (see `orderedItemTokens`).
  */
-function orderedItemText(raw: string): string {
-  const [first = ''] = raw.split('\n')
-  const marker = /^\s*\S+?[.)](?:[ \t]+|$)/.exec(first)?.[0] ?? ''
-  return raw
-    .split('\n')
-    .map((line, i) => {
-      if (i === 0) return line.slice(marker.length)
-      const indent = line.length - line.trimStart().length
-      return line.slice(Math.min(indent, marker.length))
+function numberedList(tokenizer: Tokenizer, src: string): Tokens.List | undefined {
+  if (!numberedStart.test(src)) return undefined
+  return readFirstList(src, (source) => numberedListOf(tokenizer, source))
+}
+
+function numberedListOf(tokenizer: Tokenizer, source: string[]): Tokens.List | undefined {
+  const { lexer } = tokenizer
+  const lines = numberedLines(source)
+  const onPage = stepLinesOnPage(lines)
+  // Marked ends a step's text at any `#` or tag under it, and at a line under one with a deep indent. The page does not, so
+  // marked gets another letter for such a line. The text itself comes from `lines`.
+  const read = lines.map((line, i) => {
+    if (onPage[i].moreText) return `${' '.repeat(onPage[i].width)}a`
+    return tagAsText(line).replace(/^( *\d+[.)][ \t]+)(?:#(?!#{0,5}(?:\s|$))|[^\S \t]+$)/, '$1a')
+  })
+  let list: Tokens.List | undefined
+  lexer.blockTokens = (() => []) as unknown as typeof lexer.blockTokens
+  try {
+    list = Tokenizer.prototype.list.call(tokenizer, read.join('\n'))
+  } finally {
+    delete (lexer as Partial<typeof lexer>).blockTokens
+    lexer.state.top = true
+  }
+  if (!list?.items.length) return undefined
+  // An item indented less than the first one starts a list of its own, so each keeps the number it was given.
+  const lower = list.items.findIndex((item) => item.text && columnsOf(item.raw) < columnsOf(lines[0]))
+  if (lower > 0) list.items.length = lower
+  let at = 0
+  for (const [i, item] of list.items.entries()) {
+    let end = at + item.raw.replace(/\n$/, '').split('\n').length
+    // A line that is not indented is in the item only if it is more of a text: right under `1. -`, say, it is not.
+    const { width } = stepMarker(lines[at])
+    const after = lines.slice(at, end).findIndex((line, j) => {
+      const { moreText, inFence } = onPage[at + j]
+      return j > 0 && line.trim() && !moreText && !inFence && columnsOf(line) < width
     })
+    if (after > 0) {
+      end = at + after
+      list.items.length = i + 1
+    }
+    const text = orderedItemText(lines.slice(at, end))
+    item.tokens = orderedItemTokens(text, lexer) as Tokens.Generic[]
+    at = end
+  }
+  if (/^ *\d+\)/.test(lines[0])) Object.assign(list, { bracket: true })
+  list.raw = source
+    .slice(0, at)
     .join('\n')
+    .replace(/(?:\n[ \t]*)+$/, '')
+  return list
+}
+
+/**
+ * A line that starts with a tag, as a line of text: in a numbered list it is more of the text above it (see
+ * `orderedItemTokens`).
+ */
+const tagAsText = (line: string) => line.replace(/^(\s*)<(?=[a-z!/])/i, '$1a')
+const stepLinesOnPage = (lines: string[]) => linesOnPage(lines.map(tagAsText))
+
+/**
+ * A bullet list, as marked reads it, from lines it reads as the page does. A bullet with nothing but a space after it is a
+ * bullet, not text. A line of dashes or equals signs that is indented less than the text above it is more of that text, as
+ * in `orderedItemText`, and so is a line under a text that starts with a `#` or a tag that opens no block, or that is
+ * indented by four columns more.
+ */
+function bulletList(tokenizer: Tokenizer, src: string): Tokens.List | undefined {
+  if (!/^ {0,3}[-+*](?:\s|$)/.test(src)) return undefined
+  return readFirstList(src, (source) => bulletListOf(tokenizer, source))
+}
+
+function bulletListOf(tokenizer: Tokenizer, source: string[]): Tokens.List | undefined {
+  const { lines, from } = joinDeepLines(source, (line, { moreText, inCode, width }) => {
+    if (moreText && columnsOf(line) < width)
+      return `${' '.repeat(width)}${isUnderline(line) ? '\\' : ''}${line.trimStart()}`
+    // Marked takes a bullet with nothing but a space after it for text.
+    return inCode ? line : expandTabs(line).replace(/^(\s*[-+*])[ \t]+$/, '$1')
+  })
+  const list = Tokenizer.prototype.list.call(tokenizer, lines.join('\n'))
+  // The checkboxes after a bullet are a list of their own (see `TaskListAsOnPage`). The library splits a list of both too,
+  // but it leaves out the blank line under a checkbox's text, so a number after it would be more of that text.
+  const box = list?.items.findIndex((item, i) => i > 0 && checkbox.test(item.raw)) ?? -1
+  if (list && box > 0) {
+    list.items.length = box
+    list.raw = list.items
+      .map((item) => item.raw)
+      .join('')
+      .replace(/\n$/, '')
+  }
+  // The whole last line: marked leaves a non-breaking space at its end for the next block.
+  if (list) list.raw = source.slice(0, from[list.raw.split('\n').length] ?? source.length).join('\n')
+  return list
+}
+
+/** The first lines of a text that a list at its start can have: none goes on after a blank line and a line of other text. */
+function listSource(src: string, count: number): { source: string[]; isWhole: boolean } {
+  let end = -1
+  for (let i = 0; i < count && (i === 0 || end >= 0); i++) end = src.indexOf('\n', end + 1)
+  const lines = end < 0 ? src : src.slice(0, end)
+  const other = /\n[ \t]*\n(?=[^\s\d*+-])/.exec(lines)
+  return { source: lines.slice(0, other?.index).split('\n'), isWhole: end < 0 || other !== null }
+}
+
+/**
+ * The list `read` finds at the start of the text. It gets the first lines only, and more of them while the list goes on to
+ * the last one, so that a long text with many lists is not read to its end for each of them.
+ */
+function readFirstList<T extends { raw?: string }>(
+  src: string,
+  read: (source: string[]) => T | undefined,
+): T | undefined {
+  const inOther = inList
+  inList = true
+  try {
+    for (let count = 25; ; count *= 4) {
+      const { source, isWhole } = listSource(src, count)
+      const list = read(source)
+      const end = (list?.raw ?? '').trimEnd().split('\n').length
+      if (isWhole || (end < source.length - 1 && !fenceLines(source).at(-1))) return list
+    }
+  } finally {
+    inList = inOther
+  }
+}
+
+/** The start of a numbered list: up to nine digits and a full stop or a bracket. The space after it can be any space. */
+const numberedStart = /^ {0,3}\d{1,9}[.)](?:\s|$)/
+const otherSpace = /^\s*\d+[.)][^\S \t\n]/
+
+/**
+ * The lines of a numbered list as marked reads them as the page does: a number alone has no space after it, and a line of
+ * code in a step's fence is not indented less than the fence. A list whose first number is followed by another space than
+ * the plain one (a non-breaking one, or the full-width one of Japanese text) gets plain ones.
+ */
+function numberedLines(source: string[]): string[] {
+  const plainSpaces = otherSpace.test(source[0])
+  const lines = source.map((line) => {
+    const plain = plainSpaces ? line.replace(/^(\s*\d+[.)])[^\S \t]/, '$1 ') : line
+    return plain.replace(/^(\s*\d+[.)])[ \t]+$/, '$1')
+  })
+  const inFence = linesOnPage(lines).map((line) => line.inFence)
+  let fence = ''
+  return lines.map((line, i) => {
+    if (!inFence[i]) return expandTabs(line)
+    if (!inFence[i - 1]) {
+      // A fence with no end stops where the step does, and so does one with the next step before its end.
+      const last = lines.findIndex((_, k) => k > i && !inFence[k])
+      const code = lines.slice(i, last < 0 ? undefined : last)
+      const [opening = ''] = /`{3,}|~{3,}/.exec(lines[i - 1]) ?? []
+      const closed =
+        code.at(-1)?.trim().startsWith(opening) && !code.some((line) => /^ ?\d+[.)]\s/.test(line))
+      fence = closed ? (/^ */.exec(lines[i - 1])?.[0] ?? '') : ''
+    }
+    return line.trim() && columnsOf(line) < fence.length ? fence + line.trimStart() : line
+  })
+}
+
+/**
+ * The text of a numbered item without its marker, and the lines under it without the indent they have in the item.
+ *
+ * A line of `=`, one or two `-`, or the dashes of a table, right under a text, makes a heading or a table of it only from
+ * inside the item. One that is indented less than the item's text is more of that text, so it is escaped here.
+ */
+function orderedItemText(lines: string[]): string {
+  const { text, width } = stepMarker(lines[0])
+  const onPage = stepLinesOnPage(lines)
+  const read = [text]
+  for (const [i, line] of lines.entries()) {
+    const { deep, moreText, inCode } = onPage[i]
+    if (!i) continue
+    // A line with a deep indent is text whatever it starts with, so it joins the line above it (see `joinDeepLines`).
+    if (deep && !breaksAbove(read.at(-1), line)) read.push(joined(read.pop(), line))
+    else if (moreText && columnsOf(line) < onPage[i].width)
+      // A line that is indented less than the text above it is more of that text also where it would underline it.
+      read.push(`${' '.repeat(onPage[i].width - width)}${isUnderline(line) ? '\\' : ''}${line.trimStart()}`)
+    else read.push(withoutIndent(line, width, inCode))
+  }
+  return read.join('\n')
+}
+
+/** The text after the number of a step's first line, and the column it starts at: the lines under it with that indent are in the step. */
+function stepMarker(line: string): { text: string; width: number } {
+  const [, number, space] = /^( *\d+[.)])([ \t]*)/.exec(line) ?? ['', '', '']
+  const text = line.slice(number.length + space.length)
+  const gap = columnsOf(' '.repeat(number.length) + space) - number.length
+  // More than four columns are the start of indented code, and only one of them is the space after the number.
+  if (text && gap > 4) return { text: ' '.repeat(gap - 1) + text, width: number.length + 1 }
+  return { text, width: number.length + (text ? gap : 1) }
+}
+
+/**
+ * A line of an HTML block that starts a block of its own (see `startsBlock`), so it is not more of the HTML. A number is a
+ * step with any space after it, as the library reads it.
+ */
+const startsBlockInHtml = (line: string) =>
+  (startsBlock.test(line) && !/^ *</.test(line)) || /^ {0,3}\d+[.)]\s/.test(line)
+
+/**
+ * The lines of an HTML block in a numbered item, and the index of the first that starts a block of its own (-1 if none
+ * does). A closed `<pre>` has none: its lines are its code.
+ */
+function htmlLines(raw: string): { lines: string[]; end: number } {
+  const lines = raw.split('\n')
+  const closedPre = /^ *<pre[\s>][^]*<\/pre>/i.test(raw)
+  return { lines, end: closedPre ? -1 : lines.findIndex((line, i) => i > 0 && startsBlockInHtml(line)) }
+}
+
+/** What reads the text in an item: its blocks, and the marks in a text. */
+interface ItemLexer {
+  blockTokens: (src: string) => MarkdownToken[]
+  inlineTokens: (src: string) => MarkdownToken[]
+}
+
+/** A list item, or a quote, with nothing in it: the page draws only its marker. */
+const isEmptyBlock = (token?: MarkdownToken) =>
+  !token?.tokens?.some((child) => child.type !== 'space' && child.raw !== '')
+
+/**
+ * How many lines at the start of a list are a marker alone, which the editor has no text for: numbers (`10.`), or a list
+ * that is all `*` or `+` where an item starts (`first`), since the editor writes any bullet as `-`.
+ */
+function bareMarkerLines(token: MarkdownToken, first: boolean): number {
+  if (token.type !== 'list' || !isEmptyBlock(token.items?.[0])) return 0
+  const lines = (token.raw ?? '').trimEnd().split('\n')
+  if (!token.ordered) return first && lines.every((line) => /^\s*[*+]?\s*$/.test(line)) ? lines.length : 0
+  const end = lines.findIndex((line) => !/^\s*(?:\d+[.)])?\s*$/.test(line))
+  return end < 0 ? lines.length : end
+}
+
+/**
+ * A block with no text in the editor, though its line has some: a link's address line, a `#` alone, or a `>` alone where
+ * an item starts.
+ */
+const isBareBlock = (token: MarkdownToken, first: boolean) =>
+  token.type === 'def' ||
+  (token.type === 'heading' && !token.text?.trim()) ||
+  (first && token.type === 'blockquote' && isEmptyBlock(token))
+
+/** The line of a bare block. A label's bracket is escaped, or the label would be read as a link to its own address. */
+const bareBlockText = (token: MarkdownToken) =>
+  (token.raw ?? '').trim().replace(/^\[/, token.type === 'def' ? '\\[' : '[')
+
+/**
+ * The blocks in a bullet, a checklist or a quote of a numbered item, those without text in the editor as paragraphs. An
+ * HTML block among them ends at the first line that starts a block of its own (see `orderedItemTokens`): the list under a
+ * tag line is a list, with its marks and links. `atStart`: the first of the blocks starts an item.
+ */
+function bareBlocksAsText(tokens: MarkdownToken[], lexer: ItemLexer, atStart = true): MarkdownToken[] {
+  const paragraph = (text: string) => ({
+    type: 'paragraph',
+    raw: text,
+    text,
+    tokens: lexer.inlineTokens(text),
+  })
+  return tokens.flatMap((token, i): MarkdownToken | MarkdownToken[] => {
+    const first = atStart && i === 0
+    if (isBareBlock(token, first)) return paragraph(bareBlockText(token))
+    if (token.type === 'blockquote') return { ...token, tokens: bareBlocksAsText(token.tokens ?? [], lexer) }
+    if (token.type === 'html') {
+      const { lines, end } = htmlLines(token.raw ?? '')
+      if (end < 0) return token
+      const html = `${lines.slice(0, end).join('\n')}\n`
+      const rest = lexer.blockTokens(lines.slice(end).join('\n'))
+      return [{ ...token, raw: html, text: html }, ...bareBlocksAsText(rest, lexer, false)]
+    }
+    if (token.type === 'taskList') {
+      const items = token.items?.map((item) => ({
+        ...item,
+        // The box's own text comes before these, so none of them starts the item.
+        nestedTokens: item.nestedTokens && bareBlocksAsText(item.nestedTokens, lexer, false),
+      }))
+      return { ...token, items }
+    }
+    if (token.type !== 'list') return token
+    const bare = bareMarkerLines(token, first)
+    if (bare) {
+      const lines = (token.raw ?? '').trimEnd().split('\n')
+      const rest = lexer.blockTokens(lines.slice(bare).join('\n'))
+      return [paragraph(lines.slice(0, bare).join('\n').trim()), ...bareBlocksAsText(rest, lexer)]
+    }
+    // A numbered list has read its own items this way.
+    if (token.ordered) return token
+    const items = token.items?.map((item) => ({
+      ...item,
+      tokens: bareBlocksAsText(item.tokens ?? [], lexer),
+    }))
+    return { ...token, items }
+  })
+}
+
+/**
+ * The blocks of a numbered item's text (see `orderedItemText`). A line that starts with a tag (`<title>`) opens an HTML
+ * block, which takes every line up to a blank one: the bullets, quotes and text under it would be read as HTML and lost
+ * on the next save. In an item such a block ends at the first line that starts a block of its own, and its lines are
+ * text, more of the paragraph right above it if there is one. An HTML block after a blank line that holds no such line
+ * is read as HTML, and so is a closed `<pre>`, whose lines are its code.
+ *
+ * A step's text can also be a block's marker alone (`10.`, `#`) or a link's address line (`[label]: address`). Those
+ * blocks have no text in the editor, so the next save would drop what the person wrote: they are read as text.
+ */
+function orderedItemTokens(text: string, lexer: ItemLexer): MarkdownToken[] {
+  const tokens: MarkdownToken[] = []
+  let at = 0
+  // The kind of lines the last token holds when the next line can be more of its paragraph. `kept` lines (HTML and bare
+  // markers) take the text right under them into their paragraph.
+  let open: 'text' | 'kept' | null = null
+  const addText = (raw: string) => {
+    const above = open ? `${tokens.pop()?.raw?.trimEnd()}\n` : ''
+    const lines = `${above}${raw}`.trimEnd()
+    tokens.push({ type: 'paragraph', raw: lines, text: lines, tokens: lexer.inlineTokens(lines) })
+  }
+  const blocks = lexer.blockTokens(text.replace(/((?:^|\n) *[-+*]|\[[ xX]\]) +$/, '$1'))
+  for (const token of numbersUnderTextAsText(blocks, lexer) ?? []) {
+    const raw = token.raw ?? ''
+    // A token's text may leave out the blank lines after it, so they are looked up in the item's text.
+    const start = Math.max(at, text.indexOf(raw, at))
+    const afterBlank = /\n[ \t]*\n$/.test(text.slice(0, start))
+    at = start + raw.length
+    if (token.type === 'space') continue
+    if (afterBlank) open = null
+    if (token.type === 'html' && !/^ *<pre[\s>][^]*<\/pre>/i.test(raw)) {
+      const { lines, end } = htmlLines(raw)
+      if (end > 0 || !afterBlank) {
+        addText(lines.slice(0, end > 0 ? end : undefined).join('\n'))
+        open = end > 0 ? null : 'kept'
+        if (end > 0) tokens.push(...orderedItemTokens(lines.slice(end).join('\n'), lexer))
+        continue
+      }
+    }
+    const first = !tokens.length && !text.startsWith('\n')
+    const bare = bareMarkerLines(token, first)
+    if (bare) {
+      const lines = raw.trimEnd().split('\n')
+      for (const line of lines.slice(0, bare)) {
+        if (line.trim()) addText(line.trim())
+        open = line.trim() ? 'kept' : null
+      }
+      if (bare < lines.length) {
+        tokens.push(...orderedItemTokens(lines.slice(bare).join('\n'), lexer))
+        open = null
+      }
+      continue
+    }
+    if (isBareBlock(token, first)) {
+      // A `#` right under a line of text would leave the item when it is written, so it gets a paragraph of its own.
+      if (token.type !== 'def') open = null
+      addText(bareBlockText(token))
+      open = 'kept'
+      continue
+    }
+    // The lines are lexed as text or as a paragraph depending on the lexer's state, which differs from one item to the
+    // next. Text is read by the editor as plain text, so each line of text is a paragraph, as a loose item's lines are.
+    const isText = token.type === 'paragraph' || (token.type === 'text' && 'tokens' in token)
+    // A line of non-breaking spaces alone: the page shows nothing.
+    if (isText && !raw.trim()) continue
+    if (isText && open === 'kept') addText(raw)
+    else if (isText && /^[ \t]/.test(raw)) addText(raw.trimStart())
+    else if (isText) tokens.push({ ...token, type: 'paragraph' })
+    else tokens.push(...bareBlocksAsText([token], lexer, first))
+    if (!isText) open = null
+    else open ??= 'text'
+  }
+  // An item needs a paragraph, also when it has no text.
+  return tokens.length ? tokens : [{ type: 'paragraph', raw: '', text: '', tokens: [] }]
+}
+
+/** A line the library reads as an item of a numbered list: a number, a Roman number or a letter, and any space. */
+const orderedItemLine = /^\s*(?:\d+|[ivxlcdm]+|[a-z]{1,2})[.)]\s/i
+
+/** A line that starts as an item of a list with letters or Roman numbers does. */
+const letteredLine = /^\s*(?:[ivxlcdm]+|[a-z]{1,2})[.)]\s/i
+
+/** Whether the text being read is in a list: it has no lettered list, which the page has nowhere. */
+let inList = false
+
+/**
+ * The lettered list at the start of the text. The page has none and shows it as text, so the editor shows only the plainest
+ * as a list: its lines are right after each other, each with the next letter and one line of text. Any other one, with
+ * something under an item or in another list, stays text: as a list, a save would number a word (`No. Not yet`) as an
+ * item, or move the lines under it.
+ */
+function letteredList(src: string, lexer: ItemLexer): MarkdownToken | undefined {
+  const [, letters] = /^([a-z]+)[.)] /i.exec(src) ?? []
+  if (inList || !letters) return undefined
+  // One letter is a letter, but for `i`: the library takes `c`, `d` and others for Roman numbers.
+  const isLetter = letters.length === 1 && !/i/i.test(letters)
+  const type = isLetter ? (letters < 'a' ? 'A' : 'a') : detectMarkerType(letters)
+  const start = isLetter ? letters.toLowerCase().charCodeAt(0) - 96 : markerToStart(letters)
+  const items: MarkdownToken[] = []
+  for (const line of src.slice(0, /\n[ \t]*(?:\n|$)/.exec(src)?.index).split('\n')) {
+    const marker = getListMarker(type, start - 1 + items.length)
+    const text = line.slice(marker.length)
+    if (line.startsWith(marker) && /^\S/.test(text))
+      items.push({
+        type: 'list_item',
+        raw: line,
+        tokens: [{ type: 'paragraph', tokens: lexer.inlineTokens(text) }],
+      })
+    else if (/^\S/.test(line) && letteredLine.test(line)) break
+    else return undefined
+  }
+  if (!items.length) return undefined
+  const raw = items.map((item) => item.raw).join('\n')
+  return { type: 'list', ordered: true, start, typeMarker: type, items, raw }
 }
 
 /**
@@ -192,24 +1189,35 @@ function orderedItemText(raw: string): string {
  * reader takes its first line for more of that text. It goes after a blank line.
  */
 const OrderedListWithBlankLine = OrderedList.extend({
+  addAttributes() {
+    // Whether the numbers were written with a bracket (`1)`), which keeps the list apart from one right above it.
+    return { ...this.parent?.(), bracket: { default: false, rendered: false } }
+  },
   markdownTokenizer: {
     name: 'orderedList',
     level: 'block',
     start: () => -1,
-    tokenize(src, tokens, lexer) {
-      const list = OrderedList.config.markdownTokenizer?.tokenize(src, tokens, lexer)
-      if (!list || !list.items) return list
-      for (const item of list.items) {
-        if (item.raw === undefined || !/^[ \t]*(```|~~~)/m.test(item.raw)) continue
-        item.tokens = lexer.blockTokens(orderedItemText(item.raw)).filter((token) => token.type !== 'space')
-      }
-      return list
-    },
+    // The lists with letters (`a. text`). `numberedList` reads those with numbers.
+    tokenize: (src, _tokens, lexer) => letteredList(src, lexer),
+  },
+  parseMarkdown(token, helpers) {
+    const parsed = this.parent?.(token, helpers) ?? []
+    // The library's reader turns a start of 0 into 1 (see the tokenizer above), so the list keeps its 0 here.
+    if (Array.isArray(parsed) || !('type' in parsed) || parsed.type !== 'orderedList') return parsed
+    const attrs = { ...(token.start === 0 && { start: 0 }), ...(token.bracket && { bracket: true }) }
+    return { ...parsed, ...(Object.keys(attrs).length && { attrs: { ...parsed.attrs, ...attrs } }) }
   },
   renderMarkdown(node, h, ctx) {
-    const list = this.parent?.(node, h, ctx) ?? ''
+    let list = this.parent?.(node, h, ctx) ?? ''
+    const above = ctx?.previousNode
+    if (above?.type === 'orderedList' && !node.attrs?.type && above.attrs?.bracket !== node.attrs?.bracket)
+      list = list.replace(/^(\d+)\.(?=\s|$)/gm, '$1)')
     const inItem = ctx?.parentType === 'listItem' || ctx?.parentType === 'taskItem'
-    return inItem && ctx.previousNode && (node.attrs?.start ?? 1) !== 1 ? `\n${list}` : list
+    if (!inItem || !ctx.previousNode) return list
+    const [first] = node.content?.[0]?.content ?? []
+    const startsAtOne = (node.attrs?.start ?? 1) === 1 && !node.attrs?.type
+    const startsList = startsAtOne && (first?.type !== 'paragraph' || first.content?.length)
+    return !startsList ? `\n${list}` : list
   },
 })
 
@@ -226,25 +1234,242 @@ const BlockquoteWithBlankLine = Blockquote.extend({
   },
 })
 
+/**
+ * A fenced code block may be indented by up to three spaces, and a list item leaves one space in front of a fence that is
+ * indented under it by more than its marker. The library reads only a fence that starts its line and drops any other code
+ * block, so the reader takes an indented fence too. The lexer takes the fence's indentation off the lines of a backtick
+ * fence only, so a tilde fence's lines lose it here. An indented code block keeps the library's reading, also when its
+ * code starts with a tilde fence.
+ */
+const CodeBlockWithIndentedFence = CodeBlock.extend({
+  parseMarkdown: (token, helpers) => {
+    const raw = token.raw
+    if (raw !== undefined && !/^ {0,3}(```|~~~)/.test(raw) && token.codeBlockStyle !== 'indented') return []
+    let text = token.text ?? ''
+    const indent = /^ */.exec(raw ?? '')?.[0].length ?? 0
+    if (indent && token.codeBlockStyle !== 'indented' && /^ *~~~/.test(raw ?? ''))
+      text = text
+        .split('\n')
+        .map((line) => line.slice(Math.min(indent, /^ */.exec(line)?.[0].length ?? 0)))
+        .join('\n')
+    return helpers.createNode(
+      'codeBlock',
+      { language: token.lang || null },
+      text ? [helpers.createTextNode(text)] : [],
+    )
+  },
+  renderMarkdown: (node, h) => {
+    const language = node.attrs?.language || ''
+    if (!node.content) return `\`\`\`${language}\n\n\`\`\``
+    // The fence is longer than any run of backticks in the code, so a sample with fence lines of its own stays whole.
+    const text = h.renderChildren(node.content)
+    const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
+    const fence = '`'.repeat(Math.max(3, longest + 1))
+    return [`${fence}${language}`, text, fence].join('\n')
+  },
+})
+
+/**
+ * Which text the editor makes a link while it is typed or pasted: a web address, with its scheme or a `www.` start, or
+ * an e-mail address, as the page links them. A bare name such as `AGENTS.md` or `main.py` has a country domain at its end, which
+ * the default would link (to a website), so it stays text.
+ */
+export const shouldAutoLinkAddress = (url: string) =>
+  /^(?:[a-z][a-z0-9+.-]*:\/\/|www\.|[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$)/i.test(url)
+
+/**
+ * Whether a paste is files for the attach window: a paste that also carries text is left to the editor. A spreadsheet
+ * copies its cells as text, an HTML table and a picture of them, and the cells are what the person pasted.
+ */
+export const takesPastedFiles = (clipboard: { types: readonly string[]; files: ArrayLike<File> }) =>
+  clipboard.files.length > 0 && !clipboard.types.includes('text/plain')
+
+/** A footnote's label in brackets: `[^1]`. A label has no spaces, and brackets in it are escaped. */
+const FOOTNOTE_LABEL = String.raw`\[\^(?:\\[[\]\\]|\\(?![[\]\\])|[^\s[\]\\])+\]`
+/** A reference in the text. `[^1](address)` and `[^1][name]` are links, as they are without a note of that label. */
+const footnoteReference = new RegExp(
+  String.raw`^${FOOTNOTE_LABEL}(?!\([^\s()]*(?:\s+["'(][^\n]*)?\)|\[(?!\^))`,
+)
+/** The first line of a note: `[^1]: ` and its text. */
+const footnoteNote = new RegExp(String.raw`^ {0,3}${FOOTNOTE_LABEL}:[ \t]*(.*)$`)
+const footnoteNoteBelow = new RegExp(String.raw`\n {0,3}${FOOTNOTE_LABEL}:`)
+/** A line that starts a block of its own right under a line of text, so it is not more of that text. */
+const startsBlock =
+  /^ {0,3}(?:[-+*][ \t]|\d+[.)][ \t]|>|#{1,6}(?:[ \t]|$)|`{3}|~{3}|<|(?:-[ \t]*){3,}$|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)/
+
+/**
+ * A footnote, kept as it is written: the page draws it, the editor shows its markdown. Its text is saved as it stands (it
+ * is code to the serializer, which escapes brackets in other text), and what is typed after it is plain text. This mark
+ * reads the references; `FootnoteNote` reads the notes.
+ */
+const Footnote = Mark.create({
+  name: 'footnote',
+  code: true,
+  inclusive: false,
+  parseHTML: () => [{ tag: 'span[data-footnote]' }],
+  renderHTML: () => ['span', { 'data-footnote': '' }, 0],
+  markdownTokenizer: {
+    name: 'footnote',
+    level: 'inline',
+    start: (src: string) => src.indexOf('[^'),
+    tokenize(src) {
+      const raw = footnoteReference.exec(src)?.[0]
+      return raw ? { type: 'footnote', raw } : undefined
+    },
+  },
+  parseMarkdown: (token, helpers) => helpers.applyMark('footnote', [helpers.createTextNode(token.raw ?? '')]),
+  renderMarkdown: (node, h) => h.renderChildren(node.content ?? []),
+})
+
+/**
+ * A footnote's note, read as a paragraph that holds the note as it is written. The note goes on over the lines indented by
+ * four columns, and over a line right under its text that starts no block of its own.
+ */
+const FootnoteNote = Extension.create({
+  name: 'footnoteNote',
+  markdownTokenizer: {
+    name: 'footnoteNote',
+    level: 'block',
+    start: (src: string) => {
+      // Only the paragraph's own lines: this is asked for each paragraph, with the whole text after it.
+      const at = footnoteNoteBelow.exec(src.slice(0, /\n[ \t]*\n/.exec(src)?.index))?.index
+      return at === undefined ? -1 : at + 1
+    },
+    tokenize(src) {
+      const first = footnoteNote.exec(/^.*/.exec(src)?.[0] ?? '')
+      if (!first) return
+      const lines = src.split('\n')
+      let end = 1
+      let underText = first[1].trim() !== ''
+      for (let i = 1; i < lines.length; i++) {
+        const blank = lines[i].trim() === ''
+        const indented = columnsOf(lines[i]) >= 4
+        const more = underText && !startsBlock.test(lines[i]) && !footnoteNote.test(lines[i])
+        if (!blank && !indented && !more) break
+        underText = !blank
+        if (!blank) end = i + 1
+      }
+      return { type: 'footnoteNote', raw: lines.slice(0, end).join('\n') }
+    },
+  },
+  parseMarkdown: (token, helpers) => {
+    const text = helpers.createTextNode((token.raw ?? '').trim())
+    return helpers.createNode('paragraph', undefined, [{ ...text, marks: [{ type: 'footnote' }] }])
+  },
+})
+
+/**
+ * The library's reader of a table with a `|` in code, given what it needs only. It asks `start` for each paragraph, and
+ * splits the whole text after it to read its first two lines. A list right under the table lost its first line to it.
+ */
+const libraryTable = Table.config.markdownTokenizer
+const tableTokenizer = libraryTable && {
+  ...libraryTable,
+  start: (src: string) =>
+    typeof libraryTable.start === 'function' ? libraryTable.start(src.split('\n', 2).join('\n')) : -1,
+  tokenize: (src: string, tokens: MarkdownToken[], lexer: MarkdownLexerConfiguration) => {
+    const lines = src.slice(0, /\n[ \t]*\n/.exec(src)?.index).split('\n')
+    const end = lines.findIndex((line, i) => i > 1 && /^ {0,3}(?:[-+*]|\d{1,9}[.)])[ \t]/.test(line))
+    return libraryTable.tokenize(lines.slice(0, end < 0 ? undefined : end).join('\n'), tokens, lexer)
+  },
+}
+
+/**
+ * The table, with the lines of a cell (Enter in it makes a paragraph) written as one text with line breaks: the library
+ * joins such paragraphs itself, without the paragraph's own writer. A break in a cell is saved as `<br>`, the one way
+ * markdown has for it, and the page draws it.
+ */
+const Tables = TableKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension) =>
+      extension.name === 'table'
+        ? extension.extend({ markdownTokenizer: tableTokenizer }).extend({
+            renderMarkdown(node: JSONContent, h: MarkdownRendererHelpers, ctx: RenderContext) {
+              const rows = node.content?.map((row) => ({ ...row, content: row.content?.map(cellAsOneText) }))
+              return this.parent?.({ ...node, content: rows }, h, ctx) ?? ''
+            },
+          })
+        : extension,
+    )
+  },
+})
+
+function cellAsOneText(cell: JSONContent): JSONContent {
+  const blocks = cell.content ?? []
+  if (blocks.length < 2 || blocks.some((block) => block.type !== 'paragraph')) return cell
+  const content = blocks.flatMap((block, i) => [
+    ...(i ? [{ type: 'hardBreak' }] : []),
+    ...(block.content ?? []),
+  ])
+  return { ...cell, content: [{ type: 'paragraph', content }] }
+}
+
+/**
+ * Italic or bold that goes on after the style around it ended (`**one *two*** _three_`) is written with underscores: the
+ * asterisks would run into the ones that end the other style, and the library's own way out is an HTML tag, which the
+ * page shows as text.
+ */
+const REOPENED: Record<string, { open: string; close: string }> = {
+  italic: { open: '_', close: '_' },
+  bold: { open: '__', close: '__' },
+}
+
+/** The starter kit, with the styles written as above, and the text of a heading written as the text of a paragraph is. */
+const Kit = StarterKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension) => {
+      const htmlReopen = REOPENED[extension.name]
+      if (htmlReopen) return extension.extend({ markdownOptions: { htmlReopen } })
+      // Marks are written from the highest priority in: code goes innermost, or `*` around it would be part of it.
+      if (extension.name === 'code') return extension.extend({ priority: 10 })
+      if (extension.name === 'link')
+        return extension.extend({
+          renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers) =>
+            `[${h.renderChildren(node.content ?? [])}](${linkTarget(node.attrs?.href, node.attrs?.title)})`,
+        })
+      if (extension.name !== 'heading') return extension
+      return extension.extend({
+        renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers) => {
+          if (!node.content) return ''
+          const level: number = node.attrs?.level ?? 1
+          const text = renderInline(node.content, h)
+          // A heading of more than one line has a line under it, which markdown has for the first two levels only.
+          const startsBlockInText = text.split('\n').some((line) => startsBlock.test(line))
+          if (level < 3 && text.includes('\n') && !startsBlockInText)
+            return `${text}\n${level === 1 ? '===' : '---'}`
+          return `${'#'.repeat(level)} ${text.replace(/\s*\n\s*/g, ' ')}`
+        },
+      })
+    })
+  },
+})
+
 /** What the editor understands; each one reads and writes its own markdown. */
 export function richExtensions(placeholder = '') {
   return [
-    StarterKit.configure({
-      link: { openOnClick: false, autolink: true },
+    Kit.configure({
+      link: { openOnClick: false, autolink: true, shouldAutoLink: shouldAutoLinkAddress },
       paragraph: false,
       listItem: false,
       orderedList: false,
       blockquote: false,
+      codeBlock: false,
+      // Underline writes ++text++, which the page and the agents do not read as underline: the editor has none.
+      underline: false,
     }),
+    CodeBlockWithIndentedFence,
     ListItemWithParagraphs,
     OrderedListWithBlankLine,
     BlockquoteWithBlankLine,
     Paragraph,
-    Markdown,
-    Image,
-    TableKit,
-    TaskList,
+    Markdown.configure({ marked: markdownReader }),
+    ImageWithLink,
+    Tables,
+    TaskListAsOnPage,
     TaskItemWithParagraphs.configure({ nested: true }),
+    Footnote,
+    FootnoteNote,
+    BlocksUnderText,
     Placeholder.configure({ placeholder }),
   ]
 }
@@ -318,7 +1543,7 @@ export function RichEditor({
         'aria-multiline': 'true',
         'aria-label': label ?? t('editor.text'),
         class: cn(
-          'prose prose-sm dark:prose-invert max-w-none break-words px-3 py-2 focus:outline-none',
+          'prose prose-sm dark:prose-invert max-w-none break-words px-3 py-2 focus:outline-none focus-visible:ring-0',
           minHeight,
         ),
       },
@@ -336,7 +1561,9 @@ export function RichEditor({
         }
         return false
       },
-      handlePaste: (_view, event) => takeFiles(event, event.clipboardData?.files),
+      handlePaste: (_view, event) =>
+        takesPastedFiles(event.clipboardData ?? { types: [], files: [] }) &&
+        takeFiles(event, event.clipboardData?.files),
       handleDrop: (_view, event) => takeFiles(event, (event as DragEvent).dataTransfer?.files),
     },
     onUpdate: ({ editor }) => {

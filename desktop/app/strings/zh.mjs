@@ -5,6 +5,9 @@ export default {
   retryNow: '立即重试',
   startAtLogin: '登录时启动',
   quit: '退出',
+  unsavedQuit: '有未保存的文字。仍要退出吗？',
+  unsavedQuitDetail: '退出会停止看板。取消则保留应用和看板继续运行，文字仍在窗口中。',
+  cancel: '取消',
   openSettings: '打开设置文件',
   openLogs: '打开日志文件夹',
   chooseFolder: '选择文件夹',
@@ -39,5 +42,6 @@ export default {
     '看板运行在另一台设备上：请确认这台设备已联网，且看板正在那里运行。应用会自动重试，点击“{{retry}}”可立即重试。',
   updateAvailable: '{{name}} {{version}} 已发布',
   updateNotifyLocal: '打开查看更新内容,并在“设置”的“更新”中安装。',
+  updateNotifyDownload: '此副本无法自行安装更新：请从发布页面下载新版本。',
   updateNotifyRemote: '打开版本页面查看更新内容。此应用显示的看板在其运行的机器上更新。',
 }

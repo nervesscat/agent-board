@@ -100,7 +100,7 @@ export function Gallery() {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(o) => !o && setIndex(null)}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/90 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/90 motion-backdrop data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
         <DialogPrimitive.Popup
           // Keys are handled here rather than on the document: the dialog keeps focus inside, so the
           // popup always sees them first. Focusable itself, so clicking the image keeps focus inside.
@@ -117,7 +117,7 @@ export function Gallery() {
             else if (!zoomKeys.current?.(e.key)) return
             e.preventDefault()
           }}
-          className="fixed inset-0 z-50 flex flex-col text-white outline-none"
+          className="motion-backdrop fixed inset-0 z-50 flex flex-col text-white outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
         >
           {item && (
             <>
@@ -412,7 +412,7 @@ function ZoomableImage({
         }
         style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
         className={`max-h-full max-w-full touch-none object-contain select-none ${
-          smooth ? 'transition-transform duration-200 ease-out' : ''
+          smooth ? 'transition-transform duration-base ease-enter' : ''
         } ${dragging ? 'cursor-grabbing' : zoomed ? 'cursor-grab' : 'cursor-zoom-in'}`}
       />
       <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-black/60 p-1 text-sm ring-1 ring-white/15 backdrop-blur">

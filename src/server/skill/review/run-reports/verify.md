@@ -28,12 +28,16 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **round**: the review round the run belongs to (`round`); null outside a review.
 - **branch and head SHA**: `branch` and `headSha`: the branch worked and the commit it worked at.
 - **who briefed it**: `briefedBy`, the orchestrator or agent that started this run.
-- **run**: `runId`, the id the board answered when your run was recorded: the span start you began,
-  or the hand-off that briefed you (your brief gives it). With it the board takes your agent, round,
-  model, effort, start, end and duration from that run (`durationSource: measured`), and your
-  `durationMs` is kept as `reportedDurationMs`. Without it the duration is unknown
+- **the brief block**: your brief carries one block with `projectId`, `ticketId`, `runId`, `round`,
+  `agentName` and your report template's full text inline (never a path). Fill the report from it.
+- **run**: `runId`, the id in your brief block: the hand-off that briefed you, which opened the run.
+  `write_run_report` with it closes the run: the board takes your agent, round, model, effort, start, end
+  and duration from it (`durationSource: measured`), and your `durationMs` is kept as
+  `reportedDurationMs`. Start no span of your own. Without a `runId` the duration is unknown
   (`durationSource: unknown`): your `durationMs` is kept only as `reportedDurationMs`, and no start or
-  end is kept. Say in `brief` where a measured span would not be the whole story.
+  end is kept. Say in `brief` where the hand-off to this write would not be the whole story. One
+  report per run: a second write with the same `runId` replaces the first, and a report with no
+  non-empty section is refused.
 - **where the time went**: `time`, with `readingMs`, `runningMs`, `waitingMs` (locks, builds, another
   agent), `writingMs` and `otherMs`. They should add up to the duration; where the largest part went
   is worth a line.
@@ -57,12 +61,19 @@ or counted has its own field; only what needs a sentence goes in a section.
 ## This agent's part: what a verify's report adds
 
 - **evidence** (`evidence`): for each acceptance criterion, how you checked it — test, HTTP, browser,
-  and a traced read only as a last resort — and what evidence you accepted.
-- **unexercised** (`unexercised`): criteria you could not exercise, and why.
+  and a traced read only as a last resort — and what evidence you accepted. Every result says
+  `PASS (reproduced)`, `PASS (traced)`, `FAIL (reproduced)`, `FAIL (traced)`, `UNVERIFIED` or
+  `OFF-HOST (<who>)`: reproduced means a run of the real code, traced means a static read.
+- **unexercised** (`unexercised`): criteria you could not exercise, and why. Off-host criteria are
+  not unexercised: the spec decided once who checks them.
 - **scope** (`scope`): in a delta round, the criteria you ran: the fixed findings' ones only (a criterion
-  outside those stands only because an earlier round's verify recorded it `PASS`); otherwise
+  outside those stands only because an earlier round's verify recorded it `PASS (reproduced)`); otherwise
   `every criterion`.
-- **counts**: `counts` with `criteria`, `passed`, `failed`, `unverified`.
+- **counts**: `counts` with `criteria`, `passed`, `failed`, `unverified`, `reproduced`, `traced`,
+  `offHost`, `browserProbesDone` and `browserProbesNotDone`. The reproduced and traced counts cover
+  the criteria results that carry that suffix (passed or failed); offHost counts criteria the spec
+  marked off-host; the browser probe counts are the fixed probes that ran on a UI change and those
+  that did not.
 
 ## Where it goes
 

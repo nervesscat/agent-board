@@ -58,6 +58,16 @@ const withoutPrincipal = (rows: unknown[]) =>
   (rows as Record<string, unknown>[]).map(({ principal_kind: _p, ...rest }) => rest)
 
 /**
+ * The run facts columns (the CLI, and where the model, the effort and the CLI came from) came with the migration
+ * 20261222105034_run_facts_cli_source: no event or report that existed had any, so they are '' on every one. The
+ * rows the earlier migrations are checked against are compared without them.
+ */
+const withoutRunFacts = (rows: unknown[]) =>
+  (rows as Record<string, unknown>[]).map(
+    ({ cli: _c, model_source: _m, effort_source: _e, cli_source: _s, ...rest }) => rest,
+  )
+
+/**
  * Tickets gained closed_by_approval in 0056, workflow_preset in 0065, merged_at in 0067 and folder_id in
  * 20261203165811_project_folders: no ticket that existed had closed on an approval, named a workflow, had a
  * merge time stored or named a folder, so the columns are 0 and null on every one, and the other columns are
@@ -124,10 +134,15 @@ function projectsAsTheyWere(rows: Record<string, unknown>[]) {
 }
 
 /**
- * Posts gained answer_delivered in 0057: no answer had reached an agent by it, so the column is '' on every
- * one, and the other columns are compared as they were.
+ * Posts gained answer_delivered in 0057 (no answer had reached an agent by it, so the column is '' on every one) and
+ * first_decided_at with 20261225183447 (nothing is written for the answers given before, so it is null on every one).
+ * The other columns are compared as they were.
  */
-function updatesWithDelivered(rows: Record<string, unknown>[]) {
+function updatesWithDelivered(all: Record<string, unknown>[]) {
+  const rows = all.map(({ first_decided_at: first, ...rest }) => {
+    expect(first ?? null).toBeNull()
+    return rest
+  })
   // Before 0057 the table has no such column: the rows are compared as they are.
   if (!rows.length || !('answer_delivered' in rows[0]!)) return rows
   expect(rows.map((r) => r.answer_delivered)).toEqual(rows.map(() => ''))
@@ -1631,7 +1646,8 @@ describe('0050_widen_ticket_complexity', () => {
     // Every ticket kept its id, its level and the rest of its columns, and so did each row that refers to one.
     const after = rows()
     // 0067 adds who moved a ticket and how to the stage events: '' on every event that existed.
-    const events = (after.ticket_events as Record<string, unknown>[]).map(({ moved_by, how, ...rest }) => {
+    const events = withoutRunFacts(after.ticket_events).map((row) => {
+      const { moved_by, how, ...rest } = row as Record<string, unknown>
       expect([moved_by, how]).toEqual(['', ''])
       return rest
     })
@@ -2131,7 +2147,12 @@ describe('0067_run_report_identity', () => {
       review_cycle: null,
       unverified: null,
     })
-    expect({ ...after, run_ref: undefined, review_cycle: undefined, unverified: undefined }).toEqual(before)
+    expect({
+      ...withoutRunFacts([after])[0],
+      run_ref: undefined,
+      review_cycle: undefined,
+      unverified: undefined,
+    }).toEqual(before)
     expect(sqlite.prepare('SELECT model, effort FROM ticket_events').all()).toEqual([
       { model: '', effort: '' },
     ])
@@ -2696,7 +2717,10 @@ describe('0067_stage_history_send_backs_merged_at', () => {
     event('merge', '', '')
     const before = {
       tickets: sqlite.prepare('SELECT * FROM tickets ORDER BY id').all() as Record<string, unknown>[],
-      events: sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all() as Record<string, unknown>[],
+      events: withoutRunFacts(sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all()) as Record<
+        string,
+        unknown
+      >[],
     }
 
     migrate(drizzle(sqlite), { migrationsFolder: folder })
@@ -2708,7 +2732,7 @@ describe('0067_stage_history_send_backs_merged_at', () => {
     // Tickets gained folder_id in 20261203165811: null on every ticket that existed, so the rows are compared without it.
     expect(tickets.map((t) => t.folder_id)).toEqual([null])
     expect(tickets.map(({ merged_at: _m, folder_id: _f, ...rest }) => rest)).toEqual(before.tickets)
-    const events = sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all() as Record<
+    const events = withoutRunFacts(sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all()) as Record<
       string,
       unknown
     >[]
@@ -3369,6 +3393,224 @@ describe('20261205085605_retired_kind_presets', () => {
       )
       .all() as { id: number; workflow_preset: string }[]
     expect(ticketPresets.map((r) => r.workflow_preset)).toEqual([...retired.map(() => 'standard'), ...kept])
+    sqlite.close()
+  })
+})
+
+describe('20261213045327_cynical_ink (the report on/off column)', () => {
+  it('turns rows stored as off into off with a daily schedule, and rows with a cadence into on, keeping the rest', () => {
+    const sqlite = databaseAt('20261207044900_chemical_lady_bullseye')
+    const project = (name: string) =>
+      Number(sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run(name).lastInsertRowid)
+    const off = project('off')
+    const daily = project('daily')
+    const weekly = project('weekly')
+    const insert = sqlite.prepare(
+      `INSERT INTO report_settings (project_id, prompt, template, cadence, weekday, shift_start, shift_end, workdays, alert_minutes, format, since)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    insert.run(off, 'p off', '# T off', 'off', 3, '08:00', '16:30', '[1,2,3]', 15, 'file', '')
+    insert.run(daily, 'p daily', '', 'daily', 5, '09:00', '17:00', '[1,2,3,4,5]', 30, 'text', '2026-12-01')
+    insert.run(weekly, 'p weekly', '', 'weekly', 2, '10:00', '18:00', '[1,2,3,4,5]', 45, 'text', '2026-11-30')
+    const read = () =>
+      sqlite
+        .prepare(
+          'SELECT project_id, prompt, template, weekday, shift_start, shift_end, workdays, alert_minutes, format, since FROM report_settings ORDER BY project_id',
+        )
+        .all()
+    const before = read()
+
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo('20261213045327_cynical_ink') })
+
+    const rows = sqlite
+      .prepare('SELECT project_id, enabled, cadence FROM report_settings ORDER BY project_id')
+      .all()
+    expect(rows).toEqual([
+      { project_id: off, enabled: 0, cadence: 'daily' },
+      { project_id: daily, enabled: 1, cadence: 'daily' },
+      { project_id: weekly, enabled: 1, cadence: 'weekly' },
+    ])
+    expect(read()).toEqual(before)
+    // A row written after it, with nothing set, is off with a daily schedule.
+    const fresh = project('fresh')
+    sqlite.prepare('INSERT INTO report_settings (project_id) VALUES (?)').run(fresh)
+    expect(
+      sqlite.prepare('SELECT enabled, cadence FROM report_settings WHERE project_id = ?').get(fresh),
+    ).toEqual({ enabled: 0, cadence: 'daily' })
+    sqlite.close()
+  })
+})
+
+describe('20261223221500_ticket_rows_follow_project', () => {
+  it("moves the timeline, send-backs, run reports and workflow changes of a ticket to the ticket's project, keeping the rest", () => {
+    const sqlite = databaseAt('20261222120014_resume_run_cli')
+    const project = (name: string) =>
+      Number(sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run(name).lastInsertRowid)
+    const from = project('from')
+    const to = project('to')
+    // The ticket moved with its repo to `to`, and its rows stayed in `from`.
+    const ticket = Number(
+      sqlite
+        .prepare('INSERT INTO tickets (project_id, title, created_by) VALUES (?, ?, ?)')
+        .run(to, 'moved', 'enrique').lastInsertRowid,
+    )
+    const other = Number(
+      sqlite
+        .prepare('INSERT INTO tickets (project_id, title, created_by) VALUES (?, ?, ?)')
+        .run(from, 'stays', 'enrique').lastInsertRowid,
+    )
+    sqlite
+      .prepare('INSERT INTO ticket_events (ticket_id, project_id, kind, agent, by) VALUES (?, ?, ?, ?, ?)')
+      .run(ticket, from, 'stage', 'claude', 'enrique')
+    sqlite
+      .prepare('INSERT INTO ticket_events (ticket_id, project_id, kind, agent, by) VALUES (?, ?, ?, ?, ?)')
+      .run(other, from, 'stage', 'claude', 'enrique')
+    sqlite
+      .prepare(
+        'INSERT INTO ticket_send_backs (ticket_id, project_id, from_stage, to_stage, by) VALUES (?, ?, ?, ?, ?)',
+      )
+      .run(ticket, from, 'review', 'in_progress', 'enrique')
+    sqlite
+      .prepare('INSERT INTO run_reports (project_id, ticket_id, agent, author) VALUES (?, ?, ?, ?)')
+      .run(from, ticket, 'builder', 'builder')
+    sqlite
+      .prepare('INSERT INTO workflow_changes (project_id, ticket_id, changed_by, role) VALUES (?, ?, ?, ?)')
+      .run(from, ticket, 'enrique', 'human')
+    sqlite
+      .prepare(
+        'INSERT INTO workflow_changes (project_id, ticket_id, changed_by, role) VALUES (?, NULL, ?, ?)',
+      )
+      .run(from, 'enrique', 'human')
+    const projectOf = (table: string) =>
+      (
+        sqlite.prepare(`SELECT project_id FROM ${table} WHERE ticket_id = ?`).all(ticket) as {
+          project_id: number
+        }[]
+      ).map((r) => r.project_id)
+
+    migrate(drizzle(sqlite), {
+      migrationsFolder: migrationsUpTo('20261223221500_ticket_rows_follow_project'),
+    })
+
+    expect(projectOf('ticket_events')).toEqual([to])
+    expect(projectOf('ticket_send_backs')).toEqual([to])
+    expect(projectOf('run_reports')).toEqual([to])
+    expect(projectOf('workflow_changes')).toEqual([to])
+    // A row of a ticket that stayed, and a project-level change with no ticket, keep their project.
+    expect(sqlite.prepare('SELECT project_id FROM ticket_events WHERE ticket_id = ?').all(other)).toEqual([
+      { project_id: from },
+    ])
+    expect(sqlite.prepare('SELECT project_id FROM workflow_changes WHERE ticket_id IS NULL').all()).toEqual([
+      { project_id: from },
+    ])
+    sqlite.close()
+  })
+})
+
+describe('20261223223000_lanes_follow_their_parent', () => {
+  it('makes a lane whose parent is in another project top-level, and keeps every lane of its own project', () => {
+    const sqlite = databaseAt('20261223221500_ticket_rows_follow_project')
+    const project = (name: string) =>
+      Number(sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run(name).lastInsertRowid)
+    const from = project('from')
+    const to = project('to')
+    const ticket = (projectId: number, title: string, parentId: number | null = null) =>
+      Number(
+        sqlite
+          .prepare(
+            'INSERT INTO tickets (project_id, title, created_by, parent_id, rank) VALUES (?, ?, ?, ?, ?)',
+          )
+          .run(projectId, title, 'enrique', parentId, parentId ? 1 : null).lastInsertRowid,
+      )
+    const parent = ticket(from, 'parent')
+    const split = ticket(to, 'split lane', parent)
+    const kept = ticket(from, 'kept lane', parent)
+    const topLevel = ticket(to, 'top level')
+    const read = () =>
+      sqlite.prepare('SELECT id, project_id, parent_id, rank FROM tickets ORDER BY id').all() as {
+        id: number
+        project_id: number
+        parent_id: number | null
+        rank: number | null
+      }[]
+    const before = read()
+
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo('20261223223000_lanes_follow_their_parent') })
+
+    expect(read()).toEqual(
+      before.map((row) => (row.id === split ? { ...row, parent_id: null, rank: null } : row)),
+    )
+    expect(read().find((row) => row.id === kept)).toMatchObject({ project_id: from, parent_id: parent })
+    expect(read().find((row) => row.id === topLevel)).toMatchObject({ project_id: to, parent_id: null })
+    sqlite.close()
+  })
+})
+
+describe('20261224010000_replies_of_deleted_threads', () => {
+  it('removes the replies and review comments whose post or review result is gone, and keeps the rest', () => {
+    const sqlite = databaseAt('20261223223000_lanes_follow_their_parent')
+    const project = Number(
+      sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run('replies').lastInsertRowid,
+    )
+    const ticket = Number(
+      sqlite
+        .prepare('INSERT INTO tickets (project_id, title, created_by) VALUES (?, ?, ?)')
+        .run(project, 'thread', 'enrique').lastInsertRowid,
+    )
+    const post = Number(
+      sqlite
+        .prepare('INSERT INTO updates (ticket_id, author, body) VALUES (?, ?, ?)')
+        .run(ticket, 'enrique', 'post').lastInsertRowid,
+    )
+    const comment = sqlite.prepare(
+      'INSERT INTO comments (parent_type, parent_id, author, body) VALUES (?, ?, ?, ?)',
+    )
+    const live = Number(comment.run('update', post, 'claude', 'live reply').lastInsertRowid)
+    const orphanReply = Number(comment.run('update', post + 1000, 'claude', 'orphan reply').lastInsertRowid)
+    const orphanReview = Number(
+      comment.run('review', 999999, 'claude', 'orphan review comment').lastInsertRowid,
+    )
+
+    migrate(drizzle(sqlite), {
+      migrationsFolder: migrationsUpTo('20261224010000_replies_of_deleted_threads'),
+    })
+
+    const left = (sqlite.prepare('SELECT id FROM comments ORDER BY id').all() as { id: number }[]).map(
+      (r) => r.id,
+    )
+    expect(left).toEqual([live])
+    expect(left).not.toContain(orphanReply)
+    expect(left).not.toContain(orphanReview)
+    sqlite.close()
+  })
+
+  it('keeps the attachments of the replies it removes as uploads nothing holds, so the sweep deletes their files', () => {
+    const sqlite = databaseAt('20261223223000_lanes_follow_their_parent')
+    const orphanReply = Number(
+      sqlite
+        .prepare('INSERT INTO comments (parent_type, parent_id, author, body) VALUES (?, ?, ?, ?)')
+        .run('update', 999999, 'claude', 'orphan reply').lastInsertRowid,
+    )
+    const file = sqlite
+      .prepare(
+        "INSERT INTO attachments (comment_id, name, mime, size, stored_as, uploaded_by) VALUES (?, 'secret.txt', 'text/plain', 1, 'kept-file.txt', 'claude')",
+      )
+      .run(orphanReply)
+    const fileId = Number(file.lastInsertRowid)
+
+    migrate(drizzle(sqlite), {
+      migrationsFolder: migrationsUpTo('20261224010000_replies_of_deleted_threads'),
+    })
+
+    // The reply is gone, but the record of its file is not: the attachment stays, held by nothing.
+    expect(sqlite.prepare('SELECT id FROM comments').all()).toEqual([])
+    expect(
+      sqlite.prepare('SELECT id, comment_id, stored_as FROM attachments').all() as {
+        id: number
+        comment_id: number | null
+        stored_as: string
+      }[],
+    ).toEqual([{ id: fileId, comment_id: null, stored_as: 'kept-file.txt' }])
     sqlite.close()
   })
 })

@@ -1,9 +1,12 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { excerptMarkdown } from '#/lib/markdownExcerpt'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { nextTask } from '#/lib/tasks'
 import { gist, listTickets } from './features'
 import { listRepos } from './repos'
+import { moduleOn } from './modules'
 import { getProject } from './projects'
 import { listStages, type Stage } from './stages'
 import { lastProgressPosts, previewsOf } from './summary'
@@ -166,7 +169,17 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     const p = t.parentId ? byId.get(t.parentId) : undefined
     return p ? { id: p.id, title: p.title } : null
   }
-  const timelines = timelinesFor(tickets, now)
+  /** A ticket that is done, cancelled, or a lane of one: its work is out of the picture. */
+  const closed = (t: Row | undefined): boolean =>
+    !!t &&
+    (kindOf(t.status) === 'done' ||
+      kindOf(t.status) === 'cancelled' ||
+      closed(t.parentId ? byId.get(t.parentId) : undefined))
+  // Only those of open work are read below: a finished ticket's history is not.
+  const timelines = timelinesFor(
+    tickets.filter((t) => !closed(t)),
+    now,
+  )
   const timelineOf = (t: Row) => timelines.get(t.id)!.timeline
   /** When a ticket was last heard from, and by which agent: the latest event, else its last signal. */
   const heardAt = (t: Row) => {
@@ -177,12 +190,6 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     }
   }
   const silent = (at: string) => Math.max(0, Math.floor((now.getTime() - Date.parse(at)) / 60_000))
-  /** A ticket that is done, cancelled, or a lane of one: its work is out of the picture. */
-  const closed = (t: Row | undefined): boolean =>
-    !!t &&
-    (kindOf(t.status) === 'done' ||
-      kindOf(t.status) === 'cancelled' ||
-      closed(t.parentId ? byId.get(t.parentId) : undefined))
   /**
    * Who holds a ticket and what its open span is on, from its timeline: the open spans and waits, the
    * span that started last, the wait it has been on longest, the agents (a delegated wait's `on` and the
@@ -196,7 +203,12 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     const namedSpans = timeline.spans.filter((s) => s.open || s.autoClosed)
     const namedWaits = timeline.waits.filter((w) => w.open || w.autoClosed)
     const span = [...namedSpans].sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0]
-    const wait = [...waits].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0]
+    // The wait it is on: the open one begun first, else a wait on the human the lease closed at the last signal,
+    // while the ticket is in an active stage (as the summary's Needs you counts them); a human's wait is the
+    // human's turn until its agent ends it, whatever the lease says.
+    const lapsedHuman =
+      kindOf(t.status) === 'active' ? timeline.waits.filter((w) => w.autoClosed && w.reason === 'human') : []
+    const wait = [...waits, ...lapsedHuman].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0]
     const agents = new Set<string>()
     for (const s of namedSpans) if (s.agent) agents.add(s.agent)
     for (const w of namedWaits) {
@@ -225,12 +237,12 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
   for (const t of tickets) {
     if (closed(t)) continue
     const timeline = timelineOf(t)
-    const { spans, waits, wait, agents, phase, round } = holding(t, timeline)
+    const { spans, wait, agents, phase, round } = holding(t, timeline)
     const heard = timeline.lastHeard
     const live =
       !timeline.stalled &&
       timeline.liveness?.state !== 'lost' &&
-      (spans.length > 0 || waits.length > 0 || (heard !== null && Date.parse(heard.at) >= windowStart))
+      (spans.length > 0 || wait !== undefined || (heard !== null && Date.parse(heard.at) >= windowStart))
     if (!live) continue
     const heardFrom = heardAt(t)
     liveNow.push({
@@ -258,7 +270,8 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
   // --- recently active, nothing running: work still open, with one line of where it stands ---
   // Finished work is out (done, cancelled, or a lane of one): it is not something to pick up, and a
   // project that just closed ten tickets would push the quiet one this read exists for out of the list.
-  const states = stateLines(ids)
+  // The lines are read for the quiet tickets shown and the blocked ones, not for every open ticket: an open
+  // ticket beyond the ones shown, or a finished one, would have its newest post parsed for nothing.
   const recentlyActive: RecentlyActiveEntry[] = tickets
     .filter((t) => !liveIds.has(t.id) && !closed(t))
     .map((t) => {
@@ -279,11 +292,17 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
         lastHeardBy: heardFrom.by,
         silentMinutes: silent(heardFrom.at),
         stalled: !!timeline.stalled,
-        state: states.get(t.id) ?? '',
+        state: '',
       }
     })
     .sort((a, b) => Date.parse(b.lastHeardAt) - Date.parse(a.lastHeardAt))
     .slice(0, RECENT_TICKETS)
+  // The lines are read for the tickets shown: the quiet ones above and the blocked ones below.
+  const states = stateLines([
+    ...recentlyActive.map((r) => r.ticketId),
+    ...tickets.filter((t) => kindOf(t.status) === 'blocked' && !closed(t)).map((t) => t.id),
+  ])
+  for (const r of recentlyActive) r.state = states.get(r.ticketId) ?? ''
 
   // --- waiting on the human: cards, blocked next steps and blocked tickets, a ticket once ---
   // A PR's own ticket is not among `tickets`, but its decision cards still wait on the human.
@@ -302,7 +321,9 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     ...tickets.map((t) => [t.id, t.title] as const),
     ...prTickets.map((t) => [t.id, t.title] as const),
   ])
-  const deciding = [...ids, ...prTickets.map((t) => t.id)]
+  // The PR queue hidden in the layout: its decisions are its entries, and get_summary leaves them out too.
+  const prQueueHidden = !moduleOn(projectId, 'nav.prs')
+  const deciding = [...ids, ...(prQueueHidden ? [] : prTickets.map((t) => t.id))]
   const decisions = deciding.length
     ? db
         .select({
@@ -362,7 +383,9 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
       kind: 'blocked-task',
       ticketId: task.ticketId,
       title: titleOf.get(task.ticketId) ?? '',
-      line: task.blockedReason ? `${task.text} — ${task.blockedReason}` : task.text,
+      line: task.blockedReason
+        ? `${escapeMarkdown(task.text)} — ${excerptMarkdown(task.blockedReason)}`
+        : escapeMarkdown(task.text),
       // A task carries no time of its own; the board records when it was tagged, not when it was written.
       since: null,
       taskId: task.id,
@@ -469,7 +492,7 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
 
   // --- the last few posts across the project: the thread the last session left ---
   // A PR's own ticket is a ticket of the project too, so its review findings are part of the thread.
-  const posting = [...ids, ...prTickets.map((t) => t.id)]
+  const posting = [...ids, ...(prQueueHidden ? [] : prTickets.map((t) => t.id))]
   const recentPosts: RecentPost[] = (
     posting.length
       ? db
@@ -541,6 +564,7 @@ function stateLines(ids: number[]): Map<number, string> {
       .orderBy(desc(schema.updates.createdAt), desc(schema.updates.id))
       .all())
       if (!out.has(r.ticketId)) out.set(r.ticketId, firstLine(r.body))
-  for (const [id, post] of lastProgressPosts(ids)) if (!out.has(id)) out.set(id, post.text)
+  // Only the tickets with no summary line: a progress post's line would be parsed for nothing.
+  for (const [id, post] of lastProgressPosts(ids.filter((id) => !out.has(id)))) out.set(id, post.text)
   return out
 }

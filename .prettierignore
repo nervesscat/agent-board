@@ -12,3 +12,8 @@ src/routeTree.gen.ts
 # Release bodies copied verbatim from GitHub: the release-art generator reads them and its tests
 # hold the approved pieces byte for byte, so they are not reformatted.
 scripts/release-art/notes/
+
+# Data snapshots, the lockfile and shell scripts: not source prettier covers.
+drizzle/
+pnpm-lock.yaml
+**/*.sh

@@ -10,6 +10,7 @@ import { logActivity } from './activity'
 import {
   cleanupReport,
   folderKey,
+  gitCommand,
   type LeftoverBranch,
   type LinkedPreview,
   pathKey,
@@ -36,15 +37,16 @@ import { getProject } from './projects'
 import { dropListings, fetchRepo, fetchStatus } from './push'
 import { listRepos } from './repos'
 import { inBatches, removeLink, type WorktreeLink, type WorktreeRepo, worktreeLinks } from './worktreeLinks'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * The Cleanup page's delete actions: a closed ticket's worked branch deleted here, on origin, or with
  * its worktrees. The human may do all three; an agent (the `cleanup_delete` tool, or the same route)
  * the local branch alone: a request of theirs with a worktree or a branch on origin in it is refused
  * whole, those staying the human's. Each item is checked again just before it is acted on, on git's
- * state as it is then (origin fetched first) and against the commit the caller saw, the same checks
- * for both; the deletions in one checkout run one at a time. Nothing is forced: a worktree with
- * changes, a branch that moved and an origin branch someone pushed to are all left alone. A worktree's
+ * state as it is then (origin fetched first; when it cannot be, what is here is judged as of the last
+ * fetch and nothing on origin goes) and against the commit the caller saw, the same checks for both;
+ * the deletions in one checkout run one at a time. Nothing is forced: a worktree with changes, a branch that moved and an origin branch someone pushed to are all left alone. A worktree's
  * links are removed as links before it, so git never deletes through one what lies out of it
  * (`worktreeLinks.ts`).
  */
@@ -69,6 +71,7 @@ const deleteItem = (kinds: readonly [DeleteKind, ...DeleteKind[]]) =>
     branch: z.string().min(1).max(250),
     kind: z.enum(kinds),
     sha: z.string().regex(FULL_SHA, 'a full commit sha').nullable(),
+    repoId: z.number().int().optional(),
   })
 /** One request's items as the route takes them: any kind, and the worktrees seen for `worktrees`. */
 export const DeleteItems = z
@@ -90,6 +93,8 @@ export interface DeleteItem {
    * was none). One that moved since is not deleted.
    */
   sha: string | null
+  /** The repo the branch is in, one of the ticket's (the report's `repo.id`); its first when left out. */
+  repoId?: number
   /** The worktrees the caller saw listed (`worktrees`): one that is not among them is never removed. */
   worktrees?: string[]
 }
@@ -211,9 +216,14 @@ export async function deleteLeftovers(
       results[i] = result(item, 'refused', `#${item.ticketId} is no ticket of this project`)
       return landedNow(i)
     }
-    const repo = (t.repoId ? repos.find((r) => r.id === t.repoId) : repos[0]) ?? null
+    const repoId = item.repoId ?? t.repoId
+    const repo = (repoId ? repos.find((r) => r.id === repoId) : repos[0]) ?? null
     if (!repo) {
-      results[i] = result(item, 'refused', 'the ticket has no repo')
+      results[i] = result(
+        item,
+        'refused',
+        item.repoId ? `repo ${item.repoId} is no repo of this project` : 'the ticket has no repo',
+      )
       return landedNow(i)
     }
     const key = pathKey(repo.repoPath)
@@ -223,8 +233,11 @@ export async function deleteLeftovers(
   await Promise.all(
     [...byRepo.values()].map(({ repoPath, at }) =>
       inTurn(repoPath, async () => {
-        // Origin's branches as they are now, not as of the last fetch.
-        if (at.some((i) => items[i]!.kind === 'remote')) await fetchRepo(repoPath, { force: true })
+        // Origin's branches as they are now, not as of the last fetch: what goes here may have landed only
+        // in a branch deleted there since. A fetch that fails (no network) stops origin's items alone.
+        // One already under way may have read origin before that: a new one follows it.
+        if (fetchStatus(repoPath).fetching) await fetchRepo(repoPath, { force: true })
+        await fetchRepo(repoPath, { force: true })
         const fetchError = fetchStatus(repoPath).error
         for (const i of at) {
           const item = items[i]!
@@ -283,20 +296,32 @@ async function deleteOne(
   const report = await cleanupReport(projectId, { only: [item.ticketId] })
   const t = report.tickets[0]
   if (!t) return result(item, 'refused', `#${item.ticketId} is not done, cancelled or archived any more`)
-  const b = t.branches.find((x) => x.name === item.branch)
-  if (!b) return result(item, 'refused', `${item.branch} is no branch of #${t.id}`)
+  // One name may be a branch in each of the ticket's repos: only the one asked for is acted on.
+  const repoId = item.repoId ?? t.repo?.id
+  const b = t.branches.find((x) => x.name === item.branch && x.repo?.id === repoId)
+  if (!b) {
+    const elsewhere = t.branches.filter((x) => x.name === item.branch && x.repo).map((x) => x.repo!)
+    const where = elsewhere.map((r) => `${r.name} (repoId ${r.id})`).join(', ')
+    return result(
+      item,
+      'refused',
+      `${item.branch} is no branch of #${t.id}${where ? ` in that repo: it is in ${where}` : ''}`,
+    )
+  }
   // Before anything else: a listing git could not make says nothing about what is gone.
-  const blocked = report.deleteOff ?? report.repos.find((r) => r.id === t.repo?.id)?.error ?? null
-  if (blocked || !t.repo) return result(item, 'refused', blocked ?? 'the ticket has no repo')
+  const blocked = report.deleteOff ?? report.repos.find((r) => r.id === b.repo?.id)?.error ?? null
+  if (blocked || !b.repo) return result(item, 'refused', blocked ?? 'the ticket has no repo')
   // A protected branch is never deleted, in any form, nor anything with it.
   if (b.protected) return result(item, 'refused', b.protected)
-  const repoPath = t.repo.path
+  const repoPath = b.repo.path
+  const gitHere = gitCommand(b.repo, t.repo)
+  const inRepo = b.repo.id === t.repo?.id ? '' : ` in ${b.repo.name}`
   const log = (text: string) =>
     logActivity({
       projectId,
       actor,
       kind: 'git',
-      text: `${text} of #${t.id}`,
+      text: `${escapeMarkdown(`${text}${inRepo}`)} of #${t.id}`,
       refType: 'ticket',
       refId: t.id,
     })
@@ -410,8 +435,8 @@ async function deleteOne(
       removed.push(w.path)
       restore.push(
         w.branch
-          ? `git worktree add ${shellArg(w.path)} ${shellArg(w.branch)}`
-          : `git worktree add --detach ${shellArg(w.path)} ${w.head}`,
+          ? `${gitHere} worktree add ${shellArg(w.path)} ${shellArg(w.branch)}`
+          : `${gitHere} worktree add --detach ${shellArg(w.path)} ${w.head}`,
       )
       log(`removed the worktree ${w.path} (${w.branch ?? `detached at ${w.head}`})`)
       forgetWorkspaces(projectId, w.path, actor)

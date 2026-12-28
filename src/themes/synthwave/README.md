@@ -73,10 +73,12 @@ replaced, apart from the three things named under the table. The vocabulary is a
 | Dragging a card                     | Its place stays as a dashed socket; the column under it is lit on its rim; the landing line catches like a tube.    |
 | A success toast                     | The ring of light, in place of the rim's flare.                                                                     |
 
-With reduced motion none of this runs, and the default theme's own zooms and fades are off too: things
-appear and change at once. Two things are left as the app has them, on purpose: a spinner keeps turning,
-plainly, because a still one reads as stuck; and the sideways scrollers keep their edge fade, which is a
-mask and not motion. The small pixel animals on the Overview keep their own two-frame steps: they are
+With reduced motion none of this runs, and the default theme's own zooms and slides are off too. What
+is left is the app's shared reduced variant, which holds in every theme: overlays, a page change and
+arriving content cross-fade, with opacity only, over a short time; nothing translates, scales, springs
+or staggers, a moved card is simply in its new place, and states change at once. Two more things are
+left as the app has them, on purpose: a spinner keeps turning, plainly, because a still one reads as
+stuck; and the sideways scrollers keep their edge fade, which is a mask and not motion. The small pixel animals on the Overview keep their own two-frame steps: they are
 drawings with their own timing, not part of the interface's motion.
 
 ## Files

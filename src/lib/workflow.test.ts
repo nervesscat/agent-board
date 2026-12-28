@@ -296,11 +296,11 @@ describe('Maximum (A5)', () => {
     expect(second!.label).toContain('different agent')
   })
 
-  it('runs every agent step at high effort, the intent check at low', () => {
+  it('runs every agent step at high effort, and the intent check at the effort its complexity sets', () => {
     const w = resolveWorkflow('maximum', undefined, 'mid')
     const agentSteps = w.steps.filter((s) => s.effort !== null)
     expect(agentSteps.map((s) => s.id)).toEqual(['spec', 'spec2', 'build', 'tests', 'review', 'intent'])
-    for (const s of agentSteps) expect(s.effortLevel, s.id).toBe(s.id === 'intent' ? 'low' : 'high')
+    for (const s of agentSteps) expect(s.effortLevel, s.id).toBe(s.id === 'intent' ? 'medium' : 'high')
     // Steps the ticket agent does itself have no effort.
     expect(w.steps.find((s) => s.id === 'gate')!.effort).toBeNull()
   })
@@ -527,7 +527,7 @@ describe('the values (A9)', () => {
       order: [...WORKFLOW_PRESET_DEFS.standard.steps],
       steps: {
         build: { enabled: true, effort: 'auto' },
-        intent: { effort: 'low' },
+        intent: { effort: 'auto' },
         spec: { effort: 'high' },
       },
       rounds: { low: 0, mid: 1, high: 4, max: 10 },
@@ -616,17 +616,18 @@ describe('the effort (A11)', () => {
     expect(resolveWorkflow('standard').steps.find((s) => s.id === 'build')!.effort).toBe('auto')
   })
 
-  it('lets an explicit effort win, and keeps the intent check at low in every preset', () => {
+  it('lets an explicit effort win, and has the intent check follow the complexity in every preset', () => {
     const tweak = { steps: { build: { effort: 'high' as const }, spec: { effort: 'low' as const } } }
     const w = resolveWorkflow('standard', tweak, 'low')
     expect(w.steps.find((s) => s.id === 'build')!.effortLevel).toBe('high')
     expect(w.steps.find((s) => s.id === 'build')!.edited.effort).toBe(true)
-    // Content has no intent check: every other preset keeps it at low.
+    // Content has no intent check: every other preset runs it at the complexity's effort.
+    const byLevel = { low: 'low', mid: 'medium', high: 'medium', max: 'high' } as const
     for (const preset of WORKFLOW_PRESETS.filter((p) => WORKFLOW_PRESET_DEFS[p].steps.includes('intent')))
       for (const level of COMPLEXITIES)
         expect(
           resolveWorkflow(preset, undefined, level).steps.find((s) => s.id === 'intent')!.effortLevel,
-        ).toBe('low')
+        ).toBe(byLevel[level])
     const raised = resolveWorkflow('standard', { steps: { intent: { effort: 'medium' } } }, 'mid')
     expect(raised.steps.find((s) => s.id === 'intent')!.effortLevel).toBe('medium')
   })
@@ -1057,7 +1058,8 @@ const KIND_ROUND_TABLE: Record<WorkflowPresetId, Record<Complexity, number>> = {
   maximum: { low: 0, mid: 3, high: 5, max: 12 },
   content: { low: 0, mid: 0, high: 0, max: 0 },
 }
-const GIT_WORDS = /\b(branch(es)?|PRs?|pull requests?|CI|previews?|commits?|push(ed|es)?)\b/i
+// `push-back` is the intent check's own word, not git's push: it is matched out.
+const GIT_WORDS = /\b(branch(es)?|PRs?|pull requests?|CI|previews?|commits?|push(?!-back)(ed|es)?)\b/i
 const NO_GIT_STEPS = ['spec', 'spec2', 'review', 'tests', 'preview', 'push', 'pr', 'ci']
 
 describe('the levels of every kind without git (criteria 90 to 92)', () => {
@@ -1130,11 +1132,11 @@ describe('the levels of every kind without git (criteria 90 to 92)', () => {
 
   it('has Maximum at high effort on the build only (the brief runs as the ticket agent, with no effort), and every other level at the intent check only', () => {
     for (const kind of NO_GIT_KINDS) {
-      expect(levelDef(kind, 'maximum').effort, kind).toEqual({ build: 'high', intent: 'low' })
+      expect(levelDef(kind, 'maximum').effort, kind).toEqual({ build: 'high', intent: 'auto' })
       // The brief is a step with no agent of its own: it has no effort to set, so no effort is served on it.
       expect(defaultEffort(presetSourceWith(levelDef(kind, 'maximum')), 'brief'), kind).toBeNull()
       for (const level of ['light', 'standard', 'thorough'] as const)
-        expect(levelDef(kind, level).effort, `${kind} ${level}`).toEqual({ intent: 'low' })
+        expect(levelDef(kind, level).effort, `${kind} ${level}`).toEqual({ intent: 'auto' })
     }
   })
 

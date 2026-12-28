@@ -153,7 +153,8 @@ export function TagsInput({
             onTextChange(rest.trimStart())
           }}
           onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return
+            // Safari ends the composition before the keydown of the Enter that confirms it: only its keyCode 229 tells it apart.
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return
             if (e.key === 'Enter' && text.trim()) {
               // A chip, not the form submitted.
               e.preventDefault()
@@ -178,7 +179,7 @@ export function TagsInput({
               if (document.activeElement !== input.current) commit()
             })
           }}
-          className="h-6 min-w-16 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+          className="h-6 min-w-16 flex-1 bg-transparent outline-none placeholder:text-muted-foreground focus-visible:ring-0"
         />
       </div>
       {offered.length > 0 && value.length < MAX_TAGS && (

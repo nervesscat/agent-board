@@ -4,14 +4,34 @@ import { expect, ok } from './fixtures'
 
 /** The counts each default agent's report must carry (the board refuses any other set). */
 const COUNTS: Record<string, string[]> = {
-  spec: ['criteria', 'questions'],
+  spec: ['criteria', 'questions', 'offHost'],
   builder: ['criteria', 'findingsFixed', 'tests', 'appliedAsProposed', 'adapted', 'writtenAnew', 'discarded'],
-  env: ['services', 'failures'],
-  verify: ['criteria', 'passed', 'failed', 'unverified'],
-  hunt: ['candidates', 'dropped', 'kept', 'patchesWritten', 'patchNone'],
-  refute: ['candidates', 'confirmed', 'plausible', 'refuted'],
+  env: ['services', 'failures', 'browserKits', 'cliSandboxes'],
+  verify: [
+    'criteria',
+    'passed',
+    'failed',
+    'unverified',
+    'reproduced',
+    'traced',
+    'offHost',
+    'browserProbesDone',
+    'browserProbesNotDone',
+  ],
+  hunt: [
+    'candidates',
+    'dropped',
+    'kept',
+    'patchesWritten',
+    'patchNone',
+    'reproduced',
+    'traced',
+    'browserProbesDone',
+    'browserProbesNotDone',
+  ],
+  refute: ['candidates', 'reproduced', 'traced', 'refuted', 'major', 'medium', 'minor'],
   merge: ['conflicts', 'testsRun', 'newFailures'],
-  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
+  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone', 'cannotJudge'],
   runner: ['phases', 'findings', 'rounds'],
 }
 
@@ -25,10 +45,16 @@ export async function writeReport(
   ticketId: number,
   fields: Record<string, unknown>,
 ) {
-  const kind = String(fields.agent ?? '')
+  // The counts a default agent's report must carry (the board refuses any other set) and the section it
+  // needs are filled when the test does not name them.
+  const filled: Record<string, unknown> = {
+    ...fields,
+    sections: fields.sections ?? { brief: 'Test brief.' },
+  }
+  const kind = String(filled.agent ?? '')
   const keys = COUNTS[kind]
   const zeros = keys && Object.fromEntries(keys.map((k) => [k, 0]))
-  const counts = keys ? { ...zeros, ...(fields.counts as Record<string, number> | undefined) } : fields.counts
+  const counts = keys ? { ...zeros, ...(filled.counts as Record<string, number> | undefined) } : filled.counts
   const res = await agent.post('/api/mcp', {
     headers: { accept: 'application/json, text/event-stream' },
     data: {
@@ -37,7 +63,7 @@ export async function writeReport(
       method: 'tools/call',
       params: {
         name: 'write_run_report',
-        arguments: { projectId, ticketId, ...fields, ...(counts ? { counts } : {}) },
+        arguments: { projectId, ticketId, ...filled, ...(counts ? { counts } : {}) },
       },
     },
   })

@@ -1,11 +1,24 @@
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { periodLabel } from '#/lib/reports'
 import { cleanupReport } from '../cleanup'
 import { toolProblem } from '../hostTools'
 import { HttpError } from '../http'
 import { reportDueFor } from '../reportDue'
-import { generateReport, needsLogin, standingFailure } from '../reportGenerate'
+import {
+  generateReport,
+  isReportDiscarded,
+  needsLogin,
+  reportWorkOn,
+  standingFailure,
+} from '../reportGenerate'
 import { readReportSettings } from '../reports'
-import type { AlertActionContext, AlertCandidate, AlertContext, AlertType } from './registry'
+import type {
+  AlertActionContext,
+  AlertActionResult,
+  AlertCandidate,
+  AlertContext,
+  AlertType,
+} from './registry'
 
 /**
  * The housekeeping alerts: what the board keeps asking the human to tidy or write. Cleanup ready (14),
@@ -81,6 +94,8 @@ export async function checkCleanup(ctx: AlertContext): Promise<AlertCandidate[]>
 
 export function checkReportDue(ctx: AlertContext): AlertCandidate[] {
   const projectId = projectOf(ctx)
+  // Nothing while reports are off or the Daily page is hidden (defense in depth: the evaluator skips it too).
+  if (!reportWorkOn(projectId)) return []
   // The banner's own function, so the alert and the banner always agree.
   const due = reportDueFor(projectId, new Date(ctx.now()))
   if (!due) return []
@@ -93,10 +108,16 @@ export function checkReportDue(ctx: AlertContext): AlertCandidate[] {
       body: missing
         ? `It was due at ${clock(due.dueAt)} and has not been written yet.`
         : `It is due at ${clock(due.dueAt)}.`,
-      buttons: [{ id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${projectId}/daily` }],
+      buttons: [
+        { id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${projectId}/daily` },
+        { id: 'settings', label: 'Report settings', kind: 'link', href: reportSettingsHref(projectId) },
+      ],
     },
   ]
 }
+
+/** The Daily page with keyboard focus on the report's on/off switch. */
+const reportSettingsHref = (projectId: number) => `/projects/${projectId}/daily?focus=report`
 
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1)
 
@@ -109,45 +130,66 @@ const clock = (iso: string) => {
 
 export function checkReportFailed(ctx: AlertContext): AlertCandidate[] {
   const projectId = projectOf(ctx)
+  // Nothing while reports are off or the Daily page is hidden.
+  if (!reportWorkOn(projectId)) return []
   const error = standingFailure(projectId)
   if (!error) return []
   // A refused login, or a claude the board cannot find, is the machine's fact: the agent-login alert says it.
   if (needsLogin(error.message) || toolProblem('claude') !== null) return []
-  const { cadence } = readReportSettings(projectId)
-  // standingFailure said so already: this only narrows the type.
-  if (cadence === 'off') return []
+  const { enabled, cadence } = readReportSettings(projectId)
+  // standingFailure said so already.
+  if (!enabled) return []
   const daily = `/projects/${projectId}/daily`
   return [
     {
       subject: error.period,
       severity: 'warning',
       title: `${capital(reportOf(cadence, error.period))} could not be generated`,
-      body: `${capital(reportOf(cadence, error.period))} could not be generated: ${error.message}`,
+      body: `${capital(reportOf(cadence, error.period))} could not be generated: ${escapeMarkdown(error.message)}`,
       buttons: [
         { id: 'retry', label: 'Try again', kind: 'action', primary: true },
         { id: 'write', label: 'Write it by hand', kind: 'link', href: daily },
         { id: 'open', label: 'Open Reports', kind: 'link', href: daily },
+        { id: 'settings', label: 'Report settings', kind: 'link', href: reportSettingsHref(projectId) },
       ],
     },
   ]
 }
 
-/** The same run the Generate button starts, for the period the alert is about. */
-async function retryGeneration(ctx: AlertActionContext) {
-  const projectId = projectOf(ctx)
+/**
+ * The same run the Generate button starts, for the period the alert is about, or the current one. A
+ * background run: refused while reports are off or Daily is hidden, and its result discarded (with no
+ * failure kept) if that happens while claude runs.
+ */
+export async function retryReportGeneration(
+  projectId: number,
+  period?: string,
+  now = new Date(),
+): Promise<AlertActionResult> {
+  if (!reportWorkOn(projectId))
+    return { message: 'The Daily page is hidden or reports are off: nothing was generated.', resolve: true }
   try {
     // Bounded by the CLI's own timeout (CLAUDE_TIMEOUT_MS); one run per project at a time.
-    await generateReport(projectId, { period: ctx.alert.subject }, new Date(ctx.now()))
+    await generateReport(projectId, period ? { period } : {}, now, { background: true })
   } catch (e) {
+    if (isReportDiscarded(e) || !reportWorkOn(projectId))
+      return {
+        message: 'The Daily page was hidden or reports went off: the report was discarded.',
+        resolve: true,
+      }
     const why = e instanceof HttpError || e instanceof Error ? e.message : String(e)
     return { ok: false, message: `Could not generate the report: ${why}` }
   }
   return { message: 'claude wrote the report', resolve: true }
 }
 
+const retryGeneration = (ctx: AlertActionContext) =>
+  retryReportGeneration(projectOf(ctx), ctx.alert.subject, new Date(ctx.now()))
+
 export const alertTypes: AlertType[] = [
   {
     type: 'cleanup-ready',
+    module: 'nav.cleanup',
     idea: 14,
     group: 'housekeeping',
     label: 'Cleanup ready',
@@ -158,6 +200,7 @@ export const alertTypes: AlertType[] = [
   },
   {
     type: 'report-due',
+    module: 'nav.daily',
     idea: 15,
     group: 'housekeeping',
     label: 'Report due',
@@ -167,6 +210,7 @@ export const alertTypes: AlertType[] = [
   },
   {
     type: 'report-generation-failed',
+    module: 'nav.daily',
     idea: 35,
     group: 'housekeeping',
     label: 'Report generation failed',

@@ -484,7 +484,7 @@
     [role='checkbox'],
     [role='combobox'],
     [tabindex='0']
-  ):focus-visible {
+  ):focus-visible:not([class*='focus-visible:ring-0']) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;
@@ -540,6 +540,18 @@
 }
 
 /* ---------- Motion ---------- */
+
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: growth, not a snap. What arrives
+   unfurls on the growth curve from the size a leaf opens at and settles without a bounce; what leaves
+   just goes. */
+[data-theme='botanic'] {
+  --motion-base: 220ms;
+  --motion-ease-enter: var(--botanic-grow);
+  --motion-ease-exit: ease-in;
+  --motion-ease-standard: ease-out;
+  --motion-ease-spring: var(--botanic-grow);
+  --motion-scale-from: 0.94;
+}
 
 @keyframes botanic-unfurl {
   from {
@@ -615,7 +627,9 @@
 }
 
 /* Without motion nothing of the theme moves, and the default zooms and slides stop too. Spinners
-   keep turning (they say "working"), and the roadmap's edge fade stays: it is a mask, not motion. */
+   keep turning (they say "working"), and the roadmap's edge fade stays: it is a mask, not motion.
+   One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='botanic']
     :is([data-open], [data-closed], [data-state='delayed-open'], .animate-in, .animate-out) {

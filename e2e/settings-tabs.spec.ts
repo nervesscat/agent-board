@@ -90,6 +90,11 @@ test('the arrow keys switch tabs', async ({ page, project }) => {
   await expect(tab(page, 'Board')).toHaveAttribute('aria-selected', 'true')
 })
 
+test('a project address that spells its id 1.0 opens that project', async ({ page, project }) => {
+  await page.goto(`/settings?tab=project&project=${project.id}.0`)
+  await expect(projectTab(page, project.name)).toHaveAttribute('aria-selected', 'true')
+})
+
 test('the project tab without a usable project falls back to the Board tab', async ({ page, project }) => {
   await page.goto('/settings?tab=project')
   await expect(tab(page, 'Board')).toHaveAttribute('aria-selected', 'true')

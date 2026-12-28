@@ -80,12 +80,13 @@
   outline: 2px solid var(--aero-focus);
   outline-offset: 2px;
 }
+/* main is focused by script (the page's hand-off when a card closes under focus), and its ring is the look's too. */
 [data-theme='aero']
   :is(
     input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
     textarea,
     [contenteditable='true'],
-    [tabindex='-1']
+    [tabindex='-1']:not(main)
   ):focus-visible {
   outline: none;
 }

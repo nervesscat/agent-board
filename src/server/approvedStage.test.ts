@@ -14,7 +14,13 @@ const read = (file: string) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\
 const flat = (text: string) => text.replace(/\s+/g, ' ')
 
 const boardSkill = read(path.join(import.meta.dirname, 'skill', 'board.md'))
+const sessionSkill = read(path.join(import.meta.dirname, 'skill', 'session.md'))
+const todoReview = read(
+  path.join(import.meta.dirname, 'skill', 'review', 'skills', 'todo-review', 'SKILL.md'),
+)
 const agentsDoc = read(path.join(repo, 'AGENTS.md'))
+const readme = read(path.join(repo, 'README.md'))
+const kindText = read(path.join(import.meta.dirname, 'kindText.ts'))
 
 /** A JSON-RPC call to the MCP server, answered as its result. */
 let call: (method: string, params?: Record<string, unknown>) => Promise<any>
@@ -112,6 +118,25 @@ describe('Approved, in the texts agents read', () => {
     expect(flat(await descriptionOf('get_live_work')).toLowerCase()).toContain(
       "labelled 'approved, to merge'",
     )
+  })
+
+  it("says a parent with lanes carries the family's one hand-off, its gallery, and that approving it closes its non-closed lanes", async () => {
+    const texts = {
+      'board.md': boardSkill,
+      'session.md': sessionSkill,
+      'todo-review SKILL.md': todoReview,
+      'AGENTS.md': agentsDoc,
+      'README.md': readme,
+      'kindText.ts': kindText,
+      'the MCP instructions': await served(),
+    }
+    for (const [name, text] of Object.entries(texts)) {
+      const t = flat(text).toLowerCase().replaceAll('`', '')
+      expect(t, name).toContain('non-closed lanes')
+      expect(t, name).toMatch(/approving (the parent|a top-level ticket with lanes)/)
+      expect(t, name).toContain('gallery')
+      expect(t, name).toContain('do not sit in review on their own')
+    }
   })
 
   it('carries the exception in the served update_ticket description too, not only in the instructions', async () => {

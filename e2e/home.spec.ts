@@ -102,9 +102,13 @@ test('Home and Overview sum up the work: what needs you, in progress, done today
   await expect(page).toHaveURL(new RegExp(`/projects/${other.id}$`))
   await expect(section(page, 'In progress').getByRole('link', { name: /Elsewhere/ })).toBeVisible()
 
-  // Home: every project, one block each, its name linking to its Overview.
+  // Home: every project, one block each, its name linking to its Overview. The project last visited is
+  // remembered, so Home opens on it; All projects is the choice that shows every block.
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: 'All projects', exact: true }).click()
+  await expect(page).toHaveURL(/\?project=all$/)
   const block = (name: string) =>
     page.getByRole('heading', { level: 2, name, exact: true }).locator('xpath=ancestor::section[1]')
   const mine = block(project.name)

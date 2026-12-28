@@ -5,6 +5,10 @@ export default {
   retryNow: 'Spróbuj teraz',
   startAtLogin: 'Uruchamiaj przy logowaniu',
   quit: 'Zakończ',
+  unsavedQuit: 'Niezapisany tekst. Zakończyć mimo to?',
+  unsavedQuitDetail:
+    'Zakończ zatrzyma tablicę. Anuluj zostawi aplikację i tablicę działające, a tekst zostanie w oknie.',
+  cancel: 'Anuluj',
   openSettings: 'Otwórz plik ustawień',
   openLogs: 'Otwórz folder logów',
   chooseFolder: 'Wybierz folder',
@@ -42,6 +46,8 @@ export default {
     'Tablica działa na innym komputerze: sprawdź, czy ten jest online i czy tablica tam działa. Aplikacja próbuje ponownie sama, a {{retry}} próbuje od razu.',
   updateAvailable: '{{name}} {{version}} jest dostępny',
   updateNotifyLocal: 'Otwórz, aby zobaczyć, co się zmieniło, i zainstaluj w Ustawieniach, Aktualizacje.',
+  updateNotifyDownload:
+    'Ta kopia nie może sama zainstalować aktualizacji: pobierz nową wersję ze strony wydania.',
   updateNotifyRemote:
     'Otwórz stronę wydania, aby zobaczyć, co się zmieniło. Tablicę, którą pokazuje ta aplikacja, aktualizuje się tam, gdzie działa.',
 }

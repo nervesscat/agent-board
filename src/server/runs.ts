@@ -1,8 +1,9 @@
-import { execFile, spawn as nodeSpawn, spawnSync } from 'node:child_process'
+import { execFile, spawn as nodeSpawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
+import { Readable } from 'node:stream'
 
 import Database from 'better-sqlite3'
 import { and, asc, eq, inArray } from 'drizzle-orm'
@@ -15,6 +16,7 @@ import { authMode, config, uploadsDir } from './config'
 import { toolProblem } from './hostTools'
 import { listeningAddresses, loopbackOf } from './listeners'
 import { HttpError, notFound } from './http'
+import { endedWithTheBoard, killProcessTreeSync, processStart } from './runsLeftBehind'
 import { checkPreview } from './preview'
 import {
   deleteRunConfig,
@@ -25,8 +27,9 @@ import {
   seedRepo,
 } from './runConfig'
 import { kindOf, listStages } from './stages'
-import { noteBoardEvent } from './workTimeline'
+import { boardNote, noteBoardEvent } from './workTimeline'
 import { previewLinksOf, previewPathOf } from './previewLink'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * Runs: long-running processes the board starts itself from a ticket's worktree, as the human
@@ -196,6 +199,25 @@ export interface PreviewRunner {
   copyData(dest: string): Promise<void>
 }
 
+/** How long a stopped process group may take to be gone before the stop gives up waiting for it. */
+const GROUP_GONE_MS = 5000
+
+/**
+ * Waits until no process is left in the group (POSIX): SIGKILL is sent at once, but the process keeps its
+ * listening socket until it has exited, and a restart that starts before that finds its port in use.
+ */
+async function waitGroupGone(pid: number) {
+  for (const until = Date.now() + GROUP_GONE_MS; Date.now() < until; ) {
+    try {
+      process.kill(-pid, 0)
+    } catch {
+      return
+    }
+    // A timer, not a busy loop: the event loop reaps the exited child meanwhile.
+    await new Promise((r) => setTimeout(r, 10))
+  }
+}
+
 /** Free on both loopbacks, as `scripts/dev.mjs` checks: something may hold [::1] and not 127.0.0.1. */
 async function isFree(port: number) {
   for (const host of ['127.0.0.1', '::1']) {
@@ -244,19 +266,13 @@ const realRunner: PreviewRunner = {
           process.kill(-pid, 'SIGKILL')
         } catch {
           // already gone
+          return resolve()
         }
-        resolve()
+        // Resolves once the group is gone: a server that is still dying holds its port until then.
+        void waitGroupGone(pid).then(resolve)
       }
     }),
-  killTreeSync(pid) {
-    if (WIN) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true })
-    else
-      try {
-        process.kill(-pid, 'SIGKILL')
-      } catch {
-        // already gone
-      }
-  },
+  killTreeSync: killProcessTreeSync,
   isFree,
   listening: listeningAddresses,
   answers: async (url) => (await checkPreview(url, 1000)).running,
@@ -335,7 +351,11 @@ function watchListeners(e: Entry, port: number) {
 
 // --- state ---
 
-type Entry = RunState & { dataDir: string | null }
+type Entry = RunState & {
+  dataDir: string | null
+  /** The start time of `pid` as `processStart` reads it, when the board started the pid. */
+  pidStart?: string | null
+}
 const keyOf = (workspaceId: number, runId: number) => `${workspaceId}:${runId}`
 const keyOfEntry = (e: Pick<RunState, 'workspaceId' | 'runId'>) => keyOf(e.workspaceId, e.runId)
 
@@ -411,6 +431,12 @@ export function defaultRunOf(repoId: number | null): RunConfig | null {
   }
 }
 
+/** Holds a process of a run as its pid, with the start time that tells it from a reused pid. */
+function holdPid(e: Entry, pid: number | undefined) {
+  e.pid = pid ?? null
+  e.pidStart = e.pid ? processStart(e.pid) : null
+}
+
 /**
  * The runs, loaded once: what the board remembers from before it started. Nothing is started again;
  * one that was building or running is stopped, and its link cleared. A preview remembered from before
@@ -455,6 +481,9 @@ function all(): Map<string, Entry> {
     e.previewBase ??= null
     if (isActive(e)) {
       changed = true
+      // The board that started it went down without ending it (under `vite dev` its exit hooks never run, and
+      // a job that is not Node has no watchdog): its process group goes now, if the pid is still that process.
+      if (e.pid && e.pidStart && processStart(e.pid) === e.pidStart) runner.killTreeSync(e.pid)
       if (e.url && ws.previewUrl === e.url) clearUrl(e.workspaceId, e.url)
       Object.assign(e, { status: 'stopped', step: null, pid: null, port: null, url: null, stoppedAt: now })
       e.reason = RESTARTED
@@ -465,12 +494,24 @@ function all(): Map<string, Entry> {
   return entries
 }
 
+/** The bytes a log's tail is read from: the end of the file, however big the file is. */
+const TAIL_BYTES = 64 * 1024
+
 /** What a log says lately: its last lines (30 at most, each cut at 400 characters). */
 function tailOf(file: string, lines = 30): string[] {
   try {
-    const text = fs.readFileSync(file, 'utf8')
+    // Only the end of the file is read: a log grows without limit, and every look at a run reads its tail.
+    const fd = fs.openSync(file, 'r')
+    let text: string
+    try {
+      const start = Math.max(0, fs.fstatSync(fd).size - TAIL_BYTES)
+      const buf = Buffer.alloc(TAIL_BYTES)
+      const n = fs.readSync(fd, buf, 0, TAIL_BYTES, start)
+      text = buf.subarray(0, n).toString('utf8')
+    } finally {
+      fs.closeSync(fd)
+    }
     return text
-      .slice(-64 * 1024)
       .split(/\r?\n/)
       .filter((l) => l.trim())
       .slice(-lines)
@@ -481,7 +522,7 @@ function tailOf(file: string, lines = 30): string[] {
 }
 
 /** The state as reads hand it out; one that builds or runs carries the tail of the log it writes. */
-function view({ dataDir: _dataDir, ...e }: Entry): RunState {
+function view({ dataDir: _dataDir, pidStart: _pidStart, ...e }: Entry): RunState {
   const links = previewLinksOf(e)
   if (!isActive(e)) return { ...e, tail: [...e.tail], ...links }
   const log = e.status === 'building' && e.step !== 'server' ? 'build' : 'server'
@@ -532,15 +573,27 @@ function log(e: Pick<RunState, 'ticketId' | 'workspaceId' | 'runName'>, actor: s
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `${text} of workspace ${ws?.name ?? e.workspaceId} on #${ticket.id} (run ${e.runName})`,
+    text: `${escapeMarkdown(text)} of workspace ${ws?.name ? escapeMarkdown(ws.name) : e.workspaceId} on #${ticket.id} (run ${escapeMarkdown(e.runName)})`,
     refType: 'ticket',
     refId: ticket.id,
   })
 }
 
 function clearUrl(workspaceId: number, url: string) {
+  // The workspace's link is one of its previews: when the one it names stops, another preview still running
+  // from the workspace takes it (the one that came up last), else it is cleared.
+  const others = [...all().values()]
+    .filter(
+      (x) =>
+        x.workspaceId === workspaceId &&
+        x.runType === 'preview' &&
+        x.status === 'running' &&
+        !!x.url &&
+        x.url !== url,
+    )
+    .sort((a, b) => (b.runningAt ?? '').localeCompare(a.runningAt ?? ''))
   db.update(schema.workspaces)
-    .set({ previewUrl: '' })
+    .set({ previewUrl: others[0]?.url ?? '' })
     .where(and(eq(schema.workspaces.id, workspaceId), eq(schema.workspaces.previewUrl, url)))
     .run()
 }
@@ -667,9 +720,9 @@ export function startRun(
   // A restart puts back the one it just stopped: it adds none, so the limit does not stop it.
   if (!opts.replacing) assertRoom(workspaceId, runId)
   const dataDir = run.copyData ? dataDirOf(target.path) : null
-  const logs = dataDir
-    ? path.join(dataDir, 'logs')
-    : path.join(runsDirOf(target.path), runSlug(run.name), 'logs')
+  // A run's logs are its own whether or not it copies the live data: runs that copy it share its folder, and
+  // the next one to start would wipe the logs of the one before.
+  const logs = path.join(runsDirOf(target.path), runSlug(run.name), 'logs')
   // Only a checkout of the board serves the preview's path on the board's origin: its base is built in
   // (vite.config.ts) and the proxy forwards the whole path. A plain preview keeps `/`, and the proxy
   // strips the prefix.
@@ -816,7 +869,7 @@ export function worktreeEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env }
   for (const key of Object.keys(env))
     if (
-      /^(NODE_ENV|PORT|HOST|NITRO_\w+|DATA_DIR|BOARD_URL|BOARD_ENV|BOARD_PREVIEW_BASE|AUTH|DEV_HUMAN|TEST_HUMAN|STORAGE|S3_\w+)$/.test(
+      /^(NODE_ENV|PORT|HOST|NITRO_\w+|DATA_DIR|BOARD_URL|BOARD_ENV|BOARD_PREVIEW_BASE|AUTH|DEV_HUMAN|TEST_HUMAN|STORAGE|S3_\w+|ELECTRON_RUN_AS_NODE)$/.test(
         key,
       ) ||
       ENTRANCE_KEYS.test(key)
@@ -892,10 +945,17 @@ async function go(e: Entry, run: RunConfig) {
   // A checkout of the board is built and started for the path the board proxies it at: its Vite base, its
   // router's basepath and Nitro's baseURL read it. A plain preview keeps '/'.
   const previewBase = e.previewBase ?? undefined
+  // A copy another start of this folder is still making writes into it (a stopped run's copy is not cancelled):
+  // it ends before this start clears the folder.
+  if (e.dataDir) {
+    const dir = e.dataDir
+    await Promise.all([...kept.settling].filter(([o]) => o !== e && o.dataDir === dir).map(([, s]) => s))
+  }
   if (e.dataDir) await fs.promises.rm(e.dataDir, { recursive: true, force: true })
-  else await fs.promises.rm(path.dirname(e.logs.build), { recursive: true, force: true })
+  await fs.promises.rm(path.dirname(e.logs.build), { recursive: true, force: true })
   await fs.promises.mkdir(path.dirname(e.logs.build), { recursive: true })
-  ownFolder(e.dataDir ?? runsDirOf(e.path))
+  ownFolder(runsDirOf(e.path))
+  if (e.dataDir) ownFolder(e.dataDir)
   // Stopped (or restarted) while it cleared the last run's files: with no install or build to check it
   // on the way, nothing may start a server the board no longer tracks.
   if (!current(e)) return
@@ -909,10 +969,12 @@ async function go(e: Entry, run: RunConfig) {
     e.step = name
     fs.appendFileSync(e.logs.build, `> ${command}\n`)
     const proc = runner.spawn(command, [], { cwd: e.path, env, log: e.logs.build, shell: true })
-    e.pid = proc.pid ?? null
+    holdPid(e, proc.pid)
+    save()
     const code = await proc.exited
     if (!current(e)) return false
-    e.pid = null
+    if (wentWithTheBoard(e)) return false
+    holdPid(e, undefined)
     if (code === 0) return true
     fail(e, `${command} failed${code === null ? '' : ` (exit ${code})`}`, 'build')
     return false
@@ -933,6 +995,9 @@ async function go(e: Entry, run: RunConfig) {
   e.step = 'server'
   let port: number | null = null
   if (run.type === 'preview') {
+    // A server a failed start is still killing may hold the port: its start waits for it to be gone.
+    await dying.get(keyOfEntry(e))
+    if (!current(e)) return
     const taken = await takePort(e, run.port)
     if (!current(e)) return
     if (typeof taken === 'string') return fail(e, taken, null)
@@ -945,13 +1010,13 @@ async function go(e: Entry, run: RunConfig) {
     log: e.logs.server,
     ...(start.shell ? { shell: true } : {}),
   })
-  e.pid = proc.pid ?? null
+  holdPid(e, proc.pid)
   save()
   let exited: number | null | undefined
   const what = run.type === 'preview' ? 'the server' : 'the job'
   void proc.exited.then((code) => {
     exited = code
-    if (current(e) && e.pid === proc.pid)
+    if (current(e) && e.pid === proc.pid && !wentWithTheBoard(e))
       fail(e, `${what} exited${code === null ? '' : ` (exit ${code})`}`, 'server')
   })
   if (run.type === 'job') {
@@ -989,8 +1054,8 @@ async function go(e: Entry, run: RunConfig) {
     }
     await new Promise((r) => setTimeout(r, 500))
   }
+  // Failing first: the exit of the server it kills must find the run failed, not still starting.
   if (!current(e)) return
-  if (e.pid) await runner.killTree(e.pid)
   fail(e, `the server did not answer within ${READY_MS / 1000}s`, 'server')
 }
 
@@ -1017,6 +1082,42 @@ function takePort(e: Entry, fixed: number | null): Promise<number | string> {
   return next
 }
 
+/** Marks a run stopped with the board, its process ended already. The caller saves. */
+function stoppedWithTheBoard(e: Entry) {
+  if (e.url) clearUrl(e.workspaceId, e.url)
+  Object.assign(e, { status: 'stopped', step: null, pid: null, port: null, url: null })
+  e.stoppedAt = new Date().toISOString()
+  e.reason = RESTARTED
+}
+
+/**
+ * Whether the run's process, which has just exited, was ended by the board going down: under `vite dev` the vite
+ * process ends the runs (runsLeftBehind.ts) while this worker still watches them. The run is then stopped, not failed.
+ */
+function wentWithTheBoard(e: Entry): boolean {
+  if (!e.pid || !endedWithTheBoard(stateFile(), e.pid, e.pidStart ?? null)) return false
+  stoppedWithTheBoard(e)
+  save()
+  return true
+}
+
+/** The processes of stopped or failed runs being killed, per run: the next start of the run waits for them to be gone. */
+const dying = new Map<string, Promise<void>>()
+
+/** Kills a run's process tree; until it is gone, the port is held, so the next start of the run waits for it (dying). */
+function killTracked(e: Entry, pid: number): Promise<void> {
+  const key = keyOfEntry(e)
+  const prev = dying.get(key)
+  const killed = runner.killTree(pid)
+  // The kill itself is what a caller awaits (no extra turn before it), and a start waits for the one before it too.
+  const gone = prev ? Promise.all([prev, killed]).then(() => {}) : killed
+  dying.set(key, gone)
+  void gone.finally(() => {
+    if (dying.get(key) === gone) dying.delete(key)
+  })
+  return gone
+}
+
 function fail(e: Entry, reason: string, from: 'build' | 'server' | null) {
   if (all().get(keyOfEntry(e)) !== e || !isActive(e)) return
   const pid = e.pid
@@ -1032,7 +1133,7 @@ function fail(e: Entry, reason: string, from: 'build' | 'server' | null) {
     tail: from ? tailOf(e.logs[from]) : [],
     tailLog: from,
   })
-  if (pid) void runner.killTree(pid)
+  if (pid) void killTracked(e, pid)
   save()
   notePreview(e, `failed: ${reason}`)
 }
@@ -1055,7 +1156,7 @@ export async function stopRun(workspaceId: number, runId: number, reason: string
     tail: [],
     tailLog: null,
   })
-  if (pid) await runner.killTree(pid)
+  if (pid) await killTracked(e, pid)
   e.port = null
   if (url) clearUrl(workspaceId, url)
   save()
@@ -1070,8 +1171,9 @@ export async function stopRun(workspaceId: number, runId: number, reason: string
  */
 function notePreview(e: Pick<Entry, 'ticketId' | 'runType' | 'runName'>, what: string) {
   if (e.runType !== 'preview') return
+  // The timeline reads the note back as plain text, so the run's name and what happened are escaped here, once.
   noteBoardEvent(e.ticketId, 'preview', {
-    note: e.runName === DEFAULT_RUN.name ? what : `${e.runName} ${what}`,
+    note: boardNote(e.runName === DEFAULT_RUN.name ? what : `${e.runName} ${what}`),
   })
 }
 
@@ -1115,6 +1217,19 @@ function assertRoom(workspaceId: number, runId: number) {
  * the preview limit (it adds none); one that does not run is a start and counts. Whatever would refuse
  * the start refuses before anything is stopped.
  */
+/**
+ * Keeps a stopped run's slot against the limit until the start that follows it (restartRun's rule), so no other
+ * start takes it in between; that start passes with `replacing`. Returns what lets the slot go.
+ */
+export function holdRunSlot(workspaceId: number, runId: number): () => void {
+  const key = keyOf(workspaceId, runId)
+  const held = kept.restarting.has(key)
+  kept.restarting.add(key)
+  return () => {
+    if (!held) kept.restarting.delete(key)
+  }
+}
+
 export async function restartRun(workspaceId: number, runId: number, actor: string) {
   getWorkspace(workspaceId)
   const refused = cannotStartRun(workspaceId, runId)
@@ -1225,27 +1340,35 @@ export function forgetRepoRuns(repoId: number, actor: string) {
   forget((e) => e.repoId === repoId, 'the repo was removed', actor)
 }
 
-/** A log of the run, for the "full log" link. */
-export function runLog(workspaceId: number, runId: number, name: 'build' | 'server') {
+/**
+ * A log of the run, for the "full log" link: streamed, since a log can be bigger than a string can be. Only
+ * a log that does not exist yet is "no log yet"; any other failure to open it is passed on.
+ */
+export function runLog(
+  workspaceId: number,
+  runId: number,
+  name: 'build' | 'server',
+): ReadableStream<Uint8Array> {
   const e = all().get(keyOf(workspaceId, runId))
   if (!e) throw new HttpError(404, 'the board never ran this run of the workspace')
+  const file = e.logs[name]
+  let fd: number
   try {
-    return fs.readFileSync(e.logs[name], 'utf8')
-  } catch {
-    throw new HttpError(404, `no ${name} log yet`)
+    fd = fs.openSync(file, 'r')
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') throw new HttpError(404, `no ${name} log yet`)
+    throw err
   }
+  return Readable.toWeb(fs.createReadStream(file, { fd })) as ReadableStream<Uint8Array>
 }
 
 /** The board is going down: every run goes with it (synchronously, there is no later). */
 export function stopAllRuns() {
   if (!kept.entries) return
-  const now = new Date().toISOString()
   for (const e of kept.entries.values()) {
     if (!isActive(e)) continue
     if (e.pid) runner.killTreeSync(e.pid)
-    if (e.url) clearUrl(e.workspaceId, e.url)
-    Object.assign(e, { status: 'stopped', step: null, pid: null, port: null, url: null, stoppedAt: now })
-    e.reason = RESTARTED
+    stoppedWithTheBoard(e)
   }
   save()
 }

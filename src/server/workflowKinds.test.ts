@@ -494,7 +494,8 @@ describe('the principal kind (criteria 3, 5, 18, 102)', () => {
 })
 
 describe('the default workflow of each kind, as the text an agent follows (criteria 7, 9, 10, 22, 91, 92)', () => {
-  const GIT_WORDS = /\b(branch(es)?|PRs?|pull requests?|CI|previews?|commits?|push(ed|es)?)\b/i
+  // `push-back` is the intent check's own word, not git's push: it is matched out.
+  const GIT_WORDS = /\b(branch(es)?|PRs?|pull requests?|CI|previews?|commits?|push(?!-back)(ed|es)?)\b/i
   const MID_ROUNDS: Record<string, number> = { light: 1, standard: 1, thorough: 2, maximum: 3 }
 
   it('renders each level of each kind with a delivery by post_update and absolute paths, its rounds count, and no git word', async () => {
@@ -766,7 +767,9 @@ describe('the words of a level that has no brief, and of a mixed default whose i
     expect(served).not.toContain('The intent check is given this preview')
     expect(served).not.toContain('come back here when no preview runs for the head being handed off')
     const software = await textOf(await newProject(), 'standard')
-    expect(software).toContain('The intent check is given this preview, these screenshots and the diff.')
+    expect(software).toContain(
+      'The intent check is given this preview, these screenshots, the browser script and the diff.',
+    )
     expect(software).toContain('come back here when no preview runs for the head being handed off')
   })
 })

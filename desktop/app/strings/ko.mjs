@@ -5,6 +5,10 @@ export default {
   retryNow: '지금 다시 시도',
   startAtLogin: '로그인 시 시작',
   quit: '종료',
+  unsavedQuit: '저장되지 않은 내용이 있습니다. 그래도 종료할까요?',
+  unsavedQuitDetail:
+    '종료하면 보드가 멈춥니다. 취소하면 앱과 보드가 계속 실행되고, 내용은 창에 그대로 남습니다.',
+  cancel: '취소',
   openSettings: '설정 파일 열기',
   openLogs: '로그 폴더 열기',
   chooseFolder: '폴더 선택',
@@ -39,6 +43,8 @@ export default {
     '보드가 다른 컴퓨터에서 실행 중이에요. 이 컴퓨터가 온라인인지, 그곳에서 보드가 실행 중인지 확인하세요. 앱이 스스로 다시 시도하며, 바로 시도하려면 “{{retry}}” 항목을 누르세요.',
   updateAvailable: '{{name}} {{version}} 사용 가능',
   updateNotifyLocal: '열어서 변경 사항을 확인하고 설정의 업데이트에서 설치하세요.',
+  updateNotifyDownload:
+    '이 복사본은 스스로 업데이트를 설치할 수 없습니다. 릴리스 페이지에서 새 릴리스를 내려받으세요.',
   updateNotifyRemote:
     '릴리스 페이지를 열어 변경 사항을 확인하세요. 이 앱이 보여 주는 보드는 실행 중인 곳에서 업데이트합니다.',
 }

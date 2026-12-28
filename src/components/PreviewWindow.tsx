@@ -260,7 +260,7 @@ export function PreviewWindows() {
       aria-label={tr('previewWindow.window')}
       data-testid="preview-window"
       className={cn(
-        'fixed z-30 flex flex-col overflow-hidden border bg-background shadow-2xl',
+        'motion-arrive fixed z-30 flex flex-col overflow-hidden border bg-background shadow-2xl',
         // A phone: the whole screen, its own close button in the toolbar.
         'inset-0 pb-[env(safe-area-inset-bottom)]',
         windows.maximized

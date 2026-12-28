@@ -9,6 +9,7 @@ import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
+import { SendBackStatsPanel } from '#/components/SendBackStats'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
@@ -33,6 +34,7 @@ import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { useHydrated } from '#/lib/useHydrated'
 
 export const Route = createFileRoute('/projects/$id/agents')({
   component: Agents,
@@ -41,7 +43,10 @@ export const Route = createFileRoute('/projects/$id/agents')({
 function Agents() {
   const { t: tr } = useTranslation()
   const { id } = Route.useParams()
-  const { data: project, error: projectError } = useProject(id)
+  const { data: loaded, error: projectError } = useProject(id)
+  // Read after mount: the project may answer before React has hydrated this page (the layout around it asks
+  // first), and what is drawn from it would not match the page the server sent, which had no project yet.
+  const project = useHydrated() ? loaded : undefined
   // Every ticket, lanes included: an agent can hold a lane as much as a top-level ticket.
   const { data: tickets } = useQuery(ticketsQuery(id, 'all'))
   const [adding, setAdding] = useState(false)
@@ -68,6 +73,7 @@ function Agents() {
         )}
       </div>
       {project && <DefaultAgents projectId={id} agents={project.agents} kinds={project.kinds} />}
+      <SendBackStatsPanel projectId={id} />
       {adding && (
         <AgentForm
           projectId={id}

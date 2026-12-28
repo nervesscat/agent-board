@@ -7,8 +7,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
   commitsBrought,
+  commitSummary,
   deleteLocalBranch,
   eachTrackedFile,
+  lastCommitAt,
+  listBranches,
   listRefs,
   listWorktrees,
   originSymref,
@@ -117,6 +120,47 @@ describe('the refs the Cleanup page reads and deletes', () => {
       git('worktree', 'remove', '--force', wt('b1'))
       git('update-ref', '-d', 'refs/heads/refs/b1')
     }
+  })
+})
+
+describe('the branch list of a checkout', () => {
+  it('names only the local branches, also while the checkout is on a detached HEAD', async () => {
+    const dir = path.join(tmp, 'detached')
+    fs.mkdirSync(dir)
+    const d = gitIn(dir)
+    d('init', '-q', '-b', 'main')
+    d('config', 'user.email', 't@t')
+    d('config', 'user.name', 't')
+    commit(dir, 'd.txt', 'base\n')
+    d('branch', 'feat/x')
+    d('checkout', '-q', '--detach')
+    expect(await listBranches(dir)).toEqual(['feat/x', 'main'])
+  })
+})
+
+describe('commit reads with git set to show signatures', () => {
+  it('give a signed commit’s subject and time, not the check git prints before them', async () => {
+    const key = path.join(tmp, 'sign-key')
+    execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', key])
+    const signers = path.join(tmp, 'allowed-signers')
+    fs.writeFileSync(signers, `t@t ${fs.readFileSync(`${key}.pub`, 'utf8').trim()}\n`)
+    const signed = path.join(tmp, 'signed')
+    fs.mkdirSync(signed)
+    const sg = gitIn(signed)
+    sg('init', '-q', '-b', 'main')
+    sg('config', 'user.email', 't@t')
+    sg('config', 'user.name', 't')
+    sg('config', 'gpg.format', 'ssh')
+    sg('config', 'gpg.ssh.allowedSignersFile', signers)
+    sg('config', 'user.signingkey', key)
+    sg('config', 'log.showSignature', 'true')
+    commit(signed, 'a.txt', 'first\n')
+    fs.appendFileSync(path.join(signed, 'b.txt'), 'signed work\n')
+    sg('add', 'b.txt')
+    sg('-c', 'commit.gpgsign=true', 'commit', '-q', '-m', 'signed work')
+    expect(sg('log', '-1', '--show-signature', '--format=%s')).toMatch(/Good/)
+    expect((await commitSummary(signed, 'main')).subject).toBe('signed work')
+    expect(await lastCommitAt(signed, 'main')).toMatch(/^\d{4}-\d{2}-\d{2}T/)
   })
 })
 

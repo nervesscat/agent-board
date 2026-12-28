@@ -2,10 +2,11 @@ import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 
+import { BOARD_NAME } from '#/lib/roles'
 import { listActors } from './actors'
 import { attachmentView } from './uploads'
 import { gist } from './features'
-import { getProject } from './projects'
+import { moduleOn } from './modules'
 import { kindOf, listStages } from './stages'
 
 /**
@@ -20,7 +21,8 @@ import { kindOf, listStages } from './stages'
  * decision card's answer is not a comment (it resumes the work by itself).
  *
  * Tickets: every ticket of the project but the archived ones and those in a cancelled stage (their work
- * is dropped); a done ticket's comment still counts, since a word after a merge may be a bug report.
+ * is dropped), and a PR's own ticket while the layout hides the PR queue; a done ticket's comment still
+ * counts, since a word after a merge may be a bug report.
  * `stage` says where the ticket is so the caller can judge. Oldest first: the one waiting longest is
  * the one to answer first.
  */
@@ -28,9 +30,12 @@ export function unansweredHumanComments(
   projectId: number,
   opts: { humans?: string[]; now?: Date } = {},
 ): { count: number; comments: UnansweredComment[] } {
-  getProject(projectId)
+  // A PR ticket's thread is the PR queue's: left out while the layout hides that page.
+  const prQueueHidden = !moduleOn(projectId, 'nav.prs')
   const humans = new Set(opts.humans ?? listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : [])))
   const isHuman = (name: string) => humans.has(name)
+  // An agent's words: neither a human's nor the board's (its notes under a card, its replies to a request).
+  const isAgent = (name: string) => !isHuman(name) && name !== BOARD_NAME
   const now = opts.now ?? new Date()
 
   const stages = listStages(projectId)
@@ -40,6 +45,7 @@ export function unansweredHumanComments(
     .where(and(eq(schema.tickets.projectId, projectId), isNull(schema.tickets.archivedAt)))
     .all()
     .filter((t) => kindOf(stages, t.status) !== 'cancelled')
+    .filter((t) => !(prQueueHidden && t.prId !== null))
   const ticketById = new Map(tickets.map((t) => [t.id, t]))
   // A lane of an archived or cancelled ticket is out with it.
   const allTickets = new Map(
@@ -101,8 +107,8 @@ export function unansweredHumanComments(
     for (const p of feed) {
       if (!isHuman(p.author)) continue
       const answered =
-        feed.some((q) => !isHuman(q.author) && !q.progress && !q.summary && later(q, p)) ||
-        (repliesOf.get(p.id) ?? []).some((r) => !isHuman(r.author))
+        feed.some((q) => isAgent(q.author) && !q.progress && !q.summary && later(q, p)) ||
+        (repliesOf.get(p.id) ?? []).some((r) => isAgent(r.author))
       if (!answered)
         found.push({
           ticketId: t.id,
@@ -124,7 +130,7 @@ export function unansweredHumanComments(
     for (const r of list) {
       if (!isHuman(r.author)) continue
       if (isDecisionAnswer(p, r)) continue
-      if (list.some((q) => !isHuman(q.author) && later(q, r))) continue
+      if (list.some((q) => isAgent(q.author) && later(q, r))) continue
       found.push({
         ticketId: p.ticketId,
         parentType: 'update',

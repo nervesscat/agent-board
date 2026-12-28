@@ -405,6 +405,67 @@ describe('a reply', () => {
       ['an answer under v1', under.body.id],
     ])
   })
+
+  it('deleting a reply takes the replies nested under it at any depth, and their files', async () => {
+    const t = newTicket('deleted chain')
+    const v1 = features.setSummary(t.id, { body: 'v1' }, 'claude')
+    const uploads = await import('./uploads')
+    const file = await uploads.saveUpload(new File(['c'], 'deep.txt', { type: 'text/plain' }), 'claude')
+    const one = (
+      await call('POST', '/api/comments', HUMAN, { parentType: 'update', parentId: v1.postId, body: 'one' })
+    ).body
+    const two = (
+      await call('POST', '/api/comments', AGENT, {
+        parentType: 'update',
+        parentId: v1.postId,
+        replyTo: one.id,
+        body: 'two',
+      })
+    ).body
+    const three = (
+      await call('POST', '/api/comments', HUMAN, {
+        parentType: 'update',
+        parentId: v1.postId,
+        replyTo: two.id,
+        body: 'three',
+        attachmentIds: [file.id],
+      })
+    ).body
+    expect(three).toMatchObject({ replyTo: two.id })
+
+    expect((await call('DELETE', `/api/comments/${one.id}`, HUMAN)).status).toBe(200)
+    expect(features.listComments('update', v1.postId)).toEqual([])
+    expect(
+      dbm.db
+        .select()
+        .from(dbm.schema.attachments)
+        .all()
+        .filter((a) => a.id === file.id),
+    ).toEqual([])
+  })
+
+  it('refuses a file that is not there or already attached without writing the reply, and the retry is the first', async () => {
+    const t = newTicket('refused reply files')
+    const v1 = features.setSummary(t.id, { body: 'v1' }, 'claude')
+    const uploads = await import('./uploads')
+    const used = await uploads.saveUpload(new File(['a'], 'a.txt', { type: 'text/plain' }), 'claude')
+    const other = newTicket('holds the file')
+    features.setSummary(other.id, { body: 'other', attachmentIds: [used.id] }, 'claude')
+    const reply = (attachmentIds: number[]) =>
+      call('POST', '/api/comments', HUMAN, {
+        parentType: 'update',
+        parentId: v1.postId,
+        body: 'my reply',
+        attachmentIds,
+      })
+
+    expect((await reply([used.id])).status).toBe(409)
+    expect((await reply([999_999])).status).toBe(404)
+    expect(features.listComments('update', v1.postId)).toEqual([])
+
+    expect((await reply([])).status).toBe(201)
+    expect(features.listComments('update', v1.postId).map((c) => c.body)).toEqual(['my reply'])
+  })
 })
 
 describe('Needs you from either tab', () => {
@@ -600,5 +661,93 @@ describe('a decision card posted while a review is open', () => {
       options: [{ label: 'a' }, { label: 'b' }],
     })
     expect(card.warning).toContain('review')
+  })
+})
+
+describe('get_ticket and get_project short: the agent’s readers', () => {
+  it('keeps a decision card and the human’s answer in the short read of a ticket', async () => {
+    const t = newTicket('short decision')
+    const card = await tool('ask_decision', {
+      ticketId: t.id,
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    await call('PUT', `/api/updates/${card.id}/decision`, HUMAN, { option: 1, note: 'b, with a twist' })
+    const short = await tool('get_ticket', { ticketId: t.id, short: true })
+    const kept = short.updates.find((u: { id: number }) => u.id === card.id)
+    expect(kept).toMatchObject({ decidedOption: 1 })
+  })
+
+  it('keeps a progress post that has a reply under it, so the reply is not lost', async () => {
+    const t = newTicket('short reply')
+    const progress = await tool('post_update', { ticketId: t.id, body: 'built the thing', progress: true })
+    await tool('comment', { parentType: 'ticket', parentId: t.id, replyTo: progress.id, body: 'no, redo it' })
+    const short = await tool('get_ticket', { ticketId: t.id, short: true })
+    expect(short.updates.map((u: { id: number }) => u.id)).toContain(progress.id)
+  })
+
+  it('keeps a human’s post written through the API without a progress flag', async () => {
+    const t = newTicket('short human')
+    const post = (await call('POST', `/api/tickets/${t.id}/updates`, HUMAN, { body: 'please add y' })).body
+    await tool('set_ticket_summary', { ticketId: t.id, body: 'agent v1', change: 'first' })
+    const short = await tool('get_ticket', { ticketId: t.id, short: true })
+    expect(short.updates.map((u: { id: number }) => u.id)).toContain(post.id)
+  })
+
+  it('keeps an agent’s summary version when a human replied under it', async () => {
+    const t = newTicket('short summary reply')
+    await tool('set_ticket_summary', { ticketId: t.id, body: 'v1', change: 'first' })
+    const full = await tool('get_ticket', { ticketId: t.id })
+    const summaryPost = full.updates.find((u: { summary: boolean }) => u.summary)
+    await tool('comment', { parentType: 'update', parentId: summaryPost.id, body: 'no, keep the table' })
+    const short = await tool('get_ticket', { ticketId: t.id, short: true })
+    expect(short.updates.map((u: { id: number }) => u.id)).toContain(summaryPost.id)
+  })
+
+  it('leaves the agents’ instructions out of the short project read, and keeps them in the full one', async () => {
+    const full = await tool('get_project', { projectId })
+    const short = await tool('get_project', { projectId, short: true })
+    expect(full.agents.length).toBeGreaterThan(0)
+    for (const a of full.agents) expect(a).toHaveProperty('instructions')
+    expect(short.agents.map((a: { name: string }) => a.name)).toEqual(
+      full.agents.map((a: { name: string }) => a.name),
+    )
+    for (const a of short.agents) expect(a).not.toHaveProperty('instructions')
+    expect(short).toMatchObject({ id: full.id, name: full.name, instructions: full.instructions })
+  })
+})
+
+describe('get_ticket short: the agent’s reader', () => {
+  it('leaves out the progress posts, the run reports and the stage history, and keeps the human’s posts, the summary, the tasks and the rest', async () => {
+    const t = newTicket('short read')
+    await tool('add_tasks', { ticketId: t.id, tasks: ['Implementation'] })
+    await tool('post_update', { ticketId: t.id, body: 'a progress note', progress: true })
+    await tool('post_update', { ticketId: t.id, body: 'a note from the human', progress: false })
+    await tool('set_ticket_summary', { ticketId: t.id, body: 'v1', change: 'the first write' })
+    const full = await tool('get_ticket', { ticketId: t.id })
+    expect(full.updates.length).toBeGreaterThan(2)
+    expect(full).toHaveProperty('runReports')
+    expect(full).toHaveProperty('stageHistory')
+    const short = await tool('get_ticket', { ticketId: t.id, short: true })
+    for (const key of ['runReports', 'missingRunReports', 'stageHistory', 'sendBacks', 'sendBackCount'])
+      expect(short, key).not.toHaveProperty(key)
+    // The feed keeps the human's words and drops the agents' progress posts.
+    expect(short.updates.map((u: { body: string }) => u.body)).toEqual(['a note from the human'])
+    expect(short.summary).toMatchObject({ body: 'v1' })
+    expect(short.tasks.map((r: { text: string }) => r.text)).toEqual(['Implementation'])
+    expect(short).toMatchObject({
+      id: t.id,
+      status: full.status,
+      workspaces: full.workspaces,
+      pr: full.pr,
+      push: full.push,
+    })
+    // Only the omitted keys and the feed differ: the short read is the full read without them.
+    const omitted = ['runReports', 'missingRunReports', 'stageHistory', 'sendBacks', 'sendBackCount']
+    expect(Object.keys(short).sort()).toEqual(
+      Object.keys(full)
+        .filter((k) => !omitted.includes(k))
+        .sort(),
+    )
   })
 })

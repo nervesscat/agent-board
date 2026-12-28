@@ -14,6 +14,7 @@ import { forgetPreviewState, isLocalUrl } from './preview'
 import { getProject } from './projects'
 import { exec, type Listener, listenersOn, WIN } from './listeners'
 import { workspaceRepo } from './ticketRepos'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 export {
   hostPort,
@@ -422,7 +423,7 @@ async function kill(t: Target, pids: number[], actor: string): Promise<LinkStopp
     projectId: t.ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `stopped the preview on :${t.port} (pid ${pids.join(', ')}) of workspace ${t.ws.name} on #${t.ticket.id}`,
+    text: `stopped the preview on :${t.port} (pid ${pids.join(', ')}) of workspace ${escapeMarkdown(t.ws.name)} on #${t.ticket.id}`,
     refType: 'ticket',
     refId: t.ticket.id,
   })

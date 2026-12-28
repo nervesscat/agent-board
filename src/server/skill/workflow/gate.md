@@ -31,7 +31,12 @@ From the worktree:
    `WORKDIR/02-build.md` at the new head only when it ran the end-to-end run and so rebuilt
    `.output-e2e`; a fix pass that built nothing deletes the record, and the next review builds once at the
    new head.{{end}}
-2. Read the whole diff: `git diff origin/BASE...<branch>`. Then grep the added lines for `.skip(`,
+{{if review}}**Browser probes on a UI change are a gate return if they were not done.** The review's
+hunt and verify reports must show browser probes done (`browserProbesDone > 0` and
+`browserProbesNotDone` 0, or a valid flag-`no` or unavailable reason); a report that says `browser
+probes: not done` goes back without consuming a review round until the browser access is fixed or
+the probes are rerun.
+{{end}}2. Read the whole diff: `git diff origin/BASE...<branch>`. Then grep the added lines for `.skip(`,
    `.only(`, `xit(`, `xdescribe(`, `test.todo`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable`,
    `oxlint-ignore`, `NODE_ENV`, `process.env.CI`, `vi.mock(`, `jest.mock(`, `|| true`,
    `continue-on-error`, and for tests or snapshots the diff deletes or loosens. Each hit breaks the
@@ -43,7 +48,10 @@ From the worktree:
 4. **The early look**, for an early-look ticket (the claim step's item 5): once, after the first gate
    passes and before review round 1 starts. Start the preview of this head now, as the preview step says
    (its one build of this head: the preview step finds it running and reuses it), and take screenshots
-   of the changed state. First answer under every post by the human on the ticket that no agent has
+   of the changed state.{{if intent}} On a UI ticket also prepare the ready browser script the intent
+   check drives, as the preview step describes (`WORKDIR/intent-drive.mjs`: desktop and phone width, light
+   and dark, the feature once, `WORKDIR/intent-shots/`), and hand it with the preview URL and the
+   screenshots to the intent check (that step says how).{{end}} First answer under every post by the human on the ticket that no agent has
    replied to yet (a reply with the plan: `comment` with `replyTo`), so the early look never stands in
    for an answer. Then post them on Main as a plain post, not a decision card (an open card, even
    with `block: false`, reads as waiting on the human for the whole review): `post_update` with
@@ -62,7 +70,10 @@ From the worktree:
 {{if !roundIntent}}
 4. **The early look**, for an early-look ticket (the claim step's item 5): once, after the first gate
    passes and before review round 1 starts, start the intent step's round-1 run (that step says how).
-   The preview step is turned off, so there is no preview and no direction post.
+   The preview step is turned off, so there is no preview and no direction post. On a UI ticket the ticket
+   agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never
+   the live data), writes the ready browser script `WORKDIR/intent-drive.mjs`, and hands the check that URL,
+   the script and its screenshots, keeping the app running for the check and stopping it by PID afterwards.
 {{end}}
 {{end}}
 {{end}}

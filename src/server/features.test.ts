@@ -2,21 +2,26 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { eq, sql } from 'drizzle-orm'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { CommentParent } from '#/lib/constants'
+import { plainText } from '#/lib/markdownPlain'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-test-'))
 process.env.DATA_DIR = tmp
 
 let features: typeof import('./features')
+let db: typeof import('#/db').db
+let schema: typeof import('#/db').schema
 let projectId: number
 let otherRepo: number
 beforeAll(async () => {
   features = await import('./features')
-  const { db, schema } = await import('#/db')
+  const dbm = await import('#/db')
+  db = dbm.db
+  schema = dbm.schema
   projectId = db.insert(schema.projects).values({ name: 'p' }).returning().get().id
   db.insert(schema.repos).values({ projectId, name: 'api', repoPath: '/r/api', baseBranch: 'main' }).run()
   otherRepo = db
@@ -27,12 +32,453 @@ beforeAll(async () => {
 })
 
 describe('gist', () => {
-  it('skips markdown markers and bare labels', () => {
+  it('skips bare labels and keeps the first block as markdown', () => {
     expect(features.gist('**Evidence:**\n- webhook retries now back off\n- more')).toBe(
       'webhook retries now back off',
     )
-    expect(features.gist('## Done\n\nShipped the `api` lane.')).toBe('Done')
+    expect(features.gist('## Done\n\nShipped the `api` lane.')).toBe('**Done**')
     expect(features.gist('Notes:')).toBe('Notes:')
+  })
+
+  it('keeps a link whole, so a cut never leaves half a link target', () => {
+    const g = features.gist(`${'word '.repeat(20)}[the log](https://example.com/${'p'.repeat(60)}) done`)
+    expect(g).toBe(`${'word '.repeat(20)}[the log](https://example.com/${'p'.repeat(60)}) done`)
+    expect(plainText(g)).toBe(`${'word '.repeat(20)}the log done`)
+    expect(features.gist('see [the log](https://example.com/x)')).toBe('see [the log](https://example.com/x)')
+  })
+
+  it('reads the first line that reads as text: a rule or a lone image is passed over', () => {
+    expect(features.gist('---\nReal text here')).toBe('Real text here')
+    expect(features.gist('![](a.png)\nReal text here')).toBe('Real text here')
+  })
+
+  it('keeps an escaped marker as written, since the escape is read once', () => {
+    const g = features.gist('Use \\*\\*kwargs\\*\\* here')
+    expect(g).toBe('Use \\*\\*kwargs\\*\\* here')
+    expect(plainText(g)).toBe('Use **kwargs** here')
+  })
+})
+
+describe('activity lines of a post', () => {
+  /** The activity text of the newest post on a fresh ticket, as stored. */
+  const postedText = (body: string) => {
+    // Its own project: the lanes test below counts the tickets of the shared one.
+    const pid = db.insert(schema.projects).values({ name: 'activity' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/activity' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'activity line', repoId }, 'me')
+    features.postUpdate(t.id, body, [], 'claude')
+    return db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((text) => text.includes(`#${t.id} activity line`) && text.includes('posted'))!
+  }
+
+  it('shows the first code line of a body that opens with a fence', () => {
+    const text = postedText('```rust\nlet x = 1;\n```')
+    expect(plainText(text)).toMatch(/: let x = 1;$/)
+    expect(text).toMatch(/: `let x = 1;`$/)
+  })
+
+  it('keeps a ticket title as written in its activity line: a code span in a title stays a code span', () => {
+    const pid = db.insert(schema.projects).values({ name: 'title line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/title' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'Fix `kwargs`', repoId }, 'me')
+    features.postUpdate(t.id, 'Looked at it.', [], 'claude')
+    const text = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .filter((x) => x.includes(`#${t.id} Fix`))
+    expect(text.length).toBeGreaterThan(1)
+    // Both the creation line and the post's line show the title as written.
+    for (const line of text) expect(plainText(line)).toContain('Fix `kwargs`')
+  })
+
+  it('keeps a URL in a title as written: its underscores and stars are not escaped', () => {
+    const title = 'Deploy https://site.example/_frr_next/~a*b[c] and see [docs](https://x.example/_a_/b) now'
+    const pid = db.insert(schema.projects).values({ name: 'url title' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/url' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title, repoId }, 'me')
+    features.postUpdate(t.id, 'Looked at it.', [], 'claude')
+    const lines = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .filter((x) => x.includes(`#${t.id} `))
+    expect(lines.length).toBeGreaterThan(1)
+    for (const line of lines) {
+      expect(line).toContain('https://site.example/_frr_next/~a*b[c]')
+      expect(line).toContain('https://x.example/_a_/b')
+      expect(plainText(line)).toContain(title)
+    }
+  })
+
+  it('keeps a task text as written in the sentence that says it was completed', () => {
+    const pid = db.insert(schema.projects).values({ name: 'task line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/task' })
+      .returning()
+      .get().id
+    const t = features.createTicket(
+      pid,
+      { title: 'task line', repoId, tasks: ['Run `pnpm test` and check'] },
+      'me',
+    )
+    const task = db.select().from(schema.tasks).where(eq(schema.tasks.ticketId, t.id)).get()!
+    features.updateTask(task.id, { done: true }, 'me')
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('completed'))!
+    expect(plainText(line)).toBe('completed "Run `pnpm test` and check" on #' + t.id + ' task line')
+  })
+
+  it('keeps a task text as written in the reworded, flagged and cleared sentences', () => {
+    const pid = db.insert(schema.projects).values({ name: 'task sentences' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/tasks' })
+      .returning()
+      .get().id
+    const text = 'Run *x* _y_ `pnpm` [a](https://e.x) now'
+    const next = 'Ship *it* `now`'
+    const t = features.createTicket(pid, { title: 'task sentences', repoId, tasks: [text] }, 'me')
+    const task = db.select().from(schema.tasks).where(eq(schema.tasks.ticketId, t.id)).get()!
+    features.updateTask(task.id, { text: next }, 'me')
+    features.updateTask(task.id, { blocked: true, blockedReason: 'waiting' }, 'me')
+    features.updateTask(task.id, { blocked: false }, 'me')
+    const lines = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+    const sentence = (start: string) => lines.find((x) => x.startsWith(start))!
+    expect(plainText(sentence('reworded'))).toBe(`reworded "${text}" to "${next}" on #${t.id} task sentences`)
+    expect(plainText(sentence('flagged'))).toBe(
+      `flagged "${next}" as blocked on #${t.id} task sentences: waiting`,
+    )
+    expect(plainText(sentence('cleared'))).toBe(
+      `cleared the blocked flag on "${next}" on #${t.id} task sentences`,
+    )
+  })
+
+  it('keeps a PR title as written in the line that says its ticket was opened', async () => {
+    const { db, schema } = await import('#/db')
+    const prTickets = await import('./prTickets')
+    const pid = db.insert(schema.projects).values({ name: 'pr title' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'app', repoPath: '/r/pr-title' })
+      .returning()
+      .get().id
+    const now = new Date().toISOString()
+    const pr = db
+      .insert(schema.prs)
+      .values({
+        projectId: pid,
+        repoId,
+        number: 21,
+        title: 'Fix `kwargs` *now*',
+        url: 'https://github.com/acme/app/pull/21',
+        author: 'ana',
+        headRef: 'feat/21',
+        baseRef: 'main',
+        headSha: 'abc6def0123',
+        updatedAt: now,
+        fetchedAt: now,
+      })
+      .returning()
+      .get()
+    prTickets.openPrTickets(pid, () => 'pending')
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.includes(`for PR #${pr.number}`))!
+    expect(plainText(line)).toContain('for PR #21 Fix `kwargs` *now*')
+  })
+
+  it('keeps a stage name as written in the lines that add and rename it', async () => {
+    const { db, schema } = await import('#/db')
+    const stages = await import('./stages')
+    const pid = db.insert(schema.projects).values({ name: 'stage names' }).returning().get().id
+    const made = stages.createStage(pid, { name: '_x_ *ship* now', kind: 'active' }, 'me')
+    stages.updateStage(pid, made.id, { name: '_y_ *done* now' }, 'me')
+    const lines = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+    expect(plainText(lines.find((x) => x.startsWith('added the stage'))!)).toBe(
+      'added the stage _x_ *ship* now',
+    )
+    expect(plainText(lines.find((x) => x.startsWith('updated the stage'))!)).toBe(
+      'updated the stage _x_ *ship* now (renamed to _y_ *done* now)',
+    )
+  })
+
+  it('keeps the names in the stage, tag, project and repo lines as written', async () => {
+    const { db, schema } = await import('#/db')
+    const stages = await import('./stages')
+    const projects = await import('./projects')
+    const repos = await import('./repos')
+    const pid = db.insert(schema.projects).values({ name: 'lines' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/lines' })
+      .returning()
+      .get().id
+    const stage = stages.createStage(pid, { name: '_x_ *ship* now', kind: 'active' }, 'me')
+    const t = features.createTicket(pid, { title: 'lines', repoId }, 'me')
+    features.updateTicket(t.id, { status: stage.key, tags: ['_t_', 'Fix `kwargs`'] }, 'me')
+    const updated = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('updated ticket'))!
+    expect(plainText(updated)).toContain('tags → _t_, Fix `kwargs`')
+    expect(plainText(updated)).toContain('status To do → _x_ *ship* now')
+
+    const other = projects.createProject({ name: '_p_ *q*' }, 'me')
+    const linesOf = (id: number) =>
+      db
+        .select()
+        .from(schema.activity)
+        .where(eq(schema.activity.projectId, id))
+        .all()
+        .map((r) => plainText(r.text))
+    expect(linesOf(other.id).some((x) => x.includes('_p_ *q*'))).toBe(true)
+    projects.updateProject(other.id, { name: '_p2_ *r*' }, 'me')
+    expect(linesOf(other.id).some((x) => x.includes('_p2_ *r*'))).toBe(true)
+
+    const gone = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: '_r_ *old*', repoPath: '/r/gone' })
+      .returning()
+      .get()
+    await repos.deleteRepoIn(pid, gone.id, 'me')
+    const repoLine = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('removed repo'))!
+    expect(plainText(repoLine)).toContain('_r_ *old*')
+  })
+
+  it('keeps a decision option label as written in its activity line', () => {
+    const pid = db.insert(schema.projects).values({ name: 'decision label' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/decision' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'decision label', repoId }, 'me')
+    const q = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'Y*e*s' }, { label: 'No' }] },
+      'claude',
+    )
+    features.decide(q.id, 0, '', 'enrique')
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('decided'))!
+    expect(plainText(line)).toBe(`decided "Y*e*s" on #${t.id} decision label`)
+  })
+
+  it('keeps a relayed decision label as written in its activity line', () => {
+    const pid = db.insert(schema.projects).values({ name: 'decision line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/decision-line' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'decision line', repoId }, 'me')
+    const q = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'Y*e*s' }, { label: 'No' }] },
+      'claude',
+    )
+    features.relayDecision(q.id, { option: 0, words: 'yes' }, 'claude', { agent: true })
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('relayed the decision'))!
+    expect(plainText(line)).toBe(`relayed the decision "Y*e*s" on #${t.id} decision line`)
+  })
+
+  it('keeps a decision label as written in the bold of the answers the post keeps', () => {
+    const pid = db.insert(schema.projects).values({ name: 'decision body' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/decision-body' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'decision body', repoId }, 'me')
+    const options = [{ label: 'Y*e*s' }, { label: 'No' }]
+    const relayed = features.askDecision(t.id, { body: 'which?', options }, 'claude')
+    features.relayDecision(relayed.id, { option: 0, words: 'yes' }, 'claude', { agent: true })
+    const decided = features.askDecision(t.id, { body: 'which again?', options }, 'claude')
+    features.decide(decided.id, 0, '', 'enrique')
+    const [chat] = features.listComments('update', relayed.id)
+    expect(plainText(chat!.body)).toMatch(/^Decided in chat: Y\*e\*s/)
+    const [human] = features.listComments('update', decided.id)
+    expect(plainText(human!.body)).toMatch(/^Decided: Y\*e\*s/)
+  })
+
+  it('stores a decision label as one line, so its reply is one paragraph', () => {
+    const pid = db.insert(schema.projects).values({ name: 'one line label' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/one-line' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'one line label', repoId }, 'me')
+    const q = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'Y*e*s\n\nZ' }, { label: 'No' }] },
+      'claude',
+    )
+    expect(features.getPost(q.id)!.decision![0]!.label).toBe('Y*e*s Z')
+    features.decide(q.id, 0, '', 'enrique')
+    const [reply] = features.listComments('update', q.id)
+    expect(reply!.body).not.toContain('\n\n')
+    expect(plainText(reply!.body)).toBe('Decided: Y*e*s Z')
+  })
+
+  it('keeps a summary change as markdown: literal stars render as stars, bold as bold', () => {
+    const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/change' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'change line', repoId }, 'me')
+    features.setSummary(t.id, { body: 'The summary.', change: '2*3 = 6 and 4*5' }, 'claude')
+    features.setSummary(t.id, { body: 'The summary again.', change: '**Fixed** 2*3 = 6' }, 'claude')
+    const text = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('updated the summary of'))!
+    expect(plainText(text)).toMatch(/: Fixed 2\*3 = 6$/)
+    expect(text).toContain(': **Fixed** 2\\*3 = 6')
+  })
+
+  it('keeps an escaped marker: the stored line reads back as the body shows it', () => {
+    const text = postedText('Use \\*\\*kwargs\\*\\* here')
+    expect(plainText(text)).toMatch(/: Use \*\*kwargs\*\* here$/)
+  })
+})
+
+describe('a new ticket over several repos', () => {
+  it('makes the repo it names the primary, with that repo’s branch, as an update does', async () => {
+    const { db, schema } = await import('#/db')
+    // Its own project: the lanes test below expects the project to hold no tickets.
+    const own = db.insert(schema.projects).values({ name: 'several repos' }).returning().get().id
+    const api = db
+      .insert(schema.repos)
+      .values({ projectId: own, name: 'api', repoPath: '/r/several-api', baseBranch: 'main' })
+      .returning()
+      .get().id
+    const web = db
+      .insert(schema.repos)
+      .values({ projectId: own, name: 'web', repoPath: '/r/several-web', baseBranch: 'develop' })
+      .returning()
+      .get().id
+    const named = features.createTicket(
+      own,
+      {
+        title: 'named primary',
+        repoId: web,
+        branch: 'feat/web',
+        repos: [{ repoId: api, branch: 'feat/api' }, { repoId: web }],
+      },
+      'me',
+    )
+    expect(named.repoId).toBe(web)
+    expect(named.branch).toBe('feat/web')
+    expect(named.baseBranch).toBe('develop')
+    const full = features.getTicketFull(named.id)
+    expect(full.repos.map((r) => [r.repoId, r.branch, r.primary])).toEqual([
+      [web, 'feat/web', true],
+      [api, 'feat/api', false],
+    ])
+
+    // Without a branch of its own, the named repo's branch from the list.
+    const fromList = features.createTicket(
+      own,
+      {
+        title: 'list branch',
+        repoId: web,
+        repos: [
+          { repoId: api, branch: 'feat/api' },
+          { repoId: web, branch: 'feat/web' },
+        ],
+      },
+      'me',
+    )
+    expect(fromList.repoId).toBe(web)
+    expect(fromList.branch).toBe('feat/web')
+
+    // The first repo, when it is the one named, is as it was.
+    const first = features.createTicket(
+      own,
+      { title: 'first primary', repoId: api, repos: [{ repoId: api, branch: 'feat/api' }, { repoId: web }] },
+      'me',
+    )
+    expect(first.repoId).toBe(api)
+    expect(first.branch).toBe('feat/api')
+
+    // A repoId the list does not name is refused, and no ticket is left behind.
+    const before = features.listTickets(own, { archived: 'include' }).length
+    expect(() =>
+      features.createTicket(
+        own,
+        { title: 'stray', repoId: 999, repos: [{ repoId: api }, { repoId: web }] },
+        'me',
+      ),
+    ).toThrow(/repoId: repo 999 is not one of the repos listed/)
+    expect(features.listTickets(own, { archived: 'include' }).length).toBe(before)
   })
 })
 
@@ -173,6 +619,29 @@ describe('lanes', () => {
     expect(features.getTicket(a.id)).toMatchObject({ approvedAt: null, approvedBy: '', status: 'todo' })
   })
 
+  it('a reopened ticket is no longer disapproved, and a second disapproval cancels it again', () => {
+    const c = features.createTicket(projectId, { title: 'c', repoId: otherRepo, tasks: ['z'] }, 'claude')
+    features.updateTicket(c.id, { status: 'review' }, 'claude')
+    expect(features.setVerdict(c.id, 'disapproved', 'enrique')).toMatchObject({
+      status: 'cancelled',
+      disapprovedBy: 'enrique',
+    })
+    // The human reopens it: no disapproval is left on work in progress.
+    features.updateTicket(c.id, { status: 'in_progress' }, 'enrique')
+    expect(features.getTicket(c.id)).toMatchObject({
+      status: 'in_progress',
+      disapprovedAt: null,
+      disapprovedBy: '',
+    })
+    // The agent hands it off again: still not disapproved.
+    features.updateTicket(c.id, { status: 'review' }, 'claude')
+    expect(features.getTicket(c.id)).toMatchObject({ status: 'review', disapprovedAt: null })
+    expect(features.setVerdict(c.id, 'disapproved', 'enrique')).toMatchObject({
+      status: 'cancelled',
+      disapprovedBy: 'enrique',
+    })
+  })
+
   it('refuse a verdict on a lane: its stage is the call', () => {
     const parent = features.createTicket(projectId, { title: 'lane verdicts', repoId: otherRepo }, 'me')
     const a = features.createTicket(projectId, { title: 'a', parentId: parent.id, tasks: ['x'] }, 'claude')
@@ -210,13 +679,13 @@ describe('lanes', () => {
     expect(tagged('Low')).toEqual([])
   })
 
-  it('go with the ticket, or move up a level with keepLanes', () => {
+  it('go with the ticket, or move up a level with keepLanes', async () => {
     const a = features.createTicket(projectId, { title: 'a', repoId: otherRepo }, 'me')
     const b = features.createTicket(projectId, { title: 'b', parentId: a.id }, 'me')
     const c = features.createTicket(projectId, { title: 'c', parentId: b.id }, 'me')
-    features.deleteTicket(b.id, 'me', { keepLanes: true })
+    await features.deleteTicket(b.id, 'me', { keepLanes: true })
     expect(features.getTicket(c.id).parentId).toBe(a.id)
-    features.deleteTicket(a.id, 'me')
+    await features.deleteTicket(a.id, 'me')
     expect(() => features.getTicket(c.id)).toThrow()
   })
 })
@@ -344,6 +813,97 @@ describe('the agent loop', () => {
     )
   })
 
+  it('takes a question off the threads once it is answered, by a decision or by a reply under it', () => {
+    const t = features.createTicket(pid, { title: 'answered', assignee: 'claude' }, 'enrique')
+    const card = features.askDecision(
+      t.id,
+      { body: 'Which database?', options: [{ label: 'SQLite' }, { label: 'Postgres' }] },
+      'claude',
+    )
+    const forHuman = () => features.listHumanThreads(pid, ['enrique']).filter((th) => th.ticketId === t.id)
+    expect(forHuman()).toEqual([])
+    features.decide(card.id, 0, '', 'enrique')
+    expect(forHuman()).toEqual([])
+
+    // A plain question the human answers with a reply under it.
+    const question = features.postUpdate(t.id, 'Should drafts be included?', [], 'claude', {
+      progress: false,
+    })
+    expect(forHuman()).toMatchObject([{ parentType: 'ticket', parentId: t.id }])
+    features.addComment({ parentType: 'update', parentId: question.id, body: 'drafts too' }, 'enrique')
+    expect(forHuman()).toEqual([])
+    features.addComment({ parentType: 'update', parentId: question.id, body: 'thanks' }, 'claude')
+
+    // The human's post that the agent answers under it leaves the agent's threads.
+    const ask = features.addComment(
+      { parentType: 'ticket', parentId: t.id, body: 'make header bigger' },
+      'enrique',
+    )
+    const forAgent = () =>
+      features
+        .listOpenThreads(pid, 'claude')
+        .filter((th) => th.parentType === 'ticket' && th.parentId === t.id)
+    expect(forAgent()).toMatchObject([{ parentType: 'ticket', parentId: t.id, last: { author: 'enrique' } }])
+    features.addComment({ parentType: 'ticket', parentId: t.id, replyTo: ask.id, body: 'done' }, 'claude')
+    expect(forAgent()).toEqual([])
+  })
+
+  it('keeps an earlier question waiting when only a later one is answered', () => {
+    const t = features.createTicket(pid, { title: 'two questions', assignee: 'claude' }, 'enrique')
+    const first = features.postUpdate(t.id, 'Should drafts be included?', [], 'claude', { progress: false })
+    const second = features.postUpdate(t.id, 'Which colour?', [], 'claude', { progress: false })
+    features.addComment({ parentType: 'update', parentId: second.id, body: 'blue' }, 'enrique')
+    const forHuman = () => features.listHumanThreads(pid, ['enrique']).filter((th) => th.ticketId === t.id)
+    expect(forHuman()).toMatchObject([{ parentType: 'ticket', parentId: t.id, last: { id: first.id } }])
+
+    // The same for the agent: the human's later post is answered, the earlier one still waits on the agent.
+    const hFirst = features.postUpdate(t.id, 'first human post', [], 'enrique', { progress: false })
+    const hSecond = features.postUpdate(t.id, 'second human post', [], 'enrique', { progress: false })
+    features.addComment({ parentType: 'update', parentId: hSecond.id, body: 'noted' }, 'claude')
+    const forAgent = () =>
+      features
+        .listOpenThreads(pid, 'claude')
+        .filter((th) => th.parentType === 'ticket' && th.parentId === t.id)
+    expect(forAgent()).toMatchObject([{ parentType: 'ticket', parentId: t.id, last: { id: hFirst.id } }])
+  })
+
+  it("does not wait on an earlier question once the reply under the answer post is the caller's own", () => {
+    const t = features.createTicket(pid, { title: 'own answer', assignee: 'claude' }, 'enrique')
+    // The human's question, answered by the agent's post that is answered under by a reply from each in turn.
+    const question = features.postUpdate(t.id, 'Should drafts be included?', [], 'claude', {
+      progress: false,
+    })
+    const forHuman = () => features.listHumanThreads(pid, ['enrique']).filter((th) => th.ticketId === t.id)
+    expect(forHuman()).toMatchObject([{ parentType: 'ticket', parentId: t.id, last: { id: question.id } }])
+    const answer = features.postUpdate(t.id, 'Yes, include drafts', [], 'enrique', { progress: false })
+    expect(forHuman()).toEqual([])
+    features.addComment(
+      { parentType: 'update', parentId: answer.id, body: 'done, drafts included' },
+      'claude',
+    )
+    expect(forHuman()).toMatchObject([{ parentType: 'update', parentId: answer.id }])
+    features.addComment({ parentType: 'update', parentId: answer.id, body: 'thanks' }, 'enrique')
+    expect(forHuman()).toEqual([])
+
+    // The same for the agent, on a ticket of its own: the human's post is answered by the agent's post, which the human
+    // replies under and the agent replies under in turn.
+    const tabs = features.createTicket(pid, { title: 'tabs', assignee: 'claude' }, 'enrique')
+    const ask = features.postUpdate(tabs.id, 'Please use tabs, not spaces', [], 'enrique', {
+      progress: false,
+    })
+    const forAgent = () => features.listOpenThreads(pid, 'claude').filter((th) => th.ticketId === tabs.id)
+    expect(forAgent()).toMatchObject([{ parentType: 'ticket', parentId: tabs.id, last: { id: ask.id } }])
+    const done = features.postUpdate(tabs.id, 'Done: tabs everywhere', [], 'claude', { progress: false })
+    expect(forAgent()).toEqual([])
+    features.addComment(
+      { parentType: 'update', parentId: done.id, body: 'Thanks, also the tests?' },
+      'enrique',
+    )
+    expect(forAgent()).toMatchObject([{ parentType: 'update', parentId: done.id }])
+    features.addComment({ parentType: 'update', parentId: done.id, body: 'Yes, the tests too' }, 'claude')
+    expect(forAgent()).toEqual([])
+  })
+
   it("counts only progress posts as a lane's last update", () => {
     const parent = features.createTicket(pid, { title: 'parent' }, 'enrique')
     const lane = features.createTicket(pid, { title: 'lane', parentId: parent.id }, 'claude')
@@ -352,7 +912,7 @@ describe('the agent loop', () => {
     expect(features.getTicketFull(parent.id).lanes[0]!.lastUpdate).toMatchObject({ text: 'built the form' })
   })
 
-  it('lets the author or the human edit and delete a post or reply, nobody else', () => {
+  it('lets the author or the human edit and delete a post or reply, nobody else', async () => {
     const t = features.createTicket(pid, { title: 'edits' }, 'enrique')
     const p = features.postUpdate(t.id, 'first draft', [], 'claude')
     expect(() => features.editPost(p.id, { body: 'mine now' }, 'codex')).toThrow(/only claude or the human/)
@@ -366,13 +926,13 @@ describe('the agent loop', () => {
     })
     const r = features.addComment({ parentType: 'update', parentId: p.id, body: 'nice' }, 'enrique')
     features.addComment({ parentType: 'update', parentId: p.id, replyTo: r.id, body: 'thanks' }, 'claude')
-    expect(() => features.deleteComment(r.id, 'claude')).toThrow(/only enrique or the human/)
+    await expect(features.deleteComment(r.id, 'claude')).rejects.toThrow(/only enrique or the human/)
     expect(features.editComment(r.id, 'very nice', 'enrique').body).toBe('very nice')
-    features.deleteComment(r.id, 'enrique')
+    await features.deleteComment(r.id, 'enrique')
     expect(features.listComments('update', p.id)).toEqual([])
     // Deleting a post takes its replies with it.
     features.addComment({ parentType: 'update', parentId: p.id, body: 'one more' }, 'enrique')
-    features.deletePost(p.id, 'enrique', { human: true })
+    await features.deletePost(p.id, 'enrique', { human: true })
     expect(features.getTicketFull(t.id).updates).toEqual([])
     expect(features.listComments('update', p.id)).toEqual([])
   })
@@ -401,13 +961,190 @@ describe('the agent loop', () => {
     ])
     // A file already on something else is refused.
     expect(() => features.attachToTicket(t.id, [a.id], 'enrique')).toThrow(/already attached/)
-    features.removeTicketFile(t.id, a.id, 'enrique')
+    await features.removeTicketFile(t.id, a.id, 'enrique')
     expect(features.getTicketFull(t.id).attachments.map((x) => x.name)).toEqual(['mock.png'])
     const other = features.createTicket(pid, { title: 'other' }, 'enrique')
-    expect(() => features.removeTicketFile(other.id, b.id, 'enrique')).toThrow(/not found/)
+    await expect(features.removeTicketFile(other.id, b.id, 'enrique')).rejects.toThrow(/not found/)
     // Deleting the ticket takes its files' rows with it.
-    features.deleteTicket(t.id, 'enrique')
+    await features.deleteTicket(t.id, 'enrique')
     expect(db.select().from(schema.attachments).where(eq(schema.attachments.id, b.id)).get()).toBeUndefined()
+  })
+
+  it('takes the bytes of a deleted post, reply, ticket or removed file off the store with its row', async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const onDisk = (storedAs: string) => fs.existsSync(fileStore.localPath(storedAs))
+    const file = (name: string) => uploads.saveBase64(name, Buffer.from(name).toString('base64'), 'enrique')
+    const t = features.createTicket(pid, { title: 'files go with it' }, 'enrique')
+    const instructions = await file('instructions.md')
+    features.attachToTicket(t.id, [instructions.id], 'enrique')
+    const shot = await file('post-shot.png')
+    features.postUpdate(t.id, 'with a shot', [shot.id], 'claude')
+    const postId = features.getTicketFull(t.id).updates.find((u) => u.body === 'with a shot')!.id
+    const note = await file('reply-note.txt')
+    features.addComment(
+      { parentType: 'update', parentId: postId, body: 'with a note', attachmentIds: [note.id] },
+      'enrique',
+    )
+    expect([onDisk(shot.storedAs), onDisk(note.storedAs)]).toEqual([true, true])
+    await features.deletePost(postId, 'enrique', { human: true })
+    expect([onDisk(shot.storedAs), onDisk(note.storedAs)]).toEqual([false, false])
+    expect(onDisk(instructions.storedAs)).toBe(true)
+    await features.removeTicketFile(t.id, instructions.id, 'enrique')
+    expect(onDisk(instructions.storedAs)).toBe(false)
+    const gone = features.createTicket(pid, { title: 'deleted with its file' }, 'enrique')
+    const spec = await file('gone-spec.md')
+    features.attachToTicket(gone.id, [spec.id], 'enrique')
+    await features.deleteTicket(gone.id, 'enrique')
+    expect(onDisk(spec.storedAs)).toBe(false)
+  })
+
+  it('takes the file of a deleted reply, and of the replies under it, off the store', async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const onDisk = (storedAs: string) => fs.existsSync(fileStore.localPath(storedAs))
+    const t = features.createTicket(pid, { title: 'replies with files' }, 'enrique')
+    features.postUpdate(t.id, 'a post for replies', [], 'claude')
+    const postId = features.getTicketFull(t.id).updates.find((u) => u.body === 'a post for replies')!.id
+    const r = features.addComment({ parentType: 'update', parentId: postId, body: 'parent reply' }, 'enrique')
+    const nested = await uploads.saveBase64('nested.txt', Buffer.from('nested').toString('base64'), 'enrique')
+    features.addComment(
+      { parentType: 'update', parentId: postId, replyTo: r.id, body: 'nested', attachmentIds: [nested.id] },
+      'claude',
+    )
+    await features.deleteComment(r.id, 'enrique')
+    expect(onDisk(nested.storedAs)).toBe(false)
+  })
+
+  it('leaves no reply pointing at a reply whose files are still being removed', async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const t = features.createTicket(pid, { title: 'a reply deleted while another comes in' }, 'enrique')
+    features.postUpdate(t.id, 'a post under which the reply goes', [], 'claude')
+    const postId = features
+      .getTicketFull(t.id)
+      .updates.find((u) => u.body === 'a post under which the reply goes')!.id
+    const file = await uploads.saveBase64('slow-reply.txt', Buffer.from('slow').toString('base64'), 'enrique')
+    const r = features.addComment(
+      { parentType: 'update', parentId: postId, body: 'a reply', attachmentIds: [file.id] },
+      'enrique',
+    )
+    // A store that takes time to remove a file: a reply to r comes in while the file is removed.
+    const removeFile = fileStore.delete.bind(fileStore)
+    let late = false
+    const slow = vi.spyOn(fileStore, 'delete').mockImplementation(async (key) => {
+      if (!late) {
+        late = true
+        features.addComment(
+          { parentType: 'update', parentId: postId, replyTo: r.id, body: 'answer that came too late' },
+          'claude',
+        )
+      }
+      await removeFile(key)
+    })
+    try {
+      await features.deleteComment(r.id, 'enrique')
+    } finally {
+      slow.mockRestore()
+    }
+    expect(late).toBe(true)
+    expect(features.listComments('update', postId)).toEqual([])
+  })
+
+  it("leaves no reply pointing at a deleted reply when it comes in while a nested reply's files are removed", async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const t = features.createTicket(pid, { title: 'a thread deleted while a reply comes in' }, 'enrique')
+    const postId = features.postUpdate(t.id, 'a post whose thread goes', [], 'claude').id
+    const reply = (body: string, replyTo?: number, attachmentIds?: number[]) =>
+      features.addComment({ parentType: 'update', parentId: postId, replyTo, body, attachmentIds }, 'enrique')
+    const root = reply('a reply with no file')
+    const file = await uploads.saveBase64(
+      'nested-slow.txt',
+      Buffer.from('slow').toString('base64'),
+      'enrique',
+    )
+    reply('nested, with a file', root.id, [file.id])
+    // The nested reply's file is removed in a later round than the root's: the answer to the root comes in then.
+    const removeFile = fileStore.delete.bind(fileStore)
+    let late = false
+    const slow = vi.spyOn(fileStore, 'delete').mockImplementation(async (key) => {
+      if (!late) reply('an answer to the root reply', root.id)
+      late = true
+      await removeFile(key)
+    })
+    try {
+      await features.deleteComment(root.id, 'enrique')
+    } finally {
+      slow.mockRestore()
+    }
+    expect(late).toBe(true)
+    expect(features.listComments('update', postId)).toEqual([])
+  })
+
+  it("takes the files of the replies under a deleted ticket's posts off the store", async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const onDisk = (storedAs: string) => fs.existsSync(fileStore.localPath(storedAs))
+    const t = features.createTicket(pid, { title: 'replies of a deleted ticket' }, 'enrique')
+    features.postUpdate(t.id, 'a post of a ticket that goes', [], 'claude')
+    const postId = features
+      .getTicketFull(t.id)
+      .updates.find((u) => u.body === 'a post of a ticket that goes')!.id
+    const reply = await uploads.saveBase64(
+      'deleted-reply.txt',
+      Buffer.from('reply').toString('base64'),
+      'enrique',
+    )
+    const r = features.addComment(
+      { parentType: 'update', parentId: postId, body: 'a reply', attachmentIds: [reply.id] },
+      'enrique',
+    )
+    const nested = await uploads.saveBase64(
+      'nested-reply.txt',
+      Buffer.from('nested').toString('base64'),
+      'enrique',
+    )
+    features.addComment(
+      { parentType: 'update', parentId: postId, replyTo: r.id, body: 'nested', attachmentIds: [nested.id] },
+      'claude',
+    )
+    expect([onDisk(reply.storedAs), onDisk(nested.storedAs)]).toEqual([true, true])
+    await features.deleteTicket(t.id, 'enrique')
+    expect([onDisk(reply.storedAs), onDisk(nested.storedAs)]).toEqual([false, false])
+  })
+
+  it('takes the files of a deleted project off the store', async () => {
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const projects = await import('./projects')
+    const own = db.insert(schema.projects).values({ name: 'going' }).returning().get().id
+    db.insert(schema.repos)
+      .values({ projectId: own, name: 'going', repoPath: '/r/going', baseBranch: 'main' })
+      .run()
+    const t = features.createTicket(own, { title: 'in a project that goes' }, 'enrique')
+    const spec = await uploads.saveBase64(
+      'project-spec.md',
+      Buffer.from('spec').toString('base64'),
+      'enrique',
+    )
+    features.attachToTicket(t.id, [spec.id], 'enrique')
+    features.postUpdate(t.id, 'a post in the project', [], 'claude')
+    const postId = features.getTicketFull(t.id).updates.find((u) => u.body === 'a post in the project')!.id
+    const note = await uploads.saveBase64(
+      'project-note.txt',
+      Buffer.from('note').toString('base64'),
+      'enrique',
+    )
+    features.addComment(
+      { parentType: 'update', parentId: postId, body: 'a note', attachmentIds: [note.id] },
+      'enrique',
+    )
+    expect(fs.existsSync(fileStore.localPath(spec.storedAs))).toBe(true)
+    expect(fs.existsSync(fileStore.localPath(note.storedAs))).toBe(true)
+    await projects.deleteProject(own, 'enrique')
+    expect(fs.existsSync(fileStore.localPath(spec.storedAs))).toBe(false)
+    expect(fs.existsSync(fileStore.localPath(note.storedAs))).toBe(false)
   })
 
   it('creates a ticket with files, and creates nothing when one of them cannot be attached', async () => {
@@ -423,6 +1160,29 @@ describe('the agent loop', () => {
       features.createTicket(pid, { title: 'no such file', attachmentIds: [999_999] }, 'enrique'),
     ).toThrow(/not found/)
     expect(features.listTickets(pid)).toHaveLength(before)
+  })
+
+  it('the spec step card carries two decisive questions on two options, one recommended, and is accepted', () => {
+    const t = features.createTicket(pid, { title: 'two decisive questions', assignee: 'claude' }, 'enrique')
+    features.claimTicket(t.id, 'claude')
+    // One card for the spec step: every question with its two readings in the body, and two options.
+    // Four reading options with two recommended would be refused: the board allows one recommended option.
+    const body = [
+      'Q1, which db? Reading A (recommended): SQLite. Reading B: Postgres.',
+      'Q2, which cache? Reading A: none. Reading B (recommended): Redis.',
+    ].join('\n')
+    const options = [
+      { label: 'Take every recommended reading', recommended: true },
+      { label: 'Answer each question in the reply' },
+    ]
+    const card = features.askDecision(t.id, { body, options }, 'claude')
+    expect(card).toMatchObject({
+      decision: [
+        { label: 'Take every recommended reading', recommended: true },
+        { label: 'Answer each question in the reply' },
+      ],
+    })
+    expect(features.getTicket(t.id).status).toBe('blocked')
   })
 
   it('asks the human for a decision: blocks the ticket, and unblocks it once nothing is left open', () => {
@@ -668,6 +1428,72 @@ describe("the project's agents", () => {
     db.insert(schema.repos).values({ projectId: pid, name: 'site', repoPath: '/r/site' }).run()
   })
 
+  it("stores a ticket given to an agent under the agent's own name, so the agent's list finds it", async () => {
+    const agents = await import('./projectAgents')
+    agents.createAgent(pid, { name: 'Builder', instructions: 'Build it.' }, 'enrique')
+    // Given in another casing at create and at update: both are stored as the agent's name.
+    const given = features.createTicket(pid, { title: 'given to builder', assignee: 'builder' }, 'enrique')
+    const updated = features.createTicket(pid, { title: 'moved to builder' }, 'enrique')
+    features.updateTicket(updated.id, { assignee: 'builder' }, 'enrique')
+    expect(features.getTicketFull(given.id)).toMatchObject({ assignee: 'Builder', reserved: true })
+    expect(features.getTicketFull(updated.id)).toMatchObject({ assignee: 'Builder', reserved: true })
+    expect(
+      features
+        .listTickets(pid, { assignee: 'Builder' })
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual([given.id, updated.id].sort())
+  })
+
+  it("takes a session named like one of the project's agents for that agent when it claims", async () => {
+    const agents = await import('./projectAgents')
+    agents.createAgent(pid, { name: 'Smith', instructions: 'Forge it.' }, 'enrique')
+    agents.createAgent(pid, { name: 'Tailor' }, 'enrique')
+    // Its own claim, then the same ticket again with its branch: no `as` asked for.
+    const t = features.createTicket(pid, { title: 'forge a key' }, 'enrique')
+    expect(features.claimTicket(t.id, 'smith')).toMatchObject({ assignee: 'smith', status: 'in_progress' })
+    expect(features.claimTicket(t.id, 'smith', { branch: 'feat/key' })).toMatchObject({
+      assignee: 'smith',
+      branch: 'feat/key',
+    })
+    expect(features.getTicketFull(t.id)).toMatchObject({ reserved: true, agent: { name: 'Smith' } })
+
+    // One the human reserved for the agent is the session's to take, and its workers', for the agent.
+    const given = features.createTicket(pid, { title: 'forge a lock', assignee: 'Smith' }, 'enrique')
+    expect(features.claimTicket(given.id, 'smith/worker-1').assignee).toBe('Smith')
+    expect(features.claimTicket(given.id, 'smith').assignee).toBe('smith')
+    // A shared ticket a worker claims stays the worker's own.
+    const shared = features.createTicket(pid, { title: 'sweep the forge' }, 'enrique')
+    expect(features.claimTicket(shared.id, 'smith/worker-1').assignee).toBe('smith/worker-1')
+    // The list finds both under the name whoami gives the session, and under the agent's.
+    for (const assignee of ['smith', 'Smith'])
+      expect(
+        features
+          .listTickets(pid, { assignee })
+          .map((x) => x.id)
+          .sort(),
+      ).toEqual([t.id, given.id].sort())
+
+    // Another agent's ticket stays that agent's, `as` still says who the session works as, and nobody
+    // else gets in by a name that only starts or ends the same, the human included.
+    const other = features.createTicket(pid, { title: 'sew a coat', assignee: 'Tailor' }, 'enrique')
+    expect(() => features.claimTicket(other.id, 'smith')).toThrow(/claim it with as: "Tailor"/)
+    expect(features.claimTicket(other.id, 'smith', { as: 'tailor' }).assignee).toBe('Tailor')
+    expect(() => features.claimTicket(t.id, 'smith', { as: 'Tailor' })).toThrow(
+      /reserved for Smith, not Tailor/,
+    )
+    for (const name of ['smithy', 'codex/smith', 'codex'])
+      expect(() => features.claimTicket(t.id, name)).toThrow(/claim it with as: "Smith"/)
+    expect(() => features.claimTicket(t.id, 'smith', { agent: false })).toThrow(/claim it with as: "Smith"/)
+
+    // Renamed or removed, the agent takes the tickets along whichever spelling they carry.
+    const smith = agents.findAgent(pid, 'smith')!
+    agents.updateAgent(smith.id, { name: 'Farrier' }, 'enrique')
+    expect([t.id, given.id].map((id) => features.getTicket(id).assignee)).toEqual(['Farrier', 'Farrier'])
+    agents.deleteAgent(smith.id, 'enrique')
+    expect([t.id, given.id].map((id) => features.getTicket(id).assignee)).toEqual(['', ''])
+  })
+
   it("reserves a ticket assigned to one of the project's agents", async () => {
     const agents = await import('./projectAgents')
     agents.createAgent(pid, { name: 'Reviewer', instructions: 'Review like a hawk.' }, 'enrique')
@@ -806,7 +1632,7 @@ describe('PR threads are gone', () => {
     refused(() => features.listComments(oldParent, pr.id))
     refused(() => features.addComment({ parentType: oldParent, parentId: pr.id, body: 'yes' }, 'enrique'))
     refused(() => features.editComment(old.id, 'changed', 'ana'))
-    refused(() => features.deleteComment(old.id, 'ana'))
+    await expect(features.deleteComment(old.id, 'ana')).rejects.toThrow(HttpError)
     expect(db.select().from(schema.comments).where(eq(schema.comments.id, old.id)).get()).toEqual(old)
     expect(features.listOpenThreads(pid, 'ana')).toEqual([])
     expect(features.listHumanThreads(pid, ['enrique'])).toEqual([])
@@ -928,18 +1754,80 @@ describe('PR tickets', () => {
     features.updateTicket(ownOf(seven).id, { status: 'done' }, 'enrique')
 
     // By branch, when the ticket is made; by number, when it is claimed with its branch.
-    const named = features.createTicket(pid, { title: 'six', branch: 'feat/6' }, 'claude')
+    const named = features.createTicket(pid, { title: 'six `kwargs`', branch: 'feat/6' }, 'claude')
     const claimed = features.createTicket(pid, { title: 'eight' }, 'claude')
     features.createTicket(pid, { title: 'seven', prNumber: 7 }, 'claude')
     features.claimTicket(claimed.id, 'claude', { branch: 'feat/8' })
 
     expect(ownOf(six)).toMatchObject({ status: 'cancelled', archivedAt: null })
-    expect(features.getTicketFull(ownOf(six).id).updates.map((u) => u.body)).toEqual([
-      `PR #6 has a feature ticket now, #${named.id} six, so this ticket is cancelled.`,
+    // The title is read back with its backticks: a title is a name, not markup.
+    const takeover = features.getTicketFull(ownOf(six).id).updates.map((u) => plainText(u.body))
+    expect(takeover).toEqual([
+      `PR #6 has a feature ticket now, #${named.id} six \`kwargs\`, so this ticket is cancelled.`,
     ])
     expect(ownOf(eight)).toMatchObject({ status: 'cancelled' })
     expect(ownOf(seven)).toMatchObject({ status: 'done' })
     expect(features.getTicketFull(ownOf(seven).id).updates).toEqual([])
+  })
+
+  it('are taken over by a feature ticket that names their PR in another of its repos, made, edited or claimed', async () => {
+    const { db, schema } = await import('#/db')
+    const prTickets = await import('./prTickets')
+    const pid = db.insert(schema.projects).values({ name: 'takeover other repo' }).returning().get().id
+    const [app, web] = ['app', 'web'].map(
+      (name) =>
+        db
+          .insert(schema.repos)
+          .values({ projectId: pid, name, repoPath: `/r/takeover-other-${name}` })
+          .returning()
+          .get().id,
+    )
+    const now = new Date().toISOString()
+    const stored = (repoId: number, number: number) =>
+      db
+        .insert(schema.prs)
+        .values({
+          projectId: pid,
+          repoId,
+          number,
+          title: `pr ${number}`,
+          url: `https://github.com/acme/web/pull/${number}`,
+          author: 'ana',
+          headRef: `feat/${number}`,
+          baseRef: 'main',
+          headSha: 'abc7def0123',
+          updatedAt: now,
+          fetchedAt: now,
+        })
+        .returning()
+        .get()
+    const made = stored(web!, 2)
+    const edited = stored(web!, 3)
+    const claimed = stored(web!, 4)
+    prTickets.openPrTickets(pid, () => 'pending')
+    const ownOf = (pr: { id: number }) =>
+      db.select().from(schema.tickets).where(eq(schema.tickets.prId, pr.id)).get()!
+
+    // Its primary is app, with no PR of its own: the PR in web is named by the ticket's other repo alone.
+    features.createTicket(
+      pid,
+      { title: 'made', repos: [{ repoId: app! }, { repoId: web!, prNumber: 2 }] },
+      'claude',
+    )
+    expect(ownOf(made)).toMatchObject({ status: 'cancelled' })
+
+    const edit = features.createTicket(pid, { title: 'edited', repoId: app! }, 'claude')
+    features.updateTicket(edit.id, { repos: [{ repoId: app! }, { repoId: web!, prNumber: 3 }] }, 'claude')
+    expect(ownOf(edited)).toMatchObject({ status: 'cancelled' })
+
+    const claim = features.createTicket(pid, { title: 'claimed', repoId: app! }, 'claude')
+    features.claimTicket(claim.id, 'claude', {
+      repos: [
+        { repoId: app!, branch: 'feat/5' },
+        { repoId: web!, branch: 'feat/4' },
+      ],
+    })
+    expect(ownOf(claimed)).toMatchObject({ status: 'cancelled' })
   })
 
   it("cannot be deleted: the next refresh would open its PR's ticket again", async () => {
@@ -975,7 +1863,7 @@ describe('PR tickets', () => {
 
     let refusal: unknown
     try {
-      features.deleteTicket(own.id, 'enrique')
+      await features.deleteTicket(own.id, 'enrique')
     } catch (err) {
       refusal = err
     }
@@ -1130,7 +2018,7 @@ describe('custom stages', () => {
   })
   const keys = () => stages.listStages(pid).map((s) => s.key)
 
-  it('start from the defaults, with new tickets in To do', () => {
+  it('start from the defaults, with new tickets in To do', async () => {
     expect(keys()).toEqual([
       'backlog',
       'todo',
@@ -1143,7 +2031,7 @@ describe('custom stages', () => {
     ])
     const t = features.createTicket(pid, { title: 'first' }, 'me')
     expect(t.status).toBe('todo')
-    features.deleteTicket(t.id, 'me')
+    await features.deleteTicket(t.id, 'me')
   })
 
   it('replace the defaults with a layout of their own', () => {
@@ -1303,6 +2191,61 @@ describe('the archive', () => {
       .map((t) => t.title)
       .sort()
 
+  it('shows a title in an archive request with its backticks', async () => {
+    const { db, schema } = await import('#/db')
+    // Its own project: the tests below count the tickets of this one.
+    const own = db.insert(schema.projects).values({ name: 'archive ask' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: own, name: 'app', repoPath: '/r/ask' }).run()
+    const t = features.createTicket(own, { title: 'Fix `kwargs`', status: 'done' }, 'me')
+    features.requestArchive([t.id], { projectId: own }, 'claude')
+    const ask = db
+      .select()
+      .from(schema.updates)
+      .where(eq(schema.updates.ticketId, t.id))
+      .all()
+      .find((u) => u.body.startsWith('Archive #'))!
+    expect(plainText(ask.body)).toContain(`#${t.id} Fix \`kwargs\` (Done)`)
+  })
+
+  it('refuses a question on an archived ticket, which Needs you would never show', async () => {
+    const { db, schema } = await import('#/db')
+    // Its own project: the tests above count the archived tickets of this one.
+    const own = db.insert(schema.projects).values({ name: 'archived question' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: own, name: 'app', repoPath: '/r/archived-question' }).run()
+    const shipped = features.createTicket(own, { title: 'asked after archive', status: 'done' }, 'me')
+    features.archiveTicket(shipped.id, 'enrique')
+    const question = { body: 'ship it?', options: [{ label: 'Yes' }, { label: 'No' }] }
+    expect(() => features.askDecision(shipped.id, question, 'claude')).toThrow(/is archived/)
+    expect(() => features.askDecision(shipped.id, { ...question, block: false }, 'claude')).toThrow(
+      /is archived/,
+    )
+    // Nothing was stored and the ticket stayed where it was.
+    const after = features.getTicketFull(shipped.id)
+    expect(after.status).toBe('done')
+    expect(after.updates.some((u) => u.body === 'ship it?')).toBe(false)
+  })
+
+  it('refuses a new lane under an archived ticket or lane, as a merge does', async () => {
+    const { db, schema } = await import('#/db')
+    // Its own project: the tests above count the archived tickets of this one.
+    const own = db.insert(schema.projects).values({ name: 'lane under archived' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: own, name: 'app', repoPath: '/r/lane-archived' }).run()
+    const shipped = features.createTicket(own, { title: 'shipped', status: 'done' }, 'me')
+    const lane = features.createTicket(own, { title: 'shipped lane', parentId: shipped.id }, 'claude')
+    features.archiveTicket(shipped.id, 'enrique')
+    // A lane is archived with its ticket: one opened under it would be on no list and never archived.
+    expect(() => features.createTicket(own, { title: 'late lane', parentId: shipped.id }, 'claude')).toThrow(
+      /ticket \d+ is archived/,
+    )
+    expect(() => features.createTicket(own, { title: 'late sub', parentId: lane.id }, 'claude')).toThrow(
+      /is archived/,
+    )
+    expect(features.listTickets(own, { archived: 'include' }).map((t) => t.title)).toEqual([
+      'shipped',
+      'shipped lane',
+    ])
+  })
+
   it('archives one done ticket with its lanes, and restores them', () => {
     const shipped = features.createTicket(pid, { title: 'shipped', status: 'done' }, 'me')
     const lane = features.createTicket(pid, { title: 'shipped lane', parentId: shipped.id }, 'claude')
@@ -1340,7 +2283,7 @@ describe('the archive', () => {
     const { db, schema } = await import('#/db')
     const { createStage } = await import('./stages')
     createStage(pid, { name: 'Released', kind: 'done' }, 'enrique')
-    for (const t of features.listTickets(pid, { parentId: null })) features.deleteTicket(t.id, 'me')
+    for (const t of features.listTickets(pid, { parentId: null })) await features.deleteTicket(t.id, 'me')
     const a = features.createTicket(pid, { title: 'a', status: 'done', branch: 'feat/a' }, 'me')
     const aLane = features.createTicket(pid, { title: 'a lane', parentId: a.id, status: 'review' }, 'me')
     features.createTicket(pid, { title: 'b', status: 'done' }, 'me')
@@ -1358,6 +2301,14 @@ describe('the archive', () => {
     // Again: nothing left in that stage.
     expect(features.archiveStage(pid, 'done', 'enrique').ids).toEqual([])
     expect(features.archiveStage(pid, 'Released', 'enrique').ids).toHaveLength(1)
+
+    // Under a filter the board sends the tickets it shows: the hidden one in the same stage stays.
+    const shown = features.createTicket(pid, { title: 'shown', status: 'done' }, 'me')
+    const hidden = features.createTicket(pid, { title: 'hidden', status: 'done' }, 'me')
+    expect(features.archiveStage(pid, 'done', 'enrique', [shown.id]).ids).toEqual([shown.id])
+    expect(features.getTicket(hidden.id).archivedAt).toBeNull()
+    expect(features.archiveStage(pid, 'done', 'enrique', []).ids).toEqual([])
+    expect(features.archiveStage(pid, 'done', 'enrique').ids).toEqual([hidden.id])
 
     const log = db
       .select()
@@ -1523,5 +2474,240 @@ describe('the approved kind and the last done stage', () => {
     const go = features.createTicket(pid, { title: 'go', status: 'approved' }, 'claude')
     expect(features.listTickets(pid, { status: ['review'] }).map((t) => t.id)).toEqual([waiting.id])
     expect(features.listTickets(pid, { status: ['approved'] }).map((t) => t.id)).toEqual([go.id])
+  })
+})
+
+describe('the replies of a deleted ticket or project', () => {
+  it('a ticket’s replies, and those under its lanes’ posts, are gone with it, and another ticket’s stay', async () => {
+    const t = features.createTicket(projectId, { title: 'thread goes', repoId: otherRepo }, 'enrique')
+    const lane = features.createTicket(
+      projectId,
+      { title: 'lane goes', parentId: t.id, repoId: otherRepo },
+      'enrique',
+    )
+    const post = features.postUpdate(t.id, 'a post', [], 'enrique')
+    const laneRow = features.postUpdate(lane.id, 'a lane post', [], 'enrique')
+    const reply = features.addComment(
+      { parentType: 'update', parentId: post.id, body: 'reply goes' },
+      'enrique',
+    )
+    const laneReply = features.addComment(
+      { parentType: 'update', parentId: laneRow.id, body: 'lane reply goes' },
+      'enrique',
+    )
+    const kept = features.createTicket(projectId, { title: 'thread stays', repoId: otherRepo }, 'enrique')
+    const keptPost = features.postUpdate(kept.id, 'kept post', [], 'enrique')
+    const keptReply = features.addComment(
+      { parentType: 'update', parentId: keptPost.id, body: 'reply stays' },
+      'enrique',
+    )
+
+    await features.deleteTicket(t.id, 'enrique')
+
+    const left = db
+      .select({ id: schema.comments.id })
+      .from(schema.comments)
+      .all()
+      .map((c) => c.id)
+    expect(left).not.toContain(reply.id)
+    expect(left).not.toContain(laneReply.id)
+    expect(left).toContain(keptReply.id)
+  })
+
+  it('a project’s replies are gone with it, and another project’s stay', async () => {
+    const projects = await import('./projects')
+    const doomed = db.insert(schema.projects).values({ name: 'doomed replies' }).returning().get().id
+    const keep = db.insert(schema.projects).values({ name: 'kept replies' }).returning().get().id
+    const repo = (project: number) =>
+      db
+        .insert(schema.repos)
+        .values({ projectId: project, name: 'app', repoPath: `/r/replies-${project}`, baseBranch: 'main' })
+        .returning()
+        .get().id
+    const t = features.createTicket(doomed, { title: 'doomed thread', repoId: repo(doomed) }, 'enrique')
+    const post = features.postUpdate(t.id, 'doomed post', [], 'enrique')
+    const reply = features.addComment(
+      { parentType: 'update', parentId: post.id, body: 'doomed reply' },
+      'enrique',
+    )
+    const other = features.createTicket(keep, { title: 'kept thread', repoId: repo(keep) }, 'enrique')
+    const otherPost = features.postUpdate(other.id, 'kept post', [], 'enrique')
+    const otherReply = features.addComment(
+      { parentType: 'update', parentId: otherPost.id, body: 'kept reply' },
+      'enrique',
+    )
+
+    await projects.deleteProject(doomed, 'enrique')
+
+    const left = db
+      .select({ id: schema.comments.id })
+      .from(schema.comments)
+      .all()
+      .map((c) => c.id)
+    expect(left).not.toContain(reply.id)
+    expect(left).toContain(otherReply.id)
+  })
+
+  it('a project with more posts than SQLite takes as variables can still be deleted', async () => {
+    const projects = await import('./projects')
+    const big = db.insert(schema.projects).values({ name: 'very large replies' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: big, name: 'app', repoPath: `/r/replies-${big}`, baseBranch: 'main' })
+      .returning()
+      .get().id
+    const t = features.createTicket(big, { title: 'very large thread', repoId }, 'enrique')
+    // More rows than SQLite's bound-variable limit (32766): a list of their ids in one statement would fail.
+    db.run(sql`
+      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 33000)
+      INSERT INTO updates (ticket_id, author, body) SELECT ${t.id}, 'enrique', 'x' FROM n
+    `)
+
+    await projects.deleteProject(big, 'enrique')
+
+    expect(db.select().from(schema.projects).where(eq(schema.projects.id, big)).all()).toEqual([])
+  }, 120000)
+})
+
+describe('a reply that asks an agent by its name', () => {
+  let pid: number
+  beforeAll(async () => {
+    const { db, schema } = await import('#/db')
+    pid = db.insert(schema.projects).values({ name: 'ask by name' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: pid, name: 'app', repoPath: '/r/ask' }).run()
+    const agents = await import('./projectAgents')
+    agents.createAgent(pid, { name: 'Builder' }, 'enrique')
+    agents.createAgent(pid, { name: 'Writer' }, 'enrique')
+  })
+
+  it('gives the thread to the agent the reply names, not to an earlier agent that owns the post', () => {
+    const t = features.createTicket(pid, { title: 'docs' }, 'enrique')
+    // codex posts as Builder: Builder owns the post, and comes first by name.
+    const post = features.postUpdate(t.id, 'built the form', [], 'codex', { as: 'Builder' })
+    features.addComment(
+      { parentType: 'update', parentId: post.id, body: '@Writer please write the docs for this' },
+      'enrique',
+    )
+    expect(features.listOpenThreads(pid, 'codex').filter((th) => th.parentId === post.id)).toMatchObject([
+      { parentType: 'update', parentId: post.id, as: 'Writer', last: { author: 'enrique' } },
+    ])
+  })
+
+  it('gives a reply under a post the connected agent made as itself to the agent it names', () => {
+    const t = features.createTicket(pid, { title: 'own post' }, 'enrique')
+    const own = features.postUpdate(t.id, 'my own note', [], 'codex')
+    features.addComment({ parentType: 'update', parentId: own.id, body: '@Writer over to you' }, 'enrique')
+    expect(features.listOpenThreads(pid, 'codex').filter((th) => th.parentId === own.id)).toMatchObject([
+      { as: 'Writer' },
+    ])
+    // A reply that names no agent under the connected agent's own post stays its own, as before.
+    const plain = features.postUpdate(t.id, 'another note', [], 'codex')
+    features.addComment({ parentType: 'update', parentId: plain.id, body: 'thanks' }, 'enrique')
+    expect(features.listOpenThreads(pid, 'codex').filter((th) => th.parentId === plain.id)).toMatchObject([
+      { as: null },
+    ])
+  })
+
+  it('keeps a reply that also names the connected agent with it, not with an agent it merely mentions', () => {
+    const t = features.createTicket(pid, { title: 'named too' }, 'enrique')
+    const own = features.postUpdate(t.id, 'my own note', [], 'codex')
+    features.addComment(
+      { parentType: 'update', parentId: own.id, body: '@codex please redo this, @Writer found a bug in it' },
+      'enrique',
+    )
+    expect(features.listOpenThreads(pid, 'codex').filter((th) => th.parentId === own.id)).toMatchObject([
+      { as: null, last: { author: 'enrique' } },
+    ])
+    const again = features.postUpdate(t.id, 'a second note', [], 'codex')
+    features.addComment(
+      { parentType: 'update', parentId: again.id, body: '@codex fix what @Writer reported in this post' },
+      'enrique',
+    )
+    expect(features.listOpenThreads(pid, 'codex').filter((th) => th.parentId === again.id)).toMatchObject([
+      { as: null },
+    ])
+  })
+})
+
+describe('a search for text the reader sees', () => {
+  let pid: number
+  beforeAll(async () => {
+    const { db, schema } = await import('#/db')
+    pid = db.insert(schema.projects).values({ name: 'search spacing' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: pid, name: 'site', repoPath: '/r/spacing' }).run()
+  })
+
+  it('finds a body by the spaces of its code block, as drawn or as one space', () => {
+    const code = features.createTicket(
+      pid,
+      { title: 'retries', body: 'Use this:\n\n```\nconst  retries = 3\n```' },
+      'enrique',
+    )
+    const found = (q: string) => features.listTickets(pid, { q }).map((t) => t.id)
+    expect(found('const  retries')).toEqual([code.id])
+    expect(found('const retries')).toEqual([code.id])
+    // Literal matching stays: other text is not found.
+    expect(found('const retries = 4')).toEqual([])
+  })
+
+  it('finds a post or a reply by its spaces too', () => {
+    const t = features.createTicket(pid, { title: 'a post with spacing' }, 'enrique')
+    const post = features.postUpdate(t.id, 'The table:\n\n```\nweb   47100\n```', [], 'claude')
+    features.addComment({ parentType: 'update', parentId: post.id, body: 'and  web  2' }, 'enrique')
+    expect(features.listTickets(pid, { q: 'web 47100' }).map((x) => x.id)).toEqual([t.id])
+    expect(features.listTickets(pid, { q: 'and web 2' }).map((x) => x.id)).toEqual([t.id])
+  })
+})
+
+describe('a tag cut to the longest the board keeps', () => {
+  let pid: number
+  beforeAll(async () => {
+    const { db, schema } = await import('#/db')
+    pid = db.insert(schema.projects).values({ name: 'long tags' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: pid, name: 'site', repoPath: '/r/long-tags' }).run()
+  })
+
+  it('ends with no space and keeps each character whole, and is found by the tag it was kept as', () => {
+    const spaced = features.cleanTags(['Waiting for the designers to answer our question'])
+    expect(spaced).toEqual(['Waiting for the designers to answer our'])
+    // Counted in units, as the page counts them: an emoji that would be cut in half is dropped whole, not split.
+    const emoji = features.cleanTags(['Launch checklist for the new release!!!\u{1F680} and more'])
+    expect(emoji).toEqual(['Launch checklist for the new release!!!'])
+    // An emoji that fits within the 40 units is kept whole.
+    const fits = features.cleanTags(['Launch checklist for the new release!!\u{1F680} and more'])
+    expect(fits).toEqual(['Launch checklist for the new release!!\u{1F680}'])
+    expect(fits[0]!.length).toBe(40)
+
+    const t = features.createTicket(pid, { title: 'long tag', tags: spaced }, 'enrique')
+    expect(features.listTickets(pid, { tag: spaced[0] }).map((x) => x.id)).toEqual([t.id])
+    expect(features.getTicketFull(t.id).tags).toEqual(spaced)
+    // The same cut on an update.
+    features.updateTicket(t.id, { tags: ['Waiting for the designers to answer our question'] }, 'enrique')
+    expect(features.getTicketFull(t.id).tags).toEqual(spaced)
+  })
+})
+
+describe('threads that follow a board note', () => {
+  let pid: number
+  beforeAll(async () => {
+    const { db, schema } = await import('#/db')
+    pid = db.insert(schema.projects).values({ name: 'board notes' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: pid, name: 'app', repoPath: '/r/board-notes' }).run()
+  })
+
+  it("does not count the board's note under an answered card as a word waiting on the human", () => {
+    const t = features.createTicket(pid, { title: 'resume after a card', assignee: 'claude' }, 'enrique')
+    const card = features.askDecision(
+      t.id,
+      { body: 'Which colour?', options: [{ label: 'red' }, { label: 'blue' }] },
+      'claude',
+    )
+    features.decide(card.id, 0, '', 'enrique')
+    features.addComment({ parentType: 'update', parentId: card.id, body: 'Decided: **red**' }, 'enrique')
+    features.addComment(
+      { parentType: 'update', parentId: card.id, body: 'Continuing: the board started true in app-x.' },
+      'board',
+    )
+    expect(features.listHumanThreads(pid, ['enrique']).filter((th) => th.ticketId === t.id)).toEqual([])
   })
 })

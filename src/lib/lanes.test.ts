@@ -11,6 +11,7 @@ import {
   sortLanes,
   validateLaneSearch,
 } from './lanes'
+import { parseSearch } from './searchParams'
 
 const stages = DEFAULT_STAGES
 
@@ -86,5 +87,22 @@ describe('lanes', () => {
     expect(laneSearch(laneFilter(old))).toEqual({ stage: 'todo', tag: undefined })
     const none = laneFilter(validateLaneSearch({ verdict: 'none' }))
     expect(laneNeighbours(lanes, stages, 1, none)).toMatchObject({ count: 6, filtered: false })
+  })
+  it('reads a tag given once as the Roadmap does, and a repeated one as the lane page always has (its array, joined)', () => {
+    const tagsOf = (url: string) => laneFilter(validateLaneSearch(parseSearch(url))).tags
+    expect(tagsOf('?tag=new%20ui')).toEqual(['new ui'])
+    expect(tagsOf('?tag=new%20ui&tag=x')).toEqual(['new ui', 'x'])
+    expect(tagsOf('?tag=a%2Cb')).toEqual(['a', 'b'])
+    // A repeated tag is the router's array (no value on the Roadmap); the lane page joins it with commas, as on origin/dev.
+    expect(tagsOf('?tag=[1,2]&tag=x')).toEqual(['[1', '2]', 'x'])
+    expect(tagsOf('?tag=a%2C%25&tag=x')).toEqual(['a', '%', 'x'])
+    // A tag typed as a whole JSON array is one tag, as on the Roadmap.
+    expect(tagsOf('?tag=[1,2]')).toEqual(['[1,2]'])
+  })
+
+  it('writes a tag with a comma or a percent sign so that the lane page reads it back as it is', () => {
+    const f = { stages: [], tags: ['a,b', '50%'] }
+    const tagsOf = (search: { tag?: string }) => laneFilter(validateLaneSearch(search)).tags
+    expect(tagsOf(laneSearch(f))).toEqual(['a,b', '50%'])
   })
 })

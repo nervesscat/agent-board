@@ -537,14 +537,14 @@ describe('the rule words are the same in every text that carries the rule', () =
   const RULE_FILES: Record<string, string[]> = {
     'src/lib/workflow.ts': [
       'two readings with visibly different results',
-      'until a round is clean',
+      'until the stop rule ends the cycle',
       'Readings I chose',
     ],
     'src/server/defaultAgents.ts': [
       'two readings with visibly different results',
       'uncovered while building',
       'Readings I chose',
-      'until a round is clean',
+      'until the stop rule ends the cycle',
     ],
     'src/server/kindText.ts': ['uncovered while building'],
     'src/server/skill/board.md': ['uncovered while building', 'Readings I chose'],

@@ -158,7 +158,8 @@ export function GettingStartedEntry() {
           ref={popup}
           initialFocus={() => popup.current}
           align="end"
-          className="w-[min(26rem,calc(100vw-2rem))] gap-3"
+          positionMethod="fixed"
+          className="max-h-(--available-height) w-[min(26rem,calc(100vw-2rem))] gap-3 overflow-y-auto"
         >
           <div className="flex items-start justify-between gap-2">
             <div>
