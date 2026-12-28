@@ -455,6 +455,28 @@
       }
     }
   },
+  "leftovers": {
+    "title": "남겨진 프로세스",
+    "about": "남겨진 프로세스 정보",
+    "aboutText": "지금은 없는 에이전트가 시작했어요. 티켓이 닫혔거나 폴더가 삭제됐어요.",
+    "folderDeleted": "폴더 삭제됨",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "시작 이후 평균, 코어 하나 기준",
+    "processes_other": "프로세스 {{count}}개",
+    "stop": "{{command}} 중지",
+    "stopAll": "모두 중지",
+    "stopAllTitle_other": "남겨진 프로세스 {{count}}개를 중지할까요?",
+    "stopAllText": "완전히 종료돼요. 저장하지 않은 내용은 사라져요.",
+    "stopAllConfirm_other": "프로세스 {{count}}개 중지",
+    "stopped_other": "프로세스 {{count}}개 중지됨",
+    "stopOff": "중지가 꺼져 있어요: 이 보드는 데이터 사본으로 실행되는 미리보기예요.",
+    "ended": "이미 종료됐어요",
+    "notLeftover": "중지하지 않았어요: 다시 사용 중이에요",
+    "notAllowed": "중지하지 못했어요: 이 컴퓨터의 다른 사용자 것이에요",
+    "stillRunning": "중지하지 못했어요: 강제로 해도 종료되지 않았어요",
+    "failed": "중지하지 못했어요: {{error}}",
+    "dismiss": "닫기"
+  },
   "previewLimit": {
     "label": "미리보기 한도",
     "saving": "저장 중…"

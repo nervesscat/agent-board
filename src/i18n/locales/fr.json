@@ -463,6 +463,32 @@
       }
     }
   },
+  "leftovers": {
+    "title": "Processus abandonnés",
+    "about": "À propos des processus abandonnés",
+    "aboutText": "Un agent qui n'est plus là les a lancés. Leur ticket est fermé ou leur dossier a été supprimé.",
+    "folderDeleted": "Dossier supprimé",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Moyenne depuis son lancement, sur un cœur",
+    "processes_one": "{{count}} processus",
+    "processes_other": "{{count}} processus",
+    "stop": "Arrêter {{command}}",
+    "stopAll": "Tout arrêter",
+    "stopAllTitle_one": "Arrêter {{count}} processus abandonné ?",
+    "stopAllTitle_other": "Arrêter {{count}} processus abandonnés ?",
+    "stopAllText": "Ils s'arrêtent définitivement : ce qu'ils n'ont pas enregistré est perdu.",
+    "stopAllConfirm_one": "Arrêter {{count}} processus",
+    "stopAllConfirm_other": "Arrêter {{count}} processus",
+    "stopped_one": "{{count}} processus arrêté",
+    "stopped_other": "{{count}} processus arrêtés",
+    "stopOff": "L'arrêt est désactivé : ce tableau est une preview sur une copie des données.",
+    "ended": "Il était déjà terminé",
+    "notLeftover": "Non arrêté : il est de nouveau utilisé",
+    "notAllowed": "Non arrêté : il appartient à un autre utilisateur de cette machine",
+    "stillRunning": "Non arrêté : il ne s'est pas terminé, même forcé",
+    "failed": "Non arrêté : {{error}}",
+    "dismiss": "Fermer"
+  },
   "previewLimit": {
     "label": "Limite de previews",
     "saving": "Enregistrement…"

@@ -463,6 +463,32 @@
       }
     }
   },
+  "leftovers": {
+    "title": "Leftover processes",
+    "about": "About leftover processes",
+    "aboutText": "An agent that is gone started them. Their ticket is closed or their folder was deleted.",
+    "folderDeleted": "Folder deleted",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Average since it started, of one core",
+    "processes_one": "{{count}} process",
+    "processes_other": "{{count}} processes",
+    "stop": "Stop {{command}}",
+    "stopAll": "Stop all",
+    "stopAllTitle_one": "Stop {{count}} leftover process?",
+    "stopAllTitle_other": "Stop {{count}} leftover processes?",
+    "stopAllText": "They end for good: what they have not saved is lost.",
+    "stopAllConfirm_one": "Stop {{count}} process",
+    "stopAllConfirm_other": "Stop {{count}} processes",
+    "stopped_one": "{{count}} process stopped",
+    "stopped_other": "{{count}} processes stopped",
+    "stopOff": "Stopping is off: this board is a preview on a copy of the data.",
+    "ended": "It had already ended",
+    "notLeftover": "Not stopped: it is in use again",
+    "notAllowed": "Not stopped: it belongs to another user of this machine",
+    "stillRunning": "Not stopped: it did not end when forced to",
+    "failed": "Not stopped: {{error}}",
+    "dismiss": "Dismiss"
+  },
   "previewLimit": {
     "label": "Preview limit",
     "saving": "Saving…"

@@ -49,7 +49,7 @@ const useDark = () => useSyncExternalStore(subscribeToDark, darkNow, () => false
  * content must leave focus on the body), so it takes a tabindex for as long as it holds this focus, and the tabindex
  * goes when main blurs.
  */
-function handFocusToPage() {
+export function handFocusToPage() {
   const main = document.querySelector('main')
   if (!main) return
   const release = () => {

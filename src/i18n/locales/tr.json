@@ -463,6 +463,32 @@
       }
     }
   },
+  "leftovers": {
+    "title": "Geride kalan süreçler",
+    "about": "Geride kalan süreçler hakkında",
+    "aboutText": "Bunları artık çalışmayan bir ajan başlattı. Ticket'ları kapalı veya klasörleri silinmiş.",
+    "folderDeleted": "Klasör silinmiş",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Başladığından beri ortalama, tek çekirdek üzerinden",
+    "processes_one": "{{count}} süreç",
+    "processes_other": "{{count}} süreç",
+    "stop": "Durdur: {{command}}",
+    "stopAll": "Tümünü durdur",
+    "stopAllTitle_one": "Geride kalan {{count}} süreç durdurulsun mu?",
+    "stopAllTitle_other": "Geride kalan {{count}} süreç durdurulsun mu?",
+    "stopAllText": "Kalıcı olarak sonlanırlar: kaydetmedikleri her şey kaybolur.",
+    "stopAllConfirm_one": "{{count}} süreci durdur",
+    "stopAllConfirm_other": "{{count}} süreci durdur",
+    "stopped_one": "{{count}} süreç durduruldu",
+    "stopped_other": "{{count}} süreç durduruldu",
+    "stopOff": "Durdurma kapalı: bu pano, verilerin bir kopyası üzerinde çalışan bir preview.",
+    "ended": "Zaten sonlanmıştı",
+    "notLeftover": "Durdurulmadı: yeniden kullanılıyor",
+    "notAllowed": "Durdurulmadı: bu makinenin başka bir kullanıcısına ait",
+    "stillRunning": "Durdurulmadı: zorlandığında bile sonlanmadı",
+    "failed": "Durdurulmadı: {{error}}",
+    "dismiss": "Yok say"
+  },
   "previewLimit": {
     "label": "Preview sınırı",
     "saving": "Kaydediliyor…"
