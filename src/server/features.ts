@@ -83,6 +83,7 @@ import {
   startedPatch,
   stageOf,
 } from './stages'
+import { slices } from './turns'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
 import { removeFilesOf, repliesUnder } from './unattached'
 import { answerLanded, cardRemoved } from './answerWait'
@@ -296,6 +297,32 @@ export function listTickets(projectId: number, filter: TicketFilter = {}): Liste
  * or an assignee is read against each ticket's own project.
  */
 export function listTicketsOf(projectIds: readonly number[], filter: TicketFilter = {}): ListedTicket[] {
+  const steps = ticketsFound(projectIds, filter)
+  for (;;) {
+    const step = steps.next()
+    if (step.done) return step.value
+  }
+}
+
+/**
+ * `listTicketsOf`, giving the event loop its turn while a search reads the threads: over the posts and replies
+ * of every project that takes seconds, in which nothing else would be answered.
+ */
+export async function listTicketsInTurns(
+  projectIds: readonly number[],
+  filter: TicketFilter = {},
+): Promise<ListedTicket[]> {
+  const steps = ticketsFound(projectIds, filter)
+  const pause = slices()
+  for (;;) {
+    const step = steps.next()
+    if (step.done) return step.value
+    await pause()
+  }
+}
+
+/** The tickets a filter leaves, in steps: a search yields after each text it read. */
+function* ticketsFound(projectIds: readonly number[], filter: TicketFilter): Generator<void, ListedTicket[]> {
   const tag = filter.tag?.trim().toLowerCase()
   const q = filter.q?.trim()
   const { status, assignee } = filter
@@ -315,7 +342,7 @@ export function listTicketsOf(projectIds: readonly number[], filter: TicketFilte
         (t.assignee.toLowerCase() === agent && isAgent(t.projectId, t.assignee))) &&
       (filter.archived === 'include' || (filter.archived === 'only') === Boolean(t.archivedAt)),
   )
-  return q ? searchTickets(rows, q) : rows
+  return q ? yield* searchTickets(rows, q) : rows
 }
 
 /**
@@ -336,7 +363,7 @@ function inColumnOrder<T extends schema.Ticket>(rows: T[]): T[] {
  * of one of its own posts or of a reply under one), each group in the order `rows` had. A lane's
  * thread is its own: it does not bring up its parent. Only the words around a hit leave the server.
  */
-function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & TicketHit)[] {
+function* searchTickets<T extends schema.Ticket>(rows: T[], q: string): Generator<void, (T & TicketHit)[]> {
   const needle = q.toLowerCase()
   const number = /^#?(\d+)$/.exec(q)?.[1]
   const hits = new Map<number, TicketHit>()
@@ -346,6 +373,7 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
     else {
       const snippet = snippetOf(t.body, needle)
       if (snippet !== null) hits.set(t.id, { match: 'body', snippet })
+      yield
     }
   }
   // The thread, newest first, read only for the tickets not found yet.
@@ -361,6 +389,7 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
       if (hits.has(p.ticketId)) continue
       const snippet = snippetOf(p.body, needle)
       if (snippet !== null) hits.set(p.ticketId, { match: 'post', snippet })
+      yield
     }
   ids = unfound()
   if (ids.length)
@@ -377,6 +406,7 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
       if (hits.has(r.ticketId)) continue
       const snippet = snippetOf(r.body, needle)
       if (snippet !== null) hits.set(r.ticketId, { match: 'reply', snippet })
+      yield
     }
   const found = rows.flatMap((t) => {
     const hit = hits.get(t.id)

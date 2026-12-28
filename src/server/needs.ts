@@ -42,7 +42,7 @@ import { reviewBadgeRound } from './reviewStop'
 import { listRepos, ticketRepo } from './repos'
 import * as reviews from './reviews'
 import { missingReports, missingReviewPhases, ticketReports } from './runReports'
-import { byProject, type Combined, forEachProject, idsIn, type Picked } from './scope'
+import { byProject, type Combined, forEachProject, idsIn, type Picked, stillThere } from './scope'
 import { historyOf } from './stageHistory'
 import {
   deleteStage,
@@ -467,7 +467,10 @@ export async function ticketView(id: number, opts: { laneUpdates?: boolean } = {
  * heard from.
  */
 export async function ticketRows(projectId: number, filter: features.TicketFilter = {}) {
-  const rows = features.listTickets(projectId, filter)
+  getProject(projectId)
+  const rows = await features.listTicketsInTurns([projectId], filter)
+  // Deleted while a search read its threads.
+  getProject(projectId)
   followBranches(projectId)
   return withWork(rows, await needsFor(rows, context(projectId)))
 }
@@ -477,11 +480,17 @@ const gitWork = limit(4)
 
 /** `ticketRows` over several projects, as one list; a project whose needs cannot be read is named instead. */
 export async function combinedTicketRows(
-  { projects, leftOut }: Picked,
+  { projects: picked, leftOut }: Picked,
   filter: features.TicketFilter = {},
 ): Promise<Combined<TicketListRow>> {
+  const found = await features.listTicketsInTurns(
+    picked.map((p) => p.id),
+    filter,
+  )
+  // A search takes a while: a project deleted meanwhile is dropped.
+  const projects = stillThere(picked)
   const ids = projects.map((p) => p.id)
-  const rows = features.listTicketsOf(ids, filter)
+  const rows = found.filter((t) => ids.includes(t.projectId))
   followBranchesOf(ids)
   const contextFor = contexts(ids)
   const edges = needEdges(rows)
