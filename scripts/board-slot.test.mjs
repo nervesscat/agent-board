@@ -1026,7 +1026,7 @@ describe.skipIf(process.platform === 'win32')('a stop of a run and its command',
             // On SIGINT a shell ends after its program, on the others what started the program is gone before it.
             if (signal !== 'SIGINT') await waitFor(() => !pidAlive(parent), WAIT)
             expect(exited).toBeNull()
-            expect(pidAlive(holderPid(locks))).toBe(true)
+            await waitFor(() => pidAlive(holderPid(locks)), WAIT)
             counter.letGo()
             await waitFor(() => exited !== null, WAIT)
             expect(counter.cleaned()).toBe(true)
@@ -1036,6 +1036,76 @@ describe.skipIf(process.platform === 'win32')('a stop of a run and its command',
           },
           SLOW,
         )
+
+    it(
+      'a stopped run that is killed while its command cleans up leaves the slot with the command',
+      async () => {
+        const locks = newLocks()
+        await start(locks, ['timeout', '600', ...counter.command, 'wait'])
+        child.kill('SIGTERM')
+        await waitFor(() => counter.stops().length > 0, WAIT)
+        child.kill('SIGKILL')
+        await waitFor(() => exited !== null, WAIT)
+        expect(pidAlive(counter.pid())).toBe(true)
+        expect(pidAlive(holderPid(locks))).toBe(true)
+      },
+      SLOW,
+    )
+
+    it(
+      'a stop of the whole group keeps the slot until the program of a pnpm script is gone',
+      async () => {
+        const locks = newLocks()
+        await start(locks, ['pnpm', 'count', 'wait'])
+        const parent = parentOf(counter.pid())
+        process.kill(-child.pid, 'SIGTERM')
+        await waitFor(() => counter.stops().length > 0 && !pidAlive(parent), WAIT)
+        // Time for a run that does not wait to end.
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+        expect(exited).toBeNull()
+        expect(pidAlive(holderPid(locks))).toBe(true)
+        counter.letGo()
+        await waitFor(() => exited !== null, WAIT)
+        expect(counter.cleaned()).toBe(true)
+        expect(fs.readdirSync(locks)).toEqual([])
+      },
+      SLOW,
+    )
+
+    it(
+      'a neighbour in the group whose shell is gone is not waited for and gets no stop of the command',
+      async () => {
+        const neighbour = stopCounter()
+        try {
+          const quote = (words) => words.map((word) => `'${word}'`).join(' ')
+          const slot = [process.execPath, SCRIPT, 'run', '--locks', newLocks(), '--repo', '1', '--']
+          // The neighbour starts after the command, in the group of the shell that started both.
+          const line = `${quote([...slot, ...counter.command, 'wait'])} & echo $! > run
+until [ -s log ]; do sleep 0.02; done
+${quote([...neighbour.command, 'wait'])} & wait`
+          child = spawn('bash', ['-c', line], {
+            cwd: counter.dir,
+            env: { ...process.env, BOARD_PROJECT: '', BOARD_TICKET: '' },
+            stdio: 'ignore',
+            detached: true,
+          })
+          child.on('exit', (code, signal) => (exited = { code, signal }))
+          await waitFor(() => counter.pid() > 0 && neighbour.pid() > 0, WAIT)
+          const run = Number(fs.readFileSync(path.join(counter.dir, 'run'), 'utf8'))
+          process.kill(-child.pid, 'SIGTERM')
+          await waitFor(() => exited !== null && counter.stops().length === 1, WAIT)
+          process.kill(run, 'SIGHUP')
+          await waitFor(() => counter.stops().length === 2, WAIT)
+          counter.letGo()
+          await waitFor(() => !pidAlive(run), WAIT)
+          expect(pidAlive(neighbour.pid())).toBe(true)
+          expect(neighbour.stops()).toEqual(['SIGTERM'])
+        } finally {
+          neighbour.remove()
+        }
+      },
+      SLOW,
+    )
 
     it(
       'a shell script that passes the stop on by a trap of its own gives its program one stop',
