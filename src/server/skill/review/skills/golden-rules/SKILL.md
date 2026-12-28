@@ -6,8 +6,7 @@ user-invocable: true
 
 # Golden rules
 
-For anything a person sees or uses. Twenty-six rules, each one checkable: open the page and the answer is
-yes or no.
+For anything a person sees or uses. Twenty-seven rules, each one checkable: open the page and the answer is
 yes or no.
 
 - **Building:** read them before you design. The ticket's own words win over a rule; a rule wins over
@@ -107,7 +106,8 @@ More than 7 options, or any list that grows with use (tags, people, branches, pr
 
 ### 5. Every state is designed: empty, loading, done, failed
 
-- **Empty:** says what goes here and offers the action that fills it.
+- **Empty:** says what goes here and offers the action that fills it. No made-up examples: they read as
+  the person's own data. Rule 27 says when an empty part is left out instead.
 - **Loading:** a skeleton in the shape of what is coming, drawn only when the wait passes 150 ms.
   Never a blank page, never a spinner over everything.
 - **Done:** the result shows where the person acted: what changed and where it went.
@@ -134,6 +134,8 @@ More than 7 options, or any list that grows with use (tags, people, branches, pr
 - Reuse the product's component. When it lacks something, extend it; do not add a sibling.
 - One action has one icon, one word and one position on every page.
 - A new pattern replaces the old one everywhere the change reaches, or it waits.
+- One fact reads the same everywhere: one name, one number, counted from the same moment. "2h" on one
+  card and "10 min ago" on the next, for the same silence, make the person doubt both.
 - **Why:** what a person learned on one page must work on the next.
 - **In CrossBoard:** one tooltip (`Tip`), one empty state (`Empty`), one copy block (`CopyBlock`), the
   `ui/` components.
@@ -171,9 +173,13 @@ More than 7 options, or any list that grows with use (tags, people, branches, pr
 - At 390 px wide: no sideways scroll, nothing cut off or overlapping. A panel becomes a full screen
   or a bottom sheet.
 - A touch target is 44 px, and never under 24 px.
-- Whatever a hover shows can also be reached by a tap and by focus.
+- Whatever a hover shows can also be reached by a tap and by focus. On a button the tap is its action, so
+  its name shows on a long press, which does not press it; on what a tap does nothing to (a state's icon,
+  a time, a cut name) a tap shows it.
 - Light and dark come from the theme's tokens, with no colour written by hand. Look at both.
-- A 200-character word and a long URL wrap or are cut with the full text at hand.
+- A 200-character word and a long URL wrap or are cut with the full text at hand. In a row of
+  tags or chips, one that does not fit beside the others is left out whole; the item's own page has them
+  all.
 - Motion explains a change and follows the motion rule below (one language, from the tokens). Under
   `prefers-reduced-motion` it does not stop: it becomes short fades with nothing travelling.
 - **In CrossBoard:** `e2e/phone.spec.ts` runs the pages at 390 by 844 with no sideways scroll; the
@@ -245,6 +251,8 @@ The number is the rule's own ID (the GR-n names in tickets and reviews do not ch
 - An icon beside a button tells what the button does (its intent) when the label does not say it in
   full. A label that is a sentence is the wrong fix: shorten the label and put the sentence behind the
   icon.
+- The text is one or two short sentences: what it does and what happens, not how it works inside. Longer
+  help is folded (rule 3). An option that shows its effect when picked needs no icon.
 - What stays visible: a line the control already shows, a warning about what cannot be undone, an
   error, and what the person must read to act (rule 2's exceptions hold here too).
 - **Why:** a sentence under every field makes each form read like a manual and pushes the buttons
@@ -306,6 +314,7 @@ The number is the rule's own ID, so it follows 23 in its section.
 - A scope that narrows a search on purpose (the board's columns, an archive's top level) says which
   scope it covers, on the page. A nested row in a search says where it sits: its parent, by number
   and title.
+- A row found by something its name does not show (a tag, a person) says what matched.
 - **Why:** search is how a person reaches what the list does not show at a glance. A search that
   hides nested items makes the page say that they do not exist.
 - **Don't:** a search that quietly stops at the top level; a nested row with no parent named; a
@@ -394,6 +403,37 @@ The number is the rule's own ID, so it follows 25 in its section.
   writes a duration or a curve; `e2e/motion.spec.ts` checks the overlays, the board, a page, a view and
   a tab change, press, switch, toast and the reduced variant in every look.
 
+### 27. Every text earns its place
+
+- Ask of each text: what did the person come here to do, and do they need this, here, for that? Then
+  keep it, move it, fold it or remove it. How the product works inside is removed.
+- **Keep, short:** a field's label, an error and what to do, a warning before something is lost, and a
+  state that needs the person, in words beside its icon ("Lost contact 2h"). A state that asks nothing
+  can be an icon with its tooltip.
+- **Say it once:** remove what the heading, the label, the icon, the bar, the tab or the next card
+  already says. One thing is one row in a list; a second card that needs it keeps one line.
+- **Say the exception:** what is the same on every row, or is the default, is not said: "Unsaved changes"
+  shows, "No changes" does not. An option says how it differs from the others.
+- **Behind an i or on hover:** what a setting does (rule 21), exact times, commit ids, branches, paths,
+  who did it.
+- **Fold** (rule 3) long text that is rarely read or changed: its first lines, the rest one press away.
+- **Leave out what holds nothing yet:** a bar at 0/7, a card that only reports (a history with no moves),
+  a button with nothing to do (Rename on each row before its name is changed). A dashboard keeps its
+  cards, so each is found in its place; one over many projects shows only those that hold something.
+- **What stays, by its own rule:** the empty state of what the person can fill, one line and its action
+  (rule 5); a button that something blocks and a form's submit, off, with why unless nothing changed
+  (rule 13); the count beside a list's filters (rule 22); a switch's state word (rule 25).
+- **Why:** each text is read or skipped on every visit, and the ones nobody needs hide the one that
+  matters. Tried on the Team page, same data: 766 words became 76.
+- **Don't:** cut what the person or an agent wrote (fold it), or a field's only visible name (its
+  placeholder, where no label shows); hide a line by guessing from its form: a bold first line taken for
+  a heading was an agent's question. Skip only names you know.
+- **Check:** count the words before and after, on the same data. Then go through the page again: every
+  field still has its name; no empty column, gap, keyboard stop or skeleton line is left behind; what
+  remains reads right in every language and every variant of the text.
+- **In CrossBoard:** a ticket's Timeline keeps its story folded; what "requested" means in a run
+  report is behind one `InfoTip`.
+
 ## Engineering that keeps it reliable
 
 ### 15. The screen tells the truth
@@ -475,6 +515,7 @@ behaviour (rule 19).
 | 20  | Does every search find each item its list can open, nested ones too, and say when its scope is narrower? | 24 |
 | 21  | Is an on or off state its own switch, with its state word, not an option in another control? | 25 |
 | 22  | Does motion come from the tokens, from where the thing was, without blocking input, with fades under reduced motion? | 26 |
+| 23  | Is every text said once, with no default, unchanged state or empty part shown but those rule 27 keeps? | 27 |
 
 The numbers come from long-standing practice: the 0.1 s, 1 s and 10 s limits of response time, WCAG
 2.2 level AA (contrast, visible focus, a 24 px minimum target), the 44 px touch target of the phone
