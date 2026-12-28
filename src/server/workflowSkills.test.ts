@@ -2571,7 +2571,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
 
   it('has rule 21, help behind an info icon, with its line in The check and the rule count it implies', () => {
     const skill = agents.goldenRulesSkill()
-    expect(skill).toContain('Twenty-six rules')
+    expect(skill).toContain('Twenty-seven rules')
     // The rule is numbered as its own ID; the table names it by that number.
     expect(skill).toContain('### 21. Help a person needs sits behind an info icon, not under the control')
     expect(skill).toContain(
@@ -2589,10 +2589,26 @@ describe('the golden rules are named wherever an agent is told how to build or r
     expect(rule).toContain('hover, on keyboard focus and on a tap')
     expect(rule).toContain('`InfoTip`')
     expect(rule).toContain('`aria-describedby`')
-    // Each question in the table is numbered 1 to 22 once, none missing; they cover rules 1 to 26.
+    // Each question in the table is numbered 1 to 23 once, none missing; they cover rules 1 to 27.
     const rows = [...skill.split('\n## The check\n')[1]!.matchAll(/^\| (\d+) +\|/gm)].map((m) => Number(m[1]))
     expect(rows).toEqual(Array.from({ length: rows.length }, (_, i) => i + 1))
-    expect(rows.length).toBe(22)
+    expect(rows.length).toBe(23)
+  })
+
+  it('has rule 27, every text earns its place, with its line in The check, and names the rules that win over it', () => {
+    const skill = agents.goldenRulesSkill()
+    expect(skill).toMatch(/^\| 23 +\| .+ \| 27 +\|$/m)
+    // It sits after rule 26 and before the engineering rules.
+    expect(skill.indexOf('### 26. ')).toBeLessThan(skill.indexOf('### 27. Every text earns its place'))
+    expect(skill.indexOf('### 27. ')).toBeLessThan(skill.indexOf('## Engineering that keeps it reliable'))
+    const rule = flat(skill.split('### 27. ')[1]!.split('\n## ')[0]!)
+    for (const part of ['**Why:**', "**Don't:**", '**Check:**', '**In CrossBoard:**'])
+      expect(rule, part).toContain(part)
+    // What other rules keep on the screen, so that a cut never breaks them.
+    const stays = rule.split('**What stays, by its own rule:**')[1]!.split('- **Why:**')[0]!
+    for (const n of [5, 13, 22, 25]) expect(stays, String(n)).toContain(`(rule ${n})`)
+    // An empty part may be left out: the rule on empty states says so too.
+    expect(flat(skill.split('### 5. ')[1]!.split('\n### ')[0]!)).toContain('Rule 27 says when')
   })
 
   it('has rule 26, the motion language, with its line in The check, and rule 10 no longer says motion stops', () => {
