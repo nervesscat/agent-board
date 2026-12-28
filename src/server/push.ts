@@ -476,9 +476,16 @@ export const unpushed = (p: Pick<Push, 'state' | 'ahead'>) =>
 
 export interface ProjectPush {
   /** Each repo of the project: when origin was last fetched into it, and the board's last try. */
-  repos: { id: number; name: string; checkedAt: string | null; fetching: boolean; error: string | null }[]
+  repos: {
+    id: number
+    projectId: number
+    name: string
+    checkedAt: string | null
+    fetching: boolean
+    error: string | null
+  }[]
   /** Every ticket and lane with a branch that is still in work (not done, cancelled or archived). */
-  tickets: { id: number; repoId: number | null; branch: string; push: Push }[]
+  tickets: { id: number; projectId: number; repoId: number | null; branch: string; push: Push }[]
 }
 
 /**
@@ -507,6 +514,7 @@ export async function projectPush(projectId: number): Promise<ProjectPush> {
   )
   const rows = tickets.map(({ t, repo }) => ({
     id: t.id,
+    projectId,
     repoId: repo?.id ?? null,
     branch: t.branch,
     push: (repo && states.get(repo.id)?.get(t.id)) ?? NO_PUSH,
@@ -519,7 +527,7 @@ export async function projectPush(projectId: number): Promise<ProjectPush> {
     console.error(`ticking the automatic phases of project ${projectId} failed:`, err),
   )
   return {
-    repos: list.map((r) => ({ id: r.id, name: r.name, ...fetchStatus(r.repoPath) })),
+    repos: list.map((r) => ({ id: r.id, projectId, name: r.name, ...fetchStatus(r.repoPath) })),
     tickets: rows,
   }
 }
