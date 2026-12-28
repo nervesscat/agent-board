@@ -856,10 +856,10 @@ Starting a run, in the background:
    database through SQLite's backup, the uploads as files), set as `DATA_DIR`;
 4. start, with the worktree's environment (none of the live board's own: `NODE_ENV`, `PORT`, `HOST`,
    `NITRO_*`, `DATA_DIR`, `BOARD_URL`, `BOARD_ENV`, `AUTH`, `DEV_HUMAN`, `TEST_HUMAN`, `STORAGE`,
-   `S3_*`, `PUBLIC_ORIGIN` and the tailnet entrance), the run's own env (`{port}` in a value, and in the
-   start command, is the port it was given), `PREVIEW_PARENT_PID`, and for a preview `HOST=127.0.0.1`
-   and `PORT`: the first port from 47101 to 47199 free on both loopbacks and held by no other run (one
-   allocation at a time), or its fixed one (`port <p> is in use` otherwise). A preview runs once its
+   `S3_*`, `REPORTS_URL`, `REPORTS_TOKEN`, `PUBLIC_ORIGIN` and the tailnet entrance), the run's own env
+   (`{port}` in a value, and in the start command, is the port it was given), `PREVIEW_PARENT_PID`, and for a
+   preview `HOST=127.0.0.1` and `PORT`: the first port from 47101 to 47199 free on both loopbacks and held by no
+   other run (one allocation at a time), or its fixed one (`port <p> is in use` otherwise). A preview runs once its
    health path answers within 90 s; a job once it is started. A start command `node <file> …` runs
    under the board's own Node with a watchdog that exits it within seconds of the board, even a killed
    one; any other gets the watchdog through `NODE_OPTIONS` for the Node it starts.
@@ -1446,6 +1446,41 @@ muted per project):
   board is reachable beyond this machine), the preview limit reached (Stop the oldest and start this one)
   and file storage that does not answer (S3 only).
 - **Housekeeping**: cleanup ready, report due, and report generation failed (Try again).
+
+## Bug and crash reports
+
+A crash of the desktop app or of a board, and a bug the person writes down, can reach the people who run the board.
+Nothing is sent until the person turns it on: Settings, Board, **Bug and crash reports**, the switch "Send crash
+reports". It is off by default, and the eye button shows the exact body of a report before anything leaves.
+
+- **Crashes** (the board failing to start, an error that escapes, a native module that will not load, a server that
+  keeps stopping) are written to an outbox and sent when the switch is on. With it off, nothing is written or sent.
+- **Report a bug** (the bug button beside the switch) sends what the person wrote, once, when they press Send. That
+  press is their consent for that one report and turns nothing on.
+- Each report carries the version, the operating system and glibc, the mode, the stack or the text written, and the
+  last 100 log lines. Tokens, cookies, e-mail addresses, folder names with a user name and the text of tickets are
+  removed first; request bodies are never included.
+- A report waits in `data/reports/outbox` when it cannot be sent, and goes out later. A board sends at most 20 reports
+  an hour per install.
+- `REPORTS_URL` names the collector (`services/report-collector/`, with its own DEPLOY.md). A board also reads new
+  crash groups from it with `REPORTS_TOKEN` and makes a ticket for each new crash group in the Bug Found stage (every
+  ten minutes, at most 200 new groups a pass; the rest are read in the next pass), so it needs both settings. A bug
+  report group gets no ticket and stays on the collector's page. Each board keeps its own list of the groups it has
+  ticketed, under an id it makes once and keeps in its data folder (`reports/board-id`), so boards that share one
+  collector and token each make a ticket for every new crash group. The id file names the data folder it was made for
+  and the machine's host name: a folder moved or copied with its files, or copied to another machine, makes an id of
+  its own, once, so two boards never share one. A copy at the same path on the same machine keeps the id, so remove
+  its `reports/board-id` file before it runs. Without `REPORTS_URL` the switch is off and says why.
+- The collector keeps each report 30 days and at most 500 MB in all, the groups' own bytes and each board's mark of a group included; a group keeps
+  its count, its last 20 versions and a sample of at most 4 KB, for good. It keeps at most 20,000 groups: a new group
+  past that takes the place of the least recently seen one, with its sample. The page lists the 500 most recently seen
+  groups and says how many it leaves out. The groups are never deleted to fit a smaller `REPORTS_MAX_BYTES`: when they
+  and their marks alone are larger, every report and every mark goes and the store stays over that cap. A mark that
+  goes only means its board is asked to mark the group again; it makes no second ticket. The default cap holds the 20,000 samples.
+- The collector takes a report from anyone who can reach it (no token), so a Bug Found ticket can carry text its
+  sender wrote. A board makes at most 20 such tickets in any 24 hours; the rest of the groups wait, unticketed, until
+  the count falls back. Each ticket says it came from the public collector and that its text is untrusted, and its body
+  carries the title its sender typed, when the group has one.
 
 ## Reviews
 
