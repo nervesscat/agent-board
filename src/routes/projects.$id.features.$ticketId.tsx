@@ -143,6 +143,7 @@ import {
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
 import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
+import { RowProjectName } from '#/components/Scope'
 import { textOfChoice, useProject, useProjectChoice, useStages } from '#/lib/project'
 import { useScopeView } from '#/lib/scopeView'
 import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
@@ -666,7 +667,7 @@ function Breadcrumbs({
   const { t: tr } = useTranslation()
   // Back to the list it was opened from: that of the projects picked, which a ticket keeps.
   const list = textOfChoice(useProjectChoice()) ?? projectId
-  const { lead } = useScopeView(list)
+  const { lead, nameOf } = useScopeView(list)
   return (
     <nav
       ref={ref}
@@ -684,6 +685,8 @@ function Breadcrumbs({
       >
         {boardLabel(lead, tr)}
       </Link>
+      {/* With several projects picked, whose ticket it is. */}
+      <RowProjectName name={nameOf(Number(projectId))} className="shrink-0" />
       {t.ancestors.map((a) => (
         <span key={a.id} className="inline-flex min-w-0 items-center gap-1">
           <ChevronRight className="size-3.5 shrink-0" />

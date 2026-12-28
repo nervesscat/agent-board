@@ -301,6 +301,32 @@ test('a card alone of its project moves among the others, where the line says', 
   await expect.poll(order).toEqual([lower, upper])
 })
 
+test('with a filter on, no line where the cards it hides keep the order as it is', async ({
+  page,
+  project,
+  human,
+}) => {
+  const { a, b, tickets, pair } = await three(human, project)
+  const p1 = await newTicket(human, a.id, 'Kept of A', { status: 'in_progress', tags: ['keep'] })
+  const q1 = await newTicket(human, b.id, 'Kept of B', { status: 'in_progress', tags: ['keep'] })
+  // Each second in its own project: hidden, the first of B stays above the kept one wherever it is dropped.
+  for (const [id, position] of [[tickets.a.id, 1], [p1.id, 2], [tickets.b.id, 1], [q1.id, 2]] as const) // prettier-ignore
+    await ok(human.patch(`/api/tickets/${id}`, { data: { position } }))
+  await page.setViewportSize({ width: 2600, height: 900 })
+  await page.goto(`/projects/${pair}/features?view=board&tag=keep`)
+  const cards = page.locator('[data-column="active:in progress"] [data-card]')
+  await expect(cards).toHaveCount(2)
+  const to = (await page.locator(`[data-card="${p1.id}"]`).boundingBox())!
+  const held = page.locator(`[data-card="${q1.id}"]`).getByRole('link')
+  await held.hover()
+  await page.mouse.down()
+  await page.mouse.move(to.x + 60, to.y + 6, { steps: 8 })
+  await page.mouse.move(to.x + 62, to.y + 6, { steps: 2 })
+  await expect(held).toHaveClass(/opacity-40/)
+  await expect(page.locator('[data-drop-indicator]')).toHaveCount(0)
+  await page.mouse.up()
+})
+
 test('a ticket opened from a link to Home of several projects keeps them picked', async ({
   page,
   project,
@@ -316,6 +342,10 @@ test('a ticket opened from a link to Home of several projects keeps them picked'
   await expect.poll(() => pathOf(page)).toBe(`/projects/${b.id}/features/${tickets.b.id}`)
   await expect(page.getByRole('heading', { name: tickets.b.title })).toBeVisible()
   await expect(selector(page)).toContainText(`${a.name}+1`)
+  // The selector names several: the ticket says whose it is.
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByTestId('row-project')).toHaveText(
+    b.name,
+  )
   await page.goto('/')
   await expect(page).toHaveURL(new RegExp(`\\?project=${pair}$`))
 })

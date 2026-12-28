@@ -49,6 +49,7 @@ export function TicketBoard({
   scopeId,
   view,
   items,
+  every = items,
   onMove,
   onPlace,
   onArchiveAll,
@@ -58,6 +59,8 @@ export function TicketBoard({
   scopeId: string
   view: ScopeView
   items: TicketRow[]
+  /** The board's tickets with no filter: a place in a column counts the ones a filter hides too. */
+  every?: TicketRow[]
   /** Move a card to a stage of its own project. */
   onMove: (ticketId: number, status: string) => void
   /** Put a card right above or below another card of its column (of the ones shown). */
@@ -95,7 +98,7 @@ export function TicketBoard({
   /** Where a card dropped into gap `at` of its own column goes; null where the drop would change nothing. */
   const placement = (stage: MergedColumn, column: TicketRow[], id: number, at: number) => {
     const to = slotPlacement(column, id, at)
-    return to && (!view.combined || placeInMerged(column, stage, id, to.anchor, to.side)) ? to : null
+    return to && (!view.combined || placeInMerged(every, stage, id, to.anchor, to.side)) ? to : null
   }
   const drop = (into: MergedColumn, column: TicketRow[], at: number, pointer: { x: number; y: number }) => {
     const t = dragged

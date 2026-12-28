@@ -524,6 +524,7 @@ function Features() {
               scopeId={id}
               view={scoped}
               items={shown}
+              every={data}
               onMove={(ticketId, status) => {
                 const ticket = shown.find((t) => t.id === ticketId)
                 if (ticket && isSendBackMove(scoped.stagesOf(ticket.projectId), ticket.status, status)) {
