@@ -28,6 +28,10 @@ async function editing(page: Page, ticket: { projectId: number; id: number }) {
   return { box, text, open, save }
 }
 
+/** The editor hears of a selection made with the keys a moment later; a paste before that goes where the caret was. */
+const selectionHeard = (page: Page) =>
+  page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+
 /** What the page shows, by the lines a person sees. */
 const shown = (box: Locator) => box.locator('.prose').first().innerText()
 
@@ -160,6 +164,7 @@ test('a paste into inline code is part of the code as it is', async ({ page, con
   const { text, save } = await editing(page, t)
   const paste = async (words: string) => {
     await page.evaluate((copied) => navigator.clipboard.writeText(copied), words)
+    await selectionHeard(page)
     await page.keyboard.press('ControlOrMeta+v')
   }
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft')
@@ -206,6 +211,7 @@ test('an address pasted over words with code among them links them', async ({
   const { save } = await editing(page, t)
   await page.evaluate(() => navigator.clipboard.writeText('https://x.example/a_b'))
   await page.keyboard.press('Shift+Home')
+  await selectionHeard(page)
   await page.keyboard.press('ControlOrMeta+v')
   await save()
   const { body } = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
