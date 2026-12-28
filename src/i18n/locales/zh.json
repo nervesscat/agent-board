@@ -1736,7 +1736,6 @@
     "counts": "{{tickets}} · {{openPrs}}",
     "search": "搜索项目",
     "include": "包含 {{name}}",
-    "lastOne": "至少保留一个项目",
     "noMatch": "没有匹配的项目"
   },
   "newTicket": {

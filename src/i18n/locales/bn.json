@@ -1785,7 +1785,6 @@
     "counts": "{{tickets}} · {{openPrs}}",
     "search": "প্রকল্প খুঁজুন",
     "include": "{{name}} অন্তর্ভুক্ত করুন",
-    "lastOne": "একটি প্রকল্প বাছাই করা থাকে",
     "noMatch": "কোনো প্রকল্প মেলেনি"
   },
   "newTicket": {

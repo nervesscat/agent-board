@@ -1785,7 +1785,6 @@
     "counts": "{{tickets}} · {{openPrs}}",
     "search": "Buscar projetos",
     "include": "Incluir {{name}}",
-    "lastOne": "Um projeto continua escolhido",
     "noMatch": "Nenhum projeto corresponde"
   },
   "newTicket": {

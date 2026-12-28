@@ -189,23 +189,17 @@ export function ProjectChooser({
             className="max-h-80 min-h-11 overflow-x-hidden overflow-y-auto overscroll-contain"
           >
             {found.map((p) => {
-              const on = inScope(shownScope, p.id)
-              const last = on && (only === p.id || all.length === 1)
-              const box = (
-                <Checkbox
-                  data-cell="box"
-                  aria-label={t('projectSwitcher.include', { name: p.name })}
-                  checked={on}
-                  // The last one stays, and says why: a disabled box would take no focus, so nobody would hear it.
-                  aria-disabled={last || undefined}
-                  onCheckedChange={() => !last && tick(p.id)}
-                  className="after:-inset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-sm:after:-inset-3.5"
-                />
-              )
               return (
                 <div key={p.id} data-row className="flex items-center">
                   <span className="flex size-8 shrink-0 items-center justify-center max-sm:size-11">
-                    {last ? <Tip content={t('projectSwitcher.lastOne')}>{box}</Tip> : box}
+                    <Checkbox
+                      data-cell="box"
+                      aria-label={t('projectSwitcher.include', { name: p.name })}
+                      // None is ticked with all projects picked, and the first tick starts a choice.
+                      checked={!everything && inScope(shownScope, p.id)}
+                      onCheckedChange={() => tick(p.id)}
+                      className="after:-inset-2 max-sm:after:-inset-3.5"
+                    />
                   </span>
                   <button
                     type="button"

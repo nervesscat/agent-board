@@ -60,10 +60,9 @@ export function existingScope(scope: Scope | null, projects: readonly { id: numb
 }
 
 /**
- * The scope after a click on a project's tick box. With all picked every box is ticked, so unticking one
- * leaves the rest. Ticking the last one missing picks all, so a project made later is in it. The only
- * ticked box stays ticked: an empty choice does not exist. Null (nothing picked yet) starts with the one
- * clicked. A project that is not there changes nothing.
+ * The scope after a click on a project's tick box. No box ticked is all projects, as a filter with none of its
+ * options ticked is: the first tick starts a choice of that project, and unticking the last goes back to all. A
+ * project that is not there changes nothing.
  */
 export function toggleProject<T extends Scope | null>(
   scope: T,
@@ -71,9 +70,6 @@ export function toggleProject<T extends Scope | null>(
   projects: readonly { id: number }[],
 ): Scope | T {
   if (!projects.some((p) => p.id === id)) return scope
-  const picked = projectsIn(scope, projects).map((p) => p.id)
-  if (picked.includes(id)) return scopeOf(picked.filter((p) => p !== id)) ?? scope
-  // A board with one project has it picked by name as well as by all: a tick on it names it.
-  if (projects.length > 1 && picked.length + 1 === projects.length) return ALL
-  return scopeOf([...picked, id])!
+  const picked = scope?.kind === 'some' ? projectsIn(scope, projects).map((p) => p.id) : []
+  return scopeOf(picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id]) ?? ALL
 }

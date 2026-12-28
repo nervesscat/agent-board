@@ -1736,7 +1736,6 @@
     "counts": "{{tickets}} · {{openPrs}}",
     "search": "프로젝트 검색",
     "include": "{{name}} 포함",
-    "lastOne": "프로젝트 하나는 선택된 채로 남습니다",
     "noMatch": "일치하는 프로젝트가 없습니다"
   },
   "newTicket": {

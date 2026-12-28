@@ -1785,7 +1785,6 @@
     "counts": "{{tickets}} · {{openPrs}}",
     "search": "प्रोजेक्ट खोजें",
     "include": "{{name}} शामिल करें",
-    "lastOne": "एक प्रोजेक्ट चुना रहता है",
     "noMatch": "कोई प्रोजेक्ट मेल नहीं खाता"
   },
   "newTicket": {

@@ -1785,7 +1785,6 @@
     "counts": "{{tickets}} · {{openPrs}}",
     "search": "Proje ara",
     "include": "{{name}} projesini ekle",
-    "lastOne": "Bir proje seçili kalır",
     "noMatch": "Eşleşen proje yok"
   },
   "newTicket": {

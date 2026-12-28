@@ -135,19 +135,18 @@ describe('toggleProject', () => {
     expect(toggleProject(some(3, 7), 3, board)).toEqual(some(7))
   })
 
-  it('has every box ticked with all picked: unticking one leaves the rest', () => {
-    expect(toggleProject(all, 5, board)).toEqual(some(3, 7))
+  it('has no box ticked with all picked: the first tick starts a choice', () => {
+    expect(toggleProject(all, 5, board)).toEqual(some(5))
   })
 
-  it('is all once every project is ticked', () => {
-    expect(toggleProject(some(3, 7), 5, board)).toEqual(all)
+  it('keeps every box ticked one by one as the list it is', () => {
+    expect(toggleProject(some(3, 7), 5, board)).toEqual(some(3, 5, 7))
   })
 
-  it('never unticks the last one', () => {
-    expect(toggleProject(some(3), 3, board)).toEqual(some(3))
-    expect(toggleProject(all, 3, rows(3))).toEqual(all)
+  it('is all again once the last is unticked', () => {
+    expect(toggleProject(some(3), 3, board)).toEqual(all)
     // The other project picked is gone: 3 is the last one there is.
-    expect(toggleProject(some(3, 99), 3, board)).toEqual(some(3, 99))
+    expect(toggleProject(some(3, 99), 3, board)).toEqual(all)
   })
 
   it('starts from nothing picked, and from a scope whose projects are gone', () => {

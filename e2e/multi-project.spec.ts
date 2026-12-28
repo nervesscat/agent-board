@@ -213,14 +213,17 @@ test('ticking picks two of three: the pages show those, the button says them, an
   await expect.poll(() => pathOf(page)).toBe(`/projects/${c.id}/features`)
   await expect(main(page).getByText(tickets.c.title)).toBeVisible()
 
-  // The name picks that one alone; the last box says why it stays.
+  // The name picks that one alone. No box ticked is All projects, and the first tick starts a choice.
   await selector(page).click()
   await page.getByRole('button', { name: new RegExp(`^${b.name}`) }).click()
   await expect.poll(() => pathOf(page)).toBe(`/projects/${b.id}/features`)
   await selector(page).click()
-  await box(page, b.name).press('Space')
-  await expect(box(page, b.name)).toBeChecked()
-  await expectTooltip(box(page, b.name), 'One project stays picked')
+  await box(page, b.name).click()
+  await expect.poll(() => pathOf(page)).toBe('/projects/all/features')
+  await expect(selector(page)).toContainText('All projects')
+  await expect(box(page, b.name)).not.toBeChecked()
+  await box(page, a.name).click()
+  await expect.poll(() => pathOf(page)).toBe(`/projects/${a.id}/features`)
 })
 
 const bothOf =
