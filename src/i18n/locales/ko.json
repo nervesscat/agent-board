@@ -39,7 +39,13 @@
     "roadmap": "로드맵 불러오는 중…",
     "earlierVersions": "이전 버전 불러오는 중…",
     "workspaces": "워크스페이스 불러오는 중…",
-    "sendBackStats": "되돌림 불러오는 중…"
+    "sendBackStats": "되돌림 불러오는 중…",
+    "picture": "이미지 불러오는 중…",
+    "pictureFailed": "이미지를 불러오지 못했습니다",
+    "sharperFailed": "더 선명한 이미지를 불러오지 못했습니다",
+    "slow": "연결이 느려 아직 불러오는 중입니다",
+    "retry": "다시 시도",
+    "ticketFailed": "이 티켓을 불러오지 못했습니다"
   },
   "shell": {
     "home": "홈",

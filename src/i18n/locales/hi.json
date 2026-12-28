@@ -39,7 +39,13 @@
     "roadmap": "रोडमैप लोड हो रहा है…",
     "earlierVersions": "पुराने संस्करण लोड हो रहे हैं…",
     "workspaces": "Workspace लोड हो रहे हैं…",
-    "sendBackStats": "वापसी लोड हो रही हैं…"
+    "sendBackStats": "वापसी लोड हो रही हैं…",
+    "picture": "चित्र लोड हो रहा है…",
+    "pictureFailed": "चित्र लोड नहीं हो सका",
+    "sharperFailed": "ज़्यादा साफ़ चित्र लोड नहीं हो सका",
+    "slow": "कनेक्शन धीमा है, अभी लोड हो रहा है",
+    "retry": "फिर से कोशिश करें",
+    "ticketFailed": "यह ticket लोड नहीं हो सका"
   },
   "shell": {
     "home": "होम",

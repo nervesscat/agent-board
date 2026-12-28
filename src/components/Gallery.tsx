@@ -9,14 +9,18 @@ import {
   FileIcon,
   XIcon,
 } from 'lucide-react'
-import { type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react'
+import { type PointerEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyImageButton } from '#/components/CopyImage'
-import { Loading, SkeletonText } from '#/components/Loading'
+import { Loading, LoadingBar, SkeletonText } from '#/components/Loading'
+import { LoadProblem, SLOW_LOAD_MS } from '#/components/LoadProblem'
+import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
+import { useNeighbours, useViewerPicture } from '#/components/ViewerPicture'
 import { viewKind } from '#/lib/fileKinds'
 import { formatNumber } from '#/lib/format'
+import { dropDownload, fileUrl } from '#/lib/pictures'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 
 /**
@@ -31,6 +35,9 @@ export interface GalleryItem {
   mime: string
   /** The notes an annotated picture carries, in the order its marks are numbered. */
   notes?: string[]
+  /** How large the picture is, where it is known: its place is kept while it loads. */
+  width?: number
+  height?: number
 }
 
 /** Props that make an element open the gallery. */
@@ -41,6 +48,7 @@ export function galleryItem(item: GalleryItem, group?: string) {
     'data-gallery-mime': item.mime,
     'data-gallery-group': group,
     ...(item.notes?.length ? { 'data-gallery-notes': JSON.stringify(item.notes) } : {}),
+    ...(item.width && item.height ? { 'data-gallery-size': `${item.width}x${item.height}` } : {}),
   }
 }
 
@@ -57,15 +65,27 @@ function collect(group: string): GalleryItem[] {
       name: el.dataset.galleryName || src,
       mime: el.dataset.galleryMime || 'image/*',
       ...(el.dataset.galleryNotes ? { notes: JSON.parse(el.dataset.galleryNotes) as string[] } : {}),
+      ...sizeOf(el),
     })
   }
   return items
+}
+
+/** How large the item's picture is: as it was given, or as the page's own copy of it shows. */
+function sizeOf(el: HTMLElement) {
+  const given = el.dataset.gallerySize?.split('x').map(Number)
+  const [width, height] =
+    given ?? (el instanceof HTMLImageElement ? [el.naturalWidth, el.naturalHeight] : [0, 0])
+  return width && height ? { width, height } : {}
 }
 
 export function Gallery() {
   const { t } = useTranslation()
   const [items, setItems] = useState<GalleryItem[]>([])
   const [index, setIndex] = useState<number | null>(null)
+  const group = useRef('')
+  // The item whose file is here: the ones beside it are loaded from then on.
+  const [ready, setReady] = useState<string | null>(null)
   const swipeFrom = useRef<number | null>(null)
 
   useEffect(() => {
@@ -74,7 +94,9 @@ export function Gallery() {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-gallery-src]')
       if (!el) return
       e.preventDefault()
-      const all = collect(el.dataset.galleryGroup ?? '')
+      group.current = el.dataset.galleryGroup ?? ''
+      const all = collect(group.current)
+      setReady(null)
       setItems(all)
       setIndex(
         Math.max(
@@ -90,6 +112,31 @@ export function Gallery() {
   const open = index !== null
   const many = items.length > 1
   const step = (by: number) => setIndex((i) => (i === null ? i : (i + by + items.length) % items.length))
+
+  // A long page draws its last posts a moment after its first (GrowingList): their files join the steps as
+  // they come, and the one being looked at stays.
+  const src = open ? items[index]?.src : undefined
+  useEffect(() => {
+    if (src === undefined) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const read = () => {
+      timer = undefined
+      const all = collect(group.current)
+      const at = all.findIndex((i) => i.src === src)
+      if (at < 0 || all.length === items.length) return
+      setItems(all)
+      setIndex(at)
+    }
+    const watch = new MutationObserver(() => (timer ??= setTimeout(read, 200)))
+    for (const main of document.querySelectorAll('main'))
+      watch.observe(main, { childList: true, subtree: true })
+    return () => {
+      watch.disconnect()
+      clearTimeout(timer)
+    }
+  }, [src, items.length])
+  useNeighbours(items, index, src !== undefined && ready === src)
+  const onReady = useCallback((of: string) => setReady(of), [])
 
   // Set by the image viewer while it is shown: handles the zoom keys, true when it used the key.
   const zoomKeys = useRef<ZoomKeys | null>(null)
@@ -141,7 +188,7 @@ export function Gallery() {
                   )}
                   <Tip content={t('files.viewer.openInNewTab')}>
                     <a
-                      href={item.src}
+                      href={fileUrl(item.src)}
                       target="_blank"
                       rel="noreferrer"
                       aria-label={t('files.viewer.openInNewTab')}
@@ -152,7 +199,7 @@ export function Gallery() {
                   </Tip>
                   <Tip content={t('files.viewer.download')}>
                     <a
-                      href={item.src}
+                      href={fileUrl(item.src)}
                       download={item.name}
                       aria-label={t('files.viewer.download')}
                       className={chrome}
@@ -168,7 +215,8 @@ export function Gallery() {
                 </div>
               </header>
               <div
-                className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 sm:px-16"
+                // A size container: a picture is fitted to it before it is here (ViewerPicture).
+                className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 [container-type:size] sm:px-16"
                 onClick={(e) => e.target === e.currentTarget && setIndex(null)}
                 onPointerDown={(e) => {
                   if (e.pointerType === 'touch') swipeFrom.current = e.clientX
@@ -181,7 +229,7 @@ export function Gallery() {
                   if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1)
                 }}
               >
-                <Viewer key={item.src} item={item} zoomKeys={zoomKeys} />
+                <Viewer key={item.src} item={item} zoomKeys={zoomKeys} onReady={onReady} />
                 {item.notes && item.notes.length > 0 && (
                   <div className="absolute top-4 left-4 max-h-[50%] w-64 overflow-auto rounded-md bg-black/60 p-3 text-xs text-white/90 ring-1 ring-white/15">
                     <ol aria-label={t('files.viewer.notes')} className="space-y-0.5">
@@ -232,23 +280,111 @@ const chrome =
 const arrow =
   'absolute top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white/90 ring-1 ring-white/15 outline-none backdrop-blur hover:bg-black/70 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60'
 
-function Viewer({ item, zoomKeys }: { item: GalleryItem; zoomKeys: RefObject<ZoomKeys | null> }) {
+function Viewer({
+  item,
+  zoomKeys,
+  onReady,
+}: {
+  item: GalleryItem
+  zoomKeys: RefObject<ZoomKeys | null>
+  onReady: (src: string) => void
+}) {
   const { t } = useTranslation()
   const kind = viewKind(item)
-  if (kind === 'image') return <ZoomableImage src={item.src} name={item.name} zoomKeys={zoomKeys} />
-  if (kind === 'video') return <video src={item.src} controls autoPlay className="max-h-full max-w-full" />
-  if (kind === 'text') return <TextViewer item={item} />
-  if (kind === 'pdf')
-    return <iframe src={item.src} title={item.name} className="h-full w-full max-w-5xl rounded-md bg-white" />
+  const here = useCallback(() => onReady(item.src), [onReady, item.src])
+  useEffect(() => {
+    if (kind === 'file') here()
+  }, [kind, here])
+  if (kind === 'image') return <ZoomableImage item={item} zoomKeys={zoomKeys} onReady={here} />
+  if (kind === 'video') return <VideoViewer item={item} onReady={here} />
+  if (kind === 'text') return <TextViewer item={item} onReady={here} />
+  if (kind === 'pdf') return <PdfViewer item={item} onReady={here} />
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg bg-white/5 px-10 py-8 text-center ring-1 ring-white/10">
       <FileIcon className="size-10 text-white/60" />
       <div className="font-medium">{item.name}</div>
       <div className="text-sm text-white/60">{t('files.viewer.noPreview')}</div>
-      <a href={item.src} download={item.name} className="text-sm underline underline-offset-4">
+      <a href={fileUrl(item.src)} download={item.name} className="text-sm underline underline-offset-4">
         {t('files.viewer.download')}
       </a>
     </div>
+  )
+}
+
+/** Placeholders on the viewer's dark ground, whatever the page's scheme is. */
+const DARK = '[&_[data-slot=skeleton]]:bg-white/10'
+/** A line of text over a picture that is still, or not wholly, there. */
+const OVER = 'rounded-full bg-black/70 py-1 pr-1 pl-3 text-white ring-1 ring-white/15'
+
+/** How a file the browser itself draws comes along: whether it is slow to show, or stands still. */
+function useFileLoad() {
+  const [state, setState] = useState<'loading' | 'here' | 'failed'>('loading')
+  const [attempt, setAttempt] = useState(0)
+  return {
+    attempt,
+    failed: state === 'failed',
+    loading: useDelayedFlag(state === 'loading'),
+    slow: useDelayedFlag(state === 'loading', SLOW_LOAD_MS),
+    here: () => setState('here'),
+    fail: () => setState('failed'),
+    retry: () => {
+      setState('loading')
+      setAttempt((n) => n + 1)
+    },
+  }
+}
+
+function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }) {
+  const { t } = useTranslation()
+  const load = useFileLoad()
+  if (load.failed)
+    return <LoadProblem className={OVER} text={t('files.viewer.loadFailed')} onRetry={load.retry} />
+  return (
+    <>
+      {load.loading && (
+        <Loading label={t('loading.file')} className={`absolute inset-4 sm:inset-x-16 ${DARK}`}>
+          <Skeleton className="mx-auto h-full w-full max-w-5xl" />
+        </Loading>
+      )}
+      <video
+        key={load.attempt}
+        src={fileUrl(item.src)}
+        controls
+        autoPlay
+        onLoadedData={() => {
+          load.here()
+          onReady()
+        }}
+        onError={load.fail}
+        className="relative max-h-full max-w-full"
+      />
+      {load.slow && <LoadProblem slow className={`absolute bottom-20 ${OVER}`} onRetry={load.retry} />}
+    </>
+  )
+}
+
+function PdfViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }) {
+  const { t } = useTranslation()
+  const load = useFileLoad()
+  return (
+    <>
+      <iframe
+        key={load.attempt}
+        src={fileUrl(item.src)}
+        title={item.name}
+        onLoad={() => {
+          load.here()
+          onReady()
+        }}
+        className="h-full w-full max-w-5xl rounded-md bg-white"
+      />
+      {load.loading && (
+        <Loading label={t('loading.file')} className="absolute inset-x-4 top-0 sm:inset-x-16">
+          <LoadingBar className="mx-auto max-w-5xl" />
+        </Loading>
+      )}
+      {load.slow && <LoadProblem slow className={`absolute bottom-8 ${OVER}`} onRetry={load.retry} />}
+    </>
   )
 }
 
@@ -269,16 +405,26 @@ interface View {
  * stops at the image's edges.
  */
 function ZoomableImage({
-  src,
-  name,
+  item,
   zoomKeys,
+  onReady,
 }: {
-  src: string
-  name: string
+  item: GalleryItem
   zoomKeys: RefObject<ZoomKeys | null>
+  onReady: () => void
 }) {
   const { t } = useTranslation()
   const img = useRef<HTMLImageElement>(null)
+  // Zoomed once, the file itself: what the copy for the screen leaves out shows from here on.
+  const [full, setFull] = useState(false)
+  const picture = useViewerPicture(item, full, onReady)
+  // Taking the picture off the page does not stop its download.
+  useEffect(() => {
+    const el = img.current
+    return () => {
+      if (el) dropDownload(el)
+    }
+  }, [])
   const [view, setView] = useState<View>({ s: 1, x: 0, y: 0 })
   const [smooth, setSmooth] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -301,6 +447,7 @@ function ZoomableImage({
       y: Math.min(my, Math.max(-my, next.y)),
     }
     current.current = v
+    if (s > 1) setFull(true)
     setSmooth(animate)
     setView(v)
   }
@@ -396,25 +543,54 @@ function ZoomableImage({
   const zoomed = view.s > 1
   return (
     <>
-      <img
-        ref={img}
-        src={src}
-        alt={name}
-        draggable={false}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onDoubleClick={(e) =>
-          zoomed
-            ? apply({ s: 1, x: 0, y: 0 }, true)
-            : zoomTo(STEP * STEP, { x: e.clientX, y: e.clientY }, true)
-        }
-        style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
-        className={`max-h-full max-w-full touch-none object-contain select-none ${
-          smooth ? 'transition-transform duration-base ease-enter' : ''
-        } ${dragging ? 'cursor-grabbing' : zoomed ? 'cursor-grab' : 'cursor-zoom-in'}`}
-      />
+      <div className="relative flex shrink-0" style={picture.fit}>
+        {!picture.shown && picture.loading && (
+          <Loading label={t('loading.picture')} className={`absolute inset-0 ${DARK}`}>
+            <Skeleton className="size-full" />
+          </Loading>
+        )}
+        <img
+          ref={img}
+          src={picture.src}
+          alt={item.name}
+          draggable={false}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onDoubleClick={(e) =>
+            zoomed
+              ? apply({ s: 1, x: 0, y: 0 }, true)
+              : zoomTo(STEP * STEP, { x: e.clientX, y: e.clientY }, true)
+          }
+          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
+          className={`relative size-full touch-none object-contain select-none ${
+            smooth ? 'transition-transform duration-base ease-enter' : ''
+          } ${dragging ? 'cursor-grabbing' : zoomed ? 'cursor-grab' : 'cursor-zoom-in'} ${
+            picture.failed && !picture.shown ? 'invisible' : ''
+          }`}
+        />
+        {picture.failed && !picture.shown && (
+          <LoadProblem
+            className={`absolute inset-0 m-auto h-fit ${OVER}`}
+            text={t('loading.pictureFailed')}
+            onRetry={picture.retry}
+          />
+        )}
+      </div>
+      {picture.shown && picture.loading && (
+        <Loading label={t('loading.picture')} className="absolute inset-x-0 top-0">
+          <LoadingBar className="bg-white/10" />
+        </Loading>
+      )}
+      {(picture.slow || (picture.failed && picture.shown)) && (
+        <LoadProblem
+          className={`absolute bottom-20 ${OVER}`}
+          slow={!picture.failed}
+          text={t('loading.sharperFailed')}
+          onRetry={picture.retry}
+        />
+      )}
       <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-black/60 p-1 text-sm ring-1 ring-white/15 backdrop-blur">
         {/* Zoom out and in are on wrappers: at the end of the range they are disabled, and say so on hover. */}
         <Tip content={t('files.viewer.zoomOut')}>
@@ -459,32 +635,44 @@ function ZoomableImage({
 
 const TEXT_LIMIT = 1_000_000 // characters; past that the panel only shows the start
 
-function TextViewer({ item }: { item: GalleryItem }) {
+function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }) {
   const { t } = useTranslation()
   const [text, setText] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const ctrl = new AbortController()
-    fetch(item.src, { signal: ctrl.signal })
+    fetch(fileUrl(item.src), { signal: ctrl.signal })
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status))
         return r.text()
       })
-      .then(setText)
+      .then((loaded) => {
+        setText(loaded)
+        onReady()
+      })
       .catch(() => !ctrl.signal.aborted && setFailed(true))
     return () => ctrl.abort()
-  }, [item.src])
+  }, [item.src, attempt, onReady])
+  const retry = () => {
+    setFailed(false)
+    setAttempt((n) => n + 1)
+  }
 
   const slow = useDelayedFlag(!failed && text === null)
-  if (failed) return <div className="text-sm text-white/60">{t('files.viewer.loadFailed')}</div>
+  const stuck = useDelayedFlag(!failed && text === null, SLOW_LOAD_MS)
+  if (failed) return <LoadProblem className={OVER} text={t('files.viewer.loadFailed')} onRetry={retry} />
   if (text === null)
     return slow ? (
       <Loading
         label={t('loading.file')}
-        className="h-full w-full max-w-5xl rounded-md bg-neutral-900 p-4 ring-1 ring-white/10 [&_[data-slot=skeleton]]:bg-white/10"
+        className={`relative h-full w-full max-w-5xl rounded-md bg-neutral-900 p-4 ring-1 ring-white/10 ${DARK}`}
       >
         <SkeletonText lines={10} />
+        {stuck && (
+          <LoadProblem slow className={`absolute inset-x-0 bottom-4 mx-auto ${OVER}`} onRetry={retry} />
+        )}
       </Loading>
     ) : null
   const cut = text.length > TEXT_LIMIT

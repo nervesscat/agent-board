@@ -39,7 +39,13 @@
     "roadmap": "ロードマップを読み込み中…",
     "earlierVersions": "以前のバージョンを読み込み中…",
     "workspaces": "ワークスペースを読み込み中…",
-    "sendBackStats": "差し戻しを読み込み中…"
+    "sendBackStats": "差し戻しを読み込み中…",
+    "picture": "画像を読み込み中…",
+    "pictureFailed": "画像を読み込めませんでした",
+    "sharperFailed": "鮮明な画像を読み込めませんでした",
+    "slow": "接続が遅いため、まだ読み込み中です",
+    "retry": "再試行",
+    "ticketFailed": "このチケットを読み込めませんでした"
   },
   "shell": {
     "home": "ホーム",

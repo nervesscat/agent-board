@@ -39,7 +39,13 @@
     "roadmap": "正在加载路线图…",
     "earlierVersions": "正在加载更早的版本…",
     "workspaces": "正在加载Workspace…",
-    "sendBackStats": "正在加载退回记录…"
+    "sendBackStats": "正在加载退回记录…",
+    "picture": "正在加载图片…",
+    "pictureFailed": "无法加载图片",
+    "sharperFailed": "无法加载更清晰的图片",
+    "slow": "连接较慢，仍在加载",
+    "retry": "重试",
+    "ticketFailed": "无法加载此工单"
   },
   "shell": {
     "home": "首页",

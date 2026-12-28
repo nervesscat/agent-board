@@ -39,7 +39,13 @@
     "roadmap": "Loading roadmap…",
     "earlierVersions": "Loading earlier versions…",
     "workspaces": "Loading workspaces…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "Loading send-backs…",
+    "picture": "Loading picture…",
+    "pictureFailed": "Could not load the picture",
+    "sharperFailed": "Could not load the sharper picture",
+    "slow": "Slow connection, still loading",
+    "retry": "Retry",
+    "ticketFailed": "Could not load this ticket"
   },
   "shell": {
     "home": "Home",

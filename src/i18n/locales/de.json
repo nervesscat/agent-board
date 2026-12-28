@@ -39,7 +39,13 @@
     "roadmap": "Lade Roadmap…",
     "earlierVersions": "Lade frühere Versionen…",
     "workspaces": "Lade Workspaces…",
-    "sendBackStats": "Lade Rücksendungen…"
+    "sendBackStats": "Lade Rücksendungen…",
+    "picture": "Bild wird geladen…",
+    "pictureFailed": "Das Bild konnte nicht geladen werden",
+    "sharperFailed": "Das schärfere Bild konnte nicht geladen werden",
+    "slow": "Langsame Verbindung, lädt noch",
+    "retry": "Erneut versuchen",
+    "ticketFailed": "Dieses Ticket konnte nicht geladen werden"
   },
   "shell": {
     "home": "Start",

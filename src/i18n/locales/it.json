@@ -39,7 +39,13 @@
     "roadmap": "Caricamento di roadmap…",
     "earlierVersions": "Caricamento di versioni precedenti…",
     "workspaces": "Caricamento di workspace…",
-    "sendBackStats": "Caricamento dei rimandi…"
+    "sendBackStats": "Caricamento dei rimandi…",
+    "picture": "Caricamento immagine…",
+    "pictureFailed": "Impossibile caricare l’immagine",
+    "sharperFailed": "Impossibile caricare l’immagine più nitida",
+    "slow": "Connessione lenta, caricamento in corso",
+    "retry": "Riprova",
+    "ticketFailed": "Impossibile caricare questo ticket"
   },
   "shell": {
     "home": "Home",

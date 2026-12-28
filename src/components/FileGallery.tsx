@@ -4,11 +4,17 @@ import { useTranslation } from 'react-i18next'
 
 import { COPY_IMAGE_OVERLAY, CopyImageButton } from '#/components/CopyImage'
 import { galleryItem } from '#/components/Gallery'
-import { ImageWithPlaceholder } from '#/components/ImageWithPlaceholder'
+import {
+  ImageWithPlaceholder,
+  type PictureState,
+  PictureRetry,
+  usePictureState,
+} from '#/components/ImageWithPlaceholder'
 import { Tip } from '#/components/ui/tooltip'
 import type { GalleryFile } from '#/lib/api'
 import { annotationNotes } from '#/lib/annotations'
 import { ago, fileSize, stamp } from '#/lib/format'
+import { fileUrl } from '#/lib/pictures'
 
 /**
  * The project's files as a grid of tiles. A click on a tile opens the file in the lightbox
@@ -34,6 +40,7 @@ function FileTile({ projectId, file: f }: { projectId: string; file: GalleryFile
   // A lane's file is under its top-level ticket, whose page also shows the lane's posts and replies.
   const name = `#${f.ticket.id} ${f.ticket.title}`
   const lane = f.lane && `#${f.lane.id} ${f.lane.title}`
+  const picture = usePictureState(f.url)
   return (
     <li
       className="group/thumb flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card"
@@ -41,20 +48,30 @@ function FileTile({ projectId, file: f }: { projectId: string; file: GalleryFile
     >
       <div className="relative">
         <a
-          href={f.url}
+          href={fileUrl(f.url)}
           target="_blank"
           rel="noreferrer"
           aria-label={t('files.grid.open', { name: f.name })}
           className="relative block aspect-[4/3] overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
           {...galleryItem(
-            { src: f.url, name: f.name, mime: f.mime, notes: annotationNotes(f.annotations) },
+            {
+              src: f.url,
+              name: f.name,
+              mime: f.mime,
+              notes: annotationNotes(f.annotations),
+              width: f.width,
+              height: f.height,
+            },
             GROUP,
           )}
         >
-          <Thumb file={f} />
+          <Thumb file={f} picture={picture} />
         </a>
         {f.kind === 'image' && (
-          <CopyImageButton src={f.url} mime={f.mime} name={f.name} className={COPY_IMAGE_OVERLAY} />
+          <>
+            <CopyImageButton src={f.url} mime={f.mime} name={f.name} className={COPY_IMAGE_OVERLAY} />
+            <PictureRetry picture={picture} />
+          </>
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-2 text-xs">
@@ -106,13 +123,13 @@ function FileTile({ projectId, file: f }: { projectId: string; file: GalleryFile
   )
 }
 
-function Thumb({ file: f }: { file: GalleryFile }) {
+function Thumb({ file: f, picture }: { file: GalleryFile; picture: PictureState }) {
   if (f.kind === 'image')
-    return <ImageWithPlaceholder src={f.url} alt={f.name} className="size-full object-cover" />
+    return <ImageWithPlaceholder picture={picture} alt={f.name} className="size-full object-cover" />
   if (f.kind === 'video')
     return (
       <>
-        <video src={f.url} preload="metadata" muted playsInline className="size-full object-cover" />
+        <video src={fileUrl(f.url)} preload="metadata" muted playsInline className="size-full object-cover" />
         <span className="absolute inset-0 flex items-center justify-center bg-black/20">
           <span className="flex size-10 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/20">
             <PlayIcon className="size-4 translate-x-px fill-current" />
