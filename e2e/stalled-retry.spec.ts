@@ -198,9 +198,13 @@ test('Retry asks again for a ticket first asked for by resting on its link', asy
   await page.goto(`/projects/${project.id}/features/${first.id}`)
   const step = page.getByRole('link', { name: /^(Next|Previous) / })
   const late = await hold(page, new RegExp(`^/api/tickets/${second.id}($|\\?)`))
-  await step.hover()
-  await page.clock.runFor(1_000)
-  await expect.poll(() => late.asked.length).toBe(1)
+  // The pointer comes in again when the page moved the link from under it (a banner that comes in late).
+  await expect(async () => {
+    await page.mouse.move(0, 0)
+    await step.hover()
+    await page.clock.runFor(1_000)
+    expect(late.asked).toHaveLength(1)
+  }).toPass({ timeout: 10_000 })
   await step.click()
   await expect(page.getByRole('heading', { level: 1, name: 'Bravo rested on' })).toBeVisible()
   await retryStalled(page, late, slowIn(page.getByRole('main')), 2)

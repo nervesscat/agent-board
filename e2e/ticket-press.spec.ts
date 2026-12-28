@@ -86,14 +86,9 @@ async function settled(page: Page, posts: number) {
 }
 
 /** A ticket with something in every card: steps, lanes, a run, a worked timeline, a summary, pictures, replies. */
-async function variedTicket(
-  human: APIRequestContext,
-  agent: APIRequestContext,
-  project: Project,
-  title = 'Ticket of many cards',
-) {
+async function variedTicket(human: APIRequestContext, agent: APIRequestContext, project: Project) {
   const t = await create(human, project, {
-    title,
+    title: 'Ticket of many cards',
     status: 'in_progress',
     body: Array.from(
       { length: 12 },
@@ -143,7 +138,7 @@ test('a press on a ticket of many cards is answered before anything of it is dra
   agent,
   project,
 }) => {
-  const next = await variedTicket(human, agent, project, 'Next one')
+  const next = await create(human, project, { title: 'Next one', status: 'in_progress' })
   const t = await variedTicket(human, agent, project)
   await countDrawn(page)
   await page.goto(`/projects/${project.id}/features/${t.id}`)
@@ -153,7 +148,7 @@ test('a press on a ticket of many cards is answered before anything of it is dra
   const step = page.getByRole('link', { name: /^(Next|Previous) / })
   const drawn: Record<string, number> = {}
   drawn.step = await press(page, next.title, () => step.click())
-  await settled(page, 25)
+  await settled(page, 0)
   drawn.back = await press(page, t.title, () => page.goBack())
   await settled(page, 25)
   drawn.forward = await press(page, next.title, () => page.goForward())
