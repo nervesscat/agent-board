@@ -7,6 +7,21 @@ import { currentLocale, shared } from '#/i18n'
  */
 const t = (...args: Parameters<typeof shared.t>) => shared.t(...args)
 
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+/**
+ * A date or time in the shape `options` give, in the language shown. The formatter of each shape is made once
+ * and kept: making one costs more than all it formats, and a long page writes hundreds of dates.
+ */
+export function dateText(at: string | Date, options: Intl.DateTimeFormatOptions = {}): string {
+  const date = new Date(at)
+  if (Number.isNaN(date.getTime())) return String(date)
+  const key = `${currentLocale()} ${JSON.stringify(options)}`
+  let formatter = formatters.get(key)
+  if (!formatter) formatters.set(key, (formatter = new Intl.DateTimeFormat(currentLocale(), options)))
+  return formatter.format(date)
+}
+
 export function ago(iso: string | null | undefined): string {
   if (!iso) return t('time.never')
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
@@ -17,7 +32,7 @@ export function ago(iso: string | null | undefined): string {
   if (h < 24) return t('time.hoursAgo', { count: Math.floor(h) })
   const d = h / 24
   if (d < 14) return t('time.daysAgo', { count: Math.floor(d) })
-  return new Date(iso).toLocaleDateString(currentLocale())
+  return dateText(iso)
 }
 
 /** `ago` spelled out, for timelines: "56 minutes ago", "5 hours ago", "yesterday". */
@@ -32,14 +47,12 @@ export function agoLong(iso: string): string {
   if (d === 1) return t('time.yesterday')
   if (d < 14) return t('time.daysAgoLong', { count: d })
   if (d < 60) return t('time.weeksAgoLong', { count: Math.floor(d / 7) })
-  return new Date(iso).toLocaleDateString(currentLocale(), { dateStyle: 'medium' })
+  return dateText(iso, { dateStyle: 'medium' })
 }
 
-export const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })
+export const clock = (iso: string) => dateText(iso, { hour: '2-digit', minute: '2-digit' })
 
-export const stamp = (iso: string) =>
-  new Date(iso).toLocaleString(currentLocale(), { dateStyle: 'medium', timeStyle: 'short' })
+export const stamp = (iso: string) => dateText(iso, { dateStyle: 'medium', timeStyle: 'short' })
 
 /** A number as the language writes it: 1,234.5 in English, 1.234,5 in Spanish. */
 export const formatNumber = (n: number, options?: Intl.NumberFormatOptions) =>

@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useParams, useSearch } from '@tanstack/react-router'
 
-import { get, type Project, type ProjectAgent, type ProjectRow } from '#/lib/api'
+import type { Project, ProjectAgent, ProjectRow } from '#/lib/api'
+import { readThrough } from '#/lib/kept'
 import { recall, remember, useRemembered } from '#/lib/remembered'
 import { validateSettingsSearch } from '#/lib/settingsTabs'
 import { useHydrated } from '#/lib/useHydrated'
 
 export const useProjects = () =>
-  useQuery({ queryKey: ['projects'], queryFn: () => get<ProjectRow[]>('/api/projects') })
+  useQuery({ queryKey: ['projects'], queryFn: readThrough<ProjectRow[]>('/api/projects') })
 
 /** The project this browser was last in, or the all-projects choice, for an address that names none. */
 const CURRENT_PROJECT = 'current-project'
@@ -124,17 +125,21 @@ export function useCurrentProjectId(ids: readonly number[]): string | undefined 
 
 /** The project with its repos; every module of a project reads repo names from here. */
 export const useProject = (id: string | number) =>
-  useQuery({ queryKey: ['project', String(id)], queryFn: () => get<Project>(`/api/projects/${id}`) })
+  useQuery({ queryKey: ['project', String(id)], queryFn: readThrough<Project>(`/api/projects/${id}`) })
+
+/** The same list every time: a new one would redraw every text that can name an agent. */
+const NO_AGENTS: ProjectAgent[] = []
 
 /** The agents of the project the page is in (from the route), for avatars and mentions anywhere under it. */
 export function useProjectAgents(): ProjectAgent[] {
-  const { id } = useParams({ strict: false }) as { id?: string }
+  // The id alone: every name on a page of posts asks this, and none of them changes with the ticket.
+  const id = useParams({ strict: false, select: (p) => (p as { id?: string }).id })
   const { data } = useQuery({
     queryKey: ['project', String(id)],
-    queryFn: () => get<Project>(`/api/projects/${id}`),
+    queryFn: readThrough<Project>(`/api/projects/${id}`),
     enabled: Boolean(id),
   })
-  return id ? (data?.agents ?? []) : []
+  return (id && data?.agents) || NO_AGENTS
 }
 
 /** The project agent with this name (any casing), if the page's project has one. */

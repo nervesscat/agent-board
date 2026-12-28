@@ -43,7 +43,6 @@ import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
 import {
   errorMessage,
-  get,
   post,
   type CarryOver,
   type ProjectSummary,
@@ -52,6 +51,7 @@ import {
 import { currentLocale, shared } from '#/i18n'
 import { ago, clock, stamp } from '#/lib/format'
 import { needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
+import { readThrough } from '#/lib/kept'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
@@ -68,7 +68,7 @@ export function Summary({ projectId }: { projectId?: number }) {
   const { t: tr } = useTranslation()
   const { data, isLoading, error } = useQuery({
     queryKey: ['summary', projectId ?? 'all'],
-    queryFn: () => get<Payload>(`/api/summary${projectId ? `?projectId=${projectId}` : ''}`),
+    queryFn: readThrough<Payload>(`/api/summary${projectId ? `?projectId=${projectId}` : ''}`),
     refetchInterval: 30_000,
   })
   // What this browser remembers of Needs you as opened, for the actor who asked (this browser's alone).

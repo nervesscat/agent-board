@@ -216,7 +216,8 @@ const jsonInit = (method: string, body?: unknown): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 })
 
-export const get = <T>(url: string) => request<T>(url, jsonInit('GET'))
+export const get = <T>(url: string, signal?: AbortSignal, cache?: RequestCache) =>
+  request<T>(url, { ...jsonInit('GET'), signal, cache })
 export const post = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('POST', body))
 export const patch = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('PATCH', body))
 export const put = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('PUT', body))

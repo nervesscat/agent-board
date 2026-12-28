@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
-import { type ComponentPropsWithoutRef } from 'react'
+import type { TFunction } from 'i18next'
+import { type ComponentPropsWithoutRef, memo, useMemo } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import remarkGfm from 'remark-gfm'
@@ -11,6 +12,7 @@ import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
 import type { ProjectAgent } from '#/lib/api'
 import { cellBreaks } from '#/lib/markdownPlain'
+import { dropDownload, pictureUrl } from '#/lib/pictures'
 import { useProjectAgents } from '#/lib/project'
 
 const MENTION = '#agent:'
@@ -105,15 +107,20 @@ function HashAnchor({ hash, ...props }: ComponentPropsWithoutRef<'a'> & { hash: 
  * on one line, headings and lists stay compact, and nothing uses the prose scale. `links="text"` keeps
  * a link's words as plain text, for markdown inside something that is itself a link or a button (a row,
  * an option), so the words stay in the accessible name and no link sits inside a link.
+ *
+ * Reading the text is the dearest thing a page of posts does, so a text is read once: drawn again with the
+ * same words it is left as it is, its links and pictures with it.
  */
-export function Markdown(props: MarkdownProps) {
+export const Markdown = memo(function Markdown(props: MarkdownProps) {
   // Mentions need the project's agents: only a text that can name one reads them, so plain previews stay cheap.
   return /@[A-Za-z0-9]/.test(props.children) ? (
     <MarkdownWithAgents {...props} />
   ) : (
-    <MarkdownContent {...props} agents={[]} />
+    <MarkdownContent {...props} agents={NO_AGENTS} />
   )
-}
+})
+
+const NO_AGENTS: ProjectAgent[] = []
 
 function MarkdownWithAgents(props: MarkdownProps) {
   const agents = useProjectAgents()
@@ -130,20 +137,16 @@ function contentKey(text: string): string {
   return (hash >>> 0).toString(36)
 }
 
-function MarkdownContent({
-  children,
-  className = '',
-  inline = false,
-  links = 'anchors',
-  agents,
-}: MarkdownProps & { agents: ProjectAgent[] }) {
-  const { t } = useTranslation()
-  // Each block numbers its footnotes from 1: its own prefix keeps a footnote's id unique on the page, so a
-  // link to a note lands on the note of its own block. The prefix comes from the block's text, not from its
-  // place in the tree: an address to a note (kept in the history, bookmarked, reloaded) names the same id
-  // whenever the block is drawn. Two blocks with the same text share their ids, as they show the same notes.
-  const footnotes = contentKey(`${inline ? 'inline' : 'block'}\n${children}`)
+/** Off the page, a picture still on its way stops coming (dropDownload). */
+const dropWhenGone = (img: HTMLImageElement | null) => (img ? () => dropDownload(img) : undefined)
 
+/** How each part of a text is drawn: `inline` as one compact flow, else as prose. */
+function componentsFor(
+  t: TFunction,
+  inline: boolean,
+  links: 'anchors' | 'text',
+  agents: ProjectAgent[],
+): Components {
   const anchor: Components['a'] = ({ node: _n, children: label, ...props }) => {
     const agent =
       props.href?.startsWith(MENTION) && agents.find((a) => a.name === props.href!.slice(MENTION.length))
@@ -180,6 +183,8 @@ function MarkdownContent({
       {...props}
       {...(typeof props.src === 'string' &&
         galleryItem({ src: props.src, name: props.alt || props.src, mime: 'image/*' }))}
+      src={typeof props.src === 'string' ? pictureUrl(props.src, 'screen') : props.src}
+      ref={dropWhenGone}
       className={
         inline
           ? 'my-0.5 inline-block max-h-24 max-w-full cursor-zoom-in rounded border align-middle'
@@ -266,6 +271,30 @@ function MarkdownContent({
     table: table('div'),
   }
 
+  return inline ? inlineComponents : blockComponents
+}
+
+function MarkdownContent({
+  children,
+  className = '',
+  inline = false,
+  links = 'anchors',
+  agents,
+}: MarkdownProps & { agents: ProjectAgent[] }) {
+  const { t } = useTranslation()
+  // Each block numbers its footnotes from 1: its own prefix keeps a footnote's id unique on the page, so a
+  // link to a note lands on the note of its own block. The prefix comes from the block's text, not from its
+  // place in the tree: an address to a note (kept in the history, bookmarked, reloaded) names the same id
+  // whenever the block is drawn. Two blocks with the same text share their ids, as they show the same notes.
+  const footnotes = useMemo(
+    () => contentKey(`${inline ? 'inline' : 'block'}\n${children}`),
+    [inline, children],
+  )
+  // The same components as long as what they read is: new ones would make React take every link and picture
+  // down and put it up again.
+  const components = useMemo(() => componentsFor(t, inline, links, agents), [t, inline, links, agents])
+  const text = useMemo(() => linkMentions(children, agents), [children, agents])
+
   const Wrapper = inline ? 'span' : 'div'
   return (
     <Wrapper
@@ -279,9 +308,9 @@ function MarkdownContent({
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
         remarkRehypeOptions={{ clobberPrefix: `md${footnotes}-` }}
-        components={inline ? inlineComponents : blockComponents}
+        components={components}
       >
-        {linkMentions(children, agents)}
+        {text}
       </ReactMarkdown>
     </Wrapper>
   )

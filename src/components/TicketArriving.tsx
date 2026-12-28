@@ -1,0 +1,96 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
+import { LoadProblem, SLOW_LOAD_MS } from '#/components/LoadProblem'
+import { StatusSelect } from '#/components/StatusSelect'
+import { TicketLine } from '#/components/TicketLine'
+import { TicketSkeleton } from '#/components/TicketSkeleton'
+import { ApiError, errorMessage } from '#/lib/api'
+import { boardLabel, leadKindOf } from '#/lib/kindWords'
+import { type Layout, defaultLayout } from '#/lib/layout'
+import { useProject } from '#/lib/project'
+import { ticketQuery, useKnownTicket } from '#/lib/ticketQuery'
+import { useDelayedFlag } from '#/lib/useDelayedFlag'
+
+/**
+ * A ticket's page from the press that opens it until the ticket is here. Its number shows at once, and its
+ * title, line and stage where a list on this browser has them, in the places the page keeps for them; the
+ * cards under them are placeholders once the wait is felt. The ticket before it is never shown meanwhile.
+ */
+export function TicketArriving({
+  projectId,
+  ticketId,
+  layout,
+  error,
+}: {
+  projectId: string
+  ticketId: string
+  layout?: Layout
+  /** Why the ticket could not be read. */
+  error?: unknown
+}) {
+  const { t: tr } = useTranslation()
+  const client = useQueryClient()
+  const { data: project } = useProject(projectId)
+  const known = useKnownTicket(projectId, ticketId)
+  const waiting = !error
+  const slow = useDelayedFlag(waiting)
+  const stuck = useDelayedFlag(waiting, SLOW_LOAD_MS)
+  const retry = async () => {
+    const { queryKey } = ticketQuery(ticketId)
+    // The one that stands still is given up first: asked again beside it, both would wait.
+    await client.cancelQueries({ queryKey, exact: true })
+    await client.refetchQueries({ queryKey, exact: true })
+  }
+  // An answer that will be the same next time (no such ticket) is said as it is.
+  const final = error instanceof ApiError && error.status < 500
+  return (
+    // As tall as the window: the page's end does not come up while its cards are on their way.
+    <div className="flex min-h-dvh flex-col gap-6" data-slot="ticket-arriving">
+      <nav
+        aria-label={tr('ticketPage.breadcrumb')}
+        className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
+      >
+        <Link to="/projects/$id/features" params={{ id: projectId }} className="hover:text-foreground">
+          {boardLabel(leadKindOf(project?.kinds, project?.principalKind), tr)}
+        </Link>
+        <ChevronRight className="size-3.5 shrink-0" />
+        <span className="shrink-0 text-foreground">#{ticketId}</span>
+      </nav>
+      {/* The page's own header, in the same places: what is known now stays where it is as the rest comes. */}
+      <header className="-mt-6 -mb-2 flex flex-wrap items-start gap-3 pt-6 pb-2">
+        <div className="min-w-48 flex-1">
+          <h1 className="text-xl font-semibold tracking-tight">
+            <span className="text-muted-foreground">#{ticketId}</span> {known?.title}
+          </h1>
+          {known?.createdAt && known.createdBy !== undefined && known.updatedAt ? (
+            <TicketLine createdBy={known.createdBy} createdAt={known.createdAt} updatedAt={known.updatedAt} />
+          ) : (
+            <div className="mt-1 h-4" />
+          )}
+        </div>
+        {known?.status && project && (
+          <div inert>
+            <StatusSelect stages={project.stages} value={known.status} onChange={() => {}} />
+          </div>
+        )}
+        <div className="-mt-1 min-h-7 w-full" />
+      </header>
+      {error !== undefined && error !== null && (
+        <div className="text-destructive">
+          {final ? (
+            <p role="alert" className="text-sm">
+              {errorMessage(error)}
+            </p>
+          ) : (
+            <LoadProblem text={tr('loading.ticketFailed')} onRetry={() => void retry()} />
+          )}
+        </div>
+      )}
+      {stuck && <LoadProblem slow className="text-muted-foreground" onRetry={() => void retry()} />}
+      {slow && <TicketSkeleton layout={layout ?? project?.layout ?? defaultLayout()} />}
+    </div>
+  )
+}

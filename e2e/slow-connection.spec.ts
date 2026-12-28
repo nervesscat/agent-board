@@ -1,0 +1,332 @@
+import type { Page, Route } from '@playwright/test'
+
+import type { Attachment } from '#/lib/api'
+import { png } from './files'
+import { expect, ok, test } from './fixtures'
+import { addPosts, scrollTo } from './scrolling'
+
+/**
+ * The board on a slow connection: what a press shows before its answer is there. The answers are held back by
+ * the test and let go when it says so, so nothing here depends on how fast the machine or the network is.
+ */
+
+/** Holds every request whose path and query match until `release`; `asked` lists them in order. */
+async function hold(page: Page, match: RegExp) {
+  const asked: string[] = []
+  const waiting: Route[] = []
+  let open = false
+  await page.route(
+    (url) => match.test(url.pathname + url.search),
+    async (route) => {
+      const url = new URL(route.request().url())
+      asked.push(url.pathname + url.search)
+      if (open) return route.continue().catch(() => {})
+      waiting.push(route)
+    },
+  )
+  return {
+    asked,
+    release: async () => {
+      open = true
+      for (const route of waiting.splice(0)) await route.continue().catch(() => {})
+    },
+  }
+}
+
+type Upload = Attachment & { url: string }
+type Human = Parameters<typeof addPosts>[0]
+const upload = (human: Human, name: string) =>
+  ok<Upload>(human.post('/api/uploads', { data: { name, base64: png(64).toString('base64') } }))
+
+/** A ticket with a post of `count` pictures, picture-1.png and on. */
+async function withPictures(human: Human, ticketId: number, count: number) {
+  const files: Upload[] = []
+  for (let i = 1; i <= count; i++) files.push(await upload(human, `picture-${i}.png`))
+  await ok(
+    human.post(`/api/tickets/${ticketId}/updates`, {
+      data: { body: 'Pictures.', attachmentIds: files.map((f) => f.id), progress: false },
+    }),
+  )
+  return files
+}
+
+const viewer = (page: Page) => page.getByRole('dialog')
+const shown = (page: Page) => viewer(page).locator('img')
+const picture = (page: Page, n: number) => page.getByRole('img', { name: `picture-${n}.png` })
+const step = (page: Page) => page.getByRole('link', { name: /^(Next|Previous) / })
+
+test('the viewer answers a press at once, with the picture on its way', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Pictures on a slow line' })
+  const files = await withPictures(human, t.id, 3)
+  const late = await hold(page, new RegExp(`^/api/uploads/${files[1]!.id}\\?size=screen`))
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await picture(page, 1).click()
+  await expect(shown(page)).toHaveAttribute('src', `${files[0]!.url}?size=screen`)
+
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer(page).getByRole('heading', { name: 'picture-2.png' })).toBeVisible()
+  await expect(viewer(page)).toContainText('2 / 3')
+  // Its own small copy, never the picture before it, and a word that more is coming.
+  await expect(shown(page)).toHaveCount(1)
+  await expect(shown(page)).toHaveAttribute('src', `${files[1]!.url}?size=small`)
+  await expect(viewer(page).getByRole('status', { name: 'Loading picture…' })).toBeVisible()
+
+  await late.release()
+  await expect(shown(page)).toHaveAttribute('src', `${files[1]!.url}?size=screen`)
+  await expect(viewer(page).getByRole('status', { name: 'Loading picture…' })).toHaveCount(0)
+})
+
+test('the viewer loads the next picture ahead, and drops what quick presses leave behind', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Many pictures on a slow line' })
+  const files = await withPictures(human, t.id, 7)
+  const id = (n: number) => files[n - 1]!.id
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await expect(picture(page, 7)).toBeVisible()
+  const dropped: string[] = []
+  page.on('requestfailed', (r) => dropped.push(new URL(r.url()).pathname))
+
+  const first = await hold(page, new RegExp(`^/api/uploads/${id(1)}\\?size=screen`))
+  const rest = await hold(page, new RegExp(`^/api/uploads/(?!${id(1)}\\?)\\d+\\?size=screen`))
+  await picture(page, 1).click()
+  await expect.poll(() => first.asked.length).toBeGreaterThan(0)
+  await expect(viewer(page).getByRole('status', { name: 'Loading picture…' })).toBeVisible()
+  // Nothing competes with the picture being looked at.
+  expect(rest.asked).toEqual([])
+  await first.release()
+  await expect.poll(() => rest.asked[0]).toBe(`/api/uploads/${id(2)}?size=screen`)
+
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+  await expect(viewer(page).getByRole('heading', { name: 'picture-5.png' })).toBeVisible()
+  await expect.poll(() => rest.asked).toContain(`/api/uploads/${id(5)}?size=screen`)
+  await expect.poll(() => dropped).toContain(`/api/uploads/${id(2)}`)
+  expect(dropped).not.toContain(`/api/uploads/${id(5)}`)
+  await rest.release()
+  await expect(shown(page)).toHaveAttribute('src', `${files[4]!.url}?size=screen`)
+})
+
+test('the whole picture is downloaded for zoom only', async ({ page, api, project, human }) => {
+  const t = await api.ticket({ title: 'Zoomed picture' })
+  const [file] = await withPictures(human, t.id, 1)
+  const whole: string[] = []
+  page.on('request', (r) => {
+    if (r.url().endsWith(file!.url)) whole.push(r.url())
+  })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await expect(picture(page, 1)).toHaveAttribute('src', `${file!.url}?size=small`)
+  await picture(page, 1).click()
+  await expect(shown(page)).toHaveAttribute('src', `${file!.url}?size=screen`)
+  expect(whole).toEqual([])
+  await page.keyboard.press('+')
+  await expect(shown(page)).toHaveAttribute('src', file!.url)
+})
+
+test('a picture that does not load says so and loads on Retry', async ({ page, api, project, human }) => {
+  const t = await api.ticket({ title: 'Broken line' })
+  const files = await withPictures(human, t.id, 2)
+  let broken = true
+  await page.route(
+    (url) => url.pathname === files[0]!.url,
+    (route) => (broken ? route.abort() : route.continue()),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const thumbnail = page.getByRole('main').getByRole('button', { name: 'Retry' })
+  await expect(thumbnail).toBeVisible()
+  await picture(page, 2).click()
+  await page.keyboard.press('ArrowLeft')
+  const problem = viewer(page).getByRole('alert').filter({ hasText: 'Could not load the picture' })
+  await expect(problem).toBeVisible()
+  broken = false
+  await problem.getByRole('button', { name: 'Retry' }).click()
+  await expect(shown(page)).toHaveAttribute('src', `${files[0]!.url}?size=screen`)
+  await expect(problem).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await thumbnail.click()
+  await expect(thumbnail).toHaveCount(0)
+  await expect(viewer(page)).toHaveCount(0)
+})
+
+test('moving to a ticket shows its title and stage at once, then the rest in place', async ({
+  page,
+  api,
+  project,
+}) => {
+  const first = await api.ticket({ title: 'Alpha slow ticket', status: 'in_progress' })
+  const second = await api.ticket({ title: 'Bravo slow ticket', status: 'in_progress', body: 'Bravo body.' })
+  await page.goto(`/projects/${project.id}/features/${first.id}`)
+  await expect(step(page)).toBeVisible()
+  const late = await hold(page, new RegExp(`^/api/tickets/${second.id}($|\\?)`))
+  await step(page).click()
+
+  const title = page.getByRole('heading', { level: 1, name: 'Bravo slow ticket' })
+  await expect(title).toBeVisible()
+  await expect(page.getByRole('main').locator('header')).toContainText('In progress')
+  await expect(page.getByText('Alpha slow ticket')).toHaveCount(0)
+  await expect(page.getByRole('status', { name: 'Loading ticket…' })).toBeVisible()
+  const before = await title.boundingBox()
+
+  await late.release()
+  await expect(page.getByText('Bravo body.')).toBeVisible()
+  await expect(title).toHaveCount(1)
+  expect((await title.boundingBox())!.y).toBeCloseTo(before!.y, 0)
+  expect((await title.boundingBox())!.x).toBeCloseTo(before!.x, 0)
+})
+
+test('a ticket that does not load says so and loads on Retry', async ({ page, api, project }) => {
+  const first = await api.ticket({ title: 'Alpha failing ticket' })
+  const second = await api.ticket({ title: 'Bravo failing ticket', body: 'Bravo body.' })
+  await page.goto(`/projects/${project.id}/features/${first.id}`)
+  await expect(step(page)).toBeVisible()
+  let broken = true
+  await page.route(`**/api/tickets/${second.id}`, (route) => (broken ? route.abort() : route.continue()))
+  await step(page).click()
+  const problem = page.getByRole('alert').filter({ hasText: 'Could not load this ticket' })
+  await expect(problem).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Bravo failing ticket' })).toBeVisible()
+  broken = false
+  await problem.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByText('Bravo body.')).toBeVisible()
+  await expect(problem).toHaveCount(0)
+})
+
+test('a load that stands still says that it is slow', async ({ page, api, project }) => {
+  const first = await api.ticket({ title: 'Alpha stalled ticket' })
+  const second = await api.ticket({ title: 'Bravo stalled ticket', body: 'Bravo body.' })
+  await page.clock.install()
+  await page.goto(`/projects/${project.id}/features/${first.id}`)
+  await expect(step(page)).toBeVisible()
+  const late = await hold(page, new RegExp(`^/api/tickets/${second.id}($|\\?)`))
+  await step(page).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Bravo stalled ticket' })).toBeVisible()
+  await page.clock.runFor(11_000)
+  const slow = page.getByRole('status').filter({ hasText: 'Slow connection, still loading' })
+  await expect(slow).toBeVisible()
+  await late.release()
+  await slow.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByText('Bravo body.')).toBeVisible()
+})
+
+test('a ticket seen before is there after a reload, then brought up to date', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Kept ticket', body: 'As it was.' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await expect(page.getByText('As it was.')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { body: 'As it is now.' } }))
+  // Holding requests back would switch the browser's cache off: here the line itself is slow.
+  const line = await page.context().newCDPSession(page)
+  await line.send('Network.enable')
+  await page.reload({ waitUntil: 'commit' })
+  await line.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 4_000,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  })
+  await expect(page.getByText('As it was.')).toBeVisible()
+  await expect(page.getByText('As it is now.')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('As it was.')).toHaveCount(0)
+})
+
+test('an unchanged ticket is not sent again, and a changed one is sent zipped', async ({ api, human }) => {
+  const t = await api.ticket({ title: 'Sent once', body: 'Words. '.repeat(400) })
+  const url = `/api/tickets/${t.id}`
+  const first = await human.get(url)
+  const etag = first.headers().etag!
+  expect(first.headers()['content-encoding']).toBe('gzip')
+  const again = await human.get(url, { headers: { 'If-None-Match': etag } })
+  expect(again.status()).toBe(304)
+  expect((await again.body()).length).toBe(0)
+  await ok(human.patch(url, { data: { title: 'Sent twice' } }))
+  expect((await human.get(url, { headers: { 'If-None-Match': etag } })).status()).toBe(200)
+})
+
+test('a long feed is drawn whole, and stays where it was on Back', async ({ page, api, project, human }) => {
+  const other = await api.ticket({ title: 'Short ticket' })
+  const t = await api.ticket({ title: 'Long ticket' })
+  await addPosts(human, t.id, 45)
+  await page.goto(`/projects/${project.id}/features/${t.id}?`)
+  await page.getByRole('tab', { name: /^Agents/ }).click()
+  const posts = page.getByRole('article').filter({ hasText: /Post \d+\./ })
+  await expect(posts).toHaveCount(45)
+  await expect(page.locator('[data-waiting]')).toHaveCount(0)
+
+  // Its texts are read once: what else changes on the page leaves them as they are.
+  await posts.last().evaluate((el) => ((el.querySelector('.prose p') as HTMLElement).dataset.same = 'yes'))
+  await page.getByRole('textbox', { name: 'New post' }).fill('Typing redraws the box, not the feed.')
+  await expect(page.locator('[data-same]')).toHaveCount(1)
+
+  const at = await scrollTo(page, 2_400)
+  await page.keyboard.press('Escape')
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').first().click()
+  await page
+    .getByRole('link', { name: /Short ticket/ })
+    .first()
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Short ticket' })).toBeVisible()
+  await page.goBack()
+  await page.goBack()
+  await expect(posts).toHaveCount(45)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(at, -1)
+  expect(other.id).toBeGreaterThan(0)
+})
+
+test('the files of a long feed are all in the steps of the viewer', async ({ page, api, project, human }) => {
+  const t = await api.ticket({ title: 'Long ticket with pictures' })
+  await withPictures(human, t.id, 2)
+  for (let i = 1; i <= 30; i++)
+    await ok(
+      human.post(`/api/tickets/${t.id}/updates`, {
+        data: {
+          body: `Post ${i}.`,
+          progress: false,
+          attachmentIds: i === 30 ? [(await upload(human, 'newest.png')).id] : [],
+        },
+      }),
+    )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await page.getByRole('img', { name: 'newest.png' }).click()
+  await expect(viewer(page)).toContainText('1 / 3')
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer(page).getByRole('heading', { name: 'picture-1.png' })).toBeVisible()
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('a swipe answers at once, inside the screen', async ({ page, api, project, human }) => {
+    const t = await api.ticket({ title: 'Pictures on a phone' })
+    const files = await withPictures(human, t.id, 2)
+    const late = await hold(page, new RegExp(`^/api/uploads/${files[1]!.id}\\?size=screen`))
+    await page.goto(`/projects/${project.id}/features/${t.id}`)
+    await picture(page, 1).tap()
+    await expect(shown(page)).toHaveAttribute('src', `${files[0]!.url}?size=screen`)
+    const line = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+      line.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: 420 }] })
+    await touch('touchStart', 300)
+    await touch('touchMove', 180)
+    await touch('touchMove', 80)
+    await touch('touchEnd')
+    await expect(viewer(page).getByRole('heading', { name: 'picture-2.png' })).toBeVisible()
+    await expect(shown(page)).toHaveAttribute('src', `${files[1]!.url}?size=small`)
+    await late.release()
+    await expect(shown(page)).toHaveAttribute('src', `${files[1]!.url}?size=screen`)
+    const box = (await shown(page).boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(390)
+  })
+})

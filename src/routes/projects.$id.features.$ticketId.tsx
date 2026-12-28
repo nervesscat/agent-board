@@ -3,6 +3,7 @@ import {
   type HistoryState,
   Link,
   createFileRoute,
+  useElementScrollRestoration,
   useLocation,
   useNavigate,
   useRouter,
@@ -39,8 +40,10 @@ import {
   type Ref,
   type RefObject,
   createContext,
+  memo,
   useCallback,
   useContext,
+  useDeferredValue,
   useEffect,
   useRef,
   useState,
@@ -48,8 +51,6 @@ import {
 import type { TFunction } from 'i18next'
 import { toast } from 'sonner'
 import { Trans, useTranslation } from 'react-i18next'
-
-import { currentLocale } from '#/i18n'
 
 import { Actor, useActorKinds } from '#/components/Actor'
 import { AnnotateImage, useAnnotations } from '#/components/AnnotateImage'
@@ -71,9 +72,9 @@ import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
 import { ResumeCard, useTicketResume } from '#/components/ResumeCard'
 import { RunsCard, useTicketRuns } from '#/components/RunsCard'
 import { DelayedLoading, SkeletonCard, SkeletonText } from '#/components/Loading'
-import { TicketSkeleton } from '#/components/TicketSkeleton'
+import { keepHeight, rowHeight, useGrowing } from '#/components/GrowingList'
+import { TicketArriving } from '#/components/TicketArriving'
 import { isOtherTicket } from '#/lib/delayedFlag'
-import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { PrState } from '#/components/PrState'
 import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
 import { carryEntryChoices, historyKey, useEntryChoice, useEntryFlag } from '#/lib/remembered'
@@ -124,7 +125,7 @@ import {
   type TicketRow,
   type UpdateRow,
 } from '#/lib/api'
-import { ago, agoLong, clock, shortSha, stamp } from '#/lib/format'
+import { ago, agoLong, clock, dateText, shortSha, stamp } from '#/lib/format'
 import {
   laneStageOrder,
   type LaneFilter,
@@ -148,11 +149,25 @@ import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/rev
 import { addTags, overTagLimits } from '#/lib/tags'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
+import { ticketQuery } from '#/lib/ticketQuery'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 
 export const Route = createFileRoute('/projects/$id/features/$ticketId')({
   component: TicketPage,
   validateSearch: validateLaneSearch,
+  // The ticket is asked for as its link is pressed (or rested on), not once the page's code is here. In the
+  // browser only, and not waited for: the page shows what is known of it meanwhile.
+  loader: ({ context, params }) => {
+    if (typeof window !== 'undefined') void context.queryClient.prefetchQuery(ticketQuery(params.ticketId))
+  },
+  pendingComponent: function Arriving() {
+    const { id, ticketId } = Route.useParams()
+    return <TicketArriving projectId={id} ticketId={ticketId} />
+  },
+  // Only while the page's code is on its way: moving between tickets does not wait for anything, and showing
+  // this first would take the whole page down twice.
+  pendingMs: 50,
+  pendingMinMs: 0,
 })
 
 /**
@@ -161,8 +176,29 @@ export const Route = createFileRoute('/projects/$id/features/$ticketId')({
  */
 const leftAt = new Map<string, number>()
 
+/**
+ * The page answers the press that opens a ticket before it draws it: what is known of the ticket shows at once,
+ * the ticket before it is put away, and its own page follows in a second step that a press can interrupt. A
+ * ticket of hundreds of posts takes a moment to put up and to take down.
+ */
 function TicketPage() {
   const { id, ticketId } = Route.useParams()
+  const asked = `${id}/${ticketId}`
+  const drawn = useDeferredValue(asked, '')
+  const [drawnIn, drawnId] = drawn.split('/')
+  return (
+    <>
+      {drawn !== asked && <TicketArriving projectId={id} ticketId={ticketId} />}
+      {drawnIn && drawnId && (
+        <div hidden={drawn !== asked}>
+          <TicketView id={drawnIn} ticketId={drawnId} />
+        </div>
+      )}
+    </>
+  )
+}
+
+const TicketView = memo(function TicketView({ id, ticketId }: { id: string; ticketId: string }) {
   const search = Route.useSearch()
   const filter = laneFilter(search)
   const qc = useQueryClient()
@@ -195,7 +231,6 @@ function TicketPage() {
     // The same page on a new entry: the activity tab and the open sections it keeps come along.
     carryEntryChoices(before)
   }
-  const key = ['ticket', ticketId]
   // Fold the lanes' updates into this ticket's feed.
   const [laneFeed, setLaneFeed] = useState(false)
   const {
@@ -203,8 +238,7 @@ function TicketPage() {
     error,
     dataUpdatedAt: readAt,
   } = useQuery({
-    queryKey: [...key, laneFeed],
-    queryFn: () => get<TicketFull>(`/api/tickets/${ticketId}${laneFeed ? '?lanes=1' : ''}`),
+    ...ticketQuery(ticketId, laneFeed),
     placeholderData: keepPreviousData,
     refetchInterval: 10_000,
   })
@@ -227,8 +261,9 @@ function TicketPage() {
     queryFn: () => get<TicketGit>(`/api/tickets/${ticketId}/git`),
     refetchInterval: 30_000,
   })
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: key })
+  // The same function while the page is: the feed's posts are drawn again only when they change.
+  const invalidate = useCallback(() => {
+    qc.invalidateQueries({ queryKey: ['ticket', ticketId] })
     qc.invalidateQueries({ queryKey: ticketsKey(id) })
     qc.invalidateQueries({ queryKey: ['ticket-git', ticketId] })
     // Its repos, and with them its runs, may have changed.
@@ -237,7 +272,7 @@ function TicketPage() {
     qc.invalidateQueries({ queryKey: ['ticket-resume'] })
     // The tags the project's tickets carry, offered under every tags field.
     qc.invalidateQueries({ queryKey: ['project', id] })
-  }
+  }, [qc, id, ticketId])
   const onError = (err: unknown) => toast.error(errorMessage(err))
   // The ticket a save is for travels in its variables: a save made later (the refusal's "Mark done
   // anyway", a field's delayed save) must not follow the address to the next ticket.
@@ -290,8 +325,7 @@ function TicketPage() {
   // On a lane: the parent's lanes, for previous / next under the same filter. Same query as the
   // parent's own page, so it is usually cached already.
   const { data: parent } = useQuery({
-    queryKey: ['ticket', String(t?.parentId), false],
-    queryFn: () => get<TicketFull>(`/api/tickets/${t!.parentId}`),
+    ...ticketQuery(t?.parentId ?? 0),
     enabled: Boolean(t?.parentId),
     refetchInterval: 10_000,
   })
@@ -321,12 +355,21 @@ function TicketPage() {
       }),
     [router],
   )
-  // Arriving at a ticket left before (a step, a link; Back and an anchor are the router's and reveal's):
-  // the page goes back to where it was, once it is drawn and tall enough. The reader turning the wheel,
-  // touching or typing takes the page back.
+  // Arriving at a ticket left before (a step, a link; an anchor is reveal's): the page goes back to where it
+  // was, once it is drawn and tall enough. So it does on Back, to the place that entry of the history was left
+  // at: the router's own restoring comes before the page is drawn. The reader turning the wheel, touching or
+  // typing takes the page back.
+  const entryLeft = useElementScrollRestoration({ getElement: () => window })
+  const back = useRef<{ entry: string; y?: number } | null>(null)
   useEffect(() => {
-    const at = leftAt.get(ticketId)
-    if (!drawn || at === undefined || window.location.hash || cameBack()) return
+    const entry = historyKey()
+    // As the entry first shows: from then on the router writes down where the page is now.
+    if (back.current?.entry !== entry)
+      back.current = { entry, y: cameBack() ? entryLeft?.scrollY : undefined }
+  })
+  useEffect(() => {
+    const at = cameBack() ? back.current?.y : leftAt.get(ticketId)
+    if (!drawn || at === undefined || window.location.hash) return
     let frame = 0
     let tries = 0
     const step = () => {
@@ -367,15 +410,11 @@ function TicketPage() {
   const runs = useTicketRuns(t, git)
   const resume = useTicketResume(t)
 
-  // The ticket asked for is not on screen yet: after a short wait, placeholders take the place of the
-  // previous ticket (or of nothing), never its data under the next one's number.
-  const slow = useDelayedFlag(isOtherTicket(t, ticketId) && !error)
-
-  // A refetch that fails keeps the ticket on screen, with the error above it: the open fields keep their text.
-  if (error && isOtherTicket(t, ticketId))
-    return <p className="text-sm text-destructive">{errorMessage(error)}</p>
-  if (slow) return <TicketSkeleton layout={layout ?? defaultLayout()} />
-  if (!t) return null
+  // The ticket asked for is not here yet: what is known of it is shown, never the previous one's data under its
+  // number. A refetch that fails keeps the ticket on screen, with the error above it: the open fields keep
+  // their text.
+  if (!t || isOtherTicket(t, ticketId))
+    return <TicketArriving projectId={id} ticketId={ticketId} layout={layout} error={error} />
 
   // The fields on screen are this ticket's: a save names it (the page can show a previous ticket while the next loads).
   // `opts` is told of the answer to this save, also when another was made meanwhile: mutate's own callbacks run for
@@ -645,7 +684,7 @@ function TicketPage() {
       </div>
     </div>
   )
-}
+})
 
 type CrumbsProps = { projectId: string; t: TicketFull; filter: LaneFilter }
 
@@ -716,7 +755,8 @@ function useCrumbsAway(crumbs: HTMLElement | null, drawn: boolean, ticketId: str
   useEffect(() => {
     // The header is read here, not when the hook renders: a detached nav has no header beside it.
     const header = crumbs?.parentElement?.querySelector('header')
-    if (!drawn || !crumbs || !header) return
+    // Not the header of a page just taken down: it has no place to be scrolled away from.
+    if (!drawn || !crumbs || !header?.isConnected) return
     let seen: IntersectionObserver | undefined
     const watch = () => {
       seen?.disconnect()
@@ -1641,7 +1681,7 @@ function Details({
  * the concrete steps go under Implementation, as the empty state and the add field say. Any task can
  * be tagged blocked on the human, with what they must do; a task shows how many of its subtasks are.
  */
-function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
+const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
   const { t: tr } = useTranslation()
   // A project with no software kind has no git phases to name: its hints list only its own.
   const { data: project } = useProject(t.projectId)
@@ -1933,7 +1973,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
       </form>
     </section>
   )
-}
+})
 
 const BLOCKED_CHIP =
   'shrink-0 rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] leading-none font-medium text-amber-700 dark:text-amber-400'
@@ -2385,7 +2425,7 @@ function useNewAgentPosts(t: TicketFull, posts: UpdateRow[], open: boolean) {
  * in the tab that is open. A post marked progress is a step of the work; one written here is not,
  * until its mark progress action makes it one. Any post can have replies, which stay under it.
  */
-function Activity({
+const Activity = memo(function Activity({
   t,
   onChange,
   laneFeed,
@@ -2447,6 +2487,11 @@ function Activity({
   const list = tab === 'main' ? main : agents
   const feed = [...list.filter(open), ...list.filter((u) => !open(u))]
   const fresh = useNewAgentPosts(t, agents, tab === 'agents')
+  const drawn = useGrowing(
+    tab,
+    feed.map((u) => u.id),
+    anchored,
+  )
 
   return (
     <section>
@@ -2538,21 +2583,47 @@ function Activity({
         </Empty>
       ) : (
         <Timeline order={feed.map((u) => u.id).join(',')}>
-          {feed.map((u) => (
-            <TimelineRow
-              key={u.id}
-              flip={u.id}
-              at={u.createdAt}
-              dot={u.progress ? undefined : 'bg-sky-500/70'}
-            >
-              <PostCard u={u} projectId={String(t.projectId)} onChange={onChange} />
-            </TimelineRow>
-          ))}
+          {feed.map((u) =>
+            drawn(u.id) ? (
+              <FeedRow key={u.id} u={u} projectId={String(t.projectId)} onChange={onChange} />
+            ) : (
+              <li key={u.id} data-flip={u.id} data-waiting={u.id} style={{ height: waitingHeight(u) }} />
+            ),
+          )}
         </Timeline>
       )}
     </section>
   )
-}
+})
+
+/** The place of a post not drawn yet: as tall as it was here before, else by its text and its files. */
+const waitingHeight = (u: UpdateRow) =>
+  rowHeight(
+    `post-${u.id}`,
+    100 + Math.ceil(u.body.length / 90) * 22 + Math.ceil(u.attachments.length / 2) * 300,
+  )
+
+/** A post in the feed. Drawn again when it changes, not when anything else on the page does. */
+const FeedRow = memo(function FeedRow({
+  u,
+  projectId,
+  onChange,
+}: {
+  u: UpdateRow
+  projectId: string
+  onChange: () => void
+}) {
+  return (
+    <TimelineRow
+      flip={u.id}
+      at={u.createdAt}
+      dot={u.progress ? undefined : 'bg-sky-500/70'}
+      row={`post-${u.id}`}
+    >
+      <PostCard u={u} projectId={projectId} onChange={onChange} />
+    </TimelineRow>
+  )
+})
 
 /** The main column's sections that get a tab, with the anchor id the tab jumps to (its area without
  *  the "ticket." prefix). The order is the page's own (`main`), so the strip cannot disagree with it. */
@@ -2708,7 +2779,7 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
  * earlier versions behind history, each as it was written. Until one is written, the newest agent
  * progress post stands in for it.
  */
-function SummaryCard({ t }: { t: TicketFull }) {
+const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
   const { t: tr } = useTranslation()
   const s = t.summary!
   const [history, setHistory] = useEntryFlag(`summary.history.${t.id}`)
@@ -2812,7 +2883,7 @@ function SummaryCard({ t }: { t: TicketFull }) {
       )}
     </article>
   )
-}
+})
 
 /**
  * The replies under a version of the summary, as under any post: the toggle with their count, then
@@ -2904,18 +2975,23 @@ function TimelineRow({
   flip,
   at,
   dot = 'bg-muted-foreground/60',
+  row,
   children,
 }: {
   /** The row's id, for its Timeline to move it when the order changes. */
   flip: number | string
   at: string
   dot?: string
+  /** The name its height is remembered under (GrowingList). */
+  row?: string
   children: ReactNode
 }) {
   useContext(TimelineMinute)
   const today = new Date(at).toDateString() === new Date().toDateString()
   return (
     <li
+      ref={row ? keepHeight : undefined}
+      data-row={row}
       data-flip={flip}
       className="group grid grid-cols-[minmax(2.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(2.25rem,max-content)_1.5rem_minmax(0,1fr)]"
     >
@@ -2929,7 +3005,7 @@ function TimelineRow({
           <span className="block text-[11px] opacity-70" suppressHydrationWarning>
             {today
               ? clock(at)
-              : new Date(at).toLocaleString(currentLocale(), {
+              : dateText(at, {
                   month: 'short',
                   day: 'numeric',
                   hour: '2-digit',
