@@ -1,38 +1,28 @@
 # Deploying the report collector
 
-The collector runs on the **8 GB server** that hosts the other self-hosted services. (The old 1 GB droplet is
-retired: it is being turned off, nothing runs there, and nothing is deployed to it.) It is one container of at
-most 64 MB behind that server's reverse proxy: Caddy on the 8 GB server, or Traefik where a server has one. The
-compose file carries labels for Traefik and joins the proxy's Docker network under the alias `report-collector`,
-so either proxy can reach it. There is no systemd unit: `compose.yml` starts the container again after a crash or
-a reboot.
+The collector runs on any server with Docker and a reverse proxy that serves HTTPS, such as Caddy or Traefik. It is
+one container of at most 64 MB behind that proxy, with no port of its own on the host. The compose file joins the
+proxy's Docker network under the alias `report-collector` and carries labels for Traefik, so either proxy can reach
+it. There is no systemd unit: `compose.yml` starts the container again after a crash or a reboot.
 
-Deploying happens over SSH from the machine the operator or agent works on. The server needs Docker with the
-Compose plugin and the reverse proxy it already runs; nothing else has to be installed there.
+## 0. What you need
 
-## 0. What the deploying agent needs
-
-- **SSH access to the 8 GB server.** An SSH key whose public half is in `~/.ssh/authorized_keys` on the server for
-  the deploy user (`root`, or a user in the `docker` group), and the server's host key accepted. Check it first
-  with `ssh -o BatchMode=yes <user>@<server> true`: it must exit 0 without a prompt. `Permission denied (publickey)`
-  means the human still has to add the key. Do not retry a failed login in a loop: a host can ban a client after
-  several failed attempts.
-- A checkout of this repository at a commit that has `services/report-collector/` and `desktop/app/reports.mjs`
-  (this branch until the merge is on the branch the deploy clones).
-- The name of the reverse proxy's Docker network on that server, and how to validate and reload the proxy (Caddy:
-  `caddy validate` and `caddy reload` inside its container; Traefik: nothing, the compose labels do it).
+- A server with Docker, the Compose plugin and the reverse proxy already running, and a shell on it as a user that may
+  run Docker. Nothing else has to be installed there.
+- A checkout of this repository at a commit that has `services/report-collector/` and `desktop/app/reports.mjs`.
+- The name of the reverse proxy's Docker network, and how to validate and reload the proxy (Caddy: `caddy validate`
+  and `caddy reload` inside its container; Traefik: nothing, the compose labels do it).
 - Access to the DNS record for `REPORTS_HOST`.
 - Each board's `.env` (and the desktop app's `config.env`) and permission to restart it, for step 6.
-- `ssh`, `rsync` (or `git` on the server) on the machine the agent works from.
 
-Every command below runs on the server, in the collector's folder, except the copy in step 1, which runs on the
-agent's machine.
+Every command below runs on the server, in the collector's folder, except the `rsync` in step 1, which runs on the
+machine that has the checkout.
 
 ## 1. Get the files onto the server
 
 The collector is built from the repository root, because the image uses `desktop/app/reports.mjs`, the module the
-boards share. Only `services/report-collector/` and `desktop/app/` are needed. From the agent's machine, copy the
-checkout (the branch, or the merge that contains the collector), leaving out what the build does not need:
+boards share. Only `services/report-collector/` and `desktop/app/` are needed. Copy a checkout to the server, leaving
+out what the build does not need:
 
 ```
 rsync -a --delete \
@@ -40,11 +30,10 @@ rsync -a --delete \
   <checkout>/ <user>@<server>:/srv/agent-board/
 ```
 
-Or clone on the server and check out the commit that has the collector:
+Or clone it on the server:
 
 ```
 git clone <repository-url> /srv/agent-board
-git -C /srv/agent-board checkout <branch-or-commit>
 ```
 
 Then:
@@ -63,12 +52,11 @@ chmod 600 .env
 ```
 
 `REPORTS_PAGE_TOKEN` must be at least 32 characters. It opens the page and is the token the boards read with
-(step 6). `REPORTS_PROXY_NETWORK` must name an existing Docker network the reverse proxy is on; on the 8 GB
-server it is the Caddy stack's network:
+(step 6). `REPORTS_PROXY_NETWORK` must name an existing Docker network the reverse proxy is on:
 
 ```
-docker ps --format '{{.Names}}' | grep -i caddy
-docker inspect <caddy container> --format '{{range $k := .NetworkSettings.Networks}}{{$k}} {{end}}'
+docker ps --format '{{.Names}}'         # find the proxy's container
+docker inspect <proxy container> --format '{{range $k := .NetworkSettings.Networks}}{{$k}} {{end}}'
 ```
 
 Keep `.env` out of git and readable by the operator only.
@@ -84,14 +72,22 @@ IPv6) to the server's address, or a `CNAME` to the server's own name, as the set
 The collector listens only on the proxy's Docker network (no host port), at `http://report-collector:8080`, so the
 proxy needs a route to it.
 
-**Caddy (the 8 GB server).** Add a site block to the proxy stack's Caddyfile, or to a file its `import` reads (both
+**Caddy.** Add a site block to the proxy stack's Caddyfile, or to a file its `import` reads (both
 paths belong to that stack, not to this repository), then validate and reload without a restart:
 
 ```
 reports.example.com {
+    request_body {
+        max_size 64KiB
+    }
     reverse_proxy report-collector:8080
 }
 ```
+
+Keep the `request_body` limit: it is the collector's own (65,536 bytes). The collector answers a larger report with 413
+and closes the connection without reading the rest, which Caddy can pass on as a 502. The app needs the 413: it then
+sends the report again without its log lines. After a 502 it keeps the report and holds the ones behind it, so a report
+that always came back as a 502 would block its outbox.
 
 ```
 docker compose exec <caddy service> caddy validate --config /etc/caddy/Caddyfile
@@ -101,7 +97,8 @@ docker compose exec <caddy service> caddy reload --config /etc/caddy/Caddyfile
 Run those two from the proxy stack's folder, where its `compose.yml` is.
 
 **Traefik.** Nothing to add: the labels in `compose.yml` route `REPORTS_HOST` to port 8080 over
-`REPORTS_PROXY_NETWORK`, with `TRAEFIK_CERT_RESOLVER` for the certificate, once the container is up.
+`REPORTS_PROXY_NETWORK`, with `TRAEFIK_CERT_RESOLVER` for the certificate, once the container is up. If the size
+check in step 5 answers 502, add Traefik's buffering middleware with `maxRequestBodyBytes=65536` to the router.
 
 ## 5. Start it
 
@@ -112,9 +109,16 @@ curl -fsS https://<REPORTS_HOST>/healthz     # {"ok":true}
 docker stats --no-stream                # MEM USAGE stays under 64 MiB
 ```
 
+Check that a report over the limit is answered 413 through the proxy, not 502 (nothing is stored):
+
+```
+head -c 3000000 /dev/zero | curl -s -o /dev/null -w '%{http_code}\n' \
+  -H 'content-type: application/json' --data-binary @- https://<REPORTS_HOST>/api/reports
+```
+
 The image runs on Node 24. The heap is capped at 40 MB in the command, so the process stays inside the container's
-64 MB limit (`mem_limit`). The 8 GB server has far more memory than that, but the cap is deliberate: it is the
-collector's whole footprint, and a report is at most 64 KB. If `docker stats` shows it near the limit, lower
+64 MB limit (`mem_limit`). The cap is deliberate, however much memory the server has: it is the collector's whole
+footprint, and a report is at most 64 KB. If `docker stats` shows it near the limit, lower
 `REPORTS_MAX_BYTES` rather than raising the limit: the cap is the reports' disk size, not memory.
 
 ## 6. Open the page and point the boards at it

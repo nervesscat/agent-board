@@ -29,8 +29,8 @@ services:
       timeout: 5s
       retries: 3
     labels:
-      # Traefik reads these by itself when REPORTS_PROXY_NETWORK is its network. A Caddy host ignores them: add a
-      # site block that reverse-proxies REPORTS_HOST to http://report-collector:8080 instead (DEPLOY.md, step 4).
+      # Traefik reads these by itself when REPORTS_PROXY_NETWORK is its network. Caddy ignores them: add a site block
+      # with the 64 KiB body limit and a reverse_proxy to http://report-collector:8080 instead (DEPLOY.md, step 4).
       - traefik.enable=true
       - traefik.docker.network=${REPORTS_PROXY_NETWORK:-proxy}
       - traefik.http.routers.reports.rule=Host(`${REPORTS_HOST:?set REPORTS_HOST in .env}`)
