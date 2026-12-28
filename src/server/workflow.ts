@@ -288,7 +288,7 @@ export function workflowOverview(projectId: number) {
       kind: r.kind,
       // Offered to the project: its kinds offer the preset, or it is one of the project's own (software).
       offered: validIds(w).includes(id),
-      custom: found.custom ? { base: found.custom.base } : null,
+      custom: found.custom ? { base: found.custom.base, mergeCheck: found.custom.mergeCheck } : null,
       pickable: isWorkflowPreset(id) ? WORKFLOW_PRESET_DEFS[id].pickable || !w.software : true,
       tweaked: r.tweaked,
       tweaks: r.tweak,
@@ -613,12 +613,17 @@ export function createCustom(projectId: number, input: unknown, who: Changer) {
   // The copy is seeded with the order served for its source, and the level it descends from is the source's own.
   const base = resolved.base
   const id = newCustomId()
-  const source = customSource({ id, name: name.name, base }, w.principal, w.software)
-  const tweak = normalizeTweaks(source, { ...resolved.tweak, order: resolved.order })!
-  const custom: CustomWorkflow = {
+  // A copy has its source's review: a level's has no merge check, a custom workflow's is as stored.
+  const made = {
     id,
     name: name.name,
     base,
+    ...((!from.custom || from.custom.mergeCheck === false) && { mergeCheck: false as const }),
+  }
+  const source = customSource(made, w.principal, w.software)
+  const tweak = normalizeTweaks(source, { ...resolved.tweak, order: resolved.order })!
+  const custom: CustomWorkflow = {
+    ...made,
     tweak,
     seed: structuredClone(tweak),
   }
@@ -967,7 +972,7 @@ function reviewLines(step: ResolvedStep): string[] {
       : []),
     `   Between rounds: ${review.between.map((b) => `${b.label.toLowerCase()} (${b.teamAgent ? teamWords(b.teamAgent, b.agent) : 'you'})`).join(' -> ')} -> the next round.`,
     `   Survives when: ${review.survival}.`,
-    "   Each phase above runs the agent its line names, briefed with that agent's Team instructions (`get_project` -> `agents`), the project's `instructions` and the ticket's context; a built-in agent is a role the Team has no agent for, briefed as the review skill briefs a phase with no agent of its own. A phase's span, run report and `agentName` carry its role (`spec`, `env`, `verify`, `hunt`, `refute`, `merge`, `intent`), never the Team agent's name, so the board still counts every phase of the round.",
+    "   Each phase above runs the agent its line names, briefed with that agent's Team instructions (`get_project` -> `agents`), the project's `instructions` and the ticket's context; a built-in agent is a role the Team has no agent for, briefed as the review skill briefs a phase with no agent of its own. A phase's span, run report and `agentName` carry its role (its token in `phases=`, `hunt` for every hunt and the reviewer; `intent`), never the Team agent's name, so the board still counts every phase of the round.",
   ]
   // Rounds after the first drop the spec, and a delta round is narrower still: each has its own arguments.
   const shaped = review.runs.some((r) => r.delta || r.later.phasesArg !== r.phasesArg)
@@ -1040,7 +1045,7 @@ export function renderWorkflowText(
       ? WORKFLOW_PRESET_DEFS[context.projectPreset].label
       : context.projectPreset)
   const own = workflow.custom
-    ? `a custom workflow of the project, based on ${WORKFLOW_PRESET_DEFS[workflow.base].label}: its review and wording are that preset's; `
+    ? `a custom workflow of the project, based on ${WORKFLOW_PRESET_DEFS[workflow.base].label}; `
     : ''
   const where =
     context.source === 'own'

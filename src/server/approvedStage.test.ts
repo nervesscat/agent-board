@@ -56,15 +56,11 @@ const descriptionOf = async (name: string): Promise<string> =>
 
 describe('Approved, in the texts agents read', () => {
   /** Every text that states the merge rule, by name. */
-  const texts = async () => {
-    const { DEFAULT_AGENTS } = await import('./defaultAgents')
-    return {
-      'board.md': boardSkill,
-      'AGENTS.md': agentsDoc,
-      'the MCP instructions': await served(),
-      'the merge agent notes': DEFAULT_AGENTS.find((a) => a.name === 'merge')!.delegation,
-    }
-  }
+  const texts = async () => ({
+    'board.md': boardSkill,
+    'AGENTS.md': agentsDoc,
+    'the MCP instructions': await served(),
+  })
 
   it("says merging is the human's except in Approved, where an orchestrator merges without asking again once the facts allow it", async () => {
     const rule =

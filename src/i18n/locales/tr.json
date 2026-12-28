@@ -1699,7 +1699,7 @@
     "defaults": {
       "title": "Varsayılan ajanlar",
       "files": "Maker işin dosyalarını projenin klasöründe üretir ve ticket'a ekler; insan onları onaylar ya da ticket'ı geri gönderir. Sonra düzenle. Bu projede çalışan bir ajan, panonun adresinde <code>{{path}}</code> yoluna bağlanır (Ajan bağla sayfasındakiyle aynı MCP, bu projenin metni ve araçlarıyla).",
-      "software": "Derleme ve inceleme döngüsü: <strong>spec</strong> kabul ölçütlerini yazar, <strong>builder</strong> kodu yazar, <strong>runner</strong> onu inceler ve incelemenin fazları (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) onu kırmaya çalışır; bulgular builder'a geri döner. Sonra <strong>intent</strong> sonucu insanın kendi sözleriyle karşılaştırır. Her biri kendi talimatları ve orchestrator'ın devrederken kullandığı notlarla gelir. Sonra hepsini düzenleyebilirsin.",
+      "software": "Derleme ve inceleme döngüsü: <strong>spec</strong> kabul ölçütlerini yazar, <strong>builder</strong> kodu yazar, <strong>runner</strong> onu inceler ve incelemenin fazları (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) onu kırmaya çalışır; bulgular builder'a geri döner. Sonra <strong>intent</strong> sonucu insanın kendi sözleriyle karşılaştırır. Her biri kendi talimatları ve orchestrator'ın devrederken kullandığı notlarla gelir. Sonra hepsini düzenleyebilirsin.",
       "addAll": "Varsayılan ajanları ekle",
       "addNames": "Ekle: {{names}}",
       "allAdded": "Hepsi eklendi",
@@ -3113,7 +3113,7 @@
     "fellBackNotOffered": "Projenin takip ettiği iş akışı artık projeye sunulmadığı için proje şimdi {{standard}} iş akışını takip ediyor. Bunu adlandıran ticket'lar projenin iş akışını takip eder. Bu bildirimi kapatmak için {{standard}} iş akışını koru ya da aşağıdan başka bir iş akışı seçip Bu iş akışını kullan'a bas.",
     "notOwn": "Bu iş akışı projenin değil (silinmiş olabilir), bu yüzden projenin kendi iş akışı gösteriliyor.",
     "keepStandard": "{{label}} kalsın",
-    "customNote": "Kendi iş akışın, {{base}} iş akışından kopyalandı. Listelenen türlerde adım ekle, kilitli olmayanları kaldır ve her adımın izin verdiği sınırlar içinde taşı. İçindeki inceleme (aşamaları ve ne çalıştırdıkları) {{base}} ile birlikte gelir.",
+    "customNote": "Kendi iş akışın, {{base}} iş akışından kopyalandı. Listelenen türlerde adım ekle, kilitli olmayanları kaldır ve her adımın izin verdiği sınırlar içinde taşı.",
     "notOffered": "Bu iş akışı bu projeye sunulmuyor, bu yüzden burada yalnızca yeniden adlandırılabilir ya da silinebilir.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
@@ -3130,7 +3130,7 @@
     },
     "standard": {
       "label": "Standart",
-      "description": "Tam döngü: spec, yapım, kontrol; ardından çalışma hazırlığı, kriter kontrolü, iki bağımsız geçiş, çürütme ve taban kontrolünden oluşan inceleme turları; sonra niyet kontrolü, PR, CI, preview ve devir."
+      "description": "Tam döngü: spec, yapım, kontrol; ardından çalışma hazırlığı, kriter kontrolü, iki bağımsız geçiş ve çürütmeden oluşan inceleme turları; sonra niyet kontrolü, PR, CI, preview ve devir."
     },
     "thorough": {
       "label": "Kapsamlı",
@@ -3220,8 +3220,10 @@
     },
     "survival": {
       "light": "inceleme geçişi hiçbir bulguyu yeniden üretemedi ve yapım adımının kanıtları her kabul ölçütünü kapsıyor (OFF-HOST accepted)",
-      "standard": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için)",
-      "thoroughIntent": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için) ve turun sonundaki niyet kontrolü örtüşüyor",
+      "standard": "karar SHIP, çalışıyor kontrolü YES ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için)",
+      "standardMergeCheck": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için)",
+      "thoroughIntent": "karar SHIP, çalışıyor kontrolü YES ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için) ve turun sonundaki niyet kontrolü örtüşüyor",
+      "thoroughIntentMergeCheck": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS or OFF-HOST (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için) ve turun sonundaki niyet kontrolü örtüşüyor",
       "maximum": "iki inceleme de geçiyor ({{standard}}) ve uzlaştırma hiçbir bulguyu açık bırakmıyor",
       "maximumIntent": "iki inceleme de geçiyor ({{standard}}), uzlaştırma hiçbir bulguyu açık bırakmıyor ve turun sonundaki niyet kontrolü örtüşüyor"
     },

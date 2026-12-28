@@ -82,6 +82,7 @@ const refOf = (
           name: entry.label,
           base: entry.custom.base,
           seed: { order: entry.defaultOrder },
+          mergeCheck: entry.custom.mergeCheck,
         },
         principalOf(kinds, principal),
         hasGitSide(kinds),

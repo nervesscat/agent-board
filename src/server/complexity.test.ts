@@ -553,7 +553,7 @@ describe('the review texts the board ships', () => {
           ),
         )
       }
-      expect(flat(readme)).toContain('hunt, refute, merge, intent)')
+      expect(flat(readme)).toContain('hunt, refute, intent)')
     })
 
     it('every copy of the intent handoff carries the running-result handoff and the evidence rule, and none promises screenshots for non-UI push-backs', async () => {
@@ -628,7 +628,7 @@ describe('the review texts the board ships', () => {
     it('the server instructions, the review-queue and the todo-review skills carry the intent check, its effort and the todo-review skill its input rule', async () => {
       const { instructions } = await served()
       const i = flat(instructions)
-      expect(i).toContain('refute, merge, and the intent check)')
+      expect(i).toContain('refute, and the intent check)')
       expect(i).toContain("the project's workflow: get_workflow with the ticket's id serves it")
       expect(i).toContain(
         "the intent check runs at its workflow step's effort (auto by default in every preset, which follows the ticket's complexity) before the hand-off",
@@ -758,18 +758,15 @@ describe('the review texts the board ships', () => {
       const { tools } = await served()
       for (const name of ['update_ticket', 'get_ticket'])
         expect(tools.find((x) => x.name === name)!.description, name).toContain('missingReviewPhases')
-      // They say what the check accepts after round 1: no spec, a delta round, a merge skipped as base unchanged.
+      // They say what the check accepts after round 1: no spec, a delta round. A merge check is nothing a ticket has to have.
       const update = tools.find((x) => x.name === 'update_ticket')!.description
       expect(update).toContain('a later round every phase but the spec (written once, in round 1)')
       expect(update).toContain(
         'a later round recorded as a delta round (a `review` span of the round whose note is `delta round`) one verify and one hunt per review of the round',
       )
-      expect(update).toContain(
-        'a `merge` span of the round whose note is `base unchanged` counts as its merge check',
-      )
-      expect(tools.find((x) => x.name === 'get_ticket')!.description).toContain(
-        'a later round has no spec, a delta round needs verify and one hunt, a merge recorded as base unchanged counts',
-      )
+      const get = tools.find((x) => x.name === 'get_ticket')!.description
+      expect(get).toContain('a later round has no spec, a delta round needs verify and one hunt')
+      for (const text of [update, get]) expect(text).not.toMatch(/merge check|base unchanged/)
     })
 
     it('every text that describes the flag says a move out of review restarts the count', async () => {
@@ -1452,7 +1449,7 @@ describe('the review texts the board ships', () => {
     expect(env).toContain('record `E2E_SKIP_BUILD=1` in `00-env.md`')
     expect(env).toContain('a different SHA is stale, so ignore the record, build once here and record that')
     const verify = flat(read(path.join(skills, 'agents', 'feature-review-verify.md')))
-    expect(verify).toContain('records a reused build (`E2E_SKIP_BUILD=1`), run the end-to-end command')
+    expect(verify).toContain('runs with `E2E_SKIP_BUILD=1` when `00-env.md` records it')
   })
 
   it('warms node_modules by hardlink copy, never a symlink or junction, and installs offline only on a lockfile difference', async () => {
@@ -1482,7 +1479,7 @@ describe('the review texts the board ships', () => {
       'A fix pass reruns only what its findings touch: the failed end-to-end spec file(s) and the unit files related to the changed files (`vitest related <changed files>`, or the project',
     )
     expect(text).toContain('never the whole gate')
-    expect(text).toContain('the full unit and end-to-end suites stay in CI')
+    expect(text).toContain('never the full unit or end-to-end suite (the CI step has them)')
     expect(text).toContain(
       'A fix pass reruns the failed end-to-end spec file(s), the unit files related to the changed files (`vitest related <changed files>`, or the project',
     )
@@ -1500,9 +1497,7 @@ describe('the review texts the board ships', () => {
       expect(flat(read(path.join(skills, 'agents', file))), file).toContain('00-context.md')
     }
     const review = flat(read(path.join(skills, 'skills', 'feature-review', 'SKILL.md')))
-    expect(review).toContain(
-      '`00-context.md` as the context pack (every phase reads it: spec, env, verify, hunt, refute and merge)',
-    )
+    expect(review).toContain('`00-context.md` as the context pack (every phase reads it)')
     expect(review).toContain(
       'the spec phase extends it with the changed files, their tests, their direct callers, the decisions and their answers, and the runbook',
     )
@@ -1541,12 +1536,14 @@ describe('the review texts the board ships', () => {
     expect(review).toContain('Approving the parent closes its non-closed lanes into the done stage')
   })
 
-  it('takes a slot only around a heavy run in each phase: verify and merge yes, hunt and refute never', () => {
+  it('takes a slot only around a targeted end-to-end test or a build, in each phase', () => {
     const phase = (file: string) => flat(read(path.join(skills, 'agents', file)))
     expect(phase('feature-review-verify.md')).toContain(
-      'Only the heavy runs take a test slot, from the exact `Test slots:` folders in `00-env.md` (or the `SLOTS` folder and repo id the prompt gives)',
+      'an end-to-end one takes the first free `Test slots:` folder of `00-env.md`',
     )
-    expect(phase('feature-review-merge.md')).toContain('Take a test slot only for a heavy run')
+    expect(phase('feature-review-merge.md')).toContain(
+      'Only the end-to-end run and its build take a test slot',
+    )
     for (const file of ['feature-review-hunt.md', 'feature-review-refute.md']) {
       expect(phase(file), file).toContain(
         'Targeted unit tests and probe tests are light and take no test slot',
@@ -1554,35 +1551,19 @@ describe('the review texts the board ships', () => {
     }
     const review = flat(read(path.join(skills, 'skills', 'feature-review', 'SKILL.md')))
     expect(review).toContain(
-      'Only the heavy runs take a test slot, from the exact `Test slots:` folders in `00-env.md`',
+      'Only a targeted end-to-end test takes a test slot, from the exact `Test slots:` folders in `00-env.md`',
     )
-    expect(review).toContain('Its heavy part')
-    expect(review).toContain('and neither do the hunt')
   })
 
   it('builds on the merged tree for the merge check, and never labels an old artifact with a new head', async () => {
     // This step's procedure moved into the workflow the board serves (`get_workflow`): read it there, not in the agent file.
     const merge = flat(read(path.join(skills, 'agents', 'feature-review-merge.md')))
     expect(merge).toContain(
-      "Do not reuse the caller's build here, even when `00-env.md` records `E2E_SKIP_BUILD=1`",
+      "Build the merged tree once: run the end-to-end command with `E2E_SKIP_BUILD=1` removed, whose artifact is the head's",
     )
-    expect(merge).toContain('Build the merged tree once in a test slot')
-    expect(merge).toContain('`BOARD_BUILD_DIR=.output-e2e pnpm build`')
-    expect(merge).toContain('running the recorded end-to-end command with `E2E_SKIP_BUILD=1` removed')
-    expect(merge).toContain(
-      'Never run it with the flag on the merged tree, and never build the merged tree twice',
-    )
-    expect(merge).toContain('releases its slot and waits for the full suite, as the gate does')
-    expect(merge).toContain(
-      'The recorded build is reused only when the base was already an ancestor (step 2)',
-    )
-    const review = flat(read(path.join(skills, 'skills', 'feature-review', 'SKILL.md')))
-    expect(review).toContain(
-      "Because it merged the base, it never reuses the caller's build record, `E2E_SKIP_BUILD=1` or not",
-    )
-    expect(review).toContain('It builds the merged tree once')
-    expect(review).toContain('Never with the flag on the merged tree, and never two builds')
-    expect(review).toContain('releases its slot and waits for the full suite, as the gate does')
+    expect(merge).toContain('`BOARD_BUILD_DIR=.output-e2e pnpm build` first')
+    expect(merge).toContain('Never a full suite')
+    expect(merge).toContain('none while the `-full` folder is there')
     const text = await workflowText('standard', 'mid')
     expect(text).toContain(
       'a fix pass that built nothing deletes the record, and the next review builds once at the new head',
@@ -1609,10 +1590,10 @@ describe('the review texts the board ships', () => {
     )
     // The slot rule stays in the ticket agent (shared with the other tickets); the review call's wording is the workflow's.
     expect(flat(ticketAgent)).toContain(
-      'its hunt and refute phases only for a targeted end-to-end run; their unit and probe tests take none',
+      '`/feature-review`, around a targeted end-to-end test and a build of its own',
     )
     expect(await workflowText('standard', 'mid')).toContain(
-      "the hunt's and refute's targeted unit and probe tests take none",
+      'its targeted end-to-end tests take a test slot, so hold no slot while you wait for it',
     )
   })
 

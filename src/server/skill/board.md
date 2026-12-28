@@ -435,7 +435,7 @@ name>"` (e.g. `orch/builder-1`) on every board tool call, so what it posts is fi
 - One report per subagent run, written before the hand-off: it is part of finishing, not a step
   after it, and the orchestrator writes none. Its template ships with the
   review bundle as `run-reports/<agent>.md` for `spec`, `builder`, `runner`, `env`, `verify`, `hunt`,
-  `refute`, `merge` and `intent`; a project agent's own is on the Team page (`get_project` →
+  `refute` and `intent`; a project agent's own is on the Team page (`get_project` →
   `agents[].reportTemplate`, the common part until the human writes one). The brief carries that
   template's full text inline, never a path. The report is
   `write_run_report` with the `runId` the hand-off answered when the run was recorded (the run gives its
@@ -489,9 +489,8 @@ Preview, Summary and Merged as their facts hold; Implementation and its steps ar
    files covering the changed pages or server routes (e.g. `playwright test <spec files>`), none
    when the diff touches neither. The project instructions say which commands. The full suite runs
    in CI: its checks green on the head are still required (`checks_unknown`, below), and a
-   failure CI finds after the push is fixed like a local one. A repo with no CI that runs the full
-   suite on pull requests keeps the full local run: all its checks, and its end-to-end tests when
-   it has them (e.g. `pnpm test:e2e`).
+   failure CI finds after the push is fixed like a local one. Without CI on pull requests, the CI step of
+   `get_workflow` says what to run.
 3. Branch pushed: `get_ticket` → `push.state` is `pushed` (a green dot on the board). `ahead`
    (commits only here) or `local-only` (not on origin) is red: push, then check again. (`merged`:
    gone from origin because its PR was merged into the base.)
@@ -527,9 +526,7 @@ Preview, Summary and Merged as their facts hold; Implementation and its steps ar
    `update_ticket` with the PR's `prNumber`: the PR queue shows this ticket on the PR's card, and
    `get_ticket` the PR with its latest review. A PR ticket the board made for that PR is cancelled,
    with a post, and this ticket takes the PR over. (A PR on the ticket's branch links by itself.)
-   While GitHub's checks do not run, comment on the PR `CI run locally: green on <sha>` with the
-   head commit the checks of item 2 passed on (`gh pr comment`): that ticks CI. Comment again after
-   each push.
+   Without CI on pull requests, comment as the CI step says: that ticks CI.
 6. **Preview running, started before the move to review.** Whenever the project has a preview
    setup and the change can be previewed, start the preview first: `start_run` (or
    `start_preview`), then `list_runs` until it is `running` (`failed`: read the log lines and fix).
@@ -748,8 +745,8 @@ delegated to.
 
 The project's Team page adds a default set of agents, the roles of the `/feature-review` and
 `/review-queue` skills (installed from the same page): **spec** (acceptance criteria), **builder** (the
-code), **runner** (a `/feature-review` of the branch, whose phases **env**, **verify**, **hunt**,
-**refute** and **merge** try to break it) and **intent** (the check against the human's own words).
+code), **runner** (a `/feature-review` of the branch, whose phases **env**, **verify**, **hunt**
+and **refute** try to break it) and **intent** (the check against the human's own words).
 **Which of them run, in what order, how many review rounds a ticket gets and at what effort is the
 project's workflow** (`get_workflow` with the ticket's id: its steps in order, each with its agent, its
 effort, what it does and what it hands on), not this text. Run exactly the steps it lists. Each step that

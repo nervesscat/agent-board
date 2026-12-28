@@ -1,13 +1,14 @@
 # Run report: Merge
 
-You merge the base into the change's branch, check the merged tree, and put the worktree back.
+For a review whose workflow lists the merge check: you merge the base into the change's branch, check the
+merged tree, and put the worktree back.
 
 This template is `run-reports/merge.md`: fill it in, with `write_run_report`, before you hand back.
 
 ## The rule
 
-Every run of a default agent — `spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`,
-`merge` and `intent` — and of a project's own agent ends with one run report: one report per subagent run, written before it hands back. The
+Every run of a default agent — `spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`
+and `intent` — and of a project's own agent ends with one run report: one report per subagent run, written before it hands back. The
 report is part of finishing: a run that hands back without one has not finished. The orchestrator
 writes none (nor does a ticket agent that only drives rounds); a ticket with three review rounds has
 three reports of an agent, one per round.
@@ -63,10 +64,6 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **conflicts** (`conflicts`): how the base was merged, each conflict and how it was read, and what the
   merged tree was checked with.
 - **counts**: `counts` with `conflicts`, `testsRun` and `newFailures`.
-
-A merge agent runs only when the base moved: a round whose base check passed (`origin/<base>`
-already in the head) spawns none and has no merge report, and the orchestrator records it as
-`base unchanged` instead.
 
 ## Where it goes
 

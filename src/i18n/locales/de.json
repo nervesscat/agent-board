@@ -1699,7 +1699,7 @@
     "defaults": {
       "title": "Standard-Agents",
       "files": "Der Maker erstellt die Dateien der Arbeit im Ordner des Projekts und hängt sie ans Ticket an; der Mensch genehmigt sie oder schickt das Ticket zurück. Bearbeite ihn danach. Ein Agent, der an diesem Projekt arbeitet, verbindet sich mit <code>{{path}}</code> unter der Adresse des Boards (derselbe MCP wie auf der Seite „Agent verbinden“, mit Text und Tools dieses Projekts).",
-      "software": "Der Build-und-Review-Zyklus: <strong>spec</strong> schreibt die Akzeptanzkriterien, <strong>builder</strong> den Code, <strong>runner</strong> prüft ihn, und die Phasen des Reviews (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) versuchen, ihn zu brechen; Befunde gehen zurück an den Builder. <strong>intent</strong> prüft dann das Ergebnis an den eigenen Worten des Menschen. Jeder kommt mit seinen Anweisungen und den Notizen, nach denen der Orchestrator delegiert. Bearbeite sie danach.",
+      "software": "Der Build-und-Review-Zyklus: <strong>spec</strong> schreibt die Akzeptanzkriterien, <strong>builder</strong> den Code, <strong>runner</strong> prüft ihn, und die Phasen des Reviews (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) versuchen, ihn zu brechen; Befunde gehen zurück an den Builder. <strong>intent</strong> prüft dann das Ergebnis an den eigenen Worten des Menschen. Jeder kommt mit seinen Anweisungen und den Notizen, nach denen der Orchestrator delegiert. Bearbeite sie danach.",
       "addAll": "Standard-Agents hinzufügen",
       "addNames": "{{names}} hinzufügen",
       "allAdded": "Alle hinzugefügt",
@@ -3113,7 +3113,7 @@
     "fellBackNotOffered": "Der Workflow, dem dieses Projekt folgte, wird dem Projekt nicht mehr angeboten, daher folgt es jetzt dem Workflow {{standard}}. Tickets, die ihn nannten, folgen dem Workflow des Projekts. Behalte {{standard}}, um diesen Hinweis zu schließen, oder wähle unten einen anderen Workflow und drücke Diesen Workflow verwenden.",
     "notOwn": "Dieser Workflow gehört nicht zu diesem Projekt (er wurde vielleicht gelöscht), daher wird der des Projekts angezeigt.",
     "keepStandard": "{{label}} behalten",
-    "customNote": "Dein eigener Workflow, kopiert von {{base}}. Füge Schritte der aufgeführten Arten hinzu, entferne die nicht gesperrten und verschiebe sie innerhalb dessen, was jeder Schritt erlaubt. Die Review darin (ihre Phasen und was sie ausführen) stammt von {{base}}.",
+    "customNote": "Dein eigener Workflow, kopiert von {{base}}. Füge Schritte der aufgeführten Arten hinzu, entferne die nicht gesperrten und verschiebe sie innerhalb dessen, was jeder Schritt erlaubt.",
     "notOffered": "Dieser Workflow wird diesem Projekt nicht angeboten, daher kann er hier nur umbenannt oder gelöscht werden.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
@@ -3130,7 +3130,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "Der volle Zyklus: Spec, Build, Gate, dann Review-Runden mit Vorbereitung, Kriterienprüfung, zwei unabhängigen Durchgängen, einer Widerlegung und einer Basisprüfung; danach die Absichtsprüfung, PR, CI, Preview und Übergabe."
+      "description": "Der volle Zyklus: Spec, Build, Gate, dann Review-Runden mit Vorbereitung, Kriterienprüfung, zwei unabhängigen Durchgängen und einer Widerlegung; danach die Absichtsprüfung, PR, CI, Preview und Übergabe."
     },
     "thorough": {
       "label": "Gründlich",
@@ -3220,8 +3220,10 @@
     },
     "survival": {
       "light": "der Review-Durchgang keinen Befund reproduzieren konnte und die Belege des Build-Schritts jedes Akzeptanzkriterium abdecken (OFF-HOST accepted)",
-      "standard": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
-      "thoroughIntent": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
+      "standard": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
+      "standardMergeCheck": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
+      "thoroughIntent": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
+      "thoroughIntentMergeCheck": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
       "maximum": "beide Reviews bestehen ({{standard}}) und der Abgleich keinen Befund offen lässt",
       "maximumIntent": "beide Reviews bestehen ({{standard}}), der Abgleich keinen Befund offen lässt und die Absichtsprüfung am Ende der Runde übereinstimmt"
     },

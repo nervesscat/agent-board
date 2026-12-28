@@ -51,11 +51,10 @@ describe('the model and effort the served workflow gives each step and phase', (
     for (const p of standard) expect(ROLE_MODEL[p.agent], p.id).toBeDefined()
   })
 
-  it('runs the env and merge phases at low effort and every other phase at the review step’s effort', () => {
+  it('runs the env phase at low effort and every other phase at the review step’s effort', () => {
     const standard = phases(WORKFLOW_PRESET_DEFS.standard.review.phases)
     for (const p of standard) {
-      const mechanical = p.phase === 'env' || p.phase === 'merge'
-      expect(p.effort, p.id).toBe(mechanical ? 'low' : null)
+      expect(p.effort, p.id).toBe(p.phase === 'env' ? 'low' : null)
     }
   })
 })
@@ -72,7 +71,7 @@ describe('what get_workflow serves: the model of each step, and of each phase, a
     }
   })
 
-  it('gives each review phase its role’s model, and only env and merge the low effort', () => {
+  it('gives each review phase its role’s model, and only env the low effort', () => {
     for (const preset of ['standard', 'thorough', 'maximum'] as const) {
       const review = resolveWorkflow(preset, null, 'mid').steps.find((s) => s.id === 'review')
       expect(review?.review, preset).not.toBeNull()
@@ -80,7 +79,7 @@ describe('what get_workflow serves: the model of each step, and of each phase, a
       expect(phases.length, preset).toBeGreaterThan(0)
       for (const p of phases) {
         expect(p.model, `${preset} ${p.id}`).toBe(ROLE_MODEL[p.agent])
-        expect(p.effort, `${preset} ${p.id}`).toBe(p.phase === 'env' || p.phase === 'merge' ? 'low' : null)
+        expect(p.effort, `${preset} ${p.id}`).toBe(p.phase === 'env' ? 'low' : null)
       }
     }
   })

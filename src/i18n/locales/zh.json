@@ -1655,7 +1655,7 @@
     "defaults": {
       "title": "默认智能体",
       "files": "制作者在项目文件夹中制作工作所需的文件并附到 ticket 上；由人批准，或把 ticket 退回。之后可再编辑。负责此项目的智能体连接到看板地址上的 <code>{{path}}</code>（与“连接智能体”页相同的 MCP，附带此项目的文本和工具）。",
-      "software": "构建与评审循环：<strong>spec</strong> 编写验收标准，<strong>builder</strong> 编写代码，<strong>runner</strong> 评审，评审的各环节（<strong>env</strong>、<strong>verify</strong>、<strong>hunt</strong>、<strong>refute</strong>、<strong>merge</strong>）尝试把它攻破；发现的问题回到 builder。随后 <strong>intent</strong> 对照人自己的话检查结果。每个都附带其说明，以及编排者据以委派的备注。之后都可编辑。",
+      "software": "构建与评审循环：<strong>spec</strong> 编写验收标准，<strong>builder</strong> 编写代码，<strong>runner</strong> 评审，评审的各环节（<strong>env</strong>、<strong>verify</strong>、<strong>hunt</strong>、<strong>refute</strong>）尝试把它攻破；发现的问题回到 builder。随后 <strong>intent</strong> 对照人自己的话检查结果。每个都附带其说明，以及编排者据以委派的备注。之后都可编辑。",
       "addAll": "添加默认智能体",
       "addNames": "添加 {{names}}",
       "allAdded": "已全部添加",
@@ -3029,7 +3029,7 @@
     "fellBackNotOffered": "本项目所跟随的工作流已不再提供给本项目，现在改为跟随{{standard}}。指定了它的 ticket 跟随项目的工作流。保留{{standard}}即可关闭此提示，或在下方选择其他工作流并点击“使用此工作流”。",
     "notOwn": "该工作流不属于本项目（可能已被删除），因此显示的是项目自己的工作流。",
     "keepStandard": "保留{{label}}",
-    "customNote": "你自己的工作流，复制自 {{base}}。添加所列类型的步骤，移除未锁定的步骤，并在每个步骤允许的范围内移动它们。其中的评审（其阶段及其执行内容）随 {{base}} 一起带来。",
+    "customNote": "你自己的工作流，复制自 {{base}}。添加所列类型的步骤，移除未锁定的步骤，并在每个步骤允许的范围内移动它们。",
     "notOffered": "此工作流不提供给本项目，因此这里只能重命名或删除它。",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
@@ -3045,7 +3045,7 @@
     },
     "standard": {
       "label": "标准",
-      "description": "完整流程：spec、构建、把关，然后是评审轮，每轮包括运行准备、标准检查、两个独立的轮次、反驳和基线检查；之后是 intent 检查、PR、CI、预览和交接。"
+      "description": "完整流程：spec、构建、把关，然后是评审轮，每轮包括运行准备、标准检查、两个独立的轮次和反驳；之后是 intent 检查、PR、CI、预览和交接。"
     },
     "thorough": {
       "label": "严格",
@@ -3134,8 +3134,10 @@
     },
     "survival": {
       "light": "评审轮没有复现出任何发现，且构建步骤的证据覆盖了每条验收标准 (OFF-HOST accepted)",
-      "standard": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
-      "thoroughIntent": "结论是 SHIP，works 检查为 YES，base 检查为 NO，每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
+      "standard": "结论是 SHIP，works 检查为 YES，且每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
+      "standardMergeCheck": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
+      "thoroughIntent": "结论是 SHIP，works 检查为 YES，每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
+      "thoroughIntentMergeCheck": "结论是 SHIP，works 检查为 YES，base 检查为 NO，每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
       "maximum": "两次评审都通过（{{standard}}），且核对后没有未解决的发现",
       "maximumIntent": "两次评审都通过（{{standard}}），核对后没有未解决的发现，且该轮末尾的 intent 检查相符"
     },
