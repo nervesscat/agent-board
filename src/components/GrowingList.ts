@@ -1,11 +1,16 @@
-import { startTransition, useEffect, useState } from 'react'
+import { createContext, startTransition, useContext, useEffect, useState } from 'react'
 
-/** The rows a list draws at once: more than fill a screen. A list not much longer is drawn whole. */
-const FIRST = 12
+/** The rows a list draws at once, about a screen of them. A list not much longer is drawn whole. */
+const FIRST = 5
 /** The rows added at a time after them. */
-const STEP = 10
+const STEP = 6
+/** The rows taken down at a time from a list on its way out. */
+const TAKE = 24
 /** How often a list on a page put away looks whether it is shown again. */
 const HIDDEN_MS = 250
+
+/** Whether a list is long enough to be put up and taken down in steps. */
+export const isLongList = (rows: number) => rows > FIRST + STEP
 
 /** How tall each row was when it was last on the page, by the list's name and the row's id. */
 const heights = new Map<string, number>()
@@ -28,6 +33,9 @@ export function keepHeight(el: HTMLElement | null) {
   return () => seen.unobserve(el)
 }
 
+/** Whether the page around it is on its way out: its lists are taken down as they were put up, in steps. */
+export const Leaving = createContext(false)
+
 /**
  * Which rows of a long list are drawn: the first ones and `must` at once, and the rest a few at a time right
  * after, so the page answers a press meanwhile, however long the list is. Those nearest the window come
@@ -41,7 +49,8 @@ export function useGrowing(
   ids: readonly number[],
   must: number | null,
 ): (id: number) => boolean {
-  const short = ids.length <= FIRST + STEP
+  const leaving = useContext(Leaving)
+  const short = !isLongList(ids.length)
   // null: all of them, and every row that comes later.
   const [state, setState] = useState<{ list: string; drawn: ReadonlySet<number> | null }>(() => ({
     list,
@@ -54,10 +63,26 @@ export function useGrowing(
   }
   const { drawn } = now
   useEffect(() => {
-    if (!drawn) return
+    if (!leaving) return
+    const timer = setTimeout(() =>
+      startTransition(() =>
+        setState((s) => {
+          const rows = s.drawn ? [...s.drawn] : [...ids]
+          return rows.length ? { ...s, drawn: new Set(rows.slice(0, -TAKE)) } : s
+        }),
+      ),
+    )
+    return () => clearTimeout(timer)
+  }, [leaving, drawn])
+  useEffect(() => {
+    if (!drawn || leaving) return
     let timer: ReturnType<typeof setTimeout>
     const grow = () => {
-      const places = [...document.querySelectorAll<HTMLElement>('[data-waiting]')]
+      // This list's own: the page put away for this one may still have rows of its own waiting.
+      const mine = new Set(ids.map(String))
+      const places = [...document.querySelectorAll<HTMLElement>('[data-waiting]')].filter((el) =>
+        mine.has(el.dataset.waiting!),
+      )
       // Put away for the next page: that one goes first. It goes on where it was if it is shown again.
       if (places.length && !places.some((el) => el.getClientRects().length)) {
         timer = setTimeout(grow, HIDDEN_MS)
@@ -84,6 +109,6 @@ export function useGrowing(
     }
     timer = setTimeout(grow)
     return () => clearTimeout(timer)
-  }, [drawn])
-  return (id) => !drawn || drawn.has(id) || id === must
+  }, [drawn, leaving])
+  return (id) => !drawn || drawn.has(id) || (id === must && !leaving)
 }

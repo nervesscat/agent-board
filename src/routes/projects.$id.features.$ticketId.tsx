@@ -34,12 +34,14 @@ import {
   X,
 } from 'lucide-react'
 import {
+  type CSSProperties,
   Fragment,
   type ReactNode,
   type Ref,
   type RefObject,
   createContext,
   memo,
+  startTransition,
   useCallback,
   useContext,
   useDeferredValue,
@@ -71,7 +73,7 @@ import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
 import { ResumeCard, useTicketResume } from '#/components/ResumeCard'
 import { RunsCard, useTicketRuns } from '#/components/RunsCard'
 import { DelayedLoading, SkeletonCard, SkeletonText } from '#/components/Loading'
-import { keepHeight, rowHeight, useGrowing } from '#/components/GrowingList'
+import { Leaving, isLongList, keepHeight, rowHeight, useGrowing } from '#/components/GrowingList'
 import { TicketArriving } from '#/components/TicketArriving'
 import { isOtherTicket } from '#/lib/delayedFlag'
 import { PrState } from '#/components/PrState'
@@ -169,7 +171,7 @@ export const Route = createFileRoute('/projects/$id/features/$ticketId')({
   },
   pendingComponent: function Arriving() {
     const { id, ticketId } = Route.useParams()
-    return <TicketArriving projectId={id} ticketId={ticketId} />
+    return <TicketArriving projectId={id} ticketId={ticketId} codeless />
   },
   // Only while the page's code is on its way: moving between tickets does not wait for anything, and showing
   // this first would take the whole page down twice.
@@ -183,30 +185,77 @@ export const Route = createFileRoute('/projects/$id/features/$ticketId')({
  */
 const leftAt = new Map<string, number>()
 
+/** How long after the next ticket is drawn a long one before it is taken down. */
+const TAKE_DOWN_MS = 100
+
 /**
  * The page answers the press that opens a ticket before it draws it: what is known of the ticket shows at once,
  * the ticket before it is put away, and its own page follows in a second step that a press can interrupt. A
- * ticket of hundreds of posts takes a moment to put up and to take down.
+ * ticket of hundreds of posts takes a moment to put up and as long to take down, so a long one put away is
+ * taken down in steps of its own, once the next one is there.
  */
 function TicketPage() {
   const { id, ticketId } = Route.useParams()
   const asked = `${id}/${ticketId}`
   const drawn = useDeferredValue(asked, '')
-  const [drawnIn, drawnId] = drawn.split('/')
+  const [left, setLeft] = useState(drawn)
+  const leaving = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (left === drawn) return
+    let timer: ReturnType<typeof setTimeout>
+    const takeDown = () => {
+      // Its feed goes first, a few posts at a time (useGrowing).
+      if (leaving.current?.querySelector('[data-row]')) timer = setTimeout(takeDown, 50)
+      else startTransition(() => setLeft(drawn))
+    }
+    timer = setTimeout(takeDown, TAKE_DOWN_MS)
+    return () => clearTimeout(timer)
+  }, [left, drawn])
+  // Whether the lanes' posts are in the feed stays as it was set while stepping from ticket to ticket.
+  const [laneFeed, setLaneFeed] = useState(false)
+  const client = useQueryClient()
+  const long = isLongList(
+    client.getQueryData<TicketFull>(ticketQuery(left.split('/')[1] ?? '', laneFeed).queryKey)?.updates
+      .length ?? 0,
+  )
+  const pages = [...new Set(long ? [drawn, left] : [drawn])].filter(Boolean)
   useNoteReturn()
   return (
     <>
-      {drawn !== asked && <TicketArriving projectId={id} ticketId={ticketId} />}
-      {drawnIn && drawnId && (
-        <div hidden={drawn !== asked} className="flex flex-col gap-6">
-          <TicketView id={drawnIn} ticketId={drawnId} />
-        </div>
-      )}
+      {/* One gone back to before it was taken down is still here. */}
+      {!pages.includes(asked) && <TicketArriving projectId={id} ticketId={ticketId} />}
+      {/* The one drawn first: an #id both have is the one of the ticket shown. */}
+      {pages.map((page) => {
+        const [of = '', ticket = ''] = page.split('/')
+        return (
+          <div
+            key={page}
+            ref={page === drawn ? undefined : leaving}
+            hidden={page !== asked}
+            style={{ '--ticket-header': headerReach } as CSSProperties}
+            className="flex flex-col gap-6"
+          >
+            <Leaving value={page !== drawn}>
+              <TicketView id={of} ticketId={ticket} laneFeed={laneFeed} setLaneFeed={setLaneFeed} />
+            </Leaving>
+          </div>
+        )
+      })}
     </>
   )
 }
 
-const TicketView = memo(function TicketView({ id, ticketId }: { id: string; ticketId: string }) {
+const TicketView = memo(function TicketView({
+  id,
+  ticketId,
+  laneFeed,
+  setLaneFeed,
+}: {
+  id: string
+  ticketId: string
+  laneFeed: boolean
+  setLaneFeed: (v: boolean) => void
+}) {
   const search = Route.useSearch()
   const filter = laneFilter(search)
   const qc = useQueryClient()
@@ -239,8 +288,7 @@ const TicketView = memo(function TicketView({ id, ticketId }: { id: string; tick
     // The same page on a new entry: the activity tab and the open sections it keeps come along.
     carryEntryChoices(before)
   }
-  // Fold the lanes' updates into this ticket's feed.
-  const [laneFeed, setLaneFeed] = useState(false)
+  // laneFeed: the lanes' updates folded into this ticket's feed.
   const {
     data: t,
     error,
@@ -255,6 +303,8 @@ const TicketView = memo(function TicketView({ id, ticketId }: { id: string; tick
   // ticket loads, t may still be the one before (keepPreviousData): only the ticket in the address counts, and the
   // address keeps its search and its #anchor.
   useEffect(() => {
+    // Only while it is the page in the address: this one may be on its way out (TicketPage).
+    if (!window.location.pathname.endsWith(`/projects/${id}/features/${ticketId}`)) return
     if (t && t.id === Number(ticketId) && String(t.projectId) !== id)
       navigate({
         to: '/projects/$id/features/$ticketId',
@@ -924,6 +974,9 @@ const ShownAnchor = createContext<Anchor | null>(null)
  * scroll padding,
  * which would count the header's own fields as hidden behind it and scroll away when they take focus.
  */
+/** The last one measured, which the next page starts with: setting another restyles everything on the page. */
+let headerReach: string | undefined
+
 function measureHeader(header: HTMLElement | null) {
   const page = header?.parentElement
   if (!header || !page) return
@@ -931,15 +984,14 @@ function measureHeader(header: HTMLElement | null) {
     const top = parseFloat(getComputedStyle(header).top)
     // The rectangle's height, not offsetHeight: a row with a fractional height must count in full, or
     // a heading scrolled to just below the header peeks under its last pixel.
-    page.style.setProperty('--ticket-header', `${top + header.getBoundingClientRect().height}px`)
+    headerReach = `${top + header.getBoundingClientRect().height}px`
+    if (page.style.getPropertyValue('--ticket-header') !== headerReach)
+      page.style.setProperty('--ticket-header', headerReach)
   }
   measure()
   const resized = new ResizeObserver(measure)
   resized.observe(header)
-  return () => {
-    resized.disconnect()
-    page.style.removeProperty('--ticket-header')
-  }
+  return () => resized.disconnect()
 }
 
 /** The title, renamed where it is: click it, Enter or leaving the field saves, Esc cancels. */

@@ -272,6 +272,28 @@ test('a long feed is drawn whole, and stays where it was on Back', async ({ page
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(at, -1)
 })
 
+test('a long ticket left and come back to at once is whole again', async ({ page, api, project, human }) => {
+  const short = await api.ticket({ title: 'Short neighbour' })
+  const t = await api.ticket({ title: 'Long and left' })
+  await addPosts(human, t.id, 45)
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const posts = page.getByRole('article').filter({ hasText: /Post \d+\./ })
+  await expect(posts).toHaveCount(45)
+  // Forward and Back while the feed is on its way down, then on its way up again.
+  for (let i = 0; i < 3; i++) {
+    await step(page).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Short neighbour' })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 1, name: 'Long and left' })).toBeVisible()
+  }
+  await expect(posts).toHaveCount(45)
+  // Left for good, nothing of it stays behind.
+  await step(page).click()
+  await expect(page).toHaveURL(new RegExp(`/features/${short.id}$`))
+  await expect(page.locator('[data-row]')).toHaveCount(0)
+  await expect(page.locator('#activity')).toHaveCount(1)
+})
+
 test('the files of a long feed are all in the steps of the viewer', async ({ page, api, project, human }) => {
   const t = await api.ticket({ title: 'Long ticket with pictures' })
   await withPictures(human, t.id, 2)
