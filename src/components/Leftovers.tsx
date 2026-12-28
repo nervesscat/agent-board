@@ -111,7 +111,6 @@ export function Leftovers({ projectId }: { projectId?: number }) {
     const next = nearest(from)
     if (next) next.focus({ preventScroll: true })
     else handFocusToPage()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when what is drawn changed
   }, [drawn])
 
   const stop = useMutation({

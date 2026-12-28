@@ -211,6 +211,12 @@ function* scriptWords(kind: string, argv: string[]): Generator<{ word: string; s
   }
 }
 
+/** The file of an address a script is run from (Deno): the rest of it, a user or a query, may hold a secret. */
+const addressFile = (address: string) => {
+  const url = URL.canParse(address) ? new URL(address) : null
+  return url && /^(https?|file):$/.test(url.protocol) ? path.posix.basename(url.pathname) : ''
+}
+
 /**
  * The program and, for an interpreter, its script: never the rest of the command line, whose arguments can hold
  * secrets. A script in `folder` is shown from there, one elsewhere by its name.
@@ -222,8 +228,9 @@ export function shortCommand(argv: string[], folder: string): string {
   let script = ''
   for (const { word, sure } of scriptWords(kind, argv)) {
     if (!sure && !SCRIPT.test(word)) continue
-    const inside = path.posix.isAbsolute(word) ? path.posix.relative(folder, word) : word
-    script = inside.startsWith('../') ? path.posix.basename(word) : inside
+    const file = /^[a-z][a-z\d+.-]*:/i.test(word) ? addressFile(word) : word
+    const inside = path.posix.isAbsolute(file) ? path.posix.relative(folder, file) : file
+    script = inside.startsWith('../') ? path.posix.basename(file) : inside
     break
   }
   return `${program} ${script}`.trim().slice(0, COMMAND_MAX)

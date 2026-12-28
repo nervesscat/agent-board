@@ -355,6 +355,10 @@ describe('what is read of a process', () => {
     expect(short('node', '--title', 'hunter2', 'hunter3')).toBe('node')
     expect(short('deno', 'run', '--location', 'https://me:hunter2@host/x.js', 'main.ts')).toBe('deno main.ts')
     expect(short('node', '--env-file', '.env', '/wt/a/server.mjs')).toBe('node server.mjs')
+    // A script run from an address: its file, never the user or the query in it.
+    expect(short('deno', 'run', 'https://me:hunter2@host/lib/serve.ts?token=hunter2#x')).toBe('deno serve.ts')
+    expect(short('deno', 'run', 'https://me:hunter2@host')).toBe('deno')
+    expect(short('deno', 'run', 'data:text/javascript,run("hunter2")')).toBe('deno')
     // `-r` takes a value for node alone: here the script is the word after it, never the one after that.
     expect(short('bash', '-r', 'deploy', 'hunter2')).toBe('bash')
     expect(short('bash', '-o', 'pipefail', 'run/deploy', 'hunter2')).toBe('bash run/deploy')
