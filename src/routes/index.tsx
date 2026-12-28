@@ -1,29 +1,35 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
 import { DelayedLoading } from '#/components/Loading'
+import { ProjectShell } from '#/components/ProjectSidebar'
 import { PhoneGettingStarted, Summary, SummarySkeleton } from '#/components/Summary'
-import { ALL_PROJECTS, useProjectChoice, useRememberedProject } from '#/lib/project'
-import { whenArrived } from '#/lib/remembered'
+import {
+  ALL_PROJECTS,
+  scopeOfChoice,
+  textOfChoice,
+  useProjectChoice,
+  useProjects,
+  useRememberedProject,
+} from '#/lib/project'
+import { forget, whenArrived } from '#/lib/remembered'
+import { LAST_MODULE } from '#/lib/lastModule'
+import { type Scope, formatScope, onlyProject, parseScope } from '#/lib/scope'
 import { useHydrated } from '#/lib/useHydrated'
 
-// ?project= is the project picked (its id, a number: the router quotes a numeric string in an address), or
-// all for All projects. A visit that names none takes the choice this browser remembers (below).
+/** The address's form of a choice: a project's id as a number (the router quotes a numeric string), else its text. */
+export const addressOf = (scope: Scope): string | number => onlyProject(scope) ?? formatScope(scope)
+
+// ?project= is what is picked: a project's id, several (3,7), or all for All projects. A visit that names none
+// takes the choice this browser remembers (below).
 export const Route = createFileRoute('/')({
   component: Home,
-  validateSearch: z.object({
-    project: z
-      .union([z.literal(ALL_PROJECTS), z.coerce.number().int().positive()])
-      .optional()
-      .catch(undefined),
-  }),
+  validateSearch: (search: Record<string, unknown>): { project?: string | number } => {
+    const scope = parseScope(search.project)
+    return scope ? { project: addressOf(scope) } : {}
+  },
 })
-
-/** The address's form of a remembered choice: 'all', or the project's id as a number. Null for anything else. */
-const addressOf = (remembered: string): typeof ALL_PROJECTS | number | null =>
-  remembered === ALL_PROJECTS ? ALL_PROJECTS : /^\d+$/.test(remembered) ? Number(remembered) : null
 
 function Home() {
   const { t } = useTranslation()
@@ -33,18 +39,33 @@ function Home() {
   const hydrated = useHydrated()
   const remembered = useRememberedProject()
   const choice = useProjectChoice()
+  const { data: projects, isFetching } = useProjects()
   const addressNames = named !== undefined
   // The remembered choice goes into the address once the page has arrived, so a reload, a share and Back
   // keep it. The first render sees nothing remembered (hydration), so this waits for the hydrated render.
   useEffect(() => {
     if (!hydrated || addressNames || remembered === null) return
     return whenArrived(router, () => {
-      const project = addressOf(remembered)
+      const scope = parseScope(remembered)
       // The hash stays: a link to Home's own section (the top bar's Getting started) names one.
-      if (project !== null) navigate({ to: '/', search: { project }, hash: true, replace: true })
+      if (scope) navigate({ to: '/', search: { project: addressOf(scope) }, hash: true, replace: true })
     })
   }, [hydrated, addressNames, remembered])
-  return (
+  const picked = textOfChoice(choice)
+  const several = choice.kind === 'several' || choice.kind === 'all'
+  // A list one of whose projects is gone goes on as the ones left.
+  const stale = !isFetching && projects && picked && typeof named === 'string' && named !== picked
+  useEffect(() => {
+    const scope = parseScope(picked)
+    if (stale && scope)
+      navigate({ to: '/', search: { project: addressOf(scope) }, hash: true, replace: true })
+  }, [stale, picked])
+  // Settings and Connect an agent come back here, not to an earlier page of the same projects.
+  useEffect(() => {
+    if (several) forget(LAST_MODULE)
+  }, [several])
+  const scope = scopeOfChoice(choice)
+  const body = (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{t('shell.home')}</h1>
@@ -54,7 +75,9 @@ function Home() {
             ? null
             : choice.kind === 'project'
               ? t('projectNav.homeProjectText')
-              : t('projectNav.homeText')}
+              : choice.kind === 'several'
+                ? t('projectNav.overviewText')
+                : t('projectNav.homeText')}
         </p>
       </div>
       {choice.kind === 'pending' ? (
@@ -67,8 +90,13 @@ function Home() {
           <Summary projectId={Number(choice.id)} />
         </>
       ) : (
-        <Summary />
+        <Summary scope={scope?.kind === 'some' ? formatScope(scope) : undefined} />
       )}
     </div>
+  )
+  // A board with no project has no pages to go to.
+  if (hydrated && projects?.length === 0) return body
+  return (
+    <ProjectShell id={picked ?? (named === undefined ? ALL_PROJECTS : String(named))}>{body}</ProjectShell>
   )
 }

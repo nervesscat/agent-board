@@ -99,6 +99,7 @@ const READS: [string, NavPage | null][] = [
   ['/api/projects/:scope/tickets', null],
   ['/api/projects/:scope/push', null],
   ['/api/projects/:scope/jobs', null],
+  ['/api/projects/:scope/notifications', null],
   ['/api/projects/:scope/prs', 'nav.prs'],
   ['/api/projects/:scope/roadmap', 'nav.roadmap'],
   ['/api/projects/:scope/previews', 'nav.previews'],
@@ -480,6 +481,52 @@ describe('the previews of several projects', () => {
     expect(stopped.skipped.map((r: any) => r.workspaceId).sort()).toEqual([rows[1], rows[2]])
     expect(JSON.stringify(stopped.skipped)).not.toContain(String(`"workspaceId":${out}`))
     expect((await fetch(up)).status).toBe(200)
+  })
+})
+
+describe('the notifications of several projects', () => {
+  it('says whose each is, and names an alert about the board itself once', async () => {
+    const { registerForTest } = await import('./alerts/registry')
+    const jobs = await import('./jobs')
+    const unregister = registerForTest({
+      type: 'scope-test',
+      module: null,
+      idea: 0,
+      group: 'work',
+      label: 'Scope test',
+      description: 'Two rows written by hand',
+      scope: 'project',
+      check: () => [],
+    })
+    const alert = (projectId: number | null) =>
+      db()
+        .insert(s().alerts)
+        .values({ projectId, type: 'scope-test', severity: 'info', title: 't' })
+        .returning()
+        .get().id
+    const [ofBoard, ofA] = [alert(null), alert(a)]
+    const job = jobs.startJob({ kind: 'k', title: 'j', projectId: b, actor: 'claude', total: 1 }).id
+    const feed = async (as: 'human' | 'agent') =>
+      (await call(`/api/projects/${a},${b}/notifications`, { as })).body.items.map(
+        (i: { key: string; project?: { id: number } }) => [i.key, i.project?.id],
+      )
+    try {
+      const seen = await feed('human')
+      expect(seen).toHaveLength(new Set(seen.map(([key]: [string]) => key)).size)
+      expect(seen).toEqual(
+        expect.arrayContaining([
+          [`alert-${ofBoard}`, undefined],
+          [`alert-${ofA}`, a],
+          [`job-${job}`, b],
+        ]),
+      )
+      // An agent sees its own jobs and no alerts, as in one project.
+      expect((await feed('agent')).every(([key]: [string]) => !key.startsWith('alert-'))).toBe(true)
+    } finally {
+      unregister()
+      db().delete(s().alerts).run()
+      await call(`/api/jobs/${job}`, { method: 'DELETE' })
+    }
   })
 })
 

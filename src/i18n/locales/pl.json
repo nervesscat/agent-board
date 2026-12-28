@@ -39,7 +39,8 @@
     "roadmap": "Wczytywanie: roadmapa…",
     "earlierVersions": "Wczytywanie: wcześniejsze wersje…",
     "workspaces": "Wczytywanie: workspace'y…",
-    "sendBackStats": "Ładowanie odsyłek…"
+    "sendBackStats": "Ładowanie odsyłek…",
+    "projects": "Ładowanie projektów…"
   },
   "shell": {
     "home": "Start",
@@ -1374,7 +1375,9 @@
       "dismiss": "Zamknij"
     },
     "workspacesRegistered_few": "{{count}} zarejestrowane obszary robocze",
-    "workspacesRegistered_many": "{{count}} zarejestrowanych obszarów roboczych"
+    "workspacesRegistered_many": "{{count}} zarejestrowanych obszarów roboczych",
+    "unchecked": "Jeszcze nie sprawdzono",
+    "checking": "Sprawdzanie, co jest scalone. Za pierwszym razem może to potrwać kilka minut."
   },
   "gallery": {
     "kind": {
@@ -1877,7 +1880,11 @@
     "tickets_few": "{{count}} zgłoszenia",
     "tickets_many": "{{count}} zgłoszeń",
     "openPrs_few": "{{count}} otwarte PR-y",
-    "openPrs_many": "{{count}} otwartych PR-ów"
+    "openPrs_many": "{{count}} otwartych PR-ów",
+    "search": "Szukaj projektów",
+    "include": "Uwzględnij {{name}}",
+    "lastOne": "Jeden projekt pozostaje wybrany",
+    "noMatch": "Brak pasujących projektów"
   },
   "newTicket": {
     "newTicket": "Nowe zgłoszenie",
@@ -2372,7 +2379,8 @@
     "tasksBlocked_few": "{{count}} zadania zablokowane",
     "tasksBlocked_many": "{{count}} zadań zablokowanych",
     "lanes_few": "{{count}} ścieżki",
-    "lanes_many": "{{count}} ścieżek"
+    "lanes_many": "{{count}} ścieżek",
+    "noStage": "Jego projekt nie ma takiego etapu"
   },
   "ticketList": {
     "archivedToast_one": "Zarchiwizowano {{count}} zgłoszenie",
@@ -3541,5 +3549,14 @@
     "empty": "Brak przekazań i odsyłek.",
     "error": "Nie udało się odczytać statystyk odsyłek.",
     "retry": "Ponów"
+  },
+  "scope": {
+    "leftOutTitle": "Pominięte projekty",
+    "leftOut": "Ta strona jest ukryta w menu: {{names}}",
+    "failed": "Nie udało się odczytać {{project}}: {{error}}",
+    "none": "Jeszcze nic",
+    "changed": "Zmieniono {{when}}",
+    "written": "Napisane",
+    "reports": "Raporty"
   }
 }

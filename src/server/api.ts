@@ -28,7 +28,7 @@ import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
 import * as agentCards from './agentCards'
 import * as alertActions from './alerts/actions'
 import { evaluateAlerts } from './alerts/evaluate'
-import { notificationFeed } from './alerts/feed'
+import { combinedFeed, notificationFeed } from './alerts/feed'
 import { registerForTest } from './alerts/registry'
 import { clearSummaries } from './alerts/work'
 import * as agents from './agents'
@@ -1447,9 +1447,14 @@ api.delete('/api/projects/:id/agent-cards/:cardId', ({ request, params, actor })
 // --- notifications: the one feed of jobs, agent cards and alerts, and what the human does with alerts (alerts/) ---
 // The project's jobs, cards and active alerts as one list of the same item shape, newest first. An agent
 // sees its own jobs and cards and no alerts. Reads only.
-api.get('/api/projects/:id/notifications', ({ request, params, actor }) =>
-  json(notificationFeed(id(params), { agent: isAgent(request) ? actor : null })),
-)
+api.get('/api/projects/:id/notifications', ({ request, params, actor }) => {
+  const caller = { agent: isAgent(request) ? actor : null }
+  return scoped(
+    params.id!,
+    (projectId) => notificationFeed(projectId, caller),
+    (scope) => combinedFeed(pickProjects(scope), caller),
+  )
+})
 // Marks every alert on show in the project seen. Every route below this one is the human's: an agent gets 403.
 api.post('/api/projects/:id/notifications/seen', ({ request, params }) =>
   json(alertActions.markProjectSeen({ agent: isAgent(request) }, id(params))),

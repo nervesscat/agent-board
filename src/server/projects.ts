@@ -137,15 +137,45 @@ export function listProjects(agent = false) {
     }))
 }
 
+/** What a name needs to be drawn as one of the project's agents. */
+export interface AgentFace {
+  id: number
+  name: string
+  avatarUrl: string | null
+}
+
+/** The agents of these projects by name, each project's its own: a name is a name inside one project. */
+function agentFaces(projectIds: readonly number[]): (projectId: number) => AgentFace[] {
+  const { id, projectId, name, avatarId } = schema.agents
+  const of = byProject(
+    db
+      .select({ id, projectId, name, avatarId })
+      .from(schema.agents)
+      .where(idsIn(projectId, projectIds))
+      .orderBy(asc(name))
+      .all(),
+  )
+  return (project) =>
+    of(project).map((a) => ({
+      id: a.id,
+      name: a.name,
+      avatarUrl: a.avatarId ? attachmentUrl({ id: a.avatarId }) : null,
+    }))
+}
+
 /**
- * `listProjects` for the interface: with each project's stages in board order, so the menu, the board and
- * the filters of several projects need no read of each. Agents' `list_projects` leaves them out.
+ * `listProjects` for the interface: with each project's stages in board order and its agents, so the menu,
+ * the board, the filters and the names on a page of several projects need no read of each. Agents'
+ * `list_projects` leaves them out.
  */
 export function listProjectsWithStages(agent = false) {
   const rows = listProjects(agent)
-  const stages = stagesOfProjects(rows.map((p) => p.id))
+  const ids = rows.map((p) => p.id)
+  const stages = stagesOfProjects(ids)
+  const agents = agentFaces(ids)
   return rows.map((p) => ({
     ...p,
+    agents: agents(p.id),
     stages: stages.get(p.id)!.map(({ key, name, kind, color }) => ({ key, name, kind, color })),
   }))
 }
@@ -158,19 +188,7 @@ export function listProjectsWithStages(agent = false) {
 export function combinedProjects({ projects, leftOut }: Picked): Combined<ProjectHoldings> {
   const ids = projects.map((p) => p.id)
   const change = schema.projectInstructionChanges
-  const agents = byProject(
-    db
-      .select({
-        id: schema.agents.id,
-        projectId: schema.agents.projectId,
-        name: schema.agents.name,
-        avatarId: schema.agents.avatarId,
-      })
-      .from(schema.agents)
-      .where(idsIn(schema.agents.projectId, ids))
-      .orderBy(asc(schema.agents.name))
-      .all(),
-  )
+  const agents = agentFaces(ids)
   const folders = byProject(
     db
       .select()
@@ -206,11 +224,7 @@ export function combinedProjects({ projects, leftOut }: Picked): Combined<Projec
         name: p.name,
         kinds: p.kinds,
         principalKind: p.principalKind,
-        agents: agents(p.id).map(({ id, name, avatarId }) => ({
-          id,
-          name,
-          avatarUrl: avatarId ? attachmentUrl({ id: avatarId }) : null,
-        })),
+        agents: agents(p.id),
         workflow: {
           id: p.workflowPreset,
           name: custom?.name ?? workflowLabel(p.workflowPreset),
@@ -237,7 +251,7 @@ export interface ProjectHoldings {
   name: string
   kinds: Kind[]
   principalKind: Kind
-  agents: { id: number; name: string; avatarUrl: string | null }[]
+  agents: AgentFace[]
   /** `name` is a preset's English label, or the name of the project's own workflow (`custom`). */
   workflow: { id: string; name: string; custom: boolean }
   repos: schema.Repo[]

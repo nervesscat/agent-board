@@ -39,7 +39,8 @@
     "roadmap": "Chargement de la roadmap…",
     "earlierVersions": "Chargement des versions antérieures…",
     "workspaces": "Chargement des workspaces…",
-    "sendBackStats": "Chargement des renvois…"
+    "sendBackStats": "Chargement des renvois…",
+    "projects": "Chargement des projets…"
   },
   "shell": {
     "home": "Accueil",
@@ -1292,7 +1293,9 @@
       "title": "Dernière suppression",
       "retry": "Réessayer les éléments conservés",
       "dismiss": "Fermer"
-    }
+    },
+    "unchecked": "Pas encore vérifié",
+    "checking": "Recherche de ce qui est fusionné. La première fois peut prendre des minutes."
   },
   "gallery": {
     "kind": {
@@ -1779,7 +1782,11 @@
     "keep": "Conserver",
     "delete": "Supprimer",
     "noRepos": "aucun dépôt",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Rechercher des projets",
+    "include": "Inclure {{name}}",
+    "lastOne": "Un projet reste choisi",
+    "noMatch": "Aucun projet ne correspond"
   },
   "newTicket": {
     "newTicket": "Nouveau ticket",
@@ -2250,7 +2257,8 @@
     "nothingArchived": "Rien d’archivé.",
     "archived": "archivé {{when}}",
     "archivedBy": "archivé {{when}} par <actor/>",
-    "restore": "Restaurer"
+    "restore": "Restaurer",
+    "noStage": "Son projet n’a pas cette étape"
   },
   "ticketList": {
     "archivedToast_one": "{{count}} ticket archivé",
@@ -3366,5 +3374,14 @@
     "empty": "Aucun envoi en revue ni renvoi pour l’instant.",
     "error": "Les comptes de renvois n’ont pas pu être lus.",
     "retry": "Réessayer"
+  },
+  "scope": {
+    "leftOutTitle": "Projets non inclus",
+    "leftOut": "Cette page est masquée dans le menu de : {{names}}",
+    "failed": "Impossible de lire {{project}} : {{error}}",
+    "none": "Rien pour l’instant",
+    "changed": "Modifié {{when}}",
+    "written": "Rédigé",
+    "reports": "Rapports"
   }
 }

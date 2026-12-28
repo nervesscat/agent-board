@@ -2,7 +2,9 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { z } from 'zod'
 
+import { CombinedDailyView } from '#/components/CombinedDailyView'
 import { DailyView } from '#/components/DailyView'
+import { isCombined } from '#/lib/combined'
 import { localDate } from '#/lib/format'
 import { useNow } from '#/lib/useNow'
 
@@ -36,13 +38,15 @@ function ProjectDaily() {
     () => void navigate({ search: (s) => ({ ...s, focus: undefined }), replace: true }),
     [navigate],
   )
+  const onDate = (next: string) =>
+    void navigate({ search: (s) => ({ ...s, date: next === today ? undefined : next }), replace: true })
+  if (isCombined(id))
+    return <CombinedDailyView scope={id} date={date ?? today} search={{ date }} onDate={onDate} />
   return (
     <DailyView
       projectId={Number(id)}
       date={date ?? today}
-      onDate={(next) =>
-        navigate({ search: (s) => ({ ...s, date: next === today ? undefined : next }), replace: true })
-      }
+      onDate={onDate}
       focusSwitch={focus === 'report'}
       onSwitchFocused={dropFocus}
     />

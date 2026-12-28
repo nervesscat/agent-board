@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, Hand, Layers, Scale } from 'lucide-react'
+import { Archive, ArchiveRestore, Ban, ChevronLeft, ChevronRight, Hand, Layers, Scale } from 'lucide-react'
 import { type DragEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -23,12 +23,15 @@ import { Button } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { WorkLine } from '#/components/WorkStatus'
+import { RowProjectName } from '#/components/Scope'
 import type { TicketRow } from '#/lib/api'
 import { hasWork, stallStage, timelineFromActivity } from '#/lib/activityTimeline'
 import { ago } from '#/lib/format'
 import { type Dropped, useFlip, useStagger } from '#/lib/motion'
-import { useProject } from '#/lib/project'
-import { type StageLike, columnOrder, isClosed, stageBadge, stageColumn, stageOf } from '#/lib/stages'
+import { RowProject } from '#/lib/project'
+import { type MergedColumn, columnOf, mergedColumn, stageIn } from '#/lib/scopeStages'
+import type { ScopeView } from '#/lib/scopeView'
+import { type StageLike, columnOrder, isClosed, stageBadge, stageOf } from '#/lib/stages'
 import { nameFirst } from '#/lib/tickets'
 
 /** Where a card goes in its own column: right above or below another card of it. */
@@ -38,41 +41,48 @@ export type Placement = { anchor: number; side: 'above' | 'below' }
  * Tickets in the project's stage columns. Drag a card onto another column to change its stage, or up
  * and down its own column to change its place there (a line shows where it lands). In a review column
  * the order is the merge order, read top to bottom. Clicking a card opens the ticket. A done or cancelled column can archive all its tickets at once.
+ *
+ * Over several projects the columns are merged (`#/lib/scopeStages`): a card takes its own project's stage of
+ * the column it is dropped on, and a column its project has no stage for does not take it.
  */
 export function TicketBoard({
-  projectId,
+  scopeId,
+  view,
   items,
   onMove,
   onPlace,
   onArchiveAll,
   scroller,
 }: {
-  projectId: string
+  /** The projects of the page, as its address names them: what the board remembers is kept under it. */
+  scopeId: string
+  view: ScopeView
   items: TicketRow[]
+  /** Move a card to a stage of its own project. */
   onMove: (ticketId: number, status: string) => void
   /** Put a card right above or below another card of its column (of the ones shown). */
   onPlace: (ticketId: number, to: Placement) => void
-  onArchiveAll?: (status: string, ids: number[]) => void
+  onArchiveAll?: (column: MergedColumn, tickets: TicketRow[]) => void
   /** The scroller of the columns: the page's StageScroll steps it. */
   scroller: RefObject<HTMLDivElement | null>
 }) {
   const { t: tr } = useTranslation()
-  const { data: project } = useProject(projectId)
-  const stages = project?.stages ?? []
+  const stages = view.columns
   const [dragging, setDragging] = useState<number | null>(null)
   const [over, setOver] = useState<string | null>(null)
   // Dragging within its own column: the gap it would land in, 0 above the first card.
   const [slot, setSlot] = useState<number | null>(null)
   // A phone shows one stage at a time; this is the one picked (none: the first with tickets).
-  const [pickedStage, pickStage] = useRememberedStage(`features.board.stage.${projectId}`, stages)
+  const [pickedStage, pickStage] = useRememberedStage(`features.board.stage.${scopeId}`, stages)
   const activeStage =
     stages.find((s) => s.key === pickedStage)?.key ??
-    stages.find((s) => stageColumn(items, s.key).length > 0)?.key ??
+    stages.find((s) => mergedColumn(items, s).length > 0)?.key ??
     stages[0]?.key
   const stageItems = Object.fromEntries(
-    stages.map((s) => [s.key, `${s.name} (${stageColumn(items, s.key).length})`]),
+    stages.map((s) => [s.key, `${s.name} (${mergedColumn(items, s).length})`]),
   )
-  const draggedStatus = items.find((x) => x.id === dragging)?.status
+  const dragged = items.find((x) => x.id === dragging)
+  const draggedFrom = dragged && columnOf(stages, dragged)?.key
   const endDrag = () => {
     setDragging(null)
     setOver(null)
@@ -82,16 +92,18 @@ export function TicketBoard({
   // settles from there (useFlip below).
   const grip = useRef({ x: 0, y: 0 })
   const dropped = useRef<Dropped | null>(null)
-  const drop = (status: string, column: TicketRow[], at: number, pointer: { x: number; y: number }) => {
-    const t = items.find((x) => x.id === dragging)
-    const to = t && t.status === status ? slotPlacement(column, t.id, at) : null
-    if (t && (t.status !== status || to))
+  const drop = (into: MergedColumn, column: TicketRow[], at: number, pointer: { x: number; y: number }) => {
+    const t = dragged
+    const status = t && stageIn(into, t.projectId)
+    if (!t || !status) return endDrag()
+    const to = draggedFrom === into.key ? slotPlacement(column, t.id, at) : null
+    if (draggedFrom !== into.key || to)
       dropped.current = {
         id: String(t.id),
         at: { x: pointer.x - grip.current.x, y: pointer.y - grip.current.y },
       }
-    if (t && t.status !== status) onMove(t.id, status)
-    else if (t && to) onPlace(t.id, to)
+    if (draggedFrom !== into.key) onMove(t.id, status)
+    else if (to) onPlace(t.id, to)
     endDrag()
   }
   // A card that changes stage or place travels there, whoever moved it: the person, or a change that arrived.
@@ -100,7 +112,7 @@ export function TicketBoard({
     stages
       .map(
         (s) =>
-          `${s.key}:${stageColumn(items, s.key)
+          `${s.key}:${mergedColumn(items, s)
             .map((t) => t.id)
             .join(',')}`,
       )
@@ -109,7 +121,7 @@ export function TicketBoard({
   )
   const frame = useRef<HTMLDivElement>(null)
   useFillHeight(frame)
-  const scrollKey = `features.board.${projectId}`
+  const scrollKey = `features.board.${scopeId}`
   useRememberedScroll(scrollKey, scroller, stages.length > 0)
   return (
     <div ref={frame} className="flex flex-col md:min-h-80">
@@ -122,7 +134,7 @@ export function TicketBoard({
             <SelectContent>
               {stages.map((s) => (
                 <SelectItem key={s.key} value={s.key}>
-                  {s.name} ({stageColumn(items, s.key).length})
+                  {s.name} ({mergedColumn(items, s).length})
                 </SelectItem>
               ))}
             </SelectContent>
@@ -135,14 +147,17 @@ export function TicketBoard({
         data-scroll-restoration-id={scrollKey}
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-auto pb-2 md:flex-row"
       >
-        {stages.map(({ key: status, name, kind }) => {
-          const column = stageColumn(items, status)
-          const own = dragging !== null && draggedStatus === status
+        {stages.map((stage) => {
+          const { key: status, name, kind } = stage
+          const column = mergedColumn(items, stage)
+          const own = dragging !== null && draggedFrom === status
+          // Its project has no such stage: the column does not take the card, and says so while it is held.
+          const refuses = dragged !== undefined && stageIn(stage, dragged.projectId) === undefined
           // The line where a card dragged in its own column would land; none where it would not move.
           const line = own && slot !== null && slotPlacement(column, dragging, slot) ? slot : null
           // Taking both dragenter and dragover is what marks the column as a place to drop.
           const dragOver = (e: DragEvent<HTMLDivElement>) => {
-            if (dragging === null) return
+            if (dragging === null || refuses) return
             e.preventDefault()
             e.dataTransfer.dropEffect = 'move'
             if (over !== status) setOver(status)
@@ -164,25 +179,26 @@ export function TicketBoard({
               }}
               onDrop={(e) => {
                 e.preventDefault()
-                drop(status, column, slotAt(e.currentTarget, e.clientY), { x: e.clientX, y: e.clientY })
+                drop(stage, column, slotAt(e.currentTarget, e.clientY), { x: e.clientX, y: e.clientY })
               }}
+              data-refuses={refuses || undefined}
               className={`flex w-full shrink-0 flex-col rounded-lg bg-muted/40 p-2 motion-state transition-colors md:w-72 ${
+                refuses ? 'opacity-40' : ''
+              } ${
                 status !== activeStage ? 'max-md:hidden' : ''
-              } ${over === status && draggedStatus !== status ? 'bg-primary/10 ring-2 ring-primary/40' : ''}`}
+              } ${over === status && draggedFrom !== status ? 'bg-primary/10 ring-2 ring-primary/40' : ''}`}
             >
               <div className="mb-2 flex items-center justify-between px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                <span className="truncate">{name}</span>
+                <span className="flex min-w-0 items-center gap-1">
+                  {refuses && <Ban aria-label={tr('ticketBoard.noStage')} className="size-3.5 shrink-0" />}
+                  <span className="truncate">{name}</span>
+                </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {onArchiveAll && isClosed(kind) && column.length > 0 && (
                     <ArchiveAll
                       stage={name}
                       n={column.length}
-                      onConfirm={() =>
-                        onArchiveAll(
-                          status,
-                          column.map((t) => t.id),
-                        )
-                      }
+                      onConfirm={() => onArchiveAll(stage, column)}
                     />
                   )}
                   <span className="tabular-nums">{column.length}</span>
@@ -202,7 +218,7 @@ export function TicketBoard({
                       <Tip content={t.title}>
                         <Link
                           to="/projects/$id/features/$ticketId"
-                          params={{ id: projectId, ticketId: String(t.id) }}
+                          params={{ id: String(t.projectId), ticketId: String(t.id) }}
                           draggable
                           onDragStart={(e) => {
                             e.dataTransfer.effectAllowed = 'move'
@@ -223,13 +239,14 @@ export function TicketBoard({
                             <ComplexityChip level={t.complexity} className="mr-1.5 align-middle" />
                             <span className="text-muted-foreground">#{t.id}</span> {t.title}
                           </div>
+                          <RowProjectName name={view.nameOf(t.projectId)} className="mt-1" />
                           {hasWork(kind) || t.tags.length > 0 ? (
                             // One row: the state, the tags, then the time at the end. It never wraps, so
                             // the time shares the line; the tags clip first when the card is narrow.
                             <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
                               <WorkLine
                                 timeline={work}
-                                stage={stallStage(stages, t.status)}
+                                stage={stallStage(view.stagesOf(t.projectId), t.status)}
                                 variant="badge"
                               />
                               {t.tags.length > 0 && (
@@ -255,7 +272,9 @@ export function TicketBoard({
                               {tr('ticketBoard.reviewRound', { round: t.reviewRound })}
                             </span>
                           )}
-                          {t.lanes.total > 0 && <LaneCount lanes={t.lanes} stages={stages} />}
+                          {t.lanes.total > 0 && (
+                            <LaneCount lanes={t.lanes} stages={view.stagesOf(t.projectId)} />
+                          )}
                           {t.rollup.total > 0 && <Progress rollup={t.rollup} className="mt-auto pt-2" />}
                         </Link>
                       </Tip>
@@ -668,17 +687,27 @@ function SearchHit({ ticket }: { ticket: TicketRow }) {
  * first, then newest first), like the lanes list. The rows of a search put the tickets found by name
  * first.
  */
-export function TicketList({ projectId, items }: { projectId: string; items: TicketRow[] }) {
+export function TicketList({
+  scopeId,
+  view,
+  items,
+}: {
+  scopeId: string
+  view: ScopeView
+  items: TicketRow[]
+}) {
   const { t: tr } = useTranslation()
-  useRememberedPageScroll(`features.list.${projectId}`)
-  const { data: project } = useProject(projectId)
-  const stages = project?.stages ?? []
-  const stageIndex = (key: string) => {
-    const i = stages.findIndex((s) => s.key === key)
-    return i < 0 ? stages.length : i
+  useRememberedPageScroll(`features.list.${scopeId}`)
+  const stageIndex = (t: TicketRow) => {
+    const column = columnOf(view.columns, t)
+    return column ? view.columns.indexOf(column) : view.columns.length
   }
   const rows = [...items].sort(
-    (a, b) => nameFirst(a) - nameFirst(b) || stageIndex(a.status) - stageIndex(b.status) || columnOrder(a, b),
+    (a, b) =>
+      nameFirst(a) - nameFirst(b) ||
+      stageIndex(a) - stageIndex(b) ||
+      columnOrder(a, b) ||
+      a.projectId - b.projectId,
   )
   // The rows arrive one after the other the first time, and travel when their order changes.
   const list = useRef<HTMLUListElement>(null)
@@ -688,13 +717,14 @@ export function TicketList({ projectId, items }: { projectId: string; items: Tic
   return (
     <ul ref={list} data-motion-stagger={stagger || undefined} className="divide-y rounded-md border">
       {rows.map((t) => {
+        const stages = view.stagesOf(t.projectId)
         const stage = stageOf(stages, t.status)
         const work = timelineFromActivity(t.activity, t.stalled, hasWork(stage.kind))
         return (
           <li key={t.id} data-flip={t.id} className="transition-colors hover:bg-muted/50">
             <Link
               to="/projects/$id/features/$ticketId"
-              params={{ id: projectId, ticketId: String(t.id) }}
+              params={{ id: String(t.projectId), ticketId: String(t.id) }}
               className="flex min-w-0 items-start gap-3 px-3 py-2.5"
             >
               <Tip content={stage.name}>
@@ -725,6 +755,7 @@ export function TicketList({ projectId, items }: { projectId: string; items: Tic
                   )}
                   <NeedsBadge needs={t.needs} className="ml-2 align-[1px]" />
                 </div>
+                <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5" />
                 {t.parent && (
                   <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
                     {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
@@ -763,20 +794,18 @@ export function TicketList({ projectId, items }: { projectId: string; items: Tic
  * who put it away and when, and Restore.
  */
 export function ArchivedList({
-  projectId,
+  view,
   items,
   onRestore,
   restoring,
 }: {
-  projectId: string
+  view: ScopeView
   items: TicketRow[]
   onRestore: (ticketId: number) => void
   /** The ticket being restored right now, if any. */
   restoring?: number
 }) {
   const { t: tr } = useTranslation()
-  const { data: project } = useProject(projectId)
-  const stages = project?.stages ?? []
   const rows = [...items].sort(
     (a, b) => nameFirst(a) - nameFirst(b) || (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''),
   )
@@ -785,7 +814,7 @@ export function ArchivedList({
   return (
     <ul className="divide-y rounded-md border">
       {rows.map((t) => {
-        const stage = stageOf(stages, t.status)
+        const stage = stageOf(view.stagesOf(t.projectId), t.status)
         return (
           <li key={t.id} className="flex min-w-0 items-center gap-3 px-3 py-2.5">
             <Tip content={stage.name}>
@@ -798,11 +827,12 @@ export function ArchivedList({
             <div className="min-w-0 flex-1">
               <Link
                 to="/projects/$id/features/$ticketId"
-                params={{ id: projectId, ticketId: String(t.id) }}
+                params={{ id: String(t.projectId), ticketId: String(t.id) }}
                 className="text-sm leading-snug hover:underline"
               >
                 <span className="text-muted-foreground">#{t.id}</span> {t.title}
               </Link>
+              <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5 flex" />
               {t.parent && (
                 <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
                   {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
@@ -814,7 +844,13 @@ export function ArchivedList({
                     <Trans
                       i18nKey="ticketBoard.archivedBy"
                       values={{ when: ago(t.archivedAt) }}
-                      components={{ actor: <Actor name={t.archivedBy} /> }}
+                      components={{
+                        actor: (
+                          <RowProject value={t.projectId}>
+                            <Actor name={t.archivedBy} />
+                          </RowProject>
+                        ),
+                      }}
                     />
                   ) : (
                     tr('ticketBoard.archived', { when: ago(t.archivedAt) })

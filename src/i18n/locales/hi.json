@@ -39,7 +39,8 @@
     "roadmap": "रोडमैप लोड हो रहा है…",
     "earlierVersions": "पुराने संस्करण लोड हो रहे हैं…",
     "workspaces": "Workspace लोड हो रहे हैं…",
-    "sendBackStats": "वापसी लोड हो रही हैं…"
+    "sendBackStats": "वापसी लोड हो रही हैं…",
+    "projects": "प्रोजेक्ट लोड हो रहे हैं…"
   },
   "shell": {
     "home": "होम",
@@ -1292,7 +1293,9 @@
       "title": "पिछला मिटाना",
       "retry": "रखे गए फिर आज़माएँ",
       "dismiss": "हटाएँ"
-    }
+    },
+    "unchecked": "अभी जाँचा नहीं गया",
+    "checking": "क्या मर्ज हुआ है, यह पता किया जा रहा है। पहली बार कुछ मिनट लग सकते हैं।"
   },
   "gallery": {
     "kind": {
@@ -1779,7 +1782,11 @@
     "keep": "रखें",
     "delete": "मिटाएँ",
     "noRepos": "कोई रेपो नहीं",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "प्रोजेक्ट खोजें",
+    "include": "{{name}} शामिल करें",
+    "lastOne": "एक प्रोजेक्ट चुना रहता है",
+    "noMatch": "कोई प्रोजेक्ट मेल नहीं खाता"
   },
   "newTicket": {
     "newTicket": "नया ticket",
@@ -2250,7 +2257,8 @@
     "nothingArchived": "कुछ आर्काइव नहीं।",
     "archived": "आर्काइव किया {{when}}",
     "archivedBy": "<actor/> ने आर्काइव किया {{when}}",
-    "restore": "वापस लाएँ"
+    "restore": "वापस लाएँ",
+    "noStage": "इसके प्रोजेक्ट में यह चरण नहीं है"
   },
   "ticketList": {
     "archivedToast_one": "{{count}} ticket आर्काइव हुआ",
@@ -3364,5 +3372,14 @@
     "empty": "अभी कोई सौंपना या वापसी नहीं हुई।",
     "error": "वापसी की गिनती पढ़ी नहीं जा सकी।",
     "retry": "फिर कोशिश करें"
+  },
+  "scope": {
+    "leftOutTitle": "छोड़े गए प्रोजेक्ट",
+    "leftOut": "यह पेज इनके मेनू में छिपा है: {{names}}",
+    "failed": "{{project}} पढ़ा नहीं जा सका: {{error}}",
+    "none": "अभी कुछ नहीं",
+    "changed": "{{when}} बदला गया",
+    "written": "लिखा हुआ",
+    "reports": "रिपोर्ट"
   }
 }

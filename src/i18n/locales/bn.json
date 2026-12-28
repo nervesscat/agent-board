@@ -39,7 +39,8 @@
     "roadmap": "রোডম্যাপ লোড হচ্ছে…",
     "earlierVersions": "আগের সংস্করণ লোড হচ্ছে…",
     "workspaces": "Workspace লোড হচ্ছে…",
-    "sendBackStats": "ফেরত পাঠানো লোড হচ্ছে…"
+    "sendBackStats": "ফেরত পাঠানো লোড হচ্ছে…",
+    "projects": "প্রকল্প লোড হচ্ছে…"
   },
   "shell": {
     "home": "হোম",
@@ -1292,7 +1293,9 @@
       "title": "শেষ মোছা",
       "retry": "রাখা আইটেম আবার চেষ্টা করুন",
       "dismiss": "সরিয়ে দিন"
-    }
+    },
+    "unchecked": "এখনও যাচাই হয়নি",
+    "checking": "কী মার্জ হয়েছে তা বের করা হচ্ছে। প্রথমবার কয়েক মিনিট লাগতে পারে।"
   },
   "gallery": {
     "kind": {
@@ -1779,7 +1782,11 @@
     "keep": "রাখুন",
     "delete": "মুছুন",
     "noRepos": "কোনো repo নেই",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "প্রকল্প খুঁজুন",
+    "include": "{{name}} অন্তর্ভুক্ত করুন",
+    "lastOne": "একটি প্রকল্প বাছাই করা থাকে",
+    "noMatch": "কোনো প্রকল্প মেলেনি"
   },
   "newTicket": {
     "newTicket": "নতুন ticket",
@@ -2250,7 +2257,8 @@
     "nothingArchived": "কিছু আর্কাইভ হয়নি।",
     "archived": "আর্কাইভ হয়েছে {{when}}",
     "archivedBy": "<actor/> আর্কাইভ করেছে {{when}}",
-    "restore": "ফিরিয়ে আনুন"
+    "restore": "ফিরিয়ে আনুন",
+    "noStage": "এর প্রকল্পে এই ধাপ নেই"
   },
   "ticketList": {
     "archivedToast_one": "{{count}}টি ticket আর্কাইভ হয়েছে",
@@ -3364,5 +3372,14 @@
     "empty": "এখনো কোনো হস্তান্তর বা ফেরত নেই।",
     "error": "ফেরতের গণনা পড়া যায়নি।",
     "retry": "আবার চেষ্টা"
+  },
+  "scope": {
+    "leftOutTitle": "বাদ পড়া প্রকল্প",
+    "leftOut": "এই পাতাটি এদের মেনুতে লুকানো: {{names}}",
+    "failed": "{{project}} পড়া যায়নি: {{error}}",
+    "none": "এখনও কিছু নেই",
+    "changed": "{{when}} বদলেছে",
+    "written": "লেখা আছে",
+    "reports": "প্রতিবেদন"
   }
 }

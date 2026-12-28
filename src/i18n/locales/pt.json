@@ -39,7 +39,8 @@
     "roadmap": "Carregando roadmap…",
     "earlierVersions": "Carregando versões anteriores…",
     "workspaces": "Carregando workspaces…",
-    "sendBackStats": "Carregando devoluções…"
+    "sendBackStats": "Carregando devoluções…",
+    "projects": "Carregando projetos…"
   },
   "shell": {
     "home": "Início",
@@ -1292,7 +1293,9 @@
       "title": "Última exclusão",
       "retry": "Tentar de novo os mantidos",
       "dismiss": "Dispensar"
-    }
+    },
+    "unchecked": "Ainda não verificado",
+    "checking": "Verificando o que foi mesclado. A primeira vez pode levar minutos."
   },
   "gallery": {
     "kind": {
@@ -1779,7 +1782,11 @@
     "keep": "Manter",
     "delete": "Excluir",
     "noRepos": "sem repositórios",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Buscar projetos",
+    "include": "Incluir {{name}}",
+    "lastOne": "Um projeto continua escolhido",
+    "noMatch": "Nenhum projeto corresponde"
   },
   "newTicket": {
     "newTicket": "Novo ticket",
@@ -2250,7 +2257,8 @@
     "nothingArchived": "Nada arquivado.",
     "archived": "arquivado {{when}}",
     "archivedBy": "arquivado {{when}} por <actor/>",
-    "restore": "Restaurar"
+    "restore": "Restaurar",
+    "noStage": "O projeto dele não tem essa etapa"
   },
   "ticketList": {
     "archivedToast_one": "{{count}} ticket arquivado",
@@ -3364,5 +3372,14 @@
     "empty": "Ainda não há entregas nem devoluções.",
     "error": "Não foi possível ler as contagens de devoluções.",
     "retry": "Tentar de novo"
+  },
+  "scope": {
+    "leftOutTitle": "Projetos de fora",
+    "leftOut": "Esta página está oculta no menu de: {{names}}",
+    "failed": "Não foi possível ler {{project}}: {{error}}",
+    "none": "Nada ainda",
+    "changed": "Alterado {{when}}",
+    "written": "Escrito",
+    "reports": "Relatórios"
   }
 }

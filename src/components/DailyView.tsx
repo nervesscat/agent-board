@@ -57,33 +57,7 @@ export function DailyView({
             </div>
           )}
         </div>
-        <div className="ml-auto flex items-center gap-1">
-          <Tip content={t('daily.previousDay')}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('daily.previousDay')}
-              onClick={() => onDate(shiftDate(date, -1))}
-            >
-              <ChevronLeft />
-            </Button>
-          </Tip>
-          <DatePicker value={date} onChange={onDate} />
-          {/* The label is on the wrapper: a disabled button takes no pointer, so shows no tooltip. */}
-          <Tip content={t('daily.nextDay')}>
-            <span className="inline-flex">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t('daily.nextDay')}
-                onClick={() => onDate(shiftDate(date, 1))}
-                disabled={date >= localDate()}
-              >
-                <ChevronRight />
-              </Button>
-            </span>
-          </Tip>
-        </div>
+        <DayPicker date={date} onDate={onDate} />
       </div>
 
       <SettingsChangeNotice projectId={projectId} />
@@ -106,6 +80,40 @@ export function DailyView({
         projectId={projectId}
         date={date}
       />
+    </div>
+  )
+}
+
+/** The day a Daily page shows, and the ones beside it. */
+export function DayPicker({ date, onDate }: { date: string; onDate: (date: string) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="ml-auto flex items-center gap-1">
+      <Tip content={t('daily.previousDay')}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t('daily.previousDay')}
+          onClick={() => onDate(shiftDate(date, -1))}
+        >
+          <ChevronLeft />
+        </Button>
+      </Tip>
+      <DatePicker value={date} onChange={onDate} />
+      {/* The label is on the wrapper: a disabled button takes no pointer, so shows no tooltip. */}
+      <Tip content={t('daily.nextDay')}>
+        <span className="inline-flex">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('daily.nextDay')}
+            onClick={() => onDate(shiftDate(date, 1))}
+            disabled={date >= localDate()}
+          >
+            <ChevronRight />
+          </Button>
+        </span>
+      </Tip>
     </div>
   )
 }

@@ -39,7 +39,8 @@
     "roadmap": "Loading roadmap…",
     "earlierVersions": "Loading earlier versions…",
     "workspaces": "Loading workspaces…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "Loading send-backs…",
+    "projects": "Loading projects…"
   },
   "shell": {
     "home": "Home",
@@ -1292,7 +1293,9 @@
       "title": "Last deletion",
       "retry": "Retry kept items",
       "dismiss": "Dismiss"
-    }
+    },
+    "unchecked": "Not checked yet",
+    "checking": "Working out what is merged. The first time can take minutes."
   },
   "gallery": {
     "kind": {
@@ -1779,7 +1782,11 @@
     "keep": "Keep",
     "delete": "Delete",
     "noRepos": "no repos",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Search projects",
+    "include": "Include {{name}}",
+    "lastOne": "One project stays picked",
+    "noMatch": "No projects match"
   },
   "newTicket": {
     "newTicket": "New ticket",
@@ -2250,7 +2257,8 @@
     "nothingArchived": "Nothing archived.",
     "archived": "archived {{when}}",
     "archivedBy": "archived {{when}} by <actor/>",
-    "restore": "Restore"
+    "restore": "Restore",
+    "noStage": "Its project has no such stage"
   },
   "ticketList": {
     "archivedToast_one": "Archived {{count}} ticket",
@@ -3364,5 +3372,14 @@
     "empty": "No hand-offs or send-backs yet.",
     "error": "The send-back counts could not be read.",
     "retry": "Try again"
+  },
+  "scope": {
+    "leftOutTitle": "Projects left out",
+    "leftOut": "This page is hidden in the menu of: {{names}}",
+    "failed": "Could not read {{project}}: {{error}}",
+    "none": "None yet",
+    "changed": "Changed {{when}}",
+    "written": "Written",
+    "reports": "Reports"
   }
 }
