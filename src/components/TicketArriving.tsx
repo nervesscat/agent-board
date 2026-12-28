@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -35,7 +35,9 @@ export function TicketArriving({
   const client = useQueryClient()
   const { data: project } = useProject(projectId)
   const known = useKnownTicket(projectId, ticketId)
-  const waiting = !error
+  // Here already, it is only being drawn: nothing to say about a load.
+  const { data: here } = useQuery({ ...ticketQuery(ticketId), enabled: false })
+  const waiting = !error && !here
   const slow = useDelayedFlag(waiting)
   const stuck = useDelayedFlag(waiting, SLOW_LOAD_MS)
   const retry = async () => {

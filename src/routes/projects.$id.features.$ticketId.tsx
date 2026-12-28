@@ -198,7 +198,7 @@ function TicketPage() {
     <>
       {drawn !== asked && <TicketArriving projectId={id} ticketId={ticketId} />}
       {drawnIn && drawnId && (
-        <div hidden={drawn !== asked}>
+        <div hidden={drawn !== asked} className="flex flex-col gap-6">
           <TicketView id={drawnIn} ticketId={drawnId} />
         </div>
       )}
@@ -487,7 +487,7 @@ const TicketView = memo(function TicketView({ id, ticketId }: { id: string; tick
   ]
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <Breadcrumbs ref={setCrumbs} projectId={id} t={t} filter={filter} />
       {error && (
         <p role="alert" className="text-sm break-words text-destructive">
@@ -684,7 +684,7 @@ const TicketView = memo(function TicketView({ id, ticketId }: { id: string; tick
           </SideColumn>
         )}
       </div>
-    </div>
+    </>
   )
 })
 
