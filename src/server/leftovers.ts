@@ -116,6 +116,8 @@ export interface Reader {
   about(pids: number[], folder: string): Promise<Map<number, { command: string; memory: number }>>
   /** Which of these processes are still alive, each with the start time it is given with. */
   alive(procs: { pid: number; start: string }[]): Promise<number[]>
+  /** Whether a pid the table does not have is another user's process, kept from the board. */
+  hidden(pid: number): boolean
 }
 
 /**
@@ -359,7 +361,18 @@ const kernelThread = (stat: string) =>
 
 const uptime = async () => Number((await readFile('/proc/uptime', 'utf8')).split(' ')[0])
 
+/** Whether this machine has a process of that pid that the board may not signal. */
+function anotherUsers(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return false
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
 export const linuxReader: Reader = {
+  hidden: anotherUsers,
   async table() {
     const seconds = await uptime()
     const pids = (await readdir('/proc')).filter((name) => /^\d+$/.test(name)).map(Number)
@@ -460,13 +473,14 @@ const output = (file: string, args: string[]) =>
     )
   })
 
-/** The reader for macOS; the tests answer for ps and lsof with `run`. */
-export function macReader(run: typeof output = output): Reader {
+/** The reader for macOS, from what `run` prints of ps and lsof and what `hidden` says of a pid. */
+export function macReader(run: typeof output, hidden: Reader['hidden']): Reader {
   const psOf = async (pids: number[], ...options: string[]) =>
     pids.length
       ? parsePidLines(await run('ps', [...options, '-p', pids.join(',')]))
       : new Map<number, string>()
   return {
+    hidden,
     table: async () => parsePs(await run('ps', ['-ax', ...PS_COLUMNS]), Date.now()),
     async origins(pids) {
       // -E prints the environment after the command: only its KEY=value words are looked at.
@@ -517,7 +531,7 @@ export function macReader(run: typeof output = output): Reader {
 
 /** Null where a process's working folder cannot be known (Windows): the board then lists nothing. */
 export const readerFor = (platform: NodeJS.Platform): Reader | null =>
-  platform === 'linux' ? linuxReader : platform === 'darwin' ? macReader() : null
+  platform === 'linux' ? linuxReader : platform === 'darwin' ? macReader(output, anotherUsers) : null
 
 // --- what is a leftover ---
 
@@ -534,8 +548,8 @@ export interface Rules {
   minAgeMs: number
   /** The processes the board started and still has: its runs and the agents it resumed. */
   held: Set<number>
-  /** Whether a pid the table does not have is another user's process, kept from the board. */
-  hidden: (pid: number) => boolean
+  /** The reader's (`Reader`). */
+  hidden: Reader['hidden']
 }
 
 /** A process nobody has any more, with everything under it. */
@@ -705,15 +719,6 @@ export const machine = {
   killWaitMs: 2_000,
 }
 
-function hidden(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return false
-  } catch (err) {
-    return (err as NodeJS.ErrnoException).code === 'EPERM'
-  }
-}
-
 /** Those of these processes that have ended since the table was read. */
 async function endedOf(reader: Reader, procs: Proc[]): Promise<Set<number>> {
   const alive = new Set(procs.length ? await reader.alive(procs) : [])
@@ -740,7 +745,12 @@ async function clisFor(reader: Reader, found: Found[], procs: Proc[], origins: M
 async function look(reader: Reader): Promise<{ found: Found[]; procs: Proc[] }> {
   const procs = await reader.table()
   const held = [...activeRuns(), ...resumedPids()].flatMap((r) => (r.pid ? [r.pid] : []))
-  const rules: Rules = { self: process.pid, minAgeMs: machine.minAgeMs(), held: new Set(held), hidden }
+  const rules: Rules = {
+    self: process.pid,
+    minAgeMs: machine.minAgeMs(),
+    held: new Set(held),
+    hidden: (pid) => reader.hidden(pid),
+  }
   const trees = orphanTrees(procs, rules)
   // The environment of the tops first: nothing more is read of what no agent started.
   const origins = await reader.origins(trees.map((t) => t.top.pid))

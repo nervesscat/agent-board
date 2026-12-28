@@ -452,27 +452,38 @@ describe('what is read of a process', () => {
   })
 
   /** A Mac of made-up output: `ps` for its whole table, for some pids and for one column, and `lsof`. */
-  function mac(over: { command?: string[]; comm?: string[]; environment?: string; alive?: string[] } = {}) {
+  function mac(
+    over: {
+      command?: string[]
+      comm?: string[]
+      environment?: string
+      alive?: string[]
+      hidden?: number[]
+    } = {},
+  ) {
     const line = (pid: number, ppid: number, day: number) =>
       `  ${pid} ${ppid} 501 Mon Dec  ${day} 08:00:00 2026     ??         0:01.00 S`
     const table = [line(400, 300, 6), line(501, 1, 7), line(502, 501, 8)].map((l) =>
       l.replace('Mon Dec  6', 'Sun Dec  6').replace('Mon Dec  8', 'Tue Dec  8'),
     )
     const asked: string[][] = []
-    const reader = left.macReader((file, args) => {
-      asked.push([file, ...args])
-      const pids = args.includes('-p') ? args[args.indexOf('-p') + 1]!.split(',') : null
-      const of = (lines: string[]) =>
-        lines.filter((l) => !pids || pids.includes(l.trim().split(' ')[0]!)).join('\n')
-      if (file.endsWith('lsof')) return Promise.resolve('p501\nfcwd\nn/no/such/folder')
-      if (args.includes('-E'))
-        return Promise.resolve(`  501 node server.mjs ${over.environment ?? 'CLAUDECODE=1 CLAUDE_PID=99'}`)
-      if (args.includes('comm=')) return Promise.resolve(of(over.comm ?? ['  400 vim', '  501 node']))
-      if (args.includes('command='))
-        return Promise.resolve(of(over.command ?? ['  400 vim', '  501 node server.mjs']))
-      if (args.includes('rss=')) return Promise.resolve('  501 2048')
-      return Promise.resolve(pids ? of(over.alive ?? [table[0]!, table[1]!]) : table.join('\n'))
-    })
+    const reader = left.macReader(
+      (file, args) => {
+        asked.push([file, ...args])
+        const pids = args.includes('-p') ? args[args.indexOf('-p') + 1]!.split(',') : null
+        const of = (lines: string[]) =>
+          lines.filter((l) => !pids || pids.includes(l.trim().split(' ')[0]!)).join('\n')
+        if (file.endsWith('lsof')) return Promise.resolve('p501\nfcwd\nn/no/such/folder')
+        if (args.includes('-E'))
+          return Promise.resolve(`  501 node server.mjs ${over.environment ?? 'CLAUDECODE=1 CLAUDE_PID=99'}`)
+        if (args.includes('comm=')) return Promise.resolve(of(over.comm ?? ['  400 vim', '  501 node']))
+        if (args.includes('command='))
+          return Promise.resolve(of(over.command ?? ['  400 vim', '  501 node server.mjs']))
+        if (args.includes('rss=')) return Promise.resolve('  501 2048')
+        return Promise.resolve(pids ? of(over.alive ?? [table[0]!, table[1]!]) : table.join('\n'))
+      },
+      (pid) => (over.hidden ?? []).includes(pid),
+    )
     Object.assign(left.machine, { reader, minAgeMs: () => 24 * HOUR })
     vi.useFakeTimers({ now: Date.parse('Mon Dec 28 12:00:00 2026'), toFake: ['Date'] })
     return { asked, table }
@@ -490,6 +501,23 @@ describe('what is read of a process', () => {
     expect(await macList()).toEqual([[501, 'node server.mjs', 1]])
     mac({ alive: table })
     expect(await macList()).toEqual([])
+  })
+
+  it("asks the machine it reads, and no other, whether an agent is another user's process", async () => {
+    // Every pid of the machine this test runs on is another user's: none of them is on the made-up one.
+    const kill = vi.spyOn(process, 'kill').mockImplementation(() => {
+      throw Object.assign(new Error('kill EPERM'), { code: 'EPERM' })
+    })
+    try {
+      mac()
+      expect(await macList()).toEqual([[501, 'node server.mjs', 1]])
+      mac({ hidden: [99] })
+      expect(await macList()).toEqual([])
+      expect(kill).not.toHaveBeenCalled()
+      expect(left.linuxReader.hidden(99)).toBe(true)
+    } finally {
+      kill.mockRestore()
+    }
   })
 
   it('on macOS knows an agent CLI, with spaces in its path too, and reads command lines only for a candidate', async () => {
@@ -605,6 +633,7 @@ function fakeMachine(table: Proc[], folder = '/wt/closed', over: Partial<Reader>
           .filter((p) => state.table.some((q) => q.pid === p.pid && q.start === p.start))
           .map((p) => p.pid),
       ),
+    hidden: () => false,
     ...over,
   }
   Object.assign(left.machine, {
