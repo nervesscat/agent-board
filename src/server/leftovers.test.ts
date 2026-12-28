@@ -57,7 +57,9 @@ const proc = (pid: number, over: Partial<Proc> = {}): Proc => ({
   manager: false,
   ...over,
 })
-const AGENT: Origin = { agent: true, owners: [] }
+const AGENT: Origin = { agent: true, owners: [], unnamed: false }
+/** Of an agent that names no pid: Codex, OpenCode 2, or a ticket's number alone. */
+const NAMELESS: Origin = { ...AGENT, unnamed: true }
 const ticket = (id: number) => ({ id, title: `Ticket ${id}`, projectId: 1, project: 'Shop' })
 
 /** Classifies a table in which 100 is a leftover of closed ticket 7, changed as the test says. */
@@ -68,6 +70,7 @@ function classify(
     folders?: Record<number, Folder | null>
     registered?: Partial<Registered>
     rules?: Partial<Rules>
+    ended?: number[]
   } = {},
 ): Found[] {
   const procs = over.procs ?? [proc(100)]
@@ -88,6 +91,7 @@ function classify(
       ...over.registered,
     },
     rules: { self: BOARD, minAgeMs: 24 * HOUR, held: new Set(), hidden: () => false, ...over.rules },
+    ended: new Set(over.ended),
     key: (folder) => folder,
   })
 }
@@ -114,7 +118,7 @@ describe('what is a leftover', () => {
   })
 
   it('not one with no agent in its environment (an editor, a server a person started), nor one that cannot be read', () => {
-    expect(classify({ origins: { 100: { agent: false, owners: [] } } })).toEqual([])
+    expect(classify({ origins: { 100: { agent: false, owners: [], unnamed: false } } })).toEqual([])
     expect(classify({ origins: { 100: null } })).toEqual([])
     expect(classify({ folders: { 100: null } })).toEqual([])
   })
@@ -145,7 +149,11 @@ describe('what is a leftover', () => {
 
   it('not one whose agent is alive', () => {
     const owned = (owner: Proc, rules: Partial<Rules> = {}) =>
-      classify({ procs: [proc(100), owner], origins: { 100: { agent: true, owners: [60] } }, rules })
+      classify({
+        procs: [proc(100), owner],
+        origins: { 100: { agent: true, owners: [60], unnamed: false } },
+        rules,
+      })
     expect(owned(proc(60, { ppid: 2, ageMs: 40 * HOUR }))).toEqual([])
     // Started in the same instant: not younger.
     expect(owned(proc(60, { ppid: 2 }))).toEqual([])
@@ -158,8 +166,10 @@ describe('what is a leftover', () => {
 
   it('not one with something under it whose agent is alive, unless that agent is in the tree too', () => {
     const procs = [proc(100), proc(101, { ppid: 100 }), proc(60, { ppid: 2, ageMs: 40 * HOUR })]
-    expect(classify({ procs, origins: { 101: { agent: true, owners: [60] } } })).toEqual([])
-    expect(pids(classify({ procs, origins: { 101: { agent: true, owners: [100] } } }))).toEqual([100])
+    expect(classify({ procs, origins: { 101: { agent: true, owners: [60], unnamed: false } } })).toEqual([])
+    expect(
+      pids(classify({ procs, origins: { 101: { agent: true, owners: [100], unnamed: false } } })),
+    ).toEqual([100])
   })
 
   it('not one in a folder of a ticket in work, gone or not, itself or anything under it', () => {
@@ -211,6 +221,15 @@ describe('what is a leftover', () => {
     expect(classify({ procs, rules: { held: new Set([101]) } })).toEqual([])
   })
 
+  it('one with something under it that ended while it was read, but not one that ended itself', () => {
+    const procs = [proc(100), proc(101, { ppid: 100 }), proc(102, { ppid: 101 })]
+    const unread = { origins: { 101: null }, folders: { 101: null } }
+    expect(classify({ procs, ...unread })).toEqual([])
+    const [found] = classify({ procs, ...unread, ended: [101] })
+    expect(found!.all.map((p) => p.pid)).toEqual([100, 102])
+    expect(classify({ procs, ended: [100] })).toEqual([])
+  })
+
   it('is the topmost orphan with its whole tree, once', () => {
     const procs = [proc(102, { ppid: 101 }), proc(101, { ppid: 100 }), proc(100), proc(103, { ppid: 100 })]
     const found = classify({ procs })
@@ -219,21 +238,103 @@ describe('what is a leftover', () => {
   })
 })
 
+describe('whether the agent is gone', () => {
+  /** 100 with 101 under it, 101 of the given origin, beside 50; `clis` says what runs an agent CLI. */
+  const gone = (origin: Origin, clis: Record<number, boolean>, over: Partial<Proc> = {}) => {
+    const top = proc(100)
+    const under = proc(101, { ppid: 100, ageMs: 26 * HOUR })
+    const other = proc(50, { ppid: 2, ageMs: 40 * HOUR, ...over })
+    return left.agentGone(
+      { top, all: [top, under] },
+      [top, under, other],
+      new Map([
+        [100, AGENT],
+        [101, origin],
+      ]),
+      new Map(Object.entries({ 50: false, 100: false, 101: false, ...clis }).map(([k, v]) => [Number(k), v])),
+    )
+  }
+
+  it('not when the tree is an agent CLI or holds one, whoever started it', () => {
+    expect(gone(AGENT, {})).toBe(true)
+    expect(gone(AGENT, { 100: true })).toBe(false)
+    expect(gone(AGENT, { 101: true })).toBe(false)
+  })
+
+  it('not when it names no pid and an agent CLI is older: a younger one cannot have started it', () => {
+    expect(gone(NAMELESS, {})).toBe(true)
+    expect(gone(NAMELESS, { 50: true })).toBe(false)
+    expect(gone(NAMELESS, { 50: true }, { ageMs: 26 * HOUR })).toBe(false)
+    expect(gone(NAMELESS, { 50: true }, { ageMs: 25 * HOUR })).toBe(true)
+    // One that names its agent does not ask for the others.
+    expect(gone(AGENT, { 50: true })).toBe(true)
+  })
+})
+
 describe('what is read of a process', () => {
   it('takes from an environment only the marks of an agent and the pid of its owner', () => {
     expect(left.originOf(['CLAUDECODE=1', 'CLAUDE_PID=42', 'API_KEY=secret'])).toEqual({
       agent: true,
       owners: [42],
+      unnamed: false,
     })
-    expect(left.originOf(['OPENCODE=1', 'OPENCODE_PID=43'])).toEqual({ agent: true, owners: [43] })
-    for (const entry of ['CODEX_THREAD_ID=x', 'CODEX_CI=1', 'BOARD_TICKET_ID=9'])
-      expect(left.originOf([entry])).toEqual({ agent: true, owners: [] })
+    expect(left.originOf(['OPENCODE=1', 'OPENCODE_PID=43'])).toEqual({
+      agent: true,
+      owners: [43],
+      unnamed: false,
+    })
+    for (const entry of [
+      'CODEX_THREAD_ID=x',
+      'CODEX_CI=1',
+      'BOARD_TICKET_ID=9',
+      'OPENCODE=1',
+      'CLAUDECODE=1',
+    ])
+      expect(left.originOf([entry])).toEqual({ agent: true, owners: [], unnamed: true })
+    // The ticket's number is passed on by the agent that names itself; Codex under Claude Code names nobody.
+    const claude = ['BOARD_TICKET_ID=9', 'CLAUDECODE=1', 'CLAUDE_PID=42']
+    expect(left.originOf(claude).unnamed).toBe(false)
+    expect(left.originOf([...claude, 'CODEX_THREAD_ID=x'])).toEqual({
+      agent: true,
+      owners: [42],
+      unnamed: true,
+    })
     expect(
       left.originOf(['CLAUDECODE=', 'MY_CLAUDECODE=1', 'PATH=CLAUDECODE=1', 'CLAUDE_PID=x', 'x']),
     ).toEqual({
       agent: false,
       owners: [],
+      unnamed: false,
     })
+  })
+
+  it('knows an agent CLI by its program, or by the script its interpreter runs', () => {
+    const cli = (...argv: string[]) => left.isAgentCli(argv)
+    for (const argv of [
+      ['claude', '-p', 'x'],
+      ['/opt/agent-tools/claude'],
+      ['claude --resume'],
+      ['/home/me/.local/share/claude/versions/2.1.9', '-p'],
+      ['/usr/lib/node_modules/@openai/codex/vendor/x/codex/codex', 'exec'],
+      ['/usr/lib/node_modules/opencode-ai/bin/.opencode', 'serve'],
+      ['node', '/usr/local/bin/claude'],
+      ['node', '--no-warnings', '/usr/local/bin/codex', 'exec'],
+      ['/usr/bin/node', '/usr/lib/node_modules/@anthropic-ai/claude-code/cli.js'],
+      ['node', '/usr/lib/node_modules/@openai/codex/bin/codex.js'],
+      ['bun', 'run', '/usr/lib/node_modules/opencode-ai/bin/opencode'],
+      ['bash', '/usr/local/bin/claude'],
+    ])
+      expect(cli(...argv), argv.join(' ')).toBe(true)
+    for (const argv of [
+      ['node', 'server.mjs', 'claude'],
+      ['node', '/home/me/.claude/board-slot.mjs'],
+      ['bash', '-c', 'claude -p x'],
+      ['vim', 'claude'],
+      ['claude-desktop'],
+      ['node', '/srv/codex/server.mjs'],
+      [],
+    ])
+      expect(cli(...argv), argv.join(' ')).toBe(false)
   })
 
   it('shortens a command to its program and script, without its arguments', () => {
@@ -248,12 +349,24 @@ describe('what is read of a process', () => {
     expect(short('python3.12', '-m', 'http.server', '8000')).toBe('python3.12 http.server')
     expect(short('bun', 'run', 'dev.ts')).toBe('bun dev.ts')
     expect(short('/opt/bin/api', '--key=hunter2', 'hunter2')).toBe('api')
+    // The value of an option this does not know is no script, whatever comes after it.
+    expect(short('bun', '--define', 'KEY:hunter2', 'run', 'app.ts')).toBe('bun app.ts')
+    expect(short('node', '--title', 'hunter2')).toBe('node')
+    expect(short('node', '--title', 'hunter2', 'hunter3')).toBe('node')
+    expect(short('deno', 'run', '--location', 'https://me:hunter2@host/x.js', 'main.ts')).toBe('deno main.ts')
+    expect(short('node', '--env-file', '.env', '/wt/a/server.mjs')).toBe('node server.mjs')
+    // `-r` takes a value for node alone: here the script is the word after it, never the one after that.
+    expect(short('bash', '-r', 'deploy', 'hunter2')).toBe('bash')
+    expect(short('bash', '-o', 'pipefail', 'run/deploy', 'hunter2')).toBe('bash run/deploy')
     // The program is on the command line itself, or comes from its input.
     expect(short('bash', '-lc', 'curl -H "Authorization: hunter2"')).toBe('bash')
     expect(short('node', '-e', 'run("hunter2")')).toBe('node')
     expect(short('node', '--eval', 'run("hunter2")')).toBe('node')
     expect(short('python3', '-', 'hunter2')).toBe('python3')
     expect(short('bash', '-s', 'hunter2')).toBe('bash')
+    expect(short('python3', '-c', 'run()', '-m', 'hunter2')).toBe('python3')
+    expect(short('python3', '-u', 'deploy', '-m', 'hunter2')).toBe('python3')
+    expect(short('python3', '-u', '-m', 'http.server')).toBe('python3 http.server')
     // A title a program gave itself holds its arguments too.
     expect(short('npm run dev --token=hunter2')).toBe('npm')
     expect(short('-zsh')).toBe('zsh')
@@ -334,6 +447,76 @@ describe('what is read of a process', () => {
     ])
   })
 
+  /** A Mac of made-up output: `ps` for its whole table, for some pids and for one column, and `lsof`. */
+  function mac(over: { command?: string[]; comm?: string[]; environment?: string; alive?: string[] } = {}) {
+    const line = (pid: number, ppid: number, day: number) =>
+      `  ${pid} ${ppid} 501 Mon Dec  ${day} 08:00:00 2026     ??         0:01.00 S`
+    const table = [line(400, 300, 6), line(501, 1, 7), line(502, 501, 8)].map((l) =>
+      l.replace('Mon Dec  6', 'Sun Dec  6').replace('Mon Dec  8', 'Tue Dec  8'),
+    )
+    const asked: string[][] = []
+    const reader = left.macReader((file, args) => {
+      asked.push([file, ...args])
+      const pids = args.includes('-p') ? args[args.indexOf('-p') + 1]!.split(',') : null
+      const of = (lines: string[]) =>
+        lines.filter((l) => !pids || pids.includes(l.trim().split(' ')[0]!)).join('\n')
+      if (file.endsWith('lsof')) return Promise.resolve('p501\nfcwd\nn/no/such/folder')
+      if (args.includes('-E'))
+        return Promise.resolve(`  501 node server.mjs ${over.environment ?? 'CLAUDECODE=1 CLAUDE_PID=99'}`)
+      if (args.includes('comm=')) return Promise.resolve(of(over.comm ?? ['  400 vim', '  501 node']))
+      if (args.includes('command='))
+        return Promise.resolve(of(over.command ?? ['  400 vim', '  501 node server.mjs']))
+      if (args.includes('rss=')) return Promise.resolve('  501 2048')
+      return Promise.resolve(pids ? of(over.alive ?? [table[0]!, table[1]!]) : table.join('\n'))
+    })
+    Object.assign(left.machine, { reader, minAgeMs: () => 24 * HOUR })
+    vi.useFakeTimers({ now: Date.parse('Mon Dec 28 12:00:00 2026'), toFake: ['Date'] })
+    return { asked, table }
+  }
+  const macList = async () => {
+    left.forgetLeftovers()
+    return (await left.leftovers()).items.map((i) => [i.pid, i.command, i.processes])
+  }
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('on macOS lists a tree of which a process ended between ps and lsof, not one lsof cannot read', async () => {
+    const { table } = mac()
+    expect(await macList()).toEqual([[501, 'node server.mjs', 1]])
+    mac({ alive: table })
+    expect(await macList()).toEqual([])
+  })
+
+  it('on macOS knows an agent CLI, with spaces in its path too, and reads command lines only for a candidate', async () => {
+    const environment = 'CODEX_THREAD_ID=x'
+    mac({ environment })
+    expect(await macList()).toEqual([[501, 'node server.mjs', 1]])
+    const line = '/Users/me/Library/Application Support/Claude/claude-code/2.1.9/claude'
+    mac({
+      environment,
+      comm: [`  400 ${line}`, '  501 node'],
+      command: [`  400 ${line} -p x`, '  501 node server.mjs'],
+    })
+    expect(await macList()).toEqual([])
+    mac({
+      environment,
+      comm: ['  400 node', '  501 node'],
+      command: ['  400 node /Users/me/my tools/codex', '  501 node server.mjs'],
+    })
+    expect(await macList()).toEqual([])
+    // ps names in brackets a program whose arguments it may not read.
+    mac({
+      environment,
+      comm: ['  400 (node)', '  501 node'],
+      command: ['  400 (node)', '  501 node server.mjs'],
+    })
+    expect(await macList()).toEqual([])
+    const { asked } = mac({ environment: 'PATH=/bin' })
+    expect(await macList()).toEqual([])
+    expect(asked.some((a) => a.includes('comm='))).toBe(false)
+  })
+
   it('has a reader for Linux and macOS alone', () => {
     expect(left.readerFor('linux')).toBeTruthy()
     expect(left.readerFor('darwin')).toBeTruthy()
@@ -398,7 +581,7 @@ describe('the folders of tickets', () => {
 })
 
 /** A machine of the test's own: a table that the signals change. */
-function fakeMachine(table: Proc[], folder = '/wt/closed') {
+function fakeMachine(table: Proc[], folder = '/wt/closed', over: Partial<Reader> = {}) {
   const signals: string[] = []
   const reads = { table: 0 }
   const state = { table }
@@ -410,6 +593,7 @@ function fakeMachine(table: Proc[], folder = '/wt/closed') {
     },
     origins: (pids) => each(pids, AGENT),
     folders: (pids) => each(pids, { path: folder, gone: true }),
+    clis: (pids) => each(pids, false),
     about: (pids) => each(pids, { command: 'node server.mjs', memory: 1024 }),
     alive: (procs) =>
       Promise.resolve(
@@ -417,6 +601,7 @@ function fakeMachine(table: Proc[], folder = '/wt/closed') {
           .filter((p) => state.table.some((q) => q.pid === p.pid && q.start === p.start))
           .map((p) => p.pid),
       ),
+    ...over,
   }
   Object.assign(left.machine, {
     reader,
@@ -484,6 +669,65 @@ describe('the list', () => {
     await expect(left.stopLeftovers([seen(100)])).rejects.toMatchObject({ status: 409 })
   })
 
+  it('leaves out what an agent that names no pid may still have, and reads no more command lines than that asks', async () => {
+    const read: number[][] = []
+    const table = [
+      proc(100),
+      proc(110, { ageMs: 26 * HOUR }),
+      proc(50, { ppid: 2, ageMs: 28 * HOUR }),
+      proc(60, { ppid: 2, ageMs: 25 * HOUR }),
+    ]
+    const clis = new Map<number, boolean>([
+      [50, true],
+      [60, true],
+    ])
+    fakeMachine(table, '/wt/closed', {
+      origins: (pids) => Promise.resolve(new Map(pids.map((pid) => [pid, pid >= 100 ? NAMELESS : AGENT]))),
+      clis: (pids) => {
+        read.push([...pids].sort((a, b) => a - b))
+        return Promise.resolve(
+          new Map(
+            pids.flatMap((pid) => (clis.has(pid) || pid !== 50 ? [[pid, clis.get(pid) ?? false]] : [])),
+          ),
+        )
+      },
+    })
+    const list = async () => {
+      left.forgetLeftovers()
+      return (await left.leftovers()).items.map((i) => i.pid)
+    }
+    // 100 is older than the CLI, 110 is not. 60 is younger than both: it is not read.
+    expect(await list()).toEqual([100])
+    expect(read).toEqual([[50, 100, 110]])
+    expect((await left.stopLeftovers([seen(110)])).results[0]).toMatchObject({ reason: 'not-leftover' })
+    // A command line that cannot be read may be a CLI's.
+    clis.delete(50)
+    expect(await list()).toEqual([100])
+    clis.set(50, false)
+    expect(await list()).toEqual([100, 110])
+  })
+
+  it('reads no command line when nothing got that far', async () => {
+    const clis = vi.fn(() => Promise.resolve(new Map<number, boolean>()))
+    fakeMachine([proc(100)], '/wt/closed', { clis, folders: () => Promise.resolve(new Map()) })
+    expect((await left.leftovers()).items).toEqual([])
+    expect(clis).not.toHaveBeenCalled()
+  })
+
+  it('keeps a leftover of which a process ended while it was read', async () => {
+    const { state } = fakeMachine([proc(100), proc(101, { ppid: 100 })])
+    const { origins } = left.machine.reader!
+    left.machine.reader!.origins = (pids) => {
+      if (pids.length > 1) state.table = state.table.filter((p) => p.pid !== 101)
+      return origins(pids.filter((pid) => state.table.some((p) => p.pid === pid)))
+    }
+    left.machine.reader!.folders = (pids) =>
+      Promise.resolve(
+        new Map(pids.filter((pid) => pid !== 101).map((pid) => [pid, { path: '/x', gone: true }])),
+      )
+    expect((await left.leftovers()).items).toMatchObject([{ pid: 100, processes: 1 }])
+  })
+
   it('leaves out a run the board has going and an agent it resumed', async () => {
     fakeMachine([proc(100), proc(110), proc(120)])
     vi.mocked(runs.activeRuns).mockReturnValue([{ pid: 110 } as ReturnType<typeof runs.activeRuns>[number]])
@@ -519,6 +763,18 @@ describe('stopping', () => {
       [110, false, 'not-leftover'],
     ])
     expect(signals).toEqual([])
+  })
+
+  it('says it had ended of one that ended while it was read', async () => {
+    const { state } = fakeMachine([proc(100)])
+    left.machine.reader!.folders = () => {
+      state.table = []
+      return Promise.resolve(new Map())
+    }
+    expect((await left.stopLeftovers([seen(100)])).results[0]).toMatchObject({
+      stopped: false,
+      reason: 'ended',
+    })
   })
 
   it('refuses what is only part of a leftover', async () => {
@@ -574,6 +830,19 @@ describe('stopping', () => {
     }
     expect((await left.stopLeftovers([seen(100)])).results[0]).toMatchObject({ stopped: true })
     expect(machine.signals).toEqual(['SIGTERM 100', 'SIGKILL 102'])
+  })
+
+  it('takes one left in a group whose leader had ended, unless something else was in that group', async () => {
+    for (const other of [[], [proc(200, { group: 90, ppid: 2 })]]) {
+      const machine = fakeMachine([proc(100, { group: 90 }), ...other])
+      const drop = left.machine.signal
+      left.machine.signal = (pid, signal) => {
+        drop(pid, signal)
+        if (pid === 100) machine.state.table.push(proc(102, { group: 90, ageMs: 0 }))
+      }
+      expect((await left.stopLeftovers([seen(100)])).results[0]).toMatchObject({ stopped: true })
+      expect(machine.signals).toEqual(other.length ? ['SIGTERM 100'] : ['SIGTERM 100', 'SIGKILL 102'])
+    }
   })
 
   it('says when the board may not signal it, and when it is still there after all', async () => {
@@ -790,6 +1059,45 @@ describe.skipIf(process.platform !== 'linux')('on the real machine', () => {
     expect(signal).not.toHaveBeenCalled()
     expect(alive(server.pid)).toBe(true)
   })
+
+  it(
+    'does not list an agent at work that a launcher started with its ticket',
+    { timeout: 60_000 },
+    async () => {
+      const dir = path.join(tmp, 'agent')
+      fs.mkdirSync(dir)
+      fs.writeFileSync(
+        path.join(dir, 'claude'),
+        `const { spawn } = require('node:child_process')
+       const env = { ...process.env, CLAUDECODE: '1', CLAUDE_PID: String(process.pid) }
+       const child = spawn('sleep', ['600'], { stdio: 'ignore', env })
+       require('node:fs').writeFileSync('pids', process.pid + ' ' + child.pid)`,
+      )
+      spawn('sh', ['-c', `"${process.execPath}" "$PWD/claude" -p x & exit 0`], {
+        cwd: dir,
+        detached: true,
+        stdio: 'ignore',
+        env: { PATH: process.env.PATH, BOARD_TICKET_ID: '1' } as NodeJS.ProcessEnv,
+      })
+      const file = path.join(dir, 'pids')
+      await vi.waitFor(() => expect(fs.readFileSync(file, 'utf8')).toMatch(/\d+ \d+/), { timeout: 20_000 })
+      const both = fs.readFileSync(file, 'utf8').split(' ').map(Number)
+      for (const pid of both) spawned.add(pid)
+      register(dir)
+      expect(await mine(both[0]!)).toBeUndefined()
+      expect(await left.linuxReader.clis(both)).toEqual(
+        new Map([
+          [both[0], true],
+          [both[1], false],
+        ]),
+      )
+      const signal = vi.fn()
+      left.machine.signal = signal
+      const { results } = await left.stopLeftovers([{ pid: both[0]!, start: processStart(both[0]!)! }])
+      expect(results[0]).toMatchObject({ stopped: false, reason: 'not-leftover' })
+      expect(signal).not.toHaveBeenCalled()
+    },
+  )
 
   it('does not list one whose agent is alive, nor one no agent started', { timeout: 60_000 }, async () => {
     const owned = await leave(IGNORES, { CLAUDE_PID: String(process.pid) })

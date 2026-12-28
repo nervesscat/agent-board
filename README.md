@@ -545,7 +545,11 @@ A process is listed, with everything under it, only when all of this holds, and 
 
 - an agent started it: its environment has the mark Claude Code, OpenCode or Codex give what they start, or
   the board's `BOARD_TICKET_ID`;
-- nobody has it: its parent is init (or `systemd --user`), and the agent its environment names is gone;
+- nobody has it: its parent is init (or `systemd --user`), and its agent is gone. One its environment names by
+  pid (Claude Code, OpenCode 1) is looked up; one that gives no pid (Codex, OpenCode 2, `BOARD_TICKET_ID` alone)
+  counts as gone only when no agent CLI on the machine is older than the process;
+- it is no agent CLI (`claude`, `codex` or `opencode`) and has none under it, also when an agent that is gone
+  started that one;
 - no terminal, on it or on anything under it;
 - it is older than `LEFTOVER_HOURS` (24 when unset, or not a positive number; fractions work);
 - its folder was deleted, or is in the worktree of a closed or archived ticket (never a project's own checkout),

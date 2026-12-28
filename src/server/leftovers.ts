@@ -91,6 +91,8 @@ export interface Origin {
   agent: boolean
   /** The pids of the agents it names. */
   owners: number[]
+  /** An agent it has the mark of gives no pid: whose it is, the environment alone does not say. */
+  unnamed: boolean
 }
 
 export interface Folder {
@@ -105,6 +107,11 @@ export interface Reader {
   origins(pids: number[]): Promise<Map<number, Origin>>
   /** Those of these pids whose working folder can be known. */
   folders(pids: number[]): Promise<Map<number, Folder>>
+  /**
+   * Which of these pids run an agent CLI (`isAgentCli`), without those whose command line cannot be read. The
+   * command line itself goes no further.
+   */
+  clis(pids: number[]): Promise<Map<number, boolean>>
   /** A short command (`shortCommand`) and the resident memory in bytes. */
   about(pids: number[], folder: string): Promise<Map<number, { command: string; memory: number }>>
   /** Which of these processes are still alive, each with the start time it is given with. */
@@ -113,34 +120,57 @@ export interface Reader {
 
 /**
  * The variables an agent CLI gives what it starts: Claude Code (`CLAUDECODE`), OpenCode (`OPENCODE`) and Codex
- * (`CODEX_THREAD_ID`, and `CODEX_CI` in its long-running shells); and the board's own, for an agent it resumes.
+ * (`CODEX_THREAD_ID`, and `CODEX_CI` in its long-running shells); and the ticket's number the board, or a
+ * launcher, gives the agent it starts, which all that agent starts has too.
  */
 const AGENT_KEYS = new Set(['CLAUDECODE', 'OPENCODE', 'CODEX_THREAD_ID', 'CODEX_CI', 'BOARD_TICKET_ID'])
-/** The variables that name the agent's own process: Claude Code's, and OpenCode 1's (2 and Codex name none). */
-const OWNER_KEYS = new Set(['CLAUDE_PID', 'OPENCODE_PID'])
+/** The variables that name the agent's own process, by its mark: Claude Code's, and OpenCode 1's (2 and Codex name none). */
+const OWNER_KEYS = new Map([
+  ['CLAUDE_PID', 'CLAUDECODE'],
+  ['OPENCODE_PID', 'OPENCODE'],
+])
 
 /** Reads who started a process from its environment's `KEY=value` entries. */
 export function originOf(entries: Iterable<string>): Origin {
-  const origin: Origin = { agent: false, owners: [] }
+  const owners: number[] = []
+  const marks = new Set<string>()
+  const named = new Set<string>()
   for (const entry of entries) {
     const eq = entry.indexOf('=')
     if (eq <= 0 || eq === entry.length - 1) continue
     const key = entry.slice(0, eq)
-    if (AGENT_KEYS.has(key)) origin.agent = true
-    if (OWNER_KEYS.has(key)) {
+    if (AGENT_KEYS.has(key)) marks.add(key)
+    const mark = OWNER_KEYS.get(key)
+    if (mark) {
       const pid = Number(entry.slice(eq + 1))
-      if (Number.isInteger(pid) && pid > 0) origin.owners.push(pid)
+      if (!Number.isInteger(pid) || pid <= 0) continue
+      owners.push(pid)
+      named.add(mark)
     }
   }
-  return origin
+  const agent = marks.size > 0
+  // The ticket's number is no agent of its own: beside one that is named it adds nothing.
+  if (named.size) marks.delete('BOARD_TICKET_ID')
+  return { agent, owners, unnamed: [...marks].some((mark) => !named.has(mark)) }
 }
 
 // --- the command, short ---
 
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'fish', 'ksh'])
 const INTERPRETERS = new Set([...SHELLS, 'node', 'nodejs', 'bun', 'deno', 'python', 'ruby', 'perl'])
-/** Options followed by a value of their own, which is not the script. */
-const VALUED = new Set(['-r', '--require', '--import', '--loader', '-C', '--conditions', '-W', '-X'])
+/** Options followed by a value of their own, which is not the script, by interpreter. */
+const JS_VALUED = new Set(['-r', '--require', '--import', '--loader', '-C', '--conditions', '--env-file'])
+const VALUED: Record<string, Set<string>> = {
+  node: JS_VALUED,
+  nodejs: JS_VALUED,
+  bun: JS_VALUED,
+  python: new Set(['-W', '-X']),
+  ruby: new Set(['-r', '-I', '-C']),
+  perl: new Set(['-I']),
+  bash: new Set(['-o', '-O', '--rcfile', '--init-file']),
+}
+/** A word that reads as a script's file wherever it is. */
+const SCRIPT = /^[\w@+.,/~ -]+\.([cm]?[jt]sx?|py|rb|pl|sh|bash|zsh|fish)$/
 const COMMAND_MAX = 120
 
 /** Whether an interpreter's option says there is no script: `node -e`, `bash -lc`, `python -` (its input). */
@@ -150,31 +180,81 @@ const scriptless = (program: string, option: string) =>
   (/^-[a-zA-Z]+$/.test(option) &&
     (SHELLS.has(program) ? /[cs]/ : program === 'python' ? /c/ : /[eEp]/).test(option))
 
+/** The first word's own name: a program that sets its title has it as one argument ("npm run dev"). */
+const programOf = (argv: string[]) =>
+  path.posix.basename((argv[0] ?? '').trim().split(/\s+/)[0]!).replace(/^-/, '')
+/** The interpreter a program is, without its version. */
+const kindOfProgram = (program: string) => program.replace(/[\d.]+$/, '')
+
+/**
+ * The words of an interpreter's command line that can be its script, in order. The first is, when `sure`; after
+ * an option this does not know it may be that option's value, and nothing later is sure either.
+ */
+function* scriptWords(kind: string, argv: string[]): Generator<{ word: string; sure: boolean }> {
+  let sure = true
+  let first = true
+  for (let i = 1; i < argv.length; i++) {
+    const arg = argv[i]!
+    if (kind === 'python' && arg === '-m') {
+      // After a word that may be the script it is an argument of that one.
+      const module = argv[i + 1] ?? ''
+      if (first && /^[\w.]+$/.test(module)) yield { word: module, sure: true }
+      return
+    }
+    if (scriptless(kind, arg)) return
+    if (VALUED[kind]?.has(arg)) i++
+    else if (arg.startsWith('-')) sure &&= arg.includes('=')
+    else if (!((kind === 'bun' || kind === 'deno') && arg === 'run')) {
+      first = false
+      yield { word: arg, sure }
+    }
+  }
+}
+
 /**
  * The program and, for an interpreter, its script: never the rest of the command line, whose arguments can hold
  * secrets. A script in `folder` is shown from there, one elsewhere by its name.
  */
 export function shortCommand(argv: string[], folder: string): string {
-  // A program that sets its own title has it as one argument ("npm run dev"): its first word is the program.
-  const program = path.posix.basename((argv[0] ?? '').trim().split(/\s+/)[0]!).replace(/^-/, '')
-  const kind = program.replace(/[\d.]+$/, '')
+  const program = programOf(argv)
+  const kind = kindOfProgram(program)
   if (!INTERPRETERS.has(kind)) return program.slice(0, COMMAND_MAX)
   let script = ''
-  for (let i = 1; i < argv.length; i++) {
-    const arg = argv[i]!
-    if (kind === 'python' && arg === '-m') {
-      script = /^[\w.]+$/.test(argv[i + 1] ?? '') ? argv[i + 1]! : ''
-      break
-    }
-    if (scriptless(kind, arg)) break
-    if (VALUED.has(arg)) i++
-    else if (!arg.startsWith('-') && !((kind === 'bun' || kind === 'deno') && arg === 'run')) {
-      const inside = path.posix.isAbsolute(arg) ? path.posix.relative(folder, arg) : arg
-      script = inside.startsWith('../') ? path.posix.basename(arg) : inside
-      break
-    }
+  for (const { word, sure } of scriptWords(kind, argv)) {
+    if (!sure && !SCRIPT.test(word)) continue
+    const inside = path.posix.isAbsolute(word) ? path.posix.relative(folder, word) : word
+    script = inside.startsWith('../') ? path.posix.basename(word) : inside
+    break
   }
   return `${program} ${script}`.trim().slice(0, COMMAND_MAX)
+}
+
+/** The agent CLIs by name; npm's opencode keeps its binary with a dot. */
+const CLIS = new Set(['claude', 'codex', 'opencode', '.opencode'])
+/** Where Claude Code's own installer keeps a version: the file is named after it. */
+const VERSIONED = /\/claude\/versions\/[^/]+$/
+/** The CLIs' npm packages. */
+const PACKAGES = /(^|\/)(@anthropic-ai\/claude-code|@openai\/codex|opencode-ai)\//
+const cliFile = (file: string) =>
+  CLIS.has(path.posix.basename(file)) || PACKAGES.test(file) || VERSIONED.test(file)
+
+/**
+ * Whether a command line is an agent CLI's: its program is one, or the script its interpreter runs. `split`: the
+ * arguments were cut at every space (ps), so a path may be in pieces and each word is looked at.
+ */
+export function isAgentCli(argv: string[], split = false): boolean {
+  const title = (argv[0] ?? '').trim()
+  // A title has its arguments after the first word; a path may have spaces of its own.
+  if (CLIS.has(programOf(argv)) || CLIS.has(path.posix.basename(title)) || VERSIONED.test(title)) return true
+  const kind = [programOf(argv), path.posix.basename(title)]
+    .map(kindOfProgram)
+    .find((k) => INTERPRETERS.has(k))
+  if (!kind) return false
+  for (const { word, sure } of scriptWords(kind, argv)) {
+    if (cliFile(word)) return true
+    if (!split && (sure || SCRIPT.test(word))) return false
+  }
+  return false
 }
 
 // --- Linux: /proc ---
@@ -266,6 +346,10 @@ const linuxProc = async (pid: number, uptimeSec: number) => {
   return rest
 }
 
+/** Whether /proc/<pid>/stat is a kernel thread's: PF_KTHREAD in its flags. */
+const kernelThread = (stat: string) =>
+  (Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[6]) & 0x200000) !== 0
+
 const uptime = async () => Number((await readFile('/proc/uptime', 'utf8')).split(' ')[0])
 
 export const linuxReader: Reader = {
@@ -276,6 +360,13 @@ export const linuxReader: Reader = {
   },
   origins: (pids) => eachPid(pids, async (pid) => originOf(words(await procFile(pid, 'environ')))),
   folders: (pids) => eachPid(pids, async (pid) => linuxFolder(await readlink(`/proc/${pid}/cwd`))),
+  clis: (pids) =>
+    eachPid(pids, async (pid) => {
+      const argv = words(await procFile(pid, 'cmdline'))
+      if (argv.length) return isAgentCli(argv)
+      // The kernel's own threads have none; of any other process it is not known.
+      return kernelThread(await procFile(pid, 'stat')) ? false : null
+    }),
   about: (pids, folder) =>
     eachPid(pids, async (pid) => {
       const rss = /^VmRSS:\s+(\d+) kB$/m.exec(await procFile(pid, 'status'))
@@ -362,48 +453,64 @@ const output = (file: string, args: string[]) =>
     )
   })
 
-const psOf = async (pids: number[], ...options: string[]) =>
-  pids.length
-    ? parsePidLines(await output('ps', [...options, '-p', pids.join(',')]))
-    : new Map<number, string>()
-
-const macReader: Reader = {
-  table: async () => parsePs(await output('ps', ['-ax', ...PS_COLUMNS]), Date.now()),
-  async origins(pids) {
-    // -E prints the environment after the command: only its KEY=value words are looked at.
-    const lines = await psOf(pids, '-ww', '-E', '-o', 'pid=', '-o', 'command=')
-    return new Map([...lines].map(([pid, line]) => [pid, originOf(line.split(' '))]))
-  },
-  async folders(pids) {
-    if (!pids.length) return new Map()
-    const args = ['-a', '-w', '-n', '-P', '-d', 'cwd', '-p', pids.join(','), '-F', 'pn']
-    const named = parseLsof(await output('/usr/sbin/lsof', args))
-    return eachPid([...named.keys()], async (pid) => {
-      const gone = await missing(named.get(pid)!)
-      return gone === null ? null : { path: named.get(pid)!, gone }
-    })
-  },
-  async about(pids, folder) {
-    const commands = await psOf(pids, '-ww', '-o', 'pid=', '-o', 'command=')
-    const memory = await psOf(pids, '-o', 'pid=', '-o', 'rss=')
-    return new Map(
-      [...commands].map(([pid, line]) => [
-        pid,
-        { command: shortCommand(line.split(' '), folder), memory: Number(memory.get(pid) ?? 0) * 1024 },
-      ]),
-    )
-  },
-  async alive(procs) {
-    if (!procs.length) return []
-    const args = [...PS_COLUMNS, '-p', procs.map((p) => p.pid).join(',')]
-    const now = new Map(parsePs(await output('ps', args), Date.now()).map((p) => [p.pid, p.start]))
-    return procs.filter((p) => now.get(p.pid) === p.start).map((p) => p.pid)
-  },
+/** The reader for macOS; the tests answer for ps and lsof with `run`. */
+export function macReader(run: typeof output = output): Reader {
+  const psOf = async (pids: number[], ...options: string[]) =>
+    pids.length
+      ? parsePidLines(await run('ps', [...options, '-p', pids.join(',')]))
+      : new Map<number, string>()
+  return {
+    table: async () => parsePs(await run('ps', ['-ax', ...PS_COLUMNS]), Date.now()),
+    async origins(pids) {
+      // -E prints the environment after the command: only its KEY=value words are looked at.
+      const lines = await psOf(pids, '-ww', '-E', '-o', 'pid=', '-o', 'command=')
+      return new Map([...lines].map(([pid, line]) => [pid, originOf(line.split(' '))]))
+    },
+    async folders(pids) {
+      if (!pids.length) return new Map()
+      const args = ['-a', '-w', '-n', '-P', '-d', 'cwd', '-p', pids.join(','), '-F', 'pn']
+      const named = parseLsof(await run('/usr/sbin/lsof', args))
+      return eachPid([...named.keys()], async (pid) => {
+        const gone = await missing(named.get(pid)!)
+        return gone === null ? null : { path: named.get(pid)!, gone }
+      })
+    },
+    async clis(pids) {
+      const commands = await psOf(pids, '-ww', '-o', 'pid=', '-o', 'command=')
+      // The program alone: where it ends in the line before cannot be told when its path has a space.
+      const programs = await psOf(pids, '-ww', '-o', 'pid=', '-o', 'comm=')
+      const out = new Map<number, boolean>()
+      for (const [pid, line] of commands) {
+        const program = programs.get(pid)
+        // In brackets: a program whose arguments ps may not read.
+        if (!line || !program || /^\(.*\)$/.test(line)) continue
+        const rest = line.startsWith(program) ? line.slice(program.length) : line
+        out.set(pid, isAgentCli([program, ...rest.split(' ').filter(Boolean)], true))
+      }
+      return out
+    },
+    async about(pids, folder) {
+      const commands = await psOf(pids, '-ww', '-o', 'pid=', '-o', 'command=')
+      const memory = await psOf(pids, '-o', 'pid=', '-o', 'rss=')
+      return new Map(
+        [...commands].map(([pid, line]) => [
+          pid,
+          { command: shortCommand(line.split(' '), folder), memory: Number(memory.get(pid) ?? 0) * 1024 },
+        ]),
+      )
+    },
+    async alive(procs) {
+      if (!procs.length) return []
+      const args = [...PS_COLUMNS, '-p', procs.map((p) => p.pid).join(',')]
+      const now = new Map(parsePs(await run('ps', args), Date.now()).map((p) => [p.pid, p.start]))
+      return procs.filter((p) => now.get(p.pid) === p.start).map((p) => p.pid)
+    },
+  }
 }
 
 /** Null where a process's working folder cannot be known (Windows): the board then lists nothing. */
 export const readerFor = (platform: NodeJS.Platform): Reader | null =>
-  platform === 'linux' ? linuxReader : platform === 'darwin' ? macReader : null
+  platform === 'linux' ? linuxReader : platform === 'darwin' ? macReader() : null
 
 // --- what is a leftover ---
 
@@ -461,7 +568,10 @@ export function orphanTrees(procs: Proc[], rules: Rules): Tree[] {
   return trees
 }
 
-/** Whether an agent started the tree and every agent it names, outside the tree itself, is gone. */
+/**
+ * Whether an agent started the tree and every agent it names, outside the tree itself, is gone. Of one that is
+ * not named, `agentGone` tells.
+ */
 export function abandoned(tree: Tree, procs: Map<number, Proc>, origins: Map<number, Origin>, rules: Rules) {
   if (!origins.get(tree.top.pid)?.agent) return false
   const own = new Set(tree.all.map((p) => p.pid))
@@ -477,19 +587,45 @@ export function abandoned(tree: Tree, procs: Map<number, Proc>, origins: Map<num
   })
 }
 
-/** What is left over: the trees that pass every rule. Pure: what it needs of the machine is handed in. */
+/**
+ * Whether no agent can still have the tree, by what the processes run (`clis`, where a process it does not have
+ * may be an agent CLI). An agent CLI is no leftover, nor is a tree that holds one: it may be at work, also when
+ * another agent, gone since, started it. And where an agent is not named, any CLI that is older may be the one;
+ * a younger one cannot have started it.
+ */
+export function agentGone(
+  tree: Tree,
+  procs: Proc[],
+  origins: Map<number, Origin>,
+  clis: Map<number, boolean>,
+): boolean {
+  const cli = (p: Proc) => clis.get(p.pid) !== false
+  return tree.all.every(
+    (p) => !cli(p) && !(origins.get(p.pid)?.unnamed && procs.some((q) => q.ageMs >= p.ageMs && cli(q))),
+  )
+}
+
+/**
+ * What is left over by the rules on its environment, folder and age; `agentGone` has the last word. Pure: what it
+ * needs of the machine is handed in.
+ */
 export function classify(input: {
   procs: Proc[]
   origins: Map<number, Origin>
   folders: Map<number, Folder>
   registered: Registered
   rules: Rules
+  /** Those of the table that ended while the rest was read: they say nothing against their tree. */
+  ended?: Set<number>
   key?: (folder: string) => string
 }): Found[] {
-  const { procs, origins, folders, registered, rules, key = folderKey } = input
-  const byPid = new Map(procs.map((p) => [p.pid, p]))
+  const { procs, origins, folders, registered, rules, ended = new Set(), key = folderKey } = input
+  const there = (p: Proc) => !ended.has(p.pid)
+  const byPid = new Map(procs.filter(there).map((p) => [p.pid, p]))
   const found: Found[] = []
-  for (const tree of orphanTrees(procs, rules)) {
+  for (const { top, all } of orphanTrees(procs, rules)) {
+    if (!there(top)) continue
+    const tree: Tree = { top, all: all.filter(there) }
     if (!abandoned(tree, byPid, origins, rules)) continue
     const at = tree.all.map((p) => folders.get(p.pid))
     if (at.some((f) => !f || registered.working.some((w) => inside(key(f.path), w)))) continue
@@ -571,7 +707,29 @@ function hidden(pid: number): boolean {
   }
 }
 
-/** Reads the machine and says what is left over now, with the whole table it was found in. */
+/** Those of these processes that have ended since the table was read. */
+async function endedOf(reader: Reader, procs: Proc[]): Promise<Set<number>> {
+  const alive = new Set(procs.length ? await reader.alive(procs) : [])
+  return new Set(procs.map((p) => p.pid).filter((pid) => !alive.has(pid)))
+}
+
+/** What the processes run, as far as `agentGone` needs it for these trees. */
+async function clisFor(reader: Reader, found: Found[], procs: Proc[], origins: Map<number, Origin>) {
+  const own = new Set(found.flatMap((f) => f.all))
+  const unnamed = [...own].filter((p) => origins.get(p.pid)?.unnamed).map((p) => p.ageMs)
+  const youngest = Math.min(...unnamed)
+  const asked = procs.filter((p) => own.has(p) || p.ageMs >= youngest)
+  const clis = await reader.clis(asked.map((p) => p.pid))
+  // One that ended meanwhile has nothing any more.
+  const ended = await endedOf(
+    reader,
+    asked.filter((p) => !clis.has(p.pid)),
+  )
+  for (const pid of ended) clis.set(pid, false)
+  return clis
+}
+
+/** Reads the machine and says what is left over now, with the table it was found in. */
 async function look(reader: Reader): Promise<{ found: Found[]; procs: Proc[] }> {
   const procs = await reader.table()
   const held = [...activeRuns(), ...resumedPids()].flatMap((r) => (r.pid ? [r.pid] : []))
@@ -583,7 +741,17 @@ async function look(reader: Reader): Promise<{ found: Found[]; procs: Proc[] }> 
   if (!pids.length) return { found: [], procs }
   for (const [pid, origin] of await reader.origins(pids)) origins.set(pid, origin)
   const folders = await reader.folders(pids)
-  return { found: classify({ procs, origins, folders, registered: registeredFolders(), rules }), procs }
+  const read = new Set(pids)
+  const ended = await endedOf(
+    reader,
+    procs.filter((p) => read.has(p.pid) && !(origins.has(p.pid) && folders.has(p.pid))),
+  )
+  const there = procs.filter((p) => !ended.has(p.pid))
+  const maybe = classify({ procs, origins, folders, registered: registeredFolders(), rules, ended })
+  if (!maybe.length) return { found: [], procs: there }
+  // The command lines last, and only for what has passed every other rule.
+  const clis = await clisFor(reader, maybe, there, origins)
+  return { found: maybe.filter((tree) => agentGone(tree, there, origins, clis)), procs: there }
 }
 
 async function describe(reader: Reader, f: Found): Promise<LeftoverProcess> {
@@ -705,13 +873,18 @@ async function stopOne(reader: Reader, item: Id, fresh: ReturnType<typeof look>)
   if (!now) return answer('ended')
   if (now.start !== item.start) return answer('other-process')
   const tree = found.find((f) => f.top.pid === item.pid)
-  if (!tree) return answer('not-leftover')
-  return answer(await stopTree(reader, tree, new Set(procs.map(idOf))))
+  if (!tree) return answer((await reader.alive([now])).length ? 'not-leftover' : 'ended')
+  return answer(await stopTree(reader, tree, procs))
 }
 
-/** Ends every process of the tree; null once none is left, else why some are. `before`: all that ran at the press. */
-async function stopTree(reader: Reader, tree: Tree, before: Set<string>): Promise<LeftoverStopReason | null> {
+/** Ends every process of the tree; null once none is left, else why some are. `atPress`: all that ran at the press. */
+async function stopTree(reader: Reader, tree: Tree, atPress: Proc[]): Promise<LeftoverStopReason | null> {
   const known = new Map(tree.all.map((p) => [p.pid, p.start]))
+  const before = new Set(atPress.map(idOf))
+  // The groups its processes are in: often led by a shell that has ended (`server &`), so no process has the number.
+  // One that something outside the tree is in too says nothing of whose a new process is.
+  const shared = new Set(atPress.filter((p) => !known.has(p.pid)).map((p) => p.group))
+  const groups = new Set(tree.all.map((p) => p.group).filter((group) => !shared.has(group)))
   const ids = () => [...known].map(([pid, start]) => ({ pid, start }))
   let denied = false
   /** Signals what is still the same process, checked right before each; says whether any took it. */
@@ -741,7 +914,7 @@ async function stopTree(reader: Reader, tree: Tree, before: Set<string>): Promis
   // What it started meanwhile goes too. A few rounds: one of those may start another before it ends.
   for (let round = 0; round < 3; round++) {
     const procs = await reader.table()
-    for (const p of await startedSince(reader, procs, known, before)) known.set(p.pid, p.start)
+    for (const p of await startedSince(reader, procs, known, groups, before)) known.set(p.pid, p.start)
     if (!procs.some((p) => known.get(p.pid) === p.start)) return null
     send('SIGKILL')
     await gone(machine.killWaitMs)
@@ -751,10 +924,16 @@ async function stopTree(reader: Reader, tree: Tree, before: Set<string>): Promis
 }
 
 /**
- * What the known processes started since the press: a child of one that is alive, or an orphan of its process
- * group with an agent's mark. A pid or a group whose number went to another process meanwhile ties nothing.
+ * What the known processes started since the press: a child of one that is alive, or an orphan of a process
+ * group of theirs with an agent's mark. A pid or a group whose number went to another process meanwhile ties nothing.
  */
-async function startedSince(reader: Reader, procs: Proc[], known: Map<number, string>, before: Set<string>) {
+async function startedSince(
+  reader: Reader,
+  procs: Proc[],
+  known: Map<number, string>,
+  groups: Set<number>,
+  before: Set<string>,
+) {
   const byPid = new Map(procs.map((p) => [p.pid, p]))
   const fresh = procs.filter((p) => !before.has(idOf(p)) && !p.terminal && p.pid !== process.pid)
   const mine = new Set(
@@ -767,7 +946,8 @@ async function startedSince(reader: Reader, procs: Proc[], known: Map<number, st
     children.push(...next)
     found = next.length > 0
   }
-  const orphans = fresh.filter((p) => !mine.has(p.pid) && known.has(p.group) && !byPid.has(p.group))
+  const theirs = (group: number) => (known.has(group) || groups.has(group)) && !byPid.has(group)
+  const orphans = fresh.filter((p) => !mine.has(p.pid) && theirs(p.group))
   const origins = await reader.origins(orphans.map((p) => p.pid))
   return [...children, ...orphans.filter((p) => origins.get(p.pid)?.agent)]
 }
