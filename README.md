@@ -141,6 +141,9 @@ Create a project from the project menu in the top bar and add a repository (path
 checkout) on its **Repositories** page, and you are on. A project can hold several repos; its
 modules show them all together. `/repositories`, the board-wide page it replaces, leads home.
 
+The same menu picks what every page shows: one project (its name), several (the boxes) or all of them. The
+address says which (`/projects/3,7/prs`, `/projects/all/features`), so a link or a reload shows the same.
+
 Agents: each one connects with an agent token (its name is the agent's name on the board) and
 follows `AGENTS.md`. Connect an agent (`/agents`) makes the token: pick the CLI and press **Connect**, or copy
 its MCP line in Command mode, which carries it

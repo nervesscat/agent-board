@@ -128,7 +128,7 @@ export function ProjectChooser({
               variant="outline"
               size="sm"
               style={{ minWidth: 0 }}
-              className="min-w-0 shrink justify-between font-normal max-sm:relative max-sm:after:absolute max-sm:after:-inset-y-2 max-sm:after:inset-x-0 sm:w-44"
+              className="min-w-0 shrink justify-between font-normal max-sm:relative max-sm:before:absolute max-sm:before:-inset-y-2 max-sm:before:inset-x-0 sm:w-44"
             />
           }
           aria-label={t('projectSwitcher.project')}
