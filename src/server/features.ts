@@ -15,9 +15,9 @@ import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
 import { type Beside, columnOrder, isClosed, placeInColumn, positionBy, stageColumn } from '#/lib/stages'
 import { nextTask, treeTasks } from '#/lib/tasks'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
-import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { BOARD_NAME } from '#/lib/roles'
-import { excerptMarkdown, markdownWindow } from '#/lib/markdownExcerpt'
+import { excerptMarkdown } from '#/lib/markdownExcerpt'
 import { logActivity } from './activity'
 import { reconcileTicket } from './autoPhases'
 import { isHumanName, lastHuman, listActors } from './actors'
@@ -60,6 +60,7 @@ import {
 import { reportDueFor } from './reportDue'
 import { stopRunsFor } from './runs'
 import { idsIn, type Picked, projectError, type ProjectError } from './scope'
+import { snippetOf } from './searchSnippet'
 import {
   resolveTicketRepos,
   syncPrimaryRow,
@@ -414,86 +415,6 @@ function* searchTickets<T extends schema.Ticket>(rows: T[], q: string): Generato
   })
   const byName = (t: TicketHit) => t.match === 'id' || t.match === 'title'
   return [...found.filter(byName), ...found.filter((t) => !byName(t))]
-}
-
-const SNIPPET = 120
-
-/**
- * What takes words out of, or puts words into, the plain text: a link or a definition (its target is not text, but
- * it sits in the raw body), an entity, a code fence or span, a list number. A body with none of these keeps its
- * words in order, so the check on the words below decides it without the parser.
- */
-const WORD_CHANGER = /[[&`~]|\d[.)]/
-
-/** The ASCII letters and digits of `s`, lower case: the words `plainText` keeps, whatever the markup around them. */
-const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
-
-/**
- * Whether `needle` can be in the plain text of `body` at all. A needle with a character outside ASCII, or a body
- * that WORD_CHANGER finds in, goes to the parser. Any other body is ruled out when its words lack the needle's:
- * the parser keeps the letters and digits in order and only removes markup, so a needle it finds is in the body's
- * words too.
- */
-function mayMatch(body: string, needle: string): boolean {
-  if (WORD_CHANGER.test(body) || /[^\p{ASCII}]/u.test(needle)) return true
-  return words(body).includes(words(needle))
-}
-
-/** Markdown characters that can change the words or their formatting: such a body goes through the parser. */
-const MARKUP = /[[\]`*_~#\\&>|]|^[ \t]*(?:[-+]|\d+[.)])[ \t]/m
-
-/** A window of plain text around `needle` (lowercased), with ellipses where it was cut. */
-function plainWindow(text: string, needle: string): string | null {
-  const lower = text.toLowerCase()
-  const at = lower.indexOf(needle)
-  if (at < 0) return null
-  let start = at
-  let end = at + needle.length
-  // Lowercasing makes a few characters longer (İ): find where the hit sits in the text itself.
-  if (lower.length !== text.length) {
-    let pos = 0
-    let i = 0
-    for (const ch of text) {
-      if (pos <= at) start = i
-      pos += ch.toLowerCase().length
-      i += ch.length
-      if (pos >= at + needle.length) {
-        end = i
-        break
-      }
-    }
-  }
-  let from = Math.max(0, Math.min(start - 40, text.length - SNIPPET))
-  if (end - start >= SNIPPET) from = start
-  else if (end > from + SNIPPET) from = end - SNIPPET
-  let to = Math.min(text.length, from + SNIPPET)
-  // Never half of a character written as two.
-  if (from > 0 && /[\uDC00-\uDFFF]/.test(text[from]!)) from++
-  if (to < text.length && /[\uD800-\uDBFF]/.test(text[to - 1]!)) to--
-  const words = text.slice(from, to).replace(/\s+/g, ' ').trim()
-  return `${from > 0 ? '…' : ''}${words}${to < text.length ? '…' : ''}`
-}
-
-/**
- * The words around the first place `needle` (lowercased) is in `body`, in any casing: one line of at
- * most 120 visible characters, `…` where it was cut, as inline markdown so the hit renders as the body
- * does. The window is cut on the parsed text, so it never starts or ends inside a marker; a needle only
- * in a link target still counts, and is read with the target as literal words.
- */
-export function snippetOf(body: string, query: string): string | null {
-  // A run of spaces between two words reads as one, in the body (a code block too) and in the needle, as it is
-  // drawn. Indentation and the spaces before a line break stay: they are markdown's.
-  const text = body.replace(/(?<=\S)[ \t]{2,}(?=\S)/g, ' ')
-  const needle = query.replace(/[ \t]+/g, ' ')
-  if (!mayMatch(text, needle)) return null
-  if (!MARKUP.test(text)) return plainWindow(text.replace(/\s+/g, ' ').trim(), needle)
-  const md = markdownWindow(text, needle, SNIPPET)
-  if (md !== null) return md
-  const plain = plainText(
-    text.replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2').replace(/^(\s*)\[[^\]\n]+\]:\s*(\S+)/gm, '$1$2'),
-  )
-  const window = plainWindow(plain, needle)
-  return window === null ? null : escapeMarkdown(window)
 }
 
 export function getTicket(id: number) {
