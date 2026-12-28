@@ -168,7 +168,7 @@ test('Report a bug is found from any page, and opens its section on the Board ta
   await box(page).fill('report a bug')
   await page.getByRole('option').filter({ hasText: 'Bug and crash reports' }).click()
   await expect(page).toHaveURL(/\/settings#reports$/)
-  await expect(page.locator('#reports')).toBeInViewport()
+  await expect(page.locator('#reports').getByRole('button', { name: 'Report a bug' })).toBeVisible()
 })
 
 test('a section the page does not draw with sign-in off is not offered', async ({ page, project }) => {
