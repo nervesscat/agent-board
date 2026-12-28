@@ -251,18 +251,18 @@ describe('the todo-review skill checks a result against the ticket’s workflow 
 describe('the feature-review skill runs the phases of its plan (E5)', () => {
   const skill = () => review('skills/feature-review/SKILL.md')
 
-  it('takes phases=<list>, from the caller, the ticket’s workflow, or the six standard phases', () => {
+  it('takes phases=<list>, from the caller, the ticket’s workflow, or the standard plan', () => {
     const text = flat(skill())
     expect(text).toContain('| `phases=<list>` |')
-    expect(text).toContain('`phases=spec,env,verify,hunt,hunt,refute,merge`')
+    expect(text).toContain('`phases=spec,env,verify,hunt,hunt,refute`')
     expect(text).toContain("**`phases=<list>`**: the caller's plan.")
     expect(text).toContain(
       "**On a board ticket without `phases=`**: the ticket's workflow. `get_workflow` with the project and the ticket",
     )
     expect(text).toContain(
-      '**No board, no ticket, or a board that does not answer**: the six standard phases',
+      '**No board, no ticket, or a board that does not answer**: **the standard plan**, `spec,env,verify,hunt,hunt,refute`',
     )
-    expect(text).toContain('"no workflow: the six standard phases"')
+    expect(text).toContain('"no workflow: the standard plan"')
   })
 
   it('runs every phase the plan lists, none skipped because findings look obvious', () => {
@@ -284,15 +284,16 @@ describe('the feature-review skill runs the phases of its plan (E5)', () => {
         for (const step of resolveWorkflow(preset, undefined, level).steps)
           for (const run of step.review?.runs ?? []) for (const t of run.phasesArg.split(',')) tokens.add(t)
     expect([...tokens].sort()).toEqual(
-      ['env', 'hunt', 'hunt-security', 'merge', 'refute', 'reviewer', 'spec', 'verify'].sort(),
+      ['env', 'hunt', 'hunt-security', 'refute', 'reviewer', 'spec', 'verify'].sort(),
     )
-    for (const token of tokens) expect(text, token).toContain(`| \`${token}\` |`)
+    // `merge` is a custom workflow's only.
+    for (const token of [...tokens, 'merge']) expect(text, token).toContain(`| \`${token}\` |`)
   })
 
   it('documents the single-reviewer plan (phases=reviewer) and the second run’s agent prefix', async () => {
     const text = flat(skill())
     expect(text).toContain('**The single-reviewer plan (`phases=reviewer`).**')
-    expect(text).toContain('no spec, env, verify, refute or merge phase')
+    expect(text).toContain('One reviewer and no other phase.')
     expect(text).toContain('Spawn one `feature-review-hunt` agent')
     expect(text).toContain('`Hunts: one`')
     expect(text).toContain('`not run: single-reviewer plan`')
@@ -301,7 +302,7 @@ describe('the feature-review skill runs the phases of its plan (E5)', () => {
     const light = await workflowText('light', 'mid')
     expect(light).toContain('Pass to /feature-review: phases=reviewer')
     const maximum = await workflowText('maximum', 'mid')
-    expect(maximum).toContain('phases=spec,env,verify,hunt,hunt,hunt-security,refute,merge')
+    expect(maximum).toContain('phases=spec,env,verify,hunt,hunt,hunt-security,refute agents=')
     expect(maximum).toContain('agent=<your name>/review-first')
   })
 })
@@ -406,9 +407,11 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       '**In a delta round** (the prompt says `delta`) you run only the acceptance criteria of the findings the fix pass fixed',
     )
     // The served arguments: round 1, a full later round and a delta round, each its own.
-    expect(wf).toContain('Pass to /feature-review in round 1: phases=spec,env,verify,hunt,hunt,refute,merge')
-    expect(wf).toContain('In a full round after the first: phases=env,verify,hunt,hunt,refute,merge')
-    expect(wf).toContain('In a delta round: phases=verify,hunt,refute,merge agents=verify,hunt,refute,merge')
+    expect(wf).toContain(
+      'Pass to /feature-review in round 1: phases=spec,env,verify,hunt,hunt,refute agents=',
+    )
+    expect(wf).toContain('In a full round after the first: phases=env,verify,hunt,hunt,refute agents=')
+    expect(wf).toContain('In a delta round: phases=verify,hunt,refute agents=verify,hunt,refute effort')
     expect(wf).toMatch(/round=<n> delta\./)
   })
 
@@ -427,7 +430,9 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       'A delta round that does not survive only because a criterion that no round has passed was not run by it is followed by a full round, not another delta round.',
     )
     const text = skill()
-    expect(text).toContain("one hunt runs on the fix commits' diff only, refute rates what those two raise")
+    expect(text).toContain(
+      "one hunt runs on the fix commits' diff only, and refute rates what those two raise",
+    )
     expect(text).toContain(
       "A delta round survives only when every acceptance criterion is `PASS (reproduced)` by execution: the ones its verify ran plus the ones an earlier round's verify recorded `PASS (reproduced)`. A criterion that no round has passed (it is on the **Not yet passed** list, Phase 1) and that the delta round did not run makes the round not survive, and the next round is a full round, which runs every criterion.",
     )
@@ -435,7 +440,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       "A criterion stands in a later round only when a round's verify actually recorded it `PASS (reproduced)`.",
     )
     expect(text).toContain(
-      "Verify runs only the acceptance criteria of the findings the fix pass fixed (the ones appended to `01-spec.md` for this round, Phase 1) and the scoped checks; a criterion it does not run stands only because an earlier round's verify recorded it `PASS (reproduced)`.",
+      "Verify runs only the acceptance criteria of the findings the fix pass fixed (the ones appended to `01-spec.md` for this round, Phase 1); a criterion it does not run stands only because an earlier round's verify recorded it `PASS (reproduced)`.",
     )
     // The list is kept by the orchestrator, from the round before, and a refuted FAIL stays on it.
     expect(text).toContain(
@@ -453,7 +458,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       "A criterion leaves the list only when a round's verify records `PASS (reproduced)`, so a `FAIL` whose candidate refute refuted stays on it.",
     )
     expect(flat(review('agents/feature-review-verify.md'))).toContain(
-      "you run only the acceptance criteria of the findings the fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this round), and the scoped checks. A criterion outside those stands because an earlier round's verify recorded it `PASS (reproduced)`, and is not re-run.",
+      "you run only the acceptance criteria of the findings the fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this round). A criterion outside those stands because an earlier round's verify recorded it `PASS (reproduced)`, and is not re-run.",
     )
     expect(flat(review('run-reports/verify.md'))).toContain(
       "in a delta round, the criteria you ran: the fixed findings' ones only",
@@ -468,7 +473,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
 
   it('names a shape for every round that did not survive, and a full round after an intent return', async () => {
     const full =
-      '**A full round** follows every other round that did not survive: one with any `medium` or `major` reproduced finding, and one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion that is not `PASS (reproduced)`, the works check or a merge-check failure). A delta round that does not survive only because a criterion that no round has passed was not run by it is followed by a full round, not another delta round.'
+      '**A full round** follows every other round that did not survive: one with any `medium` or `major` reproduced finding, and one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion that is not `PASS (reproduced)`, or the works check). A delta round that does not survive only because a criterion that no round has passed was not run by it is followed by a full round, not another delta round.'
     const afterIntent =
       "**A round that follows an intent `does not match` is always a full round**, whatever the severity of that round's findings."
     for (const preset of ['standard', 'thorough', 'maximum'] as const) {
@@ -488,29 +493,22 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     )
     const text = skill()
     expect(text).toContain(
-      "one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion that is not `PASS (reproduced)`, the works check or a merge-check failure). A round that follows an intent `does not match` is always a full round, whatever the severity of that round's findings",
+      "one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion that is not `PASS (reproduced)`, or the works check). A round that follows an intent `does not match` is always a full round, whatever the severity of that round's findings",
     )
     expect(text).toContain(
       "then ONE more review round of the ticket's workflow, always a full round, never a delta round (numbering continues from the last round",
     )
   })
 
-  it('gives a delta round’s env file the scoped checks its verify and merge check run from', () => {
+  it('prepares a delta round’s worktree itself, with no checks to run in it', () => {
     const text = skill()
     expect(text).toContain(
-      "A delta round has no env phase: the run prepares the worktree itself and writes the small `00-env.md` as the single-reviewer plan does (**The plan**), plus the **Scoped checks** section its verify and its merge check run from, written as the env agent writes it: the typecheck, lint and format, migration, related unit test and end-to-end commands on the changed files, which of them are heavy, and the `CI:` line, taken from the runbook in the carried-over `01-spec.md` or else from the project's own scripts.",
+      'A delta round has no env phase: the run prepares the worktree itself and writes the small `00-env.md` as the single-reviewer plan does (**The plan**).',
     )
     expect(text).toContain(
       "When `build=` was given and the build record's SHA is the commit under review, the run copies that `.output-e2e` into the worktree and records `E2E_SKIP_BUILD=1` there, as the env agent does.",
     )
-    // The section is the one the env agent's format names and the two phases read.
-    expect(review('agents/feature-review-env.md')).toContain('## Scoped checks (run from the worktree)')
-    expect(flat(review('agents/feature-review-verify.md'))).toContain(
-      'Run the scoped checks once with the commands from `00-env.md` (**Scoped checks**)',
-    )
-    expect(flat(review('agents/feature-review-merge.md'))).toContain(
-      'Run the scoped checks from `00-env.md` once on the merged tree.',
-    )
+    expect(review('agents/feature-review-env.md')).not.toMatch(/scoped checks/i)
     // The run starts a delta round's server itself, and the sentence after it no longer forbids that.
     expect(text).toContain(
       'Where an env phase ran, do not start anything yourself (the server of a delta round, above, is the one thing the run starts), and never reuse anything that was already running.',
@@ -587,31 +585,28 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       }
   })
 
-  it('spawns the merge check only when the base moved, and records base unchanged otherwise', () => {
-    const text = skill()
+  it('spawns the merge agent only when the base moved, and records base unchanged otherwise', () => {
+    const text = flat(section(review('skills/feature-review/SKILL.md'), '## Phase 3b: Merge check'))
+    expect(text).toContain('Only when the plan lists it')
     expect(text).toContain(
-      'Fetch the base (`GIT_TERMINAL_PROMPT=0 git -C MAIN fetch origin <base>`, as in Setup), then run `git -C WORKTREE merge-base --is-ancestor origin/<base> HEAD`, in any round, round 1 included',
+      'Run `GIT_TERMINAL_PROMPT=0 git -C MAIN fetch origin <base>`, then `git -C WORKTREE merge-base --is-ancestor origin/<base> HEAD`',
     )
-    expect(text).toContain('**It passes** (exit 0)')
     expect(text).toContain(
-      'Spawn no merge agent. Write `05-merge.md` with `Result: NO ISSUE (base unchanged)`',
+      'spawn no agent: write `05-merge.md` with `Result: NO ISSUE (base unchanged)` and record it',
     )
-    expect(text).toContain("record the round's merge as skipped with the literal `base unchanged`")
-    expect(text).toContain('**It fails** (exit 1): the base moved. Spawn the merge agent as below.')
-    expect(flat(review('agents/feature-review-merge.md'))).toContain(
-      'You are spawned only when the base moved',
-    )
-    expect(flat(review('run-reports/merge.md'))).toContain('A merge agent runs only when the base moved')
+    expect(text).toContain('Else spawn `feature-review-merge`')
   })
 
-  it('reads a merge skipped as base unchanged as no base issue', () => {
-    const text = skill()
-    expect(text).toContain(
-      'when no merge agent ran because the base was unchanged, it is the `NO ISSUE (base unchanged)` file Phase 3b wrote',
-    )
-    expect(text).toContain(
-      '**NO** when the merge check result is `NO ISSUE` (`NO ISSUE (up to date)` and `NO ISSUE (base unchanged)`',
-    )
+  it('answers the base question only when the merge check ran, and reads base unchanged as no issue', () => {
+    const [before, rest] = skill().split('## Phase 3b: Merge check') as [string, string]
+    const at = rest.indexOf('## Phase 4: Report')
+    expect(rest.slice(0, at)).toContain('**NO** for a `NO ISSUE` result, else **YES**')
+    for (const text of [
+      before + rest.slice(at),
+      flat(review('skills/feature-review/report-template.md')),
+      flat(review('skills/feature-review/summary-template.md')),
+    ])
+      expect(text).not.toMatch(/base_issue|Base compatibility|latest version of the base/i)
   })
 
   it('briefs every phase with one block: the ids, the round, the agent name and the template text inline', () => {
@@ -846,15 +841,15 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   it('says in the served texts what the check accepts in a later round', async () => {
     const standard = flat(await workflowText('standard', 'high'))
     expect(standard).toContain(
-      "round 1 needs every phase; a later round every phase but the spec; a delta round, recorded as one by `/feature-review`, one verify and one hunt per review of the round; a merge recorded as `base unchanged` counts as the round's merge check.",
+      'round 1 needs every phase; a later round every phase but the spec; a delta round, recorded as one by `/feature-review`, one verify and one hunt per review of the round.',
     )
     expect(flat(await workflowText('maximum', 'high'))).toContain(
-      "so the board needs two `verify` and two `hunt` runs; a merge recorded `base unchanged` by a review counts as that review's merge check",
+      'so the board needs two `verify` and two `hunt` runs.',
     )
     expect(flat(await workflowText('thorough', 'high'))).toContain('A delta round runs no security hunt')
     const light = flat(await workflowText('light', 'high'))
     expect(light).toContain('expects one `hunt` run in the last round and nothing else, in every round')
-    expect(light).toContain('this review has no delta round and no merge check')
+    expect(light).toContain('this review has no delta round: every round is the one reviewer')
     expect(light).toContain('Pass to /feature-review: phases=reviewer')
   })
 })
@@ -983,10 +978,10 @@ describe('the step procedures are served only by get_workflow (E8, D3)', () => {
       ['Each return sends the builder back again, with no card and no cap', mid],
       // review
       ['`QUEUE/ledger.jsonl`', mid],
-      ['`git merge-base --is-ancestor origin/BASE <sha>`', mid],
+      ['`git -C <worktree> merge-base --is-ancestor origin/BASE HEAD`', mid],
       ['**The budget** is the `rounds` this workflow lists', mid],
       ['Survives when:', mid],
-      ['phases=spec,env,verify,hunt,hunt,refute,merge', mid],
+      ['phases=spec,env,verify,hunt,hunt,refute agents=', mid],
       ["Pass it as the Agent tool's `effort` on every subagent you start for the round", mid],
       // preview, intent
       ['`start_run` it (or `start_preview` on the workspace)', mid],
@@ -1118,7 +1113,7 @@ describe('review fix pass: one folder per review, the plan of a skipped review, 
   it('names the plan when the ticket’s workflow lists its review as skipped but one is asked for (C2)', async () => {
     const text = skill()
     expect(text).toContain(
-      'When that workflow lists the ticket\'s review as skipped (a low ticket, no rounds for its level, or the review step turned off) it gives no `phases=`; if a review is asked for anyway (a queue review of its PR, a person\'s request), run the six standard phases and say so in the report: "workflow lists no review for this ticket: the six standard phases"',
+      'When that workflow lists the ticket\'s review as skipped (a low ticket, no rounds for its level, or the review step turned off) it gives no `phases=`; if a review is asked for anyway (a queue review of its PR, a person\'s request), run the standard plan and say so in the report: "workflow lists no review for this ticket: the standard plan"',
     )
     expect(text).toContain('A workflow whose review is Light gives `phases=reviewer`, and that is the plan.')
     const queue = flat(review('skills/review-queue/SKILL.md'))
@@ -1126,7 +1121,7 @@ describe('review fix pass: one folder per review, the plan of a skipped review, 
     expect(queue).toContain('a project on the Light workflow is reviewed by one reviewer')
     expect(queue).toContain("The runner's `NOTES` names the plan it used")
     expect(flat(review('agents/feature-review-runner.md'))).toContain(
-      'the plan the review ran when it was not the six standard phases',
+      'the plan the review ran when it was not the standard one',
     )
   })
 
@@ -1406,14 +1401,14 @@ describe('a step runs the Team agent the workflow names (B9, B11, B14)', () => {
       'Name its span, its run report and its `agentName` by the role `spec`, never by `acme-dev`',
     )
     expect(text).toContain(
-      "A phase's span, run report and `agentName` carry its role (`spec`, `env`, `verify`, `hunt`, `refute`, `merge`, `intent`), never the Team agent's name",
+      "A phase's span, run report and `agentName` carry its role (its token in `phases=`, `hunt` for every hunt and the reviewer; `intent`), never the Team agent's name",
     )
     expect(text).toContain(
-      'phases=spec,env,verify,hunt,hunt,refute,merge agents=spec,env,verify,sec-hunter,sec-hunter,refute,merge',
+      'phases=spec,env,verify,hunt,hunt,refute agents=spec,env,verify,sec-hunter,sec-hunter,refute effort',
     )
     // The review step and the feature-review skill say the same, so the phase agents it starts follow.
     expect(flat(read(skillDir, 'workflow', 'review.md'))).toContain(
-      "carry its role (`spec`, `env`, `verify`, `hunt`, `refute`, `merge`), never the Team agent's name",
+      "carry its role, never the Team agent's name",
     )
     const skill = flat(review('skills/feature-review/SKILL.md'))
     expect(skill).toContain('| `agents=<list>` | the Team agent that briefs each phase of `phases=`')
@@ -3243,7 +3238,7 @@ describe('review evidence: reproduced or traced, browser kit, real-CLI sandbox, 
 
   it('passes NOTES to every phase agent and says the notes carry the repo vitest output line', () => {
     const text = skill()
-    expect(text).toContain('Pass its path to **every** phase agent (spec, env, verify, hunt, refute, merge)')
+    expect(text).toContain('Pass its path to **every** phase agent that the plan lists')
     expect(text).toContain('each phase reads the notes before it runs commands')
     expect(text).toContain(
       "the repo's vitest output line (the documented flag or setting that makes console output visible)",

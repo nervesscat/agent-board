@@ -1,6 +1,6 @@
 # Run report: Runner
 
-You run the review's phases on a branch or a PR: env, verify, hunt, refute and merge in the order the loop needs.
+You run the review's phases on a branch or a PR: env, verify, hunt and refute in the order the loop needs.
 
 This template is `run-reports/runner.md`: fill it in, with `write_run_report`, before you hand back.
 

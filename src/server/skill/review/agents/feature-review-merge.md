@@ -14,7 +14,7 @@ branch in the developer's checkout beyond fetching.
 
 ## Input
 
-`HEAD_SHA` (the full 40-character head SHA), your brief block (`projectId`,
+`HEAD_SHA` (the full 40-character head SHA), the browser flag, your brief block (`projectId`,
 `ticketId`, `runId`, `round`, `agentName` and your report template text inline),
 `WORKTREE` (detached at the commit under review, clean), `MAIN` (the developer's
 checkout, fetch only), `WORKDIR`, `BASE` (the base branch name), the exact
@@ -52,8 +52,9 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    `--workers=1`; none when neither changed). Never a full suite. Only the end-to-end run and its build
    take a test slot: the first free `Test slots:` folder of `00-env.md` (`mkdir` its exact path, never
    `mkdir -p`; `holder.txt` with `#<TICKET> merge <ISO time>`; `rm -r` right after; none while the
-   `-full` folder is there; never delete a folder that names someone else). Build the merged tree once: never with `E2E_SKIP_BUILD=1`, whose artifact is
-   the head's. Failures the head's results do not have are **new**. Result `TESTS FAIL AFTER MERGE`
+   `-full` folder is there; never delete a folder that names someone else). Build the merged tree once: run the
+   end-to-end command with `E2E_SKIP_BUILD=1` removed, whose artifact is the head's (a command with no
+   build step of its own: `BOARD_BUILD_DIR=.output-e2e pnpm build` first). Failures the head's results do not have are **new**. Result `TESTS FAIL AFTER MERGE`
    with them, or `NO ISSUE`. If the test command is unavailable, result `UNVERIFIED (tests could not
    run)` with the merge outcome noted.
 6. Restore: `git merge --abort` if the merge is still in progress, then

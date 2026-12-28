@@ -518,7 +518,8 @@ round (**Rounds after the first**) and are what the caller reads from this run.
 
 ## Phase 3b: Merge check (1 agent; token `merge`)
 
-Only when the plan lists it; last, because it changes the worktree for a moment. Fetch the base, then run
+Only when the plan lists it; last, because it changes the worktree for a moment. Run
+`GIT_TERMINAL_PROMPT=0 git -C MAIN fetch origin <base>`, then
 `git -C WORKTREE merge-base --is-ancestor origin/<base> HEAD`. When it passes, or the target is `diff`,
 `staged` or a path, spawn no agent: write `05-merge.md` with `Result: NO ISSUE (base unchanged)` and
 record it (**On the board**, step 6). Else spawn `feature-review-merge` with `HEAD_SHA`, the base branch

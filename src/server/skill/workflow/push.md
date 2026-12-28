@@ -5,7 +5,7 @@ off on the Workflow page.{{end}}
 1. **Bring the base in.** `git -C REPO fetch origin BASE`. When
    `git -C <worktree> merge-base --is-ancestor origin/BASE HEAD` fails, the base moved: merge `origin/BASE`
    into the branch and run the gate's checks on the merged head. A conflict or a failure goes to the
-   builder, then the gate. No review round follows{{if intent}}; the intent check runs again on the new head{{end}}.
+   builder, then the gate.{{if review}} No review round follows.{{end}}{{if intent}} The intent check runs again on the new head.{{end}}
 2. `git -C <worktree> push -u origin <branch>`; `get_ticket` → `push.state` is `pushed`, and the board
    ticks Pushed. The push updates `REPO`'s refs: a lock error is retried as **Shared with the other
    tickets of this repo** says.

@@ -33,8 +33,8 @@ test slot (the exact `Test slots:` folders in `00-env.md`, or the `SLOTS` folder
 prompt gives): take
 the first free one with a plain `mkdir` of its exact path (never `mkdir -p`), write
 `holder.txt` with `#<TICKET> refute <ISO time>`, and release it with `rm -r` right after the run.
-A run that finds the `-full` folder releases its slot and waits for it to go;
-never delete a folder whose `holder.txt` names someone else. Never start a server or container, and never call a port that
+A scoped run that finds the `-full` folder releases its slot and waits for the full suite, as the
+gate does; never delete a folder whose `holder.txt` names someone else. Never start a server or container, and never call a port that
 `00-env.md` does not list. Data you create through the app carries your prefix.
 
 This agent never asks the human and never posts a decision card: a question or reading goes into its
