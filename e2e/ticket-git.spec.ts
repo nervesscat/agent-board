@@ -10,8 +10,9 @@ const recordCards = (page: Page) =>
     const w = window as unknown as { frames_: { branch: string; workspaces: string }[] }
     w.frames_ = []
     const card = (title: string) =>
-      [...document.querySelectorAll('section')].find((s) =>
-        s.querySelector(':scope > h2')?.textContent?.startsWith(title),
+      // On the screen: the ticket just left may still be on its way out behind the one shown.
+      [...document.querySelectorAll('section')].find(
+        (s) => s.checkVisibility() && s.querySelector(':scope > h2')?.textContent?.startsWith(title),
       )?.textContent ?? ''
     const note = () => w.frames_.push({ branch: card('Branch'), workspaces: card('Workspaces') })
     new MutationObserver(note).observe(document.body, { subtree: true, childList: true, characterData: true })
@@ -85,8 +86,14 @@ test('the ticket page shows a ticket’s git state only under that ticket, and a
   await recordCards(page)
   await step.click()
   await expect(branchCard).toContainText(a.sha, { timeout: 1_000 })
-  const first = (await recorded(page)).find((f) => f.branch.includes(a.branch))
+  // The workspaces' card comes a step after the branch's, well before the read held back above.
+  await expect(page.getByRole('heading', { level: 2, name: /^Workspaces/ }).locator('..')).toContainText(
+    a.workspace,
+    { timeout: 1_000 },
+  )
+  const back = await recorded(page)
+  const first = back.find((f) => f.branch.includes(a.branch))
   expect(first?.branch).toContain(a.sha)
   expect(first?.branch).toContain('vs base')
-  expect(first?.workspaces).toContain(a.workspace)
+  expect(back.find((f) => f.workspaces)?.workspaces).toContain(a.workspace)
 })

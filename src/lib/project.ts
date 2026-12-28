@@ -1,14 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useParams, useSearch } from '@tanstack/react-router'
 
-import type { Project, ProjectAgent, ProjectRow } from '#/lib/api'
+import { get, type Project, type ProjectAgent, type ProjectRow } from '#/lib/api'
 import { readThrough } from '#/lib/kept'
 import { recall, remember, useRemembered } from '#/lib/remembered'
 import { validateSettingsSearch } from '#/lib/settingsTabs'
 import { useHydrated } from '#/lib/useHydrated'
 
+/**
+ * Every project. Never the browser's kept copy: a page asks this list whether a project is there, and turns away from
+ * one that a copy from before it was made does not have.
+ */
 export const useProjects = () =>
-  useQuery({ queryKey: ['projects'], queryFn: readThrough<ProjectRow[]>('/api/projects') })
+  useQuery({ queryKey: ['projects'], queryFn: () => get<ProjectRow[]>('/api/projects') })
 
 /** The project this browser was last in, or the all-projects choice, for an address that names none. */
 const CURRENT_PROJECT = 'current-project'

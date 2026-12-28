@@ -1452,6 +1452,8 @@ test('a narrow element keeps its tooltip at the element, centred above it', asyn
 }) => {
   const t = await api.ticket({ title: 'Narrow tooltip' })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
+  // The ticket itself, not its header while it comes in: that one gives way to it.
+  await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible()
   const actor = page.locator('[data-fact]').first().locator('span[data-slot="tooltip-trigger"]')
   await expect(actor).toBeVisible()
   expect((await actor.boundingBox())!.width).toBeLessThan(200)
