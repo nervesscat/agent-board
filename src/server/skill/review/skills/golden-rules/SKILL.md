@@ -174,11 +174,12 @@ More than 7 options, or any list that grows with use (tags, people, branches, pr
   or a bottom sheet.
 - A touch target is 44 px, and never under 24 px.
 - Whatever a hover shows can also be reached by a tap and by focus. On a button the tap is its action, so
-  its name shows on a long press, which does not press it; on anything else with a tooltip (a state's
-  icon, a time, a cut name) a tap shows it, and so does the next tap.
+  its name shows on a long press, which does not press it; on what a tap does nothing to (a state's icon,
+  a time, a cut name) a tap shows it.
 - Light and dark come from the theme's tokens, with no colour written by hand. Look at both.
-- A 200-character word and a long URL wrap or are cut with the full text at hand. A tag or chip with no
-  room is left out whole, never cut in half; the item's own page has them all.
+- A 200-character word and a long URL wrap or are cut with the full text at hand. In a row of
+  tags or chips, one that does not fit beside the others is left out whole; the item's own page has them
+  all.
 - Motion explains a change and follows the motion rule below (one language, from the tokens). Under
   `prefers-reduced-motion` it does not stop: it becomes short fades with nothing travelling.
 - **In CrossBoard:** `e2e/phone.spec.ts` runs the pages at 390 by 844 with no sideways scroll; the
@@ -250,8 +251,8 @@ The number is the rule's own ID (the GR-n names in tickets and reviews do not ch
 - An icon beside a button tells what the button does (its intent) when the label does not say it in
   full. A label that is a sentence is the wrong fix: shorten the label and put the sentence behind the
   icon.
-- The text is one or two short sentences: what it does and what happens, not how it works inside. A
-  paragraph behind an icon is still a paragraph. What picking an option shows at once needs no icon.
+- The text is one or two short sentences: what it does and what happens, not how it works inside. Longer
+  help is folded (rule 3). An option that shows its effect when picked needs no icon.
 - What stays visible: a line the control already shows, a warning about what cannot be undone, an
   error, and what the person must read to act (rule 2's exceptions hold here too).
 - **Why:** a sentence under every field makes each form read like a manual and pushes the buttons
@@ -404,36 +405,35 @@ The number is the rule's own ID, so it follows 25 in its section.
 
 ### 27. Every text earns its place
 
-The number is the rule's own ID, so it follows 26 in its section.
-
 - Ask of each text: what did the person come here to do, and do they need this, here, for that? Then
   keep it, move it, fold it or remove it.
 - **Keep, short:** a field's label, an error and what to do, a warning before something is lost, and a
   state that needs the person, in words beside its icon ("Lost contact 2h"). A state that asks nothing
   can be an icon with its tooltip.
 - **Say it once:** remove what the heading, the label, the icon, the bar, the tab or the next card
-  already says. One thing is one row.
-- **Say the exception:** what is the same on every row, or is the default, is not said. "Unsaved changes"
-  shows, "No changes" does not; "not found" shows, "found" does not.
+  already says. One thing is one row in a list; a second card that needs it keeps one line.
+- **Say the exception:** what is the same on every row, or is the default, is not said: "Unsaved changes"
+  shows, "No changes" does not. An option says how it differs from the others.
 - **Behind an i or on hover:** what a setting does (rule 21), exact times, commit ids, paths, who did it.
 - **Fold** (rule 3) long text that is rarely read or changed: its first lines and "Show more".
-- **Leave out what holds nothing yet:** a bar at 0/7, a history with no moves, a button on every row with
-  nothing to do. On a page over many projects, empty cards too.
-- **What stays, by its own rule:** the empty state of a page or a card the person can fill, one line and
-  its action (rule 5); a form's submit, off (rule 13); the count beside a list's filters (rule 22); a
-  switch's state word (rule 25).
+- **Leave out what holds nothing yet:** a bar at 0/7, a card that only reports (a history with no moves),
+  a button with nothing to do (Rename before the name is changed). A dashboard
+  keeps its cards, so each is found in its place; one over many projects shows only those that hold
+  something.
+- **What stays, by its own rule:** the empty state of what the person can fill, one line and its action
+  (rule 5); a form's submit, off, with no reason when nothing changed, and a button that something
+  blocks, off, with why (rule 13); the count beside a list's filters (rule 22); a switch's state word
+  (rule 25).
 - **Why:** each text is read or skipped on every visit, and the ones nobody needs hide the one that
-  matters.
-- **Don't:** cut what the person or an agent wrote (fold it), a question, or a field's only visible
-  label, which can be its placeholder; drop a text by its form. A preview that skipped every bold first
-  line as a heading hid an agent's question: skip only names you know.
+  matters. Tried on the Team page, same data: 766 words became 76.
+- **Don't:** cut what the person or an agent wrote (fold it), or a field's only visible name (its
+  placeholder, where no label shows); hide a line by guessing from its form: a bold first line taken for
+  a heading was an agent's question. Skip only names you know.
 - **Check:** count the words before and after, on the same data. Then go through the page again: every
-  field still has its name, no empty column, gap or skeleton line is left behind, and what remains reads
-  right in every language (a removed clause can take the noun the next one needs).
-- **In CrossBoard:** a ticket's stage moves stay folded under "Show more", and what "requested" means on
-  a run is behind one `InfoTip`. A trial of this rule on every page, same data before and after, took
-  Team from 766 words to 76 (an agent's texts open under its name) and the board's settings from 561 to
-  172.
+  field still has its name; no empty column, gap, keyboard stop or skeleton line is left behind; what
+  remains reads right in every language and every variant of the text.
+- **In CrossBoard:** a ticket's Timeline keeps its story under "Show more"; what "requested" means in a
+  run report is behind one `InfoTip`.
 
 ## Engineering that keeps it reliable
 
@@ -516,7 +516,7 @@ behaviour (rule 19).
 | 20  | Does every search find each item its list can open, nested ones too, and say when its scope is narrower? | 24 |
 | 21  | Is an on or off state its own switch, with its state word, not an option in another control? | 25 |
 | 22  | Does motion come from the tokens, from where the thing was, without blocking input, with fades under reduced motion? | 26 |
-| 23  | Does every text serve what the person came to do, said once, with no default, empty bar or repeat beside it? | 27 |
+| 23  | Is every text said once, with no default or unchanged state spelled out, and nothing drawn that holds nothing yet? | 27 |
 
 The numbers come from long-standing practice: the 0.1 s, 1 s and 10 s limits of response time, WCAG
 2.2 level AA (contrast, visible focus, a 24 px minimum target), the 44 px touch target of the phone
