@@ -92,8 +92,9 @@ test('the ticket page shows a ticket’s git state only under that ticket, and a
     { timeout: 1_000 },
   )
   const back = await recorded(page)
-  const first = back.find((f) => f.branch.includes(a.branch))
+  const from = back.findIndex((f) => f.branch.includes(a.branch))
+  const first = back[from]
   expect(first?.branch).toContain(a.sha)
   expect(first?.branch).toContain('vs base')
-  expect(back.find((f) => f.workspaces)?.workspaces).toContain(a.workspace)
+  expect(back.slice(from).find((f) => f.workspaces)?.workspaces).toContain(a.workspace)
 })
