@@ -133,6 +133,7 @@ import {
 } from '#/lib/api'
 import { useDraft } from '#/lib/draft'
 import { ago, agoLong, shortSha, stamp } from '#/lib/format'
+import { useChosenInSight } from '#/lib/inSight'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import {
   laneStageOrder,
@@ -446,10 +447,16 @@ function TicketPage() {
     ),
     'ticket.activity': (
       <div id="activity" className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]">
-        <ShownAnchor value={drawn ? anchor : null}>
-          {/* Keyed by ticket: the tab and the draft do not follow to the next one. */}
-          <Activity key={t.id} t={t} onChange={invalidate} laneFeed={laneFeed} onLaneFeed={setLaneFeed} />
-        </ShownAnchor>
+        {/* A link to the summary of a ticket that has none lands here: its posts say where it stands. */}
+        <div
+          id={t.summary ? undefined : 'summary'}
+          className="scroll-mt-[calc(var(--ticket-header,4rem)+1rem)]"
+        >
+          <ShownAnchor value={drawn ? anchor : null}>
+            {/* Keyed by ticket: the tab and the draft do not follow to the next one. */}
+            <Activity key={t.id} t={t} onChange={invalidate} laneFeed={laneFeed} onLaneFeed={setLaneFeed} />
+          </ShownAnchor>
+        </div>
       </div>
     ),
     'ticket.runs':
@@ -2780,6 +2787,7 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
   }
   // A tab the layout no longer draws must not leave the strip with none selected.
   const current = items.some((i) => i.key === active) ? active : (items[0]?.key ?? '')
+  useChosenInSight(root, current)
   return (
     <div ref={root} className="-my-1 flex min-w-0 grow basis-40 overflow-x-auto py-1">
       <Tabs value={current} onValueChange={(v) => go(String(v))}>

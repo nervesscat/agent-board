@@ -4,11 +4,11 @@ import type { TicketFull } from '#/lib/api'
 import { expect, ok, section, test } from './fixtures'
 
 const needsYou = (page: Page) => section(page, 'Needs you')
-/** The In-review row of a ticket: its link goes to the ticket's tasks. */
+/** The In-review row of a ticket: its link goes to the ticket's summary. */
 const reviewRow = (page: Page, t: { id: number; title: string }) =>
   needsYou(page)
     .getByRole('link', { name: `#${t.id} ${t.title}` })
-    .and(page.locator('a[href$="#tasks"]'))
+    .and(page.locator('a[href$="#summary"]'))
 
 /**
  * A parent with its lanes is one hand-off: the Overview lists the family once, in its parent's row,
@@ -36,7 +36,7 @@ test('a parent’s lanes are one review row, and approving the parent closes the
   // The parent and its lanes are in review: the Overview shows the parent once and no lane rows.
   await page.goto(`/projects/${project.id}`)
   await expect(reviewRow(page, parent)).toBeVisible()
-  await expect(needsYou(page).locator('a[href$="#tasks"]')).toHaveCount(1)
+  await expect(needsYou(page).locator('a[href$="#summary"]')).toHaveCount(1)
   for (const lane of lanes) await expect(reviewRow(page, lane)).toHaveCount(0)
 
   // The human approves the parent: the board closes its open lanes into Done.
@@ -47,7 +47,7 @@ test('a parent’s lanes are one review row, and approving the parent closes the
   await page.reload()
   // Still at most one item for the family: the parent left the review list with its lanes.
   await expect(reviewRow(page, parent)).toHaveCount(0)
-  await expect(needsYou(page).locator('a[href$="#tasks"]')).toHaveCount(0)
+  await expect(needsYou(page).locator('a[href$="#summary"]')).toHaveCount(0)
   for (const lane of lanes) await expect(reviewRow(page, lane)).toHaveCount(0)
 
   // Its Lanes card shows each lane done.

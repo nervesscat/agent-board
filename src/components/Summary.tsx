@@ -559,7 +559,8 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
             />
           ))}
-          {/* Handed over for a look, so right after the PRs: their newest post is in these rows. */}
+          {/* Handed over for a look, so right after the PRs: their newest post is in these rows. They open on the
+              hand-off, which is the summary; for a family that is only in review by a lane, on its lanes. */}
           {reviews.map((t) => (
             <Row
               key={`r${t.id}`}
@@ -569,7 +570,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   p={p}
                   id={t.id}
                   title={t.title}
-                  hash="tasks"
+                  hash={t.lane ? 'lanes' : 'summary'}
                   onClick={() => openTicket(t.id, needKeys.review(t))}
                 />
               }
@@ -846,7 +847,8 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   p={p}
                   id={w.ticketId}
                   title={w.title}
-                  hash="tasks"
+                  // One nobody has started has no summary to read: it opens on its title and its instructions.
+                  hash={w.lane ? 'lanes' : w.review ? 'summary' : undefined}
                   onClick={() => openTicket(w.ticketId, needKeys.waitingLong(w))}
                 />
               }
