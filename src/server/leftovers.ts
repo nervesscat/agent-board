@@ -621,11 +621,11 @@ function listed(reader: Reader): Promise<LeftoverProcess[]> {
   // One still being read is shared however long it takes; one read is good for KEEP_MS from then.
   if (kept && (kept.readAt === null || Math.abs(machine.now() - kept.readAt) < KEEP_MS)) return kept.items
   const items = look(reader).then(async ({ found }) => {
-    const all = await Promise.all(found.map((f) => describe(reader, f)))
+    // The oldest first: an order that stays as the list is read again, so no row moves under the pointer.
+    const oldest = [...found].sort((x, y) => y.top.ageMs - x.top.ageMs || x.top.pid - y.top.pid)
+    const all = await Promise.all(oldest.map((f) => describe(reader, f)))
     // One that ended while it was read has no command any more.
-    return all
-      .filter((item) => item.command)
-      .sort((a, b) => b.cpu - a.cpu || a.startedAt.localeCompare(b.startedAt))
+    return all.filter((item) => item.command)
   })
   const mine: NonNullable<typeof kept> = { readAt: null, items }
   kept = mine

@@ -460,6 +460,11 @@ describe('the list', () => {
     })
   })
 
+  it('is in the order they started, whatever CPU they use', async () => {
+    fakeMachine([proc(100, { cpuMs: HOUR }), proc(110, { ageMs: 50 * HOUR }), proc(90)])
+    expect((await left.leftovers()).items.map((i) => i.pid)).toEqual([110, 90, 100])
+  })
+
   it('reads the machine once for those who ask together, and again some seconds later', async () => {
     const { reads } = fakeMachine([proc(100)])
     let now = 1_000_000
