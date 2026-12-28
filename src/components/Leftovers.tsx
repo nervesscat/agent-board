@@ -57,7 +57,9 @@ export function Leftovers({ projectId }: { projectId?: number }) {
   })
   const anchor = useAnchor()
   useReveal(anchor?.target === ANCHOR ? anchor : null, { ready: data !== undefined })
-  const [confirm, setConfirm] = useState(false)
+  // The question of Stop all, and what it counted when it was asked: that is what it stops.
+  const [asking, setAsking] = useState(false)
+  const [asked, setAsked] = useState<LeftoverProcess[]>([])
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
   // A refused row stays with its reason, also once the list read again no longer has it, until it is dismissed.
   const [refused, setRefused] = useState<ReadonlyMap<string, Refusal>>(new Map())
@@ -71,25 +73,45 @@ export function Leftovers({ projectId }: { projectId?: number }) {
       .map(({ item }) => ({ item, over: true })),
   ].sort((a, b) => a.item.startedAt.localeCompare(b.item.startedAt))
 
-  // A row that leaves with the focus hands it to the one that takes its place, or to the page after the last.
+  // None of what it asked about is listed any more: it closes, or it would open again over the next leftover.
+  if (asking && !asked.some((item) => listed.has(keyOf(item)))) setAsking(false)
+
+  // What leaves the card with the focus, a row or Stop all, hands it to the row that takes its place, or to the
+  // page after the last, whatever took it away. Looked at while it is still drawn, and only for the card's own.
   const card = useRef<HTMLDivElement>(null)
-  const leaving = useRef<number | null>(null)
-  const noteFocus = () => {
-    const at = [...(card.current?.querySelectorAll('li') ?? [])].findIndex((li) =>
-      li.contains(document.activeElement),
-    )
-    leaving.current = at >= 0 ? at : card.current?.contains(document.activeElement) ? 0 : null
+  const question = useRef<HTMLDivElement>(null)
+  const stopAll = useRef<HTMLButtonElement>(null)
+  const keys = rows.map((r) => keyOf(r.item))
+  const drawn = `${items.length > 1} ${keys.join()}`
+  const last = useRef({ drawn, keys })
+  /** The rows drawn before, from the focused one on; null when the focus was not in the card. */
+  const leaving = useRef<string[] | null>(null)
+  if (last.current.drawn !== drawn) {
+    const active = document.activeElement
+    const at = [...(card.current?.querySelectorAll('li') ?? [])].findIndex((li) => li.contains(active))
+    if (card.current?.contains(active) || question.current?.contains(active))
+      leaving.current = last.current.keys.slice(Math.max(at, 0))
+    last.current = { drawn, keys }
   }
-  const drawn = rows.map((r) => keyOf(r.item)).join()
+  /** The control of the row nearest to the first of `from` that is still there. */
+  const nearest = (from: string[]) => {
+    const all = [...(card.current?.querySelectorAll('li') ?? [])]
+    const at = Math.max(from.map((key) => keys.indexOf(key)).find((i) => i >= 0) ?? all.length - 1, 0)
+    for (const li of [...all.slice(at), ...all.slice(0, at).reverse()]) {
+      const control = li.querySelector<HTMLElement>('button:not([disabled])') ?? li.querySelector('a')
+      if (control) return control
+    }
+    return null
+  }
   useLayoutEffect(() => {
-    const at = leaving.current
+    const from = leaving.current
     leaving.current = null
     const active = document.activeElement
-    if (at === null || (active && active !== document.body)) return
-    const buttons = card.current?.querySelectorAll<HTMLElement>('li button:not([disabled])')
-    const next = buttons?.[Math.min(at, buttons.length - 1)]
+    if (from === null || (active && active !== document.body)) return
+    const next = nearest(from)
     if (next) next.focus({ preventScroll: true })
     else handFocusToPage()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when what is drawn changed
   }, [drawn])
 
   const stop = useMutation({
@@ -108,7 +130,6 @@ export function Leftovers({ projectId }: { projectId?: number }) {
       const not = results.filter((r) => !r.stopped)
       // A list asked for before the stop still has them: it is dropped, and read again.
       await client.cancelQueries({ queryKey: KEY })
-      if (stopped.size) noteFocus()
       client.setQueryData<List>(
         KEY,
         (now) => now && { ...now, items: now.items.filter((i) => !stopped.has(keyOf(i))) },
@@ -169,6 +190,7 @@ export function Leftovers({ projectId }: { projectId?: number }) {
           <CardAction>
             <Tip content={t('leftovers.stopAll')}>
               <Button
+                ref={stopAll}
                 type="button"
                 variant="outline"
                 size="icon-sm"
@@ -177,7 +199,10 @@ export function Leftovers({ projectId }: { projectId?: number }) {
                 aria-haspopup="dialog"
                 disabled={off}
                 pending={pending.size > 0}
-                onClick={() => setConfirm(true)}
+                onClick={() => {
+                  setAsked(items)
+                  setAsking(true)
+                }}
               >
                 <StopIcon />
               </Button>
@@ -250,7 +275,6 @@ export function Leftovers({ projectId }: { projectId?: number }) {
                     pending={busy}
                     onClick={() => {
                       if (!over) return stop.mutate([item])
-                      noteFocus()
                       setRefused((now) => new Map([...now].filter(([k]) => k !== key)))
                     }}
                   >
@@ -262,21 +286,22 @@ export function Leftovers({ projectId }: { projectId?: number }) {
           })}
         </ul>
       </CardContent>
-      <AlertDialog open={confirm} onOpenChange={setConfirm}>
-        <AlertDialogContent>
+      <AlertDialog open={asking} onOpenChange={setAsking}>
+        {/* Stop all goes with the second to last leftover: the focus then goes to a row. */}
+        <AlertDialogContent ref={question} finalFocus={() => stopAll.current ?? nearest(keys) ?? true}>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('leftovers.stopAllTitle', { count: items.length })}</AlertDialogTitle>
+            <AlertDialogTitle>{t('leftovers.stopAllTitle', { count: asked.length })}</AlertDialogTitle>
             <AlertDialogDescription>{t('leftovers.stopAllText')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                setConfirm(false)
-                stop.mutate(items)
+                setAsking(false)
+                stop.mutate(asked)
               }}
             >
-              {t('leftovers.stopAllConfirm', { count: items.length })}
+              {t('leftovers.stopAllConfirm', { count: asked.length })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

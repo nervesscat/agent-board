@@ -245,6 +245,138 @@ test('works with the keyboard alone, the focus going on to the next one', async 
   await expect(page.locator('main')).toBeFocused()
 })
 
+/** Lets the page read its list again: it does by itself every 30 seconds. */
+const refresh = async (page: Page) => {
+  const read = page.waitForResponse('**/api/leftovers')
+  await page.clock.runFor(31_000)
+  await read
+  // A dialog that closes, or gives the focus back, does so a moment later.
+  await page.clock.runFor(1_000)
+}
+
+test('the question of Stop all goes with the list it was asked about, and never opens by itself', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const state: Answers = { items: [item(1), item(2)] }
+  const asked = await answer(page, state)
+  await page.goto('/')
+  const question = page.getByRole('alertdialog')
+  await card(page).getByRole('button', { name: 'Stop all' }).click()
+  await expect(question).toBeVisible()
+  state.items = []
+  await refresh(page)
+  await expect(card(page)).toHaveCount(0)
+  state.items = [item(3), item(4)]
+  await refresh(page)
+  await expect(card(page).getByRole('listitem')).toHaveCount(2)
+  await expect(question).toHaveCount(0)
+  // Others have taken their place at once: it was not asked about these.
+  await card(page).getByRole('button', { name: 'Stop all' }).click()
+  await expect(question).toBeVisible()
+  state.items = [item(5), item(6)]
+  await refresh(page)
+  await expect(row(page, 5)).toBeVisible()
+  await expect(question).toHaveCount(0)
+  expect(asked).toEqual([])
+})
+
+test('the question closes when only a refused row is left, and the focus goes to that row', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const state: Answers = { items: [item(1), item(2), item(3)], refuse: { 1: 'not-leftover' } }
+  const asked = await answer(page, state)
+  await page.goto('/')
+  await stopOf(page, 1).click()
+  await expect(row(page, 1).getByRole('alert')).toBeVisible()
+  await card(page).getByRole('button', { name: 'Stop all' }).click()
+  const question = page.getByRole('alertdialog')
+  await expect(question).toBeVisible()
+  state.items = []
+  await refresh(page)
+  await expect(question).toHaveCount(0)
+  await expect(card(page).getByRole('listitem')).toHaveCount(1)
+  await expect(row(page, 1).getByRole('button', { name: 'Dismiss' })).toBeFocused()
+  expect(asked).toEqual([[1]])
+})
+
+test('Stop all stops what its question counted, not what was listed since', async ({ page }) => {
+  await page.clock.install()
+  const state: Answers = { items: [item(1), item(2)] }
+  const asked = await answer(page, state)
+  await page.goto('/')
+  await card(page).getByRole('button', { name: 'Stop all' }).click()
+  const question = page.getByRole('alertdialog', { name: 'Stop 2 leftover processes?' })
+  await expect(question).toBeVisible()
+  state.items = [item(1), item(2), item(3)]
+  await refresh(page)
+  // The question hides the page behind it from roles.
+  await expect(page.getByText('node server-3.mjs')).toBeAttached()
+  await expect(question).toBeVisible()
+  await question.getByRole('button', { name: 'Stop 2 processes' }).click()
+  await expect(card(page).getByRole('listitem')).toHaveCount(1)
+  await expect(row(page, 3)).toBeVisible()
+  expect(asked).toEqual([[1, 2]])
+})
+
+test('a refresh that takes the focused row hands the focus on, and takes it from nowhere else', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const state: Answers = { items: [item(1), item(2), item(3), item(4)] }
+  await answer(page, state)
+  await page.goto('/')
+  await stopOf(page, 2).focus()
+  // The one above it leaves too, and a new one comes: the focus goes to the one that was after it.
+  state.items = [item(3), item(4), item(5)]
+  await refresh(page)
+  await expect(row(page, 2)).toHaveCount(0)
+  await expect(stopOf(page, 3)).toBeFocused()
+  // Of one that is still there it stays.
+  await stopOf(page, 4).focus()
+  state.items = [item(4), item(5)]
+  await refresh(page)
+  await expect(row(page, 3)).toHaveCount(0)
+  await expect(stopOf(page, 4)).toBeFocused()
+  // Stop all goes with the second to last.
+  await card(page).getByRole('button', { name: 'Stop all' }).focus()
+  state.items = [item(5)]
+  await refresh(page)
+  await expect(stopOf(page, 5)).toBeFocused()
+  // Elsewhere on the page: a link outside the card keeps it, and nothing focused stays so.
+  const elsewhere = page.getByRole('navigation').getByRole('link').first()
+  await elsewhere.focus()
+  state.items = [item(6), item(7)]
+  await refresh(page)
+  await expect(row(page, 5)).toHaveCount(0)
+  await expect(elsewhere).toBeFocused()
+  await elsewhere.blur()
+  state.items = [item(7)]
+  await refresh(page)
+  await expect(row(page, 6)).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+  // The last one takes the card: to the page.
+  await stopOf(page, 7).focus()
+  state.items = []
+  await refresh(page)
+  await expect(card(page)).toHaveCount(0)
+  await expect(page.locator('main')).toBeFocused()
+})
+
+test('Stop all answered while its question is closing leaves the focus on the page', async ({ page }) => {
+  await answer(page, { items: [item(1), item(2)] })
+  await page.goto('/')
+  await card(page).getByRole('button', { name: 'Stop all' }).focus()
+  await page.keyboard.press('Enter')
+  const go = page.getByRole('alertdialog').getByRole('button', { name: 'Stop 2 processes' })
+  await go.focus()
+  await page.keyboard.press('Enter')
+  await expect(card(page)).toHaveCount(0)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.locator('main')).toBeFocused()
+})
+
 test("the overload alert's link lands on the card", async ({ page }) => {
   await answer(page, { items: [item(1)] })
   await page.setViewportSize({ width: 1280, height: 400 })
