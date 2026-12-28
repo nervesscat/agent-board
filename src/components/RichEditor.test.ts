@@ -1,6 +1,7 @@
 import { Editor, getSchema, type JSONContent } from '@tiptap/core'
 import { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
+import { type Transaction } from '@tiptap/pm/state'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -81,6 +82,228 @@ describe('RichEditor markdown', () => {
       ['line 2'],
       ['line 3'],
     ])
+  })
+
+  /** The page shows a tag as written. A browser's own HTML reader is not here: e2e/editor-plain-text.spec.ts has it. */
+  it.each([
+    ['tags in a text', 'The <button> next to the <textarea> stays grey.'],
+    ['words between two angle brackets', 'Stop when i<b and j>k.'],
+    ['a style between two angle brackets', 'Stop when i<b and **bold** or ~~this~~ and j>k.'],
+    ['a style that ends inside a tag only', '**a <b title="**"> c**'],
+    ['a tag that holds a web address', 'Use <a href="https://x.example/a_b*c">docs</a> and <b>this</b>.'],
+    ['a code written inside a tag', 'Use <a title="&amp; &lt;" href="https://x.example/?a=1&amp;b=2">.'],
+    ['a <br> outside a table', 'Replace every <br> tag.'],
+    ['a <br> in a table cell', '| a | b |\n| --- | --- |\n| x<br>**y**<br/>z | <kbd>K</kbd> |'],
+    [
+      'a tag with an address and a line under it in a bullet',
+      '- <a href="https://x.example/a">b</a> c\n  d_e\n- f',
+    ],
+    ['tags saved with codes', 'The &lt;button&gt; and \\<button> of order\\_items'],
+  ])('keeps %s as the page shows it', (_name, md) => {
+    const once = roundTrip(md)
+    expect(page(once), once).toBe(page(md))
+    expect(roundTrip(once)).toBe(once)
+  })
+
+  it('keeps a tag with an address that is alone on its line a line of its text', () => {
+    const tag = '<img src="https://x.example/a_b.png">'
+    for (const [before, under] of [
+      ['', ''],
+      ['- ', '  '],
+      ['1. ', '   '],
+      ['- [ ] ', '  '],
+      ['> ', '> '],
+    ]) {
+      const md = `${before}${tag}\n${under}more_words`
+      const read = markdown.parse(md)
+      const once = roundTrip(md)
+      expect(Node.fromJSON(schema, read).textContent).toBe(`${tag}\nmore_words`)
+      expect(markdown.parse(once), once).toEqual(read)
+      expect(page(once).replace(/<[^>]*>|\s+/g, ''), once).toBe(page(md).replace(/<[^>]*>|\s+/g, ''))
+      expect(roundTrip(once)).toBe(once)
+    }
+  })
+
+  it('keeps the lines under a tag that holds an address in their list item', () => {
+    const [list, ...rest] = markdown.parse(
+      roundTrip('- <a href="https://x.example/docs">docs</a> a\n  second\n- c'),
+    ).content!
+    expect(rest).toEqual([])
+    expect(list.content).toHaveLength(2)
+    expect(Node.fromJSON(schema, list).child(0).textContent).toMatch(/ a\nsecond$/)
+  })
+
+  it('writes an address that nothing was typed after as the link it is on the page', () => {
+    const address = 'https://shop.example/order_items?from_day=1&to_day=2'
+    const cases: [text: string, words: string, href?: string][] = [
+      [`See ${address}`, address],
+      [`See ${address}.`, address],
+      [`See (${address})`, address],
+      [`Say "${address}", then`, address],
+      [`手順${address}`, address],
+      ['See https://x.example/a*b*c/~d~/[id]', 'https://x.example/a*b*c/~d~/[id]'],
+      ['See www.shop.example/a_b', 'www.shop.example/a_b', 'http://www.shop.example/a_b'],
+      ['Ask first_last@x.example', 'first_last@x.example', 'mailto:first_last@x.example'],
+      // A code in an address is part of it.
+      ['See https://x.example/?a=1&copy=2', 'https://x.example/?a=1&copy=2'],
+      ['See http://localhost:3000/a_b', 'http://localhost:3000/a_b'],
+      // Typed in angle brackets, it ends before the second one.
+      ['See <https://x.example/a_b>', 'https://x.example/a_b'],
+    ]
+    for (const type of ['paragraph', 'heading']) {
+      for (const [text, words, href = words] of cases) {
+        const doc = { type: 'doc', content: [{ type, content: [{ type: 'text', text }] }] }
+        const once = tidy(markdown.serialize(doc))
+        const read = Node.fromJSON(schema, markdown.parse(once))
+        expect(read.textContent, once).toBe(text)
+        const links: unknown[] = []
+        read.descendants((node) => {
+          for (const mark of node.marks) links.push([mark.type.name, node.text, mark.attrs.href])
+        })
+        expect(links, once).toEqual([['link', words, href]])
+        expect(roundTrip(once)).toBe(once)
+        // The page asks for the project's agents where a text has an `@`, and there is no project here.
+        if (text.includes('@')) continue
+        const shown = page(once).replaceAll('&amp;', '&')
+        expect(shown, once).toContain(`href="${href.replace('[id]', '%5Bid%5D')}"`)
+      }
+    }
+  })
+
+  it('writes an address in a list item, a cell and italic text as a link, and leaves one in code or a tag', () => {
+    const link = '[https://x.example/a\\_b](https://x.example/a_b)'
+    const typed = (md: string) => {
+      const doc = JSON.parse(
+        JSON.stringify(markdown.parse(md)).replaceAll('ADDRESS', 'https://x.example/a_b'),
+      )
+      const once = tidy(markdown.serialize(doc))
+      expect(roundTrip(once)).toBe(once)
+      return once
+    }
+    expect(typed('- a\n- see ADDRESS')).toBe(`- a\n- see ${link}`)
+    expect(typed('- [ ] ADDRESS\n- [x] b')).toBe(`- [ ] ${link}\n- [x] b`)
+    expect(typed('| a |\n| --- |\n| ADDRESS |')).toContain(`| ${link} |`)
+    expect(typed('*See ADDRESS* or `ADDRESS`')).toBe(`*See ${link}* or \`https://x.example/a_b\``)
+    expect(typed('<a href="ADDRESS">ADDRESS</a>')).toBe(`<a href="https://x.example/a_b">${link}&lt;/a&gt;`)
+    expect(roundTrip('Get ftp://x.example/a\\_b')).toBe('Get ftp://x.example/a\\_b')
+  })
+
+  it('keeps the link of an address in angle brackets', () => {
+    for (const address of ['https://x.example/a_b?c=1&d=2', 'https://x.example/a']) {
+      for (const md of [`<${address}>`, `See <${address}>.`, `- a\n- <${address}>`]) {
+        const once = roundTrip(md)
+        expect(page(once), once).toBe(page(md))
+        expect(roundTrip(once)).toBe(once)
+      }
+    }
+  })
+
+  /** Lines a person typed or pasted as plain text, each of which would read as a block of its own. */
+  const plainLines = [
+    ['# install the tools', 'pnpm install', '# then run it', 'pnpm dev'],
+    ['Totals', '--------', '42'],
+    ['Totals', '=====', '42'],
+    ['2026. was a good year'],
+    ['1) one', '2) two'],
+    ['see', '1. one', '2. two'],
+    ['    return x'],
+    ['\treturn x'],
+    ['if x:', '    return x', '\treturn y'],
+    ['- item', '- item'],
+    ['+ item'],
+    ['* item'],
+    ['> quoted'],
+    ['---'],
+    ['- - -'],
+    ['#'],
+    ['-'],
+    ['a | b', '--|--', '1 | 2'],
+    ['a', ':--'],
+    ['~~~'],
+    ['#12 is no heading', '-5 is no item', '1.5 GB'],
+  ]
+  const paragraph = (...text: string[]) => ({
+    type: 'paragraph',
+    content: text.flatMap((line, i) => [...(i ? [{ type: 'hardBreak' }] : []), { type: 'text', text: line }]),
+  })
+  const read = (doc: JSONContent) => Node.fromJSON(schema, doc).toJSON()
+
+  it.each(plainLines.map((text) => [text.join(' / '), text]))(
+    'saves the plain lines %s as the lines they are',
+    (_name, text) => {
+      const plain = text as string[]
+      for (const content of [[paragraph(...plain)], plain.map((line) => paragraph(line))]) {
+        const doc = { type: 'doc', content }
+        const once = tidy(markdown.serialize(doc))
+        expect(read(markdown.parse(once)), once).toEqual(read(doc))
+        expect(roundTrip(once)).toBe(once)
+        const shown = page(once).replace(/^<div[^>]*>|<\/div>$/g, '')
+        expect(
+          shown.match(/<(?!\/)[^>]*>/g)?.every((tag) => /^<(?:p|br\/)>$/.test(tag)),
+          shown,
+        ).toBe(true)
+      }
+    },
+  )
+
+  it.each(plainLines.map((text) => [text.join(' / '), text]))(
+    'saves the plain lines %s as they are in a list, a checklist and a quote',
+    (_name, text) => {
+      const plain = text as string[]
+      const item = (type: string, ...content: JSONContent[]) => ({ type, content })
+      // In a numbered item a `#` alone is kept as an agent wrote it (see the tests of bare steps).
+      const content = [
+        item(
+          'bulletList',
+          item('listItem', paragraph(...plain), paragraph(...plain)),
+          item('listItem', paragraph('b')),
+        ),
+        item(
+          'taskList',
+          item('taskItem', paragraph(...plain), paragraph(...plain)),
+          item('taskItem', paragraph('b')),
+        ),
+        item('blockquote', paragraph(...plain), paragraph(...plain)),
+        item(
+          'orderedList',
+          item('listItem', paragraph(...plain), paragraph(...plain)),
+          item('listItem', paragraph('b')),
+        ),
+      ]
+      for (const block of content) {
+        const doc = { type: 'doc', content: [block] }
+        const once = tidy(markdown.serialize(doc))
+        expect(read(markdown.parse(once)), once).toEqual(read(doc))
+        expect(roundTrip(once)).toBe(once)
+      }
+    },
+  )
+
+  it('keeps the # at the end of a heading', () => {
+    for (const title of ['Learn C #', '#', 'a ##', 'Learn C# and F#']) {
+      const doc = { type: 'doc', content: [{ ...paragraph(title), type: 'heading', attrs: { level: 2 } }] }
+      const once = tidy(markdown.serialize(doc))
+      expect(read(markdown.parse(once)), once).toEqual(read(doc))
+      expect(page(once)).toContain(`<h2>${title}</h2>`)
+    }
+  })
+
+  it('keeps the escape of a line an agent wrote as text', () => {
+    for (const md of ['2026\\. was a good year', '\\# not a heading', '- 2026\\. was', '\\- a\n\\+ b'])
+      expect(roundTrip(md)).toBe(md)
+  })
+
+  it.each([
+    '1. a\n2.\n3. c',
+    '1.\n2. b',
+    '1. a\n2.\n\nEnd',
+    '1. a\n2.\n   - b\n3. c',
+    '- a\n  1. b\n  2.\n  3. d',
+    '1. a\n2. #\n3. 10.\n4. +',
+  ])('keeps a step with no text in %j', (md) => {
+    const once = roundTrip(md)
+    expect(page(once), once).toBe(page(md))
+    expect(roundTrip(once)).toBe(once)
   })
 
   it('links a web address typed in a text, and does not link a file name that a country domain would make one', () => {
@@ -1640,7 +1863,7 @@ describe('RichEditor pictures in a list item', () => {
 
 /**
  * A line of a numbered item that starts with a tag, as agents write placeholders (`<title>`): the lines under it stay.
- * There is no page here, so the reader keeps a tag as its text; in a page it is read as HTML (e2e/editor-html-lines.spec.ts).
+ * The same in a page: e2e/editor-html-lines.spec.ts.
  */
 describe('RichEditor numbered items with a line that starts with a tag', () => {
   it.each([
@@ -1717,7 +1940,7 @@ describe('RichEditor numbered items with a line that starts with a tag', () => {
     expect(roundTrip(step('1. '))).toBe(roundTrip(step('1. ')))
   })
 
-  // What a page's reader makes of a tag alone on its line: an empty line in the paragraph.
+  // A line of the paragraph with nothing on it.
   it.each([
     ['between two lines', 'a\n\nb', '1. a\n\n   b\n   - c\n2. n'],
     ['on the first line', '\nb', '1. \n   b\n   - c\n2. n'],
@@ -1895,6 +2118,72 @@ describe('RichEditor lines of dashes or equals signs right under a numbered list
       expect(roundTrip(md)).toBe(md)
     }
     expect(roundTrip('a\n`===`')).toBe('a\n`===`')
+  })
+})
+
+/** Inline code that is also struck out, bold, italic or a link: those marks go around the code, never inside it. */
+describe('RichEditor code with other marks', () => {
+  /** What the editor saves for `md` once `edit` ran on it, with the plugins it has in a page. */
+  function edited(md: string, edit: (tr: Transaction, code: number) => Transaction): string {
+    const editor = new Editor({ element: null, extensions, content: md, contentType: 'markdown' })
+    try {
+      const state = editor.state.reconfigure({ plugins: editor.extensionManager.plugins })
+      let code = -1
+      state.doc.descendants((node, pos) => {
+        if (code < 0 && node.marks.some((mark) => mark.type.name === 'code')) code = pos
+      })
+      const { doc } = state.apply(edit(state.tr, code))
+      doc.check()
+      return tidy(markdown.serialize(doc.toJSON()))
+    } finally {
+      editor.destroy()
+    }
+  }
+
+  it.each([
+    'Never run ~~`npm start`~~ now.',
+    'Always run **`npm test`** now.',
+    'Maybe run *`npm test`* now.',
+    'Never run **~~`npm start`~~** now.',
+    'Read [`npm test`](https://example.com) now.',
+    'Read [~~`npm test`~~](https://example.com) now.',
+    'Drop ~~the `npm start` step~~ and **the `x` one** now.',
+    '~~`a`~~ `b` **`c`** now.',
+    '~~``a`b``~~ now.',
+    '## Never ~~`npm start`~~ now.',
+    '`a`**`b`**`c` now.',
+    'Use &lt;b&gt;**`<b>`** and ~~`https://x.example/a_b`~~ now.',
+  ])('keeps %s when a word is typed on its line and when it is not', (md) => {
+    expect(roundTrip(md)).toBe(md)
+    expect(edited(md, (tr) => tr.insertText('x', tr.doc.content.size - 1))).toBe(`${md}x`)
+  })
+
+  it.each([
+    ['in a paragraph', '`npm run test`', '`npm` **`run`** `test`'],
+    ['in a heading', '## `npm run test`', '## `npm` **`run`** `test`'],
+    ['in struck out code', '~~`npm run test`~~', '~~`npm` **`run`** `test`~~'],
+  ])('writes bold on a part of code around that part: %s', (_name, md, expected) => {
+    const saved = edited(md, (tr, code) => tr.addMark(code + 4, code + 7, schema.marks.bold.create()))
+    expect(saved).toBe(expected)
+    expect(roundTrip(saved)).toBe(saved)
+  })
+
+  it('takes a paste into code as it is, in one piece of code', () => {
+    const paste = (md: string, text: string) =>
+      edited(md, (tr, code) => tr.insertText(text, code + 3).setMeta('uiEvent', 'paste'))
+    const text = ' _a_ *b* **c** ~~d~~ https://x.example/a_b '
+    expect(paste('Run `npm test` now', text)).toBe(`Run \`npm${text} test\` now`)
+  })
+
+  it('takes a paste into struck out code as it is, and keeps the strike', () => {
+    const paste = (tr: Transaction, code: number) =>
+      tr.insertText(' _a_ *b*', code + 3).setMeta('uiEvent', 'paste')
+    expect(edited('Run ~~`npm test`~~ now', paste)).toBe('Run ~~`npm _a_ *b* test`~~ now')
+  })
+
+  it('reads the marks of a paste beside code', () => {
+    const paste = (tr: Transaction) => tr.insertText('*a* and ~~b~~ ', 1).setMeta('uiEvent', 'paste')
+    expect(edited('then `npm _x_`', paste)).toBe('*a* and ~~b~~ then `npm _x_`')
   })
 })
 
@@ -2344,5 +2633,44 @@ describe('RichEditor block styles on a selection of empty lines', () => {
     } finally {
       editor.destroy()
     }
+  })
+})
+
+describe('RichEditor long words', () => {
+  it('writes a long word with many addresses without a wait', () => {
+    const paths = Array.from({ length: 800 }, (_, i) => `node_modules/.pnpm/pkg${i}@1.2.${i}`).join(':')
+    const mails = Array.from({ length: 800 }, (_, i) => `user${i}@x.example`).join(',')
+    const start = performance.now()
+    for (const text of [paths, mails])
+      tidy(
+        markdown.serialize({
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+        }),
+      )
+    expect(performance.now() - start).toBeLessThan(2000)
+  })
+})
+
+describe('RichEditor names with an @', () => {
+  const typed = (text: string) =>
+    tidy(
+      markdown.serialize({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+      }),
+    )
+
+  it.each(['Update to vite@7.1.2 now', 'Use actions/checkout@v4.2.1 here', 'Add @types/node@22.1.0'])(
+    'keeps %s as the text the page shows, typed and read',
+    (text) => {
+      expect(typed(text)).toBe(text)
+      expect(roundTrip(text)).toBe(text)
+    },
+  )
+
+  it('links no user of an address with another scheme, and still links an e-mail address', () => {
+    expect(typed('Clone ssh://git@host.example/a.git now')).toBe('Clone ssh://git@host.example/a.git now')
+    expect(typed('Ask me@x.example.')).toBe('Ask [me@x.example](mailto:me@x.example).')
   })
 })

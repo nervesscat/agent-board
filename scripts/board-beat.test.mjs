@@ -1,10 +1,10 @@
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { buildTimeline } from '#/lib/workTimeline'
 
@@ -367,6 +367,414 @@ describe('the wrapper as an operator runs it', () => {
       },
     })
     expect(init.signal).toBeInstanceOf(AbortSignal)
+  })
+})
+
+/** Whether a process with this pid is there. */
+const isRunning = (pid) => {
+  try {
+    return process.kill(pid, 0)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * A command that writes down each stop it gets and cleans up on the first, slowly, or once the file `go` is there
+ * when it is given `wait`. `stops` are the ones it got, `cleaned` whether its clean-up came to its end, `pid` its
+ * process while it runs. The folder is also a package whose script `count` runs the command.
+ */
+function stopCounter() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stop-counter-'))
+  const file = path.join(dir, 'count.mjs')
+  fs.writeFileSync(
+    file,
+    `import fs from 'node:fs'
+const note = (line) => fs.appendFileSync(${JSON.stringify(path.join(dir, 'log'))}, line + '\\n')
+const done = () => { note('cleaned'); process.exit(0) }
+const cleanUp = () => {
+  if (process.argv[2] !== 'wait') return setTimeout(done, 1000)
+  setInterval(() => { if (fs.existsSync(${JSON.stringify(path.join(dir, 'go'))})) done() }, 20)
+}
+let stopped = false
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+  process.on(signal, () => { note(signal); if (!stopped) cleanUp(); stopped = true })
+setInterval(() => {}, 1000)
+note('pid ' + process.pid)
+`,
+  )
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"private":true,"scripts":{"count":"node count.mjs"}}')
+  const lines = () => {
+    const log = path.join(dir, 'log')
+    return fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').slice(0, -1) : []
+  }
+  const pid = () => Number(lines()[0]?.slice(4) ?? 0)
+  return {
+    dir,
+    command: [process.execPath, file],
+    pid,
+    stops: () => lines().filter((line) => line.startsWith('SIG')),
+    cleaned: () => lines().includes('cleaned'),
+    letGo: () => fs.writeFileSync(path.join(dir, 'go'), ''),
+    remove: () => {
+      if (pid() && isRunning(pid())) process.kill(pid(), 'SIGKILL')
+      fs.rmSync(dir, { recursive: true, force: true })
+    },
+  }
+}
+
+// Windows has no such signals: there a kill of the wrapper cannot be heard, and a console's Ctrl+C reaches everything.
+describe.skipIf(process.platform === 'win32')('a stop of the wrapper and its command', () => {
+  const SLOW = 150_000
+  const WAIT = 40_000
+  const BEAT = [SCRIPT, '--project', '1', '--ticket', '7', '--']
+  let counter
+  let run
+  beforeEach(() => {
+    status = 201
+    counter = stopCounter()
+  })
+  afterEach(() => {
+    if (run?.child.exitCode === null && run.child.signalCode === null) process.kill(-run.child.pid, 'SIGKILL')
+    run = undefined
+    counter.remove()
+  })
+
+  /** Starts the beater on `command` as the leader of a process group, as a terminal's shell does, until it runs. */
+  async function start(
+    command,
+    [file, ...args] = [process.execPath, ...BEAT],
+    isUp = () => counter.pid() > 0,
+  ) {
+    const child = spawn(file, [...args, ...command], {
+      cwd: counter.dir,
+      env: { ...process.env, BOARD_URL: url, BOARD_TOKEN: 'secret' },
+      stdio: ['pipe', 'ignore', 'ignore'],
+      detached: true,
+    })
+    let exited = null
+    child.on('exit', (code, signal) => (exited = { code, signal }))
+    run = { child, exited: () => exited }
+    await until(isUp, 'the command to start', WAIT)
+  }
+  const ended = () => until(() => run.exited() !== null, 'the wrapper to end', WAIT)
+  // The wrapper too: its last beat must not be counted in the next test.
+  const cleaned = async () => {
+    await until(() => counter.cleaned(), 'the command to finish its clean-up', WAIT)
+    await ended()
+  }
+
+  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
+    it(
+      `${signal} by process id ends the command with the wrapper, with one last beat`,
+      async () => {
+        seen.length = 0
+        const pidFile = path.join(counter.dir, 'log')
+        const plain = `require('fs').writeFileSync(${JSON.stringify(pidFile)}, 'pid ' + process.pid + '\\n'); setInterval(() => {}, 1000)`
+        await start([process.execPath, '-e', plain])
+        run.child.kill(signal)
+        await ended()
+        expect(isRunning(counter.pid())).toBe(false)
+        expect(run.exited()).toEqual({ code: 128 + os.constants.signals[signal], signal: null })
+        expect(seen).toHaveLength(2)
+      },
+      SLOW,
+    )
+
+    it(
+      `${signal} by process id is one stop, and the wrapper waits for the clean-up`,
+      async () => {
+        await start([...counter.command, 'wait'])
+        run.child.kill(signal)
+        await until(() => counter.stops().length > 0, 'the command to hear the stop', WAIT)
+        expect(run.exited()).toBeNull()
+        counter.letGo()
+        await ended()
+        expect(counter.cleaned()).toBe(true)
+        expect(counter.stops()).toEqual([signal])
+        expect(run.exited()).toEqual({ code: 0, signal: null })
+      },
+      SLOW,
+    )
+
+    it(
+      `${signal} to the whole group is one stop for the command`,
+      async () => {
+        await start(counter.command)
+        process.kill(-run.child.pid, signal)
+        await cleaned()
+        expect(counter.stops()).toEqual([signal])
+      },
+      SLOW,
+    )
+  }
+
+  it(
+    'a command run through pnpm exec gets one stop and finishes its clean-up',
+    async () => {
+      await start(['pnpm', 'exec', ...counter.command])
+      run.child.kill('SIGTERM')
+      await cleaned()
+      expect(counter.stops()).toEqual(['SIGTERM'])
+    },
+    SLOW,
+  )
+
+  it(
+    'a pnpm script runs, and a stop of the group reaches its command once',
+    async () => {
+      await start(['pnpm', 'count'])
+      process.kill(-run.child.pid, 'SIGINT')
+      await cleaned()
+      expect(counter.stops()).toEqual(['SIGINT'])
+    },
+    SLOW,
+  )
+
+  it(
+    'a stop by process id is passed on after the group was sent another one',
+    async () => {
+      await start([...counter.command, 'wait'])
+      process.kill(-run.child.pid, 'SIGINT')
+      await until(() => counter.stops().length === 1, 'the command to hear the first stop', WAIT)
+      run.child.kill('SIGTERM')
+      await until(() => counter.stops().length === 2, 'the command to hear the second stop', WAIT)
+      counter.letGo()
+      await ended()
+      expect(counter.stops()).toEqual(['SIGINT', 'SIGTERM'])
+    },
+    SLOW,
+  )
+
+  it(
+    'a stop by process id is passed on after the group was sent the same one',
+    async () => {
+      await start([...counter.command, 'wait'])
+      process.kill(-run.child.pid, 'SIGINT')
+      await until(() => counter.stops().length === 1, 'the command to hear the first stop', WAIT)
+      // A second stop of the group right after the first would be hard to tell from it.
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      run.child.kill('SIGINT')
+      await until(() => counter.stops().length === 2, 'the command to hear the second stop', WAIT)
+      counter.letGo()
+      await ended()
+      expect(counter.stops()).toEqual(['SIGINT', 'SIGINT'])
+    },
+    SLOW,
+  )
+
+  it(
+    'two stops of the group in a row are not passed on as a third',
+    async () => {
+      await start([...counter.command, 'wait'])
+      process.kill(-run.child.pid, 'SIGINT')
+      await until(() => counter.stops().length === 1, 'the command to hear the first stop', WAIT)
+      process.kill(-run.child.pid, 'SIGINT')
+      // Time for one that is passed on to come.
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      counter.letGo()
+      await ended()
+      expect(counter.stops()).toEqual(['SIGINT', 'SIGINT'])
+    },
+    SLOW,
+  )
+
+  it(
+    'a group that was suspended and continued still passes on a stop by process id',
+    async () => {
+      const state = (pid) => execFileSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8' })[0]
+      const pids = () => [run.child.pid, counter.pid()]
+      await start(counter.command)
+      // SIGSTOP: the kernel drops the SIGTSTP of a Ctrl+Z for a group with no shell to continue it.
+      process.kill(-run.child.pid, 'SIGSTOP')
+      await until(() => pids().every((pid) => state(pid) === 'T'), 'both to be suspended', WAIT)
+      // By process id, so that what the wrapper keeps in its group for itself is not continued with them.
+      for (const pid of pids()) process.kill(pid, 'SIGCONT')
+      await until(() => pids().every((pid) => state(pid) !== 'T'), 'both to continue', WAIT)
+      run.child.kill('SIGTERM')
+      await ended()
+      expect(counter.stops()).toEqual(['SIGTERM'])
+      expect(counter.cleaned()).toBe(true)
+    },
+    SLOW,
+  )
+
+  // `timeout` puts itself in a group of its own, and `script` gives its command a terminal: both as Linux has them.
+  // What a command started is known from /proc.
+  describe.skipIf(process.platform !== 'linux')('on Linux', () => {
+    const node = `'${process.execPath}'`
+    const parentOf = (pid) =>
+      Number(execFileSync('ps', ['-o', 'ppid=', '-p', String(pid)], { encoding: 'utf8' }))
+
+    for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
+      it(
+        `${signal} by process id is one stop for the program of a pnpm script, and the wrapper waits for it`,
+        async () => {
+          await start(['pnpm', 'count', 'wait'])
+          run.child.kill(signal)
+          await until(() => counter.stops().length > 0, 'the program to hear the stop', WAIT)
+          expect(run.exited()).toBeNull()
+          counter.letGo()
+          await ended()
+          expect(counter.cleaned()).toBe(true)
+          expect(counter.stops()).toEqual([signal])
+          expect(run.exited()).toEqual({ code: 128 + os.constants.signals[signal], signal: null })
+        },
+        SLOW,
+      )
+
+      it(
+        `${signal} by process id ends a shell's line: its first program ends and the second does not start`,
+        async () => {
+          const plain = `require("fs").writeFileSync("log", "pid " + process.pid + "\\n"); setInterval(() => {}, 1000)`
+          await start(['bash', '-c', `${node} -e '${plain}'; touch second`])
+          run.child.kill(signal)
+          await ended()
+          expect(isRunning(counter.pid())).toBe(false)
+          expect(fs.existsSync(path.join(counter.dir, 'second'))).toBe(false)
+          expect(run.exited()).toEqual({ code: 128 + os.constants.signals[signal], signal: null })
+        },
+        SLOW,
+      )
+    }
+
+    for (const signal of ['SIGTERM', 'SIGINT'])
+      it(
+        `${signal} by process id reaches the program of a node script that does not listen for it`,
+        async () => {
+          const script = `require('child_process').spawnSync(process.execPath, ['count.mjs'], { stdio: 'inherit' })`
+          await start([process.execPath, '-e', script])
+          run.child.kill(signal)
+          await cleaned()
+          expect(counter.stops()).toEqual([signal])
+          expect(run.exited()).toEqual({ code: 128 + os.constants.signals[signal], signal: null })
+        },
+        SLOW,
+      )
+
+    for (const signal of ['SIGTERM', 'SIGINT'])
+      it(
+        `${signal} by process id reaches a program that its shell starts just before it is told`,
+        async () => {
+          // The wrapper asks its `cat` before it passes a stop on. This one answers once the program runs.
+          const cat = `#!/bin/sh\nhead -c 1 >/dev/null\n: > asked\nuntil [ -s log ]; do sleep 0.02; done\necho\nexec sleep 600\n`
+          fs.writeFileSync(path.join(counter.dir, 'cat'), cat, { mode: 0o755 })
+          const up = path.join(counter.dir, 'up')
+          await start(
+            ['bash', '-c', `: > up; until [ -e asked ] || [ ! -e up ]; do :; done; ${node} count.mjs; :`],
+            ['env', `PATH=${counter.dir}:${process.env.PATH}`, process.execPath, ...BEAT],
+            () => fs.existsSync(up),
+          )
+          run.child.kill(signal)
+          await ended()
+          expect(counter.stops()).toEqual([signal])
+          expect(counter.cleaned()).toBe(true)
+        },
+        SLOW,
+      )
+
+    it(
+      'what a trap runs to clean up is waited for and not stopped',
+      async () => {
+        const script = `trap 'sleep 1 && : > swept; exit 130' INT; ${node} count.mjs & wait`
+        await start(['bash', '-c', script])
+        run.child.kill('SIGINT')
+        await ended()
+        expect(fs.existsSync(path.join(counter.dir, 'swept'))).toBe(true)
+        expect(counter.stops()).toEqual(['SIGINT'])
+      },
+      SLOW,
+    )
+
+    it(
+      'a program the command had left behind before the stop is not stopped, and the wrapper does not wait for it',
+      async () => {
+        await start(['bash', '-c', `(${node} count.mjs &); sleep 600; :`])
+        run.child.kill('SIGTERM')
+        await ended()
+        expect(isRunning(counter.pid())).toBe(true)
+        expect(counter.stops()).toEqual([])
+      },
+      SLOW,
+    )
+
+    it(
+      'a shell script that passes the stop on by a trap of its own gives its program one stop',
+      async () => {
+        await start(['bash', '-c', `trap 'kill -TERM $!; wait' TERM; ${node} count.mjs & wait`])
+        run.child.kill('SIGTERM')
+        await cleaned()
+        expect(counter.stops()).toEqual(['SIGTERM'])
+      },
+      SLOW,
+    )
+
+    it(
+      '`timeout` brings the stop to all of its group: a program of its shell gets one',
+      async () => {
+        await start(['timeout', '600', 'sh', '-c', `${node} count.mjs; :`])
+        run.child.kill('SIGTERM')
+        await cleaned()
+        expect(counter.stops()).toEqual(['SIGTERM'])
+      },
+      SLOW,
+    )
+
+    it(
+      'the wrapper waits for a command that pnpm exec left cleaning up, and a second stop still reaches it',
+      async () => {
+        await start(['pnpm', 'exec', ...counter.command, 'wait'])
+        const pnpm = parentOf(counter.pid())
+        run.child.kill('SIGTERM')
+        await until(() => counter.stops().length === 1 && !isRunning(pnpm), 'pnpm to end', WAIT)
+        run.child.kill('SIGHUP')
+        await until(() => counter.stops().length === 2, 'the command to hear the second stop', WAIT)
+        expect(run.exited()).toBeNull()
+        counter.letGo()
+        await ended()
+        expect(counter.cleaned()).toBe(true)
+        expect(counter.stops()).toEqual(['SIGTERM', 'SIGHUP'])
+        expect(run.exited()).toEqual({ code: 128 + os.constants.signals.SIGTERM, signal: null })
+      },
+      SLOW,
+    )
+
+    it(
+      'a daemon that left the session is not stopped, and the wrapper does not wait for it',
+      async () => {
+        await start(['bash', '-c', `setsid ${node} count.mjs & sleep 600; :`])
+        run.child.kill('SIGTERM')
+        await ended()
+        expect(isRunning(counter.pid())).toBe(true)
+        expect(counter.stops()).toEqual([])
+      },
+      SLOW,
+    )
+
+    it(
+      'a stop of the group reaches a command that leads a group of its own',
+      async () => {
+        await start(['timeout', '600', ...counter.command])
+        process.kill(-run.child.pid, 'SIGINT')
+        await ended()
+        // `timeout` signals its command and then its own group, so the command may get it twice, with or without the wrapper.
+        expect(new Set(counter.stops())).toEqual(new Set(['SIGINT']))
+        expect(counter.cleaned()).toBe(true)
+      },
+      SLOW,
+    )
+
+    it(
+      'Ctrl+C in a terminal is one stop for the command',
+      async () => {
+        const line = [process.execPath, ...BEAT, ...counter.command].map((word) => `'${word}'`).join(' ')
+        await start([], ['script', '-qec', line, '/dev/null'])
+        run.child.stdin.write('\x03')
+        await cleaned()
+        expect(counter.stops().filter((signal) => signal === 'SIGINT')).toHaveLength(1)
+      },
+      SLOW,
+    )
   })
 })
 

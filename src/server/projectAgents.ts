@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, like, sql } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { logActivity } from './activity'
@@ -170,6 +170,34 @@ export function updateAgent(
     refId: id,
   })
   return view(row)
+}
+
+/**
+ * What an agent's name, as it was written at a time, is called now. A rename leaves past posts under the old name;
+ * its line in the activity (written by `updateAgent`) says when the old name became the new one, so a name written
+ * before it follows it, through every later rename. One written after it is not the renamed agent's: the old name may
+ * be another agent's by then.
+ */
+export function currentNames(projectId: number) {
+  const renames = db
+    .select({ text: schema.activity.text, at: schema.activity.createdAt })
+    .from(schema.activity)
+    .where(
+      and(
+        eq(schema.activity.projectId, projectId),
+        eq(schema.activity.kind, 'agent'),
+        like(schema.activity.text, 'renamed agent %'),
+      ),
+    )
+    .orderBy(asc(schema.activity.id))
+    .all()
+    .flatMap(({ text, at }) => {
+      // A name has no spaces, and its line escapes at most a _ in it.
+      const names = /^renamed agent (\S+) to (\S+)$/.exec(text.replaceAll('\\', ''))
+      return names ? [{ from: names[1]!.toLowerCase(), to: names[2]!, at }] : []
+    })
+  return (name: string, writtenAt: string) =>
+    renames.reduce((now, r) => (r.at >= writtenAt && now.toLowerCase() === r.from ? r.to : now), name)
 }
 
 /** Its reserved tickets go back to being shared and unassigned. */
