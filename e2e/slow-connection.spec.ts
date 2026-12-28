@@ -192,8 +192,8 @@ test('the stage keeps its place on a phone beside what the ticket waits for', as
     const box = await stage.boundingBox()
     return box && [Math.round(box.x), Math.round(box.y)]
   }
-  const before = await place()
-  expect(before).not.toBeNull()
+  let before: number[] | null = null
+  await expect.poll(async () => (before = await place())).not.toBeNull()
   await late.release()
   await expect(page.getByText('Bravo body.')).toBeVisible()
   await expect.poll(place).toEqual(before)
