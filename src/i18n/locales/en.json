@@ -1696,7 +1696,7 @@
     "defaults": {
       "title": "Default agents",
       "files": "The maker makes the work's files in the project's folder and attaches them to the ticket; the human approves them or sends the ticket back. Edit it after. An agent that works this project connects to <code>{{path}}</code> on the board's address (the same MCP as the Connect an agent page, with this project's text and tools).",
-      "software": "The build and review cycle: <strong>spec</strong> writes the acceptance criteria, <strong>builder</strong> writes the code, <strong>runner</strong> reviews it, and the review's phases (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) try to break it; findings go back to the builder. <strong>intent</strong> then checks the result against the human's own words. Each comes with its instructions and the notes the orchestrator delegates by. Edit any of them after.",
+      "software": "The build and review cycle: <strong>spec</strong> writes the acceptance criteria, <strong>builder</strong> writes the code, <strong>runner</strong> reviews it, and the review's phases (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) try to break it; findings go back to the builder. <strong>intent</strong> then checks the result against the human's own words. Each comes with its instructions and the notes the orchestrator delegates by. Edit any of them after.",
       "addAll": "Add the default agents",
       "addNames": "Add {{names}}",
       "allAdded": "All added",
@@ -3107,7 +3107,7 @@
     "fellBackNotOffered": "The workflow this project followed is no longer offered to the project, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
     "notOwn": "That workflow is not one of this project's (it may have been deleted), so the project's own is shown.",
     "keepStandard": "Keep {{label}}",
-    "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows. The review inside it (its phases and what they run) comes with {{base}}.",
+    "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows.",
     "notOffered": "This workflow is not offered to this project, so it can only be renamed or deleted here."
   },
   "workflowPresets": {
@@ -3123,7 +3123,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes, a disproof and a base check; then the intent check, PR, CI, preview and hand-off."
+      "description": "The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes and a disproof; then the intent check, PR, CI, preview and hand-off."
     },
     "thorough": {
       "label": "Thorough",
@@ -3213,8 +3213,10 @@
     },
     "survival": {
       "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion (each shows execution of the real code, is OFF-HOST with who checks it, or is UNVERIFIED only for a reason in Escalation)",
-      "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
-      "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
+      "standard": "the verdict is SHIP, the works check is YES and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
+      "standardMergeCheck": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
+      "thoroughIntent": "the verdict is SHIP, the works check is YES and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
+      "thoroughIntentMergeCheck": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
       "maximum": "both reviews survive ({{standard}}) and the reconciliation leaves no finding open",
       "maximumIntent": "both reviews survive ({{standard}}), the reconciliation leaves no finding open and the intent check at the end of the round matches"
     },

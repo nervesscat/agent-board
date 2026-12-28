@@ -32,7 +32,6 @@
 |---|---|---|
 | Is this reliable? | YES or NO | <at most 20 words> |
 | Did you make sure this works and is running? | YES or NO | <at most 20 words> |
-| Will this have any issue with the latest version of the base branch? | YES or NO | <at most 20 words> |
 
 The works check is YES only when every acceptance criterion is `PASS (reproduced)` by execution, not
 `PASS (traced)`; off-host criteria are counted separately and do not block it.

@@ -3,6 +3,10 @@ with the other tickets of this repo**), taken right before and released right af
 while you read the diff{{if review}} or write `depth.md`{{end}}, and a gate that sends the change back releases its slot
 first.
 
+Write the test results the last pass returned (each command, its pass and fail counts, the commit) to
+`WORKDIR/02-tests.md`{{if review}}, which the review reads{{end}}: after every build and fix pass. None, or for a
+commit that is not the head, is a gate return.
+
 From the worktree:
 
 1. Run the project's checks on what the change touches (`git diff --name-only origin/BASE...<branch>`),
@@ -14,9 +18,8 @@ From the worktree:
    files that test them; no slot); only the end-to-end spec files for the pages or flows the change
    touches, with `--workers=1` (e.g. `playwright test <spec files> --workers=1`, one test slot), none
    when it touches neither. Use the project's own commands where it has them. Never the full unit or
-   end-to-end suite here: GitHub CI runs both on the PR{{if ci}}, and CI green on the final head is required
-   before hand-off{{else}}; this workflow runs no CI step for the ticket, so a CI result is not required
-   before hand-off{{end}}. A failure goes back to the builder with its output. {{if review}}A gate return uses up no review
+   end-to-end suite here{{if ci}}: the CI step has them{{else}}; this workflow runs no CI step for the ticket, so a CI
+   result is not required before hand-off{{end}}. A failure goes back to the builder with its output. {{if review}}A gate return uses up no review
    round. {{end}}Each return sends the builder back again, with no card and no cap, until the checks
    pass{{if !review}} (and, for a ticket with no review, until every criterion has evidence, below){{end}}: never a decision
    card, never a stop. A

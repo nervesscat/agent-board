@@ -170,7 +170,6 @@ describe('the project workflow routes (C1 to C5)', () => {
       'review.hunt-a',
       'review.hunt-b',
       'review.refute',
-      'review.merge',
     ])
   })
 
@@ -699,12 +698,11 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
       '5.4 Hunt A - built-in `hunt`',
       '5.5 Hunt B - built-in `hunt`',
       '5.6 Refute - built-in `refute`',
-      '5.7 Merge check - built-in `merge`',
     ])
       expect(w.text).toContain(phase)
     expect(w.text).toContain('Between rounds: fix pass (built-in `builder`) -> gate (you) -> the next round.')
     expect(w.text).toContain(
-      'phases=spec,env,verify,hunt,hunt,refute,merge agents=spec,env,verify,hunt,hunt,refute,merge effort=medium round=<n>',
+      'phases=spec,env,verify,hunt,hunt,refute agents=spec,env,verify,hunt,hunt,refute effort=medium round=<n>',
     )
     expect(w.text).toContain('Survives when: the verdict is SHIP')
     // The structured answer carries the same steps.
@@ -759,7 +757,7 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect(light).not.toContain('Hunt B')
     expect(light).not.toContain('Spec - built-in `spec`')
     const thorough = await text('thorough')
-    expect(thorough).toContain('phases=spec,env,verify,hunt,hunt,hunt-security,refute,merge')
+    expect(thorough).toContain('phases=spec,env,verify,hunt,hunt,hunt-security,refute agents=')
     expect(thorough).toContain('Test-writing pass')
     expect(thorough).toContain('third hunt with the security checklist')
     const maximum = await text('maximum')
@@ -1106,14 +1104,17 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
   it('has the gate and the tests step name what to do with CI turned off and the spec step turned off (C9)', async () => {
     const pid = await newProject()
     const text = flat(await effective(pid, 'preset=thorough&complexity=mid'))
-    expect(text).toContain('and CI green on the final head is required before hand-off. A failure goes back')
+    expect(text).toContain(
+      'Never the full unit or end-to-end suite here: the CI step has them. A failure goes back',
+    )
     expect(text).not.toContain('this workflow runs no CI step')
     await call('PUT', `/api/projects/${pid}/workflow/thorough`, { steps: { ci: { enabled: false } } })
     const noCi = flat(await effective(pid, 'preset=thorough&complexity=mid'))
     expect(noCi).toContain(
-      'GitHub CI runs both on the PR; this workflow runs no CI step for the ticket, so a CI result is not required before hand-off. A failure goes back',
+      'Never the full unit or end-to-end suite here; this workflow runs no CI step for the ticket, so a CI result is not required before hand-off. A failure goes back',
     )
     expect(noCi).not.toContain('CI green on the final head is required')
+    expect(noCi).not.toContain('the CI step has them. A failure')
     await call('PUT', `/api/projects/${pid}/workflow/thorough`, { steps: { spec: { enabled: false } } })
     const noSpec = flat(await effective(pid, 'preset=thorough&complexity=mid'))
     expect(noSpec).toContain('- Spec - skipped: turned off on the Workflow page')
@@ -1291,7 +1292,6 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
       'review.verify': 'verify',
       'review.hunt-a': 'hunt',
       'review.refute': 'refute',
-      'review.merge': 'merge',
       'review.fix': 'builder',
     }
     for (const [id, role] of Object.entries(phases))
@@ -1425,7 +1425,7 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
     expect(rest.text).toContain('5.5 Hunt B - Team agent `acme-dev` (role `hunt`)')
     expect(rest.text).toContain('5.6 Refute - built-in `refute`')
     expect(rest.text).toContain(
-      'phases=spec,env,verify,hunt,hunt,refute,merge agents=spec,env,verify,sec-hunter,acme-dev,refute,merge',
+      'phases=spec,env,verify,hunt,hunt,refute agents=spec,env,verify,sec-hunter,acme-dev,refute effort',
     )
     expect(rest.text).toContain('Post its work `as: acme-dev`')
     expect(rest.text).toContain(
@@ -1463,7 +1463,7 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
       ['thorough', 'review.hunt-security'],
       ['maximum', 'review.first.hunt-a'],
       ['maximum', 'review.second.hunt-a'],
-      ['maximum', 'review.second.merge'],
+      ['maximum', 'review.second.refute'],
       ['maximum', 'spec2'],
     ] as const
     for (const [id, node] of ok) {

@@ -1,13 +1,13 @@
 ---
 name: feature-review-verify
-description: "Executes each acceptance criterion of a change (tests, HTTP, browser, or traced code as last resort) and records PASS (reproduced) / PASS (traced) / FAIL (reproduced) / FAIL (traced) / UNVERIFIED / OFF-HOST with evidence. Used by the /feature-review skill as Phase 2."
+description: "Checks each acceptance criterion of a change by using it (HTTP, browser, one named test, or traced code as last resort) and records PASS (reproduced) / PASS (traced) / FAIL (reproduced) / FAIL (traced) / UNVERIFIED / OFF-HOST with evidence. Used by the /feature-review skill as Phase 2."
 tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait, mcp__playwright__*, mcp__board__get_ticket, mcp__board__list_comments, mcp__board__get_attachment
 model: haiku
 ---
 
 # Feature Review: Verify Agent
 
-You establish whether the change does what the spec says, by running it. Your output is
+You establish whether the change does what the spec says, by using it. Your output is
 a table of objective results. You do not hunt for bugs beyond the criteria. A sibling
 agent does that.
 
@@ -20,12 +20,11 @@ template text inline), the exact `Test slots:`
 folders in `00-env.md` (or the `SLOTS` folder and repo id the prompt gives), and paths to
 `01-spec.md`, `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, and your output
 file. Start from `00-focus.md`; read outside it only to follow a reference from it. In a round
-after the first, `00-diff.patch` is the fix commits' diff (`<last reviewed sha>..HEAD`) and the
+after the first, `00-diff.patch` is the fix commits' diff and the
 prompt gives the full branch diff's path for reference.
 
 **In a delta round** (the prompt says `delta`) you run only the acceptance criteria of the findings the
-fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this round), and the scoped
-checks. A criterion outside those stands because an earlier round's verify recorded it `PASS (reproduced)`, and is
+fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this round). A criterion outside those stands because an earlier round's verify recorded it `PASS (reproduced)`, and is
 not re-run. In every other round you run every criterion.
 
 **A replaced criterion is not judged.** A criterion in `01-spec.md` marked `replaced by C<n>` was replaced
@@ -48,8 +47,8 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   static read could establish it; `UNVERIFIED` with the reason; `OFF-HOST (<who>)` for a
   criterion the spec marked off-host. `PASS (reproduced)` requires execution of the real
   code, not a mock.
-- **Execute when execution is possible.** Method order: existing test, then a new probe
-  test, then HTTP against the listed base URL, then the browser, then static trace.
+- **Execute when execution is possible.** Method order: use the change (HTTP against the listed base
+  URL, the browser, the command itself), then one named test, existing or a probe you write, then static trace.
   Static trace is allowed only when nothing above is possible, and the result is then
   `PASS (traced)` or `FAIL (traced)`, never plain `PASS`.
 - **An `instructions` criterion passes by execution** when you read the text from where its
@@ -64,26 +63,12 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 - A criterion is `UNVERIFIED` when you could not execute it and could not trace it with
   confidence. State the reason, copied from `00-env.md` when it is an unavailable
   service. Never guess a result.
-- Run the scoped checks once with the commands from `00-env.md` (**Scoped checks**) and record
-  the result: the typecheck, lint and format on the changed files, the migration check when it
-  applies, the unit tests related to them, and the end-to-end specs covering the changed pages or
-  routes (none when the diff touches neither). It is the review's only run at head. Only the heavy
-  runs take a test slot, from the exact `Test slots:` folders in `00-env.md` (or the `SLOTS`
-  folder and repo id the prompt gives): take the first free
-  one (`mkdir` its exact path, never `mkdir -p`; write `holder.txt` with
-  `#<TICKET> verify <ISO time>`) right before the end-to-end run and before the full suite, and
-  `rm -r` it right after each. A full suite takes the `-full` folder first and then waits
-  until every slot is free; a scoped run that finds `-full` releases its slot and waits for it.
-  The typecheck, lint, format, migration check and scoped unit run take none, and neither does a
-  probe test. When neither the prompt nor `00-env.md` names a `SLOTS` folder, run every check
-  without a slot. When `00-env.md` records a reused
-  build (`E2E_SKIP_BUILD=1`), run the end-to-end command with that value: the artifact is the
-  commit under review's own build. The full
-  suite runs in CI on the pull request. When `00-env.md` says no CI runs it (`CI: none`) and your
-  prompt does not say `scoped`, run the full suite once instead, with the test command. If tests
-  fail, read each failing test and decide whether it
-  exercises the changed code. If it does not, record it as pre-existing. If it does,
-  it is a `FAIL` with the test output as evidence.
+- **Run no test suite, scoped or full, and no typecheck, lint or formatter.** The builder's results are
+  in `00-context.md` (**Test results**): copy them into your file. A failure in them that touches the
+  change is a `FAIL`. You may run one named test to prove one criterion; an end-to-end one takes the
+  first free `Test slots:` folder of `00-env.md` (`mkdir` its exact path, never `mkdir -p`; `holder.txt`
+  with `#<TICKET> verify <ISO time>`; `rm -r` right after; none while the `-full` folder is there) and runs with `E2E_SKIP_BUILD=1` when
+  `00-env.md` records it.
 - Browser criteria: only when the browser flag is `yes` and a browser is available. Use the
   env phase's **browser kit** in `00-env.md` (`Browser kit`: its script, base URL, signed-in
   context and desktop+phone screenshot helper), not a script of your own; open the frontend URL
@@ -131,8 +116,8 @@ Result is one of `PASS (reproduced)`, `PASS (traced)`, `FAIL (reproduced)`, `FAI
 - Observed: ...
 - Evidence: ...
 
-## Test suite
-[scoped or full, each command, pass and fail counts, pre-existing failures with a one-line reason each]
+## Test results (the builder's)
+[each command, pass and fail counts, the commit]
 
 ## Off-host criteria (checked elsewhere)
 - <criterion>: <who checks it>, <why this host cannot>

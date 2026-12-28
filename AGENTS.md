@@ -391,9 +391,8 @@ while the Daily page is hidden or reports are off. A person may still open the h
       end-to-end spec files covering the changed pages or server routes (e.g.
       `playwright test <spec files>`), none when the diff touches neither. The project's
       instructions say which commands. The full suite runs in CI: its checks green on the head are
-      still required, and a failure CI finds after the push is fixed like a local one. A repo with
-      no CI that runs the full suite on pull requests keeps the full local run: all its checks, and
-      its end-to-end tests when it has them (here `pnpm test:e2e`).
+      still required, and a failure CI finds after the push is fixed like a local one. Without CI on
+      pull requests, the CI step of `get_workflow` says what to run.
    3. Branch pushed: `get_ticket` → `push.state` is `pushed` (green on the board), not `ahead` or
       `local-only` (red; `ahead` counts the commits only you have). `get_ticket_git` gives the same
       `push` for every workspace's branch. (`merged`: gone from origin because its PR was merged
@@ -427,10 +426,8 @@ while the Daily page is hidden or reports are off. A person may still open the h
       when you push with their account; GitHub never lets a PR's author be its requested reviewer,
       and the PR queue lists their own PRs under Waiting on others), and `update_ticket` with its
       `prNumber`: the PR queue then shows this ticket on the PR's card, with the PR and its latest
-      review. A PR ticket the board made for that PR is cancelled, with a post saying so. While
-      GitHub's checks do not run, comment on the PR `CI run locally: green on <sha>` with the head
-      commit the checks of item 2 passed on (`gh pr comment`): that ticks CI. Comment again after
-      each push.
+      review. A PR ticket the board made for that PR is cancelled, with a post saying so. Without
+      CI on pull requests, comment as the CI step says: that ticks CI.
    6. **Preview running**: `start_preview` on the workspace and wait for `running` (for a repo the
       board cannot build, start one the project's way and `set_preview`; see Previews above).
       Required whenever the change can be tried; when it cannot (docs only, a script), say why in
@@ -596,10 +593,10 @@ baseBranch?}`; REST `PATCH /api/projects/:id/repos/:repoId`) changes the fields 
     drives rounds). The subagents are the roles `spec` and `builder` (each run by the Team agent the workflow
     names for it), `runner` (a `/feature-review` run started by a queue or an orchestrator, not a
     workflow step's Team agent),
-    and the review's `env`, `verify`, `hunt`, `refute`, `merge` and the intent check; a ticket with three review rounds
+    and the review's `env`, `verify`, `hunt`, `refute` and the intent check; a ticket with three review rounds
     has three `hunt` reports, one per round. Each template ships with the review bundle as
     `run-reports/<agent>.md` (`spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`,
-    `merge`, `intent`), carries the common part (identity, time, brief, what it read and ran, steps against
+    `intent`), carries the common part (identity, time, brief, what it read and ran, steps against
     its instructions, ratings, problems, gaps, suggestions) and adds what that agent does; a
     project agent's own template is on the Team page (`get_project` → `agents[].reportTemplate`).
     The run writes it with `write_run_report` (structured fields: times, duration, ratings, steps,
@@ -667,7 +664,7 @@ the hand-off checklist (step 7), and with the `agentName` it passes on every boa
 (`<your whoami name>/<its name>`, Identity and auth above); its result is posted on the ticket as
 that agent; the notes pick the next agent. Before moving the ticket to
 `review`, check every item of that checklist yourself. The Team page adds a default set (spec, builder, runner, and
-the review phases env, verify, hunt, refute, merge, and the intent check). **Which of them run, in what order, how many review rounds a ticket gets and at what effort is the
+the review phases env, verify, hunt, refute, and the intent check). **Which of them run, in what order, how many review rounds a ticket gets and at what effort is the
 project's workflow** (`get_workflow` with the ticket's id: its steps in order, each with its agent, its
 effort, what it does and what it hands on), not this text. Run exactly the steps it lists. Each step that
 runs an agent names the **Team agent** that runs it (the human's pick on the Workflow page, else the Team

@@ -122,7 +122,7 @@ describe('Standard is today’s protocol (A2)', () => {
     expect(w.tweak).toBeNull()
   })
 
-  it('gives the review its seven phases in order, verify in parallel with the hunts, and what happens between rounds', () => {
+  it('gives the review its six phases in order, verify in parallel with the hunts, and what happens between rounds', () => {
     const review = reviewOf('standard').review!
     expect(review.phases.map((p) => p.id)).toEqual([
       'review.spec',
@@ -131,33 +131,16 @@ describe('Standard is today’s protocol (A2)', () => {
       'review.hunt-a',
       'review.hunt-b',
       'review.refute',
-      'review.merge',
     ])
-    expect(review.phases.map((p) => p.number)).toEqual(['5.1', '5.2', '5.3', '5.4', '5.5', '5.6', '5.7'])
-    expect(review.phases.map((p) => p.parallel)).toEqual([
-      null,
-      null,
-      'checks',
-      'checks',
-      'checks',
-      null,
-      null,
-    ])
-    expect(review.phases.map((p) => p.agent)).toEqual([
-      'spec',
-      'env',
-      'verify',
-      'hunt',
-      'hunt',
-      'refute',
-      'merge',
-    ])
+    expect(review.phases.map((p) => p.number)).toEqual(['5.1', '5.2', '5.3', '5.4', '5.5', '5.6'])
+    expect(review.phases.map((p) => p.parallel)).toEqual([null, null, 'checks', 'checks', 'checks', null])
+    expect(review.phases.map((p) => p.agent)).toEqual(['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
     expect(review.between.map((p) => [p.id, p.agent])).toEqual([
       ['review.fix', 'builder'],
       ['review.gate', 'you'],
     ])
     expect(review.runs).toEqual([
-      expect.objectContaining({ phasesArg: 'spec,env,verify,hunt,hunt,refute,merge', agentSuffix: null }),
+      expect.objectContaining({ phasesArg: 'spec,env,verify,hunt,hunt,refute', agentSuffix: null }),
     ])
   })
 
@@ -257,7 +240,7 @@ describe('Thorough (A4)', () => {
     expect(b).toEqual({ low: 0, mid: 2, high: 4, max: 11 })
     for (const level of ['mid', 'high', 'max'] as const) expect(b[level]).toBe(a[level] + 1)
     expect(reviewOf('thorough').review!.runs[0]!.phasesArg).toBe(
-      'spec,env,verify,hunt,hunt,hunt-security,refute,merge',
+      'spec,env,verify,hunt,hunt,hunt-security,refute',
     )
   })
 })
@@ -288,9 +271,8 @@ describe('Maximum (A5)', () => {
       'hunt-b',
       'hunt-security',
       'refute',
-      'merge',
     ])
-    expect(second!.children).toHaveLength(8)
+    expect(second!.children).toHaveLength(7)
     expect(first!.children[0]!.number).toBe('7.1.1')
     expect(review.runs.map((r) => r.agentSuffix)).toEqual(['first', 'second'])
     expect(second!.label).toContain('different agent')
@@ -635,10 +617,10 @@ describe('the effort (A11)', () => {
 
 describe('the phases a round needs (A12)', () => {
   it('counts the runs of each kind per preset', () => {
-    expect(runs('standard')).toEqual({ spec: 1, env: 1, verify: 1, hunt: 2, refute: 1, merge: 1 })
+    expect(runs('standard')).toEqual({ spec: 1, env: 1, verify: 1, hunt: 2, refute: 1 })
     expect(runs('light')).toEqual({ hunt: 1 })
-    expect(runs('thorough')).toEqual({ spec: 1, env: 1, verify: 1, hunt: 3, refute: 1, merge: 1 })
-    expect(runs('maximum')).toEqual({ spec: 2, env: 2, verify: 2, hunt: 6, refute: 2, merge: 2 })
+    expect(runs('thorough')).toEqual({ spec: 1, env: 1, verify: 1, hunt: 3, refute: 1 })
+    expect(runs('maximum')).toEqual({ spec: 2, env: 2, verify: 2, hunt: 6, refute: 2 })
   })
 
   it('lists them in the order the cycle runs them', () => {
@@ -648,7 +630,6 @@ describe('the phases a round needs (A12)', () => {
       'verify',
       'hunt',
       'refute',
-      'merge',
     ])
   })
 
@@ -665,7 +646,6 @@ describe('the phases a round needs (A12)', () => {
       verify: 1,
       hunt: 2,
       refute: 1,
-      merge: 1,
     })
   })
 })
@@ -677,12 +657,12 @@ describe('the phases a round needs by its shape', () => {
     )
 
   it('drops the spec after round 1, and narrows a delta round to verify and one hunt per review', () => {
-    expect(shaped('standard', 'first')).toEqual({ spec: 1, env: 1, verify: 1, hunt: 2, refute: 1, merge: 1 })
-    expect(shaped('standard', 'later')).toEqual({ env: 1, verify: 1, hunt: 2, refute: 1, merge: 1 })
+    expect(shaped('standard', 'first')).toEqual({ spec: 1, env: 1, verify: 1, hunt: 2, refute: 1 })
+    expect(shaped('standard', 'later')).toEqual({ env: 1, verify: 1, hunt: 2, refute: 1 })
     expect(shaped('standard', 'delta')).toEqual({ verify: 1, hunt: 1 })
-    expect(shaped('thorough', 'later')).toEqual({ env: 1, verify: 1, hunt: 3, refute: 1, merge: 1 })
+    expect(shaped('thorough', 'later')).toEqual({ env: 1, verify: 1, hunt: 3, refute: 1 })
     expect(shaped('thorough', 'delta')).toEqual({ verify: 1, hunt: 1 })
-    expect(shaped('maximum', 'later')).toEqual({ env: 2, verify: 2, hunt: 6, refute: 2, merge: 2 })
+    expect(shaped('maximum', 'later')).toEqual({ env: 2, verify: 2, hunt: 6, refute: 2 })
     expect(shaped('maximum', 'delta')).toEqual({ verify: 2, hunt: 2 })
   })
 
@@ -696,22 +676,22 @@ describe('the phases a round needs by its shape', () => {
   it('gives each run the arguments of a later and of a delta round, the Team agent kept at each token', () => {
     const [run] = reviewOf('standard', 'high').review!.runs
     expect(run!.later).toEqual({
-      phasesArg: 'env,verify,hunt,hunt,refute,merge',
-      agentsArg: 'env,verify,hunt,hunt,refute,merge',
+      phasesArg: 'env,verify,hunt,hunt,refute',
+      agentsArg: 'env,verify,hunt,hunt,refute',
     })
     expect(run!.delta).toEqual({
-      phasesArg: 'verify,hunt,refute,merge',
-      agentsArg: 'verify,hunt,refute,merge',
+      phasesArg: 'verify,hunt,refute',
+      agentsArg: 'verify,hunt,refute',
     })
     const thorough = reviewOf('thorough', 'high').review!.runs[0]!
-    expect(thorough.delta!.phasesArg).toBe('verify,hunt,refute,merge')
+    expect(thorough.delta!.phasesArg).toBe('verify,hunt,refute')
     const picked = resolveWorkflow('standard', { agents: { 'review.hunt-a': 'acme' } }, 'high', ['acme'])
     const pickedRun = picked.steps.find((s) => s.id === 'review')!.review!.runs[0]!
-    expect(pickedRun.delta!.agentsArg).toBe('verify,acme,refute,merge')
-    expect(pickedRun.later.agentsArg).toBe('env,verify,acme,hunt,refute,merge')
+    expect(pickedRun.delta!.agentsArg).toBe('verify,acme,refute')
+    expect(pickedRun.later.agentsArg).toBe('env,verify,acme,hunt,refute')
     for (const r of reviewOf('maximum', 'high').review!.runs) {
       expect(r.later.phasesArg.split(',')).not.toContain('spec')
-      expect(r.delta!.phasesArg).toBe('verify,hunt,refute,merge')
+      expect(r.delta!.phasesArg).toBe('verify,hunt,refute')
     }
   })
 

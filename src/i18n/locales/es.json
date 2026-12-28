@@ -1696,7 +1696,7 @@
     "defaults": {
       "title": "Agentes predeterminados",
       "files": "El maker hace los archivos del trabajo en la carpeta del proyecto y los adjunta al ticket; la persona los aprueba o devuelve el ticket. Edítalo después. Un agente que trabaja en este proyecto se conecta a <code>{{path}}</code> en la dirección del tablero (el mismo MCP que la página Conectar un agente, con el texto y las herramientas de este proyecto).",
-      "software": "El ciclo de construcción y revisión: <strong>spec</strong> escribe los criterios de aceptación, <strong>builder</strong> escribe el código, <strong>runner</strong> lo revisa y las fases de la revisión (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) intentan romperlo; los hallazgos vuelven al builder. Después <strong>intent</strong> comprueba el resultado con las propias palabras de la persona. Cada uno viene con sus instrucciones y las notas con las que el orquestador delega. Edita cualquiera después.",
+      "software": "El ciclo de construcción y revisión: <strong>spec</strong> escribe los criterios de aceptación, <strong>builder</strong> escribe el código, <strong>runner</strong> lo revisa y las fases de la revisión (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) intentan romperlo; los hallazgos vuelven al builder. Después <strong>intent</strong> comprueba el resultado con las propias palabras de la persona. Cada uno viene con sus instrucciones y las notas con las que el orquestador delega. Edita cualquiera después.",
       "addAll": "Añadir predeterminados",
       "addNames": "Añadir {{names}}",
       "allAdded": "Todos añadidos",
@@ -3108,7 +3108,7 @@
     "fellBackNotOffered": "El flujo de trabajo que seguía el proyecto ya no se ofrece al proyecto, así que ahora sigue {{standard}}. Los tickets que lo nombraban siguen el flujo de trabajo del proyecto. Mantén {{standard}} para cerrar este aviso, o elige otro flujo de trabajo abajo y pulsa Usar este flujo de trabajo.",
     "notOwn": "Ese flujo de trabajo no es de este proyecto (puede que se haya eliminado), así que se muestra el del proyecto.",
     "keepStandard": "Mantener {{label}}",
-    "customNote": "Tu propio flujo de trabajo, copiado de {{base}}. Añade pasos de los tipos indicados, quita los que no están bloqueados y muévelos dentro de lo que permite cada paso. La revisión que contiene (sus fases y lo que ejecutan) viene de {{base}}.",
+    "customNote": "Tu propio flujo de trabajo, copiado de {{base}}. Añade pasos de los tipos indicados, quita los que no están bloqueados y muévelos dentro de lo que permite cada paso.",
     "notOffered": "Este workflow no se ofrece a este proyecto, así que aquí solo se puede renombrar o eliminar.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
@@ -3125,7 +3125,7 @@
     },
     "standard": {
       "label": "Estándar",
-      "description": "El ciclo completo: spec, construir, gate, y luego rondas de revisión con preparación de ejecución, comprobación de criterios, dos pasadas independientes, refutación y comprobación de base; después la comprobación de intención, PR, CI, preview y entrega."
+      "description": "El ciclo completo: spec, construir, gate, y luego rondas de revisión con preparación de ejecución, comprobación de criterios, dos pasadas independientes y refutación; después la comprobación de intención, PR, CI, preview y entrega."
     },
     "thorough": {
       "label": "Exhaustivo",
@@ -3215,8 +3215,10 @@
     },
     "survival": {
       "light": "la pasada de revisión no reprodujo ningún hallazgo y la evidencia del paso de construcción cubre cada criterio de aceptación (OFF-HOST accepted)",
-      "standard": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
-      "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
+      "standard": "el veredicto es SHIP, la comprobación de que funciona es YES y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
+      "standardMergeCheck": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
+      "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
+      "thoroughIntentMergeCheck": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
       "maximum": "las dos revisiones se superan ({{standard}}) y la reconciliación no deja ningún hallazgo abierto",
       "maximumIntent": "las dos revisiones se superan ({{standard}}), la reconciliación no deja ningún hallazgo abierto y la comprobación de intención al final de la ronda coincide"
     },

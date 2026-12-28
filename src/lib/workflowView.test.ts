@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { COMPLEXITIES } from './constants'
@@ -85,6 +88,20 @@ describe('the sentences the page shows of the resolved workflow', () => {
         }
   })
 
+  it('names the base check only in the sentences of a review that has one, in every language', () => {
+    const dir = path.join(import.meta.dirname, '..', 'i18n', 'locales')
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'))
+    expect(files.length).toBeGreaterThanOrEqual(20)
+    for (const file of files) {
+      const { survival } = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).workflowView
+      for (const key of ['standard', 'thoroughIntent']) {
+        // The base check is the one answered NO.
+        expect(survival[key], `${file} ${key}`).not.toContain('NO')
+        expect(survival[`${key}MergeCheck`], `${file} ${key}`).toContain('NO')
+      }
+    }
+  })
+
   it('words a refused move that stops at an end of the order', () => {
     expect(moveReason('build is already first')).toBe('Build is already first')
     expect(moveReason('handoff is already last')).toBe('Hand-off is already last')
@@ -102,7 +119,6 @@ describe('groupSubSteps', () => {
       'review.env',
       ['review.verify', 'review.hunt-a', 'review.hunt-b'],
       'review.refute',
-      'review.merge',
     ])
   })
 
