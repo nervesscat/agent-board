@@ -819,12 +819,12 @@ export interface MissingReviewPhase {
 /**
  * The review phases the ticket's last round lacks. Every round of the current review cycle runs the phases of the
  * ticket's effective workflow for its shape (`reviewPhaseRuns`): round 1 every phase (Standard spec, env, verify,
- * two hunts, refute and the merge check; Light one hunt; Thorough three hunts; Maximum twice Thorough's); a later
+ * two hunts and refute; Light one hunt; Thorough three hunts; Maximum twice Thorough's); a later
  * round the same without the spec, which round 1 wrote once; a later round the orchestrator recorded as a delta
  * round (`REVIEW_ROUND_RECORDS.delta`: a `review` span of the round noted `delta round`) one verify and one hunt
  * per run of the round. A delta record on round 1 counts for nothing. A phase counts as run when a span or a run
  * report of its kind (a numbered worker counts as its agent) carries the round, one run per key: a span and the
- * report that names it are one run, of the span's round, else the report's. A `merge` span of the round noted
+ * report that names it are one run, of the span's round, else the report's. Where the workflow has a merge check, a `merge` span of the round noted
  * `base unchanged` (`REVIEW_ROUND_RECORDS.baseUnchanged`) counts as one merge check, skipped because the base was
  * already in the head, unless the merge agent's own span is that run already. The last round is the highest round
  * on any run of the current cycle or on either record, or 1 when the timeline has activity but names no round.

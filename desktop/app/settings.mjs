@@ -695,25 +695,33 @@ export const autostartFile = (env, home = os.homedir()) =>
   )
 
 /**
- * What starting at login runs: the AppImage itself when the app runs from one (the executable is in a
- * mount that goes when it quits), else the `AppRun` beside the executable when there is one (an AppImage
- * unpacked with `--appimage-extract`: `AppRun` adds `--no-sandbox` where the system blocks user
- * namespaces, and the executable alone stops at start there), else the app's executable. It runs from
- * an AppImage when the executable is inside `$APPDIR`, that image's mount: an installed app started
- * from a terminal some other AppImage opened inherits that image's APPIMAGE and APPDIR, and must not
- * start that one at login. An unpacked image's `AppRun` keeps APPIMAGE and APPDIR to itself, so the
- * app sees neither.
+ * The AppImage this app runs from, or '' when it runs from none: the executable is inside `$APPDIR`, that
+ * image's mount. APPIMAGE alone does not say so: an installed app started from a terminal some other
+ * AppImage opened inherits that image's APPIMAGE and APPDIR.
+ * @param {Env} env
+ * @param {string} execPath
+ */
+export function runningImage(env, execPath) {
+  const image = env.APPIMAGE?.trim()
+  const mount = env.APPDIR?.trim()
+  if (!image || !path.posix.isAbsolute(image) || !mount || !path.posix.isAbsolute(mount)) return ''
+  const rel = path.posix.relative(path.posix.resolve(mount), path.posix.resolve(execPath))
+  return rel && !rel.startsWith('..') && !path.posix.isAbsolute(rel) ? image : ''
+}
+
+/**
+ * What starting at login runs: the AppImage itself when the app runs from one (runningImage: the
+ * executable is in a mount that goes when it quits), else the `AppRun` beside the executable when there is
+ * one (an AppImage unpacked with `--appimage-extract`: `AppRun` adds `--no-sandbox` where the system blocks
+ * user namespaces, and the executable alone stops at start there), else the app's executable. An unpacked
+ * image's `AppRun` keeps APPIMAGE and APPDIR to itself, so the app sees neither.
  * @param {Env} env
  * @param {string} execPath
  * @param {(p: string) => boolean} isExecutable Stands in for the file system in tests.
  */
 export const autostartExec = (env, execPath, isExecutable = executableFile) => {
-  const image = env.APPIMAGE?.trim()
-  const mount = env.APPDIR?.trim()
-  if (image && path.posix.isAbsolute(image) && mount && path.posix.isAbsolute(mount)) {
-    const rel = path.posix.relative(path.posix.resolve(mount), path.posix.resolve(execPath))
-    if (rel && !rel.startsWith('..') && !path.posix.isAbsolute(rel)) return image
-  }
+  const image = runningImage(env, execPath)
+  if (image) return image
   const appRun = path.posix.join(path.posix.dirname(execPath), 'AppRun')
   return isExecutable(appRun) ? appRun : execPath
 }
@@ -769,4 +777,76 @@ export function setAutostart(on, { file, exec, name }) {
   if (!on) return fs.rmSync(file, { force: true })
   fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, autostartEntry({ exec, name }))
+}
+
+/**
+ * The program on an entry's first `Exec=` line, as the file writes it (desktopExecArg: bare, or in double
+ * quotes with its escapes). The arguments after it are not part of the match.
+ */
+const EXEC_PROGRAM = /^(Exec=)("(?:[^"\\\r\n]|\\\\(?:\\\\|["`$]))*"|[^\s"]+)(?=\s|$)/m
+
+/**
+ * The program an entry's `Exec=` line runs, without its arguments, read back the way autostartEntry wrote it
+ * (desktopExecArg).
+ * @param {string} text The entry's text.
+ * @returns {string} The program, or '' when the entry has no Exec line, or one that cannot be read.
+ */
+export function autostartTarget(text) {
+  let value = EXEC_PROGRAM.exec(text)?.[2] ?? ''
+  if (value.startsWith('"'))
+    value = value
+      .slice(1, -1)
+      .replace(/\\\\/g, '\\')
+      .replace(/\\(["`$\\])/g, '$1')
+  return value.replace(/%%/g, '%')
+}
+
+/**
+ * Makes an entry run another program and keeps the rest of it: the person's desktop writes its own lines there
+ * (`Hidden=true` or `X-GNOME-Autostart-enabled=false` for an entry they switched off, a delay).
+ * @param {string} file
+ * @param {string} text The entry's text.
+ * @param {string} exec
+ */
+function retargetAutostart(file, text, exec) {
+  fs.writeFileSync(
+    file,
+    text.replace(EXEC_PROGRAM, (_, key) => key + desktopExecArg(exec)),
+  )
+}
+
+/**
+ * Points the Start at login entry at a renamed AppImage. electron-updater gives a versioned AppImage the new
+ * version's name when it installs it, and deletes the old file: an entry that runs `from` is made to run `to`,
+ * and one that runs anything else is left as it is.
+ * @param {string} file The entry.
+ * @param {string} from The AppImage this app runs from ('' when it runs from none: runningImage).
+ * @param {string} to
+ * @returns {boolean} Whether the entry was changed.
+ */
+export function followAutostart(file, from, to) {
+  if (!from || !fs.existsSync(file)) return false
+  const text = fs.readFileSync(file, 'utf8')
+  if (autostartTarget(text) !== from) return false
+  retargetAutostart(file, text, to)
+  return true
+}
+
+/**
+ * At start, points an entry at the AppImage this app runs from when the entry runs a file in the same folder
+ * that no longer exists: the rename of an update the entry did not follow, as versions before followAutostart
+ * left it. An entry whose file still exists, or that runs a file from another folder (one the person moved,
+ * which the README says the entry keeps), is left as it is.
+ * @param {string} file The entry.
+ * @param {string} running The AppImage this app runs from ('' when it runs from none: runningImage).
+ * @returns {boolean} Whether the entry was changed.
+ */
+export function repairAutostart(file, running) {
+  if (!running || !fs.existsSync(file)) return false
+  const text = fs.readFileSync(file, 'utf8')
+  const exec = autostartTarget(text)
+  if (!exec || exec === running || fs.existsSync(exec)) return false
+  if (path.posix.dirname(exec) !== path.posix.dirname(running)) return false
+  retargetAutostart(file, text, running)
+  return true
 }

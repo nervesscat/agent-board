@@ -12,7 +12,7 @@
 - Services up: <list with ports, all started by this review>
 - Services unavailable: <list with reasons> | none
 - Refutation: blinded (separate agent) | inline (no blinding) | none (single reviewer)
-- Plan: <the phases that ran> (from the phases= argument | the ticket's workflow | no workflow: the six standard phases)
+- Plan: <the phases that ran> (from the phases= argument | the ticket's workflow | no workflow: the standard plan)
 - Hunts: <how many ran: two for the standard plan> (independent)
 - Round ended: <ISO time of the round's last review phase span, or review.md's mtime>
 
@@ -56,11 +56,7 @@ Results are `PASS (reproduced)`, `PASS (traced)`, `FAIL (reproduced)`, `FAIL (tr
 - Checklist sections applied: <list>
 - Checks answered yes with citation: <count> (full table in `03-hunt-notes.md`)
 - Candidates: <count> reproduced, <count> traced, <count> refuted (reasons in `04-verdicts.md`)
-- Test suite: <command>, <pass/fail counts>
-
-## Base compatibility
-
-<the `05-merge.md` content: base SHA, behind count, overlapping files, merge outcome, tests on the merged tree, result>
+- Test results (the builder's, or the PR's CI): <command>, <pass/fail counts>, <commit>
 
 ## Unverified
 

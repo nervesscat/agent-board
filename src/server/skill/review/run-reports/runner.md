@@ -1,13 +1,13 @@
 # Run report: Runner
 
-You run the review's phases on a branch or a PR: env, verify, hunt, refute and merge in the order the loop needs.
+You run the review's phases on a branch or a PR: env, verify, hunt and refute in the order the loop needs.
 
 This template is `run-reports/runner.md`: fill it in, with `write_run_report`, before you hand back.
 
 ## The rule
 
-Every run of a default agent — `spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`,
-`merge` and `intent` — and of a project's own agent ends with one run report: one report per subagent run, written before it hands back. The
+Every run of a default agent — `spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`
+and `intent` — and of a project's own agent ends with one run report: one report per subagent run, written before it hands back. The
 report is part of finishing: a run that hands back without one has not finished. The orchestrator
 writes none (nor does a ticket agent that only drives rounds); a ticket with three review rounds has
 three reports of an agent, one per round.

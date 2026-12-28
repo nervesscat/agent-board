@@ -1702,7 +1702,7 @@
     "defaults": {
       "title": "डिफ़ॉल्ट एजेंट",
       "files": "मेकर काम की फ़ाइलें प्रोजेक्ट के फ़ोल्डर में बनाता है और ticket से जोड़ता है; इंसान उन्हें मंज़ूर करता है या ticket लौटा देता है। बाद में इसे बदलें। इस प्रोजेक्ट पर काम करने वाला एजेंट बोर्ड के पते पर <code>{{path}}</code> से जुड़ता है (वही MCP जो एजेंट कनेक्ट करें पेज पर है, इस प्रोजेक्ट के टेक्स्ट और टूल के साथ)।",
-      "software": "बिल्ड और रिव्यू का चक्र: <strong>spec</strong> स्वीकृति मानदंड लिखता है, <strong>builder</strong> कोड लिखता है, <strong>runner</strong> उसका रिव्यू करता है, और रिव्यू के फ़ेज़ (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) उसे तोड़ने की कोशिश करते हैं; निष्कर्ष builder को लौटते हैं। फिर <strong>intent</strong> नतीजे को इंसान के अपने शब्दों से जाँचता है। हर एक अपने निर्देश और उन नोट के साथ आता है जिनसे ऑर्केस्ट्रेटर काम सौंपता है। बाद में किसी को भी बदलें।",
+      "software": "बिल्ड और रिव्यू का चक्र: <strong>spec</strong> स्वीकृति मानदंड लिखता है, <strong>builder</strong> कोड लिखता है, <strong>runner</strong> उसका रिव्यू करता है, और रिव्यू के फ़ेज़ (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) उसे तोड़ने की कोशिश करते हैं; निष्कर्ष builder को लौटते हैं। फिर <strong>intent</strong> नतीजे को इंसान के अपने शब्दों से जाँचता है। हर एक अपने निर्देश और उन नोट के साथ आता है जिनसे ऑर्केस्ट्रेटर काम सौंपता है। बाद में किसी को भी बदलें।",
       "addAll": "डिफ़ॉल्ट एजेंट जोड़ें",
       "addNames": "{{names}} जोड़ें",
       "allAdded": "सब जुड़ गए",
@@ -3112,7 +3112,7 @@
     "fellBackNotOffered": "जिस workflow को यह प्रोजेक्ट फ़ॉलो करता था, वह अब प्रोजेक्ट को नहीं दिया जाता, इसलिए अब यह {{standard}} को फ़ॉलो करता है। जो ticket उसका नाम लेते थे, वे प्रोजेक्ट के workflow को फ़ॉलो करते हैं। यह सूचना बंद करने के लिए {{standard}} रहने दें, या नीचे कोई और workflow चुनकर \"यह workflow इस्तेमाल करें\" दबाएँ।",
     "notOwn": "यह workflow इस प्रोजेक्ट का नहीं है (शायद हटाया गया हो), इसलिए प्रोजेक्ट का अपना workflow दिखाया जा रहा है।",
     "keepStandard": "{{label}} रखें",
-    "customNote": "आपका अपना workflow, {{base}} से कॉपी किया गया। सूची में दिए प्रकार के चरण जोड़ें, जो लॉक नहीं हैं उन्हें हटाएँ, और हर चरण जितनी इजाज़त दे उतने दायरे में उन्हें आगे-पीछे करें। इसके अंदर की रिव्यू (इसके फ़ेज़ और वे क्या चलाते हैं) {{base}} के साथ आती है।",
+    "customNote": "आपका अपना workflow, {{base}} से कॉपी किया गया। सूची में दिए प्रकार के चरण जोड़ें, जो लॉक नहीं हैं उन्हें हटाएँ, और हर चरण जितनी इजाज़त दे उतने दायरे में उन्हें आगे-पीछे करें।",
     "notOffered": "यह workflow इस प्रोजेक्ट को नहीं दिया जाता, इसलिए इसे यहाँ केवल नाम बदला या हटाया जा सकता है।",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
@@ -3129,7 +3129,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "पूरा चक्र: spec, बिल्ड, गेट, फिर रिव्यू राउंड जिनमें रनटाइम सेटअप, criteria जाँच, दो स्वतंत्र पास, खंडन और base जाँच हों; फिर intent जाँच, PR, CI, preview और hand-off।"
+      "description": "पूरा चक्र: spec, बिल्ड, गेट, फिर रिव्यू राउंड जिनमें रनटाइम सेटअप, criteria जाँच, दो स्वतंत्र पास और खंडन हों; फिर intent जाँच, PR, CI, preview और hand-off।"
     },
     "thorough": {
       "label": "Thorough",
@@ -3219,8 +3219,10 @@
     },
     "survival": {
       "light": "रिव्यू पास ने कोई निष्कर्ष दोहराया नहीं और build चरण के प्रमाण हर स्वीकृति मानदंड को कवर करते हैं (OFF-HOST accepted)",
-      "standard": "verdict SHIP है, works जाँच YES है, base जाँच NO है और हर स्वीकृति मानदंड निष्पादन से PASS or OFF-HOST है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका)",
-      "thoroughIntent": "verdict SHIP है, works जाँच YES है, base जाँच NO है और हर स्वीकृति मानदंड निष्पादन से PASS or OFF-HOST है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका), और राउंड के अंत की intent जाँच मेल खाती है",
+      "standard": "verdict SHIP है, works जाँच YES है और हर स्वीकृति मानदंड निष्पादन से PASS or OFF-HOST है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका)",
+      "standardMergeCheck": "verdict SHIP है, works जाँच YES है, base जाँच NO है और हर स्वीकृति मानदंड निष्पादन से PASS or OFF-HOST है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका)",
+      "thoroughIntent": "verdict SHIP है, works जाँच YES है और हर स्वीकृति मानदंड निष्पादन से PASS or OFF-HOST है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका), और राउंड के अंत की intent जाँच मेल खाती है",
+      "thoroughIntentMergeCheck": "verdict SHIP है, works जाँच YES है, base जाँच NO है और हर स्वीकृति मानदंड निष्पादन से PASS or OFF-HOST है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका), और राउंड के अंत की intent जाँच मेल खाती है",
       "maximum": "दोनों रिव्यू टिकती हैं ({{standard}}) और मिलान कोई निष्कर्ष खुला नहीं छोड़ता",
       "maximumIntent": "दोनों रिव्यू टिकती हैं ({{standard}}), मिलान कोई निष्कर्ष खुला नहीं छोड़ता और राउंड के अंत की intent जाँच मेल खाती है"
     },

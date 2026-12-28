@@ -138,36 +138,20 @@ points at and the proof command.
 2. Establish the dependency environment (invariant 1) and the import proof (2).
 3. **The build, once for this commit.** With `BUILD` given, read its head SHA: when it is the
    commit under review, copy its `.output-e2e` in with `cp -al` and record `E2E_SKIP_BUILD=1` in
-   `00-env.md`, so the end-to-end run reuses it instead of building again; a different SHA is
+   `00-env.md`, so nothing builds it again; a different SHA is
    stale, so ignore the record, build once here and record that. With no record, build once if a
-   criterion or the end-to-end run needs a built app. Nothing is reused across heads.
+   criterion needs a built app. Nothing is reused across heads.
 4. Allocate ports (3). Start supporting services (4), then the app (5). Reuse nothing
    that was already running. Once the app is up, provision the **browser kit** (above) when
    the change needs a browser, and the **real-CLI sandbox** (above) when the ticket touches
    the agent CLIs.
-5. Determine the exact test command that runs from `WORKTREE` with the chosen
-   interpreter, for example `cd WORKTREE && MAIN/venv/Scripts/python -m pytest tests/unit`.
+5. Determine the exact command for one test file that runs from `WORKTREE` with the chosen
+   interpreter, for example `cd WORKTREE && MAIN/venv/Scripts/python -m pytest tests/unit/test_login.py`.
    Run the fastest smoke test the runbook offers to confirm the command works. Read the
    repo's docs (CONTRIBUTING.md, README) for the vitest output line that shows console
    output and record it in `NOTES`.
-   Then write the **scoped checks**: the commands that run only what the change touches,
-   with the changed files from `00-focus.md` filled in. The typecheck covers the whole
-   project (it cannot be scoped soundly). Lint and the formatter take the changed files only.
-   The migration check (for example `pnpm check:migrations`) runs when the schema or a
-   migration changed. The unit tests are only those related to the changed files, with
-   `--testTimeout=30000`, for example `vitest related <files> --run --testTimeout=30000`,
-   `jest --findRelatedTests <files>`, or the `pytest` files that test them. The end-to-end tests
-   are only the spec files that cover the changed pages or server routes, with `--workers=1`,
-   for example `playwright test <spec files> --workers=1`, and none when the diff touches
-   neither. Use the project's own commands where it has them. Also record whether
-   CI runs the full suite on pull requests (the project's CI config, such as
-   `.github/workflows/`): it is where the full suite is proven. When no CI does, write
-   `none`: the review then runs the full suite locally.
-   Mark each command **heavy** or **light**: the end-to-end run, the full suite and any build
-   are heavy and take one of the `SLOTS` folders (the `-full` one first for the full suite);
-   the typecheck, lint, formatter, migration check and scoped unit run are light and take none.
    Write the exact slot folder paths (repo id filled in: `tests-<REPO_ID>-1` … `-N` and the
-   `-full` one) and N into `00-env.md`, so every phase agent takes the same folders.
+   `-full` one) and N into `00-env.md`: a build or a targeted end-to-end test takes one.
 6. **Seed.** If the app is up and the project has a seed script or fixture loader, run it
    against the review's data service so the UI and the API have accounts and data.
    Record the accounts and passwords it creates in `00-env.md`.
@@ -192,7 +176,7 @@ points at and the proof command.
 - Commit: <sha>
 - Interpreter / runtime: <absolute path>, reused from MAIN | fresh install (reason)
 - Import proof: <command> printed <path>
-- Test slots: `<SLOTS>/tests-<REPO_ID>-1`, `<SLOTS>/tests-<REPO_ID>-2` … and `<SLOTS>/tests-<REPO_ID>-full` (N = 2), the exact folders with the repo id filled in: a heavy run holds one, a light one none; the `-full` one first for a full suite
+- Test slots: `<SLOTS>/tests-<REPO_ID>-1`, `<SLOTS>/tests-<REPO_ID>-2` … and `<SLOTS>/tests-<REPO_ID>-full` (N = 2), the exact folders with the repo id filled in: a targeted end-to-end test or a build holds a numbered one, none while the `-full` one is there
 - Build: reused <build record path> at <sha>, `E2E_SKIP_BUILD=1` | built here (no record, or the record was at another head)
 
 ## Services
@@ -221,16 +205,8 @@ points at and the proof command.
 - <or `none: <reason>`; an unavailable real CLI is listed under Unavailable, never replaced by a stand-in>
 
 ## Commands (run from the worktree)
-- Tests: <exact command>
+- One test file: <exact command>
 - Smoke result: <one line>
-
-## Scoped checks (run from the worktree)
-- Typecheck: <command, whole project> (light: no slot)
-- Lint and format: <command on the changed files> (light: no slot)
-- Migrations: <command> | none: no schema or migration changed (light: no slot)
-- Unit tests: <command on the tests related to the changed files> | none related (light: no slot)
-- End-to-end: <command on the spec files covering the changed pages or routes> | none: the diff touches no page or route. Heavy: one test slot; with `E2E_SKIP_BUILD=1` it reuses the copied build
-- CI: <workflow> runs the full suite on pull requests | none: run the full suite locally (heavy: `tests-<repo id>-full` first)
 
 ## Unavailable
 - <service or capability>: <reason>. Criteria that need it must be recorded UNVERIFIED; an unavailable real CLI is listed here, never replaced by a stand-in.

@@ -46,7 +46,6 @@ describe('the nodes that can name a Team agent (B10)', () => {
       'review.hunt-a',
       'review.hunt-b',
       'review.refute',
-      'review.merge',
       'review.fix',
     ])
     expect(ids('thorough')).toContain('review.hunt-security')
@@ -54,7 +53,7 @@ describe('the nodes that can name a Team agent (B10)', () => {
     expect(ids('thorough')).toContain('tests')
     expect(ids('maximum')).toContain('spec2')
     for (const kind of ['first', 'second'])
-      for (const phase of ['spec', 'env', 'verify', 'hunt-a', 'hunt-b', 'hunt-security', 'refute', 'merge'])
+      for (const phase of ['spec', 'env', 'verify', 'hunt-a', 'hunt-b', 'hunt-security', 'refute'])
         expect(ids('maximum')).toContain(`review.${kind}.${phase}`)
     for (const preset of WORKFLOW_PRESETS)
       for (const none of [
@@ -356,7 +355,7 @@ describe('which Team agent runs a node (B4)', () => {
       ['hunt', 'sec-hunter', 'picked'],
     ])
     expect(w.steps.find((s) => s.id === 'review')!.review!.runs[0]!.agentsArg).toBe(
-      'spec,env,verify,hunt,sec-hunter,refute,merge',
+      'spec,env,verify,hunt,sec-hunter,refute',
     )
   })
 
@@ -459,12 +458,12 @@ describe('which Team agent runs a node (B4)', () => {
     )
     const runs = max.steps.find((s) => s.id === 'review')!.review!.runs
     expect(runs.map((r) => r.agentsArg)).toEqual([
-      'spec,env,verify,sec-hunter,hunt,hunt,refute,merge',
-      'spec,env,verify,hunt,hunt,acme-dev,refute,merge',
+      'spec,env,verify,sec-hunter,hunt,hunt,refute',
+      'spec,env,verify,hunt,hunt,acme-dev,refute',
     ])
     expect(runs.map((r) => r.phasesArg)).toEqual([
-      'spec,env,verify,hunt,hunt,hunt-security,refute,merge',
-      'spec,env,verify,hunt,hunt,hunt-security,refute,merge',
+      'spec,env,verify,hunt,hunt,hunt-security,refute',
+      'spec,env,verify,hunt,hunt,hunt-security,refute',
     ])
     expect(
       resolveWorkflow('light', undefined, 'mid').steps.find((s) => s.id === 'review')!.review!.runs[0]!

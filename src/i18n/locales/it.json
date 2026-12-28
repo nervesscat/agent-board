@@ -1702,7 +1702,7 @@
     "defaults": {
       "title": "Agenti predefiniti",
       "files": "Il maker crea i file del lavoro nella cartella del progetto e li allega al ticket; l'utente li approva o rimanda indietro il ticket. Modificalo dopo. Un agente che lavora a questo progetto si connette a <code>{{path}}</code> all'indirizzo della bacheca (lo stesso MCP della pagina Connetti un agente, con il testo e gli strumenti di questo progetto).",
-      "software": "Il ciclo di sviluppo e revisione: <strong>spec</strong> scrive i criteri di accettazione, <strong>builder</strong> scrive il codice, <strong>runner</strong> lo rivede e le fasi della revisione (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) cercano di romperlo; i problemi tornano al builder. Poi <strong>intent</strong> confronta il risultato con le parole dell'utente. Ognuno viene con le sue istruzioni e le note con cui l'orchestratore delega. Modificali dopo.",
+      "software": "Il ciclo di sviluppo e revisione: <strong>spec</strong> scrive i criteri di accettazione, <strong>builder</strong> scrive il codice, <strong>runner</strong> lo rivede e le fasi della revisione (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) cercano di romperlo; i problemi tornano al builder. Poi <strong>intent</strong> confronta il risultato con le parole dell'utente. Ognuno viene con le sue istruzioni e le note con cui l'orchestratore delega. Modificali dopo.",
       "addAll": "Aggiungi gli agenti predefiniti",
       "addNames": "Aggiungi {{names}}",
       "allAdded": "Tutti aggiunti",
@@ -3112,7 +3112,7 @@
     "fellBackNotOffered": "Il workflow che seguiva questo progetto non è più offerto al progetto, quindi ora segue {{standard}}. I ticket che lo indicavano seguono il workflow del progetto. Tieni {{standard}} per chiudere questo avviso, oppure scegli un altro workflow qui sotto e premi Usa questo workflow.",
     "notOwn": "Quel workflow non è di questo progetto (potrebbe essere stato eliminato), quindi viene mostrato quello del progetto.",
     "keepStandard": "Mantieni {{label}}",
-    "customNote": "Il tuo workflow, copiato da {{base}}. Aggiungi passi dei tipi elencati, rimuovi quelli non bloccati e spostali entro quanto consente ogni passo. La revisione al suo interno (le sue fasi e cosa eseguono) arriva da {{base}}.",
+    "customNote": "Il tuo workflow, copiato da {{base}}. Aggiungi passi dei tipi elencati, rimuovi quelli non bloccati e spostali entro quanto consente ogni passo.",
     "notOffered": "Questo workflow non è offerto a questo progetto, quindi qui può solo essere rinominato o eliminato.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
@@ -3129,7 +3129,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "Il ciclo completo: specifica, implementazione, controllo, poi round di revisione con preparazione dell'esecuzione, controllo dei criteri, due passaggi indipendenti, confutazione e controllo di base; quindi il controllo dell'intento, PR, CI, preview e consegna."
+      "description": "Il ciclo completo: specifica, implementazione, controllo, poi round di revisione con preparazione dell'esecuzione, controllo dei criteri, due passaggi indipendenti e confutazione; quindi il controllo dell'intento, PR, CI, preview e consegna."
     },
     "thorough": {
       "label": "Accurato",
@@ -3219,8 +3219,10 @@
     },
     "survival": {
       "light": "il passaggio di revisione non ha riprodotto nessun problema e le prove della fase di implementazione coprono ogni criterio di accettazione (OFF-HOST accepted)",
-      "standard": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
-      "thoroughIntent": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
+      "standard": "il verdetto è SHIP, il controllo works è YES e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
+      "standardMergeCheck": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
+      "thoroughIntent": "il verdetto è SHIP, il controllo works è YES e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
+      "thoroughIntentMergeCheck": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
       "maximum": "entrambe le revisioni sono superate ({{standard}}) e la riconciliazione non lascia aperto nessun problema",
       "maximumIntent": "entrambe le revisioni sono superate ({{standard}}), la riconciliazione non lascia aperto nessun problema e il controllo dell'intento a fine round corrisponde"
     },

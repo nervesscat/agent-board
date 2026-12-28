@@ -328,7 +328,7 @@ them.
 ## Notes
 
 - Delegation depth: you spawn ticket agents; a ticket agent spawns its spec and builder agents and
-  runs `/feature-review`, whose phase agents (env, verify, hunt, refute, merge) are its own. Do not
+  runs `/feature-review`, whose phase agents (env, verify, hunt, refute) are its own. Do not
   add a level, and never do a ticket agent's work yourself, except the intent check Step 4 has you run for a ticket agent that had no Agent tool (`intent-pending`).
 - Never two ticket agents on one ticket or one branch. Never move a ticket yourself except to leave
   a comment on an error or to move a parent with a pilot card to `blocked` (an `ask_decision` blocks

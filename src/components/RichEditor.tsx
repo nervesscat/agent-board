@@ -1,13 +1,17 @@
 import {
+  type AnyExtension,
   type ChainedCommands,
   type Editor,
   Extension,
+  InputRule,
   type JSONContent,
   Mark,
   Node as EditorNode,
   type MarkdownLexerConfiguration,
+  type MarkdownParseHelpers,
   type MarkdownRendererHelpers,
   type MarkdownToken,
+  PasteRule,
   type RenderContext,
 } from '@tiptap/core'
 import Blockquote from '@tiptap/extension-blockquote'
@@ -22,12 +26,12 @@ import {
   TaskItem,
   TaskList,
 } from '@tiptap/extension-list'
-import { Marked, Tokenizer, type Tokens, type marked } from 'marked'
+import { Lexer, Marked, type MarkedOptions, Tokenizer, type Tokens, type marked } from 'marked'
 import { Table, TableKit } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
 import { type Node, type ResolvedPos } from '@tiptap/pm/model'
-import { AllSelection, TextSelection, type Transaction } from '@tiptap/pm/state'
+import { AllSelection, Plugin, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { findWrapping, liftTarget } from '@tiptap/pm/transform'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -132,6 +136,30 @@ function decodeTarget<T>(token: T): T {
   return token
 }
 
+/** A tag, by the reader's own rule for one. */
+const TAG = Lexer.rules.inline.gfm.tag.source.replace(/(^|\|)\^/g, '$1')
+/** Whether a line starts a block of HTML: the page shows every line of it as written, up to the next blank one. */
+const opensHtmlBlock = (line: string) => Lexer.rules.block.gfm.html.test(`${line}\n`)
+
+/**
+ * What the reader skips when it looks for the end of a style. Marked skips everything between a `<` and a `>`, also where
+ * there is no tag but words (`i<b and **j**>k`), and would leave the marks in them as text: here only a tag or an address is.
+ */
+const styleSkip = new RegExp(
+  Lexer.rules.inline.gfm.blockSkip.source.replace(
+    '<(?! )[^<>]*?>',
+    () => `${TAG}|${Lexer.rules.inline.gfm.autolink.source.slice(1)}`,
+  ),
+  'g',
+)
+class ReaderLexer extends Lexer {
+  constructor(options?: MarkedOptions) {
+    super(options)
+    const { rules } = this.options.tokenizer!
+    rules.inline = { ...rules.inline, blockSkip: styleSkip }
+  }
+}
+
 /**
  * The markdown reader of the editor: marked, on an instance of its own, so that what is read differently here stays here.
  * The tokenizer calls are the library's own, so the lexer's state for links stays as it is. The reader is typed as
@@ -146,7 +174,21 @@ export const markdownReader = new Marked().use({
         token.text = token.text.replace(/&[a-z][a-z\d]*;/gi, (code) =>
           decodeCode(code).replace(/&/g, '&amp;'),
         )
+      // The space the editor writes before a tag at the start of a line (see `escapeLineStart`).
+      if (token && /(?:^|\n)&#32; *$/.test(token.raw) && opensHtmlBlock(src.slice(token.raw.length)))
+        token.text = token.text.replace(/&#32;( *)$/, '$1')
       return token
+    },
+    tag(src) {
+      // The page shows a tag as written, so it is the text it is (see `TagAsText`).
+      const raw = (this as Tokenizer).rules.inline.tag.exec(src)?.[0]
+      return raw ? ({ type: 'tag', raw, text: raw } as unknown as Tokens.Tag) : undefined
+    },
+    url(src) {
+      // The page does not link one of these, nor a version (`vite@7.1.2`): an e-mail address ends in a letter there.
+      if (/^ftp:/i.test(src)) return undefined
+      const link = Tokenizer.prototype.url.call(this as Tokenizer, src)
+      return link?.href.startsWith('mailto:') && !/[a-z]$/i.test(link.raw) ? undefined : link
     },
     reflink(src, links) {
       return decodeTarget(Tokenizer.prototype.reflink.call(this as Tokenizer, src, links))
@@ -207,6 +249,7 @@ export const markdownReader = new Marked().use({
     },
   },
 }) as unknown as typeof marked
+markdownReader.Lexer = ReaderLexer as typeof markdownReader.Lexer
 
 /**
  * The address of a link or a picture, and its title, as markdown reads them between `(` and `)`. A space ends an address
@@ -267,6 +310,82 @@ const bare = (text: string) =>
   text.replace(/[\\`*_[\]~&<>]/g, (char) => String.fromCharCode(STAND_IN + ESCAPED_CHARS.indexOf(char)))
 const unbare = (text: string) =>
   text.replace(/[﷐-﷙]/g, (char) => ESCAPED_CHARS[char.charCodeAt(0) - STAND_IN])
+
+/** Whether a tag holds an address, which the page links in an escaped tag. */
+const holdsAddress = (tag: string) => /:\/\/|www\.|@/i.test(tag)
+/** A tag, or where a web or an e-mail address may start: not inside a word, and no e-mail address after a `/`. */
+const TAG_OR_ADDRESS = new RegExp(
+  String.raw`${TAG}|(?<![a-z])https?:\/\/|(?<![\p{L}\p{N}])www\.|(?<![\p{L}\p{N}._+\-\/])[a-z\d._+\-]+@`,
+  'giu',
+)
+
+/** The address at the start of a text, by the reader's own rule for where it ends (a full stop after it is not part of it). */
+function addressAt(text: string): { raw: string; href: string } | undefined {
+  const [word] = text.split(/[\s<>]/, 1)
+  // The rule alone, not a read of the whole word: that would take seconds for a long one with many `@` in it.
+  const link = new markdownReader.Lexer(markdownReader.defaults).options.tokenizer?.url(word)
+  return link ? { raw: link.raw, href: link.href } : undefined
+}
+
+/**
+ * A text with the addresses in it written as the page shows them. A tag that holds one (`<a href="https://…">`) stays as it
+ * is: the page shows it as written. Any other is the link it is on the page, also one that is no link in the editor yet, as
+ * nothing was typed after it: as text its `_` and `&` would be escaped, and an address keeps the escapes as a part of it.
+ */
+function writeAddresses(node: JSONContent): JSONContent[] {
+  if (!node.text || hasMark(node, 'code') || hasMark(node, 'footnote')) return [node]
+  const { text } = node
+  const parts: JSONContent[] = []
+  let at = 0
+  const add = (end: number, part: JSONContent) => {
+    if (part.text) parts.push(part)
+    at = end
+  }
+  for (const { 0: found, index } of text.matchAll(TAG_OR_ADDRESS)) {
+    if (index < at) continue
+    const isTag = found.startsWith('<')
+    const link = isTag || linkOf(node) !== undefined ? undefined : addressAt(text.slice(index))
+    if (!link && !(isTag && holdsAddress(found))) continue
+    add(index, { ...node, text: text.slice(at, index) })
+    if (link) {
+      const marks = [...(node.marks ?? []), { type: 'link', attrs: { href: link.href } }]
+      add(index + link.raw.length, { ...node, text: link.raw, marks })
+    } else add(index + found.length, { ...node, text: bare(found) })
+  }
+  add(text.length, { ...node, text: text.slice(at) })
+  return parts
+}
+
+/** A block's marker alone on a line, which the reader keeps as text in a numbered item (see `orderedItemTokens`). */
+const bareMarker = /^(?:\d{1,9}[.)]|#{1,6}|\+)$/
+/** Whether the text being written is in a numbered item. */
+let inNumberedItem = false
+
+/**
+ * The lines of a paragraph, so that each reads back as the text it is and not as a block. A heading, a list item or a divider
+ * gets a backslash; under another line only a 1 with text after it starts a numbered list. An indent that would make code of
+ * the first line, or that a list item would take a part of after a line break, has its first character written as its code.
+ * The serializer escapes the other marks a block starts with wherever they are, and `renderInline` a line that would
+ * underline the one above it.
+ *
+ * A tag that is written as it is would start a block of HTML, so a space goes before it, which the reader takes off.
+ */
+function escapeLineStarts(text: string, afterBox: boolean): string {
+  return text
+    .split('\n')
+    .map((line, i, lines) => {
+      const isFirst = !lines[i - 1]?.trim()
+      const afterBreak = / {2}$/.test(lines[i - 1] ?? '')
+      if ((isFirst || afterBreak) && /^[ \t]+\S/.test(line) && columnsOf(line) >= 4)
+        return `&#${line.charCodeAt(0)};${line.slice(1)}`
+      // The first line of a checkbox's text comes after its box.
+      if ((afterBox && !i) || (inNumberedItem && bareMarker.test(line))) return line
+      if (opensHtmlBlock(line)) return `&#32;${line}`
+      const number = isFirst ? /^ {0,3}\d{1,9}(?=[.)](?:\s|$))/ : /^ {0,3}1(?=[.)][ \t]+\S)/
+      return line.replace(/^ {0,3}(?=#{1,6}(?:\s|$)|[-+](?:\s|$)|-{3,}\s*$)/, '$&\\').replace(number, '$&\\')
+    })
+    .join('\n')
+}
 
 /** Bold and italic, whose marks run into one another, and strikethrough. */
 const STARS = ['bold', 'italic']
@@ -367,7 +486,7 @@ function goesOn(nodes: JSONContent[], index: number): boolean {
  * extension makes one space of any other whitespace.
  */
 function renderInline(content: JSONContent[], h: MarkdownRendererHelpers, inCell = false): string {
-  const children = content.map((node, i, nodes) => {
+  const children = splitCode(content.flatMap(writeAddresses)).map((node, i, nodes) => {
     if (!node.text || hasMark(node, 'code')) return node
     let { text } = node
     if (inCell) text = text.replaceAll(NBSP_CHAR, bare(EMPTY_PARAGRAPH_MARKDOWN))
@@ -429,7 +548,12 @@ const Paragraph = EditorNode.create({
       return previous?.type === 'paragraph' && previousEmpty ? EMPTY_PARAGRAPH_MARKDOWN : ''
     }
     // The table writes its cells itself, so a paragraph in one has the table for its parent.
-    const text = renderInline(content, h, ctx?.parentType === 'table')
+    const inCell = ctx?.parentType === 'table'
+    const written = renderInline(content, h, inCell)
+    // A cell has no lines, and a footnote's note is kept as it is written.
+    const isNote = content.length === 1 && hasMark(content[0], 'footnote')
+    const afterBox = ctx?.parentType === 'taskItem' && ctx.index === 0
+    const text = inCell || isNote ? written : escapeLineStarts(written, afterBox)
     // A paragraph of spaces alone reads back as nothing, so its spaces are written as entities (not in a task item,
     // where the reader drops the entity's `&`, see below).
     if (/^ +$/.test(text) && ctx?.parentType !== 'taskItem') return text.replace(/ /g, '&#32;')
@@ -444,6 +568,22 @@ const Paragraph = EditorNode.create({
   addKeyboardShortcuts() {
     return { 'Mod-Alt-0': () => this.editor.commands.setNode(this.name) }
   },
+})
+
+/**
+ * HTML, as the text it is: the page shows it as written. The library would hand it to the schema, which drops every tag it
+ * has no use for (`<button>`, `i<b and j>k`), but only in a browser.
+ */
+const TagAsText = Extension.create({
+  name: 'tagAsText',
+  markdownTokenName: 'tag',
+  parseMarkdown: (token, helpers) => helpers.createTextNode(token.raw ?? ''),
+})
+const HtmlAsText = Extension.create({
+  name: 'htmlAsText',
+  markdownTokenName: 'html',
+  parseMarkdown: (token, helpers) =>
+    helpers.createNode('paragraph', undefined, [helpers.createTextNode((token.raw ?? '').trimEnd())]),
 })
 
 /** Inline nodes that can sit in a list item without a paragraph around them. */
@@ -616,7 +756,7 @@ const ListItemWithParagraphs = ListItem.extend({
     const node = picturesAsParagraphs(item)
     const helpers = itemHelpers(node, h)
     let output = indentFirstBlock(node, this.parent?.(node, helpers, ctx) ?? '', helpers, ctx)
-    // A tag that was dropped leaves a space at the start of the text, which would move the column the other blocks are read from.
+    // A space at the start of the text would move the column the other blocks are read from.
     if (node.content?.[0]?.type === 'paragraph' && node.content.length > 1)
       output = output.replace(/^(\S+ ) +(?=\S)/, '$1')
     // A numbered list from 0: the library writes its items from 1 (it reads a start of 0 as 1), so the item's number is written here.
@@ -624,8 +764,8 @@ const ListItemWithParagraphs = ListItem.extend({
       output = output.replace(/^\d+/, String(ctx.index))
     // The library does not indent the lines of an item's first paragraph after the first, so one that starts like a
     // numbered step, or with a letter or a short word and a full stop (`No. `), would read back as the next step. It goes
-    // under the step's text, as the item's other lines do. So does a line under an empty one (a tag alone on its line
-    // leaves one), which would read back as text after the list.
+    // under the step's text, as the item's other lines do. So does a line under an empty one, which would read back as text
+    // after the list.
     if (ctx?.parentType === 'orderedList') {
       const width = /^\S+\s/.exec(output)?.[0].length ?? 0
       // Those lines are not indented, so one of `=` or `--` underlines nothing and needs no escape (see `renderInline`).
@@ -688,11 +828,9 @@ function taskListOf(
       if (!moreText && !inCode && columnsOf(line) < indent && line.trim()) indent = columnsOf(line)
       return columnsOf(line) - indent < 2 ? line.trimStart() : withoutIndent(line, indent, inCode)
     },
-    // A line that would underline the text above it joins that, and so does one that starts with an escape: the editor
-    // writes none at the start of a line, but for one that would underline a text.
+    // A line that would underline the text above it joins that.
     (line, onPage, breaks) => {
-      const escaped = !breaks && /^\s*\\(?:[^\w\s]|$)/.test(line) && !isUnderline(line.replace('\\', ''))
-      const joins = escaped || isUnderline(line)
+      const joins = isUnderline(line)
       if (isBoxText(line, onPage)) return joins
       return columnsOf(line) < onPage.width && (inBoxText || joins || (onPage.inHead && !breaks))
     },
@@ -1208,7 +1346,14 @@ const OrderedListWithBlankLine = OrderedList.extend({
     return { ...parsed, ...(Object.keys(attrs).length && { attrs: { ...parsed.attrs, ...attrs } }) }
   },
   renderMarkdown(node, h, ctx) {
-    let list = this.parent?.(node, h, ctx) ?? ''
+    const inOther = inNumberedItem
+    inNumberedItem = true
+    let list = ''
+    try {
+      list = this.parent?.(node, h, ctx) ?? ''
+    } finally {
+      inNumberedItem = inOther
+    }
     const above = ctx?.previousNode
     if (above?.type === 'orderedList' && !node.attrs?.type && above.attrs?.bracket !== node.attrs?.bracket)
       list = list.replace(/^(\d+)\.(?=\s|$)/gm, '$1)')
@@ -1384,6 +1529,11 @@ const Tables = TableKit.extend({
     return (this.parent?.() ?? []).map((extension) =>
       extension.name === 'table'
         ? extension.extend({ markdownTokenizer: tableTokenizer }).extend({
+            parseMarkdown(token: MarkdownToken, h: MarkdownParseHelpers) {
+              const cells = [token.header, ...(token.rows ?? [])].flat() as { tokens: MarkdownToken[] }[]
+              for (const cell of cells) cell.tokens = cell.tokens.map(breakTags)
+              return this.parent?.(token, h) ?? []
+            },
             renderMarkdown(node: JSONContent, h: MarkdownRendererHelpers, ctx: RenderContext) {
               const rows = node.content?.map((row) => ({ ...row, content: row.content?.map(cellAsOneText) }))
               return this.parent?.({ ...node, content: rows }, h, ctx) ?? ''
@@ -1393,6 +1543,12 @@ const Tables = TableKit.extend({
     )
   },
 })
+
+/** The text of a cell with each `<br>` in it as the line break it is there. */
+const breakTags = (token: MarkdownToken): MarkdownToken =>
+  token.type === 'tag' && /^<br\s*\/?>$/i.test(token.raw ?? '')
+    ? { type: 'br', raw: token.raw }
+    : { ...token, ...(token.tokens && { tokens: token.tokens.map(breakTags) }) }
 
 function cellAsOneText(cell: JSONContent): JSONContent {
   const blocks = cell.content ?? []
@@ -1414,14 +1570,105 @@ const REOPENED: Record<string, { open: string; close: string }> = {
   bold: { open: '__', close: '__' },
 }
 
+/**
+ * Text with each piece of code that has other marks than the one before it numbered as a piece of its own. The serializer
+ * keeps code open while the next text is code too, and would write the marks of a bold part inside it, as text.
+ */
+function splitCode(nodes: JSONContent[]): JSONContent[] {
+  let piece = 0
+  return nodes.map((node, i) => {
+    if (!hasMark(node, 'code')) return node
+    const others = (of?: JSONContent) => JSON.stringify(of?.marks?.filter((mark) => mark.type !== 'code'))
+    if (others(node) !== others(nodes[i - 1])) piece++
+    return {
+      ...node,
+      marks: node.marks?.map((mark) => (mark.type === 'code' ? { ...mark, attrs: { piece } } : mark)),
+    }
+  })
+}
+
+/** The marks whose signs (`*`, `~~`, an address) are read in a paste. */
+const PASTED = [...STYLES, 'code', 'link']
+
+/**
+ * A mark that leaves code alone in a paste: what is pasted into code is part of the code as it is, and an address pasted over
+ * a part of it takes that part's place. Typed around code, its signs end the code too: the words after them are no code. And
+ * what is typed between backticks is one piece of code, so an address in it is no link and no part of it is bold.
+ */
+const outsideCode = (extension: AnyExtension): AnyExtension =>
+  (extension as Mark).extend({
+    addInputRules() {
+      return (this.parent?.() ?? []).map(
+        (rule) =>
+          new InputRule({
+            find: rule.find,
+            undoable: rule.undoable,
+            handler: (typed) => {
+              const { tr, schema } = typed.state
+              const answer = rule.handler(typed)
+              if (!tr.docChanged) return answer
+              if (extension.name === 'code') {
+                const { from } = typed.range
+                const to = tr.mapping.map(typed.range.to)
+                tr.removeMark(from, to, schema.marks.link)
+                for (const style of STYLES)
+                  if (!isAll(style, tr.doc, from, to)) tr.removeMark(from, to, schema.marks[style])
+              }
+              tr.removeStoredMark(schema.marks.code)
+              return answer
+            },
+          }),
+      )
+    },
+    addPasteRules() {
+      return (this.parent?.() ?? []).map(
+        ({ find, handler }) =>
+          new PasteRule({
+            find,
+            handler: (paste) =>
+              hasCode(paste.state.doc, paste.range.from, paste.range.to) ? undefined : handler(paste),
+          }),
+      )
+    },
+    addProseMirrorPlugins() {
+      return (this.parent?.() ?? []).map((plugin) => {
+        const { handlePaste } = plugin.props
+        if (!handlePaste) return plugin
+        const props: typeof plugin.props = {
+          ...plugin.props,
+          handlePaste(view, event, slice) {
+            const { from, to } = view.state.selection
+            // Over words with code among them it is the link of them all.
+            return !isCode(view.state.doc, from, to) && handlePaste.call(plugin, view, event, slice)
+          },
+        }
+        return new Plugin({ ...plugin.spec, props })
+      })
+    },
+  })
+const hasCode = (doc: Node, from: number, to: number) =>
+  doc.rangeHasMark(from, to, doc.type.schema.marks.code)
+/** Whether all the text of a range has a mark. */
+const isAll = (name: string, doc: Node, from: number, to: number) => {
+  let all = doc.rangeHasMark(from, to, doc.type.schema.marks[name])
+  doc.nodesBetween(from, to, (node) => {
+    if (node.isText && !node.marks.some((mark) => mark.type.name === name)) all = false
+  })
+  return all
+}
+const isCode = (doc: Node, from: number, to: number) => isAll('code', doc, from, to)
+
 /** The starter kit, with the styles written as above, and the text of a heading written as the text of a paragraph is. */
 const Kit = StarterKit.extend({
   addExtensions() {
-    return (this.parent?.() ?? []).map((extension) => {
+    return (this.parent?.() ?? []).map((kitExtension) => {
+      const extension = PASTED.includes(kitExtension.name) ? outsideCode(kitExtension) : kitExtension
       const htmlReopen = REOPENED[extension.name]
       if (htmlReopen) return extension.extend({ markdownOptions: { htmlReopen } })
-      // Marks are written from the highest priority in: code goes innermost, or `*` around it would be part of it.
-      if (extension.name === 'code') return extension.extend({ priority: 10 })
+      // Marks are written from the highest priority in: code goes innermost, or `*` around it would be part of it. The
+      // library's code refuses every other mark, so an edit on the line of struck out code would drop the strike.
+      if (extension.name === 'code')
+        return (extension as Mark).extend({ priority: 10, excludes: 'code footnote' })
       if (extension.name === 'link')
         return extension.extend({
           renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers) =>
@@ -1437,7 +1684,9 @@ const Kit = StarterKit.extend({
           const startsBlockInText = text.split('\n').some((line) => startsBlock.test(line))
           if (level < 3 && text.includes('\n') && !startsBlockInText)
             return `${text}\n${level === 1 ? '===' : '---'}`
-          return `${'#'.repeat(level)} ${text.replace(/\s*\n\s*/g, ' ')}`
+          // A `#` at the end is the end mark of a heading, and markdown drops it.
+          const line = text.replace(/\s*\n\s*/g, ' ').replace(/(^|\s)(#+\s*)$/, '$1\\$2')
+          return `${'#'.repeat(level)} ${line}`
         },
       })
     })
@@ -1470,6 +1719,8 @@ export function richExtensions(placeholder = '') {
     Footnote,
     FootnoteNote,
     BlocksUnderText,
+    TagAsText,
+    HtmlAsText,
     Placeholder.configure({ placeholder }),
   ]
 }

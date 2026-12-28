@@ -49,14 +49,17 @@ import {
   configTemplate,
   ensureWritableDir,
   exitReason,
+  followAutostart,
   nearestFolder,
   portBlock,
   portBusyMessage,
   portDeniedMessage,
   readConfigFile,
+  repairAutostart,
   resolveSettings,
   restartPlan,
   runLater,
+  runningImage,
   setAutostart,
   SettingsError,
   tail,
@@ -64,6 +67,7 @@ import {
   withLoginPath,
 } from './settings.mjs'
 import { boardAnswers as answersAsBoard, isGatewayAnswer, watchLiveness } from './liveness.mjs'
+import { startAfterExit, startImageAfterExit } from './relaunch.mjs'
 import { exitLine, logServer, missingGlibc, spawnFailedLine, startLine } from './serverLog.mjs'
 import { reportDesktopCrash, sendQueuedReports } from './crashReport.mjs'
 import { languageOfTag, resolveLanguage, t as translate } from './strings.mjs'
@@ -262,9 +266,13 @@ if (homeError) {
     restartTimer = null
     clearRetry()
     stopLiveness()
-    if (!server) return
+    if (!server && !updates?.waiting()) return
     event.preventDefault()
-    void stopServer().then(() => app.quit())
+    // A version an update installed starts once this copy has ended (updates.mjs). The quit after it goes in a
+    // turn of its own: with no board to stop it can be reached inside this event, where Electron drops it.
+    void stopServer()
+      .then(() => updates?.startInstalled())
+      .then(() => setImmediate(() => app.quit()))
   })
   // Whatever start() did not see coming still ends in a dialog, never in a process with no window
   // that holds the single-instance lock.
@@ -279,6 +287,12 @@ if (homeError) {
 async function start() {
   await Promise.race([refreshLanguage(), new Promise((r) => setTimeout(r, 500))])
   watchLanguage()
+  // An update renamed this AppImage and the entry still names the old file, as earlier versions left it.
+  try {
+    repairAutostart(autostart().file, runningImage(process.env, process.execPath))
+  } catch (err) {
+    console.error(`agent-board desktop: ${errorText(err)}`)
+  }
   // Back from sleep: a check when one is due or the last one failed (updates.mjs).
   powerMonitor.on('resume', () => updates?.resume())
   try {
@@ -379,9 +393,8 @@ function startUpdates({ checkOnly = false } = {}) {
     )
   const feed = process.env.AGENT_BOARD_UPDATE_FEED
   if (feed) updater.setFeedURL({ provider: 'generic', url: feed })
-  // The installed version's board, as waitUntilUp asks this instance's: an update's start is checked
-  // the same way, on the same port (updates.mjs).
-  const health = `http://127.0.0.1:${settings.port}/api/health`
+  // Where a version that does not come up after an update is reported (relaunch.mjs).
+  const logFile = path.join(settings.dataDir, 'logs', 'board.err.log')
   /** @param {unknown} m */
   const line = (m) => `agent-board desktop: ${m instanceof Error ? m.message : String(m)}`
   const notice = createReleaseNotice({
@@ -404,6 +417,17 @@ function startUpdates({ checkOnly = false } = {}) {
       if (offer) notice.offer(offer.version)
       refreshMenus()
     },
+    onAppImageRenamed: (to) => {
+      const from = runningImage(process.env, process.execPath)
+      if (!from) return
+      // This copy may run on (a quit can be cancelled): what it writes from here on names the file there is.
+      process.env.APPIMAGE = to
+      try {
+        followAutostart(autostart().file, from, to)
+      } catch (err) {
+        console.error(line(err))
+      }
+    },
     installed: app.getVersion(),
     type,
     canInstall: canInstallPackage({ type, env: process.env, execPath: process.execPath }),
@@ -411,26 +435,12 @@ function startUpdates({ checkOnly = false } = {}) {
     settings: readUpdateSettings(home),
     saveSettings: (s) => writeUpdateSettings(home, s),
     spawnSync,
-    // The installed binary of a deb, rpm or pacman package: the app starts it itself once the package
-    // is in, so it can see the new version answer before it ends (updates.mjs). Detached, so that
-    // start outlives this instance.
+    // The installed binary of a deb, rpm or pacman package. The new version's board is asked as waitUntilUp
+    // asks this copy's, on the same port.
     binary: process.execPath,
-    health,
-    launch: (binary) => {
-      const child = spawn(binary, [], { detached: true, stdio: 'ignore' })
-      child.on('error', (err) =>
-        console.error(`agent-board desktop: ${binary} could not be started: ${err.message}`),
-      )
-      child.unref()
-    },
-    probe: async () => {
-      try {
-        const res = await fetch(health, { signal: AbortSignal.timeout(2000) })
-        return res.ok
-      } catch {
-        return false
-      }
-    },
+    launch: (binary) =>
+      startAfterExit({ binary, health: `http://127.0.0.1:${settings.port}/api/health`, logFile }),
+    launchImage: (image, args, env) => startImageAfterExit({ image, args, env, logFile }),
     // As Quit does: an exit asked for, so it is not restarted (onServerExit) and its line says so.
     stopServer: async () => {
       quitting = true
@@ -438,7 +448,7 @@ function startUpdates({ checkOnly = false } = {}) {
       restartTimer = null
       await stopServer()
     },
-    // An install that did not go through: the board again, as it was.
+    // An install that did not go through, or a quit after it that was cancelled: the board again.
     startServer: async () => {
       quitting = false
       startServer()
@@ -933,6 +943,7 @@ function createWindow() {
     })
     if (response === 0) event.preventDefault()
     else quitting = false
+    if (response !== 0) void updates?.quitCancelled()
   })
   // A page that could not load (the board down for a restart) is loaded again by restartServer; a remote
   // board's absence shows the page that says so (showUnreachable). An aborted load (a navigation that
