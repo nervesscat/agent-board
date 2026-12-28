@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 import { deflateSync, crc32 } from 'node:zlib'
@@ -48,6 +49,57 @@ function png(width: number, height: number, extra: Buffer[] = []) {
     chunk('IEND', Buffer.alloc(0)),
   ])
 }
+
+const { resolve } = createRequire(import.meta.url)
+interface Pixels {
+  data: Uint8ClampedArray
+  width: number
+  height: number
+}
+/** One of the picture codecs, given its WebAssembly as the worker gives it. */
+async function codec<T>(module: string, wasm: string): Promise<T> {
+  // The codecs hand pixels over as a browser's ImageData.
+  globalThis.ImageData ??= class {
+    constructor(
+      public data: Uint8ClampedArray,
+      public width: number,
+      public height: number,
+    ) {}
+  } as unknown as typeof ImageData
+  const m = (await import(/* @vite-ignore */ resolve(module))) as {
+    default: T
+    init: (w: WebAssembly.Module) => Promise<unknown>
+  }
+  await m.init(await WebAssembly.compile(fs.readFileSync(resolve(wasm))))
+  return m.default
+}
+const encoded = async (type: 'jpeg' | 'webp', picture: Pixels) => {
+  const wasm = type === 'jpeg' ? 'jpeg/codec/enc/mozjpeg_enc.wasm' : 'webp/codec/enc/webp_enc_simd.wasm'
+  const encode = await codec<(p: Pixels, o: object) => Promise<ArrayBuffer>>(
+    `@jsquash/${type}/encode.js`,
+    `@jsquash/${wasm}`,
+  )
+  return Buffer.from(await encode(picture, { quality: 98 }))
+}
+const decoded = async (webp: Buffer) =>
+  (
+    await codec<(b: ArrayBuffer) => Promise<Pixels>>(
+      '@jsquash/webp/decode.js',
+      '@jsquash/webp/codec/dec/webp_dec.wasm',
+    )
+  )(new Uint8Array(webp).buffer)
+/** A picture red on the left and blue on the right, with grain in it, so that a smaller copy really is smaller. */
+function halves(width: number, height: number): Pixels {
+  const data = new Uint8ClampedArray(width * height * 4)
+  let seed = 7
+  for (let i = 0; i < width * height; i++) {
+    const grain = (seed = (seed * 48271) % 2147483647) % 90
+    const left = i % width < width / 2
+    data.set([left ? 160 + grain : grain / 2, grain / 2, left ? grain / 2 : 160 + grain, 255], i * 4)
+  }
+  return { data, width, height }
+}
+
 const upload = (name: string, bytes: Buffer, mime?: string) =>
   uploads.saveBase64(name, bytes.toString('base64'), 'enrique', mime)
 const get = (id: number, query = '') =>
@@ -72,6 +124,35 @@ describe('smaller copies of a picture', () => {
     const whole = await get(a.id)
     expect(whole.headers.get('content-type')).toBe('image/png')
     expect(Buffer.from(await whole.arrayBuffer()).equals(original)).toBe(true)
+  })
+
+  it('makes them from a JPEG, one turned by its camera, and a WebP, the way up they are shown', async () => {
+    const stored = halves(900, 600)
+    const jpeg = await encoded('jpeg', stored)
+    // Orientation 6: the camera was on its side, and what it stored on the left is the top of the picture.
+    const exif = Buffer.from(
+      'ffe1002245786966000049492a0008000000010012010300010000000600000000000000',
+      'hex',
+    )
+    const turned = Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)])
+    for (const [name, mime, bytes, width, height] of [
+      ['photo.jpg', 'image/jpeg', jpeg, 640, 427],
+      ['turned.jpg', 'image/jpeg', turned, 427, 640],
+      ['shot.webp', 'image/webp', await encoded('webp', stored), 640, 427],
+    ] as const) {
+      const a = await upload(name, bytes, mime)
+      const res = await get(a.id, '?size=small')
+      expect(res.headers.get('content-type'), name).toBe('image/webp')
+      const copy = await decoded(Buffer.from(await res.arrayBuffer()))
+      expect([copy.width, copy.height], name).toEqual([width, height])
+      const at = (x: number, y: number) => {
+        const i = 4 * (Math.floor(y * height) * width + Math.floor(x * width))
+        return copy.data[i]! > copy.data[i + 2]! ? 'red' : 'blue'
+      }
+      expect(at(0.1, 0.1), name).toBe('red')
+      expect(at(0.9, 0.9), name).toBe('blue')
+      expect(at(0.9, 0.1), name).toBe(name === 'turned.jpg' ? 'red' : 'blue')
+    }
   })
 
   it('names the size in what the page gets, and refuses a size it does not have', async () => {
