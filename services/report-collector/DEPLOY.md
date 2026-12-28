@@ -26,9 +26,12 @@ out what the build does not need:
 
 ```
 rsync -a --delete \
-  --exclude .git --exclude node_modules --exclude data --exclude '.output*' \
+  --exclude .git --exclude node_modules --exclude data --exclude '.output*' --exclude .env \
   <checkout>/ <user>@<server>:/srv/agent-board/
 ```
+
+`--exclude .env` keeps the checkout's own `.env` off the server, and keeps the collector's `.env` (step 2) when the
+same command brings a newer version: `--delete` would remove it, with the page token.
 
 Or clone it on the server:
 

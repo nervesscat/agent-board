@@ -854,10 +854,10 @@ Starting a run, in the background:
    database through SQLite's backup, the uploads as files), set as `DATA_DIR`;
 4. start, with the worktree's environment (none of the live board's own: `NODE_ENV`, `PORT`, `HOST`,
    `NITRO_*`, `DATA_DIR`, `BOARD_URL`, `BOARD_ENV`, `AUTH`, `DEV_HUMAN`, `TEST_HUMAN`, `STORAGE`,
-   `S3_*`, `PUBLIC_ORIGIN` and the tailnet entrance), the run's own env (`{port}` in a value, and in the
-   start command, is the port it was given), `PREVIEW_PARENT_PID`, and for a preview `HOST=127.0.0.1`
-   and `PORT`: the first port from 47101 to 47199 free on both loopbacks and held by no other run (one
-   allocation at a time), or its fixed one (`port <p> is in use` otherwise). A preview runs once its
+   `S3_*`, `REPORTS_URL`, `REPORTS_TOKEN`, `PUBLIC_ORIGIN` and the tailnet entrance), the run's own env
+   (`{port}` in a value, and in the start command, is the port it was given), `PREVIEW_PARENT_PID`, and for a
+   preview `HOST=127.0.0.1` and `PORT`: the first port from 47101 to 47199 free on both loopbacks and held by no
+   other run (one allocation at a time), or its fixed one (`port <p> is in use` otherwise). A preview runs once its
    health path answers within 90 s; a job once it is started. A start command `node <file> …` runs
    under the board's own Node with a watchdog that exits it within seconds of the board, even a killed
    one; any other gets the watchdog through `NODE_OPTIONS` for the Node it starts.
