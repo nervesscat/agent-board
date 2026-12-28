@@ -4,6 +4,8 @@ import { startTransition, useEffect, useState } from 'react'
 const FIRST = 12
 /** The rows added at a time after them. */
 const STEP = 10
+/** How often a list on a page put away looks whether it is shown again. */
+const HIDDEN_MS = 250
 
 /** How tall each row was when it was last on the page, by the list's name and the row's id. */
 const heights = new Map<string, number>()
@@ -53,9 +55,16 @@ export function useGrowing(
   const { drawn } = now
   useEffect(() => {
     if (!drawn) return
-    const timer = setTimeout(() => {
+    let timer: ReturnType<typeof setTimeout>
+    const grow = () => {
+      const places = [...document.querySelectorAll<HTMLElement>('[data-waiting]')]
+      // Put away for the next page: that one goes first. It goes on where it was if it is shown again.
+      if (places.length && !places.some((el) => el.getClientRects().length)) {
+        timer = setTimeout(grow, HIDDEN_MS)
+        return
+      }
       const middle = window.innerHeight / 2
-      const waiting = [...document.querySelectorAll<HTMLElement>('[data-waiting]')]
+      const waiting = places
         .map((el) => ({ id: Number(el.dataset.waiting), at: el.getBoundingClientRect() }))
         .map(({ id, at }) => ({ id, far: Math.max(at.top - middle, middle - at.bottom, 0) }))
         .sort((a, b) => a.far - b.far)
@@ -72,7 +81,8 @@ export function useGrowing(
               },
         ),
       )
-    })
+    }
+    timer = setTimeout(grow)
     return () => clearTimeout(timer)
   }, [drawn])
   return (id) => !drawn || drawn.has(id) || id === must

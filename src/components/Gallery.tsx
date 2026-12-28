@@ -313,6 +313,8 @@ function Viewer({
 
 /** Placeholders on the viewer's dark ground, whatever the page's scheme is. */
 const DARK = '[&_[data-slot=skeleton]]:bg-white/10'
+/** The loading bar there: the page's own colour is dark in the light scheme. */
+const DARK_BAR = 'bg-white/15 [&>div]:bg-white/80'
 /** A line of text over a picture that is still, or not wholly, there. */
 const OVER = 'rounded-full bg-black/70 py-1 pr-1 pl-3 text-white ring-1 ring-white/15'
 
@@ -380,7 +382,7 @@ function PdfViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }
       />
       {load.loading && (
         <Loading label={t('loading.file')} className="absolute inset-x-4 top-0 sm:inset-x-16">
-          <LoadingBar className="mx-auto max-w-5xl" />
+          <LoadingBar className={`mx-auto max-w-5xl ${DARK_BAR}`} />
         </Loading>
       )}
       {load.slow && <LoadProblem slow className={`absolute bottom-8 ${OVER}`} onRetry={load.retry} />}
@@ -580,7 +582,7 @@ function ZoomableImage({
       </div>
       {picture.shown && picture.loading && (
         <Loading label={t('loading.picture')} className="absolute inset-x-0 top-0">
-          <LoadingBar className="bg-white/10" />
+          <LoadingBar className={DARK_BAR} />
         </Loading>
       )}
       {(picture.slow || (picture.failed && picture.shown)) && (

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { ComplexitySelect } from '#/components/Complexity'
 import { LoadProblem, SLOW_LOAD_MS } from '#/components/LoadProblem'
 import { StatusSelect } from '#/components/StatusSelect'
 import { TicketLine } from '#/components/TicketLine'
@@ -74,8 +75,21 @@ export function TicketArriving({
           )}
         </div>
         {known?.status && project && (
-          <div inert>
-            <StatusSelect stages={project.stages} value={known.status} onChange={() => {}} />
+          // The controls beside the title as they will be, not to be used yet: the stage keeps its place.
+          <div inert className="flex min-w-0 flex-wrap items-center gap-2">
+            <StatusSelect
+              stages={project.stages}
+              value={known.status}
+              onChange={() => {}}
+              className="min-w-0"
+            />
+            {known.complexity && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">{tr('newTicket.complexity')}</span>
+                <ComplexitySelect value={known.complexity} onChange={() => {}} />
+              </div>
+            )}
+            {!known.prId && <div className="size-7" />}
           </div>
         )}
         <div className="-mt-1 min-h-7 w-full" />

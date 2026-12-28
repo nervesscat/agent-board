@@ -180,12 +180,16 @@ test('moving to a ticket shows its title and stage at once, then the rest in pla
   await expect(page.getByText('Alpha slow ticket')).toHaveCount(0)
   await expect(page.getByRole('status', { name: 'Loading ticket…' })).toBeVisible()
   const before = await title.boundingBox()
+  const stage = page.getByRole('main').locator('header').getByText('In progress', { exact: true })
+  const stageBefore = await stage.boundingBox()
 
   await late.release()
   await expect(page.getByText('Bravo body.')).toBeVisible()
   await expect(title).toHaveCount(1)
   expect((await title.boundingBox())!.y).toBeCloseTo(before!.y, 0)
   expect((await title.boundingBox())!.x).toBeCloseTo(before!.x, 0)
+  expect((await stage.boundingBox())!.x).toBeCloseTo(stageBefore!.x, 0)
+  expect((await stage.boundingBox())!.y).toBeCloseTo(stageBefore!.y, 0)
 })
 
 test('a ticket that does not load says so and loads on Retry', async ({ page, api, project }) => {
