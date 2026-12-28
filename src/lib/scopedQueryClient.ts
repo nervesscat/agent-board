@@ -5,16 +5,16 @@ import {
   type QueryKey,
 } from '@tanstack/react-query'
 
-import { isCombined } from '#/lib/combined'
-import { inScope, onlyProject, parseScope } from '#/lib/scope'
+import { type Scope, inScope, onlyProject, parseScope } from '#/lib/scope'
 
-/** The project of a key that starts with a list's name and its project (`['tickets', '7', …]`). */
-const projectOf = (key: readonly unknown[] | undefined) => onlyProject(parseScope(key?.[1]))
+const share = (a: Scope, b: Scope) =>
+  a.kind === 'all' || (b.kind === 'all' ? true : a.ids.some((id) => inScope(b, id)))
 
 /**
- * The query client, where what refreshes a project's list refreshes the same list of the several projects it
- * is among: `['prs', '7']` also reads `['prs', '3,7']` and `['prs', 'all']` again. A change names the one
- * project it was made in, and need not know which pages show it with others.
+ * The query client, where what refreshes a project's list refreshes the same list of every choice of projects
+ * it is among: `['prs', '7']` also reads `['prs', '3,7']` and `['prs', 'all']` again, and `['prs', '3,7']`,
+ * where a change was made on the page of both, the lists of 3 and of 7. A change names the projects it was
+ * made in, and need not know which pages show them with others.
  */
 export class ScopedQueryClient extends QueryClient {
   override async invalidateQueries<Key extends QueryKey = QueryKey>(
@@ -22,16 +22,20 @@ export class ScopedQueryClient extends QueryClient {
     options?: InvalidateOptions,
   ): Promise<void> {
     const key: readonly unknown[] | undefined = filters?.queryKey
-    const project = projectOf(key)
+    const scope = parseScope(key?.[1])
     const own = super.invalidateQueries(filters, options)
-    if (project === undefined) return own
+    if (!scope) return own
     const around = super.invalidateQueries(
       {
-        predicate: ({ queryKey: [name, scope] }) =>
-          name === key![0] &&
-          typeof scope === 'string' &&
-          isCombined(scope) &&
-          inScope(parseScope(scope), project),
+        predicate: ({ queryKey: [name, text] }) => {
+          const other = name === key![0] ? parseScope(text) : null
+          // Two single projects are the same key, or have nothing to do with each other.
+          return (
+            other !== null &&
+            (onlyProject(scope) === undefined || onlyProject(other) === undefined) &&
+            share(scope, other)
+          )
+        },
       },
       options,
     )

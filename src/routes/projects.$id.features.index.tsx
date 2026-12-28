@@ -456,9 +456,9 @@ function Features() {
         q={searching}
       />
       {/* A list that could not be read says so; rows it had stay. */}
-      {scoped.combined && error && !searching && (
+      {scoped.combined && (error ?? scoped.error) != null && !searching && (
         <p role="alert" className="text-sm break-words text-destructive">
-          {errorMessage(error)}
+          {errorMessage(error ?? scoped.error)}
         </p>
       )}
       {/* The search of the List and the Archived tickets keeps its own row under the header. */}

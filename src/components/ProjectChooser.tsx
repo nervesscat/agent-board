@@ -17,6 +17,14 @@ const SEARCH_FROM = 8
 const ROW =
   'flex min-h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset max-sm:min-h-11'
 
+/** Scrolls the list, and nothing around it, to its first ticked box. Runs as the list opens. */
+function showPicked(list: HTMLDivElement | null) {
+  const row = list?.querySelector('[data-checked]')?.closest<HTMLElement>('[data-row]')
+  if (!list || !row) return
+  const below = row.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom
+  if (below > 0) list.scrollTop += below + row.offsetHeight
+}
+
 /**
  * The list of projects in the top bar. A name picks that project alone and closes the list; the box beside it
  * adds or takes that one and the list stays open; All projects is one row. The button says what is picked.
@@ -173,9 +181,11 @@ export function ProjectChooser({
         )}
         {all.length > 0 && (
           <div
+            // Opened, it shows the first one picked, wherever it is among many.
+            ref={showPicked}
             role="group"
             aria-label={t('projectSwitcher.projects')}
-            className="max-h-80 min-h-24 overflow-x-hidden overflow-y-auto overscroll-contain"
+            className="max-h-80 min-h-11 overflow-x-hidden overflow-y-auto overscroll-contain"
           >
             {found.map((p) => {
               const on = inScope(shownScope, p.id)

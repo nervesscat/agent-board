@@ -288,7 +288,7 @@ function PrQueue() {
       <ScopeErrors head={head} />
       {isLoading ? (
         <Skeleton className="h-40" />
-      ) : (
+      ) : error && !data ? null : (
         <ChipTabs
           chips={TABS.map((t) => ({
             ...t,

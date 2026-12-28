@@ -28,6 +28,12 @@ describe('ScopedQueryClient', () => {
     expect(await refreshed(['tickets', '7', 'root'], lists)).toEqual(expected)
   })
 
+  it('a change on a page of several refreshes the lists that share one of them', async () => {
+    expect(await refreshed(['tickets', '3,7'], lists)).toEqual(lists.slice(0, 5))
+    expect(await refreshed(['tickets', '3,9'], lists)).toEqual([lists[1], lists[2], lists[3], lists[4]])
+    expect(await refreshed(['tickets', 'all'], lists)).toEqual(lists.slice(0, 5))
+  })
+
   it('leaves what is no project list as it was', async () => {
     const cached = [
       ['daily', '2026-01-02', '3,7'],
@@ -36,6 +42,5 @@ describe('ScopedQueryClient', () => {
     ]
     expect(await refreshed(['daily'], cached)).toEqual([cached[0]])
     expect(await refreshed(['daily', '2026-01-02'], cached)).toEqual([cached[0]])
-    expect(await refreshed(['tickets', '3,7'], lists)).toEqual([lists[2]])
   })
 })

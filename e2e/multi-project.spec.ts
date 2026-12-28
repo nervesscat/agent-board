@@ -225,7 +225,7 @@ const bothOf =
     await expect(selector(on)).toContainText(`${a.name}+1`)
   }
 
-test('a reload and a bare visit to Home show the same projects', async ({ page, project, human }) => {
+test('a reload shows the same projects', async ({ page, project, human }) => {
   const seeded = await three(human, project)
   const both = bothOf(seeded)
   await page.goto(`/projects/${seeded.pair}/roadmap`)
@@ -234,6 +234,17 @@ test('a reload and a bare visit to Home show the same projects', async ({ page, 
   expect(page.url()).toContain(`/projects/${seeded.pair}/roadmap`)
   await page.reload()
   await both(page)
+})
+
+test('a bare visit to Home shows the projects picked last, and so does its reload', async ({
+  page,
+  project,
+  human,
+}) => {
+  const seeded = await three(human, project)
+  const both = bothOf(seeded)
+  await page.goto(`/projects/${seeded.pair}/instructions`)
+  await expect(selector(page)).toContainText('+1')
   await page.goto('/')
   await expect(page).toHaveURL(new RegExp(`/\\?project=${seeded.pair}$`))
   await both(page)
@@ -283,7 +294,7 @@ test('each combined row names its project and opens there, and the ticket keeps 
   await expect(main(page).getByText(tickets.a.title)).toBeVisible()
 })
 
-test('a ticket opened from the Roadmap or the palette keeps the choice; another page of one project picks it', async ({
+test('a ticket opened from the Roadmap, then one from the palette, keep the choice', async ({
   page,
   project,
   human,
@@ -298,8 +309,12 @@ test('a ticket opened from the Roadmap or the palette keeps the choice; another 
   await page.getByRole('option', { name: tickets.a.title }).click()
   await expect.poll(() => pathOf(page)).toBe(`/projects/${a.id}/features/${tickets.a.id}`)
   await expect(selector(page)).toContainText(`${a.name}+1`)
+})
 
-  // Another page of one project picks that project.
+test('another page of one project picks that project', async ({ page, project, human }) => {
+  const { a, tickets, pair } = await three(human, project)
+  await page.goto(`/projects/${pair}/instructions`)
+  await expect(selector(page)).toContainText('+1')
   await page.goto(`/projects/${a.id}/prs`)
   await expect(selector(page)).not.toContainText('+1')
   await page.goto(`/projects/${a.id}/features/${tickets.a.id}`)

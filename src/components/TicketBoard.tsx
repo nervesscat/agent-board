@@ -213,73 +213,75 @@ export function TicketBoard({
                   // The card's work, from what its row carries: the one line words its stage and facts.
                   const work = timelineFromActivity(t.activity, t.stalled, hasWork(kind))
                   return (
-                    <div key={t.id} data-card={t.id} data-flip={t.id} className="relative">
-                      {line === i && <DropLine at={i === 0 ? 'top-0' : '-top-[5px]'} />}
-                      <Tip content={t.title}>
-                        <Link
-                          to="/projects/$id/features/$ticketId"
-                          params={{ id: String(t.projectId), ticketId: String(t.id) }}
-                          draggable
-                          onDragStart={(e) => {
-                            e.dataTransfer.effectAllowed = 'move'
-                            e.dataTransfer.setData('text/plain', `#${t.id} ${t.title}`)
-                            const box = e.currentTarget.getBoundingClientRect()
-                            grip.current = { x: e.clientX - box.left, y: e.clientY - box.top }
-                            dropped.current = null
-                            setDragging(t.id)
-                          }}
-                          onDragEnd={endDrag}
-                          // As tall as what it shows, up to a cap: a bare ticket stays small, a busy one stops growing.
-                          className={`flex max-h-40 cursor-grab flex-col overflow-hidden rounded-md border bg-card p-2.5 text-sm motion-state transition-colors hover:border-foreground/30 active:cursor-grabbing max-md:max-h-none ${
-                            dragging === t.id ? 'scale-(--motion-scale-from) opacity-40' : ''
-                          }`}
-                        >
-                          {/* The chip is a word of the title: the second line wraps under it, at the card's edge. */}
-                          <div className="line-clamp-2 min-w-0 font-medium leading-snug max-md:line-clamp-none">
-                            <ComplexityChip level={t.complexity} className="mr-1.5 align-middle" />
-                            <span className="text-muted-foreground">#{t.id}</span> {t.title}
-                          </div>
-                          <RowProjectName name={view.nameOf(t.projectId)} className="mt-1" />
-                          {hasWork(kind) || t.tags.length > 0 ? (
-                            // One row: the state, the tags, then the time at the end. It never wraps, so
-                            // the time shares the line; the tags clip first when the card is narrow.
-                            <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
-                              <WorkLine
-                                timeline={work}
-                                stage={stallStage(view.stagesOf(t.projectId), t.status)}
-                                variant="badge"
-                              />
-                              {t.tags.length > 0 && (
-                                <div className="flex min-w-0 gap-1 overflow-hidden">
-                                  {[...t.tags].sort(compareTags).map((tag) => (
-                                    <Tag key={tag} tag={tag} className="shrink-0" />
-                                  ))}
-                                </div>
-                              )}
-                              <Updated at={t.updatedAt} />
+                    <RowProject key={t.id} value={t.projectId}>
+                      <div data-card={t.id} data-flip={t.id} className="relative">
+                        {line === i && <DropLine at={i === 0 ? 'top-0' : '-top-[5px]'} />}
+                        <Tip content={t.title}>
+                          <Link
+                            to="/projects/$id/features/$ticketId"
+                            params={{ id: String(t.projectId), ticketId: String(t.id) }}
+                            draggable
+                            onDragStart={(e) => {
+                              e.dataTransfer.effectAllowed = 'move'
+                              e.dataTransfer.setData('text/plain', `#${t.id} ${t.title}`)
+                              const box = e.currentTarget.getBoundingClientRect()
+                              grip.current = { x: e.clientX - box.left, y: e.clientY - box.top }
+                              dropped.current = null
+                              setDragging(t.id)
+                            }}
+                            onDragEnd={endDrag}
+                            // As tall as what it shows, up to a cap: a bare ticket stays small, a busy one stops growing.
+                            className={`flex max-h-40 cursor-grab flex-col overflow-hidden rounded-md border bg-card p-2.5 text-sm motion-state transition-colors hover:border-foreground/30 active:cursor-grabbing max-md:max-h-none ${
+                              dragging === t.id ? 'scale-(--motion-scale-from) opacity-40' : ''
+                            }`}
+                          >
+                            {/* The chip is a word of the title: the second line wraps under it, at the card's edge. */}
+                            <div className="line-clamp-2 min-w-0 font-medium leading-snug max-md:line-clamp-none">
+                              <ComplexityChip level={t.complexity} className="mr-1.5 align-middle" />
+                              <span className="text-muted-foreground">#{t.id}</span> {t.title}
                             </div>
-                          ) : (
-                            // A bare ticket has no badges: the time sits on a row of its own.
-                            <div className={INFO_ROW}>
-                              <Updated at={t.updatedAt} />
-                            </div>
-                          )}
-                          {t.reviewRound !== null && (
-                            <span
-                              data-testid="card-review-round"
-                              className="mt-1.5 inline-flex w-fit items-center rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
-                            >
-                              {tr('ticketBoard.reviewRound', { round: t.reviewRound })}
-                            </span>
-                          )}
-                          {t.lanes.total > 0 && (
-                            <LaneCount lanes={t.lanes} stages={view.stagesOf(t.projectId)} />
-                          )}
-                          {t.rollup.total > 0 && <Progress rollup={t.rollup} className="mt-auto pt-2" />}
-                        </Link>
-                      </Tip>
-                      {line === column.length && i === column.length - 1 && <DropLine at="bottom-0" />}
-                    </div>
+                            <RowProjectName name={view.nameOf(t.projectId)} className="mt-1" />
+                            {hasWork(kind) || t.tags.length > 0 ? (
+                              // One row: the state, the tags, then the time at the end. It never wraps, so
+                              // the time shares the line; the tags clip first when the card is narrow.
+                              <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
+                                <WorkLine
+                                  timeline={work}
+                                  stage={stallStage(view.stagesOf(t.projectId), t.status)}
+                                  variant="badge"
+                                />
+                                {t.tags.length > 0 && (
+                                  <div className="flex min-w-0 gap-1 overflow-hidden">
+                                    {[...t.tags].sort(compareTags).map((tag) => (
+                                      <Tag key={tag} tag={tag} className="shrink-0" />
+                                    ))}
+                                  </div>
+                                )}
+                                <Updated at={t.updatedAt} />
+                              </div>
+                            ) : (
+                              // A bare ticket has no badges: the time sits on a row of its own.
+                              <div className={INFO_ROW}>
+                                <Updated at={t.updatedAt} />
+                              </div>
+                            )}
+                            {t.reviewRound !== null && (
+                              <span
+                                data-testid="card-review-round"
+                                className="mt-1.5 inline-flex w-fit items-center rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                              >
+                                {tr('ticketBoard.reviewRound', { round: t.reviewRound })}
+                              </span>
+                            )}
+                            {t.lanes.total > 0 && (
+                              <LaneCount lanes={t.lanes} stages={view.stagesOf(t.projectId)} />
+                            )}
+                            {t.rollup.total > 0 && <Progress rollup={t.rollup} className="mt-auto pt-2" />}
+                          </Link>
+                        </Tip>
+                        {line === column.length && i === column.length - 1 && <DropLine at="bottom-0" />}
+                      </div>
+                    </RowProject>
                   )
                 })}
               </div>
@@ -721,68 +723,70 @@ export function TicketList({
         const stage = stageOf(stages, t.status)
         const work = timelineFromActivity(t.activity, t.stalled, hasWork(stage.kind))
         return (
-          <li key={t.id} data-flip={t.id} className="transition-colors hover:bg-muted/50">
-            <Link
-              to="/projects/$id/features/$ticketId"
-              params={{ id: String(t.projectId), ticketId: String(t.id) }}
-              className="flex min-w-0 items-start gap-3 px-3 py-2.5"
-            >
-              <Tip content={stage.name}>
-                <span
-                  className={`mt-px w-20 shrink-0 truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${stageBadge(stage)}`}
-                >
-                  {stage.name}
-                </span>
-              </Tip>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm leading-snug">
-                  <span className="text-muted-foreground">#{t.id}</span>{' '}
-                  <span className={stage.kind === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
-                    {t.title}
+          <RowProject key={t.id} value={t.projectId}>
+            <li data-flip={t.id} className="transition-colors hover:bg-muted/50">
+              <Link
+                to="/projects/$id/features/$ticketId"
+                params={{ id: String(t.projectId), ticketId: String(t.id) }}
+                className="flex min-w-0 items-start gap-3 px-3 py-2.5"
+              >
+                <Tip content={stage.name}>
+                  <span
+                    className={`mt-px w-20 shrink-0 truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${stageBadge(stage)}`}
+                  >
+                    {stage.name}
                   </span>
-                  <WorkLine
-                    timeline={work}
-                    stage={stallStage(stages, t.status)}
-                    variant="badge"
-                    className="ml-2 align-[1px]"
-                  />
-                  {t.tags.length > 0 && (
-                    <span className="ml-2 inline-flex flex-wrap gap-1 align-[1px]">
-                      {[...t.tags].sort(compareTags).map((tag) => (
-                        <Tag key={tag} tag={tag} />
-                      ))}
+                </Tip>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm leading-snug">
+                    <span className="text-muted-foreground">#{t.id}</span>{' '}
+                    <span className={stage.kind === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
+                      {t.title}
+                    </span>
+                    <WorkLine
+                      timeline={work}
+                      stage={stallStage(stages, t.status)}
+                      variant="badge"
+                      className="ml-2 align-[1px]"
+                    />
+                    {t.tags.length > 0 && (
+                      <span className="ml-2 inline-flex flex-wrap gap-1 align-[1px]">
+                        {[...t.tags].sort(compareTags).map((tag) => (
+                          <Tag key={tag} tag={tag} />
+                        ))}
+                      </span>
+                    )}
+                    <NeedsBadge needs={t.needs} className="ml-2 align-[1px]" />
+                  </div>
+                  <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5" />
+                  {t.parent && (
+                    <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
+                    </div>
+                  )}
+                  {t.lanes.total > 0 && (
+                    <div
+                      data-testid="row-meta"
+                      className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <Layers className="size-3" /> {tr('ticketBoard.lanes', { count: t.lanes.total })}
+                      </span>
+                    </div>
+                  )}
+                  <SearchHit ticket={t} />
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1 text-xs tabular-nums text-muted-foreground">
+                  {t.rollup.total > 0 && (
+                    <span>
+                      {t.rollup.done}/{t.rollup.total}
                     </span>
                   )}
-                  <NeedsBadge needs={t.needs} className="ml-2 align-[1px]" />
+                  <span data-testid="row-time">{ago(t.updatedAt)}</span>
                 </div>
-                <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5" />
-                {t.parent && (
-                  <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
-                  </div>
-                )}
-                {t.lanes.total > 0 && (
-                  <div
-                    data-testid="row-meta"
-                    className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      <Layers className="size-3" /> {tr('ticketBoard.lanes', { count: t.lanes.total })}
-                    </span>
-                  </div>
-                )}
-                <SearchHit ticket={t} />
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1 text-xs tabular-nums text-muted-foreground">
-                {t.rollup.total > 0 && (
-                  <span>
-                    {t.rollup.done}/{t.rollup.total}
-                  </span>
-                )}
-                <span data-testid="row-time">{ago(t.updatedAt)}</span>
-              </div>
-            </Link>
-          </li>
+              </Link>
+            </li>
+          </RowProject>
         )
       })}
     </ul>
@@ -816,65 +820,63 @@ export function ArchivedList({
       {rows.map((t) => {
         const stage = stageOf(view.stagesOf(t.projectId), t.status)
         return (
-          <li key={t.id} className="flex min-w-0 items-center gap-3 px-3 py-2.5">
-            <Tip content={stage.name}>
-              <span
-                className={`w-20 shrink-0 truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${stageBadge(stage)}`}
-              >
-                {stage.name}
-              </span>
-            </Tip>
-            <div className="min-w-0 flex-1">
-              <Link
-                to="/projects/$id/features/$ticketId"
-                params={{ id: String(t.projectId), ticketId: String(t.id) }}
-                className="text-sm leading-snug hover:underline"
-              >
-                <span className="text-muted-foreground">#{t.id}</span> {t.title}
-              </Link>
-              <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5 flex" />
-              {t.parent && (
-                <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
-                  {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
-                </div>
-              )}
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                <span>
-                  {t.archivedBy ? (
-                    <Trans
-                      i18nKey="ticketBoard.archivedBy"
-                      values={{ when: ago(t.archivedAt) }}
-                      components={{
-                        actor: (
-                          <RowProject value={t.projectId}>
-                            <Actor name={t.archivedBy} />
-                          </RowProject>
-                        ),
-                      }}
-                    />
-                  ) : (
-                    tr('ticketBoard.archived', { when: ago(t.archivedAt) })
-                  )}
+          <RowProject key={t.id} value={t.projectId}>
+            <li className="flex min-w-0 items-center gap-3 px-3 py-2.5">
+              <Tip content={stage.name}>
+                <span
+                  className={`w-20 shrink-0 truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${stageBadge(stage)}`}
+                >
+                  {stage.name}
                 </span>
-                {t.lanes.total > 0 && (
-                  <span className="inline-flex items-center gap-1">
-                    <Layers className="size-3" /> {tr('ticketBoard.lanes', { count: t.lanes.total })}
-                  </span>
+              </Tip>
+              <div className="min-w-0 flex-1">
+                <Link
+                  to="/projects/$id/features/$ticketId"
+                  params={{ id: String(t.projectId), ticketId: String(t.id) }}
+                  className="text-sm leading-snug hover:underline"
+                >
+                  <span className="text-muted-foreground">#{t.id}</span> {t.title}
+                </Link>
+                <RowProjectName name={view.nameOf(t.projectId)} className="mt-0.5 flex" />
+                {t.parent && (
+                  <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
+                  </div>
                 )}
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span>
+                    {t.archivedBy ? (
+                      <Trans
+                        i18nKey="ticketBoard.archivedBy"
+                        values={{ when: ago(t.archivedAt) }}
+                        components={{
+                          actor: <Actor name={t.archivedBy} />,
+                        }}
+                      />
+                    ) : (
+                      tr('ticketBoard.archived', { when: ago(t.archivedAt) })
+                    )}
+                  </span>
+                  {t.lanes.total > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <Layers className="size-3" /> {tr('ticketBoard.lanes', { count: t.lanes.total })}
+                    </span>
+                  )}
+                </div>
+                <SearchHit ticket={t} />
               </div>
-              <SearchHit ticket={t} />
-            </div>
-            {!t.parent && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={restoring === t.id}
-                onClick={() => onRestore(t.id)}
-              >
-                <ArchiveRestore /> {tr('ticketBoard.restore')}
-              </Button>
-            )}
-          </li>
+              {!t.parent && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={restoring === t.id}
+                  onClick={() => onRestore(t.id)}
+                >
+                  <ArchiveRestore /> {tr('ticketBoard.restore')}
+                </Button>
+              )}
+            </li>
+          </RowProject>
         )
       })}
     </ul>

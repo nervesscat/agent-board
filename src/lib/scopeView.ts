@@ -16,6 +16,8 @@ export interface ScopeView {
   combined: boolean
   /** The projects are known: until then there are no stages to draw. */
   ready: boolean
+  /** Why the picked projects could not be read, when they could not: their columns are then unknown. */
+  error: unknown
   /** The picked projects; the one project's page has none. */
   projects: ProjectRow[]
   /** The board's columns: a project's own stages in its order, or the merged ones of several. */
@@ -39,12 +41,13 @@ export function sharedLead(projects: readonly Pick<ProjectRow, 'kinds' | 'princi
 export function useScopeView(id: string): ScopeView {
   const combined = isCombined(id)
   const { data: project, isPending } = useProject(id)
-  const { data: list } = useProjects()
+  const { data: list, error } = useProjects()
   if (!combined) {
     const stages = project?.stages ?? []
     return {
       combined,
       ready: !isPending,
+      error: null,
       projects: [],
       columns: stages.map((s) => ({ ...s, stages: [{ projectId: Number(id), key: s.key }] })),
       stagesOf: () => stages,
@@ -59,7 +62,8 @@ export function useScopeView(id: string): ScopeView {
   const byId = new Map(projects.map((p) => [p.id, p]))
   return {
     combined,
-    ready: list !== undefined,
+    ready: list !== undefined || error !== null,
+    error: list === undefined ? error : null,
     projects,
     columns: mergeStages(projects),
     stagesOf: (projectId) => byId.get(projectId)?.stages ?? [],

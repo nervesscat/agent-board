@@ -34,7 +34,7 @@ import { formatNumber } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { type Listing, itemsOf } from '#/lib/combined'
 import { parseScope, projectsIn } from '#/lib/scope'
-import { useCurrentScope, useProjects } from '#/lib/project'
+import { RowProject, useCurrentScope, useProjects } from '#/lib/project'
 import { useRepeatGuard } from '#/lib/useRepeatGuard'
 import { cn } from 'cn'
 
@@ -253,7 +253,13 @@ export function NotificationCenter() {
   const list = useRef<HTMLUListElement>(null)
   useFlip(list, items.map((item) => item.key).join(','))
 
-  const view = (item: FeedItem) => {
+  // A name in an item's words is one of its own project's agents.
+  const view = (item: FeedItem) => (
+    <RowProject key={item.key} value={item.project?.id}>
+      {card(item)}
+    </RowProject>
+  )
+  const card = (item: FeedItem) => {
     if (item.source === 'job' && item.job)
       return (
         <JobCard
