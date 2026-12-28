@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import {
@@ -11,7 +11,8 @@ import {
   type ReportStatus,
 } from '#/lib/reports'
 import { HttpError } from './http'
-import { reportVersions, type ReportView } from './reports'
+import { defaultReportSettings, reportVersions, type ReportView } from './reports'
+import { byProject, idsIn, type ProjectName } from './scope'
 
 /** Every project's report for the period holding a day, for the all-projects Daily page (read-only). */
 
@@ -74,4 +75,67 @@ export function reportsOverview(date: string, now = new Date()): ReportsOverview
       ]
     }),
   }
+}
+
+/** Where a project's report stands on a day, without the report itself. */
+export interface ReportRow {
+  projectId: number
+  project: string
+  /** Whether the project makes reports; `status` is off when it does not. */
+  enabled: boolean
+  cadence: 'daily' | 'weekly'
+  /** The period holding the day: the day, or the Monday of its week. */
+  period: string
+  label: string
+  status: ReportStatus
+  due: string
+  /** When the period's latest report was posted, and how many versions it has. */
+  postedAt: string | null
+  versions: number
+}
+
+/** A row for each of these projects, in their order, by the rules of `reportsOverview`; one whose report is off too. */
+export function reportRows(projects: readonly ProjectName[], date: string, now = new Date()): ReportRow[] {
+  if (!isDay(date)) throw new HttpError(400, 'date must be a date, YYYY-MM-DD')
+  const ids = projects.map((p) => p.id)
+  const saved = new Map(
+    db
+      .select()
+      .from(schema.reportSettings)
+      .where(idsIn(schema.reportSettings.projectId, ids))
+      .all()
+      .map((row) => [row.projectId, withoutLegacyOff(row)]),
+  )
+  const periods = [periodOf('daily', date), periodOf('weekly', date)]
+  const posted = byProject(
+    db
+      .select({
+        projectId: schema.reports.projectId,
+        cadence: schema.reports.cadence,
+        period: schema.reports.period,
+        createdAt: schema.reports.createdAt,
+      })
+      .from(schema.reports)
+      .where(and(idsIn(schema.reports.projectId, ids), inArray(schema.reports.period, periods)))
+      .all(),
+  )
+  return projects.map(({ id, name }) => {
+    const settings = saved.get(id) ?? defaultReportSettings(id)
+    const { cadence, enabled } = settings
+    const period = periodOf(cadence, date)
+    const versions = posted(id).filter((r) => r.cadence === cadence && r.period === period)
+    const off = !enabled || (!versions.length && !!settings.since && period < settings.since)
+    return {
+      projectId: id,
+      project: name,
+      enabled,
+      cadence,
+      period,
+      label: periodLabel(cadence, period),
+      status: off ? 'off' : reportStatus(settings, period, versions.length > 0, now),
+      due: dueAt(settings, period).toISOString(),
+      postedAt: versions.reduce<string | null>((a, r) => (a && a > r.createdAt ? a : r.createdAt), null),
+      versions: versions.length,
+    }
+  })
 }

@@ -6,6 +6,7 @@ import { and, eq, inArray, isNotNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { isClosed } from '#/lib/stages'
+import { limit } from './bounded'
 import { type AuthMode, authMode } from './config'
 import {
   addsNothing,
@@ -32,6 +33,7 @@ import { activePreviews, type ManagedPreview } from './managedPreview'
 import { getProject } from './projects'
 import { readRefs, readWorktrees } from './push'
 import { listRepos } from './repos'
+import { type CombinedHead, forEachProject, type Picked } from './scope'
 import { type TicketRepoEntry, ticketRepoLists, ticketRepoRows } from './ticketRepos'
 import { kindOf, listStages } from './stages'
 import { unattachedUploads, type UnattachedUploads } from './unattached'
@@ -462,6 +464,7 @@ export interface LeftoverBranch {
 
 export interface LeftoverTicket {
   id: number
+  projectId: number
   title: string
   status: string
   parentId: number | null
@@ -486,9 +489,9 @@ export interface CleanupReport {
    * Worktrees no ticket or workspace accounts for (by branch, registered path, or the ticket's branch
    * commit a detached one is at): register them or remove them.
    */
-  untracked: { repo: string; path: string; branch: string | null; head: string | null }[]
+  untracked: { projectId: number; repo: string; path: string; branch: string | null; head: string | null }[]
   /** The project's repos, each with why git could not read it (its leftovers are then unknown). */
-  repos: { id: number; name: string; path: string; error: string | null }[]
+  repos: { id: number; projectId: number; name: string; path: string; error: string | null }[]
   /** Why this board deletes nothing; null when the human may delete from the Cleanup page. */
   deleteOff: string | null
   counts: {
@@ -796,6 +799,72 @@ export async function cleanupReport(
   projectId: number,
   opts: { reach?: boolean; only?: number[] } = {},
 ): Promise<CleanupReport> {
+  const report = await leftoversOf(projectId, opts, lookout())
+  return { ...report, uploads: (opts.reach ?? true) && !opts.only ? await unattachedUploads() : null }
+}
+
+/** Projects whose leftovers are looked for at once. */
+const cleanupReads = limit(3)
+
+/**
+ * The leftovers of several projects in one report, by ticket. What they share (a checkout's branches and what
+ * may not be deleted there, the board's previews, the uploads nothing points at) is looked at once. A project
+ * that cannot be read is named, and the others' leftovers are there.
+ */
+export async function combinedCleanup(
+  { projects, leftOut }: Picked,
+  opts: { reach?: boolean } = {},
+): Promise<CleanupReport & CombinedHead> {
+  const shared = lookout()
+  const [{ done, errors }, uploads] = await Promise.all([
+    forEachProject(projects, cleanupReads, (p) => leftoversOf(p.id, opts, shared)),
+    (opts.reach ?? true) ? unattachedUploads() : null,
+  ])
+  const reports = done.map((d) => d.value)
+  const sum = (key: keyof CleanupReport['counts']) => reports.reduce((n, r) => n + r.counts[key], 0)
+  return {
+    tickets: reports.flatMap((r) => r.tickets).sort((a, b) => a.id - b.id),
+    untracked: reports.flatMap((r) => r.untracked),
+    repos: reports.flatMap((r) => r.repos),
+    deleteOff: deleteOff(),
+    counts: {
+      tickets: sum('tickets'),
+      workspaces: sum('workspaces'),
+      previews: sum('previews'),
+      worktrees: sum('worktrees'),
+      branches: sum('branches'),
+      remote: sum('remote'),
+    },
+    uploads,
+    projects,
+    leftOut,
+    errors,
+  }
+}
+
+/** What a report looks at that is not one project's own, each looked at once however many projects ask. */
+function lookout() {
+  const git = gitCache()
+  // Paths are compared by where they really lead: git may list a worktree by a link's path.
+  const key = folderKeys()
+  const guards = new Map<string, Promise<Guard>>()
+  const guard = (repoPath: string) => {
+    if (!guards.has(repoPath))
+      guards.set(
+        repoPath,
+        git(repoPath).then((g) => guardOf(repoPath, g, key)),
+      )
+    return guards.get(repoPath)!
+  }
+  return { git, key, guard, previews: activePreviews(), linkedAt: linkedPreviews() }
+}
+
+/** The project's part of a cleanup report: all of it but the uploads, which are the whole board's. */
+async function leftoversOf(
+  projectId: number,
+  opts: { reach?: boolean; only?: number[] },
+  { git, key, guard, previews, linkedAt }: ReturnType<typeof lookout>,
+): Promise<Omit<CleanupReport, 'uploads'>> {
   getProject(projectId)
   const reach = opts.reach ?? true
   const off = deleteOff()
@@ -817,23 +886,9 @@ export async function cleanupReport(
         )
         .all()
     : []
-  const git = gitCache()
-  // Paths are compared by where they really lead: git may list a worktree by a link's path.
-  const key = folderKeys()
   const same = (a: string, b: string) => key(a) === key(b)
   // Whether `p` lies in folder `dir`, below it.
   const under = (p: string, dir: string) => key(p).startsWith(`${key(dir)}/`)
-  const guards = new Map<string, Promise<Guard>>()
-  const guard = (repoPath: string) => {
-    if (!guards.has(repoPath))
-      guards.set(
-        repoPath,
-        git(repoPath).then((g) => guardOf(repoPath, g, key)),
-      )
-    return guards.get(repoPath)!
-  }
-  const previews = activePreviews()
-  const linkedAt = linkedPreviews()
   const isOpen = (t: schema.Ticket) => !t.archivedAt && !isClosed(kindOf(stages, t.status))
   const spaces = byTicket(workspaces)
   const spacesOf = (t: schema.Ticket) => spaces.get(t.id) ?? []
@@ -1109,6 +1164,7 @@ export async function cleanupReport(
       const listed = opts.only ? branches : branches.filter((b) => b.local || b.remote || b.worktrees.length)
       return {
         id: t.id,
+        projectId,
         title: t.title,
         status: t.status,
         parentId: t.parentId,
@@ -1160,14 +1216,14 @@ export async function cleanupReport(
         (tree) =>
           !(tree.branch && known(root, tree.branch)) && !registered(tree) && !claimed.get(tree)?.length,
       )
-      .map((tree) => ({ repo: r.name, path: tree.path, branch: tree.branch, head: tree.head })),
+      .map((tree) => ({ projectId, repo: r.name, path: tree.path, branch: tree.branch, head: tree.head })),
   )
 
   const branches = leftovers.flatMap((t) => t.branches)
   return {
     tickets: leftovers,
     untracked,
-    repos: listings.map(({ r, error }) => ({ id: r.id, name: r.name, path: r.repoPath, error })),
+    repos: listings.map(({ r, error }) => ({ id: r.id, projectId, name: r.name, path: r.repoPath, error })),
     deleteOff: off,
     counts: {
       tickets: leftovers.length,
@@ -1177,6 +1233,5 @@ export async function cleanupReport(
       branches: branches.filter((b) => b.local).length,
       remote: branches.filter((b) => b.remote).length,
     },
-    uploads: reach && !opts.only ? await unattachedUploads() : null,
   }
 }

@@ -8,6 +8,7 @@ import { hasGitSide } from '#/lib/kinds'
 import { type Beside, isClosed } from '#/lib/stages'
 import { activityOf } from '#/lib/workTimeline'
 import { logActivity } from './activity'
+import { limit } from './bounded'
 import type { Changer } from './instructionsHistory'
 import {
   baseChain,
@@ -41,6 +42,7 @@ import { reviewBadgeRound } from './reviewStop'
 import { listRepos, ticketRepo } from './repos'
 import * as reviews from './reviews'
 import { missingReports, missingReviewPhases, ticketReports } from './runReports'
+import { byProject, type Combined, forEachProject, idsIn, type Picked } from './scope'
 import { historyOf } from './stageHistory'
 import {
   deleteStage,
@@ -50,6 +52,7 @@ import {
   projectWorkStage,
   resolveStage,
   stageOf,
+  stagesOfProjects,
 } from './stages'
 import { timelinesFor, timelinesInSlices, workOf } from './workTimeline'
 import { escapeMarkdown } from '#/lib/markdownPlain'
@@ -259,9 +262,26 @@ export function setNeeds(
 
 /** What the checks of one request share: the project's tickets and stages, one ref listing per repo. */
 function context(projectId: number, git: GitCache = gitCache()) {
-  const stages = listStages(projectId)
-  const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
-  const repos = listRepos(projectId)
+  return contextOf(
+    listStages(projectId),
+    db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all(),
+    listRepos(projectId),
+    git,
+  )
+}
+
+/** `context` of several projects, each read once for all of them, with the branches they share listed once. */
+function contexts(projectIds: readonly number[]): (projectId: number) => Context {
+  const git = gitCache()
+  const stages = stagesOfProjects(projectIds)
+  const tickets = byProject(
+    db.select().from(schema.tickets).where(idsIn(schema.tickets.projectId, projectIds)).all(),
+  )
+  const repos = byProject(listRepos())
+  return (id) => contextOf(stages.get(id)!, tickets(id), repos(id), git)
+}
+
+function contextOf(stages: schema.Stage[], all: Ticket[], repos: schema.Repo[], git: GitCache) {
   return {
     stages,
     all,
@@ -272,7 +292,7 @@ function context(projectId: number, git: GitCache = gitCache()) {
     git,
   }
 }
-type Context = ReturnType<typeof context>
+type Context = ReturnType<typeof contextOf>
 
 const landed = (r: Reach | null) => Boolean(r && r.state !== 'unique')
 
@@ -357,12 +377,22 @@ async function needsOf(
   )
 }
 
-/** Every need of these tickets, with whether it is met, in one pass over the project. */
-async function needsFor(rows: Ticket[], ctx: Context) {
-  const ids = rows.map((t) => t.id)
-  const edges = ids.length
-    ? db.select().from(schema.ticketNeeds).where(inArray(schema.ticketNeeds.ticketId, ids)).all()
+const needEdges = (rows: Ticket[]) =>
+  rows.length
+    ? db
+        .select()
+        .from(schema.ticketNeeds)
+        .where(
+          idsIn(
+            schema.ticketNeeds.ticketId,
+            rows.map((t) => t.id),
+          ),
+        )
+        .all()
     : []
+
+/** Every need of these tickets, with whether it is met, in one pass over the project. */
+async function needsFor(rows: Ticket[], ctx: Context, edges = needEdges(rows)) {
   const out = new Map<number, Need[]>()
   await Promise.all(
     rows.map(async (t) => {
@@ -439,7 +469,39 @@ export async function ticketView(id: number, opts: { laneUpdates?: boolean } = {
 export async function ticketRows(projectId: number, filter: features.TicketFilter = {}) {
   const rows = features.listTickets(projectId, filter)
   followBranches(projectId)
-  const needs = await needsFor(rows, context(projectId))
+  return withWork(rows, await needsFor(rows, context(projectId)))
+}
+
+/** Git work of the reads of several projects: this many projects at once. */
+const gitWork = limit(4)
+
+/** `ticketRows` over several projects, as one list; a project whose needs cannot be read is named instead. */
+export async function combinedTicketRows(
+  { projects, leftOut }: Picked,
+  filter: features.TicketFilter = {},
+): Promise<Combined<TicketListRow>> {
+  const ids = projects.map((p) => p.id)
+  const rows = features.listTicketsOf(ids, filter)
+  followBranchesOf(ids)
+  const contextFor = contexts(ids)
+  const edges = needEdges(rows)
+  const needing = new Set(edges.map((e) => e.ticketId))
+  const own = byProject(rows.filter((t) => needing.has(t.id)))
+  const { done, errors } = await forEachProject(
+    projects.filter((p) => own(p.id).length),
+    gitWork,
+    (p) => needsFor(own(p.id), contextFor(p.id), edges),
+  )
+  const failed = new Set(errors.map((e) => e.projectId))
+  const items = await withWork(
+    rows.filter((t) => !failed.has(t.projectId)),
+    new Map(done.flatMap((d) => [...d.value])),
+  )
+  return { items, projects, leftOut, errors }
+}
+
+/** The rows as the lists hand them out: with their needs, their work timeline and their lane's parent. */
+async function withWork<T extends Ticket>(rows: T[], needs: Map<number, Need[]>) {
   const timelines = await timelinesInSlices(rows)
   // The run reports' rounds, by ticket: the card's review round is the highest of its spans' and reports'.
   const reportRounds = new Map<number, (number | null)[]>()
@@ -448,7 +510,7 @@ export async function ticketRows(projectId: number, filter: features.TicketFilte
     ? db
         .select({ ticketId: schema.runReports.ticketId, round: schema.runReports.round })
         .from(schema.runReports)
-        .where(inArray(schema.runReports.ticketId, ids))
+        .where(idsIn(schema.runReports.ticketId, ids))
         .all()
     : []) {
     reportRounds.set(r.ticketId, [...(reportRounds.get(r.ticketId) ?? []), r.round])
@@ -460,7 +522,7 @@ export async function ticketRows(projectId: number, filter: features.TicketFilte
       ? db
           .select({ id: schema.tickets.id, title: schema.tickets.title })
           .from(schema.tickets)
-          .where(inArray(schema.tickets.id, parentIds))
+          .where(idsIn(schema.tickets.id, parentIds))
           .all()
           .map((p) => [p.id, p])
       : [],
@@ -719,6 +781,24 @@ type Listed = { repoPath: string; refs: Refs }
 /** `syncAutoNeeds` for a read to start and not wait for. */
 function followBranches(projectId: number, listed?: Listed) {
   void syncAutoNeeds(projectId, listed)
+}
+
+const toFollow = new Set<number>()
+let following = 0
+
+/** `followBranches` of several projects: a few at once, and one already waiting for its turn waits once. */
+function followBranchesOf(projectIds: readonly number[]) {
+  for (const id of projectIds) toFollow.add(id)
+  const next = async () => {
+    for (const id of toFollow) {
+      toFollow.delete(id)
+      await syncAutoNeeds(id)
+    }
+  }
+  for (let free = Math.min(4 - following, toFollow.size); free > 0; free--) {
+    following++
+    void next().finally(() => following--)
+  }
 }
 
 // A fresh listing of a repo is a look at its branches: the projects with the repo follow them.

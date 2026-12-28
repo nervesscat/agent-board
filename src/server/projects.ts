@@ -1,12 +1,14 @@
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
 
-import { and, asc, count, eq, inArray, isNull, or, type SQL } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
 import { deleteThreadsOf } from './threadRemoval'
 import {
   DEFAULT_WORKFLOW_PRESET,
+  WORKFLOW_PRESET_DEFS,
+  isWorkflowPreset,
   presetIdAsRead,
   readProjectTweaks,
   readWorkflowTags,
@@ -43,8 +45,10 @@ import { listAgents } from './projectAgents'
 import { listFolders, firstFolder } from './projectFolders'
 import { listRepos, unlinkRepoLessPrs } from './repos'
 import { stopProjectRuns } from './runs'
-import { listStages } from './stages'
+import { byProject, type Combined, idsIn, type Picked } from './scope'
+import { listStages, stagesOfProjects } from './stages'
 import { commentsUnderReviews, removeFilesOf, repliesUnder } from './unattached'
+import { attachmentUrl } from './uploads'
 import { ensureProjectWorkFolder } from './workFolder'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
@@ -133,6 +137,117 @@ export function listProjects(agent = false) {
     }))
 }
 
+/**
+ * `listProjects` for the interface: with each project's stages in board order, so the menu, the board and
+ * the filters of several projects need no read of each. Agents' `list_projects` leaves them out.
+ */
+export function listProjectsWithStages(agent = false) {
+  const rows = listProjects(agent)
+  const stages = stagesOfProjects(rows.map((p) => p.id))
+  return rows.map((p) => ({
+    ...p,
+    stages: stages.get(p.id)!.map(({ key, name, kind, color }) => ({ key, name, kind, color })),
+  }))
+}
+
+/**
+ * What each of these projects holds, for the pages that belong to one project: its agents, the workflow its
+ * tickets follow, its repos, its folders (none with a software kind, as `getProjectFull`) and when its
+ * instructions last changed. Each table is read once, whatever the number of projects.
+ */
+export function combinedProjects({ projects, leftOut }: Picked): Combined<ProjectHoldings> {
+  const ids = projects.map((p) => p.id)
+  const change = schema.projectInstructionChanges
+  const agents = byProject(
+    db
+      .select({
+        id: schema.agents.id,
+        projectId: schema.agents.projectId,
+        name: schema.agents.name,
+        avatarId: schema.agents.avatarId,
+      })
+      .from(schema.agents)
+      .where(idsIn(schema.agents.projectId, ids))
+      .orderBy(asc(schema.agents.name))
+      .all(),
+  )
+  const folders = byProject(
+    db
+      .select()
+      .from(schema.projectFolders)
+      .where(idsIn(schema.projectFolders.projectId, ids))
+      .orderBy(asc(schema.projectFolders.position), asc(schema.projectFolders.id))
+      .all(),
+  )
+  // The newest change of each: the last one written.
+  const changes = byProject(
+    db
+      .select({ projectId: change.projectId, at: change.createdAt, by: change.changedBy })
+      .from(change)
+      .where(
+        sql`${change.id} in (select max(id) from ${change} where ${idsIn(change.projectId, ids)} group by project_id)`,
+      )
+      .all(),
+  )
+  const repos = byProject(listRepos())
+  const items = db
+    .select()
+    .from(schema.projects)
+    .where(idsIn(schema.projects.id, ids))
+    .orderBy(asc(schema.projects.name), asc(schema.projects.id))
+    .all()
+    .map((row): ProjectHoldings => {
+      const p = withPhases(row)
+      const custom = p.workflowCustom?.find((c) => c.id === p.workflowPreset)
+      const [last] = changes(p.id)
+      return {
+        id: p.id,
+        projectId: p.id,
+        name: p.name,
+        kinds: p.kinds,
+        principalKind: p.principalKind,
+        agents: agents(p.id).map(({ id, name, avatarId }) => ({
+          id,
+          name,
+          avatarUrl: avatarId ? attachmentUrl({ id: avatarId }) : null,
+        })),
+        workflow: {
+          id: p.workflowPreset,
+          name: custom?.name ?? workflowLabel(p.workflowPreset),
+          custom: custom !== undefined,
+        },
+        repos: repos(p.id),
+        folders: hasGitSide(p.kinds)
+          ? []
+          : folders(p.id).map(({ id, name, path, position }) => ({ id, name, path, position })),
+        instructions: {
+          empty: p.instructions.trim() === '',
+          changedAt: last?.at ?? null,
+          changedBy: last?.by ?? null,
+        },
+      }
+    })
+  return { items, projects, leftOut, errors: [] }
+}
+
+/** A row of `combinedProjects`. */
+export interface ProjectHoldings {
+  id: number
+  projectId: number
+  name: string
+  kinds: Kind[]
+  principalKind: Kind
+  agents: { id: number; name: string; avatarUrl: string | null }[]
+  /** `name` is a preset's English label, or the name of the project's own workflow (`custom`). */
+  workflow: { id: string; name: string; custom: boolean }
+  repos: schema.Repo[]
+  folders: { id: number; name: string; path: string; position: number }[]
+  /** `changedAt` and `changedBy` are null when no change was recorded. */
+  instructions: { empty: boolean; changedAt: string | null; changedBy: string | null }
+}
+
+const workflowLabel = (id: string) => (isWorkflowPreset(id) ? WORKFLOW_PRESET_DEFS[id].label : id)
+
 function countBy(
   column: typeof schema.tickets.projectId | typeof schema.prs.projectId,
   table: typeof schema.tickets | typeof schema.prs,
@@ -161,7 +276,7 @@ export function getProject(id: number) {
  */
 export function getProjectFull(id: number, agent = false) {
   const project = getProject(id)
-  const tickets = projectTagRows(id)
+  const tickets = projectTagRows([id])
   return seenBy(
     {
       ...project,
@@ -194,11 +309,11 @@ export function seenBy<T extends { resumeCommand: string }>(project: T, agent: b
   }
 }
 
-function projectTagRows(projectId: number) {
+function projectTagRows(projectIds: readonly number[]) {
   return db
     .select({ tags: schema.tickets.tags, updatedAt: schema.tickets.updatedAt })
     .from(schema.tickets)
-    .where(eq(schema.tickets.projectId, projectId))
+    .where(idsIn(schema.tickets.projectId, projectIds))
     .orderBy(asc(schema.tickets.id))
     .all()
 }
@@ -262,14 +377,31 @@ export type TagsQuery = z.input<typeof TagsQuery>
  * up): the cursor carries the tags already given, and a page is the first `limit` of the others. No
  * tag comes twice in any casing, and every tag still offered comes before `next` is null.
  */
-export function projectTags(
-  projectId: number,
+export function projectTags(projectId: number, query: z.output<typeof TagsQuery>) {
+  getProject(projectId)
+  return tagsOf([projectId], query)
+}
+
+/** `projectTags` over several projects as one list: each tag once, in the casing used most in all of them. */
+export const combinedTags = ({ projects }: Picked, query: z.output<typeof TagsQuery>) =>
+  tagsOf(
+    projects.map((p) => p.id),
+    query,
+  )
+
+function tagsOf(
+  projectIds: readonly number[],
   { q, include, cursor: sent, limit }: z.output<typeof TagsQuery>,
 ) {
-  const project = getProject(projectId)
-  const tickets = projectTagRows(projectId)
+  const suggestions = db
+    .select({ tags: schema.projects.tagSuggestions })
+    .from(schema.projects)
+    .where(idsIn(schema.projects.id, projectIds))
+    .orderBy(asc(schema.projects.name), asc(schema.projects.id))
+    .all()
+  const tickets = projectTagRows(projectIds)
   const tags = tagChoices(
-    project.tagSuggestions,
+    suggestions.flatMap((p) => p.tags),
     usedTags(tickets.map((t) => t.tags)),
     [],
     recentTagCounts(tickets, new Date()),

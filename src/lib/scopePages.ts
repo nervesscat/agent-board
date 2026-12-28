@@ -15,7 +15,7 @@ export const showsPage = (project: PagesOf, page: NavPage): boolean =>
   visibleNavPages([page], project.kinds).length > 0 && !hiddenPages(mergeLayout(project.layout)).has(page)
 
 /** Every page of the menu, in the default order. */
-const NAV_PAGES = LAYOUT_ELEMENTS.flatMap((e) => (e.area === 'nav' ? [e.id as NavPage] : []))
+export const NAV_PAGES = LAYOUT_ELEMENTS.flatMap((e) => (e.area === 'nav' ? [e.id as NavPage] : []))
 
 /** The menu of several projects: every page one of them shows, in the default order. */
 export const pagesOfAll = (projects: readonly PagesOf[]): NavPage[] =>

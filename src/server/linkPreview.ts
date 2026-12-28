@@ -6,12 +6,14 @@ import { and, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { logActivity } from './activity'
+import { limit } from './bounded'
 import { authMode, config } from './config'
 import { HttpError, notFound } from './http'
 import { activePreviews, worktreeTarget } from './managedPreview'
 import { activeRuns, stopRun } from './runs'
 import { forgetPreviewState, isLocalUrl } from './preview'
 import { getProject } from './projects'
+import { type CombinedHead, forEachProject, type Picked } from './scope'
 import { exec, type Listener, listenersOn, WIN } from './listeners'
 import { workspaceRepo } from './ticketRepos'
 import { escapeMarkdown } from '#/lib/markdownPlain'
@@ -445,6 +447,26 @@ export interface StopAll {
   stopped: (LinkStopped | { workspaceId: number; ticketId: number; kind: 'managed'; port: number | null })[]
   /** Running links the board would not stop, and why. */
   skipped: { workspaceId: number; ticketId: number; reason: string }[]
+}
+
+/** Projects whose previews are stopped at once by a Stop all over several. */
+const stops = limit(4)
+
+/** `stopProjectLinksAndPreviews` for each of these projects; one that fails is named, and the others stop. */
+export async function stopLinksAndPreviewsOf(
+  { projects, leftOut }: Picked,
+  actor: string,
+): Promise<StopAll & CombinedHead> {
+  const { done, errors } = await forEachProject(projects, stops, (p) =>
+    stopProjectLinksAndPreviews(p.id, actor),
+  )
+  return {
+    stopped: done.flatMap((d) => d.value.stopped),
+    skipped: done.flatMap((d) => d.value.skipped),
+    projects,
+    leftOut,
+    errors,
+  }
 }
 
 /**

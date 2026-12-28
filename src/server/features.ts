@@ -59,6 +59,7 @@ import {
 } from './repos'
 import { reportDueFor } from './reportDue'
 import { stopRunsFor } from './runs'
+import { idsIn, type Picked, projectError, type ProjectError } from './scope'
 import {
   resolveTicketRepos,
   syncPrimaryRow,
@@ -73,6 +74,7 @@ import {
   kindOf,
   listStages,
   matchStages,
+  stagesOfProjects,
   approvalPatch,
   movePatch,
   projectWorkStage,
@@ -101,25 +103,29 @@ export type LaneCounts = {
 }
 
 /**
- * Every ticket of a project with its own task progress, the progress rolled up over its lanes (and
+ * Every ticket of these projects with its own task progress, the progress rolled up over its lanes (and
  * theirs), how many of those tasks are blocked on the human and whether one of them is the step the
  * ticket (or a lane of it) works next, and how many lanes it has in each stage. One pass over the
- * project keeps this cheap. A PR's own ticket is left out unless `prTickets` (a ticket's own page
+ * projects keeps this cheap. A PR's own ticket is left out unless `prTickets` (a ticket's own page
  * reads it that way): it lives in the PR queue, not on the features board.
  */
-function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
-  const stages = listStages(projectId)
+function projectTickets(projectIds: readonly number[], opts: { prTickets?: boolean } = {}) {
+  const stagesOf = stagesOfProjects(projectIds)
+  const stageKind = (t: schema.Ticket) => kindOf(stagesOf.get(t.projectId)!, t.status)
   const rows = db
     .select()
     .from(schema.tickets)
     .where(
-      and(eq(schema.tickets.projectId, projectId), opts.prTickets ? undefined : isNull(schema.tickets.prId)),
+      and(
+        idsIn(schema.tickets.projectId, projectIds),
+        opts.prTickets ? undefined : isNull(schema.tickets.prId),
+      ),
     )
     .orderBy(desc(schema.tickets.updatedAt))
     .all()
   const ids = rows.map((t) => t.id)
   const allTasks = ids.length
-    ? db.select().from(schema.tasks).where(inArray(schema.tasks.ticketId, ids)).all()
+    ? db.select().from(schema.tasks).where(idsIn(schema.tasks.ticketId, ids)).all()
     : []
   const own = new Map<number, Progress>(rows.map((t) => [t.id, { done: 0, total: 0 }]))
   const ownTasks = new Map<number, schema.Task[]>()
@@ -131,7 +137,7 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
     if (task.done) p.done++
     else if (task.blocked) ownBlocked.set(task.ticketId, (ownBlocked.get(task.ticketId) ?? 0) + 1)
   }
-  const agentNames = new Set(listAgents(projectId).map((a) => a.name.toLowerCase()))
+  const isAgent = agentsOf(projectIds)
   // Decisions still waiting on the human, per ticket.
   const openDecisions = new Map<number, number>()
   if (ids.length)
@@ -140,7 +146,7 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
       .from(schema.updates)
       .where(
         and(
-          inArray(schema.updates.ticketId, ids),
+          idsIn(schema.updates.ticketId, ids),
           isNotNull(schema.updates.decision),
           isNull(schema.updates.decidedAt),
         ),
@@ -152,8 +158,7 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
   // A lane that finished or was dropped is no longer part of the work: the same scope the liveness
   // roll-up (a closed lane's blocked step is not the step it works next) and the summary's blocked
   // tasks use, so a card's badge, its count and its progress cannot say what the one line does not.
-  const workingLanes = (id: number) =>
-    (children.get(id) ?? []).filter((lane) => !isClosed(kindOf(stages, lane.status)))
+  const workingLanes = (id: number) => (children.get(id) ?? []).filter((lane) => !isClosed(stageKind(lane)))
   const rollup = (id: number): Progress =>
     workingLanes(id).reduce(
       (acc, lane) => {
@@ -170,7 +175,14 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
   const nextBlocked = new Map(rows.map((t) => [t.id, nextTask(ownTasks.get(t.id) ?? [])?.blocked === true]))
   const blockedNext = (id: number): boolean =>
     workingLanes(id).some((lane) => blockedNext(lane.id)) || nextBlocked.get(id) === true
-  const folderShown = folderShownIn(projectId)
+  const showFolder = new Set(
+    db
+      .select({ id: schema.projects.id, kinds: schema.projects.kinds })
+      .from(schema.projects)
+      .where(idsIn(schema.projects.id, projectIds))
+      .all()
+      .flatMap((p) => (hasGitSide(p.kinds) ? [] : [p.id])),
+  )
   return rows.map((t) => {
     const lanes: LaneCounts = { total: 0, byStage: {} }
     for (const lane of children.get(t.id) ?? []) {
@@ -178,11 +190,11 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
       lanes.byStage[lane.status] = (lanes.byStage[lane.status] ?? 0) + 1
     }
     // Assigned to one of the project's agents: only that agent works it.
-    const reserved = agentNames.has(t.assignee.toLowerCase())
+    const reserved = isAgent(t.projectId, t.assignee)
     const decisions = openDecisions.get(t.id) ?? 0
     return {
       ...t,
-      folderId: folderShown ? t.folderId : null,
+      folderId: showFolder.has(t.projectId) ? t.folderId : null,
       reserved,
       decisions,
       blockedTasks: blockedTasks(t.id),
@@ -192,6 +204,20 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
       lanes,
     }
   })
+}
+
+/** Whether a name is one of a project's agents, in any casing, for the projects given. */
+function agentsOf(projectIds: readonly number[]) {
+  const key = (projectId: number, name: string) => `${projectId}:${name.toLowerCase()}`
+  const names = new Set(
+    db
+      .select({ projectId: schema.agents.projectId, name: schema.agents.name })
+      .from(schema.agents)
+      .where(idsIn(schema.agents.projectId, projectIds))
+      .all()
+      .map((a) => key(a.projectId, a.name)),
+  )
+  return (projectId: number, name: string) => names.has(key(projectId, name))
 }
 
 /** The project agent a ticket is reserved for, or null when it is shared. */
@@ -262,30 +288,42 @@ export function shownTicket<T extends schema.Ticket>(t: T) {
  */
 export function listTickets(projectId: number, filter: TicketFilter = {}): ListedTicket[] {
   getProject(projectId)
+  return listTicketsOf([projectId], filter)
+}
+
+/**
+ * `listTickets` over several projects as one list: a search finds in all of them by name first, and a status
+ * or an assignee is read against each ticket's own project.
+ */
+export function listTicketsOf(projectIds: readonly number[], filter: TicketFilter = {}): ListedTicket[] {
   const tag = filter.tag?.trim().toLowerCase()
   const q = filter.q?.trim()
-  const stages = filter.status?.length ? matchStages(listStages(projectId), filter.status) : null
+  const { status, assignee } = filter
+  const stages = status?.length
+    ? new Map([...stagesOfProjects(projectIds)].map(([id, list]) => [id, matchStages(list, status)]))
+    : null
   // A project agent's name is one name in any casing, as `reservedFor` reads it.
-  const agent = filter.assignee ? findAgent(projectId, filter.assignee)?.name.toLowerCase() : undefined
-  const rows = inColumnOrder(projectTickets(projectId)).filter(
+  const agent = assignee?.trim().toLowerCase()
+  const isAgent = agent ? agentsOf(projectIds) : () => false
+  const rows = inColumnOrder(projectTickets(projectIds)).filter(
     (t) =>
       (filter.parentId === undefined || t.parentId === filter.parentId) &&
       (!tag || t.tags.some((x) => x.toLowerCase() === tag)) &&
-      (!stages || stages.has(t.status)) &&
-      (filter.assignee === undefined ||
-        t.assignee === filter.assignee ||
-        (agent !== undefined && t.assignee.toLowerCase() === agent)) &&
+      (!stages || stages.get(t.projectId)!.has(t.status)) &&
+      (assignee === undefined ||
+        t.assignee === assignee ||
+        (t.assignee.toLowerCase() === agent && isAgent(t.projectId, t.assignee))) &&
       (filter.archived === 'include' || (filter.archived === 'only') === Boolean(t.archivedAt)),
   )
   return q ? searchTickets(rows, q) : rows
 }
 
 /**
- * `rows` with each column's tickets (same parent, same stage) put in the column's order, in the places
+ * `rows` with each column's tickets (same project, same parent, same stage) put in the column's order, in the places
  * that column's tickets held: a list where nothing was placed comes back as it was.
  */
 function inColumnOrder<T extends schema.Ticket>(rows: T[]): T[] {
-  const column = (t: T) => `${t.parentId ?? ''}:${t.status}`
+  const column = (t: T) => `${t.projectId}:${t.parentId ?? ''}:${t.status}`
   const columns = new Map<string, T[]>()
   for (const t of rows) columns.set(column(t), [...(columns.get(column(t)) ?? []), t])
   for (const list of columns.values()) list.sort(columnOrder)
@@ -317,7 +355,7 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
     for (const p of db
       .select({ ticketId: schema.updates.ticketId, body: schema.updates.body })
       .from(schema.updates)
-      .where(inArray(schema.updates.ticketId, ids))
+      .where(idsIn(schema.updates.ticketId, ids))
       .orderBy(desc(schema.updates.createdAt), desc(schema.updates.id))
       .all()) {
       if (hits.has(p.ticketId)) continue
@@ -333,7 +371,7 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
         schema.updates,
         and(eq(schema.comments.parentType, 'update'), eq(schema.comments.parentId, schema.updates.id)),
       )
-      .where(inArray(schema.updates.ticketId, ids))
+      .where(idsIn(schema.updates.ticketId, ids))
       .orderBy(desc(schema.comments.createdAt), desc(schema.comments.id))
       .all()) {
       if (hits.has(r.ticketId)) continue
@@ -441,7 +479,7 @@ export function getTicket(id: number) {
  */
 export function getTicketFull(id: number, opts: { laneUpdates?: boolean } = {}) {
   const ticket = getTicket(id)
-  const all = projectTickets(ticket.projectId, { prTickets: true })
+  const all = projectTickets([ticket.projectId], { prTickets: true })
   const byId = new Map(all.map((t) => [t.id, t]))
   const self = byId.get(id)!
   const ancestors: { id: number; title: string }[] = []
@@ -1763,7 +1801,7 @@ export function archiveStage(projectId: number, status: string, actor: string, o
         eq(schema.tickets.status, stage.key),
         isNull(schema.tickets.parentId),
         isNull(schema.tickets.archivedAt),
-        ...(only ? [inArray(schema.tickets.id, only)] : []),
+        ...(only ? [idsIn(schema.tickets.id, only)] : []),
       ),
     )
     .all()
@@ -1780,6 +1818,34 @@ export function archiveStage(projectId: number, status: string, actor: string, o
     refId: projectId,
   })
   return { stage: stage.key, ids }
+}
+
+/** One project's part of an Archive all over several: its stage of the column, and its tickets that were counted. */
+export interface ArchivePart {
+  projectId: number
+  status: string
+  ids: number[]
+}
+
+/**
+ * Archive the tickets counted in a column of several projects' board, each in its own project and only while
+ * it is still in the stage it was counted in. A project that refuses is named, and the others' are archived.
+ * Callers make sure the actor is the human.
+ */
+export function archiveStages({ projects, leftOut }: Picked, parts: ArchivePart[], actor: string) {
+  const byId = new Map(projects.map((p) => [p.id, p]))
+  const other = parts.find((part) => !byId.has(part.projectId))
+  if (other)
+    throw new HttpError(400, `parts: project ${other.projectId} is not one of the projects asked for`)
+  const ids: number[] = []
+  const errors: ProjectError[] = []
+  for (const part of parts)
+    try {
+      ids.push(...archiveStage(part.projectId, part.status, actor, part.ids).ids)
+    } catch (err) {
+      errors.push(projectError(byId.get(part.projectId)!, err))
+    }
+  return { ids, projects, leftOut, errors }
 }
 
 /** Put an archived ticket back on the board, its lanes with it. Callers make sure the actor is the human. */
