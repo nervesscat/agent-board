@@ -37,9 +37,15 @@ describe('scoped checks', () => {
         'src/server/a.ts',
         'scripts/check-scoped.mjs',
         'desktop/app/main.ts',
+        'services/report-collector/collector.mjs',
         'README.md',
         'drizzle/x.sql',
       ]),
-    ).toEqual(['src/server/a.ts', 'scripts/check-scoped.mjs', 'desktop/app/main.ts'])
+    ).toEqual([
+      'src/server/a.ts',
+      'scripts/check-scoped.mjs',
+      'desktop/app/main.ts',
+      'services/report-collector/collector.mjs',
+    ])
   })
 })

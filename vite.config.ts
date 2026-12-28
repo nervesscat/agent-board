@@ -160,6 +160,7 @@ export default defineConfig(({ mode }) => {
           './src/server/plugins/desktopBridge.ts',
           './src/server/plugins/releaseCheck.ts',
           './src/server/plugins/alerts.ts',
+          './src/server/plugins/bugFound.ts',
         ],
         // Loaded from node_modules, not bundled: its certificate code (@peculiar/x509, tsyringe) needs
         // reflect-metadata to run first, an order bundling breaks.
