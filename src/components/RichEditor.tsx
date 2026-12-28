@@ -1593,7 +1593,7 @@ const PASTED = [...STYLES, 'code', 'link']
 /**
  * A mark that leaves code alone in a paste: what is pasted into code is part of the code as it is, and an address pasted over
  * a part of it takes that part's place. Typed around code, its signs end the code too: the words after them are no code. And
- * what is typed between backticks is one piece of code, so an address in it is no link.
+ * what is typed between backticks is one piece of code, so an address in it is no link and no part of it is bold.
  */
 const outsideCode = (extension: AnyExtension): AnyExtension =>
   (extension as Mark).extend({
@@ -1607,8 +1607,13 @@ const outsideCode = (extension: AnyExtension): AnyExtension =>
               const { tr, schema } = typed.state
               const answer = rule.handler(typed)
               if (!tr.docChanged) return answer
-              if (extension.name === 'code')
-                tr.removeMark(typed.range.from, tr.mapping.map(typed.range.to), schema.marks.link)
+              if (extension.name === 'code') {
+                const { from } = typed.range
+                const to = tr.mapping.map(typed.range.to)
+                tr.removeMark(from, to, schema.marks.link)
+                for (const style of STYLES)
+                  if (!isAll(style, tr.doc, from, to)) tr.removeMark(from, to, schema.marks[style])
+              }
               tr.removeStoredMark(schema.marks.code)
               return answer
             },
@@ -1643,14 +1648,15 @@ const outsideCode = (extension: AnyExtension): AnyExtension =>
   })
 const hasCode = (doc: Node, from: number, to: number) =>
   doc.rangeHasMark(from, to, doc.type.schema.marks.code)
-/** Whether all the text of a range is code. */
-const isCode = (doc: Node, from: number, to: number) => {
-  let all = hasCode(doc, from, to)
+/** Whether all the text of a range has a mark. */
+const isAll = (name: string, doc: Node, from: number, to: number) => {
+  let all = doc.rangeHasMark(from, to, doc.type.schema.marks[name])
   doc.nodesBetween(from, to, (node) => {
-    if (node.isText && !node.marks.some((mark) => mark.type.name === 'code')) all = false
+    if (node.isText && !node.marks.some((mark) => mark.type.name === name)) all = false
   })
   return all
 }
+const isCode = (doc: Node, from: number, to: number) => isAll('code', doc, from, to)
 
 /** The starter kit, with the styles written as above, and the text of a heading written as the text of a paragraph is. */
 const Kit = StarterKit.extend({

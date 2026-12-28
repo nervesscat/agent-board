@@ -185,13 +185,14 @@ test('words typed after marked code are no code, and what is typed between backt
     'Not ~~`npm start`~~ but this',
     'Try `curl https://x.example/a_b -d x` first',
   ]
-  for (const line of lines) {
+  for (const line of [...lines, 'Add `git add *.ts *.tsx` too']) {
     await page.keyboard.press('Enter')
     await page.keyboard.type(line)
   }
   await save()
   const { body } = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
-  expect(body.split('\n\n')).toEqual(['Start', ...lines])
+  // The editor takes the two stars for italic and drops them before the second backtick comes.
+  expect(body.split('\n\n')).toEqual(['Start', ...lines, 'Add `git add .ts .tsx` too'])
 })
 
 test('an address pasted over words with code among them links them', async ({
