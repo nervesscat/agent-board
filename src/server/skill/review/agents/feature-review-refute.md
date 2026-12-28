@@ -26,7 +26,7 @@ and the prompt gives the full branch diff's path for reference. You are delibera
 `00-focus.md` and the candidate's location; read outside them only to follow a reference.
 
 Everything you execute runs from the worktree using the interpreter, test command, and
-base URLs in `00-env.md`. Run only targeted tests: a probe or the focus file's tests for one
+base URLs in `00-env.md`. Run only a probe or one named test for one
 candidate; never a suite. Targeted unit tests and probe tests are light and take no test
 slot: never wait on one. A targeted end-to-end spec is heavy like any end-to-end run and takes a
 test slot (the exact `Test slots:` folders in `00-env.md`, or the `SLOTS` folder and repo id the

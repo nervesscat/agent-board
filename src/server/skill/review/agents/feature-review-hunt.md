@@ -22,7 +22,7 @@ your two output files, and the patch folder `WORKDIR/patches/`. Start from `00-f
 outside it only to follow a reference from it.
 
 Everything you execute runs from the worktree using the interpreter, test command, and
-base URLs in `00-env.md`. Run only targeted tests: the focus file's tests, or a probe for one
+base URLs in `00-env.md`. Run only a probe or one named test for one
 candidate; never a suite (the builder's results are in `00-context.md`). Targeted unit tests and probe tests are light and
 take no test slot: never wait on one. A
 targeted end-to-end spec is heavy like any end-to-end run and takes a test slot (the exact

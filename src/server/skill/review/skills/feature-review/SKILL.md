@@ -173,8 +173,8 @@ project's workflow, `agents=`: by default the project's agent named `hunt`, else
 40-character head SHA, the round, the browser flag, `agentName` and its report template text inline
 among them), the context pack, the focus, the diff, the checklists and
 `00-env.md`, and tell it the test slots' rule (a heavy run, such as an end-to-end spec, takes the first
-free slot and releases it right after; a targeted unit test or probe takes none). It runs only targeted
-tests and probes from the worktree. Before it is spawned, the run takes the same four baseline files as Phase 2 (after the preparation above), and
+free slot and releases it right after; a targeted unit test or probe takes none). It runs only a
+probe or one named test for one candidate, from the worktree. Before it is spawned, the run takes the same four baseline files as Phase 2 (after the preparation above), and
 when it returns the run checks the worktree against them as Phase 2 does: a reviewer that leaves the worktree
 dirty fails its phase, its probe or patch files are named under *Unverified*, and the report says so. A tracked
 file that a server the reviewer started rewrites (the dev server rewrites `src/routeTree.gen.ts` on start) is
@@ -448,8 +448,8 @@ the repo id (`repoId`) the slot folders are named with,
 and the browser flag; the hunt's also names its
 checklist sections from the strategy table. Agents use the test command, interpreter, and base
 URLs from `00-env.md` and start no servers of their own. Verify uses the
-change and runs no test suite, and the hunt runs only targeted tests (the focus file's tests, or a probe
-for one candidate). Only a targeted end-to-end test takes a test slot, from the exact `Test slots:`
+change and runs no test suite, and the hunt runs only a probe or one named test
+for one candidate. Only a targeted end-to-end test takes a test slot, from the exact `Test slots:`
 folders in `00-env.md` (or the `SLOTS` folder and repo id the prompt gives), released right after it;
 with `E2E_SKIP_BUILD=1` in `00-env.md` it reuses the caller's build.
 
@@ -508,8 +508,8 @@ not a reason to start a phase with nothing to judge.
 Spawn `feature-review-refute` with temp-file prefix `_frr_` and paths to `01-spec.md`,
 `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, `02-verification.md`,
 `03-all-candidates.md`, and
-the output path `04-verdicts.md`. Like the hunt, it runs only targeted tests,
-and those targeted unit tests and probes take no test slot; a targeted end-to-end spec is
+the output path `04-verdicts.md`. Like the hunt, it runs only a probe or one named test
+for one candidate; a unit test takes no test slot; a targeted end-to-end spec is
 heavy like any end-to-end run and takes one. Wait for it.
 
 Its verdict table in `04-verdicts.md` is where you read each finding's severity: the Severity

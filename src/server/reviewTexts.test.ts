@@ -252,6 +252,15 @@ describe('the review reads the builder’s test results', () => {
     expect(bundle['agents/feature-review-env.md']).not.toContain('every other command none')
   })
 
+  it('lets the hunts and refute run a probe or one named test for a candidate, never the tests of the change again', () => {
+    const skill = bundle['skills/feature-review/SKILL.md']!
+    expect(skill).toContain('No phase runs these tests again')
+    expect(skill.match(/only a probe or one named test for one candidate/g)).toHaveLength(3)
+    for (const file of ['agents/feature-review-hunt.md', 'agents/feature-review-refute.md'])
+      expect(bundle[file], file).toContain('Run only a probe or one named test for one candidate')
+    for (const [name, text] of Object.entries(bundle)) expect(text, name).not.toMatch(/focus file's tests/)
+  })
+
   it('gives a stored merge agent the checks its instructions read', () => {
     expect(bundle['skills/feature-review/SKILL.md']).toContain(
       'If `00-env.md` has no **Scoped checks** section, add one first',
