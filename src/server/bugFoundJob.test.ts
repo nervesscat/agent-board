@@ -284,6 +284,40 @@ describe('the Bug Found job timer', () => {
     }
   })
 
+  it('started again in the same process, as a reload of vite dev does, takes over from the first', async () => {
+    vi.useFakeTimers()
+    let listCalls = 0
+    let answer = () => {}
+    vi.stubGlobal('fetch', (url: string | URL | Request) => {
+      if (!String(url).includes('/api/groups?announced=false')) return Promise.reject(new Error('down'))
+      listCalls++
+      return new Promise<Response>((resolve) => (answer = () => resolve(Response.json([]))))
+    })
+    try {
+      // Nobody calls the first one's stop: a reload runs the plugins again without closing the old app.
+      job.startBugFoundJob()
+      await vi.advanceTimersByTimeAsync(300)
+      let stop = job.startBugFoundJob()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(listCalls).toBe(1)
+      // Started again while that pass still waits on the collector: no second pass beside it.
+      stop = job.startBugFoundJob()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(listCalls).toBe(1)
+      answer()
+      await vi.advanceTimersByTimeAsync(job.BUG_FOUND_EVERY_MS)
+      expect(listCalls).toBe(2)
+      answer()
+      await vi.advanceTimersByTimeAsync(0)
+      stop()
+      await vi.advanceTimersByTimeAsync(2 * job.BUG_FOUND_EVERY_MS)
+      expect(listCalls).toBe(2)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('does not start a second pass while the first still waits on the collector', async () => {
     vi.useFakeTimers()
     let listCalls = 0

@@ -331,20 +331,29 @@ export async function runBugFound(opts: { fetch?: typeof fetch; now?: number } =
   return { state: 'done', created, announced }
 }
 
-/** Starts the job: the first pass a minute after the start, then every ten minutes. Returns the stop function. */
+// Kept on `globalThis`, not in this module: `vite dev` runs the plugins again on each reload in the same process, and
+// does not close the app before. A timer left running there would make the same group's ticket a second time.
+const RUNNING = Symbol.for('agent-board.bugFoundJob')
+
+/**
+ * Starts the job: the first pass a minute after the start, then every ten minutes. Returns the stop function. Started
+ * again in the same process, it takes over: the timers of the start before are cleared.
+ */
 export function startBugFoundJob(): () => void {
+  const g = globalThis as { [RUNNING]?: { busy: boolean; stop: () => void } }
+  g[RUNNING]?.stop()
+  const state = (g[RUNNING] ??= { busy: false, stop: () => {} })
   // One pass at a time: a pass still waiting on the collector when the next one is due is not joined by a second.
-  let busy = false
   const run = () => {
-    if (busy) return
-    busy = true
+    if (state.busy) return
+    state.busy = true
     void runBugFound()
       .then((result) => {
         if (result.state === 'failed') console.error('bug found job:', result.error)
       })
       .catch((err: unknown) => console.error('bug found job:', err instanceof Error ? err.message : err))
       .finally(() => {
-        busy = false
+        state.busy = false
       })
   }
   let every: ReturnType<typeof setInterval> | undefined
@@ -354,8 +363,10 @@ export function startBugFoundJob(): () => void {
     every.unref()
   }, 60_000)
   first.unref()
-  return () => {
+  const stop = () => {
     clearTimeout(first)
     if (every) clearInterval(every)
   }
+  state.stop = stop
+  return stop
 }
