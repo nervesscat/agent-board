@@ -166,6 +166,34 @@ describe.runIf(process.platform === 'linux')('the app', () => {
     )
   })
 
+  it('closes and starts the new AppImage when the board is down as the person quits', async () => {
+    const offer = at('download', 'agent-board-0.3.0-x86_64.AppImage')
+    write(at('Apps', 'agent-board-0.2.0-x86_64.AppImage'), 'old')
+    write(offer, `#!/bin/sh\necho started > '${at('started')}'\n`, 0o755)
+    const app = await start({
+      APPIMAGE: at('Apps', 'agent-board-0.2.0-x86_64.AppImage'),
+      APPDIR: at('app'),
+      STUB_OFFER: offer,
+    })
+    app.send({ unsaved: 'cancel' })
+    await install()
+    await vi.waitFor(async () => expect((await op('state')).state.status).toBe('error'), waited)
+    // The board stops: the app starts it again a second later.
+    const server = at('app', 'resources', 'board', '.output', 'server', 'index.mjs')
+    for (const pid of fs.readdirSync('/proc').filter((name) => /^\d+$/.test(name))) {
+      try {
+        if (fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes(server))
+          process.kill(Number(pid), 'SIGKILL')
+      } catch {
+        // gone, or not ours to read
+      }
+    }
+    await vi.waitFor(async () => expect(await boardUp()).toBe(false), { timeout: 900, interval: 20 })
+    app.send({ unsaved: null, quit: true })
+    await vi.waitFor(() => expect(app.exitCode).toBe(0), waited)
+    await vi.waitFor(() => expect(fs.existsSync(at('started'))).toBe(true), waited)
+  }, 60_000)
+
   describe('an update of the installed package', () => {
     const saved = () => fs.readFileSync(at('saved'), 'utf8')
     /** What the installed version wrote down when it started: whether the old copy still ran. */

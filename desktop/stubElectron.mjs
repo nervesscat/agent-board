@@ -4,6 +4,7 @@
 //
 // A quit goes as Electron's does: before-quit, then the window is asked, and one with unsaved text
 // (will-prevent-unload, not prevented) ends it there; else the window closes and will-quit comes, which may hold it.
+// A quit asked for inside will-quit is dropped.
 //
 // The test drives it over IPC: { quit: true }, { unsaved: 'cancel' | 'quit' | null } (the page has unsaved text,
 // and what the person answers when asked) and { menu: id } (clicks that item of the window's menu).
@@ -51,7 +52,9 @@ class App extends EventEmitter {
   releaseSingleInstanceLock() {}
   whenReady = async () => {}
   exit = (/** @type {number} */ code) => process.exit(code)
+  inWillQuit = false
   quit() {
+    if (this.inWillQuit) return
     setImmediate(() => {
       this.emit('before-quit', preventable())
       if (open && unsaved) {
@@ -63,6 +66,8 @@ class App extends EventEmitter {
       open = null
       closed?.emit('closed')
       const event = preventable()
+      this.inWillQuit = true
+      setImmediate(() => (this.inWillQuit = false))
       this.emit('will-quit', event)
       if (!event.prevented) process.exit(0)
     })
@@ -131,5 +136,7 @@ process.on('message', (/** @type {any} */ message) => {
   if (message.menu) menu[0].submenu.find((/** @type {any} */ item) => item.id === message.menu).click()
   if (message.quit) app.quit()
 })
-// The test's channel does not keep the app running.
+// The test's channel does not keep the app running: as Electron, it runs until it quits, or until the test is gone.
 process.channel?.unref()
+setInterval(() => {}, 60_000)
+process.on('disconnect', () => process.exit())

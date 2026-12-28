@@ -229,10 +229,11 @@ if (homeError) {
     stopLiveness()
     if (!server && !updates?.waiting()) return
     event.preventDefault()
-    // A version an update installed starts once this copy has ended (updates.mjs).
+    // A version an update installed starts once this copy has ended (updates.mjs). The quit after it goes in a
+    // turn of its own: with no board to stop it can be reached inside this event, where Electron drops it.
     void stopServer()
       .then(() => updates?.startInstalled())
-      .then(() => app.quit())
+      .then(() => setImmediate(() => app.quit()))
   })
   // Whatever start() did not see coming still ends in a dialog, never in a process with no window
   // that holds the single-instance lock.
