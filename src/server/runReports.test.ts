@@ -9,7 +9,7 @@ import { and, count, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { RUN_REPORT_COUNTS } from '#/lib/runReports'
-import { REVIEW_ROUND_RECORDS } from '#/lib/workflow'
+import { REVIEW_ROUND_RECORDS, WORKFLOW_PRESET_DEFS } from '#/lib/workflow'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-run-reports-'))
@@ -1523,7 +1523,6 @@ describe('a span started with a hand-off’s runId, read as one run', () => {
     closedSpan(pid, t.id, 'env', 1, 690)
     closedSpan(pid, t.id, 'verify', 1, 680)
     closedSpan(pid, t.id, 'refute', 1, 670)
-    closedSpan(pid, t.id, 'merge', 1, 660)
     const briefed = handoffAt(pid, t.id, 'hunt', ago(600))
     const linked = spanBetween(pid, t.id, 'hunt', null, ago(590), ago(580), briefed.id)
     const r = await tool('write_run_report', {
@@ -1546,7 +1545,6 @@ describe('a span started with a hand-off’s runId, read as one run', () => {
     closedSpan(pid, t.id, 'env', 1, 690)
     closedSpan(pid, t.id, 'verify', 1, 680)
     closedSpan(pid, t.id, 'refute', 1, 670)
-    closedSpan(pid, t.id, 'merge', 1, 660)
     const briefed = handoffAt(pid, t.id, 'hunt', ago(600))
     const linkedSpans = () =>
       dbm.db
@@ -1596,7 +1594,6 @@ describe('a span started with a hand-off’s runId, read as one run', () => {
     closedSpan(pid, t.id, 'env', 1, 690)
     closedSpan(pid, t.id, 'verify', 1, 680)
     closedSpan(pid, t.id, 'refute', 1, 670)
-    closedSpan(pid, t.id, 'merge', 1, 660)
     const briefed = handoffAt(pid, t.id, 'hunt', ago(600))
     expect(() =>
       work.startSpan(
@@ -1710,14 +1707,11 @@ describe('the review phases flag', () => {
   it('names the phase the last round lacks and the hunt that ran once, and the move still succeeds', async () => {
     const pid = newProject()
     const t = ticketOf(pid)
-    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
     spans(pid, t.id, 2, ['spec', 'env', 'verify', 'hunt', 'refute'])
     const moved = await toReview(t.id)
     expect(moved.status).toBe('review')
-    expect(moved.missingReviewPhases).toEqual([
-      { round: 2, phase: 'hunt', expected: 2, found: 1 },
-      { round: 2, phase: 'merge', expected: 1, found: 0 },
-    ])
+    expect(moved.missingReviewPhases).toEqual([{ round: 2, phase: 'hunt', expected: 2, found: 1 }])
     // The ticket page carries the same flag in a review stage.
     expect((await call('GET', `/api/tickets/${t.id}`)).body.missingReviewPhases).toEqual(
       moved.missingReviewPhases,
@@ -1727,7 +1721,7 @@ describe('the review phases flag', () => {
   it('counts a hunt run with a hand-off and a span once, though it is reported under both ids', async () => {
     const pid = newProject()
     const t = ticketOf(pid)
-    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'refute', 'merge'])
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'refute'])
     const handoff = handoffAt(pid, t.id, 'hunt', ago(1000))
     const span = spanBetween(pid, t.id, 'hunt', 1, ago(900), ago(800), handoff.id)
     await tool('write_run_report', {
@@ -1755,15 +1749,15 @@ describe('the review phases flag', () => {
   it('is empty when every phase ran in the last round, a numbered hunt worker counting as a hunt', async () => {
     const pid = newProject()
     const t = ticketOf(pid, 'high')
-    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt-1', 'hunt-2', 'refute', 'merge'])
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt-1', 'hunt-2', 'refute'])
     expect((await toReview(t.id)).missingReviewPhases).toEqual([])
   })
 
   it('takes the last round past 20 as the highest round on its spans and reports', async () => {
     const pid = newProject()
     const t = ticketOf(pid)
-    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
-    spans(pid, t.id, 25, ['env', 'verify', 'hunt', 'refute', 'merge'])
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
+    spans(pid, t.id, 25, ['env', 'verify', 'hunt', 'refute'])
     expect((await toReview(t.id)).missingReviewPhases).toEqual([
       { round: 25, phase: 'hunt', expected: 2, found: 1 },
     ])
@@ -1774,7 +1768,7 @@ describe('the review phases flag', () => {
   it('counts a hand-off to a review phase after a send-back as the next cycle: a hand-off-only round reports round 2, not round 1', async () => {
     const pid = newProject()
     const t = ticketOf(pid)
-    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
     await toReview(t.id)
     await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
     const handed = work.handoff(pid, t.id, { to: 'hunt' }, AGENT)
@@ -1793,12 +1787,11 @@ describe('the review phases flag', () => {
       { round: 2, phase: 'verify', expected: 1, found: 0 },
       { round: 2, phase: 'hunt', expected: 2, found: 1 },
       { round: 2, phase: 'refute', expected: 1, found: 0 },
-      { round: 2, phase: 'merge', expected: 1, found: 0 },
     ])
     expect(moved.missingReviewPhases.some((m) => m.round === 1)).toBe(false)
     // The span control: a span start after the send-back still starts the next cycle.
     const control = ticketOf(pid)
-    spans(pid, control.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    spans(pid, control.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
     await toReview(control.id)
     await needs.changeTicket(control.id, { status: 'in_progress' }, HUMAN, { agent: false })
     const started = work.startSpan(pid, control.id, { phase: 'review', round: 2, agent: 'hunt' }, AGENT)
@@ -1819,9 +1812,9 @@ describe('the review phases flag', () => {
   it('credits a phase with a run report alone, and counts one run with a span and a report once', async () => {
     const pid = newProject()
     const t = ticketOf(pid)
-    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'refute'])
-    // A report with no span credits merge; the second hunt has a report for the same run as its span.
-    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'merge', round: 1 })
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt'])
+    // A report with no span credits refute; the second hunt has a report for the same run as its span.
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'refute', round: 1 })
     await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'hunt', round: 1 })
     expect((await toReview(t.id)).missingReviewPhases).toEqual([
       { round: 1, phase: 'hunt', expected: 2, found: 1 },
@@ -1835,7 +1828,7 @@ describe('the review phases flag', () => {
     const pid = newProject()
     const t = ticketOf(pid, 'high')
     for (const round of [1, 2, 3])
-      spans(pid, t.id, round, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+      spans(pid, t.id, round, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
     await toReview(t.id)
     await needs.changeTicket(t.id, { status: 'approved' }, HUMAN, { agent: false })
     dbm.db
@@ -1848,7 +1841,7 @@ describe('the review phases flag', () => {
   })
 
   describe('after a send-back', () => {
-    const full = ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge']
+    const full = ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute']
     const sendBack = async (id: number) => {
       await toReview(id)
       await needs.changeTicket(id, { status: 'in_progress' }, HUMAN, { agent: false })
@@ -1867,7 +1860,7 @@ describe('the review phases flag', () => {
       const t = ticketOf(pid, 'high')
       for (const round of [1, 2, 3]) spans(pid, t.id, round, full)
       await sendBack(t.id)
-      rerun(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'refute', 'merge'])
+      rerun(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'refute'])
       expect((await toReview(t.id)).missingReviewPhases).toEqual([
         { round: 1, phase: 'hunt', expected: 2, found: 1 },
       ])
@@ -1884,7 +1877,7 @@ describe('the review phases flag', () => {
     it('does not count run reports from before the send-back', async () => {
       const pid = newProject()
       const t = ticketOf(pid)
-      for (const agent of ['spec', 'env', 'verify', 'hunt', 'hunt-2', 'refute', 'merge'])
+      for (const agent of ['spec', 'env', 'verify', 'hunt', 'hunt-2', 'refute'])
         await tool('write_run_report', { projectId: pid, ticketId: t.id, agent, round: 1 })
       await sendBack(t.id)
       dbm.db
@@ -1892,9 +1885,9 @@ describe('the review phases flag', () => {
         .set({ createdAt: ago(600) })
         .where(eq(dbm.schema.runReports.ticketId, t.id))
         .run()
-      rerun(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
+      rerun(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt'])
       expect((await toReview(t.id)).missingReviewPhases).toEqual([
-        { round: 1, phase: 'merge', expected: 1, found: 0 },
+        { round: 1, phase: 'refute', expected: 1, found: 0 },
       ])
     })
 
@@ -1909,7 +1902,6 @@ describe('the review phases flag', () => {
         { round: 1, phase: 'verify', expected: 1, found: 0 },
         { round: 1, phase: 'hunt', expected: 2, found: 0 },
         { round: 1, phase: 'refute', expected: 1, found: 0 },
-        { round: 1, phase: 'merge', expected: 1, found: 0 },
       ])
     })
 
@@ -1987,14 +1979,13 @@ describe('the review phases flag', () => {
       'verify',
       'hunt',
       'refute',
-      'merge',
     ])
   })
 
-  it('counts runs with no round as round 1: seven review phase spans with no round are a complete round', async () => {
+  it('counts runs with no round as round 1: six review phase spans with no round are a complete round', async () => {
     const pid = newProject()
     const t = ticketOf(pid)
-    ;['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'].forEach((phase, i) =>
+    ;['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'].forEach((phase, i) =>
       closedSpan(pid, t.id, phase, null, 600 - i * 10),
     )
     expect((await toReview(t.id)).missingReviewPhases).toEqual([])
@@ -2004,7 +1995,7 @@ describe('the review phases flag', () => {
     const pid = newProject()
     const noRound = ticketOf(pid)
     const numbered = ticketOf(pid)
-    const others = ['spec', 'env', 'verify', 'refute', 'merge']
+    const others = ['spec', 'env', 'verify', 'refute']
     for (const t of [noRound, numbered])
       others.forEach((phase, i) => closedSpan(pid, t.id, phase, 1, 600 - i * 10))
     closedSpan(pid, noRound.id, 'hunt', null, 500)
@@ -2020,7 +2011,7 @@ describe('the review phases flag', () => {
     const pid = newProject()
     const t = ticketOf(pid)
     spans(pid, t.id, 1, ['spec', 'env'])
-    spans(pid, t.id, 2, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    spans(pid, t.id, 2, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
     expect((await toReview(t.id)).missingReviewPhases).toEqual([])
   })
 
@@ -2041,7 +2032,21 @@ describe('the review phases flag in the rounds after the first', () => {
   const spans = (pid: number, id: number, round: number, phases: string[]) =>
     phases.forEach((phase, i) => closedSpan(pid, id, phase, round, 600 - i * 10))
   const preset = (pid: number, id: string) => call('PUT', `/api/projects/${pid}/workflow`, { preset: id })
-  const FULL = ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge']
+  const FULL = ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute']
+  /** Makes the project follow a custom workflow as the board stored one while the presets had a merge check. */
+  const storedCustom = (pid: number, base: string) => {
+    const tweak = { order: [...WORKFLOW_PRESET_DEFS[base as 'standard'].steps] }
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({
+        workflowPreset: 'custom-abcdef0123',
+        workflowCustom: [
+          { id: 'custom-abcdef0123', name: 'Old', base: base as 'standard', tweak, seed: tweak },
+        ],
+      })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+  }
   /** A record exactly as the review skill tells its orchestrator to write it: a span of the record's phase, noted, ended at once. */
   const record = async (pid: number, id: number, round: number, which: keyof typeof REVIEW_ROUND_RECORDS) => {
     const { phase, note } = REVIEW_ROUND_RECORDS[which]
@@ -2101,7 +2106,6 @@ describe('the review phases flag in the rounds after the first', () => {
       { round: 2, phase: 'env', expected: 1, found: 0 },
       { round: 2, phase: 'hunt', expected: 2, found: 1 },
       { round: 2, phase: 'refute', expected: 1, found: 0 },
-      { round: 2, phase: 'merge', expected: 1, found: 0 },
     ])
     const first = ticketOf(pid)
     await record(pid, first.id, 1, 'delta')
@@ -2111,7 +2115,6 @@ describe('the review phases flag in the rounds after the first', () => {
       { round: 1, phase: 'env', expected: 1, found: 0 },
       { round: 1, phase: 'hunt', expected: 2, found: 1 },
       { round: 1, phase: 'refute', expected: 1, found: 0 },
-      { round: 1, phase: 'merge', expected: 1, found: 0 },
     ])
     // Another note, or the literal on another phase, is no delta record.
     const near = ticketOf(pid)
@@ -2133,18 +2136,42 @@ describe('the review phases flag in the rounds after the first', () => {
     })
     await tool('end_span', { projectId: pid, ticketId: near.id, spanId: wrongPhase.spanId })
     spans(pid, near.id, 2, ['verify', 'hunt'])
-    expect(missingReviewPhases(near.id).map((m) => m.phase)).toEqual(['env', 'hunt', 'refute', 'merge'])
+    expect(missingReviewPhases(near.id).map((m) => m.phase)).toEqual(['env', 'hunt', 'refute'])
+  })
+
+  it('never lists a merge check on a built-in level, and still does on a custom workflow stored with one', async () => {
+    const ROUNDS = {
+      standard: FULL,
+      thorough: [...FULL, 'hunt-security'],
+      maximum: [...FULL, 'hunt-security', ...FULL, 'hunt-security'],
+    }
+    for (const [base, phases] of Object.entries(ROUNDS)) {
+      const pid = newProject()
+      await preset(pid, base)
+      const plain = ticketOf(pid)
+      spans(pid, plain.id, 1, phases)
+      expect((await toReview(plain.id)).missingReviewPhases, base).toEqual([])
+      storedCustom(pid, base)
+      const old = ticketOf(pid)
+      spans(pid, old.id, 1, phases)
+      const expected = base === 'maximum' ? 2 : 1
+      expect((await toReview(old.id)).missingReviewPhases, base).toEqual([
+        { round: 1, phase: 'merge', expected, found: 0 },
+      ])
+    }
   })
 
   it('counts a merge recorded as base unchanged as the round’s merge check, and only with the record', async () => {
     const pid = newProject()
+    storedCustom(pid, 'standard')
     const skipped = ticketOf(pid)
-    spans(pid, skipped.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
+    spans(pid, skipped.id, 1, FULL)
     await record(pid, skipped.id, 1, 'baseUnchanged')
     expect((await toReview(skipped.id)).missingReviewPhases).toEqual([])
-    const plain = ticketOf(pid)
-    spans(pid, plain.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'])
-    expect(missingReviewPhases(plain.id)).toEqual([{ round: 1, phase: 'merge', expected: 1, found: 0 }])
+    // A merge agent's own run counts as well.
+    const ran = ticketOf(pid)
+    spans(pid, ran.id, 1, [...FULL, 'merge'])
+    expect(missingReviewPhases(ran.id)).toEqual([])
     // A record of an earlier round does not stand in for the last round's merge check.
     const earlier = ticketOf(pid)
     spans(pid, earlier.id, 1, FULL)
@@ -2159,10 +2186,10 @@ describe('the review phases flag in the rounds after the first', () => {
     const pid = newProject()
     const t = ticketOf(pid)
     spans(pid, t.id, 1, FULL)
-    spans(pid, t.id, 2, ['env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    spans(pid, t.id, 2, ['env', 'verify', 'hunt', 'hunt', 'refute'])
     expect((await toReview(t.id)).missingReviewPhases).toEqual([])
     const first = ticketOf(pid)
-    spans(pid, first.id, 1, ['env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    spans(pid, first.id, 1, ['env', 'verify', 'hunt', 'hunt', 'refute'])
     expect(missingReviewPhases(first.id)).toEqual([{ round: 1, phase: 'spec', expected: 1, found: 0 }])
   })
 
@@ -2191,7 +2218,6 @@ describe('the review phases flag in the rounds after the first', () => {
       { round: 2, phase: 'env', expected: 1, found: 0 },
       { round: 2, phase: 'hunt', expected: 2, found: 1 },
       { round: 2, phase: 'refute', expected: 1, found: 0 },
-      { round: 2, phase: 'merge', expected: 1, found: 0 },
     ])
   })
 
@@ -2246,7 +2272,7 @@ describe('the review phases flag in the rounds after the first', () => {
     const thorough = newProject()
     await preset(thorough, 'thorough')
     const t = ticketOf(thorough)
-    spans(thorough, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'hunt-security', 'refute', 'merge'])
+    spans(thorough, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'hunt-security', 'refute'])
     await record(thorough, t.id, 2, 'delta')
     spans(thorough, t.id, 2, ['verify', 'hunt'])
     expect(missingReviewPhases(t.id)).toEqual([])
@@ -2364,8 +2390,12 @@ describe('the templates', () => {
 
   it('names its own template and the rule in each default agent’s instructions, never another’s', () => {
     const byName = new Map(defaultAgents.DEFAULT_AGENTS.map((a) => [a.name, a]))
+    // The merge agent is no default: its file in the bundle is what a workflow with the check briefs it from.
+    expect(byName.has('merge')).toBe(false)
     for (const agent of AGENTS) {
-      const instructions = byName.get(agent)!.instructions
+      const instructions =
+        byName.get(agent)?.instructions ??
+        fs.readFileSync(path.join(templateDir, '..', 'agents', `feature-review-${agent}.md`), 'utf8')
       expect(instructions, agent).toContain(`run-reports/${agent}.md`)
       expect(instructions, agent).toMatch(/one report per subagent run/i)
       expect(instructions, agent).toMatch(/written before the hand-off/i)
@@ -2424,7 +2454,7 @@ describe('a project agent’s own template', () => {
     const pid = newProject()
     defaultAgents.addDefaultAgents(pid, HUMAN)
     const rows = projectAgents.listAgents(pid)
-    expect(rows).toHaveLength(AGENTS.length)
+    expect(rows.map((a) => a.name).sort()).toEqual(AGENTS.filter((a) => a !== 'merge').sort())
     for (const a of rows) expect(a.reportTemplate).toBe(projectAgents.commonRunReportTemplate)
   })
 })
@@ -2435,7 +2465,7 @@ describe('the review phases flag follows the ticket’s workflow', () => {
   const spans = (pid: number, id: number, round: number, phases: string[]) =>
     phases.forEach((phase, i) => closedSpan(pid, id, phase, round, 600 - i * 10))
   const preset = (pid: number, id: string) => call('PUT', `/api/projects/${pid}/workflow`, { preset: id })
-  const STANDARD = ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge']
+  const STANDARD = ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute']
 
   it('under Light expects one hunt and never asks for the other phases (H2)', async () => {
     const pid = newProject()
@@ -2465,16 +2495,7 @@ describe('the review phases flag follows the ticket’s workflow', () => {
     const thorough = newProject()
     await preset(thorough, 'thorough')
     const t = ticketOf(thorough)
-    spans(thorough, t.id, 1, [
-      'spec',
-      'env',
-      'verify',
-      'hunt-1',
-      'hunt-2',
-      'hunt-security',
-      'refute',
-      'merge',
-    ])
+    spans(thorough, t.id, 1, ['spec', 'env', 'verify', 'hunt-1', 'hunt-2', 'hunt-security', 'refute'])
     expect(missingReviewPhases(t.id)).toEqual([])
     // A numbered word, and a sub-identity's last segment, count the same way.
     const other = ticketOf(thorough)
@@ -2486,22 +2507,11 @@ describe('the review phases flag follows the ticket’s workflow', () => {
       'orch/hunt-security-2',
       'hunt',
       'refute',
-      'merge',
     ])
     expect(missingReviewPhases(other.id)).toEqual([])
     // Not a hunt: a name that only starts with the word, or has nothing after the dash.
     const near = ticketOf(thorough)
-    spans(thorough, near.id, 1, [
-      'spec',
-      'env',
-      'verify',
-      'hunt-1',
-      'hunt-2',
-      'huntress',
-      'hunt-',
-      'refute',
-      'merge',
-    ])
+    spans(thorough, near.id, 1, ['spec', 'env', 'verify', 'hunt-1', 'hunt-2', 'huntress', 'hunt-', 'refute'])
     expect(missingReviewPhases(near.id)).toEqual([{ round: 1, phase: 'hunt', expected: 3, found: 2 }])
 
     const light = newProject()
@@ -2561,7 +2571,6 @@ describe('the review phases flag follows the ticket’s workflow', () => {
       'verify:2',
       'hunt:6',
       'refute:2',
-      'merge:2',
     ])
   })
 
@@ -2579,7 +2588,6 @@ describe('the review phases flag follows the ticket’s workflow', () => {
       'verify',
       'hunt',
       'refute',
-      'merge',
     ])
     await call('PATCH', `/api/tickets/${t.id}`, { workflowPreset: null })
     expect(missingReviewPhases(t.id).map((m) => m.phase)).toContain('spec')
@@ -2606,20 +2614,11 @@ describe('the review phases flag follows the ticket’s workflow', () => {
     await preset(pid, 'thorough')
     const t = ticketOf(pid)
     // The ticket agent names every phase by its role, as the served text says; the three hunts are hunts.
-    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'hunt-security', 'refute', 'merge'])
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'hunt-security', 'refute'])
     expect(missingReviewPhases(t.id)).toEqual([])
     // A span named after the Team agent is no phase of the round: the board counts by role.
     const wrong = ticketOf(pid)
-    spans(pid, wrong.id, 1, [
-      'spec',
-      'env',
-      'verify',
-      'sec-hunter',
-      'sec-hunter',
-      'acme-dev',
-      'refute',
-      'merge',
-    ])
+    spans(pid, wrong.id, 1, ['spec', 'env', 'verify', 'sec-hunter', 'sec-hunter', 'acme-dev', 'refute'])
     expect(missingReviewPhases(wrong.id)).toEqual([{ round: 1, phase: 'hunt', expected: 3, found: 0 }])
     // What a round needs is the same with no pick, with picks, and with picks whose agents left the Team.
     const { ticketWorkflow } = await import('./workflow')
@@ -2638,7 +2637,6 @@ describe('the review phases flag follows the ticket’s workflow', () => {
       { phase: 'verify', expected: 1 },
       { phase: 'hunt', expected: 3 },
       { phase: 'refute', expected: 1 },
-      { phase: 'merge', expected: 1 },
     ])
   })
 
@@ -2647,7 +2645,7 @@ describe('the review phases flag follows the ticket’s workflow', () => {
     projectAgents.createAgent(pid, { name: 'sec-hunter' }, HUMAN)
     await call('PUT', `/api/projects/${pid}/workflow/standard`, { agents: { 'review.hunt-a': 'sec-hunter' } })
     const t = ticketOf(pid)
-    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt-1', 'orch/hunt-2', 'refute', 'merge'])
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt-1', 'orch/hunt-2', 'refute'])
     expect(missingReviewPhases(t.id)).toEqual([])
     const reports = await tool('write_run_report', {
       projectId: pid,
@@ -3107,7 +3105,7 @@ describe('review cycles', () => {
     const t = ticketOf(pid)
     const spans = (round: number, phases: string[], at: number) =>
       phases.forEach((phase, i) => closedSpan(pid, t.id, phase, round, at - i * 5))
-    spans(1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'], 600)
+    spans(1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'], 600)
     await toReview(t.id)
     await sendBack(t.id)
     await toReview(t.id)
@@ -3116,7 +3114,7 @@ describe('review cycles', () => {
       .set({ at: ago(300) })
       .where(and(eq(dbm.schema.ticketEvents.ticketId, t.id), eq(dbm.schema.ticketEvents.kind, 'stage')))
       .run()
-    spans(1, ['spec', 'env', 'verify', 'hunt', 'refute', 'merge'], 100)
+    spans(1, ['spec', 'env', 'verify', 'hunt', 'refute'], 100)
     expect(missingReviewPhases(t.id)).toEqual([{ round: 1, phase: 'hunt', expected: 2, found: 1 }])
   })
 
@@ -3164,7 +3162,7 @@ describe('review cycles', () => {
   it('keeps the cycle across a pause in blocked: review, blocked, review is still cycle 1, with no phase reset', async () => {
     const pid = newProject()
     const t = ticketOf(pid)
-    for (const [i, phase] of ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'].entries())
+    for (const [i, phase] of ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute'].entries())
       closedSpan(pid, t.id, phase, 1, 600 - i * 5)
     await toReview(t.id)
     await needs.changeTicket(t.id, { status: 'blocked' }, HUMAN, { agent: false })
@@ -3486,7 +3484,6 @@ describe('the review flags of a workflow with no review (A12)', () => {
       'verify',
       'hunt',
       'refute',
-      'merge',
     ])
   })
 })

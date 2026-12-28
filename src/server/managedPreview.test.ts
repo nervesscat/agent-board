@@ -318,6 +318,21 @@ describe('a preview the board runs', () => {
     }
   })
 
+  it("leaves the board's reports collector and its token out of what it builds and runs", async () => {
+    const reports = { REPORTS_URL: 'https://reports.example.com', REPORTS_TOKEN: 'a-token-of-the-live-board' }
+    for (const [key, value] of Object.entries(reports)) vi.stubEnv(key, value)
+    try {
+      const fake = useFake()
+      const { ws } = ticketWithWorktree()
+      await startRunning(ws.id)
+      expect(fake.calls.map((c) => c.command)).toEqual(['pnpm build', process.execPath])
+      for (const call of fake.calls)
+        for (const key of Object.keys(reports)) expect(call.env, key).not.toHaveProperty(key)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('installs first when the lockfile changed', async () => {
     const fake = useFake()
     const { ws } = ticketWithWorktree(worktree(path.join(repos, 'agent-board-newdeps'), { lock: 'old' }))

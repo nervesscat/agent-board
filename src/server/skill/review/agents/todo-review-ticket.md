@@ -80,13 +80,13 @@ Every step in the text has the same parts:
   high, high for max) is the Agent tool's `effort` on **every** agent you start for that step, and
   `effort=<level>` for `/feature-review`, so its phase agents run at it. The intent agent runs at the
   intent step's effort, `auto` by default in every preset (low for a low ticket, medium for mid and high,
-  high for max) unless the human set another. Two exceptions the workflow names: the env and merge phases
-  run at `low` (their workflow entry gives it), and the steps you run yourself (claim, gate, push, PR, CI,
+  high for max) unless the human set another. Two exceptions: a review phase
+  whose workflow entry names its own effort (env: `low`), and the steps you run yourself (claim, gate, push, PR, CI,
   summary, hand-off) are bookkeeping: keep your reasoning on them short. Your own run's effort is set when
   it starts and does not change mid-run.
 - **Model.** The model of a step's agent is the step's `model` in `get_workflow`: the stronger model for investigation
   (spec, hunt, refute, intent), the lighter one for writing code and tests and for mechanical runs (builder, env,
-  verify, merge, runner). A review phase takes its own entry's `model` in the review's `phases`, not the review
+  verify, runner). A review phase takes its own entry's `model` in the review's `phases`, not the review
   step's (the runner's). Pass it as the Agent call's `model` on every agent you start, and on its hand-off;
   never leave an agent on the session's model. Writing code and tests is the lighter model at every complexity, high
   and max included. If you have no Agent tool (the nesting limit: this run was started by an agent), run the steps that
@@ -225,7 +225,7 @@ up to 5 times. Never delete a `.lock` file: it belongs to a git process that is 
 lock error is never the ticket's failure and never a blocker. Still locked after 5 tries: return
 `STATUS: error` with the lock file's path in `NOTES` (the orchestrator runs you again, alone).
 `/feature-review` retries its own git steps the same way. A review that still stopped on a git
-lock ("git lock on MAIN", or a merge check `UNVERIFIED (git lock on MAIN)`) did not judge the
+lock ("git lock on MAIN") did not judge the
 change: it is not a round and nothing goes to the builder. Run it once more (the review step): a review
 stopped in Setup removed its own claim and worktree first, so the new one starts clean. Locked
 again: `STATUS: error`, as above. A review that judged the change but could not remove its
@@ -271,17 +271,15 @@ has N = 2 of them, and a light run holds none.
   before a ticket still in its first build. Take a slot only for the run that needs it, and
   never wait on one you do not need.
 - **Who holds one, when**: your builder, for each heavy run it starts (the build step), released
-  when that run ends; you, around the gate's end-to-end build and run, the full-suite fallback
-  and the preview build you start, released when each ends; `/feature-review`, around its own heavy
-  runs (the review step): its verify phase takes one for the end-to-end run and the
-  full suite, its merge check for a heavy test run, and its hunt and refute phases only for a
-  targeted end-to-end run; their unit and probe tests take none.
+  when that run ends; you, around the gate's end-to-end build and run, the CI step's full run
+  and the preview build you start, released when each ends; `/feature-review`, around a targeted
+  end-to-end test and a build of its own.
   Nothing you hold while you wait for a slot is something its holder waits on, so the wait
   always ends.
 
 **Local test flags.** A loaded machine fails short timeouts by itself. Locally, unit tests run with
 `--testTimeout=30000` and end-to-end specs with `--workers=1`. The full unit and end-to-end suites
-run on GitHub CI, never locally, except the one full run the CI step makes where CI does not run.
+never run locally, except where the CI step says so.
 
 ## The work timeline
 

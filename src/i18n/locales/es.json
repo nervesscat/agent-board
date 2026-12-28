@@ -115,6 +115,32 @@
         "search": "Buscar idioma",
         "none": "Ningún idioma coincide",
         "failed": "No se pudo cargar ese idioma. Recarga la página e inténtalo de nuevo."
+      },
+      "reports": {
+        "title": "Informes de errores y fallos",
+        "text": "Cuando está activado, los fallos de este tablero se envían al servicio de informes configurado para él. Mientras esté desactivado, no se envía nada.",
+        "remoteDesktop": "La app sigue su interruptor local, no el del tablero.",
+        "switch": "Enviar informes de fallos",
+        "aboutTitle": "Sobre los informes",
+        "about": "Un informe contiene la versión, el sistema operativo y glibc, el modo, la pila o el texto escrito y las últimas 100 líneas del registro. Los tokens, las direcciones de correo, las carpetas con un nombre de usuario y el texto de los tickets se quitan antes de salir. Nunca se incluyen los cuerpos de las peticiones. Los informes se guardan 30 días, como máximo 20 por hora desde una instalación.",
+        "notConfigured": "No configurado: este tablero no tiene REPORTS_URL, así que no se puede enviar nada.",
+        "preview": "Vista previa de lo que se envía",
+        "report": "Informar de un error",
+        "previewTitle": "Lo que se enviaría",
+        "previewText": "El cuerpo exacto de un informe, depurado. Desde aquí no se envía nada.",
+        "bugTitle": "Informar de un error",
+        "bugText": "Cuenta qué ha pasado. Enviar este informe no activa los informes de fallos.",
+        "bugMessage": "Qué ha pasado",
+        "bugTitleField": "Título (opcional)",
+        "bugPreview": "Lo que se envía",
+        "bugEmpty": "Primero escribe qué ha pasado.",
+        "retry": "Intentar de nuevo",
+        "bugTooLong": "El informe supera el límite de {{max}} caracteres. Acórtelo para enviarlo.",
+        "bugSend": "Enviar informe",
+        "bugSending": "Enviando",
+        "bugFailed": "El informe no se envió: {{error}}",
+        "sent": "Informe enviado. Gracias.",
+        "queued": "El colector no aceptó el informe. Espera aquí y se envía cuando los informes están activados y el colector está configurado."
       }
     }
   },
@@ -1696,7 +1722,7 @@
     "defaults": {
       "title": "Agentes predeterminados",
       "files": "El maker hace los archivos del trabajo en la carpeta del proyecto y los adjunta al ticket; la persona los aprueba o devuelve el ticket. Edítalo después. Un agente que trabaja en este proyecto se conecta a <code>{{path}}</code> en la dirección del tablero (el mismo MCP que la página Conectar un agente, con el texto y las herramientas de este proyecto).",
-      "software": "El ciclo de construcción y revisión: <strong>spec</strong> escribe los criterios de aceptación, <strong>builder</strong> escribe el código, <strong>runner</strong> lo revisa y las fases de la revisión (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) intentan romperlo; los hallazgos vuelven al builder. Después <strong>intent</strong> comprueba el resultado con las propias palabras de la persona. Cada uno viene con sus instrucciones y las notas con las que el orquestador delega. Edita cualquiera después.",
+      "software": "El ciclo de construcción y revisión: <strong>spec</strong> escribe los criterios de aceptación, <strong>builder</strong> escribe el código, <strong>runner</strong> lo revisa y las fases de la revisión (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) intentan romperlo; los hallazgos vuelven al builder. Después <strong>intent</strong> comprueba el resultado con las propias palabras de la persona. Cada uno viene con sus instrucciones y las notas con las que el orquestador delega. Edita cualquiera después.",
       "addAll": "Añadir predeterminados",
       "addNames": "Añadir {{names}}",
       "allAdded": "Todos añadidos",
@@ -2118,6 +2144,11 @@
         "title": "Entrada tailnet",
         "subtitle": "Accede al tablero desde otro dispositivo",
         "keywords": "tailscale, red, remoto, público, tailscale, network, remote, public"
+      },
+      "reports": {
+        "title": "Informes de errores y fallos",
+        "subtitle": "Enviar informes de fallos",
+        "keywords": "Informar de un error, report a bug, crash, error, feedback, reports"
       },
       "devices": {
         "title": "Dispositivos y passkeys",
@@ -3103,7 +3134,7 @@
     "fellBackNotOffered": "El flujo de trabajo que seguía el proyecto ya no se ofrece al proyecto, así que ahora sigue {{standard}}. Los tickets que lo nombraban siguen el flujo de trabajo del proyecto. Mantén {{standard}} para cerrar este aviso, o elige otro flujo de trabajo abajo y pulsa Usar este flujo de trabajo.",
     "notOwn": "Ese flujo de trabajo no es de este proyecto (puede que se haya eliminado), así que se muestra el del proyecto.",
     "keepStandard": "Mantener {{label}}",
-    "customNote": "Tu propio flujo de trabajo, copiado de {{base}}. Añade pasos de los tipos indicados, quita los que no están bloqueados y muévelos dentro de lo que permite cada paso. La revisión que contiene (sus fases y lo que ejecutan) viene de {{base}}.",
+    "customNote": "Tu propio flujo de trabajo, copiado de {{base}}. Añade pasos de los tipos indicados, quita los que no están bloqueados y muévelos dentro de lo que permite cada paso.",
     "notOffered": "Este workflow no se ofrece a este proyecto, así que aquí solo se puede renombrar o eliminar.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
@@ -3120,7 +3151,7 @@
     },
     "standard": {
       "label": "Estándar",
-      "description": "El ciclo completo: spec, construir, gate, y luego rondas de revisión con preparación de ejecución, comprobación de criterios, dos pasadas independientes, refutación y comprobación de base; después la comprobación de intención, PR, CI, preview y entrega."
+      "description": "El ciclo completo: spec, construir, gate, y luego rondas de revisión con preparación de ejecución, comprobación de criterios, dos pasadas independientes y refutación; después la comprobación de intención, PR, CI, preview y entrega."
     },
     "thorough": {
       "label": "Exhaustivo",
@@ -3210,8 +3241,10 @@
     },
     "survival": {
       "light": "la pasada de revisión no reprodujo ningún hallazgo y la evidencia del paso de construcción cubre cada criterio de aceptación (OFF-HOST accepted)",
-      "standard": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
-      "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
+      "standard": "el veredicto es SHIP, la comprobación de que funciona es YES y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
+      "standardMergeCheck": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
+      "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
+      "thoroughIntentMergeCheck": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
       "maximum": "las dos revisiones se superan ({{standard}}) y la reconciliación no deja ningún hallazgo abierto",
       "maximumIntent": "las dos revisiones se superan ({{standard}}), la reconciliación no deja ningún hallazgo abierto y la comprobación de intención al final de la ronda coincide"
     },

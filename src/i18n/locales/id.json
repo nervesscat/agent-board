@@ -111,6 +111,32 @@
         "search": "Cari bahasa",
         "none": "Tidak ada bahasa yang cocok",
         "failed": "Tidak dapat memuat bahasa itu. Muat ulang halaman, lalu coba lagi."
+      },
+      "reports": {
+        "title": "Laporan bug dan crash",
+        "text": "Saat aktif, crash papan ini dikirim ke layanan pengumpul laporan yang disiapkan untuknya. Saat nonaktif, tidak ada yang dikirim.",
+        "remoteDesktop": "Laporan crash aplikasi ini mengikuti sakelar lokalnya sendiri, bukan sakelar papan ini.",
+        "switch": "Kirim laporan crash",
+        "aboutTitle": "Tentang laporan",
+        "about": "Laporan berisi versi, sistem operasi dan glibc, mode, stack atau teks yang ditulis, serta 100 baris log terakhir. Token, alamat email, folder dengan nama pengguna, dan teks tiket dihapus sebelum dikirim. Isi permintaan tidak pernah disertakan. Laporan disimpan 30 hari, paling banyak 20 per jam dari satu instalasi.",
+        "notConfigured": "Belum disiapkan: REPORTS_URL tidak diatur di papan ini, jadi tidak ada yang bisa dikirim.",
+        "preview": "Pratinjau yang akan dikirim",
+        "report": "Laporkan bug",
+        "previewTitle": "Yang akan dikirim",
+        "previewText": "Isi laporan yang persis, sudah dibersihkan. Tidak ada yang dikirim dari sini.",
+        "bugTitle": "Laporkan bug",
+        "bugText": "Ceritakan apa yang terjadi. Mengirim laporan ini tidak menyalakan laporan crash.",
+        "bugMessage": "Apa yang terjadi",
+        "bugTitleField": "Judul (opsional)",
+        "bugPreview": "Yang dikirim",
+        "bugEmpty": "Tulis dulu apa yang terjadi.",
+        "retry": "Coba lagi",
+        "bugTooLong": "Laporan melebihi batas {{max}} karakter. Persingkat untuk mengirim.",
+        "bugSend": "Kirim laporan",
+        "bugSending": "Mengirim",
+        "bugFailed": "Laporan tidak terkirim: {{error}}",
+        "sent": "Laporan terkirim. Terima kasih.",
+        "queued": "Kolektor tidak menerima laporan. Laporan menunggu di sini dan dikirim setelah laporan diaktifkan dan kolektor sudah diatur."
       }
     }
   },
@@ -1648,7 +1674,7 @@
     "defaults": {
       "title": "Agen bawaan",
       "files": "Maker membuat file pekerjaan di folder proyek dan melampirkannya ke tiket; manusia menyetujuinya atau mengembalikan tiket. Ubah sesudahnya. Agen yang mengerjakan proyek ini terhubung ke <code>{{path}}</code> pada alamat papan (MCP yang sama dengan halaman Hubungkan agen, dengan teks dan alat proyek ini).",
-      "software": "Siklus build dan tinjauan: <strong>spec</strong> menulis kriteria penerimaan, <strong>builder</strong> menulis kode, <strong>runner</strong> meninjaunya, dan fase tinjauan (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) mencoba merusaknya; temuan kembali ke builder. <strong>intent</strong> lalu memeriksa hasilnya terhadap kata-kata manusia sendiri. Masing-masing disertai instruksi dan catatan yang dipakai orkestrator untuk mendelegasikan. Ubah mana pun sesudahnya.",
+      "software": "Siklus build dan tinjauan: <strong>spec</strong> menulis kriteria penerimaan, <strong>builder</strong> menulis kode, <strong>runner</strong> meninjaunya, dan fase tinjauan (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) mencoba merusaknya; temuan kembali ke builder. <strong>intent</strong> lalu memeriksa hasilnya terhadap kata-kata manusia sendiri. Masing-masing disertai instruksi dan catatan yang dipakai orkestrator untuk mendelegasikan. Ubah mana pun sesudahnya.",
       "addAll": "Tambah agen bawaan",
       "addNames": "Tambah {{names}}",
       "allAdded": "Semua ditambahkan",
@@ -2060,6 +2086,11 @@
         "title": "Pintu masuk tailnet",
         "subtitle": "Jangkau papan dari perangkat lain",
         "keywords": "tailscale, jaringan, jarak jauh, publik, network, remote, public, tailnet"
+      },
+      "reports": {
+        "title": "Laporan bug dan crash",
+        "subtitle": "Kirim laporan crash",
+        "keywords": "Laporkan bug, report a bug, crash, error, feedback, reports"
       },
       "devices": {
         "title": "Perangkat dan passkey",
@@ -3013,7 +3044,7 @@
     "fellBackNotOffered": "Alur kerja yang diikuti proyek ini tidak lagi ditawarkan untuk proyek, jadi sekarang proyek mengikuti {{standard}}. Tiket yang menyebutnya mengikuti alur kerja proyek. Biarkan {{standard}} untuk menutup pemberitahuan ini, atau pilih alur kerja lain di bawah lalu tekan Pakai alur kerja ini.",
     "notOwn": "Alur kerja itu bukan milik proyek ini (mungkin sudah dihapus), jadi yang ditampilkan adalah alur kerja milik proyek.",
     "keepStandard": "Pertahankan {{label}}",
-    "customNote": "Alur kerja Anda sendiri, disalin dari {{base}}. Tambahkan langkah dari jenis yang tercantum, hapus yang tidak terkunci, dan pindahkan dalam batas yang diizinkan tiap langkah. Tinjauan di dalamnya (fasenya dan apa yang dijalankannya) ikut dari {{base}}.",
+    "customNote": "Alur kerja Anda sendiri, disalin dari {{base}}. Tambahkan langkah dari jenis yang tercantum, hapus yang tidak terkunci, dan pindahkan dalam batas yang diizinkan tiap langkah.",
     "notOffered": "Alur kerja ini tidak ditawarkan untuk proyek ini, jadi di sini hanya bisa diganti nama atau dihapus.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
@@ -3029,7 +3060,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "Siklus penuh: spec, build, pemeriksaan, lalu putaran tinjauan dengan persiapan runtime, pemeriksaan kriteria, dua pass independen, sanggahan, dan pemeriksaan basis; kemudian pemeriksaan maksud, PR, CI, preview, dan serah terima."
+      "description": "Siklus penuh: spec, build, pemeriksaan, lalu putaran tinjauan dengan persiapan runtime, pemeriksaan kriteria, dua pass independen, dan sanggahan; kemudian pemeriksaan maksud, PR, CI, preview, dan serah terima."
     },
     "thorough": {
       "label": "Teliti",
@@ -3118,8 +3149,10 @@
     },
     "survival": {
       "light": "pass tinjauan tidak mereproduksi temuan apa pun dan bukti langkah build mencakup setiap kriteria penerimaan (OFF-HOST accepted)",
-      "standard": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
-      "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
+      "standard": "putusannya SHIP, pemeriksaan berfungsi YES, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
+      "standardMergeCheck": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
+      "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
+      "thoroughIntentMergeCheck": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
       "maximum": "kedua tinjauan lolos ({{standard}}) dan rekonsiliasi tidak menyisakan temuan terbuka",
       "maximumIntent": "kedua tinjauan lolos ({{standard}}), rekonsiliasi tidak menyisakan temuan terbuka, dan pemeriksaan maksud di akhir putaran sesuai"
     },

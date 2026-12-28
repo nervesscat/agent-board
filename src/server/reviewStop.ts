@@ -12,7 +12,7 @@
  *    the next fix pass is class-level (narrow or redesign the part that keeps producing the class).
  * 4. Otherwise the fix-and-review: the builder fixes the reproduced and traced findings, then review.
  *
- * The served rule also needs the round to have no failed criterion and no merge-check failure for rule 1;
+ * The served rule also needs the round to have no failed criterion (and no merge-check failure, where the workflow has that check) for rule 1;
  * the caller checks those, since this function sees only the findings.
  */
 

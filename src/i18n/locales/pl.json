@@ -123,6 +123,32 @@
         "search": "Szukaj języków",
         "none": "Brak pasujących języków",
         "failed": "Nie udało się wczytać tego języka. Przeładuj stronę i spróbuj ponownie."
+      },
+      "reports": {
+        "title": "Raporty o błędach i awariach",
+        "text": "Gdy to jest włączone, awarie tej tablicy są wysyłane do usługi raportów skonfigurowanej dla niej. Gdy wyłączone, nic nie jest wysyłane.",
+        "remoteDesktop": "Raporty awarii tej aplikacji idą za jej lokalnym przełącznikiem, a nie przełącznikiem tablicy.",
+        "switch": "Wysyłaj raporty o awariach",
+        "aboutTitle": "O raportach",
+        "about": "Raport zawiera wersję, system i glibc, tryb, stos lub napisany tekst oraz ostatnie 100 linii dziennika. Tokeny, adresy e-mail, foldery z nazwą użytkownika i treść zgłoszeń są usuwane przed wysłaniem. Treści żądań nigdy nie są dołączane. Raporty są przechowywane 30 dni, najwyżej 20 na godzinę z jednej instalacji.",
+        "notConfigured": "Nie skonfigurowano: na tej tablicy nie ustawiono REPORTS_URL, więc nic nie może zostać wysłane.",
+        "preview": "Podgląd tego, co zostanie wysłane",
+        "report": "Zgłoś błąd",
+        "previewTitle": "Co zostałoby wysłane",
+        "previewText": "Dokładna treść raportu, oczyszczona. Stąd nic nie jest wysyłane.",
+        "bugTitle": "Zgłoś błąd",
+        "bugText": "Opisz, co się stało. Wysłanie tego raportu nie włącza raportów o awariach.",
+        "bugMessage": "Co się stało",
+        "bugTitleField": "Tytuł (opcjonalnie)",
+        "bugPreview": "Co zostanie wysłane",
+        "bugEmpty": "Najpierw opisz, co się stało.",
+        "retry": "Spróbuj ponownie",
+        "bugTooLong": "Raport przekracza limit {{max}} znaków. Skróć go, aby wysłać.",
+        "bugSend": "Wyślij raport",
+        "bugSending": "Wysyłanie",
+        "bugFailed": "Raport nie został wysłany: {{error}}",
+        "sent": "Raport wysłany. Dziękujemy.",
+        "queued": "Kolektor nie przyjął raportu. Czeka tutaj i zostanie wysłany, gdy raporty będą włączone, a kolektor skonfigurowany."
       }
     }
   },
@@ -1792,7 +1818,7 @@
     "defaults": {
       "title": "Domyślni agenci",
       "files": "Maker tworzy pliki pracy w folderze projektu i dołącza je do zgłoszenia; człowiek je zatwierdza albo odsyła zgłoszenie z powrotem. Potem możesz go edytować. Agent pracujący w tym projekcie łączy się z <code>{{path}}</code> pod adresem tablicy (to samo MCP co na stronie Połącz agenta, z tekstem i narzędziami tego projektu).",
-      "software": "Cykl budowania i recenzji: <strong>spec</strong> pisze kryteria akceptacji, <strong>builder</strong> pisze kod, <strong>runner</strong> go recenzuje, a fazy recenzji (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>, <strong>merge</strong>) próbują go zepsuć; znaleziska wracają do buildera. Potem <strong>intent</strong> porównuje wynik ze słowami samego człowieka. Każdy ma swoje instrukcje i notatki, według których orkiestrator deleguje pracę. Potem możesz edytować każdego z nich.",
+      "software": "Cykl budowania i recenzji: <strong>spec</strong> pisze kryteria akceptacji, <strong>builder</strong> pisze kod, <strong>runner</strong> go recenzuje, a fazy recenzji (<strong>env</strong>, <strong>verify</strong>, <strong>hunt</strong>, <strong>refute</strong>) próbują go zepsuć; znaleziska wracają do buildera. Potem <strong>intent</strong> porównuje wynik ze słowami samego człowieka. Każdy ma swoje instrukcje i notatki, według których orkiestrator deleguje pracę. Potem możesz edytować każdego z nich.",
       "addAll": "Dodaj domyślnych agentów",
       "addNames": "Dodaj {{names}}",
       "allAdded": "Wszyscy dodani",
@@ -2234,6 +2260,11 @@
         "title": "Wejście tailnet",
         "subtitle": "Dostęp do tablicy z innego urządzenia",
         "keywords": "tailscale, sieć, zdalnie, publiczny"
+      },
+      "reports": {
+        "title": "Raporty o błędach i awariach",
+        "subtitle": "Wysyłaj raporty o awariach",
+        "keywords": "Zgłoś błąd, report a bug, crash, error, feedback, reports"
       },
       "devices": {
         "title": "Urządzenia i klucze dostępu",
@@ -3278,7 +3309,7 @@
     "fellBackNotOffered": "Przepływ pracy, którego używał projekt, nie jest już projektowi oferowany, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
     "notOwn": "Ten przepływ pracy nie należy do tego projektu (mógł zostać usunięty), więc pokazano przepływ własny projektu.",
     "keepStandard": "Zostaw: {{label}}",
-    "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok. Przegląd w środku (jego fazy i to, co uruchamiają) pochodzi z: {{base}}.",
+    "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok.",
     "notOffered": "Ten przepływ pracy nie jest oferowany temu projektowi, więc tutaj można go tylko przemianować lub usunąć.",
     "summary_few": "{{count}} kroki · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "summary_many": "{{count}} kroków · złożoność: {{complexity}} · recenzja: {{rounds}}",
@@ -3297,7 +3328,7 @@
     },
     "standard": {
       "label": "Standardowy",
-      "description": "Pełny cykl: spec, budowa, bramka, potem rundy recenzji z przygotowaniem uruchomienia, sprawdzeniem kryteriów, dwoma niezależnymi przebiegami, obaleniem i sprawdzeniem bazy; następnie kontrola intencji, PR, CI, podgląd i przekazanie."
+      "description": "Pełny cykl: spec, budowa, bramka, potem rundy recenzji z przygotowaniem uruchomienia, sprawdzeniem kryteriów, dwoma niezależnymi przebiegami i obaleniem; następnie kontrola intencji, PR, CI, podgląd i przekazanie."
     },
     "thorough": {
       "label": "Dokładny",
@@ -3389,8 +3420,10 @@
     },
     "survival": {
       "light": "przebieg recenzji nie odtworzył żadnego znaleziska, a dowody z kroku budowy obejmują każde kryterium akceptacji (OFF-HOST accepted)",
-      "standard": "werdykt to SHIP, works check to YES, base check to NO, a każde kryterium akceptacji ma PASS or OFF-HOST na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść)",
-      "thoroughIntent": "werdykt to SHIP, works check to YES, base check to NO, każde kryterium akceptacji ma PASS or OFF-HOST na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść), a kontrola intent na końcu rundy się zgadza",
+      "standard": "werdykt to SHIP, works check to YES, a każde kryterium akceptacji ma PASS or OFF-HOST na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść)",
+      "standardMergeCheck": "werdykt to SHIP, works check to YES, base check to NO, a każde kryterium akceptacji ma PASS or OFF-HOST na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść)",
+      "thoroughIntent": "werdykt to SHIP, works check to YES, każde kryterium akceptacji ma PASS or OFF-HOST na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść), a kontrola intent na końcu rundy się zgadza",
+      "thoroughIntentMergeCheck": "werdykt to SHIP, works check to YES, base check to NO, każde kryterium akceptacji ma PASS or OFF-HOST na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść), a kontrola intent na końcu rundy się zgadza",
       "maximum": "obie recenzje przechodzą ({{standard}}), a uzgodnienie nie zostawia otwartego żadnego znaleziska",
       "maximumIntent": "obie recenzje przechodzą ({{standard}}), uzgodnienie nie zostawia otwartego żadnego znaleziska, a kontrola intent na końcu rundy się zgadza"
     },

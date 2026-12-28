@@ -111,6 +111,32 @@
         "search": "言語を検索",
         "none": "一致する言語がありません",
         "failed": "その言語を読み込めませんでした。ページを再読み込みして、もう一度お試しください。"
+      },
+      "reports": {
+        "title": "バグとクラッシュのレポート",
+        "text": "オンにすると、このボードのクラッシュが、そのために設定されたレポート収集サービスに送られます。オフの間は何も送られません。",
+        "remoteDesktop": "このアプリのクラッシュレポートは、ボードではなく、アプリ自身のローカルの切り替えに従います。",
+        "switch": "クラッシュレポートを送る",
+        "aboutTitle": "レポートについて",
+        "about": "レポートには、バージョン、OS と glibc、モード、スタックまたは書かれた文章、直近 100 行のログが含まれます。トークン、メールアドレス、ユーザー名を含むフォルダー名、チケットの本文は送信前に取り除かれます。リクエスト本文は含まれません。レポートは 30 日間保存され、1 つのインストールから 1 時間に最大 20 件です。",
+        "notConfigured": "未設定です: このボードには REPORTS_URL がないため、何も送れません。",
+        "preview": "送られる内容を確認",
+        "report": "バグを報告",
+        "previewTitle": "送られる内容",
+        "previewText": "レポートの正確な内容です（取り除き済み）。ここからは何も送られません。",
+        "bugTitle": "バグを報告",
+        "bugText": "何が起きたかを書いてください。このレポートを送ってもクラッシュレポートはオンになりません。",
+        "bugMessage": "何が起きたか",
+        "bugTitleField": "タイトル（任意）",
+        "bugPreview": "送られる内容",
+        "bugEmpty": "まず何が起きたかを書いてください。",
+        "retry": "もう一度試す",
+        "bugTooLong": "報告が{{max}}文字の上限を超えています。短くしてから送信してください。",
+        "bugSend": "レポートを送る",
+        "bugSending": "送信中",
+        "bugFailed": "レポートは送られませんでした: {{error}}",
+        "sent": "レポートを送りました。ありがとうございます。",
+        "queued": "収集サーバーが報告を受け取りませんでした。報告はここで待機し、報告が有効になり収集サーバーの設定が済んだら送信されます。"
       }
     }
   },
@@ -1648,7 +1674,7 @@
     "defaults": {
       "title": "既定のエージェント",
       "files": "作成者は作業のファイルをプロジェクトのフォルダーに作ってチケットに添付し、人間が承認するか、チケットを差し戻します。作成後に編集できます。このプロジェクトで働くエージェントは、ボードのアドレスの <code>{{path}}</code> に接続します(「エージェントの接続」ページと同じMCPで、このプロジェクトのテキストとツールが付きます)。",
-      "software": "ビルドとレビューのサイクルです。<strong>spec</strong> が受け入れ基準を書き、<strong>builder</strong> がコードを書き、<strong>runner</strong> がレビューし、レビューの各フェーズ(<strong>env</strong>、<strong>verify</strong>、<strong>hunt</strong>、<strong>refute</strong>、<strong>merge</strong>)が壊そうとします。指摘はbuilderに戻ります。その後 <strong>intent</strong> が、結果を人間自身の言葉と照らし合わせます。それぞれに、指示と、オーケストレーターが委任に使うメモが付いています。作成後にどれも編集できます。",
+      "software": "ビルドとレビューのサイクルです。<strong>spec</strong> が受け入れ基準を書き、<strong>builder</strong> がコードを書き、<strong>runner</strong> がレビューし、レビューの各フェーズ(<strong>env</strong>、<strong>verify</strong>、<strong>hunt</strong>、<strong>refute</strong>)が壊そうとします。指摘はbuilderに戻ります。その後 <strong>intent</strong> が、結果を人間自身の言葉と照らし合わせます。それぞれに、指示と、オーケストレーターが委任に使うメモが付いています。作成後にどれも編集できます。",
       "addAll": "既定のエージェントを追加",
       "addNames": "{{names}} を追加",
       "allAdded": "すべて追加済み",
@@ -2060,6 +2086,11 @@
         "title": "テイルネットの入口",
         "subtitle": "他のデバイスからボードにアクセス",
         "keywords": "tailscale, ネットワーク, リモート, 公開, tailnet"
+      },
+      "reports": {
+        "title": "バグとクラッシュのレポート",
+        "subtitle": "クラッシュレポートを送る",
+        "keywords": "バグを報告, report a bug, crash, error, feedback, reports"
       },
       "devices": {
         "title": "デバイスとパスキー",
@@ -3013,7 +3044,7 @@
     "fellBackNotOffered": "このプロジェクトが従っていたワークフローは、もうプロジェクトに提供されていないため、今は{{standard}}に従っています。それを指定していたチケットはプロジェクトのワークフローに従います。このお知らせを閉じるには{{standard}}のままにするか、下で別のワークフローを選んで「このワークフローを使う」を押してください。",
     "notOwn": "そのワークフローはこのプロジェクトのものではない（削除された可能性があります）ため、プロジェクト自身のものを表示しています。",
     "keepStandard": "{{label}}を維持",
-    "customNote": "あなた自身のワークフローで、{{base}} から複製されたものです。一覧の種類のステップを追加し、ロックされていないものを削除して、各ステップが許す範囲内で並べ替えてください。中のレビュー（そのフェーズと実行内容）は {{base}} から引き継がれます。",
+    "customNote": "あなた自身のワークフローで、{{base}} から複製されたものです。一覧の種類のステップを追加し、ロックされていないものを削除して、各ステップが許す範囲内で並べ替えてください。",
     "notOffered": "このワークフローはこのプロジェクトには提供されていないため、ここでは名前の変更か削除のみできます。",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
@@ -3029,7 +3060,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "フルサイクル: spec、ビルド、ゲート、そのあとレビューラウンド(実行の準備、基準の確認、独立した2つのパス、反証、ベースの確認)、その後に意図の確認、PR、CI、プレビュー、引き渡し。"
+      "description": "フルサイクル: spec、ビルド、ゲート、そのあとレビューラウンド(実行の準備、基準の確認、独立した2つのパス、反証)、その後に意図の確認、PR、CI、プレビュー、引き渡し。"
     },
     "thorough": {
       "label": "Thorough",
@@ -3118,8 +3149,10 @@
     },
     "survival": {
       "light": "レビューのパスが再現できた指摘がなく、ビルドの根拠がすべての受け入れ基準を満たしている (OFF-HOST accepted)",
-      "standard": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)",
-      "thoroughIntent": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)で、ラウンド最後の意図の確認が一致している",
+      "standard": "判定がSHIP、動作確認がYESで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)",
+      "standardMergeCheck": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)",
+      "thoroughIntent": "判定がSHIP、動作確認がYESで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)で、ラウンド最後の意図の確認が一致している",
+      "thoroughIntentMergeCheck": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)で、ラウンド最後の意図の確認が一致している",
       "maximum": "2つのレビューがどちらも通過し({{standard}})、突き合わせで未解決の指摘が残らない",
       "maximumIntent": "2つのレビューがどちらも通過し({{standard}})、突き合わせで未解決の指摘が残らず、ラウンド最後の意図の確認が一致している"
     },
