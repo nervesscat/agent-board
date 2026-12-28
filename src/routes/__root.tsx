@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-router'
 import type { i18n as I18n } from 'i18next'
 import { Menu, Plug, Settings } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, memo, useEffect, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 
@@ -122,15 +122,22 @@ function App() {
   )
 }
 
-function Board() {
+/** Kept as it is while the pages in it change: the route around it is drawn again on every move. */
+const Board = memo(function Board() {
   const { t, i18n } = useTranslation()
   useEffect(followTheme, [])
   // The page arrives when the path changes. The pages of a project change inside its own layout, beside
   // the sidebar, which stays where it is: that layout makes them arrive. The path is the one of the page
   // drawn (its match), not of the address, which changes before the new page is there.
   const main = useRef<HTMLElement>(null)
-  const pathname = useRouterState({ select: (s) => s.matches.at(-1)?.pathname ?? s.location.pathname })
-  usePageArrive(main, pathname.startsWith('/projects/') ? '/projects/' : pathname)
+  // Read as the page it is, not as its path: from one ticket to the next, the bar around them is not drawn again.
+  const page = useRouterState({
+    select: (s) => {
+      const pathname = s.matches.at(-1)?.pathname ?? s.location.pathname
+      return pathname.startsWith('/projects/') ? '/projects/' : pathname
+    },
+  })
+  usePageArrive(main, page)
   return (
     <TooltipProvider delay={TOOLTIP_DELAY}>
       <LanguageSync />
@@ -199,7 +206,7 @@ function Board() {
       <Toaster />
     </TooltipProvider>
   )
-}
+})
 
 /** Outside production sign-in can be off: say so, so no screenshot is ever taken for the live board. */
 function AuthOffBadge() {

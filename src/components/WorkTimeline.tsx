@@ -560,7 +560,11 @@ export function WorkTimelineBar({
   const [width, setWidth] = useState(FIRST_WIDTH)
   useEffect(() => {
     if (!track) return
-    const read = () => setWidth(Math.max(1, Math.round(track.getBoundingClientRect().width)))
+    const read = () => {
+      const { width } = track.getBoundingClientRect()
+      // Put away with its page it has no width: it is as wide as it was when it is shown again.
+      if (width) setWidth(Math.max(1, Math.round(width)))
+    }
     read()
     const watch = new ResizeObserver(read)
     watch.observe(track)

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ComplexitySelect } from '#/components/Complexity'
@@ -21,7 +21,7 @@ import { useDelayedFlag } from '#/lib/useDelayedFlag'
  * title, line and stage where a list on this browser has them, in the places the page keeps for them; the
  * cards under them are placeholders once the wait is felt. The ticket before it is never shown meanwhile.
  */
-export function TicketArriving({
+export const TicketArriving = memo(function TicketArriving({
   projectId,
   ticketId,
   layout,
@@ -118,4 +118,4 @@ export function TicketArriving({
       {slow && <TicketSkeleton layout={layout ?? project?.layout ?? defaultLayout()} />}
     </div>
   )
-}
+})

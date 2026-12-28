@@ -56,7 +56,7 @@ function collect(group: string): GalleryItem[] {
   const seen = new Set<string>()
   const items: GalleryItem[] = []
   for (const el of document.querySelectorAll<HTMLElement>('[data-gallery-src]')) {
-    if ((el.dataset.galleryGroup ?? '') !== group) continue
+    if ((el.dataset.galleryGroup ?? '') !== group || el.closest('[data-put-away]')) continue
     const src = el.dataset.gallerySrc!
     if (seen.has(src)) continue
     seen.add(src)

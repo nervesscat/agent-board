@@ -1,5 +1,7 @@
 import { createContext, startTransition, useContext, useEffect, useState } from 'react'
 
+import { isShown } from '#/lib/shown'
+
 /** The rows a list draws at once, about a screen of them. A list not much longer is drawn whole. */
 const FIRST = 5
 /** The rows added at a time after them. */
@@ -31,6 +33,20 @@ export function keepHeight(el: HTMLElement | null) {
   const seen = watch
   seen.observe(el)
   return () => seen.unobserve(el)
+}
+
+/**
+ * How many of a page's `total` parts are drawn: the `first` ones at once and the rest one at a time, in steps that
+ * a press can interrupt. For parts that follow each other down the page: none moves another as it comes.
+ */
+export function useParts(total: number, first: number): number {
+  const [drawn, setDrawn] = useState(first)
+  useEffect(() => {
+    if (drawn >= total) return
+    const timer = setTimeout(() => startTransition(() => setDrawn((n) => n + 1)))
+    return () => clearTimeout(timer)
+  }, [drawn, total])
+  return Math.min(drawn, total)
 }
 
 /** Whether the page around it is on its way out: its lists are taken down as they were put up, in steps. */
@@ -84,7 +100,7 @@ export function useGrowing(
         mine.has(el.dataset.waiting!),
       )
       // Put away for the next page: that one goes first. It goes on where it was if it is shown again.
-      if (places.length && !places.some((el) => el.getClientRects().length)) {
+      if (places.length && !places.some(isShown)) {
         timer = setTimeout(grow, HIDDEN_MS)
         return
       }

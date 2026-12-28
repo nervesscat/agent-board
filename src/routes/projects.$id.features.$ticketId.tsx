@@ -46,6 +46,7 @@ import {
   useContext,
   useDeferredValue,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -73,7 +74,7 @@ import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
 import { ResumeCard, useTicketResume } from '#/components/ResumeCard'
 import { RunsCard, useTicketRuns } from '#/components/RunsCard'
 import { DelayedLoading, SkeletonCard, SkeletonText } from '#/components/Loading'
-import { Leaving, isLongList, keepHeight, rowHeight, useGrowing } from '#/components/GrowingList'
+import { Leaving, isLongList, keepHeight, rowHeight, useGrowing, useParts } from '#/components/GrowingList'
 import { TicketArriving } from '#/components/TicketArriving'
 import { isOtherTicket } from '#/lib/delayedFlag'
 import { PrState } from '#/components/PrState'
@@ -151,7 +152,7 @@ import {
   anchorId,
   cameBack,
   leftBefore,
-  useAnchor,
+  parseAnchor,
   useNoteReturn,
   useReveal,
 } from '#/lib/reveal'
@@ -188,15 +189,39 @@ const leftAt = new Map<string, number>()
 /** How long after the next ticket is drawn a long one before it is taken down. */
 const TAKE_DOWN_MS = 100
 
+/** What the address says: the ticket it names (`project/ticket`, '' for none), its #anchor and its filter. */
+interface Place {
+  page: string
+  hash: string
+  search: LaneSearch
+}
+const placeOf = (l: { pathname: string; hash: string; search: unknown }): Place => {
+  const named = /\/projects\/([^/]+)\/features\/([^/]+)$/.exec(l.pathname)
+  return {
+    page: named ? `${named[1]}/${named[2]}` : '',
+    hash: l.hash,
+    search: validateLaneSearch(l.search as Record<string, unknown>),
+  }
+}
+
+/** Whether the ticket around it is the one the page shows, or one put away. */
+const Shown = createContext(true)
+
 /**
  * The page answers the press that opens a ticket before it draws it: what is known of the ticket shows at once,
  * the ticket before it is put away, and its own page follows in a second step that a press can interrupt. A
  * ticket of hundreds of posts takes a moment to put up and as long to take down, so a long one put away is
  * taken down in steps of its own, once the next one is there.
+ *
+ * The address is read here, for the whole page, and as it changes at the press: whatever reads it is drawn
+ * again before anything else is, and a ticket of many cards that did would keep its own answer waiting.
  */
 function TicketPage() {
-  const { id, ticketId } = Route.useParams()
-  const asked = `${id}/${ticketId}`
+  const params = Route.useParams()
+  const now = useLocation({ select: placeOf, structuralSharing: true })
+  // On the way to another page the ticket stays until that one is there.
+  const asked = now.page || `${params.id}/${params.ticketId}`
+  const [id = '', ticketId = ''] = asked.split('/')
   const drawn = useDeferredValue(asked, '')
   const [left, setLeft] = useState(drawn)
   const leaving = useRef<HTMLDivElement>(null)
@@ -231,13 +256,22 @@ function TicketPage() {
           <div
             key={page}
             ref={page === drawn ? undefined : leaving}
-            hidden={page !== asked}
+            // Kept laid out, so that going back to it shows it at once (styles.css).
+            data-put-away={page === asked ? undefined : ''}
             style={{ '--ticket-header': headerReach } as CSSProperties}
             className="flex flex-col gap-6"
           >
-            <Leaving value={page !== drawn}>
-              <TicketView id={of} ticketId={ticket} laneFeed={laneFeed} setLaneFeed={setLaneFeed} />
-            </Leaving>
+            <Shown value={page === asked}>
+              <Leaving value={page !== drawn}>
+                <TicketAt
+                  id={of}
+                  ticketId={ticket}
+                  now={now.page === page ? now : undefined}
+                  laneFeed={laneFeed}
+                  setLaneFeed={setLaneFeed}
+                />
+              </Leaving>
+            </Shown>
           </div>
         )
       })}
@@ -245,18 +279,30 @@ function TicketPage() {
   )
 }
 
+interface ViewProps {
+  id: string
+  ticketId: string
+  laneFeed: boolean
+  setLaneFeed: (v: boolean) => void
+}
+
+/** A ticket with what the address says of it (`now`); one the address has left keeps what it last said. */
+function TicketAt({ now, ...view }: ViewProps & { now: Place | undefined }) {
+  const [place, setPlace] = useState(now)
+  if (now && now !== place) setPlace(now)
+  const { hash = '', search } = now ?? place ?? {}
+  return <TicketView {...view} hash={hash} search={search ?? NO_SEARCH} />
+}
+const NO_SEARCH: LaneSearch = {}
+
 const TicketView = memo(function TicketView({
   id,
   ticketId,
   laneFeed,
   setLaneFeed,
-}: {
-  id: string
-  ticketId: string
-  laneFeed: boolean
-  setLaneFeed: (v: boolean) => void
-}) {
-  const search = Route.useSearch()
+  hash,
+  search,
+}: ViewProps & { hash: string; search: LaneSearch }) {
   const filter = laneFilter(search)
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -394,17 +440,24 @@ const TicketView = memo(function TicketView({
     enabled: Boolean(t) && !t?.parentId,
     refetchInterval: 10_000,
   })
-  // A link's #anchor (a post, a reply, the hand-off) is brought into view once this
-  // ticket is drawn: not while the previous ticket stays on screen until it loads. Stepping to another
-  // ticket, the location (and its anchor) is the next one's before this route's params are.
-  const anchor = useAnchor()
-  const linkedTo = useLocation({ select: (l) => l.pathname.split('/').at(-1) })
+  // The address's #anchor (a post, a reply, the hand-off).
+  const anchor = useMemo(() => parseAnchor(hash), [hash])
   // Read just now, it is drawn in a step a press can interrupt, as one already here is (TicketPage).
   const here = useDeferredValue(isOtherTicket(t, ticketId) ? '' : ticketId, '')
-  const drawn = here === ticketId && t !== undefined && String(t.id) === ticketId && ticketId === linkedTo
-  // The page is the ticket in its project: a redirect to the ticket's own project is another page, and the anchor
-  // is brought into view again on it (the layout of the first one is drawn over the reveal).
-  useReveal(anchor, { page: `${id}/${ticketId}`, ready: drawn && layout !== undefined })
+  const drawn = here === ticketId && t !== undefined && String(t.id) === ticketId
+  // Its cards go up from the top down, the two columns side by side: the first ones at once, the rest in steps.
+  const parts = useMemo(() => (layout ? downThePage(layout) : []), [layout])
+  const up = useParts(drawn ? parts.length : 0, FIRST_CARDS)
+  const isUp = (part: AreaId<'ticket.main'> | AreaId<'ticket.side'>) => parts.indexOf(part) < up
+  // First on the page in each of its states, so that how the reader got here is noted before it is drawn.
+  const landing = (
+    <Landing
+      id={id}
+      ticketId={ticketId}
+      anchor={anchor}
+      whole={drawn && layout !== undefined && up === parts.length}
+    />
+  )
   // Before a move, the window still shows the ticket being left: its scroll is kept for it.
   const router = useRouter()
   useEffect(
@@ -415,30 +468,6 @@ const TicketView = memo(function TicketView({
       }),
     [router],
   )
-  // Arriving at a ticket left before (a step, a link; an anchor is reveal's): the page goes back to where it
-  // was, once it is drawn and tall enough. So it does on Back, to the place that entry of the history was left
-  // at: the router's own restoring comes before the page is drawn. The reader turning the wheel, touching or
-  // typing takes the page back.
-  useEffect(() => {
-    const at = cameBack() ? leftBefore()?.scrollY : leftAt.get(ticketId)
-    if (!drawn || at === undefined || window.location.hash) return
-    let frame = 0
-    let tries = 0
-    const step = () => {
-      if (Math.abs(window.scrollY - at) < 1 || tries++ > 90) return
-      window.scrollTo(0, at)
-      frame = requestAnimationFrame(step)
-    }
-    const stop = () => {
-      cancelAnimationFrame(frame)
-      for (const e of ['wheel', 'touchstart', 'keydown', 'mousedown'] as const)
-        window.removeEventListener(e, stop)
-    }
-    for (const e of ['wheel', 'touchstart', 'keydown', 'mousedown'] as const)
-      window.addEventListener(e, stop, { passive: true })
-    frame = requestAnimationFrame(step)
-    return stop
-  }, [drawn, ticketId])
   // A lane's post linked to on this ticket is in the feed with the lanes' posts folded in: folded in
   // once per anchor, so turning it off again stays off.
   const anchoredPost = anchorId(anchor?.holder ?? anchor?.target, 'post')
@@ -446,7 +475,6 @@ const TicketView = memo(function TicketView({
   // The page's own breadcrumbs: the floating header shows them while these are scrolled out of view.
   // A state, not a ref: after the skeleton the page draws a new nav, and the observer must watch that one.
   const [crumbs, setCrumbs] = useState<HTMLElement | null>(null)
-  const crumbsAway = useCrumbsAway(crumbs, t !== undefined, ticketId)
   useEffect(() => {
     if (!drawn || !anchor || anchoredPost === null || laneFeed || foldedFor.current === anchor.hash) return
     if (t.lanes.length && !t.updates.some((u) => u.id === anchoredPost)) {
@@ -466,7 +494,12 @@ const TicketView = memo(function TicketView({
   // number. A refetch that fails keeps the ticket on screen, with the error above it: the open fields keep
   // their text.
   if (!t || isOtherTicket(t, ticketId) || here !== ticketId)
-    return <TicketArriving projectId={id} ticketId={ticketId} layout={layout} error={error} />
+    return (
+      <>
+        {landing}
+        <TicketArriving projectId={id} ticketId={ticketId} layout={layout} error={error} />
+      </>
+    )
 
   // The fields on screen are this ticket's: a save names it (the page can show a previous ticket while the next loads).
   // `opts` is told of the answer to this save, also when another was made meanwhile: mutate's own callbacks run for
@@ -538,6 +571,7 @@ const TicketView = memo(function TicketView({
 
   return (
     <>
+      {landing}
       <Breadcrumbs ref={setCrumbs} projectId={id} t={t} filter={filter} />
       {error && (
         <p role="alert" className="text-sm break-words text-destructive">
@@ -571,11 +605,7 @@ const TicketView = memo(function TicketView({
               header's top padding is the page's gap above it (the margin takes it back at rest), so this
               line takes no room of its own: the header's height does not change when it comes and goes. It
               sticks exactly when the page's own go under the top bar. */}
-        {crumbsAway && (
-          <div className="absolute inset-x-0 top-1 flex min-w-0 items-center">
-            <Breadcrumbs projectId={id} t={t} filter={filter} compact />
-          </div>
-        )}
+        <FloatingBreadcrumbs page={crumbs} projectId={id} t={t} filter={filter} />
         {/* At least 12rem wide: a toolbar too wide to sit beside it wraps under it, not squeezes the title. */}
         <div className="min-w-48 flex-1">
           <InlineTitle key={t.id} t={t} onSave={(title) => save({ title })} />
@@ -721,14 +751,14 @@ const TicketView = memo(function TicketView({
                 </ShownAnchor>
               </div>
             )}
-            {main.map((s) => (
+            {main.filter(isUp).map((s) => (
               <Fragment key={s}>{sections[s]}</Fragment>
             ))}
           </div>
         )}
         {side.length > 0 && (
           <SideColumn>
-            {side.map((s) => (
+            {side.filter(isUp).map((s) => (
               <Fragment key={s}>{sections[s]}</Fragment>
             ))}
           </SideColumn>
@@ -737,6 +767,66 @@ const TicketView = memo(function TicketView({
     </>
   )
 })
+
+/** The cards drawn with the ticket's header: the first of each column. */
+const FIRST_CARDS = 2
+
+/** The cards of both columns in the order they are met down the page. */
+function downThePage(layout: Layout) {
+  const main = shownIn(layout, 'ticket.main')
+  const side = shownIn(layout, 'ticket.side')
+  return Array.from({ length: Math.max(main.length, side.length) }, (_, i) => [main[i], side[i]])
+    .flat()
+    .filter((part) => part !== undefined)
+}
+
+/**
+ * Where the reader lands on the ticket: its anchor brought into view, or the place it was left at. A part of its
+ * own, drawing nothing, so that being put away or shown again concerns it alone and not the cards around it.
+ */
+function Landing({
+  id,
+  ticketId,
+  anchor,
+  whole,
+}: {
+  id: string
+  ticketId: string
+  anchor: Anchor | null
+  /** The ticket is drawn, to its last card: what is above and under the place is there. */
+  whole: boolean
+}) {
+  const shown = useContext(Shown)
+  // Once this ticket is drawn, and shown: another may still be on the page while this one loads. The page is the
+  // ticket in its project: a redirect to the ticket's own project is another page, and the anchor is brought into
+  // view again on it (the layout of the first one is drawn over the reveal).
+  useReveal(anchor, { page: `${id}/${ticketId}`, ready: whole && shown })
+  // Arriving at a ticket left before (a step, a link; an anchor is reveal's): the page goes back to where it
+  // was, once it is drawn and tall enough. So it does on Back, to the place that entry of the history was left
+  // at: the router's own restoring comes before the page is drawn. The reader turning the wheel, touching or
+  // typing takes the page back.
+  useEffect(() => {
+    const at = cameBack() ? leftBefore()?.scrollY : leftAt.get(ticketId)
+    if (!shown || !whole || at === undefined || window.location.hash) return
+    let frame = 0
+    let tries = 0
+    const step = () => {
+      if (Math.abs(window.scrollY - at) < 1 || tries++ > 90) return
+      window.scrollTo(0, at)
+      frame = requestAnimationFrame(step)
+    }
+    const stop = () => {
+      cancelAnimationFrame(frame)
+      for (const e of ['wheel', 'touchstart', 'keydown', 'mousedown'] as const)
+        window.removeEventListener(e, stop)
+    }
+    for (const e of ['wheel', 'touchstart', 'keydown', 'mousedown'] as const)
+      window.addEventListener(e, stop, { passive: true })
+    frame = requestAnimationFrame(step)
+    return stop
+  }, [shown, whole, ticketId])
+  return null
+}
 
 type CrumbsProps = { projectId: string; t: TicketFull; filter: LaneFilter }
 
@@ -788,6 +878,19 @@ function Breadcrumbs({
       <ChevronRight className="size-3.5 shrink-0" />
       <span className={cn('shrink-0', !compact && 'text-foreground')}>#{t.id}</span>
     </nav>
+  )
+}
+
+/**
+ * The breadcrumbs of the floating header, there while the page's own (`page`) are scrolled away. It watches that by
+ * itself: the scroll that takes them out of view, or the page being put away, draws this line and not the ticket.
+ */
+function FloatingBreadcrumbs({ page, ...crumbs }: CrumbsProps & { page: HTMLElement | null }) {
+  if (!useCrumbsAway(page, true, String(crumbs.t.id))) return null
+  return (
+    <div className="absolute inset-x-0 top-1 flex min-w-0 items-center">
+      <Breadcrumbs {...crumbs} compact />
+    </div>
   )
 }
 

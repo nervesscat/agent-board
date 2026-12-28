@@ -7,6 +7,8 @@ import {
 } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 
+import { isShown } from '#/lib/shown'
+
 /**
  * Links that land on one thing in a page: the URL's #anchor names an element by its id, and once the
  * page's data has drawn it, the page scrolls it into view (below a stuck header, by its scroll margin)
@@ -277,7 +279,7 @@ function scrollers(el: HTMLElement) {
 /** The element, when it is there and shown (not in a hidden tab). */
 function drawn(id: string) {
   const el = document.getElementById(id)
-  return el && el.getClientRects().length > 0 ? el : null
+  return el && isShown(el) ? el : null
 }
 
 /**

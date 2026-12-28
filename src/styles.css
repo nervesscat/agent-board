@@ -489,3 +489,15 @@ button:focus-visible .trash-icon .trash-icon-lid {
     visibility: visible;
   }
 }
+
+/* A page kept while another is shown in its place: out of sight, of the keyboard's way and of the browser's search,
+   without taking down what is laid out. Taking a long page's layout down and putting it up again takes longer than
+   a press may go unanswered. */
+[data-put-away] {
+  content-visibility: hidden;
+}
+@supports not (content-visibility: hidden) {
+  [data-put-away] {
+    display: none;
+  }
+}
