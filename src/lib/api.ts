@@ -40,6 +40,7 @@ import type { AlertTypeView } from '#/server/alerts/actions'
 import type { FeedItem } from '#/server/alerts/feed'
 import type { AlertGroup, AlertSeverity } from '#/lib/alerts'
 import type { AlertButton } from '#/server/alerts/registry'
+import type { LeftoverProcess, Leftovers, LeftoverStop } from '#/server/leftovers'
 import type { ManagedPreview } from '#/server/managedPreview'
 import type { OpencodeConfig } from '#/server/opencodeConfig'
 import type { ResumeView, ticketResume } from '#/server/resume'
@@ -100,6 +101,9 @@ export type {
   HostTool,
   HostTools,
   JobState,
+  LeftoverProcess,
+  Leftovers,
+  LeftoverStop,
   ManagedPreview,
   OpencodeConfig,
   PreviewState,
