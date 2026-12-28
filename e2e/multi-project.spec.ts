@@ -753,9 +753,13 @@ test('keyboard alone: All projects, and the focus back on the button', async ({ 
   await expectSidebar(page)
   await selector(page).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('button', { name: 'All projects', exact: true })).toBeVisible()
-  await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('button', { name: 'All projects', exact: true })).toBeFocused()
+  // The focus starts on the search, which a board of 8 projects or more has (other tests' are on this one
+  // too), one step above All projects; with fewer it starts on All projects itself.
+  const all = page.getByRole('button', { name: 'All projects', exact: true })
+  const search = page.getByRole('searchbox', { name: 'Search projects' })
+  await expect(all.or(search).and(page.locator(':focus'))).toBeVisible()
+  if (await search.isVisible()) await page.keyboard.press('ArrowDown')
+  await expect(all).toBeFocused()
   await page.keyboard.press('Enter')
   await expect.poll(() => pathOf(page)).toBe('/projects/all/roadmap')
   await expect(selector(page)).toBeFocused()
@@ -792,8 +796,9 @@ test('at 390 px the selector has room for a finger', async ({ page, project, hum
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/projects/${pair}/roadmap`)
   await selector(page).click()
-  const name = await page.getByRole('button', { name: new RegExp(`^${a.name}`) }).boundingBox()
-  expect(name!.height).toBeGreaterThanOrEqual(44)
+  // Measured once the list has opened: it grows out of its button.
+  const name = page.getByRole('button', { name: new RegExp(`^${a.name}`) })
+  await expect.poll(async () => (await name.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   // The box's own hit area reaches past its 16 px: a tap 20 px off its middle still ticks it.
   const at = (await box(page, a.name).boundingBox())!
   await page.mouse.click(at.x + at.width / 2 + 20, at.y + at.height / 2)
