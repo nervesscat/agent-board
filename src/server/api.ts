@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { Readable } from 'node:stream'
 import { z } from 'zod'
 
@@ -20,6 +21,7 @@ import {
 import { LANGUAGES } from '#/i18n/languages'
 import { AGENT_TOKEN_NAME } from '#/lib/agents'
 import { hasGitSide, KINDS } from '#/lib/kinds'
+import { isPictureSize } from '#/lib/pictureSizes'
 import { RESUME_COMMAND_MAX, RESUME_TIMEOUT, resumeCommandProblem } from '#/lib/resume'
 import { ResumeTemplateBody } from '#/lib/resumeTemplates'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
@@ -74,6 +76,7 @@ import {
   stopPreview,
 } from './managedPreview'
 import { handleMcp } from './mcp'
+import { pictureCopy } from './pictures'
 import { linkFor } from './previewProxy'
 import * as needs from './needs'
 import { getLiveWork } from './liveWork'
@@ -111,6 +114,8 @@ import { assertMayChangeWorkflow } from './workflowHistory'
 import * as uploads from './uploads'
 
 const json = (data: unknown, status = 200) => Response.json(data, { status })
+/** A file never changes under its address: the browser keeps it, and signing out drops it (authApi.ts). */
+const KEPT = 'private, max-age=31536000, immutable'
 const id = (p: Record<string, string>, k = 'id') => intParam(p[k]!, k)
 
 const Instructions = z.string().max(50_000)
@@ -1876,15 +1881,30 @@ api.get('/api/uploads/:id/info', async ({ params }) =>
 )
 // The bytes, whole or the one range asked for (videos seek with Range). A page or markup (HTML, SVG, XML) runs
 // script in the browser, on this origin with the viewer's session, so only the types in uploads.serveAs are shown.
-api.get('/api/uploads/:id', async ({ request, params }) => {
+// ?size=small|screen: a smaller copy of a picture (pictures.ts), or the file itself where there is none to make.
+api.get('/api/uploads/:id', async ({ request, params, url }) => {
   const a = uploads.getAttachment(id(params))
+  const size = url.searchParams.get('size')
+  if (size !== null && !isPictureSize(size)) throw new HttpError(400, 'size is small or screen')
+  const copy = size ? await pictureCopy(a, size) : null
+  if (copy?.kind === 'copy')
+    return new Response(Readable.toWeb(fs.createReadStream(copy.file)) as ReadableStream, {
+      headers: {
+        'content-type': 'image/webp',
+        'content-length': String(copy.bytes),
+        'cache-control': KEPT,
+        'content-disposition': `inline; filename="${encodeURIComponent(`${a.name}.webp`)}"`,
+        'x-content-type-options': 'nosniff',
+      },
+    })
   const range = parseRange(request.headers.get('range'), a.size)
   const stream = await fileStore.read(a.storedAs, range ?? undefined)
   const served = uploads.serveAs(a.mime)
   const headers: Record<string, string> = {
     'content-type': served.type,
     'accept-ranges': 'bytes',
-    'cache-control': 'private, max-age=31536000, immutable',
+    // A copy that was not ready is asked for again next time.
+    'cache-control': copy?.kind === 'not-ready' ? 'no-store' : KEPT,
     'content-disposition': `${served.inline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(a.name)}"`,
     'x-content-type-options': 'nosniff',
   }

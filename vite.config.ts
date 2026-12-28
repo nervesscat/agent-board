@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module'
+
 import { defineConfig, type Plugin } from 'vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
@@ -15,6 +17,7 @@ import { endConnectionGone } from './src/server/connectionGone.ts'
 import { adoptCheckedEnv } from './src/server/devEnv.ts'
 import { entranceGuard } from './src/server/devEntrance.ts'
 import { keepAliveLonger } from './src/server/keepAlive.ts'
+import { codecFiles } from './src/server/pictureCodecs.ts'
 import { devFetchDest, useAppBase } from './src/server/previewPaths.ts'
 import { previewBodiesReachTheBoard } from './src/server/requestBody.ts'
 import { endRunsWhenViteEnds, runsStateFile } from './src/server/runsLeftBehind.ts'
@@ -154,6 +157,7 @@ export default defineConfig(({ mode }) => {
           './src/server/plugins/staticFiles.ts',
           './src/server/plugins/previewUpgrade.ts',
           './src/server/plugins/uploadSweep.ts',
+          './src/server/plugins/pictures.ts',
           './src/server/plugins/hostTools.ts',
           './src/server/plugins/seedRuns.ts',
           './src/server/plugins/resume.ts',
@@ -164,6 +168,12 @@ export default defineConfig(({ mode }) => {
         // Loaded from node_modules, not bundled: its certificate code (@peculiar/x509, tsyringe) needs
         // reflect-metadata to run first, an order bundling breaks.
         traceDeps: ['@simplewebauthn/server'],
+        // The picture codecs are found by name at run time (src/server/pictureCodecs.ts): their files are handed over.
+        traceOpts: {
+          hooks: {
+            traceStart: (files) => void files.push(...codecFiles(createRequire(import.meta.url).resolve)),
+          },
+        },
         // The look stylesheet is one file of about 460 KB, every look in it: pre-compressed here, the static
         // handler sends the gzip or brotli copy to a browser that takes it (about 82 KB gzip instead of 459 KB).
         compressPublicAssets: { gzip: true, brotli: true },
