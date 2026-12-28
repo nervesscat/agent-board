@@ -3,6 +3,7 @@ import {
   type ChainedCommands,
   type Editor,
   Extension,
+  InputRule,
   type JSONContent,
   Mark,
   Node as EditorNode,
@@ -1591,10 +1592,29 @@ const PASTED = [...STYLES, 'code', 'link']
 
 /**
  * A mark that leaves code alone in a paste: what is pasted into code is part of the code as it is, and an address pasted over
- * a part of it takes that part's place.
+ * a part of it takes that part's place. Typed around code, its signs end the code too: the words after them are no code. And
+ * what is typed between backticks is one piece of code, so an address in it is no link.
  */
 const outsideCode = (extension: AnyExtension): AnyExtension =>
   (extension as Mark).extend({
+    addInputRules() {
+      return (this.parent?.() ?? []).map(
+        (rule) =>
+          new InputRule({
+            find: rule.find,
+            undoable: rule.undoable,
+            handler: (typed) => {
+              const { tr, schema } = typed.state
+              const answer = rule.handler(typed)
+              if (!tr.docChanged) return answer
+              if (extension.name === 'code')
+                tr.removeMark(typed.range.from, tr.mapping.map(typed.range.to), schema.marks.link)
+              tr.removeStoredMark(schema.marks.code)
+              return answer
+            },
+          }),
+      )
+    },
     addPasteRules() {
       return (this.parent?.() ?? []).map(
         ({ find, handler }) =>
@@ -1613,7 +1633,8 @@ const outsideCode = (extension: AnyExtension): AnyExtension =>
           ...plugin.props,
           handlePaste(view, event, slice) {
             const { from, to } = view.state.selection
-            return !hasCode(view.state.doc, from, to) && handlePaste.call(plugin, view, event, slice)
+            // Over words with code among them it is the link of them all.
+            return !isCode(view.state.doc, from, to) && handlePaste.call(plugin, view, event, slice)
           },
         }
         return new Plugin({ ...plugin.spec, props })
@@ -1622,6 +1643,14 @@ const outsideCode = (extension: AnyExtension): AnyExtension =>
   })
 const hasCode = (doc: Node, from: number, to: number) =>
   doc.rangeHasMark(from, to, doc.type.schema.marks.code)
+/** Whether all the text of a range is code. */
+const isCode = (doc: Node, from: number, to: number) => {
+  let all = hasCode(doc, from, to)
+  doc.nodesBetween(from, to, (node) => {
+    if (node.isText && !node.marks.some((mark) => mark.type.name === 'code')) all = false
+  })
+  return all
+}
 
 /** The starter kit, with the styles written as above, and the text of a heading written as the text of a paragraph is. */
 const Kit = StarterKit.extend({

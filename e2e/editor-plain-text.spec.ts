@@ -172,3 +172,41 @@ test('a paste into inline code is part of the code as it is', async ({ page, con
   const { body } = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
   expect(body).toBe('Run `npm _a_ *b* **c** ~~d~~ https://x.example/a_b`')
 })
+
+test('words typed after marked code are no code, and what is typed between backticks is one piece of it', async ({
+  page,
+  api,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Typed code', body: 'Start' })
+  const { save } = await editing(page, t)
+  const lines = [
+    'Run **`npm test`** before you push',
+    'Not ~~`npm start`~~ but this',
+    'Try `curl https://x.example/a_b -d x` first',
+  ]
+  for (const line of lines) {
+    await page.keyboard.press('Enter')
+    await page.keyboard.type(line)
+  }
+  await save()
+  const { body } = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
+  expect(body.split('\n\n')).toEqual(['Start', ...lines])
+})
+
+test('an address pasted over words with code among them links them', async ({
+  page,
+  context,
+  api,
+  human,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const t = await api.ticket({ title: 'Link over code', body: 'See the `config.ts` file' })
+  const { save } = await editing(page, t)
+  await page.evaluate(() => navigator.clipboard.writeText('https://x.example/a_b'))
+  await page.keyboard.press('Shift+Home')
+  await page.keyboard.press('ControlOrMeta+v')
+  await save()
+  const { body } = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
+  expect(body).toBe('[See the `config.ts` file](https://x.example/a_b)')
+})
