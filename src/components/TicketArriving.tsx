@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ComplexitySelect } from '#/components/Complexity'
@@ -25,12 +26,15 @@ export function TicketArriving({
   ticketId,
   layout,
   error,
+  codeless = false,
 }: {
   projectId: string
   ticketId: string
   layout?: Layout
   /** Why the ticket could not be read. */
   error?: unknown
+  /** The page's own code is not here yet either. */
+  codeless?: boolean
 }) {
   const { t: tr } = useTranslation()
   const client = useQueryClient()
@@ -38,14 +42,19 @@ export function TicketArriving({
   const known = useKnownTicket(projectId, ticketId)
   // Here already, it is only being drawn: nothing to say about a load.
   const { data: here } = useQuery({ ...ticketQuery(ticketId), enabled: false })
-  const waiting = !error && !here
+  const [asked, setAsked] = useState(0)
+  const waiting = !error && (!here || codeless)
   const slow = useDelayedFlag(waiting)
-  const stuck = useDelayedFlag(waiting, SLOW_LOAD_MS)
+  const stuck = useDelayedFlag(waiting, SLOW_LOAD_MS, asked)
   const retry = async () => {
-    const { queryKey } = ticketQuery(ticketId)
-    // The one that stands still is given up first: asked again beside it, both would wait.
-    await client.cancelQueries({ queryKey, exact: true })
-    await client.refetchQueries({ queryKey, exact: true })
+    setAsked((n) => n + 1)
+    // A browser asks for a piece of code once: the page itself is loaded again, with what did come kept.
+    if (codeless) return window.location.reload()
+    const query = ticketQuery(ticketId)
+    // The one that stands still is given up first: asked again beside it, both would wait. Fetched rather than
+    // refetched: nothing on the page may have asked for it yet, only the link that was pressed.
+    await client.cancelQueries({ queryKey: query.queryKey, exact: true })
+    await client.fetchQuery(query).catch(() => {})
   }
   // An answer that will be the same next time (no such ticket) is said as it is.
   const final = error instanceof ApiError && error.status < 500

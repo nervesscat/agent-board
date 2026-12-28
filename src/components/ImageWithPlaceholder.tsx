@@ -4,12 +4,13 @@ import { type CSSProperties, useCallback, useState } from 'react'
 import { RetryButton, SLOW_LOAD_MS } from '#/components/LoadProblem'
 import { Skeleton } from '#/components/ui/skeleton'
 import type { PictureSize } from '#/lib/pictureSizes'
-import { dropDownload, pictureUrl } from '#/lib/pictures'
+import { dropDownload, giveUp, pictureUrl } from '#/lib/pictures'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from 'cn'
 
 export interface PictureState {
   url: string
+  /** Changes with each new try of one that failed: a fresh element takes its place. */
   attempt: number
   settled: boolean
   failed: boolean
@@ -27,18 +28,29 @@ export interface PictureState {
  */
 export function usePictureState(src: string, size: PictureSize = 'small'): PictureState {
   const url = pictureUrl(src, size)
-  const [state, setState] = useState({ url, attempt: 0, settled: false, failed: false, near: false })
+  const fresh = { url, attempt: 0, asked: 0, settled: false, failed: false, near: false }
+  const [state, setState] = useState(fresh)
   // Another picture in the same place starts afresh.
-  const now = state.url === url ? state : { url, attempt: 0, settled: false, failed: false, near: state.near }
+  const now = state.url === url ? state : { ...fresh, near: state.near }
   if (now !== state) setState(now)
-  const slow = useDelayedFlag(now.near && !now.settled, SLOW_LOAD_MS)
+  const slow = useDelayedFlag(now.near && !now.settled, SLOW_LOAD_MS, now.asked)
   return {
     url,
     attempt: now.attempt,
     settled: now.settled,
     failed: now.failed,
     stuck: now.failed || slow,
-    retry: () => setState((s) => ({ ...s, attempt: s.attempt + 1, settled: false, failed: false })),
+    retry: () => {
+      setState((s) => ({
+        ...s,
+        attempt: s.attempt + (s.failed ? 1 : 0),
+        asked: s.asked + 1,
+        settled: false,
+        failed: false,
+      }))
+      // One that stands still is given up, and the picture on the page asks again.
+      if (!now.failed) void giveUp(url)
+    },
     settle: useCallback((failed: boolean) => setState((s) => ({ ...s, settled: true, failed })), []),
     near: useCallback(() => setState((s) => (s.near ? s : { ...s, near: true })), []),
   }

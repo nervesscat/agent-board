@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { fileUrl, loadPicture, pictureUrl } from './pictures'
+import { fileUrl, giveUp, loadPicture, pictureUrl } from './pictures'
 
 describe('the address of a file', () => {
   it('is the one written, on the board itself', () => {
@@ -70,6 +70,39 @@ describe('a picture loaded off the page', () => {
     vi.runAllTimers()
     // Whole, it is not taken away from what draws it.
     expect(FakeImage.made[0]!.src).toBe('/b')
+  })
+
+  it('starts anew once given up, for the one who asks and for the pictures of the page', async () => {
+    const onPage = (src: string, complete = false) => {
+      const at = new Map([['src', src]])
+      return {
+        complete,
+        isConnected: true,
+        getAttribute: (name: string) => at.get(name) ?? null,
+        hasAttribute: (name: string) => at.has(name),
+        removeAttribute: vi.fn((name: string) => void at.delete(name)),
+        set src(url: string) {
+          at.set('src', url)
+        },
+      }
+    }
+    const [waiting, here, other] = [onPage('/d'), onPage('/d', true), onPage('/e')]
+    vi.stubGlobal('document', { images: [waiting, here, other] })
+    const ahead = loadPicture('/d', 'low')
+    const given = giveUp('/d')
+    expect(FakeImage.made[0]!.src).toBe('')
+    expect(waiting.hasAttribute('src')).toBe(false)
+    await vi.runAllTimersAsync()
+    await given
+    expect(waiting.getAttribute('src')).toBe('/d')
+    for (const img of [here, other]) expect(img.removeAttribute).not.toHaveBeenCalled()
+    const again = loadPicture('/d')
+    expect(FakeImage.made).toHaveLength(2)
+    // The one who had asked first lets go late: the new download is not theirs to stop.
+    ahead.release()
+    await vi.runAllTimersAsync()
+    FakeImage.made[1]!.finish()
+    await expect(again.done).resolves.toBe(FakeImage.made[1])
   })
 
   it('is asked for again after it failed', async () => {

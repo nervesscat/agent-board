@@ -24,6 +24,28 @@ export function dropDownload(img: HTMLImageElement) {
   if (!img.complete) img.src = ''
 }
 
+/** How long the browser gets to let go of a download it was told to stop. */
+const LET_GO_MS = 50
+
+/**
+ * Gives up every download of `url` that is still on its way, so that the next one to ask starts a new one. A
+ * browser joins a second request for a picture to the first, and goes on with that one until nothing on the page
+ * wants it: beside one that stands still, asking again gets the same silence. The pictures of the page that were
+ * waiting for it ask again once this is done.
+ */
+export async function giveUp(url: string): Promise<void> {
+  const load = loads.get(url)
+  if (load && !load.img.complete) {
+    loads.delete(url)
+    dropDownload(load.img)
+  }
+  const waiting = [...document.images].filter((img) => !img.complete && img.getAttribute('src') === url)
+  for (const img of waiting) img.removeAttribute('src')
+  await new Promise((resolve) => setTimeout(resolve, LET_GO_MS))
+  // One taken off the page meanwhile, or given another picture, is left as it is.
+  for (const img of waiting) if (img.isConnected && !img.hasAttribute('src')) img.src = url
+}
+
 export interface PictureLoad {
   /** Resolves once the picture can be drawn at once; rejects when it cannot be loaded. */
   done: Promise<HTMLImageElement>

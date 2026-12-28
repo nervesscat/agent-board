@@ -94,6 +94,8 @@ export function Gallery() {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-gallery-src]')
       if (!el) return
       e.preventDefault()
+      // The second click of two on a button that went with the first (a picture's Retry) opens nothing.
+      if (e.detail > 1) return
       group.current = el.dataset.galleryGroup ?? ''
       const all = collect(group.current)
       setReady(null)
@@ -217,7 +219,8 @@ export function Gallery() {
               <div
                 // A size container: a picture is fitted to it before it is here (ViewerPicture).
                 className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 touch-pan-y [container-type:size] sm:px-16"
-                onClick={(e) => e.target === e.currentTarget && setIndex(null)}
+                // A second click where a button just was (Retry) is not one on the ground beside the picture.
+                onClick={(e) => e.target === e.currentTarget && e.detail < 2 && setIndex(null)}
                 onPointerDown={(e) => {
                   if (e.pointerType === 'touch') swipeFrom.current = e.clientX
                 }}
@@ -326,7 +329,7 @@ function useFileLoad() {
     attempt,
     failed: state === 'failed',
     loading: useDelayedFlag(state === 'loading'),
-    slow: useDelayedFlag(state === 'loading', SLOW_LOAD_MS),
+    slow: useDelayedFlag(state === 'loading', SLOW_LOAD_MS, attempt),
     here: () => setState('here'),
     fail: () => setState('failed'),
     retry: () => {
@@ -335,6 +338,15 @@ function useFileLoad() {
     },
   }
 }
+
+/** Off the page, a video still on its way goes on coming unless it is told to stop. */
+const stopWhenGone = (video: HTMLVideoElement | null) =>
+  video
+    ? () => {
+        video.removeAttribute('src')
+        video.load()
+      }
+    : undefined
 
 function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void }) {
   const { t } = useTranslation()
@@ -350,6 +362,7 @@ function VideoViewer({ item, onReady }: { item: GalleryItem; onReady: () => void
       )}
       <video
         key={load.attempt}
+        ref={stopWhenGone}
         src={fileUrl(item.src)}
         controls
         autoPlay
@@ -663,19 +676,19 @@ function TextViewer({ item, onReady }: { item: GalleryItem; onReady: () => void 
   }
 
   const slow = useDelayedFlag(!failed && text === null)
-  const stuck = useDelayedFlag(!failed && text === null, SLOW_LOAD_MS)
+  const stuck = useDelayedFlag(!failed && text === null, SLOW_LOAD_MS, attempt)
   if (failed) return <LoadProblem className={OVER} text={t('files.viewer.loadFailed')} onRetry={retry} />
   if (text === null)
     return slow ? (
-      <Loading
-        label={t('loading.file')}
-        className={`relative h-full w-full max-w-5xl rounded-md bg-neutral-900 p-4 ring-1 ring-white/10 ${DARK}`}
-      >
-        <SkeletonText lines={10} />
-        {stuck && (
-          <LoadProblem slow className={`absolute inset-x-0 bottom-4 mx-auto ${OVER}`} onRetry={retry} />
-        )}
-      </Loading>
+      <>
+        <Loading
+          label={t('loading.file')}
+          className={`h-full w-full max-w-5xl rounded-md bg-neutral-900 p-4 ring-1 ring-white/10 ${DARK}`}
+        >
+          <SkeletonText lines={10} />
+        </Loading>
+        {stuck && <LoadProblem slow className={`absolute bottom-8 ${OVER}`} onRetry={retry} />}
+      </>
     ) : null
   const cut = text.length > TEXT_LIMIT
   return (

@@ -4,7 +4,7 @@ import type { GalleryItem } from '#/components/Gallery'
 import { SLOW_LOAD_MS } from '#/components/LoadProblem'
 import { viewKind } from '#/lib/fileKinds'
 import { PICTURE_SIDES } from '#/lib/pictureSizes'
-import { type PictureLoad, fileUrl, loadPicture, pictureUrl } from '#/lib/pictures'
+import { type PictureLoad, fileUrl, giveUp, loadPicture, pictureUrl } from '#/lib/pictures'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 
 /** What the viewer draws of a picture now, and how far its load is. */
@@ -40,6 +40,7 @@ export function useViewerPicture(item: GalleryItem, full: boolean, onReady: () =
   const [here, setHere] = useState<{ url: string; width: number; height: number } | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const asked = useRef(attempt)
   const ready = useRef(onReady)
   const best = useRef(here)
   useEffect(() => {
@@ -58,6 +59,11 @@ export function useViewerPicture(item: GalleryItem, full: boolean, onReady: () =
     }
     setFailed(false)
     const run = async () => {
+      if (asked.current !== attempt) {
+        asked.current = attempt
+        await Promise.all([giveUp(small), giveUp(wanted)])
+        if (!on) return
+      }
       // The small copy failing is not the end: the one after it may load.
       if (!best.current && small !== wanted) await load(small).catch(() => {})
       if (on) await load(wanted)
@@ -77,7 +83,7 @@ export function useViewerPicture(item: GalleryItem, full: boolean, onReady: () =
     src: here?.url ?? small,
     shown: here !== null,
     loading: useDelayedFlag(coming),
-    slow: useDelayedFlag(coming, SLOW_LOAD_MS),
+    slow: useDelayedFlag(coming, SLOW_LOAD_MS, attempt),
     failed,
     fit:
       item.width && item.height
