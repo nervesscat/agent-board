@@ -168,6 +168,67 @@ test('moving to a ticket shows its title and stage at once, then the rest in pla
   expect((await stage.boundingBox())!.y).toBeCloseTo(stageBefore!.y, 0)
 })
 
+test('the stage keeps its place on a phone beside what the ticket waits for', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const first = await api.ticket({ title: 'Alpha before', status: 'in_progress' })
+  const needed = await api.ticket({ title: 'Needed one' })
+  const second = await api.ticket({ title: 'Bravo waits', status: 'in_progress', body: 'Bravo body.' })
+  await ok(human.patch(`/api/tickets/${second.id}`, { data: { needs: [needed.id] } }))
+  await page.goto(`/projects/${project.id}/features/${first.id}`)
+  await expect(step(page)).toBeVisible()
+  const late = await hold(page, new RegExp(`^/api/tickets/${second.id}($|\\?)`))
+  await step(page).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Bravo waits' })).toBeVisible()
+  const header = page.getByRole('main').locator('header').filter({ visible: true })
+  const stage = header.getByText('In progress', { exact: true })
+  await expect(header).toContainText(`#${needed.id}`)
+  const before = (await stage.boundingBox())!
+  await late.release()
+  await expect(page.getByText('Bravo body.')).toBeVisible()
+  const after = (await stage.boundingBox())!
+  expect(after.x).toBeCloseTo(before.x, 0)
+  expect(after.y).toBeCloseTo(before.y, 0)
+})
+
+test('a ticket already here shows the places of its cards while it is drawn', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  await api.ticket({ title: 'Short one', status: 'in_progress' })
+  const t = await api.ticket({ title: 'Long one', status: 'in_progress' })
+  await addPosts(human, t.id, 30)
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await expect(page.locator('li[data-waiting]')).toHaveCount(0)
+  await step(page).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Short one' })).toBeVisible()
+  await expect(page.locator('[data-put-away]')).toHaveCount(0)
+  await page.evaluate(() => {
+    const w = window as unknown as { saw: { cards: boolean; loading: boolean } }
+    w.saw = { cards: false, loading: false }
+    new MutationObserver(() => {
+      if (document.querySelector('[data-slot=ticket-cards]')) w.saw.cards = true
+      if (document.querySelector('[role=status][aria-label="Loading ticket…"]')) w.saw.loading = true
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  // Slow enough that drawing it is felt on any machine.
+  const cpu = await page.context().newCDPSession(page)
+  await cpu.send('Emulation.setCPUThrottlingRate', { rate: 20 })
+  await page.goBack()
+  await expect(page.locator('main article').first()).toBeVisible()
+  await cpu.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+  expect(await page.evaluate(() => (window as unknown as { saw: object }).saw)).toEqual({
+    cards: true,
+    loading: false,
+  })
+})
+
 test('a ticket that does not load says so and loads on Retry', async ({ page, api, project }) => {
   const first = await api.ticket({ title: 'Alpha failing ticket' })
   const second = await api.ticket({ title: 'Bravo failing ticket', body: 'Bravo body.' })

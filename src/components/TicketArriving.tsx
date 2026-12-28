@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Scale } from 'lucide-react'
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ComplexitySelect } from '#/components/Complexity'
 import { LoadProblem, SLOW_LOAD_MS } from '#/components/LoadProblem'
+import { NeedsStatus } from '#/components/Needs'
 import { StatusSelect } from '#/components/StatusSelect'
 import { TicketLine } from '#/components/TicketLine'
 import { TicketSkeleton } from '#/components/TicketSkeleton'
@@ -54,6 +55,7 @@ export const TicketArriving = memo(function TicketArriving({
   const [asked, setAsked] = useState(0)
   const waiting = !error && (!here || codeless)
   const slow = useDelayedFlag(waiting)
+  const drawing = useDelayedFlag(!error && !waiting)
   const stuck = useDelayedFlag(waiting, SLOW_LOAD_MS, asked)
   const retry = async () => {
     setAsked((n) => n + 1)
@@ -95,6 +97,14 @@ export const TicketArriving = memo(function TicketArriving({
         {known?.status && project && (
           // The controls beside the title as they will be, not to be used yet: the stage keeps its place.
           <div inert className="flex min-w-0 flex-wrap items-center gap-2">
+            {known.needs && known.projectId !== undefined && (
+              <NeedsStatus t={{ needs: known.needs, projectId: known.projectId }} />
+            )}
+            {Boolean(known.decisions) && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-1 text-xs text-amber-700 dark:text-amber-400">
+                <Scale className="size-3.5" /> {tr('ticketPage.decisionNeeded')}
+              </span>
+            )}
             <StatusSelect
               stages={project.stages}
               value={known.status}
@@ -124,7 +134,9 @@ export const TicketArriving = memo(function TicketArriving({
         </div>
       )}
       {stuck && <LoadProblem slow className="text-muted-foreground" onRetry={() => void retry()} />}
-      {slow && <TicketSkeleton layout={layout ?? project?.layout ?? defaultLayout()} />}
+      {(slow || drawing) && (
+        <TicketSkeleton layout={layout ?? project?.layout ?? defaultLayout()} loading={waiting} />
+      )}
     </div>
   )
 })

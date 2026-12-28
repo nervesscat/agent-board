@@ -68,7 +68,7 @@ export function NeedsBadge({ needs, className }: { needs: Need[]; className?: st
  * The ticket page's header: each need not merged yet, in amber, linking to it. A merged need shows
  * nothing here: the warning is the only thing the header says.
  */
-export function NeedsStatus({ t }: { t: TicketFull }) {
+export function NeedsStatus({ t }: { t: Pick<TicketFull, 'needs' | 'projectId'> }) {
   const { t: tr } = useTranslation()
   return t.needs
     .filter((n) => !n.merged)
