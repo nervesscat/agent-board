@@ -187,12 +187,16 @@ test('the stage keeps its place on a phone beside what the ticket waits for', as
   const header = page.getByRole('main').locator('header').filter({ visible: true })
   const stage = header.getByText('In progress', { exact: true })
   await expect(header).toContainText(`#${needed.id}`)
-  const before = (await stage.boundingBox())!
+  // Whole pixels, or nothing in the frame where one header takes the other's place.
+  const place = async () => {
+    const box = await stage.boundingBox()
+    return box && [Math.round(box.x), Math.round(box.y)]
+  }
+  const before = await place()
+  expect(before).not.toBeNull()
   await late.release()
   await expect(page.getByText('Bravo body.')).toBeVisible()
-  const after = (await stage.boundingBox())!
-  expect(after.x).toBeCloseTo(before.x, 0)
-  expect(after.y).toBeCloseTo(before.y, 0)
+  await expect.poll(place).toEqual(before)
 })
 
 test('a ticket already here shows the places of its cards while it is drawn', async ({
@@ -213,13 +217,13 @@ test('a ticket already here shows the places of its cards while it is drawn', as
     const w = window as unknown as { saw: { cards: boolean; loading: boolean } }
     w.saw = { cards: false, loading: false }
     new MutationObserver(() => {
-      if (document.querySelector('[data-slot=ticket-cards]')) w.saw.cards = true
+      if (document.querySelector('[data-drawing]')?.checkVisibility()) w.saw.cards = true
       if (document.querySelector('[role=status][aria-label="Loading ticket…"]')) w.saw.loading = true
     }).observe(document.body, { childList: true, subtree: true })
   })
   // Slow enough that drawing it is felt on any machine.
   const cpu = await page.context().newCDPSession(page)
-  await cpu.send('Emulation.setCPUThrottlingRate', { rate: 20 })
+  await cpu.send('Emulation.setCPUThrottlingRate', { rate: 6 })
   await page.goBack()
   await expect(page.locator('main article').first()).toBeVisible()
   await cpu.send('Emulation.setCPUThrottlingRate', { rate: 1 })

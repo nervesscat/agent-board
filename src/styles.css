@@ -490,6 +490,12 @@ button:focus-visible .trash-icon .trash-icon-lid {
   }
 }
 
+/* The places of a ticket's cards while a ticket already here is drawn: they come after the wait a placeholder has
+   everywhere (useDelayedFlag), kept here because the page cannot count it while it draws. */
+[data-drawing] {
+  animation: motion-fade-in var(--motion-fast) var(--motion-ease-enter) 150ms backwards;
+}
+
 /* A page kept while another is shown in its place: out of sight, of the keyboard's way and of the browser's search,
    without taking down what is laid out. Taking a long page's layout down and putting it up again takes longer than
    a press may go unanswered. */

@@ -55,7 +55,6 @@ export const TicketArriving = memo(function TicketArriving({
   const [asked, setAsked] = useState(0)
   const waiting = !error && (!here || codeless)
   const slow = useDelayedFlag(waiting)
-  const drawing = useDelayedFlag(!error && !waiting)
   const stuck = useDelayedFlag(waiting, SLOW_LOAD_MS, asked)
   const retry = async () => {
     setAsked((n) => n + 1)
@@ -134,7 +133,7 @@ export const TicketArriving = memo(function TicketArriving({
         </div>
       )}
       {stuck && <LoadProblem slow className="text-muted-foreground" onRetry={() => void retry()} />}
-      {(slow || drawing) && (
+      {(slow || (!error && !waiting)) && (
         <TicketSkeleton layout={layout ?? project?.layout ?? defaultLayout()} loading={waiting} />
       )}
     </div>

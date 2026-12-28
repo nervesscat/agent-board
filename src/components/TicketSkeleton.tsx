@@ -28,6 +28,9 @@ export function TicketSkeleton({ layout, loading }: { layout: Layout; loading: b
   const cards = (
     <div
       data-slot="ticket-cards"
+      // Shown by the stylesheet once the drawing is felt: the page is too busy with it to say when.
+      data-drawing={loading ? undefined : ''}
+      aria-hidden={!loading || undefined}
       className={
         main.length > 0 && side.length > 0
           ? 'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]'
