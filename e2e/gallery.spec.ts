@@ -137,9 +137,9 @@ test('the Gallery module lists the files with their size, uploader, time and tic
   await expectTooltip(shot.getByText(longName, { exact: true }), longName)
   await expectTooltip(shot.locator('time'), /\d/)
 
-  // An image is the file itself, loaded lazily; a video only its first frame, never playing.
+  // An image is its small copy, loaded lazily; a video only its first frame, never playing.
   await expect(thumb(shot).locator('img')).toHaveAttribute('loading', 'lazy')
-  await expect(thumb(shot).locator('img')).toHaveAttribute('src', image.url)
+  await expect(thumb(shot).locator('img')).toHaveAttribute('src', `${image.url}?size=small`)
   const clip = thumb(tile(page, 'clip.webm')).locator('video')
   await expect(clip).toHaveAttribute('preload', 'metadata')
   expect(await clip.evaluate((v: HTMLVideoElement) => v.autoplay || v.hasAttribute('autoplay'))).toBe(false)
@@ -314,7 +314,7 @@ test('an image attachment on a ticket, and the lightbox it opens, copy it from t
   await page.mouse.move(0, 0)
   await picture.click({ position: { x: 4, y: 4 } })
   const dialog = page.getByRole('dialog')
-  await expect(dialog.locator(`img[src="${shot.url}"]`)).toBeVisible()
+  await expect(dialog.locator(`img[src="${shot.url}?size=screen"]`)).toBeVisible()
   // The same button in the viewer's top-right corner, always shown there.
   const opened = dialog.getByRole('button', { name: 'Copy image' })
   await expect(opened).toHaveCount(1)

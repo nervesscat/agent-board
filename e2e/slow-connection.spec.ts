@@ -26,6 +26,10 @@ async function hold(page: Page, match: RegExp) {
   )
   return {
     asked,
+    /** Lets the next ones through; what already waits goes on waiting, as on a line that lost it. */
+    pass: () => {
+      open = true
+    },
     release: async () => {
       open = true
       for (const route of waiting.splice(0)) await route.continue().catch(() => {})
@@ -53,6 +57,9 @@ async function withPictures(human: Human, ticketId: number, count: number) {
 const viewer = (page: Page) => page.getByRole('dialog')
 const shown = (page: Page) => viewer(page).locator('img')
 const picture = (page: Page, n: number) => page.getByRole('img', { name: `picture-${n}.png` })
+/** Opens a picture by its corner: on one this small the copy button covers the middle. */
+const open = (page: Page, name: string) =>
+  page.getByRole('img', { name }).click({ position: { x: 4, y: 40 } })
 const step = (page: Page) => page.getByRole('link', { name: /^(Next|Previous) / })
 
 test('the viewer answers a press at once, with the picture on its way', async ({
@@ -65,7 +72,7 @@ test('the viewer answers a press at once, with the picture on its way', async ({
   const files = await withPictures(human, t.id, 3)
   const late = await hold(page, new RegExp(`^/api/uploads/${files[1]!.id}\\?size=screen`))
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  await picture(page, 1).click()
+  await open(page, 'picture-1.png')
   await expect(shown(page)).toHaveAttribute('src', `${files[0]!.url}?size=screen`)
 
   await page.keyboard.press('ArrowRight')
@@ -97,7 +104,7 @@ test('the viewer loads the next picture ahead, and drops what quick presses leav
 
   const first = await hold(page, new RegExp(`^/api/uploads/${id(1)}\\?size=screen`))
   const rest = await hold(page, new RegExp(`^/api/uploads/(?!${id(1)}\\?)\\d+\\?size=screen`))
-  await picture(page, 1).click()
+  await open(page, 'picture-1.png')
   await expect.poll(() => first.asked.length).toBeGreaterThan(0)
   await expect(viewer(page).getByRole('status', { name: 'Loading picture…' })).toBeVisible()
   // Nothing competes with the picture being looked at.
@@ -123,7 +130,7 @@ test('the whole picture is downloaded for zoom only', async ({ page, api, projec
   })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await expect(picture(page, 1)).toHaveAttribute('src', `${file!.url}?size=small`)
-  await picture(page, 1).click()
+  await open(page, 'picture-1.png')
   await expect(shown(page)).toHaveAttribute('src', `${file!.url}?size=screen`)
   expect(whole).toEqual([])
   await page.keyboard.press('+')
@@ -141,7 +148,7 @@ test('a picture that does not load says so and loads on Retry', async ({ page, a
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const thumbnail = page.getByRole('main').getByRole('button', { name: 'Retry' })
   await expect(thumbnail).toBeVisible()
-  await picture(page, 2).click()
+  await open(page, 'picture-2.png')
   await page.keyboard.press('ArrowLeft')
   const problem = viewer(page).getByRole('alert').filter({ hasText: 'Could not load the picture' })
   await expect(problem).toBeVisible()
@@ -210,7 +217,7 @@ test('a load that stands still says that it is slow', async ({ page, api, projec
   await page.clock.runFor(11_000)
   const slow = page.getByRole('status').filter({ hasText: 'Slow connection, still loading' })
   await expect(slow).toBeVisible()
-  await late.release()
+  late.pass()
   await slow.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByText('Bravo body.')).toBeVisible()
 })
@@ -255,11 +262,10 @@ test('an unchanged ticket is not sent again, and a changed one is sent zipped', 
 })
 
 test('a long feed is drawn whole, and stays where it was on Back', async ({ page, api, project, human }) => {
-  const other = await api.ticket({ title: 'Short ticket' })
+  await api.ticket({ title: 'Short ticket' })
   const t = await api.ticket({ title: 'Long ticket' })
   await addPosts(human, t.id, 45)
-  await page.goto(`/projects/${project.id}/features/${t.id}?`)
-  await page.getByRole('tab', { name: /^Agents/ }).click()
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
   const posts = page.getByRole('article').filter({ hasText: /Post \d+\./ })
   await expect(posts).toHaveCount(45)
   await expect(page.locator('[data-waiting]')).toHaveCount(0)
@@ -269,9 +275,14 @@ test('a long feed is drawn whole, and stays where it was on Back', async ({ page
   await page.getByRole('textbox', { name: 'New post' }).fill('Typing redraws the box, not the feed.')
   await expect(page.locator('[data-same]')).toHaveCount(1)
 
+  // Left from where it is (a click would scroll to its link first): to the board, from there to the other
+  // ticket, and Back twice.
   const at = await scrollTo(page, 2_400)
-  await page.keyboard.press('Escape')
-  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').first().click()
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link')
+    .first()
+    .evaluate((el: HTMLElement) => el.click())
   await page
     .getByRole('link', { name: /Short ticket/ })
     .first()
@@ -281,7 +292,6 @@ test('a long feed is drawn whole, and stays where it was on Back', async ({ page
   await page.goBack()
   await expect(posts).toHaveCount(45)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(at, -1)
-  expect(other.id).toBeGreaterThan(0)
 })
 
 test('the files of a long feed are all in the steps of the viewer', async ({ page, api, project, human }) => {
@@ -298,7 +308,7 @@ test('the files of a long feed are all in the steps of the viewer', async ({ pag
       }),
     )
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  await page.getByRole('img', { name: 'newest.png' }).click()
+  await open(page, 'newest.png')
   await expect(viewer(page)).toContainText('1 / 3')
   await page.keyboard.press('ArrowRight')
   await expect(viewer(page).getByRole('heading', { name: 'picture-1.png' })).toBeVisible()
@@ -312,14 +322,13 @@ test.describe('on a phone', () => {
     const files = await withPictures(human, t.id, 2)
     const late = await hold(page, new RegExp(`^/api/uploads/${files[1]!.id}\\?size=screen`))
     await page.goto(`/projects/${project.id}/features/${t.id}`)
-    await picture(page, 1).tap()
+    await picture(page, 1).tap({ position: { x: 4, y: 60 } })
     await expect(shown(page)).toHaveAttribute('src', `${files[0]!.url}?size=screen`)
     const line = await page.context().newCDPSession(page)
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
       line.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: 420 }] })
-    await touch('touchStart', 300)
-    await touch('touchMove', 180)
-    await touch('touchMove', 80)
+    // From beside the picture, which is small: the swipe is the viewer's, wherever it starts.
+    for (const x of [300, 260, 180, 80]) await touch(x === 300 ? 'touchStart' : 'touchMove', x)
     await touch('touchEnd')
     await expect(viewer(page).getByRole('heading', { name: 'picture-2.png' })).toBeVisible()
     await expect(shown(page)).toHaveAttribute('src', `${files[1]!.url}?size=small`)

@@ -216,7 +216,7 @@ export function Gallery() {
               </header>
               <div
                 // A size container: a picture is fitted to it before it is here (ViewerPicture).
-                className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 [container-type:size] sm:px-16"
+                className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 touch-pan-y [container-type:size] sm:px-16"
                 onClick={(e) => e.target === e.currentTarget && setIndex(null)}
                 onPointerDown={(e) => {
                   if (e.pointerType === 'touch') swipeFrom.current = e.clientX

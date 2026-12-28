@@ -3,7 +3,6 @@ import {
   type HistoryState,
   Link,
   createFileRoute,
-  useElementScrollRestoration,
   useLocation,
   useNavigate,
   useRouter,
@@ -145,7 +144,15 @@ import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#
 import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { useProject, useStages } from '#/lib/project'
-import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
+import {
+  type Anchor,
+  anchorId,
+  cameBack,
+  leftBefore,
+  useAnchor,
+  useNoteReturn,
+  useReveal,
+} from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
@@ -186,6 +193,7 @@ function TicketPage() {
   const asked = `${id}/${ticketId}`
   const drawn = useDeferredValue(asked, '')
   const [drawnIn, drawnId] = drawn.split('/')
+  useNoteReturn()
   return (
     <>
       {drawn !== asked && <TicketArriving projectId={id} ticketId={ticketId} />}
@@ -341,7 +349,9 @@ const TicketView = memo(function TicketView({ id, ticketId }: { id: string; tick
   // ticket, the location (and its anchor) is the next one's before this route's params are.
   const anchor = useAnchor()
   const linkedTo = useLocation({ select: (l) => l.pathname.split('/').at(-1) })
-  const drawn = t !== undefined && String(t.id) === ticketId && ticketId === linkedTo
+  // Read just now, it is drawn in a step a press can interrupt, as one already here is (TicketPage).
+  const here = useDeferredValue(isOtherTicket(t, ticketId) ? '' : ticketId, '')
+  const drawn = here === ticketId && t !== undefined && String(t.id) === ticketId && ticketId === linkedTo
   // The page is the ticket in its project: a redirect to the ticket's own project is another page, and the anchor
   // is brought into view again on it (the layout of the first one is drawn over the reveal).
   useReveal(anchor, { page: `${id}/${ticketId}`, ready: drawn && layout !== undefined })
@@ -359,16 +369,8 @@ const TicketView = memo(function TicketView({ id, ticketId }: { id: string; tick
   // was, once it is drawn and tall enough. So it does on Back, to the place that entry of the history was left
   // at: the router's own restoring comes before the page is drawn. The reader turning the wheel, touching or
   // typing takes the page back.
-  const entryLeft = useElementScrollRestoration({ getElement: () => window })
-  const back = useRef<{ entry: string; y?: number } | null>(null)
   useEffect(() => {
-    const entry = historyKey()
-    // As the entry first shows: from then on the router writes down where the page is now.
-    if (back.current?.entry !== entry)
-      back.current = { entry, y: cameBack() ? entryLeft?.scrollY : undefined }
-  })
-  useEffect(() => {
-    const at = cameBack() ? back.current?.y : leftAt.get(ticketId)
+    const at = cameBack() ? leftBefore()?.scrollY : leftAt.get(ticketId)
     if (!drawn || at === undefined || window.location.hash) return
     let frame = 0
     let tries = 0
@@ -413,7 +415,7 @@ const TicketView = memo(function TicketView({ id, ticketId }: { id: string; tick
   // The ticket asked for is not here yet: what is known of it is shown, never the previous one's data under its
   // number. A refetch that fails keeps the ticket on screen, with the error above it: the open fields keep
   // their text.
-  if (!t || isOtherTicket(t, ticketId))
+  if (!t || isOtherTicket(t, ticketId) || here !== ticketId)
     return <TicketArriving projectId={id} ticketId={ticketId} layout={layout} error={error} />
 
   // The fields on screen are this ticket's: a save names it (the page can show a previous ticket while the next loads).
