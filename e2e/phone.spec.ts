@@ -373,6 +373,12 @@ test('a project name that is one long word breaks on Connect an agent, at 390px'
 }) => {
   const name = `Long ${project.id} ${'long'.repeat(20)}`
   await ok(human.patch(`/api/projects/${project.id}`, { data: { name } }))
+  // The list that names each repo's project shows while skills are tracked by repo: a setting of the whole board,
+  // so it is read as such here and not changed for the other tests.
+  const settings = await ok<Record<string, unknown>>(human.get('/api/settings'))
+  await page.route('**/api/settings', (route) =>
+    route.fulfill({ json: { ...settings, skillsTracking: 'repo' } }),
+  )
   await page.goto('/agents')
   await page.getByRole('switch', { name: 'Setup mode: automatic or command' }).click()
   await expect(page.getByRole('main').getByText(name).first()).toBeVisible()
