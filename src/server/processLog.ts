@@ -43,8 +43,11 @@ export function errorStack(err: unknown): string {
 // each reload in the same process, and each run would add its listeners again.
 const HOOKED = Symbol.for('agent-board.processLog.hooked')
 
-/** Hooks the lines in, once per process. `write` is for the tests. */
-export function logProcessEnd(write: Write = writeStderr) {
+/**
+ * Hooks the lines in, once per process. `write` is for the tests. `onError` hears each error that escapes or is
+ * left unhandled (the board's crash reports, reports.ts); it never changes how the process ends.
+ */
+export function logProcessEnd(write: Write = writeStderr, onError?: (err: unknown) => void) {
   const g = globalThis as { [HOOKED]?: boolean }
   if (g[HOOKED]) return
   g[HOOKED] = true
@@ -63,11 +66,13 @@ export function logProcessEnd(write: Write = writeStderr) {
   // A monitor sees an uncaught exception before whatever handles it, and changes nothing.
   process.on('uncaughtExceptionMonitor', (err, origin) => {
     write(`${processLine(origin)}\n${errorStack(err)}\n`)
+    onError?.(err)
   })
   // Nitro's trap listens for these as well (so a rejection never becomes an uncaught exception there):
   // another listener changes nothing either.
   process.on('unhandledRejection', (reason) => {
     write(`${processLine('unhandledRejection')}\n${errorStack(reason)}\n`)
+    onError?.(reason)
     // Nothing else listens: Node's default, the rejection thrown as an uncaught exception.
     if (process.listenerCount('unhandledRejection') === 1) throw reason
   })
