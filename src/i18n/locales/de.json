@@ -3092,7 +3092,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "Der volle Zyklus: Spec, Build, Gate, dann Review-Runden mit Vorbereitung, Kriterienprüfung, zwei unabhängigen Durchgängen, einer Widerlegung und einer Basisprüfung; danach die Absichtsprüfung, PR, CI, Preview und Übergabe."
+      "description": "Der volle Zyklus: Spec, Build, Gate, dann Review-Runden mit Vorbereitung, Kriterienprüfung, zwei unabhängigen Durchgängen und einer Widerlegung; danach die Absichtsprüfung, PR, CI, Preview und Übergabe."
     },
     "thorough": {
       "label": "Gründlich",
@@ -3182,8 +3182,10 @@
     },
     "survival": {
       "light": "der Review-Durchgang keinen Befund reproduzieren konnte und die Belege des Build-Schritts jedes Akzeptanzkriterium abdecken (OFF-HOST accepted)",
-      "standard": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
-      "thoroughIntent": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
+      "standard": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
+      "standardMergeCheck": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
+      "thoroughIntent": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
+      "thoroughIntentMergeCheck": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS or OFF-HOST ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
       "maximum": "beide Reviews bestehen ({{standard}}) und der Abgleich keinen Befund offen lässt",
       "maximumIntent": "beide Reviews bestehen ({{standard}}), der Abgleich keinen Befund offen lässt und die Absichtsprüfung am Ende der Runde übereinstimmt"
     },

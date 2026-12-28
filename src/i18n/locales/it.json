@@ -3092,7 +3092,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "Il ciclo completo: specifica, implementazione, controllo, poi round di revisione con preparazione dell'esecuzione, controllo dei criteri, due passaggi indipendenti, confutazione e controllo di base; quindi il controllo dell'intento, PR, CI, preview e consegna."
+      "description": "Il ciclo completo: specifica, implementazione, controllo, poi round di revisione con preparazione dell'esecuzione, controllo dei criteri, due passaggi indipendenti e confutazione; quindi il controllo dell'intento, PR, CI, preview e consegna."
     },
     "thorough": {
       "label": "Accurato",
@@ -3182,8 +3182,10 @@
     },
     "survival": {
       "light": "il passaggio di revisione non ha riprodotto nessun problema e le prove della fase di implementazione coprono ogni criterio di accettazione (OFF-HOST accepted)",
-      "standard": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
-      "thoroughIntent": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
+      "standard": "il verdetto è SHIP, il controllo works è YES e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
+      "standardMergeCheck": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
+      "thoroughIntent": "il verdetto è SHIP, il controllo works è YES e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
+      "thoroughIntentMergeCheck": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
       "maximum": "entrambe le revisioni sono superate ({{standard}}) e la riconciliazione non lascia aperto nessun problema",
       "maximumIntent": "entrambe le revisioni sono superate ({{standard}}), la riconciliazione non lascia aperto nessun problema e il controllo dell'intento a fine round corrisponde"
     },

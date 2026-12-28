@@ -3092,7 +3092,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes, a disproof and a base check; then the intent check, PR, CI, preview and hand-off."
+      "description": "The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes and a disproof; then the intent check, PR, CI, preview and hand-off."
     },
     "thorough": {
       "label": "Thorough",
@@ -3182,8 +3182,10 @@
     },
     "survival": {
       "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion (each shows execution of the real code, is OFF-HOST with who checks it, or is UNVERIFIED only for a reason in Escalation)",
-      "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
-      "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
+      "standard": "the verdict is SHIP, the works check is YES and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
+      "standardMergeCheck": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
+      "thoroughIntent": "the verdict is SHIP, the works check is YES and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
+      "thoroughIntentMergeCheck": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
       "maximum": "both reviews survive ({{standard}}) and the reconciliation leaves no finding open",
       "maximumIntent": "both reviews survive ({{standard}}), the reconciliation leaves no finding open and the intent check at the end of the round matches"
     },

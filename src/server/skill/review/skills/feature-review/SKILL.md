@@ -1,8 +1,8 @@
 ---
 name: feature-review
-description: "Reviews one feature or change for correctness, reliability and security with a protocol built to produce zero false positives. The phases it runs are a plan: the caller's phases= argument or, on a board ticket, the ticket's workflow (get_workflow); with neither, the six standard phases (spec, env, verify, hunt, refute, merge check). The code under review runs from its own worktree at the exact commit, on servers the review starts itself; every finding needs a concrete failure scenario and must survive an adversarial refutation pass; an empty result is valid and comes with proof of what was checked."
+description: "Reviews one feature or change for correctness, reliability and security with a protocol built to produce zero false positives. The phases it runs are a plan: the caller's phases= argument or, on a board ticket, the ticket's workflow (get_workflow); with neither, the standard plan (spec, env, verify, two hunts, refute). The code under review runs from its own worktree at the exact commit, on servers the review starts itself; every finding needs a concrete failure scenario and must survive an adversarial refutation pass; an empty result is valid and comes with proof of what was checked."
 user-invocable: true
-argument-hint: "[repo=<path>] [<PR number> | <branch> | diff | staged | <path>] [ticket=<id>] [phases=<list>] [model=<name>] [deep] [light] [keep] [ports=<from>-<to>] [browser=yes|no] [scoped] [post] [slots=<dir>] [build=<path>] [repoId=<id>]"
+argument-hint: "[repo=<path>] [<PR number> | <branch> | diff | staged | <path>] [ticket=<id>] [phases=<list>] [model=<name>] [deep] [light] [keep] [ports=<from>-<to>] [browser=yes|no] [post] [slots=<dir>] [build=<path>] [results=<path>] [repoId=<id>]"
 ---
 
 # Feature Review
@@ -79,23 +79,23 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | `repo=<path>` | the repository's main checkout | current working directory |
 | a number | a GitHub PR | |
 | a branch name, `diff`, `staged`, or a path | the change to review | see Setup |
-| `phases=<list>` | the plan: the phases this run executes, as comma-separated tokens (**The plan**, below): e.g. `spec,env,verify,hunt,hunt,refute,merge`, or `reviewer` alone. A board cycle's ticket agent passes what its workflow's review step gives | the ticket's workflow on a board ticket, else the six standard phases |
+| `phases=<list>` | the plan: the phases this run executes, as comma-separated tokens (**The plan**, below): e.g. `spec,env,verify,hunt,hunt,refute`, or `reviewer` alone. A board cycle's ticket agent passes what its workflow's review step gives | the ticket's workflow on a board ticket, else the standard plan |
 | `agents=<list>` | the Team agent that briefs each phase of `phases=`: one name per token, in the same order (a board cycle's ticket agent passes what its workflow's review step gives). The phase is briefed with that project agent's `instructions` (**On the board**, step 1) instead of the agent named like the phase; a name that is not one of the project's agents (a built-in role the Team has no agent for) briefs the phase from its agent file as before. It changes only who briefs the phase: run reports and `agentName` still carry the phase's own name | on a board ticket with no `phases=`: the `agents=` the ticket's workflow gives with its plan (**The plan**, rule 2); else each phase's agent is the project's agent named like it |
-| `delta` | this run is a **delta round** (**Rounds after the first**, below): only from round 2 on, and only when the caller's workflow rule gives one; the plan is the delta plan the workflow gives (`phases=verify,hunt,refute,merge` under Standard) and the run records the round as a delta round (**On the board**, step 6) | off |
+| `delta` | this run is a **delta round** (**Rounds after the first**, below): only from round 2 on, and only when the caller's workflow rule gives one; the plan is the delta plan the workflow gives (`phases=verify,hunt,refute` under Standard) and the run records the round as a delta round (**On the board**, step 6) | off |
 | `deep` | the independent hunts also report each finding's stability (every hunt or one) | off |
 | `light` | a depth name only: it has no effect on the phases, every phase the plan lists runs (every hunt included) | off |
 | `keep` | keep the worktree and servers after the report, for debugging | off |
 | `ports=<from>-<to>` | range to allocate from when a default port is busy | `8100-8199` |
 | `browser=yes\|no` | whether browser automation may be used | `yes` |
 | `frontend=<path>` | main checkout of the UI repo that talks to this backend; the env agent starts its dev server against the review backend and the verify agent drives it | none |
-| `scoped` | run only the scoped checks even where no CI runs the full suite (`CI: none`): the caller runs the full suite once at the final head | off |
 | `slots=<dir>` | the directory holding the repo's heavy-run test slots (`tests-<repo id>-1` … `-N`, and `tests-<repo id>-full`): a heavy run takes the first free one and releases it right after, a light run takes none | none: each heavy run starts without a slot |
 | `build=<path>` | a build record the caller's gate wrote after its end-to-end build: the head SHA, the `.output-e2e` path and the time. The env phase reuses that artifact when the SHA is the commit under review, and builds once when it is not | none |
+| `results=<path>` | the builder's test results at the head: each command, its pass and fail counts and the commit (**Test results**, Setup step 4) | none |
 | `repoId=<id>` | the repo id the test slot folders are named with (`tests-<id>-1` … `-N`, `tests-<id>-full`), passed to every phase; the env phase writes the exact folders into `00-env.md` | none |
 | `queue=<path>` | the review folder root (`QUEUE`): the folder the ledger, the notes, the claims and every review's folder sit in; the ticket agent and the review queue pass theirs. Absent, a standalone run uses `~/.claude/feature-review/` | `~/.claude/feature-review/` |
 | `post` | post the report as a PR comment when the target is a PR | off |
-| `effort=<low\|medium\|high>` | the thinking effort of every phase agent, passed as the Agent tool's `effort`; a board cycle's ticket agent passes the effort its workflow's review step names (`auto` means `low` for a low ticket, `medium` for mid and high, `high` for max); the env and merge phases always run at `low`, whatever this says (their workflow entry names it) | the session's |
-| `model=<name>` | the model every phase runs on, passed as `model` on each phase's Agent call and its `handoff` so its run report records it (one the board's hand-off accepts); without it each phase runs on its own model: the workflow's model for its kind of work (the stronger model for spec, hunt, refute and intent: investigation; the lighter one for env, verify, merge and the runner: building, testing and mechanical runs), never the session's | the phase's own model |
+| `effort=<low\|medium\|high>` | the thinking effort of every phase agent, passed as the Agent tool's `effort`; a board cycle's ticket agent passes the effort its workflow's review step names (`auto` means `low` for a low ticket, `medium` for mid and high, `high` for max); a phase whose workflow entry names its own effort (env: `low`) keeps it | the session's |
+| `model=<name>` | the model every phase runs on, passed as `model` on each phase's Agent call and its `handoff` so its run report records it (one the board's hand-off accepts); without it each phase runs on its own model: the workflow's model for its kind of work (the stronger model for spec, hunt, refute and intent: investigation; the lighter one for the rest: building, testing and mechanical runs), never the session's | the phase's own model |
 | `round=<n>` | the review round this run is: every phase brief carries it in its brief block, and every phase's run report records it (`write_run_report` with `round`), because the board counts a phase only when its span or report carries the round; rounds past 20 are accepted everywhere, so never cap a round at 20 | `1` when a board ticket is given and no round is |
 | `ticket=<id>` | the board ticket this change belongs to: turns on **On the board** below | found from the PR's `ticket` in `list_prs` when the board is connected |
 | `agent=<prefix>` | only when the caller runs this review more than once for the same round (a workflow's two reviews of a round): the name every phase agent's span and report of this run starts with, so the runs stay apart (`<prefix>/<phase agent name>`); the last segment still names the phase. The prefix's last segment (`AGENT_TAG`, e.g. `review-second` for `<name>/review-second`) also goes into this run's `SLUG` (Setup), so each run has its own `WORKDIR`, claim, worktree and ledger line | none |
@@ -108,7 +108,7 @@ reproduced, and each phase posts its result, so a skipped phase is visible. Wher
 first match:
 
 1. **`phases=<list>`**: the caller's plan. A ticket agent passes the `phases=` its workflow's review
-   step gives (`get_workflow` serves it, e.g. `phases=spec,env,verify,hunt,hunt,refute,merge`).
+   step gives (`get_workflow` serves it, e.g. `phases=spec,env,verify,hunt,hunt,refute`).
 2. **On a board ticket without `phases=`**: the ticket's workflow. `get_workflow` with the project and
    the ticket (`ticket=<id>`), the `phases=` its review step gives for this run, and the `agents=` it
    prints with them for the same run (the human's Team picks for the review phases), both for this
@@ -118,12 +118,11 @@ first match:
    ticket agent's own cycle does. An `agents=` given in the call still wins.
    When that workflow lists the ticket's review as skipped (a low ticket, no rounds for its level, or
    the review step turned off) it gives no `phases=`; if a review is asked for anyway (a queue review of
-   its PR, a person's request), run the six standard phases and say so in the report: "workflow lists no
-   review for this ticket: the six standard phases". A workflow whose review is Light gives
+   its PR, a person's request), run the standard plan and say so in the report: "workflow lists no
+   review for this ticket: the standard plan". A workflow whose review is Light gives
    `phases=reviewer`, and that is the plan.
-3. **No board, no ticket, or a board that does not answer**: the six standard phases,
-   `spec,env,verify,hunt,hunt,refute,merge` (spec, env, verify, two independent hunts, refute and the
-   merge check), and the report says so: "no workflow: the six standard phases".
+3. **No board, no ticket, or a board that does not answer**: **the standard plan**,
+   `spec,env,verify,hunt,hunt,refute`, and the report says so: "no workflow: the standard plan".
 
 | Token | The phase |
 |---|---|
@@ -133,11 +132,11 @@ first match:
 | `hunt` | one hunt (Phase 2), independent of every other hunt; the token repeats once per hunt, so two `hunt` tokens are two hunts that never share notes |
 | `hunt-security` | one more independent hunt whose checklist sections are the Security one only |
 | `refute` | Phase 3: Refute |
-| `merge` | Phase 3b: Merge check |
+| `merge` | Phase 3b: Merge check. Only a custom workflow's plan has it |
 | `reviewer` | the single-reviewer plan, alone (below) |
 
 The order the phases run in is fixed by what each one reads, as written below (spec, then env, then
-verify and every hunt at once, then refute, then the merge check), not by the order of the tokens.
+verify and every hunt at once, then refute, then `merge`), not by the order of the tokens.
 
 **Rounds after the first.** The round's shape is decided by a written rule, never by an agent: the
 spec is written once, in round 1, so no round after the first has a `spec` phase (the workflow's
@@ -146,24 +145,22 @@ phase. After round 1, a round whose reproduced findings refute rated all `minor`
 of that round's `04-verdicts.md`) is followed by a **delta round** (`delta`), and only such a round:
 it had at least one reproduced finding and no intent `does not match` sent it back. In a delta round
 verify runs only the acceptance criteria of the findings the fix pass fixed (the ones the orchestrator
-appended, Phase 1), one hunt runs on the fix commits' diff only, refute rates what those two raise, and
-the merge check runs as in any round (Phase 3b). A delta round survives only when every acceptance
+appended, Phase 1), one hunt runs on the fix commits' diff only, and refute rates what those two raise. A delta round survives only when every acceptance
 criterion is `PASS (reproduced)` by execution: the ones its verify ran plus the ones an earlier
 round's verify recorded `PASS (reproduced)`. A criterion that no round has passed (it is on the **Not yet passed** list, Phase 1)
 and that the delta round did not run makes the round not survive, and the next round is a full round,
 which runs every criterion. Every other round that did not survive is followed by a
 full round with every phase the workflow lists: one with any `medium` or `major` reproduced finding,
 and one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion
-that is not `PASS (reproduced)`, the works check or a merge-check failure). A round that follows an intent
+that is not `PASS (reproduced)`, or the works check). A round that follows an intent
 `does not match` is always a full round, whatever the severity of that round's findings; round 1 is
 always a full round. A criterion stands in a later round only when a round's verify actually
 recorded it `PASS (reproduced)`. No agent widens a round
 or narrows one beyond what this rule gives, and no phase the round's plan lists is skipped.
 
-**The single-reviewer plan (`phases=reviewer`).** One reviewer, no spec, env, verify, refute or merge
-phase. Setup and the context bundle are as always (`00-diff.patch`, `00-context.md`,
+**The single-reviewer plan (`phases=reviewer`).** One reviewer and no other phase. Setup and the context bundle are as always (`00-diff.patch`, `00-context.md`,
 `00-focus.md`), and the ticket's instructions and acceptance criteria in `00-context.md` stand in for
-a spec: there is no `01-spec.md`, `02-verification.md`, `04-verdicts.md` or `05-merge.md`, and the only
+a spec: there is no `01-spec.md`, `02-verification.md` or `04-verdicts.md`, and the only
 environment file is the small `00-env.md` the run writes (below).
 There is no env phase, so **the run itself prepares the worktree** before it spawns the reviewer, as
 Phase 1b does for a hunt: install or reuse the dependencies inside the worktree (a prepared
@@ -192,7 +189,7 @@ shape with these differences: the Freshness block says `Hunts: one`, `Refutation
 reviewer)` and names the plan; the verdict is `COULD NOT VERIFY` for any `major` or `medium` finding that is only `traced`
 (not reproduced), `DO NOT SHIP` for a reproduced `major`, `SHIP AFTER FIXES` for a reproduced `medium`
 or `minor`, else `SHIP` (a traced `minor` is reported and does not stop the ship); the
-acceptance criteria table is left out (the caller's evidence covers them); and the summary's three
+acceptance criteria table is left out (the caller's evidence covers them); and the summary's
 checks each read `not run: single-reviewer plan`.
 
 ## Setup
@@ -230,8 +227,7 @@ checks each read `not run: single-reviewer plan`.
    that fails on another one's lock (`Unable to create '<path>.lock': File exists`, `cannot lock
    ref`, `Another git process seems to be running`) waits about 15 seconds and runs again, up to
    5 times. Never delete the `.lock` file: a git process that is still running holds it. A lock
-   error is never a finding or a failed criterion. Still locked after 5 tries: in the merge
-   check, its result is `UNVERIFIED (git lock on MAIN)`; in Teardown, see Teardown step 2; in
+   error is never a finding or a failed criterion. Still locked after 5 tries: in Teardown, see Teardown step 2; in
    Setup, first undo what this run made so that running it again is not "already in flight"
    (if `git -C MAIN worktree list` registers `WORKTREE`, remove it as Teardown step 2 does;
    then delete `WORKDIR/CLAIM.md`, last), then stop with the error "git lock on MAIN: <path>".
@@ -270,6 +266,9 @@ checks each read `not run: single-reviewer plan`.
      above: its instructions, the human's posts and replies (each thread with `list_comments`),
      the decisions and their answers, and its attachments (their local `path`s). Every phase
      agent reads it there; one may also read the ticket itself.
+   - **Test results**, a section of `00-context.md`: the content of `results=`; with none, for a PR, its
+     CI result (`gh pr checks N`: each check, its result, and the head SHA); else `none given`. Results
+     for another commit than the one under review are named as such. No phase runs these tests again.
    - `patches/`, an empty folder in `WORKDIR`: the hunts write one patch per candidate there (the
      hunt's own patches, never the worktree).
    - Probes: the review agents keep theirs in `WORKDIR/probes/` of this review folder, never in the worktree;
@@ -286,13 +285,13 @@ checks each read `not run: single-reviewer plan`.
    caller built this change once at a head and wrote the SHA, the `.output-e2e` path and the
    ISO time. The env agent compares its SHA with the commit under review; at the same SHA it
    copies the artifact into the review worktree with `cp -al` and records `E2E_SKIP_BUILD=1`,
-   so verify's end-to-end run reuses that one build. A different SHA is stale: the record is
+   so the review reuses that one build. A different SHA is stale: the record is
    ignored and the env agent builds once at this commit. Nothing is reused across heads.
 6. The skill's own files are in `${CLAUDE_SKILL_DIR}`. Agents receive absolute paths to
    `${CLAUDE_SKILL_DIR}/checklists.md` and `${CLAUDE_SKILL_DIR}/report-template.md`.
 7. `NOTES` = `QUEUE/notes/<repo-dir-name>.md`, the per-repo memory of
    environment facts earlier reviews learned on this machine (what is installed, which
-   ports are taken, runbook corrections). Pass its path to **every** phase agent (spec, env, verify, hunt, refute, merge), whether
+   ports are taken, runbook corrections). Pass its path to **every** phase agent that the plan lists, whether
    or not it exists yet, and say each phase reads the notes before it runs commands: the env
    agent appends to it, including the repo's vitest output line (the documented flag or
    setting that makes console output visible).
@@ -304,7 +303,7 @@ orchestrator's to fill in:
     ticketId: <id>
     runId: <the runId the hand-off answered for this phase>
     round: <ROUND, from round=, 1 when not given>
-    agentName: <the phase's agent name, e.g. spec, env, verify, hunt-1, hunt-2, refute, merge, or
+    agentName: <the phase's agent name, e.g. spec, env, verify, hunt-1, hunt-2, refute, or
       <prefix>/<phase agent name> when agent= was given>
     reportTemplate: |
       <the full text of the phase's run-report template>
@@ -329,7 +328,7 @@ the full 40-character head SHA (`git -C WORKTREE rev-parse
 HEAD`, never a short one), the browser flag, `00-diff.patch` as the round's diff (the
 fix diff in a round after the first, with the absolute path of `00-diff-full.patch` for reference),
 the absolute paths of the files it reads and writes, `00-context.md` as the context pack (every
-phase reads it: spec, env, verify, hunt, refute and merge), the `SLOTS` directory when `slots=`
+phase reads it), the `SLOTS` directory when `slots=`
 was given (its record is the `Test slots:` line in `00-env.md`), the repo id (`repoId`) the slot
 folders are named with, the ticket id (`TICKET`) when
 the review is on a ticket — every phase that takes a test slot writes it in its `holder.txt` —
@@ -337,7 +336,7 @@ the review round (`ROUND`, from `round=`, 1 when not given), the `NOTES` path wr
 (every phase reads the notes before it runs commands; they carry the repo's vitest output line),
 the full text of the contract, and the path of
 `00-focus.md` with this rule: start from it; read outside it only to follow a reference from it.
-With `scoped`, it also includes the word `scoped`. Agents treat `WORKTREE` as the repo root.
+Agents treat `WORKTREE` as the repo root.
 
 ## Phase 1: Spec (1 agent; token `spec`)
 
@@ -401,15 +400,10 @@ allocates free ports, starts those services in the background (review-owned inst
 ports when the developer's are in the way) and the seed, records PIDs and logs under `WORKDIR`,
 and lists what is unavailable and why. When the build record's SHA is the commit under review it
 copies that `.output-e2e` into the worktree and records `E2E_SKIP_BUILD=1`; a different SHA is
-ignored and it builds once. It records the repo's test slot folders and N in `00-env.md` too, and
-marks which of its scoped commands are heavy.
+ignored and it builds once. It records the repo's test slot folders and N in `00-env.md` too.
 
 A delta round has no env phase: the run prepares the worktree itself and writes the small
-`00-env.md` as the single-reviewer plan does (**The plan**), plus the **Scoped checks** section its
-verify and its merge check run from, written as the env agent writes it: the typecheck, lint and
-format, migration, related unit test and end-to-end commands on the changed files, which of them are
-heavy, and the `CI:` line, taken from the runbook in the carried-over `01-spec.md` or else from the
-project's own scripts. When `build=` was given and the build record's SHA is the commit under review,
+`00-env.md` as the single-reviewer plan does (**The plan**). When `build=` was given and the build record's SHA is the commit under review,
 the run copies that `.output-e2e` into the worktree and records `E2E_SKIP_BUILD=1` there, as the env
 agent does. When a real CLI the ticket needs is absent, the env phase lists it under Unavailable, verify
 records the criteria that need it `UNVERIFIED`, and the summary says no stand-in was used. When a criterion verify must run
@@ -452,25 +446,15 @@ Each prompt includes paths to `01-spec.md`, `00-env.md`, `00-diff.patch`, `00-co
 the repo id (`repoId`) the slot folders are named with,
 and the browser flag; the hunt's also names its
 checklist sections from the strategy table. Agents use the test command, interpreter, and base
-URLs from `00-env.md` and start no servers of their own. Verify runs the scoped checks from
-`00-env.md`, once: the only run at head. They cover what the change affects: the whole
-project's typecheck, lint and format on the changed files, the unit tests related to them, and the
-end-to-end specs covering the changed pages or routes. The full suite runs in CI on the pull
-request; where no CI runs it (`CI: none` in `00-env.md`), verify runs the full suite locally
-instead, unless `scoped` was given (the caller then runs it once at the final head). The hunt runs only targeted tests (the focus file's tests, or a probe for
-one candidate), never the full suite.
-Only the heavy runs take a test slot, from the exact `Test slots:` folders in `00-env.md` (or
-the `SLOTS` folder and repo id the prompt gives): verify takes the first
-free one right before the end-to-end run and before the full suite, and releases it right after
-each; a full suite takes the `-full` folder first and waits until every slot is free. Its
-typecheck, lint, format, migration check and scoped unit run take none, and neither do the hunt's
-and refute's targeted unit tests and probes; a targeted end-to-end spec is heavy like any
-end-to-end run, so it takes a slot the same way, released right after it. With `E2E_SKIP_BUILD=1`
-in `00-env.md`, verify's end-to-end command reuses the caller's build instead of building again.
+URLs from `00-env.md` and start no servers of their own. Verify uses the
+change and runs no test suite, and the hunt runs only targeted tests (the focus file's tests, or a probe
+for one candidate). Only a targeted end-to-end test takes a test slot, from the exact `Test slots:`
+folders in `00-env.md` (or the `SLOTS` folder and repo id the prompt gives), released right after it;
+with `E2E_SKIP_BUILD=1` in `00-env.md` it reuses the caller's build.
 
 **In a delta round** (`delta`) the plan has one verify and one hunt. Verify runs only the acceptance
 criteria of the findings the fix pass fixed (the ones appended to `01-spec.md` for this round,
-Phase 1) and the scoped checks; a criterion it does not run stands only because an earlier round's
+Phase 1); a criterion it does not run stands only because an earlier round's
 verify recorded it `PASS (reproduced)`.
 The one hunt reviews the fix diff (`00-diff.patch`, `<last reviewed sha>..HEAD`) only, with the
 checklist sections the strategy table gives; code outside that diff is out of its scope.
@@ -517,14 +501,14 @@ is visible.
 
 When the plan lists it and `03-all-candidates.md` has at least one candidate, refute runs. When it has none, no refute
 agent is started: the round's `04-verdicts.md` records the refute as `no candidates` (the candidates table is empty, the
-Verdict column is not written) and the round goes on to the merge check and the summary. A round with no candidate is
+Verdict column is not written) and the round goes on. A round with no candidate is
 not a reason to start a phase with nothing to judge.
 
 Spawn `feature-review-refute` with temp-file prefix `_frr_` and paths to `01-spec.md`,
 `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, `02-verification.md`,
 `03-all-candidates.md`, and
-the output path `04-verdicts.md`. Like the hunt, it runs only targeted tests, never the full
-suite, and those targeted unit tests and probes take no test slot; a targeted end-to-end spec is
+the output path `04-verdicts.md`. Like the hunt, it runs only targeted tests,
+and those targeted unit tests and probes take no test slot; a targeted end-to-end spec is
 heavy like any end-to-end run and takes one. Wait for it.
 
 Its verdict table in `04-verdicts.md` is where you read each finding's severity: the Severity
@@ -534,41 +518,19 @@ round (**Rounds after the first**) and are what the caller reads from this run.
 
 ## Phase 3b: Merge check (1 agent; token `merge`)
 
-Runs after every other agent has finished, because it temporarily changes the worktree.
+Only when the plan lists it; last, because it changes the worktree for a moment. Fetch the base, then run
+`git -C WORKTREE merge-base --is-ancestor origin/<base> HEAD`. When it passes, or the target is `diff`,
+`staged` or a path, spawn no agent: write `05-merge.md` with `Result: NO ISSUE (base unchanged)` and
+record it (**On the board**, step 6). Else spawn `feature-review-merge` with `HEAD_SHA`, the base branch
+name, `slots=`, `repoId`, the paths of `00-env.md`, `00-context.md` and `00-focus.md`, and the output path
+`05-merge.md`. A git lock that stays is `UNVERIFIED (git lock on MAIN)`. If its `Worktree restored` line is not `yes`, run
+`git -C WORKTREE reset --hard <commit>`.
 
-**First, the base check, yourself.** The merge agent is spawned only when the base moved. Fetch the
-base (`GIT_TERMINAL_PROMPT=0 git -C MAIN fetch origin <base>`, as in Setup), then run
-`git -C WORKTREE merge-base --is-ancestor origin/<base> HEAD`, in any round, round 1 included:
-- **It passes** (exit 0): the base is already in the head, so nothing can conflict and nothing new
-  can fail. Spawn no merge agent. Write `05-merge.md` with `Result: NO ISSUE (base unchanged)`, the
-  command, its exit code and `origin/<base>`'s SHA, and record the round's merge as skipped with the
-  literal `base unchanged` (**On the board**, step 6).
-- **It fails** (exit 1): the base moved. Spawn the merge agent as below.
-
-Spawn `feature-review-merge` with `HEAD_SHA`, the base branch name, the `SLOTS` directory when
-`slots=` was given, the repo id (`repoId`) the slot folders are named with, and paths to
-`00-env.md`, `00-context.md`, `00-focus.md`, `02-verification.md`, and the output path
-`05-merge.md`. It runs the
-scoped checks once, on the merged tree, over the files both the branch and the base changed since
-the merge base plus the branch's own: that scoped run is the merge check, and CI on the merged PR
-covers the rest (the full suite instead, where no CI runs it and `scoped` was not given). Its
-heavy part — the build, the end-to-end run, and the full suite where no CI runs it — takes the
-repo's first free test slot from `slots=` (the `-full` folder first for a full suite); its
-typecheck, lint
-and scoped unit runs take none. Because it merged the base, it never reuses the caller's build
-record, `E2E_SKIP_BUILD=1` or not: it builds once on the merged tree in a slot and runs the
-end-to-end tests against that build, since the head's artifact never shows what the merge broke.
-It builds the merged tree once: it runs the recorded end-to-end command with its inline
-`E2E_SKIP_BUILD=1` removed, so the command's own build step builds the merged tree into
-`.output-e2e`; when the recorded command has no build step, it builds once with
-`BOARD_BUILD_DIR=.output-e2e pnpm build` (or the project's equivalent) and runs it with the flag.
-Never with the flag on the merged tree, and never two builds. A scoped run that
-finds the `-full` folder releases its slot and waits for the full suite, as the gate does.
-Wait for
-it. Read its `Result` line and its `Worktree restored` line; if the worktree was not restored,
-run `git -C WORKTREE reset --hard <commit>` yourself before continuing. For `diff`,
-`staged`, and path targets the base is `HEAD`, so the result is `NO ISSUE (up to date)`
-without spawning the agent.
+Its result adds, and nothing else does: *Base compatibility* in `review.md` (the content of
+`05-merge.md`), the ledger's `"merge": "<result>"` and `"base_issue"`, and the check "Will this have any
+issue with the latest version of the base branch?" in `summary.md`: **NO** for a `NO ISSUE` result, else
+**YES** with the conflicting files, the new failures or "not verified: <reason>". A round with **YES** does
+not survive; the conflict or failure goes to the fix pass.
 
 ## Phase 4: Report
 
@@ -580,7 +542,7 @@ without spawning the agent.
      path, environment summary from `00-env.md` (reused or fresh dependencies, the caller's
      build reused at this head with `E2E_SKIP_BUILD=1` or a build here, services
      up, services unavailable).
-   - The Freshness block's `Hunts` line says how many hunts the plan ran (`two` for the standard plan, `three` with a security hunt, `one` for the single reviewer), and a `Plan` line says which phases ran and where the plan came from: the `phases=` argument, the ticket's workflow, or "no workflow: the six standard phases".
+   - The Freshness block's `Hunts` line says how many hunts the plan ran (`two` for the standard plan, `three` with a security hunt, `one` for the single reviewer), and a `Plan` line says which phases ran and where the plan came from: the `phases=` argument, the ticket's workflow, or "no workflow: the standard plan".
    - Findings are the candidates with verdict `REPRODUCED` or `TRACED` in
      `04-verdicts.md`, using the refute agent's final severity (`major`, `medium` or `minor`). In deep mode add
      `Stability: both hunts` or `one hunt` to each (of the hunts that ran). Each finding's `Patch:` line
@@ -590,7 +552,7 @@ without spawning the agent.
      and a candidate with two patches lists both paths; its `Fix pass:` line stays `pending` (the builder's outcome is recorded in its run
      report, and the next round's report carries it).
    - The Freshness block's `Round ended` line is the ISO time the round's last review phase span ended
-     (refute, merge, or the reviewer in Light), or the mtime of `review.md` when no span gives one. The
+     (refute, or the reviewer in Light), or the mtime of `review.md` when no span gives one. The
      fix pass's brief carries it, with the patch path of each surviving finding.
    - Verdict line: `COULD NOT VERIFY` if any `major` or `medium` finding is only `traced` (its
      verdict is not `reproduced`, and no run refuted it), or if there are no findings and more than
@@ -613,8 +575,6 @@ without spawning the agent.
      with the reason from `00-env.md` or the verify agent.
    - *Readings I chose* comes from the spec's **Readings I chose** section plus every `DEPENDS ON INTENT`
      verdict: each reading taken, the other reading, and the line it touched.
-   - *Base compatibility* is the `05-merge.md` content, verbatim; when no merge agent ran because
-     the base was unchanged, it is the `NO ISSUE (base unchanged)` file Phase 3b wrote.
    - Optional notes from the hunt are **not** included. Mention their count and file
      path in the summary so the user can read them if they want.
 3. Write `WORKDIR/summary.md` following `${CLAUDE_SKILL_DIR}/summary-template.md`. It is
@@ -623,15 +583,14 @@ without spawning the agent.
    runbook and the commands the verify agent actually ran. *Findings* lists only
    reproduced and traced findings, one bullet each, with why it matters. The summary opens with the
    verdict line `**Verdict:** <verdict> — <N> reproduced, <M> traced`, counted as the report's. *Evidence*
-   references the screenshots in `WORKDIR/shots/` if any. The three checks are decided by these rules, each with a
+   references the screenshots in `WORKDIR/shots/` if any. The checks are decided by these rules, each with a
    one-line reason, conservative when something was not verified:
    | Check | YES when | otherwise NO, reason says |
    |---|---|---|
    | Is this reliable? | verdict is `SHIP` | the finding IDs, or "not verified: <reason>" |
-   | Did you make sure this works and is running? | every acceptance criterion is `PASS (reproduced)` by execution, not `PASS (traced)` (an `instructions` criterion read where its reader gets it and quoted is execution); an `OFF-HOST` criterion is counted separately and does not block this check; and verify's test run (scoped, or full where no CI runs it) passed apart from pre-existing failures | which criteria are unverified or failed, and why |
-   | Will this have any issue with the latest version of the base branch? | this one is inverted: **NO** when the merge check result is `NO ISSUE` (`NO ISSUE (up to date)` and `NO ISSUE (base unchanged)`, the merge skipped because the base was unchanged, included); **YES** for `CONFLICTS`, `TESTS FAIL AFTER MERGE`, or `UNVERIFIED` | the conflicting files, the new failures, or "not verified: <reason>" |
+   | Did you make sure this works and is running? | every acceptance criterion is `PASS (reproduced)` by execution, not `PASS (traced)` (an `instructions` criterion read where its reader gets it and quoted is execution); an `OFF-HOST` criterion is counted separately and does not block this check; and the **Test results** show no failure but pre-existing ones | which criteria are unverified or failed, and why |
 4. Append one line to `QUEUE/ledger.jsonl`:
-   `{"repo": "<origin url, or MAIN path if none>", "target": "<pr N | branch | diff>", "sha": "<commit>", "round": <ROUND>, "verdict": "<verdict>", "reproduced": n, "traced": n, "refuted": n, "unverified": n, "merge": "<merge result>", "checks": {"reliable": "YES|NO", "works": "YES|NO", "base_issue": "YES|NO"}, "stale": bool, "path": "<WORKDIR>/review.md", "at": "<ISO timestamp>"}`, plus `"agent": "<the agent= prefix>"`
+   `{"repo": "<origin url, or MAIN path if none>", "target": "<pr N | branch | diff>", "sha": "<commit>", "round": <ROUND>, "verdict": "<verdict>", "reproduced": n, "traced": n, "refuted": n, "unverified": n, "checks": {"reliable": "YES|NO", "works": "YES|NO"}, "stale": bool, "path": "<WORKDIR>/review.md", "at": "<ISO timestamp>"}`, plus `"agent": "<the agent= prefix>"`
    when `agent=` was given: a line with an `agent` is that run's review only (its `path` is its own
    folder), never the review of the same target by a run with another prefix or none.
 5. If `post` was given, the target is a PR, and the review is not stale:
@@ -657,7 +616,7 @@ Unless `keep` was given:
 3. Confirm `git -C MAIN status --porcelain` is unchanged from before the review.
 4. Delete `WORKDIR/CLAIM.md`.
 
-Leave `WORKDIR` and its other files in place. Print to the user: the verdict line, the three
+Leave `WORKDIR` and its other files in place. Print to the user: the verdict line, the
 checks, the counts (reproduced / traced / refuted / criteria passed / unverified), the
 commit SHA, and the paths to `review.md` and `summary.md`.
 
@@ -683,13 +642,13 @@ plan first, then the result with its proofs.
 1. **The project's agents brief the phases.** `get_project` in full (not `short: true`, which leaves out the agents' `instructions`) → `agents`. For each phase, the agent is the
    one `agents=` names at the phase's place in `phases=` (an `agents=` given in the call, else the one the
    ticket's workflow gave with the plan, **The plan** rule 2); with neither, the project's agent named
-   like the phase (`spec`, `env`, `verify`, `hunt`, `refute`, `merge`, `intent`). When the project has
+   like the phase. When the project has
    that agent and it has instructions, spawn a general-purpose subagent whose prompt is that agent's `instructions`
    followed by everything this skill gives the phase (paths, the contract, its inputs). The human
    edits those on the board, so they win over the `feature-review-*` agent files; a phase with no
    such agent uses its agent file as before. On a board ticket, before spawning each phase, call
    `handoff` with `to` = the phase's `agentName`, `model` (the phase's model, from the workflow:
-   the stronger or the lighter model, or `model=` when given) and `effort` the phase runs at (`low` for env and merge), and put
+   the stronger or the lighter model, or `model=` when given) and `effort` the phase runs at, and put
    the `runId` it answers in the phase's brief block (Setup: **The brief block**). The hand-off
    opens the run; nothing else is needed for the board to start its clock.
 2. **Each phase reports on the ticket as its agent**: `post_update` with `as: <agent name>` (the Team
@@ -714,7 +673,7 @@ plan first, then the result with its proofs.
    phase or this review had to take is recorded in the summary under **Readings I chose**: the reading
    taken and the other reading. A round that confirms bugs is fixed and re-reviewed until the workflow's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds); a clean round ends the cycle too. Finish the read-only phases with that reading; the result goes on.
 4. **The result** goes to the board. For a PR: `post_review_result` (the verdict, `summary.md` as
-   `summaryMd`, the commit SHA, the three checks and the counts, `repoId` when the project has
+   `summaryMd`, the commit SHA, the checks and the counts, `repoId` when the project has
    several repos), which also posts the summary on the PR's ticket. For a branch with no PR yet: a `post_update` on the ticket with the verdict line
    and `summary.md` (it goes to Agents; the verdict's one line goes in the ticket's summary when
    the ticket is handed off). Never post it to GitHub unless `post` was given.
@@ -764,9 +723,9 @@ plan first, then the result with its proofs.
   and writing the same files. Before the refute phase, re-read only `01-spec.md`,
   `00-env.md`, and `03-all-candidates.md`, and state in the report's Freshness block that
   the refutation ran inline without blinding.
-- With `effort=` given, pass it as `effort` on every phase agent's Agent call, except that env and merge keep `low`.
+- With `effort=` given, pass it as `effort` on every phase agent's Agent call, except one whose workflow entry names its own (env: `low`).
 - Pass each phase's `model` on its Agent call and on its `handoff`: the phase's own model from the workflow
-  (the stronger model for spec, hunt, refute and intent; the lighter one for env, verify, merge and the runner), or `model=` when it is
+  (the stronger model for spec, hunt, refute and intent; the lighter one for the rest), or `model=` when it is
   given for every phase (one the board's hand-off accepts). Never guess the session's model. A phase run inline (no Agent call, so no model named for it) leaves `model` off its hand-off: the record then does not claim a model the phase did not run on.
 - The run follows its plan (**The plan**): spawn only the phases it lists, and all of them.
 - Never let a phase inherit the session model: each agent file names its model in its frontmatter, and the Agent

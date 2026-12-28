@@ -2,7 +2,7 @@ The PR, the project's way (its instructions say how it is assigned), titled and 
 own terms (no ticket numbers or board links where the repo forbids them), and `update_ticket` with its
 `prNumber`. The board ticks PR once it is open.
 
-{{if review}}When a review ran and the PR's head SHA is the SHA whose review survived, record that review on the PR's
+{{if review}}When a review ran and the PR's head SHA is the SHA whose review survived, or that SHA with only the base merged in, record that review on the PR's
 ticket so the review queue does not run it again: `post_review_result` with its verdict, its `summary.md`
 as `summaryMd`, the `sha`, its checks and counts, and `repoId` when the project has several repos. It
 also posts the summary there as a progress post, on the PR's ticket (`ticket` in `list_prs`). Right

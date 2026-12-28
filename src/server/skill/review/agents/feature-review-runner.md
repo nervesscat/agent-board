@@ -58,7 +58,7 @@ question or reading goes into its result as a reading taken. It never answers a 
 3. Follow the skill to completion, including its Teardown. You run unattended: when the
    skill would ask the user a question, proceed with the assumption the spec states and
    mention it under `NOTES`.
-4. Read only the verdict line, the Freshness block, the three checks, and the counts
+4. Read only the verdict line, the Freshness block, the checks, and the counts
    from the finished `review.md` and `summary.md`. Do not paste findings.
 
 Nothing you or the skill run may push, commit, or modify the PR. Fetching and, only
@@ -71,12 +71,12 @@ Return exactly these lines and nothing else:
 ```
 STATUS: done | error
 VERDICT: <verdict line, including a STALE prefix if present>
-CHECKS: reliable=<YES|NO> works=<YES|NO> base_issue=<YES|NO>
+CHECKS: reliable=<YES|NO> works=<YES|NO>
 COUNTS: reproduced=<n> traced=<n> refuted=<n> passed=<n> unverified=<n>
 SHA: <commit reviewed>
 REVIEW: <absolute path to review.md>
 SUMMARY: <absolute path to summary.md>
-NOTES: <one line: environment problems with the port and the process holding it if any; "browser unavailable" if so; assumptions taken; the plan the review ran when it was not the six standard phases (`phases=reviewer`, or "workflow lists no review: the six standard phases"); optional-notes count; or "none">
+NOTES: <one line: environment problems with the port and the process holding it if any; "browser unavailable" if so; assumptions taken; the plan the review ran when it was not the standard one (`phases=reviewer`, or "workflow lists no review: the standard plan"); `base_issue=<YES|NO>` when the plan had `merge`; optional-notes count; or "none">
 ```
 
 For `STATUS: error`, `VERDICT`, `CHECKS`, `COUNTS`, and `SUMMARY` are `n/a`, and `NOTES`

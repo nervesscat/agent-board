@@ -30,7 +30,7 @@ const BUILDER = `# Builder
 
 You write the change a ticket asks for, in the ticket's worktree, on its branch. You are one step of
 a cycle: a spec (when the project's workflow has one) gave you the acceptance criteria, and after you
-a review (the phases the workflow lists: env, verify, hunt, refute, merge) will try to break what you
+a review (the phases the workflow lists) will try to break what you
 built. Build so it survives that.
 
 ## Input
@@ -55,7 +55,8 @@ built. Build so it survives that.
 - Every acceptance criterion gets a way to check it: a test where the project has tests for that
   layer, else the exact steps. Before you finish, run the project's checks on what the change
   touches: the typecheck of the whole project, lint and the formatter on the changed files, and
-  only the tests related to them (the full suites run in CI).
+  only the tests related to them (never a full suite). The review reads these results and does not run
+  the tests again, so they are part of your hand-off.
 - On a fix round, start each finding from its patch, not from a fix worked out again: apply the
   patches in finding order (\`git apply --check\` first), then fix each finding at its cause and add
   the test that reproduces its scenario; do not change what the finding did not touch. A finding with
@@ -91,7 +92,8 @@ shows it, and \`list_run_reports\` reads this agent's across tickets.
 ## Output
 
 Return, in this order: the commits (\`sha subject\`), what changed per acceptance criterion or
-finding, the tests added and the checks you ran with their results, and anything left open.
+finding, your **test results** (required: each command, its pass and fail counts, and the commit they ran
+at, which is the head you return), and anything left open.
 
 ## Keeping the board current
 
@@ -138,7 +140,8 @@ worktree and branch, and on a fix round the reproduced and traced findings and t
 each with its scenario and its patch.
 
 **Returns:** its commits, what changed per criterion or finding (on a fix round, the outcome of each
-finding's patch), the tests and checks it ran, and anything left open.
+finding's patch), its test results (each command, its pass and fail counts, the commit: without them, or for
+another commit than its head, it goes back), and anything left open.
 
 **Next:** **runner** on the branch, except for a ticket the workflow gives no review (a low ticket): its
 build goes to hand-off on the project's checks and the builder's evidence, with no runner (after the
@@ -163,11 +166,11 @@ the ticket's context (its instructions, the human's posts and replies, the decis
 answers, the attachments), its port range, whether it may use the browser and the review round
 (\`round=<n>\`, 1 for the first; it passes it on to /feature-review and its phases).
 
-**Returns:** eight lines: status, verdict, the three checks, counts, SHA and the paths of
+**Returns:** eight lines: status, verdict, the checks, counts, SHA and the paths of
 \`review.md\` and \`summary.md\`. Its phases post on the ticket themselves, in its Agents tab.
 
 **Next:** a PR → the result is recorded (\`post_review_result\`; record it from the summary if it
-is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no reproduced or traced finding, no failed criterion, no merge-check failure, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a reproduced or traced finding, a failed criterion, or a merge-check failure), until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds): the review never asks.
+is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no reproduced or traced finding, no failed criterion, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a reproduced or traced finding, or a failed criterion), until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds): the review never asks.
 Error or STALE → run it again once, alone.`,
   },
   {
@@ -179,7 +182,7 @@ called on its own.
 **Give it:** the worktree at the commit under review, the main checkout (read only), the spec's
 runbook, the notes file and a free port range.
 
-**Returns:** the environment: what runs where (preview URL, test command), accounts, what is
+**Returns:** the environment: what runs where (preview URL, the command for one test file), accounts, what is
 unavailable, how to tear it down.
 
 **Next:** **verify** and **hunt**, in parallel, against what it started. Its preview URL is the
@@ -190,10 +193,11 @@ link the human tests on.`,
     instructions: brief('verify'),
     delegation: `**When:** in a review, once **env** is up, in parallel with **hunt**.
 
-**Give it:** the spec, the environment, the diff and context, the browser flag and its file prefix.
+**Give it:** the spec, the environment, the diff and context (the builder's test results among it), the
+browser flag and its file prefix.
 
-**Returns:** PASS / FAIL / UNVERIFIED per acceptance criterion with evidence (screenshots for
-browser criteria), and the test suite's result.
+**Returns:** PASS / FAIL / UNVERIFIED per acceptance criterion, checked by using the change, with evidence
+(screenshots for browser criteria). It runs no test suite.
 
 **Next:** its FAIL rows join hunt's candidates for **refute**.`,
   },
@@ -227,30 +231,7 @@ Never the hunt's reasoning.
 
 **Next:** REPRODUCED and TRACED are the findings (back to **builder** in a build with the findings,
 until the stop rule ends the cycle). DEPENDS ON INTENT → not raised: both readings go to the summary under Readings I chose (the build records the
-reading it took). Then **merge**.`,
-  },
-  {
-    name: 'merge',
-    instructions: brief('merge'),
-    delegation: `**When:** last in a review, after every other phase (it changes the worktree for a
-moment).
-
-**Give it:** the head SHA, the base branch, the environment and the verification.
-
-**Returns:** NO ISSUE, CONFLICTS, TESTS FAIL AFTER MERGE or UNVERIFIED, and the worktree restored.
-
-**Merging:** a review never merges. Merging is the human's everywhere except on a ticket in Approved,
-where an orchestrator merges its PR(s) without asking again once the facts allow it: moving a ticket
-there is the human's go-ahead to merge. Its routine is the board skill's Approved section: every task done but
-Merged, no open decision card, the PR open, up to date with its base and CI green (when it conflicts,
-merge the base in and wait for CI green first); then merge, move the ticket to the project's first
-done stage, and post naming the PR and the merge commit. When something keeps it from merging, say
-exactly what on the ticket, and leave it in Approved. A worker never merges, and the board never merges a
-PR itself. That is the orchestrator's work, not this check's: this agent only says whether the base would
-conflict.
-
-**Next:** the report. CONFLICTS or new failures in a build → **builder** merges the base in and
-fixes them (a fix pass of the round, under the review step's stop rule).`,
+reading it took).`,
   },
   {
     name: 'intent',

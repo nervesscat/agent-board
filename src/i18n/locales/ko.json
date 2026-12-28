@@ -3007,7 +3007,7 @@
     },
     "standard": {
       "label": "표준",
-      "description": "전체 사이클: spec, 빌드, 게이트, 그리고 실행 준비, 기준 확인, 독립 패스 두 번, 반증, 기준 브랜치 확인으로 이루어진 리뷰 라운드, 이어서 의도 확인, PR, CI, 미리보기, 인계."
+      "description": "전체 사이클: spec, 빌드, 게이트, 그리고 실행 준비, 기준 확인, 독립 패스 두 번, 반증으로 이루어진 리뷰 라운드, 이어서 의도 확인, PR, CI, 미리보기, 인계."
     },
     "thorough": {
       "label": "철저",
@@ -3096,8 +3096,10 @@
     },
     "survival": {
       "light": "리뷰 패스가 재현한 발견 사항이 없고, 빌드 단계의 증거가 모든 인수 기준을 다룸 (OFF-HOST accepted)",
-      "standard": "판정이 SHIP, 동작 확인이 YES, 기준선 확인이 NO, 모든 인수 기준이 실행으로 PASS or OFF-HOST(UNVERIFIED는 넘을 수 없었던, 에스컬레이션 규칙에 명시된 이유일 때만)",
-      "thoroughIntent": "판정이 SHIP, 동작 확인이 YES, 기준선 확인이 NO, 모든 인수 기준이 실행으로 PASS or OFF-HOST(UNVERIFIED는 넘을 수 없었던, 에스컬레이션 규칙에 명시된 이유일 때만), 그리고 라운드 끝의 의도 확인이 일치함",
+      "standard": "판정이 SHIP, 동작 확인이 YES, 모든 인수 기준이 실행으로 PASS or OFF-HOST(UNVERIFIED는 넘을 수 없었던, 에스컬레이션 규칙에 명시된 이유일 때만)",
+      "standardMergeCheck": "판정이 SHIP, 동작 확인이 YES, 기준선 확인이 NO, 모든 인수 기준이 실행으로 PASS or OFF-HOST(UNVERIFIED는 넘을 수 없었던, 에스컬레이션 규칙에 명시된 이유일 때만)",
+      "thoroughIntent": "판정이 SHIP, 동작 확인이 YES, 모든 인수 기준이 실행으로 PASS or OFF-HOST(UNVERIFIED는 넘을 수 없었던, 에스컬레이션 규칙에 명시된 이유일 때만), 그리고 라운드 끝의 의도 확인이 일치함",
+      "thoroughIntentMergeCheck": "판정이 SHIP, 동작 확인이 YES, 기준선 확인이 NO, 모든 인수 기준이 실행으로 PASS or OFF-HOST(UNVERIFIED는 넘을 수 없었던, 에스컬레이션 규칙에 명시된 이유일 때만), 그리고 라운드 끝의 의도 확인이 일치함",
       "maximum": "두 리뷰 모두 통과({{standard}})하고 조정 후 열려 있는 발견 사항이 없음",
       "maximumIntent": "두 리뷰 모두 통과({{standard}})하고, 조정 후 열려 있는 발견 사항이 없고, 라운드 끝의 의도 확인이 일치함"
     },

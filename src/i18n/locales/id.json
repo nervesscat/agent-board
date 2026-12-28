@@ -3007,7 +3007,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "Siklus penuh: spec, build, pemeriksaan, lalu putaran tinjauan dengan persiapan runtime, pemeriksaan kriteria, dua pass independen, sanggahan, dan pemeriksaan basis; kemudian pemeriksaan maksud, PR, CI, preview, dan serah terima."
+      "description": "Siklus penuh: spec, build, pemeriksaan, lalu putaran tinjauan dengan persiapan runtime, pemeriksaan kriteria, dua pass independen, dan sanggahan; kemudian pemeriksaan maksud, PR, CI, preview, dan serah terima."
     },
     "thorough": {
       "label": "Teliti",
@@ -3096,8 +3096,10 @@
     },
     "survival": {
       "light": "pass tinjauan tidak mereproduksi temuan apa pun dan bukti langkah build mencakup setiap kriteria penerimaan (OFF-HOST accepted)",
-      "standard": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
-      "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
+      "standard": "putusannya SHIP, pemeriksaan berfungsi YES, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
+      "standardMergeCheck": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
+      "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
+      "thoroughIntentMergeCheck": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
       "maximum": "kedua tinjauan lolos ({{standard}}) dan rekonsiliasi tidak menyisakan temuan terbuka",
       "maximumIntent": "kedua tinjauan lolos ({{standard}}), rekonsiliasi tidak menyisakan temuan terbuka, dan pemeriksaan maksud di akhir putaran sesuai"
     },

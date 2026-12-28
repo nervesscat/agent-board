@@ -1,24 +1,21 @@
 A review that is done is not run again. Read the branch's head SHA (`git -C <worktree> rev-parse HEAD`)
 and `git -C REPO fetch origin BASE`. Skip the review, on a `RETRY` or re-queued run too, only when all of
-these hold: the newest review of that SHA, in `QUEUE/ledger.jsonl` (its review folder
+these hold: the newest review of that SHA (or of the commit it only merged the base into), in `QUEUE/ledger.jsonl` (its review folder
 has the criteria) and on the board (`list_review_results` with `sha`, or the review's posts on the
 ticket, which a `short: true` read of the ticket leaves out: read them with `list_comments`, `parentType: ticket`), survived (the rule below). When this run is one of a round's reviews passed an `agent=` name
 (a workflow that reviews a round more than once), only the ledger line that names that same
 agent counts (its `path` is that run's own folder, and the board result is the one of that run's own
 review): another run's line, or one with no agent, is never this run's review, so the first review's line never makes the second unnecessary; an earlier line of `WORKDIR/depth.md` for that SHA shows it ran at
-least the depth the gate picked; `origin/BASE` is already in that SHA
-(`git merge-base --is-ancestor origin/BASE <sha>`) or is the base its merge check used; and `RETRY` does
+least the depth the gate picked; {{if mergeCheck}}`origin/BASE` is already in that SHA or is the base its merge check used; {{end}}and `RETRY` does
 not name that review, its depth or its findings. Then go on with that review.
 
 Otherwise run `/feature-review` through the Skill tool, unattended:
 `repo=<REPO> <branch> ticket=<TICKET> round=<n> ports=<PORTS> browser=<BROWSER> effort=<this step's effort>`,
-`slots=<SLOTS> build=<WORKDIR/02-build.md> repoId=<REPO_ID> queue=<QUEUE>`, `phases=<the phases argument this
-workflow gives for the run and the round's shape>` and `agents=<the agents argument it gives for the same run and shape>`, then `scoped`, plus `light` when the depth is `light` and `deep` when it is
-`deep` (nothing more for `standard`), and `delta` in a delta round (below). With `scoped`, its phases run only the scoped checks, since CI runs
-the full suites on the PR. With `slots=`, its verify phase takes a test slot around the end-to-end run
-and the full suite and its merge check around a heavy test run; its typecheck, lint and scoped unit runs
-and the hunt's and refute's targeted unit and probe tests take none, so hold no slot while you wait for
-it. With `build=`, its env phase copies the gate's artifact at the same head instead of building it
+`slots=<SLOTS> build=<WORKDIR/02-build.md> results=<WORKDIR/02-tests.md> repoId=<REPO_ID> queue=<QUEUE>`, `phases=<the phases argument this
+workflow gives for the run and the round's shape>` and `agents=<the agents argument it gives for the same run and shape>`, plus `light` when the depth is `light` and `deep` when it is
+`deep` (nothing more for `standard`), and `delta` in a delta round (below). With `results=`, it reads the
+builder's test results and runs no suite. With `slots=`, its targeted end-to-end tests take a test slot,
+so hold no slot while you wait for it. With `build=`, its env phase copies the gate's artifact at the same head instead of building it
 again. It reviews the branch's commits in a worktree of its own, posts its phases on the ticket, and
 writes `review.md` and `summary.md`. It never asks a question: a reading it had to take goes into its
 result as a reading taken under Readings I chose, and the review goes on. `round=<n>` is the review round this run is (1 for the first, then counting
@@ -35,10 +32,10 @@ and goes back until the browser access is fixed (the env phase's browser kit) or
 rerun.
 
 The change **survives** a round when the survival rule this workflow gives for the review holds. A
-surviving round ends the cycle: go on to the next step. A **clean round** also ends the cycle, and it is not a survival: a round that confirms no bug (no reproduced or traced finding), fails no criterion, has no failure of any kind in its merge check (no conflict, no new test failure, no UNVERIFIED base) and whose only open items are criteria UNVERIFIED for a reason the escalation rules name; its verdict and those criteria go into the summary. Any other round (a reproduced or traced finding, a failed criterion, a merge-check failure) goes back to the builder, with each finding's patch, then your gate, then the review again, as the next round, until the stop rule below ends the cycle: its reproduced and traced findings, failed criteria and merge-check conflicts or new failures are the builder's fix pass. A fix pass never asks: it is run as the builder with the findings, takes any reading it had to take, and records it under Readings I chose; it posts no decision card.
+surviving round ends the cycle: go on to the next step. A **clean round** also ends the cycle, and it is not a survival: a round that confirms no bug (no reproduced or traced finding), fails no criterion{{if mergeCheck}}, has a merge check of `NO ISSUE`{{end}} and whose only open items are criteria UNVERIFIED for a reason the escalation rules name; its verdict and those criteria go into the summary. Any other round (a reproduced or traced finding, a failed criterion{{if mergeCheck}}, a merge-check failure{{end}}) goes back to the builder, with each finding's patch, then your gate, then the review again, as the next round, until the stop rule below ends the cycle: its reproduced and traced findings{{if mergeCheck}}, merge-check failures{{end}} and failed criteria are the builder's fix pass. A fix pass never asks: it is run as the builder with the findings, takes any reading it had to take, and records it under Readings I chose; it posts no decision card.
 
 **The stop rule** is the same in every review text (the depth variants repeat it, and `src/server/reviewStop.ts` runs it for the replay). The cycle ends at the first of these, whatever the round's other findings:
-1. **A round whose reproduced findings are all minor ends the cycle** (at least one reproduced finding: a round with only traced findings is not one). It must have no failed criterion and no merge-check failure, or it is not such a round. Its minor findings get **one last fix pass**, then your gate runs, and the ticket goes to the hand-off with no further review round. The findings and their fixes are listed in the summary. Its traced findings are not fixed in that pass: they go under **Open after review**.
+1. **A round whose reproduced findings are all minor ends the cycle** (at least one reproduced finding: a round with only traced findings is not one). It must have no failed criterion{{if mergeCheck}} and no merge-check failure{{end}}, or it is not such a round. Its minor findings get **one last fix pass**, then your gate runs, and the ticket goes to the hand-off with no further review round. The findings and their fixes are listed in the summary. Its traced findings are not fixed in that pass: they go under **Open after review**.
 2. **The ceiling is budget plus three rounds.** The budget is the rounds the workflow lists for the ticket's complexity (the round an intent check sends back counts in it, at Thorough and Maximum). Once the round at the ceiling is reviewed, the cycle ends whatever the round found: its medium and major findings are fixed in **one last fix pass**, your gate runs, and the ticket goes to the hand-off with no further review round. Its minor and traced findings that are not fixed are the **Open after review** list, under that heading in the summary; the summary's first line says the review **did not converge**, and the ticket agent files each open finding as a new ticket in the Bug Found stage (its step, not yours).
 3. **Regression, measured.** When two rounds in a row each have half or more of their reproduced findings from the previous fix pass, the next fix pass is a **class-level fix** (the builder narrows or redesigns the part that keeps producing that class, as "The same class twice" below says), and the summary says so with the measured numbers: for each of the two rounds, its reproduced findings and how many came from the previous fix pass.
 
@@ -60,10 +57,10 @@ phase agent's: you may not widen a round, narrow one or skip a phase on your own
   (the Severity column of that round's `04-verdicts.md`), and only such a round: it had at least one
   reproduced finding{{if intent}} and no intent `does not match` sent it back{{end}}. It runs the delta arguments this workflow gives
   (`delta`): verify runs only the fixed findings' criteria, one hunt runs on the fix commits' diff
-  only, refute rates what they raise and the merge check runs as in any round. A delta round has no depth.
+  only, and refute rates what they raise. A delta round has no depth.
 - **A full round** follows every other round that did not survive: one with any `medium` or `major`
   reproduced finding, and one with no reproduced finding at all, whatever sent it back (a traced
-  finding, a criterion that is not `PASS (reproduced)`, the works check or a merge-check failure). A delta round that
+  finding, a criterion that is not `PASS (reproduced)`, {{if mergeCheck}}a merge-check failure, {{end}}or the works check). A delta round that
   does not survive only because a criterion that no round has passed was not run by it is followed by a
   full round, not another delta round.{{if intent}} **A round that
   follows an intent `does not match` is always a full round**, whatever the severity of that round's
@@ -82,10 +79,10 @@ phase agent's: you may not widen a round, narrow one or skip a phase on your own
   acceptance criterion per finding the fix pass fixed (what shows it fixed, checked by the next round's
   verify) and apply every decision the human answered on the ticket since. `/feature-review` lists in it,
   under **Not yet passed**, every earlier criterion that no round's verify has recorded `PASS (reproduced)`.
-- **The merge check is spawned only when the base moved.** `/feature-review` first runs
-  `git merge-base --is-ancestor origin/BASE HEAD` on a freshly fetched base; when it passes it spawns no
-  merge agent and records the round's merge as `base unchanged`, which reads as no base issue in the
-  survival rule.
+{{if mergeCheck}}
+- **The merge check** (`merge`) ends every round, a delta round included. One that is
+  `UNVERIFIED (git lock on MAIN)` did not judge the change: run the review once more.
+{{end}}
 - **The same class twice.** After two consecutive rounds with reproduced findings of the same class (the
   same checklist item the hunt filed them under, or the same root cause refute's verdict names), the next
   fix pass is a **class-level fix**: the builder's brief asks it to narrow the change or redesign the part
@@ -107,8 +104,7 @@ an existing codebase is never max, however difficult. A surviving round ends the
 project, briefed by `/feature-review` with that agent's `instructions` (`agents=` gives one name per
 `phases=` token, in the same order), or a built-in role the Team has no agent for, briefed as the review
 skill briefs a phase with no agent of its own. The names are the human's pick on the Workflow page, never
-yours. A phase's span, its run report and its `agentName` carry its role (`spec`, `env`, `verify`, `hunt`,
-`refute`, `merge`), never the Team agent's name, so the board counts every phase of the round whoever ran
+yours. A phase's span, its run report and its `agentName` carry its role, never the Team agent's name, so the board counts every phase of the round whoever ran
 it. The fix pass after a round that did not survive{{if intent}} (and the one after an intent return){{end}} is run and posted `as` the agent the
 `Between rounds` line names for it, briefed as the build step briefs the builder, with the round's findings.
 
@@ -117,12 +113,11 @@ change looks small or a finding was already reproduced, and each phase posts its
 phase is visible. The board checks it at the hand-off (`missingReviewPhases`: the phases of this
 workflow's round that the last round lacks): round 1 needs every phase; a later round every phase but the
 spec; a delta round, recorded as one by `/feature-review`, one verify and one hunt per review of the
-round; a merge recorded as `base unchanged` counts as the round's merge check.
+round.
 
 **The effort** is this step's effort. Pass it as the Agent tool's `effort` on every subagent you start
-for the round, and give it to `/feature-review` as `effort=<level>`, so its phase agents run at it. The env and merge phases run at `low` whatever this step's effort is: their own
-entry in get_workflow gives it. Each phase runs on the `model` its entry gives (the stronger model for spec, hunt and refute;
-the lighter one for env, verify and merge), passed as the Agent call's `model`.{{if intent}} The
+for the round, and give it to `/feature-review` as `effort=<level>`, so its phase agents run at it. A phase whose
+entry names its own effort (env: `low`) keeps it. Each phase runs on the `model` its entry gives, passed as the Agent call's `model`.{{if intent}} The
 one exception is the intent agent: it runs at the intent step's effort, `auto` by default in every
 preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max,
 unless the human set another. The round-end intent phase's entry names no effort of its own, so it runs at that step's effort too.{{end}}

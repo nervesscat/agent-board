@@ -3007,7 +3007,7 @@
     },
     "standard": {
       "label": "Standard",
-      "description": "フルサイクル: spec、ビルド、ゲート、そのあとレビューラウンド(実行の準備、基準の確認、独立した2つのパス、反証、ベースの確認)、その後に意図の確認、PR、CI、プレビュー、引き渡し。"
+      "description": "フルサイクル: spec、ビルド、ゲート、そのあとレビューラウンド(実行の準備、基準の確認、独立した2つのパス、反証)、その後に意図の確認、PR、CI、プレビュー、引き渡し。"
     },
     "thorough": {
       "label": "Thorough",
@@ -3096,8 +3096,10 @@
     },
     "survival": {
       "light": "レビューのパスが再現できた指摘がなく、ビルドの根拠がすべての受け入れ基準を満たしている (OFF-HOST accepted)",
-      "standard": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)",
-      "thoroughIntent": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)で、ラウンド最後の意図の確認が一致している",
+      "standard": "判定がSHIP、動作確認がYESで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)",
+      "standardMergeCheck": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)",
+      "thoroughIntent": "判定がSHIP、動作確認がYESで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)で、ラウンド最後の意図の確認が一致している",
+      "thoroughIntentMergeCheck": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)で、ラウンド最後の意図の確認が一致している",
       "maximum": "2つのレビューがどちらも通過し({{standard}})、突き合わせで未解決の指摘が残らない",
       "maximumIntent": "2つのレビューがどちらも通過し({{standard}})、突き合わせで未解決の指摘が残らず、ラウンド最後の意図の確認が一致している"
     },

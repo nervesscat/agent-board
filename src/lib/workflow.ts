@@ -208,7 +208,7 @@ export type RoutedModel = 'haiku' | 'opus'
  * Which model runs each kind of work. The model follows the kind of work, not the ticket's complexity: writing
  * code and tests is Haiku at every complexity, high and max included; investigation and deep thinking (the
  * spec, the review's hunts and refute, the intent check's judgment) is Opus; mechanical runs (the environment,
- * the merge check, the runner that drives /feature-review, the ticket agent's own bookkeeping) are Haiku. An
+ * a merge check, the runner that drives /feature-review, the ticket agent's own bookkeeping) are Haiku. An
  * agent the board starts names its model, so none inherits the session's (a Fable session would pass it on).
  * Which side a step falls on is a judgment per step: a change of side is a change of this table and of the tests
  * that pin it (modelRouting tests in src/lib/modelRouting.test.ts).
@@ -454,7 +454,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   ci: {
     id: 'ci',
     label: 'CI',
-    what: "Waits for the PR's CI on the final head to pass the full suites; where CI does not run, runs the full suites locally once at the final head.",
+    what: "Waits for the PR's CI on the final head to pass the full suites; the step says what to do where no CI runs on pull requests.",
     handoff:
       'Green CI on the final head ends the step. A failure goes back to the build step like a gate failure; a new commit changes the head, so the intent check runs again on it.',
     agent: 'you',
@@ -521,7 +521,7 @@ export interface ReviewRunDef {
   id: string
   label: string
   /**
-   * The phase tokens of `phases=`: the six kinds (`spec`, `env`, `verify`, `hunt`, `refute`, `merge`), `hunt`
+   * The phase tokens of `phases=`: the kinds (`REVIEW_PHASE_KINDS`), `hunt`
    * repeated for each independent hunt, `hunt-security` for a hunt with the security checklist and
    * `reviewer` for the single reviewer of a light review.
    */
@@ -538,8 +538,9 @@ export interface ReviewPlanDef {
   /**
    * When a round survives, in a sentence. `roundIntent` is whether the round-end intent check runs for the
    * ticket: when it does not (the check is turned off for a low ticket), the rule does not ask for it.
+   * `mergeCheck` is whether the round has a merge check (`withMergeCheck`).
    */
-  survival: (roundIntent: boolean) => string
+  survival: (roundIntent: boolean, mergeCheck: boolean) => string
   runs: ReviewRunDef[]
 }
 
@@ -631,7 +632,7 @@ function standardPhases(prefix: string, extraHunts: boolean): ReviewSubStepDef[]
       id('verify'),
       'Verify',
       'verify',
-      'Executes each acceptance criterion (tests, HTTP, browser) and records PASS, FAIL or UNVERIFIED with the evidence.',
+      'Checks each acceptance criterion by using the change (HTTP, browser, a named test) and records PASS, FAIL or UNVERIFIED with the evidence.',
       {
         phase: 'verify',
         parallel: 'checks',
@@ -680,17 +681,39 @@ function standardPhases(prefix: string, extraHunts: boolean): ReviewSubStepDef[]
         phase: 'refute',
       },
     ),
-    sub(
-      id('merge'),
-      'Merge check',
-      'merge',
-      'Brings the latest base into a scratch copy and runs the scoped checks on it, so a conflict or a new failure shows before the PR.',
-      {
-        phase: 'merge',
-        effort: 'low',
-      },
-    ),
   ]
+}
+
+/**
+ * A level with the merge check as the last phase of each full review. Only a custom workflow stored without
+ * `mergeCheck: false` has it (`customSource`); a level whose review is not the full cycle comes back as it is.
+ */
+function withMergeCheck(def: WorkflowPresetDef): WorkflowPresetDef {
+  const add = (list: readonly ReviewSubStepDef[]): ReviewSubStepDef[] =>
+    list.flatMap((d) => [
+      { ...d, children: add(d.children) },
+      ...(d.phase === 'refute'
+        ? [
+            sub(
+              d.id.replace(/refute$/, 'merge'),
+              'Merge check',
+              'merge',
+              'Brings the latest base into a scratch copy and runs the scoped checks on it, so a conflict or a new failure shows before the PR.',
+              { phase: 'merge', effort: 'low' },
+            ),
+          ]
+        : []),
+    ])
+  return {
+    ...def,
+    review: {
+      ...def.review,
+      phases: add(def.review.phases),
+      runs: def.review.runs.map((r) =>
+        r.phases.includes('refute') ? { ...r, phases: [...r.phases, 'merge'] } : r,
+      ),
+    },
+  }
 }
 
 /** The review phase that checks intent at the end of a round (Thorough and Maximum). */
@@ -724,11 +747,11 @@ const INTENT_WITH_REVIEW_NO_PREVIEW =
 const INTENT_COUNTS_AS_ROUND =
   'Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the preview URL, the ready browser script and its screenshots. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without the drive is `not checked`, never matches: fix the running result or script handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
-const STANDARD_SURVIVAL =
-  'the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)'
+const standardSurvival = (mergeCheck: boolean) =>
+  `the verdict is SHIP, the works check is YES${mergeCheck ? ', the base check is NO' : ''} and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)`
 
-const standardTokens = ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge']
-const thoroughTokens = ['spec', 'env', 'verify', 'hunt', 'hunt', 'hunt-security', 'refute', 'merge']
+const standardTokens = ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute']
+const thoroughTokens = ['spec', 'env', 'verify', 'hunt', 'hunt', 'hunt-security', 'refute']
 
 const STANDARD_STEPS: WorkflowStepId[] = [
   'claim',
@@ -826,7 +849,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
           'review.reviewer',
           'Reviewer',
           'hunt',
-          "One review pass reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce, in the candidate-finding format. There is no spec, setup, criteria check, disproof or base check phase.",
+          "One review pass reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce, in the candidate-finding format. There is no spec, setup, criteria check or disproof phase.",
           { phase: 'hunt' },
         ),
       ],
@@ -850,14 +873,14 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     pickable: true,
     ownWording: false,
     description:
-      'The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes, a disproof and a base check; then the intent check, PR, CI, preview and hand-off.',
+      'The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes and a disproof; then the intent check, PR, CI, preview and hand-off.',
     steps: STANDARD_STEPS,
     rounds: { low: 0, mid: 1, high: 3, max: 10 },
     effort: { intent: 'auto' },
     review: {
       phases: standardPhases('review', false),
       between: [FIX, BETWEEN_GATE],
-      survival: () => STANDARD_SURVIVAL,
+      survival: (_roundIntent, mergeCheck) => standardSurvival(mergeCheck),
       runs: [{ id: 'review', label: 'Review', phases: standardTokens, agentSuffix: null }],
     },
     text: {},
@@ -890,10 +913,10 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     review: {
       phases: [...standardPhases('review', true), INTENT_EACH_ROUND],
       between: [FIX, BETWEEN_GATE],
-      survival: (roundIntent) =>
+      survival: (roundIntent, mergeCheck) =>
         roundIntent
-          ? `${STANDARD_SURVIVAL}, and the intent check at the end of the round matches`
-          : STANDARD_SURVIVAL,
+          ? `${standardSurvival(mergeCheck)}, and the intent check at the end of the round matches`
+          : standardSurvival(mergeCheck),
       runs: [{ id: 'review', label: 'Review', phases: thoroughTokens, agentSuffix: null }],
     },
     text: { intent: { handoff: INTENT_COUNTS_AS_ROUND } },
@@ -956,10 +979,10 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
         INTENT_EACH_ROUND,
       ],
       between: [FIX, BETWEEN_GATE],
-      survival: (roundIntent) =>
+      survival: (roundIntent, mergeCheck) =>
         roundIntent
-          ? `both reviews survive (${STANDARD_SURVIVAL}), the reconciliation leaves no finding open and the intent check at the end of the round matches`
-          : `both reviews survive (${STANDARD_SURVIVAL}) and the reconciliation leaves no finding open`,
+          ? `both reviews survive (${standardSurvival(mergeCheck)}), the reconciliation leaves no finding open and the intent check at the end of the round matches`
+          : `both reviews survive (${standardSurvival(mergeCheck)}) and the reconciliation leaves no finding open`,
       runs: [
         { id: 'review.first', label: 'First review', phases: thoroughTokens, agentSuffix: 'first' },
         { id: 'review.second', label: 'Second review', phases: thoroughTokens, agentSuffix: 'second' },
@@ -1317,6 +1340,8 @@ export type ProjectTweaks = Partial<Record<WorkflowPresetId, PresetTweak>> & { h
  * edit: the review's phases and rounds table, the default effort of a step, the preset's wording and the
  * variants of the step procedures. `tweak.order` is always there: for a custom workflow it is the set of
  * steps it has, in its order. `seed` is the tweak it was created with, which Reset returns it to.
+ * `mergeCheck` is false on a workflow whose review has no merge check; one stored without the key was made while
+ * the full review had that phase, and keeps it.
  */
 export interface CustomWorkflow {
   id: string
@@ -1324,6 +1349,7 @@ export interface CustomWorkflow {
   base: WorkflowPresetId
   tweak: PresetTweak
   seed: PresetTweak
+  mergeCheck?: false
 }
 
 /**
@@ -1441,11 +1467,13 @@ export function customSource(
     name: string
     base: WorkflowPresetId
     seed?: PresetTweak | null
+    mergeCheck?: false
   },
   kind: KindId = 'software',
   software = true,
 ): WorkflowSource {
-  const level = levelDef(kind, isWorkflowPreset(custom.base) ? custom.base : DEFAULT_WORKFLOW_PRESET)
+  const named = levelDef(kind, isWorkflowPreset(custom.base) ? custom.base : DEFAULT_WORKFLOW_PRESET)
+  const level = custom.mergeCheck === false ? named : withMergeCheck(named)
   // Content is software's whatever the kind, words and all. A copy of it in a project with no software kind has no git
   // side, so it is worded as its principal kind's workflows without git are (their files wording), not as software's:
   // its claim and its summary's hand-off take the kind's words, and its build is the kind's maker, as a kind's level's is.
@@ -1671,7 +1699,7 @@ export function renameTeamAgentInTweaks(
   }
   const customs = input.customs.map((c): CustomWorkflow => {
     const tweak = carry(customSource(c), c.tweak)
-    const seed = carry(customSource({ id: c.id, name: c.name, base: c.base }), c.seed)
+    const seed = carry(customSource({ ...c, seed: null }), c.seed)
     if (tweak === c.tweak && seed === c.seed) return c
     changed = true
     // A custom workflow's tweak keeps its order, so normalizing it never leaves nothing.
@@ -1698,6 +1726,8 @@ export interface FlowState {
   tests: boolean
   /** The review has rounds for this ticket. */
   review: boolean
+  /** Its rounds end with a merge check (a custom workflow's only, see `withMergeCheck`). */
+  mergeCheck?: boolean
   /** The review ends every round with the intent check (Thorough and Maximum) and that check runs. */
   roundIntent: boolean
   preview: boolean
@@ -2434,9 +2464,15 @@ export function readCustomWorkflows(saved: unknown, kind: KindId = 'software'): 
     if (!name) continue
     seen.add(entry.id)
     const base = isWorkflowPreset(entry.base) ? entry.base : DEFAULT_WORKFLOW_PRESET
-    const seed = readSaved(customSource({ id: entry.id, name, base }, kind), entry.seed)!
-    const tweak = readSaved(customSource({ id: entry.id, name, base, seed }, kind), entry.tweak)!
-    out.push({ id: entry.id, name, base, tweak, seed })
+    const kept = {
+      id: entry.id,
+      name,
+      base,
+      ...(entry.mergeCheck === false && { mergeCheck: false as const }),
+    }
+    const seed = readSaved(customSource(kept, kind), entry.seed)!
+    const tweak = readSaved(customSource({ ...kept, seed }, kind), entry.tweak)!
+    out.push({ ...kept, tweak, seed })
   }
   return out
 }
@@ -2523,7 +2559,7 @@ export interface ResolvedReview {
     agentsArg: string
     /** The same run in a full round after the first: no `spec` token (round 1 wrote the spec). */
     later: { phasesArg: string; agentsArg: string }
-    /** The same run in a delta round (`verify`, one `hunt`, `refute`, `merge`); null when the review has no refute. */
+    /** The same run in a delta round (`verify`, one `hunt`, `refute`); null when the review has no refute. */
     delta: { phasesArg: string; agentsArg: string } | null
   })[]
   /** The kind of run round 1 needs and how many of each: what the hand-off checks. */
@@ -2672,6 +2708,7 @@ function resolveReview(
     defaultRounds: { ...preset.rounds },
     survival: preset.review.survival(
       intentRuns && preset.review.phases.some((d) => d.id === ROUND_INTENT_ID),
+      counts.has('merge'),
     ),
     phases,
     between: preset.review.between.map((d) => resolveSub(d, null, 0, teamOf)),
@@ -2709,7 +2746,7 @@ function resolveReview(
   }
 }
 
-/** The tokens of a delta round besides its one hunt: refute rates what verify and the hunt raise, the merge check runs as in any round. */
+/** The tokens of a delta round besides its one hunt: refute rates what verify and the hunt raise, a merge check runs as in any round. */
 const DELTA_TOKENS = new Set(['verify', 'refute', 'merge'])
 
 /**
@@ -2777,6 +2814,7 @@ export function resolveWorkflow(
     secondSpec: runs('spec2'),
     tests: runs('tests'),
     review: runs('review'),
+    mergeCheck: runs('review') && phaseCounts(preset.review.phases).has('merge'),
     roundIntent:
       runs('review') && runs('intent') && preset.review.phases.some((d) => d.id === ROUND_INTENT_ID),
     preview: runs('preview'),
@@ -2895,7 +2933,7 @@ export function resolveWorkflow(
 
 /**
  * The runs of each kind one review round needs under this workflow, in the order the board's checks list
- * them (`spec`, `env`, `verify`, `hunt`, `refute`, `merge`): in round 1 (`first`) Standard one each and two
+ * them (`REVIEW_PHASE_KINDS`): in round 1 (`first`) Standard one each and two
  * hunts, Light one hunt, Thorough three hunts, Maximum twice Thorough's; a full later round (`later`) the same
  * without the spec; a delta round (`delta`) one `verify` and one `hunt` per run of the round (two of each under
  * Maximum), or the full later round where the review has no delta round (Light). Empty when the workflow has no

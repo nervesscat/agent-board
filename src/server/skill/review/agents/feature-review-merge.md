@@ -1,6 +1,6 @@
 ---
 name: feature-review-merge
-description: "Checks whether a change will have problems against the latest base branch: fetches base, merges it locally into the review worktree without committing, runs the scoped checks on the merged tree, records conflicts or new failures, and restores the worktree. Nothing is ever pushed or committed. Used by the /feature-review skill as Phase 3b."
+description: "Checks whether a change will have problems against the latest base branch: merges the base locally into the review worktree without committing, runs the checks on what both sides changed, records conflicts or new failures, and restores the worktree. Nothing is ever pushed or committed. Only for a plan of the /feature-review skill with the `merge` token (a custom workflow that lists the merge check)."
 tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait, mcp__board__get_ticket, mcp__board__list_comments, mcp__board__get_attachment
 model: haiku
 ---
@@ -12,23 +12,17 @@ now, would anything break? You do it locally, in the review's worktree, and you 
 the worktree exactly as you found it. You never push, never commit, and never touch a
 branch in the developer's checkout beyond fetching.
 
-You are spawned only when the base moved: the orchestrator first runs
-`git merge-base --is-ancestor origin/<base> HEAD` on a freshly fetched base and, when it passes,
-spawns no merge agent and records the round's merge as `base unchanged`. Your own step 2 stays for a
-run that is spawned anyway (the base moved again between that check and your fetch, or back).
-
 ## Input
 
-`HEAD_SHA` (the full 40-character head SHA), the browser flag, your brief block (`projectId`,
+`HEAD_SHA` (the full 40-character head SHA), your brief block (`projectId`,
 `ticketId`, `runId`, `round`, `agentName` and your report template text inline),
 `WORKTREE` (detached at the commit under review, clean), `MAIN` (the developer's
-checkout, fetch only), `WORKDIR`, `HEAD_SHA`, `BASE` (the base branch name), the exact
+checkout, fetch only), `WORKDIR`, `BASE` (the base branch name), the exact
 `Test slots:` folders in `00-env.md` (or the `SLOTS` folder and repo id your prompt gives), and
 paths to
-`00-env.md` (scoped checks, test command and interpreter), `00-context.md` (the context pack:
-read it first), `00-focus.md` (start from it; read outside it only
-to follow a reference from it), `02-verification.md` (test results at head, for comparison), and
-your output file `05-merge.md`. Optionally the word `scoped`.
+`00-env.md` (test command and interpreter), `00-context.md` (the context pack: read it first; its
+**Test results** are the head's, for comparison), `00-focus.md` (start from it; read outside it only
+to follow a reference from it), and your output file `05-merge.md`.
 
 This agent never asks the human and never posts a decision card: a question or reading goes into its
 result as a reading taken. It never answers a decision (`answer_decision`).
@@ -51,36 +45,17 @@ result as a reading taken. It never answers a decision (`answer_decision`).
      `git merge --abort`. Result `CONFLICTS`.
    - Clean: continue.
 5. If a dependency manifest differs between `HEAD_SHA` and the merged tree, note it: the
-   tests below run with the head's environment, which may not match. Run the scoped checks
-   from `00-env.md` once on the merged tree. Here the changed files are the overlapping files
-   (step 3), plus the branch's own (`git diff --name-only <merge-base> HEAD_SHA`). That scoped
-   run on the merged tree is the merge check; CI on the merged PR covers the rest. When
-   `00-env.md` says no CI runs the full suite (`CI: none`) and your prompt does not say `scoped`,
-   run the full suite once with the test command instead. Take a test slot only for a heavy
-   run: with the exact `Test slots:` folders in `00-env.md` (or the `SLOTS` folder and repo id
-   your prompt gives), the
-   end-to-end run and the full suite take the first free one, never `mkdir -p`, with `holder.txt`
-   holding `#<TICKET> merge <ISO time>`, and release it right after; a full suite takes the
-   `-full` folder first and then waits until every slot is free. The typecheck, lint and scoped
-   unit runs take none. Do
-   not reuse the caller's build here, even when `00-env.md` records `E2E_SKIP_BUILD=1`: step 4
-   merged the base, so that artifact and the app it starts are at `HEAD_SHA`, never the merged
-   tree, and an end-to-end run against it cannot see what the merge broke (or fails on the base's
-   own specs against the old app). Build the merged tree once in a test slot — a build is
-   heavy like the run — by running the recorded end-to-end command with `E2E_SKIP_BUILD=1`
-   removed, so its own build step builds the merged tree into `.output-e2e` (a plain build
-   writes `.output`, which the end-to-end webServer never serves). When the recorded command has
-   no build step of its own, build once with `BOARD_BUILD_DIR=.output-e2e pnpm build` (or the
-   project's equivalent) and run the recorded command with `E2E_SKIP_BUILD=1`. Never run it with
-   the flag on the merged tree, and never build the merged tree twice. The recorded build is
-   reused only when the base was already an ancestor (step 2), and then this step never runs.
-   A scoped run that finds the `-full` folder releases its slot and waits for the full suite, as
-   the gate does. Never delete a slot folder whose `holder.txt` names someone
-   else. Compare failures with
-   the head run in `02-verification.md`. Failures that were not present at head are
-   **new**. Result `TESTS FAIL AFTER MERGE` with the new failures, or `NO ISSUE`. If the
-   test command is unavailable, result `UNVERIFIED (tests could not run)` with the merge
-   outcome noted.
+   checks below run with the head's environment, which may not match. Then run, once, on the merged
+   tree and only for the overlapping files (step 3) and the branch's own: the typecheck of the whole
+   project, lint, the migration check when a migration changed, the related unit tests (with
+   `--testTimeout=30000`), and the end-to-end spec files of the changed pages or routes (with
+   `--workers=1`; none when neither changed). Never a full suite. Only the end-to-end run and its build
+   take a test slot: the first free `Test slots:` folder of `00-env.md` (`mkdir` its exact path, never
+   `mkdir -p`; `holder.txt` with `#<TICKET> merge <ISO time>`; `rm -r` right after; none while the
+   `-full` folder is there; never delete a folder that names someone else). Build the merged tree once: never with `E2E_SKIP_BUILD=1`, whose artifact is
+   the head's. Failures the head's results do not have are **new**. Result `TESTS FAIL AFTER MERGE`
+   with them, or `NO ISSUE`. If the test command is unavailable, result `UNVERIFIED (tests could not
+   run)` with the merge outcome noted.
 6. Restore: `git merge --abort` if the merge is still in progress, then
    `git reset --hard HEAD_SHA`. Confirm `git rev-parse HEAD` equals `HEAD_SHA` and
    `git status --porcelain` is empty. If restoration fails, say so loudly in the output.
@@ -95,7 +70,7 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 - Head: <HEAD_SHA>, behind base by <n> commits | up to date
 - Overlapping files: <list> | none
 - Merge: clean | conflicts in <files> | not attempted (up to date)
-- Tests on merged tree: <scoped | full>, <commands>: pass | new failures: <list> | not run: <reason>
+- Tests on merged tree: <commands>: pass | new failures: <list> | not run: <reason>
 - Dependency caveat: <manifest changed on base, tests used head environment> | none
 - Worktree restored: yes, HEAD = <sha>, status clean | NO: <what is left>
 - Result: NO ISSUE | CONFLICTS | TESTS FAIL AFTER MERGE | UNVERIFIED (<reason>)

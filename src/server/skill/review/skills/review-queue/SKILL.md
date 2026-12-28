@@ -160,7 +160,7 @@ The runner returns eight lines (`STATUS`, `VERDICT`, `CHECKS`, `COUNTS`, `SHA`, 
    provide, keep the result.
 4. Sanity: the `REVIEW` path exists and `SHA` matches the inventory's `headRefOid` (or
    the refreshed one for a re-queued PR). Anything else is recorded as an error.
-5. Record the row: repo, PR, title, short SHA, verdict, the three checks, counts,
+5. Record the row: repo, PR, title, short SHA, verdict, the checks, counts,
    review path, summary path, notes.
 
 Each PR is re-queued at most once.
@@ -171,7 +171,7 @@ Each PR is re-queued at most once.
    `RUN/<repo>-pr-<N>/summary.md` in the same format as
    the summary template of the feature-review skill (`summary-template.md` in its bundle folder): *What it does* from the PR
    title and body, *How to test it* as "not established: the review could not run",
-   *Findings* as one line with the error reason, and the checks `NO`, `NO`, `YES` with
+   *Findings* as one line with the error reason, and the checks `NO`, `NO` with
    "not verified" as the reason. Every PR in the inventory gets a page.
 2. Build the PDF from the summaries in queue order:
    ```
@@ -179,7 +179,7 @@ Each PR is re-queued at most once.
    ```
    The script renders with a headless Edge or Chrome and falls back to fpdf2; if it
    prints that no renderer was found, tell the user where the HTML is.
-3. Write `RUN/summary.md`: one table per repo with PR, title, SHA, verdict, the three
+3. Write `RUN/summary.md`: one table per repo with PR, title, SHA, verdict, the
    checks, counts, review path, notes; then the skipped PRs with their reasons.
 4. Print the tables to the user, then the PDF path and the queue directory. Do not
    restate findings: the review files and the PDF carry them.
@@ -192,7 +192,7 @@ with its origin, folder and path), the board is the queue, and the project's age
 **Read the team first.** `get_project` → `agents`: each has `instructions` (its brief) and
 `delegation` (when to call it, what to give it, what it returns, what comes next). The delegation
 notes are your routing table. An agent without them is never delegated to. The default set is
-`spec`, `builder`, `env`, `verify`, `hunt`, `refute`, `merge`, `intent` and `runner`; the human may
+`spec`, `builder`, `env`, `verify`, `hunt`, `refute`, `intent` and `runner`; the human may
 have renamed, rewritten or added some, so route by the notes, not by these names.
 
 **Reviews.** Step 1's inventory comes from `list_prs` (status `pending`, not `on_hold`), not
@@ -208,7 +208,7 @@ summary if not.
 
 **The plan follows the workflow.** With `ticket=<id>` and no `phases=`, a runner's plan is the one the
 ticket's workflow gives (the feature-review skill's **The plan**): a project on the Light workflow is
-reviewed by one reviewer, and a ticket whose workflow lists no review gets the six standard phases. The
+reviewed by one reviewer, and a ticket whose workflow lists no review gets the standard plan. The
 runner reads both `phases=` and `agents=` of the ticket's workflow from `get_workflow` (it prints them
 together per run), so the human's Team picks for the review phases apply here too. Do not pass
 `phases=` to change the plan, and pass `agents=` only to override the workflow's picks. The runner's `NOTES` names the plan it used, and the queue summary
