@@ -2065,6 +2065,11 @@
         "subtitle": "Truy cập board từ thiết bị khác",
         "keywords": "tailscale, mạng, từ xa, công khai, network"
       },
+      "reports": {
+        "title": "Báo cáo lỗi và sự cố",
+        "subtitle": "Gửi báo cáo sự cố",
+        "keywords": "Báo lỗi, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Thiết bị và passkey",
         "subtitle": "Các thiết bị đăng nhập",

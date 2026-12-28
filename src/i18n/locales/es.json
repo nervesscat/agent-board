@@ -2119,6 +2119,11 @@
         "subtitle": "Accede al tablero desde otro dispositivo",
         "keywords": "tailscale, red, remoto, público, tailscale, network, remote, public"
       },
+      "reports": {
+        "title": "Informes de errores y fallos",
+        "subtitle": "Enviar informes de fallos",
+        "keywords": "Informar de un error, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Dispositivos y passkeys",
         "subtitle": "Los dispositivos que inician sesión",

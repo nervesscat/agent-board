@@ -2227,6 +2227,11 @@
         "subtitle": "Dostęp do tablicy z innego urządzenia",
         "keywords": "tailscale, sieć, zdalnie, publiczny"
       },
+      "reports": {
+        "title": "Raporty o błędach i awariach",
+        "subtitle": "Wysyłaj raporty o awariach",
+        "keywords": "Zgłoś błąd, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Urządzenia i klucze dostępu",
         "subtitle": "Urządzenia, które się logują",

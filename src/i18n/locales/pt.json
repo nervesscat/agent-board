@@ -2119,6 +2119,11 @@
         "subtitle": "Acessar o quadro de outro dispositivo",
         "keywords": "tailscale, rede, remoto, público"
       },
+      "reports": {
+        "title": "Relatórios de erros e falhas",
+        "subtitle": "Enviar relatórios de falhas",
+        "keywords": "Reportar um erro, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Dispositivos e passkeys",
         "subtitle": "Os dispositivos que entram",

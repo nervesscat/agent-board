@@ -2227,6 +2227,11 @@
         "subtitle": "Доступ до дошки з іншого пристрою",
         "keywords": "tailscale, мережа, віддалений, публічний"
       },
+      "reports": {
+        "title": "Звіти про помилки і збої",
+        "subtitle": "Надсилати звіти про збої",
+        "keywords": "Повідомити про помилку, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Пристрої й ключі доступу",
         "subtitle": "Пристрої, що входять",

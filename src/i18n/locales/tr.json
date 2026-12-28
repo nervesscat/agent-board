@@ -2119,6 +2119,11 @@
         "subtitle": "Panoya başka bir cihazdan eriş",
         "keywords": "tailscale, ağ, uzak, herkese açık, network, remote, public"
       },
+      "reports": {
+        "title": "Hata ve çökme raporları",
+        "subtitle": "Çökme raporlarını gönder",
+        "keywords": "Hata bildir, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Cihazlar ve passkey'ler",
         "subtitle": "Oturum açan cihazlar",

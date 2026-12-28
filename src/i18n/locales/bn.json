@@ -2119,6 +2119,11 @@
         "subtitle": "অন্য ডিভাইস থেকে বোর্ডে পৌঁছান",
         "keywords": "tailscale, নেটওয়ার্ক, রিমোট, পাবলিক, tailnet"
       },
+      "reports": {
+        "title": "বাগ ও ক্র্যাশ প্রতিবেদন",
+        "subtitle": "ক্র্যাশ প্রতিবেদন পাঠান",
+        "keywords": "বাগ জানান, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "ডিভাইস ও passkey",
         "subtitle": "যে ডিভাইস সাইন ইন করে",

@@ -2119,6 +2119,11 @@
         "subtitle": "మరో పరికరం నుండి బోర్డ్‌ను చేరుకోండి",
         "keywords": "tailscale, నెట్‌వర్క్, రిమోట్, పబ్లిక్, network, remote, public"
       },
+      "reports": {
+        "title": "బగ్ మరియు క్రాష్ నివేదికలు",
+        "subtitle": "క్రాష్ నివేదికలను పంపు",
+        "keywords": "బగ్ నివేదించు, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "పరికరాలు, passkeyలు",
         "subtitle": "సైన్ ఇన్ అయ్యే పరికరాలు",

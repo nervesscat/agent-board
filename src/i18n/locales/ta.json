@@ -2119,6 +2119,11 @@
         "subtitle": "வேறு சாதனத்திலிருந்து பலகையை அணுகு",
         "keywords": "tailscale, வலையமைப்பு, தொலைவு, பொது, network"
       },
+      "reports": {
+        "title": "பிழை மற்றும் செயலிழப்பு அறிக்கைகள்",
+        "subtitle": "செயலிழப்பு அறிக்கைகளை அனுப்பு",
+        "keywords": "பிழையைத் தெரிவி, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "சாதனங்களும் passkeys-உம்",
         "subtitle": "உள்நுழையும் சாதனங்கள்",

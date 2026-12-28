@@ -2119,6 +2119,11 @@
         "subtitle": "Accéder au tableau depuis un autre appareil",
         "keywords": "tailscale, réseau, distant, public"
       },
+      "reports": {
+        "title": "Rapports de bogues et de plantages",
+        "subtitle": "Envoyer les rapports de plantage",
+        "keywords": "Signaler un bogue, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Appareils et passkeys",
         "subtitle": "Les appareils qui se connectent",

@@ -2065,6 +2065,11 @@
         "subtitle": "他のデバイスからボードにアクセス",
         "keywords": "tailscale, ネットワーク, リモート, 公開, tailnet"
       },
+      "reports": {
+        "title": "バグとクラッシュのレポート",
+        "subtitle": "クラッシュレポートを送る",
+        "keywords": "バグを報告, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "デバイスとパスキー",
         "subtitle": "ログインするデバイス",

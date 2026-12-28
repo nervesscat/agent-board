@@ -2119,6 +2119,11 @@
         "subtitle": "दूसरे डिवाइस से बोर्ड तक पहुँचें",
         "keywords": "tailscale, नेटवर्क, रिमोट, सार्वजनिक, network, remote, public"
       },
+      "reports": {
+        "title": "बग और क्रैश रिपोर्ट",
+        "subtitle": "क्रैश रिपोर्ट भेजें",
+        "keywords": "बग की रिपोर्ट करें, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "डिवाइस और passkey",
         "subtitle": "साइन इन करने वाले डिवाइस",

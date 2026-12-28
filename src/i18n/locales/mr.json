@@ -2119,6 +2119,11 @@
         "subtitle": "दुसऱ्या डिव्हाइसवरून बोर्डपर्यंत पोहोचा",
         "keywords": "tailscale, tailnet, network, remote, public, नेटवर्क"
       },
+      "reports": {
+        "title": "बग आणि क्रॅश अहवाल",
+        "subtitle": "क्रॅश अहवाल पाठवा",
+        "keywords": "बग कळवा, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "डिव्हाइसेस आणि passkeys",
         "subtitle": "साइन इन करणारी डिव्हाइसेस",

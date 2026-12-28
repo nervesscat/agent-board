@@ -2119,6 +2119,11 @@
         "subtitle": "Das Board von einem anderen Gerät erreichen",
         "keywords": "tailscale, netzwerk, remote, öffentlich, network, public"
       },
+      "reports": {
+        "title": "Fehler- und Absturzberichte",
+        "subtitle": "Absturzberichte senden",
+        "keywords": "Fehler melden, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Geräte und Passkeys",
         "subtitle": "Die Geräte, die sich anmelden",

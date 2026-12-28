@@ -2227,6 +2227,11 @@
         "subtitle": "Открыть доску с другого устройства",
         "keywords": "tailscale, сеть, удалённо, публичный, network"
       },
+      "reports": {
+        "title": "Отчёты об ошибках и сбоях",
+        "subtitle": "Отправлять отчёты о сбоях",
+        "keywords": "Сообщить об ошибке, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Устройства и ключи доступа",
         "subtitle": "Устройства, с которых входят",

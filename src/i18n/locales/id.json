@@ -2065,6 +2065,11 @@
         "subtitle": "Jangkau papan dari perangkat lain",
         "keywords": "tailscale, jaringan, jarak jauh, publik, network, remote, public, tailnet"
       },
+      "reports": {
+        "title": "Laporan bug dan crash",
+        "subtitle": "Kirim laporan crash",
+        "keywords": "Laporkan bug, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Perangkat dan passkey",
         "subtitle": "Perangkat yang masuk",

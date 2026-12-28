@@ -2065,6 +2065,11 @@
         "subtitle": "从其他设备访问看板",
         "keywords": "tailscale, 网络, 远程, 公开, remote"
       },
+      "reports": {
+        "title": "错误与崩溃报告",
+        "subtitle": "发送崩溃报告",
+        "keywords": "报告错误, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "设备和 passkey",
         "subtitle": "登录的设备",

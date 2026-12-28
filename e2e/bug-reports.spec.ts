@@ -47,8 +47,12 @@ test.describe('bug and crash reports in Settings', () => {
     await page.goto('/settings')
     const sw = page.getByRole('switch', { name: SWITCH })
     await expect(sw).not.toBeChecked()
+    // Its state is a word beside it, not only its colour.
+    const row = page.locator('#reports').getByTestId('reports-switch')
+    await expect(row).toHaveText('Off')
     await sw.click()
     await expect(sw).toBeChecked()
+    await expect(row).toHaveText('On')
     expect(patched).toEqual({ enabled: true })
   })
 

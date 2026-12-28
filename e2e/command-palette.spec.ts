@@ -137,10 +137,17 @@ test('pages, settings and actions are searchable, recents come back when the box
   await expect(page).toHaveURL(new RegExp(`/settings\\?tab=project&project=${project.id}#stages$`))
   await expect(page.locator('#stages')).toBeInViewport()
 
-  // Opened again with nothing typed, the last pick is first.
+  // So does the section with Report a bug, from the project's page: it is on the Board tab.
+  await openPalette(page)
+  await box(page).fill('report a bug')
+  await page.getByRole('option').filter({ hasText: 'Bug and crash reports' }).click()
+  await expect(page).toHaveURL(/\/settings#reports$/)
+  await expect(page.locator('#reports')).toBeInViewport()
+
+  // Opened again with nothing typed, the last picks are first.
   await openPalette(page)
   await expect(page.getByText('Recent', { exact: true })).toBeVisible()
-  await expect(page.getByRole('option').first()).toContainText('Stages')
+  await expect(page.getByRole('option').nth(1)).toContainText('Stages')
   await page.keyboard.press('Escape')
 
   // An action: New ticket opens the dialog the button opens.

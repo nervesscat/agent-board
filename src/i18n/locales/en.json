@@ -2119,6 +2119,11 @@
         "subtitle": "Reach the board from another device",
         "keywords": "tailscale, network, remote, public"
       },
+      "reports": {
+        "title": "Bug and crash reports",
+        "subtitle": "Send crash reports",
+        "keywords": "report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Devices and passkeys",
         "subtitle": "The devices that sign in",

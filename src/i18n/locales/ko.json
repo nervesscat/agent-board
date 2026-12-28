@@ -2065,6 +2065,11 @@
         "subtitle": "다른 기기에서 보드에 접속",
         "keywords": "tailscale, 네트워크, 원격, 공개"
       },
+      "reports": {
+        "title": "버그 및 충돌 보고서",
+        "subtitle": "충돌 보고서 보내기",
+        "keywords": "버그 신고, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "기기와 패스키",
         "subtitle": "로그인하는 기기",

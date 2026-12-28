@@ -2119,6 +2119,11 @@
         "subtitle": "Raggiungi la bacheca da un altro dispositivo",
         "keywords": "tailscale, rete, remoto, pubblico"
       },
+      "reports": {
+        "title": "Segnalazioni di bug e crash",
+        "subtitle": "Invia segnalazioni di crash",
+        "keywords": "Segnala un bug, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Dispositivi e passkey",
         "subtitle": "I dispositivi che accedono",

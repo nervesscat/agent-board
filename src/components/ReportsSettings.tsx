@@ -88,12 +88,18 @@ export function ReportsSettings() {
           <span>{t('settings.board.reports.switch')}</span>
           <InfoTip label={t('settings.board.reports.aboutTitle')} text={t('settings.board.reports.about')} />
         </span>
-        <Switch
-          aria-label={t('settings.board.reports.switch')}
-          checked={s.enabled}
-          disabled={!s.configured || save.isPending}
-          onCheckedChange={(on) => save.mutate(on)}
-        />
+        {/* The state word beside the switch says what it shows (GR-25). */}
+        <span className="flex shrink-0 items-center gap-2 text-xs" data-testid="reports-switch">
+          <span className={s.enabled ? 'font-medium' : 'text-muted-foreground'}>
+            {s.enabled ? t('reportSwitch.on') : t('reportSwitch.off')}
+          </span>
+          <Switch
+            aria-label={t('settings.board.reports.switch')}
+            checked={s.enabled}
+            disabled={!s.configured || save.isPending}
+            onCheckedChange={(on) => save.mutate(on)}
+          />
+        </span>
       </div>
       {!s.configured && (
         <p role="alert" className="text-sm text-destructive">

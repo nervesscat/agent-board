@@ -8,7 +8,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
-    include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs', 'desktop/**/*.test.mjs'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs', 'desktop/**/*.test.mjs', 'services/**/*.test.mjs'],
     hookTimeout: 30000,
     silent: false,
     disableConsoleIntercept: true,
