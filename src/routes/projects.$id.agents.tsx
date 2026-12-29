@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ImagePlus, Lock, Pencil, Plus, Sparkles, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Lock, Pencil, Plus, Sparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
+import { FacePicker } from '#/components/FacePicker'
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
 import { SendBackStatsPanel } from '#/components/SendBackStats'
@@ -31,7 +31,18 @@ import { Tip } from '#/components/ui/tooltip'
 import { RichEditor } from '#/components/RichEditor'
 import { ProjectsPage } from '#/components/ProjectsPage'
 import { isCombined } from '#/lib/combined'
-import { del, errorMessage, get, patch, post, type ProjectAgent, type TicketRow, upload } from '#/lib/api'
+import {
+  type Project,
+  type ProjectAgent,
+  type TicketRow,
+  del,
+  errorMessage,
+  get,
+  patch,
+  post,
+  upload,
+} from '#/lib/api'
+import { type Character, nextCharacter } from '#/lib/characters'
 import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
@@ -84,6 +95,7 @@ function Agents() {
       {adding && (
         <AgentForm
           projectId={id}
+          team={project?.agents ?? []}
           defaultTemplate={commonTemplate?.template}
           onDone={() => setAdding(false)}
         />
@@ -100,7 +112,7 @@ function Agents() {
       ) : (
         <ul className="space-y-3">
           {project.agents.map((a) => (
-            <AgentCard key={a.id} projectId={id} agent={a} reserved={reservedFor(a)} />
+            <AgentCard key={a.id} projectId={id} team={project.agents} agent={a} reserved={reservedFor(a)} />
           ))}
         </ul>
       )}
@@ -181,12 +193,70 @@ function DefaultAgents({
   )
 }
 
+type Face = { character: Character; avatarId?: null } | { avatarId: number }
+
+/** Gives an agent another face at once, and the one it had back when the board refuses it. */
+function useFace(projectId: string, agent: ProjectAgent) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const key = ['project', projectId]
+  const change = useMutation({
+    mutationFn: (face: Face) => patch(`/api/agents/${agent.id}`, face),
+    onMutate: async (face) => {
+      if (!('character' in face)) return
+      await qc.cancelQueries({ queryKey: key, exact: true })
+      qc.setQueryData<Project>(
+        key,
+        (p) =>
+          p && {
+            ...p,
+            agents: p.agents.map((a) =>
+              a.id === agent.id ? { ...a, ...face, avatarId: null, avatarUrl: null } : a,
+            ),
+          },
+      )
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+    // Its face is on the project, and on the list the pages of several projects draw from.
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: key })
+      qc.invalidateQueries({ queryKey: ['projects'] })
+    },
+  })
+  const send = useMutation({
+    mutationFn: async (f: File) => change.mutateAsync({ avatarId: (await upload(f)).id }),
+    onError: (err) => toast.error(errorMessage(err)),
+  })
+  return {
+    busy: send.isPending,
+    onPicture: (f: File) => send.mutate(f),
+    onCharacter: (character: Character) => {
+      const { avatarId } = agent
+      if (!avatarId) return change.mutate({ character })
+      // The picture gives way, and comes back with one press.
+      change.mutate(
+        { character, avatarId: null },
+        {
+          onSuccess: () =>
+            toast.success(t('projectAgents.pictureOff', { name: agent.name }), {
+              duration: 8000,
+              action: { label: t('updates.undo'), onClick: () => change.mutate({ avatarId }) },
+            }),
+        },
+      )
+    },
+  }
+}
+
 function AgentCard({
   projectId,
+  team,
   agent,
   reserved,
 }: {
   projectId: string
+  /** Every agent of the project, this one included. */
+  team: ProjectAgent[]
   agent: ProjectAgent
   /** Undefined until the tickets are read. */
   reserved: TicketRow[] | undefined
@@ -202,11 +272,19 @@ function AgentCard({
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
-  if (editing) return <AgentForm projectId={projectId} agent={agent} onDone={() => setEditing(false)} />
+  const face = useFace(projectId, agent)
+  if (editing)
+    return <AgentForm projectId={projectId} team={team} agent={agent} onDone={() => setEditing(false)} />
   return (
     <li className="rounded-lg border p-4">
       <div className="flex items-start gap-3">
-        <AgentAvatar agent={agent} className="size-10 text-base" />
+        <FacePicker
+          label={t('projectAgents.changeFace', { name: agent.name })}
+          character={agent.character}
+          picture={agent.avatarUrl}
+          others={team.filter((a) => a.id !== agent.id)}
+          {...face}
+        />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="font-medium">{agent.name}</span>
@@ -335,11 +413,14 @@ function AgentText({
 /** New agent, or editing one: picture, name, its instructions and when to delegate to it. */
 function AgentForm({
   projectId,
+  team,
   agent,
   defaultTemplate,
   onDone,
 }: {
   projectId: string
+  /** Every agent of the project. */
+  team: ProjectAgent[]
   agent?: ProjectAgent
   /** The common part a new agent's report template starts as, once it is read. */
   defaultTemplate?: string
@@ -359,7 +440,8 @@ function AgentForm({
   const [avatar, setAvatar] = useState<{ id: number; url: string } | null>(
     agent?.avatarId ? { id: agent.avatarId, url: agent.avatarUrl! } : null,
   )
-  const file = useRef<HTMLInputElement>(null)
+  // Unset until one is picked: the board then gives a new agent the one shown here, or the next one free.
+  const [character, setCharacter] = useState<Character>()
   const pick = useMutation({
     mutationFn: (f: File) => upload(f),
     onSuccess: (a) => setAvatar({ id: a.id, url: a.url }),
@@ -373,6 +455,7 @@ function AgentForm({
         delegation,
         reportTemplate,
         avatarId: avatar?.id ?? null,
+        character,
       }
       return agent ? patch(`/api/agents/${agent.id}`, body) : post(`/api/projects/${projectId}/agents`, body)
     },
@@ -394,47 +477,21 @@ function AgentForm({
       <div className="flex items-end gap-4">
         <div className="space-y-2">
           <Label>{t('projectAgents.picture')}</Label>
-          <div className="relative">
-            <Tip content={t('projectAgents.choosePicture')}>
-              <button
-                type="button"
-                onClick={() => file.current?.click()}
-                className="flex size-16 items-center justify-center overflow-hidden rounded-full border bg-muted text-muted-foreground hover:text-foreground"
-                aria-label={t('projectAgents.choosePicture')}
-              >
-                {avatar ? (
-                  <img src={avatar.url} alt="" className="size-full object-cover" />
-                ) : name ? (
-                  <AgentAvatar agent={{ name, avatarUrl: null }} className="size-full text-2xl" />
-                ) : (
-                  <ImagePlus className="size-5" />
-                )}
-              </button>
-            </Tip>
-            {avatar && (
-              <Tip content={t('projectAgents.removePicture')}>
-                <button
-                  type="button"
-                  onClick={() => setAvatar(null)}
-                  className="absolute -top-1 -right-1 rounded-full border bg-background p-0.5 text-muted-foreground hover:text-foreground"
-                  aria-label={t('projectAgents.removePicture')}
-                >
-                  <X className="size-3" />
-                </button>
-              </Tip>
-            )}
-            <input
-              ref={file}
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) pick.mutate(f)
-                e.target.value = ''
-              }}
-            />
-          </div>
+          <FacePicker
+            label={
+              agent ? t('projectAgents.changeFace', { name: agent.name }) : t('projectAgents.chooseFace')
+            }
+            character={character ?? agent?.character ?? nextCharacter(team.map((a) => a.character))}
+            picture={avatar?.url ?? null}
+            others={team.filter((a) => a.id !== agent?.id)}
+            busy={pick.isPending}
+            onPicture={(f) => pick.mutate(f)}
+            onCharacter={(c) => {
+              setCharacter(c)
+              setAvatar(null)
+            }}
+            className="size-16"
+          />
         </div>
         <div className="flex-1 space-y-2">
           <Label htmlFor="agent-name">{t('runsSettings.name')}</Label>

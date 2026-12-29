@@ -2,7 +2,9 @@ import { Bot, Lock, Pencil, User } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AgentAvatar } from '#/components/AgentAvatar'
 import { Tip } from '#/components/ui/tooltip'
+import { useProjectAgent } from '#/lib/project'
 import type { TeamAgentRef } from '#/lib/workflow'
 import { cn } from '#/lib/utils'
 
@@ -71,6 +73,7 @@ export function AgentChip({
   plain?: boolean
 }) {
   const { t } = useTranslation()
+  const face = useProjectAgent(agent ?? '')
   if (agent === null) return null
   if (!team)
     return (
@@ -82,7 +85,7 @@ export function AgentChip({
     <>
       <Chip
         tone="agent"
-        icon={<Bot aria-hidden />}
+        icon={face ? <AgentAvatar agent={face} className="size-3.5" /> : <Bot aria-hidden />}
         tip={plain || team.missing ? undefined : t('workflowChips.agentTip.picked')}
       >
         <span className="min-w-0 truncate" data-agent-name>

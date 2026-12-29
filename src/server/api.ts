@@ -20,6 +20,7 @@ import {
 } from '#/lib/constants'
 import { LANGUAGES } from '#/i18n/languages'
 import { AGENT_TOKEN_NAME } from '#/lib/agents'
+import { CHARACTERS } from '#/lib/characters'
 import { hasGitSide, KINDS } from '#/lib/kinds'
 import { isPictureSize } from '#/lib/pictureSizes'
 import { RESUME_COMMAND_MAX, RESUME_TIMEOUT, resumeCommandProblem } from '#/lib/resume'
@@ -840,6 +841,8 @@ const AgentBody = z.object({
   reportTemplate: Instructions.optional(),
   // An upload from POST /api/uploads, shown as the agent's picture.
   avatarId: z.number().int().nullable().optional(),
+  // The toy it shows while it has no picture; left out, a new agent gets one the project's others do not have.
+  character: z.enum(CHARACTERS).optional(),
 })
 const humanAgents = (request: Request) => {
   if (isAgent(request)) throw new HttpError(403, "only the human edits the project's agents")
