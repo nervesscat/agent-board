@@ -18,7 +18,7 @@ import {
   Scale,
   Workflow,
 } from 'lucide-react'
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor, ClaimedActor } from '#/components/Actor'
@@ -49,6 +49,7 @@ import { ago, clock, stamp } from '#/lib/format'
 import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { readThrough } from '#/lib/kept'
 import { ALL_PROJECTS, BlocksOf, RowProject } from '#/lib/project'
+import { useEntryFlag } from '#/lib/remembered'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
@@ -273,6 +274,7 @@ function useSettleWorkflow(projectId: string) {
 }
 
 function Section({
+  id,
   icon: Icon,
   title,
   count,
@@ -282,6 +284,8 @@ function Section({
   scroll = false,
   children,
 }: {
+  /** The project and the card: what its unfolded list is remembered under. */
+  id: string
   icon: typeof Inbox
   title: string
   count?: number
@@ -296,7 +300,7 @@ function Section({
 }) {
   // On a phone the scroll cards show their first three entries and a way to see the rest.
   const { t: tr } = useTranslation()
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useEntryFlag(`overview.all.${id}`)
   const shown = Math.min(count ?? 0, rows ?? count ?? 0)
   const more = scroll && shown > 3
   const every = useContext(EveryProject)
@@ -331,7 +335,7 @@ function Section({
             size="sm"
             className="w-full"
             aria-expanded={expanded}
-            onClick={() => setExpanded((v) => !v)}
+            onClick={() => setExpanded(!expanded)}
           >
             {expanded ? tr('overview.showFewer') : tr('overview.viewAll', { count: shown })}
           </Button>
@@ -500,6 +504,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
   const settleWorkflow = useSettleWorkflow(pid)
   return (
     <Section
+      id={`${p.project.id}.needsYou`}
       icon={Inbox}
       title={tr('overview.needsYou.title')}
       count={total}
@@ -1008,6 +1013,7 @@ function LostContact({ p, now }: CardProps) {
   const rows = p.lostContact
   return (
     <Section
+      id={`${p.project.id}.lost`}
       icon={AlertTriangle}
       title={tr('overview.lost.title')}
       count={rows.length}
@@ -1083,6 +1089,7 @@ export function InProgress({ p, now }: { p: ProjectSummary; now: number }) {
   const items = p.inProgress
   return (
     <Section
+      id={`${p.project.id}.inProgress`}
       icon={Play}
       title={tr('overview.inProgress.title')}
       count={items.length}
@@ -1149,6 +1156,7 @@ function DoneToday({ p }: { p: ProjectSummary }) {
   const own = prs.filter((pr) => !pr.tickets.some((t) => done.has(t.id)))
   return (
     <Section
+      id={`${p.project.id}.doneToday`}
       icon={CheckCircle2}
       title={tr('overview.doneToday.title')}
       count={tickets.length + own.length}
@@ -1241,6 +1249,7 @@ function CarryingOver({ p, now }: CardProps) {
   const items = carriedOver(p)
   return (
     <Section
+      id={`${p.project.id}.carryingOver`}
       icon={Clock}
       title={tr('overview.carryingOver.title')}
       count={items.length}

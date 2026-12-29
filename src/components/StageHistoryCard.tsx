@@ -1,6 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ChevronDown } from 'lucide-react'
@@ -12,6 +11,7 @@ import { errorMessage, put, type TicketFull } from '#/lib/api'
 import { SEND_BACK_REASONS, type SendBackCheck, type SendBackReason } from '#/lib/constants'
 import { stamp } from '#/lib/format'
 import { useStages } from '#/lib/project'
+import { useEntryFlag } from '#/lib/remembered'
 
 const NONE = 'none'
 
@@ -33,7 +33,7 @@ function whoMoved(e: TicketFull['stageHistory'][number], tr: TFunction): string 
 export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () => void }) {
   const { t: tr } = useTranslation()
   const stages = useStages(t.projectId)
-  const [more, setMore] = useState(false)
+  const [more, setMore] = useEntryFlag(`stages.${t.id}`)
   const stageName = (key: string) => stages.find((s) => s.key === key)?.name ?? key
   const sendBackOf = new Map(t.sendBacks.flatMap((b) => (b.eventId !== null ? [[b.eventId, b]] : [])))
   const setReason = useMutation({
@@ -96,7 +96,7 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
             className="ml-auto shrink-0"
             aria-expanded={more}
             aria-controls="stage-history-moves"
-            onClick={() => setMore((v) => !v)}
+            onClick={() => setMore(!more)}
           >
             {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
             <ChevronDown

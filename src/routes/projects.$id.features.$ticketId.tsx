@@ -1460,7 +1460,7 @@ function InlineTags({
  */
 function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<void> }) {
   const { t: tr } = useTranslation()
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useEntryFlag(`instructions.${t.id}`)
   // An agent may rewrite the instructions while a person has them open: src/lib/sharedText.ts.
   const { editing, text: body, setText: setBody, from, edit: open, close, dirty } = useSharedText(t.body)
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
@@ -1615,7 +1615,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
               variant="ghost"
               size="sm"
               className="mt-2 md:hidden"
-              onClick={() => setExpanded((v) => !v)}
+              onClick={() => setExpanded(!expanded)}
             >
               {expanded ? tr('ticketPage.showLess') : tr('ticketPage.showFull')}
             </Button>

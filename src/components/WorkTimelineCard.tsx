@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
@@ -26,6 +26,7 @@ import { shared } from '#/i18n'
 import { clock, shortDay, stamp } from '#/lib/format'
 import { stallStage } from '#/lib/activityTimeline'
 import { useStages } from '#/lib/project'
+import { useEntryFlag } from '#/lib/remembered'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import { onServerClock } from '#/lib/workStatus'
 
@@ -40,7 +41,7 @@ import { onServerClock } from '#/lib/workStatus'
 export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: TicketFull }) {
   const { t: tr } = useTranslation()
   const stages = useStages(t.projectId)
-  const [more, setMore] = useState(false)
+  const [more, setMore] = useEntryFlag(`timeline.${t.id}`)
   const { data, error } = useQuery({
     queryKey: ['ticket-events', t.id],
     queryFn: () => get<TicketEvents>(`/api/tickets/${t.id}/events`),
@@ -86,7 +87,7 @@ export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: Ticke
                 className="-ml-2.5"
                 aria-expanded={more}
                 aria-controls="timeline-story"
-                onClick={() => setMore((v) => !v)}
+                onClick={() => setMore(!more)}
               >
                 {more ? tr('workTimeline.card.showLess') : tr('workTimeline.card.showMore')}
                 <ChevronDown

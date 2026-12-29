@@ -1,6 +1,8 @@
 import { type AnyRouter, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
+import { useHydrated } from '#/lib/useHydrated'
+
 /**
  * A choice a page keeps in its URL (so the server renders it, a link shares it and a reload keeps
  * it) and that this browser remembers for the next visit without one. Storage is read only after
@@ -194,15 +196,19 @@ function sessionRemember(key: string, value: string) {
 
 /**
  * A choice a page keeps for one visit to it in this tab (sessionStorage, under `key` and the history
- * entry it is shown on): a Back or a reload shows it again, a new visit starts from `initial`. Read after
- * mount, as the server has no storage.
+ * entry it is shown on): a Back or a reload shows it again, a new visit starts from `initial`. A page the
+ * server sent reads it after mount, as the server has no storage. A page the browser draws has it from the
+ * start: on a Back the page then has its height as the place it was left at is put back.
  */
 export function useEntryChoice<T extends string>(
   key: string,
   initial: T,
   allowed: readonly T[],
 ): [T, (next: T) => void] {
-  const [kept, setKept] = useState<T | undefined>(undefined)
+  const hydrated = useHydrated()
+  const [kept, setKept] = useState<T | undefined>(() =>
+    hydrated ? sessionRecall(`${key}#${entryKey()}`, allowed) : undefined,
+  )
   useEffect(() => {
     setKept(sessionRecall(`${key}#${entryKey()}`, allowed))
     // Read again only when the page is another one: `allowed` is a constant of the page.
