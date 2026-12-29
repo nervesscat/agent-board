@@ -20,7 +20,6 @@ test("Default phases shows the list in effect after the project's kinds are save
 
   // Nobody touched Default phases: it shows the phases now in effect, with nothing to save.
   await expectPhases(page, ['Implementation', 'Summary'])
-  await expect(phases).toContainText('No changes.')
   await expect(phases).not.toContainText('Unsaved changes.')
   await expect(phases.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
 })

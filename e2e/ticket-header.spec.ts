@@ -123,6 +123,8 @@ test('the title keeps its size and its place while it is renamed', async ({ page
   const t = await api.ticket({ title: 'A name to change', status: 'in_progress' })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const size = (l: Locator) => l.evaluate((el) => getComputedStyle(el).fontSize)
+  // The ticket itself, not the header that stands for it while it is on its way.
+  await expect(page.getByRole('button', { name: 'A name to change' })).toBeVisible()
   const before = { size: await size(title(page)), height: (await box(ticketHeader(page))).height }
   await page.getByRole('button', { name: 'A name to change' }).click()
   const field = page.getByRole('textbox', { name: 'Title' })
@@ -159,13 +161,17 @@ test('renames the ticket from the stuck title, and the status changes from the s
   await expectStuck(page)
 
   const blocked = project.stages.find((s) => s.kind === 'blocked')!
+  // The first move brings the Stage history, a card above: what is read stays where it is on the screen.
+  const read = page.getByRole('article').last()
+  const at = (await box(read)).y
   // The header has the ticket's Complexity select too: the status is the one showing its stage's name.
   await ticketHeader(page).getByRole('combobox').filter({ hasText: 'In progress' }).click()
   const option = page.getByRole('option', { name: blocked.name })
   await expect(option).toBeInViewport()
   await option.click()
   await expect.poll(async () => (await api.getTicket(t.id)).status).toBe(blocked.key)
-  expect(await page.evaluate(() => window.scrollY)).toBe(end)
+  await expect(page.getByRole('region', { name: 'Stage history' })).toBeAttached()
+  expect((await box(read)).y).toBeCloseTo(at, 0)
 })
 
 test.describe('on a phone', () => {

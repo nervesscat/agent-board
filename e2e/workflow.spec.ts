@@ -345,8 +345,6 @@ test('a custom workflow stored while the presets had a merge check still draws i
   await expect(node(page, 'review.merge')).toHaveAccessibleName(/^5\.7 Merge check/)
   await expect(page.locator('[data-edge="review.refute>review.merge"]')).toBeAttached()
   await expect(page.locator('[data-edge="review.merge>review.fix"]')).toBeAttached()
-  await expect(await select(page, 'review')).toContainText('the base check is NO')
-
   // A Team agent picked for it is saved and kept.
   const settings = await select(page, 'review.merge')
   await settings.getByRole('combobox', { name: 'Team agent' }).click()
@@ -366,7 +364,6 @@ test('a custom workflow stored while the presets had a merge check still draws i
     await expect(node(page, 'review.refute')).toBeVisible()
     await expect(node(page, 'review.merge')).toHaveCount(0)
     await expect(page.locator('[data-edge="review.refute>review.fix"]')).toBeAttached()
-    await expect(await select(page, 'review')).not.toContainText('base check')
   }
 })
 

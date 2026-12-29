@@ -80,7 +80,8 @@ test('a move from review back to work asks why, and a relayed send-back keeps th
     }),
   )
   await page.reload()
-  await card.getByRole('button', { name: 'Show more' }).click()
+  // Still unfolded.
+  await expect(card.getByRole('button', { name: 'Show less' })).toBeVisible()
   const details = page.getByTestId(`send-back-checks-${relayed.id}`)
   await expect(details).toContainText(`Relayed from chat by ${AGENT}: “${words}”`)
   await expect(details).toContainText('Intent check: Flagged · review run 2, finding 1')

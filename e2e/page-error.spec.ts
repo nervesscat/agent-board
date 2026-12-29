@@ -11,7 +11,7 @@ test('a page that breaks says so in its place, leads on, and comes back once it 
 }) => {
   await page.goto(`/projects/${project.id}`)
   const tickets = new RegExp(`/api/projects/${project.id}/tickets(\\?|$)`)
-  await page.route(tickets, (route) => route.fulfill({ json: { not: 'a list' } }))
+  await page.route(tickets, (route) => route.fulfill({ json: { items: { not: 'a list' } } }))
   const menu = page.locator('aside nav')
   const title = (name: string) => page.getByRole('heading', { level: 1, name })
   const broken = page.getByRole('alert').filter({ has: title('This page stopped working') })

@@ -23,6 +23,8 @@ test('a file let go beside the form goes to the new post, and the browser does n
   await page.goto(`/projects/${t.projectId}/features/${t.id}`)
   const title = page.getByRole('heading', { level: 1, name: 'A list of prices' })
   await expect(title).toBeVisible()
+  // The cards are drawn from the top down: the form that takes the file is the last of them.
+  await expect(page.getByRole('textbox', { name: 'New post' })).toBeVisible()
 
   // While it is over the page, the page says where it goes; it stops saying so once the drag has left.
   const notice = page.getByText('Let go to attach it to your post')

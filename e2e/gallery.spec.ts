@@ -219,7 +219,7 @@ test('an annotated picture lists its notes in the gallery lightbox', async ({
   await expect(notes).toContainText('1. the header is missing')
 
   // Beside the picture on a wide window, under it on a narrow one, never over the marks they explain.
-  const picture = dialog.locator(`img[src="${image.url}"]`)
+  const picture = dialog.locator(`img[src="${image.url}?size=screen"]`)
   const over = async () => {
     const [a, b] = [(await picture.boundingBox())!, (await notes.boundingBox())!]
     return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height

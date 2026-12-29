@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, Scale } from 'lucide-react'
-import { type ReactNode, memo, useState } from 'react'
+import { ArrowDown, ChevronRight, Scale } from 'lucide-react'
+import { type ReactNode, memo, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ComplexitySelect } from '#/components/Complexity'
@@ -11,6 +11,7 @@ import { RowProjectName } from '#/components/Scope'
 import { StatusSelect } from '#/components/StatusSelect'
 import { TicketLine } from '#/components/TicketLine'
 import { TicketSkeleton } from '#/components/TicketSkeleton'
+import { Label } from '#/components/ui/label'
 import { ApiError, errorMessage } from '#/lib/api'
 import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import { type Layout, defaultLayout } from '#/lib/layout'
@@ -62,6 +63,7 @@ export const TicketArriving = memo(function TicketArriving({
   const known = hydrated ? listed : undefined
   // Here already, it is only being drawn: nothing to say about a load.
   const { data: here } = useQuery({ ...ticketQuery(ticketId, laneFeed), enabled: false })
+  const levelId = useId()
   const [asked, setAsked] = useState(0)
   const waiting = !error && (!here || codeless)
   const slow = useDelayedFlag(waiting)
@@ -111,25 +113,34 @@ export const TicketArriving = memo(function TicketArriving({
               <NeedsStatus t={{ needs: known.needs, projectId: known.projectId }} />
             )}
             {Boolean(known.decisions) && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-1 text-xs text-amber-700 dark:text-amber-400">
+              <span className="inline-flex h-7 items-center gap-1 rounded-md bg-amber-500/10 px-2 text-xs font-medium text-amber-800 dark:text-amber-400">
                 <Scale className="size-3.5" /> {tr('ticketBoard.decisions', { count: known.decisions })}
+                <ArrowDown className="size-3.5" />
               </span>
             )}
-            <StatusSelect
-              stages={project.stages}
-              value={known.status}
-              onChange={() => {}}
-              className="min-w-0"
-            />
-            {known.complexity && (
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground max-sm:sr-only">
-                  {tr('newTicket.complexity')}
-                </span>
-                <ComplexitySelect value={known.complexity} onChange={() => {}} />
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <StatusSelect
+                label={tr('ticketBoard.stage')}
+                stages={project.stages}
+                value={known.status}
+                onChange={() => {}}
+                className="min-w-0"
+              />
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                {known.complexity && (
+                  <div className="flex items-center gap-1.5">
+                    <Label
+                      htmlFor={levelId}
+                      className="text-xs font-normal text-muted-foreground max-sm:sr-only"
+                    >
+                      {tr('newTicket.complexity')}
+                    </Label>
+                    <ComplexitySelect id={levelId} value={known.complexity} onChange={() => {}} />
+                  </div>
+                )}
+                {!known.prId && <div className="size-7" />}
               </div>
-            )}
-            {!known.prId && <div className="size-7" />}
+            </div>
           </div>
         )}
         <div className="-mt-1 flex min-h-7 w-full items-center text-xs">

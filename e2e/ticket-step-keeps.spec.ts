@@ -30,6 +30,10 @@ test('the browser Back closes the send-back question on the ticket it was asked 
   await page.getByRole('option', { name: 'In progress' }).click()
   const dialog = page.getByTestId('send-back-dialog')
   await expect(dialog).toBeVisible()
+  // Back closes what is open on the page; the next one leaves the page.
+  await page.goBack()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: /Back second/ })).toBeVisible()
   await page.goBack()
 
   await expect(page.getByRole('heading', { name: /Back first/ })).toBeVisible({ timeout: 60_000 })

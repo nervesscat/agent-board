@@ -842,8 +842,11 @@ test('with All PRs picked, a link to an open PR stays there and one to a merged 
 async function expandNeedsYouOnPhone(page: Page) {
   if ((page.viewportSize()?.width ?? 0) > 640) return
   const more = needsYou(page).getByRole('button', { name: /^View all/ })
-  await expect(more).toBeVisible()
-  await more.click()
+  const fewer = needsYou(page).getByRole('button', { name: 'Show fewer' })
+  // Unfolded once, it is still so on the way back to the page.
+  await expect(more.or(fewer)).toBeVisible()
+  if (await more.isVisible()) await more.click()
+  await expect(fewer).toBeVisible()
 }
 
 async function reviewFromCachedQueue(page: Page, project: Project) {

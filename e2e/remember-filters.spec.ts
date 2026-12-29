@@ -1068,7 +1068,7 @@ test('Back pressed before the ticket has loaded still lands where the Gallery wa
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
   await page.goto(`/projects/${project.id}/gallery`)
-  const link = page.getByRole('link', { name: 'Open ticket' }).nth(20)
+  const link = page.getByRole('link', { name: /^#\d+ Quick shot/ }).nth(20)
   await expect(link).toBeAttached()
   await link.scrollIntoViewIfNeeded()
   const y = await page.evaluate(() => window.scrollY)
@@ -1086,7 +1086,7 @@ test('Back pressed before the ticket has loaded still lands where the Gallery wa
   await link.click()
   await expect(page.locator('html')).toHaveAttribute('data-pulled-to', /\d+/)
   await expect(page).toHaveURL(/\/gallery$/)
-  await expect(page.getByRole('link', { name: 'Open ticket' }).nth(20)).toBeAttached()
+  await expect(page.getByRole('link', { name: /^#\d+ Quick shot/ }).nth(20)).toBeAttached()
   await expect
     .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - y))
     .toBeLessThanOrEqual(2)

@@ -296,6 +296,8 @@ test('a page that settles by a few pixels keeps a tooltip open, and a scroll clo
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await expect(page.getByRole('heading', { name: 'Settles' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.body.scrollHeight - innerHeight)).toBeGreaterThan(200)
+  // The first stop is the way past the top bar.
+  await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   await expect(page.getByRole('banner').getByRole('link').first()).toBeFocused()
   await expect(tooltip(page)).toHaveText('Home')

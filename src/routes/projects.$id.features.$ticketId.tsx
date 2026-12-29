@@ -401,13 +401,18 @@ const TicketView = memo(function TicketView({
   // laneFeed: the lanes' updates folded into this ticket's feed.
   const {
     data: read,
-    error,
+    error: refused,
+    failureCount,
+    failureReason,
     dataUpdatedAt: readAt,
   } = useQuery({
     ...ticketQuery(ticketId, laneFeed),
     placeholderData: keepPreviousData,
     refetchInterval: 10_000,
   })
+  // A read that gets no answer is asked again until it does (router.tsx). A ticket that is not here yet says so
+  // meanwhile, with a Retry that does not wait; one on the page stays as it is, and ConnectionNotice speaks for it.
+  const error = refused ?? (isOtherTicket(read, ticketId) && failureCount > 1 ? failureReason : null)
   // What was changed here and not read back yet shows at once.
   const sent = usePending<Partial<TicketFull> & { ticketId: string }>(['ticket-change'])
   const t = useMemo(

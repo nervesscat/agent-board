@@ -61,7 +61,8 @@ test('the ticket page lists the moves with who and how, the send-back with its r
     db.prepare('update tickets set merged_at = ? where id = ?').run('2026-10-02T08:30:00.000Z', t.id),
   )
   await page.reload()
-  await card.getByRole('button', { name: 'Show more' }).click()
+  // Still unfolded.
+  await expect(card.getByRole('button', { name: 'Show less' })).toBeVisible()
   await expect(card.getByTestId('merged-at')).toContainText(/^Merged .*2026/)
 })
 

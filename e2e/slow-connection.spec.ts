@@ -156,7 +156,8 @@ test('moving to a ticket shows its title and stage at once, then the rest in pla
   await expect(page.getByText('Alpha slow ticket')).toHaveCount(0)
   await expect(page.getByRole('status', { name: 'Loading ticket…' })).toBeVisible()
   const before = await title.boundingBox()
-  const stage = header.getByText('In progress', { exact: true })
+  // The picker, not the words of the steps beside it.
+  const stage = header.locator('[data-slot="select-trigger"]').filter({ hasText: 'In progress' })
   const stageBefore = await stage.boundingBox()
 
   await late.release()
@@ -185,7 +186,8 @@ test('the stage keeps its place on a phone beside what the ticket waits for', as
   await step(page).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Bravo waits' })).toBeVisible()
   const header = page.getByRole('main').locator('header').filter({ visible: true })
-  const stage = header.getByText('In progress', { exact: true })
+  // The picker, not the words of the steps beside it.
+  const stage = header.locator('[data-slot="select-trigger"]').filter({ hasText: 'In progress' })
   await expect(header).toContainText(`#${needed.id}`)
   // Whole pixels, or nothing in the frame where one header takes the other's place.
   const place = async () => {
@@ -347,7 +349,7 @@ test('a ticket this browser kept, deleted since, is not shown as if it were ther
   await page.waitForLoadState('networkidle')
   await ok(human.delete(`/api/tickets/${t.id}`))
   await page.goto(address)
-  await expect(page.getByRole('alert').filter({ hasText: 'ticket not found' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'This ticket does not exist' })).toBeVisible()
   await expect(page.getByText('Its words.')).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: 'New post' })).toHaveCount(0)
 })

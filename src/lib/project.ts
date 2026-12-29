@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useLocation, useParams, useSearch } from '@tanstack/react-router'
+import { useRouterState, useParams, useSearch } from '@tanstack/react-router'
 import { createContext, useContext } from 'react'
 
 import { get, type Project, type ProjectRow } from '#/lib/api'
@@ -126,10 +126,18 @@ export function projectChoice({
   return choiceOf(existingScope(scope, projects ?? []))
 }
 
+/** The pages outside every project that have a choice, by their route, which is their path too. */
+const PAGES_WITH_CHOICE = ['/', '/agents', '/settings']
+
 /** The project choice of the page the hook is on (see projectChoice). */
 export function useProjectChoice(): ProjectChoice {
   const params = useParams({ strict: false }) as { id?: string; ticketId?: string }
-  const { pathname } = useLocation()
+  // Of the page that is drawn, as its params and search are: the address is the next page's as soon as a link is
+  // followed, and Home would show, and read, every project until that page is there.
+  const pathname = useRouterState({
+    select: (s) =>
+      PAGES_WITH_CHOICE.find((page) => page === s.matches.at(-1)?.routeId) ?? s.location.pathname,
+  })
   const search = useSearch({ strict: false }) as Record<string, unknown>
   const { data, isError } = useProjects()
   const remembered = useRememberedProject()

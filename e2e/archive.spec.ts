@@ -59,7 +59,7 @@ test('archive all under a tag filter archives the tickets the board shows, and t
   await page.getByRole('button', { name: 'Archive all' }).click()
   const confirm = page.getByRole('alertdialog')
   await expect(confirm).toContainText('Archive 1 ticket?')
-  await expect(confirm).toContainText('Every ticket shown in Done comes off the board')
+  await expect(confirm).toContainText('Every ticket shown in Done, with its lanes.')
   await confirm.getByRole('button', { name: 'Archive' }).click()
   await expect.poll(async () => (await api.getTicket(shown.id)).archivedAt).not.toBeNull()
   expect((await api.getTicket(hidden.id)).archivedAt).toBeNull()

@@ -241,7 +241,8 @@ test('a story of several days names each day, one of today only names none', asy
   age(t.id, 24 * 60)
   await record(agent, project, t.id, { kind: 'handoff', to: 'today' })
   await page.reload()
-  await card.getByRole('button', { name: 'Show more' }).click()
+  // Still unfolded.
+  await expect(card.getByRole('button', { name: 'Show less' })).toBeVisible()
   await expect(story.getByRole('heading')).toHaveCount(2)
   const day = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
   await expect(story.getByRole('heading').last()).toHaveText(day(new Date()))

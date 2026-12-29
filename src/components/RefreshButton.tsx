@@ -27,6 +27,7 @@ export function RefreshButton({
         className="shrink-0"
         aria-label={t('cleanup.refresh')}
         disabled={busy}
+        aria-busy={spinning || undefined}
         onClick={onClick}
       >
         <RefreshCw className={cn(spinning && 'motion-safe:animate-spin')} />
