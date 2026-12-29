@@ -30,7 +30,7 @@ jobs:
   #
   # `check` is the result a pull request needs, with `desktop` and `desktop-linux`. "Re-run failed jobs" runs
   # only the parts that failed, then `check` again: the build and the other parts' results are artifacts of the
-  # run, which a second attempt still has.
+  # run, kept for the 30 days GitHub lets a run be run again.
   quick-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -149,7 +149,7 @@ jobs:
           path: ${{ runner.temp }}/e2e-build.tar.gz
           if-no-files-found: error
           overwrite: true
-          retention-days: 14
+          retention-days: 30
 
       - name: Upload the list of tests
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -158,7 +158,7 @@ jobs:
           path: ${{ runner.temp }}/e2e-suite.json
           if-no-files-found: error
           overwrite: true
-          retention-days: 14
+          retention-days: 30
 
   # One part of the end-to-end suite per machine: Playwright's own split (`--shard`), by number of tests. Each
   # part has 2 workers (playwright.config.ts): more on one machine made tests miss their time limits, so a
@@ -203,6 +203,14 @@ jobs:
         env:
           E2E_SKIP_BUILD: '1'
 
+      # A part that ended before its report still uploads one, empty: run again, it would otherwise leave the
+      # report of the attempt before in place, and `check` would read that one.
+      - name: Say when there is no report
+        if: always()
+        run: |
+          mkdir -p test-results
+          [ -f test-results/results.json ] || echo '{}' > test-results/results.json
+
       # What `check` reads: which tests this part ran, and which were flaky or failed. A part that is run again
       # replaces its own.
       - name: Upload the results
@@ -213,7 +221,7 @@ jobs:
           path: test-results/results.json
           if-no-files-found: warn
           overwrite: true
-          retention-days: 14
+          retention-days: 30
 
       # Named by attempt too, so the traces of a first failure are still there after a second.
       - name: Upload the Playwright report
@@ -263,8 +271,8 @@ jobs:
             $(seq -f "$RUNNER_TEMP/e2e-results/e2e-results-%g/results.json" "$E2E_PARTS")
 
       # The flake ledger (docs/flaky-tests.md): the tests that failed then passed on retry, and those that
-      # failed outright, in all the parts together. When a part was cut short by its time limit it has no
-      # report: the step warns and the artifact says so, and the run is not failed for it here.
+      # failed outright, in all the parts together. When a part was cut short by its time limit its
+      # report is empty: the step warns and the artifact says so, and the run is not failed for it here.
       - name: Extract the flaky tests
         if: ${{ !cancelled() }}
         run: |

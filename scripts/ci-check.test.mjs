@@ -168,6 +168,12 @@ describe('ci.yml', () => {
     expect(jobs.e2e).toMatch(/^ {6}fail-fast: false$/m)
   })
 
+  it('replaces the report of a part that is run again, even when the new attempt has none', () => {
+    const step = jobs.e2e.indexOf("|| echo '{}' > test-results/results.json")
+    expect(step).toBeGreaterThan(jobs.e2e.indexOf('run: pnpm test:e2e'))
+    expect(step).toBeLessThan(jobs.e2e.indexOf('name: e2e-results-'))
+  })
+
   it('lets no job that check needs pass when it failed', () => {
     for (const job of ['quick-checks', 'build', 'e2e', 'check'])
       expect(jobs[job], job).not.toMatch(/^ *continue-on-error:/m)
