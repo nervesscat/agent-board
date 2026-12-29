@@ -45,7 +45,8 @@
     "sharperFailed": "Не удалось загрузить более чёткое изображение",
     "slow": "Медленное соединение, загрузка продолжается",
     "retry": "Повторить",
-    "ticketFailed": "Не удалось загрузить этот тикет"
+    "ticketFailed": "Не удалось загрузить этот тикет",
+    "projects": "Загрузка проектов…"
   },
   "shell": {
     "home": "Главная",
@@ -510,6 +511,40 @@
         "signedOut": "выполните gh auth login на этом компьютере, затем «Проверить снова»"
       }
     }
+  },
+  "leftovers": {
+    "title": "Оставшиеся процессы",
+    "about": "Об оставшихся процессах",
+    "aboutText": "Их запустил агент, которого больше нет. Их тикет закрыт, или их папка удалена.",
+    "folderDeleted": "Папка удалена",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "В среднем с момента запуска, от одного ядра",
+    "processes_one": "{{count}} процесс",
+    "processes_few": "{{count}} процесса",
+    "processes_many": "{{count}} процессов",
+    "processes_other": "{{count}} процесса",
+    "stop": "Остановить {{command}}",
+    "stopAll": "Остановить все",
+    "stopAllTitle_one": "Остановить {{count}} оставшийся процесс?",
+    "stopAllTitle_few": "Остановить {{count}} оставшихся процесса?",
+    "stopAllTitle_many": "Остановить {{count}} оставшихся процессов?",
+    "stopAllTitle_other": "Остановить {{count}} оставшегося процесса?",
+    "stopAllText": "Они завершатся насовсем: всё, что они не сохранили, пропадёт.",
+    "stopAllConfirm_one": "Остановить {{count}} процесс",
+    "stopAllConfirm_few": "Остановить {{count}} процесса",
+    "stopAllConfirm_many": "Остановить {{count}} процессов",
+    "stopAllConfirm_other": "Остановить {{count}} процесса",
+    "stopped_one": "Остановлен {{count}} процесс",
+    "stopped_few": "Остановлено {{count}} процесса",
+    "stopped_many": "Остановлено {{count}} процессов",
+    "stopped_other": "Остановлено {{count}} процесса",
+    "stopOff": "Остановка выключена: эта доска — превью на копии данных.",
+    "ended": "Он уже завершился",
+    "notLeftover": "Не остановлен: он снова используется",
+    "notAllowed": "Не остановлен: он принадлежит другому пользователю этого компьютера",
+    "stillRunning": "Не остановлен: он не завершился даже принудительно",
+    "failed": "Не остановлен: {{error}}",
+    "dismiss": "Закрыть"
   },
   "previewLimit": {
     "label": "Лимит превью",
@@ -1406,7 +1441,9 @@
       "dismiss": "Закрыть"
     },
     "workspacesRegistered_few": "Зарегистрировано {{count}} workspace",
-    "workspacesRegistered_many": "Зарегистрировано {{count}} workspace"
+    "workspacesRegistered_many": "Зарегистрировано {{count}} workspace",
+    "unchecked": "Ещё не проверено",
+    "checking": "Выясняем, что слито. В первый раз это может занять минуты."
   },
   "gallery": {
     "kind": {
@@ -1909,7 +1946,10 @@
     "tickets_few": "{{count}} тикета",
     "tickets_many": "{{count}} тикетов",
     "openPrs_few": "{{count}} открытых PR",
-    "openPrs_many": "{{count}} открытых PR"
+    "openPrs_many": "{{count}} открытых PR",
+    "search": "Поиск проектов",
+    "include": "Включить {{name}}",
+    "noMatch": "Нет подходящих проектов"
   },
   "newTicket": {
     "newTicket": "Новый тикет",
@@ -2409,7 +2449,8 @@
     "tasksBlocked_few": "{{count}} задачи заблокированы",
     "tasksBlocked_many": "{{count}} задач заблокировано",
     "lanes_few": "{{count}} лейна",
-    "lanes_many": "{{count}} лейнов"
+    "lanes_many": "{{count}} лейнов",
+    "noStage": "В его проекте нет такого этапа"
   },
   "ticketList": {
     "archivedToast_one": "В архив отправлен {{count}} тикет",
@@ -3580,5 +3621,13 @@
     "empty": "Передач на ревью и возвратов пока нет.",
     "error": "Не удалось прочитать данные о возвратах.",
     "retry": "Повторить"
+  },
+  "scope": {
+    "leftOutTitle": "Не вошедшие проекты",
+    "leftOut": "Эта страница скрыта в меню: {{names}}",
+    "failed": "Не удалось прочитать {{project}}: {{error}}",
+    "changed": "Изменено {{when}}",
+    "written": "Написано",
+    "reports": "Отчёты"
   }
 }

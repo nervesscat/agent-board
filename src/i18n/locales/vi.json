@@ -45,7 +45,8 @@
     "sharperFailed": "Không tải được hình ảnh rõ nét hơn",
     "slow": "Kết nối chậm, vẫn đang tải",
     "retry": "Thử lại",
-    "ticketFailed": "Không tải được ticket này"
+    "ticketFailed": "Không tải được ticket này",
+    "projects": "Đang tải dự án…"
   },
   "shell": {
     "home": "Trang chủ",
@@ -486,6 +487,28 @@
         "signedOut": "chạy gh auth login trên máy này, rồi Kiểm tra lại"
       }
     }
+  },
+  "leftovers": {
+    "title": "Tiến trình còn sót lại",
+    "about": "Về các tiến trình còn sót lại",
+    "aboutText": "Một agent không còn nữa đã khởi động chúng. Ticket của chúng đã đóng hoặc thư mục của chúng đã bị xóa.",
+    "folderDeleted": "Thư mục đã bị xóa",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Trung bình từ lúc khởi động, của một nhân",
+    "processes_other": "{{count}} tiến trình",
+    "stop": "Dừng {{command}}",
+    "stopAll": "Dừng tất cả",
+    "stopAllTitle_other": "Dừng {{count}} tiến trình còn sót lại?",
+    "stopAllText": "Chúng kết thúc hẳn: những gì chưa lưu sẽ mất.",
+    "stopAllConfirm_other": "Dừng {{count}} tiến trình",
+    "stopped_other": "Đã dừng {{count}} tiến trình",
+    "stopOff": "Đang tắt chức năng dừng: board này là preview trên một bản sao dữ liệu.",
+    "ended": "Nó đã kết thúc từ trước",
+    "notLeftover": "Chưa dừng: nó đang được dùng lại",
+    "notAllowed": "Chưa dừng: nó thuộc về người dùng khác trên máy này",
+    "stillRunning": "Chưa dừng: nó không kết thúc dù đã bị buộc dừng",
+    "failed": "Chưa dừng: {{error}}",
+    "dismiss": "Đóng"
   },
   "previewLimit": {
     "label": "Giới hạn preview",
@@ -1283,7 +1306,9 @@
       "title": "Lần xóa gần nhất",
       "retry": "Thử lại các mục được giữ",
       "dismiss": "Đóng"
-    }
+    },
+    "unchecked": "Chưa kiểm tra",
+    "checking": "Đang xác định những gì đã được gộp. Lần đầu có thể mất vài phút."
   },
   "gallery": {
     "kind": {
@@ -1762,7 +1787,10 @@
     "keep": "Giữ",
     "delete": "Xóa",
     "noRepos": "không có repo",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Tìm dự án",
+    "include": "Gồm {{name}}",
+    "noMatch": "Không có dự án phù hợp"
   },
   "newTicket": {
     "newTicket": "Ticket mới",
@@ -2226,7 +2254,8 @@
     "nothingArchived": "Chưa lưu trữ gì.",
     "archived": "đã lưu trữ {{when}}",
     "archivedBy": "đã lưu trữ {{when}} bởi <actor/>",
-    "restore": "Khôi phục"
+    "restore": "Khôi phục",
+    "noStage": "Dự án của nó không có giai đoạn này"
   },
   "ticketList": {
     "archivedToast_other": "Đã lưu trữ {{count}} ticket",
@@ -3316,5 +3345,13 @@
     "empty": "Chưa có bàn giao hay gửi trả nào.",
     "error": "Không thể đọc số liệu gửi trả.",
     "retry": "Thử lại"
+  },
+  "scope": {
+    "leftOutTitle": "Dự án không được đưa vào",
+    "leftOut": "Trang này bị ẩn trong menu của: {{names}}",
+    "failed": "Không đọc được {{project}}: {{error}}",
+    "changed": "Đã đổi {{when}}",
+    "written": "Đã viết",
+    "reports": "Báo cáo"
   }
 }

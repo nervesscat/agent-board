@@ -57,6 +57,15 @@ describe('what is known of a ticket from a summary', () => {
     expect(knownTicket(client, '7', '5')).toEqual({ id: 5, title: 'Silent', status: 'in_progress' })
     expect(knownTicket(client, '7', '6')).toEqual({ id: 6, title: 'Has a lane in review' })
   })
+  it('is its row in a list of several projects, or of all', () => {
+    const row = { id: 4, projectId: 7, title: 'Among others', status: 'review' }
+    for (const of of ['3,7', 'all']) {
+      const client = new QueryClient()
+      client.setQueryData(['tickets', of, 'root'], { items: [{ id: 1, title: 'First' }, row], leftOut: [] })
+      expect(knownTicket(client, '7', '4')).toEqual(row)
+      expect(knownTicket(client, '7', '5')).toBeUndefined()
+    }
+  })
   it('is never the title of a pull request with the same number, nor of another project', () => {
     const pr = { id: 9, title: 'A pull request' }
     const client = holding(summary(7, { doneToday: { tickets: [], prs: [pr] }, needsYou: { prs: [pr] } }))

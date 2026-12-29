@@ -1,8 +1,9 @@
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type { SummaryPayload, TicketFull, TicketRow } from '#/lib/api'
+import { type Listing, itemsOf } from '#/lib/combined'
 import { readThrough } from '#/lib/kept'
-import { ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { ticketsQuery } from '#/lib/tickets'
 
 /** Key and fetch of one ticket, for its page, the pages of its lanes, and a link that is about to be followed. */
 export const ticketQuery = (ticketId: string | number, lanes = false) => ({
@@ -34,15 +35,18 @@ function inSummary(data: SummaryPayload, projectId: string, id: number): KnownTi
   return row && { id, title: row.title, ...(row.status ? { status: row.status } : {}) }
 }
 
-/** What this browser already holds about a ticket: its row in any list of the project, its place on another ticket's page, or its row in a summary. */
+/**
+ * What this browser already holds about a ticket: its row in any list, of its project alone or of several, its place
+ * on another ticket's page, or its row in a summary.
+ */
 export function knownTicket(
   client: QueryClient,
   projectId: string,
   ticketId: string,
 ): KnownTicket | undefined {
   const id = Number(ticketId)
-  for (const [, rows] of client.getQueriesData<TicketRow[]>({ queryKey: ticketsKey(projectId) })) {
-    const row = Array.isArray(rows) ? rows.find((r) => r.id === id) : undefined
+  for (const [, list] of client.getQueriesData<Listing<TicketRow>>({ queryKey: ['tickets'] })) {
+    const row = list && itemsOf(list).find((r) => r.id === id)
     if (row) return row
   }
   for (const [, t] of client.getQueriesData<TicketFull>({ queryKey: ['ticket'] })) {

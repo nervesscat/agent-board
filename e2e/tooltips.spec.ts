@@ -290,6 +290,34 @@ test(`${HOVER}: the project's agents page`, async ({ page, human, project }) => 
   await expectTooltip(remove, `Remove ${name}`)
 })
 
+test('a page that settles by a few pixels keeps a tooltip open, and a scroll closes it', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Settles', body: 'A line.\n\n'.repeat(80) })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await expect(page.getByRole('heading', { name: 'Settles' })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => document.body.scrollHeight - innerHeight)).toBeGreaterThan(200)
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('banner').getByRole('link').first()).toBeFocused()
+  await expect(tooltip(page)).toHaveText('Home')
+  // Heard by the page before it is looked at: a scroll event comes with the next frame.
+  const scrollBy = (px: number) =>
+    page.evaluate(
+      (by) =>
+        new Promise<void>((done) => {
+          addEventListener('scroll', () => requestAnimationFrame(() => done()), { once: true })
+          window.scrollBy(0, by)
+        }),
+      px,
+    )
+  await scrollBy(3)
+  await expect(tooltip(page)).toHaveText('Home')
+  await scrollBy(60)
+  await expect(tooltip(page)).toHaveCount(0)
+})
+
 test('keyboard focus opens the same tooltip as hover, and leaving or Escape closes it', async ({
   page,
   api,

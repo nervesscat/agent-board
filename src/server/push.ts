@@ -20,10 +20,12 @@ import {
   type Worktree,
 } from './git'
 import { reconcileProject } from './autoPhases'
+import { limit } from './bounded'
 import { getProject } from './projects'
 import { recheckMovedPrs } from './prs'
 import { noteOriginRefs } from './pushedToday'
 import { listRepos } from './repos'
+import { type CombinedHead, forEachProject, type Picked } from './scope'
 import { kindOf, listStages } from './stages'
 
 /**
@@ -205,6 +207,9 @@ function lastFetch(repoPath: string): number | null {
   return ours === null ? any : any === null ? ours : Math.max(ours, any)
 }
 
+/** Fetches at once, however many checkouts are due: a read of every project asks for all of them together. */
+const fetches = limit(4)
+
 /**
  * Fetches origin into the checkout unless it was fetched less than `FETCH_EVERY` ago (`force` skips
  * that check). A fetch already running is joined instead of started again. Returns null when it
@@ -217,7 +222,7 @@ export function fetchRepo(repoPath: string, opts: { force?: boolean } = {}): Pro
   const last = Math.max(s.triedAt, lastFetch(repoPath) ?? 0)
   if (!opts.force && Date.now() - last < FETCH_EVERY) return null
   s.triedAt = Date.now()
-  s.fetching = fetchOrigin(repoPath, FETCH_TIMEOUT)
+  s.fetching = fetches(() => fetchOrigin(repoPath, FETCH_TIMEOUT))
     .then(
       () => {
         s.fetchedAt = Date.now()
@@ -471,9 +476,16 @@ export const unpushed = (p: Pick<Push, 'state' | 'ahead'>) =>
 
 export interface ProjectPush {
   /** Each repo of the project: when origin was last fetched into it, and the board's last try. */
-  repos: { id: number; name: string; checkedAt: string | null; fetching: boolean; error: string | null }[]
+  repos: {
+    id: number
+    projectId: number
+    name: string
+    checkedAt: string | null
+    fetching: boolean
+    error: string | null
+  }[]
   /** Every ticket and lane with a branch that is still in work (not done, cancelled or archived). */
-  tickets: { id: number; repoId: number | null; branch: string; push: Push }[]
+  tickets: { id: number; projectId: number; repoId: number | null; branch: string; push: Push }[]
 }
 
 /**
@@ -502,6 +514,7 @@ export async function projectPush(projectId: number): Promise<ProjectPush> {
   )
   const rows = tickets.map(({ t, repo }) => ({
     id: t.id,
+    projectId,
     repoId: repo?.id ?? null,
     branch: t.branch,
     push: (repo && states.get(repo.id)?.get(t.id)) ?? NO_PUSH,
@@ -514,8 +527,23 @@ export async function projectPush(projectId: number): Promise<ProjectPush> {
     console.error(`ticking the automatic phases of project ${projectId} failed:`, err),
   )
   return {
-    repos: list.map((r) => ({ id: r.id, name: r.name, ...fetchStatus(r.repoPath) })),
+    repos: list.map((r) => ({ id: r.id, projectId, name: r.name, ...fetchStatus(r.repoPath) })),
     tickets: rows,
+  }
+}
+
+/** Reads of several projects' branches: this many projects at once. */
+const pushReads = limit(4)
+
+/** `projectPush` over several projects: one that cannot be read is named, and the others' cards are coloured. */
+export async function combinedPush({ projects, leftOut }: Picked): Promise<ProjectPush & CombinedHead> {
+  const { done, errors } = await forEachProject(projects, pushReads, (p) => projectPush(p.id))
+  return {
+    repos: done.flatMap((d) => d.value.repos),
+    tickets: done.flatMap((d) => d.value.tickets),
+    projects,
+    leftOut,
+    errors,
   }
 }
 

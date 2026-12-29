@@ -157,6 +157,7 @@ beforeEach(() => {
   machine.edges.load = () => ({ load: 0, cores: 4 })
   machine.edges.memory = () => ({ free: 8 * GB, total: 16 * GB })
   machine.edges.entrance = () => null
+  machine.edges.leftovers = async () => 0
   previewProject = projects.createProject({ name: 'previews' }, 'human').id
   db.insert(schema.repos)
     .values({
@@ -724,6 +725,24 @@ describe('11 resources', () => {
     expect(await check('machine-resources', null, 80_000)).toMatchObject([{ subject: 'load' }])
     // An hour later the run is broken: one strained check is not sustained.
     expect(await check('machine-resources', null, HOUR)).toEqual([])
+  })
+
+  it('links the overload to the leftover processes while there are some', async () => {
+    machine.edges.load = () => ({ load: 8, cores: 4 })
+    const at = (n: number) => check('machine-resources', null, n * MIN)
+    machine.edges.leftovers = vi.fn(async () => 2)
+    await at(0)
+    await at(1)
+    // Nothing reads the machine's processes until there is an alert to put the link on.
+    expect(machine.edges.leftovers).not.toHaveBeenCalled()
+    expect((await at(2))[0]!.buttons).toEqual([
+      { id: 'leftovers', label: 'See leftover processes', kind: 'link', href: '/#leftovers' },
+    ])
+    machine.edges.leftovers = async () => 0
+    expect((await at(3))[0]!.buttons ?? []).toEqual([])
+    // What cannot be read keeps the alert, without the link.
+    machine.edges.leftovers = () => Promise.reject(new Error('no process table'))
+    expect(await at(4)).toMatchObject([{ subject: 'load' }])
   })
 
   it('is raised for memory that stays short over several checks', async () => {

@@ -45,7 +45,8 @@
     "sharperFailed": "ज़्यादा साफ़ चित्र लोड नहीं हो सका",
     "slow": "कनेक्शन धीमा है, अभी लोड हो रहा है",
     "retry": "फिर से कोशिश करें",
-    "ticketFailed": "यह ticket लोड नहीं हो सका"
+    "ticketFailed": "यह ticket लोड नहीं हो सका",
+    "projects": "प्रोजेक्ट लोड हो रहे हैं…"
   },
   "shell": {
     "home": "होम",
@@ -494,6 +495,32 @@
         "signedOut": "इस मशीन पर gh auth login चलाएँ, फिर फिर जाँचें दबाएँ"
       }
     }
+  },
+  "leftovers": {
+    "title": "छूटी हुई प्रोसेस",
+    "about": "छूटी हुई प्रोसेस के बारे में",
+    "aboutText": "इन्हें ऐसे एजेंट ने शुरू किया था जो अब नहीं है। इनका ticket बंद है या इनका फ़ोल्डर मिटा दिया गया है।",
+    "folderDeleted": "फ़ोल्डर मिटाया गया",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "शुरू होने से अब तक का औसत, एक कोर का",
+    "processes_one": "{{count}} प्रोसेस",
+    "processes_other": "{{count}} प्रोसेस",
+    "stop": "{{command}} रोकें",
+    "stopAll": "सब रोकें",
+    "stopAllTitle_one": "{{count}} छूटी हुई प्रोसेस रोकें?",
+    "stopAllTitle_other": "{{count}} छूटी हुई प्रोसेस रोकें?",
+    "stopAllText": "ये हमेशा के लिए ख़त्म हो जाएँगी: जो सहेजा नहीं गया, वह खो जाएगा।",
+    "stopAllConfirm_one": "{{count}} प्रोसेस रोकें",
+    "stopAllConfirm_other": "{{count}} प्रोसेस रोकें",
+    "stopped_one": "{{count}} प्रोसेस रोकी गई",
+    "stopped_other": "{{count}} प्रोसेस रोकी गईं",
+    "stopOff": "रोकना बंद है: यह बोर्ड डेटा की कॉपी पर चलता preview है।",
+    "ended": "यह पहले ही ख़त्म हो चुकी थी",
+    "notLeftover": "नहीं रोकी गई: यह फिर से इस्तेमाल में है",
+    "notAllowed": "नहीं रोकी गई: यह इस मशीन के किसी दूसरे यूज़र की है",
+    "stillRunning": "नहीं रोकी गई: ज़बरदस्ती करने पर भी यह ख़त्म नहीं हुई",
+    "failed": "नहीं रोकी गई: {{error}}",
+    "dismiss": "हटाएँ"
   },
   "previewLimit": {
     "label": "Preview की सीमा",
@@ -1324,7 +1351,9 @@
       "title": "पिछला मिटाना",
       "retry": "रखे गए फिर आज़माएँ",
       "dismiss": "हटाएँ"
-    }
+    },
+    "unchecked": "अभी जाँचा नहीं गया",
+    "checking": "क्या मर्ज हुआ है, यह पता किया जा रहा है। पहली बार कुछ मिनट लग सकते हैं।"
   },
   "gallery": {
     "kind": {
@@ -1811,7 +1840,10 @@
     "keep": "रखें",
     "delete": "मिटाएँ",
     "noRepos": "कोई रेपो नहीं",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "प्रोजेक्ट खोजें",
+    "include": "{{name}} शामिल करें",
+    "noMatch": "कोई प्रोजेक्ट मेल नहीं खाता"
   },
   "newTicket": {
     "newTicket": "नया ticket",
@@ -2287,7 +2319,8 @@
     "nothingArchived": "कुछ आर्काइव नहीं।",
     "archived": "आर्काइव किया {{when}}",
     "archivedBy": "<actor/> ने आर्काइव किया {{when}}",
-    "restore": "वापस लाएँ"
+    "restore": "वापस लाएँ",
+    "noStage": "इसके प्रोजेक्ट में यह चरण नहीं है"
   },
   "ticketList": {
     "archivedToast_one": "{{count}} ticket आर्काइव हुआ",
@@ -3403,5 +3436,13 @@
     "empty": "अभी कोई सौंपना या वापसी नहीं हुई।",
     "error": "वापसी की गिनती पढ़ी नहीं जा सकी।",
     "retry": "फिर कोशिश करें"
+  },
+  "scope": {
+    "leftOutTitle": "छोड़े गए प्रोजेक्ट",
+    "leftOut": "यह पेज इनके मेनू में छिपा है: {{names}}",
+    "failed": "{{project}} पढ़ा नहीं जा सका: {{error}}",
+    "changed": "{{when}} बदला गया",
+    "written": "लिखा हुआ",
+    "reports": "रिपोर्ट"
   }
 }

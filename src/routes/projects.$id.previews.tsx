@@ -16,6 +16,7 @@ import {
   PreviewLimitEditor,
   previewActive,
 } from '#/components/Preview'
+import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,10 +34,20 @@ import { Label } from '#/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, get, post, type ProjectPreview, type ProjectPreviews, type StopAll } from '#/lib/api'
+import {
+  errorMessage,
+  get,
+  post,
+  type ProjectPreview,
+  type ProjectPreviews,
+  type CombinedHead,
+  type StopAll,
+} from '#/lib/api'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { previewOpenLinks } from '#/lib/previewLinks'
-import { useProject } from '#/lib/project'
+import { headOf } from '#/lib/combined'
+import { columnOf } from '#/lib/scopeStages'
+import { useScopeView } from '#/lib/scopeView'
 import { recall, remember, whenArrived } from '#/lib/remembered'
 import {
   ALL_STAGES,
@@ -79,8 +90,9 @@ function Previews() {
   const { id } = Route.useParams()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const project = useProject(id)
-  const stages = project.data?.stages ?? []
+  const view = useScopeView(id)
+  // The stages to filter by: the project's, or those of several merged by name and kind.
+  const stages = view.columns
   const inUrl = stageInSearch(stages, search.stage)
   // Polled only while the page is in view, faster while the board builds or starts one, as on a ticket.
   const { data, isLoading, isFetching, refetch, error } = useQuery({
@@ -91,7 +103,10 @@ function Previews() {
         ? 2_000
         : 15_000,
   })
+  const head = headOf(data)
   const previews = data?.previews ?? []
+  const stageKeyOf = (p: ProjectPreview) =>
+    columnOf(stages, { projectId: p.projectId, status: p.ticket.status })?.key ?? p.ticket.status
   // A refresh that is quick, or one that keeps the rows, shows no spinner.
   const spinning = useDelayedFlag(isFetching)
 
@@ -99,7 +114,7 @@ function Previews() {
   // (src/lib/remembered.ts): the filter is known once the stages are and, unless the URL names one of
   // them, once the remembered stage is read. Until then a skeleton shows, on the server as in the
   // browser, rather than a list the filter would then change.
-  const stagesKnown = !project.isPending
+  const stagesKnown = view.ready
   const storageKey = stageKey(id)
   const stageKeys = [ALL_STAGES, ...stages.map((s) => s.key)]
   const urlNamesStage = isStageFilter(stages, inUrl)
@@ -131,15 +146,18 @@ function Previews() {
   }
 
   // None until the previews have loaded, rather than a 0 for every stage.
-  const counts = data && countByStage(previews.map((p) => p.ticket.status))
-  const shown = previews.filter((p) => inStageFilter(filter, p.ticket.status))
+  const counts = data && countByStage(previews.map(stageKeyOf))
+  const shown = previews.filter((p) => inStageFilter(filter, stageKeyOf(p)))
   const filterName = filter === ALL_STAGES ? t('previews.allStages') : stageOf(stages, filter).name
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{t('settings.board.previews.title')}</h1>
+          <div className="flex items-center gap-1.5">
+            <h1 className="text-xl font-semibold tracking-tight">{t('settings.board.previews.title')}</h1>
+            <LeftOut head={head} />
+          </div>
           <p className="text-sm text-muted-foreground">{t('previews.subtitle')}</p>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
@@ -164,6 +182,7 @@ function Previews() {
         />
       )}
       {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      <ScopeErrors head={head} />
       {isLoading || !known ? (
         <PreviewsLoading />
       ) : !previews.length ? (
@@ -190,8 +209,8 @@ function Previews() {
                   <PreviewItem
                     key={p.workspace.id}
                     p={p}
-                    projectId={id}
-                    stage={stages.length ? stageOf(stages, p.ticket.status) : null}
+                    project={view.nameOf(p.projectId)}
+                    stage={stages.length ? stageOf(view.stagesOf(p.projectId), p.ticket.status) : null}
                     onChange={() => void refetch()}
                   />
                 ))}
@@ -325,10 +344,11 @@ function PreviewsBar({
   const { t } = useTranslation()
   const [confirm, setConfirm] = useState(false)
   const stopAll = useMutation({
-    mutationFn: () => post<StopAll>(`/api/projects/${projectId}/previews/stop`),
+    mutationFn: () => post<StopAll & Partial<CombinedHead>>(`/api/projects/${projectId}/previews/stop`),
     onSuccess: (r) => {
       if (r.skipped.length) toast.warning(stopAllSummary(r, t))
       else toast.success(stopAllSummary(r, t))
+      for (const e of r.errors ?? []) toast.error(t('scope.failed', { project: e.project, error: e.error }))
       onChange()
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -382,12 +402,13 @@ function PreviewsBar({
 
 function PreviewItem({
   p,
-  projectId,
+  project,
   stage,
   onChange,
 }: {
   p: ProjectPreview
-  projectId: string
+  /** Its project's name, on a page of several. */
+  project: string | undefined
   stage: StageLike | null
   onChange: () => void
 }) {
@@ -402,7 +423,7 @@ function PreviewItem({
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <Link
           to="/projects/$id/features/$ticketId"
-          params={{ id: projectId, ticketId: String(t.id) }}
+          params={{ id: String(p.projectId), ticketId: String(t.id) }}
           className="flex min-w-0 items-center gap-1 font-medium hover:underline"
         >
           {t.parentId && <Layers className="size-3 shrink-0 text-muted-foreground" />}
@@ -414,6 +435,7 @@ function PreviewItem({
         >
           {stage?.name ?? t.status}
         </span>
+        <RowProjectName name={project} />
         <PreviewBadge
           url={p.url}
           check={p.check}

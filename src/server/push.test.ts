@@ -267,19 +267,21 @@ describe('the board', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.repos).toEqual([
-      { id: repoId, name: 'repo', checkedAt: expect.any(String), fetching: false, error: null },
+      { id: repoId, projectId, name: 'repo', checkedAt: expect.any(String), fetching: false, error: null },
     ])
     expect(body.tickets).toHaveLength(2)
     expect(body.tickets).toEqual(
       expect.arrayContaining([
         {
           id: ahead.id,
+          projectId,
           repoId,
           branch: 'feat/ahead',
           push: { state: 'ahead', ahead: 2, behind: 0, checkedAt: expect.any(String) },
         },
         {
           id: lane.id,
+          projectId,
           repoId,
           branch: 'feat/pushed',
           push: { state: 'pushed', ahead: 0, behind: 0, checkedAt: expect.any(String) },

@@ -7,13 +7,15 @@ import { useTranslation } from 'react-i18next'
 import { ComplexitySelect } from '#/components/Complexity'
 import { LoadProblem, SLOW_LOAD_MS } from '#/components/LoadProblem'
 import { NeedsStatus } from '#/components/Needs'
+import { RowProjectName } from '#/components/Scope'
 import { StatusSelect } from '#/components/StatusSelect'
 import { TicketLine } from '#/components/TicketLine'
 import { TicketSkeleton } from '#/components/TicketSkeleton'
 import { ApiError, errorMessage } from '#/lib/api'
 import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import { type Layout, defaultLayout } from '#/lib/layout'
-import { useProject } from '#/lib/project'
+import { textOfChoice, useProject, useProjectChoice, useProjects } from '#/lib/project'
+import { useScopeView } from '#/lib/scopeView'
 import { ticketQuery, useKnownTicket } from '#/lib/ticketQuery'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { useHydrated } from '#/lib/useHydrated'
@@ -47,8 +49,13 @@ export const TicketArriving = memo(function TicketArriving({
   // from it would not match the page the server sent, which had neither.
   const hydrated = useHydrated()
   const { data: loaded } = useProject(projectId)
+  // Opened from a page of several projects, the project is known from their list before it is read itself.
+  const { data: projects } = useProjects()
+  // Back to the list it was opened from, as on the ticket's own page (Breadcrumbs).
+  const list = textOfChoice(useProjectChoice()) ?? projectId
+  const { lead, nameOf } = useScopeView(list)
   const listed = useKnownTicket(projectId, ticketId)
-  const project = hydrated ? loaded : undefined
+  const project = hydrated ? (loaded ?? projects?.find((p) => String(p.id) === projectId)) : undefined
   const known = hydrated ? listed : undefined
   // Here already, it is only being drawn: nothing to say about a load.
   const { data: here } = useQuery({ ...ticketQuery(ticketId, laneFeed), enabled: false })
@@ -75,9 +82,10 @@ export const TicketArriving = memo(function TicketArriving({
         aria-label={tr('ticketPage.breadcrumb')}
         className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
       >
-        <Link to="/projects/$id/features" params={{ id: projectId }} className="hover:text-foreground">
-          {boardLabel(leadKindOf(project?.kinds, project?.principalKind), tr)}
+        <Link to="/projects/$id/features" params={{ id: list }} className="hover:text-foreground">
+          {boardLabel(hydrated ? lead : leadKindOf(undefined, undefined), tr)}
         </Link>
+        <RowProjectName name={nameOf(Number(projectId))} className="shrink-0" />
         <ChevronRight className="size-3.5 shrink-0" />
         <span className="shrink-0 text-foreground">#{ticketId}</span>
       </nav>

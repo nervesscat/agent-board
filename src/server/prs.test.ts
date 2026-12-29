@@ -1999,3 +1999,111 @@ describe('PR tickets over the API', () => {
       expect(told(name)).not.toMatch(/under a PR|a PR or a review/)
   })
 })
+
+describe('the PR queues of several projects as one', () => {
+  const picked = async (...ids: number[]) => {
+    const { pickProjects } = await import('./scope')
+    const { scopeOf } = await import('#/lib/scope')
+    return pickProjects(scopeOf(ids)!, 'nav.prs')
+  }
+  const updated = (day: number) => ({ updatedAt: `2026-10-0${day}T00:00:00Z` })
+
+  it('answers at once from what is stored, and reads GitHub behind it, three projects at a time', async () => {
+    prs.resetPrRefreshes()
+    const names = ['many-1', 'many-2', 'many-3', 'many-4', 'many-5']
+    const projects: number[] = []
+    const releases: (() => void)[] = []
+    for (const [i, name] of names.entries()) {
+      projects.push((await queueProject(name)).projectId)
+      foundIn[`/r/${name}`] = [ghPr(7, { title: name, ...updated(i + 1) })]
+      holdNext.set(`/r/${name}`, new Promise<void>((resolve) => releases.push(resolve)))
+    }
+    const scope = await picked(...projects)
+    // GitHub has not answered one of them: the read does not wait for it.
+    const first = await prs.combinedPrs(scope)
+    expect(first).toMatchObject({ items: [], errors: [], leftOut: [], refreshing: projects })
+    await settle()
+    expect([...searches.keys()]).toEqual(['/r/many-1', '/r/many-2', '/r/many-3'])
+    releases[1]!()
+    await vi.waitFor(() => expect([...searches.keys()]).toContain('/r/many-4'))
+    expect(searches.has('/r/many-5')).toBe(false)
+    for (const release of releases) release()
+    await vi.waitFor(async () => expect((await prs.combinedPrs(scope)).refreshing).toEqual([]))
+
+    // Each is there with its project, last updated first, and nobody asked GitHub twice.
+    const { items } = await prs.combinedPrs(scope)
+    expect(items.map((p) => [p.projectId, p.title])).toEqual(
+      projects.map((id, i) => [id, names[i]]).reverse(),
+    )
+    expect([...searches.values()]).toEqual([1, 1, 1, 1, 1])
+    // And each row is the one its project's own queue has.
+    for (const id of projects) expect(items.filter((p) => p.projectId === id)).toEqual(await prs.listPrs(id))
+  })
+
+  it('names a project GitHub fails for, with why, and keeps its rows and the others', async () => {
+    prs.resetPrRefreshes()
+    const good = await queueProject('mixed-good')
+    const bad = await queueProject('mixed-bad')
+    foundIn = { '/r/mixed-good': [ghPr(1, updated(1))], '/r/mixed-bad': [ghPr(2, updated(2))] }
+    const scope = await picked(good.projectId, bad.projectId)
+    expect((await prs.combinedPrs(scope, { refresh: true })).errors).toEqual([])
+
+    failing.add('/r/mixed-bad')
+    foundIn['/r/mixed-good'] = [ghPr(1, updated(1)), ghPr(3, updated(3))]
+    const read = await prs.combinedPrs(scope, { refresh: true })
+    const error = {
+      projectId: bad.projectId,
+      project: 'mixed-bad',
+      error: 'gh pr list failed in /r/mixed-bad',
+    }
+    expect(read.errors).toEqual([error])
+    expect(read.items.map((p) => p.number)).toEqual([3, 2, 1])
+    // A later read still says so, and leaves GitHub alone until the queue is due again.
+    const asked = searches.get('/r/mixed-bad')
+    const later = await prs.combinedPrs(scope)
+    expect(later).toMatchObject({ errors: [error], refreshing: [] })
+    expect(searches.get('/r/mixed-bad')).toBe(asked)
+
+    failing.clear()
+    expect((await prs.combinedPrs(scope, { refresh: true })).errors).toEqual([])
+  })
+
+  it('keeps a PR and a branch to their own project, though another has the same ones', async () => {
+    prs.resetPrRefreshes()
+    const { createTicket } = await import('./features')
+    const [one, two] = [await queueProject('same-1'), await queueProject('same-2')]
+    const pr = ghPr(5, { headRefName: 'work' })
+    foundIn = { '/r/same-1': [pr], '/r/same-2': [pr] }
+    const tickets = [one, two].map(({ projectId }) =>
+      createTicket(projectId, { title: `of ${projectId}`, branch: 'work' }, 'claude'),
+    )
+    const { items } = await prs.combinedPrs(await picked(one.projectId, two.projectId), { refresh: true })
+    expect(items).toHaveLength(2)
+    for (const [i, { projectId }] of [one, two].entries())
+      expect(items.find((p) => p.projectId === projectId)!.tickets.map((t) => t.id)).toEqual([tickets[i]!.id])
+  })
+
+  it('leaves out a project that hides the queue, and drops one deleted while GitHub answered', async () => {
+    prs.resetPrRefreshes()
+    const { db, schema } = await import('#/db')
+    const { defaultLayout } = await import('#/lib/layout')
+    const [shown, hides, gone] = [
+      await queueProject('left-shown'),
+      await queueProject('left-hides'),
+      await queueProject('left-gone'),
+    ]
+    const layout = defaultLayout().map((it) => ({ ...it, hidden: it.id === 'nav.prs' }))
+    db.update(schema.projects).set({ layout }).where(eq(schema.projects.id, hides.projectId)).run()
+    const scope = await picked(shown.projectId, hides.projectId, gone.projectId)
+    let release = () => {}
+    holdNext.set('/r/left-gone', new Promise<void>((resolve) => (release = resolve)))
+    const reading = prs.combinedPrs(scope, { refresh: true })
+    await settle()
+    db.delete(schema.projects).where(eq(schema.projects.id, gone.projectId)).run()
+    release()
+    const read = await reading
+    expect(read.projects.map((p) => p.id)).toEqual([shown.projectId])
+    expect(read.leftOut).toEqual([{ id: hides.projectId, name: 'left-hides' }])
+    expect(searches.has('/r/left-hides')).toBe(false)
+  })
+})

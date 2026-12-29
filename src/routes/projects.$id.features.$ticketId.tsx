@@ -146,7 +146,10 @@ import {
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
 import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
-import { useProject, useStages } from '#/lib/project'
+import { RowProjectName } from '#/components/Scope'
+import { projectQuery, textOfChoice, useProject, useProjectChoice, useStages } from '#/lib/project'
+import { isCombined } from '#/lib/combined'
+import { useScopeView } from '#/lib/scopeView'
 import {
   type Anchor,
   anchorId,
@@ -169,8 +172,13 @@ export const Route = createFileRoute('/projects/$id/features/$ticketId')({
   validateSearch: validateLaneSearch,
   // The ticket is asked for as its link is pressed (or rested on), not once the page's code is here. In the
   // browser only, and not waited for: the page shows what is known of it meanwhile.
-  loader: ({ context, params }) => {
-    if (typeof window !== 'undefined') void context.queryClient.prefetchQuery(ticketQuery(params.ticketId))
+  loader: ({ context: { queryClient }, params }) => {
+    if (typeof window === 'undefined') return
+    void queryClient.prefetchQuery(ticketQuery(params.ticketId))
+    // Opened from a page of several projects, its own is not here yet: the ticket is laid out by it.
+    const project = projectQuery(params.id)
+    if (!isCombined(params.id) && !queryClient.getQueryData(project.queryKey))
+      void queryClient.prefetchQuery(project)
   },
   pendingComponent: function Arriving() {
     const { id, ticketId } = Route.useParams()
@@ -221,6 +229,13 @@ function TicketPage() {
   // On the way to another page the ticket stays until that one is there.
   const asked = now.page || `${params.id}/${params.ticketId}`
   const [id = '', ticketId = ''] = asked.split('/')
+  // The list a ticket goes back to: that of the projects picked, which it keeps. Handed on as a ref: the choice
+  // reads the whole address, and a ticket drawn again for it would keep the press waiting.
+  const listId = useRef(id)
+  const list = textOfChoice(useProjectChoice()) ?? id
+  useEffect(() => {
+    listId.current = list
+  }, [list])
   const drawn = useDeferredValue(asked, '')
   const [left, setLeft] = useState(drawn)
   const leaving = useRef<HTMLDivElement>(null)
@@ -268,6 +283,7 @@ function TicketPage() {
                   now={now.page === page ? now : undefined}
                   laneFeed={laneFeed}
                   setLaneFeed={setLaneFeed}
+                  listId={listId}
                 />
               </Leaving>
             </Shown>
@@ -283,6 +299,7 @@ interface ViewProps {
   ticketId: string
   laneFeed: boolean
   setLaneFeed: (v: boolean) => void
+  listId: RefObject<string>
 }
 
 /** A ticket with what the address says of it (`now`); one the address has left keeps what it last said. */
@@ -299,6 +316,7 @@ const TicketView = memo(function TicketView({
   ticketId,
   laneFeed,
   setLaneFeed,
+  listId,
   hash,
   search,
 }: ViewProps & { hash: string; search: LaneSearch }) {
@@ -412,7 +430,7 @@ const TicketView = memo(function TicketView({
       const parent = t?.ancestors.at(-1)
       if (parent)
         navigate({ to: '/projects/$id/features/$ticketId', params: { id, ticketId: String(parent.id) } })
-      else navigate({ to: '/projects/$id/features', params: { id } })
+      else navigate({ to: '/projects/$id/features', params: { id: listId.current } })
     },
     onError,
   })
@@ -866,8 +884,9 @@ function Breadcrumbs({
   ref,
 }: CrumbsProps & { compact?: boolean; ref?: Ref<HTMLElement> }) {
   const { t: tr } = useTranslation()
-  const { data: project } = useProject(projectId)
-  const lead = leadKindOf(project?.kinds, project?.principalKind)
+  // Back to the list it was opened from: that of the projects picked, which a ticket keeps.
+  const list = textOfChoice(useProjectChoice()) ?? projectId
+  const { lead, nameOf } = useScopeView(list)
   return (
     <nav
       ref={ref}
@@ -880,11 +899,13 @@ function Breadcrumbs({
     >
       <Link
         to="/projects/$id/features"
-        params={{ id: projectId }}
+        params={{ id: list }}
         className={cn('hover:text-foreground', compact && 'shrink-0')}
       >
         {boardLabel(lead, tr)}
       </Link>
+      {/* With several projects picked, whose ticket it is. */}
+      <RowProjectName name={nameOf(Number(projectId))} className="shrink-0" />
       {t.ancestors.map((a) => (
         <span key={a.id} className="inline-flex min-w-0 items-center gap-1">
           <ChevronRight className="size-3.5 shrink-0" />

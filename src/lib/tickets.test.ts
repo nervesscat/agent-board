@@ -2,6 +2,7 @@ import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 
 import type { TicketRow } from '#/lib/api'
+import type { Listing } from './combined'
 import { type TicketsScope, keepSearchRows, nameFirst, ticketsKey, ticketsQuery, ticketsUrl } from './tickets'
 
 const scopes: TicketsScope[] = ['root', 'archived', 'archivedAll', 'all']
@@ -124,7 +125,7 @@ describe('ticket list keys', () => {
       placeholderData: keepSearchRows(projectId, 'root'),
     })
     qc.setQueryData(ticketsKey('2', 'root', 'orchid'), [{ id: 20 }])
-    const found = new QueryObserver<TicketRow[]>(qc, search('2', 'orchid'))
+    const found = new QueryObserver<Listing<TicketRow>, Error, TicketRow[]>(qc, search('2', 'orchid'))
     const stop = found.subscribe(() => {})
     expect(found.getCurrentResult().data).toEqual([{ id: 20 }])
     // Project 1's search while project 2's was the last: no rows until it answers.

@@ -45,7 +45,8 @@
     "sharperFailed": "Could not load the sharper picture",
     "slow": "Slow connection, still loading",
     "retry": "Retry",
-    "ticketFailed": "Could not load this ticket"
+    "ticketFailed": "Could not load this ticket",
+    "projects": "Loading projects…"
   },
   "shell": {
     "home": "Home",
@@ -494,6 +495,32 @@
         "signedOut": "run gh auth login on this machine, then Check again"
       }
     }
+  },
+  "leftovers": {
+    "title": "Leftover processes",
+    "about": "About leftover processes",
+    "aboutText": "An agent that is gone started them. Their ticket is closed or their folder was deleted.",
+    "folderDeleted": "Folder deleted",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Average since it started, of one core",
+    "processes_one": "{{count}} process",
+    "processes_other": "{{count}} processes",
+    "stop": "Stop {{command}}",
+    "stopAll": "Stop all",
+    "stopAllTitle_one": "Stop {{count}} leftover process?",
+    "stopAllTitle_other": "Stop {{count}} leftover processes?",
+    "stopAllText": "They end for good: what they have not saved is lost.",
+    "stopAllConfirm_one": "Stop {{count}} process",
+    "stopAllConfirm_other": "Stop {{count}} processes",
+    "stopped_one": "{{count}} process stopped",
+    "stopped_other": "{{count}} processes stopped",
+    "stopOff": "Stopping is off: this board is a preview on a copy of the data.",
+    "ended": "It had already ended",
+    "notLeftover": "Not stopped: it is in use again",
+    "notAllowed": "Not stopped: it belongs to another user of this machine",
+    "stillRunning": "Not stopped: it did not end when forced to",
+    "failed": "Not stopped: {{error}}",
+    "dismiss": "Dismiss"
   },
   "previewLimit": {
     "label": "Preview limit",
@@ -1324,7 +1351,9 @@
       "title": "Last deletion",
       "retry": "Retry kept items",
       "dismiss": "Dismiss"
-    }
+    },
+    "unchecked": "Not checked yet",
+    "checking": "Working out what is merged. The first time can take minutes."
   },
   "gallery": {
     "kind": {
@@ -1811,7 +1840,10 @@
     "keep": "Keep",
     "delete": "Delete",
     "noRepos": "no repos",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Search projects",
+    "include": "Include {{name}}",
+    "noMatch": "No projects match"
   },
   "newTicket": {
     "newTicket": "New ticket",
@@ -2287,7 +2319,8 @@
     "nothingArchived": "Nothing archived.",
     "archived": "archived {{when}}",
     "archivedBy": "archived {{when}} by <actor/>",
-    "restore": "Restore"
+    "restore": "Restore",
+    "noStage": "Its project has no such stage"
   },
   "ticketList": {
     "archivedToast_one": "Archived {{count}} ticket",
@@ -3403,5 +3436,13 @@
     "empty": "No hand-offs or send-backs yet.",
     "error": "The send-back counts could not be read.",
     "retry": "Try again"
+  },
+  "scope": {
+    "leftOutTitle": "Projects left out",
+    "leftOut": "This page is hidden in the menu of: {{names}}",
+    "failed": "Could not read {{project}}: {{error}}",
+    "changed": "Changed {{when}}",
+    "written": "Written",
+    "reports": "Reports"
   }
 }

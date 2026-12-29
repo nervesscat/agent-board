@@ -7,6 +7,7 @@ import { listCards, type AgentCard } from '../agentCards'
 import { listJobs, type JobState } from '../jobs'
 import { moduleOn } from '../modules'
 import { getProject } from '../projects'
+import type { Combined, Picked, ProjectName } from '../scope'
 import {
   applies,
   findAlertType,
@@ -56,6 +57,8 @@ export interface FeedItem {
   mutable: boolean
   /** The alert type's label, for the "mute" item. */
   typeLabel?: string
+  /** In the feed of several projects: whose it is. None on an alert about the board itself, which is every project's. */
+  project?: ProjectName
   /** The job or card itself, for what only they show ("You asked: …", a cleanup's kept items). */
   job?: JobState
   card?: AgentCard
@@ -193,4 +196,30 @@ export function notificationFeed(projectId: number, caller: FeedCaller = {}, at 
       })
     }
   return items.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key))
+}
+
+/**
+ * The feeds of several projects as one, newest first. An alert about the board itself is in each project's
+ * feed, and here once; every other item says whose it is.
+ */
+export function combinedFeed({ projects, leftOut }: Picked, caller: FeedCaller = {}): Combined<FeedItem> {
+  const ofBoard = new Set(
+    db
+      .select({ id: schema.alerts.id })
+      .from(schema.alerts)
+      .where(isNull(schema.alerts.projectId))
+      .all()
+      .map((a) => `alert-${a.id}`),
+  )
+  const items = new Map<string, FeedItem>()
+  const at = Date.now()
+  for (const project of projects)
+    for (const item of notificationFeed(project.id, caller, at))
+      items.set(item.key, ofBoard.has(item.key) ? item : { ...item, project })
+  return {
+    items: [...items.values()].sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key)),
+    projects,
+    leftOut,
+    errors: [],
+  }
 }

@@ -45,7 +45,8 @@
     "sharperFailed": "Gambar yang lebih tajam tidak dapat dimuat",
     "slow": "Koneksi lambat, masih memuat",
     "retry": "Coba lagi",
-    "ticketFailed": "Tiket ini tidak dapat dimuat"
+    "ticketFailed": "Tiket ini tidak dapat dimuat",
+    "projects": "Memuat proyek…"
   },
   "shell": {
     "home": "Beranda",
@@ -486,6 +487,28 @@
         "signedOut": "jalankan gh auth login di mesin ini, lalu Periksa lagi"
       }
     }
+  },
+  "leftovers": {
+    "title": "Proses yang tertinggal",
+    "about": "Tentang proses yang tertinggal",
+    "aboutText": "Agen yang sudah tidak ada memulainya. Ticket-nya sudah ditutup atau foldernya sudah dihapus.",
+    "folderDeleted": "Folder dihapus",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Rata-rata sejak dimulai, dari satu core",
+    "processes_other": "{{count}} proses",
+    "stop": "Hentikan {{command}}",
+    "stopAll": "Hentikan semua",
+    "stopAllTitle_other": "Hentikan {{count}} proses yang tertinggal?",
+    "stopAllText": "Proses berakhir untuk seterusnya: yang belum disimpan akan hilang.",
+    "stopAllConfirm_other": "Hentikan {{count}} proses",
+    "stopped_other": "{{count}} proses dihentikan",
+    "stopOff": "Penghentian mati: papan ini adalah preview dengan salinan data.",
+    "ended": "Sudah berakhir sebelumnya",
+    "notLeftover": "Tidak dihentikan: sedang dipakai lagi",
+    "notAllowed": "Tidak dihentikan: milik pengguna lain di mesin ini",
+    "stillRunning": "Tidak dihentikan: tidak berakhir meski dipaksa",
+    "failed": "Tidak dihentikan: {{error}}",
+    "dismiss": "Tutup"
   },
   "previewLimit": {
     "label": "Batas preview",
@@ -1283,7 +1306,9 @@
       "title": "Penghapusan terakhir",
       "retry": "Coba lagi yang dipertahankan",
       "dismiss": "Tutup"
-    }
+    },
+    "unchecked": "Belum diperiksa",
+    "checking": "Mencari tahu apa yang sudah digabung. Pertama kali bisa memakan beberapa menit."
   },
   "gallery": {
     "kind": {
@@ -1762,7 +1787,10 @@
     "keep": "Pertahankan",
     "delete": "Hapus",
     "noRepos": "tanpa repo",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Cari proyek",
+    "include": "Sertakan {{name}}",
+    "noMatch": "Tidak ada proyek yang cocok"
   },
   "newTicket": {
     "newTicket": "Tiket baru",
@@ -2226,7 +2254,8 @@
     "nothingArchived": "Tidak ada yang diarsipkan.",
     "archived": "diarsipkan {{when}}",
     "archivedBy": "diarsipkan {{when}} oleh <actor/>",
-    "restore": "Pulihkan"
+    "restore": "Pulihkan",
+    "noStage": "Proyeknya tidak punya tahap ini"
   },
   "ticketList": {
     "archivedToast_other": "{{count}} tiket diarsipkan",
@@ -3316,5 +3345,13 @@
     "empty": "Belum ada penyerahan atau pengembalian.",
     "error": "Tidak dapat membaca hitungan pengembalian.",
     "retry": "Coba lagi"
+  },
+  "scope": {
+    "leftOutTitle": "Proyek yang tidak disertakan",
+    "leftOut": "Halaman ini disembunyikan di menu: {{names}}",
+    "failed": "Tidak dapat membaca {{project}}: {{error}}",
+    "changed": "Diubah {{when}}",
+    "written": "Sudah ditulis",
+    "reports": "Laporan"
   }
 }

@@ -10,10 +10,9 @@ import { unified } from 'unified'
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
-import type { ProjectAgent } from '#/lib/api'
 import { cellBreaks } from '#/lib/markdownPlain'
 import { dropDownload, pictureUrl } from '#/lib/pictures'
-import { useProjectAgents } from '#/lib/project'
+import { type AgentFace, useProjectAgents } from '#/lib/project'
 
 const MENTION = '#agent:'
 
@@ -61,7 +60,7 @@ function codeAndLinkSpans(md: string): [number, number][] {
  * `@name` of one of the project's agents becomes a link the renderer turns into a chip. Code (fenced or
  * inline) and links are left alone, and so is anything that is not one of the project's agents.
  */
-function linkMentions(md: string, agents: ProjectAgent[]): string {
+function linkMentions(md: string, agents: AgentFace[]): string {
   if (!agents.length) return md
   const byName = new Map(agents.map((a) => [a.name.toLowerCase(), a.name]))
   const skip = codeAndLinkSpans(md)
@@ -120,7 +119,7 @@ export const Markdown = memo(function Markdown(props: MarkdownProps) {
   )
 })
 
-const NO_AGENTS: ProjectAgent[] = []
+const NO_AGENTS: AgentFace[] = []
 
 function MarkdownWithAgents(props: MarkdownProps) {
   const agents = useProjectAgents()
@@ -145,7 +144,7 @@ function componentsFor(
   t: TFunction,
   inline: boolean,
   links: 'anchors' | 'text',
-  agents: ProjectAgent[],
+  agents: AgentFace[],
 ): Components {
   const anchor: Components['a'] = ({ node: _n, children: label, ...props }) => {
     const agent =
@@ -280,7 +279,7 @@ function MarkdownContent({
   inline = false,
   links = 'anchors',
   agents,
-}: MarkdownProps & { agents: ProjectAgent[] }) {
+}: MarkdownProps & { agents: AgentFace[] }) {
   const { t } = useTranslation()
   // Each block numbers its footnotes from 1: its own prefix keeps a footnote's id unique on the page, so a
   // link to a note lands on the note of its own block. The prefix comes from the block's text, not from its

@@ -45,7 +45,8 @@
     "sharperFailed": "Не вдалося завантажити чіткіше зображення",
     "slow": "Повільне з’єднання, завантаження триває",
     "retry": "Повторити",
-    "ticketFailed": "Не вдалося завантажити цей тікет"
+    "ticketFailed": "Не вдалося завантажити цей тікет",
+    "projects": "Завантаження проєктів…"
   },
   "shell": {
     "home": "Головна",
@@ -510,6 +511,40 @@
         "signedOut": "виконайте gh auth login на цьому комп’ютері, потім натисніть «Перевірити знову»"
       }
     }
+  },
+  "leftovers": {
+    "title": "Залишені процеси",
+    "about": "Про залишені процеси",
+    "aboutText": "Їх запустив агент, якого вже немає. Їхній тікет закрито або їхню папку видалено.",
+    "folderDeleted": "Папку видалено",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "У середньому від запуску, від одного ядра",
+    "processes_one": "{{count}} процес",
+    "processes_few": "{{count}} процеси",
+    "processes_many": "{{count}} процесів",
+    "processes_other": "{{count}} процесу",
+    "stop": "Зупинити {{command}}",
+    "stopAll": "Зупинити все",
+    "stopAllTitle_one": "Зупинити {{count}} залишений процес?",
+    "stopAllTitle_few": "Зупинити {{count}} залишені процеси?",
+    "stopAllTitle_many": "Зупинити {{count}} залишених процесів?",
+    "stopAllTitle_other": "Зупинити {{count}} залишеного процесу?",
+    "stopAllText": "Вони завершаться остаточно: усе, що вони не зберегли, буде втрачено.",
+    "stopAllConfirm_one": "Зупинити {{count}} процес",
+    "stopAllConfirm_few": "Зупинити {{count}} процеси",
+    "stopAllConfirm_many": "Зупинити {{count}} процесів",
+    "stopAllConfirm_other": "Зупинити {{count}} процесу",
+    "stopped_one": "Зупинено {{count}} процес",
+    "stopped_few": "Зупинено {{count}} процеси",
+    "stopped_many": "Зупинено {{count}} процесів",
+    "stopped_other": "Зупинено {{count}} процесу",
+    "stopOff": "Зупинку вимкнено: ця дошка — прев’ю на копії даних.",
+    "ended": "Він уже завершився",
+    "notLeftover": "Не зупинено: він знову використовується",
+    "notAllowed": "Не зупинено: він належить іншому користувачу цього комп’ютера",
+    "stillRunning": "Не зупинено: він не завершився навіть примусово",
+    "failed": "Не зупинено: {{error}}",
+    "dismiss": "Закрити"
   },
   "previewLimit": {
     "label": "Ліміт прев’ю",
@@ -1406,7 +1441,9 @@
       "dismiss": "Закрити"
     },
     "workspacesRegistered_few": "Зареєстровано {{count}} робочі області",
-    "workspacesRegistered_many": "Зареєстровано {{count}} робочих областей"
+    "workspacesRegistered_many": "Зареєстровано {{count}} робочих областей",
+    "unchecked": "Ще не перевірено",
+    "checking": "З’ясовуємо, що злито. Першого разу це може тривати хвилини."
   },
   "gallery": {
     "kind": {
@@ -1909,7 +1946,10 @@
     "tickets_few": "{{count}} тікети",
     "tickets_many": "{{count}} тікетів",
     "openPrs_few": "{{count}} відкриті PR",
-    "openPrs_many": "{{count}} відкритих PR"
+    "openPrs_many": "{{count}} відкритих PR",
+    "search": "Пошук проєктів",
+    "include": "Включити {{name}}",
+    "noMatch": "Немає відповідних проєктів"
   },
   "newTicket": {
     "newTicket": "Новий тікет",
@@ -2409,7 +2449,8 @@
     "tasksBlocked_few": "{{count}} завдання заблоковано",
     "tasksBlocked_many": "{{count}} завдань заблоковано",
     "lanes_few": "{{count}} доріжки",
-    "lanes_many": "{{count}} доріжок"
+    "lanes_many": "{{count}} доріжок",
+    "noStage": "У його проєкті немає такого етапу"
   },
   "ticketList": {
     "archivedToast_one": "Архівовано {{count}} тікет",
@@ -3580,5 +3621,13 @@
     "empty": "Передач на рев’ю та повернень поки немає.",
     "error": "Не вдалося прочитати дані про повернення.",
     "retry": "Повторити"
+  },
+  "scope": {
+    "leftOutTitle": "Не включені проєкти",
+    "leftOut": "Цю сторінку приховано в меню: {{names}}",
+    "failed": "Не вдалося прочитати {{project}}: {{error}}",
+    "changed": "Змінено {{when}}",
+    "written": "Написано",
+    "reports": "Звіти"
   }
 }

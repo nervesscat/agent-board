@@ -45,7 +45,8 @@
     "sharperFailed": "Das schärfere Bild konnte nicht geladen werden",
     "slow": "Langsame Verbindung, lädt noch",
     "retry": "Erneut versuchen",
-    "ticketFailed": "Dieses Ticket konnte nicht geladen werden"
+    "ticketFailed": "Dieses Ticket konnte nicht geladen werden",
+    "projects": "Projekte werden geladen…"
   },
   "shell": {
     "home": "Start",
@@ -494,6 +495,32 @@
         "signedOut": "führe auf diesem Rechner gh auth login aus, dann Erneut prüfen"
       }
     }
+  },
+  "leftovers": {
+    "title": "Übrig gebliebene Prozesse",
+    "about": "Über übrig gebliebene Prozesse",
+    "aboutText": "Ein Agent, den es nicht mehr gibt, hat sie gestartet. Ihr Ticket ist geschlossen oder ihr Ordner wurde gelöscht.",
+    "folderDeleted": "Ordner gelöscht",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Durchschnitt seit dem Start, von einem Kern",
+    "processes_one": "{{count}} Prozess",
+    "processes_other": "{{count}} Prozesse",
+    "stop": "{{command}} stoppen",
+    "stopAll": "Alle stoppen",
+    "stopAllTitle_one": "{{count}} übrig gebliebenen Prozess stoppen?",
+    "stopAllTitle_other": "{{count}} übrig gebliebene Prozesse stoppen?",
+    "stopAllText": "Sie enden endgültig: Was sie nicht gespeichert haben, geht verloren.",
+    "stopAllConfirm_one": "{{count}} Prozess stoppen",
+    "stopAllConfirm_other": "{{count}} Prozesse stoppen",
+    "stopped_one": "{{count}} Prozess gestoppt",
+    "stopped_other": "{{count}} Prozesse gestoppt",
+    "stopOff": "Stoppen ist aus: Dieses Board ist eine Preview auf einer Kopie der Daten.",
+    "ended": "Er war schon beendet",
+    "notLeftover": "Nicht gestoppt: Er wird wieder benutzt",
+    "notAllowed": "Nicht gestoppt: Er gehört einem anderen Benutzer dieses Rechners",
+    "stillRunning": "Nicht gestoppt: Er endete auch erzwungen nicht",
+    "failed": "Nicht gestoppt: {{error}}",
+    "dismiss": "Schließen"
   },
   "previewLimit": {
     "label": "Preview-Limit",
@@ -1324,7 +1351,9 @@
       "title": "Letztes Löschen",
       "retry": "Behaltene wiederholen",
       "dismiss": "Schließen"
-    }
+    },
+    "unchecked": "Noch nicht geprüft",
+    "checking": "Es wird ermittelt, was gemergt ist. Beim ersten Mal kann das Minuten dauern."
   },
   "gallery": {
     "kind": {
@@ -1811,7 +1840,10 @@
     "keep": "Behalten",
     "delete": "Löschen",
     "noRepos": "keine Repos",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Projekte suchen",
+    "include": "{{name}} einbeziehen",
+    "noMatch": "Keine passenden Projekte"
   },
   "newTicket": {
     "newTicket": "Neues Ticket",
@@ -2287,7 +2319,8 @@
     "nothingArchived": "Nichts archiviert.",
     "archived": "archiviert {{when}}",
     "archivedBy": "archiviert {{when}} von <actor/>",
-    "restore": "Wiederherstellen"
+    "restore": "Wiederherstellen",
+    "noStage": "Sein Projekt hat diese Phase nicht"
   },
   "ticketList": {
     "archivedToast_one": "{{count}} Ticket archiviert",
@@ -3403,5 +3436,13 @@
     "empty": "Noch keine Übergaben oder Rücksendungen.",
     "error": "Die Rücksendungszahlen konnten nicht gelesen werden.",
     "retry": "Wiederholen"
+  },
+  "scope": {
+    "leftOutTitle": "Ausgelassene Projekte",
+    "leftOut": "Diese Seite ist ausgeblendet im Menü von: {{names}}",
+    "failed": "{{project}} konnte nicht gelesen werden: {{error}}",
+    "changed": "Geändert {{when}}",
+    "written": "Geschrieben",
+    "reports": "Berichte"
   }
 }

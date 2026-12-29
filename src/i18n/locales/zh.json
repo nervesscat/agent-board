@@ -45,7 +45,8 @@
     "sharperFailed": "无法加载更清晰的图片",
     "slow": "连接较慢，仍在加载",
     "retry": "重试",
-    "ticketFailed": "无法加载此工单"
+    "ticketFailed": "无法加载此工单",
+    "projects": "正在加载项目…"
   },
   "shell": {
     "home": "首页",
@@ -486,6 +487,28 @@
         "signedOut": "在这台设备上运行 gh auth login，然后再次检查"
       }
     }
+  },
+  "leftovers": {
+    "title": "遗留进程",
+    "about": "关于遗留进程",
+    "aboutText": "启动它们的智能体已不在。它们的 ticket 已关闭，或文件夹已删除。",
+    "folderDeleted": "文件夹已删除",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "启动以来的平均值，按单个核心计算",
+    "processes_other": "{{count}} 个进程",
+    "stop": "停止 {{command}}",
+    "stopAll": "全部停止",
+    "stopAllTitle_other": "停止 {{count}} 个遗留进程？",
+    "stopAllText": "它们将彻底结束：未保存的内容会丢失。",
+    "stopAllConfirm_other": "停止 {{count}} 个进程",
+    "stopped_other": "已停止 {{count}} 个进程",
+    "stopOff": "停止功能已关闭：此看板是基于数据副本的 preview。",
+    "ended": "它已经结束",
+    "notLeftover": "未停止：它又在使用中",
+    "notAllowed": "未停止：它属于本机的其他用户",
+    "stillRunning": "未停止：强制结束后它仍在运行",
+    "failed": "未停止：{{error}}",
+    "dismiss": "忽略"
   },
   "previewLimit": {
     "label": "Preview 上限",
@@ -1283,7 +1306,9 @@
       "title": "上次删除",
       "retry": "重试已保留的项",
       "dismiss": "忽略"
-    }
+    },
+    "unchecked": "尚未检查",
+    "checking": "正在确认哪些已合并。首次可能需要几分钟。"
   },
   "gallery": {
     "kind": {
@@ -1762,7 +1787,10 @@
     "keep": "保留",
     "delete": "删除",
     "noRepos": "没有仓库",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "搜索项目",
+    "include": "包含 {{name}}",
+    "noMatch": "没有匹配的项目"
   },
   "newTicket": {
     "newTicket": "新建 ticket",
@@ -2226,7 +2254,8 @@
     "nothingArchived": "没有已归档的内容。",
     "archived": "归档于{{when}}",
     "archivedBy": "{{when}}由 <actor/> 归档",
-    "restore": "恢复"
+    "restore": "恢复",
+    "noStage": "它的项目没有这个阶段"
   },
   "ticketList": {
     "archivedToast_other": "已归档{{count}}个 ticket",
@@ -3316,5 +3345,13 @@
     "empty": "还没有移交或退回记录。",
     "error": "无法读取退回统计。",
     "retry": "重试"
+  },
+  "scope": {
+    "leftOutTitle": "未包含的项目",
+    "leftOut": "以下项目的菜单中隐藏了此页面：{{names}}",
+    "failed": "无法读取 {{project}}：{{error}}",
+    "changed": "{{when}}更改",
+    "written": "已填写",
+    "reports": "报告"
   }
 }

@@ -59,6 +59,8 @@ const boardEnv = (port: number, baseURL: string, dataDir: string) => ({
   CODEX_HOME: '',
   OPENCODE_CONFIG: '',
   STORAGE: 'local',
+  // What agents left running on this machine never shows on a test's page: no process is this old.
+  LEFTOVER_HOURS: '1000000',
   // claude is a stand-in that reads the prompt from stdin and answers with a report.
   CLAUDE_BIN: process.execPath,
   CLAUDE_ARGS: JSON.stringify([path.resolve('e2e/fake-claude.mjs')]),

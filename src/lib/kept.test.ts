@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError } from './api'
+import { ApiError, patch } from './api'
 import { readThrough } from './kept'
 
 /** What the browser says of the last read: the bytes it brought, 0 for one from its own cache, and when it began. */
@@ -79,4 +79,15 @@ describe("a page's first read", () => {
     client.clear()
     await expect(read(client)).rejects.toBeInstanceOf(ApiError)
   })
+})
+
+// Last: what was saved stays so for as long as the page, here this file.
+it('asks the board, not the browser, once something was saved from this page', async () => {
+  answers = [
+    { body: { ok: true }, bytes: 20 },
+    { body: { title: 'As saved' }, bytes: 300 },
+  ]
+  await patch('/api/tickets/1', { title: 'As saved' })
+  expect(await read(new QueryClient())).toEqual({ title: 'As saved' })
+  expect(asked).toEqual([undefined, undefined])
 })

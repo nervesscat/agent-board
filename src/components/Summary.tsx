@@ -28,8 +28,10 @@ import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { GettingStarted } from '#/components/GettingStarted'
 import { useSettleInstructions } from '#/components/InstructionsHistory'
+import { Leftovers } from '#/components/Leftovers'
 import { Markdown } from '#/components/Markdown'
 import { Notes } from '#/components/Notes'
+import { ScopeErrors } from '#/components/Scope'
 import { BlockedTasksBadge, DecisionBadge, Progress } from '#/components/TicketBoard'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
@@ -53,6 +55,7 @@ import { ago, clock, stamp } from '#/lib/format'
 import { needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
 import { readThrough } from '#/lib/kept'
 import { escapeMarkdown } from '#/lib/markdownPlain'
+import { ALL_PROJECTS, BlocksOf, RowProject } from '#/lib/project'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
@@ -64,11 +67,19 @@ import type { Stalled } from '#/lib/workTimeline'
  * waits on the human, what is in progress, what got done today, what is next, and what carries over
  * from before today. Refreshed every 30 seconds while the page is visible.
  */
-export function Summary({ projectId }: { projectId?: number }) {
+export function Summary({
+  projectId,
+  scope,
+}: {
+  projectId?: number
+  /** Several projects, as a request writes them; every project without it. */
+  scope?: string
+}) {
   const { t: tr } = useTranslation()
+  const picked = projectId ?? scope
   const { data, isLoading, error } = useQuery({
-    queryKey: ['summary', projectId ?? 'all'],
-    queryFn: readThrough<Payload>(`/api/summary${projectId ? `?projectId=${projectId}` : ''}`),
+    queryKey: ['summary', picked ?? 'all'],
+    queryFn: readThrough<Payload>(`/api/summary${picked ? `?projectId=${picked}` : ''}`),
     refetchInterval: 30_000,
   })
   // What this browser remembers of Needs you as opened, for the actor who asked (this browser's alone).
@@ -84,7 +95,7 @@ export function Summary({ projectId }: { projectId?: number }) {
       {tr('overview.loadError', { error: errorMessage(error) })}
     </p>
   ) : null
-  if (!data.projects.length)
+  if (!data.projects.length && !data.errors?.length)
     return (
       <>
         {refreshError}
@@ -98,16 +109,18 @@ export function Summary({ projectId }: { projectId?: number }) {
       <>
         {refreshError}
         <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
+        <Leftovers projectId={projectId} />
       </>
     )
   return (
     <div className="space-y-10">
       {refreshError}
+      {data.errors && <ScopeErrors head={{ errors: data.errors }} />}
       <PhoneGettingStarted />
       {projects.map((p) => (
         <section key={p.project.id} className="space-y-3">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="text-lg font-semibold tracking-tight">
+            <h2 className="min-w-0 text-lg font-semibold tracking-tight wrap-anywhere">
               <Tip content={tr('overview.projectOverview', { name: p.project.name })}>
                 <Link to="/projects/$id" params={{ id: String(p.project.id) }} className="hover:underline">
                   {p.project.name}
@@ -116,9 +129,12 @@ export function Summary({ projectId }: { projectId?: number }) {
             </h2>
             <span className="text-xs text-muted-foreground">{headline(p)}</span>
           </div>
-          <ProjectBlock p={p} now={now} dismiss={dismiss} />
+          <BlocksOf value={scope ?? ALL_PROJECTS}>
+            <ProjectBlock p={p} now={now} dismiss={dismiss} />
+          </BlocksOf>
         </section>
       ))}
+      <Leftovers />
     </div>
   )
 }
@@ -170,7 +186,16 @@ const CARDS: Record<AreaId<'overview'>, (props: CardProps) => ReactNode> = {
   'overview.notes': Notes,
 }
 
-function ProjectBlock({ p, now, dismiss }: CardProps) {
+/** The project's cards. A name in them is one of its own agents, on Home too, whose address is no project's. */
+function ProjectBlock(props: CardProps) {
+  return (
+    <RowProject value={props.p.project.id}>
+      <ProjectCards {...props} />
+    </RowProject>
+  )
+}
+
+function ProjectCards({ p, now, dismiss }: CardProps) {
   if (!p.project.overview.length)
     return (
       <Empty>

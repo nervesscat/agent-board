@@ -45,7 +45,8 @@
     "sharperFailed": "No se pudo cargar la imagen más nítida",
     "slow": "Conexión lenta, sigue cargando",
     "retry": "Reintentar",
-    "ticketFailed": "No se pudo cargar este ticket"
+    "ticketFailed": "No se pudo cargar este ticket",
+    "projects": "Cargando proyectos…"
   },
   "shell": {
     "home": "Inicio",
@@ -494,6 +495,32 @@
         "signedOut": "ejecuta gh auth login en esta máquina, luego pulsa Comprobar de nuevo"
       }
     }
+  },
+  "leftovers": {
+    "title": "Procesos abandonados",
+    "about": "Acerca de los procesos abandonados",
+    "aboutText": "Los inició un agente que ya no está. Su ticket está cerrado o su carpeta se eliminó.",
+    "folderDeleted": "Carpeta eliminada",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Promedio desde que se inició, de un núcleo",
+    "processes_one": "{{count}} proceso",
+    "processes_other": "{{count}} procesos",
+    "stop": "Detener {{command}}",
+    "stopAll": "Detener todos",
+    "stopAllTitle_one": "¿Detener {{count}} proceso abandonado?",
+    "stopAllTitle_other": "¿Detener {{count}} procesos abandonados?",
+    "stopAllText": "Terminan definitivamente: lo que no hayan guardado se pierde.",
+    "stopAllConfirm_one": "Detener {{count}} proceso",
+    "stopAllConfirm_other": "Detener {{count}} procesos",
+    "stopped_one": "Se detuvo {{count}} proceso",
+    "stopped_other": "Se detuvieron {{count}} procesos",
+    "stopOff": "Detener está desactivado: este tablero es un preview con una copia de los datos.",
+    "ended": "Ya había terminado",
+    "notLeftover": "No se detuvo: vuelve a estar en uso",
+    "notAllowed": "No se detuvo: es de otro usuario de este equipo",
+    "stillRunning": "No se detuvo: no terminó ni al forzarlo",
+    "failed": "No se detuvo: {{error}}",
+    "dismiss": "Descartar"
   },
   "previewLimit": {
     "label": "Límite de previews",
@@ -1324,7 +1351,9 @@
       "title": "Última eliminación",
       "retry": "Reintentar los conservados",
       "dismiss": "Descartar"
-    }
+    },
+    "unchecked": "Aún sin comprobar",
+    "checking": "Comprobando qué está fusionado. La primera vez puede tardar minutos."
   },
   "gallery": {
     "kind": {
@@ -1811,7 +1840,10 @@
     "keep": "Conservar",
     "delete": "Eliminar",
     "noRepos": "sin repositorios",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Buscar proyectos",
+    "include": "Incluir {{name}}",
+    "noMatch": "Ningún proyecto coincide"
   },
   "newTicket": {
     "newTicket": "Nuevo ticket",
@@ -2287,7 +2319,8 @@
     "nothingArchived": "No hay nada archivado.",
     "archived": "archivado {{when}}",
     "archivedBy": "archivado {{when}} por <actor/>",
-    "restore": "Restaurar"
+    "restore": "Restaurar",
+    "noStage": "Su proyecto no tiene esa etapa"
   },
   "ticketList": {
     "archivedToast_one": "{{count}} ticket archivado",
@@ -3405,5 +3438,13 @@
     "empty": "Aún no hay entregas ni devoluciones.",
     "error": "No se pudieron leer los recuentos de devoluciones.",
     "retry": "Reintentar"
+  },
+  "scope": {
+    "leftOutTitle": "Proyectos no incluidos",
+    "leftOut": "Esta página está oculta en el menú de: {{names}}",
+    "failed": "No se pudo leer {{project}}: {{error}}",
+    "changed": "Cambiado {{when}}",
+    "written": "Escrito",
+    "reports": "Informes"
   }
 }

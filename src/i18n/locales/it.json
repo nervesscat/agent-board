@@ -45,7 +45,8 @@
     "sharperFailed": "Impossibile caricare l’immagine più nitida",
     "slow": "Connessione lenta, caricamento in corso",
     "retry": "Riprova",
-    "ticketFailed": "Impossibile caricare questo ticket"
+    "ticketFailed": "Impossibile caricare questo ticket",
+    "projects": "Caricamento progetti…"
   },
   "shell": {
     "home": "Home",
@@ -494,6 +495,32 @@
         "signedOut": "esegui gh auth login su questo computer, poi Ricontrolla"
       }
     }
+  },
+  "leftovers": {
+    "title": "Processi abbandonati",
+    "about": "Informazioni sui processi abbandonati",
+    "aboutText": "Li ha avviati un agente che non c'è più. Il loro ticket è chiuso o la loro cartella è stata eliminata.",
+    "folderDeleted": "Cartella eliminata",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Media dall'avvio, di un core",
+    "processes_one": "{{count}} processo",
+    "processes_other": "{{count}} processi",
+    "stop": "Ferma {{command}}",
+    "stopAll": "Ferma tutti",
+    "stopAllTitle_one": "Fermare {{count}} processo abbandonato?",
+    "stopAllTitle_other": "Fermare {{count}} processi abbandonati?",
+    "stopAllText": "Terminano definitivamente: ciò che non hanno salvato va perso.",
+    "stopAllConfirm_one": "Ferma {{count}} processo",
+    "stopAllConfirm_other": "Ferma {{count}} processi",
+    "stopped_one": "{{count}} processo fermato",
+    "stopped_other": "{{count}} processi fermati",
+    "stopOff": "L'arresto è disattivato: questa bacheca è una preview su una copia dei dati.",
+    "ended": "Era già terminato",
+    "notLeftover": "Non fermato: è di nuovo in uso",
+    "notAllowed": "Non fermato: appartiene a un altro utente di questo computer",
+    "stillRunning": "Non fermato: non è terminato nemmeno forzandolo",
+    "failed": "Non fermato: {{error}}",
+    "dismiss": "Chiudi"
   },
   "previewLimit": {
     "label": "Limite preview",
@@ -1324,7 +1351,9 @@
       "title": "Ultima eliminazione",
       "retry": "Riprova i mantenuti",
       "dismiss": "Chiudi"
-    }
+    },
+    "unchecked": "Non ancora verificato",
+    "checking": "Verifica di ciò che è stato unito. La prima volta può richiedere minuti."
   },
   "gallery": {
     "kind": {
@@ -1811,7 +1840,10 @@
     "keep": "Mantieni",
     "delete": "Elimina",
     "noRepos": "nessun repository",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Cerca progetti",
+    "include": "Includi {{name}}",
+    "noMatch": "Nessun progetto corrisponde"
   },
   "newTicket": {
     "newTicket": "Nuovo ticket",
@@ -2287,7 +2319,8 @@
     "nothingArchived": "Nulla di archiviato.",
     "archived": "archiviato {{when}}",
     "archivedBy": "archiviato {{when}} da <actor/>",
-    "restore": "Ripristina"
+    "restore": "Ripristina",
+    "noStage": "Il suo progetto non ha questa fase"
   },
   "ticketList": {
     "archivedToast_one": "Archiviato {{count}} ticket",
@@ -3403,5 +3436,13 @@
     "empty": "Ancora nessun consegno né rimando.",
     "error": "Non è stato possibile leggere i conteggi dei rimandi.",
     "retry": "Riprova"
+  },
+  "scope": {
+    "leftOutTitle": "Progetti esclusi",
+    "leftOut": "Questa pagina è nascosta nel menu di: {{names}}",
+    "failed": "Impossibile leggere {{project}}: {{error}}",
+    "changed": "Modificato {{when}}",
+    "written": "Scritto",
+    "reports": "Report"
   }
 }

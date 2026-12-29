@@ -45,7 +45,8 @@
     "sharperFailed": "Nie udało się wczytać ostrzejszego obrazu",
     "slow": "Wolne połączenie, nadal wczytuje",
     "retry": "Spróbuj ponownie",
-    "ticketFailed": "Nie udało się wczytać tego zgłoszenia"
+    "ticketFailed": "Nie udało się wczytać tego zgłoszenia",
+    "projects": "Ładowanie projektów…"
   },
   "shell": {
     "home": "Start",
@@ -510,6 +511,40 @@
         "signedOut": "uruchom gh auth login na tym komputerze, potem Sprawdź ponownie"
       }
     }
+  },
+  "leftovers": {
+    "title": "Pozostawione procesy",
+    "about": "O pozostawionych procesach",
+    "aboutText": "Uruchomił je agent, którego już nie ma. Ich zgłoszenie jest zamknięte albo ich folder usunięto.",
+    "folderDeleted": "Folder usunięty",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Średnia od uruchomienia, z jednego rdzenia",
+    "processes_one": "{{count}} proces",
+    "processes_few": "{{count}} procesy",
+    "processes_many": "{{count}} procesów",
+    "processes_other": "{{count}} procesu",
+    "stop": "Zatrzymaj {{command}}",
+    "stopAll": "Zatrzymaj wszystkie",
+    "stopAllTitle_one": "Zatrzymać {{count}} pozostawiony proces?",
+    "stopAllTitle_few": "Zatrzymać {{count}} pozostawione procesy?",
+    "stopAllTitle_many": "Zatrzymać {{count}} pozostawionych procesów?",
+    "stopAllTitle_other": "Zatrzymać {{count}} pozostawionego procesu?",
+    "stopAllText": "Zakończą się na dobre: to, czego nie zapisały, przepadnie.",
+    "stopAllConfirm_one": "Zatrzymaj {{count}} proces",
+    "stopAllConfirm_few": "Zatrzymaj {{count}} procesy",
+    "stopAllConfirm_many": "Zatrzymaj {{count}} procesów",
+    "stopAllConfirm_other": "Zatrzymaj {{count}} procesu",
+    "stopped_one": "Zatrzymano {{count}} proces",
+    "stopped_few": "Zatrzymano {{count}} procesy",
+    "stopped_many": "Zatrzymano {{count}} procesów",
+    "stopped_other": "Zatrzymano {{count}} procesu",
+    "stopOff": "Zatrzymywanie jest wyłączone: ta tablica to podgląd na kopii danych.",
+    "ended": "Był już zakończony",
+    "notLeftover": "Nie zatrzymano: znów jest używany",
+    "notAllowed": "Nie zatrzymano: należy do innego użytkownika tego komputera",
+    "stillRunning": "Nie zatrzymano: nie zakończył się nawet po wymuszeniu",
+    "failed": "Nie zatrzymano: {{error}}",
+    "dismiss": "Zamknij"
   },
   "previewLimit": {
     "label": "Limit podglądów",
@@ -1406,7 +1441,9 @@
       "dismiss": "Zamknij"
     },
     "workspacesRegistered_few": "{{count}} zarejestrowane obszary robocze",
-    "workspacesRegistered_many": "{{count}} zarejestrowanych obszarów roboczych"
+    "workspacesRegistered_many": "{{count}} zarejestrowanych obszarów roboczych",
+    "unchecked": "Jeszcze nie sprawdzono",
+    "checking": "Sprawdzanie, co jest scalone. Za pierwszym razem może to potrwać kilka minut."
   },
   "gallery": {
     "kind": {
@@ -1909,7 +1946,10 @@
     "tickets_few": "{{count}} zgłoszenia",
     "tickets_many": "{{count}} zgłoszeń",
     "openPrs_few": "{{count}} otwarte PR-y",
-    "openPrs_many": "{{count}} otwartych PR-ów"
+    "openPrs_many": "{{count}} otwartych PR-ów",
+    "search": "Szukaj projektów",
+    "include": "Uwzględnij {{name}}",
+    "noMatch": "Brak pasujących projektów"
   },
   "newTicket": {
     "newTicket": "Nowe zgłoszenie",
@@ -2409,7 +2449,8 @@
     "tasksBlocked_few": "{{count}} zadania zablokowane",
     "tasksBlocked_many": "{{count}} zadań zablokowanych",
     "lanes_few": "{{count}} ścieżki",
-    "lanes_many": "{{count}} ścieżek"
+    "lanes_many": "{{count}} ścieżek",
+    "noStage": "Jego projekt nie ma takiego etapu"
   },
   "ticketList": {
     "archivedToast_one": "Zarchiwizowano {{count}} zgłoszenie",
@@ -3580,5 +3621,13 @@
     "empty": "Brak przekazań i odsyłek.",
     "error": "Nie udało się odczytać statystyk odsyłek.",
     "retry": "Ponów"
+  },
+  "scope": {
+    "leftOutTitle": "Pominięte projekty",
+    "leftOut": "Ta strona jest ukryta w menu: {{names}}",
+    "failed": "Nie udało się odczytać {{project}}: {{error}}",
+    "changed": "Zmieniono {{when}}",
+    "written": "Napisane",
+    "reports": "Raporty"
   }
 }

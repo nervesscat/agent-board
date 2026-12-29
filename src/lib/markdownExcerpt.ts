@@ -740,8 +740,39 @@ const SNIPPET = 120
  * visible text. Link targets are not visible text; the caller handles a needle only in one.
  */
 export function markdownWindow(md: string, needle: string, width = SNIPPET): string | null {
+  return windowIn([inlineFlow(md)], needle, width)
+}
+
+/** The visible words of a markdown document, in styled pieces: the part of `markdownWindow` that parses. */
+export type InlineFlow = { pieces: readonly Piece[]; text: string }
+
+/** Characters and line starts that can make markdown more than paragraphs of plain words, bare links included. */
+const MORE_THAN_WORDS = /[[\]`*_~#\\&<>|@\0]|:\/\/|www\.|^[ \t]+\S|^(?:[-+=]|\d{1,9}[.)])/im
+
+export function inlineFlow(md: string): InlineFlow {
+  // Paragraphs of words read as they are written: the parser would give this one piece, at many times the cost.
+  if (!MORE_THAN_WORDS.test(md)) {
+    const text = md
+      .replace(/[ \t\r\n]+$/, '')
+      .replace(/\s+/g, ' ')
+      .replace(/^ /, '')
+    return { pieces: text ? [{ text, styles: [], link: null, code: false }] : [], text }
+  }
   const root = cellBreaks(parser.parse(md) as Node)
-  const pieces = piecesOf(root, definitionsOf(root))
+  const out = new Collector()
+  out.definitions = definitionsOf(root)
+  collect(root, { styles: [], link: null, code: false }, out)
+  return { pieces: out.pieces, text: piecesText(out.pieces) }
+}
+
+/** `markdownWindow` over the blocks of these flows, one after the other, as if they were one document. */
+export function windowIn(flows: readonly InlineFlow[], needle: string, width = SNIPPET): string | null {
+  const joined = new Collector()
+  for (const flow of flows) {
+    joined.space()
+    for (const piece of flow.pieces) joined.push(piece.text, piece)
+  }
+  const pieces = joined.finish()
   const plain = piecesText(pieces)
   const lower = plain.toLowerCase()
   const at = lower.indexOf(needle)

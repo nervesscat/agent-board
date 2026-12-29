@@ -24,18 +24,20 @@ import { hasGitSide, KINDS } from '#/lib/kinds'
 import { isPictureSize } from '#/lib/pictureSizes'
 import { RESUME_COMMAND_MAX, RESUME_TIMEOUT, resumeCommandProblem } from '#/lib/resume'
 import { ResumeTemplateBody } from '#/lib/resumeTemplates'
+import { ALL_SCOPE, onlyProject, type Scope } from '#/lib/scope'
+import { NAV_PAGES } from '#/lib/scopePages'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
 import * as agentCards from './agentCards'
 import * as alertActions from './alerts/actions'
 import { evaluateAlerts } from './alerts/evaluate'
-import { notificationFeed } from './alerts/feed'
+import { combinedFeed, notificationFeed } from './alerts/feed'
 import { registerForTest } from './alerts/registry'
 import { clearSummaries } from './alerts/work'
 import * as agents from './agents'
 import * as language from './language'
 import * as bugReports from './bugReports'
 import { connectMcp, mcpStatus, turnOnOpencodeDelegation } from './mcpConnect'
-import { roadmap } from './roadmap'
+import { combinedRoadmap, roadmap } from './roadmap'
 import * as runConfig from './runConfig'
 import {
   isActive as runActive,
@@ -52,21 +54,22 @@ import { AGENT_ROLES, listActors } from './actors'
 import { callerInfo, isAgent } from './auth'
 import { authRoutes } from './authApi'
 import { previewBranch } from './branchPreview'
-import { cleanupReport } from './cleanup'
+import { cleanupReport, combinedCleanup } from './cleanup'
 import { DeleteItems, startCleanupDelete } from './cleanupActions'
 import { authMode, servedEntrance } from './config'
-import { dailyReport, today } from './daily'
+import { combinedDaily, dailyReport, today } from './daily'
 import { WAIT_MAX_SECONDS, waitAndReport } from './answerWait'
 import * as features from './features'
 import * as stageHistory from './stageHistory'
 import { sendBackStats } from './sendBackStats'
-import { GalleryQuery, listGallery } from './gallery'
+import { combinedGallery, GalleryQuery, listGallery } from './gallery'
 import { createDir, listDirs } from './fs'
 import { assertRepo, listBranches } from './git'
 import { checkHostTools, readyHostTools } from './hostTools'
 import { presetTools, retryResume, templateTools, ticketResume } from './resume'
 import { HttpError, intParam, notFound, readJson } from './http'
 import * as jobs from './jobs'
+import * as leftovers from './leftovers'
 import * as instructions from './instructionsHistory'
 import {
   isActive,
@@ -80,14 +83,14 @@ import { handleMcp } from './mcp'
 import { pictureCopy } from './pictures'
 import { linkFor } from './previewProxy'
 import * as needs from './needs'
-import { getLiveWork } from './liveWork'
+import { combinedLiveWork, getLiveWork } from './liveWork'
 import { checkOpencodeConfig } from './opencodeConfig'
 import * as notes from './notes'
 import * as projectAgents from './projectAgents'
 import * as prs from './prs'
-import { projectPush, refreshProjectPush } from './push'
-import { stopLinkPreview, stopProjectLinksAndPreviews } from './linkPreview'
-import { projectPreviewsPage } from './projectPreviews'
+import { combinedPush, projectPush, refreshProjectPush } from './push'
+import { stopLinkPreview, stopLinksAndPreviewsOf, stopProjectLinksAndPreviews } from './linkPreview'
+import { combinedPreviews, projectPreviewsPage } from './projectPreviews'
 import { pushedToday } from './pushedToday'
 import * as projects from './projects'
 import { reportsDue } from './reportDue'
@@ -100,12 +103,13 @@ import * as repos from './repos'
 import * as reviews from './reviews'
 import * as runReports from './runReports'
 import { ApiRouter, type Handler } from './router'
+import { pickProjects, scopeParam } from './scope'
 import * as stages from './stages'
 import { fileStore, parseRange } from './storage'
 import * as skillTokens from './skillTokens'
 import * as tokens from './tokens'
 import { changeUpdateSettings, checkForUpdates, installUpdate, updatesState } from './updates'
-import { getSummaryInTurns } from './summary'
+import { combinedSummary, getSummaryInTurns } from './summary'
 import { deleteUnattachedUploads } from './unattached'
 import * as unanswered from './unanswered'
 import * as work from './workTimeline'
@@ -118,6 +122,21 @@ const json = (data: unknown, status = 200) => Response.json(data, { status })
 /** A file never changes under its address: the browser keeps it, and signing out drops it (authApi.ts). */
 const KEPT = 'private, max-age=31536000, immutable'
 const id = (p: Record<string, string>, k = 'id') => intParam(p[k]!, k)
+
+/**
+ * A read whose project may be several or all (scope.ts): `one` answers for a single project, as it always did,
+ * `several` for a list or all. A route that takes one project's id through `id` refuses both with a 400.
+ */
+async function scoped(
+  value: string,
+  one: (projectId: number) => unknown,
+  several: (scope: Scope) => unknown,
+  name = 'id',
+) {
+  const scope = scopeParam(value, name)
+  const projectId = onlyProject(scope)
+  return json(await (projectId === undefined ? several(scope) : one(projectId)))
+}
 
 const Instructions = z.string().max(50_000)
 // A stage key, name or kind; the server resolves it against the project's stages.
@@ -236,6 +255,16 @@ api.patch('/api/me', async ({ request, actor }) => {
 // one the server started with when it has not ended yet; POST checks them again.
 api.get('/api/host-tools', async () => json(await readyHostTools()))
 api.post('/api/host-tools/check', async () => json(await checkHostTools()))
+// What agents left running on this machine and nobody has any more (leftovers.ts), and stopping some of it.
+api.get('/api/leftovers', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human reads the leftover processes')
+  return json(await leftovers.leftovers())
+})
+api.post('/api/leftovers/stop', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human stops leftover processes')
+  const { items } = await readJson(request, leftovers.StopItems)
+  return json(await leftovers.stopLeftovers(items))
+})
 // Every name the board has seen sign in: whether it is an agent or a human, its role as last seen
 // (human, orchestrator, worker) and, for a sub-identity, the name it works under.
 api.get('/api/actors', () => json(listActors()))
@@ -518,7 +547,7 @@ api.patch('/api/updates/settings', async ({ request }) => {
 })
 
 // --- projects ---
-api.get('/api/projects', ({ request }) => json(projects.listProjects(isAgent(request))))
+api.get('/api/projects', ({ request }) => json(projects.listProjectsWithStages(isAgent(request))))
 api.post('/api/projects', async ({ request, actor }) => {
   const body = await readJson(
     request,
@@ -538,8 +567,19 @@ api.post('/api/projects', async ({ request, actor }) => {
     201,
   )
 })
-api.get('/api/projects/:id', ({ request, params }) =>
-  json(projects.getProjectFull(id(params), isAgent(request))),
+// Several projects or all (`/api/projects/3,7`): what each holds, `?page=` a menu page (nav.agents) whose
+// hiding leaves a project out.
+api.get('/api/projects/:id', ({ request, params, url }) =>
+  scoped(
+    params.id!,
+    (projectId) => projects.getProjectFull(projectId, isAgent(request)),
+    (scope) => {
+      const page = url.searchParams.get('page')
+      return projects.combinedProjects(
+        pickProjects(scope, page ? query(z.enum(NAV_PAGES), page, 'page') : undefined),
+      )
+    },
+  ),
 )
 // One page of the tags the project offers to filter by (the tag filter's list): `{tags, next}`.
 api.get('/api/projects/:id/tags', ({ params, url }) => {
@@ -555,7 +595,11 @@ api.get('/api/projects/:id/tags', ({ params, url }) => {
     },
     'query',
   )
-  return json(projects.projectTags(id(params), page))
+  return scoped(
+    params.id!,
+    (projectId) => projects.projectTags(projectId, page),
+    (scope) => projects.combinedTags(pickProjects(scope), page),
+  )
 })
 // What a project is for: one or more of the kinds (`#/lib/kinds`), each once.
 const ProjectKinds = z.array(z.enum(KINDS)).min(1).max(KINDS.length)
@@ -834,7 +878,9 @@ const NotePatch = z.object({
   // Above the unpinned notes (true) or back after them (false); the board keeps the position.
   pinned: z.boolean().optional(),
 })
-api.get('/api/projects/:id/notes', ({ params }) => json(notes.listNotes(id(params))))
+api.get('/api/projects/:id/notes', ({ params }) =>
+  scoped(params.id!, notes.listNotes, (scope) => notes.combinedNotes(pickProjects(scope))),
+)
 api.post('/api/projects/:id/notes', async ({ request, params }) =>
   json(notes.createNote(id(params), await readJson(request, NoteBody), callerInfo(request)), 201),
 )
@@ -995,9 +1041,14 @@ api.post('/api/fs/dirs', async ({ request }) => {
 })
 
 // --- PR queue ---
-api.get('/api/projects/:id/prs', async ({ params, url }) =>
-  json(await prs.listPrs(id(params), { refresh: url.searchParams.get('refresh') === '1' })),
-)
+api.get('/api/projects/:id/prs', ({ params, url }) => {
+  const refresh = url.searchParams.get('refresh') === '1'
+  return scoped(
+    params.id!,
+    (projectId) => prs.listPrs(projectId, { refresh }),
+    (scope) => prs.combinedPrs(pickProjects(scope, 'nav.prs'), { refresh }),
+  )
+})
 api.patch('/api/prs/:id', async ({ request, params, actor }) => {
   const body = await readJson(
     request,
@@ -1020,15 +1071,18 @@ api.get('/api/projects/:id/tickets', async ({ params, url }) => {
   const parentId = parent === null ? undefined : parent === 'root' ? null : intParam(parent, 'parent')
   const status = q.get('status')
   const archived = q.get('archived')
-  return json(
-    await needs.ticketRows(id(params), {
-      parentId,
-      tag: q.get('tag') ?? undefined,
-      status: status ? query(z.array(Status), status.split(','), 'status') : undefined,
-      assignee: q.get('assignee') ?? undefined,
-      q: q.get('q') ?? undefined,
-      archived: archived ? query(z.enum(['include', 'only']), archived, 'archived') : undefined,
-    }),
+  const filter = {
+    parentId,
+    tag: q.get('tag') ?? undefined,
+    status: status ? query(z.array(Status), status.split(','), 'status') : undefined,
+    assignee: q.get('assignee') ?? undefined,
+    q: q.get('q') ?? undefined,
+    archived: archived ? query(z.enum(['include', 'only']), archived, 'archived') : undefined,
+  }
+  return scoped(
+    params.id!,
+    (projectId) => needs.ticketRows(projectId, filter),
+    (scope) => needs.combinedTicketRows(pickProjects(scope), filter),
   )
 })
 api.post('/api/projects/:id/tickets', async ({ request, params, actor }) => {
@@ -1197,14 +1251,23 @@ api.put('/api/tickets/:id/approval', async ({ request, params, actor }) => {
 const humanArchive = (request: Request) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human archives and restores tickets')
 }
-// Every top-level ticket in one done or cancelled stage (status: its key, name or kind).
+// Every top-level ticket in one done or cancelled stage (status: its key, name or kind). Over several projects,
+// exactly the tickets given, by project with the stage each was counted in.
 api.post('/api/projects/:id/tickets/archive', async ({ request, params, actor }) => {
   humanArchive(request)
-  const body = await readJson(
-    request,
-    z.object({ status: Status, ids: z.array(z.number().int()).optional() }),
+  const Ids = z.array(z.number().int())
+  return scoped(
+    params.id!,
+    async (projectId) => {
+      const body = await readJson(request, z.object({ status: Status, ids: Ids.optional() }))
+      return features.archiveStage(projectId, body.status, actor, body.ids)
+    },
+    async (scope) => {
+      const Part = z.object({ projectId: z.number().int(), status: Status, ids: Ids })
+      const body = await readJson(request, z.object({ parts: z.array(Part).min(1) }))
+      return features.archiveStages(pickProjects(scope), body.parts, actor)
+    },
   )
-  return json(features.archiveStage(id(params), body.status, actor, body.ids))
 })
 // One top-level ticket in a done or cancelled stage; its page keeps working.
 api.post('/api/tickets/:id/archive', ({ request, params, actor }) => {
@@ -1274,12 +1337,19 @@ api.get('/api/tickets/:id/git', async ({ params, url }) =>
   json(await needs.ticketGitView(id(params), { includes: url.searchParams.get('includes') === '1' })),
 )
 // Whether the branch of every ticket in work is on origin, one batch of git per repo; refresh fetches now.
-api.get('/api/projects/:id/push', async ({ params }) => json(await projectPush(id(params))))
+api.get('/api/projects/:id/push', ({ params }) =>
+  scoped(params.id!, projectPush, (scope) => combinedPush(pickProjects(scope))),
+)
 api.post('/api/projects/:id/push/refresh', async ({ params }) => json(await refreshProjectPush(id(params))))
 // Closed tickets that still have workspaces, branches or worktrees; `reach=0` skips the merge checks.
-api.get('/api/projects/:id/cleanup', async ({ params, url }) =>
-  json(await cleanupReport(id(params), { reach: url.searchParams.get('reach') !== '0' })),
-)
+api.get('/api/projects/:id/cleanup', ({ params, url }) => {
+  const reach = url.searchParams.get('reach') !== '0'
+  return scoped(
+    params.id!,
+    (projectId) => cleanupReport(projectId, { reach }),
+    (scope) => combinedCleanup(pickProjects(scope, 'nav.cleanup'), { reach }),
+  )
+})
 // Deletes closed tickets' worked branches, here or on origin, or with their worktrees: the human's,
 // once confirmed on the Cleanup page, and an agent's (also MCP `cleanup_delete`) for local branches
 // alone: a request of theirs with a worktree or an origin branch in it gets 403 whole. Each item is
@@ -1295,9 +1365,19 @@ api.post('/api/projects/:id/cleanup/delete', async ({ request, params, actor }) 
 // The project's jobs the caller may see, newest first: the human every one of them, an agent only its
 // own there, so nothing leaks across projects or actors. Reads only, and no body.
 api.get('/api/projects/:id/jobs', ({ request, params, actor }) => {
-  const projectId = id(params)
-  projects.getProject(projectId)
-  return json(jobs.listJobs(projectId, { agent: isAgent(request) ? actor : null }))
+  const agent = isAgent(request) ? actor : null
+  return scoped(
+    params.id!,
+    (projectId) => {
+      projects.getProject(projectId)
+      return jobs.listJobs(projectId, { agent })
+    },
+    (scope) => {
+      const picked = pickProjects(scope)
+      const ids = picked.projects.map((p) => p.id)
+      return { items: jobs.listJobsOf(ids, { agent }), ...picked, errors: [] }
+    },
+  )
 })
 // Dismiss one job for every caller: the human any it can see, an agent only its own; a job of another
 // project, another actor's or an unknown id is a 404. Dismissing a running one hides it, not the work.
@@ -1424,9 +1504,14 @@ api.delete('/api/projects/:id/agent-cards/:cardId', ({ request, params, actor })
 // --- notifications: the one feed of jobs, agent cards and alerts, and what the human does with alerts (alerts/) ---
 // The project's jobs, cards and active alerts as one list of the same item shape, newest first. An agent
 // sees its own jobs and cards and no alerts. Reads only.
-api.get('/api/projects/:id/notifications', ({ request, params, actor }) =>
-  json(notificationFeed(id(params), { agent: isAgent(request) ? actor : null })),
-)
+api.get('/api/projects/:id/notifications', ({ request, params, actor }) => {
+  const caller = { agent: isAgent(request) ? actor : null }
+  return scoped(
+    params.id!,
+    (projectId) => notificationFeed(projectId, caller),
+    (scope) => combinedFeed(pickProjects(scope), caller),
+  )
+})
 // Marks every alert on show in the project seen. Every route below this one is the human's: an agent gets 403.
 api.post('/api/projects/:id/notifications/seen', ({ request, params }) =>
   json(alertActions.markProjectSeen({ agent: isAgent(request) }, id(params))),
@@ -1532,11 +1617,18 @@ api.post('/api/test/alerts', async ({ request }) => {
 
 // Every preview of the project's tickets, running or not, running first, and the board-wide use of the
 // preview limit; reads only.
-api.get('/api/projects/:id/previews', async ({ params }) => json(await projectPreviewsPage(id(params))))
-// Stop all: the previews the board runs for the project, and the links it may stop (linkPreview.ts).
+api.get('/api/projects/:id/previews', ({ params }) =>
+  scoped(params.id!, projectPreviewsPage, (scope) => combinedPreviews(pickProjects(scope, 'nav.previews'))),
+)
+// Stop all: the previews the board runs for the project, and the links it may stop (linkPreview.ts). Over
+// several projects, those of the ones the Previews page of that scope shows.
 api.post('/api/projects/:id/previews/stop', async ({ request, params, actor }) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human stops all the previews of a project')
-  return json(await stopProjectLinksAndPreviews(id(params), actor))
+  return scoped(
+    params.id!,
+    (projectId) => stopProjectLinksAndPreviews(projectId, actor),
+    (scope) => stopLinksAndPreviewsOf(pickProjects(scope, 'nav.previews'), actor),
+  )
 })
 
 // parentTaskId adds them as subtasks of that top-level task.
@@ -1964,7 +2056,9 @@ api.get('/api/uploads/:id', async ({ request, params, url }) => {
 // last page's next), ?limit= (60 by default, 200 at most).
 // The roadmap: the top-level tickets being worked, blocked or in review, each with its tasks and its
 // lanes' (not cancelled), read-only.
-api.get('/api/projects/:id/roadmap', async ({ params }) => json(roadmap(id(params))))
+api.get('/api/projects/:id/roadmap', ({ params }) =>
+  scoped(params.id!, roadmap, (scope) => combinedRoadmap(pickProjects(scope, 'nav.roadmap'))),
+)
 
 // --- the work timeline (workTimeline.ts): agents' spans, hand-offs, waits and heartbeats, the board's own events ---
 // One agent event on a ticket of this project, by kind (span_start, span_end, handoff, wait_start, wait_end,
@@ -1994,7 +2088,11 @@ api.get('/api/projects/:id/gallery', async ({ request, params, url }) => {
     },
     'query',
   )
-  return json(await forAgent(request, listGallery(id(params), filters)))
+  return scoped(
+    params.id!,
+    (projectId) => forAgent(request, listGallery(projectId, filters)),
+    (scope) => forAgent(request, combinedGallery(pickProjects(scope, 'nav.gallery'), filters)),
+  )
 })
 
 // --- reviews ---
@@ -2058,14 +2156,16 @@ api.get('/api/projects/:id/run-reports/:reportId', ({ params }) =>
 api.get('/api/run-reports/template', () => json({ template: projectAgents.commonRunReportTemplate }))
 
 // --- summary: what waits on the human, in progress, done today, next, carrying over ---
-// ?projectId= for one project; every project otherwise, one block each. `actor` names who asked, for the
+// ?projectId= for one project or several (3,7); every project otherwise, one block each. `actor` names who asked, for the
 // Needs you entries this browser remembers as opened for them (per actor, src/lib/needsYou.ts).
 api.get('/api/summary', async ({ url, actor }) => {
-  const project = url.searchParams.get('projectId')
-  return json({
-    ...(await getSummaryInTurns(project ? intParam(project, 'projectId') : undefined, { refreshPrs: true })),
-    actor,
-  })
+  const opts = { refreshPrs: true }
+  return scoped(
+    url.searchParams.get('projectId') || ALL_SCOPE,
+    async (projectId) => ({ ...(await getSummaryInTurns(projectId, opts)), actor }),
+    async (scope) => ({ ...(await combinedSummary(pickProjects(scope), opts)), actor }),
+    'projectId',
+  )
 })
 
 // What is happening on one project right now, for a session that is starting: live now, recently
@@ -2073,8 +2173,11 @@ api.get('/api/summary', async ({ url, actor }) => {
 // against. `?windowMinutes=` widens or narrows the live window (the project's stallMinutes by default).
 api.get('/api/projects/:id/live-work', ({ params, url }) => {
   const window = url.searchParams.get('windowMinutes')
-  return json(
-    getLiveWork(id(params), { windowMinutes: window ? intParam(window, 'windowMinutes') : undefined }),
+  const opts = { windowMinutes: window ? intParam(window, 'windowMinutes') : undefined }
+  return scoped(
+    params.id!,
+    (projectId) => getLiveWork(projectId, opts),
+    (scope) => combinedLiveWork(pickProjects(scope), opts),
   )
 })
 
@@ -2089,7 +2192,14 @@ const query = <T extends z.ZodType>(schema: T, value: unknown, name: string): z.
 api.get('/api/daily', ({ url }) => {
   const date = query(Day, url.searchParams.get('date') ?? today(), 'date')
   const project = url.searchParams.get('projectId')
-  return json(dailyReport(date, project ? intParam(project, 'projectId') : undefined))
+  // Without one, everything that day, the board's own lines and those of projects since deleted included.
+  if (!project) return json(dailyReport(date))
+  return scoped(
+    project,
+    (projectId) => dailyReport(date, projectId),
+    (scope) => combinedDaily(date, pickProjects(scope, 'nav.daily')),
+    'projectId',
+  )
 })
 
 // --- reports: how a project's reports are made and when they are due, and the reports per period ---
