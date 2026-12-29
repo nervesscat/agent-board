@@ -16,7 +16,7 @@ import { theme as toy } from './toy'
 import { theme as zen } from './zen'
 
 /**
- * What the picker needs to know about one look: its slug (the value of `data-theme` on <html>), its name
+ * What the picker needs to know about one look: its slug (the value of `data-theme` on <html>, but for the toy look: src/lib/look.ts), its name
  * and one line for the picker, and the page colour for `<meta name="theme-color">` in each scheme.
  */
 export interface Look {
@@ -27,7 +27,7 @@ export interface Look {
 }
 
 /**
- * Every look a person can pick besides the plain one (which has no `data-theme`), in the order the
+ * Every look a person can pick besides the plain one (which has no attribute), in the order the
  * picker shows them. The first is the look a new board starts in, which Settings calls Default. Each look is its folder's CSS, imported by src/styles.css, and its `theme` export.
  */
 export const LOOKS: readonly Look[] = [

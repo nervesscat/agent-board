@@ -13,7 +13,7 @@ test('choosing a look applies it at once and keeps it across a reload', async ({
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'chalk')
   await expect(page.locator('button[data-look=chalk]')).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('radio', { name: 'Default', exact: true }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'toy')
+  await expect(page.locator('html')).toHaveAttribute('data-toy', '')
 })
 
 // The board of these tests starts with no data: it is a new board.
@@ -22,9 +22,7 @@ test('a new board is in the toy look, from its HTML and before any script', asyn
   human,
   browser,
 }) => {
-  expect(await (await human.get('/')).text()).toMatch(
-    /<html lang="en" data-board-look="toy" data-theme="toy">/,
-  )
+  expect(await (await human.get('/')).text()).toMatch(/<html lang="en" data-board-look="toy" data-toy="">/)
   const context = await browser.newContext({ javaScriptEnabled: false })
   const still = await context.newPage()
   await still.goto(
@@ -34,7 +32,7 @@ test('a new board is in the toy look, from its HTML and before any script', asyn
   await context.close()
 
   await page.goto('/settings')
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'toy')
+  await expect(page.locator('html')).toHaveAttribute('data-toy', '')
   await expect(page.getByRole('radio', { name: 'Default', exact: true })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -53,6 +51,7 @@ test('the plain look is one press away on a new board, and stays, with a picked 
   await page.getByRole('button', { name: '#7c3aed', exact: true }).click()
   await page.reload()
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/)
+  await expect(page.locator('html')).not.toHaveAttribute('data-toy', /.*/)
   await expect(page.getByRole('radio', { name: 'Plain', exact: true })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -69,7 +68,7 @@ test('the plain look is one press away on a new board, and stays, with a picked 
 test('a stored look that is not one of the looks is the one the board starts in', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('look', 'not-a-look'))
   await page.goto('/settings')
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'toy')
+  await expect(page.locator('html')).toHaveAttribute('data-toy', '')
   await expect(page.getByRole('radio', { name: 'Default', exact: true })).toHaveAttribute(
     'aria-checked',
     'true',

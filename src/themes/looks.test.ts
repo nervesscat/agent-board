@@ -54,6 +54,18 @@ describe('the looks as the stylesheet ships them', () => {
   })
 })
 
+describe('the toy look, which every new board starts in', () => {
+  const css = cssOf('toy').replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('costs what the plain look does: no data-theme on the page, and no :has() that watches it', () => {
+    // With a data-theme the browser weighs every rule of every look for each element.
+    expect(css).not.toContain('data-theme')
+    expect(css.split('\n').filter((line) => line.includes(':has('))).toEqual([
+      "[data-toy] h1:not(.prose *, :has([role='button'])) {",
+    ])
+  })
+})
+
 describe('the plain look tokens the picker puts on its Plain card', () => {
   it('are the values src/styles.css sets for the plain look, light and dark', async () => {
     const { PLAIN_LOOK_DARK, PLAIN_LOOK_LIGHT } = await import('../components/lookTokens')

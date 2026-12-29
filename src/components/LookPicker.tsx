@@ -8,7 +8,16 @@ import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
-import { applyPrimary, PLAIN, readLook, readPrimary, setLook, setPrimary, TOY } from '#/lib/look'
+import {
+  applyPrimary,
+  lookAttributes,
+  PLAIN,
+  readLook,
+  readPrimary,
+  setLook,
+  setPrimary,
+  TOY,
+} from '#/lib/look'
 import { LOOKS, type Look } from '#/themes'
 
 import { PLAIN_LOOK_DARK, PLAIN_LOOK_LIGHT } from './lookTokens'
@@ -260,7 +269,7 @@ function sharedAppSheet(): CSSStyleSheet {
   return sheet
 }
 
-/** A miniature of the board: its own shadow root, with the app's styles and the card's own `data-theme`. */
+/** A miniature of the board: its own shadow root, with the app's styles and the card's own look. */
 function Miniature({ slug, dark }: { slug?: string; dark: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const [mount, setMount] = useState<HTMLElement | null>(null)
@@ -306,7 +315,7 @@ function Scene({ slug, dark }: { slug?: string; dark: boolean }) {
   const { t } = useTranslation()
   return (
     <div
-      data-theme={slug}
+      {...lookAttributes(slug)}
       className={`${dark ? 'dark ' : ''}bg-background text-foreground grid min-h-28 grid-cols-2 gap-2 p-2 text-[11px] leading-tight`}
       style={slug ? undefined : plainScene(dark)}
     >

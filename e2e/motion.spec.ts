@@ -93,6 +93,15 @@ async function animationOf(page: Page, on: string, name: string): Promise<Seen> 
   return found!
 }
 
+/** The page is in this look: the toy one has an attribute of its own, the plain one has none. */
+async function wears(page: Page, look: string) {
+  const html = page.locator('html')
+  if (look === 'toy') await expect(html).toHaveAttribute('data-toy', '')
+  else await expect(html).not.toHaveAttribute('data-toy', /.*/)
+  if (look === 'toy' || look === 'plain') await expect(html).not.toHaveAttribute('data-theme', /.*/)
+  else await expect(html).toHaveAttribute('data-theme', look)
+}
+
 /** The motion tokens as the page has them now: durations in milliseconds, the rest as written. */
 const tokens = (page: Page) =>
   page.evaluate(() => {
@@ -1344,8 +1353,7 @@ test.describe('feedback', () => {
     }) => {
       await page.addInitScript((slug) => localStorage.setItem('look', slug), look)
       await page.goto(`/projects/${project.id}/features`)
-      if (look === 'plain') await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/)
-      else await expect(page.locator('html')).toHaveAttribute('data-theme', look)
+      await wears(page, look)
       const button = page.locator('button', { hasText: 'New ticket' })
       await expect(button).toBeVisible()
       const box = (await button.boundingBox())!
@@ -1528,8 +1536,7 @@ test.describe('reduced motion', () => {
     await page.addInitScript((slug) => localStorage.setItem('look', slug), look)
     await watchAnimations(page)
     await page.goto(`/projects/${projectId}/features`)
-    if (look === 'plain') await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/)
-    else await expect(page.locator('html')).toHaveAttribute('data-theme', look)
+    await wears(page, look)
     // The same tokens, changed: no shift, no scale, no press, no stagger, a short fade.
     const t = await tokens(page)
     expect(t, look).toMatchObject({
@@ -1693,7 +1700,12 @@ test.describe('every look sets the tokens to its own feel', () => {
     await page.goto(`/projects/${project.id}/features`)
     const standard = await tokens(page)
     for (const look of LOOK_SLUGS) {
-      await page.evaluate((slug) => document.documentElement.setAttribute('data-theme', slug), look)
+      await page.evaluate((slug) => {
+        const root = document.documentElement
+        root.toggleAttribute('data-toy', slug === 'toy')
+        if (slug === 'toy') root.removeAttribute('data-theme')
+        else root.setAttribute('data-theme', slug)
+      }, look)
       const own = await tokens(page)
       // Every token still resolves to a time or a curve in the look.
       for (const time of [own.instant, own.fast, own.base, own.slow, own.stagger])

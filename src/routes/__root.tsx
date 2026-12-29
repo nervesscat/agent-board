@@ -34,7 +34,7 @@ import { useLanguageOf } from '#/i18n/react'
 import { LanguageSync } from '#/i18n/LanguageSync'
 import { get, type Me } from '#/lib/api'
 import { initialBoardLook } from '#/lib/boardLook'
-import { LOOK_BOOT, TOY } from '#/lib/look'
+import { LOOK_BOOT, lookAttributes } from '#/lib/look'
 import { usePageArrive } from '#/lib/motion'
 import { KEY_ENTRIES } from '#/lib/reveal'
 import { followTheme } from '#/lib/theme'
@@ -78,12 +78,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   // browser picked replaces it in LOOK_BOOT, so it is read once: a later render must not put the board's back.
   const [look] = useState(initialBoardLook)
   return (
-    <html
-      lang={language}
-      data-board-look={look}
-      data-theme={look === TOY ? TOY : undefined}
-      suppressHydrationWarning
-    >
+    <html lang={language} data-board-look={look} {...lookAttributes(look)} suppressHydrationWarning>
       <head>
         {/* KEY_ENTRIES before the stylesheet: a script in the head does not run until a stylesheet before
             it has loaded, and it must run as the page opens. A stylesheet from HeadContent would come

@@ -8,7 +8,7 @@ import { LOOKS, lookOf } from '#/themes'
  * server with the board's own look on it: the toy one for a new board, none for a board that was in use before.
  */
 function bootedPage(stored: Record<string, string>, prefersDark: boolean, board: 'toy' | 'plain' = 'plain') {
-  const attributes: Record<string, string> = board === 'toy' ? { 'data-theme': 'toy' } : {}
+  const attributes: Record<string, string> = board === 'toy' ? { 'data-toy': '' } : {}
   const classes = new Set<string>()
   const properties: Record<string, string> = {}
   const meta = {
@@ -83,20 +83,20 @@ describe('the boot script, before the stylesheet paints', () => {
   it('leaves the look the board starts in where this browser picked none, or an unknown one', () => {
     for (const stored of [{}, { look: 'not-a-look' }] as Record<string, string>[]) {
       const old = bootedPage(stored, false)
-      expect(old.attributes['data-theme']).toBeUndefined()
+      expect(old.attributes).toEqual({})
       expect(old.meta.content).toBe('#ffffff')
       const fresh = bootedPage(stored, true, 'toy')
-      expect(fresh.attributes['data-theme']).toBe('toy')
+      expect(fresh.attributes).toEqual({ 'data-toy': '' })
       expect(fresh.meta.content).toBe(LOOKS[0].themeColor.dark)
     }
   })
 
   it('puts the look this browser picked over the board’s, on either board', () => {
     for (const board of ['toy', 'plain'] as const) {
-      expect(bootedPage({ look: 'chalk' }, false, board).attributes['data-theme']).toBe('chalk')
-      expect(bootedPage({ look: 'toy' }, false, board).attributes['data-theme']).toBe('toy')
+      expect(bootedPage({ look: 'chalk' }, false, board).attributes).toEqual({ 'data-theme': 'chalk' })
+      expect(bootedPage({ look: 'toy' }, false, board).attributes).toEqual({ 'data-toy': '' })
       const plain = bootedPage({ look: 'plain', primary: '#3366cc' }, false, board)
-      expect(plain.attributes['data-theme']).toBeUndefined()
+      expect(plain.attributes).toEqual({})
       expect(plain.meta.content).toBe('#ffffff')
       expect(plain.properties['--user-primary']).toBe('#3366cc')
     }

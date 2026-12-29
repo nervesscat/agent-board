@@ -3,19 +3,20 @@ import { LOOK_SLUGS, LOOKS, lookOf } from '#/themes'
 
 /**
  * The look of the board: the plain one, or one of the themes in src/themes. What a person picks is kept in
- * this browser under one key and applied as `data-theme` on <html> (none for the plain look). A browser that
- * picked nothing shows the look the board starts in, which the server decides (src/db/defaultLook.ts) and
- * writes on <html> as `data-board-look`, with its `data-theme`: the toy look on a new board, the plain one on a
- * board that was in use before the toy look existed. The colour the person picks for the simple kind of look is
+ * this browser under one key and applied on <html>: nothing for the plain look, `data-toy` for the toy one, and
+ * `data-theme` with its slug for any other (src/themes/toy/index.css says why the toy look has an attribute of its
+ * own). A browser that picked nothing shows the look the board starts in, which the server decides
+ * (src/db/defaultLook.ts) and writes on <html> as `data-board-look`, with the look itself: the toy one on a new
+ * board, the plain one on a board that was in use before the toy look existed. The colour the person picks for the simple kind of look is
  * kept under its own key and set on <html> as `--user-primary` (and `--user-primary-foreground`, the ink that
- * reads on it). Nothing else is written for a look: switching is `data-theme` alone.
+ * reads on it). Nothing else is written for a look: switching is these attributes alone.
  */
 
 /** The stored look: a theme's slug, or `plain`; nothing while this browser has picked none. */
 export const LOOK_KEY = 'look'
 /** The look Settings calls Default: the one a new board starts in. */
 export const TOY = 'toy' satisfies BoardLook
-/** The look with no `data-theme`: black, white and grey. */
+/** The look with nothing on <html>: black, white and grey. */
 export const PLAIN = 'plain' satisfies BoardLook
 /** The stored primary colour: a `#rrggbb`, or nothing for the look's own. */
 export const PRIMARY_KEY = 'primary'
@@ -67,12 +68,19 @@ export function readPrimary(): string | null {
   return null
 }
 
-/** Puts a look on the page now: `data-theme` for a theme's slug, none for the plain look. Nothing else changes. */
+/** Puts a look on the page now, as the attribute it goes by; the plain look is none. Nothing else changes. */
 export function applyLook(slug: string): void {
   const root = document.documentElement
-  if (LOOK_SLUGS.includes(slug)) root.dataset.theme = slug
+  root.toggleAttribute('data-toy', slug === TOY)
+  if (slug !== TOY && LOOK_SLUGS.includes(slug)) root.dataset.theme = slug
   else delete root.dataset.theme
   syncChrome()
+}
+
+/** The attributes a look goes by, for an element of its own (<html> on the server, the picker's pictures). */
+export function lookAttributes(slug: string | undefined): { 'data-toy'?: ''; 'data-theme'?: string } {
+  if (slug === undefined || slug === PLAIN) return {}
+  return slug === TOY ? { 'data-toy': '' } : { 'data-theme': slug }
 }
 
 /**
@@ -116,7 +124,7 @@ export function setPrimary(hex: string | null): void {
 export function syncChrome(): void {
   const root = document.documentElement
   const dark = root.classList.contains('dark')
-  const look = lookOf(root.dataset.theme)
+  const look = lookOf(root.dataset.toy === undefined ? root.dataset.theme : TOY)
   const colour = look ? look.themeColor[dark ? 'dark' : 'light'] : dark ? '#0a0a0a' : '#ffffff'
   let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   if (!meta) {
@@ -137,6 +145,7 @@ function bootLook(
     looks: Record<string, { light: string; dark: string }>
     look: string
     plain: string
+    toy: string
     scheme: string
     primary: string
   },
@@ -149,9 +158,11 @@ function bootLook(
       saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
     if (dark) root.classList.add('dark')
     var look = localStorage.getItem(data.look)
-    if (look === data.plain) root.removeAttribute('data-theme')
-    else if (look !== null && Object.prototype.hasOwnProperty.call(data.looks, look))
-      root.setAttribute('data-theme', look)
+    if (look !== null && (look === data.plain || Object.prototype.hasOwnProperty.call(data.looks, look))) {
+      root.removeAttribute('data-toy')
+      if (look === data.toy) root.setAttribute('data-toy', '')
+      else if (look !== data.plain) root.setAttribute('data-theme', look)
+    }
     var colour = localStorage.getItem(data.primary)
     if (colour !== null && /^#[0-9a-f]{6}$/i.test(colour)) {
       root.style.setProperty('--user-primary', colour.toLowerCase())
@@ -163,7 +174,7 @@ function bootLook(
       meta.setAttribute('name', 'theme-color')
       document.head.appendChild(meta)
     }
-    var current = root.getAttribute('data-theme')
+    var current = root.getAttribute('data-toy') === null ? root.getAttribute('data-theme') : data.toy
     var page =
       current !== null && data.looks[current]
         ? data.looks[current][dark ? 'dark' : 'light']
@@ -179,6 +190,7 @@ export const LOOK_BOOT = `(${bootLook.toString()})(${JSON.stringify({
   looks: Object.fromEntries(LOOKS.map((look) => [look.slug, look.themeColor])),
   look: LOOK_KEY,
   plain: PLAIN,
+  toy: TOY,
   scheme: SCHEME_KEY,
   primary: PRIMARY_KEY,
 })}, ${inkFor.toString()});`

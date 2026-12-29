@@ -265,7 +265,7 @@ describe('the look of the sign-in pages', () => {
       .run(JSON.stringify(look))
 
   it('is the toy one on a new board, from the HTML itself', async () => {
-    expect(await setup()).toContain('<body data-theme="toy">')
+    expect(await setup()).toContain('<body data-toy>')
   })
 
   it('is the plain one on a board that was in use before, and for a browser that picked it', async () => {
@@ -275,7 +275,7 @@ describe('the look of the sign-in pages', () => {
     } finally {
       startIn('toy')
     }
-    expect(await setup()).toContain('(look === "plain") delete document.body.dataset.theme')
+    expect(await setup()).toContain('(look === "plain") delete document.body.dataset.toy')
   })
 })
 

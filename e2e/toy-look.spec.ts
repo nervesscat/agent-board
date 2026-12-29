@@ -4,7 +4,7 @@ import { expect, test } from './fixtures'
 
 test('a button keeps its keyboard focus ring beside its painted side', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/features`)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'toy')
+  await expect(page.locator('html')).toHaveAttribute('data-toy', '')
   // A main button and an outline one, each reached with the keyboard.
   for (const button of [
     page.getByRole('button', { name: 'New ticket' }),

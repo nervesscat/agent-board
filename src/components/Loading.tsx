@@ -1,9 +1,25 @@
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 
 import { Skeleton } from '#/components/ui/skeleton'
 import { useFadeInAfter } from '#/lib/motion'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from 'cn'
+
+/** How many loading regions are on the page now. */
+let regions = 0
+
+/** Says on <html> that a part of the page is on its way (`data-page-loading`), for a look that shows it once. */
+function useLoadingMark() {
+  useEffect(() => {
+    const root = document.documentElement
+    regions += 1
+    root.toggleAttribute('data-page-loading', true)
+    return () => {
+      regions -= 1
+      root.toggleAttribute('data-page-loading', regions > 0)
+    }
+  }, [])
+}
 
 /**
  * A loading region: marks its placeholders busy for assistive tech, with a visually hidden `label`
@@ -21,6 +37,7 @@ export function Loading({
 }) {
   const region = useRef<HTMLDivElement>(null)
   useFadeInAfter(region)
+  useLoadingMark()
   return (
     <div ref={region} role="status" aria-label={label} aria-busy="true" className={className}>
       <span className="sr-only">{label}</span>

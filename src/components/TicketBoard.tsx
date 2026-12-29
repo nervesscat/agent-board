@@ -153,6 +153,7 @@ export function TicketBoard({
       <div
         ref={scroller}
         data-scroll-restoration-id={scrollKey}
+        data-empty-board={items.length === 0 || undefined}
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-auto pb-2 md:flex-row"
       >
         {stages.map((stage) => {

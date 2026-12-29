@@ -7,12 +7,15 @@
  * Two colours decorate: pink and ink. Yellow, green, red and blue belong to the pieces (src/lib/brandMark.ts and
  * pieces/), so none of them is ever taken for a stage, a warning or an error, which keep the app's own colours.
  *
- * Every rule is scoped under [data-theme='toy'] on the root; every name it adds starts with toy. The shared motion
- * (src/styles/motion.css: the tab marker, the tick, the shimmer) is the plain look's.
+ * Every rule is scoped under [data-toy] on the root, not under a `data-theme` as the other looks' are: with that
+ * attribute on the page the browser weighs the thousands of rules of all of them for every element, which makes each
+ * change of a page several times slower. The look every new board starts in must cost what the plain one does, so no
+ * broad :has() here either. Every name it adds starts with toy. The shared motion (src/styles/motion.css: the tab
+ * marker, the tick, the shimmer) is the plain look's.
  */
 @import './fonts.css';
 
-[data-theme='toy'] {
+[data-toy] {
   --toy-pink: #f6a6b8;
   --toy-ink: #0b2b22;
   --toy-chalk: #fff7f0;
@@ -67,7 +70,7 @@
   --brand: #ab2f60;
   --revealed: rgb(246 166 184 / 45%);
 }
-[data-theme='toy'].dark {
+[data-toy].dark {
   --toy-table: #5a2433;
   --toy-table-press: #74354a;
   --toy-ply: #b98f58;
@@ -107,7 +110,7 @@
  * falls to the next family in the list, at a heavy weight, so a title is a title in every language. A ticket's own
  * title can be long and in any language: it stays in Gabarito.
  */
-[data-theme='toy']
+[data-toy]
   :where(
     h1,
     h2,
@@ -120,53 +123,53 @@
   font-weight: 700;
   letter-spacing: 0;
 }
-[data-theme='toy'] h1:not(.prose *, :has([role='button'])) {
+[data-toy] h1:not(.prose *, :has([role='button'])) {
   font-family: var(--toy-display);
   font-weight: 800;
   letter-spacing: 0;
 }
-[data-theme='toy'] :is(.group\/button, [role='tab'], header nav, aside nav, [data-slot='tooltip-content']) {
+[data-toy] :is(.group\/button, [role='tab'], header nav, aside nav, [data-slot='tooltip-content']) {
   font-family: var(--toy-text);
 }
-[data-theme='toy'] :is(.group\/button, [role='tab']) {
+[data-toy] :is(.group\/button, [role='tab']) {
   font-weight: 600;
 }
-[data-theme='toy'] [role='tab']:not([data-active], :hover) {
+[data-toy] [role='tab']:not([data-active], :hover) {
   color: var(--muted-foreground);
 }
 /* Vietnamese stacks two marks on a letter, which Gasoek and Gabarito lack: a word would mix two fonts. */
-[data-theme='toy']:lang(vi) {
+[data-toy]:lang(vi) {
   --toy-text: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --toy-display: var(--toy-text);
 }
 /* Gasoek lacks letters of Polish and Turkish (ą, ł, ş, İ): their titles are in Gabarito, which has them all. */
-[data-theme='toy']:is(:lang(pl), :lang(tr)) {
+[data-toy]:is(:lang(pl), :lang(tr)) {
   --toy-display: var(--toy-text);
 }
 /* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts. */
-[data-theme='toy']:lang(zh) {
+[data-toy]:lang(zh) {
   --toy-text:
     'Gabarito Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
     system-ui, sans-serif;
 }
-[data-theme='toy']:lang(ja) {
+[data-toy]:lang(ja) {
   --toy-text:
     'Gabarito Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
     ui-sans-serif, system-ui, sans-serif;
 }
-[data-theme='toy']:lang(ko) {
+[data-toy]:lang(ko) {
   --toy-text:
     'Gabarito Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
     ui-sans-serif, system-ui, sans-serif;
 }
 
-[data-theme='toy'] ::selection {
+[data-toy] ::selection {
   background-color: var(--toy-pink);
   color: var(--toy-ink);
 }
 
 /* The top bar: the pink table. What sits on it takes its own ground from here; its menus open outside it. */
-[data-theme='toy'] header.sticky.top-0 {
+[data-toy] header.sticky.top-0 {
   --background: var(--toy-table);
   --foreground: var(--toy-ink);
   --muted: var(--toy-table-press);
@@ -182,7 +185,7 @@
     0 2px 0 var(--toy-ply),
     0 4px 0 var(--toy-ply-dark);
 }
-[data-theme='toy'].dark header.sticky.top-0 {
+[data-toy].dark header.sticky.top-0 {
   --foreground: var(--toy-chalk);
   --muted-foreground: #f0c9d2;
   --border: rgb(255 247 240 / 26%);
@@ -192,7 +195,7 @@
 }
 
 /* The picker's picture of this look: its bar, in the room at the top of the picture. */
-div[data-theme='toy'] {
+div[data-toy] {
   box-shadow:
     inset 0 4px 0 var(--toy-table),
     inset 0 5px 0 var(--toy-ply),
@@ -200,7 +203,7 @@ div[data-theme='toy'] {
 }
 
 /* Rendered markdown: the lines of a table, a quote and a rule are the page's own. */
-[data-theme='toy'] .prose {
+[data-toy] .prose {
   --tw-prose-body: var(--foreground);
   --tw-prose-pre-bg: #12372c;
   --tw-prose-pre-code: #eaf4ee;
@@ -210,7 +213,7 @@ div[data-theme='toy'] {
   --tw-prose-quote-borders: var(--toy-pink);
 }
 
-[data-theme='toy'].dark .prose {
+[data-toy].dark .prose {
   --tw-prose-pre-bg: #08100d;
 }
 
@@ -219,33 +222,33 @@ div[data-theme='toy'] {
  * focus and an error on a control as a ring, a shadow too: every shadow below keeps it, in front of the side. A
  * button's focus is the ring at full strength. A switched-off button answers to no pointer.
  */
-[data-theme='toy'] .group\/button:focus-visible:not([aria-invalid='true']) {
+[data-toy] .group\/button:focus-visible:not([aria-invalid='true']) {
   --tw-ring-color: var(--ring);
 }
-[data-theme='toy'] .group\/button.bg-primary {
+[data-toy] .group\/button.bg-primary {
   box-shadow:
     var(--tw-ring-shadow),
     0 var(--toy-block) 0 var(--toy-side);
 }
-[data-theme='toy'] .group\/button.bg-primary:hover:not(:disabled, [aria-disabled='true']) {
+[data-toy] .group\/button.bg-primary:hover:not(:disabled, [aria-disabled='true']) {
   background-color: oklch(from var(--primary) calc(l + (0.6 - l) * 0.12) c h);
 }
-[data-theme='toy'] .group\/button.bg-primary:active:not(:disabled, [aria-disabled='true']) {
+[data-toy] .group\/button.bg-primary:active:not(:disabled, [aria-disabled='true']) {
   translate: 0 2px;
   box-shadow:
     var(--tw-ring-shadow),
     0 1px 0 var(--toy-side);
 }
-[data-theme='toy'] .group\/button.border-border.bg-background {
+[data-toy] .group\/button.border-border.bg-background {
   background-color: var(--card);
   box-shadow:
     var(--tw-ring-shadow),
     0 2px 0 var(--toy-edge);
 }
-[data-theme='toy'] .group\/button.border-border.bg-background:hover:not(:disabled, [aria-disabled='true']) {
+[data-toy] .group\/button.border-border.bg-background:hover:not(:disabled, [aria-disabled='true']) {
   background-color: var(--accent);
 }
-[data-theme='toy'] .group\/button.border-border.bg-background:active:not(:disabled, [aria-disabled='true']) {
+[data-toy] .group\/button.border-border.bg-background:active:not(:disabled, [aria-disabled='true']) {
   translate: 0 1px;
   box-shadow:
     var(--tw-ring-shadow),
@@ -253,42 +256,55 @@ div[data-theme='toy'] {
 }
 
 /* The page you are on: a pink plate, in the project's menu. */
-[data-theme='toy'] aside nav a.active {
+[data-toy] aside nav a.active {
   background-color: var(--accent);
   color: var(--accent-foreground);
   font-weight: 600;
 }
 
 /* A ticket is a flat piece of the board: white, with the thinnest cut side. */
-[data-theme='toy'] [data-card] > a {
+[data-toy] [data-card] > a {
   box-shadow:
     var(--tw-ring-shadow),
     0 2px 0 var(--toy-edge);
 }
+/* The day on show in the report calendar is pink in the dark: the dot of its status takes a shade that shows on it. */
+[data-toy].dark [data-selected-single='true'] {
+  & [data-status='done'] {
+    background-color: #065f46;
+  }
+  & [data-status='missing'] {
+    background-color: #9f1239;
+  }
+  & [data-status='upcoming'] {
+    background-color: rgb(11 43 34 / 70%);
+  }
+}
+
 /* A ticket whose steps are all done: its bar turns to the green of the finished piece. */
-[data-theme='toy'] [data-card] .h-1 > .bg-primary[style*='100%'],
-[data-theme='toy'] [data-slot='progress'][data-complete] [data-slot='progress-indicator'] {
+[data-toy] [data-card] .h-1 > .bg-primary[style*='100%'],
+[data-toy] [data-slot='progress'][data-complete] [data-slot='progress-indicator'] {
   background-color: var(--chart-2);
 }
 
 /* The robots of the agents at work (components/AgentPet.tsx) are painted like the pieces: blue, at a pink laptop. */
-[data-theme='toy'] .pet {
+[data-toy] .pet {
   --muted-foreground: #2b4bdb;
   --card: var(--toy-chalk);
   --muted: var(--toy-pink);
 }
-[data-theme='toy'].dark .pet {
+[data-toy].dark .pet {
   --muted-foreground: #7f95ff;
   --card: #17221e;
   --muted: #a4596b;
 }
 
 /* An empty page: the blue ball peeps over the edge and looks up at the words. In the room the box already has. */
-[data-theme='toy'] [data-slot='empty'] {
+[data-toy] [data-slot='empty'] {
   position: relative;
   overflow: hidden;
 }
-[data-theme='toy'] [data-slot='empty']::after {
+[data-toy] [data-slot='empty']::after {
   content: '';
   position: absolute;
   bottom: -26px;
@@ -300,17 +316,11 @@ div[data-theme='toy'] {
 }
 
 /* A board with no ticket: the ball peeps into its first column (the one shown, on a phone, where they are one by one). */
-[data-theme='toy']
-  :has(> div > [data-column]):not(:has([data-card], [data-slot='skeleton']))
-  > div
-  > [data-column] {
+[data-toy] [data-empty-board] > div > [data-column] {
   position: relative;
   overflow: hidden;
 }
-[data-theme='toy']
-  :has(> div > [data-column]):not(:has([data-card], [data-slot='skeleton']))
-  > div
-  > [data-column]::after {
+[data-toy] [data-empty-board] > div > [data-column]::after {
   content: '';
   position: absolute;
   bottom: -26px;
@@ -321,11 +331,11 @@ div[data-theme='toy'] {
   pointer-events: none;
 }
 @media (width >= 48rem) {
-  [data-theme='toy'] :has(> div > [data-column]) > div:not(:first-child) > [data-column]::after {
+  [data-toy] [data-empty-board] > div:not(:first-child) > [data-column]::after {
     display: none;
   }
 }
-[data-theme='toy'] [data-slot='no-rows']::before {
+[data-toy] [data-slot='no-rows']::before {
   content: '';
   display: inline-block;
   width: 20px;
@@ -336,7 +346,7 @@ div[data-theme='toy'] {
 }
 
 /* Nothing waits on the person: a glad green piece says so before the words do. */
-[data-theme='toy'] [data-slot='all-clear']::before {
+[data-toy] [data-slot='all-clear']::before {
   content: '';
   display: inline-block;
   width: 20px;
@@ -350,11 +360,11 @@ div[data-theme='toy'] {
  * A load: a marble rolls along the bar, on its wooden rim, for as long as a part of the page is on its way. It is
  * behind what the bar holds, and never over the page or a notice under the bar.
  */
-[data-theme='toy'] header.sticky.top-0:has(~ main [role='status'][aria-busy='true']) {
+[data-toy][data-page-loading] header.sticky.top-0 {
   /* Past the end of the rim it is cut, and the page is no wider for it. */
   overflow-x: clip;
 }
-[data-theme='toy'] header.sticky.top-0:has(~ main [role='status'][aria-busy='true'])::after {
+[data-toy][data-page-loading] header.sticky.top-0::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -367,10 +377,10 @@ div[data-theme='toy'] {
 }
 
 /* Done: the message comes with a glad green piece. */
-[data-theme='toy'] [data-sonner-toast][data-type='success'] [data-icon] svg {
+[data-toy] [data-sonner-toast][data-type='success'] [data-icon] svg {
   visibility: hidden;
 }
-[data-theme='toy'] [data-sonner-toast][data-type='success'] [data-icon] {
+[data-toy] [data-sonner-toast][data-type='success'] [data-icon] {
   background: url(./pieces/happy.svg) center / contain no-repeat;
   /* A little larger than the icon it stands for, in the icon's own room. */
   scale: 1.25;
@@ -380,7 +390,7 @@ div[data-theme='toy'] {
  * Motion, on the shared tokens: a block goes down when pressed, quickly, so it does not shrink as well. A piece arrives with
  * its page and stands still; only the ball of a load goes on, for as long as the load does.
  */
-[data-theme='toy'] {
+[data-toy] {
   --motion-instant: 60ms;
   --motion-press: 1;
 }
@@ -403,19 +413,19 @@ div[data-theme='toy'] {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-theme='toy'] :is([data-slot='empty'], [data-column])::after {
+  [data-toy] :is([data-slot='empty'], [data-column])::after {
     animation: toy-peep var(--motion-slow) var(--motion-ease-spring) backwards;
   }
-  [data-theme='toy'] header.sticky.top-0:has(~ main [role='status'][aria-busy='true'])::after {
+  [data-toy][data-page-loading] header.sticky.top-0::after {
     animation: toy-roll calc(var(--motion-loop) * 2) linear infinite;
   }
-  [data-theme='toy'] [data-sonner-toast][data-type='success'] [data-icon] {
+  [data-toy] [data-sonner-toast][data-type='success'] [data-icon] {
     animation: toy-hop var(--motion-slow) var(--motion-ease-move) var(--motion-base);
   }
 }
 /* Without motion the marble has nothing to say: the placeholders do. */
 @media (prefers-reduced-motion: reduce) {
-  [data-theme='toy'] header.sticky.top-0::after {
+  [data-toy] header.sticky.top-0::after {
     display: none;
   }
 }

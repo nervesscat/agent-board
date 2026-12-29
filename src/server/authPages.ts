@@ -108,30 +108,30 @@ code { font-size: 13px; }
 const TOY_STYLE = `
 @font-face { font-family: 'Gasoek One'; font-weight: 400 900; src: url(${titleFont}) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F; }
-[data-theme='toy'] { --bg: #f6a6b8; --fg: #0b2b22; --muted: #4f635c; --card: #fff; --border: #c6d1cc;
+[data-toy] { --bg: #f6a6b8; --fg: #0b2b22; --muted: #4f635c; --card: #fff; --border: #c6d1cc;
   --primary: #0b2b22; --on-primary: #fff7f0; --side: #03110d; --error: #c4260d; --ring: #2b4bdb;
   --ply: #ecc995; --ply-dark: #c08d52; }
-@media (prefers-color-scheme: dark) { [data-theme='toy'] { --bg: #5a2433; --fg: #f1f4f1; --muted: #a3b5ad;
+@media (prefers-color-scheme: dark) { [data-toy] { --bg: #5a2433; --fg: #f1f4f1; --muted: #a3b5ad;
   --card: #17221e; --border: #4a5c54; --primary: #f6a6b8; --on-primary: #0b2b22; --side: #a4596b;
   --error: #ff8b75; --ring: #93a6ff; --ply: #b98f58; --ply-dark: #7d5a33; } }
-[data-theme='toy'] main { border: 0; border-radius: 20px; padding: 28px;
+[data-toy] main { border: 0; border-radius: 20px; padding: 28px;
   box-shadow: 0 5px 0 var(--ply), 0 10px 0 var(--ply-dark); }
-[data-theme='toy'] .mark { display: block; width: 64px; height: 64px; margin: 0 0 16px; }
-[data-theme='toy'] h1 { margin-bottom: 8px; font-family: 'Gasoek One', system-ui, sans-serif; font-weight: 800;
+[data-toy] .mark { display: block; width: 64px; height: 64px; margin: 0 0 16px; }
+[data-toy] h1 { margin-bottom: 8px; font-family: 'Gasoek One', system-ui, sans-serif; font-weight: 800;
   font-size: 24px; line-height: 1.2; letter-spacing: 0; }
-[data-theme='toy']:is(:lang(vi), :lang(pl), :lang(tr)) h1 { font-family: system-ui, sans-serif; }
-[data-theme='toy'] input, [data-theme='toy'] button { border-radius: 10px; }
-[data-theme='toy'] button { box-shadow: 0 4px 0 var(--side); }
-[data-theme='toy'] button:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 var(--side); }
-[data-theme='toy'] :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+[data-toy]:is(:lang(vi), :lang(pl), :lang(tr)) h1 { font-family: system-ui, sans-serif; }
+[data-toy] input, [data-toy] button { border-radius: 10px; }
+[data-toy] button { box-shadow: 0 4px 0 var(--side); }
+[data-toy] button:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 var(--side); }
+[data-toy] :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 `
 
 /** The first thing in the body, before anything is drawn: the look this browser picked for the app is the one these pages take, too. */
 const LOOK_SCRIPT = `
 try {
   const look = localStorage.getItem(${JSON.stringify(LOOK_KEY)})
-  if (look === ${JSON.stringify(TOY)}) document.body.dataset.theme = look
-  else if (look === ${JSON.stringify(PLAIN)}) delete document.body.dataset.theme
+  if (look === ${JSON.stringify(TOY)}) document.body.dataset.toy = ''
+  else if (look === ${JSON.stringify(PLAIN)}) delete document.body.dataset.toy
 } catch {}
 `
 
@@ -234,7 +234,7 @@ function page(language: Language, title: string, body: string, status = 200): Re
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>${STYLE}${TOY_STYLE}</style>
 </head>
-<body${boardLook() === TOY ? ` data-theme="${TOY}"` : ''}>
+<body${boardLook() === TOY ? ' data-toy' : ''}>
 <script>${LOOK_SCRIPT}</script>
 <main>
 <svg class="mark" viewBox="${MARK_VIEW_BOX}" aria-hidden="true">${MARK_LARGE}</svg>
