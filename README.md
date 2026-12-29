@@ -64,8 +64,9 @@ pnpm start             # the board on http://localhost:47100, in the background;
    **Install skill** writes the board skill and the review skills on the board's machine; the copy lines
    stay for other machines, and carry a short-lived download token.
 5. **Open a session and hand out work**: in your repo start your agent and type `/session`: it
-   briefs you on the board and delegates the tickets you name. Write a ticket, then say "start
-   ticket N"; the agent it starts claims it, posts its progress on the ticket, and hands it off with
+   briefs you on the board and delegates the tickets you name. Write a ticket, or ask for one in the
+   chat: the agent reads the code first, asks up to four questions about what is still open, and
+   saves your answers on the ticket. Then say "start ticket N"; the agent it starts claims it, posts its progress on the ticket, and hands it off with
    its PR for you to review. `AGENTS.md` is what agents follow.
    What they build and review for people follows the golden rules skill (`/golden-rules`): the review
    skills carry it for Claude Code, and its own line installs it for any CLI (Connect an agent shows it
@@ -1862,12 +1863,15 @@ for `git fetch --prune origin`, which only refreshes the checkout's copy of orig
   On Windows the same packaging step (`pnpm desktop:package`) reads the DLL imports of every native module (its import table; delay-loaded imports are not read)
   (`desktop/peImports.mjs`) and fails on one that is not KERNEL32 or the C runtime: a prebuilt binary is
   downloaded there too, from GitHub, and this catches a module that imports a DLL the app does not ship with; it does not catch a newer function inside KERNEL32, which is not a DLL name.
-- **CI** (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): install, typecheck,
-  lint, migrations, unit tests, build, then the e2e suite on Chromium; when something fails, the
-  Playwright report and traces are uploaded as the `playwright-report` artifact. A second job, on
+- **CI** (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): `quick-checks`
+  (typecheck, lint, migrations, unit tests), and beside it `build`, then the e2e suite on Chromium in four
+  parts (`e2e`), each on a machine of its own. `check` passes only when all of them did and every test of the
+  suite ran in exactly one part (`scripts/ci-check.mjs`); its summary has the time of each part. When a part
+  fails, its Playwright report and traces are the `playwright-report-<part>-attempt-<n>` artifact, and
+  "Re-run failed jobs" runs only that part and `check` again. Another job, `desktop` on
   `windows-latest`, builds the installer, runs the desktop smoke test on the unpacked app and on the
   app as the installer puts it (then uninstalls it), and uploads the installer as `agent-board-setup`.
-  A third, `desktop-linux` on `ubuntu-24.04`, builds the Linux packages, smoke-tests the unpacked app
+  And `desktop-linux`, on `ubuntu-24.04`, builds the Linux packages, smoke-tests the unpacked app
   under Xvfb, installs and checks the .deb in Debian, the .rpm in Fedora, the pacman package in Arch
   and the AppImage in Ubuntu (containers), and uploads the four as `agent-board-linux`.
 

@@ -10,7 +10,7 @@ import { HUMAN, e2eEnv } from './e2e/env'
  * The e2e suite drives a built board in test mode (README: "Test mode"): sign-in off, on a free
  * loopback port above 47140, with its data in a throwaway folder. The build goes to .output-e2e, never
  * .output, so running this in the main checkout leaves the live board's build alone. E2E_SKIP_BUILD=1
- * reuses the last .output-e2e (CI builds it in the step before).
+ * reuses the last .output-e2e (CI builds it first, once for every part).
  */
 const env = e2eEnv()
 const build = process.env.E2E_SKIP_BUILD ? '' : 'pnpm build --logLevel error && '
@@ -96,7 +96,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // On CI, 2 workers, not one per core: with 4 on the hosted runner the boards answered slowly under
   // load, and UI steps that wait 10 s or 30 s missed their budgets on some runs. Locally the suite keeps
-  // 4 workers.
+  // 4 workers. CI runs the suite in parts, each on a machine of its own (--shard, .github/workflows/ci.yml).
   workers: process.env.CI ? 2 : 4,
   timeout: 30_000,
   expect: { timeout: 10_000 },
