@@ -1025,6 +1025,51 @@ test('a Gallery scrolled down comes back at the same place after a ticket and Ba
     .toBeLessThanOrEqual(2)
 })
 
+test('Back pressed before the ticket has loaded still lands where the Gallery was left', async ({
+  page,
+  project,
+  api,
+  agent,
+}) => {
+  for (let i = 0; i < 40; i++) {
+    const image = await ok<{ id: number }>(
+      agent.post('/api/uploads', {
+        data: { name: `quick-${i}.png`, base64: png(64, [40, 200, i * 6], i).toString('base64') },
+      }),
+    )
+    const t = await api.ticket({ title: `Quick shot ${String(i).padStart(2, '0')}`, status: 'in_progress' })
+    await ok(
+      agent.post(`/api/tickets/${t.id}/updates`, { data: { body: 'Shot.', attachmentIds: [image.id] } }),
+    )
+  }
+  // A slow machine: the ticket's first, short drawing pulls the window up well before the page has loaded.
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  await page.goto(`/projects/${project.id}/gallery`)
+  const link = page.getByRole('link', { name: 'Open ticket' }).nth(20)
+  await expect(link).toBeAttached()
+  await link.scrollIntoViewIfNeeded()
+  const y = await page.evaluate(() => window.scrollY)
+  expect(y).toBeGreaterThan(200)
+  // Back at that very moment, from the page itself: a step of the test's own comes too late, with the ticket loaded.
+  await page.evaluate((left) => {
+    const root = document.documentElement
+    addEventListener('scroll', function pulled() {
+      if (window.scrollY >= left - 100) return
+      removeEventListener('scroll', pulled)
+      root.dataset.pulledTo = String(window.scrollY)
+      history.back()
+    })
+  }, y)
+  await link.click()
+  await expect(page.locator('html')).toHaveAttribute('data-pulled-to', /\d+/)
+  await expect(page).toHaveURL(/\/gallery$/)
+  await expect(page.getByRole('link', { name: 'Open ticket' }).nth(20)).toBeAttached()
+  await expect
+    .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - y))
+    .toBeLessThanOrEqual(2)
+})
+
 test('the Daily day picked is still picked after a ticket opened from its pushed-today list and Back', async ({
   page,
   human,
