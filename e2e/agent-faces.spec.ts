@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 import { png } from './files'
 
 /** An agent's face on the Team page: the 20 characters to pick from, or a picture of one's own. */
@@ -20,8 +20,6 @@ test('every agent has its own character; another is one press away, by keyboard 
   project,
   human,
 }) => {
-  const scripts: string[] = []
-  page.on('request', (r) => r.resourceType() === 'script' && scripts.push(new URL(r.url()).pathname))
   const add = (name: string) =>
     ok<Agent>(human.post(`/api/projects/${project.id}/agents`, { data: { name } }))
   const [painter, tester] = [await add('painter'), await add('tester')]
@@ -33,11 +31,6 @@ test('every agent has its own character; another is one press away, by keyboard 
   await page.goto(`/projects/${project.id}/agents`)
   await expect(shown(page, 'painter')).toHaveAttribute('data-character', 'die')
   await expect(shown(page, 'tester')).toHaveAttribute('data-character', 'ball')
-  // The 3D does not come with the page: only once one is pointed at.
-  const stage = () => scripts.filter((s) => /\/stage-[^/]*\.js$/.test(s)).length
-  expect(stage()).toBe(0)
-  await face(page, 'tester').hover()
-  await expect.poll(stage).toBe(1)
 
   await face(page, 'painter').click()
   const list = page.getByRole('listbox', { name: 'Characters' })
@@ -87,4 +80,46 @@ test('a picture of your own takes the place of the character, and Undo brings it
 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(shown(page, 'painter')).toHaveAttribute('src', own!)
+})
+
+test('the 3D comes when a character is pointed at, never with the page, nor without a graphics card or with reduced motion', async ({
+  browser,
+  project,
+  human,
+}) => {
+  await ok(human.post(`/api/projects/${project.id}/agents`, { data: { name: 'painter' } }))
+  /** How often the 3D was fetched: with the page, and once its agent was pointed at. */
+  const fetched = async (card: boolean, reducedMotion: 'reduce' | 'no-preference') => {
+    const context = await browser.newContext({ reducedMotion })
+    const page = await context.newPage()
+    // Whether there is a card is the browser's answer to this one question.
+    await page.addInitScript((has) => {
+      const own = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, o?: object) {
+        const asks = (o as WebGLContextAttributes | undefined)?.failIfMajorPerformanceCaveat
+        if (asks) return has ? ({ getExtension: () => null } as never) : null
+        return own.call(this, kind as '2d', o)
+      } as typeof own
+    }, card)
+    let scripts = 0
+    // Not answered: this is about when it is asked for, and drawing it on the processor is slow.
+    await page.route(/\/assets\/stage-[^/]*\.js$/, (route) => {
+      scripts++
+      return route.abort()
+    })
+    await page.goto(`/projects/${project.id}/agents`)
+    await expect(shown(page, 'painter')).toHaveAttribute('data-character', 'die')
+    await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible()
+    const withPage = scripts
+    await face(page, 'painter').hover()
+    await expectTooltip(face(page, 'painter'), 'Change the face of painter')
+    if (card && reducedMotion === 'no-preference') await expect.poll(() => scripts).toBeGreaterThan(0)
+    // The picture is there whatever became of the 3D.
+    await expect(shown(page, 'painter')).toBeVisible()
+    await context.close()
+    return [withPage, scripts > 0]
+  }
+  expect(await fetched(true, 'no-preference')).toEqual([0, true])
+  expect(await fetched(false, 'no-preference')).toEqual([0, false])
+  expect(await fetched(true, 'reduce')).toEqual([0, false])
 })

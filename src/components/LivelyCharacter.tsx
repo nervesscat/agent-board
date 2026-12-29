@@ -6,6 +6,20 @@ import type { Character } from '#/lib/characters'
 import { prefersReducedMotion } from '#/lib/motion'
 import { cn } from '#/lib/utils'
 
+let able: boolean | undefined
+/**
+ * Whether this machine draws 3D on a graphics card. Without one the browser draws it on the processor, which holds the
+ * page up for seconds: a character then stays its picture, and the 3D is not even fetched. Asked once.
+ */
+function drawsFast(): boolean {
+  if (able === undefined) {
+    const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
+    able = gl !== null
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+  return able
+}
+
 /** Whether something is pointed at with a mouse, or focused with the keyboard, and the handlers that tell. */
 export function usePointedAt() {
   const [pointed, setPointed] = useState(false)
@@ -22,7 +36,7 @@ export function usePointedAt() {
 
 /**
  * A character that comes alive in 3D while `playing`, and once when it takes the place of another (it was just
- * picked). The 3D is loaded then, not before; without it (reduced motion, no WebGL) the picture stays.
+ * picked). The 3D is loaded then, not before; without it (reduced motion, no graphics card) the picture stays.
  */
 export function LivelyCharacter({
   character,
@@ -38,7 +52,7 @@ export function LivelyCharacter({
   useEffect(() => {
     const once = character !== last.current
     last.current = character
-    if ((!playing && !once) || prefersReducedMotion()) return
+    if ((!playing && !once) || prefersReducedMotion() || !drawsFast()) return
     let left = !playing
     let gone = false
     let settle: (() => void) | undefined
@@ -50,7 +64,7 @@ export function LivelyCharacter({
         settle = await play(host.current!, character, wanted)
         if (left) settle()
       })
-      // No WebGL here, or the file did not come: the picture is there.
+      // The card gave no context, or the file did not come: the picture is there.
       .catch(() => {})
     return () => {
       left = gone = true
