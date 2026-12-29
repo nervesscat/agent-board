@@ -88,16 +88,18 @@ test('the 3D comes when a character is pointed at, never with the page, nor with
   human,
 }) => {
   await ok(human.post(`/api/projects/${project.id}/agents`, { data: { name: 'painter' } }))
+  const CARD = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060, OpenGL 4.5)'
+  const NO_CARD = 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)'
   /** How often the 3D was fetched: with the page, and once its agent was pointed at. */
-  const fetched = async (card: boolean, reducedMotion: 'reduce' | 'no-preference') => {
+  const fetched = async (card: string, reducedMotion: 'reduce' | 'no-preference') => {
     const context = await browser.newContext({ reducedMotion })
     const page = await context.newPage()
     // Whether there is a card is the browser's answer to this one question.
-    await page.addInitScript((has) => {
+    await page.addInitScript((name) => {
       const own = HTMLCanvasElement.prototype.getContext
       HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, o?: object) {
         const asks = (o as WebGLContextAttributes | undefined)?.failIfMajorPerformanceCaveat
-        if (asks) return has ? ({ getExtension: () => null } as never) : null
+        if (asks) return { getExtension: () => null, getParameter: () => name } as never
         return own.call(this, kind as '2d', o)
       } as typeof own
     }, card)
@@ -113,13 +115,14 @@ test('the 3D comes when a character is pointed at, never with the page, nor with
     const withPage = scripts
     await face(page, 'painter').hover()
     await expectTooltip(face(page, 'painter'), 'Change the face of painter')
-    if (card && reducedMotion === 'no-preference') await expect.poll(() => scripts).toBeGreaterThan(0)
+    if (card === CARD && reducedMotion === 'no-preference')
+      await expect.poll(() => scripts).toBeGreaterThan(0)
     // The picture is there whatever became of the 3D.
     await expect(shown(page, 'painter')).toBeVisible()
     await context.close()
     return [withPage, scripts > 0]
   }
-  expect(await fetched(true, 'no-preference')).toEqual([0, true])
-  expect(await fetched(false, 'no-preference')).toEqual([0, false])
-  expect(await fetched(true, 'reduce')).toEqual([0, false])
+  expect(await fetched(CARD, 'no-preference')).toEqual([0, true])
+  expect(await fetched(NO_CARD, 'no-preference')).toEqual([0, false])
+  expect(await fetched(CARD, 'reduce')).toEqual([0, false])
 })

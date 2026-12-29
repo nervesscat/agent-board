@@ -6,6 +6,9 @@ import type { Character } from '#/lib/characters'
 import { prefersReducedMotion } from '#/lib/motion'
 import { cn } from '#/lib/utils'
 
+/** What browsers call the drivers that draw on the processor; not all of them own up to being slow. */
+const ON_PROCESSOR = /swiftshader|llvmpipe|softpipe|software|basic render/i
+
 let able: boolean | undefined
 /**
  * Whether this machine draws 3D on a graphics card. Without one the browser draws it on the processor, which holds the
@@ -14,7 +17,9 @@ let able: boolean | undefined
 function drawsFast(): boolean {
   if (able === undefined) {
     const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
-    able = gl !== null
+    const info = gl?.getExtension('WEBGL_debug_renderer_info')
+    const card = String(gl?.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '')
+    able = gl !== null && !ON_PROCESSOR.test(card)
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
   }
   return able
