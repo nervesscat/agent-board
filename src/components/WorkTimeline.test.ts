@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { shared } from '#/i18n'
 import { DEFAULT_STAGES } from '#/lib/constants'
@@ -8,6 +8,9 @@ import { clock, stamp } from '#/lib/format'
 import { plainText } from '#/lib/markdownPlain'
 import { buildTimeline, type TimelineEvent, type TimelineTicket } from '#/lib/workTimeline'
 import { Markdown } from './Markdown'
+
+// The page around it says who the project's agents are: none here.
+vi.mock('#/lib/project', () => ({ useProjectAgent: () => undefined, useProjectAgents: () => [] }))
 
 import {
   collapsedLabel,

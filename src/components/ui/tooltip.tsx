@@ -170,6 +170,7 @@ function Tip({
   keepOnClick = false,
   hoverOnly = false,
   interactive = false,
+  side,
 }: {
   content: React.ReactNode
   children: React.ReactElement
@@ -185,6 +186,8 @@ function Tip({
   hoverOnly?: boolean
   /** Content that can be hovered and used (links): the bubble stays open while the pointer is over it. */
   interactive?: boolean
+  /** Which side of its element the bubble opens on, for one whose top must stay in view. Above it when left out. */
+  side?: Side
 }) {
   const off = content === undefined || content === null || content === false || content === ''
   // The trigger takes the element's own id if it has one: base-ui tells its triggers apart by it.
@@ -414,6 +417,7 @@ function Tip({
           anchor={anchor}
           popupRef={popupRef}
           passThrough={!interactive && point !== null}
+          side={side}
           {...(point !== null && { ...POINTER_PLACEMENT, side: held })}
         >
           {content}

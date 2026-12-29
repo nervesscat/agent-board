@@ -766,7 +766,12 @@ function* projectSummary(project: schema.Project, ctx: { now: Date; date: string
       overview: shownIn(mergeLayout(project.layout), 'overview'),
     },
     stages: stages.map(({ key, name, kind, color }) => ({ key, name, kind, color })),
-    agents: listAgents(project.id).map((a) => ({ name: a.name, avatarUrl: a.avatarUrl })),
+    agents: listAgents(project.id).map(({ id, name, avatarUrl, character }) => ({
+      id,
+      name,
+      avatarUrl,
+      character,
+    })),
     needsYou: {
       decisions: shownDecisions,
       humanWaits,
