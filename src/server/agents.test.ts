@@ -778,6 +778,61 @@ describe('the general rules in the served skill texts', () => {
     expect(ticketAgent()).toContain('never go on past an open question on your own guess')
   })
 
+  it('has the session skill check the code and ask in one round before it writes a new ticket', () => {
+    const skill = agents.sessionSkill()
+    const start = skill.indexOf('## A new ticket: check, ask, then write')
+    const section = flat(skill.slice(start, skill.indexOf('\n## ', start + 1)))
+    expect(start).toBeGreaterThan(0)
+    const steps = [
+      '**Check.**',
+      '**Find what is open**',
+      '**Ask in one round**',
+      '**Create it**',
+      '**Show it**',
+    ]
+    const at = steps.map((s) => section.indexOf(s))
+    expect(at.every((i) => i > 0)).toBe(true)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
+    for (const text of [
+      'write nothing on the board before step 4',
+      'in a project without code, its files',
+      'go to step 4 and ask nothing',
+      'at most four questions',
+      'without one, they are numbered items',
+      'takes the recommended choice',
+      'Never ask about libraries, frameworks, services',
+    ])
+      expect(section, text).toContain(text)
+    // The board skill and the tool point at it, so a chat that never opened a session finds it too.
+    expect(board()).toContain('**A new ticket: check, ask, then write**')
+    expect(board()).toContain('/api/agent-setup/session-skill`), then `create_ticket`')
+  })
+
+  it('names the saved answers the same way where they are written and where they are read, and never asks them again', () => {
+    const step = (name: string) =>
+      flat(fs.readFileSync(path.join(import.meta.dirname, 'skill', 'workflow', name), 'utf8'))
+    for (const text of [
+      session(),
+      step('spec.md'),
+      step('spec2.md'),
+      step('build.md'),
+      step('brief.md'),
+      flat(review('agents/feature-review-spec.md')),
+      ticketAgent(),
+      todoReview(),
+    ]) {
+      expect(text).toContain("The human's answers")
+      expect(text).toContain('Choices the agent made')
+    }
+    for (const name of ['spec.md', 'spec2.md'])
+      expect(step(name)).toContain('already answers is never asked again')
+    for (const name of ['spec2.md', 'build.md', 'brief.md'])
+      expect(step(name)).toContain("Never ask again what the ticket's **The human's answers**")
+    expect(flat(review('agents/feature-review-intent.md'))).toContain(
+      "**The human's words** and **The human's answers** are theirs",
+    )
+  })
+
   it('has the session skill confirm a short UI comment before delegating', () => {
     const skill = session()
     for (const text of [

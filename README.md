@@ -64,8 +64,9 @@ pnpm start             # the board on http://localhost:47100, in the background;
    **Install skill** writes the board skill and the review skills on the board's machine; the copy lines
    stay for other machines, and carry a short-lived download token.
 5. **Open a session and hand out work**: in your repo start your agent and type `/session`: it
-   briefs you on the board and delegates the tickets you name. Write a ticket, then say "start
-   ticket N"; the agent it starts claims it, posts its progress on the ticket, and hands it off with
+   briefs you on the board and delegates the tickets you name. Write a ticket, or ask for one in the
+   chat: the agent reads the code first, asks up to four questions about what is still open, and
+   saves your answers on the ticket. Then say "start ticket N"; the agent it starts claims it, posts its progress on the ticket, and hands it off with
    its PR for you to review. `AGENTS.md` is what agents follow.
    What they build and review for people follows the golden rules skill (`/golden-rules`): the review
    skills carry it for Claude Code, and its own line installs it for any CLI (Connect an agent shows it

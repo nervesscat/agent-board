@@ -133,7 +133,9 @@ report. A person may still open a hidden page by its link and act on it.
   the names from `defaultPhases`, then the steps under the first. The human's progress bar is these
   tasks and subtasks, all counted, and the open ones are what a move to review answers with (`open`).
 
-Creating a top-level ticket (only when the human asks): `create_ticket` with your `projectId` and
+Creating a top-level ticket (only when the human asks): first check and ask as the session skill's
+**A new ticket: check, ask, then write** says (`session/SKILL.md` in your CLI's skills folder, or
+`GET {{BOARD_URL}}/api/agent-setup/session-skill`), then `create_ticket` with your `projectId` and
 `repoId` and, when the human says how much review it gets, `complexity` (`low`, `mid`, `high` or
 `max`; `mid` when left out); it starts with the default phases, the `tasks` you give as plain texts under
 the first.

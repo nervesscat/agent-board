@@ -124,6 +124,21 @@ describe('the text a project with no software kind is offered', () => {
     expect(Object.fromEntries(Object.entries(found).filter(([, v]) => v.length))).toEqual({})
   })
 
+  it('tells an agent of any kind of project to check and ask before it creates a ticket the human asked for', async () => {
+    for (const [pid, look] of [
+      [music, "check the project's files"],
+      [software, 'check the code'],
+    ] as const) {
+      const { tools } = await rpc(`/api/mcp?project=${pid}`, 'tools/list')
+      const { description } = (tools as { name: string; description: string }[]).find(
+        (t) => t.name === 'create_ticket',
+      )!
+      expect(description).toContain(
+        `${look} and ask what is open, as the session skill's A new ticket section says`,
+      )
+    }
+  })
+
   it('offers the workflow tool to a project with no software kind, and its text names no review rounds', async () => {
     const result = await rpc(`/api/mcp?project=${music}`, 'tools/list')
     const tools = result.tools as { name: string; description?: string; inputSchema?: unknown }[]
