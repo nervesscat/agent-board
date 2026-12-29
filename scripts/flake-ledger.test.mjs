@@ -43,6 +43,27 @@ function report() {
 }
 
 describe('extract', () => {
+  it('brings the reports of the parts of a split run together, and is incomplete when one part has none', () => {
+    const dir = scratch('extract-parts')
+    const [one, two, out] = ['one.json', 'two.json', 'out'].map((name) => path.join(dir, name))
+    fs.writeFileSync(one, JSON.stringify(report()))
+    const spec = { title: 'late one', file: 'beta.spec.ts', tests: [{ projectName: 'e2e', status: 'flaky' }] }
+    fs.writeFileSync(two, JSON.stringify({ suites: [{ title: 'beta.spec.ts', specs: [spec] }], errors: [] }))
+    expect(main(['extract', one, two, out], { out: () => {}, err: () => {} })).toBe(0)
+    const written = () => JSON.parse(fs.readFileSync(path.join(out, 'flakes.json'), 'utf8'))
+    expect(written().complete).toBe(true)
+    expect(written().flaky.map((t) => t.title)).toEqual(['Settings › nested flaky', 'flaky one', 'late one'])
+    expect(written().failed).toHaveLength(1)
+
+    const err = []
+    const missing = path.join(dir, 'three.json')
+    expect(main(['extract', one, missing, two, out], { out: () => {}, err: (line) => err.push(line) })).toBe(
+      0,
+    )
+    expect(written()).toEqual({ complete: false, flaky: [], failed: [], ran: [] })
+    expect(err.join()).toContain(`no test report at ${missing}`)
+  })
+
   it('lists the flaky and the outright failed tests, and leaves out the passed and skipped ones', () => {
     const dir = scratch('extract')
     const results = path.join(dir, 'results.json')

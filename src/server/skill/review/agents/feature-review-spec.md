@@ -81,7 +81,9 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 - **Readings I chose**: every point where the human's words allow two readings with visibly different
   results, and every product choice the ticket leaves open. Sort them into two groups. The **decisive**
   questions: a point with two readings and visibly different results, or an undecided product choice (the
-  ticket does not settle it and the answer changes what counts as correct). Give each with its two readings,
+  ticket does not settle it and the answer changes what counts as correct). A point the ticket's **The
+  human's answers** settle is no question: they are the human's own words (source `ticket`). Its
+  **Choices the agent made** are details already taken. Give each decisive one with its two readings,
   the visible difference between them, and the reading you recommend. The target is at most three: merge the
   decisive questions that share a decision to reach it. A decisive question never becomes a detail to
   make room: the ones left stay decisive, and every decisive question goes on the one card. Every other

@@ -291,7 +291,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   brief: {
     id: 'brief',
     label: 'Brief',
-    what: "The brief is the ticket agent's own write-up of what the work must do, in the ticket's terms: what it is for, its form and size, the sources the human gave, each point asked and what is out of scope. Every point the human's words leave open is put to the human on a decision card before the work starts.",
+    what: "The brief is the ticket agent's own write-up of what the work must do, in the ticket's terms: what it is for, its form and size, the sources the human gave, each point asked and what is out of scope. Every decisive point the ticket leaves open is put to the human on a decision card before the work starts.",
     handoff:
       "The brief goes to the build step with the ticket's context and the answers to the cards. Nothing is asked after this step except a point the build finds, which goes on its own card.",
     agent: 'you',
@@ -789,7 +789,7 @@ const WORK_TEXT: Readonly<Partial<Record<WorkflowStepId, { what?: string; handof
       "The ticket's context (its instructions, the human's posts and replies, the decisions with their answers, the attachments) goes into every brief that follows.",
   },
   brief: {
-    what: "The ticket agent writes the brief the build works from, in the ticket's own terms: what the work is for, its form and size, the sources the human gave, each point asked and what is out of scope. Every point the human's words leave open is put to the human on a decision card before the build starts.",
+    what: "The ticket agent writes the brief the build works from, in the ticket's own terms: what the work is for, its form and size, the sources the human gave, each point asked and what is out of scope. Every decisive point the ticket leaves open is put to the human on a decision card before the build starts.",
     handoff:
       "The brief goes to the build step with the ticket's context and the answers to the cards. Nothing is asked after this step except a point the build finds, which goes on its own card.",
   },
@@ -1105,7 +1105,7 @@ const KIND_WORDS: Readonly<Record<NonSoftwareKind, KindWords>> = {
       "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off.",
     text: {
       brief: {
-        what: "The ticket agent writes the cut spec the build works from: the length, the shots or sections and their order, the footage and sources the human gave, the sound and the captions, and what is out of scope. Every point the human's words leave open goes on a decision card before the build starts.",
+        what: 'The ticket agent writes the cut spec the build works from: the length, the shots or sections and their order, the footage and sources the human gave, the sound and the captions, and what is out of scope. Every decisive point the ticket leaves open goes on a decision card before the build starts.',
       },
       deliver: {
         what: 'The ticket agent attaches the finished cut, and any export it needs, to the ticket, each by its absolute path, with its length and format.',

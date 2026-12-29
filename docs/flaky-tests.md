@@ -8,11 +8,12 @@ flake ledger, `scripts/flake-ledger.mjs`; the moved tests are the quarantine, `e
 
 1. A test fails in CI. Playwright retries it once (`retries` in `playwright.config.ts` is 1 on CI and 0
    locally), so a test that then passes is **flaky**; a test that fails both times **failed**.
-2. Every `check` run writes its flaky and failed tests to the `e2e-flakes` artifact (kept 14 days). The
-   quarantine job writes the same to `e2e-quarantine-flakes`.
+2. CI runs the suite in parts on several machines, and the `check` job brings their results together: it writes
+   the flaky and failed tests of all of them to the `e2e-flakes` artifact (kept 14 days). When one part has no
+   report, the artifact says the run is not complete. The quarantine job writes the same to `e2e-quarantine-flakes`.
 3. The ledger reads the last 20 completed CI runs. A test flaky in 3 of them is added to the quarantine
    list, by a person, with `quarantine --write`.
-4. A quarantined test runs in the `e2e-quarantine` job, not in `check`, so it cannot block a merge.
+4. A quarantined test runs in the `e2e-quarantine` job, not in the parts, so it cannot block a merge.
 5. When the test is fixed, its entry is removed (see below).
 
 ## Reading the ledger
@@ -84,8 +85,8 @@ run only in the `quarantine` project, which exists only when `E2E_QUARANTINE` is
 
 ## The quarantine job
 
-The `e2e-quarantine` job in `.github/workflows/ci.yml` runs on the same events as `check`, with the same
-install and build. It runs `pnpm test:e2e --project=quarantine` with `continue-on-error: true`, and nothing
+The `e2e-quarantine` job in `.github/workflows/ci.yml` runs on the same events as `check`, with an
+install and a build of its own. It runs `pnpm test:e2e --project=quarantine` with `continue-on-error: true`, and nothing
 needs it: `check`, `desktop` and `desktop-linux` do not change.
 
 - Its step summary lists each quarantined test and what this run saw of it: passed, flaky, failed, not run
@@ -109,7 +110,7 @@ runs locally beside the other projects, so run the quarantine project on its own
 
 1. Make the test pass reliably. The fix is a change to the test or the code it covers, in its own commit.
 2. Delete its entry from `e2e/quarantine.json`.
-3. Run `pnpm test:e2e` locally. The test now runs in the `e2e` project, the same as `check` runs it.
+3. Run `pnpm test:e2e` locally. The test now runs in the `e2e` project, the same as CI's parts run it.
 4. Open the pull request and watch the first `check` run on it. It must pass.
 5. After the merge, read the ledger for the next window (`node scripts/flake-ledger.mjs ledger`, after 20
    more CI runs). Call the test fixed only when it shows no flaky runs there. If it flakes 3 times again,

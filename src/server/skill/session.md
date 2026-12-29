@@ -1,6 +1,6 @@
 ---
 name: session
-description: Opens a session with the board as the agent in the human's conversation, typed as /session, with a short brief on invocation, every start ticket N delegated to the project's protocol, one message shape with a numbered needs-you list, and a close with cleanup. For the agent in the human's conversation only; subagents never load it.
+description: Opens a session with the board as the agent in the human's conversation, typed as /session, with a short brief on invocation, every new ticket written after a check of the code and one round of questions, every start ticket N delegated to the project's protocol, one message shape with a numbered needs-you list, and a close with cleanup. For the agent in the human's conversation only; subagents never load it.
 user-invocable: true
 ---
 
@@ -81,6 +81,41 @@ works the ticket, so you are free to answer.
 The one exception is work the human explicitly asks you to do by hand ("just fix this typo
 yourself", "change that label"). Then you do it, and you say so, so nobody thinks it was delegated.
 
+## A new ticket: check, ask, then write
+
+When the human asks for a ticket in the chat, write nothing on the board before step 4. Lanes and
+findings, which agents file themselves, skip this.
+
+1. **Check.** Read what the request touches as it works now on the base branch (in a project without
+   code, its files), and the tickets about the same thing (`list_tickets` with `q`). When one that
+   is not done or cancelled already covers it, ask whether to add their words to that one
+   (recommended) or write a new one.
+2. **Find what is open**: a choice that changes the result and that the human's words, what you read
+   and their earlier answers all leave unsettled. Nothing open, as with a clear bug or a small
+   change: go to step 4 and ask nothing.
+3. **Ask in one round**, at most four questions, the ones that change most. Each says in plain words
+   what it changes, builds on what you found, and offers two to four choices, the recommended one
+   first and marked, with room for the human's own words. Use the client's question tool
+   (AskUserQuestion in Claude Code); without one, they are numbered items under "Needs you", each
+   with lettered choices on lines of their own, answered "1a 2b". A question left unanswered, or "just
+   create it", takes the recommended choice, as yours.
+4. **Create it** at once (`create_ticket`), its body in these parts, an empty one left out:
+   - `## The human's words`: the request as they said it, with the date;
+   - `## The human's answers`: each question with their answer, their own words verbatim;
+   - `## Choices the agent made`: each choice you took, a recommended one they left unanswered too, and
+     what else it could have been;
+   - how it works today, the steps for the user, and what is not in it.
+5. **Show it**: the message's news is then a few lines, what it will do and the choices you made. A
+   correction goes into the ticket at once, among the answers.
+
+Ask about the experience or the goal: what goes in and comes out, the layout, the user's steps, how it
+works with the rest of the product, who it is for, what happens when it is empty or fails, what is
+left out. Never ask about libraries, frameworks, services, files or names in the code: decide those.
+
+- Good: "Today you export one order at a time. What should the new button export? a) every order the
+  filter shows (recommended) b) only the ones you tick."
+- Bad: "Should the export use a CSV library or our own writer?" The human sees no difference.
+
 ## "Start ticket N" always means delegate
 
 When the human names a ticket to start ("start with 859", "work on the notification one"):
@@ -117,8 +152,8 @@ off on the Workflow page, which the summary says): send its agent back to start 
 
 ## Short UI comments: confirm first
 
-A short human comment about the UI ("make it bigger", "this looks off") is easy to misread. Before
-you start an agent on it: look at what the branch does now, write the concrete reading in two or
+A short human comment about the UI of a ticket's work ("make it bigger", "this looks off") is easy to
+misread, and needs no new ticket. First look at what the branch does now, write the concrete reading in two or
 three bullets, and ask the human ONE question to confirm it. Only then delegate: the confirmed
 reading and the human's own words both go into the agent's brief.
 
