@@ -1,4 +1,4 @@
-import { expect, section, test } from './fixtures'
+import { expect, ok, section, test } from './fixtures'
 
 /**
  * What a reader unfolds on a page is still unfolded when they come back to it (Back, a reload), so they are where they
@@ -43,10 +43,13 @@ test('a list of the Overview unfolded on a phone is so after Back, with the read
 test('the instructions, the timeline and the stage history of a ticket stay unfolded after Back', async ({
   page,
   project,
+  human,
   api,
 }) => {
   const body = Array.from({ length: 30 }, (_, i) => `Paragraph ${i + 1} of the instructions.`).join('\n\n')
   const t = await api.ticket({ title: 'A long read', status: 'todo', body })
+  // A move, so the timeline has a story to unfold.
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { status: 'in_progress' } }))
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await page.getByRole('button', { name: 'Show full instructions' }).click()
   for (const name of ['Timeline', 'Stage history']) {

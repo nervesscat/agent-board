@@ -2285,7 +2285,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
                     <Input
                       autoFocus
                       value={subtext}
-                      onChange={(e) => setSubtext(e.target.value)}
+                      onChange={(e) => setSubtext(e.target.value.trimStart())}
                       onKeyDown={(e) => {
                         if (e.key === 'Escape' && !composing(e)) setSubtaskOf(null)
                       }}
@@ -2323,7 +2323,7 @@ const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: ()
       >
         <Input
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setText(e.target.value.trimStart())}
           placeholder={tr('ticketPage.addPhase')}
           aria-label={tr('ticketPage.addPhase')}
           className="h-8"

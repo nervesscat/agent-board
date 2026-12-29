@@ -19,7 +19,7 @@ test('when saving ticket instructions fails, the editor stays open with the text
     down && route.request().method() === 'PATCH' ? route.abort() : route.continue(),
   )
   await card.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByText('Failed to fetch')).toBeVisible()
+  await expect(page.locator('[data-sonner-toast]').getByText('CrossBoard does not answer')).toBeVisible()
   // The editor is still open, with what was typed.
   await expect(card.getByRole('textbox', { name: 'Instructions' })).toContainText(
     'A new brief I wrote for ten minutes.',
@@ -49,7 +49,7 @@ test('when saving a note fails, its form stays open with the text, so Save can b
     down && route.request().method() === 'PATCH' ? route.abort() : route.continue(),
   )
   await card.getByRole('button', { name: 'Save note' }).click()
-  await expect(page.getByText('Failed to fetch')).toBeVisible()
+  await expect(page.locator('[data-sonner-toast]').getByText('CrossBoard does not answer')).toBeVisible()
   await expect(card.getByLabel('Note body')).toHaveValue('A long new brief I wrote for ten minutes.')
 
   down = false
@@ -83,7 +83,7 @@ test('while an instructions save is on its way the editor is locked, so text typ
     await route.continue()
   })
   await card.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(card.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+  await expect(card.getByRole('button', { name: 'Saving…', exact: true })).toBeDisabled()
 
   // The editor does not take text while the save is on its way; it closes once the save is answered.
   await editor.pressSequentially(' Second part typed while saving.')

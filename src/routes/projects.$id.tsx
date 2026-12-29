@@ -24,12 +24,6 @@ const forScope = (pathname: string, id: string) => pathname.replace(/^(.*?\/proj
 
 // `$id` is a scope (`#/lib/scope`): a project (12), several (3,7) or all.
 export const Route = createFileRoute('/projects/$id')({
-  loader: ({ params, context }) =>
-    isCombined(params.id) ? null : openingFrame(params.id, context.queryClient),
-  // Only for the opening: what the browser reads of the project comes after it, and wins.
-  staleTime: Infinity,
-  component: ProjectLayout,
-  notFoundComponent: () => <NotFound what="page" />,
   // One form for each choice, so what a page remembers per projects is found again: 7,3 and 3,3,7 are 3,7,
   // and a list of one project is that project.
   beforeLoad: ({ params, location }) => {
@@ -43,6 +37,12 @@ export const Route = createFileRoute('/projects/$id')({
         replace: true,
       } as never)
   },
+  loader: ({ params, context }) =>
+    isCombined(params.id) ? null : openingFrame(params.id, context.queryClient),
+  // Only for the opening: what the browser reads of the project comes after it, and wins.
+  staleTime: Infinity,
+  component: ProjectLayout,
+  notFoundComponent: () => <NotFound what="page" />,
 })
 
 function ProjectLayout() {

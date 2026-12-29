@@ -89,10 +89,9 @@ test('the ticket page shows a ticket’s git state only under that ticket, and a
   await step.click()
   await expect(branchCard).toContainText(a.sha, { timeout: 1_000 })
   // The workspaces' card comes a step after the branch's, well before the read held back above.
-  await expect(page.getByRole('heading', { level: 2, name: /^Workspaces/ }).locator('..')).toContainText(
-    a.workspace,
-    { timeout: 1_000 },
-  )
+  await expect(page.getByRole('region', { name: 'Workspaces', exact: true })).toContainText(a.workspace, {
+    timeout: 1_000,
+  })
   const back = await recorded(page)
   const from = back.findIndex((f) => f.branch.includes(a.branch))
   const first = back[from]

@@ -1,7 +1,8 @@
 import { type AnyRouter, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
-import { useHydrated } from '#/lib/useHydrated'
+// By its file name: a Node server loads this module as it is, with no alias to resolve.
+import { useHydrated } from './useHydrated.ts'
 
 /**
  * A choice a page keeps in its URL (so the server renders it, a link shares it and a reload keeps
