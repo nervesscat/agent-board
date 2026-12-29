@@ -1700,12 +1700,7 @@ const Kit = StarterKit.extend({
 export function richExtensions(placeholder = '') {
   return [
     Kit.configure({
-      link: {
-        openOnClick: false,
-        autolink: true,
-        shouldAutoLink: shouldAutoLinkAddress,
-        defaultProtocol: 'https',
-      },
+      link: { openOnClick: false, autolink: true, shouldAutoLink: shouldAutoLinkAddress },
       paragraph: false,
       listItem: false,
       orderedList: false,

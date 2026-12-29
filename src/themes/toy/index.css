@@ -136,10 +136,10 @@
 [data-toy] :is(.group\/button, [role='tab'], header nav, aside nav, [data-slot='tooltip-content']) {
   font-family: var(--toy-text);
 }
-[data-toy] :is(.group\/button, [role='tab']) {
+[data-toy] :is(.group\/button, [role='tab'], [data-slot='tabs-list'] > [aria-pressed]) {
   font-weight: 600;
 }
-[data-toy] [role='tab']:not([data-active], :hover) {
+[data-toy] :is([role='tab'], [data-slot='tabs-list'] > [aria-pressed]):not([data-active], :hover) {
   color: var(--muted-foreground);
 }
 /* Vietnamese stacks two marks on a letter, which Gasoek and Gabarito lack: a word would mix two fonts. */

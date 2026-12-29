@@ -120,7 +120,7 @@
         "remoteDesktop": "L’app suit son interrupteur local, pas celui du tableau.",
         "switch": "Envoyer les rapports de plantage",
         "aboutTitle": "À propos des rapports",
-        "about": "Un rapport contient la version, le système et glibc, le mode, la pile ou le texte saisi, et les 100 dernières lignes du journal. Les jetons, les adresses e-mail, les dossiers portant un nom d'utilisateur et le texte des tickets sont retirés avant l'envoi. Les corps de requête ne sont jamais inclus. Les rapports sont conservés 30 jours, 20 par heure au plus par installation.",
+        "about": "Un rapport contient la version, le système et glibc, le mode, la pile ou le texte saisi, et les 100 dernières lignes du journal. Les tokens, les adresses e-mail, les dossiers portant un nom d'utilisateur et le texte des tickets sont retirés avant l'envoi. Les corps de requête ne sont jamais inclus. Les rapports sont conservés 30 jours, 20 par heure au plus par installation.",
         "notConfigured": "Non configuré : ce tableau n'a pas de REPORTS_URL, donc rien ne peut être envoyé.",
         "preview": "Aperçu de ce qui est envoyé",
         "report": "Signaler un bogue",

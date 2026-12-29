@@ -45,7 +45,7 @@
     "sharperFailed": "无法加载更清晰的图片",
     "slow": "连接较慢，仍在加载",
     "retry": "重试",
-    "ticketFailed": "无法加载此工单",
+    "ticketFailed": "无法加载此 ticket",
     "projects": "正在加载项目…"
   },
   "shell": {
@@ -116,7 +116,7 @@
         "remoteDesktop": "本应用的崩溃报告跟随它自己的本地开关，而不是看板的开关。",
         "switch": "发送崩溃报告",
         "aboutTitle": "关于报告",
-        "about": "一份报告包含版本、操作系统和 glibc、模式、堆栈或你写下的文字，以及最近 100 行日志。令牌、邮箱地址、含用户名的文件夹名和工单内容会在发送前被删除。请求正文从不包含。报告保留 30 天，每个安装每小时最多 20 份。",
+        "about": "一份报告包含版本、操作系统和 glibc、模式、堆栈或你写下的文字，以及最近 100 行日志。令牌、邮箱地址、含用户名的文件夹名和 ticket 内容会在发送前被删除。请求正文从不包含。报告保留 30 天，每个安装每小时最多 20 份。",
         "notConfigured": "未配置：本看板未设置 REPORTS_URL，因此无法发送任何内容。",
         "preview": "预览将发送的内容",
         "report": "报告错误",
@@ -1651,7 +1651,7 @@
     "chooseFace": "选择形象",
     "characters": "角色",
     "charactersMove": "指向一个角色即可看它动起来。",
-    "charactersHelp": "圆点表示本项目的另一个代理正在使用它。你自己的图片会取代角色。",
+    "charactersHelp": "圆点表示本项目的另一个智能体正在使用它。你自己的图片会取代角色。",
     "characterUsed": "{{character}}（{{names}} 正在使用）",
     "ownPicture": "你的图片",
     "pictureOff": "{{name}} 现在显示角色，而不是你的图片",

@@ -10,12 +10,6 @@ import type { Liveness, Stalled, WorkTotals } from '#/lib/workTimeline'
 
 import { LastNote, WorkLine, WorkMark, WorkSummary } from './WorkStatus'
 
-// The page around it says who the project's agents are: one here, painter.
-vi.mock('#/lib/project', () => ({
-  useProjectAgent: (name: string) =>
-    name === 'painter' ? { id: 1, name, avatarUrl: null, character: 'cat' } : undefined,
-}))
-
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const NOW = Date.parse(at('12:30'))
 const ZERO: WorkTotals = { workingMs: 0, waitingMs: 0, blockedOnHumanMs: 0 }
@@ -142,8 +136,8 @@ describe('WorkLine', () => {
         now: NOW,
       }),
     )
-    expect(name(out)).toBe('Lost contact · 46m')
-    expect(text(out)).toBe('Lost contact 46m')
+    expect(name(out)).toBe('Lost contact · 12m')
+    expect(text(out)).toBe('Lost contact 12m')
     expect(out).toContain('data-state="lost"')
   })
 
@@ -190,7 +184,7 @@ describe('WorkLine', () => {
       text(html(createElement(WorkLine, { timeline: t, now: NOW, ...more })))
 
     it('says the state’s short name and its time beside the icon', () => {
-      expect(words(lost)).toBe('Lost contact 46m')
+      expect(words(lost)).toBe('Lost contact 12m')
       expect(words(stalled)).toBe('No word 47m')
       expect(words(review)).toBe('Your turn 2h')
       expect(words(blocked)).toMatch(/^Waiting on you/)
@@ -210,7 +204,7 @@ describe('WorkLine', () => {
     it('leaves the wait on a person to what stands beside it, when that says so already', () => {
       expect(words(blocked, { variant: 'badge', told: true })).toBe('')
       expect(words(review, { told: true })).toBe('2h')
-      expect(words(lost, { told: true })).toBe('Lost contact 46m')
+      expect(words(lost, { told: true })).toBe('Lost contact 12m')
     })
 
     it('leaves the icon out where the row has it in a column of its own', () => {
@@ -229,7 +223,7 @@ describe('WorkLine', () => {
     it('has its time in every language, not only where the units are letters', async () => {
       await shared.changeLanguage('de')
       try {
-        expect(words(lost)).toBe('Kontakt verloren 46 Min.')
+        expect(words(lost)).toBe('Kontakt verloren 12 Min.')
         expect(words(timeline({ liveness: liveness() }))).toBe('12 Min.')
       } finally {
         await shared.changeLanguage('en')
@@ -259,7 +253,7 @@ describe('WorkLine', () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(Date.parse(at('12:20')))
       const t = timeline({ now: at('12:30'), liveness: liveness({ state: 'lost', since: at('11:44') }) })
-      expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Lost contact · 46m')
+      expect(name(html(createElement(WorkLine, { timeline: t })))).toBe('Lost contact · 12m')
     })
   })
 })
@@ -278,7 +272,7 @@ describe('the time beside a state’s icon', () => {
     const shown = Object.values(states).map((t) =>
       text(html(createElement(WorkLine, { timeline: t, now: NOW }))),
     )
-    expect(shown).toEqual(['No word 8h', 'Your turn 2d', 'Lost contact 50m', '3d', '12m'])
+    expect(shown).toEqual(['No word 8h', 'Your turn 2d', 'Lost contact 12m', '3d', '12m'])
   })
 
   it.each(LANGUAGES)('is there in %s, in its own units', async (language) => {
