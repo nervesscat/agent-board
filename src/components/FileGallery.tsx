@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { COPY_IMAGE_OVERLAY, CopyImageButton } from '#/components/CopyImage'
 import { galleryItem } from '#/components/Gallery'
 import { ImageWithPlaceholder } from '#/components/ImageWithPlaceholder'
+import { RowProjectName } from '#/components/Scope'
 import { Tip } from '#/components/ui/tooltip'
 import type { GalleryFile } from '#/lib/api'
 import { annotationNotes } from '#/lib/annotations'
@@ -18,19 +19,26 @@ import { ago, fileSize, stamp } from '#/lib/format'
  */
 const GROUP = 'project-files'
 
-export function FileGrid({ projectId, files }: { projectId: string; files: GalleryFile[] }) {
+export function FileGrid({
+  files,
+  nameOf,
+}: {
+  files: GalleryFile[]
+  /** The project's name, where the files are of several. */
+  nameOf?: (projectId: number) => string | undefined
+}) {
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {files.map((f) => (
-        <FileTile key={f.id} projectId={projectId} file={f} />
+        <FileTile key={f.id} file={f} project={nameOf?.(f.projectId)} />
       ))}
     </ul>
   )
 }
 
-function FileTile({ projectId, file: f }: { projectId: string; file: GalleryFile }) {
+function FileTile({ file: f, project }: { file: GalleryFile; project: string | undefined }) {
   const { t } = useTranslation()
-  const ticket = { id: projectId, ticketId: String(f.ticket.id) }
+  const ticket = { id: String(f.projectId), ticketId: String(f.ticket.id) }
   // A lane's file is under its top-level ticket, whose page also shows the lane's posts and replies.
   const name = `#${f.ticket.id} ${f.ticket.title}`
   const lane = f.lane && `#${f.lane.id} ${f.lane.title}`
@@ -72,6 +80,7 @@ function FileTile({ projectId, file: f }: { projectId: string; file: GalleryFile
             <time dateTime={f.createdAt}>{ago(f.createdAt)}</time>
           </Tip>
         </div>
+        <RowProjectName name={project} />
         <Tip content={name}>
           <div className="truncate">{name}</div>
         </Tip>

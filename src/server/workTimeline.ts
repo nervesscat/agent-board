@@ -861,8 +861,10 @@ const TICKETS = 100
 export async function timelinesInSlices(tickets: TimelineTicket[], now: Date = new Date()) {
   const all: ReturnType<typeof timelinesFor> = new Map()
   const pause = slices()
-  for (let i = 0; i < tickets.length; i += TICKETS) {
-    for (const [id, timeline] of timelinesFor(tickets.slice(i, i + TICKETS), now)) all.set(id, timeline)
+  // A slice reads the stages of each project it has a ticket of: one project's tickets go together.
+  const inOrder = [...tickets].sort((a, b) => a.projectId - b.projectId)
+  for (let i = 0; i < inOrder.length; i += TICKETS) {
+    for (const [id, timeline] of timelinesFor(inOrder.slice(i, i + TICKETS), now)) all.set(id, timeline)
     await pause()
   }
   return all

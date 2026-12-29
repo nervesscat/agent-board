@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '#/components/u
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type ReviewResult } from '#/lib/api'
 import { ago, shortSha, stamp } from '#/lib/format'
-import { repoLabel, useProject } from '#/lib/project'
+import { RowProject, repoLabel, useProject } from '#/lib/project'
 import { cn } from '#/lib/utils'
 
 export function verdictTone(v: string): 'default' | 'destructive' | 'secondary' {
@@ -101,7 +101,9 @@ export function ReviewResultDialog({ resultId, onClose }: { resultId: number | n
         {error ? (
           <p className="text-sm text-destructive">{errorMessage(error)}</p>
         ) : data ? (
-          <ReviewResultView r={data} />
+          <RowProject value={data.projectId}>
+            <ReviewResultView r={data} />
+          </RowProject>
         ) : (
           <DelayedLoading label={t('loading.reviewResult')}>
             <SkeletonText lines={8} />

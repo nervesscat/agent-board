@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 import { useCallback, useEffect, useState } from 'react'
 
 import { shared } from '#/i18n'
+import { useHydrated } from '#/lib/useHydrated'
 
 /**
  * How the project sidebar shows on desktop: in full, shrunk to its icons, or hidden (a hover on the left
@@ -39,21 +40,29 @@ export function parseSidebarMode(value: unknown): SidebarMode {
   return (SIDEBAR_MODES as readonly unknown[]).includes(value) ? (value as SidebarMode) : 'expanded'
 }
 
+function storedMode(): SidebarMode {
+  try {
+    return parseSidebarMode(localStorage.getItem(SIDEBAR_STORAGE_KEY))
+  } catch {
+    // Storage can be blocked (private modes, a disabled cookie setting): the sidebar then starts expanded.
+    return 'expanded'
+  }
+}
+
 /**
  * The remembered mode, a setter that remembers the choice, and whether the remembered mode is showing yet. The stored value is read after mount, not in
  * the first render: the server has none, so the first render must match its HTML (a returning visitor who
  * hid the sidebar sees it expanded for a moment, then hidden).
  */
 export function useSidebarMode() {
-  const [mode, setMode] = useState<SidebarMode>('expanded')
+  // Past the page's first load there is no server HTML to match: a sidebar that opens with a page (from Home to a
+  // project) shows in its mode at once.
+  const hydrated = useHydrated()
+  const [mode, setMode] = useState<SidebarMode>(() => (hydrated ? storedMode() : 'expanded'))
   // True from the render that shows the remembered mode (or the default, when there is none to read).
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState(hydrated)
   useEffect(() => {
-    try {
-      setMode(parseSidebarMode(localStorage.getItem(SIDEBAR_STORAGE_KEY)))
-    } catch {
-      // Storage can be blocked (private modes, a disabled cookie setting): the sidebar then starts expanded.
-    }
+    setMode(storedMode())
     setReady(true)
   }, [])
   const choose = useCallback((next: SidebarMode) => {

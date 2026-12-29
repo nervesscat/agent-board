@@ -21,6 +21,7 @@ import { DatePicker } from '#/components/DatePicker'
 import { Empty } from '#/components/Empty'
 import { FileGrid } from '#/components/FileGallery'
 import { DelayedLoading } from '#/components/Loading'
+import { LeftOut, ScopeErrors } from '#/components/Scope'
 import { Button } from '#/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -36,6 +37,8 @@ import {
   type GallerySort,
   parseKinds,
 } from '#/lib/fileKinds'
+import { headOf } from '#/lib/combined'
+import { useScopeView } from '#/lib/scopeView'
 import { isDay } from '#/lib/reports'
 import { forget, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
 
@@ -154,12 +157,17 @@ function GalleryPage() {
       placeholderData: (previous, previousQuery) =>
         previousQuery?.queryKey[1] === id ? keepPreviousData(previous) : undefined,
     })
+  const view = useScopeView(id)
+  const head = headOf(data?.pages[0])
   const files = data?.pages.flatMap((p) => p.items) ?? []
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{t('gallery.page.title')}</h1>
+        <div className="flex items-center gap-1.5">
+          <h1 className="text-xl font-semibold tracking-tight">{t('gallery.page.title')}</h1>
+          <LeftOut head={head} />
+        </div>
         <p className="text-sm text-muted-foreground">{t('gallery.page.intro')}</p>
       </div>
 
@@ -231,6 +239,7 @@ function GalleryPage() {
         )}
       </div>
 
+      <ScopeErrors head={head} />
       {error ? (
         <Empty>{t('gallery.page.loadError', { error: errorMessage(error) })}</Empty>
       ) : isPending || (isPlaceholderData && !files.length) ? (
@@ -250,7 +259,7 @@ function GalleryPage() {
       ) : files.length ? (
         <div className="space-y-4" aria-busy={isPlaceholderData || undefined}>
           <div className={isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
-            <FileGrid projectId={id} files={files} />
+            <FileGrid files={files} nameOf={view.nameOf} />
           </div>
           {hasNextPage && !isPlaceholderData && (
             <MoreFiles

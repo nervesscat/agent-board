@@ -143,7 +143,9 @@ import {
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
 import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
-import { useProject, useStages } from '#/lib/project'
+import { RowProjectName } from '#/components/Scope'
+import { textOfChoice, useProject, useProjectChoice, useStages } from '#/lib/project'
+import { useScopeView } from '#/lib/scopeView'
 import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
@@ -169,6 +171,8 @@ function TicketPage() {
   const navigate = useNavigate()
   const { t: tr } = useTranslation()
   const stages = useStages(id)
+  // The list it goes back to: that of the projects picked, which a ticket keeps.
+  const listId = textOfChoice(useProjectChoice()) ?? id
   // Which sections show, in which column and order: the project's layout, taken once per ticket shown.
   // Until it loads no section is drawn, rather than drawn in its default place and moved (a #link would
   // land on where it was). A layout saved while the ticket is open applies on the next one shown or the
@@ -274,7 +278,7 @@ function TicketPage() {
       const parent = t?.ancestors.at(-1)
       if (parent)
         navigate({ to: '/projects/$id/features/$ticketId', params: { id, ticketId: String(parent.id) } })
-      else navigate({ to: '/projects/$id/features', params: { id } })
+      else navigate({ to: '/projects/$id/features', params: { id: listId } })
     },
     onError,
   })
@@ -661,8 +665,9 @@ function Breadcrumbs({
   ref,
 }: CrumbsProps & { compact?: boolean; ref?: Ref<HTMLElement> }) {
   const { t: tr } = useTranslation()
-  const { data: project } = useProject(projectId)
-  const lead = leadKindOf(project?.kinds, project?.principalKind)
+  // Back to the list it was opened from: that of the projects picked, which a ticket keeps.
+  const list = textOfChoice(useProjectChoice()) ?? projectId
+  const { lead, nameOf } = useScopeView(list)
   return (
     <nav
       ref={ref}
@@ -675,11 +680,13 @@ function Breadcrumbs({
     >
       <Link
         to="/projects/$id/features"
-        params={{ id: projectId }}
+        params={{ id: list }}
         className={cn('hover:text-foreground', compact && 'shrink-0')}
       >
         {boardLabel(lead, tr)}
       </Link>
+      {/* With several projects picked, whose ticket it is. */}
+      <RowProjectName name={nameOf(Number(projectId))} className="shrink-0" />
       {t.ancestors.map((a) => (
         <span key={a.id} className="inline-flex min-w-0 items-center gap-1">
           <ChevronRight className="size-3.5 shrink-0" />

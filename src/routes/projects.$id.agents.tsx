@@ -29,6 +29,8 @@ import { Label } from '#/components/ui/label'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { RichEditor } from '#/components/RichEditor'
+import { ProjectsPage } from '#/components/ProjectsPage'
+import { isCombined } from '#/lib/combined'
 import { del, errorMessage, get, patch, post, type ProjectAgent, type TicketRow, upload } from '#/lib/api'
 import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
@@ -37,8 +39,13 @@ import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 import { useHydrated } from '#/lib/useHydrated'
 
 export const Route = createFileRoute('/projects/$id/agents')({
-  component: Agents,
+  component: AgentsRoute,
 })
+
+function AgentsRoute() {
+  const { id } = Route.useParams()
+  return isCombined(id) ? <ProjectsPage scope={id} page="nav.agents" /> : <Agents />
+}
 
 function Agents() {
   const { t: tr } = useTranslation()

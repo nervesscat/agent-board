@@ -39,7 +39,8 @@
     "roadmap": "正在加载路线图…",
     "earlierVersions": "正在加载更早的版本…",
     "workspaces": "正在加载Workspace…",
-    "sendBackStats": "正在加载退回记录…"
+    "sendBackStats": "正在加载退回记录…",
+    "projects": "正在加载项目…"
   },
   "shell": {
     "home": "首页",
@@ -1299,7 +1300,9 @@
       "title": "上次删除",
       "retry": "重试已保留的项",
       "dismiss": "忽略"
-    }
+    },
+    "unchecked": "尚未检查",
+    "checking": "正在确认哪些已合并。首次可能需要几分钟。"
   },
   "gallery": {
     "kind": {
@@ -1778,7 +1781,10 @@
     "keep": "保留",
     "delete": "删除",
     "noRepos": "没有仓库",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "搜索项目",
+    "include": "包含 {{name}}",
+    "noMatch": "没有匹配的项目"
   },
   "newTicket": {
     "newTicket": "新建 ticket",
@@ -2242,7 +2248,8 @@
     "nothingArchived": "没有已归档的内容。",
     "archived": "归档于{{when}}",
     "archivedBy": "{{when}}由 <actor/> 归档",
-    "restore": "恢复"
+    "restore": "恢复",
+    "noStage": "它的项目没有这个阶段"
   },
   "ticketList": {
     "archivedToast_other": "已归档{{count}}个 ticket",
@@ -3332,5 +3339,13 @@
     "empty": "还没有移交或退回记录。",
     "error": "无法读取退回统计。",
     "retry": "重试"
+  },
+  "scope": {
+    "leftOutTitle": "未包含的项目",
+    "leftOut": "以下项目的菜单中隐藏了此页面：{{names}}",
+    "failed": "无法读取 {{project}}：{{error}}",
+    "changed": "{{when}}更改",
+    "written": "已填写",
+    "reports": "报告"
   }
 }

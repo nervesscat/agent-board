@@ -163,10 +163,15 @@ export function fail(id: number, reason: string): JobState | null {
 
 /** The project's jobs the caller may see, newest first. An agent's name narrows them to its own. */
 export function listJobs(projectId: number, opts: ListJobsOptions = {}): JobState[] {
+  return listJobsOf([projectId], opts)
+}
+
+/** `listJobs` of several projects in one list, with the same rule of who sees which. */
+export function listJobsOf(projectIds: readonly number[], opts: ListJobsOptions = {}): JobState[] {
   sweep()
   const agent = opts.agent ?? null
   return [...registry.values()]
-    .filter((job) => job.projectId === projectId && (agent === null || job.actor === agent))
+    .filter((job) => projectIds.includes(job.projectId) && (agent === null || job.actor === agent))
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id - a.id)
     .map(view)
 }

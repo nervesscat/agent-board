@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
-import { Check, ChevronsUpDown, FolderGit2, Plus, Settings2 } from 'lucide-react'
-import { useState } from 'react'
+import { FolderGit2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { KindPicker } from '#/components/KindPicker'
+import { ProjectChooser } from '#/components/ProjectChooser'
+import { MODULES } from '#/components/ProjectSidebar'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -28,172 +30,105 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, patch, post, type Project, type ProjectRow } from '#/lib/api'
 import { type Kind, DEFAULT_KINDS, hasGitSide, principalOf } from '#/lib/kinds'
-import {
-  ALL_PROJECTS,
-  rememberAllProjects,
-  rememberCurrentProject,
-  useProjectChoice,
-  useProjects,
-} from '#/lib/project'
+import { isCombined } from '#/lib/combined'
+import { moduleOf } from '#/lib/lastModule'
+import { rememberScope, scopeOfChoice, useProjectChoice, useProjects } from '#/lib/project'
+import { type Scope, formatScope, onlyProject, parseScope, projectsIn } from '#/lib/scope'
+import { type NavPage, showsPage } from '#/lib/scopePages'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
 import { useHydrated } from '#/lib/useHydrated'
 
-// The project's Overview is its own address (no module segment); the rest keep their segment.
-const MODULES = ['overview', 'prs', 'features', 'daily', 'settings'] as const
-
-/** The project everything below the top bar is about. Switching keeps you on the same module. */
+/**
+ * The projects everything below the top bar is about: one, several or all. Another choice keeps the page: the
+ * PR queue of one goes to the PR queue of the others, Home stays Home. A page none of them has in its menu
+ * gives way to the Overview.
+ */
 export function ProjectSwitcher() {
-  const { t } = useTranslation()
   const { data: projects } = useProjects()
   const { pathname } = useLocation()
   // On the Settings page's project tab the project is the address's.
   const search = validateSettingsSearch(useSearch({ strict: false }) as Record<string, unknown>)
   const onProjectTab = pathname === '/settings' && search.tab === 'project' && search.project !== undefined
-  // Connect an agent and the Settings page keep the project the browser was last in selected.
+  // Connect an agent and the Settings page keep what the browser last picked.
   const choice = useProjectChoice()
-  const id = choice.kind === 'project' ? choice.id : undefined
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
+  const queryClient = useQueryClient()
   const [creating, setCreating] = useState(false)
   const [managing, setManaging] = useState(false)
   // Read after mount: /api/projects can answer before React has hydrated this page, and a name drawn
   // from it would not match the server's "Select a project".
   const hydrated = useHydrated()
-  const current = hydrated ? projects?.find((p) => String(p.id) === id) : undefined
-  const label =
-    choice.kind === 'none'
-      ? t('projectSwitcher.select')
-      : choice.kind === 'all'
-        ? t('projectSwitcher.all')
-        : choice.kind === 'project'
-          ? current?.name
-          : undefined
-  const module = onProjectTab
-    ? 'settings'
-    : (MODULES.find((m) => (pathname.split('/')[3] || 'overview') === m) ?? 'overview')
   // Where the page does not use the project (Connect, the Settings page's Board tab) a new one is only
   // selected: the page stays, and its back button goes to the new project's Overview.
   const stays = !onProjectTab && (pathname === '/agents' || pathname === '/settings')
-  // Home stays Home: its address names the project (or All projects), and the choice is remembered.
+  // Home stays Home: its address names what is picked, and the choice is remembered.
   const onHome = pathname === '/'
-  const go = (projectId: number | string) => {
-    if (onHome) {
-      rememberCurrentProject(projectId)
-      navigate({ to: '/', search: { project: Number(projectId) }, hash: true, replace: true })
-    } else if (stays) rememberCurrentProject(projectId)
-    else if (module === 'settings') navigate({ to: '/settings', search: projectTabSearch(projectId) })
-    else
-      navigate({
-        to: module === 'overview' ? '/projects/$id' : `/projects/$id/${module}`,
-        params: { id: String(projectId) },
-      })
-  }
-  // All projects is a choice of its own: on a project's page it opens Home, a new entry, so Back returns.
-  const goAll = () => {
-    rememberAllProjects()
+  // The page the ticks of one opening of the list started from: one that a choice on the way does not have
+  // gives way to the Overview, and the next choice may have it again.
+  const from = useRef<NavPage>('nav.overview')
+  /** `step`: which tick of one opening of the list this is; 0 for a choice made in one click. */
+  const go = (scope: Scope, step = 0) => {
+    rememberScope(scope)
     if (stays) return
-    navigate({ to: '/', search: { project: ALL_PROJECTS }, hash: onHome || undefined, replace: onHome })
+    // A run of ticks is one entry, so one Back undoes them together.
+    const replace = step > 1
+    const one = onlyProject(scope)
+    if (onProjectTab && one !== undefined) {
+      void navigate({ to: '/settings', search: projectTabSearch(one), replace })
+      return
+    }
+    if (onHome || onProjectTab) {
+      const project = one ?? formatScope(scope)
+      void navigate({
+        to: '/',
+        search: { project },
+        hash: onHome || undefined,
+        replace: replace || (onHome && !step),
+      })
+      return
+    }
+    if (step <= 1) from.current = moduleOf(pathname)?.page ?? 'nav.overview'
+    const picked = projectsIn(scope, projects ?? [])
+    // A project just made is not in the list yet: it has the page unless it says otherwise.
+    const has = !picked.length || picked.some((p) => showsPage(p, from.current))
+    void navigate({
+      to: MODULES[has ? from.current : 'nav.overview'],
+      params: { id: formatScope(scope) },
+      replace,
+    })
   }
-  const item =
-    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground'
-
   return (
     <>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          render={
-            <Button
-              variant="outline"
-              size="sm"
-              style={{ minWidth: 0 }}
-              className="min-w-0 shrink justify-between font-normal sm:w-44"
-            />
-          }
-          aria-label={t('projectSwitcher.project')}
-        >
-          {/* Empty until the choice is known, at the width of a name: the button does not change size. */}
-          <span
-            className={choice.kind === 'none' ? 'min-w-0 truncate text-muted-foreground' : 'min-w-0 truncate'}
-          >
-            {label ?? <span className="inline-block w-24 max-w-full" />}
-          </span>
-          <ChevronsUpDown className="text-muted-foreground" />
-        </PopoverTrigger>
-        <PopoverContent
-          align="start"
-          positionMethod="fixed"
-          className="w-64 gap-0 overflow-y-auto p-1 max-h-(--available-height)"
-        >
-          {projects?.length ? (
-            <button
-              type="button"
-              className={item}
-              onClick={() => {
-                setOpen(false)
-                goAll()
-              }}
-            >
-              <Check className={`size-4 shrink-0 ${choice.kind === 'all' ? '' : 'invisible'}`} />
-              <span className="truncate">{t('projectSwitcher.all')}</span>
-            </button>
-          ) : null}
-          {projects?.length ? (
-            <div className="px-2 pt-1 pb-1.5 text-xs font-medium text-muted-foreground">
-              {t('projectSwitcher.projects')}
-            </div>
-          ) : null}
-          {projects?.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className={item}
-              onClick={() => {
-                setOpen(false)
-                go(p.id)
-              }}
-            >
-              <Check className={`size-4 shrink-0 ${String(p.id) === id ? '' : 'invisible'}`} />
-              <span className="truncate">{p.name}</span>
-              <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                {t('projectSwitcher.repos', { count: p.repos.length })}
-              </span>
-            </button>
-          ))}
-          {projects?.length ? <div className="-mx-1 my-1 h-px bg-border" /> : null}
-          <button
-            type="button"
-            className={item}
-            onClick={() => {
-              setOpen(false)
-              setCreating(true)
-            }}
-          >
-            <Plus className="size-4 shrink-0" /> {t('projectSwitcher.newProject')}
-          </button>
-          {projects?.length ? (
-            <button
-              type="button"
-              className={item}
-              onClick={() => {
-                setOpen(false)
-                setManaging(true)
-              }}
-            >
-              <Settings2 className="size-4 shrink-0" /> {t('projectSwitcher.manage')}
-            </button>
-          ) : null}
-        </PopoverContent>
-      </Popover>
-      <NewProject open={creating} onOpenChange={setCreating} onCreated={(p) => go(p.id)} />
+      <ProjectChooser
+        projects={hydrated ? projects : undefined}
+        scope={scopeOfChoice(choice)}
+        settled={hydrated && choice.kind !== 'pending'}
+        onPick={go}
+        onNew={() => setCreating(true)}
+        onManage={() => setManaging(true)}
+      />
+      <NewProject
+        open={creating}
+        onOpenChange={setCreating}
+        onCreated={(p) => go({ kind: 'some', ids: [p.id] })}
+      />
       <ManageProjects
         open={managing}
         onOpenChange={setManaging}
         projects={projects ?? []}
-        onDeleted={(p) => String(p.id) === id && navigate({ to: '/' })}
+        onDeleted={(p) => {
+          // The lists of several projects are read again without it.
+          void queryClient.invalidateQueries({
+            predicate: ({ queryKey }) => typeof queryKey[1] === 'string' && isCombined(queryKey[1]),
+          })
+          // The address names it alone (a ticket of it, with others picked, too). Of several, it leaves the list.
+          const own = onlyProject(parseScope(moduleOf(pathname)?.project))
+          if (own === p.id || (choice.kind === 'project' && choice.id === String(p.id)))
+            void navigate({ to: '/' })
+        }}
       />
     </>
   )

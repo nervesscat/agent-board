@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { buttonVariants } from '#/components/ui/button'
 import { LAST_MODULE, backTarget } from '#/lib/lastModule'
-import { useProjects, useSelectedProject } from '#/lib/project'
+import { textOfChoice, useProjectChoice, useProjects } from '#/lib/project'
 import { useRemembered } from '#/lib/remembered'
 import { useHydrated } from '#/lib/useHydrated'
 import { cn } from 'cn'
@@ -17,7 +17,7 @@ import { cn } from 'cn'
 export function BackToModule() {
   const { t } = useTranslation()
   const { isPending } = useProjects()
-  const project = useSelectedProject()
+  const project = textOfChoice(useProjectChoice())
   const last = useRemembered(LAST_MODULE)
   // The projects can answer before this part of the page hydrates: the link waits for hydration, so the
   // first render matches the server's, which had no projects.

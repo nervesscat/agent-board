@@ -101,7 +101,8 @@ export interface ReportSettingsView extends Omit<schema.ReportSettings, 'templat
   pending: PendingChange[]
 }
 
-const defaults = (projectId: number): schema.ReportSettings => ({
+/** What a project that saved no settings has. */
+export const defaultReportSettings = (projectId: number): schema.ReportSettings => ({
   projectId,
   prompt: '',
   template: '',
@@ -126,7 +127,7 @@ export function readReportSettings(projectId: number): schema.ReportSettings {
     .from(schema.reportSettings)
     .where(eq(schema.reportSettings.projectId, projectId))
     .get()
-  return row ? withoutLegacyOff(row) : defaults(projectId)
+  return row ? withoutLegacyOff(row) : defaultReportSettings(projectId)
 }
 
 /**
