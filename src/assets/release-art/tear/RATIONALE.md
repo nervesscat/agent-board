@@ -171,6 +171,12 @@ Loose, minor 2: the reference shade and no turn, so these are the approved piece
   keeps the project you were in, and the model each agent run used; 6 lines of notes): _gather_. Six
   sheets piled from every side, open table left between them, the saffron scrap caught where they
   meet, the tear rough. Many hands again, on a fuller table than 0.2.14's.
+- **v0.2.17** (several or all projects on every page, a board that answers at once on a slow connection,
+  the card of leftover processes, bug and crash reports, a text editor that keeps what was typed, fixes
+  to the Linux app, and lighter reviews; 11 lines of notes): _gather_. Six sheets piled from every
+  side, one of them a long band across the upper left, another leaning up into it, the saffron scrap
+  right of centre where they meet, the tear rough. Many hands again, on a fuller table than 0.2.15's.
+  0.2.16 has no piece.
 
 ## What it handles worst
 
