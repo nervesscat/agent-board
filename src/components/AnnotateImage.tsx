@@ -13,6 +13,7 @@ import {
   type PointerEvent,
   type RefObject,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -77,6 +78,7 @@ import {
 import type { Annotation, AnnotationDoc, AnnotationKind } from '#/lib/annotations'
 import { ANNOTATION_TEXT_MAX, annotatable, keepAnnotations } from '#/lib/annotations'
 import { errorMessage } from '#/lib/api'
+import { Shown } from '#/lib/shown'
 import { cn } from '#/lib/utils'
 
 /**
@@ -354,6 +356,11 @@ export function AnnotateImage({
   finalFocus?: RefObject<HTMLElement | null>
 }) {
   const { t } = useTranslation()
+  // The page it is for is put away for the next one: it goes with that page, and the pictures behind it too.
+  const pageShown = useContext(Shown)
+  useEffect(() => {
+    if (file && !pageShown) onCancel()
+  }, [file, pageShown])
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null)
   const [failed, setFailed] = useState(false)
   // The marks and their undo history: `history.present` is the picture as it stands.

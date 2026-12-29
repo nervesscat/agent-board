@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
+import { fileUrl } from '#/lib/pictures'
 
 // pdf.js is big: load it (and its worker) the first time a PDF scrolls into view, then share it.
 let pdfjs: Promise<typeof import('pdfjs-dist')> | null = null
@@ -45,7 +46,7 @@ export function PdfThumb({ url, name, size }: { url: string; name: string; size:
     let destroy = () => {}
     loadPdfjs()
       .then(async (lib) => {
-        const task = lib.getDocument({ url })
+        const task = lib.getDocument({ url: fileUrl(url) })
         destroy = () => void task.destroy()
         const doc = await task.promise
         if (cancelled) return
@@ -82,7 +83,7 @@ export function PdfThumb({ url, name, size }: { url: string; name: string; size:
     <Tip content={name}>
       <a
         ref={box}
-        href={url}
+        href={fileUrl(url)}
         target="_blank"
         rel="noreferrer"
         className="group flex w-56 flex-col overflow-hidden rounded-md border bg-card"

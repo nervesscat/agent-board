@@ -40,6 +40,12 @@
     "earlierVersions": "Đang tải phiên bản cũ hơn…",
     "workspaces": "Đang tải workspace…",
     "sendBackStats": "Đang tải dữ liệu gửi trả…",
+    "picture": "Đang tải hình ảnh…",
+    "pictureFailed": "Không tải được hình ảnh",
+    "sharperFailed": "Không tải được hình ảnh rõ nét hơn",
+    "slow": "Kết nối chậm, vẫn đang tải",
+    "retry": "Thử lại",
+    "ticketFailed": "Không tải được ticket này",
     "projects": "Đang tải dự án…"
   },
   "shell": {

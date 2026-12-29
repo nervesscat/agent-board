@@ -27,7 +27,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#
 import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, get, type Gallery } from '#/lib/api'
+import { errorMessage, type Gallery } from '#/lib/api'
+import { readThrough } from '#/lib/kept'
 import {
   FILE_KINDS,
   fileKindLabel,
@@ -146,10 +147,10 @@ function GalleryPage() {
   const { data, error, isPending, isPlaceholderData, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useInfiniteQuery({
       queryKey: ['gallery', id, filters],
-      queryFn: ({ pageParam }) => {
+      queryFn: ({ pageParam, ...query }) => {
         const q = new URLSearchParams(params)
         if (pageParam) q.set('cursor', pageParam)
-        return get<Gallery>(`/api/projects/${id}/gallery?${q}`)
+        return readThrough<Gallery>(`/api/projects/${id}/gallery?${q}`)({ pageParam, ...query })
       },
       initialPageParam: '',
       getNextPageParam: (last) => last.next ?? undefined,

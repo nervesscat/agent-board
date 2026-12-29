@@ -202,6 +202,10 @@ export class ApiError extends Error {
   }
 }
 
+let saved = false
+/** Whether anything was saved from this page since it was loaded: what the browser kept from before may show it undone. */
+export const savedHere = () => saved
+
 async function request<T>(url: string, init: RequestInit): Promise<T> {
   const res = await fetch(url, { credentials: 'same-origin', ...init })
   const text = await res.text()
@@ -225,6 +229,7 @@ async function request<T>(url: string, init: RequestInit): Promise<T> {
     if (res.status === 409 && code === 'setup') window.location.reload()
     throw new ApiError(message, res.status, code)
   }
+  if (init.method !== 'GET') saved = true
   return data as T
 }
 
@@ -237,7 +242,8 @@ const jsonInit = (method: string, body?: unknown): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 })
 
-export const get = <T>(url: string) => request<T>(url, jsonInit('GET'))
+export const get = <T>(url: string, signal?: AbortSignal, cache?: RequestCache) =>
+  request<T>(url, { ...jsonInit('GET'), signal, cache })
 export const post = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('POST', body))
 export const patch = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('PATCH', body))
 export const put = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('PUT', body))

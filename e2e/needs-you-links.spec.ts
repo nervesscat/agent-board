@@ -1777,9 +1777,11 @@ test('going to another ticket with an anchor, nothing on the one still shown is 
   // Still loading: placeholders stand in for the ticket left, which is no longer on screen under the next
   // one's number, and nothing was marked on the way.
   await expect(page.getByRole('status', { name: 'Loading ticket…' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0)
+  // Its title is known from the list: that one shows, and never the title of the ticket left.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`#${b.id} Second in review`)
   expect(await marks(page)).toEqual([])
 
+  await expect(page.getByRole('region', { name: 'Tasks' })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Second in review')
   await expectRevealed(page, page.getByRole('region', { name: 'Tasks' }))
   expect(await marks(page)).toEqual([{ id: 'tasks', shown: `#${b.id} Second in review` }])

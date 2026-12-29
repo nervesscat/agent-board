@@ -454,7 +454,15 @@ describe('signing in on this machine', () => {
     const out = await send('POST', '/api/auth/logout', { cookie: session, body: {} })
     expect(out.status).toBe(200)
     expect(out.headers.get('set-cookie')).toMatch(new RegExp(`^${COOKIE}=; Path=/; Max-Age=0`))
+    // What the browser kept of the board goes with the session.
+    expect(out.headers.get('clear-site-data')).toBe('"cache"')
     expect((await send('GET', '/api/me', { cookie: session })).status).toBe(401)
+    // A browser whose session ended elsewhere comes to the login page with its cookie: the same there, once.
+    const later = await send('GET', '/login', { cookie: session, html: true })
+    expect(later.status).toBe(200)
+    expect(later.headers.get('clear-site-data')).toBe('"cache"')
+    expect(later.headers.get('set-cookie')).toMatch(new RegExp(`^${COOKIE}=; Path=/; Max-Age=0`))
+    expect((await send('GET', '/login', { html: true })).headers.get('clear-site-data')).toBeNull()
     expect(
       dbm.db.$client.prepare('select 1 from sessions where token_hash = ?').get(hashSecret(session)),
     ).toBeUndefined()

@@ -40,6 +40,12 @@
     "earlierVersions": "Wczytywanie: wcześniejsze wersje…",
     "workspaces": "Wczytywanie: workspace'y…",
     "sendBackStats": "Ładowanie odsyłek…",
+    "picture": "Wczytywanie obrazu…",
+    "pictureFailed": "Nie udało się wczytać obrazu",
+    "sharperFailed": "Nie udało się wczytać ostrzejszego obrazu",
+    "slow": "Wolne połączenie, nadal wczytuje",
+    "retry": "Spróbuj ponownie",
+    "ticketFailed": "Nie udało się wczytać tego zgłoszenia",
     "projects": "Ładowanie projektów…"
   },
   "shell": {

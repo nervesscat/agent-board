@@ -40,6 +40,12 @@
     "earlierVersions": "আগের সংস্করণ লোড হচ্ছে…",
     "workspaces": "Workspace লোড হচ্ছে…",
     "sendBackStats": "ফেরত পাঠানো লোড হচ্ছে…",
+    "picture": "ছবি লোড হচ্ছে…",
+    "pictureFailed": "ছবিটি লোড করা যায়নি",
+    "sharperFailed": "আরও স্পষ্ট ছবিটি লোড করা যায়নি",
+    "slow": "সংযোগ ধীর, এখনও লোড হচ্ছে",
+    "retry": "আবার চেষ্টা করুন",
+    "ticketFailed": "এই ticket লোড করা যায়নি",
     "projects": "প্রকল্প লোড হচ্ছে…"
   },
   "shell": {

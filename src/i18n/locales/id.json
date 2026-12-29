@@ -40,6 +40,12 @@
     "earlierVersions": "Memuat versi sebelumnya…",
     "workspaces": "Memuat workspace…",
     "sendBackStats": "Memuat pengembalian…",
+    "picture": "Memuat gambar…",
+    "pictureFailed": "Gambar tidak dapat dimuat",
+    "sharperFailed": "Gambar yang lebih tajam tidak dapat dimuat",
+    "slow": "Koneksi lambat, masih memuat",
+    "retry": "Coba lagi",
+    "ticketFailed": "Tiket ini tidak dapat dimuat",
     "projects": "Memuat proyek…"
   },
   "shell": {

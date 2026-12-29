@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next'
 
-import { currentLocale, shared } from '#/i18n'
+import { shared } from '#/i18n'
 import { shortName } from '#/lib/actorName'
-import { clock } from '#/lib/format'
+import { clock, dateText } from '#/lib/format'
 import {
   clipPieces,
   fitPieces,
@@ -193,9 +193,9 @@ export function ticksFor(
       at,
       label:
         step >= DAY
-          ? day.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })
+          ? dateText(day, { month: 'short', day: 'numeric' })
           : newDay
-            ? `${day.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })} ${clock(day.toISOString())}`
+            ? `${dateText(day, { month: 'short', day: 'numeric' })} ${clock(day.toISOString())}`
             : clock(day.toISOString()),
     })
   }

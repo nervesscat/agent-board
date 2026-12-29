@@ -10,7 +10,8 @@ import { callerOf, onThisMachine, redirectTo } from './auth'
 import { boardLook } from './boardLook'
 import { config } from './config'
 import { LOCAL_RP_ID, localSite, type SignInSite } from './entrance'
-import { getAccount, hasAccount } from './passkeys'
+import { FORGET, readCookie, sessionCookieName } from './credentials'
+import { clearedCookie, getAccount, hasAccount } from './passkeys'
 import { lastHuman } from './actors'
 
 /**
@@ -309,7 +310,7 @@ async function loginPage(request: Request, site: SignInSite): Promise<Response> 
   const language = languageOfRequest(request.headers)
   const t = translator(language)
   const welcome = site.rpId === LOCAL_RP_ID ? 'signIn.loginWelcomeMachine' : 'signIn.loginWelcomeDevice'
-  return page(
+  const res = page(
     language,
     t('signIn.loginTitle'),
     `<h1>${escape(t('signIn.loginHeading'))}</h1>
@@ -319,6 +320,13 @@ async function loginPage(request: Request, site: SignInSite): Promise<Response> 
 <p id="message" role="alert"></p>
 </form>`,
   )
+  // A session that ended elsewhere (from another device, or in time) leaves its cookie here, and with it what
+  // this browser kept: both go, once.
+  if (readCookie(request.headers.get('cookie'), sessionCookieName(config.port)) !== null) {
+    res.headers.append('set-cookie', clearedCookie(site, config.port))
+    for (const [name, value] of Object.entries(FORGET)) res.headers.set(name, value)
+  }
+  return res
 }
 
 function enrollPage(request: Request, site: SignInSite): Response {
