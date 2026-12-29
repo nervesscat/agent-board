@@ -14,6 +14,8 @@ test.describe('on a phone', () => {
       tags: ['Ticket', 'UI', 'A longer tag', 'Another one'],
     })
     await page.goto(`/projects/${t.projectId}/features/${t.id}`)
+    // The ticket itself, not its header while it comes in: that one gives way to it.
+    await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible()
     const facts = page.locator('[data-fact] > [aria-hidden]')
     await expect(facts).toHaveCount(3)
     const boxes = [await box(facts.nth(0)), await box(facts.nth(1)), await box(facts.nth(2))]

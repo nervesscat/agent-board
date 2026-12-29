@@ -45,7 +45,6 @@ import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
 import {
   errorMessage,
-  get,
   post,
   type CarryOver,
   type ProjectSummary,
@@ -54,6 +53,7 @@ import {
 import { currentLocale, shared } from '#/i18n'
 import { ago, clock, stamp } from '#/lib/format'
 import { needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
+import { readThrough } from '#/lib/kept'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { ALL_PROJECTS, BlocksOf, RowProject } from '#/lib/project'
 import { projectTabSearch } from '#/lib/settingsTabs'
@@ -76,12 +76,10 @@ export function Summary({
   scope?: string
 }) {
   const { t: tr } = useTranslation()
+  const picked = projectId ?? scope
   const { data, isLoading, error } = useQuery({
-    queryKey: ['summary', projectId ?? scope ?? 'all'],
-    queryFn: () => {
-      const picked = projectId ?? scope
-      return get<Payload>(`/api/summary${picked ? `?projectId=${picked}` : ''}`)
-    },
+    queryKey: ['summary', picked ?? 'all'],
+    queryFn: readThrough<Payload>(`/api/summary${picked ? `?projectId=${picked}` : ''}`),
     refetchInterval: 30_000,
   })
   // What this browser remembers of Needs you as opened, for the actor who asked (this browser's alone).

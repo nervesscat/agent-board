@@ -1,4 +1,5 @@
 import type { ProjectAgent } from '#/lib/api'
+import { pictureUrl } from '#/lib/pictures'
 
 const TINTS = ['bg-sky-600', 'bg-violet-600', 'bg-emerald-600', 'bg-amber-600', 'bg-rose-600', 'bg-teal-600']
 
@@ -14,7 +15,13 @@ export function AgentAvatar({
   className?: string
 }) {
   if (agent.avatarUrl)
-    return <img src={agent.avatarUrl} alt="" className={`shrink-0 rounded-full object-cover ${className}`} />
+    return (
+      <img
+        src={pictureUrl(agent.avatarUrl, 'small')}
+        alt=""
+        className={`shrink-0 rounded-full object-cover ${className}`}
+      />
+    )
   return (
     <span
       aria-hidden

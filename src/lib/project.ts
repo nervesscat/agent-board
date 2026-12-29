@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react'
 
 import { get, type Project, type ProjectRow } from '#/lib/api'
 import { isCombined } from '#/lib/combined'
+import { readThrough } from '#/lib/kept'
 import { remember, useRemembered } from '#/lib/remembered'
 import {
   ALL_SCOPE,
@@ -17,6 +18,10 @@ import {
 import { validateSettingsSearch } from '#/lib/settingsTabs'
 import { useHydrated } from '#/lib/useHydrated'
 
+/**
+ * Every project. Never the browser's kept copy: a page asks this list whether a project is there, and turns away from
+ * one that a copy from before it was made does not have.
+ */
 export const useProjects = () =>
   useQuery({ queryKey: ['projects'], queryFn: () => get<ProjectRow[]>('/api/projects') })
 
@@ -160,11 +165,13 @@ export function useCurrentScope(): string | undefined {
  * or all: their pages read what they need of each from the project list (`useScopeView`). Nor for none ('').
  */
 export const useProject = (id: string | number) =>
-  useQuery({
-    queryKey: ['project', String(id)],
-    queryFn: () => get<Project>(`/api/projects/${id}`),
-    enabled: id !== '' && !isCombined(String(id)),
-  })
+  useQuery({ ...projectQuery(id), enabled: id !== '' && !isCombined(String(id)) })
+
+/** Key and fetch of one project, for its pages and a link that is about to be followed. */
+export const projectQuery = (id: string | number) => ({
+  queryKey: ['project', String(id)] as const,
+  queryFn: readThrough<Project>(`/api/projects/${id}`),
+})
 
 /**
  * The project a row, a card or a block is about, where the page is about several (or, as Home, names its
@@ -178,19 +185,19 @@ export const BlocksOf = createContext<string | undefined>(undefined)
 /** A project's agent as a name is drawn: what every page has, whether it read the project or the list. */
 export type AgentFace = ProjectRow['agents'][number]
 
+/** The same list every time: a new one would redraw every text that can name an agent. */
+const NO_AGENTS: AgentFace[] = []
+
 /** The agents of the project around (`RowProject`, else the route's), for avatars and mentions anywhere under it. */
 export function useProjectAgents(): AgentFace[] {
-  const { id } = useParams({ strict: false }) as { id?: string }
+  // The id alone: every name on a page of posts asks this, and none of them changes with the ticket.
+  const id = useParams({ strict: false, select: (p) => (p as { id?: string }).id })
   const row = useContext(RowProject)
   const own = id !== undefined && !isCombined(id) && (row === undefined || String(row) === id)
-  const { data: project } = useQuery({
-    queryKey: ['project', String(id)],
-    queryFn: () => get<Project>(`/api/projects/${id}`),
-    enabled: own,
-  })
+  const { data: project } = useQuery({ ...projectQuery(String(id)), enabled: own })
   const { data: projects } = useProjects()
-  if (own) return project?.agents ?? []
-  return (row !== undefined && projects?.find((p) => p.id === row)?.agents) || []
+  if (own) return project?.agents ?? NO_AGENTS
+  return (row !== undefined && projects?.find((p) => p.id === row)?.agents) || NO_AGENTS
 }
 
 /** The agent of that project with this name (any casing), if it has one. */

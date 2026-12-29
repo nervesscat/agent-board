@@ -40,6 +40,12 @@
     "earlierVersions": "önceki sürümler yükleniyor…",
     "workspaces": "workspace'ler yükleniyor…",
     "sendBackStats": "Geri gönderimler yükleniyor…",
+    "picture": "Resim yükleniyor…",
+    "pictureFailed": "Resim yüklenemedi",
+    "sharperFailed": "Daha net resim yüklenemedi",
+    "slow": "Bağlantı yavaş, hâlâ yükleniyor",
+    "retry": "Yeniden dene",
+    "ticketFailed": "Bu ticket yüklenemedi",
     "projects": "Projeler yükleniyor…"
   },
   "shell": {

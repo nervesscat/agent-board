@@ -25,6 +25,8 @@ test('a ticket left by a step is where the reader left it when they step back', 
 
   await page.goto(`/projects/${project.id}/features/${first.id}`)
   await expect(page.getByRole('heading', { name: 'First long one' })).toBeVisible()
+  // The title shows before the rest of the page: scrolled once there is a page to scroll.
+  await expect(page.getByText('Paragraph 60 of the instructions')).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 900))
   await expect.poll(scrollY).toBeGreaterThan(800)
   const left = await scrollY()

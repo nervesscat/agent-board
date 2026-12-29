@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm'
 import { db, schema } from '#/db'
 import { annotationDocSchema, type AnnotationDoc } from '#/lib/annotations'
 import { HttpError, notFound } from './http'
+import { dimensionsOf, makeCopies } from './pictures'
 import { fileStore } from './storage'
 
 const MAX_BYTES = 200 * 1024 * 1024
@@ -99,11 +100,13 @@ async function store(
   if (bytes.length > MAX_BYTES) throw new HttpError(413, `file exceeds ${MAX_BYTES / 1024 / 1024} MB`)
   const storedAs = `${crypto.randomUUID()}${storedExtension(name)}`
   await fileStore.put(storedAs, bytes, mime)
-  return db
+  const row = db
     .insert(schema.attachments)
     .values({ name: path.basename(name), mime, size: bytes.length, storedAs, uploadedBy: actor, annotations })
     .returning()
     .get()
+  makeCopies(row)
+  return row
 }
 
 /**
@@ -211,7 +214,8 @@ export const attachmentUrl = (a: Pick<schema.Attachment, 'id'>) => `/api/uploads
  * An attachment as the board hands it out: the URL for the browser and the file on this machine for
  * agents, which cannot fetch the URL without signing in. A board inside WSL also gives the path a
  * Windows agent can open. `annotations` comes with it: the shapes drawn on the picture and their
- * numbered notes, the same document the upload carried (null for a file with none).
+ * numbered notes, the same document the upload carried (null for a file with none). A picture has its
+ * `width` and `height`, so a page keeps its place while it loads.
  */
 export function attachmentView(a: schema.Attachment, distro = process.env.WSL_DISTRO_NAME) {
   const file = attachmentPath(a)
@@ -219,6 +223,7 @@ export function attachmentView(a: schema.Attachment, distro = process.env.WSL_DI
     ...a,
     url: attachmentUrl(a),
     path: file,
+    ...dimensionsOf(a),
     ...(distro ? { windowsPath: `\\\\wsl.localhost\\${distro}${file.replace(/\//g, '\\')}` } : {}),
   }
 }

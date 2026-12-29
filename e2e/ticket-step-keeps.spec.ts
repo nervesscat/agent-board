@@ -6,7 +6,8 @@ import { expect, ok, test } from './fixtures'
 /** The step to the previous or the next ticket, in the ticket page's header. */
 const step = (page: Page) => page.getByRole('link', { name: /^(Next|Previous) / })
 const statusPicker = (page: Page, stage: string) =>
-  page.locator('[data-slot="select-trigger"]').filter({ hasText: stage })
+  // On the ticket shown: the one just left may still be on its way out.
+  page.locator('[data-slot="select-trigger"]').filter({ hasText: stage, visible: true })
 const tasks = (page: Page) => page.getByRole('region', { name: 'Tasks' })
 const phaseField = (page: Page) => tasks(page).getByPlaceholder(/^Add a phase/)
 

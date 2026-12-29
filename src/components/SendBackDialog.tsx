@@ -1,4 +1,5 @@
 import { Bug, Eye, Plus } from 'lucide-react'
+import { useContext, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '#/components/ui/button'
@@ -11,6 +12,7 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 import { SEND_BACK_REASONS, type SendBackReason } from '#/lib/constants'
+import { Shown } from '#/lib/shown'
 
 const ICON: Record<SendBackReason, typeof Bug> = { defect: Bug, misread: Eye, 'new-ask': Plus }
 
@@ -37,9 +39,14 @@ export function SendBackDialog({
   onCancel: () => void
 }) {
   const { t } = useTranslation()
+  // Asked about a ticket that is then put away for the next one: it goes with its ticket.
+  const shown = useContext(Shown)
+  useEffect(() => {
+    if (!shown) onCancel()
+  }, [shown])
   return (
     <Dialog
-      open={open}
+      open={open && shown}
       onOpenChange={(next) => {
         if (!next && !pending) onCancel()
       }}

@@ -18,6 +18,12 @@ import type { Database } from 'better-sqlite3'
  */
 export const sessionCookieName = (port: number) => `board_session_${port}`
 
+/**
+ * Tells the browser to drop what it keeps of the board: the files and answers it was sent to keep, which it
+ * would still show at their address without asking whether anyone is signed in.
+ */
+export const FORGET = { 'clear-site-data': '"cache"' }
+
 /** A new secret for a cookie, a token or a one-time code: 32 random bytes, base64url. */
 export const newSecret = () => randomBytes(32).toString('base64url')
 

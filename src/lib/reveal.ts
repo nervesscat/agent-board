@@ -5,7 +5,9 @@ import {
   useElementScrollRestoration,
   useLocation,
 } from '@tanstack/react-router'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+
+import { isShown } from '#/lib/shown'
 
 /**
  * Links that land on one thing in a page: the URL's #anchor names an element by its id, and once the
@@ -45,6 +47,8 @@ export function anchorId(id: string | null | undefined, kind: string): number | 
 
 /** How the history last moved: by a link (PUSH, REPLACE) or back through it (BACK, FORWARD, GO). */
 let moved: string | undefined
+/** How many moves it has made; an entry replaced on the way is the same visit. */
+let moves = 0
 
 const returned = (action: string | undefined) => action === 'BACK' || action === 'FORWARD' || action === 'GO'
 
@@ -80,6 +84,7 @@ export function followHistory(router: Followed) {
   keying.stopKeyingEntries?.()
   router.history.subscribe(({ action, location }) => {
     moved = action.type
+    if (action.type !== 'REPLACE') moves++
     if (madeByBrowser(action.type)) {
       // A #link typed or pasted into the address bar (or followed past the router): the browser adds an
       // entry of its own, with none of the router's state, and the router takes it for a step through
@@ -154,8 +159,28 @@ function settled(router: Followed) {
  */
 function useReturn() {
   const left = useElementScrollRestoration({ getElement: () => window })
-  return returned(moved) ? { left } : null
+  return returned(moved) ? { left: noted?.move === moves ? noted.left : left } : null
 }
+
+type Place = { scrollX: number; scrollY: number } | undefined
+
+/** Where the entry of the history a move came to was left, noted as it first showed (useNoteReturn). */
+let noted: { move: number; left: Place } | null = null
+
+/**
+ * For a page that draws what it holds in a second step: notes, in its first, where the reader left it. By the
+ * second the router has written down where the short page of the first one stands instead.
+ */
+export function useNoteReturn() {
+  const left = useElementScrollRestoration({ getElement: () => window })
+  useLayoutEffect(() => {
+    if (noted?.move !== moves) noted = { move: moves, left: returned(moved) ? left : undefined }
+  })
+}
+
+/** Where the reader left the page they came back to, as useNoteReturn noted it; nothing on an arrival. */
+export const leftBefore = (): Place =>
+  noted && returned(moved) && noted.move === moves ? noted.left : undefined
 
 /**
  * Brings the anchor's target into view once it is drawn, once per anchor on a page: the page's
@@ -254,7 +279,7 @@ function scrollers(el: HTMLElement) {
 /** The element, when it is there and shown (not in a hidden tab). */
 function drawn(id: string) {
   const el = document.getElementById(id)
-  return el && el.getClientRects().length > 0 ? el : null
+  return el && isShown(el) ? el : null
 }
 
 /**

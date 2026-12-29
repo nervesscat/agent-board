@@ -2,6 +2,7 @@ import { and, eq, inArray, or, sql, type SQL, type SQLWrapper } from 'drizzle-or
 
 import { db, schema } from '#/db'
 import { HttpError } from './http'
+import { removeCopies } from './pictures'
 import { fileStore, type FileStore } from './storage'
 import { slices } from './turns'
 
@@ -175,6 +176,7 @@ async function sweep(store: FileStore, now: number): Promise<SweepResult> {
       continue
     try {
       await store.delete(row.storedAs)
+      removeCopies(row.storedAs)
     } catch (err) {
       result.failed++
       console.error(
@@ -214,7 +216,10 @@ export function deleteUnattachedUploads(opts: { store?: FileStore; now?: number 
  */
 export async function removeFilesOf(rows: { storedAs: string }[], store: FileStore = fileStore) {
   if (sharedBucket(store)) return
-  for (const row of rows) await store.delete(row.storedAs)
+  for (const row of rows) {
+    await store.delete(row.storedAs)
+    removeCopies(row.storedAs)
+  }
 }
 
 /**
