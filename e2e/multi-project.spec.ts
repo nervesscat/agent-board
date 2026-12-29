@@ -4,6 +4,7 @@ import type { Project, TicketFull } from '#/lib/api'
 import { inDatabase } from './db'
 import { png } from './files'
 import { expect, expectTooltip, ok, seedProject, test } from './fixtures'
+import { hold as holdAnswers } from './loading'
 
 /** The project menu: the sidebar's navigation, with the pages of what is picked. */
 const sidebar = (page: Page) =>
@@ -379,6 +380,38 @@ test('each combined row names its project and opens there, and the ticket keeps 
   await expect(main(page).getByText(tickets.a.title)).toBeVisible()
 })
 
+test('a ticket opened from several projects on a slow line shows what the list knows, and goes back to them', async ({
+  page,
+  project,
+  human,
+}) => {
+  const { a, b, tickets, pair } = await three(human, project)
+  await page.goto(`/projects/${pair}/features?view=list`)
+  const row = main(page).getByRole('listitem').filter({ hasText: tickets.b.title })
+  await expect(row).toBeVisible()
+  // Neither the ticket nor its own project has been read: both are on their way from the press.
+  const late = await holdAnswers(page, new RegExp(`^/api/(tickets/${tickets.b.id}|projects/${b.id})($|\\?)`))
+  await row.getByRole('link').click()
+  await expect(page.getByRole('heading', { level: 1, name: tickets.b.title })).toBeVisible()
+  await expect.poll(() => [...new Set(late.asked)].length).toBe(2)
+  const header = main(page).locator('header').filter({ visible: true })
+  await expect(header).toContainText('In progress')
+  const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' }).filter({ visible: true })
+  await expect(crumbs.getByTestId('row-project')).toHaveText(b.name)
+  await expect(crumbs.getByRole('link').first()).toHaveAttribute('href', `/projects/${pair}/features`)
+  await expect(selector(page)).toContainText(`${a.name}+1`)
+
+  await late.release()
+  await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible()
+  await expect(crumbs.getByTestId('row-project')).toHaveText(b.name)
+  // Deleted, it goes back to the projects picked, not to its own alone.
+  await header.locator('button:has(.trash-icon)').click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect.poll(() => pathOf(page)).toBe(`/projects/${pair}/features`)
+  await expect(main(page).getByText(tickets.a.title)).toBeVisible()
+  await expect(main(page).getByText(tickets.b.title)).toHaveCount(0)
+})
+
 test('a ticket opened from the Roadmap, then one from the palette, keep the choice', async ({
   page,
   project,
@@ -557,7 +590,8 @@ test("an agent's picture on a combined page is its own project's, whoever else h
       const shown = await row
         .locator('img')
         .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('src')))])
-      expect(shown, `${path}, ${p.name}`).toEqual([src])
+      // Its small copy: a face is drawn a few pixels wide.
+      expect(shown, `${path}, ${p.name}`).toEqual([`${src}?size=small`])
     }
   }
 })
