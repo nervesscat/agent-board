@@ -128,7 +128,8 @@
   font-weight: 700;
   letter-spacing: 0;
 }
-[data-toy] h1:not(.prose *, :has([role='button'])) {
+/* A ticket's title is text to read and to edit, on its way too: it keeps the text's font. */
+[data-toy] h1:not(.prose *, :has([role='button']), [data-slot='ticket-arriving'] *) {
   font-family: var(--toy-display);
   font-weight: 800;
   letter-spacing: 0;
@@ -334,6 +335,10 @@ div[data-toy] {
   height: 56px;
   background: url(./pieces/ball.svg) center / contain no-repeat;
   pointer-events: none;
+}
+/* One ball: not a second one in the note that says what goes there. */
+[data-toy] [data-empty-board] [data-slot='empty']::after {
+  content: none;
 }
 @media (width >= 48rem) {
   [data-toy] [data-empty-board] > div:not(:first-child) > [data-column]::after {

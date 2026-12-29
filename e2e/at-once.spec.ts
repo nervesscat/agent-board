@@ -164,5 +164,14 @@ test('the New ticket window takes no more text once Create is on its way', async
   await expect(dialog).toBeHidden()
   await expect(page.getByText('Pack the teapots', { exact: false }).first()).toBeVisible()
   await page.getByRole('button', { name: 'New ticket' }).click()
-  await expect(dialog.getByLabel('Title')).toHaveValue('')
+  const title = dialog.getByLabel('Title')
+  await expect(title).toHaveValue('')
+
+  // Refused, it is all still there, with the focus back on it.
+  await refuse(page, 'POST', `**/api/projects/${project.id}/tickets`, 'the disk is full')
+  await title.fill('Pack the spoons')
+  await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+  await expect(page.locator('[data-sonner-toast]')).toContainText('the disk is full')
+  await expect(title).toBeFocused()
+  await expect(title).toHaveValue('Pack the spoons')
 })

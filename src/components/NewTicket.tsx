@@ -265,7 +265,11 @@ export function NewTicket({
       files.clear()
       onCreated?.(created)
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err) => {
+      toast.error(errorMessage(err))
+      // The form was locked, which took the focus: back to it, to try again.
+      requestAnimationFrame(() => titleInput.current?.focus())
+    },
   })
   // Mid each time it opens, after a create too; the other fields are kept as typed.
   useEffect(() => {
@@ -308,7 +312,7 @@ export function NewTicket({
           heading and the footer stick to its ends, so Create and the close button stay in reach. The
           caret is kept clear of them: below the heading as tall as it is, above the one-button footer. */}
       <DialogContent
-        {...drop.props}
+        {...(!create.isPending && drop.props)}
         className={cn('p-0 *:data-[slot=dialog-close]:z-20 sm:max-w-xl', drop.className)}
       >
         <form
