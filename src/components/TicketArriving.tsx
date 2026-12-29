@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ChevronRight, Scale } from 'lucide-react'
+import { ArrowDown, Scale } from 'lucide-react'
 import { type ReactNode, memo, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -91,8 +91,6 @@ export const TicketArriving = memo(function TicketArriving({
           {boardLabel(hydrated ? lead : leadKindOf(undefined, undefined), tr)}
         </Link>
         <RowProjectName name={nameOf(Number(projectId))} className="shrink-0" />
-        <ChevronRight className="size-3.5 shrink-0" />
-        <span className="shrink-0 text-foreground">#{ticketId}</span>
       </nav>
       {/* The page's own header, in the same places: what is known now stays where it is as the rest comes. */}
       <header className="-mt-6 -mb-2 flex flex-wrap items-start gap-3 pt-6 pb-2">

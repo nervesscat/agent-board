@@ -62,6 +62,8 @@ interface Fields {
   workflow: string | null
   /** The project the assignee, repository, stage and workflow were picked in: they are its own. */
   pickedIn: string
+  /** Of several projects, the one chosen for it; '' while none was. */
+  project: string
 }
 
 const NO_PICKS: Pick<Fields, 'assignee' | 'repo' | 'stage' | 'workflow'> = {
@@ -87,6 +89,7 @@ const FORM = {
     tags: [],
     ...NO_PICKS,
     pickedIn: '',
+    project: '',
   } as Fields,
   written: (f: Fields) =>
     [f.title, f.body, f.taskText, f.tagText].some((v) => v.trim()) || f.tasks.length + f.tags.length > 0,
@@ -102,6 +105,7 @@ const FORM = {
     stage: text(stored.stage),
     workflow: text(stored.workflow) || null,
     pickedIn: text(stored.pickedIn),
+    project: text(stored.project),
   }),
 }
 
@@ -147,25 +151,24 @@ export function NewTicket({
   const several = isCombined(picks)
   const { data: allProjects } = useProjects()
   const projects = several ? projectsIn(parseScope(picks), allProjects ?? []) : []
-  const [chosen, setChosen] = useState<string | null>(null)
   const last = useRemembered(LAST_PROJECT)
   const offered = (id: string | null) => projects.some((p) => String(p.id) === id)
+  const [internalOpen, setInternalOpen] = useState(false)
+  const open = externalOpen ?? internalOpen
+  const { fields, set, clear, kept } = useDraftFields(parent ? `lane.${parent.id}` : 'ticket', open, FORM)
   const projectId = !several
     ? picks
-    : offered(chosen)
-      ? chosen!
+    : offered(fields.project)
+      ? fields.project
       : offered(last)
         ? last!
         : String(projects[0]?.id ?? '')
-  const [internalOpen, setInternalOpen] = useState(false)
-  const open = externalOpen ?? internalOpen
   // Among several, the project is read once the dialog is open: a closed one asks for nothing.
   const read = several && !open ? '' : projectId
   const setOpen = (next: boolean) => {
     setInternalOpen(next)
     onOpenChange?.(next)
   }
-  const { fields, set, clear, kept } = useDraftFields(parent ? `lane.${parent.id}` : 'ticket', open, FORM)
   const { title, body, tasks, taskText, tagText, tags } = fields
   // The repository, stage, workflow and assignee picked are the project's own: in another project they start
   // over, as the draft (title, text, tasks, tags, files) is kept.
@@ -247,7 +250,6 @@ export function NewTicket({
     // The window stays until the page behind it has the ticket.
     onSuccess: async (created) => {
       if (!parent) remember(LAST_PROJECT, projectId)
-      setChosen(null)
       // Its tags are the project's used ones now, offered under the next ticket's field.
       qc.invalidateQueries({ queryKey: ['project', projectId] })
       // The projects' ticket counts: Getting started's last step ticks on the first one.
@@ -310,6 +312,8 @@ export function NewTicket({
         className={cn('p-0 *:data-[slot=dialog-close]:z-20 sm:max-w-xl', drop.className)}
       >
         <form
+          // Locked while it is on its way: what is typed then would be in neither the ticket nor the next one.
+          inert={create.isPending}
           className="max-h-[calc(100dvh-2rem)] space-y-4 overflow-y-auto p-4"
           style={{ scrollPaddingTop: caretRoom.top, scrollPaddingBottom: caretRoom.bottom }}
           onSubmit={(e) => {
@@ -375,7 +379,7 @@ export function NewTicket({
                 projects={projects}
                 value={projectId}
                 // Kept until the ticket is made: the draft goes on in the project chosen for it.
-                onChange={setChosen}
+                onChange={(project) => set({ project })}
               />
             </div>
           )}

@@ -331,3 +331,35 @@ test('with many alerts, the most serious one opens the list, whatever came after
   // Newest first among equals.
   expect(at('Routine 5')).toBeLessThan(at('Routine 0'))
 })
+
+test('Undo after muting a kind for several projects leaves the mute one of them already had', async ({
+  page,
+  project,
+  human,
+}) => {
+  const other = await seedProject(human, 'Muted before')
+  try {
+    const alert = await seed(human, null, { title: 'About the board itself' })
+    const { type } = (await feedOf(human, project)).find((item) => item.id === alert.id)!
+    await ok(human.put(`/api/projects/${other.id}/alert-mutes/${type}`))
+    const muted = async () =>
+      Promise.all(
+        [project, other].map(async (p) => {
+          const types = await ok<{ type: string; muted: boolean }[]>(
+            human.get(`/api/projects/${p.id}/alert-types`),
+          )
+          return types.find((t) => t.type === type)!.muted
+        }),
+      )
+    await page.goto(`/projects/${project.id},${other.id}/features`)
+    await bellOf(page).click()
+    await itemOf(page, 'About the board itself')
+      .getByRole('button', { name: 'Mute this kind in this project' })
+      .click()
+    await expect.poll(muted).toEqual([true, true])
+    await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(muted).toEqual([false, true])
+  } finally {
+    await human.delete(`/api/projects/${other.id}`)
+  }
+})

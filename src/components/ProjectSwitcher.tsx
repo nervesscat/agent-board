@@ -101,7 +101,8 @@ export function ProjectSwitcher() {
         projects={hydrated ? projects : undefined}
         scope={scopeOfChoice(choice)}
         settled={hydrated && choice.kind !== 'pending'}
-        opening={opening}
+        // On a ticket opened from the list of several, the choice is theirs, not the ticket's own project.
+        opening={hydrated && choice.kind !== 'project' ? undefined : opening}
         onPick={go}
         onNew={() => setCreating(true)}
         onManage={() => setManaging(true)}

@@ -833,6 +833,15 @@ test('New ticket asks for the project, keeps the draft when it changes, and is m
   await expect(field).toContainText(b.name)
   await expect(dialog.getByLabel('Title')).toHaveValue('Made in B')
   await expect(dialog.getByRole('textbox', { name: 'Initial tasks' })).toHaveValue('A task typed')
+  // Left for another page, the draft is for the same project when it is taken up again.
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await sidebar(page).getByRole('link', { name: 'Roadmap' }).click()
+  await expect.poll(() => pathOf(page)).toBe(`/projects/${pair}/roadmap`)
+  await page.goBack()
+  await open()
+  await expect(dialog.getByLabel('Title')).toHaveValue('Made in B')
+  await expect(field).toContainText(b.name)
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(dialog).toBeHidden()
   // The combined list has it without a reload, in its project.

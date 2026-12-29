@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { Outlet, createFileRoute, redirect, useParams, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 
@@ -17,6 +18,7 @@ import {
 import { openingFrame } from '#/lib/projectFrame'
 import { remember } from '#/lib/remembered'
 import { existingScope, formatScope, inScope, parseScope } from '#/lib/scope'
+import { ticketQuery } from '#/lib/ticketQuery'
 import { useHydrated } from '#/lib/useHydrated'
 
 /** The same page for other projects: only the scope in its path changes. */
@@ -89,9 +91,12 @@ function ProjectLayout() {
     return router.subscribe('onResolved', keep)
   }, [router])
   const { error } = useProject(id)
+  // A link to a ticket whose repo moved to another project outlives the project it names: the ticket goes on to its
+  // own (its page does that), and only when it is gone too is there nothing here.
+  const ticket = useQuery({ ...ticketQuery(ticketId ?? ''), enabled: onTicket && isMissing(error) })
   const gone = isCombined(id)
     ? projects !== undefined && !isFetching && existingScope(parseScope(id), projects) === null
-    : isMissing(error)
+    : isMissing(error) && (!onTicket || isMissing(ticket.error))
   // No menu then: every page of it would be a page of a project that is not there.
   if (gone) return <NotFound what="project" />
   return (

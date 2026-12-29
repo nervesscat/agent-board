@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '#/compone
 import { useFlip } from '#/lib/motion'
 import { Progress } from '#/components/ui/progress'
 import {
+  type AlertTypeView,
   type AlertButton,
   type AlertSeverity,
   del,
@@ -212,12 +213,21 @@ export function NotificationCenter() {
   const mute = useMutation({
     mutationFn: ({ at, type, muted }: { at: number[]; type: string; name: string; muted: boolean }) =>
       Promise.all(
-        at.map((id) => {
+        at.map(async (id) => {
           const url = `/api/projects/${id}/alert-mutes/${type}`
-          return muted ? put(url) : del(url)
+          if (!muted) return void (await del(url))
+          // One of several may have it muted already: that is not this press's to undo.
+          const had =
+            at.length > 1 &&
+            (await get<AlertTypeView[]>(`/api/projects/${id}/alert-types`)).some(
+              (t) => t.type === type && t.muted,
+            )
+          if (had) return
+          await put(url)
+          return id
         }),
       ),
-    onSuccess: (_, change) => {
+    onSuccess: (done, change) => {
       // One press hides every one of its kind here, and the next ones too.
       if (change.muted)
         toast.success(shared.t('notifications.muted', { name: change.name }), {
@@ -227,7 +237,8 @@ export function NotificationCenter() {
           duration: UNDO_MS,
           action: {
             label: shared.t('annotate.undo'),
-            onClick: () => mute.mutate({ ...change, muted: false }),
+            onClick: () =>
+              mute.mutate({ ...change, at: done.filter((id) => id !== undefined), muted: false }),
           },
         })
       void queryClient.invalidateQueries({ queryKey: ['alert-types'] })
