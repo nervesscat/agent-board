@@ -94,9 +94,11 @@
       },
       "look": {
         "title": "Aparência",
-        "text": "O quadro em uma das suas aparências. A padrão é o quadro como sempre foi; uma aparência muda as cores, a tipografia e as animações em todo o quadro neste navegador. A escolha fica neste navegador, não no quadro.",
+        "text": "A aparência de todo o quadro: cores, tipografia e animações. A escolha fica neste navegador, não no quadro.",
         "default": "Padrão",
-        "defaultText": "O quadro como ele é por padrão.",
+        "defaultText": "Um brinquedo de madeira: títulos robustos e pequenos personagens.",
+        "plain": "Simples",
+        "plainText": "Preto, branco e cinza.",
         "current": "Atual",
         "colour": "Cor principal",
         "colourDefault": "A cor própria da aparência",

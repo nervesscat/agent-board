@@ -1,14 +1,22 @@
+import type { BoardLook } from '#/db/defaultLook'
 import { LOOK_SLUGS, LOOKS, lookOf } from '#/themes'
 
 /**
- * The look of the board: the default one, or one of the themes in src/themes. It is kept in this browser
- * under one key and applied as `data-theme` on <html>. The colour the person picks for the simple kind of
- * look is kept under its own key and set on <html> as `--user-primary` (and `--user-primary-foreground`,
- * the ink that reads on it). Nothing else is written for a look: switching is `data-theme` alone.
+ * The look of the board: the plain one, or one of the themes in src/themes. What a person picks is kept in
+ * this browser under one key and applied as `data-theme` on <html> (none for the plain look). A browser that
+ * picked nothing shows the look the board starts in, which the server decides (src/db/defaultLook.ts) and
+ * writes on <html> as `data-board-look`, with its `data-theme`: the toy look on a new board, the plain one on a
+ * board that was in use before the toy look existed. The colour the person picks for the simple kind of look is
+ * kept under its own key and set on <html> as `--user-primary` (and `--user-primary-foreground`, the ink that
+ * reads on it). Nothing else is written for a look: switching is `data-theme` alone.
  */
 
-/** The stored look: a theme's slug, or nothing for the default. */
+/** The stored look: a theme's slug, or `plain`; nothing while this browser has picked none. */
 export const LOOK_KEY = 'look'
+/** The look Settings calls Default: the one a new board starts in. */
+export const TOY = 'toy' satisfies BoardLook
+/** The look with no `data-theme`: black, white and grey. */
+export const PLAIN = 'plain' satisfies BoardLook
 /** The stored primary colour: a `#rrggbb`, or nothing for the look's own. */
 export const PRIMARY_KEY = 'primary'
 /** The scheme key of src/lib/theme.ts, read before first paint too. */
@@ -32,13 +40,22 @@ export function inkFor(hex: string): string {
   return onWhite >= onBlack ? '#fafafa' : '#171717'
 }
 
-/** The look stored in this browser, or '' for the default: an unknown or missing value is the default. */
+/** Whether a value names a look: `plain`, or a theme's slug. */
+const isLook = (slug: string | null): slug is string =>
+  slug !== null && (slug === PLAIN || LOOK_SLUGS.includes(slug))
+
+/** The look the board starts in, as the server wrote it on the page. */
+export function pageBoardLook(): BoardLook {
+  return document.documentElement.dataset.boardLook === TOY ? TOY : PLAIN
+}
+
+/** The look on this page: the one picked in this browser, else (none, or an unknown value) the board's own. */
 export function readLook(): string {
   try {
     const saved = localStorage.getItem(LOOK_KEY)
-    if (saved !== null && LOOK_SLUGS.includes(saved)) return saved
+    if (isLook(saved)) return saved
   } catch {}
-  return ''
+  return pageBoardLook()
 }
 
 /** The primary colour stored in this browser, or null when the look's own is used. */
@@ -50,7 +67,7 @@ export function readPrimary(): string | null {
   return null
 }
 
-/** Puts a look on the page now: `data-theme` for a known slug, none for the default. Nothing else changes. */
+/** Puts a look on the page now: `data-theme` for a theme's slug, none for the plain look. Nothing else changes. */
 export function applyLook(slug: string): void {
   const root = document.documentElement
   if (LOOK_SLUGS.includes(slug)) root.dataset.theme = slug
@@ -58,14 +75,17 @@ export function applyLook(slug: string): void {
   syncChrome()
 }
 
-/** Picks a look for this browser and applies it at once. An unknown slug picks the default. */
+/**
+ * Picks a look for this browser and applies it at once. The plain look and the toy one are kept by name like any
+ * other, so the choice holds whatever look the board starts in. An unknown slug forgets the choice.
+ */
 export function setLook(slug: string): void {
-  const known = LOOK_SLUGS.includes(slug)
+  const known = isLook(slug)
   try {
     if (known) localStorage.setItem(LOOK_KEY, slug)
     else localStorage.removeItem(LOOK_KEY)
   } catch {}
-  applyLook(known ? slug : '')
+  applyLook(known ? slug : pageBoardLook())
 }
 
 /** Puts the picked primary colour on the page now (or the look's own, for null). */
@@ -91,7 +111,7 @@ export function setPrimary(hex: string | null): void {
 
 /**
  * The phone's status bar and overscroll colour: the look's page colour in the scheme on the page, or the
- * default's. Called whenever the look or the scheme changes, so the `theme-color` tag always matches.
+ * plain look's. Called whenever the look or the scheme changes, so the `theme-color` tag always matches.
  */
 export function syncChrome(): void {
   const root = document.documentElement
@@ -109,12 +129,14 @@ export function syncChrome(): void {
 
 /**
  * Runs in the head, before the stylesheet, so the first paint already has the stored scheme, look and
- * colour (no flash of the default look). It must stay self-contained: its source is written into the page.
+ * colour (no flash of another look). <html> comes with the board's own look on it: only what this browser
+ * picked changes it. It must stay self-contained: its source is written into the page.
  */
 function bootLook(
   data: {
     looks: Record<string, { light: string; dark: string }>
     look: string
+    plain: string
     scheme: string
     primary: string
   },
@@ -127,7 +149,8 @@ function bootLook(
       saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
     if (dark) root.classList.add('dark')
     var look = localStorage.getItem(data.look)
-    if (look !== null && Object.prototype.hasOwnProperty.call(data.looks, look))
+    if (look === data.plain) root.removeAttribute('data-theme')
+    else if (look !== null && Object.prototype.hasOwnProperty.call(data.looks, look))
       root.setAttribute('data-theme', look)
     var colour = localStorage.getItem(data.primary)
     if (colour !== null && /^#[0-9a-f]{6}$/i.test(colour)) {
@@ -155,6 +178,7 @@ function bootLook(
 export const LOOK_BOOT = `(${bootLook.toString()})(${JSON.stringify({
   looks: Object.fromEntries(LOOKS.map((look) => [look.slug, look.themeColor])),
   look: LOOK_KEY,
+  plain: PLAIN,
   scheme: SCHEME_KEY,
   primary: PRIMARY_KEY,
 })}, ${inkFor.toString()});`

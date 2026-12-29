@@ -94,9 +94,11 @@
       },
       "look": {
         "title": "Aspetto",
-        "text": "La bacheca in uno dei suoi aspetti. Il predefinito è la bacheca com’è sempre stata; un aspetto cambia colori, caratteri e animazioni di tutta la bacheca in questo browser. La scelta resta in questo browser, non sulla bacheca.",
+        "text": "L’aspetto di tutta la bacheca: colori, caratteri e animazioni. La scelta resta in questo browser, non sulla bacheca.",
         "default": "Predefinito",
-        "defaultText": "La bacheca così com’è per impostazione predefinita.",
+        "defaultText": "Un giocattolo di legno: titoli robusti e piccoli personaggi.",
+        "plain": "Semplice",
+        "plainText": "Nero, bianco e grigio.",
         "current": "Attuale",
         "colour": "Colore principale",
         "colourDefault": "Il colore proprio dell’aspetto",

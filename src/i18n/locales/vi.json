@@ -90,9 +90,11 @@
       },
       "look": {
         "title": "Giao diện",
-        "text": "Bảng công việc hiển thị theo một trong các giao diện của nó. Mặc định là bảng như vẫn có; một giao diện đổi màu, phông chữ và chuyển động của toàn bảng trong trình duyệt này. Lựa chọn được lưu trong trình duyệt này, không lưu trên bảng.",
+        "text": "Giao diện của toàn bảng: màu, phông chữ và chuyển động. Lựa chọn được lưu trong trình duyệt này, không lưu trên bảng.",
         "default": "Mặc định",
-        "defaultText": "Bảng như hiện có theo mặc định.",
+        "defaultText": "Đồ chơi gỗ: tiêu đề đậm và nhân vật nhỏ.",
+        "plain": "Đơn giản",
+        "plainText": "Đen, trắng và xám.",
         "current": "Hiện tại",
         "colour": "Màu chính",
         "colourDefault": "Màu riêng của giao diện",

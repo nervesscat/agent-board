@@ -257,6 +257,28 @@ describe('the sign-in pages speak the language of the request', () => {
   })
 })
 
+describe('the look of the sign-in pages', () => {
+  const setup = async () => (await send('GET', '/setup', { html: true })).text()
+  const startIn = (look: string) =>
+    dbm.db.$client
+      .prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('defaultLook', ?)")
+      .run(JSON.stringify(look))
+
+  it('is the toy one on a new board, from the HTML itself', async () => {
+    expect(await setup()).toContain('<body data-theme="toy">')
+  })
+
+  it('is the plain one on a board that was in use before, and for a browser that picked it', async () => {
+    startIn('plain')
+    try {
+      expect(await setup()).toMatch(/<body>\s*<script>/)
+    } finally {
+      startIn('toy')
+    }
+    expect(await setup()).toContain('(look === "plain") delete document.body.dataset.theme')
+  })
+})
+
 describe('setup on the host', () => {
   it('creates the account and its first passkey on localhost, once, and signs this browser in', async () => {
     // Two setups at once, both past their options: one creates the account, the other stores nothing.

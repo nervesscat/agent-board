@@ -834,6 +834,8 @@ async function fatal(message, detail, target, open) {
 }
 
 const icon = () => nativeImage.createFromPath(path.join(here, 'icon.png'))
+/** The logo drawn for small sizes, 32 px: the large one shrunk to a tray's size is a blur. */
+const trayIcon = () => nativeImage.createFromPath(path.join(here, 'tray.png'))
 
 /**
  * Whether the window navigates to a URL itself: the board's own pages, its sign-in (`/setup`, `/login`)
@@ -1149,7 +1151,7 @@ const openInBrowser = () => void shell.openExternal(`${settings.url}/`)
 
 function createTray() {
   // A tray host scales the icon itself on Linux; Windows' notification area wants 16 px.
-  tray = new Tray(LINUX ? icon().resize({ width: 32, height: 32 }) : icon().resize({ width: 16, height: 16 }))
+  tray = new Tray(LINUX ? trayIcon() : trayIcon().resize({ width: 16, height: 16 }))
   tray.setToolTip(`${app.getName()}: ${settings.url}`)
   tray.setContextMenu(trayMenu())
   tray.on('click', showWindow)

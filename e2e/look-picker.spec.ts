@@ -12,15 +12,68 @@ test('choosing a look applies it at once and keeps it across a reload', async ({
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'chalk')
   await expect(page.locator('button[data-look=chalk]')).toHaveAttribute('aria-checked', 'true')
-  await page.locator('button[data-look=default]').click()
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/)
+  await page.getByRole('radio', { name: 'Default', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'toy')
 })
 
-test('a stored look that is not one of the looks is the default', async ({ page }) => {
+// The board of these tests starts with no data: it is a new board.
+test('a new board is in the toy look, from its HTML and before any script', async ({
+  page,
+  human,
+  browser,
+}) => {
+  expect(await (await human.get('/')).text()).toMatch(
+    /<html lang="en" data-board-look="toy" data-theme="toy">/,
+  )
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const still = await context.newPage()
+  await still.goto(
+    new URL('/', page.url() === 'about:blank' ? test.info().project.use.baseURL : page.url()).href,
+  )
+  await expect(still.locator('header').first()).toHaveCSS('background-color', 'rgb(246, 166, 184)')
+  await context.close()
+
+  await page.goto('/settings')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'toy')
+  await expect(page.getByRole('radio', { name: 'Default', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(page.getByRole('radio', { name: 'Plain', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  )
+})
+
+test('the plain look is one press away on a new board, and stays, with a picked button colour', async ({
+  page,
+}) => {
+  await page.goto('/settings')
+  await page.getByRole('radio', { name: 'Plain', exact: true }).click()
+  await page.getByRole('button', { name: '#7c3aed', exact: true }).click()
+  await page.reload()
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/)
+  await expect(page.getByRole('radio', { name: 'Plain', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(page.locator('header').first()).toHaveCSS('background-color', 'oklch(1 0 0)')
+  const primary = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary').trim())
+  expect(await primary()).toBe('#7c3aed')
+  // The toy look takes the colour too.
+  await page.getByRole('radio', { name: 'Default', exact: true }).click()
+  expect(await primary()).toBe('#7c3aed')
+})
+
+test('a stored look that is not one of the looks is the one the board starts in', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('look', 'not-a-look'))
   await page.goto('/settings')
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/)
-  await expect(page.locator('button[data-look=default]')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'toy')
+  await expect(page.getByRole('radio', { name: 'Default', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
 })
 
 test('the stored look is on the page before the stylesheet is applied', async ({ page }) => {
@@ -40,10 +93,10 @@ test('a primary colour reaches the page and the cards', async ({ page }) => {
   expect(value).toBe('#e11d48')
 })
 
-test('the cards are radios with names, one per look and the default', async ({ page }) => {
+test('the cards are radios with names, one per look', async ({ page }) => {
   await page.goto('/settings')
   const radios = page.getByRole('radio')
-  await expect(radios).toHaveCount(16)
+  await expect(radios).toHaveCount(17)
   await expect(page.getByRole('radio', { name: 'Phosphor terminal' })).toBeVisible()
 })
 

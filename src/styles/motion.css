@@ -162,8 +162,8 @@
     position: relative;
     overflow: hidden;
   }
-  /* The tab marker is placed over its list. In the default look only: a look's list is left as it is laid out. */
-  :root:not([data-theme]) [data-slot='tabs-list']:has(> .motion-tab-marker) {
+  /* The tab marker is placed over its list. In the plain look and the toy one only: a look's list is left as it is laid out. */
+  :root:is(:not([data-theme]), [data-theme='toy']) [data-slot='tabs-list']:has(> .motion-tab-marker) {
     position: relative;
   }
 }
@@ -299,7 +299,7 @@
    * height change at once, never animated, so the slide lays nothing out. Without it (the first paint, a
    * window resized, a label that grows) it is simply in its place. Its size changes with its place: it is
    * placed over the list, so that reflows nothing.
-   * In the default look only: a look draws its own active tab, and has no marker.
+   * In the plain look and the toy one only: a look draws its own active tab, and has no marker.
    */
   .motion-tab-marker {
     width: var(--active-tab-width);
@@ -317,7 +317,7 @@
       translate: var(--motion-marker-x) var(--motion-marker-y);
     }
   }
-  [data-theme] .motion-tab-marker {
+  [data-theme]:not([data-theme='toy']) .motion-tab-marker {
     display: none !important;
   }
   /*
@@ -328,26 +328,28 @@
    * The plate is handed over at once, never faded out over the marker: a tab's border and shadow ease only
    * while the focus is in its list, where they are its focus ring.
    */
-  :root:not([data-theme]) [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden])) > [role='tab'] {
+  :root:is(:not([data-theme]), [data-theme='toy'])
+    [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden]))
+    > [role='tab'] {
     transition-property: color, outline-color;
   }
-  :root:not([data-theme])
+  :root:is(:not([data-theme]), [data-theme='toy'])
     [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden])):focus-within
     > [role='tab'] {
     transition-property: color, border-color, outline-color, box-shadow;
   }
-  :root:not([data-theme])
+  :root:is(:not([data-theme]), [data-theme='toy'])
     [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden]))
     > [role='tab'][data-active] {
     background-color: transparent;
     --tw-shadow: 0 0 #0000;
   }
-  :root:not([data-theme])
+  :root:is(:not([data-theme]), [data-theme='toy'])
     [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden]))
     > [role='tab'][data-active]:not(:focus-visible) {
     border-color: transparent;
   }
-  :root:not([data-theme])
+  :root:is(:not([data-theme]), [data-theme='toy'])
     [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden]))
     > [role='tab'][data-active]::after {
     content: none;
@@ -422,14 +424,14 @@
 
   /*
    * A tick drawn by the person's own click: it pops in on the spring. One that was already there does not.
-   * In the default look only: a look draws its own tick.
+   * In the plain look and the toy one only: a look draws its own tick.
    */
-  :root:not([data-theme]) .motion-tick {
+  :root:is(:not([data-theme]), [data-theme='toy']) .motion-tick {
     transition:
       opacity var(--motion-fast) var(--motion-ease-enter),
       scale var(--motion-base) var(--motion-ease-spring);
   }
-  :root:not([data-theme]) .motion-tick[data-starting-style] {
+  :root:is(:not([data-theme]), [data-theme='toy']) .motion-tick[data-starting-style] {
     opacity: 0;
     scale: 0.6;
   }
@@ -441,13 +443,13 @@
 
   /*
    * A placeholder: a band of light crosses it, in place of the pulse. The band is the placeholder's own
-   * ::after, moved with `transform`. In the default look only: a look keeps the placeholder it draws (its
+   * ::after, moved with `transform`. In the plain look and the toy one only: a look keeps the placeholder it draws (its
    * rules are written against `[data-slot='skeleton']` and the `animate-pulse` class, which both stay).
    */
-  :root:not([data-theme]) .motion-shimmer {
+  :root:is(:not([data-theme]), [data-theme='toy']) .motion-shimmer {
     animation: none;
   }
-  :root:not([data-theme]) .motion-shimmer::after {
+  :root:is(:not([data-theme]), [data-theme='toy']) .motion-shimmer::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -461,7 +463,7 @@
     pointer-events: none;
   }
   /* On a dark page the band is still light. */
-  :root.dark:not([data-theme]) .motion-shimmer::after {
+  :root.dark:is(:not([data-theme]), [data-theme='toy']) .motion-shimmer::after {
     background-image: linear-gradient(
       100deg,
       transparent 20%,
@@ -470,7 +472,8 @@
     );
   }
 
-  /* The loading bar: a third of the track, running along it for as long as the load lasts. A look keeps its own. */
+  /* The loading bar: a third of the track, running along it for as long as the load lasts. A look keeps its own
+     (the toy one rolls a ball). */
   :root:not([data-theme]) .motion-loading-bar {
     animation: motion-loading-bar var(--motion-loop) var(--motion-ease-move) infinite;
   }
@@ -552,14 +555,14 @@
 
     /* Nothing is pressed in, grows, shimmers or runs. */
     .motion-press:active,
-    :root:not([data-theme]) .motion-tick[data-starting-style] {
+    :root:is(:not([data-theme]), [data-theme='toy']) .motion-tick[data-starting-style] {
       scale: 1 !important;
     }
     .motion-grow,
-    :root:not([data-theme]) .motion-loading-bar {
+    :root:is(:not([data-theme]), [data-theme='toy']) .motion-loading-bar {
       animation: none !important;
     }
-    :root:not([data-theme]) .motion-shimmer::after {
+    :root:is(:not([data-theme]), [data-theme='toy']) .motion-shimmer::after {
       display: none !important;
     }
   }

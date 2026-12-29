@@ -410,7 +410,7 @@ const OWN_NUMBERS: [RegExp, string][] = [
 describe('the tab marker', () => {
   const layer = block(bare, /@layer motion\b/)
   const rule = (selector: string) =>
-    block(layer, new RegExp(`(?:^|[}\\s])${selector.replace(/[.[\]]/g, '\\$&')}\\s*\\{`))
+    block(layer, new RegExp(`(?:^|[}\\s])${selector.replace(/[.()[\]]/g, '\\$&')}\\s*\\{`))
 
   it('is placed with translate from the active tab the primitive measured, and has no transition of its own', () => {
     const placed = rule('.motion-tab-marker')
@@ -461,11 +461,13 @@ describe('the tab marker', () => {
   })
 
   it('is not drawn in a look, whatever the look says of the list’s children', () => {
-    expect(rule('[data-theme] .motion-tab-marker')).toMatch(/display:\s*none !important/)
-    // The active tab gives up its own plate in the default look only, and only beside a marker.
+    expect(rule("[data-theme]:not([data-theme='toy']) .motion-tab-marker")).toMatch(
+      /display:\s*none !important/,
+    )
+    // The active tab gives up its own plate in the plain look and the toy one only, and only beside a marker.
     const plates = [...layer.matchAll(/([^{}]+)\{[^{}]*background-color:\s*transparent/g)].map((m) => m[1]!)
     expect(plates.length).toBe(1)
-    expect(plates[0]).toContain(':root:not([data-theme])')
+    expect(plates[0]).toContain(":root:is(:not([data-theme]), [data-theme='toy'])")
     // And only once the marker is drawn: before it is placed (the server's HTML) the tab keeps its own plate.
     expect(plates[0]).toContain(':has(> .motion-tab-marker:not([hidden]))')
   })
@@ -477,7 +479,8 @@ describe('the tab marker', () => {
   })
 
   it('hands the plate over at once: a tab eases its border and shadow only while the focus is in its list', () => {
-    const shown = ":root:not([data-theme]) [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden]))"
+    const shown =
+      ":root:is(:not([data-theme]), [data-theme='toy']) [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden]))"
     const rules = new Map(
       [...layer.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1]!.replace(/\s+/g, ' ').trim(), m[2]!]),
     )

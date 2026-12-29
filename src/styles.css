@@ -2,8 +2,8 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
-@import '@fontsource-variable/bricolage-grotesque';
 @import './styles/motion.css';
+@import './themes/toy/index.css';
 @import './themes/terminal/theme.css';
 @import './themes/editorial/index.css';
 @import './themes/blueprint/theme.css';
@@ -32,8 +32,8 @@
     'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
     'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC',
     'Microsoft YaHei', 'PingFang SC', sans-serif;
-  /* The CrossBoard wordmark only; everything else is Geist. */
-  --font-brand: 'Bricolage Grotesque Variable', sans-serif;
+  /* The CrossBoard wordmark, in every look that does not dress it itself (src/themes/toy/fonts.css has the font). */
+  --font-brand: 'Gasoek One', 'Arial Black', sans-serif;
   --color-brand: var(--brand);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -108,7 +108,7 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
-  /* The cable in the CrossBoard mark, and nothing else: the rest of the UI stays neutral. */
+  /* A mark of the brand's own colour (a dragged scroll rail); the logo has its own (src/lib/brandMark.ts). */
   --brand: oklch(0.55 0.2 320);
   /* What a link landed on, for a moment ([data-revealed] below). */
   --revealed: oklch(0.62 0.14 240 / 22%);

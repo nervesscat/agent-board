@@ -94,9 +94,11 @@
       },
       "look": {
         "title": "Aussehen",
-        "text": "Das Board in einem seiner Aussehen. Der Standard ist das Board, wie es immer war; ein Aussehen ändert Farben, Schrift und Bewegung des ganzen Boards in diesem Browser. Die Wahl wird in diesem Browser gespeichert, nicht auf dem Board.",
+        "text": "Das Aussehen des ganzen Boards: Farben, Schrift und Bewegung. Die Wahl wird in diesem Browser gespeichert, nicht auf dem Board.",
         "default": "Standard",
-        "defaultText": "Das Board so, wie es standardmäßig aussieht.",
+        "defaultText": "Ein Holzspielzeug: kräftige Titel und kleine Figuren.",
+        "plain": "Schlicht",
+        "plainText": "Schwarz, Weiß und Grau.",
         "current": "Aktuell",
         "colour": "Primärfarbe",
         "colourDefault": "Die eigene Farbe des Aussehens",

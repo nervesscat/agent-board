@@ -1,0 +1,352 @@
+/*
+ * The toy board: the look a new board starts in, and the website's own (its pink table, its green board and its
+ * lacquered pieces). Calm where people work, playful at the edges: the pages, the cards and every long text keep
+ * the plain look's font and quiet surfaces; the toy shows in the top bar, the titles, the buttons, an empty page,
+ * a load and a finished moment.
+ *
+ * Two colours decorate: pink and ink. Yellow, green, red and blue belong to the pieces (src/lib/brandMark.ts and
+ * pieces/), so none of them is ever taken for a stage, a warning or an error, which keep the app's own colours.
+ *
+ * Every rule is scoped under [data-theme='toy'] on the root; every name it adds starts with toy. The shared motion
+ * (src/styles/motion.css: the tab marker, the tick, the shimmer) is the plain look's, but for the loading bar.
+ */
+@import './fonts.css';
+
+[data-theme='toy'] {
+  --toy-pink: #f6a6b8;
+  --toy-ink: #0b2b22;
+  --toy-chalk: #fff7f0;
+  /* The bar is the pink table, and its cut side: two layers of birch plywood. */
+  --toy-table: var(--toy-pink);
+  --toy-table-press: #ec8fa5;
+  --toy-ply: #ecc995;
+  --toy-ply-dark: #c08d52;
+  /* The side of a block, under its face. */
+  --toy-side: oklch(from var(--primary) calc(l * 0.55) c h);
+  --toy-edge: oklch(0.86 0.012 170);
+  --toy-block: 3px;
+
+  --toy-text:
+    'Gabarito Variable', 'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans',
+    'Noto Sans Devanagari', 'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil',
+    'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --toy-display: 'Gasoek One', var(--toy-text);
+
+  --radius: 0.75rem;
+  --background: #fefbfb;
+  --foreground: var(--toy-ink);
+  --card: #ffffff;
+  --card-foreground: var(--toy-ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--toy-ink);
+  --primary: var(--user-primary, var(--toy-ink));
+  --primary-foreground: var(--user-primary-foreground, var(--toy-chalk));
+  --secondary: #eef2f0;
+  --secondary-foreground: var(--toy-ink);
+  --muted: #eef2f0;
+  --muted-foreground: #4f635c;
+  --accent: #fde4ea;
+  --accent-foreground: var(--toy-ink);
+  --destructive: #c4260d;
+  --border: #dde5e1;
+  --input: #c6d1cc;
+  --ring: #2b4bdb;
+  --chart-1: #2b4bdb;
+  --chart-2: #0c7a56;
+  --chart-3: #d98a00;
+  --chart-4: #d63a22;
+  --chart-5: #c2527a;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --brand: #c2527a;
+  --revealed: rgb(246 166 184 / 45%);
+}
+[data-theme='toy'].dark {
+  --toy-table: #5a2433;
+  --toy-table-press: #74354a;
+  --toy-ply: #b98f58;
+  --toy-ply-dark: #7d5a33;
+  --toy-edge: oklch(0.12 0.015 170);
+
+  --background: #0f1815;
+  --foreground: #f1f4f1;
+  --card: #17221e;
+  --card-foreground: var(--foreground);
+  --popover: #1b2823;
+  --popover-foreground: var(--foreground);
+  --primary: var(--user-primary, var(--toy-pink));
+  --primary-foreground: var(--user-primary-foreground, var(--toy-ink));
+  --secondary: #24332d;
+  --secondary-foreground: var(--foreground);
+  --muted: #22302b;
+  --muted-foreground: #a3b5ad;
+  --accent: #46232e;
+  --accent-foreground: var(--foreground);
+  --destructive: #ff8b75;
+  --border: rgb(226 244 236 / 12%);
+  --input: rgb(226 244 236 / 20%);
+  --ring: #93a6ff;
+  --chart-1: #93a6ff;
+  --chart-2: #4cc497;
+  --chart-3: #ffcb3d;
+  --chart-4: #ff8b75;
+  --chart-5: #f6a6b8;
+  --brand: #f6a6b8;
+  --revealed: rgb(246 166 184 / 28%);
+}
+
+/*
+ * Type. A page's title is painted on in Gasoek One; what a person presses and the smaller titles are in Gabarito;
+ * the rest keeps the plain look's Geist. A script the two do not draw (Cyrillic, Devanagari, Chinese and so on)
+ * falls to the next family in the list, at a heavy weight, so a title is a title in every language. A ticket's own
+ * title can be long and in any language: it stays in Gabarito.
+ */
+[data-theme='toy']
+  :where(
+    h1,
+    h2,
+    h3,
+    [data-slot='dialog-title'],
+    [data-slot='alert-dialog-title'],
+    [data-slot='card-title']
+  ):not(.prose *) {
+  font-family: var(--toy-text);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+[data-theme='toy'] h1:not(.prose *, :has([role='button'])) {
+  font-family: var(--toy-display);
+  font-weight: 800;
+}
+[data-theme='toy'] :is(.group\/button, [role='tab'], header nav, aside nav, [data-slot='tooltip-content']) {
+  font-family: var(--toy-text);
+}
+[data-theme='toy'] :is(.group\/button, [role='tab']) {
+  font-weight: 600;
+}
+[data-theme='toy'] [role='tab']:not([data-active], :hover) {
+  color: var(--muted-foreground);
+}
+/* Vietnamese stacks two marks on a letter, which Gasoek and Gabarito lack: a word would mix two fonts. */
+[data-theme='toy']:lang(vi) {
+  --toy-text: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --toy-display: var(--toy-text);
+}
+/* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts. */
+[data-theme='toy']:lang(zh) {
+  --toy-text:
+    'Gabarito Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
+    system-ui, sans-serif;
+}
+[data-theme='toy']:lang(ja) {
+  --toy-text:
+    'Gabarito Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
+    ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme='toy']:lang(ko) {
+  --toy-text:
+    'Gabarito Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
+    ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-theme='toy'] ::selection {
+  background-color: var(--toy-pink);
+  color: var(--toy-ink);
+}
+
+/* The top bar: the pink table. What sits on it takes its own ground from here; its menus open outside it. */
+[data-theme='toy'] header.sticky.top-0 {
+  --background: var(--toy-table);
+  --foreground: var(--toy-ink);
+  --muted: var(--toy-table-press);
+  --muted-foreground: #3f2a30;
+  --accent: var(--toy-table-press);
+  --border: rgb(11 43 34 / 30%);
+  --input: rgb(11 43 34 / 45%);
+  --ring: var(--toy-ink);
+  --destructive: #7d1204;
+  color: var(--foreground);
+  border-bottom-color: var(--toy-ply);
+  box-shadow:
+    0 2px 0 var(--toy-ply),
+    0 4px 0 var(--toy-ply-dark);
+}
+[data-theme='toy'].dark header.sticky.top-0 {
+  --foreground: var(--toy-chalk);
+  --muted-foreground: #f0c9d2;
+  --border: rgb(255 247 240 / 26%);
+  --input: rgb(255 247 240 / 34%);
+  --ring: var(--toy-chalk);
+  --destructive: #ffb3a4;
+}
+
+/* The picker's picture of this look: its bar, in the room at the top of the picture. */
+div[data-theme='toy'] {
+  box-shadow:
+    inset 0 4px 0 var(--toy-table),
+    inset 0 5px 0 var(--toy-ply),
+    inset 0 6px 0 var(--toy-ply-dark);
+}
+
+/* Rendered markdown: the lines of a table, a quote and a rule are the page's own. */
+[data-theme='toy'] .prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-pre-bg: #12372c;
+  --tw-prose-pre-code: #eaf4ee;
+  --tw-prose-hr: var(--border);
+  --tw-prose-th-borders: var(--input);
+  --tw-prose-td-borders: var(--border);
+  --tw-prose-quote-borders: var(--toy-pink);
+}
+
+[data-theme='toy'].dark .prose {
+  --tw-prose-pre-bg: #08100d;
+}
+
+/* A main button is a painted block: a face on a cut side, and it goes down when pressed. */
+[data-theme='toy'] .group\/button.bg-primary {
+  box-shadow: 0 var(--toy-block) 0 var(--toy-side);
+}
+[data-theme='toy'] .group\/button.bg-primary:hover {
+  background-color: oklch(from var(--primary) calc(l + (0.6 - l) * 0.12) c h);
+}
+[data-theme='toy'] .group\/button.bg-primary:active:not(:disabled, [aria-disabled='true']) {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--toy-side);
+}
+[data-theme='toy'] .group\/button.border-border.bg-background {
+  background-color: var(--card);
+  box-shadow: 0 2px 0 var(--toy-edge);
+}
+[data-theme='toy'] .group\/button.border-border.bg-background:hover {
+  background-color: var(--accent);
+}
+[data-theme='toy'] .group\/button.border-border.bg-background:active:not(:disabled, [aria-disabled='true']) {
+  translate: 0 1px;
+  box-shadow: 0 1px 0 var(--toy-edge);
+}
+
+/* The page you are on: a pink plate, in the project's menu. */
+[data-theme='toy'] aside nav a.active {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 600;
+}
+
+/* A ticket is a flat piece of the board: white, with the thinnest cut side. */
+[data-theme='toy'] [data-card] > a {
+  box-shadow: 0 2px 0 var(--toy-edge);
+}
+/* A ticket whose steps are all done: its bar turns to the green of the finished piece. */
+[data-theme='toy'] [data-card] .h-1 > .bg-primary[style*='100%'],
+[data-theme='toy'] [data-slot='progress'][data-complete] [data-slot='progress-indicator'] {
+  background-color: var(--chart-2);
+}
+
+/* An empty page: the blue ball peeps over the edge and looks up at the words. In the room the box already has. */
+[data-theme='toy'] [data-slot='empty'] {
+  position: relative;
+  overflow: hidden;
+}
+[data-theme='toy'] [data-slot='empty']::after {
+  content: '';
+  position: absolute;
+  bottom: -26px;
+  left: calc(50% - 28px);
+  width: 56px;
+  height: 56px;
+  background: url(./pieces/ball.svg) center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* Nothing waits on the person: a glad green piece says so before the words do. */
+[data-theme='toy'] [data-slot='all-clear']::before {
+  content: '';
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  vertical-align: -5px;
+  background: url(./pieces/happy.svg) center / contain no-repeat;
+}
+
+/* A load: the ball rolls along the track, over the room above it. */
+[data-theme='toy'] :has(> .motion-loading-bar) {
+  overflow: visible;
+  overflow-x: clip;
+}
+[data-theme='toy'] .motion-loading-bar {
+  position: relative;
+  width: 100%;
+  border-radius: 0;
+  background-color: transparent;
+}
+[data-theme='toy'] .motion-loading-bar::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  background: url(./pieces/ball.svg) center / contain no-repeat;
+}
+
+/* Done: the message comes with a glad green piece. */
+[data-theme='toy'] [data-sonner-toast][data-type='success'] [data-icon] svg {
+  visibility: hidden;
+}
+[data-theme='toy'] [data-sonner-toast][data-type='success'] [data-icon] {
+  background: url(./pieces/happy.svg) center / 20px no-repeat;
+}
+
+/*
+ * Motion, on the shared tokens: a block goes down when pressed, quickly, so it does not shrink as well. A piece arrives with
+ * its page and stands still; only the ball of a load goes on, for as long as the load does.
+ */
+[data-theme='toy'] {
+  --motion-instant: 60ms;
+  --motion-press: 1;
+}
+@keyframes toy-peep {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes toy-travel {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes toy-roll {
+  to {
+    transform: rotate(1440deg);
+  }
+}
+@keyframes toy-hop {
+  40% {
+    transform: translateY(-5px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme='toy'] [data-slot='empty']::after {
+    animation: toy-peep var(--motion-slow) var(--motion-ease-spring) backwards;
+  }
+  [data-theme='toy'] .motion-loading-bar {
+    animation: toy-travel calc(var(--motion-loop) * 2) linear infinite;
+  }
+  [data-theme='toy'] .motion-loading-bar::after {
+    animation: toy-roll calc(var(--motion-loop) * 2) linear infinite;
+  }
+  [data-theme='toy'] [data-sonner-toast][data-type='success'] [data-icon] {
+    animation: toy-hop var(--motion-slow) var(--motion-ease-move) var(--motion-base);
+  }
+}

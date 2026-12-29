@@ -8,10 +8,10 @@ import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
-import { applyPrimary, readLook, readPrimary, setLook, setPrimary } from '#/lib/look'
+import { applyPrimary, PLAIN, readLook, readPrimary, setLook, setPrimary, TOY } from '#/lib/look'
 import { LOOKS, type Look } from '#/themes'
 
-import { DEFAULT_LOOK_DARK, DEFAULT_LOOK_LIGHT } from './lookTokens'
+import { PLAIN_LOOK_DARK, PLAIN_LOOK_LIGHT } from './lookTokens'
 
 /** An example of the format the colour field takes (a hex value, not text to translate). */
 const HEX_EXAMPLE = '#rrggbb' // i18n-ignore: a hex colour format
@@ -29,21 +29,22 @@ const PRESET_COLOURS = [
 ]
 
 /**
- * The board's look, in Settings: the default one and one card per theme. Each card draws a miniature of
+ * The board's look, in Settings: the default one (the toy board, which a new board starts in),
+ * the plain one and one card per theme. Each card draws a miniature of
  * the board in that look, in the current light or dark scheme, with its name and one line about it.
  * Choosing a card applies it at once and remembers it. Below the cards, the primary colour (the simple
  * kind of look: the person picks a colour, and every look takes it from --user-primary).
  */
 export function LookPicker() {
   const { t } = useTranslation()
-  // What is stored is read after mount, so the first render matches the server's (the default, no colour).
-  const [look, setLookState] = useState('')
+  // What is stored is read after mount, so the first render matches the server's (none picked, no colour).
+  const [look, setLookState] = useState<string | null>(null)
   const [primary, setPrimaryState] = useState<string | null>(null)
   const [dark, setDark] = useState(false)
   const [draft, setDraft] = useState('')
   // The colour field stays in the page when the Reset button goes, so a keyboard user keeps their place.
   const field = useRef<HTMLInputElement>(null)
-  // The Default card is drawn at the page's root font size, which a look can change at a width (Zen) or the
+  // The Plain card is drawn at the page's root font size, which a look can change at a width (Zen) or the
   // browser can change, so the card is drawn again when the window is resized.
   const [, redraw] = useState(0)
   useEffect(() => {
@@ -151,13 +152,21 @@ export function LookPicker() {
         className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3"
       >
         <LookCard
-          selected={look === ''}
+          selected={look === TOY}
           label={t('settings.board.look.default')}
           description={t('settings.board.look.defaultText')}
-          onPick={() => pick('')}
+          onPick={() => pick(TOY)}
+          dark={dark}
+          slug={TOY}
+        />
+        <LookCard
+          selected={look === PLAIN}
+          label={t('settings.board.look.plain')}
+          description={t('settings.board.look.plainText')}
+          onPick={() => pick(PLAIN)}
           dark={dark}
         />
-        {LOOKS.map((item) => (
+        {LOOKS.filter((item) => item.slug !== TOY).map((item) => (
           <ThemeCard key={item.slug} look={item} selected={look === item.slug} dark={dark} onPick={pick} />
         ))}
       </div>
@@ -214,7 +223,7 @@ function LookCard({
       role="radio"
       aria-checked={selected}
       aria-label={label}
-      data-look={slug ?? 'default'}
+      data-look={slug ?? PLAIN}
       onClick={onPick}
       className={`flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2 text-left text-card-foreground transition-colors hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${selected ? 'border-primary ring-2 ring-primary' : ''}`}
     >
@@ -282,12 +291,12 @@ function Miniature({ slug, dark }: { slug?: string; dark: boolean }) {
 }
 
 /**
- * The Default card's style: the default look's own tokens and its weight. Its spacing and radii are given in
- * pixels (the default's 4 px spacing unit and 10 px radius), so a look's root font size does not change them.
+ * The Plain card's style: the plain look's own tokens and its weight. Its spacing and radii are given in
+ * pixels (the plain look's 4 px spacing unit and 10 px radius), so a look's root font size does not change them.
  */
-function defaultScene(dark: boolean): CSSProperties {
+function plainScene(dark: boolean): CSSProperties {
   return {
-    ...(dark ? DEFAULT_LOOK_DARK : DEFAULT_LOOK_LIGHT),
+    ...(dark ? PLAIN_LOOK_DARK : PLAIN_LOOK_LIGHT),
     fontWeight: 400,
   } as CSSProperties
 }
@@ -299,7 +308,7 @@ function Scene({ slug, dark }: { slug?: string; dark: boolean }) {
     <div
       data-theme={slug}
       className={`${dark ? 'dark ' : ''}bg-background text-foreground grid min-h-28 grid-cols-2 gap-2 p-2 text-[11px] leading-tight`}
-      style={slug ? undefined : defaultScene(dark)}
+      style={slug ? undefined : plainScene(dark)}
     >
       <div className="space-y-1.5 rounded-md bg-muted/60 p-1.5">
         <div className="text-[10px] font-medium text-muted-foreground">

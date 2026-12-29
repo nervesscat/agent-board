@@ -94,9 +94,11 @@
       },
       "look": {
         "title": "Aspecto",
-        "text": "El tablero en uno de sus aspectos. El predeterminado es el tablero como siempre fue; un aspecto cambia sus colores, tipografía y animaciones en todo el tablero de este navegador. La elección se guarda en este navegador, no en el tablero.",
+        "text": "El aspecto de todo el tablero: colores, tipografía y animaciones. La elección se guarda en este navegador, no en el tablero.",
         "default": "Predeterminado",
-        "defaultText": "El tablero tal como es por defecto.",
+        "defaultText": "Un juguete de madera: títulos gruesos y pequeños personajes.",
+        "plain": "Sencillo",
+        "plainText": "Negro, blanco y gris.",
         "current": "Actual",
         "colour": "Color principal",
         "colourDefault": "El color propio del aspecto",

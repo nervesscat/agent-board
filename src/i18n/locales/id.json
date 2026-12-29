@@ -90,9 +90,11 @@
       },
       "look": {
         "title": "Tampilan",
-        "text": "Papan dalam salah satu tampilannya. Bawaan adalah papan seperti biasanya; sebuah tampilan mengubah warna, huruf, dan animasi papan di peramban ini. Pilihan disimpan di peramban ini, bukan di papan.",
+        "text": "Tampilan seluruh papan: warna, huruf, dan animasi. Pilihan disimpan di peramban ini, bukan di papan.",
         "default": "Bawaan",
-        "defaultText": "Papan seperti adanya secara bawaan.",
+        "defaultText": "Mainan kayu: judul tebal dan tokoh kecil.",
+        "plain": "Polos",
+        "plainText": "Hitam, putih, dan abu-abu.",
         "current": "Saat ini",
         "colour": "Warna utama",
         "colourDefault": "Warna milik tampilan",
