@@ -123,7 +123,7 @@
 [data-theme='toy'] h1:not(.prose *, :has([role='button'])) {
   font-family: var(--toy-display);
   font-weight: 800;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
 }
 [data-theme='toy'] :is(.group\/button, [role='tab'], header nav, aside nav, [data-slot='tooltip-content']) {
   font-family: var(--toy-text);
@@ -269,6 +269,18 @@ div[data-theme='toy'] {
 [data-theme='toy'] [data-card] .h-1 > .bg-primary[style*='100%'],
 [data-theme='toy'] [data-slot='progress'][data-complete] [data-slot='progress-indicator'] {
   background-color: var(--chart-2);
+}
+
+/* The robots of the agents at work (components/AgentPet.tsx) are painted like the pieces: blue, at a pink laptop. */
+[data-theme='toy'] .pet {
+  --muted-foreground: #2b4bdb;
+  --card: var(--toy-chalk);
+  --muted: var(--toy-pink);
+}
+[data-theme='toy'].dark .pet {
+  --muted-foreground: #7f95ff;
+  --card: #17221e;
+  --muted: #a4596b;
 }
 
 /* An empty page: the blue ball peeps over the edge and looks up at the words. In the room the box already has. */
