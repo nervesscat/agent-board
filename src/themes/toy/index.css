@@ -135,9 +135,8 @@
 }
 /* A ticket on its way has the title it will have, in the font of the text: another one would break its lines elsewhere. */
 [data-toy] [data-slot='ticket-arriving'] h1 {
-  font-family: inherit;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-family: var(--toy-text);
+  font-weight: 700;
 }
 [data-toy] :is(.group\/button, [role='tab'], header nav, aside nav, [data-slot='tooltip-content']) {
   font-family: var(--toy-text);
