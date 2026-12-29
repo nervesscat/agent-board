@@ -173,6 +173,8 @@ test('faces chosen in a hurry on a slow connection: the last one stays, Undo is 
   await undo.click()
   await expect.poll(async () => (await stored()).avatarUrl).toBe(`/api/uploads/${file.id}`)
   await page.getByRole('button', { name: 'Save' }).click()
+  // The form has a face to press too, of the same name: go on once it has gone.
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible()
   await expect(shown(page, 'painter')).toHaveAttribute('src', /\/api\/uploads\/\d+/)
   expect((await stored()).avatarUrl).toBe(`/api/uploads/${file.id}`)
 
