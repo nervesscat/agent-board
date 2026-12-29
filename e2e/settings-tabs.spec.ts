@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import { AGENT } from './env'
-import { expect, seedProject, test } from './fixtures'
+import { expect, ok, seedProject, test } from './fixtures'
 
 const tabs = (page: Page) => page.getByRole('tablist', { name: 'Settings' })
 const tab = (page: Page, name: string | RegExp) =>
@@ -123,7 +123,13 @@ test('an address naming a project that is gone lands on the Board tab, even with
   await page.goto(`/settings?tab=project&project=${other.id}`)
   await expect(projectTab(page, other.name)).toHaveAttribute('aria-selected', 'true')
   await remembered(page, other.id)
-  for (const address of ['/projects/999/settings#stages', '/settings?tab=project&project=999#stages']) {
+  // One that was there and is not any more: a made-up number may be another test's project by now.
+  const gone = await seedProject(human, `Gone ${project.name}`)
+  await ok(human.delete(`/api/projects/${gone.id}`))
+  for (const address of [
+    `/projects/${gone.id}/settings#stages`,
+    `/settings?tab=project&project=${gone.id}#stages`,
+  ]) {
     await page.goto(address)
     await expect(tab(page, 'Board')).toHaveAttribute('aria-selected', 'true')
     await expect(page).toHaveURL(/\/settings$/)

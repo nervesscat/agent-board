@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 import type { Attachment } from '#/lib/api'
 import { png } from './files'
-import { expect, ok, test } from './fixtures'
+import { expect, ok, seedProject, test } from './fixtures'
 import { hold } from './loading'
 import { addPosts, scrollTo } from './scrolling'
 
@@ -291,6 +291,40 @@ test('a ticket seen before is there after a reload, then brought up to date', as
   await expect(page.getByText('As it was.')).toBeVisible()
   await expect(page.getByText('As it is now.')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('As it was.')).toHaveCount(0)
+})
+
+test('a ticket this browser kept, deleted since, is not shown as if it were there', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  const t = await api.ticket({ title: 'Here for now', body: 'Its words.' })
+  const address = `/projects/${project.id}/features/${t.id}`
+  await page.goto(address)
+  await expect(page.getByText('Its words.')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await ok(human.delete(`/api/tickets/${t.id}`))
+  await page.goto(address)
+  await expect(page.getByRole('alert').filter({ hasText: 'ticket not found' })).toBeVisible()
+  await expect(page.getByText('Its words.')).toHaveCount(0)
+  await expect(page.getByRole('textbox', { name: 'New post' })).toHaveCount(0)
+})
+
+test('the instructions of a project deleted since this browser kept them are not shown', async ({
+  page,
+  project,
+  human,
+}) => {
+  const gone = await seedProject(human, `Kept ${project.id}`)
+  await ok(human.put(`/api/projects/${gone.id}/instructions`, { data: { instructions: 'Rules of old.' } }))
+  await page.goto(`/projects/${gone.id}/instructions`)
+  await expect(page.getByText('Rules of old.')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await ok(human.delete(`/api/projects/${gone.id}`))
+  await page.goto(`/projects/${gone.id}/instructions`)
+  await expect(page.getByText('project not found')).toBeVisible()
+  await expect(page.getByText('Rules of old.')).toHaveCount(0)
 })
 
 test('an unchanged ticket is not sent again, and a changed one is sent zipped', async ({ api, human }) => {

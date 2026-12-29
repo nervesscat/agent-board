@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError, patch } from './api'
@@ -79,6 +79,24 @@ describe("a page's first read", () => {
     client.clear()
     await expect(read(client)).rejects.toBeInstanceOf(ApiError)
   })
+})
+
+it('takes what is gone off the page, and does not show it again', async () => {
+  const [client, key] = [new QueryClient(), ['ticket', '2', false]]
+  const lost = { status: 404, body: { error: 'ticket not found' }, bytes: 40 }
+  answers = [{ body: { title: 'Kept' }, bytes: 0 }, lost, lost]
+  const page = new QueryObserver(client, {
+    queryKey: key,
+    queryFn: readThrough('/api/tickets/2'),
+    retry: false,
+  })
+  const seen: unknown[] = []
+  const leave = page.subscribe((r) => seen.push(r.data))
+  await vi.waitFor(() => expect(page.getCurrentResult().isError && answers.length === 0).toBe(true))
+  expect(seen).toContainEqual({ title: 'Kept' })
+  expect(page.getCurrentResult()).toMatchObject({ data: undefined, error: { status: 404 } })
+  expect(asked).toEqual(['force-cache', undefined, undefined])
+  leave()
 })
 
 // Last: what was saved stays so for as long as the page, here this file.
