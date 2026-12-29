@@ -40,6 +40,12 @@
     "earlierVersions": "Cargando versiones anteriores…",
     "workspaces": "Cargando workspaces…",
     "sendBackStats": "Cargando devoluciones…",
+    "picture": "Cargando imagen…",
+    "pictureFailed": "No se pudo cargar la imagen",
+    "sharperFailed": "No se pudo cargar la imagen más nítida",
+    "slow": "Conexión lenta, sigue cargando",
+    "retry": "Reintentar",
+    "ticketFailed": "No se pudo cargar este ticket",
     "projects": "Cargando proyectos…"
   },
   "shell": {

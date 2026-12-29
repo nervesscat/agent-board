@@ -102,7 +102,8 @@ and worktrees the human deletes from the Cleanup page, and the landed local bran
 with MCP `cleanup_delete` (worktrees and branches on origin stay the human's).
 
 - TanStack Start (Router + Query + server routes), shadcn (base-nova), Tailwind 4
-- SQLite via Drizzle in `data/board.db`; uploads in `data/uploads/`
+- SQLite via Drizzle in `data/board.db`; uploads in `data/uploads/`, and the
+  smaller copies of pictures made from them in `data/pictures/` (safe to delete: they are made again)
 - Its own sign-in: passkeys (WebAuthn) for the human, one account, made on first boot; a
   `Bearer <token>` agent token for each agent (Signing in, below). No other service is needed.
 - REST under `/api/*` and an MCP server at `/api/mcp` for the agents. `AGENTS.md` is what they read.
@@ -156,7 +157,8 @@ install lines, for another machine, carry a short-lived download token minted wh
 
 - **The human** signs in with a passkey at `/login`, the board's own page. A session is an HttpOnly,
   SameSite=Lax cookie (Secure over HTTPS) that lasts 90 days; Settings, Devices has **Sign out**,
-  which ends it on the server. Without a session a page goes to `/login` and comes back after; an API
+  which ends it on the server and empties what the browser kept of the board (files and answers, in
+  its own cache); a session ended from elsewhere does the same at the next `/login`. Without a session a page goes to `/login` and comes back after; an API
   call gets 401.
 - **First boot**: until the account exists, every page goes to `/setup` and every call (but
   `/api/health`) gets 409 `setup required`. `/setup` answers only a browser on this machine, straight
@@ -1137,6 +1139,17 @@ document, at the API and through the MCP tools (`get_attachment`, a ticket's `at
 original is not kept: to change an attachment, remove it and attach the picture again. `Attach
 original` keeps a file as it was picked, and files that are not pictures never open the canvas.
 
+## On a slow connection
+
+- A page shows what the browser already has at once and asks the board behind it. A GET answer in JSON
+  has an `ETag` (the same answer again is a 304 with no body) and is gzipped for a client that takes it;
+  files are kept by the browser for good, and nothing is kept anywhere else.
+- Pictures are sent in the size they are shown: a small copy for a thumbnail, one for the screen in the
+  viewer, the file itself on zoom, copy, download and in a new tab. The copies (WebP) are made from PNG,
+  JPEG and WebP files on a thread of their own, by WebAssembly codecs that need nothing installed, and
+  kept in `data/pictures`: after an upload, when first asked for, and in the background for older ones.
+  A picture that would not get smaller, or moves, is sent as it is.
+
 ## Storing files in MinIO
 
 Attachments (screenshots, recordings, files on posts and instructions, agent pictures) live in
@@ -1723,7 +1736,7 @@ one (`\t`, `\n`, `\r`, `\b`, `\f`) the string silently changes. `\u005c` survive
 | POST         | `/api/updates/:id/decision/relay` `{option, words, as?}`                                                            | the orchestrator's record of the human's answer from the chat: agents only, refused with `as`, 409 once decided                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | PATCH/DELETE | `/api/updates/:id` `{body?, progress?, tab?}` · `/api/comments/:id` `{body}`                                        | edit / delete a post or reply: its author, or the human; `tab` moves a post to that tab of the feed; a summary's versions are never edited or deleted (409)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | POST         | `/api/uploads`                                                                                                      | multipart `file`, with `annotations` when the canvas drew on it (the JSON document of shapes and notes, see Attaching files), or JSON `{path}` (local file) or `{name, base64}` → `{id, url}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| GET          | `/api/uploads/:id` · `/api/uploads/:id/info`                                                                        | the file · its metadata with the local `path` (and `windowsPath` under WSL) and its `annotations`, the shapes drawn on it and their numbered notes (null when the picture was not drawn on)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| GET          | `/api/uploads/:id?size=` · `/api/uploads/:id/info`                                                                     | the file (`size=small` or `screen`: a WebP copy of a picture at most 640 or 1600 px on its longest side, or the file where none is smaller) · its metadata with the local `path` (and `windowsPath` under WSL) and its `annotations`, the shapes drawn on it and their numbered notes (null when the picture was not drawn on)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | GET          | `/api/projects/:id/gallery?type=&from=&to=&sort=&archived=&cursor=&limit=`                                          | the Gallery: every file on the project's tickets (posts, replies under posts, instructions; not reports', agents' pictures, PRs' tickets, PR or review replies), newest first: `{items, next}`, each with `kind` (`image`, `video`, `pdf`, `docs`, `other`), `ticket {id, title}` (a lane's top one), `lane {id, title}`, `source {kind: post\|reply\|instructions, postId, commentId}`, `anchor` (the `#post-…` link) and the local `path`; `type` kinds comma-separated, `from`/`to` local days inclusive, `sort` `oldest`, `name`, `name-desc` (case-insensitive), `largest`, `smallest` or `type` (kind, then name; ties by id), `archived=include`, `cursor` the last page's `next`, `limit` 60 by default, 200 at most; MCP `list_gallery`                                                                          |
 | GET          | `/api/projects/:id/roadmap`                                                                                         | the Roadmap: the top-level tickets in an active, blocked, review or approved stage (no archived or PR tickets), last updated first, each `{id, title, assignee, status, branch, updatedAt, tasks}` with its tasks in tree order (`id`, `parentId`, `text`, `done`, `blocked`, `blockedReason`) and `lanes`, its lanes not cancelled, theirs too, each with its `depth` under it; every row (ticket and lane) also has `work`, its work timeline (below)                                                                                                                                                                                                                                                                                                                                                                             |
 | POST         | `/api/projects/:id/tickets/:ticketId/events`                                                                        | one work-timeline event on a ticket of that project, by `kind`: `span_start` `{phase, round?}`, `span_end` `{spanId?, phase?}`, `handoff` `{from?, to}`, `wait_start` `{reason: lock\|builder\|mcp\|human\|other, on?}` (`on`: the agent a waiting ticket's work was handed to, a delegated wait that counts as working; 1 to 80 characters), `wait_end` `{waitId?}`, `heartbeat`; each with `agent?` (who did the work, 1 to 80 characters; the caller by default) and `note?` (500 at most). 201 with what the MCP tool of that name answers; the board's own kinds (`push`, `pr`, `preview`, `merge`, `stage`) are a 400, a ticket of another project a 403, an archived one a 409                                                                                                                                     |
@@ -1850,12 +1863,15 @@ for `git fetch --prune origin`, which only refreshes the checkout's copy of orig
   On Windows the same packaging step (`pnpm desktop:package`) reads the DLL imports of every native module (its import table; delay-loaded imports are not read)
   (`desktop/peImports.mjs`) and fails on one that is not KERNEL32 or the C runtime: a prebuilt binary is
   downloaded there too, from GitHub, and this catches a module that imports a DLL the app does not ship with; it does not catch a newer function inside KERNEL32, which is not a DLL name.
-- **CI** (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): install, typecheck,
-  lint, migrations, unit tests, build, then the e2e suite on Chromium; when something fails, the
-  Playwright report and traces are uploaded as the `playwright-report` artifact. A second job, on
+- **CI** (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): `quick-checks`
+  (typecheck, lint, migrations, unit tests), and beside it `build`, then the e2e suite on Chromium in four
+  parts (`e2e`), each on a machine of its own. `check` passes only when all of them did and every test of the
+  suite ran in exactly one part (`scripts/ci-check.mjs`); its summary has the time of each part. When a part
+  fails, its Playwright report and traces are the `playwright-report-<part>-attempt-<n>` artifact, and
+  "Re-run failed jobs" runs only that part and `check` again. Another job, `desktop` on
   `windows-latest`, builds the installer, runs the desktop smoke test on the unpacked app and on the
   app as the installer puts it (then uninstalls it), and uploads the installer as `agent-board-setup`.
-  A third, `desktop-linux` on `ubuntu-24.04`, builds the Linux packages, smoke-tests the unpacked app
+  And `desktop-linux`, on `ubuntu-24.04`, builds the Linux packages, smoke-tests the unpacked app
   under Xvfb, installs and checks the .deb in Debian, the .rpm in Fedora, the pacman package in Arch
   and the AppImage in Ubuntu (containers), and uploads the four as `agent-board-linux`.
 

@@ -14,7 +14,8 @@ const share = (a: Scope, b: Scope) =>
  * The query client, where what refreshes a project's list refreshes the same list of every choice of projects
  * it is among: `['prs', '7']` also reads `['prs', '3,7']` and `['prs', 'all']` again, and `['prs', '3,7']`,
  * where a change was made on the page of both, the lists of 3 and of 7. A change names the projects it was
- * made in, and need not know which pages show them with others.
+ * made in, and need not know which pages show them with others. `exact` asks for the one list it names: a read
+ * that came from the browser's own copy is taken again (`#/lib/kept`), and nothing has changed for the others.
  */
 export class ScopedQueryClient extends QueryClient {
   override async invalidateQueries<Key extends QueryKey = QueryKey>(
@@ -24,7 +25,7 @@ export class ScopedQueryClient extends QueryClient {
     const key: readonly unknown[] | undefined = filters?.queryKey
     const scope = parseScope(key?.[1])
     const own = super.invalidateQueries(filters, options)
-    if (!scope) return own
+    if (!scope || filters?.exact) return own
     const around = super.invalidateQueries(
       {
         predicate: ({ queryKey: [name, text] }) => {

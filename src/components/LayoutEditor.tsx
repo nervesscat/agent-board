@@ -37,6 +37,7 @@ import {
   sameLayout,
 } from '#/lib/layout'
 import { forgetShownPages } from '#/lib/needsYou'
+import { useEdited } from '#/lib/useEdited'
 import { cn } from '#/lib/utils'
 
 /** How each area reads in the editor: the key of its list's name, and of the words that place an element in it. */
@@ -63,7 +64,7 @@ type DropPoint = { area: LayoutArea; index: number }
 export function LayoutEditor({ projectId, saved, lead }: { projectId: string; saved: Layout; lead: Kind }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [items, setItems] = useState(saved)
+  const [items, setItems] = useEdited(saved, sameLayout)
   const dirty = !sameLayout(items, saved)
   const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => get<Me>('/api/me'), staleTime: Infinity })
   const save = useMutation({

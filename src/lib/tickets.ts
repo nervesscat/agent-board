@@ -1,5 +1,6 @@
-import { get, type TicketRow } from '#/lib/api'
+import type { TicketRow } from '#/lib/api'
 import { type Listing, itemsOf } from '#/lib/combined'
+import { readThrough } from '#/lib/kept'
 
 /**
  * A project's ticket lists, or those of several (the id is then their scope: `3,7`, `all`). Each fetches different tickets, so each has its own query key: under a
@@ -53,7 +54,7 @@ export function ticketsUrl(projectId: string | number, scope: TicketsScope, q = 
  */
 export const ticketsQuery = (projectId: string | number, scope: TicketsScope, q = '') => ({
   queryKey: q ? ticketsKey(projectId, scope, q) : ticketsKey(projectId, scope),
-  queryFn: () => get<Listing<TicketRow>>(ticketsUrl(projectId, scope, q)),
+  queryFn: readThrough<Listing<TicketRow>>(ticketsUrl(projectId, scope, q)),
   select: itemsOf<TicketRow>,
 })
 

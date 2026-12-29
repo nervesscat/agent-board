@@ -101,3 +101,17 @@ test('a tag in the address in another casing hydrates without a mismatch when th
   await expect(page.getByRole('combobox', { name: 'Filter by tag' })).toContainText('Shiny')
   expect(mismatches).toEqual([])
 })
+
+test('a ticket of a project with no software kind hydrates without a mismatch when the project is known first', async ({
+  page,
+  human,
+  project,
+  api,
+}) => {
+  await ok(human.patch(`/api/projects/${project.id}`, { data: { kinds: ['video'] } }))
+  const t = await api.ticket({ title: 'Cut the trailer' })
+  const mismatches = await openWithProjectKnown(page, human, project.id, `features/${t.id}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Cut the trailer' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Ongoing videos')
+  expect(mismatches).toEqual([])
+})

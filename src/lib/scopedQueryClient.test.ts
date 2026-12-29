@@ -3,10 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { ScopedQueryClient } from './scopedQueryClient'
 
 /** The keys of the queries a refresh of `queryKey` marks to be read again. */
-async function refreshed(queryKey: readonly unknown[], cached: readonly (readonly unknown[])[]) {
+async function refreshed(
+  queryKey: readonly unknown[],
+  cached: readonly (readonly unknown[])[],
+  exact = false,
+) {
   const qc = new ScopedQueryClient()
   for (const key of cached) qc.setQueryData(key, [])
-  await qc.invalidateQueries({ queryKey })
+  await qc.invalidateQueries({ queryKey, exact })
   return cached.filter((key) => qc.getQueryState(key)?.isInvalidated)
 }
 
@@ -32,6 +36,11 @@ describe('ScopedQueryClient', () => {
     expect(await refreshed(['tickets', '3,7'], lists)).toEqual(lists.slice(0, 5))
     expect(await refreshed(['tickets', '3,9'], lists)).toEqual([lists[1], lists[2], lists[3], lists[4]])
     expect(await refreshed(['tickets', 'all'], lists)).toEqual(lists.slice(0, 5))
+  })
+
+  it('refreshes the one list named exactly, and no other that shares its projects', async () => {
+    expect(await refreshed(['tickets', '3,7', 'root'], lists, true)).toEqual([lists[2]])
+    expect(await refreshed(['tickets', '7', 'root'], lists, true)).toEqual([lists[0]])
   })
 
   it('leaves what is no project list as it was', async () => {
