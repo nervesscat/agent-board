@@ -96,7 +96,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // On CI, 2 workers, not one per core: with 4 on the hosted runner the boards answered slowly under
   // load, and UI steps that wait 10 s or 30 s missed their budgets on some runs. Locally the suite keeps
-  // 4 workers.
+  // 4 workers. CI runs the suite in parts, each on a machine of its own (--shard, .github/workflows/ci.yml).
   workers: process.env.CI ? 2 : 4,
   timeout: 30_000,
   expect: { timeout: 10_000 },

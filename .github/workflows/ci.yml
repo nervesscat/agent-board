@@ -12,34 +12,46 @@ concurrency:
 permissions:
   contents: read
 
+# How many parts the end-to-end suite runs in: the matrix of the e2e job lists them (1 to this number).
+env:
+  E2E_PARTS: 4
+
 jobs:
-  check:
-    # The job runs on GitHub's hosted runner (`ubuntu-latest`): a fresh VM for each run, as a
-    # non-root user with passwordless sudo, with nothing installed beyond the image. The steps below
-    # install what they need (node and pnpm via actions, dependencies, Playwright's Chromium with its
-    # system libraries). Nothing here runs on the owner's own server, so the job runs the same for a
-    # pull request from a fork, from a branch and from a push.
+  # Every job runs on GitHub's hosted runners: a fresh VM for each run, as a non-root user with passwordless
+  # sudo, with nothing installed beyond the image. The steps install what they need (node and pnpm via actions,
+  # dependencies, Playwright's Chromium with its system libraries). Nothing here runs on the owner's own
+  # server, so the jobs run the same for a pull request from a fork, from a branch and from a push.
+  #
+  # The end-to-end suite is the long part (35 to 50 minutes on one machine), so it runs in parts, each on a
+  # machine of its own, beside the quick checks:
+  #
+  #   quick-checks ───────────┐
+  #   build ── e2e (1 to 4) ──┴─ check
+  #
+  # `check` is the result a pull request needs, with `desktop` and `desktop-linux`. "Re-run failed jobs" runs
+  # only the parts that failed, then `check` again: the build and the other parts' results are artifacts of the
+  # run, which a second attempt still has.
+  quick-checks:
     runs-on: ubuntu-latest
-    # The e2e suite is the long part of this job: about 8 minutes of install, typecheck, lint,
-    # migrations, unit tests and build come first, then the suite's tests. The
-    # suite runs 2 workers here (playwright.config.ts). On the hosted runner its 1,475 tests take 31 to
-    # 45 minutes, so the step gets 60 and the job 90. No matrix: one job keeps the install and the
-    # build to one copy.
-    timeout-minutes: 90
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # The pnpm version comes from packageManager in package.json.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - &pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - &node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
 
       # The versions the caches below are keyed on, from the lockfile: a bump of either starts a fresh
       # cache instead of restoring a stale one.
-      - name: Read the cached download versions
+      - &versions
+        name: Read the cached download versions
         id: versions
         shell: bash
         run: |
@@ -59,7 +71,8 @@ jobs:
 
       # better-sqlite3's install script (prebuild-install) downloads its prebuilt binary from GitHub's
       # releases, and keeps it in the npm cache; restored, a warm run downloads nothing.
-      - name: Cache the better-sqlite3 prebuild
+      - &prebuild
+        name: Cache the better-sqlite3 prebuild
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.os == 'Windows' && '%APPDATA%\npm-cache\_prebuilds' || '~/.npm/_prebuilds' }}
@@ -68,7 +81,8 @@ jobs:
 
       # That download is GitHub's too, and it answers 504 under load: retry it, but only while the
       # failure reads like the network's, so a real install error is not run four times.
-      - name: Install
+      - &dependencies
+        name: Install
         shell: bash
         run: |
           log="$RUNNER_TEMP/pnpm-install.log"
@@ -86,7 +100,8 @@ jobs:
           echo "::error::pnpm install failed 4 times: better-sqlite3's prebuilt binary (its GitHub release) could not be downloaded."
           exit 1
 
-      - run: pnpm generate-routes
+      - &routes
+        run: pnpm generate-routes
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm check:migrations
@@ -99,32 +114,166 @@ jobs:
       - name: Unit tests
         run: pnpm test --testTimeout=30000
 
-      # One build, into the folder the e2e suite starts the board from (it then skips its own build).
-      - name: Build
+  # One build for every part, into the folder the end-to-end suite starts the board from (it then skips its own
+  # build), and the list of the whole suite, which `check` compares with what the parts ran.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *versions
+      - *prebuild
+      - *dependencies
+      - *routes
+
+      - &build
+        name: Build
         run: pnpm build
         env:
           BOARD_BUILD_DIR: .output-e2e
 
-      - name: Install Playwright's Chromium
+      # A tar keeps the links and file modes that an artifact's zip drops.
+      - name: Pack the build
+        run: tar -czf "$RUNNER_TEMP/e2e-build.tar.gz" .output-e2e
+
+      # Playwright's own command, not `pnpm exec`: pnpm can print a line of its own before the JSON.
+      - name: List the end-to-end tests
+        run: node node_modules/@playwright/test/cli.js test --list --reporter=json > "$RUNNER_TEMP/e2e-suite.json"
+
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-build
+          path: ${{ runner.temp }}/e2e-build.tar.gz
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+      - name: Upload the list of tests
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-suite
+          path: ${{ runner.temp }}/e2e-suite.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  # One part of the end-to-end suite per machine: Playwright's own split (`--shard`), by number of tests. Each
+  # part has 2 workers (playwright.config.ts): more on one machine made tests miss their time limits, so a
+  # suite that grows gets another part, not more workers. Four parts keep the slowest one (about 15 minutes
+  # on a slow day) under desktop-linux's 20; with three it was longer, and a fifth would save nothing.
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      # A part that fails does not cancel the others: only it has to run again.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *versions
+      - *prebuild
+      - *dependencies
+      - *routes
+
+      - &chromium
+        name: Install Playwright's Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      # Its own timeout, so a suite that hangs fails this step and the Playwright report still
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-build
+          path: ${{ runner.temp }}/e2e-build
+
+      - name: Unpack the build
+        run: tar -xzf "$RUNNER_TEMP/e2e-build/e2e-build.tar.gz"
+
+      # Its own timeout, so a part that hangs fails this step and the Playwright report still
       # uploads below (`if: failure()`) instead of the job's timeout cancelling it all.
       - name: End-to-end tests
-        timeout-minutes: 60
-        run: pnpm test:e2e
+        timeout-minutes: 30
+        run: pnpm test:e2e --shard=${{ matrix.part }}/${{ env.E2E_PARTS }}
         env:
           E2E_SKIP_BUILD: '1'
 
-      # The flake ledger (docs/flaky-tests.md): the tests that failed then passed on retry, and those that
-      # failed outright, in this run. A run cut short by its time limit has no report: the step warns and
-      # the artifact says so, and the run is not failed for it.
-      - name: Extract the flaky tests
+      # What `check` reads: which tests this part ran, and which were flaky or failed. A part that is run again
+      # replaces its own.
+      - name: Upload the results
         if: always()
-        run: node scripts/flake-ledger.mjs extract test-results/results.json "$RUNNER_TEMP/e2e-flakes"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-results-${{ matrix.part }}
+          path: test-results/results.json
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
+      # Named by attempt too, so the traces of a first failure are still there after a second.
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: playwright-report-${{ matrix.part }}-attempt-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  # The one result for all of the above, and a check `dev` and `main` require. GitHub counts a required check
+  # that was skipped as passed, and a job is skipped when one it needs fails: so this one always runs, a
+  # cancelled run included, and reads every result itself. Only `success` passes.
+  check:
+    if: always()
+    needs: [quick-checks, build, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+
+      - name: Every job passed
+        run: node scripts/ci-check.mjs jobs quick-checks build e2e
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+
+      - name: Download the list of tests
+        if: ${{ !cancelled() }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-suite
+          path: ${{ runner.temp }}/e2e-suite
+
+      - name: Download the results of every part
+        if: ${{ !cancelled() }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: e2e-results-*
+          path: ${{ runner.temp }}/e2e-results
+
+      - name: Every test ran in exactly one part
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/ci-check.mjs tests "$RUNNER_TEMP/e2e-suite/e2e-suite.json" \
+            $(seq -f "$RUNNER_TEMP/e2e-results/e2e-results-%g/results.json" "$E2E_PARTS")
+
+      # The flake ledger (docs/flaky-tests.md): the tests that failed then passed on retry, and those that
+      # failed outright, in all the parts together. When a part was cut short by its time limit it has no
+      # report: the step warns and the artifact says so, and the run is not failed for it here.
+      - name: Extract the flaky tests
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/flake-ledger.mjs extract \
+            $(seq -f "$RUNNER_TEMP/e2e-results/e2e-results-%g/results.json" "$E2E_PARTS") \
+            "$RUNNER_TEMP/e2e-flakes"
 
       - name: Upload the flaky tests
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: e2e-flakes
@@ -133,17 +282,7 @@ jobs:
           overwrite: true
           retention-days: 14
 
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 14
-
-  # The quarantined end-to-end tests (e2e/quarantine.json, docs/flaky-tests.md) run here, not in check. Nothing
+  # The quarantined end-to-end tests (e2e/quarantine.json, docs/flaky-tests.md) run here, not in the parts. Nothing
   # needs this job, and it is continue-on-error, so a quarantined test that fails turns this job red and
   # shows in the run's summary, but cannot fail `check` or block a merge.
   e2e-quarantine:
@@ -151,68 +290,16 @@ jobs:
     timeout-minutes: 70
     continue-on-error: true
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      # The same install and build as check, copied rather than shared: see the comments there.
-      - name: Read the cached download versions
-        id: versions
-        shell: bash
-        run: |
-          version() {
-            found=$(grep -E "^  $1@[0-9]" pnpm-lock.yaml | head -n 1 | sed -E "s/^  $1@//; s/[(:].*$//" || true)
-            if [ -z "$found" ]; then
-              echo "::error::pnpm-lock.yaml lists no $1: the cache keys read its version from there"
-              exit 1
-            fi
-            printf '%s\n' "$found"
-          }
-          {
-            echo "electron=$(version electron)"
-            echo "better-sqlite3=$(version better-sqlite3)"
-            echo "electron-builder=$(version electron-builder)"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Cache the better-sqlite3 prebuild
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.os == 'Windows' && '%APPDATA%\npm-cache\_prebuilds' || '~/.npm/_prebuilds' }}
-          key: prebuild-${{ runner.os }}-better-sqlite3-${{ steps.versions.outputs.better-sqlite3 }}
-          restore-keys: prebuild-${{ runner.os }}-better-sqlite3-
-
-      - name: Install
-        shell: bash
-        run: |
-          log="$RUNNER_TEMP/pnpm-install.log"
-          for attempt in 1 2 3 4; do
-            if pnpm install --frozen-lockfile 2>&1 | tee "$log"; then exit 0; fi
-            if ! grep -Eqi 'ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|getaddrinfo|Gateway Time|status code (429|5[0-9][0-9])|net::ERR_' "$log"; then
-              echo "::error::pnpm install failed (attempt $attempt of 4) for a reason other than a download; see above."
-              exit 1
-            fi
-            if [ "$attempt" -lt 4 ]; then
-              echo "::warning::pnpm install failed (attempt $attempt of 4) on a download; retrying in $((attempt * 30))s."
-              sleep $((attempt * 30))
-            fi
-          done
-          echo "::error::pnpm install failed 4 times: better-sqlite3's prebuilt binary (its GitHub release) could not be downloaded."
-          exit 1
-
-      - run: pnpm generate-routes
-
-      - name: Build
-        run: pnpm build
-        env:
-          BOARD_BUILD_DIR: .output-e2e
-
-      - name: Install Playwright's Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      # Its own build, not the one of the build job: nothing here waits on, or holds up, the jobs above.
+      - *checkout
+      - *pnpm
+      - *node
+      - *versions
+      - *prebuild
+      - *dependencies
+      - *routes
+      - *build
+      - *chromium
 
       # Only the quarantine project: E2E_QUARANTINE selects it (playwright.config.ts). With no quarantined
       # tests the project has none, and --pass-with-no-tests keeps that a pass.
