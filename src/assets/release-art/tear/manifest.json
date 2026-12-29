@@ -879,6 +879,53 @@
       }
     },
     {
+      "version": "v0.2.17",
+      "seed": 2764170495,
+      "notes": "scripts/release-art/notes/v0.2.17.md",
+      "standIn": false,
+      "thematic": "Loose",
+      "variation": {
+        "minor": 2,
+        "bath": 2,
+        "bearing": 0,
+        "pale": {
+          "light": "#9CB7A6",
+          "dark": "#638A79"
+        }
+      },
+      "themes": {
+        "lines": 15,
+        "lead": "hands",
+        "density": 0.417,
+        "hands": 1,
+        "precision": 0.25,
+        "wayfinding": 0.25,
+        "pulse": 0.75
+      },
+      "lay": {
+        "name": "gather",
+        "sheets": 6,
+        "focus": [995.2, 477.5],
+        "grammar": "loose"
+      },
+      "tear": {
+        "amp": 12.13,
+        "core": 16.25
+      },
+      "accent": [959.7, 490.8],
+      "fibres": 189,
+      "files": {
+        "light": {
+          "file": "v0.2.17-light.svg",
+          "bytes": 25373
+        },
+        "dark": {
+          "file": "v0.2.17-dark.svg",
+          "bytes": 25373
+        }
+      }
+    },
+    {
       "version": "v0.3.0",
       "seed": 841063230,
       "notes": "scripts/release-art/notes/v0.3.0.md",
