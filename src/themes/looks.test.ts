@@ -47,6 +47,12 @@ describe('the looks as the stylesheet ships them', () => {
     for (const [family, slugs] of owners) expect(slugs.size, family).toBe(1)
   })
 
+  it('gives the logo colours of its own, in light and in dark', () => {
+    for (const look of LOOKS.filter((one) => one.slug !== 'toy'))
+      for (const name of ['--mark-board', '--mark-cable', '--mark-peg', '--mark-line'])
+        expect(cssOf(look.slug).split(`${name}:`).length - 1, `${look.slug} ${name}`).toBe(2)
+  })
+
   it('takes the user colour only from --user-primary', () => {
     for (const look of LOOKS) expect(cssOf(look.slug), look.slug).not.toContain('--theme-primary')
     expect(cssOf('retro-os')).toContain('--user-primary')
@@ -54,31 +60,43 @@ describe('the looks as the stylesheet ships them', () => {
   })
 })
 
-describe('the default look tokens the picker puts on its Default card', () => {
-  it('are the values src/styles.css sets for the default look, light and dark', async () => {
-    const { DEFAULT_LOOK_DARK, DEFAULT_LOOK_LIGHT } = await import('../components/lookTokens')
+describe('the toy look, which every new board starts in', () => {
+  const css = cssOf('toy').replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('costs what the plain look does: no data-theme on the page, and no :has() that watches it', () => {
+    // With a data-theme the browser weighs every rule of every look for each element.
+    expect(css).not.toContain('data-theme')
+    expect(css.split('\n').filter((line) => line.includes(':has('))).toEqual([
+      "[data-toy] h1:not(.prose *, :has([role='button'])) {",
+    ])
+  })
+})
+
+describe('the plain look tokens the picker puts on its Plain card', () => {
+  it('are the values src/styles.css sets for the plain look, light and dark', async () => {
+    const { PLAIN_LOOK_DARK, PLAIN_LOOK_LIGHT } = await import('../components/lookTokens')
     // Pixel forms of the stylesheet's rem values, at its 16 px root: the card is drawn at any root size.
     const pixel = new Set(['--spacing', '--radius'])
-    for (const [name, value] of Object.entries(DEFAULT_LOOK_LIGHT)) {
+    for (const [name, value] of Object.entries(PLAIN_LOOK_LIGHT)) {
       if (!pixel.has(name)) expect(styles, name).toContain(`${name}: ${value};`)
     }
-    for (const [name, value] of Object.entries(DEFAULT_LOOK_DARK)) {
+    for (const [name, value] of Object.entries(PLAIN_LOOK_DARK)) {
       if (!pixel.has(name)) expect(styles, name).toContain(`${name}: ${value};`)
     }
     expect(styles).toContain('--radius: 0.625rem;')
-    expect(DEFAULT_LOOK_LIGHT['--radius']).toBe('10px')
-    expect(DEFAULT_LOOK_DARK['--spacing']).toBe('4px')
+    expect(PLAIN_LOOK_LIGHT['--radius']).toBe('10px')
+    expect(PLAIN_LOOK_DARK['--spacing']).toBe('4px')
   })
 
   it('has grey text that reads on its grey chips and on the page, light and dark (4.5:1)', async () => {
-    const { DEFAULT_LOOK_DARK, DEFAULT_LOOK_LIGHT } = await import('../components/lookTokens')
+    const { PLAIN_LOOK_DARK, PLAIN_LOOK_LIGHT } = await import('../components/lookTokens')
     // A grey is oklch(L 0 0), and the luminance of a grey is L cubed.
     const luminance = (grey: string | undefined) => {
       const lightness = /^oklch\(([\d.]+) 0 0\)$/.exec(grey ?? '')
       expect(lightness, `${grey} is a grey`).not.toBeNull()
       return Number(lightness![1]) ** 3
     }
-    for (const look of [DEFAULT_LOOK_LIGHT, DEFAULT_LOOK_DARK] as Record<string, string>[])
+    for (const look of [PLAIN_LOOK_LIGHT, PLAIN_LOOK_DARK] as Record<string, string>[])
       for (const ground of ['--muted', '--background']) {
         const [a, b] = [luminance(look['--muted-foreground']), luminance(look[ground])].sort((x, y) => y - x)
         expect((a! + 0.05) / (b! + 0.05), ground).toBeGreaterThanOrEqual(4.5)

@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { getRouteApi, useMatch } from '@tanstack/react-router'
+import { useMatch } from '@tanstack/react-router'
 import { createIsomorphicFn } from '@tanstack/react-start'
 
 import type { Project, ProjectRow } from '#/lib/api'
@@ -52,14 +52,15 @@ export const openingFrame = createIsomorphicFn()
     return row ? opening(row) : null
   })
 
-const projectRoute = getRouteApi('/projects/$id')
+/** What the page opened with; undefined on a page that is in no project, or in several. */
+const useOpening = (): OpeningFrame | undefined =>
+  useMatch({ from: '/projects/$id', shouldThrow: false })?.loaderData ?? undefined
 
 /** The frame of the project the page is in: `project`'s, and until that is read the one the page opened with. */
 export function useProjectFrame(project: Parameters<typeof frameOf>[0]): ProjectFrame {
-  const first = projectRoute.useLoaderData()
+  const first = useOpening()
   return project ? frameOf(project) : (first ?? frameOf())
 }
 
 /** The name the page's project had as the page opened; undefined on a page that is in none. */
-export const useOpeningName = (): string | undefined =>
-  useMatch({ from: '/projects/$id', shouldThrow: false })?.loaderData?.name
+export const useOpeningName = (): string | undefined => useOpening()?.name

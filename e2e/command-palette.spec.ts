@@ -263,6 +263,18 @@ test('the language is found by its own name in any language, the archive by its 
   await expect(page.getByRole('tab', { name: 'Archived' })).toHaveAttribute('aria-selected', 'true')
 })
 
+test('Report a bug is found from any page, and opens its section on the Board tab of Settings', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}/features`)
+  await openPalette(page)
+  await box(page).fill('report a bug')
+  await page.getByRole('option').filter({ hasText: 'Bug and crash reports' }).click()
+  await expect(page).toHaveURL(/\/settings#reports$/)
+  await expect(page.locator('#reports').getByRole('button', { name: 'Report a bug' })).toBeVisible()
+})
+
 test('a section the page does not draw with sign-in off is not offered', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/features`)
   await openPalette(page)

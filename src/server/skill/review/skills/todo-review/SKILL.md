@@ -208,7 +208,7 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    is required and the summary says it was turned off on the Workflow page (when it runs, it is the workflow's
    intent step, locked above low: after the last review round and before the hand-off, and again after a human comment that sent
    the ticket back;
-   at its step's effort (`auto` by default in every preset, which follows the ticket's complexity), from only the human's words (their answers on decision cards included) and attachments and the result (or the app the ticket agent starts from the worktree when no preview runs before the check), never the builder's
+   at its step's effort (`auto` by default in every preset, which follows the ticket's complexity), from only the human's words (their answers in the ticket and on decision cards included) and attachments and the result (or the app the ticket agent starts from the worktree when no preview runs before the check), never the builder's
    plan, the spec, the review's findings or the options an agent put on a card; `does not match` goes back to the builder, then the gate, then one more review round of the
    workflow's phases (outside the round budget; the loop repeats until the check matches, with no card), then the intent check
    again; a UI check drives the running result at desktop and phone width, light and dark, and uses the feature once, and without that drive its verdict is `not checked`, which is never accepted (fix the running result or browser-script handoff and run it again); it also runs once on the plan after the spec, before anything is built, and a `does not match` there goes back to the spec until it matches; it runs on the running result handed to it first (the preview started before it, or the app the ticket agent starts from the worktree when no preview runs before the check), and again on any new head), the preview was started
@@ -251,7 +251,8 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    - `decision`: a card the spec step or the build posted (a two-readings point with visibly different
      results, an undecided product choice, or a product choice uncovered while building). A card or a block
      from review (its rounds, a fix pass, the intent check or the gate's returns) is not a decision: those
-     never ask, so the ticket goes back to the builder. The human answers that card: an unattended
+     never ask, so the ticket goes back to the builder. Neither is a question the ticket's **The human's
+     answers** or **Choices the agent made** already settle: send it back with that answer, to delete that card first (`delete_post`). The human answers any other card: an unattended
      run never answers it (`answer_decision`), and it stays blocked for them;
    - `credential`: a secret or account the work cannot be written without, that the project has
      no test mode, emulator, seed or fake for;
@@ -328,7 +329,7 @@ them.
 ## Notes
 
 - Delegation depth: you spawn ticket agents; a ticket agent spawns its spec and builder agents and
-  runs `/feature-review`, whose phase agents (env, verify, hunt, refute, merge) are its own. Do not
+  runs `/feature-review`, whose phase agents (env, verify, hunt, refute) are its own. Do not
   add a level, and never do a ticket agent's work yourself, except the intent check Step 4 has you run for a ticket agent that had no Agent tool (`intent-pending`).
 - Never two ticket agents on one ticket or one branch. Never move a ticket yourself except to leave
   a comment on an error or to move a parent with a pilot card to `blocked` (an `ask_decision` blocks

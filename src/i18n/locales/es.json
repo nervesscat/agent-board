@@ -39,18 +39,25 @@
     "roadmap": "Cargando hoja de ruta…",
     "earlierVersions": "Cargando versiones anteriores…",
     "workspaces": "Cargando workspaces…",
-    "sendBackStats": "Cargando devoluciones…"
+    "sendBackStats": "Cargando devoluciones…",
+    "picture": "Cargando imagen…",
+    "pictureFailed": "No se pudo cargar la imagen",
+    "sharperFailed": "No se pudo cargar la imagen más nítida",
+    "slow": "Conexión lenta, sigue cargando",
+    "retry": "Reintentar",
+    "ticketFailed": "No se pudo cargar este ticket",
+    "projects": "Cargando proyectos…"
   },
   "shell": {
     "home": "Inicio",
-    "skip": "Ir al contenido",
     "pages": "Páginas",
     "connect": "Conectar",
     "settings": "Ajustes",
     "testMode": "prueba",
     "authOff": "sin auth",
     "authOffTip": "BOARD_ENV={{env}}, inicio de sesión desactivado: sesión iniciada como {{actor}}. No es el tablero real.",
-    "connectAgent": "Conectar un agente"
+    "connectAgent": "Conectar un agente",
+    "skip": "Ir al contenido"
   },
   "time": {
     "never": "—",
@@ -94,6 +101,8 @@
       "look": {
         "title": "Aspecto",
         "default": "Predeterminado",
+        "plain": "Sencillo",
+        "plainText": "Negro, blanco y gris.",
         "colour": "Color principal",
         "colourReset": "Usar el color del aspecto",
         "sample": "Título de la tarjeta"
@@ -104,6 +113,32 @@
         "search": "Buscar idioma",
         "none": "Ningún idioma coincide",
         "failed": "No se pudo cargar ese idioma. Recarga la página e inténtalo de nuevo."
+      },
+      "reports": {
+        "title": "Informes de errores y fallos",
+        "text": "Cuando está activado, los fallos de este tablero se envían al servicio de informes configurado para él. Mientras esté desactivado, no se envía nada.",
+        "remoteDesktop": "La app sigue su interruptor local, no el del tablero.",
+        "switch": "Enviar informes de fallos",
+        "aboutTitle": "Sobre los informes",
+        "about": "Un informe contiene la versión, el sistema operativo y glibc, el modo, la pila o el texto escrito y las últimas 100 líneas del registro. Los tokens, las direcciones de correo, las carpetas con un nombre de usuario y el texto de los tickets se quitan antes de salir. Nunca se incluyen los cuerpos de las peticiones. Los informes se guardan 30 días, como máximo 20 por hora desde una instalación.",
+        "notConfigured": "No configurado: este tablero no tiene REPORTS_URL, así que no se puede enviar nada.",
+        "preview": "Vista previa de lo que se envía",
+        "report": "Informar de un error",
+        "previewTitle": "Lo que se enviaría",
+        "previewText": "El cuerpo exacto de un informe, depurado. Desde aquí no se envía nada.",
+        "bugTitle": "Informar de un error",
+        "bugText": "Cuenta qué ha pasado. Enviar este informe no activa los informes de fallos.",
+        "bugMessage": "Qué ha pasado",
+        "bugTitleField": "Título (opcional)",
+        "bugPreview": "Lo que se envía",
+        "bugEmpty": "Primero escribe qué ha pasado.",
+        "retry": "Intentar de nuevo",
+        "bugTooLong": "El informe supera el límite de {{max}} caracteres. Acórtelo para enviarlo.",
+        "bugSend": "Enviar informe",
+        "bugSending": "Enviando",
+        "bugFailed": "El informe no se envió: {{error}}",
+        "sent": "Informe enviado. Gracias.",
+        "queued": "El colector no aceptó el informe. Espera aquí y se envía cuando los informes están activados y el colector está configurado."
       }
     }
   },
@@ -233,7 +268,6 @@
     "signOut": "Cerrar sesión",
     "text": "Una passkey funciona en la dirección donde se creó: esta máquina (localhost), o el nombre de tailnet del tablero para tus otros dispositivos.",
     "link": "Abre este enlace en el dispositivo nuevo y crea allí una passkey. Funciona una sola vez, hasta {{until}}.",
-    "linkHere": "Este enlace solo se abre en este ordenador, en otro navegador. Funciona una sola vez, hasta {{until}}. Para un móvil u otro ordenador, activa antes <goto>{{section}}</goto>.",
     "copyLinkAria": "Copiar el enlace de {{where}}",
     "passkeys": "Passkeys",
     "passkeyMeta": "{{where}} · añadida {{added}} · último uso {{used}}",
@@ -247,7 +281,8 @@
     "sessions": "Sesiones",
     "thisBrowser": "este navegador",
     "sessionMeta": "{{where}} · sesión iniciada {{signedIn}} · visto {{seen}} · hasta {{until}}",
-    "signOutAria": "Cerrar la sesión de {{name}}, iniciada {{when}}"
+    "signOutAria": "Cerrar la sesión de {{name}}, iniciada {{when}}",
+    "linkHere": "Este enlace solo se abre en este ordenador, en otro navegador. Funciona una sola vez, hasta {{until}}. Para un móvil u otro ordenador, activa antes <goto>{{section}}</goto>."
   },
   "tailnet": {
     "title": "Otros dispositivos (tailnet)",
@@ -443,6 +478,32 @@
       }
     }
   },
+  "leftovers": {
+    "title": "Procesos abandonados",
+    "about": "Acerca de los procesos abandonados",
+    "aboutText": "Los inició un agente que ya no está. Su ticket está cerrado o su carpeta se eliminó.",
+    "folderDeleted": "Carpeta eliminada",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Promedio desde que se inició, de un núcleo",
+    "processes_one": "{{count}} proceso",
+    "processes_other": "{{count}} procesos",
+    "stop": "Detener {{command}}",
+    "stopAll": "Detener todos",
+    "stopAllTitle_one": "¿Detener {{count}} proceso abandonado?",
+    "stopAllTitle_other": "¿Detener {{count}} procesos abandonados?",
+    "stopAllText": "Terminan definitivamente: lo que no hayan guardado se pierde.",
+    "stopAllConfirm_one": "Detener {{count}} proceso",
+    "stopAllConfirm_other": "Detener {{count}} procesos",
+    "stopped_one": "Se detuvo {{count}} proceso",
+    "stopped_other": "Se detuvieron {{count}} procesos",
+    "stopOff": "Detener está desactivado: este tablero es un preview con una copia de los datos.",
+    "ended": "Ya había terminado",
+    "notLeftover": "No se detuvo: vuelve a estar en uso",
+    "notAllowed": "No se detuvo: es de otro usuario de este equipo",
+    "stillRunning": "No se detuvo: no terminó ni al forzarlo",
+    "failed": "No se detuvo: {{error}}",
+    "dismiss": "Descartar"
+  },
   "previewLimit": {
     "label": "Límite de previews",
     "saving": "Guardando…"
@@ -489,7 +550,6 @@
       "title": "Carpetas",
       "description": "Carpetas normales de esta máquina donde se guarda el trabajo de este proyecto, sin git. Un agente trabaja en la carpeta que indica su ticket o, si no, en la primera.",
       "empty": "Aún no hay carpetas. Hasta que añadas una, los agentes guardan aquí los archivos de este proyecto:",
-      "copyPath": "Copiar la ruta",
       "add": "Añadir carpeta",
       "name": "Nombre",
       "namePlaceholder": "Masters",
@@ -502,7 +562,8 @@
       "deleteTitle": "¿Quitar la carpeta {{name}}?",
       "deleteDescription": "Sale de la lista. Los tickets que la nombraban dejan de nombrarla. Los archivos que contiene se quedan donde están.",
       "cancel": "Cancelar",
-      "removed": "Quitada"
+      "removed": "Quitada",
+      "copyPath": "Copiar la ruta"
     }
   },
   "kindWords": {
@@ -524,7 +585,6 @@
   "kinds": {
     "legend": "Para qué sirve el proyecto",
     "hint": "Software añade los repositorios, branches, PR, CI, previews y Limpieza. Los demás tipos mantienen su trabajo fuera de git: el tablero muestra lo que usan.",
-    "pickOne": "Elige al menos uno.",
     "label": {
       "software": "Software",
       "music": "Música",
@@ -540,7 +600,8 @@
     "principal": {
       "legend": "Tipo principal",
       "hint": "El tipo principal: los flujos de trabajo que ofrece son los predeterminados del proyecto. Un tipo principal que no es software añade a sus predeterminados los pasos de sus demás tipos; el predeterminado de un tipo software sigue siendo Standard."
-    }
+    },
+    "pickOne": "Elige al menos uno."
   },
   "lists": {
     "tasks": "Tareas",
@@ -604,7 +665,6 @@
     },
     "colour": "Color",
     "stageName": "Nombre de la etapa",
-    "kindName": "Tipo",
     "firstActive": "Primera etapa activa ({{name}})",
     "firstActiveNone": "Primera etapa activa (ninguna)",
     "workStarts": "El trabajo empieza en",
@@ -617,6 +677,7 @@
     "moveTo": "Moverlos a…",
     "cancel": "Cancelar",
     "deleteConfirm": "Eliminar",
+    "kindName": "Tipo",
     "keyTip": "Los agentes la llaman {{key}}"
   },
   "runsSettings": {
@@ -764,7 +825,6 @@
     "moves": "Sus PR, tickets y resultados de revisión se mueven con él.",
     "path": "Ruta del repositorio",
     "pathPlaceholder": "/home/tu/code/… o C:\\code\\…",
-    "pickCheckout": "Elige la carpeta principal del proyecto: la que tiene dentro una carpeta .git.",
     "name": "Nombre",
     "namePlaceholder": "de GitHub o de la carpeta",
     "baseBranch": "Branch base",
@@ -775,7 +835,8 @@
     "remove": "Quitar",
     "saving": "Guardando…",
     "save": "Guardar",
-    "add": "Añadir repositorio"
+    "add": "Añadir repositorio",
+    "pickCheckout": "Elige la carpeta principal del proyecto: la que tiene dentro una carpeta .git."
   },
   "folderPicker": {
     "title": "Elige el checkout",
@@ -831,7 +892,6 @@
     "reviewedBy": "revisado por {{name}} {{when}}",
     "hideChange": "Ocultar el cambio",
     "showChange": "Mostrar el cambio",
-    "changedMeanwhile": "Este texto cambió mientras lo editabas. Al guardar, el tuyo reemplaza al nuevo.",
     "reviewed": "Revisado",
     "revertTip": "Devuelve las instrucciones a como estaban antes de este cambio",
     "revertBlocked": "Las instrucciones cambiaron de nuevo desde entonces: revierte antes el cambio posterior",
@@ -851,6 +911,7 @@
     "discardDescription": "Las instrucciones del proyecto tienen cambios sin guardar. Los agentes siguen leyendo las guardadas.",
     "keepEditing": "Seguir editando",
     "discard": "Descartar",
+    "changedMeanwhile": "Este texto cambió mientras lo editabas. Al guardar, el tuyo reemplaza al nuevo.",
     "saveHint": "Ctrl/⌘+Enter guarda."
   },
   "repositories": {
@@ -895,10 +956,10 @@
   },
   "daily": {
     "title": "Diario",
-    "loadError": "No se pudo cargar este día: {{error}}",
     "previousDay": "Día anterior",
     "nextDay": "Día siguiente",
-    "opening": "Abriendo Diario…"
+    "opening": "Abriendo Diario…",
+    "loadError": "No se pudo cargar este día: {{error}}"
   },
   "reportDue": {
     "region": "Informes pendientes",
@@ -1253,7 +1314,9 @@
       "title": "Última eliminación",
       "retry": "Reintentar los conservados",
       "dismiss": "Descartar"
-    }
+    },
+    "unchecked": "Aún sin comprobar",
+    "checking": "Comprobando qué está fusionado. La primera vez puede tardar minutos."
   },
   "gallery": {
     "kind": {
@@ -1393,16 +1456,16 @@
     },
     "rebased": {
       "label": "rebaseada",
-      "title": "Los commits se rebasearon o se aplicaron con cherry-pick; los mismos parches están en la base. Se puede eliminar sin riesgo."
+      "title": "Los commits se rebasearon o se aplicaron con cherry-pick; los mismos parches están en la base. Limpieza comprueba también el contenido antes de eliminarla."
     },
     "edited": {
       "label": "editada",
       "title": "Los parches difieren, pero fusionar el branch no cambiaría nada en la base. Se puede eliminar sin riesgo."
     },
     "unique": {
+      "title": "El branch aún tiene cambios que la base no tiene. Consérvalo.",
       "label_one": "{{count}} commit fuera de <branch>{{into}}</branch>",
-      "label_other": "{{count}} commits fuera de <branch>{{into}}</branch>",
-      "title": "El branch aún tiene cambios que la base no tiene. Consérvalo."
+      "label_other": "{{count}} commits fuera de <branch>{{into}}</branch>"
     }
   },
   "runsCard": {
@@ -1430,8 +1493,6 @@
     "workspaceTip": "workspace {{name}} en {{path}}",
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "Aún sin ejecuciones: añádelas en los <settings>ajustes del proyecto</settings>.",
-    "noWorktree": "Aún no hay nada que arrancar",
-    "badWorktree": "No se puede usar el worktree: {{reason}}.",
     "orphaned": "Ya no están en este ticket",
     "orphanedHint": "se puede detener, pero no volver a arrancar desde aquí",
     "alsoRunning": "También en ejecución",
@@ -1454,6 +1515,8 @@
     "buildLog": "log de build",
     "runLog": "log de ejecución",
     "logAria": "Log de {{name}}",
+    "noWorktree": "Aún no hay nada que arrancar",
+    "badWorktree": "No se puede usar el worktree: {{reason}}.",
     "noWorktreeTip": "Ningún agente ha añadido un worktree, su copia del código, para este ticket."
   },
   "previews": {
@@ -1592,7 +1655,6 @@
     },
     "steps": "Pasos",
     "dialogTitle": "Informe de ejecución: {{label}}",
-    "dialogTitleEmpty": "Informe de ejecución",
     "round": "ronda {{round}}",
     "cycle": "ciclo {{cycle}}",
     "unverified": "No verificado"
@@ -1632,10 +1694,16 @@
     "nothingYet": "Aún no hay nada.",
     "picture": "Imagen",
     "choosePicture": "Elegir una imagen",
-    "removePicture": "Quitar la imagen",
+    "changeFace": "Cambiar la cara de {{name}}",
+    "chooseFace": "Elegir una cara",
+    "characters": "Personajes",
+    "charactersMove": "Señala uno para verlo moverse.",
+    "charactersHelp": "Un punto indica que otro agente de este proyecto lo tiene. Una imagen tuya ocupa el lugar del personaje.",
+    "characterUsed": "{{character}} (lo usa {{names}})",
+    "ownPicture": "Tu imagen",
+    "pictureOff": "{{name}} muestra su personaje en lugar de tu imagen",
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "Letras a–z, dígitos, - y _, para que @nombre funcione en los hilos",
-    "called": "Se llamará {{name}}",
     "instructionsText": "Con lo que trabaja el agente: quién es, cómo trabaja, lo que nunca hace. El orquestador da el encargo a un subagente con esto.",
     "instructionsPlaceholder": "Eres el Tester. Compruebas cada criterio de aceptación con el preview en ejecución…",
     "delegateText": "Con lo que decide el orquestador: cuándo pasar trabajo a este agente, qué darle, qué devuelve y qué viene después.",
@@ -1643,7 +1711,30 @@
     "templateLabel": "Plantilla del informe de ejecución",
     "templateText": "Lo que rellena una ejecución de este agente antes de devolver el control, un informe por ejecución.",
     "templatePlaceholder": "## La regla …",
-    "add": "Añadir agente"
+    "add": "Añadir agente",
+    "called": "Se llamará {{name}}"
+  },
+  "characters": {
+    "die": "Dado",
+    "ball": "Pelota",
+    "pawn": "Peón",
+    "star": "Estrella",
+    "tree": "Árbol",
+    "rocket": "Cohete",
+    "ring": "Aro",
+    "cat": "Gato",
+    "cloud": "Nube",
+    "cone": "Cono",
+    "puzzle": "Pieza de puzle",
+    "heart": "Corazón",
+    "house": "Casa",
+    "mushroom": "Seta",
+    "car": "Coche",
+    "mug": "Taza",
+    "fish": "Pez",
+    "flower": "Flor",
+    "top": "Peonza",
+    "rook": "Torre"
   },
   "gettingStarted": {
     "agentEmpty": "Aún no hay proyectos. La persona crea el primero desde Primeros pasos en Inicio.",
@@ -1682,9 +1773,9 @@
     },
     "ticket": {
       "hint": "Luego, en tu repositorio, ejecuta <code>claude</code> y di <code>/board pick up the next ticket</code>.",
-      "hintNoCode": "Luego, en la carpeta del proyecto, ejecuta <code>claude</code> y di <code>/board pick up the next ticket</code>.",
       "write": "Escribir un ticket",
-      "createFirst": "Crea primero un proyecto (paso 2)."
+      "createFirst": "Crea primero un proyecto (paso 2).",
+      "hintNoCode": "Luego, en la carpeta del proyecto, ejecuta <code>claude</code> y di <code>/board pick up the next ticket</code>."
     },
     "checkAgain": "Comprobar de nuevo"
   },
@@ -1711,12 +1802,14 @@
     "deleteTitle": "¿Eliminar {{name}}?",
     "deleteText": "Se va con él: {{repos}}, {{tickets}}, {{openPrs}}, y sus revisiones y su diario. Los checkouts en disco no se tocan. Para conservar un repositorio, muévelo antes a otro proyecto.",
     "keep": "Conservar",
-    "delete": "Eliminar"
+    "delete": "Eliminar",
+    "search": "Buscar proyectos",
+    "include": "Incluir {{name}}",
+    "noMatch": "Ningún proyecto coincide"
   },
   "newTicket": {
     "newTicket": "Nuevo ticket",
     "newLane": "Nuevo lane",
-    "needsRepo": "Añade antes un repositorio: la carpeta con el código de este proyecto. ¿Aquí no hay código? <kinds>Cambia para qué es el proyecto</kinds>.",
     "title": "Título",
     "instructions": "Instrucciones",
     "instructionsPlaceholder": "Qué hacer, cómo saber que está hecho y qué no hacer nunca.",
@@ -1731,8 +1824,9 @@
     "branchesOff": "Sale de <branch>{{branch}}</branch> cuando está en el mismo repositorio.",
     "uploading": "Subiendo…",
     "create": "Crear",
-    "startOver": "Empezar de nuevo",
     "workflow": "Flujo de trabajo",
+    "needsRepo": "Añade antes un repositorio: la carpeta con el código de este proyecto. ¿Aquí no hay código? <kinds>Cambia para qué es el proyecto</kinds>.",
+    "startOver": "Empezar de nuevo",
     "partOf": "Parte de <parent>{{title}}</parent>."
   },
   "notes": {
@@ -1885,12 +1979,12 @@
     "codeBlock": "Bloque de código",
     "link": "Enlace",
     "linkTo": "Enlazar a",
-    "linkSave": "Guardar enlace",
-    "linkRemove": "Quitar enlace",
-    "linkWrong": "Escribe una dirección, como example.org",
     "attaching": "Adjuntando archivos…",
     "attach": "Adjuntar archivos",
-    "formatting": "Formato"
+    "formatting": "Formato",
+    "linkSave": "Guardar enlace",
+    "linkRemove": "Quitar enlace",
+    "linkWrong": "Escribe una dirección, como example.org"
   },
   "projectNav": {
     "page": "Página del proyecto",
@@ -2024,6 +2118,11 @@
         "subtitle": "Accede al tablero desde otro dispositivo",
         "keywords": "tailscale, red, remoto, público, tailscale, network, remote, public"
       },
+      "reports": {
+        "title": "Informes de errores y fallos",
+        "subtitle": "Enviar informes de fallos",
+        "keywords": "Informar de un error, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Dispositivos y passkeys",
         "subtitle": "Los dispositivos que inician sesión",
@@ -2117,7 +2216,6 @@
     "currentProject": "Proyecto actual",
     "openOverview": "Abre su Resumen",
     "searchTip": "Buscar en el tablero ({{keys}})",
-    "ctrl": "Ctrl",
     "search": "Buscar en el tablero",
     "description": "Busca tickets, páginas, ajustes y acciones. Usa las flechas arriba y abajo para moverte, Enter para ejecutar una y Escape para cerrar.",
     "placeholder": "Busca tickets, páginas, ajustes y acciones…",
@@ -2126,6 +2224,7 @@
     "searching": "Buscando…",
     "noMatches": "Sin coincidencias para “{{query}}”.",
     "type": "Escribe para buscar en el tablero.",
+    "ctrl": "Ctrl",
     "findHere": "otra vez: buscar en esta página"
   },
   "signIn": {
@@ -2134,7 +2233,6 @@
     "setupTitle": "Configuración",
     "setupHeading": "Configura CrossBoard",
     "setupIntro": "Crea la cuenta del tablero y su primera passkey, en esta máquina.",
-    "passkeyHelp": "Con una passkey inicias sesión con la huella, la cara o el PIN de este dispositivo. No hay contraseña.",
     "nameLabel": "Tu nombre en el tablero",
     "deviceLabel": "Este dispositivo",
     "deviceDefault": "Este equipo",
@@ -2150,6 +2248,7 @@
     "enrollIntro": "Crea una passkey para {{name}} en este dispositivo.",
     "noPasskeys": "Este navegador no puede usar passkeys aquí.",
     "promptClosed": "Se cerró el aviso de la passkey o caducó. Inténtalo de nuevo.",
+    "passkeyHelp": "Con una passkey inicias sesión con la huella, la cara o el PIN de este dispositivo. No hay contraseña.",
     "loginWelcome": "Te damos la bienvenida de nuevo, {{name}}."
   },
   "ticketBoard": {
@@ -2160,7 +2259,7 @@
     "archiveAll": "Archivar todos",
     "archiveTitle_one": "¿Archivar {{count}} ticket?",
     "archiveTitle_other": "¿Archivar {{count}} tickets?",
-    "archiveDescription": "Todos los tickets de {{stage}}, con sus lanes. Cada uno se puede restaurar en Archivados.",
+    "archiveDescription": "Todos los tickets mostrados de {{stage}}, con sus lanes. Cada uno se puede restaurar en Archivados.",
     "cancel": "Cancelar",
     "archive": "Archivar",
     "decisions_one": "decisión pendiente",
@@ -2175,21 +2274,20 @@
     "hitInstructions": "Instrucciones",
     "hitPost": "Publicación",
     "hitReply": "Respuesta",
-    "noneMatch": "Ningún ticket coincide con los filtros.",
-    "empty": "Aún no hay tickets. Escribe lo que quieres que se haga con «{{button}}» y un agente podrá tomarlo.",
     "nothingArchived": "No hay nada archivado.",
-    "restore": "Restaurar"
+    "restore": "Restaurar",
+    "noStage": "Su proyecto no tiene esa etapa",
+    "noneMatch": "Ningún ticket coincide con los filtros.",
+    "empty": "Aún no hay tickets. Escribe lo que quieres que se haga con «{{button}}» y un agente podrá tomarlo."
   },
   "ticketList": {
     "archivedToast_one": "{{count}} ticket archivado",
     "archivedToast_other": "{{count}} tickets archivados",
     "restoredToast": "#{{id}} restaurado al tablero",
-    "title": "Features en curso",
     "board": "Tablero",
     "list": "Lista",
     "archived": "Archivados",
     "noMatch": "Ningún ticket coincide con “{{query}}”.",
-    "loadError": "No se pudieron cargar los tickets: {{error}}",
     "clearSearch": "Quitar la búsqueda",
     "state": "Estado",
     "clearState": "Quitar el filtro de estado",
@@ -2210,7 +2308,8 @@
     "searchTickets": "Buscar tickets",
     "searchPlaceholder": "Buscar por nombre o hilo",
     "laneTagHint": "Solo las lanes tienen «{{tag}}». Las lanes aparecen en la lista.",
-    "clearSearchAria": "Quitar la búsqueda"
+    "clearSearchAria": "Quitar la búsqueda",
+    "loadError": "No se pudieron cargar los tickets: {{error}}"
   },
   "needs": {
     "titleIn": "#{{id}} {{title}}: {{branch}} está en {{into}}",
@@ -2233,8 +2332,8 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}} reproducidos · {{traced}} trazados · {{unverified}} sin verificar",
-    "clean": "Sin problemas",
     "title": "Resultado de la revisión",
+    "clean": "Sin problemas",
     "check": {
       "reliable": "Fiable",
       "works": "Funciona y se ejecuta",
@@ -2257,7 +2356,6 @@
   },
   "prQueue": {
     "title": "Cola de PR",
-    "loadError": "No se pudieron cargar los PR: {{error}}",
     "filters": {
       "me": {
         "label": "Por revisar",
@@ -2311,7 +2409,8 @@
     "holdText": "Una nota para ti y los agentes. No se toca GitHub.",
     "holdPlaceholder": "Por qué espera…",
     "holdConfirm": "Pausar",
-    "notInvolvingYou": "no te involucra"
+    "notInvolvingYou": "no te involucra",
+    "loadError": "No se pudieron cargar los PR: {{error}}"
   },
   "workStatus": {
     "state": {
@@ -2432,7 +2531,6 @@
       "noAgentWork": "No hay trabajo de agentes registrado.",
       "worked": "trabajó {{duration}}",
       "waited": "esperó {{duration}} a {{target}}",
-      "waitedYou": "te esperó {{duration}}",
       "delegated": "{{on}}, delegada",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "Trabajo de {{count}} agente durante {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2440,7 +2538,8 @@
       "activityBy_one": "Actividad de {{count}} agente durante {{over}}: {{clauses}}.{{live}}{{scale}}",
       "activityBy_other": "Actividad de {{count}} agentes durante {{over}}: {{clauses}}.{{live}}{{scale}}",
       "stillGoing": " Sigue en curso.",
-      "notToScale": " Sin escala real: {{skipped}}."
+      "notToScale": " Sin escala real: {{skipped}}.",
+      "waitedYou": "te esperó {{duration}}"
     },
     "card": {
       "title": "Cronología",
@@ -2450,9 +2549,7 @@
     },
     "story": {
       "waitingFor": "esperando a {{who}} · {{duration}}",
-      "waitingForYou": "esperándote · {{duration}}",
       "waitedFor": "esperó a {{who}} · {{duration}}{{note}}",
-      "waitedForYou": "te esperó · {{duration}}{{note}}",
       "started": "empezó {{phase}}{{note}}",
       "ended": "terminó {{phase}}{{note}}",
       "handoff": "pasó el trabajo{{from}} a {{to}}{{note}}",
@@ -2475,7 +2572,9 @@
       "minutes": "{{count}} min",
       "minutesSeconds": "{{m}} min {{s}} s",
       "hours": "{{count}} h",
-      "hoursMinutes": "{{h}} h {{m}} min"
+      "hoursMinutes": "{{h}} h {{m}} min",
+      "waitingForYou": "esperándote · {{duration}}",
+      "waitedForYou": "te esperó · {{duration}}{{note}}"
     },
     "stretch": {
       "start": "Esperando a empezar",
@@ -2563,7 +2662,6 @@
     "projectAgent": "{{name}} (uno de los agentes del proyecto)",
     "sinceDate": "desde el {{date}}",
     "laneOf": "lane de #{{id}}",
-    "itsLane": "su lane <lane>{{title}}</lane>",
     "draft": "borrador",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
@@ -2610,7 +2708,8 @@
       "title": "Pendiente de antes",
       "startedTip": "El trabajo empezó {{when}}",
       "emptyShown": "Nada bloqueado ni en revisión de antes de hoy."
-    }
+    },
+    "itsLane": "su lane <lane>{{title}}</lane>"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -2630,7 +2729,6 @@
     "succeeded": "Completado",
     "cannotWait": "No puede esperar: {{reason}}",
     "muted": "Se silenció «{{name}}» en este proyecto",
-    "mutedWhere": "Puedes volver a activarlo en los ajustes de este proyecto, en {{section}}.",
     "new": "Nueva",
     "snooze": "Posponer",
     "snoozeFor": "Posponer durante",
@@ -2647,20 +2745,19 @@
       "info": "Información",
       "warning": "Aviso",
       "problem": "Problema"
-    }
+    },
+    "mutedWhere": "Puedes volver a activarlo en los ajustes de este proyecto, en {{section}}."
   },
   "ticketPage": {
     "archivedToast": "Archivado: fuera del tablero, en Archivados",
     "restoredToast": "Restaurado en el tablero",
     "summary": "Resumen",
-    "updated": "actualizado {{when}}",
     "archivedBy": "Archivado por {{name}} {{when}}",
     "archivedByLane": "Archivado por {{name}} {{when}}, junto con el ticket del que es lane",
     "someone": "alguien",
     "archivedBadge": "Archivado",
     "archiveTip": "Sácalo del tablero, con sus lanes; Archivados, en la página de features, lo devuelve",
     "deleteTitle": "¿Eliminar este ticket?",
-    "deleteTicket": "Eliminar ticket",
     "deleteBody": "Las tareas, las novedades, los adjuntos y el hilo se van con él. No se puede deshacer.",
     "deleteLanes_one": "Tiene {{count}} lane: elimínalo también, o consérvalo y súbelo un nivel.",
     "deleteLanes_other": "Tiene {{count}} lanes: elimínalos también, o consérvalos y súbelos un nivel.",
@@ -2792,7 +2889,6 @@
     "decidedBy": "decidido por <actor/> {{when}} ·",
     "change": "cambiar",
     "decisionNeededHere": "Se necesita tu decisión",
-    "stillWaiting": "Enviado. El agente sigue esperando tu decisión: elige una opción.",
     "recommended": "recomendada",
     "saidInChat": "Lo que dijiste en el chat:",
     "agentNotePlaceholder": "Una nota para el agente (opcional)",
@@ -2814,6 +2910,8 @@
     "lanesProgress": "{{done}}/{{total}} hechos",
     "workflowDeleted": "El flujo de trabajo asignado a este ticket se eliminó, así que sigue el flujo de trabajo del proyecto ({{workflow}}).",
     "workflowNotOffered": "El flujo de trabajo de este ticket ya no se ofrece al proyecto, así que sigue el flujo de trabajo del proyecto ({{workflow}}).",
+    "deleteTicket": "Eliminar ticket",
+    "stillWaiting": "Enviado. El agente sigue esperando tu decisión: elige una opción.",
     "lanesAbout": "Divide este ticket en lanes cuando partes de él se ejecuten en paralelo: cada lane tiene su propio asignado, tareas y novedades.",
     "summaryBy": "De {{name}}, {{when}}"
   },
@@ -2837,14 +2935,14 @@
     "blocked": "Bloqueado",
     "quiet": "en silencio",
     "lastHeard": "última señal {{time}}",
-    "notHeard": "aún sin noticias",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agente {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
       "working": "trabajando",
       "waiting": "esperando",
       "asleep": "dormido"
-    }
+    },
+    "notHeard": "aún sin noticias"
   },
   "notificationSettings": {
     "title": "Notificaciones",
@@ -3104,7 +3202,6 @@
     "resume": "Reanudar",
     "retry": "Reintentar",
     "started": "El tablero retomó el trabajo",
-    "off": "En este proyecto está desactivado: <settings>actívalo</settings>.",
     "failed": "El tablero no pudo reanudar: {{reason}}",
     "log": "Registro",
     "state": {
@@ -3125,6 +3222,7 @@
     "pendingWaiting": "esperando en vivo hasta {{time}}",
     "pendingStopped": "detenido con la sesión guardada: {{id}}",
     "template": "Plantilla: {{name}}",
+    "off": "En este proyecto está desactivado: <settings>actívalo</settings>.",
     "about": "El tablero puede volver a arrancar al agente cuando respondes."
   },
   "runReportsWindow": {
@@ -3134,7 +3232,6 @@
     "description": "Los informes de ejecución de este ticket, con filtros y orden. Al abrir uno se muestra completo.",
     "back": "Volver a los informes",
     "none": "Aún no hay informes de ejecución.",
-    "noneText": "Cada agente que trabaja en una parte del ticket escribe uno al terminar.",
     "noMatch": "Ningún informe coincide con estos filtros.",
     "count_one": "{{shown}} de {{count}} informe",
     "count_other": "{{shown}} de {{count}} informes",
@@ -3173,7 +3270,8 @@
       "oldest": "Más antiguos",
       "longest": "Más largos",
       "difficulty": "Mayor dificultad"
-    }
+    },
+    "noneText": "Cada agente que trabaja en una parte del ticket escribe uno al terminar."
   },
   "stageHistory": {
     "title": "Historial de etapas",
@@ -3240,8 +3338,15 @@
     "flaggedShare": "{{flagged}} de {{recorded}}",
     "rounds": "Rondas/ticket",
     "hours": "Horas/ticket",
-    "error": "No se pudieron leer los recuentos de devoluciones.",
     "retry": "Reintentar"
+  },
+  "scope": {
+    "leftOutTitle": "Proyectos no incluidos",
+    "leftOut": "Esta página está oculta en el menú de: {{names}}",
+    "failed": "No se pudo leer {{project}}: {{error}}",
+    "changed": "Cambiado {{when}}",
+    "written": "Escrito",
+    "reports": "Informes"
   },
   "notFound": {
     "page": "Esta página no existe",
@@ -3270,7 +3375,8 @@
     "riso": "Un fanzine en risografía: papel de periódico y dos tambores de tinta.",
     "synthwave": "Una puesta de sol de neón, una cuadrícula en perspectiva y bordes que brillan.",
     "terminal": "Fósforo verde sobre negro, letras VT323 e Iosevka, esquinas rectas y movimiento a saltos.",
-    "zen": "Papel y tinta en calma, espacio generoso y movimiento lento y suave."
+    "zen": "Papel y tinta en calma, espacio generoso y movimiento lento y suave.",
+    "toy": "Un juguete de madera: títulos gruesos y pequeños personajes."
   },
   "sectionIndex": {
     "title": "En esta página"

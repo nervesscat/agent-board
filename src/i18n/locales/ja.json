@@ -39,18 +39,25 @@
     "roadmap": "ロードマップを読み込み中…",
     "earlierVersions": "以前のバージョンを読み込み中…",
     "workspaces": "ワークスペースを読み込み中…",
-    "sendBackStats": "差し戻しを読み込み中…"
+    "sendBackStats": "差し戻しを読み込み中…",
+    "picture": "画像を読み込み中…",
+    "pictureFailed": "画像を読み込めませんでした",
+    "sharperFailed": "鮮明な画像を読み込めませんでした",
+    "slow": "接続が遅いため、まだ読み込み中です",
+    "retry": "再試行",
+    "ticketFailed": "このチケットを読み込めませんでした",
+    "projects": "プロジェクトを読み込み中…"
   },
   "shell": {
     "home": "ホーム",
-    "skip": "本文へ移動",
     "pages": "ページ",
     "connect": "接続",
     "settings": "設定",
     "testMode": "テストモード",
     "authOff": "認証オフ",
     "authOffTip": "BOARD_ENV={{env}}、ログイン無効: {{actor}} としてログイン中です。本番のボードではありません。",
-    "connectAgent": "エージェントの接続"
+    "connectAgent": "エージェントの接続",
+    "skip": "本文へ移動"
   },
   "time": {
     "never": "—",
@@ -90,6 +97,8 @@
       "look": {
         "title": "見た目",
         "default": "既定",
+        "plain": "シンプル",
+        "plainText": "黒、白、グレー。",
         "colour": "メインカラー",
         "colourReset": "見た目の色を使う",
         "sample": "カードのタイトル"
@@ -100,6 +109,32 @@
         "search": "言語を検索",
         "none": "一致する言語がありません",
         "failed": "その言語を読み込めませんでした。ページを再読み込みして、もう一度お試しください。"
+      },
+      "reports": {
+        "title": "バグとクラッシュのレポート",
+        "text": "オンにすると、このボードのクラッシュが、そのために設定されたレポート収集サービスに送られます。オフの間は何も送られません。",
+        "remoteDesktop": "このアプリのクラッシュレポートは、ボードではなく、アプリ自身のローカルの切り替えに従います。",
+        "switch": "クラッシュレポートを送る",
+        "aboutTitle": "レポートについて",
+        "about": "レポートには、バージョン、OS と glibc、モード、スタックまたは書かれた文章、直近 100 行のログが含まれます。トークン、メールアドレス、ユーザー名を含むフォルダー名、チケットの本文は送信前に取り除かれます。リクエスト本文は含まれません。レポートは 30 日間保存され、1 つのインストールから 1 時間に最大 20 件です。",
+        "notConfigured": "未設定です: このボードには REPORTS_URL がないため、何も送れません。",
+        "preview": "送られる内容を確認",
+        "report": "バグを報告",
+        "previewTitle": "送られる内容",
+        "previewText": "レポートの正確な内容です（取り除き済み）。ここからは何も送られません。",
+        "bugTitle": "バグを報告",
+        "bugText": "何が起きたかを書いてください。このレポートを送ってもクラッシュレポートはオンになりません。",
+        "bugMessage": "何が起きたか",
+        "bugTitleField": "タイトル（任意）",
+        "bugPreview": "送られる内容",
+        "bugEmpty": "まず何が起きたかを書いてください。",
+        "retry": "もう一度試す",
+        "bugTooLong": "報告が{{max}}文字の上限を超えています。短くしてから送信してください。",
+        "bugSend": "レポートを送る",
+        "bugSending": "送信中",
+        "bugFailed": "レポートは送られませんでした: {{error}}",
+        "sent": "レポートを送りました。ありがとうございます。",
+        "queued": "収集サーバーが報告を受け取りませんでした。報告はここで待機し、報告が有効になり収集サーバーの設定が済んだら送信されます。"
       }
     }
   },
@@ -228,7 +263,6 @@
     "signOut": "ログアウト",
     "text": "パスキーは作成したアドレスでのみ有効です。このマシンでは localhost、他のデバイスではボードのテイルネット名を使います。",
     "link": "新しいデバイスでこのリンクを開き、パスキーを作成してください。1回限り有効で、{{until}} までです。",
-    "linkHere": "このリンクは、このコンピューターの別のブラウザーでだけ開けます。1回限り有効で、{{until}} までです。スマートフォンや別のコンピューターには、先に<goto>{{section}}</goto>をオンにしてください。",
     "copyLinkAria": "{{where}}のリンクをコピー",
     "passkeys": "パスキー",
     "passkeyMeta": "{{where}} · 追加 {{added}} · 最終使用 {{used}}",
@@ -241,7 +275,8 @@
     "sessions": "セッション",
     "thisBrowser": "このブラウザー",
     "sessionMeta": "{{where}} · ログイン {{signedIn}} · 最終確認 {{seen}} · 期限 {{until}}",
-    "signOutAria": "{{when}}にログインした {{name}} をログアウト"
+    "signOutAria": "{{when}}にログインした {{name}} をログアウト",
+    "linkHere": "このリンクは、このコンピューターの別のブラウザーでだけ開けます。1回限り有効で、{{until}} までです。スマートフォンや別のコンピューターには、先に<goto>{{section}}</goto>をオンにしてください。"
   },
   "tailnet": {
     "title": "他のデバイス(テイルネット)",
@@ -435,6 +470,28 @@
       }
     }
   },
+  "leftovers": {
+    "title": "残されたプロセス",
+    "about": "残されたプロセスについて",
+    "aboutText": "すでに終了したエージェントが起動したものです。チケットがクローズ済みか、フォルダーが削除されています。",
+    "folderDeleted": "フォルダー削除済み",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "起動してからの平均(1コアあたり)",
+    "processes_other": "{{count}}個のプロセス",
+    "stop": "{{command}} を停止",
+    "stopAll": "すべて停止",
+    "stopAllTitle_other": "残された{{count}}個のプロセスを停止しますか?",
+    "stopAllText": "完全に終了します。保存していない内容は失われます。",
+    "stopAllConfirm_other": "{{count}}個のプロセスを停止",
+    "stopped_other": "{{count}}個のプロセスを停止しました",
+    "stopOff": "停止はオフです: このボードはデータのコピーを使うプレビューです。",
+    "ended": "すでに終了していました",
+    "notLeftover": "停止していません: 再び使用中です",
+    "notAllowed": "停止していません: このマシンの別のユーザーのものです",
+    "stillRunning": "停止していません: 強制しても終了しませんでした",
+    "failed": "停止していません: {{error}}",
+    "dismiss": "閉じる"
+  },
   "previewLimit": {
     "label": "プレビューの上限",
     "saving": "保存中…"
@@ -481,7 +538,6 @@
       "title": "フォルダ",
       "description": "このプロジェクトの作業を置く、このマシン上のふつうのフォルダーです。gitは使いません。エージェントはチケットが指定するフォルダー、なければ最初のフォルダーで作業します。",
       "empty": "フォルダーはまだありません。追加するまで、エージェントはこのプロジェクトのファイルをここに置きます。",
-      "copyPath": "パスをコピー",
       "add": "フォルダを追加",
       "name": "名前",
       "namePlaceholder": "Masters",
@@ -494,7 +550,8 @@
       "deleteTitle": "フォルダ {{name}} を削除しますか？",
       "deleteDescription": "一覧から外れます。これを指定していたチケットは指定しなくなります。中のファイルはそのままの場所に残ります。",
       "cancel": "キャンセル",
-      "removed": "削除しました"
+      "removed": "削除しました",
+      "copyPath": "パスをコピー"
     }
   },
   "kindWords": {
@@ -516,7 +573,6 @@
   "kinds": {
     "legend": "プロジェクトの用途",
     "hint": "ソフトウェアを選ぶと、リポジトリ、ブランチ、PR、CI、プレビュー、クリーンアップが加わります。それ以外の種類は作業をgitの外に置き、ボードは実際に使うものだけを表示します。",
-    "pickOne": "少なくとも 1 つ選んでください。",
     "label": {
       "software": "ソフトウェア",
       "music": "音楽",
@@ -532,7 +588,8 @@
     "principal": {
       "legend": "主となる種類",
       "hint": "主となる種類：そこが提供するワークフローがプロジェクトの既定になります。ソフトウェア以外の主となる種類は、その既定に他の種類の手順が加えられます。ソフトウェアの主となる種類の既定は Standard のままです。"
-    }
+    },
+    "pickOne": "少なくとも 1 つ選んでください。"
   },
   "lists": {
     "tasks": "タスク",
@@ -596,7 +653,6 @@
     },
     "colour": "色",
     "stageName": "ステージ名",
-    "kindName": "種類",
     "firstActive": "最初の作業中ステージ({{name}})",
     "firstActiveNone": "最初の作業中ステージ(なし)",
     "workStarts": "作業開始ステージ",
@@ -608,6 +664,7 @@
     "moveTo": "移動先…",
     "cancel": "キャンセル",
     "deleteConfirm": "削除",
+    "kindName": "種類",
     "keyTip": "エージェントには {{key}} として見えます"
   },
   "runsSettings": {
@@ -754,7 +811,6 @@
     "moves": "PR、チケット、レビュー結果も一緒に移動します。",
     "path": "リポジトリのパス",
     "pathPlaceholder": "/home/you/code/… または C:\\code\\…",
-    "pickCheckout": "プロジェクトのメインフォルダ(中に .git フォルダがあるもの)を選んでください。",
     "name": "名前",
     "namePlaceholder": "GitHubまたはフォルダーから",
     "baseBranch": "ベースブランチ",
@@ -765,7 +821,8 @@
     "remove": "削除",
     "saving": "保存中…",
     "save": "保存",
-    "add": "リポジトリを追加"
+    "add": "リポジトリを追加",
+    "pickCheckout": "プロジェクトのメインフォルダ(中に .git フォルダがあるもの)を選んでください。"
   },
   "folderPicker": {
     "title": "チェックアウトを選択",
@@ -821,7 +878,6 @@
     "reviewedBy": "{{name}} が確認({{when}})",
     "hideChange": "変更を隠す",
     "showChange": "変更を表示",
-    "changedMeanwhile": "編集中にこのテキストが変更されました。保存すると、新しい内容があなたの内容に置き換わります。",
     "reviewed": "確認済み",
     "revertTip": "この変更の前の指示に戻します",
     "revertBlocked": "その後も指示が変更されています。先に後の変更を取り消してください",
@@ -841,6 +897,7 @@
     "discardDescription": "プロジェクトの指示に未保存の変更があります。エージェントは保存済みの内容を読み続けます。",
     "keepEditing": "編集を続ける",
     "discard": "破棄",
+    "changedMeanwhile": "編集中にこのテキストが変更されました。保存すると、新しい内容があなたの内容に置き換わります。",
     "saveHint": "Ctrl/⌘+Enterで保存します。"
   },
   "repositories": {
@@ -885,10 +942,10 @@
   },
   "daily": {
     "title": "デイリー",
-    "loadError": "この日を読み込めませんでした: {{error}}",
     "previousDay": "前日",
     "nextDay": "翌日",
-    "opening": "デイリーを開いています…"
+    "opening": "デイリーを開いています…",
+    "loadError": "この日を読み込めませんでした: {{error}}"
   },
   "reportDue": {
     "region": "期限のレポート",
@@ -1215,7 +1272,9 @@
       "title": "前回の削除",
       "retry": "保持した項目を再試行",
       "dismiss": "閉じる"
-    }
+    },
+    "unchecked": "未確認",
+    "checking": "マージ済みのものを調べています。初回は数分かかることがあります。"
   },
   "gallery": {
     "kind": {
@@ -1355,15 +1414,15 @@
     },
     "rebased": {
       "label": "リベース済み",
-      "title": "コミットはリベースまたはチェリーピックされ、同じパッチがベースに入っています。削除して安全です。"
+      "title": "コミットはリベースまたはチェリーピックされ、同じパッチがベースに入っています。クリーンアップは削除の前に内容も確認します。"
     },
     "edited": {
       "label": "編集して反映",
       "title": "パッチは異なりますが、ブランチをマージしてもベースは何も変わりません。削除して安全です。"
     },
     "unique": {
-      "label_other": "<branch>{{into}}</branch>にない{{count}}コミット",
-      "title": "ベースにない変更がブランチに残っています。残してください。"
+      "title": "ベースにない変更がブランチに残っています。残してください。",
+      "label_other": "<branch>{{into}}</branch>にない{{count}}コミット"
     }
   },
   "runsCard": {
@@ -1390,8 +1449,6 @@
     "workspaceTip": "{{path}} のワークスペース {{name}}",
     "workspaceTipNoPath": "ワークスペース {{name}}",
     "noRuns": "実行がまだありません。<settings>プロジェクトの設定</settings>で追加してください。",
-    "noWorktree": "まだ起動できるものはありません",
-    "badWorktree": "ワークツリーを使用できません: {{reason}}。",
     "orphaned": "このチケットにはもうありません",
     "orphanedHint": "停止はできますが、ここから再起動はできません",
     "alsoRunning": "他にも実行中",
@@ -1414,6 +1471,8 @@
     "buildLog": "ビルドログ",
     "runLog": "実行ログ",
     "logAria": "{{name}} のログ",
+    "noWorktree": "まだ起動できるものはありません",
+    "badWorktree": "ワークツリーを使用できません: {{reason}}。",
     "noWorktreeTip": "このチケットのワークツリー（コードの作業用コピー）を追加したエージェントがいません。"
   },
   "previews": {
@@ -1550,7 +1609,6 @@
     },
     "steps": "ステップ",
     "dialogTitle": "実行レポート: {{label}}",
-    "dialogTitleEmpty": "実行レポート",
     "round": "第{{round}}回",
     "cycle": "サイクル {{cycle}}",
     "unverified": "未検証"
@@ -1589,10 +1647,16 @@
     "nothingYet": "まだありません。",
     "picture": "画像",
     "choosePicture": "画像を選択",
-    "removePicture": "画像を削除",
+    "changeFace": "{{name}} の顔を変更",
+    "chooseFace": "顔を選ぶ",
+    "characters": "キャラクター",
+    "charactersMove": "ポインターを合わせると動きます。",
+    "charactersHelp": "点は、このプロジェクトの別のエージェントが使っている印です。自分の画像を選ぶと、キャラクターの代わりに表示されます。",
+    "characterUsed": "{{character}}（{{names}} が使用中）",
+    "ownPicture": "あなたの画像",
+    "pictureOff": "{{name}} は画像の代わりにキャラクターを表示しています",
     "namePlaceholder": "reviewer、frontend、qa…",
     "nameRule": "英字 (a–z)、数字、- と _ が使えます。スレッドで @name が使えるようにするためです",
-    "called": "名前は {{name}} になります",
     "instructionsText": "エージェントが従う内容です。何者か、どう働くか、してはいけないこと。オーケストレーターは、これを使ってサブエージェントに指示します。",
     "instructionsPlaceholder": "あなたはテスターです。実行中のプレビューに対して、すべての受け入れ基準を確認します…",
     "delegateText": "オーケストレーターが判断する基準です。いつこのエージェントに作業を渡すか、何を渡すか、何が返るか、その次は何か。",
@@ -1600,7 +1664,30 @@
     "templateLabel": "実行レポートのテンプレート",
     "templateText": "このエージェントの実行が、引き渡す前に埋める内容で、実行ごとに1件です。",
     "templatePlaceholder": "## ルール …",
-    "add": "エージェントを追加"
+    "add": "エージェントを追加",
+    "called": "名前は {{name}} になります"
+  },
+  "characters": {
+    "die": "サイコロ",
+    "ball": "ボール",
+    "pawn": "ポーン",
+    "star": "星",
+    "tree": "木",
+    "rocket": "ロケット",
+    "ring": "リング",
+    "cat": "ネコ",
+    "cloud": "雲",
+    "cone": "コーン",
+    "puzzle": "パズルのピース",
+    "heart": "ハート",
+    "house": "家",
+    "mushroom": "キノコ",
+    "car": "車",
+    "mug": "マグカップ",
+    "fish": "魚",
+    "flower": "花",
+    "top": "コマ",
+    "rook": "ルーク"
   },
   "gettingStarted": {
     "agentEmpty": "プロジェクトはまだありません。人間がホームの「はじめに」で最初のプロジェクトを作成します。",
@@ -1639,9 +1726,9 @@
     },
     "ticket": {
       "hint": "その後、リポジトリで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
-      "hintNoCode": "その後、プロジェクトのフォルダーで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。",
       "write": "チケットを書く",
-      "createFirst": "先にプロジェクトを作成してください(ステップ2)。"
+      "createFirst": "先にプロジェクトを作成してください(ステップ2)。",
+      "hintNoCode": "その後、プロジェクトのフォルダーで <code>claude</code> を実行し、<code>/board pick up the next ticket</code> と伝えてください。"
     },
     "checkAgain": "再確認"
   },
@@ -1665,12 +1752,14 @@
     "deleteTitle": "{{name}} を削除しますか?",
     "deleteText": "一緒に削除されるもの: {{repos}}、{{tickets}}、{{openPrs}}、そのレビューとデイリーログ。ディスク上のチェックアウトには影響しません。リポジトリを残すには、先に別のプロジェクトへ移してください。",
     "keep": "残す",
-    "delete": "削除"
+    "delete": "削除",
+    "search": "プロジェクトを検索",
+    "include": "{{name}} を含める",
+    "noMatch": "一致するプロジェクトはありません"
   },
   "newTicket": {
     "newTicket": "新しいチケット",
     "newLane": "新しいレーン",
-    "needsRepo": "先にリポジトリを追加してください。このプロジェクトのコードがあるフォルダです。コードがない場合は、<kinds>プロジェクトの用途を変更</kinds>してください。",
     "title": "タイトル",
     "instructions": "指示",
     "instructionsPlaceholder": "やること、完了の判断基準、してはいけないこと。",
@@ -1685,8 +1774,9 @@
     "branchesOff": "同じリポジトリなら、<branch>{{branch}}</branch> から分岐します。",
     "uploading": "アップロード中…",
     "create": "作成",
-    "startOver": "最初からやり直す",
     "workflow": "ワークフロー",
+    "needsRepo": "先にリポジトリを追加してください。このプロジェクトのコードがあるフォルダです。コードがない場合は、<kinds>プロジェクトの用途を変更</kinds>してください。",
+    "startOver": "最初からやり直す",
     "partOf": "<parent>{{title}}</parent>の一部です。"
   },
   "notes": {
@@ -1834,12 +1924,12 @@
     "codeBlock": "コードブロック",
     "link": "リンク",
     "linkTo": "リンク先",
-    "linkSave": "リンクを保存",
-    "linkRemove": "リンクを解除",
-    "linkWrong": "example.org のようなアドレスを入力してください",
     "attaching": "ファイルを添付中…",
     "attach": "ファイルを添付",
-    "formatting": "書式"
+    "formatting": "書式",
+    "linkSave": "リンクを保存",
+    "linkRemove": "リンクを解除",
+    "linkWrong": "example.org のようなアドレスを入力してください"
   },
   "projectNav": {
     "page": "プロジェクトのページ",
@@ -1973,6 +2063,11 @@
         "subtitle": "他のデバイスからボードにアクセス",
         "keywords": "tailscale, ネットワーク, リモート, 公開, tailnet"
       },
+      "reports": {
+        "title": "バグとクラッシュのレポート",
+        "subtitle": "クラッシュレポートを送る",
+        "keywords": "バグを報告, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "デバイスとパスキー",
         "subtitle": "ログインするデバイス",
@@ -2064,7 +2159,6 @@
     "currentProject": "現在のプロジェクト",
     "openOverview": "概要を開く",
     "searchTip": "ボードを検索({{keys}})",
-    "ctrl": "Ctrl",
     "search": "ボードを検索",
     "description": "チケット、ページ、設定、操作を検索します。上下キーで移動、Enterで実行、Escapeで閉じます。",
     "placeholder": "チケット、ページ、設定、操作を検索…",
@@ -2073,6 +2167,7 @@
     "searching": "検索中…",
     "noMatches": "「{{query}}」に一致するものはありません。",
     "type": "入力してボードを検索します。",
+    "ctrl": "Ctrl",
     "findHere": "もう一度: このページ内を検索"
   },
   "signIn": {
@@ -2081,7 +2176,6 @@
     "setupTitle": "セットアップ",
     "setupHeading": "CrossBoardをセットアップ",
     "setupIntro": "このマシンで、ボードのアカウントと最初のパスキーを作成します。",
-    "passkeyHelp": "パスキーを使うと、このデバイスの指紋、顔、またはPINでログインできます。パスワードはありません。",
     "nameLabel": "ボードでのあなたの名前",
     "deviceLabel": "このデバイス",
     "deviceDefault": "このコンピューター",
@@ -2097,6 +2191,7 @@
     "enrollIntro": "このデバイスで {{name}} のパスキーを作成します。",
     "noPasskeys": "このブラウザーではここでパスキーを使えません。",
     "promptClosed": "パスキーの確認が閉じられたか、時間切れになりました。もう一度お試しください。",
+    "passkeyHelp": "パスキーを使うと、このデバイスの指紋、顔、またはPINでログインできます。パスワードはありません。",
     "loginWelcome": "おかえりなさい、{{name}} さん。"
   },
   "ticketBoard": {
@@ -2105,7 +2200,7 @@
     "archiveTip_other": "{{stage}} の{{count}}件のチケットをアーカイブ",
     "archiveAll": "すべてアーカイブ",
     "archiveTitle_other": "{{count}}件のチケットをアーカイブしますか?",
-    "archiveDescription": "{{stage}}のすべてのチケットを、レーンごとアーカイブします。それぞれ「アーカイブ済み」から復元できます。",
+    "archiveDescription": "{{stage}}で表示中のすべてのチケットを、レーンごとアーカイブします。それぞれ「アーカイブ済み」から復元できます。",
     "cancel": "キャンセル",
     "archive": "アーカイブ",
     "decisions_other": "要判断 {{count}}件",
@@ -2117,20 +2212,19 @@
     "hitInstructions": "指示",
     "hitPost": "投稿",
     "hitReply": "返信",
-    "noneMatch": "フィルターに一致するチケットはありません。",
-    "empty": "まだチケットはありません。「{{button}}」でやってほしいことを書くと、エージェントが引き受けられます。",
     "nothingArchived": "アーカイブはありません。",
-    "restore": "復元"
+    "restore": "復元",
+    "noStage": "このプロジェクトにそのステージはありません",
+    "noneMatch": "フィルターに一致するチケットはありません。",
+    "empty": "まだチケットはありません。「{{button}}」でやってほしいことを書くと、エージェントが引き受けられます。"
   },
   "ticketList": {
     "archivedToast_other": "{{count}}件のチケットをアーカイブしました",
     "restoredToast": "#{{id}} をボードに戻しました",
-    "title": "進行中の機能",
     "board": "ボード",
     "list": "リスト",
     "archived": "アーカイブ済み",
     "noMatch": "「{{query}}」に一致するチケットはありません。",
-    "loadError": "チケットを読み込めませんでした: {{error}}",
     "clearSearch": "検索をクリア",
     "state": "状態",
     "clearState": "状態のフィルターをクリア",
@@ -2150,7 +2244,8 @@
     "searchTickets": "チケットを検索",
     "searchPlaceholder": "名前またはスレッドで検索",
     "laneTagHint": "「{{tag}}」はレーンだけに付いています。レーンはリストに表示されます。",
-    "clearSearchAria": "検索をクリア"
+    "clearSearchAria": "検索をクリア",
+    "loadError": "チケットを読み込めませんでした: {{error}}"
   },
   "needs": {
     "titleIn": "#{{id}} {{title}}: {{branch}} は {{into}} に入っています",
@@ -2173,8 +2268,8 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "再現 {{reproduced}} · 追跡 {{traced}} · 未検証 {{unverified}}",
-    "clean": "問題なし",
     "title": "レビュー結果",
+    "clean": "問題なし",
     "check": {
       "reliable": "信頼できる",
       "works": "動作する",
@@ -2197,7 +2292,6 @@
   },
   "prQueue": {
     "title": "PRキュー",
-    "loadError": "PRを読み込めませんでした: {{error}}",
     "filters": {
       "me": {
         "label": "レビュー待ち",
@@ -2251,7 +2345,8 @@
     "holdText": "あなたとエージェント向けのメモです。GitHubには変更を加えません。",
     "holdPlaceholder": "待たせる理由…",
     "holdConfirm": "保留にする",
-    "notInvolvingYou": "あなたに関係なし"
+    "notInvolvingYou": "あなたに関係なし",
+    "loadError": "PRを読み込めませんでした: {{error}}"
   },
   "workStatus": {
     "state": {
@@ -2372,13 +2467,13 @@
       "noAgentWork": "記録されたエージェントの作業はありません。",
       "worked": "{{duration}}作業",
       "waited": "{{target}}を{{duration}}待機",
-      "waitedYou": "あなたを{{duration}}待機",
       "delegated": "{{on}}に委任",
       "clause": "{{agent}}: {{parts}}",
       "workBy_other": "{{over}}の間に{{count}}エージェントが作業: {{clauses}}。{{live}}{{scale}}",
       "activityBy_other": "{{over}}の間に{{count}}エージェントが活動: {{clauses}}。{{live}}{{scale}}",
       "stillGoing": "継続中です。",
-      "notToScale": " 縮尺は実際と異なります: {{skipped}}。"
+      "notToScale": " 縮尺は実際と異なります: {{skipped}}。",
+      "waitedYou": "あなたを{{duration}}待機"
     },
     "card": {
       "title": "タイムライン",
@@ -2388,9 +2483,7 @@
     },
     "story": {
       "waitingFor": "{{who}}を待機中 · {{duration}}",
-      "waitingForYou": "あなたを待機中 · {{duration}}",
       "waitedFor": "{{who}}を待機 · {{duration}}{{note}}",
-      "waitedForYou": "あなたを待機 · {{duration}}{{note}}",
       "started": "{{phase}}を開始{{note}}",
       "ended": "{{phase}}を終了{{note}}",
       "handoff": "{{from}}作業を{{to}}に引き渡し{{note}}",
@@ -2413,7 +2506,9 @@
       "minutes": "{{count}}分",
       "minutesSeconds": "{{m}}分{{s}}秒",
       "hours": "{{count}}時間",
-      "hoursMinutes": "{{h}}時間{{m}}分"
+      "hoursMinutes": "{{h}}時間{{m}}分",
+      "waitingForYou": "あなたを待機中 · {{duration}}",
+      "waitedForYou": "あなたを待機 · {{duration}}{{note}}"
     },
     "stretch": {
       "start": "開始待ち",
@@ -2499,7 +2594,6 @@
     "projectAgent": "{{name}}(プロジェクトのエージェント)",
     "sinceDate": "{{date}}から",
     "laneOf": "#{{id}} のレーン",
-    "itsLane": "レーン <lane>{{title}}</lane>",
     "draft": "ドラフト",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
@@ -2545,7 +2639,8 @@
       "title": "持ち越し",
       "startedTip": "{{when}}に作業を開始",
       "emptyShown": "今日より前からのブロックやレビュー中のものはありません。"
-    }
+    },
+    "itsLane": "レーン <lane>{{title}}</lane>"
   },
   "notifications": {
     "title": "通知",
@@ -2565,7 +2660,6 @@
     "succeeded": "成功",
     "cannotWait": "待機できません: {{reason}}",
     "muted": "このプロジェクトで「{{name}}」をミュートしました",
-    "mutedWhere": "このプロジェクトの設定の「{{section}}」でまたオンにできます。",
     "new": "新着",
     "snooze": "スヌーズ",
     "snoozeFor": "スヌーズ時間",
@@ -2582,20 +2676,19 @@
       "info": "情報",
       "warning": "警告",
       "problem": "問題"
-    }
+    },
+    "mutedWhere": "このプロジェクトの設定の「{{section}}」でまたオンにできます。"
   },
   "ticketPage": {
     "archivedToast": "アーカイブしました。ボードから外れ、アーカイブ済みに移りました",
     "restoredToast": "ボードに戻しました",
     "summary": "サマリー",
-    "updated": "{{when}}に更新",
     "archivedBy": "{{name}} が{{when}}にアーカイブ",
     "archivedByLane": "{{name}} が{{when}}に、親のチケットと一緒にアーカイブ",
     "someone": "誰か",
     "archivedBadge": "アーカイブ済み",
     "archiveTip": "レーンごとボードから外します。機能ページの「アーカイブ済み」から戻せます",
     "deleteTitle": "このチケットを削除しますか?",
-    "deleteTicket": "チケットを削除",
     "deleteBody": "タスク、更新、添付ファイル、スレッドも一緒に削除されます。この操作は元に戻せません。",
     "deleteLanes_other": "{{count}}件のレーンがあります。一緒に削除するか、残して1つ上の階層に移します。",
     "deleteKeepLanes": "削除し、レーンは残す",
@@ -2723,7 +2816,6 @@
     "decidedBy": "<actor/> が{{when}}に判断 ·",
     "change": "変更",
     "decisionNeededHere": "あなたの判断が必要です",
-    "stillWaiting": "送信しました。エージェントはまだあなたの判断を待っています。選択肢を選んでください。",
     "recommended": "推奨",
     "saidInChat": "チャットでのあなたの発言:",
     "agentNotePlaceholder": "エージェントへのメモ(任意)",
@@ -2745,6 +2837,8 @@
     "lanesProgress": "{{done}}/{{total}} 完了",
     "workflowDeleted": "このチケットに設定されたワークフローは削除されたため、プロジェクトのワークフロー（{{workflow}}）に従います。",
     "workflowNotOffered": "このチケットに設定されていたワークフローは、もうプロジェクトに提供されていないため、プロジェクトのワークフロー（{{workflow}}）に従います。",
+    "deleteTicket": "チケットを削除",
+    "stillWaiting": "送信しました。エージェントはまだあなたの判断を待っています。選択肢を選んでください。",
     "lanesAbout": "作業の一部を並行して進める場合は、このチケットをレーンに分割してください。各レーンには、専用の担当者、タスク、更新が付きます。",
     "summaryBy": "{{name}}、{{when}}"
   },
@@ -2767,14 +2861,14 @@
     "blocked": "ブロック",
     "quiet": "動きなし",
     "lastHeard": "最終連絡 {{time}}",
-    "notHeard": "まだ連絡なし",
     "label": "#{{id}} {{title}} — {{phase}}、{{since}}、{{state}}",
     "labelAgent": "#{{id}} {{title}} — エージェント {{agent}}、{{phase}}、{{since}}、{{state}}",
     "state": {
       "working": "作業中",
       "waiting": "待機中",
       "asleep": "休止中"
-    }
+    },
+    "notHeard": "まだ連絡なし"
   },
   "notificationSettings": {
     "title": "通知",
@@ -3027,7 +3121,6 @@
     "resume": "再開",
     "retry": "再試行",
     "started": "ボードが作業を再び開始しました",
-    "off": "このプロジェクトではオフです。<settings>オンにする</settings>",
     "failed": "ボードは再開できませんでした: {{reason}}",
     "log": "ログ",
     "state": {
@@ -3048,6 +3141,7 @@
     "pendingWaiting": "{{time}} まで待機中（ライブ）",
     "pendingStopped": "停止、セッションを保存: {{id}}",
     "template": "テンプレート: {{name}}",
+    "off": "このプロジェクトではオフです。<settings>オンにする</settings>",
     "about": "回答すると、ボードがエージェントを再開できます。"
   },
   "runReportsWindow": {
@@ -3057,7 +3151,6 @@
     "description": "このチケットの実行レポートです。フィルターと並べ替えが使えます。1件を開くと全文が表示されます。",
     "back": "レポートに戻る",
     "none": "実行レポートはまだありません。",
-    "noneText": "チケットの一部を担当した各エージェントが、終わったときに 1 件書きます。",
     "noMatch": "この条件に合うレポートはありません。",
     "count_other": "{{count}}件中{{shown}}件のレポート",
     "clearFilters": "フィルターをクリア",
@@ -3095,7 +3188,8 @@
       "oldest": "古い順",
       "longest": "長い順",
       "difficulty": "難易度が高い順"
-    }
+    },
+    "noneText": "チケットの一部を担当した各エージェントが、終わったときに 1 件書きます。"
   },
   "stageHistory": {
     "title": "ステージ履歴",
@@ -3162,8 +3256,15 @@
     "flaggedShare": "{{recorded}} 件中 {{flagged}} 件",
     "rounds": "ラウンド/チケット",
     "hours": "時間/チケット",
-    "error": "差し戻しの集計を読み込めませんでした。",
     "retry": "再試行"
+  },
+  "scope": {
+    "leftOutTitle": "含まれないプロジェクト",
+    "leftOut": "このページは次のプロジェクトのメニューで非表示です: {{names}}",
+    "failed": "{{project}} を読み込めませんでした: {{error}}",
+    "changed": "{{when}}に変更",
+    "written": "記入済み",
+    "reports": "レポート"
   },
   "notFound": {
     "page": "このページはありません",
@@ -3192,7 +3293,8 @@
     "riso": "リソグラフのZINE。新聞用紙と二色のインクドラム。",
     "synthwave": "ネオンの夕焼け、遠近のグリッド、光る縁。",
     "terminal": "黒地に緑の蛍光、VT323とIosevkaの文字、四角い角、コマ送りの動き。",
-    "zen": "静かな紙と墨、ゆったりした余白、ゆっくりやわらかな動き。"
+    "zen": "静かな紙と墨、ゆったりした余白、ゆっくりやわらかな動き。",
+    "toy": "木のおもちゃ。太い見出しと小さなキャラクター。"
   },
   "sectionIndex": {
     "title": "このページの内容"

@@ -642,6 +642,26 @@ export interface MissingRunReport {
 }
 
 /**
+ * A hand-off back up to the agent it came from: the sender is one of the receiver's sub-agents (`orch/runner/hunt`
+ * handing to `orch/runner`), or the receiver briefed the sender earlier (`orch/runner` briefing `orch/hunt`, which
+ * hands back to `orch/runner`). The board asks both sides to record that return, so one return may be here twice:
+ * between two agents the first hand-off says who briefs whom, and every one the other way is a return, however many
+ * there are. A return is no run of its own. Any other hand-off is a brief.
+ */
+const handBacks = (handoffs: { id: number; from: string; to: string }[]) => {
+  const key = (from: string, to: string) => `${from.trim().toLowerCase()}>${to.trim().toLowerCase()}`
+  const briefs = new Set<string>()
+  const back = new Set<number>()
+  for (const h of handoffs) {
+    const nested =
+      h.to.trim() !== '' && h.from.trim().toLowerCase().startsWith(`${h.to.trim().toLowerCase()}/`)
+    if (nested || briefs.has(key(h.to, h.from))) back.add(h.id)
+    else briefs.add(key(h.from, h.to))
+  }
+  return back
+}
+
+/**
  * The subagent runs of a ticket's work timeline that no report covers, by agent and round: spans whose agent
  * is one of the default subagents or the project's own (a numbered worker counts as its agent), and the
  * hand-offs to one of them that no span was started with, which record a run of their own. A span started
@@ -695,9 +715,10 @@ export function missingReports(ticketId: number): MissingRunReport[] {
       covered: false,
     })
   }
+  const returns = handBacks(timeline.handoffs)
   for (const h of timeline.handoffs) {
     const kind = runKindOf(h.to, known)
-    if (!kind || runs.has(h.id)) continue
+    if (!kind || runs.has(h.id) || returns.has(h.id)) continue
     runs.set(h.id, { kind, span: null, start: h.at, cycle: cycleOf(h.at), round: null, covered: false })
   }
   if (!runs.size) return []
@@ -798,12 +819,12 @@ export interface MissingReviewPhase {
 /**
  * The review phases the ticket's last round lacks. Every round of the current review cycle runs the phases of the
  * ticket's effective workflow for its shape (`reviewPhaseRuns`): round 1 every phase (Standard spec, env, verify,
- * two hunts, refute and the merge check; Light one hunt; Thorough three hunts; Maximum twice Thorough's); a later
+ * two hunts and refute; Light one hunt; Thorough three hunts; Maximum twice Thorough's); a later
  * round the same without the spec, which round 1 wrote once; a later round the orchestrator recorded as a delta
  * round (`REVIEW_ROUND_RECORDS.delta`: a `review` span of the round noted `delta round`) one verify and one hunt
  * per run of the round. A delta record on round 1 counts for nothing. A phase counts as run when a span or a run
  * report of its kind (a numbered worker counts as its agent) carries the round, one run per key: a span and the
- * report that names it are one run, of the span's round, else the report's. A `merge` span of the round noted
+ * report that names it are one run, of the span's round, else the report's. Where the workflow has a merge check, a `merge` span of the round noted
  * `base unchanged` (`REVIEW_ROUND_RECORDS.baseUnchanged`) counts as one merge check, skipped because the base was
  * already in the head, unless the merge agent's own span is that run already. The last round is the highest round
  * on any run of the current cycle or on either record, or 1 when the timeline has activity but names no round.

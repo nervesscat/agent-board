@@ -15,19 +15,27 @@ import { SaveState } from '#/components/SaveState'
 import { TitleTip } from '#/components/TitleTip'
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
+import { ProjectsPage } from '#/components/ProjectsPage'
+import { isCombined } from '#/lib/combined'
 import { errorMessage, patch } from '#/lib/api'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { useSharedText, wasChangedMeanwhile } from '#/lib/sharedText'
 import { useHydrated } from '#/lib/useHydrated'
 
-export const Route = createFileRoute('/projects/$id/instructions')({ component: InstructionsPage })
+export const Route = createFileRoute('/projects/$id/instructions')({ component: InstructionsPageRoute })
+
+function InstructionsPageRoute() {
+  const { id } = Route.useParams()
+  return isCombined(id) ? <ProjectsPage scope={id} page="nav.instructions" /> : <InstructionsPage />
+}
 
 function InstructionsPage() {
   const { t } = useTranslation()
   const { id } = Route.useParams()
   const { data, error } = useProject(id)
-  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
+  // Read after mount: the project may answer before React has hydrated this page (the layout around it asks
+  // first), and what is drawn from it would not match the page the server sent, which had no project yet.
   const hydrated = useHydrated()
   const p = hydrated ? data : undefined
   // A link into the history (#instructions-history) lands on it on an in-app navigation too.

@@ -175,9 +175,40 @@ test('signing out on Settings ends the session; the passkey signs back in on /lo
   // Browsers keep one cookie jar for every port of localhost: what a board on another port set stays.
   const neighbour = { name: `board_session_${port + 1}`, value: 'of-the-board-next-door', url: origin }
   await host.context.addCookies([neighbour])
+  // A file and an answer the browser keeps while signed in.
+  const kept = await page.evaluate(async () => {
+    const sent = await fetch('/api/uploads', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'private.txt', base64: btoa('for my eyes') }),
+    })
+    const { url } = (await sent.json()) as { url: string }
+    await (await fetch(url)).text()
+    await (await fetch('/api/projects')).text()
+    return [url, '/api/projects']
+  })
+  const readKept = () =>
+    page.evaluate(
+      (urls) =>
+        Promise.all(
+          urls.map((url) =>
+            fetch(url, { cache: 'only-if-cached', mode: 'same-origin' }).then(
+              (r) => r.ok,
+              () => false,
+            ),
+          ),
+        ),
+      kept,
+    )
+  expect(await readKept()).toEqual([true, true])
   await devices.getByRole('button', { name: 'Sign out', exact: true }).first().click()
   await expect(page).toHaveURL(`${origin}/login`)
   expect((await me(page)).status).toBe(401)
+  // Nothing of it is left to read without signing in, and Back does not bring the page back.
+  expect(await readKept()).toEqual([false, false])
+  await page.goBack()
+  await expect(page).toHaveURL(/\/login/)
+  await expect(page.getByRole('heading', { name: 'Devices' })).toHaveCount(0)
   const jar = await host.context.cookies()
   expect(jar.find((c) => c.name === `board_session_${port}`)).toBeUndefined()
   expect(jar.find((c) => c.name === neighbour.name)?.value).toBe(neighbour.value)

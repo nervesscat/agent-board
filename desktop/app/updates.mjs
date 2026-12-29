@@ -11,21 +11,26 @@
 // autoInstallOnAppQuit are off. The download is checked against the sha512 in the release's
 // latest.yml / latest-linux.yml by electron-updater, and a mismatch ends in the error state with
 // nothing installed. How the update installs follows the package the app came in (packageType):
-//   - nsis (Windows, per user) and appimage: the board's server is stopped, then electron-updater's
-//     install runs the installer silently, or moves the new AppImage into the old one's folder, and
-//     starts the new version as this one quits;
+//   - nsis (Windows, per user): the board's server is stopped, then electron-updater's install runs the
+//     installer silently, which starts the new version as this one quits;
+//   - appimage: electron-updater's install moves the new AppImage into the old one's folder, then this
+//     copy quits, which stops the board, and the new version starts once it has ended;
 //   - deb, rpm, pacman: the board's server is stopped and awaited before the package manager runs,
 //     so nothing of it is left on its port; electron-updater's Linux package updaters then install
-//     with polkit's pkexec. Once it installed, the app gives up the single-instance lock, starts the
-//     installed binary itself and polls /api/health until it answers (a minute at most), then ends.
-//     A start that does not come back is an error line naming the binary to start by hand. With no
+//     with polkit's pkexec. Once it installed, this copy quits, and a process it leaves behind starts the
+//     installed binary once it has ended and asks /api/health until it answers (a minute at most). A
+//     start that does not come back is an error line naming the binary to start by hand. With no
 //     pkexec, or polkit declining, nothing is stopped: the board keeps running and the state carries
 //     the command to run instead (manualCommand), with the downloaded file's path. An install that
 //     fails after the server was stopped starts it again. No password goes through the app.
+// On Linux the new version never runs beside this one: the two would share the window's profile folder, and
+// the new one would open an empty localStorage (relaunch.mjs). It is started as this copy closes for good
+// (startInstalled, from main.mjs's will-quit). A quit cancelled over unsaved text (quitCancelled) has the
+// board answer again and the state say that the installed version starts when the app is closed.
 // The data folder and config.env are never touched: only the install location changes.
 //
 // Everything here takes its edges (the updater, spawnSync, the timers, the server's stop and start,
-// starting the installed binary and probing its board, the app's quit) as arguments, so
+// starting the installed version once the app has ended, the app's quit) as arguments, so
 // desktop/updates.test.mjs runs it without Electron.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -48,13 +53,6 @@ export const NOTICE_FILE = 'update-notice.json'
 /** The page of one release, which remote mode opens in the browser. @param {string} version */
 export const releasePage = (version) =>
   `https://github.com/nervesscat/agent-board/releases/tag/v${encodeURIComponent(version)}`
-/**
- * How long the version installed from a package gets to answer on its port before the app says it did
- * not come back: the minute READY_MS gives the app's own start (main.mjs).
- */
-export const RELAUNCH_READY_MS = 60_000
-/** How often the install's check asks the new version's board while it starts. */
-const RELAUNCH_PROBE_MS = 500
 /** @typedef {{ autoCheck: boolean, prereleases: boolean }} UpdateSettings */
 /** @type {UpdateSettings} */
 export const DEFAULT_UPDATE_SETTINGS = { autoCheck: true, prereleases: false }
@@ -879,23 +877,27 @@ export function updateError(err) {
  *   has?: (cmd: string) => string | null,
  *   spawnSync: SpawnSync,
  *   binary: string,
- *   health: string,
- *   launch: (binary: string) => void,
- *   probe: () => Promise<boolean>,
+ *   launch: (binary: string) => Promise<void>,
+ *   launchImage: (image: string, args: string[], env: NodeJS.ProcessEnv) => Promise<void>,
  *   stopServer: () => Promise<void>,
  *   startServer: () => Promise<void>,
  *   releaseLock: () => void,
  *   takeLock: () => void,
  *   quit: () => void,
- *   wait?: (ms: number) => Promise<void>,
  *   timers?: { setInterval: (fn: () => void, ms: number) => unknown, clearInterval: (t: any) => void },
  *   now?: () => Date,
  *   log?: Logger,
  *   checkOnly?: boolean,
- *   onOffer?: (offer: Offer) => void,
+ *   onOffer?: (offer: Offer | null) => void,
+ *   onAppImageRenamed?: (to: string) => void,
  * }} o
+ * `launch`, `launchImage`: have the installed binary, or the new AppImage, started once this copy has ended;
+ * they resolve when that is arranged.
  * `checkOnly`: remote mode, where the board is another machine's: checks, and never downloads or installs.
- * `onOffer`: told of the release each check that finds one offers (the app's notification and tray).
+ * `onOffer`: told of the release each check offers, and of none (null) when a check finds no newer one, so the
+ * menus drop an entry for a release that was withdrawn (the app's notification and tray).
+ * `onAppImageRenamed`: told of the AppImage's new path when an install gave it the new version's name and
+ * deleted the old file, so what names that file (the Start at login entry) can follow.
  * `packaged`: the app is an installed or unpacked build (electron-builder's app.isPackaged). Not packaged
  * (a run from source) there is no release to check against: nothing is checked.
  * `canInstall`: the app can install an update to this copy itself (canInstallPackage). A copy that cannot
@@ -914,20 +916,19 @@ export function createUpdates({
   has = (cmd) => findCommand(cmd, process.env.PATH),
   spawnSync,
   binary,
-  health,
   launch,
-  probe,
+  launchImage,
   stopServer,
   startServer,
   releaseLock,
   takeLock,
   quit,
-  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   timers = { setInterval, clearInterval },
   now = () => new Date(),
   log = console,
   checkOnly = false,
   onOffer = () => {},
+  onAppImageRenamed = () => {},
 }) {
   let settings = { ...initial }
   /** @type {UpdatesState} */
@@ -956,6 +957,13 @@ export function createUpdates({
   let answeredAt = null
   let failures = 0
   let failedAt = 0
+  /** The version an install put in place on Linux, until this copy closes and starts it. */
+  /** @type {{ version: string, file: string, start: () => Promise<void> } | null} */
+  let next = null
+  /** @type {Promise<void> | null} */
+  let starting = null
+  // The board was stopped for the install, and a cancelled quit has to start it again.
+  let boardStopped = false
 
   // Nothing downloads or installs unless install() asks; never anything older, never a pre-release
   // unless the setting says so (even when the installed version is one: electron-updater would allow
@@ -976,6 +984,8 @@ export function createUpdates({
       set({ progress: { percent: Math.round(p.percent), transferred: p.transferred, total: p.total } })
   })
 
+  updater.on('appimage-filename-updated', (/** @type {string} */ to) => onAppImageRenamed(to))
+
   /** @param {Partial<UpdatesState>} change */
   const set = (change) => {
     state = { ...state, ...change }
@@ -989,7 +999,7 @@ export function createUpdates({
     answeredAt = now().getTime()
     failures = 0
   }
-  /** @param {Offer} offer */
+  /** @param {Offer | null} offer */
   const tellOffer = (offer) => {
     try {
       onOffer(offer)
@@ -1015,7 +1025,9 @@ export function createUpdates({
   /** Asks the feed for a newer release; resolves once the state says what it found. */
   function check() {
     if (checking) return checking
-    if (!packaged || state.status === 'downloading' || state.status === 'installing') return Promise.resolve()
+    // With a version installed and waiting there is nothing to look for: the next one is, once it runs.
+    if (!packaged || next || state.status === 'downloading' || state.status === 'installing')
+      return Promise.resolve()
     set({ status: 'checking', error: null })
     checking = (async () => {
       try {
@@ -1054,7 +1066,7 @@ export function createUpdates({
           checkedAt: now().toISOString(),
         })
         answered()
-        if (state.newest) tellOffer(state.newest)
+        tellOffer(state.newest)
       } catch (err) {
         failures++
         failedAt = now().getTime()
@@ -1090,6 +1102,12 @@ export function createUpdates({
     const offer = state.newest
     if (!offer || !['available', 'error', 'manual'].includes(state.status))
       throw new UpdateRefused('there is no update to install: check for updates first')
+    if (next) {
+      // Installed already, and the quit after it was cancelled: only the quit is left.
+      set({ status: 'installing', error: null })
+      quit()
+      return Promise.resolve()
+    }
     set({
       status: 'downloading',
       progress: { percent: 0, transferred: 0, total: 0 },
@@ -1116,39 +1134,20 @@ export function createUpdates({
     }
     log.info(`updates: ${offer.version} downloaded to ${file}; installing (${type})`)
     set({ status: 'installing', progress: null })
-    if (type === 'nsis' || type === 'appimage') {
-      // The installer, or the new AppImage, starts the new version: the board's server has to be gone
-      // first (its port, its database), and the new copy must be able to take the single-instance lock.
+    if (type === 'nsis') {
+      // The installer starts the new version: the board's server has to be gone first (its port, its
+      // database), and the new copy must be able to take the single-instance lock.
       await stopServer()
-      let installed = false
-      const extractBefore = process.env.APPIMAGE_EXTRACT_AND_RUN
-      try {
-        releaseLock()
-        // On a machine without FUSE 2 the AppImage runtime runs an image only with APPIMAGE_EXTRACT_AND_RUN=1.
-        // electron-updater starts the new AppImage with a copy of the process environment, taken inside
-        // install(), so the variable is set for that call alone and put back as it was after.
-        if (type === 'appimage') process.env.APPIMAGE_EXTRACT_AND_RUN = '1'
-        installed = updater.install(true, true)
-      } catch (err) {
-        log.error(`updates: the install failed: ${updateError(err)}`)
-      } finally {
-        if (type === 'appimage') {
-          if (extractBefore === undefined) delete process.env.APPIMAGE_EXTRACT_AND_RUN
-          else process.env.APPIMAGE_EXTRACT_AND_RUN = extractBefore
-        }
-      }
-      if (installed) return quit()
-      // electron-updater's install marks itself called before it runs and ignores every later call;
-      // only its quitAndInstall (which quits the app through Electron) clears the mark when it fails.
-      // Cleared here the same way, so pressing Download and install again really installs again.
-      Object.assign(updater, { quitAndInstallCalled: false })
+      releaseLock()
+      if (runUpdaterInstall()) return quit()
       takeLock()
       await startServer()
-      set({
-        status: 'error',
-        error: `The ${offer.version} update could not be installed; see the app's log.`,
-        checkFailed: false,
-      })
+      set(notInstalled(offer))
+      return
+    }
+    if (type === 'appimage') {
+      if (installAppImage(offer)) quit()
+      else set(notInstalled(offer))
       return
     }
     // deb, rpm and pacman: the server goes first. The package manager replaces the files this board
@@ -1177,34 +1176,96 @@ export function createUpdates({
       })
       return
     }
-    // Installed: this instance starts the new version itself, so it can see it answer before it ends.
-    // The lock goes first, or the copy below is refused as a second instance.
-    releaseLock()
-    log.info(`updates: ${offer.version} installed; starting ${binary}`)
-    launch(binary)
-    if (!(await waitForRelaunch()))
-      log.error(
-        `updates: the new version did not answer on ${health} within ${RELAUNCH_READY_MS / 1000} s; ` +
-          `start ${binary} by hand to use it.`,
-      )
+    log.info(`updates: ${offer.version} installed; ${binary} starts once this copy has closed`)
+    next = { version: offer.version, file: binary, start: () => launch(binary) }
+    boardStopped = true
     quit()
   }
 
-  /**
-   * Whether the installed version answered on `health` before RELAUNCH_READY_MS passed, asking every
-   * RELAUNCH_PROBE_MS. An answer can only be the new instance's: the old server was stopped and its
-   * exit awaited before the install, so nothing of it was left listening on that port.
-   */
-  async function waitForRelaunch() {
-    for (const until = now().getTime() + RELAUNCH_READY_MS; now().getTime() < until; ) {
-      try {
-        if (await probe()) return true
-      } catch {
-        // not listening yet
-      }
-      await wait(RELAUNCH_PROBE_MS)
+  /** @param {Offer} offer @returns {Partial<UpdatesState>} */
+  const notInstalled = (offer) => ({
+    status: 'error',
+    error: `The ${offer.version} update could not be installed; see the app's log.`,
+    checkFailed: false,
+  })
+
+  /** electron-updater's own install, which runs the downloaded file; whether it went through. */
+  function runUpdaterInstall() {
+    try {
+      if (updater.install(true, true)) return true
+    } catch (err) {
+      log.error(`updates: the install failed: ${updateError(err)}`)
     }
+    // electron-updater's install marks itself called before it runs and ignores every later call;
+    // only its quitAndInstall (which quits the app through Electron) clears the mark when it fails.
+    // Cleared here the same way, so pressing Download and install again really installs again.
+    Object.assign(updater, { quitAndInstallCalled: false })
     return false
+  }
+
+  /**
+   * Puts the new AppImage in the old one's place. The board runs on: this copy keeps its own mount.
+   * electron-updater would start the new one at once, through its spawnLog: that start is kept for when this
+   * copy closes.
+   * @param {Offer} offer
+   */
+  function installAppImage(offer) {
+    Object.assign(updater, {
+      spawnLog: async (
+        /** @type {string} */ image,
+        /** @type {string[]} */ args,
+        /** @type {NodeJS.ProcessEnv} */ env,
+      ) => {
+        next = { version: offer.version, file: image, start: () => launchImage(image, args, env) }
+        return true
+      },
+    })
+    // On a machine without FUSE 2 the AppImage runtime runs an image only with APPIMAGE_EXTRACT_AND_RUN=1.
+    // electron-updater starts the new AppImage with a copy of the process environment, taken inside
+    // install(), so the variable is set for that call alone and put back as it was after.
+    const extractBefore = process.env.APPIMAGE_EXTRACT_AND_RUN
+    process.env.APPIMAGE_EXTRACT_AND_RUN = '1'
+    try {
+      return runUpdaterInstall()
+    } finally {
+      if (extractBefore === undefined) delete process.env.APPIMAGE_EXTRACT_AND_RUN
+      else process.env.APPIMAGE_EXTRACT_AND_RUN = extractBefore
+      Reflect.deleteProperty(updater, 'spawnLog')
+    }
+  }
+
+  /**
+   * The quit was cancelled (unsaved text in the window), so the app runs on. With an installed version
+   * waiting, the board answers again and the state says when that version starts.
+   */
+  async function quitCancelled() {
+    if (!next) return
+    set({
+      status: 'error',
+      error:
+        `${next.version} is installed, and starts when you quit the app. Save your text first; ` +
+        'pressing Download and install again quits the app too.',
+      checkFailed: false,
+    })
+    if (!boardStopped) return
+    boardStopped = false
+    await startServer()
+  }
+
+  /** Has the installed version started once this copy has ended: called as the app closes for good. */
+  function startInstalled() {
+    if (!next) return Promise.resolve()
+    const { file, start } = next
+    starting ??= start()
+      .catch((err) =>
+        log.error(
+          `updates: the new version could not be started: ${updateError(err)}; start ${file} by hand to use it.`,
+        ),
+      )
+      .finally(() => {
+        next = null
+      })
+    return starting
   }
 
   /**
@@ -1305,6 +1366,10 @@ export function createUpdates({
     check,
     install,
     setSettings,
+    quitCancelled,
+    /** Whether an installed version waits for this copy to close (startInstalled). */
+    waiting: () => next !== null,
+    startInstalled,
     /** The check as the board comes up, then a look every TICK_MS whether one is due, while the setting is on. */
     start() {
       if (!packaged || timer) return

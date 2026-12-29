@@ -372,7 +372,11 @@ async function runShownLine(page: Page, entry: Locator) {
   const text = (await line.textContent())!
   const scratch = fs.mkdtempSync(path.join(e2eEnv().root, 'shell '))
   if (shell === 'bash') {
-    execFileSync('bash', ['-c', text], { cwd: scratch, env: { ...process.env, HOME: scratch } })
+    // An empty XDG_CONFIG_HOME reads as unset in the OpenCode lines, so they land in the scratch home whatever the machine sets.
+    execFileSync('bash', ['-c', text], {
+      cwd: scratch,
+      env: { ...process.env, HOME: scratch, XDG_CONFIG_HOME: '' },
+    })
   } else {
     const system32 = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32')
     execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', text], {

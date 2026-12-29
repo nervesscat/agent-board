@@ -199,3 +199,38 @@ describe('folderGone', () => {
     expect(folderGone({ code: 'ENOENT', syscall: 'open' }, path.join(tmp, 'gone'))).toBeNull()
   })
 })
+
+describe('githubRepoNow', () => {
+  const failed = (stderr: string) => () => {
+    throw new Error(`Command failed: gh api repos/acme/b\n${stderr}`)
+  }
+
+  it("gives a renamed repo's new name, asked of the host it is on", async () => {
+    const { githubRepoNow } = await import('./git')
+    calls = []
+    answer = () => ({ full_name: 'acme/b-new' }) as unknown as GhPr[]
+    expect(await githubRepoNow('/r/app', 'github.com', 'acme/b')).toBe('acme/b-new')
+    expect(calls).toEqual([['api', '--hostname', 'github.com', 'repos/acme/b']])
+  })
+
+  it('is null for a repo GitHub has not or keeps from this login, and throws when GitHub did not say', async () => {
+    const { githubRepoNow } = await import('./git')
+    for (const said of [
+      'gh: Not Found (HTTP 404)',
+      'gh: Resource protected by organization SAML enforcement. (HTTP 403)',
+    ]) {
+      answer = failed(said)
+      expect(await githubRepoNow('/r/app', 'github.com', 'acme/b')).toBeNull()
+    }
+    for (const said of [
+      'To get started with GitHub CLI, please run:  gh auth login',
+      'error connecting to api.github.com',
+      'gh: Bad credentials (HTTP 401)',
+      'gh: API rate limit exceeded for user ID 1. (HTTP 403)',
+      'gh: Bad Gateway (HTTP 502)',
+    ]) {
+      answer = failed(said)
+      await expect(githubRepoNow('/r/app', 'github.com', 'acme/b')).rejects.toThrow(said)
+    }
+  })
+})

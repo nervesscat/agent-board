@@ -12,6 +12,7 @@ import { config, servedEntrance, type PublicEntrance } from '../config'
 import { LOCAL_RP_ID } from '../entrance'
 import { checkHostTools, hostTools, type HostTool } from '../hostTools'
 import { HttpError } from '../http'
+import { leftovers } from '../leftovers'
 import { listPasskeys, revokeSession } from '../passkeys'
 import { moduleOn } from '../modules'
 import { prRefreshFailures, refreshPrs } from '../prs'
@@ -35,7 +36,14 @@ import { kindOf, listStages } from '../stages'
 import { fileStore, type FileStore } from '../storage'
 import { checkEntrance, type EntranceCheck } from '../tailnetEntrance'
 import { ticketTimeline } from '../workTimeline'
-import type { AlertActionContext, AlertButton, AlertCandidate, AlertContext, AlertType } from './registry'
+import {
+  StateUnknown,
+  type AlertActionContext,
+  type AlertButton,
+  type AlertCandidate,
+  type AlertContext,
+  type AlertType,
+} from './registry'
 
 /**
  * The alerts about this machine and how the board is reached (ideas 4, 5, 10 to 13, 21 to 23, 32 and
@@ -108,6 +116,8 @@ export interface MachineEdges {
   store: () => FileStore
   /** The migrations the database applied, oldest first: when each was made and its name. */
   migrations: () => { at: number; name: string }[]
+  /** How many processes agents left behind on this machine. */
+  leftovers: () => Promise<number>
 }
 
 export const edges: MachineEdges = {
@@ -127,6 +137,7 @@ export const edges: MachineEdges = {
   memory: () => ({ free: os.freemem(), total: os.totalmem() }),
   store: () => fileStore,
   migrations: appliedMigrations,
+  leftovers: async () => (await leftovers()).items.length,
 }
 
 // --- helpers ---
@@ -312,6 +323,10 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
       ],
     })
   }
+  // The tools not checked since a restart: the CLI's alerts cannot be told yet. A refused login (a report
+  // that failed) is told on its own, since it means claude was found; otherwise the check says it cannot tell,
+  // and the alerts stay as they are, dismissal included.
+  if (!edges.tools() && !out.length) throw new StateUnknown('the tools have not been checked yet')
   return out
 }
 
@@ -484,7 +499,7 @@ const leftover: AlertType = {
 /** What usually loads this machine or fills its memory. */
 const STRAINED = 'Look for previews or test boards left running.'
 
-function resourceAlerts(ctx: AlertContext): AlertCandidate[] {
+async function resourceAlerts(ctx: AlertContext): Promise<AlertCandidate[]> {
   const now = ctx.now()
   const out: AlertCandidate[] = []
   const disk = edges.disk()
@@ -521,6 +536,10 @@ function resourceAlerts(ctx: AlertContext): AlertCandidate[] {
       severity: 'warning',
       title: `The machine is overloaded: load ${latest.load.toFixed(1)} per core`,
       body: STRAINED,
+      // The card is there only while something is left over.
+      buttons: (await within(edges.leftovers(), SLOW_WAIT_MS))
+        ? [{ id: 'leftovers', label: 'See leftover processes', kind: 'link', href: '/#leftovers' }]
+        : undefined,
     })
   if (latest && sustained((s) => s.memory < MEMORY_FREE_FRACTION))
     out.push({
@@ -792,7 +811,9 @@ async function entranceAlerts(ctx: AlertContext): Promise<AlertCandidate[]> {
   const entrance = edges.entrance()
   if (!entrance) return []
   const answer = await slowRead(entranceCell, askEntrance, ctx.now(), ENTRANCE_TTL_MS)
-  if (!answer || answer.ok) return []
+  // No answer yet: the check cannot tell, and the alert stays as it is.
+  if (!answer) throw new StateUnknown('the tailnet link has not answered yet')
+  if (answer.ok) return []
   return [
     {
       severity: 'problem',
@@ -926,7 +947,9 @@ async function probeStorage(): Promise<{ ok: boolean; message: string }> {
 
 async function storageAlerts(ctx: AlertContext): Promise<AlertCandidate[]> {
   const answer = await slowRead(storageCell, probeStorage, ctx.now(), STORAGE_TTL_MS)
-  if (!answer || answer.ok) return []
+  // No answer yet: the check cannot tell, and the alert stays as it is.
+  if (!answer) throw new StateUnknown('the file storage has not answered yet')
+  if (answer.ok) return []
   const bucket = config.s3.bucket
   return [
     {

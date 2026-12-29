@@ -1,9 +1,9 @@
 import type { TFunction } from 'i18next'
 
-import { currentLocale, shared } from '#/i18n'
+import { shared } from '#/i18n'
 import { shortName } from '#/lib/actorName'
 import { longDuration, spokenDuration } from '#/lib/durations'
-import { clock } from '#/lib/format'
+import { clock, dateText } from '#/lib/format'
 import {
   clipPieces,
   fitPieces,
@@ -167,7 +167,7 @@ export function ticksFor(
     const prev = ticks.at(-1)
     const newDay = dated && prev !== undefined && new Date(prev.at).toDateString() !== day.toDateString()
     dated = false
-    const date = day.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })
+    const date = dateText(day, { month: 'short', day: 'numeric' })
     const withDay = step >= DAY ? date : `${date} ${clock(day.toISOString())}`
     ticks.push({ at, label: step >= DAY || newDay ? withDay : clock(day.toISOString()), dated: withDay })
   }

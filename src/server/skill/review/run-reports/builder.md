@@ -6,8 +6,8 @@ This template is `run-reports/builder.md`: fill it in, with `write_run_report`, 
 
 ## The rule
 
-Every run of a default agent — `spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`,
-`merge` and `intent` — and of a project's own agent ends with one run report: one report per subagent run, written before it hands back. The
+Every run of a default agent — `spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`
+and `intent` — and of a project's own agent ends with one run report: one report per subagent run, written before it hands back. The
 report is part of finishing: a run that hands back without one has not finished. The orchestrator
 writes none (nor does a ticket agent that only drives rounds); a ticket with three review rounds has
 three reports of an agent, one per round.
@@ -62,8 +62,8 @@ or counted has its own field; only what needs a sentence goes in a section.
 
 - **approach** (`approach`): the approach you took, and the alternatives you rejected and why.
 - **alternatives** (`alternatives`): each alternative and the reason it lost.
-- **selfTests** (`selfTests`): what you tested yourself and how — a unit test, a manual step, the check
-  you ran — and what passed.
+- **selfTests** (`selfTests`), required: your test results — each command you ran, its pass and fail counts,
+  and the commit — and what you tried by hand.
 - **fixPass** (`fixPass`): on a fix round, what the pass changed and why the first pass missed it. Its
   outcome per finding is one of `applied as proposed`, `adapted`, `written anew` or `discarded`, each with
   its why. Its timing: `fixPass.roundEndAt` (the review's `Round ended`, from the brief), `fixPass.firstFixCommitAt`

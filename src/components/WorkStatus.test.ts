@@ -10,6 +10,12 @@ import type { Liveness, Stalled, WorkTotals } from '#/lib/workTimeline'
 
 import { LastNote, WorkLine, WorkMark, WorkSummary } from './WorkStatus'
 
+// The page around it says who the project's agents are: one here, painter.
+vi.mock('#/lib/project', () => ({
+  useProjectAgent: (name: string) =>
+    name === 'painter' ? { id: 1, name, avatarUrl: null, character: 'cat' } : undefined,
+}))
+
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const NOW = Date.parse(at('12:30'))
 const ZERO: WorkTotals = { workingMs: 0, waitingMs: 0, blockedOnHumanMs: 0 }

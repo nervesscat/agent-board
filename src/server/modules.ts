@@ -1,3 +1,4 @@
+import { visibleNavPages } from '#/lib/kinds'
 import { hiddenPages, mergeLayout, type AreaId, type SavedLayout } from '#/lib/layout'
 
 import { getProject } from './projects'
@@ -10,10 +11,19 @@ import { getProject } from './projects'
  * works: the gate is for the board's own work and agents, not for an explicit page action.
  */
 export function moduleOn(projectId: number, module: AreaId<'nav'>): boolean {
-  return layoutShowsModule(getProject(projectId).layout, module)
+  const project = getProject(projectId)
+  return layoutShowsModule(project.layout, module, project.kinds)
 }
 
-/** `moduleOn` for a layout already in hand: no project read. */
-export function layoutShowsModule(layout: SavedLayout | null | undefined, module: AreaId<'nav'>): boolean {
+/**
+ * `moduleOn` for a layout already in hand: no project read. With the project's `kinds`, a page its kinds hide (the
+ * git side without software, the folders with it) is off too, as the menu hides it.
+ */
+export function layoutShowsModule(
+  layout: SavedLayout | null | undefined,
+  module: AreaId<'nav'>,
+  kinds?: readonly string[] | null,
+): boolean {
+  if (kinds !== undefined && !visibleNavPages([module], kinds).length) return false
   return !hiddenPages(mergeLayout(layout)).has(module)
 }

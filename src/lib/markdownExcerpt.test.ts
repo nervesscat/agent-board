@@ -99,6 +99,11 @@ describe('excerptMarkdown', () => {
     expect(plainText(out)).toBe(plainText(src))
   })
 
+  it('reads a line break in a table cell as a space', () => {
+    expect(excerptMarkdown('| a |\n| - |\n| first<br>**second** |')).toBe('a')
+    expect(inlineExcerpt('| a |\n| - |\n| first<br>**second** |', 80)).toBe('a first **second**')
+  })
+
   it('keeps table cell runs joined with no space between them', () => {
     const md = '| **Name**: value |\n| --- |'
     expect(plainText(excerptMarkdown(md))).toBe('Name: value')

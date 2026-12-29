@@ -15,6 +15,7 @@ import { RepoDialog } from '#/components/RepoDialog'
 import { RichEditor } from '#/components/RichEditor'
 import { StatusSelect } from '#/components/StatusSelect'
 import { TagsInput, useTagChoices, useTagExample } from '#/components/TagsInput'
+import { ProjectField } from '#/components/ProjectField'
 import { ListInput } from '#/components/ListInput'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Button } from '#/components/ui/button'
@@ -33,10 +34,12 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { errorMessage, post, type Ticket, type TicketFull } from '#/lib/api'
 import { DEFAULT_COMPLEXITY, type Complexity } from '#/lib/constants'
+import { isCombined } from '#/lib/combined'
 import { useDraftFields } from '#/lib/draft'
 import { hasGitSide } from '#/lib/kinds'
-import { useProject } from '#/lib/project'
-import { recall, remember } from '#/lib/remembered'
+import { useProject, useProjects } from '#/lib/project'
+import { recall, remember, useRemembered } from '#/lib/remembered'
+import { parseScope, projectsIn } from '#/lib/scope'
 import { newTicketStage, nextTicketStage } from '#/lib/stages'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
@@ -57,6 +60,15 @@ interface Fields {
   stage: string
   /** The ticket's own workflow; none follows the project's. */
   workflow: string | null
+  /** The project the assignee, repository, stage and workflow were picked in: they are its own. */
+  pickedIn: string
+}
+
+const NO_PICKS: Pick<Fields, 'assignee' | 'repo' | 'stage' | 'workflow'> = {
+  assignee: '',
+  repo: '',
+  stage: '',
+  workflow: null,
 }
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
@@ -73,10 +85,8 @@ const FORM = {
     taskText: '',
     tagText: '',
     tags: [],
-    assignee: '',
-    repo: '',
-    stage: '',
-    workflow: null,
+    ...NO_PICKS,
+    pickedIn: '',
   } as Fields,
   written: (f: Fields) =>
     [f.title, f.body, f.taskText, f.tagText].some((v) => v.trim()) || f.tasks.length + f.tags.length > 0,
@@ -91,8 +101,12 @@ const FORM = {
     repo: text(stored.repo),
     stage: text(stored.stage),
     workflow: text(stored.workflow) || null,
+    pickedIn: text(stored.pickedIn),
   }),
 }
+
+/** The project the last new ticket of this browser was for. */
+const LAST_PROJECT = 'new-ticket.project'
 
 /**
  * A new top-level ticket, or with `parent` a new lane of that ticket. What is filled in stays in this browser
@@ -102,9 +116,12 @@ const FORM = {
  * another is picked, at the review level picked here (Mid unless changed); a lane has neither to pick,
  * so it starts where the server puts it (To do) at its parent's level. One written for an agent to pick up
  * next (`forAgent`) opens on the stage agents look in (To do) instead.
+ *
+ * `projectId` may be several projects (as an address writes them): the first field then says which one the
+ * ticket is for, and the fields that are a project's own follow it.
  */
 export function NewTicket({
-  projectId,
+  projectId: picks,
   parent,
   open: externalOpen,
   onOpenChange,
@@ -126,21 +143,38 @@ export function NewTicket({
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
+  // Of several projects: the one chosen here, else the last one a ticket was made for, else the first.
+  const several = isCombined(picks)
+  const { data: allProjects } = useProjects()
+  const projects = several ? projectsIn(parseScope(picks), allProjects ?? []) : []
+  const [chosen, setChosen] = useState<string | null>(null)
+  const last = useRemembered(LAST_PROJECT)
+  const offered = (id: string | null) => projects.some((p) => String(p.id) === id)
+  const projectId = !several
+    ? picks
+    : offered(chosen)
+      ? chosen!
+      : offered(last)
+        ? last!
+        : String(projects[0]?.id ?? '')
   const [internalOpen, setInternalOpen] = useState(false)
   const open = externalOpen ?? internalOpen
+  // Among several, the project is read once the dialog is open: a closed one asks for nothing.
+  const read = several && !open ? '' : projectId
   const setOpen = (next: boolean) => {
     setInternalOpen(next)
     onOpenChange?.(next)
   }
-  const { fields, set, clear, kept } = useDraftFields(
-    parent ? `lane.${parent.id}` : `ticket.${projectId}`,
-    open,
-    FORM,
-  )
-  const { title, body, tasks, taskText, tagText, tags, assignee, stage, workflow } = fields
+  const { fields, set, clear, kept } = useDraftFields(parent ? `lane.${parent.id}` : 'ticket', open, FORM)
+  const { title, body, tasks, taskText, tagText, tags } = fields
+  // The repository, stage, workflow and assignee picked are the project's own: in another project they start
+  // over, as the draft (title, text, tasks, tags, files) is kept.
+  const { assignee, repo, stage, workflow } = fields.pickedIn === projectId ? fields : NO_PICKS
+  const pick = (change: Partial<typeof NO_PICKS>) =>
+    set({ assignee, repo, stage, workflow, ...change, pickedIn: projectId })
   // What Start over took away, offered back in its place until something is written again.
   const [before, setBefore] = useState<Fields | null>(null)
-  const { data: project, isPending: projectPending } = useProject(projectId)
+  const { data: project, isPending: projectPending } = useProject(read)
   const repos = project?.repos ?? []
   // The board refuses a software project's ticket while the project has no repository. The dialog says so as it
   // opens, with the way on, not once the whole ticket is written.
@@ -151,7 +185,8 @@ export function NewTicket({
   const hasWorkflow = !parent
   // With one repository the Workflow field fills the cell under Stage and Complexity; Tags spans both rows.
   const stacked = hasWorkflow && repos.length <= 1
-  // The repository of the last ticket made here; the first of the list until one was. A lane has its parent's.
+  // The repository of the last ticket made here; the first of the list until one was. A lane has its parent's. A
+  // project with no git side has no repo for its tickets unless one is picked: the repos it still holds stay out.
   const lastRepo =
     open && !parent
       ? recall(
@@ -159,20 +194,22 @@ export function NewTicket({
           repos.map((r) => String(r.id)),
         )
       : undefined
-  const repoId = fields.repo || String(parent?.repoId ?? lastRepo ?? repos[0]?.id ?? '')
+  const repoId =
+    repo ||
+    String(parent?.repoId ?? (hasGitSide(project?.kinds) ? (lastRepo ?? repos[0]?.id) : undefined) ?? '')
   const [complexity, setComplexity] = useState<Complexity>(DEFAULT_COMPLEXITY)
   // Sent as the stage's key: the kind `open` would resolve to To do. None until the stages have loaded.
   const firstStage = forAgent ? nextTicketStage : newTicketStage
   const status = parent ? undefined : stage || firstStage(project?.stages ?? [])?.key
   // A ticket waits for its stage, so that leaving it alone always means the one shown.
-  const ready = Boolean(parent || status) && !needsRepo
+  const ready = Boolean(projectId && (parent || status)) && !needsRepo
   // A top-level ticket starts with the project's default phases, the tasks typed here under the first.
   const phases = parent ? [] : (project?.defaultPhases ?? [])
   // Tags the server would refuse: the field says why, and Create waits until they are fixed.
   const over = overTagLimits(tags, tagText)
   const tagsOver = over.tooMany || over.tooLong
-  const tagChoices = useTagChoices(projectId, tags)
-  const tagExample = useTagExample(projectId, t('newTicket.tagsPlaceholder'))
+  const tagChoices = useTagChoices(read, tags)
+  const tagExample = useTagExample(read, t('newTicket.tagsPlaceholder'))
   const files = useUploads()
   // A picture opens the canvas before it joins the list; the rest go straight in.
   const annotate = useAnnotations(files.add)
@@ -209,6 +246,8 @@ export function NewTicket({
       }),
     // The window stays until the page behind it has the ticket.
     onSuccess: async (created) => {
+      if (!parent) remember(LAST_PROJECT, projectId)
+      setChosen(null)
       // Its tags are the project's used ones now, offered under the next ticket's field.
       qc.invalidateQueries({ queryKey: ['project', projectId] })
       // The projects' ticket counts: Getting started's last step ticks on the first one.
@@ -328,6 +367,18 @@ export function NewTicket({
               </Button>
             </div>
           )}
+          {several && (
+            <div className="space-y-2">
+              <Label htmlFor="ticket-project">{t('projectSwitcher.project')}</Label>
+              <ProjectField
+                id="ticket-project"
+                projects={projects}
+                value={projectId}
+                // Kept until the ticket is made: the draft goes on in the project chosen for it.
+                onChange={setChosen}
+              />
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="t">{t('newTicket.title')}</Label>
             <Input
@@ -419,7 +470,7 @@ export function NewTicket({
                       id="stage"
                       stages={project?.stages ?? []}
                       value={status}
-                      onChange={(stage) => set({ stage })}
+                      onChange={(stage) => pick({ stage })}
                       size="default"
                       className="w-full"
                     />
@@ -442,7 +493,7 @@ export function NewTicket({
                 <Label htmlFor="repo">{t('newTicket.repository')}</Label>
                 <Select
                   value={repoId}
-                  onValueChange={(v) => set({ repo: v as string })}
+                  onValueChange={(v) => pick({ repo: v as string })}
                   items={Object.fromEntries(repos.map((r) => [String(r.id), r.name]))}
                 >
                   <SelectTrigger id="repo" className="w-full">
@@ -461,7 +512,7 @@ export function NewTicket({
             {parent && (
               <div className="space-y-2">
                 <Label htmlFor="assignee">{t('newTicket.assignee')}</Label>
-                <AssigneeSelect id="assignee" value={assignee} onChange={(assignee) => set({ assignee })} />
+                <AssigneeSelect id="assignee" value={assignee} onChange={(assignee) => pick({ assignee })} />
               </div>
             )}
             <div className={cn('space-y-2', stacked && 'sm:row-span-2')}>
@@ -485,7 +536,7 @@ export function NewTicket({
                   id="workflow"
                   projectId={projectId}
                   value={workflow}
-                  onChange={(workflow) => set({ workflow })}
+                  onChange={(workflow) => pick({ workflow })}
                   size="default"
                   className="w-full min-w-0"
                 />

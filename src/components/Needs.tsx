@@ -68,7 +68,7 @@ export function NeedsBadge({ needs, className }: { needs: Need[]; className?: st
  * The ticket page's header: each need not merged yet, in amber, linking to it. A merged need shows
  * nothing here: the warning is the only thing the header says.
  */
-export function NeedsStatus({ t }: { t: TicketFull }) {
+export function NeedsStatus({ t }: { t: Pick<TicketFull, 'needs' | 'projectId'> }) {
   const { t: tr } = useTranslation()
   return t.needs
     .filter((n) => !n.merged)
@@ -92,7 +92,13 @@ export function NeedsStatus({ t }: { t: TicketFull }) {
  * cannot tell for sure is theirs (so it added no need), a row each with "Add as a need". The board adds
  * the ones it can prove itself, so those never show here.
  */
-export function NeedsField({ t, onSave }: { t: TicketFull; onSave: (needs: number[]) => void }) {
+export function NeedsField({
+  t,
+  onSave,
+}: {
+  t: TicketFull
+  onSave: (change: { needsAdd?: number[]; needsRemove?: number[] }) => void
+}) {
   const { t: tr } = useTranslation()
   // Every ticket of the project, lanes too: a branch can stand on any of them.
   const { data: tickets = [], isPending } = useQuery({
@@ -142,7 +148,7 @@ export function NeedsField({ t, onSave }: { t: TicketFull; onSave: (needs: numbe
                     type="button"
                     aria-label={tr('needs.removeNeed', { id: n.id })}
                     className="shrink-0 opacity-70 hover:opacity-100"
-                    onClick={() => onSave(ids.filter((id) => id !== n.id))}
+                    onClick={() => onSave({ needsRemove: [n.id] })}
                   >
                     <X className="size-3" />
                   </button>
@@ -154,7 +160,7 @@ export function NeedsField({ t, onSave }: { t: TicketFull; onSave: (needs: numbe
       )}
       <Select
         value={null}
-        onValueChange={(v) => v && onSave([...ids, Number(v)])}
+        onValueChange={(v) => v && onSave({ needsAdd: [Number(v)] })}
         items={items}
         disabled={isPending || !options.length}
       >
@@ -209,7 +215,7 @@ export function NeedsField({ t, onSave }: { t: TicketFull; onSave: (needs: numbe
               variant="outline"
               size="xs"
               className="shrink-0"
-              onClick={() => onSave([...ids, id])}
+              onClick={() => onSave({ needsAdd: [id] })}
             >
               <Plus data-icon="inline-start" /> {tr('needs.addAsNeed')}
             </Button>

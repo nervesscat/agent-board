@@ -6,6 +6,7 @@ import { logActivity } from './activity'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { nextTicketStage } from '#/lib/stages'
 import { HttpError, notFound } from './http'
+import { byProject, idsIn } from './scope'
 import { noteStageMove } from './workTimeline'
 
 export type Stage = schema.Stage
@@ -29,6 +30,20 @@ export function listStages(projectId: number): Stage[] {
     .onConflictDoNothing()
     .run()
   return read()
+}
+
+/** `listStages` of several projects, in one read. */
+export function stagesOfProjects(projectIds: readonly number[]): Map<number, Stage[]> {
+  const of = byProject(
+    db
+      .select()
+      .from(schema.stages)
+      .where(idsIn(schema.stages.projectId, projectIds))
+      .orderBy(asc(schema.stages.position), asc(schema.stages.id))
+      .all(),
+  )
+  // One read for the first time has none yet: it gets the defaults.
+  return new Map(projectIds.map((id) => [id, of(id).length ? of(id) : listStages(id)]))
 }
 
 export const firstOfKind = (stages: Stage[], kind: StageKind) => stages.find((s) => s.kind === kind)
@@ -115,7 +130,7 @@ export function movePatch(
  * `by` (the human who moved it, or whose act made the board move it), and no longer disapproved. Out of an
  * approved or done stage to one of neither kind: the approval is taken back (it was for the work it
  * closed, or the go-ahead to merge). Approved to done, and a move between two approved-kind stages,
- * keep it. A ticket with no call of its own (`noCall`: a lane, whose stage is the call, or a PR's own
+ * keep it. Out of a cancelled stage, the disapproval it was cancelled for is taken back. A ticket with no call of its own (`noCall`: a lane, whose stage is the call, or a PR's own
  * ticket, reviewed on the PR queue) is never given one. The verdict (`setVerdict`) writes its own.
  */
 export function approvalPatch(
@@ -146,6 +161,8 @@ export function approvalPatch(
         }
   if ((was === 'approved' || was === 'done') && is !== 'approved' && is !== 'done')
     return { approvedAt: null, approvedBy: '', closedByApproval: false }
+  // Reopened from cancelled, the disapproval it was cancelled for is taken back with it.
+  if (was === 'cancelled' && is !== 'cancelled') return { disapprovedAt: null, disapprovedBy: '' }
   return {}
 }
 
@@ -183,7 +200,9 @@ export function matchStages(stages: Stage[], values: string[]): Set<string> {
   const out = new Set<string>()
   for (const value of values) {
     const v = value.trim().toLowerCase()
-    const one = stages.find((s) => s.key === value || s.key === v || s.name.toLowerCase() === v)
+    // A stage's own key first, as a move does (resolveStage): a name that is another stage's key does not take it.
+    const one =
+      stages.find((s) => s.key === value) ?? stages.find((s) => s.key === v || s.name.toLowerCase() === v)
     if (one) {
       out.add(one.key)
       continue

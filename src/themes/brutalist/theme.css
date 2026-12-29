@@ -153,8 +153,6 @@
   --bru-primary: var(--user-primary, oklch(0.52 0.24 264));
   --bru-on-primary: oklch(1 0 0);
   --bru-primary-ink: var(--bru-ink);
-  /* The cable of the CrossBoard mark keeps the brand's own colour; --brand everywhere else is ink (below). */
-  --bru-mark: oklch(0.55 0.2 320);
 
   /* Outline and height off the page. A raised thing casts one hard shadow, as far as it is raised. */
   --bru-line: 2px;
@@ -261,7 +259,6 @@
   --bru-red: oklch(0.72 0.18 25);
   /* The cast shadow is a step dimmer than the outline at night, so a board full of cards does not glare. */
   --bru-cast: oklch(0.7 0.004 95);
-  --bru-mark: oklch(0.72 0.17 320);
 
   --card: oklch(0.27 0.004 250);
   --popover: oklch(0.27 0.004 250);
@@ -732,10 +729,6 @@
 [data-theme='brutalist'] svg.lucide {
   stroke-width: 2.5;
 }
-/* The mark's cable is the brand's, whatever --brand is elsewhere. */
-[data-theme='brutalist'] svg:has(> [stroke='var(--brand)']) {
-  --brand: var(--bru-mark);
-}
 
 /* Rendered text: links take the primary colour; code is a ruled chip. */
 [data-theme='brutalist'] .prose :where(code):not(:where(pre *)) {
@@ -1148,4 +1141,19 @@
 }
 [data-theme='brutalist'] .scroll-rail::-webkit-scrollbar-thumb:is(:hover, :active) {
   background-color: var(--bru-ink);
+}
+
+/* The logo (src/components/CrossBoardMark.tsx) in this look's own colours: they read on its top bar and on each
+   other, whatever colour the person picked. */
+[data-theme='brutalist'] {
+  --mark-board: #1a54f0;
+  --mark-cable: #fdd506;
+  --mark-peg: #ffffff;
+  --mark-line: #000000;
+}
+[data-theme='brutalist'].dark {
+  --mark-board: #1a54f0;
+  --mark-cable: #fdd506;
+  --mark-peg: #ffffff;
+  --mark-line: #e8e8e5;
 }

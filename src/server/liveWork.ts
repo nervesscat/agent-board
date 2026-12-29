@@ -9,6 +9,8 @@ import { gist, listTickets } from './features'
 import { listRepos } from './repos'
 import { moduleOn } from './modules'
 import { getProject } from './projects'
+import { limit } from './bounded'
+import { type Combined, forEachProject, type Picked } from './scope'
 import { listStages, type Stage } from './stages'
 import { lastProgressPosts, previewsOf } from './summary'
 import { timelinesFor } from './workTimeline'
@@ -173,7 +175,17 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     const p = t.parentId ? byId.get(t.parentId) : undefined
     return p ? { id: p.id, title: p.title } : null
   }
-  const timelines = timelinesFor(tickets, now)
+  /** A ticket that is done, cancelled, or a lane of one: its work is out of the picture. */
+  const closed = (t: Row | undefined): boolean =>
+    !!t &&
+    (kindOf(t.status) === 'done' ||
+      kindOf(t.status) === 'cancelled' ||
+      closed(t.parentId ? byId.get(t.parentId) : undefined))
+  // Only those of open work are read below: a finished ticket's history is not.
+  const timelines = timelinesFor(
+    tickets.filter((t) => !closed(t)),
+    now,
+  )
   const humans = new Set(listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : [])))
   const timelineOf = (t: Row) => timelines.get(t.id)!.timeline
   /** When a ticket was last heard from, and by which agent: the latest event or post, else its last signal. */
@@ -186,12 +198,6 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     }
   }
   const silent = (at: string) => Math.max(0, Math.floor((now.getTime() - Date.parse(at)) / 60_000))
-  /** A ticket that is done, cancelled, or a lane of one: its work is out of the picture. */
-  const closed = (t: Row | undefined): boolean =>
-    !!t &&
-    (kindOf(t.status) === 'done' ||
-      kindOf(t.status) === 'cancelled' ||
-      closed(t.parentId ? byId.get(t.parentId) : undefined))
   /**
    * Who holds a ticket and what its open span is on, from its timeline: the open spans and waits, the
    * span that started last, the wait it has been on longest, the agents (a delegated wait's `on` and the
@@ -205,7 +211,12 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     const namedSpans = timeline.spans.filter((s) => s.open || s.autoClosed)
     const namedWaits = timeline.waits.filter((w) => w.open || w.autoClosed)
     const span = [...namedSpans].sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0]
-    const wait = [...waits].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0]
+    // The wait it is on: the open one begun first, else a wait on the human the lease closed at the last signal,
+    // while the ticket is in an active stage (as the summary's Needs you counts them); a human's wait is the
+    // human's turn until its agent ends it, whatever the lease says.
+    const lapsedHuman =
+      kindOf(t.status) === 'active' ? timeline.waits.filter((w) => w.autoClosed && w.reason === 'human') : []
+    const wait = [...waits, ...lapsedHuman].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0]
     const agents = new Set<string>()
     for (const s of namedSpans) if (s.agent) agents.add(s.agent)
     for (const w of namedWaits) {
@@ -236,7 +247,7 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
   for (const t of tickets) {
     if (closed(t)) continue
     const timeline = timelineOf(t)
-    const { spans, waits, wait, agents, phase, round } = holding(t, timeline)
+    const { spans, wait, agents, phase, round } = holding(t, timeline)
     const heard = timeline.lastHeard
     const state = timeline.liveness?.state
     // An agent that claims and posts and records no events is at work as well: the ticket's own state says so. A
@@ -248,7 +259,7 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
       !timeline.stalled &&
       state !== 'lost' &&
       (spans.length > 0 ||
-        waits.length > 0 ||
+        wait !== undefined ||
         claimed ||
         (heard !== null && Date.parse(heard.at) >= windowStart))
     if (!live) continue
@@ -577,4 +588,15 @@ function stateLines(ids: number[]): Map<number, string> {
   // Only the tickets with no summary line: a progress post's line would be parsed for nothing.
   for (const [id, post] of lastProgressPosts(ids.filter((id) => !out.has(id)))) out.set(id, post.text)
   return out
+}
+
+const liveReads = limit(4)
+
+/** `getLiveWork` of several projects, one entry each: one that cannot be read is named, and the others are there. */
+export async function combinedLiveWork(
+  { projects, leftOut }: Picked,
+  opts: LiveWorkOptions = {},
+): Promise<Combined<LiveWork & { projectId: number }>> {
+  const { done, errors } = await forEachProject(projects, liveReads, async (p) => getLiveWork(p.id, opts))
+  return { items: done.map((d) => ({ ...d.value, projectId: d.project.id })), projects, leftOut, errors }
 }

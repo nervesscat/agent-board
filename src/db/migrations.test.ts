@@ -134,10 +134,15 @@ function projectsAsTheyWere(rows: Record<string, unknown>[]) {
 }
 
 /**
- * Posts gained answer_delivered in 0057: no answer had reached an agent by it, so the column is '' on every
- * one, and the other columns are compared as they were.
+ * Posts gained answer_delivered in 0057 (no answer had reached an agent by it, so the column is '' on every one) and
+ * first_decided_at with 20261225183447 (nothing is written for the answers given before, so it is null on every one).
+ * The other columns are compared as they were.
  */
-function updatesWithDelivered(rows: Record<string, unknown>[]) {
+function updatesWithDelivered(all: Record<string, unknown>[]) {
+  const rows = all.map(({ first_decided_at: first, ...rest }) => {
+    expect(first ?? null).toBeNull()
+    return rest
+  })
   // Before 0057 the table has no such column: the rows are compared as they are.
   if (!rows.length || !('answer_delivered' in rows[0]!)) return rows
   expect(rows.map((r) => r.answer_delivered)).toEqual(rows.map(() => ''))
@@ -3433,5 +3438,202 @@ describe('20261213045327_cynical_ink (the report on/off column)', () => {
       sqlite.prepare('SELECT enabled, cadence FROM report_settings WHERE project_id = ?').get(fresh),
     ).toEqual({ enabled: 0, cadence: 'daily' })
     sqlite.close()
+  })
+})
+
+describe('20261223221500_ticket_rows_follow_project', () => {
+  it("moves the timeline, send-backs, run reports and workflow changes of a ticket to the ticket's project, keeping the rest", () => {
+    const sqlite = databaseAt('20261222120014_resume_run_cli')
+    const project = (name: string) =>
+      Number(sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run(name).lastInsertRowid)
+    const from = project('from')
+    const to = project('to')
+    // The ticket moved with its repo to `to`, and its rows stayed in `from`.
+    const ticket = Number(
+      sqlite
+        .prepare('INSERT INTO tickets (project_id, title, created_by) VALUES (?, ?, ?)')
+        .run(to, 'moved', 'enrique').lastInsertRowid,
+    )
+    const other = Number(
+      sqlite
+        .prepare('INSERT INTO tickets (project_id, title, created_by) VALUES (?, ?, ?)')
+        .run(from, 'stays', 'enrique').lastInsertRowid,
+    )
+    sqlite
+      .prepare('INSERT INTO ticket_events (ticket_id, project_id, kind, agent, by) VALUES (?, ?, ?, ?, ?)')
+      .run(ticket, from, 'stage', 'claude', 'enrique')
+    sqlite
+      .prepare('INSERT INTO ticket_events (ticket_id, project_id, kind, agent, by) VALUES (?, ?, ?, ?, ?)')
+      .run(other, from, 'stage', 'claude', 'enrique')
+    sqlite
+      .prepare(
+        'INSERT INTO ticket_send_backs (ticket_id, project_id, from_stage, to_stage, by) VALUES (?, ?, ?, ?, ?)',
+      )
+      .run(ticket, from, 'review', 'in_progress', 'enrique')
+    sqlite
+      .prepare('INSERT INTO run_reports (project_id, ticket_id, agent, author) VALUES (?, ?, ?, ?)')
+      .run(from, ticket, 'builder', 'builder')
+    sqlite
+      .prepare('INSERT INTO workflow_changes (project_id, ticket_id, changed_by, role) VALUES (?, ?, ?, ?)')
+      .run(from, ticket, 'enrique', 'human')
+    sqlite
+      .prepare(
+        'INSERT INTO workflow_changes (project_id, ticket_id, changed_by, role) VALUES (?, NULL, ?, ?)',
+      )
+      .run(from, 'enrique', 'human')
+    const projectOf = (table: string) =>
+      (
+        sqlite.prepare(`SELECT project_id FROM ${table} WHERE ticket_id = ?`).all(ticket) as {
+          project_id: number
+        }[]
+      ).map((r) => r.project_id)
+
+    migrate(drizzle(sqlite), {
+      migrationsFolder: migrationsUpTo('20261223221500_ticket_rows_follow_project'),
+    })
+
+    expect(projectOf('ticket_events')).toEqual([to])
+    expect(projectOf('ticket_send_backs')).toEqual([to])
+    expect(projectOf('run_reports')).toEqual([to])
+    expect(projectOf('workflow_changes')).toEqual([to])
+    // A row of a ticket that stayed, and a project-level change with no ticket, keep their project.
+    expect(sqlite.prepare('SELECT project_id FROM ticket_events WHERE ticket_id = ?').all(other)).toEqual([
+      { project_id: from },
+    ])
+    expect(sqlite.prepare('SELECT project_id FROM workflow_changes WHERE ticket_id IS NULL').all()).toEqual([
+      { project_id: from },
+    ])
+    sqlite.close()
+  })
+})
+
+describe('20261223223000_lanes_follow_their_parent', () => {
+  it('makes a lane whose parent is in another project top-level, and keeps every lane of its own project', () => {
+    const sqlite = databaseAt('20261223221500_ticket_rows_follow_project')
+    const project = (name: string) =>
+      Number(sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run(name).lastInsertRowid)
+    const from = project('from')
+    const to = project('to')
+    const ticket = (projectId: number, title: string, parentId: number | null = null) =>
+      Number(
+        sqlite
+          .prepare(
+            'INSERT INTO tickets (project_id, title, created_by, parent_id, rank) VALUES (?, ?, ?, ?, ?)',
+          )
+          .run(projectId, title, 'enrique', parentId, parentId ? 1 : null).lastInsertRowid,
+      )
+    const parent = ticket(from, 'parent')
+    const split = ticket(to, 'split lane', parent)
+    const kept = ticket(from, 'kept lane', parent)
+    const topLevel = ticket(to, 'top level')
+    const read = () =>
+      sqlite.prepare('SELECT id, project_id, parent_id, rank FROM tickets ORDER BY id').all() as {
+        id: number
+        project_id: number
+        parent_id: number | null
+        rank: number | null
+      }[]
+    const before = read()
+
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo('20261223223000_lanes_follow_their_parent') })
+
+    expect(read()).toEqual(
+      before.map((row) => (row.id === split ? { ...row, parent_id: null, rank: null } : row)),
+    )
+    expect(read().find((row) => row.id === kept)).toMatchObject({ project_id: from, parent_id: parent })
+    expect(read().find((row) => row.id === topLevel)).toMatchObject({ project_id: to, parent_id: null })
+    sqlite.close()
+  })
+})
+
+describe('20261224010000_replies_of_deleted_threads', () => {
+  it('removes the replies and review comments whose post or review result is gone, and keeps the rest', () => {
+    const sqlite = databaseAt('20261223223000_lanes_follow_their_parent')
+    const project = Number(
+      sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run('replies').lastInsertRowid,
+    )
+    const ticket = Number(
+      sqlite
+        .prepare('INSERT INTO tickets (project_id, title, created_by) VALUES (?, ?, ?)')
+        .run(project, 'thread', 'enrique').lastInsertRowid,
+    )
+    const post = Number(
+      sqlite
+        .prepare('INSERT INTO updates (ticket_id, author, body) VALUES (?, ?, ?)')
+        .run(ticket, 'enrique', 'post').lastInsertRowid,
+    )
+    const comment = sqlite.prepare(
+      'INSERT INTO comments (parent_type, parent_id, author, body) VALUES (?, ?, ?, ?)',
+    )
+    const live = Number(comment.run('update', post, 'claude', 'live reply').lastInsertRowid)
+    const orphanReply = Number(comment.run('update', post + 1000, 'claude', 'orphan reply').lastInsertRowid)
+    const orphanReview = Number(
+      comment.run('review', 999999, 'claude', 'orphan review comment').lastInsertRowid,
+    )
+
+    migrate(drizzle(sqlite), {
+      migrationsFolder: migrationsUpTo('20261224010000_replies_of_deleted_threads'),
+    })
+
+    const left = (sqlite.prepare('SELECT id FROM comments ORDER BY id').all() as { id: number }[]).map(
+      (r) => r.id,
+    )
+    expect(left).toEqual([live])
+    expect(left).not.toContain(orphanReply)
+    expect(left).not.toContain(orphanReview)
+    sqlite.close()
+  })
+
+  it('keeps the attachments of the replies it removes as uploads nothing holds, so the sweep deletes their files', () => {
+    const sqlite = databaseAt('20261223223000_lanes_follow_their_parent')
+    const orphanReply = Number(
+      sqlite
+        .prepare('INSERT INTO comments (parent_type, parent_id, author, body) VALUES (?, ?, ?, ?)')
+        .run('update', 999999, 'claude', 'orphan reply').lastInsertRowid,
+    )
+    const file = sqlite
+      .prepare(
+        "INSERT INTO attachments (comment_id, name, mime, size, stored_as, uploaded_by) VALUES (?, 'secret.txt', 'text/plain', 1, 'kept-file.txt', 'claude')",
+      )
+      .run(orphanReply)
+    const fileId = Number(file.lastInsertRowid)
+
+    migrate(drizzle(sqlite), {
+      migrationsFolder: migrationsUpTo('20261224010000_replies_of_deleted_threads'),
+    })
+
+    // The reply is gone, but the record of its file is not: the attachment stays, held by nothing.
+    expect(sqlite.prepare('SELECT id FROM comments').all()).toEqual([])
+    expect(
+      sqlite.prepare('SELECT id, comment_id, stored_as FROM attachments').all() as {
+        id: number
+        comment_id: number | null
+        stored_as: string
+      }[],
+    ).toEqual([{ id: fileId, comment_id: null, stored_as: 'kept-file.txt' }])
+    sqlite.close()
+  })
+})
+
+describe('20261229124753_striped_vivisector (agent characters)', () => {
+  it('gives every agent there already a character of its own in its project, and keeps its picture', () => {
+    const journal = JSON.parse(fs.readFileSync(path.join(folder, 'meta', '_journal.json'), 'utf8')) as {
+      entries: { tag: string }[]
+    }
+    const at = journal.entries.findIndex((e) => e.tag.startsWith('20261229124753_'))
+    const sqlite = databaseAt(journal.entries[at - 1]!.tag)
+    sqlite.exec(`
+      INSERT INTO projects (id, name) VALUES (1, 'one'), (2, 'two');
+      INSERT INTO attachments (id, name, mime, size, stored_as, uploaded_by) VALUES (7, 'f.png', 'image/png', 1, 'f', 'e');
+      INSERT INTO agents (id, project_id, name, avatar_id, created_by) VALUES
+        (1, 1, 'spec', NULL, 'e'), (2, 2, 'spec', NULL, 'e'), (3, 1, 'builder', 7, 'e'), (9, 1, 'env', NULL, 'e');
+    `)
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    expect(sqlite.prepare('SELECT id, avatar_id, character FROM agents ORDER BY id').all()).toEqual([
+      { id: 1, avatar_id: null, character: 'die' },
+      { id: 2, avatar_id: null, character: 'die' },
+      { id: 3, avatar_id: 7, character: 'ball' },
+      { id: 9, avatar_id: null, character: 'pawn' },
+    ])
   })
 })

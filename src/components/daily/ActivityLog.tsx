@@ -7,6 +7,7 @@ import { Actor } from '#/components/Actor'
 import { Empty } from '#/components/Empty'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
+import { RowProjectName } from '#/components/Scope'
 import { ReviewResultButton } from '#/components/ReviewResult'
 import { SettingsChangeDiff } from '#/components/daily/SettingsChangeDiff'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '#/components/ui/accordion'
@@ -15,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, type DailyPayload } from '#/lib/api'
 import { clock, dayName } from '#/lib/format'
+import { RowProject } from '#/lib/project'
 import { remember } from '#/lib/remembered'
 import { cn } from '#/lib/utils'
 
@@ -48,6 +50,7 @@ export function ActivityLog({
   stale,
   failed,
   projectId,
+  scope,
   date,
 }: {
   /** The day's activity; undefined while it loads. */
@@ -57,10 +60,12 @@ export function ActivityLog({
   /** Why the read failed, said in the activity's place. */
   failed?: unknown
   projectId?: number
+  /** Several projects, as their address writes them: the hours left open are this page's own. */
+  scope?: string
   date: string
 }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useOpenHours(projectId ?? 'all', date)
+  const [open, setOpen] = useOpenHours(projectId ?? scope ?? 'all', date)
   // An empty previous day kept while this one loads is not this day's answer: no empty message yet.
   if (!activity || (stale && !activity.length))
     return failed ? (
@@ -181,8 +186,10 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
   return (
     <li className="flex flex-wrap items-baseline gap-x-2 text-sm">
       <span className="font-mono text-[11px] text-muted-foreground">{clock(a.createdAt)}</span>
-      <Actor name={a.actor} />
-      {withProject && a.project && <span className="text-xs text-muted-foreground">[{a.project}]</span>}
+      <RowProject value={a.projectId ?? undefined}>
+        <Actor name={a.actor} />
+      </RowProject>
+      {withProject && <RowProjectName name={a.project ?? undefined} />}
       {a.refType === 'review' && a.refId ? (
         <ReviewResultButton
           resultId={a.refId}
@@ -222,9 +229,9 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
 
 // The hours left open on each day, per page (a project's, or every project's), for the last days opened.
 const DAYS_KEPT = 14
-const storageKey = (scope: number | 'all') => `daily-open-hours:${scope}`
+const storageKey = (scope: number | string) => `daily-open-hours:${scope}`
 
-function readOpen(scope: number | 'all'): Record<string, string[]> {
+function readOpen(scope: number | string): Record<string, string[]> {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey(scope)) ?? '{}')
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {}
@@ -239,7 +246,7 @@ function readOpen(scope: number | 'all'): Record<string, string[]> {
   }
 }
 
-function saveOpen(scope: number | 'all', date: string, hours: string[]) {
+function saveOpen(scope: number | string, date: string, hours: string[]) {
   // The day just changed goes last, so the oldest are the ones dropped.
   const { [date]: _old, ...rest } = readOpen(scope)
   const days = hours.length ? { ...rest, [date]: hours } : rest
@@ -250,7 +257,7 @@ function saveOpen(scope: number | 'all', date: string, hours: string[]) {
  * The hours open on the page's day, all closed until opened. Storage is read only after mount: the
  * server has none, and the browser's first render must agree with the server's.
  */
-function useOpenHours(scope: number | 'all', date: string) {
+function useOpenHours(scope: number | string, date: string) {
   const [state, setState] = useState<{ date: string; hours: string[] }>({ date, hours: [] })
   useEffect(() => {
     setState({ date, hours: readOpen(scope)[date] ?? [] })

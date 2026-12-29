@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Pencil, Pin, PinOff, Plus, StickyNote, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -16,9 +16,10 @@ import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
+import { type Listing, itemsOf } from '#/lib/combined'
 import { hasGitSide } from '#/lib/kinds'
 import { usePending } from '#/lib/pending'
-import { useProjects } from '#/lib/project'
+import { BlocksOf, useProjects } from '#/lib/project'
 import { wasChangedMeanwhile } from '#/lib/sharedText'
 import { undoableDelete } from '#/lib/undoable'
 
@@ -55,6 +56,7 @@ export function Notes({
   const { t } = useTranslation()
   const projectId = p.project.id
   const key = notesKey(projectId)
+  const scope = useContext(BlocksOf)
   const qc = useQueryClient()
   const [managing, setManaging] = useState(false)
   // The notes being written, each with its text. Held here for the card and the dialog both, so closing the
@@ -65,8 +67,9 @@ export function Notes({
   const stop = (note: string | number) =>
     setWriting((now) => Object.fromEntries(Object.entries(now).filter(([id]) => id !== String(note))))
   const { data, error, isLoading } = useQuery({
-    queryKey: key,
-    queryFn: () => get<ProjectNote[]>(`/api/projects/${projectId}/notes`),
+    queryKey: scope ? notesKey(scope) : key,
+    queryFn: () => get<Listing<ProjectNote>>(`/api/projects/${scope ?? projectId}/notes`),
+    select: (list) => itemsOf(list).filter((note) => note.projectId === projectId),
     refetchInterval: 30_000,
   })
   // The form's examples are a developer's: a project of another kind is shown none.
@@ -345,6 +348,7 @@ function NoteForm({
           maxLength={LABEL_MAX}
           aria-label={t('notes.labelAria')}
           placeholder={examples ? t('notes.exampleLabel') : t('notes.labelAria')}
+          disabled={busy}
           onChange={(e) => onChange({ label: e.target.value, body })}
         />
         <Room used={label.length} of={LABEL_MAX} />
@@ -355,6 +359,7 @@ function NoteForm({
           maxLength={BODY_MAX}
           aria-label={t('notes.bodyAria')}
           placeholder={examples ? 'pnpm release 0.2.5' : t('notes.bodyAria')} // i18n-ignore: a command
+          disabled={busy}
           onChange={(e) => onChange({ label, body: e.target.value })}
         />
         <Room used={body.length} of={BODY_MAX} />

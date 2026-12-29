@@ -26,6 +26,7 @@ import { useAnchor, useReveal } from '#/lib/reveal'
 import { DEFAULT_TAG_SUGGESTIONS, cleanSuggestions } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
 import { useUnsaved } from '#/lib/unsaved'
+import { useEdited } from '#/lib/useEdited'
 
 /** How the title of each of this page's sections is drawn. */
 const SECTION_TITLE = 'text-xl font-semibold tracking-tight'
@@ -88,8 +89,8 @@ function ProjectKinds({
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [kinds, setKinds] = useState<Kind[]>(saved)
-  const [lead, setLead] = useState<Kind>(principal)
+  const [kinds, setKinds] = useEdited<Kind[]>(saved)
+  const [lead, setLead] = useEdited<Kind>(principal)
   // The lead is one of the kinds: a kind taken away hands it on to the first kind left (the server does the same).
   const shownLead = principalOf(kinds, lead)
   const dirty = kinds.join(',') !== saved.join(',') || shownLead !== principal
@@ -146,7 +147,8 @@ function ProjectKinds({
 function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[] }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [items, setItems] = useState(saved)
+  // The list in effect follows the project: a change of its kinds changes the built-in phases it has.
+  const [items, setItems] = useEdited(saved)
   const [text, setText] = useState('')
   // What Save would store: the list with what is typed and not yet added.
   const phases = addTasks(items, text)
@@ -233,7 +235,7 @@ function TagSuggestions({
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [items, setItems] = useState(saved)
+  const [items, setItems] = useEdited(saved)
   const [text, setText] = useState('')
   // What Save would store: the list with what is typed and not yet added, trimmed, repeats left out.
   const tags = cleanSuggestions(addTasks(items, text))
@@ -311,7 +313,7 @@ function TagSuggestions({
 function WaitingLong({ projectId, saved }: { projectId: string; saved: number }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [text, setText] = useState(String(saved))
+  const [text, setText] = useEdited(String(saved))
   const days = Number(text)
   const valid = Number.isInteger(days) && days >= WAITING_LONG_DAYS.min && days <= WAITING_LONG_DAYS.max
   const dirty = valid && days !== saved
@@ -384,7 +386,7 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
 function StallMinutes({ projectId, saved }: { projectId: string; saved: number }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [text, setText] = useState(String(saved))
+  const [text, setText] = useEdited(String(saved))
   const minutes = Number(text)
   const valid = Number.isInteger(minutes) && minutes >= STALL_MINUTES.min && minutes <= STALL_MINUTES.max
   const dirty = valid && minutes !== saved

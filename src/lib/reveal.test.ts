@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { KEY_ENTRIES, anchorId, cameBack, followHistory, parseAnchor } from './reveal'
+import { KEY_ENTRIES, anchorId, cameBack, followHistory, parseAnchor, scrollPlaceKey } from './reveal'
 
 describe('parseAnchor', () => {
   it('names an element by its id', () => {
@@ -70,6 +70,30 @@ describe('followHistory', () => {
   }
 
   afterEach(() => vi.unstubAllGlobals())
+
+  it('keeps the place of the entry before when the reader leaves a page that is still loading', () => {
+    const entry = (href: string, key: string) => ({ href, state: { __TSR_key: key } })
+    const gallery = entry('/gallery', 'k1')
+    const ticket = entry('/features/4', 'k2')
+    vi.stubGlobal('window', { history: { state: { __TSR_key: 'k1' } } })
+    vi.stubGlobal('document', { dispatchEvent: () => true })
+    let hear: (move: { action: { type: string }; location: unknown }) => void = () => {}
+    const router = {
+      history: { subscribe: (fn: typeof hear) => ((hear = fn), () => {}) },
+      latestLocation: gallery,
+      stores: { resolvedLocation: { get: () => gallery } },
+    }
+    followHistory(router as never)
+    // Leaving the Gallery, loaded: the router writes its place under its own key.
+    hear({ action: { type: 'PUSH' }, location: ticket })
+    expect(scrollPlaceKey(gallery)).toBe('k1')
+    // Back while the ticket is on its way: the one reading the router makes now is not the Gallery's.
+    router.latestLocation = ticket
+    hear({ action: { type: 'BACK' }, location: gallery })
+    expect(scrollPlaceKey(gallery)).toBe('left-while-loading')
+    // And what it then reads to put the window back is the Gallery's own place.
+    expect(scrollPlaceKey(gallery)).toBe('k1')
+  })
 
   it('takes Back and Forward to an entry of the router for a return', () => {
     const { history, move } = follow()

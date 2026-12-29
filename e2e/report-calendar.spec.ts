@@ -205,17 +205,14 @@ test.describe('on a phone', () => {
   })
 })
 
-/** The default look (no look stored) and every look the board offers, each in light and dark. */
-const LOOKS = ['', ...LOOK_SLUGS]
+/** The plain look and every other one the board offers, each in light and dark. */
+const LOOKS = ['plain', ...LOOK_SLUGS]
 const SCHEMES = ['light', 'dark'] as const
 
 /** Puts a look and a colour scheme on the page, and reloads the page there. */
 async function applyLook(page: Page, look: string, colorScheme: (typeof SCHEMES)[number]) {
   await page.emulateMedia({ colorScheme })
-  await page.evaluate((slug) => {
-    if (slug) localStorage.setItem('look', slug)
-    else localStorage.removeItem('look')
-  }, look)
+  await page.evaluate((slug) => localStorage.setItem('look', slug), look)
   await page.reload()
 }
 
@@ -231,8 +228,8 @@ test('the month grid is see-through: the card it sits on shows in every look, li
     for (const look of LOOKS) {
       await applyLook(page, look, scheme)
       const grid = calendarOf(page).locator('[data-slot="calendar"]')
-      await expect(grid, `${look || 'default'} ${scheme}`).toBeVisible()
-      await expect(grid, `${look || 'default'} ${scheme}`).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(grid, `${look} ${scheme}`).toBeVisible()
+      await expect(grid, `${look} ${scheme}`).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     }
 })
 
@@ -249,7 +246,7 @@ test("today's marker sits on its day's button, not on the square cell behind it,
     for (const look of LOOKS) {
       await applyLook(page, look, scheme)
       const todayButton = calendarOf(page).getByRole('button', { name: new RegExp(`^${named(today)}: `) })
-      const label = `${look || 'default'} ${scheme}`
+      const label = `${look} ${scheme}`
       await expect(todayButton, label).toHaveAttribute('data-today', 'true')
       await expect(todayButton.locator('xpath=ancestor::td[1]'), label).toHaveCSS(
         'background-color',
@@ -307,7 +304,7 @@ test("keyboard focus on today's day draws the look's focus, as a button focused 
     for (const look of LOOKS) {
       await applyLook(page, look, scheme)
       const calendar = calendarOf(page)
-      const label = `${look || 'default'} ${scheme}`
+      const label = `${look} ${scheme}`
       const todayButton = calendar.getByRole('button', { name: new RegExp(`^${named(today)}: `) })
       const nextMonth = calendar.getByRole('button', { name: 'Go to the Next Month' })
       // Today at rest, before any focus: a focus ring must be what differs from it.
@@ -484,15 +481,12 @@ test('the date picker calendar sits on its popover: see-through in every look, l
       await applyLook(page, look, scheme)
       await page.getByRole('button', { name: 'From', exact: true }).click()
       const popover = page.locator('[data-slot="popover-content"]')
-      await expect(popover.locator('[data-slot="calendar"]'), `${look || 'default'} ${scheme}`).toBeVisible()
-      await expect(popover.locator('[data-slot="calendar"]'), `${look || 'default'} ${scheme}`).toHaveCSS(
+      await expect(popover.locator('[data-slot="calendar"]'), `${look} ${scheme}`).toBeVisible()
+      await expect(popover.locator('[data-slot="calendar"]'), `${look} ${scheme}`).toHaveCSS(
         'background-color',
         'rgba(0, 0, 0, 0)',
       )
-      await expect(popover, `${look || 'default'} ${scheme}`).not.toHaveCSS(
-        'background-color',
-        'rgba(0, 0, 0, 0)',
-      )
+      await expect(popover, `${look} ${scheme}`).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await page.keyboard.press('Escape')
     }
 })
@@ -535,28 +529,28 @@ const SELECTED_DAYS = [
     now: '2026-12-23',
     day: '2026-12-23',
     cadence: 'daily',
-    looks: 'default',
+    looks: 'plain',
   },
   {
     name: 'the 1st of a month is a Monday',
     now: '2027-02-01',
     day: '2027-02-01',
     cadence: 'daily',
-    looks: 'default',
+    looks: 'plain',
   },
   {
     name: 'a weekly report on a Monday',
     now: '2026-12-21',
     day: '2026-12-21',
     cadence: 'weekly',
-    looks: 'default',
+    looks: 'plain',
   },
   {
     name: 'a Monday picked from a Wednesday',
     now: '2026-12-23',
     day: '2026-12-14',
     cadence: 'daily',
-    looks: 'default',
+    looks: 'plain',
   },
 ] as const
 
@@ -572,11 +566,11 @@ for (const c of SELECTED_DAYS)
     await page.goto(`/projects/${project.id}/daily`)
     const failing: string[] = []
     // Every look where the look can change a corner (the edge days that failed); the other days read the
-    // default look in both schemes, which keeps the run short: the rule is the same selector on each.
+    // plain look in both schemes, which keeps the run short: the rule is the same selector on each.
     for (const scheme of SCHEMES)
-      for (const look of c.looks === 'every' ? LOOKS : ['']) {
+      for (const look of c.looks === 'every' ? LOOKS : ['plain']) {
         await applyLook(page, look, scheme)
-        const label = `${look || 'default'} ${scheme}`
+        const label = `${look} ${scheme}`
         const selected = calendarOf(page).getByRole('button', { name: new RegExp(`^${named(c.day)}: `) })
         if (c.day !== c.now) await selected.click()
         await expect(selected, label).toHaveAttribute('data-selected-single', 'true')

@@ -2,17 +2,20 @@ import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { type AutoPhase, autoPhaseOf } from '#/lib/autoPhases'
+import { hasGitSide } from '#/lib/kinds'
 import { listActors } from './actors'
 import { logActivity } from './activity'
 import { summaryStandIn } from './features'
-import { lastCommitAt } from './git'
+import { lastCommitAt, lastCommitDates } from './git'
 import { managedPreview, type ManagedPreview } from './managedPreview'
 import { isLocalUrl, previewState } from './preview'
 import { getProject } from './projects'
-import { autoPrRow, ciGreen, prsKnown, prWasMerged } from './prs'
-import { type Push, pushStates } from './push'
+import { autoPrRow, autoPrRows, ciGreen, prsKnown, prWasMerged } from './prs'
+import { type Push, ticketPushes } from './push'
 import { listRepos, ticketRepo } from './repos'
+import { activeRuns } from './runs'
 import { kindOf, listStages } from './stages'
+import { nextTurn, slices } from './turns'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -172,6 +175,23 @@ function addMissingMerged(t: schema.Ticket): boolean {
 }
 
 /**
+ * The phases among a ticket's top-level tasks whose tick `rules` changes: what is not known (null) changes
+ * nothing, and once the work landed a phase is only ticked.
+ */
+function phasesToChange(tasks: schema.Task[], rules: AutoTicks, inDoneStage: boolean) {
+  const phases = tasks.flatMap((task) => {
+    const phase = autoPhaseOf(task)
+    return phase ? [{ task, phase }] : []
+  })
+  const landed =
+    rules.Merged === true || phases.some((p) => p.phase === 'Merged' && p.task.done) || inDoneStage
+  return phases.flatMap(({ task, phase }) => {
+    const want = rules[phase]
+    return want === null || want === task.done || (!want && landed) ? [] : [{ task, want }]
+  })
+}
+
+/**
  * Bring a ticket's automatic phases in line with `rules`: only a phase whose tick differs is written
  * (a tick clears its blocked tag), each change logged as the board's, and the ticket touched. Unknown
  * facts (null) change nothing. Once the work landed (Merged holds or is ticked, or the ticket is in a
@@ -182,21 +202,12 @@ export function reconcileAutoPhases(ticketId: number, rules: AutoTicks): boolean
   const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
   if (!t || t.archivedAt || t.prId) return false
   const added = addMissingMerged(t)
-  const phases = topLevelTasks(t.id).flatMap((task) => {
-    const phase = autoPhaseOf(task)
-    return phase ? [{ task, phase }] : []
-  })
-  if (!phases.length) return added
-  const landed =
-    rules.Merged === true ||
-    phases.some((p) => p.phase === 'Merged' && p.task.done) ||
-    kindOf(listStages(t.projectId), t.status) === 'done'
+  const due = phasesToChange(topLevelTasks(t.id), rules, kindOf(listStages(t.projectId), t.status) === 'done')
+  if (!due.length) return added
   const changed: { text: string; done: boolean }[] = []
   db.transaction(
     () => {
-      for (const { task, phase } of phases) {
-        const want = rules[phase]
-        if (want === null || (!want && landed)) continue
+      for (const { task, want } of due) {
         // Written against the tick as read: a write in between wins, the next pass looks again.
         const row = db
           .update(schema.tasks)
@@ -246,51 +257,65 @@ type FactsTicket = Pick<
   'id' | 'projectId' | 'repoId' | 'prNumber' | 'branch' | 'createdAt' | 'startedAt'
 >
 
-/**
- * The Summary phase's facts, read only for a ticket that has the phase: its own posts, and when its
- * branch's last commit was made (when git cannot tell, work's start stands in, as without a branch).
- */
-async function summaryFacts(t: FactsTicket, repoPath: string | null): Promise<SummaryFacts | null> {
-  if (!topLevelTasks(t.id).some((task) => autoPhaseOf(task) === 'Summary')) return null
-  const posts = db
+/** What the rules read of a ticket, one ticket's own or read once for a whole project. */
+interface Reads {
+  repo: schema.Repo | null
+  /** Whether one of its workspaces' previews runs. */
+  preview: boolean
+  /** When its branch's last commit was made; null without a branch, or when git cannot tell. */
+  lastCommitAt: string | null
+  /** The repo's PR rows when they were read already (autoPrRows). */
+  prs?: schema.Pr[]
+  prsKnown: (repoId: number) => boolean
+  /** Its own posts, and the human's names; null on a ticket without the Summary phase. */
+  posts: SummaryFacts['posts'] | null
+  humans: string[]
+}
+
+const hasSummary = (tasks: schema.Task[]) => tasks.some((task) => autoPhaseOf(task) === 'Summary')
+
+const humanNames = () => listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : []))
+
+/** The posts of these tickets, newest first: only what the Summary rule reads of them. */
+const postsOf = (ticketIds: number[]) =>
+  db
     .select({
+      ticketId: schema.updates.ticketId,
       author: schema.updates.author,
       progress: schema.updates.progress,
       summary: schema.updates.summary,
       createdAt: schema.updates.createdAt,
     })
     .from(schema.updates)
-    .where(eq(schema.updates.ticketId, t.id))
+    .where(inArray(schema.updates.ticketId, ticketIds))
     .orderBy(desc(schema.updates.createdAt), desc(schema.updates.id))
     .all()
-  return {
-    lastCommitAt: repoPath && t.branch ? await lastCommitAt(repoPath, t.branch).catch(() => null) : null,
-    since: t.startedAt ?? t.createdAt,
-    posts,
-    humans: listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : [])),
-  }
-}
 
 /** The facts for a ticket, given its branch's push state as just read (null when there is no repo). */
-async function factsOf(t: FactsTicket, push: Push | null, workspaces: Workspace[]): Promise<AutoFacts> {
-  const repo = ticketRepo(t)
-  const [previews, summary] = await Promise.all([
-    workspacePreviews(workspaces),
-    summaryFacts(t, repo?.repoPath ?? null),
-  ])
+function factsOf(t: FactsTicket, push: Push | null, r: Reads): AutoFacts {
   return {
-    push: repo && push && !push.unknown ? push : null,
-    pr: !repo
+    push: r.repo && push && !push.unknown ? push : null,
+    pr: !r.repo
       ? undefined
       : !t.prNumber && !t.branch
         ? null
-        : prsKnown(repo.id)
-          ? autoPrRow(t, repo.id)
+        : r.prsKnown(r.repo.id)
+          ? autoPrRow(t, r.repo.id, r.prs)
           : undefined,
-    preview: previews.some((p) => p.running),
-    summary: summary ? summaryWritten(summary) : null,
+    preview: r.preview,
+    summary: r.posts
+      ? summaryWritten({
+          lastCommitAt: r.lastCommitAt,
+          since: t.startedAt ?? t.createdAt,
+          posts: r.posts,
+          humans: r.humans,
+        })
+      : null,
   }
 }
+
+const anyRunning = async (workspaces: Workspace[]) =>
+  (await workspacePreviews(workspaces)).some((p) => p.running)
 
 /**
  * A ticket's automatic phases, from its read: its branch's push state (null without a repo) and its own
@@ -302,20 +327,29 @@ export async function reconcileTicket(
   workspaces: Workspace[],
 ): Promise<boolean> {
   if (t.archivedAt || t.prId) return false
-  return reconcileAutoPhases(t.id, autoPhaseRules(await factsOf(t, push, workspaces)))
+  const repo = ticketRepo(t)
+  const posts = hasSummary(topLevelTasks(t.id)) ? postsOf([t.id]) : null
+  const [preview, commit] = await Promise.all([
+    anyRunning(workspaces),
+    posts && repo && t.branch ? lastCommitAt(repo.repoPath, t.branch).catch(() => null) : null,
+  ])
+  const reads = { repo, preview, lastCommitAt: commit, prsKnown, posts, humans: posts ? humanNames() : [] }
+  return reconcileAutoPhases(t.id, autoPhaseRules(factsOf(t, push, reads)))
 }
 
 /**
  * The automatic phases of a project's tickets, without anyone reading them: after a PR refresh, and on
  * the push poll (which hands over the push states it read, and its tickets in `only`). Archived,
  * cancelled and PR tickets are left out, and so are tickets without an automatic phase that were
- * already looked at for Merged.
+ * already looked at for Merged. Git is read once per repo and the database once for all of them, however
+ * many tickets there are, and only a ticket whose ticks differ is read again and written.
  */
 export async function reconcileProject(
   projectId: number,
   opts: { only?: number[]; pushes?: ReadonlyMap<number, Push> } = {},
 ) {
   const stages = listStages(projectId)
+  const only = opts.only && new Set(opts.only)
   const tickets = db
     .select()
     .from(schema.tickets)
@@ -323,22 +357,36 @@ export async function reconcileProject(
     .all()
     .filter(
       (t) =>
-        !t.archivedAt &&
-        !t.prId &&
-        kindOf(stages, t.status) !== 'cancelled' &&
-        (!opts.only || opts.only.includes(t.id)),
+        !t.archivedAt && !t.prId && kindOf(stages, t.status) !== 'cancelled' && (!only || only.has(t.id)),
     )
   if (!tickets.length) return
   const ids = tickets.map((t) => t.id)
-  const tasks = db
-    .select()
-    .from(schema.tasks)
-    .where(and(inArray(schema.tasks.ticketId, ids), isNull(schema.tasks.parentId)))
-    .all()
-  const auto = new Set(tasks.filter((task) => autoPhaseOf(task)).map((task) => task.ticketId))
-  const due = tickets.filter((t) => auto.has(t.id))
-  // Looked at once for Merged, even with nothing to tick.
-  for (const t of tickets) if (!auto.has(t.id) && !t.mergedPhaseChecked) addMissingMerged(t)
+  const phaseTasks = () => {
+    const byTicket = new Map<number, schema.Task[]>()
+    for (const task of db
+      .select()
+      .from(schema.tasks)
+      .where(and(inArray(schema.tasks.ticketId, ids), isNull(schema.tasks.parentId)))
+      .orderBy(asc(schema.tasks.position), asc(schema.tasks.id))
+      .all()) {
+      const own = byTicket.get(task.ticketId)
+      if (own) own.push(task)
+      else byTicket.set(task.ticketId, [task])
+    }
+    return byTicket
+  }
+  await nextTurn()
+  const first = phaseTasks()
+  const pause = slices()
+  const due: schema.Ticket[] = []
+  for (const t of tickets) {
+    if (first.get(t.id)?.some((task) => autoPhaseOf(task))) due.push(t)
+    // Looked at once for Merged, even with nothing to tick.
+    else if (!t.mergedPhaseChecked) {
+      addMissingMerged(t)
+      await pause()
+    }
+  }
   if (!due.length) return
   const repos = listRepos(projectId)
   const repoOf = (t: schema.Ticket) => (t.repoId ? repos.find((r) => r.id === t.repoId) : repos[0]) ?? null
@@ -347,28 +395,76 @@ export async function reconcileProject(
     repos.map(async (r) => {
       const mine = due.filter((t) => repoOf(t)?.id === r.id && !pushes.has(t.id))
       if (!mine.length) return
-      const states = await pushStates(
-        r.repoPath,
-        mine.map((t) => t.branch),
-        new Map(mine.map((t) => [t.branch, t.baseBranch])),
+      for (const [id, push] of await ticketPushes(r.repoPath, mine)) pushes.set(id, push)
+    }),
+  )
+  // The repo each ticket's facts are read from, as ticketRepo answers it.
+  const gitSide = hasGitSide(getProject(projectId).kinds)
+  const everyRepo = new Map(listRepos().map((r) => [r.id, r]))
+  const factsRepo = (t: schema.Ticket) =>
+    (t.repoId ? everyRepo.get(t.repoId) : gitSide ? repos[0] : null) ?? null
+  const checkouts = [...new Map(due.map(factsRepo).flatMap((r) => (r ? [[r.id, r] as const] : []))).values()]
+  const commits = new Map(
+    await Promise.all(
+      checkouts.map(async (r) => {
+        const summed = due.filter((t) => factsRepo(t)?.id === r.id && hasSummary(first.get(t.id) ?? []))
+        const dates = await lastCommitDates(
+          r.repoPath,
+          summed.map((t) => t.branch),
+        ).catch(() => new Map<string, string>())
+        return [r.id, dates] as const
+      }),
+    ),
+  )
+  const active = new Set(activeRuns().map((r) => r.workspaceId))
+  const workspaces = new Map<number, Workspace[]>()
+  // Only a preview that runs counts: the state of the others is not read.
+  for (const w of db.select().from(schema.workspaces).where(inArray(schema.workspaces.ticketId, ids)).all())
+    workspaces.set(w.ticketId, [
+      ...(workspaces.get(w.ticketId) ?? []),
+      { previewUrl: w.previewUrl, managedPreview: active.has(w.id) ? managedPreview(w.id) : null },
+    ])
+  const previews = new Map(
+    await Promise.all(
+      due.map(
+        async (t) =>
+          [t.id, await anyRunning(workspaces.get(t.id) ?? []).catch((err: unknown) => ({ err }))] as const,
+      ),
+    ),
+  )
+  // The board's own facts last, all of one moment, once nothing is waited for any more.
+  const tasks = phaseTasks()
+  const posts = new Map<number, SummaryFacts['posts']>()
+  for (const { ticketId, ...post } of postsOf(due.map((t) => t.id))) {
+    const own = posts.get(ticketId)
+    if (own) own.push(post)
+    else posts.set(ticketId, [post])
+  }
+  const humans = humanNames()
+  const known = new Map(checkouts.map((r) => [r.id, prsKnown(r.id)]))
+  const prs = new Map(checkouts.map((r) => [r.id, autoPrRows(r.id)]))
+  for (const t of due) {
+    try {
+      const preview = previews.get(t.id)!
+      if (typeof preview === 'object') throw preview.err
+      const repo = factsRepo(t)
+      const own = tasks.get(t.id) ?? []
+      const rules = autoPhaseRules(
+        factsOf(t, repoOf(t) ? (pushes.get(t.id) ?? null) : null, {
+          repo,
+          preview,
+          lastCommitAt: (repo && commits.get(repo.id)?.get(t.branch)) ?? null,
+          prs: repo ? prs.get(repo.id) : undefined,
+          prsKnown: (id) => known.get(id) ?? false,
+          posts: hasSummary(own) ? (posts.get(t.id) ?? []) : null,
+          humans,
+        }),
       )
-      for (const t of mine) pushes.set(t.id, states.get(t.branch)!)
-    }),
-  )
-  const workspaces = db.select().from(schema.workspaces).where(inArray(schema.workspaces.ticketId, ids)).all()
-  await Promise.all(
-    due.map(async (t) => {
-      try {
-        await reconcileTicket(
-          t,
-          repoOf(t) ? (pushes.get(t.id) ?? null) : null,
-          workspaces
-            .filter((w) => w.ticketId === t.id)
-            .map((w) => ({ previewUrl: w.previewUrl, managedPreview: managedPreview(w.id) })),
-        )
-      } catch (err) {
-        console.error(`ticking the automatic phases of #${t.id} failed:`, err)
-      }
-    }),
-  )
+      if (!t.mergedPhaseChecked || phasesToChange(own, rules, kindOf(stages, t.status) === 'done').length)
+        reconcileAutoPhases(t.id, rules)
+    } catch (err) {
+      console.error(`ticking the automatic phases of #${t.id} failed:`, err)
+    }
+    await pause()
+  }
 }

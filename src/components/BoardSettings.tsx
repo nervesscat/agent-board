@@ -9,6 +9,7 @@ import { TitleTip } from '#/components/TitleTip'
 import { Devices } from '#/components/Devices'
 import { TailnetEntrance } from '#/components/TailnetEntrance'
 import { PreviewLimitEditor } from '#/components/Preview'
+import { ReportsSettings } from '#/components/ReportsSettings'
 import { Updates } from '#/components/Updates'
 import {
   Combobox,
@@ -83,6 +84,8 @@ export function BoardSettings() {
           <TailnetEntrance />
         </div>
       )}
+      {/* Bug and crash reports are the human's: an agent never sees them here. */}
+      {me && !me.agent && <ReportsSettings />}
       {/* With sign-in off (test mode, AUTH=off) there are no passkeys to show. */}
       {me && !me.authOff && !me.agent && (
         <div id="devices" className="scroll-mt-16">

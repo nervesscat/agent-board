@@ -500,3 +500,29 @@ test('the search palette names the board for the project lead kind', async ({ pa
   await expect(page.getByRole('combobox', { name: 'Search the board' })).toBeVisible()
   await expect(page.getByRole('option').filter({ hasText: 'Ongoing drafts' }).first()).toBeVisible()
 })
+
+test('the New ticket window gives no repo to a project with no git side, as REST does', async ({
+  page,
+  human,
+}) => {
+  const music = await createProject(human, `Window ${Date.now()}`, ['music'])
+  // A repo the project held while it was software: the window does not offer it, nor send it.
+  await ok(
+    human.post('/api/repos', { data: { projectId: music.id, repoPath: e2eEnv().repoPath, name: 'stored' } }),
+  )
+  await page.goto(`/projects/${music.id}/features`)
+  await page.getByRole('button', { name: 'New ticket' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('combobox', { name: 'Repository' })).toHaveCount(0)
+  await dialog.getByLabel('Title').fill('Mix by window')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+
+  await expect
+    .poll(async () => {
+      const rows = await ok<{ title: string; repoId: number | null }[]>(
+        human.get(`/api/projects/${music.id}/tickets?parent=root`),
+      )
+      return rows.find((r) => r.title === 'Mix by window')?.repoId
+    })
+    .toBeNull()
+})

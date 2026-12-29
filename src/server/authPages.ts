@@ -2,10 +2,16 @@ import i18next, { type TFunction } from 'i18next'
 
 import { DEFAULT_LANGUAGE, LANGUAGES, languageOfRequest, type Language } from '#/i18n/languages'
 import { translationOf } from '#/i18n/locales'
+import { MARK_VIEW_BOX, PAGE_MARK_LARGE } from '#/lib/brandMark'
+import { LOOK_KEY, PLAIN, TOY } from '#/lib/look'
+// In the page itself: before sign-in no file of the app is served.
+import titleFont from '#/themes/toy/fonts/gasoek-one-latin-400-normal.woff2?inline'
 import { callerOf, onThisMachine, redirectTo } from './auth'
+import { boardLook } from './boardLook'
 import { config } from './config'
 import { LOCAL_RP_ID, localSite, type SignInSite } from './entrance'
-import { getAccount, hasAccount } from './passkeys'
+import { FORGET, readCookie, sessionCookieName } from './credentials'
+import { clearedCookie, getAccount, hasAccount } from './passkeys'
 import { lastHuman } from './actors'
 
 /**
@@ -82,7 +88,6 @@ body { margin: 0; min-height: 100dvh; display: grid; place-items: center; paddin
   background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
 main { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--border);
   border-radius: 12px; padding: 24px; }
-main > img { display: block; margin: 0 0 12px; }
 h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.02em; }
 p { margin: 0 0 16px; color: var(--muted); }
 label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 500; }
@@ -93,6 +98,47 @@ button { width: 100%; margin-top: 16px; padding: 9px 12px; border: 0; border-rad
 button:disabled { opacity: 0.6; cursor: default; }
 code { font-size: 13px; }
 #message { min-height: 1.5em; margin: 12px 0 0; color: var(--error); }
+main > img { display: block; margin: 0 0 12px; }
+.mark { display: none; }
+`
+
+/**
+ * The same pages in the toy look (src/themes/toy): the pink table, a card with its wooden side, the logo and a
+ * title in Gasoek One, which draws Latin alone (any other script takes the system's font at the same weight, and so
+ * do the languages with letters it lacks).
+ */
+const TOY_STYLE = `
+@font-face { font-family: 'Gasoek One'; font-weight: 400 900; src: url(${titleFont}) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F; }
+[data-toy] { --bg: #f6a6b8; --fg: #0b2b22; --muted: #4f635c; --card: #fff; --border: #c6d1cc;
+  --primary: #0b2b22; --on-primary: #fff7f0; --side: #03110d; --error: #c4260d; --ring: #2b4bdb;
+  --ply: #ecc995; --ply-dark: #c08d52;
+  --mark-board: #0c6f50; --mark-cable: #ffcb3d; --mark-peg: #fff7f0; --mark-shade: #06402e;
+  --mark-side: var(--ply); --mark-side-dark: var(--ply-dark); --mark-eye: #fff7f0; --mark-pupil: #0b2b22; }
+@media (prefers-color-scheme: dark) { [data-toy] { --bg: #5a2433; --fg: #f1f4f1; --muted: #a3b5ad;
+  --card: #17221e; --border: #4a5c54; --primary: #f6a6b8; --on-primary: #0b2b22; --side: #a4596b;
+  --error: #ff8b75; --ring: #93a6ff; --ply: #b98f58; --ply-dark: #7d5a33;
+  --mark-board: #12805d; } }
+[data-toy] main { border: 0; border-radius: 20px; padding: 28px;
+  box-shadow: 0 5px 0 var(--ply), 0 10px 0 var(--ply-dark); }
+[data-toy] main > img { display: none; }
+[data-toy] .mark { display: block; width: 64px; height: 64px; margin: 0 0 16px; }
+[data-toy] h1 { margin-bottom: 8px; font-family: 'Gasoek One', system-ui, sans-serif; font-weight: 800;
+  font-size: 24px; line-height: 1.2; letter-spacing: 0; }
+[data-toy]:is(:lang(vi), :lang(pl), :lang(tr)) h1 { font-family: system-ui, sans-serif; }
+[data-toy] input, [data-toy] button { border-radius: 10px; }
+[data-toy] button { box-shadow: 0 4px 0 var(--side); }
+[data-toy] button:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 var(--side); }
+[data-toy] :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+`
+
+/** The first thing in the body, before anything is drawn: the look this browser picked for the app is the one these pages take, too. */
+const LOOK_SCRIPT = `
+try {
+  const look = localStorage.getItem(${JSON.stringify(LOOK_KEY)})
+  if (look === ${JSON.stringify(TOY)}) document.body.dataset.toy = ''
+  else if (look === ${JSON.stringify(PLAIN)}) delete document.body.dataset.toy
+} catch {}
 `
 
 // The browser half of each ceremony: options from the board, the passkey prompt, the response back.
@@ -194,11 +240,13 @@ function page(language: Language, title: string, body: string, status = 200): Re
 <meta name="referrer" content="no-referrer">
 <title>${escape(title)} · CrossBoard</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<style>${STYLE}</style>
+<style>${STYLE}${TOY_STYLE}</style>
 </head>
-<body>
+<body${boardLook() === TOY ? ' data-toy' : ''}>
+<script>${LOOK_SCRIPT}</script>
 <main>
 <img src="/favicon.svg" width="36" height="36" alt="">
+<svg class="mark" viewBox="${MARK_VIEW_BOX}" aria-hidden="true">${PAGE_MARK_LARGE}</svg>
 ${body}
 </main>
 <script type="application/json" id="texts">${jsonForScript(texts)}</script>
@@ -270,7 +318,7 @@ async function loginPage(request: Request, site: SignInSite): Promise<Response> 
   if (elsewhere) return elsewhere
   const language = languageOfRequest(request.headers)
   const t = translator(language)
-  return page(
+  const res = page(
     language,
     t('signIn.loginTitle'),
     `<h1>${escape(t('signIn.loginHeading'))}</h1>
@@ -280,6 +328,13 @@ async function loginPage(request: Request, site: SignInSite): Promise<Response> 
 <p id="message" role="alert"></p>
 </form>`,
   )
+  // A session that ended elsewhere (from another device, or in time) leaves its cookie here, and with it what
+  // this browser kept: both go, once.
+  if (readCookie(request.headers.get('cookie'), sessionCookieName(config.port)) !== null) {
+    res.headers.append('set-cookie', clearedCookie(site, config.port))
+    for (const [name, value] of Object.entries(FORGET)) res.headers.set(name, value)
+  }
+  return res
 }
 
 function enrollPage(request: Request, site: SignInSite): Response {

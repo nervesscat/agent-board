@@ -39,18 +39,25 @@
     "roadmap": "로드맵 불러오는 중…",
     "earlierVersions": "이전 버전 불러오는 중…",
     "workspaces": "워크스페이스 불러오는 중…",
-    "sendBackStats": "되돌림 불러오는 중…"
+    "sendBackStats": "되돌림 불러오는 중…",
+    "picture": "이미지 불러오는 중…",
+    "pictureFailed": "이미지를 불러오지 못했습니다",
+    "sharperFailed": "더 선명한 이미지를 불러오지 못했습니다",
+    "slow": "연결이 느려 아직 불러오는 중입니다",
+    "retry": "다시 시도",
+    "ticketFailed": "이 티켓을 불러오지 못했습니다",
+    "projects": "프로젝트를 불러오는 중…"
   },
   "shell": {
     "home": "홈",
-    "skip": "본문으로 건너뛰기",
     "pages": "페이지",
     "connect": "연결",
     "settings": "설정",
     "testMode": "테스트 모드",
     "authOff": "인증 꺼짐",
     "authOffTip": "BOARD_ENV={{env}}, 로그인 꺼짐: 로그인한 사용자: {{actor}}. 실제 보드가 아니에요.",
-    "connectAgent": "에이전트 연결"
+    "connectAgent": "에이전트 연결",
+    "skip": "본문으로 건너뛰기"
   },
   "time": {
     "never": "—",
@@ -90,6 +97,8 @@
       "look": {
         "title": "모양",
         "default": "기본",
+        "plain": "단순",
+        "plainText": "검정, 흰색, 회색.",
         "colour": "기본 색상",
         "colourReset": "모양의 색 사용",
         "sample": "카드 제목"
@@ -100,6 +109,32 @@
         "search": "언어 검색",
         "none": "일치하는 언어가 없어요",
         "failed": "그 언어를 불러오지 못했어요. 페이지를 새로고침한 뒤 다시 시도해 주세요."
+      },
+      "reports": {
+        "title": "버그 및 충돌 보고서",
+        "text": "켜면 이 보드의 충돌이 이 보드용으로 설정된 보고서 수집 서비스로 전송됩니다. 꺼져 있는 동안에는 아무것도 전송되지 않습니다.",
+        "remoteDesktop": "이 앱의 충돌 보고는 이 보드가 아니라 앱 자신의 로컬 스위치를 따릅니다.",
+        "switch": "충돌 보고서 보내기",
+        "aboutTitle": "보고서 정보",
+        "about": "보고서에는 버전, 운영체제와 glibc, 모드, 스택 또는 작성한 내용, 최근 로그 100줄이 들어갑니다. 토큰, 이메일 주소, 사용자 이름이 든 폴더 이름, 티켓 내용은 보내기 전에 제거됩니다. 요청 본문은 절대 포함되지 않습니다. 보고서는 30일 보관되며, 설치 하나당 시간당 최대 20개입니다.",
+        "notConfigured": "설정되지 않음: 이 보드에 REPORTS_URL이 없어 아무것도 보낼 수 없습니다.",
+        "preview": "보내질 내용 미리보기",
+        "report": "버그 신고",
+        "previewTitle": "보내질 내용",
+        "previewText": "보고서의 정확한 내용이며 정리되었습니다. 여기서는 아무것도 보내지 않습니다.",
+        "bugTitle": "버그 신고",
+        "bugText": "무슨 일이 있었는지 적어 주세요. 이 보고서를 보내도 충돌 보고서가 켜지지는 않습니다.",
+        "bugMessage": "무슨 일이 있었나요",
+        "bugTitleField": "제목(선택)",
+        "bugPreview": "보내질 내용",
+        "bugEmpty": "먼저 무슨 일이 있었는지 적어 주세요.",
+        "retry": "다시 시도",
+        "bugTooLong": "보고서가 {{max}}자 제한을 넘었습니다. 줄여야 보낼 수 있습니다.",
+        "bugSend": "보고서 보내기",
+        "bugSending": "보내는 중",
+        "bugFailed": "보고서를 보내지 못했습니다: {{error}}",
+        "sent": "보고서를 보냈습니다. 감사합니다.",
+        "queued": "수집기가 보고서를 받지 않았습니다. 보고서는 여기서 기다리며, 보고가 켜지고 수집기가 설정되면 보내집니다."
       }
     }
   },
@@ -228,7 +263,6 @@
     "signOut": "로그아웃",
     "text": "패스키는 만든 주소에서 작동해요. 이 컴퓨터(localhost)에서는 localhost, 다른 기기에서는 보드의 테일넷 이름이에요.",
     "link": "새 기기에서 이 링크를 열어 패스키를 만드세요. 한 번만 쓸 수 있고 {{until}}까지 유효해요.",
-    "linkHere": "이 링크는 이 컴퓨터의 다른 브라우저에서만 열려요. 한 번만 쓸 수 있고 {{until}}까지 유효해요. 휴대폰이나 다른 컴퓨터에서 쓰려면 먼저 <goto>{{section}}</goto>을 켜세요.",
     "copyLinkAria": "{{where}} 링크 복사",
     "passkeys": "패스키",
     "passkeyMeta": "{{where}} · 추가 {{added}} · 마지막 사용 {{used}}",
@@ -241,7 +275,8 @@
     "sessions": "세션",
     "thisBrowser": "이 브라우저",
     "sessionMeta": "{{where}} · 로그인 {{signedIn}} · 확인 {{seen}} · 만료 {{until}}",
-    "signOutAria": "{{when}}에 로그인한 {{name}} 로그아웃"
+    "signOutAria": "{{when}}에 로그인한 {{name}} 로그아웃",
+    "linkHere": "이 링크는 이 컴퓨터의 다른 브라우저에서만 열려요. 한 번만 쓸 수 있고 {{until}}까지 유효해요. 휴대폰이나 다른 컴퓨터에서 쓰려면 먼저 <goto>{{section}}</goto>을 켜세요."
   },
   "tailnet": {
     "title": "다른 기기(테일넷)",
@@ -435,6 +470,28 @@
       }
     }
   },
+  "leftovers": {
+    "title": "남겨진 프로세스",
+    "about": "남겨진 프로세스 정보",
+    "aboutText": "지금은 없는 에이전트가 시작했어요. 티켓이 닫혔거나 폴더가 삭제됐어요.",
+    "folderDeleted": "폴더 삭제됨",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "시작 이후 평균, 코어 하나 기준",
+    "processes_other": "프로세스 {{count}}개",
+    "stop": "{{command}} 중지",
+    "stopAll": "모두 중지",
+    "stopAllTitle_other": "남겨진 프로세스 {{count}}개를 중지할까요?",
+    "stopAllText": "완전히 종료돼요. 저장하지 않은 내용은 사라져요.",
+    "stopAllConfirm_other": "프로세스 {{count}}개 중지",
+    "stopped_other": "프로세스 {{count}}개 중지됨",
+    "stopOff": "중지가 꺼져 있어요: 이 보드는 데이터 사본으로 실행되는 미리보기예요.",
+    "ended": "이미 종료됐어요",
+    "notLeftover": "중지하지 않았어요: 다시 사용 중이에요",
+    "notAllowed": "중지하지 못했어요: 이 컴퓨터의 다른 사용자 것이에요",
+    "stillRunning": "중지하지 못했어요: 강제로 해도 종료되지 않았어요",
+    "failed": "중지하지 못했어요: {{error}}",
+    "dismiss": "닫기"
+  },
   "previewLimit": {
     "label": "미리보기 한도",
     "saving": "저장 중…"
@@ -481,7 +538,6 @@
       "title": "폴더",
       "description": "이 프로젝트의 작업을 두는 이 컴퓨터의 일반 폴더예요. git은 쓰지 않아요. 에이전트는 티켓이 지정한 폴더에서, 없으면 첫 번째 폴더에서 작업해요.",
       "empty": "아직 폴더가 없습니다. 추가할 때까지 에이전트는 이 프로젝트의 파일을 여기에 둡니다:",
-      "copyPath": "경로 복사",
       "add": "폴더 추가",
       "name": "이름",
       "namePlaceholder": "Masters",
@@ -494,7 +550,8 @@
       "deleteTitle": "폴더 {{name}}을(를) 제거할까요?",
       "deleteDescription": "목록에서 빠집니다. 이 폴더를 지정했던 티켓은 더 이상 지정하지 않습니다. 안의 파일은 그대로 남습니다.",
       "cancel": "취소",
-      "removed": "제거됨"
+      "removed": "제거됨",
+      "copyPath": "경로 복사"
     }
   },
   "kindWords": {
@@ -516,7 +573,6 @@
   "kinds": {
     "legend": "프로젝트의 용도",
     "hint": "소프트웨어는 저장소, 브랜치, PR, CI, 미리보기, 정리를 추가해요. 다른 종류는 작업을 git 밖에 두며, 보드는 그 종류가 쓰는 것만 보여줘요.",
-    "pickOne": "하나 이상 선택하세요.",
     "label": {
       "software": "소프트웨어",
       "music": "음악",
@@ -532,7 +588,8 @@
     "principal": {
       "legend": "주 유형",
       "hint": "주 유형: 이 유형이 제공하는 워크플로가 프로젝트의 기본값이 됩니다. 소프트웨어가 아닌 주 유형은 기본값에 다른 유형의 단계가 추가되고, 소프트웨어 주 유형의 기본값은 Standard로 유지됩니다."
-    }
+    },
+    "pickOne": "하나 이상 선택하세요."
   },
   "lists": {
     "tasks": "작업",
@@ -596,7 +653,6 @@
     },
     "colour": "색상",
     "stageName": "단계 이름",
-    "kindName": "종류",
     "firstActive": "첫 활성 단계({{name}})",
     "firstActiveNone": "첫 활성 단계(없음)",
     "workStarts": "작업 시작 단계",
@@ -608,6 +664,7 @@
     "moveTo": "이동할 단계…",
     "cancel": "취소",
     "deleteConfirm": "삭제",
+    "kindName": "종류",
     "keyTip": "에이전트에게는 {{key}}(으)로 보여요"
   },
   "runsSettings": {
@@ -754,7 +811,6 @@
     "moves": "PR, 티켓, 리뷰 결과도 함께 이동해요.",
     "path": "저장소 경로",
     "pathPlaceholder": "/home/you/code/… 또는 C:\\code\\…",
-    "pickCheckout": "프로젝트의 기본 폴더를 고르세요. 안에 .git 폴더가 있는 폴더예요.",
     "name": "이름",
     "namePlaceholder": "GitHub 또는 폴더에서",
     "baseBranch": "기본 브랜치",
@@ -765,7 +821,8 @@
     "remove": "제거",
     "saving": "저장 중…",
     "save": "저장",
-    "add": "저장소 추가"
+    "add": "저장소 추가",
+    "pickCheckout": "프로젝트의 기본 폴더를 고르세요. 안에 .git 폴더가 있는 폴더예요."
   },
   "folderPicker": {
     "title": "체크아웃 선택",
@@ -821,7 +878,6 @@
     "reviewedBy": "검토: {{name}}, {{when}}",
     "hideChange": "변경 숨기기",
     "showChange": "변경 보기",
-    "changedMeanwhile": "편집하는 동안 이 텍스트가 바뀌었어요. 저장하면 내 텍스트가 새 텍스트를 대신해요.",
     "reviewed": "검토됨",
     "revertTip": "이 변경 이전의 지침으로 되돌려요",
     "revertBlocked": "그 후 지침이 다시 바뀌었어요. 나중 변경을 먼저 되돌리세요",
@@ -841,6 +897,7 @@
     "discardDescription": "프로젝트 지침에 저장하지 않은 변경 사항이 있어요. 에이전트는 저장된 지침을 계속 읽어요.",
     "keepEditing": "계속 편집",
     "discard": "버리기",
+    "changedMeanwhile": "편집하는 동안 이 텍스트가 바뀌었어요. 저장하면 내 텍스트가 새 텍스트를 대신해요.",
     "saveHint": "Ctrl/⌘+Enter로 저장해요."
   },
   "repositories": {
@@ -885,10 +942,10 @@
   },
   "daily": {
     "title": "일일",
-    "loadError": "이 날의 내용을 불러오지 못했어요: {{error}}",
     "previousDay": "이전 날",
     "nextDay": "다음 날",
-    "opening": "일일 보고서 여는 중…"
+    "opening": "일일 보고서 여는 중…",
+    "loadError": "이 날의 내용을 불러오지 못했어요: {{error}}"
   },
   "reportDue": {
     "region": "마감 임박 보고서",
@@ -1215,7 +1272,9 @@
       "title": "마지막 삭제",
       "retry": "유지된 항목 다시 시도",
       "dismiss": "닫기"
-    }
+    },
+    "unchecked": "아직 확인 안 됨",
+    "checking": "병합된 항목을 확인하는 중입니다. 처음에는 몇 분이 걸릴 수 있습니다."
   },
   "gallery": {
     "kind": {
@@ -1355,15 +1414,15 @@
     },
     "rebased": {
       "label": "리베이스됨",
-      "title": "커밋이 리베이스되거나 체리픽됐어요. 같은 패치가 기본 브랜치에 있어요. 삭제해도 안전해요."
+      "title": "커밋이 리베이스되거나 체리픽됐어요. 같은 패치가 기본 브랜치에 있어요. 정리는 삭제하기 전에 내용도 확인해요."
     },
     "edited": {
       "label": "수정 반영",
       "title": "패치는 다르지만, 브랜치를 병합해도 기본 브랜치에는 바뀌는 것이 없어요. 삭제해도 안전해요."
     },
     "unique": {
-      "label_other": "<branch>{{into}}</branch>에 없는 커밋 {{count}}개",
-      "title": "기본 브랜치에 없는 변경이 브랜치에 남아 있어요. 유지하세요."
+      "title": "기본 브랜치에 없는 변경이 브랜치에 남아 있어요. 유지하세요.",
+      "label_other": "<branch>{{into}}</branch>에 없는 커밋 {{count}}개"
     }
   },
   "runsCard": {
@@ -1390,8 +1449,6 @@
     "workspaceTip": "{{path}}의 워크스페이스 {{name}}",
     "workspaceTipNoPath": "워크스페이스 {{name}}",
     "noRuns": "아직 실행이 없어요. <settings>프로젝트 설정</settings>에서 추가하세요.",
-    "noWorktree": "아직 시작할 것이 없어요",
-    "badWorktree": "워크트리를 쓸 수 없어요: {{reason}}.",
     "orphaned": "더 이상 이 티켓에 없음",
     "orphanedHint": "중지할 수는 있지만 여기서 다시 시작할 수는 없어요",
     "alsoRunning": "함께 실행 중",
@@ -1414,6 +1471,8 @@
     "buildLog": "빌드 로그",
     "runLog": "실행 로그",
     "logAria": "{{name}} 로그",
+    "noWorktree": "아직 시작할 것이 없어요",
+    "badWorktree": "워크트리를 쓸 수 없어요: {{reason}}.",
     "noWorktreeTip": "이 티켓의 워크트리(코드 사본)를 추가한 에이전트가 없어요."
   },
   "previews": {
@@ -1550,7 +1609,6 @@
     },
     "steps": "단계",
     "dialogTitle": "실행 보고서: {{label}}",
-    "dialogTitleEmpty": "실행 보고서",
     "round": "{{round}}라운드",
     "cycle": "사이클 {{cycle}}",
     "unverified": "미검증"
@@ -1589,10 +1647,16 @@
     "nothingYet": "아직 없어요.",
     "picture": "사진",
     "choosePicture": "사진 선택",
-    "removePicture": "사진 제거",
+    "changeFace": "{{name}}의 얼굴 바꾸기",
+    "chooseFace": "얼굴 고르기",
+    "characters": "캐릭터",
+    "charactersMove": "캐릭터를 가리키면 움직입니다.",
+    "charactersHelp": "점은 이 프로젝트의 다른 에이전트가 쓰고 있다는 뜻입니다. 내 사진을 올리면 캐릭터 대신 표시됩니다.",
+    "characterUsed": "{{character}} ({{names}} 사용 중)",
+    "ownPicture": "내 사진",
+    "pictureOff": "{{name}}이(가) 내 사진 대신 캐릭터를 표시합니다",
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "영문자 a–z, 숫자, - 및 _ 사용. 스레드에서 @name이 작동하도록 해요",
-    "called": "이름이 {{name}}(으)로 정해집니다",
     "instructionsText": "에이전트가 따르는 것으로, 누구인지, 어떻게 일하는지, 절대 하지 않는 것을 적어요. 오케스트레이터가 이것으로 서브에이전트를 브리핑해요.",
     "instructionsPlaceholder": "당신은 Tester입니다. 실행 중인 미리보기에서 모든 인수 기준을 확인합니다…",
     "delegateText": "오케스트레이터가 판단하는 기준으로, 언제 이 에이전트에게 일을 넘길지, 무엇을 줄지, 무엇을 돌려받을지, 그 다음은 무엇인지 적어요.",
@@ -1600,7 +1664,30 @@
     "templateLabel": "실행 보고서 템플릿",
     "templateText": "이 에이전트의 각 실행이 돌려주기 전에 채우는 것으로, 실행마다 보고서 하나예요.",
     "templatePlaceholder": "## 규칙 …",
-    "add": "에이전트 추가"
+    "add": "에이전트 추가",
+    "called": "이름이 {{name}}(으)로 정해집니다"
+  },
+  "characters": {
+    "die": "주사위",
+    "ball": "공",
+    "pawn": "폰",
+    "star": "별",
+    "tree": "나무",
+    "rocket": "로켓",
+    "ring": "고리",
+    "cat": "고양이",
+    "cloud": "구름",
+    "cone": "콘",
+    "puzzle": "퍼즐 조각",
+    "heart": "하트",
+    "house": "집",
+    "mushroom": "버섯",
+    "car": "자동차",
+    "mug": "머그잔",
+    "fish": "물고기",
+    "flower": "꽃",
+    "top": "팽이",
+    "rook": "룩"
   },
   "gettingStarted": {
     "agentEmpty": "아직 프로젝트가 없어요. 사람이 홈의 시작하기에서 첫 프로젝트를 만들어요.",
@@ -1639,9 +1726,9 @@
     },
     "ticket": {
       "hint": "그런 다음 저장소에서 <code>claude</code>를 실행하고 <code>/board pick up the next ticket</code>이라고 말하세요.",
-      "hintNoCode": "그런 다음 프로젝트 폴더에서 <code>claude</code>를 실행하고 <code>/board pick up the next ticket</code>이라고 말하세요.",
       "write": "티켓 쓰기",
-      "createFirst": "먼저 프로젝트를 만드세요(2단계)."
+      "createFirst": "먼저 프로젝트를 만드세요(2단계).",
+      "hintNoCode": "그런 다음 프로젝트 폴더에서 <code>claude</code>를 실행하고 <code>/board pick up the next ticket</code>이라고 말하세요."
     },
     "checkAgain": "다시 확인"
   },
@@ -1665,12 +1752,14 @@
     "deleteTitle": "{{name}} 프로젝트를 삭제할까요?",
     "deleteText": "함께 삭제되는 것: {{repos}}, {{tickets}}, {{openPrs}}, 그리고 리뷰와 일일 로그. 디스크의 체크아웃은 그대로예요. 저장소를 유지하려면 먼저 다른 프로젝트로 옮기세요.",
     "keep": "유지",
-    "delete": "삭제"
+    "delete": "삭제",
+    "search": "프로젝트 검색",
+    "include": "{{name}} 포함",
+    "noMatch": "일치하는 프로젝트가 없습니다"
   },
   "newTicket": {
     "newTicket": "새 티켓",
     "newLane": "새 레인",
-    "needsRepo": "먼저 저장소를 추가하세요. 이 프로젝트의 코드가 있는 폴더예요. 코드가 없나요? <kinds>프로젝트의 용도를 바꾸세요</kinds>.",
     "title": "제목",
     "instructions": "지침",
     "instructionsPlaceholder": "할 일, 끝났는지 아는 방법, 절대 하지 말아야 할 것.",
@@ -1685,8 +1774,9 @@
     "branchesOff": "같은 저장소에 있으면 <branch>{{branch}}</branch>에서 분기해요.",
     "uploading": "업로드 중…",
     "create": "만들기",
-    "startOver": "처음부터 다시",
     "workflow": "워크플로",
+    "needsRepo": "먼저 저장소를 추가하세요. 이 프로젝트의 코드가 있는 폴더예요. 코드가 없나요? <kinds>프로젝트의 용도를 바꾸세요</kinds>.",
+    "startOver": "처음부터 다시",
     "partOf": "<parent>{{title}}</parent>의 일부예요."
   },
   "notes": {
@@ -1834,12 +1924,12 @@
     "codeBlock": "코드 블록",
     "link": "링크",
     "linkTo": "링크 대상",
-    "linkSave": "링크 저장",
-    "linkRemove": "링크 제거",
-    "linkWrong": "example.org 같은 주소를 입력하세요",
     "attaching": "파일 첨부 중…",
     "attach": "파일 첨부",
-    "formatting": "서식"
+    "formatting": "서식",
+    "linkSave": "링크 저장",
+    "linkRemove": "링크 제거",
+    "linkWrong": "example.org 같은 주소를 입력하세요"
   },
   "projectNav": {
     "page": "프로젝트 페이지",
@@ -1973,6 +2063,11 @@
         "subtitle": "다른 기기에서 보드에 접속",
         "keywords": "tailscale, 네트워크, 원격, 공개"
       },
+      "reports": {
+        "title": "버그 및 충돌 보고서",
+        "subtitle": "충돌 보고서 보내기",
+        "keywords": "버그 신고, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "기기와 패스키",
         "subtitle": "로그인하는 기기",
@@ -2064,7 +2159,6 @@
     "currentProject": "현재 프로젝트",
     "openOverview": "개요 열기",
     "searchTip": "보드 검색({{keys}})",
-    "ctrl": "Ctrl",
     "search": "보드 검색",
     "description": "티켓, 페이지, 설정, 동작을 검색해요. 위아래 키로 이동하고, Enter로 실행하고, Escape로 닫아요.",
     "placeholder": "티켓, 페이지, 설정, 동작 검색…",
@@ -2073,6 +2167,7 @@
     "searching": "검색 중…",
     "noMatches": "“{{query}}” 검색 결과가 없어요.",
     "type": "입력해서 보드를 검색하세요.",
+    "ctrl": "Ctrl",
     "findHere": "한 번 더: 이 페이지에서 찾기"
   },
   "signIn": {
@@ -2081,7 +2176,6 @@
     "setupTitle": "설정",
     "setupHeading": "CrossBoard 설정",
     "setupIntro": "이 컴퓨터에서 보드의 계정과 첫 패스키를 만드세요.",
-    "passkeyHelp": "패스키를 쓰면 이 기기의 지문, 얼굴 또는 PIN으로 로그인해요. 비밀번호는 없어요.",
     "nameLabel": "보드에서 쓸 이름",
     "deviceLabel": "이 기기",
     "deviceDefault": "이 컴퓨터",
@@ -2097,6 +2191,7 @@
     "enrollIntro": "이 기기에서 {{name}} 계정의 패스키를 만드세요.",
     "noPasskeys": "이 브라우저는 여기서 패스키를 사용할 수 없어요.",
     "promptClosed": "패스키 창이 닫혔거나 시간이 초과됐어요. 다시 시도하세요.",
+    "passkeyHelp": "패스키를 쓰면 이 기기의 지문, 얼굴 또는 PIN으로 로그인해요. 비밀번호는 없어요.",
     "loginWelcome": "{{name}}님, 다시 오신 것을 환영해요."
   },
   "ticketBoard": {
@@ -2105,7 +2200,7 @@
     "archiveTip_other": "{{stage}}의 티켓 {{count}}개 보관",
     "archiveAll": "모두 보관",
     "archiveTitle_other": "티켓 {{count}}개를 보관할까요?",
-    "archiveDescription": "{{stage}}의 모든 티켓을 레인과 함께 보관해요. 각각 보관됨에서 복원할 수 있어요.",
+    "archiveDescription": "{{stage}}에 보이는 모든 티켓을 레인과 함께 보관해요. 각각 보관됨에서 복원할 수 있어요.",
     "cancel": "취소",
     "archive": "보관",
     "decisions_other": "결정 {{count}}건 필요",
@@ -2117,20 +2212,19 @@
     "hitInstructions": "지침",
     "hitPost": "게시물",
     "hitReply": "답글",
-    "noneMatch": "필터에 맞는 티켓이 없어요.",
-    "empty": "아직 티켓이 없어요. “{{button}}”에서 할 일을 쓰면 에이전트가 맡을 수 있어요.",
     "nothingArchived": "보관된 것이 없어요.",
-    "restore": "복원"
+    "restore": "복원",
+    "noStage": "이 프로젝트에는 그 단계가 없습니다",
+    "noneMatch": "필터에 맞는 티켓이 없어요.",
+    "empty": "아직 티켓이 없어요. “{{button}}”에서 할 일을 쓰면 에이전트가 맡을 수 있어요."
   },
   "ticketList": {
     "archivedToast_other": "티켓 {{count}}개를 보관했어요",
     "restoredToast": "#{{id}} 티켓을 보드로 복원했어요",
-    "title": "진행 중인 기능",
     "board": "보드",
     "list": "목록",
     "archived": "보관됨",
     "noMatch": "“{{query}}”에 맞는 티켓이 없어요.",
-    "loadError": "티켓을 불러오지 못했어요: {{error}}",
     "clearSearch": "검색 지우기",
     "state": "상태",
     "clearState": "상태 필터 지우기",
@@ -2150,7 +2244,8 @@
     "searchTickets": "티켓 검색",
     "searchPlaceholder": "이름이나 스레드로 검색",
     "laneTagHint": "“{{tag}}”은(는) 레인에만 있습니다. 레인은 목록에 표시됩니다.",
-    "clearSearchAria": "검색 지우기"
+    "clearSearchAria": "검색 지우기",
+    "loadError": "티켓을 불러오지 못했어요: {{error}}"
   },
   "needs": {
     "titleIn": "#{{id}} {{title}}: {{branch}} 브랜치가 {{into}}에 있음",
@@ -2173,8 +2268,8 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "재현됨 {{reproduced}} · 추적됨 {{traced}} · 미검증 {{unverified}}",
-    "clean": "문제 없음",
     "title": "리뷰 결과",
+    "clean": "문제 없음",
     "check": {
       "reliable": "믿을 수 있음",
       "works": "작동하고 실행됨",
@@ -2197,7 +2292,6 @@
   },
   "prQueue": {
     "title": "PR 대기열",
-    "loadError": "PR을 불러오지 못했어요: {{error}}",
     "filters": {
       "me": {
         "label": "리뷰할 것",
@@ -2251,7 +2345,8 @@
     "holdText": "당신과 에이전트를 위한 메모예요. GitHub에는 영향이 없어요.",
     "holdPlaceholder": "기다리는 이유…",
     "holdConfirm": "보류",
-    "notInvolvingYou": "나와 무관"
+    "notInvolvingYou": "나와 무관",
+    "loadError": "PR을 불러오지 못했어요: {{error}}"
   },
   "workStatus": {
     "state": {
@@ -2372,13 +2467,13 @@
       "noAgentWork": "기록된 에이전트 작업이 없어요.",
       "worked": "작업 {{duration}}",
       "waited": "{{target}} 대기 {{duration}}",
-      "waitedYou": "당신을 {{duration}} 기다림",
       "delegated": "{{on}} 위임됨",
       "clause": "{{agent}} {{parts}}",
       "workBy_other": "{{over}} 동안 에이전트 {{count}}개의 작업: {{clauses}}.{{live}}{{scale}}",
       "activityBy_other": "{{over}} 동안 에이전트 {{count}}개의 활동: {{clauses}}.{{live}}{{scale}}",
       "stillGoing": " 아직 진행 중이에요.",
-      "notToScale": " 실제 비율이 아님: {{skipped}}."
+      "notToScale": " 실제 비율이 아님: {{skipped}}.",
+      "waitedYou": "당신을 {{duration}} 기다림"
     },
     "card": {
       "title": "타임라인",
@@ -2388,9 +2483,7 @@
     },
     "story": {
       "waitingFor": "{{who}} 대기 중 · {{duration}}",
-      "waitingForYou": "당신을 기다리는 중 · {{duration}}",
       "waitedFor": "{{who}} 대기함 · {{duration}}{{note}}",
-      "waitedForYou": "당신을 기다림 · {{duration}}{{note}}",
       "started": "{{phase}} 시작{{note}}",
       "ended": "{{phase}} 종료{{note}}",
       "handoff": "{{to}}에게 작업 인계{{from}}{{note}}",
@@ -2413,7 +2506,9 @@
       "minutes": "{{count}}분",
       "minutesSeconds": "{{m}}분 {{s}}초",
       "hours": "{{count}}시간",
-      "hoursMinutes": "{{h}}시간 {{m}}분"
+      "hoursMinutes": "{{h}}시간 {{m}}분",
+      "waitingForYou": "당신을 기다리는 중 · {{duration}}",
+      "waitedForYou": "당신을 기다림 · {{duration}}{{note}}"
     },
     "stretch": {
       "start": "시작 대기",
@@ -2499,7 +2594,6 @@
     "projectAgent": "{{name}}(프로젝트의 에이전트 중 하나)",
     "sinceDate": "{{date}}부터",
     "laneOf": "#{{id}}의 레인",
-    "itsLane": "레인 <lane>{{title}}</lane>",
     "draft": "초안",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
@@ -2545,7 +2639,8 @@
       "title": "이월",
       "startedTip": "{{when}} 작업 시작",
       "emptyShown": "오늘 이전부터 차단되었거나 리뷰 중인 항목이 없어요."
-    }
+    },
+    "itsLane": "레인 <lane>{{title}}</lane>"
   },
   "notifications": {
     "title": "알림",
@@ -2565,7 +2660,6 @@
     "succeeded": "성공",
     "cannotWait": "기다릴 수 없어요: {{reason}}",
     "muted": "이 프로젝트에서 \"{{name}}\" 알림을 음소거했어요",
-    "mutedWhere": "이 프로젝트 설정의 {{section}}에서 다시 켤 수 있어요.",
     "new": "새 알림",
     "snooze": "다시 알림",
     "snoozeFor": "다시 알림 시간",
@@ -2582,20 +2676,19 @@
       "info": "정보",
       "warning": "경고",
       "problem": "문제"
-    }
+    },
+    "mutedWhere": "이 프로젝트 설정의 {{section}}에서 다시 켤 수 있어요."
   },
   "ticketPage": {
     "archivedToast": "보관됨: 보드에서 빠지고 보관됨에 있어요",
     "restoredToast": "보드로 복원됨",
     "summary": "요약",
-    "updated": "업데이트 {{when}}",
     "archivedBy": "보관: {{name}}, {{when}}",
     "archivedByLane": "보관: {{name}}, {{when}}, 이 레인이 속한 티켓과 함께",
     "someone": "누군가",
     "archivedBadge": "보관됨",
     "archiveTip": "레인과 함께 보드에서 내려요. 기능 페이지의 보관됨에서 되돌릴 수 있어요",
     "deleteTitle": "이 티켓을 삭제할까요?",
-    "deleteTicket": "티켓 삭제",
     "deleteBody": "작업, 업데이트, 첨부 파일, 스레드도 함께 삭제돼요. 되돌릴 수 없어요.",
     "deleteLanes_other": "레인 {{count}}개가 있어요. 함께 삭제하거나, 유지하고 한 단계 위로 옮길 수 있어요.",
     "deleteKeepLanes": "삭제, 레인 유지",
@@ -2723,7 +2816,6 @@
     "decidedBy": "<actor/>이(가) {{when}} 결정함 ·",
     "change": "변경",
     "decisionNeededHere": "당신의 결정이 필요해요",
-    "stillWaiting": "보냈어요. 에이전트는 아직 결정을 기다리고 있어요. 옵션을 하나 고르세요.",
     "recommended": "추천",
     "saidInChat": "채팅에서 당신이 한 말:",
     "agentNotePlaceholder": "에이전트에게 남길 메모(선택)",
@@ -2745,6 +2837,8 @@
     "lanesProgress": "{{done}}/{{total}} 완료",
     "workflowDeleted": "이 티켓에 설정된 워크플로가 삭제되어 프로젝트의 워크플로({{workflow}})를 따라요.",
     "workflowNotOffered": "이 티켓에 설정된 워크플로는 더 이상 프로젝트에 제공되지 않아서, 프로젝트의 워크플로({{workflow}})를 따라요.",
+    "deleteTicket": "티켓 삭제",
+    "stillWaiting": "보냈어요. 에이전트는 아직 결정을 기다리고 있어요. 옵션을 하나 고르세요.",
     "lanesAbout": "티켓의 일부가 병렬로 진행되면 레인으로 나누세요. 각 레인은 자체 담당자, 작업, 업데이트를 가져요.",
     "summaryBy": "{{name}}, {{when}}"
   },
@@ -2767,14 +2861,14 @@
     "blocked": "차단됨",
     "quiet": "조용함",
     "lastHeard": "마지막 소식 {{time}}",
-    "notHeard": "아직 소식 없음",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — 에이전트 {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
       "working": "작업 중",
       "waiting": "대기 중",
       "asleep": "휴면"
-    }
+    },
+    "notHeard": "아직 소식 없음"
   },
   "notificationSettings": {
     "title": "알림",
@@ -3027,7 +3121,6 @@
     "resume": "재개",
     "retry": "다시 시도",
     "started": "보드가 작업을 다시 시작했어요",
-    "off": "이 프로젝트에서는 꺼져 있어요. <settings>켜기</settings>",
     "failed": "보드가 재개하지 못했어요: {{reason}}",
     "log": "로그",
     "state": {
@@ -3048,6 +3141,7 @@
     "pendingWaiting": "{{time}}까지 실시간 대기 중",
     "pendingStopped": "중지됨, 세션 저장: {{id}}",
     "template": "템플릿: {{name}}",
+    "off": "이 프로젝트에서는 꺼져 있어요. <settings>켜기</settings>",
     "about": "답하면 보드가 에이전트를 다시 시작할 수 있어요."
   },
   "runReportsWindow": {
@@ -3057,7 +3151,6 @@
     "description": "이 티켓의 실행 보고서예요. 필터와 정렬을 쓸 수 있고, 하나를 열면 전체가 보여요.",
     "back": "보고서로 돌아가기",
     "none": "아직 실행 보고서가 없어요.",
-    "noneText": "티켓의 한 부분을 맡은 에이전트마다 끝나면 하나씩 써요.",
     "noMatch": "이 필터에 맞는 보고서가 없어요.",
     "count_other": "보고서 {{count}}개 중 {{shown}}개",
     "clearFilters": "필터 지우기",
@@ -3095,7 +3188,8 @@
       "oldest": "오래된순",
       "longest": "오래 걸린 순",
       "difficulty": "난이도 높은 순"
-    }
+    },
+    "noneText": "티켓의 한 부분을 맡은 에이전트마다 끝나면 하나씩 써요."
   },
   "stageHistory": {
     "title": "단계 기록",
@@ -3162,8 +3256,15 @@
     "flaggedShare": "{{recorded}}건 중 {{flagged}}건",
     "rounds": "라운드/티켓",
     "hours": "시간/티켓",
-    "error": "되돌림 집계를 읽지 못했습니다.",
     "retry": "다시 시도"
+  },
+  "scope": {
+    "leftOutTitle": "제외된 프로젝트",
+    "leftOut": "다음 프로젝트의 메뉴에서 이 페이지가 숨겨져 있습니다: {{names}}",
+    "failed": "{{project}}을(를) 읽지 못했습니다: {{error}}",
+    "changed": "{{when}} 변경됨",
+    "written": "작성됨",
+    "reports": "보고서"
   },
   "notFound": {
     "page": "이 페이지가 없어요",
@@ -3192,7 +3293,8 @@
     "riso": "리소그래프 진: 신문 용지와 두 개의 잉크 드럼.",
     "synthwave": "네온 석양, 원근 격자, 빛나는 가장자리.",
     "terminal": "검은 바탕의 녹색 형광, VT323과 Iosevka 글꼴, 각진 모서리, 끊어지는 움직임.",
-    "zen": "고요한 종이와 먹, 넉넉한 여백, 느리고 부드러운 움직임."
+    "zen": "고요한 종이와 먹, 넉넉한 여백, 느리고 부드러운 움직임.",
+    "toy": "나무 장난감: 굵은 제목과 작은 캐릭터."
   },
   "sectionIndex": {
     "title": "이 페이지에서"

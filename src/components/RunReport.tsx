@@ -4,12 +4,14 @@ import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor } from '#/components/Actor'
+import { AgentAvatar } from '#/components/AgentAvatar'
 import { RanOn } from '#/components/RunFacts'
 import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Tip } from '#/components/ui/tooltip'
 import { ago, shortSha, stamp } from '#/lib/format'
 import { modelLabel } from '#/lib/runFacts'
+import { useProjectAgent } from '#/lib/project'
 import {
   RUN_REPORT_SECTIONS,
   RUN_REPORT_TIME_KEYS,
@@ -163,6 +165,7 @@ const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
 /** One report as a row: what ran, its round, how long and on which model; opening it shows the whole report. */
 export function RunReportRowButton({ r, onOpen }: { r: RunReport; onOpen: () => void }) {
   const { t } = useTranslation()
+  const agent = useProjectAgent(r.agent)
   return (
     <button
       type="button"
@@ -170,6 +173,7 @@ export function RunReportRowButton({ r, onOpen }: { r: RunReport; onOpen: () => 
       className="w-full cursor-pointer rounded-md border px-3 py-2 text-left text-sm hover:bg-muted/50"
     >
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        {agent && <AgentAvatar agent={agent} />}
         <span className="text-sm font-medium text-foreground">{r.agent}</span>
         {r.round !== null && <Badge variant="outline">{t('runReport.round', { round: r.round })}</Badge>}
         {r.durationSource !== 'unknown' && <span>{runReportDuration(r, t)}</span>}

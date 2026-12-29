@@ -6,12 +6,19 @@ import { DelayedLoading } from '#/components/Loading'
 import { ProjectFolders } from '#/components/ProjectFolders'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
+import { ProjectsPage } from '#/components/ProjectsPage'
+import { isCombined } from '#/lib/combined'
 import { errorMessage } from '#/lib/api'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
 
-export const Route = createFileRoute('/projects/$id/folders')({ component: Folders })
+export const Route = createFileRoute('/projects/$id/folders')({ component: FoldersRoute })
+
+function FoldersRoute() {
+  const { id } = Route.useParams()
+  return isCombined(id) ? <ProjectsPage scope={id} page="nav.folders" /> : <Folders />
+}
 
 /**
  * The plain folders this project's work is kept in. A project with a software kind has none: its work is

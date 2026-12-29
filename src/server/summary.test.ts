@@ -2,8 +2,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { and, eq } from 'drizzle-orm'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-test-'))
@@ -109,6 +109,32 @@ describe('moveParser', () => {
     expect(parse('withdrew the approval of ticket #4 Login (back to In review)')?.to.key).toBe('review')
     expect(parse('updated ticket #4 Login (status Old name → Done)')).toBeNull()
     expect(parse('updated ticket #4 Login (renamed)')).toBeNull()
+  })
+
+  it('reads a stage name the log writes escaped, as the writers escape it', async () => {
+    const { escapeMarkdown } = await import('#/lib/markdownPlain')
+    const pid = project('parser marks')
+    const renamed: Record<string, string> = { done: 'Done [prod]', review: 'In review*' }
+    const stages = stagesMod.listStages(pid).map((s) => ({ ...s, name: renamed[s.key] ?? s.name }))
+    const parse = summary.moveParser(stages)
+    expect(
+      parse(`updated ticket #4 Login (status In progress → ${escapeMarkdown('Done [prod]')})`),
+    ).toMatchObject({
+      from: { key: 'in_progress' },
+      to: { key: 'done' },
+    })
+    expect(
+      parse(`updated ticket #4 Login (status ${escapeMarkdown('In review*')} → In progress)`)?.from?.key,
+    ).toBe('review')
+    expect(parse(`approved ticket #4 Login (${escapeMarkdown('Done [prod]')})`)).toMatchObject({
+      from: null,
+      to: { key: 'done' },
+    })
+    expect(
+      parse(`withdrew the approval of ticket #4 Login (back to ${escapeMarkdown('In review*')})`)?.to.key,
+    ).toBe('review')
+    // A name written plain, as lines written before the escaping have it, still reads.
+    expect(parse('updated ticket #4 Login (status In progress → Done [prod])')?.to.key).toBe('done')
   })
 })
 
@@ -295,6 +321,24 @@ describe('done today', () => {
     expect(s.doneToday.prs).toMatchObject([{ number: 12, tickets: [{ id: today.id }] }])
     // Today's lines in the project: four ticket moves, the archived one's and the task.
     expect(s.doneToday.activity).toBe(7)
+  })
+
+  it('counts a ticket moved to a done stage whose name has markdown marks in it', async () => {
+    const { escapeMarkdown } = await import('#/lib/markdownPlain')
+    const pid = project('done marks')
+    dbm.db
+      .update(dbm.schema.stages)
+      .set({ name: 'Done [prod]' })
+      .where(and(eq(dbm.schema.stages.projectId, pid), eq(dbm.schema.stages.key, 'done')))
+      .run()
+    const shipped = ticket(pid, 'Shipped to prod', { status: 'done' })
+    log(
+      pid,
+      shipped.id,
+      `updated ticket #${shipped.id} Shipped to prod (status In progress → ${escapeMarkdown('Done [prod]')})`,
+      at(7, 10),
+    )
+    expect(take(pid).doneToday.tickets.map((t) => t.id)).toEqual([shipped.id])
   })
 })
 
@@ -828,6 +872,27 @@ describe('threads waiting on the human', () => {
   })
 })
 
+describe('answered questions in needs you', () => {
+  it('leave needs you when the human replies under their own answer post', () => {
+    const pid = project('answers')
+    const { db, schema } = dbm
+    const t = ticket(pid, 'Port', { status: 'review', assignee: 'claude' })
+    post(t.id, 'Which port should I use?', at(7, 9), { progress: false })
+    const answer = post(t.id, 'Port 8080', at(7, 10), { progress: false, author: HUMAN })
+    expect(take(pid).needsYou.threads).toEqual([])
+    db.insert(schema.comments)
+      .values({
+        parentType: 'update',
+        parentId: answer.id,
+        author: HUMAN,
+        body: 'and 8081 for tests',
+        createdAt: iso(at(7, 11)),
+      })
+      .run()
+    expect(take(pid).needsYou.threads).toEqual([])
+  })
+})
+
 describe('archived tickets', () => {
   it('never appear in any section', () => {
     const pid = project('archive')
@@ -1159,6 +1224,20 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
     expect(take(pid).needsYou.waitingLong.map((w) => w.ticketId)).toEqual([six.id, five.id])
   })
 
+  it('leaves out lanes under a cancelled ticket, in review or in To do, whatever their wait', () => {
+    const pid = project('waiting closed')
+    const dropped = ticket(pid, 'Dropped', { status: 'cancelled' })
+    inStage(pid, 'Four days in review', 'review', 4, { parentId: dropped.id })
+    inStage(pid, 'Two days in review', 'review', 2, { parentId: dropped.id })
+    inStage(pid, 'Five days in To do', 'todo', 5, { parentId: dropped.id })
+    const finished = ticket(pid, 'Finished', { status: 'done' })
+    inStage(pid, 'Lane under a finished ticket', 'review', 4, { parentId: finished.id })
+    const s = take(pid).needsYou
+    expect(s.waitingLong).toEqual([])
+    expect(s.reviews).toEqual([])
+    expect(s.total).toBe(0)
+  })
+
   it('follows the project’s setting: lowering it lists the tickets waiting past the new number', () => {
     const pid = project('waiting setting')
     const t = inStage(pid, 'Two and a half days', 'review', 2.5)
@@ -1483,5 +1562,102 @@ describe('a menu page the layout hides', () => {
     const card = take(p)
     expect(card.project.overview).not.toContain('overview.needsYou')
     expect({ ...card, project: null }).toEqual({ ...before, project: null })
+  })
+})
+
+describe('a summary read in turns', () => {
+  /** Runs `work` with every pause taken, whatever the time since the last, and `between` in each of them. */
+  async function withTurns<T>(work: () => Promise<T>, between: (turn: number) => void = () => {}) {
+    let clock = 0
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 1_000))
+    let turns = 0
+    let reading = true
+    const turn = () => {
+      if (!reading) return
+      between(turns++)
+      setImmediate(turn)
+    }
+    setImmediate(turn)
+    try {
+      return { value: await work(), turns }
+    } finally {
+      reading = false
+      now.mockRestore()
+    }
+  }
+
+  /** A project with something in every part of its summary. */
+  function busy(name: string) {
+    const p = project(name)
+    const open = ticket(p, 'In work', { status: 'in_progress', startedAt: iso(at(5, 9)) })
+    const lane = ticket(p, 'A lane', { status: 'in_progress', parentId: open.id })
+    const review = ticket(p, 'To review', { status: 'review', updatedAt: iso(at(2, 9)) })
+    const done = ticket(p, 'Finished', { status: 'done' })
+    log(p, done.id, 'updated ticket (status In progress → Done)', at(7, 10))
+    post(open.id, 'Half way', at(6, 9))
+    const asked = post(open.id, 'Which way?', at(7, 9), {
+      progress: false,
+      decision: [{ label: 'Left' }, { label: 'Right' }],
+    })
+    post(review.id, 'Have a look?', at(7, 9), { progress: false })
+    dbm.db.insert(dbm.schema.tasks).values({ ticketId: lane.id, text: 'Sign', blocked: true }).run()
+    return { p, open, lane, review, asked }
+  }
+  const opts = { now: NOW, humans: [HUMAN] }
+
+  it('reads as one taken in one go, for a project and for all of them', async () => {
+    const { p } = busy('in turns')
+    const one = await withTurns(() => summary.getSummaryInTurns(p, opts))
+    expect(one.turns).toBeGreaterThan(5)
+    expect(one.value).toEqual(summary.getSummary(p, opts))
+    expect(one.value.projects[0]!.needsYou.total).toBeGreaterThan(2)
+    const all = await withTurns(() => summary.getSummaryInTurns(undefined, opts))
+    expect(all.value).toEqual(summary.getSummary(undefined, opts))
+  })
+
+  it('stands what is written between two of its reads, at each of them', async () => {
+    const { db, schema } = dbm
+    const { turns } = await withTurns(() => summary.getSummaryInTurns(busy('counted').p, opts))
+    for (let when = 0; when < turns; when++) {
+      const { p, open, lane, review, asked } = busy(`written at ${when}`)
+      const { value } = await withTurns(
+        () => summary.getSummaryInTurns(p, opts),
+        (turn) => {
+          if (turn !== when) return
+          const made = ticket(p, 'Made meanwhile', { status: 'in_progress' })
+          post(made.id, 'Hello?', at(7, 12), { progress: false })
+          db.update(schema.tickets).set({ status: 'done' }).where(eq(schema.tickets.id, open.id)).run()
+          db.update(schema.updates)
+            .set({ decidedAt: iso(at(7, 12)) })
+            .where(eq(schema.updates.id, asked.id))
+            .run()
+          db.delete(schema.tickets).where(eq(schema.tickets.id, review.id)).run()
+          db.delete(schema.tickets).where(eq(schema.tickets.id, lane.id)).run()
+        },
+      )
+      expect(value.projects).toHaveLength(1)
+      // The next one is of what stands now.
+      expect(summary.getSummary(p, opts).projects[0]!.inProgress.map((t) => t.title)).toEqual([
+        'Made meanwhile',
+      ])
+    }
+  })
+
+  it('leaves out a project deleted meanwhile, and does not find it when it was the one asked for', async () => {
+    const { db, schema } = dbm
+    const gone = busy('deleted in between').p
+    const drop = (turn: number) => {
+      if (turn === 1) db.delete(schema.projects).where(eq(schema.projects.id, gone)).run()
+    }
+    await expect(withTurns(() => summary.getSummaryInTurns(gone, opts), drop)).rejects.toThrow(/not found/)
+    const other = busy('also deleted').p
+    const { value } = await withTurns(
+      () => summary.getSummaryInTurns(undefined, opts),
+      (turn) => {
+        if (turn === 1) db.delete(schema.projects).where(eq(schema.projects.id, other)).run()
+      },
+    )
+    expect(value.projects.map((x) => x.project.id)).not.toContain(other)
+    expect(value.projects.length).toBeGreaterThan(1)
   })
 })

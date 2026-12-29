@@ -589,6 +589,48 @@
       "when": 1797940814353,
       "tag": "20261222120014_resume_run_cli",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "6",
+      "when": 1798064100000,
+      "tag": "20261223221500_ticket_rows_follow_project",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "6",
+      "when": 1798065000000,
+      "tag": "20261223223000_lanes_follow_their_parent",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "6",
+      "when": 1798074000000,
+      "tag": "20261224010000_replies_of_deleted_threads",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "6",
+      "when": 1798223687072,
+      "tag": "20261225183447_first_decided_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "6",
+      "when": 1798352698302,
+      "tag": "20261227062458_special_zarda",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "6",
+      "when": 1798548473683,
+      "tag": "20261229124753_striped_vivisector",
+      "breakpoints": true
     }
   ]
 }

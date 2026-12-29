@@ -1050,7 +1050,7 @@ describe('the merge time', () => {
       HUMAN,
     )
     expect(row(t.id).mergedAt).toBe(mergedAt)
-    repos.deleteRepo(app.id, HUMAN)
+    await repos.deleteRepo(app.id, HUMAN)
     expect(row(t.id).repoId).toBe(api.id)
     expect(row(t.id).prNumber).toBe(9)
     expect(row(t.id).mergedAt).toBeNull()
@@ -1085,7 +1085,7 @@ describe('the merge time', () => {
       HUMAN,
     )
     expect(row(t.id).mergedAt).toBe(mergedAt)
-    repos.deleteRepo(api.id, HUMAN)
+    await repos.deleteRepo(api.id, HUMAN)
     expect(row(t.id).repoId).toBe(app.id)
     expect(row(t.id).prNumber).toBeNull()
     expect(row(t.id).mergedAt).toBeNull()
@@ -1171,7 +1171,7 @@ describe('the merge time of a repo-less ticket when its first repo leaves', () =
     found = [ghPr(5, 'feat/x', mergedAt)]
     await prs.refreshPrs(pid)
     expect(row(t.id).mergedAt).toBe(mergedAt)
-    repos.deleteRepo(app.id, HUMAN)
+    await repos.deleteRepo(app.id, HUMAN)
     expect(row(t.id).mergedAt).toBeNull()
     found = []
   })
@@ -1213,10 +1213,10 @@ describe('the merge time of a repo-less ticket when its first repo leaves', () =
       HUMAN,
     )
     expect(row(t.id).mergedAt).toBe(mergedAt)
-    repos.deleteRepo(app.id, HUMAN)
+    await repos.deleteRepo(app.id, HUMAN)
     expect(row(t.id).repoId).toBeNull()
     expect(row(t.id).mergedAt).toBe(mergedAt)
-    repos.deleteRepo(web.id, HUMAN)
+    await repos.deleteRepo(web.id, HUMAN)
     expect(row(t.id).mergedAt).toBeNull()
     found = []
   })
@@ -1244,7 +1244,7 @@ describe('the merge time of a repo-less ticket when its first repo leaves', () =
     expect(row(t.id).mergedAt).toBe(mergedAt)
     // The fallback repo's own PR 5 was merged later: it would stamp the ticket if the number were kept.
     mergedPr(api.id, pid, 5, 'feat/api', '2026-10-20T12:00:00Z')
-    repos.deleteRepo(app.id, HUMAN)
+    await repos.deleteRepo(app.id, HUMAN)
     expect(row(t.id).repoId).toBeNull()
     expect(row(t.id).prNumber).toBeNull()
     expect(row(t.id).mergedAt).toBeNull()
@@ -1270,7 +1270,7 @@ describe('the merge time of a repo-less ticket when its first repo leaves', () =
     )
     expect(row(t.id).mergedAt).toBe(mergedAt)
     mergedPr(web.id, pid, 5, 'feat/web', '2026-10-20T12:00:00Z')
-    repos.deleteRepo(app.id, HUMAN)
+    await repos.deleteRepo(app.id, HUMAN)
     expect(row(t.id).repoId).toBeNull()
     expect(row(t.id).prNumber).toBeNull()
     expect(row(t.id).mergedAt).toBeNull()

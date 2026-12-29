@@ -9,6 +9,9 @@ import { plainText } from '#/lib/markdownPlain'
 import { buildTimeline, type TimelineEvent, type TimelineTicket } from '#/lib/workTimeline'
 import { Markdown } from './Markdown'
 
+// The page around it says who the project's agents are: none here.
+vi.mock('#/lib/project', () => ({ useProjectAgent: () => undefined, useProjectAgents: () => [] }))
+
 import {
   collapsedLabel,
   handoffLabel,

@@ -1,3 +1,4 @@
+import { RowProjectName } from '#/components/Scope'
 import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
@@ -32,8 +33,10 @@ import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
 import { formatNumber } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
+import { type Listing, itemsOf } from '#/lib/combined'
 import { usePending } from '#/lib/pending'
-import { currentProjectId, useProjects } from '#/lib/project'
+import { parseScope, projectsIn } from '#/lib/scope'
+import { RowProject, useCurrentScope, useProjects } from '#/lib/project'
 import { UNDO_MS } from '#/lib/undoable'
 import { useRepeatGuard } from '#/lib/useRepeatGuard'
 import { cn } from 'cn'
@@ -66,14 +69,20 @@ export function NotificationCenter() {
   const projectId = useWatchedProject()
 
   const feedKey = ['notifications', projectId ?? null] as const
+  const { data: projects } = useProjects()
+  const watched = projectsIn(parseScope(projectId), projects ?? []).map((p) => p.id)
   const { data } = useQuery({
     queryKey: feedKey,
-    queryFn: () => get<FeedItem[]>(`/api/projects/${projectId}/notifications`),
+    queryFn: () => get<Listing<FeedItem>>(`/api/projects/${projectId}/notifications`),
+    select: itemsOf<FeedItem>,
     enabled: Boolean(projectId),
     // One second while a job or tracked card runs or a notice waits; five seconds idle, so a new one
     // reaches an open page without a reload (well inside the half minute the panel promises).
     refetchInterval: (query) =>
-      query.state.data?.some((item) => item.state === 'running' || item.source === 'notice') ? 1000 : 5000,
+      query.state.data &&
+      itemsOf(query.state.data).some((item) => item.state === 'running' || item.source === 'notice')
+        ? 1000
+        : 5000,
   })
 
   const items = data ?? []
@@ -162,7 +171,7 @@ export function NotificationCenter() {
   /** Resolves once the panel has been read again: what was pressed in it is busy until then. */
   const refresh = () => {
     // The Cleanup page follows the same jobs.
-    void queryClient.invalidateQueries({ queryKey: ['jobs', projectId] })
+    void queryClient.invalidateQueries({ queryKey: ['jobs'] })
     return queryClient.invalidateQueries({ queryKey: feedKey })
   }
   const dismissItem = useMutation({
@@ -201,10 +210,13 @@ export function NotificationCenter() {
   })
   // `at` goes with it: the toast's Undo is pressed later, maybe on another project's page.
   const mute = useMutation({
-    mutationFn: ({ at, type, muted }: { at: string; type: string; name: string; muted: boolean }) => {
-      const url = `/api/projects/${at}/alert-mutes/${type}`
-      return muted ? put(url) : del(url)
-    },
+    mutationFn: ({ at, type, muted }: { at: number[]; type: string; name: string; muted: boolean }) =>
+      Promise.all(
+        at.map((id) => {
+          const url = `/api/projects/${id}/alert-mutes/${type}`
+          return muted ? put(url) : del(url)
+        }),
+      ),
     onSuccess: (_, change) => {
       // One press hides every one of its kind here, and the next ones too.
       if (change.muted)
@@ -218,8 +230,8 @@ export function NotificationCenter() {
             onClick: () => mute.mutate({ ...change, muted: false }),
           },
         })
-      void queryClient.invalidateQueries({ queryKey: ['alert-types', change.at] })
-      return queryClient.invalidateQueries({ queryKey: ['notifications', change.at] })
+      void queryClient.invalidateQueries({ queryKey: ['alert-types'] })
+      return queryClient.invalidateQueries({ queryKey: ['notifications'] })
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -252,7 +264,9 @@ export function NotificationCenter() {
   useEffect(() => {
     if (!open || !projectId || !unseen) return
     const timer = setTimeout(() => {
-      post(`/api/projects/${projectId}/notifications/seen`)
+      // Each project's own; an alert about the board itself is in every one's.
+      const of = new Set(alerts.filter((a) => a.isNew).map((a) => a.project?.id ?? watched[0] ?? projectId))
+      Promise.all([...of].map((id) => post(`/api/projects/${id}/notifications/seen`)))
         .then(refresh)
         .catch(() => {})
     }, SEEN_AFTER_MS)
@@ -266,12 +280,19 @@ export function NotificationCenter() {
   const list = useRef<HTMLUListElement>(null)
   useFlip(list, items.map((item) => item.key).join(','))
 
-  const view = (item: FeedItem) => {
+  // A name in an item's words is one of its own project's agents.
+  const view = (item: FeedItem) => (
+    <RowProject key={item.key} value={item.project?.id}>
+      {card(item)}
+    </RowProject>
+  )
+  const card = (item: FeedItem) => {
     if (item.source === 'job' && item.job)
       return (
         <JobCard
           key={item.key}
           flip={item.key}
+          project={item.project?.name}
           job={item.job}
           severity={item.severity}
           onDismiss={dismissOf(item)}
@@ -284,6 +305,7 @@ export function NotificationCenter() {
         <NoticeCardView
           key={item.key}
           flip={item.key}
+          project={item.project?.name}
           card={item.card}
           severity={item.severity}
           onDismiss={dismissOf(item)}
@@ -294,6 +316,7 @@ export function NotificationCenter() {
         <TrackedCardView
           key={item.key}
           flip={item.key}
+          project={item.project?.name}
           card={item.card}
           severity={item.severity}
           onDismiss={dismissOf(item)}
@@ -307,7 +330,13 @@ export function NotificationCenter() {
         onDismiss={dismissOf(item)}
         onSnooze={(ms) => snooze.mutate({ item, ms })}
         onMute={oneMute(() =>
-          mute.mutate({ at: projectId!, type: item.type!, name: item.typeLabel ?? item.type!, muted: true }),
+          mute.mutate({
+            // An alert about the board itself is every picked project's: it goes when none of them has it.
+            at: item.project ? [item.project.id] : watched,
+            type: item.type!,
+            name: item.typeLabel ?? item.type!,
+            muted: true,
+          }),
         )}
         onAction={(button) => act.mutate({ item, button })}
       />
@@ -387,21 +416,16 @@ const BADGE_CLASS: Record<AlertSeverity, string> = {
 function dismiss(item: FeedItem, projectId: string | undefined) {
   if (item.source === 'alert') return post(`/api/alerts/${item.id}/dismiss`)
   if (item.source === 'job') return del(`/api/jobs/${item.id}`)
-  return del(`/api/projects/${projectId}/agent-cards/${item.id}`)
+  return del(`/api/projects/${item.project?.id ?? projectId}/agent-cards/${item.id}`)
 }
 
 /**
- * The project the bar watches: the page's own, else the browser's remembered project, so leaving a
- * project's pages for Home does not silently stop following a job there. Read after mount only.
+ * What the bar watches: the page's own project or projects, else what this browser last picked, so leaving a
+ * project's pages for Home does not silently stop following a job there.
  */
 function useWatchedProject() {
   const { id } = useParams({ strict: false }) as { id?: string }
-  const { data: projects } = useProjects()
-  const [remembered, setRemembered] = useState<string>()
-  useEffect(() => {
-    if (id || !projects) return
-    setRemembered(currentProjectId(projects.map((project) => project.id)))
-  }, [id, projects])
+  const remembered = useCurrentScope()
   return id ?? remembered
 }
 
@@ -456,6 +480,7 @@ function JobCard({
   job,
   severity,
   flip,
+  project,
   onDismiss,
   onRetry,
   retrying,
@@ -465,6 +490,8 @@ function JobCard({
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
   onDismiss: OnDismiss
+  /** Whose it is, when the bell watches several projects. */
+  project: string | undefined
   onRetry: (items: DeleteItem[]) => void
   retrying: boolean
 }) {
@@ -476,6 +503,7 @@ function JobCard({
       : []
   return (
     <li data-flip={flip} className="flex flex-col gap-1.5 p-3">
+      <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
         {job.href ? (
@@ -547,6 +575,7 @@ function TrackedCardView({
   card,
   severity,
   flip,
+  project,
   onDismiss,
 }: {
   card: TrackedCard
@@ -554,10 +583,13 @@ function TrackedCardView({
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
   onDismiss: OnDismiss
+  /** Whose it is, when the bell watches several projects. */
+  project: string | undefined
 }) {
   const { t } = useTranslation()
   return (
     <li data-flip={flip} className="flex flex-col gap-1.5 p-3">
+      <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
         <CardTitle card={card} />
@@ -622,6 +654,7 @@ function NoticeCardView({
   card,
   severity,
   flip,
+  project,
   onDismiss,
 }: {
   card: NoticeCard
@@ -629,10 +662,13 @@ function NoticeCardView({
   /** The item's key: its row travels when the list changes order (useFlip). */
   flip: string
   onDismiss: OnDismiss
+  /** Whose it is, when the bell watches several projects. */
+  project: string | undefined
 }) {
   const { t } = useTranslation()
   return (
     <li data-flip={flip} className="flex flex-col gap-1.5 p-3">
+      <RowProjectName name={project} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
         <CardTitle card={card} />
@@ -689,6 +725,7 @@ function AlertCardView({
   const [snoozing, setSnoozing] = useState(false)
   return (
     <li data-severity={item.severity} data-flip={item.key} className="flex flex-col gap-1.5 p-3">
+      <RowProjectName name={item.project?.name} />
       <div className="flex items-start gap-1">
         <SeverityMark severity={item.severity} />
         {item.isNew && (

@@ -151,7 +151,11 @@ describe('making, renaming and deleting a custom workflow', () => {
     const mine = made.body.presets[5]
     expect(mine.id).toBe(made.body.created)
     expect(mine.id).toMatch(/^custom-[a-z0-9]{10}$/)
-    expect([mine.label, mine.custom, mine.tweaked]).toEqual(['Ours', { base: 'light' }, false])
+    expect([mine.label, mine.custom, mine.tweaked]).toEqual([
+      'Ours',
+      { base: 'light', mergeCheck: false },
+      false,
+    ])
     expect(mine.order).toEqual(entry(before, 'light').order)
     expect(mine.rounds).toEqual(entry(before, 'light').rounds)
     expect(mine.steps.map((s: { id: string }) => s.id)).toEqual(
@@ -219,7 +223,7 @@ describe('making, renaming and deleting a custom workflow', () => {
       entry(after, a).rounds.mid,
       entry(after, b).rounds.mid,
     ]).toEqual([4, 2, 3])
-    expect(entry(after, b).custom).toEqual({ base: 'standard' })
+    expect(entry(after, b).custom).toEqual({ base: 'standard', mergeCheck: false })
   })
 
   it('refuses a bad name, a taken one in any casing, a preset’s and an unknown source, saving nothing', async () => {
@@ -1467,7 +1471,7 @@ describe('using a custom workflow', () => {
       preset.steps.find((s: { id: string }) => s.id === 'review').review.runs,
     )
     expect(rest.text).toContain(
-      '# Workflow: Ours (a custom workflow of the project, based on Thorough: its review and wording are that preset',
+      '# Workflow: Ours (a custom workflow of the project, based on Thorough; set on the ticket;',
     )
     expect(rest.text).toContain("set on the ticket; the project's workflow is Standard")
     expect(
@@ -1634,5 +1638,123 @@ describe('the activity line of a custom workflow', () => {
       .map((r) => r.text)
       .find((x) => x.startsWith('made the workflow'))!
     expect(plainText(line)).toMatch(/^made the workflow Ship \*it\* now from /)
+  })
+})
+
+describe('a custom workflow stored while the presets had a merge check', () => {
+  const OLD = 'custom-0123456789'
+  /** Stores a custom workflow as the board wrote one then: five keys, and its phases nowhere. */
+  const storeOld = (pid: number, agents?: Record<string, string>) => {
+    const tweak = { order: STANDARD, ...(agents && { agents }) }
+    const row = { id: OLD, name: 'Old', base: 'standard', tweak, seed: tweak }
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowCustom: [row] as never })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    return row
+  }
+  const stored = (pid: number) =>
+    dbm.db.select().from(dbm.schema.projects).where(eq(dbm.schema.projects.id, pid)).get()!
+      .workflowCustom as unknown as { id: string; mergeCheck?: boolean }[]
+  const overview = async (pid: number) => (await call('GET', `/api/projects/${pid}/workflow`)).body
+  const phasesOf = (preset: any) =>
+    preset.steps
+      .find((s: { id: string }) => s.id === 'review')
+      .review.phases.flatMap((p: any) => [p, ...p.children])
+  const mergeOf = (preset: any) => phasesOf(preset).filter((p: any) => p.phase === 'merge')
+
+  it('keeps the check, and reading it writes nothing', async () => {
+    const pid = await newProject()
+    const row = storeOld(pid)
+    expect(mergeOf(entry(await overview(pid), OLD)).map((p: any) => p.id)).toEqual(['review.merge'])
+    await effective(pid, `?preset=${OLD}&complexity=mid`)
+    await tool('get_project', { projectId: pid })
+    expect(stored(pid)).toEqual([row])
+  })
+
+  it('serves the check with an agent and instructions, whether or not the Team has a merge agent', async () => {
+    const pid = await newProject()
+    storeOld(pid)
+    const text = async () => flat((await effective(pid, `?preset=${OLD}&complexity=high`)).text)
+    const bare = await text()
+    expect(bare).toContain('5.7 Merge check - built-in `merge`')
+    expect(bare).toContain(
+      'phases=spec,env,verify,hunt,hunt,refute,merge agents=spec,env,verify,hunt,hunt,refute,merge',
+    )
+    expect(bare).toContain('In a delta round: phases=verify,hunt,refute,merge')
+    expect(bare).toContain('the works check is YES, the base check is NO and every')
+    expect(bare).toContain('**The merge check** (`merge`) ends every round, a delta round included.')
+    expect(bare).toContain('no failed criterion and no merge-check failure')
+    // What the built-in role is briefed from ships with the review skills.
+    const { reviewBundlePaths } = await import('./agents')
+    expect(reviewBundlePaths()).toEqual(
+      expect.arrayContaining(['agents/feature-review-merge.md', 'run-reports/merge.md']),
+    )
+    await call('POST', `/api/projects/${pid}/agents`, { name: 'merge', instructions: 'Mine.' })
+    expect(await text()).toContain('5.7 Merge check - Team agent `merge`')
+    await call('POST', `/api/projects/${pid}/agents`, { name: 'keeper', instructions: 'Mine.' })
+    storeOld(pid, { 'review.merge': 'keeper' })
+    expect(await text()).toContain('5.7 Merge check - Team agent `keeper` (role `merge`)')
+  })
+
+  it('keeps the check and its pick through a save, renames, a reset and a revert', async () => {
+    const pid = await newProject()
+    const made = await call('POST', `/api/projects/${pid}/agents`, { name: 'keeper', instructions: 'Mine.' })
+    storeOld(pid, { 'review.merge': 'keeper' })
+    const pick = async () => mergeOf(entry(await overview(pid), OLD))[0]?.teamAgent.name
+    await call('PUT', `/api/projects/${pid}/workflow/${OLD}`, {
+      rounds: { mid: 2 },
+      agents: { 'review.merge': 'keeper' },
+    })
+    expect(await pick()).toBe('keeper')
+    await call('PATCH', `/api/projects/${pid}/workflow/custom/${OLD}`, { name: 'Older' })
+    expect(await pick()).toBe('keeper')
+    await call('PATCH', `/api/agents/${made.body.id}`, { name: 'gatekeeper' })
+    expect(await pick()).toBe('gatekeeper')
+    await call('DELETE', `/api/projects/${pid}/workflow/${OLD}`)
+    expect(await pick()).toBe('gatekeeper')
+    expect(stored(pid)[0]).not.toHaveProperty('mergeCheck')
+  })
+
+  it('gives a copy the review of its source, now and after a save, a rename and a reset', async () => {
+    const pid = await newProject()
+    await call('POST', `/api/projects/${pid}/agents`, { name: 'keeper', instructions: 'Mine.' })
+    storeOld(pid, { 'review.merge': 'keeper' })
+    const ofOld = await duplicate(pid, 'Of old', OLD)
+    const ofLevel = await duplicate(pid, 'Of level', 'standard')
+    const ofCopy = await duplicate(pid, 'Of copy', ofLevel)
+    const check = async () => {
+      const now = await overview(pid)
+      expect(mergeOf(entry(now, ofOld)).map((p: any) => p.teamAgent.name)).toEqual(['keeper'])
+      for (const id of [ofLevel, ofCopy]) expect(mergeOf(entry(now, id)), id).toEqual([])
+    }
+    await check()
+    for (const [i, id] of [ofOld, ofLevel, ofCopy].entries()) {
+      const agents = id === ofOld ? { 'review.merge': 'keeper' } : {}
+      const saved = await call('PUT', `/api/projects/${pid}/workflow/${id}`, { rounds: { mid: 2 }, agents })
+      expect(saved.status).toBe(200)
+      await call('PATCH', `/api/projects/${pid}/workflow/custom/${id}`, { name: `Renamed ${i}` })
+    }
+    await check()
+    for (const id of [ofOld, ofLevel, ofCopy]) await call('DELETE', `/api/projects/${pid}/workflow/${id}`)
+    await check()
+    expect(stored(pid).map((c) => c.mergeCheck)).toEqual([undefined, undefined, false, false])
+  })
+
+  it('refuses a pick for the check where there is none, and ignores one a preset still stores', async () => {
+    const pid = await newProject()
+    await call('POST', `/api/projects/${pid}/agents`, { name: 'keeper', instructions: 'Mine.' })
+    const body = { agents: { 'review.merge': 'keeper' } }
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, body)).status).toBe(400)
+    const tweaks = { standard: { agents: { 'review.merge': 'keeper', 'review.env': 'keeper' } } }
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowTweaks: tweaks })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    const standard = entry(await overview(pid), 'standard')
+    expect(mergeOf(standard)).toEqual([])
+    expect(phasesOf(standard).find((p: any) => p.id === 'review.env').teamAgent.name).toBe('keeper')
   })
 })

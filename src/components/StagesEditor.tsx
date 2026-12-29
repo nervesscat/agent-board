@@ -24,7 +24,6 @@ import { Input } from '#/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, get, patch, post, put } from '#/lib/api'
-import { composing } from '#/lib/composing'
 import { STAGE_COLORS, STAGE_KINDS, type StageColor, type StageKind } from '#/lib/constants'
 import { useProject } from '#/lib/project'
 import { STAGE_DOT } from '#/lib/stages'
@@ -286,14 +285,17 @@ function StageName({
 }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(value)
+  // Escape gives the edit up before the field blurs: the blur must not save what was typed.
+  const cancelled = useRef(false)
   useEffect(() => setDraft(value), [value])
-  // Escape leaves the field as well, and leaving it saves: what Escape took back is not saved on the way out.
-  const takenBack = useRef(false)
   const commit = () => {
+    if (cancelled.current) {
+      cancelled.current = false
+      return
+    }
     const name = draft.trim()
-    if (takenBack.current || !name) setDraft(value)
+    if (!name) setDraft(value)
     else if (name !== value) onSave(name)
-    takenBack.current = false
   }
   return (
     <Tip content={t('stagesEditor.keyTip', { key: stageKey })}>
@@ -302,10 +304,12 @@ function StageName({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (composing(e)) return
+          // The keys of an IME composition are the input method's: its Enter confirms a word, it does not save the name.
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return
           if (e.key === 'Enter') e.currentTarget.blur()
           if (e.key === 'Escape') {
-            takenBack.current = true
+            cancelled.current = true
+            setDraft(value)
             e.currentTarget.blur()
           }
         }}

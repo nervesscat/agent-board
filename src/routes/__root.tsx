@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-router'
 import type { i18n as I18n } from 'i18next'
 import { Menu, Plug, Settings } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, memo, useEffect, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 
@@ -40,7 +40,8 @@ import { Tip, TooltipProvider } from '#/components/ui/tooltip'
 import { useLanguageOf } from '#/i18n/react'
 import { LanguageSync } from '#/i18n/LanguageSync'
 import { get, type Me } from '#/lib/api'
-import { LOOK_BOOT } from '#/lib/look'
+import { initialBoardLook } from '#/lib/boardLook'
+import { LOOK_BOOT, lookAttributes } from '#/lib/look'
 import { focusOnce } from '#/lib/focusOnce'
 import { usePageArrive } from '#/lib/motion'
 import { KEY_ENTRIES } from '#/lib/reveal'
@@ -65,8 +66,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { title: 'CrossBoard' },
     ],
-    // The stylesheet is not here but in RootDocument, after KEY_ENTRIES. The SVG favicon switches its own
-    // colours with the system theme. The PNG is for browsers without SVG icons; its `sizes` lets the
+    // The stylesheet is not here but in RootDocument, after KEY_ENTRIES. The SVG favicon carries its own
+    // ground, so it reads on a light and on a dark tab bar. The PNG is for browsers without SVG icons; its `sizes` lets the
     // others prefer the SVG.
     links: [
       { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
@@ -90,8 +91,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   const language = useLanguageOf(Route.useRouteContext().i18n)
   // The app has the page: the bar that stood for it since the first paint goes (src/styles.css, first-paint).
   useEffect(() => document.documentElement.setAttribute('data-ready', ''), [])
+  // The look this board starts in is in the HTML itself: right from the first paint, before any script. What this
+  // browser picked replaces it in LOOK_BOOT, so it is read once: a later render must not put the board's back.
+  const [look] = useState(initialBoardLook)
   return (
-    <html lang={language} suppressHydrationWarning>
+    <html lang={language} data-board-look={look} {...lookAttributes(look)} suppressHydrationWarning>
       <head>
         {/* KEY_ENTRIES before the stylesheet: a script in the head does not run until a stylesheet before
             it has loaded, and it must run as the page opens. A stylesheet from HeadContent would come
@@ -100,7 +104,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             would come first too: vite.config.ts turns it off. */}
         <ScriptOnce>{KEY_ENTRIES}</ScriptOnce>
         {/* The stored scheme, look and primary colour go on <html> here, before the stylesheet paints: no flash of
-            the default look or of the light scheme. src/lib/look.ts. */}
+            another look or of the light scheme. src/lib/look.ts. */}
         <ScriptOnce>{LOOK_BOOT}</ScriptOnce>
         <link rel="stylesheet" href={appCss} />
         <HeadContent />
@@ -139,15 +143,22 @@ function App() {
   )
 }
 
-function Board() {
+/** Kept as it is while the pages in it change: the route around it is drawn again on every move. */
+const Board = memo(function Board() {
   const { t, i18n } = useTranslation()
   useEffect(followTheme, [])
   // The page arrives when the path changes. The pages of a project change inside its own layout, beside
   // the sidebar, which stays where it is: that layout makes them arrive. The path is the one of the page
   // drawn (its match), not of the address, which changes before the new page is there.
   const main = useRef<HTMLElement>(null)
-  const pathname = useRouterState({ select: (s) => s.matches.at(-1)?.pathname ?? s.location.pathname })
-  usePageArrive(main, pathname.startsWith('/projects/') ? '/projects/' : pathname)
+  // Read as the page it is, not as its path: from one ticket to the next, the bar around them is not drawn again.
+  const page = useRouterState({
+    select: (s) => {
+      const pathname = s.matches.at(-1)?.pathname ?? s.location.pathname
+      return pathname.startsWith('/projects/') ? '/projects/' : pathname
+    },
+  })
+  usePageArrive(main, page)
   return (
     <TooltipProvider delay={TOOLTIP_DELAY}>
       <LanguageSync />
@@ -167,7 +178,7 @@ function Board() {
                   Pages menu, the row would otherwise push the page wider than the screen at 360 and
                   375 px. With a badge in the row it does so on every phone: the room is the project's
                   name's, which would be cut to nothing. */}
-              <span className="font-brand text-[17px] leading-none font-bold tracking-[-0.035em] whitespace-nowrap max-[389px]:sr-only max-sm:group-has-[[data-bar-badge]]/bar:sr-only">
+              <span className="font-brand text-[17px] leading-none font-bold tracking-(--brand-tracking) whitespace-nowrap max-[389px]:sr-only max-sm:group-has-[[data-bar-badge]]/bar:sr-only">
                 CrossBoard
               </span>
             </Link>
@@ -223,7 +234,7 @@ function Board() {
       <Toaster />
     </TooltipProvider>
   )
-}
+})
 
 /**
  * The first stop of Tab on every page: over the top bar and the project's menu, some twenty stops, to the page's own

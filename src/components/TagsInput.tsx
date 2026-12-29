@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 
 import { Tag } from '#/components/Tag'
 import { Tip } from '#/components/ui/tooltip'
-import { composing } from '#/lib/composing'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import {
@@ -161,7 +160,8 @@ export function TagsInput({
           }}
           onCompositionEnd={(e) => take(e.currentTarget.value, true)}
           onKeyDown={(e) => {
-            if (composing(e)) return
+            // Safari ends the composition before the keydown of the Enter that confirms it: only its keyCode 229 tells it apart.
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return
             if (e.key === 'Enter' && text.trim()) {
               // A chip, not the form submitted.
               e.preventDefault()

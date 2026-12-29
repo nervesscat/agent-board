@@ -39,18 +39,25 @@
     "roadmap": "रोडमैप लोड हो रहा है…",
     "earlierVersions": "पुराने संस्करण लोड हो रहे हैं…",
     "workspaces": "Workspace लोड हो रहे हैं…",
-    "sendBackStats": "वापसी लोड हो रही हैं…"
+    "sendBackStats": "वापसी लोड हो रही हैं…",
+    "picture": "चित्र लोड हो रहा है…",
+    "pictureFailed": "चित्र लोड नहीं हो सका",
+    "sharperFailed": "ज़्यादा साफ़ चित्र लोड नहीं हो सका",
+    "slow": "कनेक्शन धीमा है, अभी लोड हो रहा है",
+    "retry": "फिर से कोशिश करें",
+    "ticketFailed": "यह ticket लोड नहीं हो सका",
+    "projects": "प्रोजेक्ट लोड हो रहे हैं…"
   },
   "shell": {
     "home": "होम",
-    "skip": "मुख्य सामग्री पर जाएँ",
     "pages": "पेज",
     "connect": "कनेक्ट करें",
     "settings": "सेटिंग्स",
     "testMode": "टेस्ट मोड",
     "authOff": "auth बंद",
     "authOffTip": "BOARD_ENV={{env}}, साइन-इन बंद: {{actor}} के रूप में साइन इन। यह लाइव बोर्ड नहीं है।",
-    "connectAgent": "एजेंट कनेक्ट करें"
+    "connectAgent": "एजेंट कनेक्ट करें",
+    "skip": "मुख्य सामग्री पर जाएँ"
   },
   "time": {
     "never": "—",
@@ -94,6 +101,8 @@
       "look": {
         "title": "रूप",
         "default": "डिफ़ॉल्ट",
+        "plain": "सादा",
+        "plainText": "काला, सफ़ेद और धूसर।",
         "colour": "मुख्य रंग",
         "colourReset": "रूप का रंग इस्तेमाल करें",
         "sample": "कार्ड का शीर्षक"
@@ -104,6 +113,32 @@
         "search": "भाषा खोजें",
         "none": "कोई भाषा नहीं मिली",
         "failed": "वह भाषा लोड नहीं हो सकी। पेज रीलोड करें और फिर कोशिश करें।"
+      },
+      "reports": {
+        "title": "बग और क्रैश रिपोर्ट",
+        "text": "चालू होने पर, इस बोर्ड के क्रैश इसके लिए सेट की गई रिपोर्ट सेवा को भेजे जाते हैं। बंद होने पर कुछ भी नहीं भेजा जाता।",
+        "remoteDesktop": "इस ऐप की क्रैश रिपोर्ट इसके अपने स्थानीय स्विच को मानती हैं, इस बोर्ड के स्विच को नहीं।",
+        "switch": "क्रैश रिपोर्ट भेजें",
+        "aboutTitle": "रिपोर्ट के बारे में",
+        "about": "एक रिपोर्ट में संस्करण, ऑपरेटिंग सिस्टम और glibc, मोड, स्टैक या लिखा गया पाठ, और लॉग की आखिरी 100 पंक्तियाँ होती हैं। टोकन, ईमेल पते, उपयोगकर्ता नाम वाले फ़ोल्डर और टिकट का पाठ भेजने से पहले हटा दिए जाते हैं। अनुरोध के मुख्य भाग कभी शामिल नहीं होते। रिपोर्ट 30 दिन रखी जाती हैं, एक इंस्टॉल से प्रति घंटे अधिकतम 20।",
+        "notConfigured": "सेट नहीं है: इस बोर्ड पर REPORTS_URL नहीं है, इसलिए कुछ भी नहीं भेजा जा सकता।",
+        "preview": "जो भेजा जाएगा उसका पूर्वावलोकन",
+        "report": "बग की रिपोर्ट करें",
+        "previewTitle": "क्या भेजा जाएगा",
+        "previewText": "एक रिपोर्ट का सटीक पाठ, साफ़ किया हुआ। यहाँ से कुछ भी नहीं भेजा जाता।",
+        "bugTitle": "बग की रिपोर्ट करें",
+        "bugText": "बताएँ कि क्या हुआ। यह रिपोर्ट भेजने से क्रैश रिपोर्ट चालू नहीं होतीं।",
+        "bugMessage": "क्या हुआ",
+        "bugTitleField": "शीर्षक (वैकल्पिक)",
+        "bugPreview": "क्या भेजा जाता है",
+        "bugEmpty": "पहले लिखें कि क्या हुआ।",
+        "retry": "फिर से कोशिश करें",
+        "bugTooLong": "रिपोर्ट {{max}} अक्षरों की सीमा से लंबी है। भेजने के लिए इसे छोटा करें।",
+        "bugSend": "रिपोर्ट भेजें",
+        "bugSending": "भेजा जा रहा है",
+        "bugFailed": "रिपोर्ट नहीं भेजी गई: {{error}}",
+        "sent": "रिपोर्ट भेज दी गई। धन्यवाद।",
+        "queued": "कलेक्टर ने रिपोर्ट स्वीकार नहीं की। वह यहाँ रुकी रहती है, और रिपोर्ट चालू होने और कलेक्टर सेट होने के बाद भेजी जाती है।"
       }
     }
   },
@@ -233,7 +268,6 @@
     "signOut": "साइन आउट",
     "text": "passkey उसी पते पर चलती है जिस पर बनी हो: यह मशीन (localhost), या आपके दूसरे डिवाइस के लिए बोर्ड का tailnet नाम।",
     "link": "यह लिंक नए डिवाइस पर खोलें और वहाँ passkey बनाएँ। यह {{until}} तक, सिर्फ़ एक बार काम करता है।",
-    "linkHere": "यह लिंक सिर्फ़ इसी कंप्यूटर पर, दूसरे ब्राउज़र में खुलता है। यह {{until}} तक, सिर्फ़ एक बार काम करता है। फ़ोन या दूसरे कंप्यूटर के लिए पहले <goto>{{section}}</goto> चालू करें।",
     "copyLinkAria": "{{where}} का लिंक कॉपी करें",
     "passkeys": "Passkey",
     "passkeyMeta": "{{where}} · जोड़ी गई {{added}} · आख़िरी उपयोग {{used}}",
@@ -247,7 +281,8 @@
     "sessions": "सत्र",
     "thisBrowser": "यह ब्राउज़र",
     "sessionMeta": "{{where}} · साइन इन {{signedIn}} · देखा गया {{seen}} · {{until}} तक",
-    "signOutAria": "{{name}} साइन आउट करें, साइन इन {{when}}"
+    "signOutAria": "{{name}} साइन आउट करें, साइन इन {{when}}",
+    "linkHere": "यह लिंक सिर्फ़ इसी कंप्यूटर पर, दूसरे ब्राउज़र में खुलता है। यह {{until}} तक, सिर्फ़ एक बार काम करता है। फ़ोन या दूसरे कंप्यूटर के लिए पहले <goto>{{section}}</goto> चालू करें।"
   },
   "tailnet": {
     "title": "अन्य डिवाइस (tailnet)",
@@ -443,6 +478,32 @@
       }
     }
   },
+  "leftovers": {
+    "title": "छूटी हुई प्रोसेस",
+    "about": "छूटी हुई प्रोसेस के बारे में",
+    "aboutText": "इन्हें ऐसे एजेंट ने शुरू किया था जो अब नहीं है। इनका ticket बंद है या इनका फ़ोल्डर मिटा दिया गया है।",
+    "folderDeleted": "फ़ोल्डर मिटाया गया",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "शुरू होने से अब तक का औसत, एक कोर का",
+    "processes_one": "{{count}} प्रोसेस",
+    "processes_other": "{{count}} प्रोसेस",
+    "stop": "{{command}} रोकें",
+    "stopAll": "सब रोकें",
+    "stopAllTitle_one": "{{count}} छूटी हुई प्रोसेस रोकें?",
+    "stopAllTitle_other": "{{count}} छूटी हुई प्रोसेस रोकें?",
+    "stopAllText": "ये हमेशा के लिए ख़त्म हो जाएँगी: जो सहेजा नहीं गया, वह खो जाएगा।",
+    "stopAllConfirm_one": "{{count}} प्रोसेस रोकें",
+    "stopAllConfirm_other": "{{count}} प्रोसेस रोकें",
+    "stopped_one": "{{count}} प्रोसेस रोकी गई",
+    "stopped_other": "{{count}} प्रोसेस रोकी गईं",
+    "stopOff": "रोकना बंद है: यह बोर्ड डेटा की कॉपी पर चलता preview है।",
+    "ended": "यह पहले ही ख़त्म हो चुकी थी",
+    "notLeftover": "नहीं रोकी गई: यह फिर से इस्तेमाल में है",
+    "notAllowed": "नहीं रोकी गई: यह इस मशीन के किसी दूसरे यूज़र की है",
+    "stillRunning": "नहीं रोकी गई: ज़बरदस्ती करने पर भी यह ख़त्म नहीं हुई",
+    "failed": "नहीं रोकी गई: {{error}}",
+    "dismiss": "हटाएँ"
+  },
   "previewLimit": {
     "label": "Preview की सीमा",
     "saving": "सहेजा जा रहा है…"
@@ -489,7 +550,6 @@
       "title": "फ़ोल्डर",
       "description": "इस मशीन के सादे फ़ोल्डर जिनमें इस प्रोजेक्ट का काम रहता है, बिना git के। एजेंट उस फ़ोल्डर में काम करता है जो उसका ticket बताता है, नहीं तो पहले वाले में।",
       "empty": "अभी कोई फ़ोल्डर नहीं है। जब तक आप एक नहीं जोड़ते, एजेंट इस प्रोजेक्ट की फ़ाइलें यहाँ रखते हैं:",
-      "copyPath": "पथ कॉपी करें",
       "add": "फ़ोल्डर जोड़ें",
       "name": "नाम",
       "namePlaceholder": "Masters",
@@ -502,7 +562,8 @@
       "deleteTitle": "फ़ोल्डर {{name}} हटाएँ?",
       "deleteDescription": "यह सूची से हट जाता है। जिन ticket ने इसका नाम लिया था, वे अब इसका नाम नहीं लेंगे। इसकी फ़ाइलें जहाँ हैं वहीं रहेंगी।",
       "cancel": "रद्द करें",
-      "removed": "हटाया गया"
+      "removed": "हटाया गया",
+      "copyPath": "पथ कॉपी करें"
     }
   },
   "kindWords": {
@@ -524,7 +585,6 @@
   "kinds": {
     "legend": "प्रोजेक्ट किसलिए है",
     "hint": "सॉफ़्टवेयर रिपॉज़िटरी, branch, PR, CI, preview और क्लीनअप जोड़ता है। अन्य प्रकार अपना काम git से बाहर रखते हैं: बोर्ड वही दिखाता है जो वे इस्तेमाल करते हैं।",
-    "pickOne": "कम से कम एक चुनें।",
     "label": {
       "software": "सॉफ़्टवेयर",
       "music": "संगीत",
@@ -540,7 +600,8 @@
     "principal": {
       "legend": "प्रमुख प्रकार",
       "hint": "प्रमुख प्रकार: यह जिन वर्कफ़्लो की पेशकश करता है वे प्रोजेक्ट के डिफ़ॉल्ट होते हैं। जो प्रमुख प्रकार सॉफ़्टवेयर नहीं है, उसके डिफ़ॉल्ट में उसके अन्य प्रकारों के चरण जुड़ते हैं; सॉफ़्टवेयर प्रमुख प्रकार का डिफ़ॉल्ट Standard ही रहता है।"
-    }
+    },
+    "pickOne": "कम से कम एक चुनें।"
   },
   "lists": {
     "tasks": "टास्क",
@@ -604,7 +665,6 @@
     },
     "colour": "रंग",
     "stageName": "चरण का नाम",
-    "kindName": "प्रकार",
     "firstActive": "पहला सक्रिय चरण ({{name}})",
     "firstActiveNone": "पहला सक्रिय चरण (कोई नहीं)",
     "workStarts": "काम यहाँ शुरू होता है",
@@ -617,6 +677,7 @@
     "moveTo": "इन्हें यहाँ ले जाएँ…",
     "cancel": "रद्द करें",
     "deleteConfirm": "मिटाएँ",
+    "kindName": "प्रकार",
     "keyTip": "एजेंट इसे {{key}} कहते हैं"
   },
   "runsSettings": {
@@ -764,7 +825,6 @@
     "moves": "इसके PR, ticket और रिव्यू नतीजे इसके साथ चले जाते हैं।",
     "path": "रिपॉज़िटरी का पाथ",
     "pathPlaceholder": "/home/you/code/… या C:\\code\\…",
-    "pickCheckout": "प्रोजेक्ट का मुख्य फ़ोल्डर चुनें: जिसके अंदर .git फ़ोल्डर है।",
     "name": "नाम",
     "namePlaceholder": "GitHub या फ़ोल्डर से",
     "baseBranch": "बेस branch",
@@ -775,7 +835,8 @@
     "remove": "हटाएँ",
     "saving": "सहेजा जा रहा है…",
     "save": "सहेजें",
-    "add": "रिपॉज़िटरी जोड़ें"
+    "add": "रिपॉज़िटरी जोड़ें",
+    "pickCheckout": "प्रोजेक्ट का मुख्य फ़ोल्डर चुनें: जिसके अंदर .git फ़ोल्डर है।"
   },
   "folderPicker": {
     "title": "checkout चुनें",
@@ -831,7 +892,6 @@
     "reviewedBy": "{{name}} ने {{when}} रिव्यू किया",
     "hideChange": "बदलाव छिपाएँ",
     "showChange": "बदलाव दिखाएँ",
-    "changedMeanwhile": "आपके संपादन के दौरान यह टेक्स्ट बदल गया। सहेजने पर आपका टेक्स्ट नए की जगह ले लेगा।",
     "reviewed": "रिव्यू हुआ",
     "revertTip": "निर्देशों को इस बदलाव से पहले जैसा कर दें",
     "revertBlocked": "निर्देश तब से फिर बदले हैं: पहले बाद का बदलाव वापस करें",
@@ -851,6 +911,7 @@
     "discardDescription": "प्रोजेक्ट के निर्देशों में सहेजे न गए बदलाव हैं। एजेंट सहेजे हुए निर्देश ही पढ़ते रहेंगे।",
     "keepEditing": "बदलना जारी रखें",
     "discard": "छोड़ें",
+    "changedMeanwhile": "आपके संपादन के दौरान यह टेक्स्ट बदल गया। सहेजने पर आपका टेक्स्ट नए की जगह ले लेगा।",
     "saveHint": "Ctrl/⌘+Enter से सहेजें।"
   },
   "repositories": {
@@ -895,10 +956,10 @@
   },
   "daily": {
     "title": "दैनिक",
-    "loadError": "यह दिन लोड नहीं हो सका: {{error}}",
     "previousDay": "पिछला दिन",
     "nextDay": "अगला दिन",
-    "opening": "दैनिक खुल रहा है…"
+    "opening": "दैनिक खुल रहा है…",
+    "loadError": "यह दिन लोड नहीं हो सका: {{error}}"
   },
   "reportDue": {
     "region": "देय रिपोर्ट",
@@ -1253,7 +1314,9 @@
       "title": "पिछला मिटाना",
       "retry": "रखे गए फिर आज़माएँ",
       "dismiss": "हटाएँ"
-    }
+    },
+    "unchecked": "अभी जाँचा नहीं गया",
+    "checking": "क्या मर्ज हुआ है, यह पता किया जा रहा है। पहली बार कुछ मिनट लग सकते हैं।"
   },
   "gallery": {
     "kind": {
@@ -1393,16 +1456,16 @@
     },
     "rebased": {
       "label": "rebase हुआ",
-      "title": "commit rebase या cherry-pick हुए; वही पैच बेस में हैं। मिटाना सुरक्षित।"
+      "title": "commit rebase या cherry-pick हुए; वही पैच बेस में हैं। मिटाने से पहले क्लीनअप सामग्री भी जाँचता है।"
     },
     "edited": {
       "label": "बदलकर आया",
       "title": "पैच अलग हैं, पर branch merge करने से बेस में कुछ नहीं बदलेगा। मिटाना सुरक्षित।"
     },
     "unique": {
+      "title": "branch में अब भी ऐसे बदलाव हैं जो बेस में नहीं। इसे रखें।",
       "label_one": "{{count}} commit <branch>{{into}}</branch> में नहीं है",
-      "label_other": "{{count}} commit <branch>{{into}}</branch> में नहीं हैं",
-      "title": "branch में अब भी ऐसे बदलाव हैं जो बेस में नहीं। इसे रखें।"
+      "label_other": "{{count}} commit <branch>{{into}}</branch> में नहीं हैं"
     }
   },
   "runsCard": {
@@ -1430,8 +1493,6 @@
     "workspaceTip": "{{path}} में workspace {{name}}",
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "अभी कोई रन नहीं: उन्हें <settings>प्रोजेक्ट की सेटिंग्स</settings> में जोड़ें।",
-    "noWorktree": "अभी शुरू करने के लिए कुछ नहीं",
-    "badWorktree": "worktree काम में नहीं लिया जा सकता: {{reason}}।",
     "orphaned": "अब इस ticket पर नहीं",
     "orphanedHint": "इसे रोका जा सकता है, यहाँ से दोबारा शुरू नहीं किया जा सकता",
     "alsoRunning": "यह भी चल रहे",
@@ -1454,6 +1515,8 @@
     "buildLog": "बिल्ड लॉग",
     "runLog": "रन लॉग",
     "logAria": "{{name}} लॉग",
+    "noWorktree": "अभी शुरू करने के लिए कुछ नहीं",
+    "badWorktree": "worktree काम में नहीं लिया जा सकता: {{reason}}।",
     "noWorktreeTip": "किसी एजेंट ने इस ticket का worktree (कोड की अपनी कॉपी) नहीं जोड़ा है।"
   },
   "previews": {
@@ -1592,7 +1655,6 @@
     },
     "steps": "चरण",
     "dialogTitle": "रन रिपोर्ट: {{label}}",
-    "dialogTitleEmpty": "रन रिपोर्ट",
     "round": "राउंड {{round}}",
     "cycle": "चक्र {{cycle}}",
     "unverified": "सत्यापित नहीं"
@@ -1632,10 +1694,16 @@
     "nothingYet": "अभी कुछ नहीं।",
     "picture": "तस्वीर",
     "choosePicture": "तस्वीर चुनें",
-    "removePicture": "तस्वीर हटाएँ",
+    "changeFace": "{{name}} का चेहरा बदलें",
+    "chooseFace": "चेहरा चुनें",
+    "characters": "पात्र",
+    "charactersMove": "किसी पात्र पर इंगित करें और उसे हिलते देखें।",
+    "charactersHelp": "बिंदु का अर्थ है कि इस प्रोजेक्ट के किसी दूसरे एजेंट के पास वह है। आपकी अपनी तस्वीर पात्र की जगह ले लेती है।",
+    "characterUsed": "{{character}} ({{names}} के पास है)",
+    "ownPicture": "आपकी तस्वीर",
+    "pictureOff": "{{name}} अब आपकी तस्वीर की जगह अपना पात्र दिखाता है",
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "a–z अक्षर, अंक, - और _, ताकि थ्रेड में @name काम करे",
-    "called": "नाम {{name}} होगा",
     "instructionsText": "जिनके अनुसार एजेंट काम करता है: वह कौन है, कैसे काम करता है, क्या कभी नहीं करता। ऑर्केस्ट्रेटर इसी से सबएजेंट को ब्रीफ़ करता है।",
     "instructionsPlaceholder": "आप Tester हैं। आप चल रहे preview पर हर स्वीकृति मानदंड जाँचते हैं…",
     "delegateText": "जिससे ऑर्केस्ट्रेटर तय करता है: इस एजेंट को काम कब सौंपना है, क्या देना है, वह क्या लौटाता है, और आगे क्या होता है।",
@@ -1643,7 +1711,30 @@
     "templateLabel": "रन रिपोर्ट टेम्पलेट",
     "templateText": "इस एजेंट का रन लौटाने से पहले जो भरता है, हर रन की एक रिपोर्ट।",
     "templatePlaceholder": "## नियम …",
-    "add": "एजेंट जोड़ें"
+    "add": "एजेंट जोड़ें",
+    "called": "नाम {{name}} होगा"
+  },
+  "characters": {
+    "die": "पासा",
+    "ball": "गेंद",
+    "pawn": "प्यादा",
+    "star": "तारा",
+    "tree": "पेड़",
+    "rocket": "रॉकेट",
+    "ring": "छल्ला",
+    "cat": "बिल्ली",
+    "cloud": "बादल",
+    "cone": "शंकु",
+    "puzzle": "पहेली का टुकड़ा",
+    "heart": "दिल",
+    "house": "घर",
+    "mushroom": "मशरूम",
+    "car": "कार",
+    "mug": "मग",
+    "fish": "मछली",
+    "flower": "फूल",
+    "top": "लट्टू",
+    "rook": "हाथी (शतरंज)"
   },
   "gettingStarted": {
     "agentEmpty": "अभी कोई प्रोजेक्ट नहीं। इंसान पहला प्रोजेक्ट होम पर शुरुआत करें से बनाता है।",
@@ -1682,9 +1773,9 @@
     },
     "ticket": {
       "hint": "फिर अपने रेपो में <code>claude</code> चलाएँ और <code>/board pick up the next ticket</code> कहें।",
-      "hintNoCode": "फिर प्रोजेक्ट के फ़ोल्डर में <code>claude</code> चलाएँ और <code>/board pick up the next ticket</code> कहें।",
       "write": "ticket लिखें",
-      "createFirst": "पहले प्रोजेक्ट बनाएँ (चरण 2)।"
+      "createFirst": "पहले प्रोजेक्ट बनाएँ (चरण 2)।",
+      "hintNoCode": "फिर प्रोजेक्ट के फ़ोल्डर में <code>claude</code> चलाएँ और <code>/board pick up the next ticket</code> कहें।"
     },
     "checkAgain": "फिर जाँचें"
   },
@@ -1711,12 +1802,14 @@
     "deleteTitle": "{{name}} मिटाएँ?",
     "deleteText": "इसके साथ जाता है: {{repos}}, {{tickets}}, {{openPrs}}, और इसके रिव्यू और दैनिक लॉग। डिस्क के checkout जस के तस रहते हैं। रेपो रखना हो तो पहले उसे दूसरे प्रोजेक्ट में ले जाएँ।",
     "keep": "रखें",
-    "delete": "मिटाएँ"
+    "delete": "मिटाएँ",
+    "search": "प्रोजेक्ट खोजें",
+    "include": "{{name}} शामिल करें",
+    "noMatch": "कोई प्रोजेक्ट मेल नहीं खाता"
   },
   "newTicket": {
     "newTicket": "नया ticket",
     "newLane": "नई lane",
-    "needsRepo": "पहले एक रिपॉज़िटरी जोड़ें: वह फ़ोल्डर जिसमें इस प्रोजेक्ट का कोड है। यहाँ कोड नहीं है? <kinds>बदलें कि प्रोजेक्ट किस लिए है</kinds>।",
     "title": "शीर्षक",
     "instructions": "निर्देश",
     "instructionsPlaceholder": "क्या करना है, कैसे जानें कि हो गया, क्या कभी नहीं करना।",
@@ -1731,8 +1824,9 @@
     "branchesOff": "उसी रेपो में हो तो <branch>{{branch}}</branch> से branch बनती है।",
     "uploading": "अपलोड हो रहा है…",
     "create": "बनाएँ",
-    "startOver": "नए सिरे से शुरू करें",
     "workflow": "Workflow",
+    "needsRepo": "पहले एक रिपॉज़िटरी जोड़ें: वह फ़ोल्डर जिसमें इस प्रोजेक्ट का कोड है। यहाँ कोड नहीं है? <kinds>बदलें कि प्रोजेक्ट किस लिए है</kinds>।",
+    "startOver": "नए सिरे से शुरू करें",
     "partOf": "<parent>{{title}}</parent> का एक हिस्सा।"
   },
   "notes": {
@@ -1885,12 +1979,12 @@
     "codeBlock": "कोड ब्लॉक",
     "link": "लिंक",
     "linkTo": "लिंक का पता",
-    "linkSave": "लिंक सहेजें",
-    "linkRemove": "लिंक हटाएँ",
-    "linkWrong": "कोई पता लिखें, जैसे example.org",
     "attaching": "फ़ाइलें जुड़ रही हैं…",
     "attach": "फ़ाइलें जोड़ें",
-    "formatting": "फ़ॉर्मैटिंग"
+    "formatting": "फ़ॉर्मैटिंग",
+    "linkSave": "लिंक सहेजें",
+    "linkRemove": "लिंक हटाएँ",
+    "linkWrong": "कोई पता लिखें, जैसे example.org"
   },
   "projectNav": {
     "page": "प्रोजेक्ट पेज",
@@ -2024,6 +2118,11 @@
         "subtitle": "दूसरे डिवाइस से बोर्ड तक पहुँचें",
         "keywords": "tailscale, नेटवर्क, रिमोट, सार्वजनिक, network, remote, public"
       },
+      "reports": {
+        "title": "बग और क्रैश रिपोर्ट",
+        "subtitle": "क्रैश रिपोर्ट भेजें",
+        "keywords": "बग की रिपोर्ट करें, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "डिवाइस और passkey",
         "subtitle": "साइन इन करने वाले डिवाइस",
@@ -2117,7 +2216,6 @@
     "currentProject": "मौजूदा प्रोजेक्ट",
     "openOverview": "इसका ओवरव्यू खोलें",
     "searchTip": "बोर्ड में खोजें ({{keys}})",
-    "ctrl": "Ctrl",
     "search": "बोर्ड में खोजें",
     "description": "ticket, पेज, सेटिंग्स और कार्रवाइयाँ खोजें। हिलने के लिए ऊपर-नीचे कुंजियाँ, चलाने के लिए Enter, और बंद करने के लिए Escape।",
     "placeholder": "ticket, पेज, सेटिंग्स और कार्रवाइयाँ खोजें…",
@@ -2126,6 +2224,7 @@
     "searching": "खोज रहे हैं…",
     "noMatches": "“{{query}}” के लिए कुछ नहीं मिला।",
     "type": "बोर्ड में खोजने के लिए लिखें।",
+    "ctrl": "Ctrl",
     "findHere": "दोबारा: इसी पेज में खोजें"
   },
   "signIn": {
@@ -2134,7 +2233,6 @@
     "setupTitle": "सेटअप",
     "setupHeading": "CrossBoard सेट अप करें",
     "setupIntro": "इस मशीन पर बोर्ड का खाता और उसकी पहली passkey बनाएँ।",
-    "passkeyHelp": "passkey से आप इस डिवाइस के फ़िंगरप्रिंट, चेहरे या PIN से साइन इन करते हैं। कोई पासवर्ड नहीं होता।",
     "nameLabel": "बोर्ड पर आपका नाम",
     "deviceLabel": "यह डिवाइस",
     "deviceDefault": "यह कंप्यूटर",
@@ -2150,6 +2248,7 @@
     "enrollIntro": "इस डिवाइस पर {{name}} के लिए passkey बनाएँ।",
     "noPasskeys": "यह ब्राउज़र यहाँ passkey इस्तेमाल नहीं कर सकता।",
     "promptClosed": "passkey प्रॉम्प्ट बंद हुआ या समय समाप्त हो गया। फिर कोशिश करें।",
+    "passkeyHelp": "passkey से आप इस डिवाइस के फ़िंगरप्रिंट, चेहरे या PIN से साइन इन करते हैं। कोई पासवर्ड नहीं होता।",
     "loginWelcome": "वापस स्वागत है, {{name}}।"
   },
   "ticketBoard": {
@@ -2160,7 +2259,7 @@
     "archiveAll": "सब आर्काइव करें",
     "archiveTitle_one": "{{count}} ticket आर्काइव करें?",
     "archiveTitle_other": "{{count}} ticket आर्काइव करें?",
-    "archiveDescription": "{{stage}} का हर ticket, उसकी lane के साथ। हर एक को आर्काइव्ड टैब से वापस लाया जा सकता है।",
+    "archiveDescription": "{{stage}} में दिखाया गया हर ticket, उसकी lane के साथ। हर एक को आर्काइव्ड टैब से वापस लाया जा सकता है।",
     "cancel": "रद्द करें",
     "archive": "आर्काइव करें",
     "decisions_one": "फ़ैसला चाहिए",
@@ -2175,21 +2274,20 @@
     "hitInstructions": "निर्देश",
     "hitPost": "पोस्ट",
     "hitReply": "जवाब",
-    "noneMatch": "फ़िल्टर से कोई ticket मेल नहीं खाता।",
-    "empty": "अभी कोई ticket नहीं। “{{button}}” से लिखें कि क्या करना है, फिर कोई एजेंट उसे उठा सकता है।",
     "nothingArchived": "कुछ आर्काइव नहीं।",
-    "restore": "वापस लाएँ"
+    "restore": "वापस लाएँ",
+    "noStage": "इसके प्रोजेक्ट में यह चरण नहीं है",
+    "noneMatch": "फ़िल्टर से कोई ticket मेल नहीं खाता।",
+    "empty": "अभी कोई ticket नहीं। “{{button}}” से लिखें कि क्या करना है, फिर कोई एजेंट उसे उठा सकता है।"
   },
   "ticketList": {
     "archivedToast_one": "{{count}} ticket आर्काइव हुआ",
     "archivedToast_other": "{{count}} ticket आर्काइव हुए",
     "restoredToast": "#{{id}} बोर्ड पर वापस आया",
-    "title": "चालू फ़ीचर",
     "board": "बोर्ड",
     "list": "सूची",
     "archived": "आर्काइव्ड",
     "noMatch": "“{{query}}” से कोई ticket नहीं मिला।",
-    "loadError": "ticket लोड नहीं हो सके: {{error}}",
     "clearSearch": "खोज साफ़ करें",
     "state": "स्थिति",
     "clearState": "स्थिति फ़िल्टर साफ़ करें",
@@ -2210,7 +2308,8 @@
     "searchTickets": "ticket खोजें",
     "searchPlaceholder": "नाम या थ्रेड से खोजें",
     "laneTagHint": "“{{tag}}” केवल lane पर है। Lane सूची में दिखते हैं।",
-    "clearSearchAria": "खोज साफ़ करें"
+    "clearSearchAria": "खोज साफ़ करें",
+    "loadError": "ticket लोड नहीं हो सके: {{error}}"
   },
   "needs": {
     "titleIn": "#{{id}} {{title}}: {{branch}} {{into}} में है",
@@ -2233,8 +2332,8 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}} पुनरुत्पादित · {{traced}} ट्रेस किए गए · {{unverified}} असत्यापित",
-    "clean": "कोई समस्या नहीं मिली",
     "title": "रिव्यू नतीजा",
+    "clean": "कोई समस्या नहीं मिली",
     "check": {
       "reliable": "भरोसेमंद",
       "works": "काम करता है और चलता है",
@@ -2257,7 +2356,6 @@
   },
   "prQueue": {
     "title": "PR कतार",
-    "loadError": "PR लोड नहीं हो सके: {{error}}",
     "filters": {
       "me": {
         "label": "रिव्यू के लिए",
@@ -2311,7 +2409,8 @@
     "holdText": "आपके और एजेंट के लिए एक नोट। GitHub को छुआ नहीं जाता।",
     "holdPlaceholder": "यह क्यों रुका है…",
     "holdConfirm": "रोकें",
-    "notInvolvingYou": "आप शामिल नहीं"
+    "notInvolvingYou": "आप शामिल नहीं",
+    "loadError": "PR लोड नहीं हो सके: {{error}}"
   },
   "workStatus": {
     "state": {
@@ -2432,7 +2531,6 @@
       "noAgentWork": "एजेंट का कोई काम दर्ज नहीं।",
       "worked": "{{duration}} काम किया",
       "waited": "{{target}} की {{duration}} प्रतीक्षा की",
-      "waitedYou": "आपकी {{duration}} प्रतीक्षा की",
       "delegated": "{{on}}, सौंपा",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "{{over}} में {{count}} एजेंट का काम: {{clauses}}।{{live}}{{scale}}",
@@ -2440,7 +2538,8 @@
       "activityBy_one": "{{over}} में {{count}} एजेंट की गतिविधि: {{clauses}}।{{live}}{{scale}}",
       "activityBy_other": "{{over}} में {{count}} एजेंट की गतिविधि: {{clauses}}।{{live}}{{scale}}",
       "stillGoing": " अभी जारी है।",
-      "notToScale": " पैमाने के अनुसार नहीं: {{skipped}}।"
+      "notToScale": " पैमाने के अनुसार नहीं: {{skipped}}।",
+      "waitedYou": "आपकी {{duration}} प्रतीक्षा की"
     },
     "card": {
       "title": "टाइमलाइन",
@@ -2450,9 +2549,7 @@
     },
     "story": {
       "waitingFor": "{{who}} की प्रतीक्षा · {{duration}}",
-      "waitingForYou": "आपकी प्रतीक्षा · {{duration}}",
       "waitedFor": "{{who}} की प्रतीक्षा की · {{duration}}{{note}}",
-      "waitedForYou": "आपकी प्रतीक्षा की · {{duration}}{{note}}",
       "started": "{{phase}} शुरू किया{{note}}",
       "ended": "{{phase}} ख़त्म किया{{note}}",
       "handoff": "काम{{from}} {{to}} को सौंपा{{note}}",
@@ -2475,7 +2572,9 @@
       "minutes": "{{count}} मिनट",
       "minutesSeconds": "{{m}} मिनट {{s}} से",
       "hours": "{{count}} घंटे",
-      "hoursMinutes": "{{h}} घंटे {{m}} मिनट"
+      "hoursMinutes": "{{h}} घंटे {{m}} मिनट",
+      "waitingForYou": "आपकी प्रतीक्षा · {{duration}}",
+      "waitedForYou": "आपकी प्रतीक्षा की · {{duration}}{{note}}"
     },
     "stretch": {
       "start": "शुरू होने की प्रतीक्षा",
@@ -2563,7 +2662,6 @@
     "projectAgent": "{{name}} (प्रोजेक्ट के एजेंट में से एक)",
     "sinceDate": "{{date}} से",
     "laneOf": "#{{id}} की lane",
-    "itsLane": "इसकी lane <lane>{{title}}</lane>",
     "draft": "ड्राफ़्ट",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
@@ -2610,7 +2708,8 @@
       "title": "पिछला बकाया",
       "startedTip": "इस पर काम {{when}} शुरू हुआ",
       "emptyShown": "आज से पहले का कुछ भी अटका या रिव्यू में नहीं।"
-    }
+    },
+    "itsLane": "इसकी lane <lane>{{title}}</lane>"
   },
   "notifications": {
     "title": "सूचनाएँ",
@@ -2630,7 +2729,6 @@
     "succeeded": "सफल",
     "cannotWait": "प्रतीक्षा नहीं हो सकती: {{reason}}",
     "muted": "इस प्रोजेक्ट में \"{{name}}\" म्यूट किया गया",
-    "mutedWhere": "इसे इस प्रोजेक्ट की सेटिंग्स में {{section}} के तहत फिर से चालू किया जा सकता है।",
     "new": "नया",
     "snooze": "स्नूज़ करें",
     "snoozeFor": "स्नूज़ करें:",
@@ -2647,20 +2745,19 @@
       "info": "जानकारी",
       "warning": "चेतावनी",
       "problem": "समस्या"
-    }
+    },
+    "mutedWhere": "इसे इस प्रोजेक्ट की सेटिंग्स में {{section}} के तहत फिर से चालू किया जा सकता है।"
   },
   "ticketPage": {
     "archivedToast": "आर्काइव हुआ: बोर्ड से हटा, आर्काइव्ड में",
     "restoredToast": "बोर्ड पर वापस आया",
     "summary": "सारांश",
-    "updated": "अपडेट हुआ {{when}}",
     "archivedBy": "{{name}} ने {{when}} आर्काइव किया",
     "archivedByLane": "{{name}} ने {{when}} आर्काइव किया, उस ticket के साथ जिसकी यह lane है",
     "someone": "कोई",
     "archivedBadge": "आर्काइव्ड",
     "archiveTip": "इसे इसकी lane समेत बोर्ड से हटाएँ; फ़ीचर पेज पर आर्काइव्ड इसे वापस लाता है",
     "deleteTitle": "यह ticket मिटाएँ?",
-    "deleteTicket": "Ticket मिटाएँ",
     "deleteBody": "टास्क, अपडेट, अटैचमेंट और थ्रेड भी चले जाते हैं। इसे पूर्ववत नहीं किया जा सकता।",
     "deleteLanes_one": "इसकी {{count}} lane है: उसे भी मिटाएँ, या रखकर एक स्तर ऊपर ले जाएँ।",
     "deleteLanes_other": "इसकी {{count}} lane हैं: उन्हें भी मिटाएँ, या रखकर एक स्तर ऊपर ले जाएँ।",
@@ -2792,7 +2889,6 @@
     "decidedBy": "<actor/> ने {{when}} तय किया ·",
     "change": "बदलें",
     "decisionNeededHere": "आपका फ़ैसला चाहिए",
-    "stillWaiting": "भेज दिया। एजेंट अब भी आपके फ़ैसले का इंतज़ार कर रहा है: एक विकल्प चुनें।",
     "recommended": "सुझाया गया",
     "saidInChat": "आपने चैट में कहा:",
     "agentNotePlaceholder": "एजेंट के लिए एक नोट (वैकल्पिक)",
@@ -2814,6 +2910,8 @@
     "lanesProgress": "{{done}}/{{total}} पूर्ण",
     "workflowDeleted": "इस ticket पर सेट किया गया workflow हटा दिया गया, इसलिए यह प्रोजेक्ट के workflow ({{workflow}}) को फ़ॉलो करता है।",
     "workflowNotOffered": "इस ticket पर सेट workflow अब प्रोजेक्ट को नहीं दिया जाता, इसलिए यह प्रोजेक्ट के workflow ({{workflow}}) को फ़ॉलो करता है।",
+    "deleteTicket": "Ticket मिटाएँ",
+    "stillWaiting": "भेज दिया। एजेंट अब भी आपके फ़ैसले का इंतज़ार कर रहा है: एक विकल्प चुनें।",
     "lanesAbout": "जब ticket के हिस्से समानांतर चलें तो इसे lane में बाँटें: हर lane के अपने असाइनी, टास्क और अपडेट होते हैं।",
     "summaryBy": "{{name}}, {{when}}"
   },
@@ -2837,14 +2935,14 @@
     "blocked": "अटका",
     "quiet": "शांत",
     "lastHeard": "आख़िरी ख़बर {{time}}",
-    "notHeard": "अभी तक कोई ख़बर नहीं",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — एजेंट {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
       "working": "काम पर",
       "waiting": "प्रतीक्षा में",
       "asleep": "निष्क्रिय"
-    }
+    },
+    "notHeard": "अभी तक कोई ख़बर नहीं"
   },
   "notificationSettings": {
     "title": "सूचनाएँ",
@@ -3104,7 +3202,6 @@
     "resume": "फिर शुरू करें",
     "retry": "दोबारा कोशिश करें",
     "started": "बोर्ड ने काम फिर शुरू किया",
-    "off": "इस प्रोजेक्ट में यह बंद है: <settings>चालू करें</settings>।",
     "failed": "बोर्ड फिर शुरू नहीं कर सका: {{reason}}",
     "log": "लॉग",
     "state": {
@@ -3125,6 +3222,7 @@
     "pendingWaiting": "{{time}} तक सीधे प्रतीक्षा में",
     "pendingStopped": "रुका हुआ, सत्र सहेजा गया: {{id}}",
     "template": "टेम्पलेट: {{name}}",
+    "off": "इस प्रोजेक्ट में यह बंद है: <settings>चालू करें</settings>।",
     "about": "आपके जवाब देते ही बोर्ड एजेंट को फिर शुरू कर सकता है।"
   },
   "runReportsWindow": {
@@ -3134,7 +3232,6 @@
     "description": "इस ticket की रन रिपोर्ट, फ़िल्टर और क्रम के साथ। एक खोलने पर वह पूरी दिखती है।",
     "back": "रिपोर्ट पर वापस",
     "none": "अभी कोई रन रिपोर्ट नहीं।",
-    "noneText": "ticket के किसी हिस्से पर काम करने वाला हर एजेंट पूरा होने पर एक लिखता है।",
     "noMatch": "इन फ़िल्टर से कोई रिपोर्ट नहीं मिलती।",
     "count_one": "{{count}} रिपोर्ट में से {{shown}}",
     "count_other": "{{count}} रिपोर्ट में से {{shown}}",
@@ -3173,7 +3270,8 @@
       "oldest": "सबसे पुराना",
       "longest": "सबसे लंबा",
       "difficulty": "सबसे अधिक कठिनाई"
-    }
+    },
+    "noneText": "ticket के किसी हिस्से पर काम करने वाला हर एजेंट पूरा होने पर एक लिखता है।"
   },
   "stageHistory": {
     "title": "चरण इतिहास",
@@ -3240,8 +3338,15 @@
     "flaggedShare": "{{recorded}} में से {{flagged}}",
     "rounds": "राउंड/ticket",
     "hours": "घंटे/ticket",
-    "error": "वापसी की गिनती पढ़ी नहीं जा सकी।",
     "retry": "फिर कोशिश करें"
+  },
+  "scope": {
+    "leftOutTitle": "छोड़े गए प्रोजेक्ट",
+    "leftOut": "यह पेज इनके मेनू में छिपा है: {{names}}",
+    "failed": "{{project}} पढ़ा नहीं जा सका: {{error}}",
+    "changed": "{{when}} बदला गया",
+    "written": "लिखा हुआ",
+    "reports": "रिपोर्ट"
   },
   "notFound": {
     "page": "यह पेज मौजूद नहीं है",
@@ -3270,7 +3375,8 @@
     "riso": "रिसोग्राफ़ ज़ीन: अख़बारी काग़ज़ और स्याही के दो ड्रम।",
     "synthwave": "नीऑन सूर्यास्त, परिप्रेक्ष्य वाली ग्रिड और चमकते किनारे।",
     "terminal": "काले पर हरा फ़ॉस्फ़र, VT323 और Iosevka अक्षर, चौकोर कोने और रुक-रुककर हरकत।",
-    "zen": "शांत काग़ज़ और स्याही, खुली जगह और धीमी, कोमल हरकत।"
+    "zen": "शांत काग़ज़ और स्याही, खुली जगह और धीमी, कोमल हरकत।",
+    "toy": "लकड़ी का खिलौना: मोटे शीर्षक, छोटे किरदार।"
   },
   "sectionIndex": {
     "title": "इस पेज पर"

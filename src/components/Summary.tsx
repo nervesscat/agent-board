@@ -27,8 +27,10 @@ import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { GettingStarted } from '#/components/GettingStarted'
 import { useSettleInstructions } from '#/components/InstructionsHistory'
+import { Leftovers } from '#/components/Leftovers'
 import { Markdown } from '#/components/Markdown'
 import { Notes } from '#/components/Notes'
+import { ScopeErrors } from '#/components/Scope'
 import { BlockedTasksBadge, DecisionBadge, Progress } from '#/components/TicketBoard'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
@@ -40,11 +42,13 @@ import { WorkLine, WorkMark } from '#/components/WorkStatus'
 import { timelineFromActivity, stallStage } from '#/lib/activityTimeline'
 import { threadAnchor } from '#/lib/anchors'
 import type { AreaId } from '#/lib/layout'
-import { errorMessage, get, post, type ProjectSummary, type SummaryPayload as Payload } from '#/lib/api'
+import { errorMessage, post, type ProjectSummary, type SummaryPayload as Payload } from '#/lib/api'
 import { currentLocale, shared } from '#/i18n'
 import { heardAgo } from '#/lib/agentsAtWork'
 import { ago, clock, stamp } from '#/lib/format'
 import { carriedPosts, needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
+import { readThrough } from '#/lib/kept'
+import { ALL_PROJECTS, BlocksOf, RowProject } from '#/lib/project'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
@@ -62,11 +66,19 @@ const EveryProject = createContext(false)
  * waits on the human, what is in progress, what got done today, what is next, and what carries over
  * from before today. Refreshed every 30 seconds while the page is visible.
  */
-export function Summary({ projectId }: { projectId?: number }) {
+export function Summary({
+  projectId,
+  scope,
+}: {
+  projectId?: number
+  /** Several projects, as a request writes them; every project without it. */
+  scope?: string
+}) {
   const { t: tr } = useTranslation()
+  const picked = projectId ?? scope
   const { data, isLoading, error } = useQuery({
-    queryKey: ['summary', projectId ?? 'all'],
-    queryFn: () => get<Payload>(`/api/summary${projectId ? `?projectId=${projectId}` : ''}`),
+    queryKey: ['summary', picked ?? 'all'],
+    queryFn: readThrough<Payload>(`/api/summary${picked ? `?projectId=${picked}` : ''}`),
     refetchInterval: 30_000,
   })
   // What this browser remembers of Needs you as opened, for the actor who asked (this browser's alone).
@@ -75,27 +87,51 @@ export function Summary({ projectId }: { projectId?: number }) {
   // browser whose clock is off shows the same minutes as the ticket page. 0 before the summary arrives.
   const now = onServerClock(Date.now(), useServerOffset(data?.generatedAt))
   if (isLoading) return <SummarySkeleton />
-  if (error || !data) return <Empty>{tr('overview.loadError', { error: errorMessage(error) })}</Empty>
-  if (!data.projects.length) return <GettingStarted />
+  // A refetch that fails keeps the summary it had: the error is a line above it, and the open notes stay.
+  if (!data) return <Empty>{tr('overview.loadError', { error: errorMessage(error) })}</Empty>
+  const refreshError = error ? (
+    <p role="alert" className="text-sm break-words text-destructive">
+      {tr('overview.loadError', { error: errorMessage(error) })}
+    </p>
+  ) : null
+  if (!data.projects.length && !data.errors?.length)
+    return (
+      <>
+        {refreshError}
+        <GettingStarted />
+      </>
+    )
   // Only the entries the human has not opened yet, and counts to match.
   const projects = data.projects.map((p) => undismissed(p, dismissed))
-  if (projectId) return <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
+  if (projectId)
+    return (
+      <>
+        {refreshError}
+        <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
+        <Leftovers projectId={projectId} />
+      </>
+    )
   return (
     <EveryProject value={true}>
       <div className="space-y-10">
+        {refreshError}
+        {data.errors && <ScopeErrors head={{ errors: data.errors }} />}
         <PhoneGettingStarted />
         {projects.map((p) => (
           <section key={p.project.id} className="space-y-3">
-            <h2 className="text-lg font-semibold tracking-tight">
+            <h2 className="min-w-0 text-lg font-semibold tracking-tight wrap-anywhere">
               <Tip content={tr('overview.projectOverview', { name: p.project.name })}>
                 <Link to="/projects/$id" params={{ id: String(p.project.id) }} className="hover:underline">
                   {p.project.name}
                 </Link>
               </Tip>
             </h2>
-            <ProjectBlock p={p} now={now} dismiss={dismiss} />
+            <BlocksOf value={scope ?? ALL_PROJECTS}>
+              <ProjectBlock p={p} now={now} dismiss={dismiss} />
+            </BlocksOf>
           </section>
         ))}
+        <Leftovers />
       </div>
     </EveryProject>
   )
@@ -155,7 +191,16 @@ const BESIDE: readonly AreaId<'overview'>[] = [
 ]
 const COLUMNS = ['', '', 'lg:grid-cols-2', 'lg:grid-cols-3']
 
-function ProjectBlock({ p, now, dismiss }: CardProps) {
+/** The project's cards. A name in them is one of its own agents, on Home too, whose address is no project's. */
+function ProjectBlock(props: CardProps) {
+  return (
+    <RowProject value={props.p.project.id}>
+      <ProjectCards {...props} />
+    </RowProject>
+  )
+}
+
+function ProjectCards({ p, now, dismiss }: CardProps) {
   const { t: tr } = useTranslation()
   const every = useContext(EveryProject)
   if (!p.project.overview.length)
@@ -462,7 +507,9 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
       className="lg:order-1 lg:col-span-full"
     >
       {!total ? (
-        <Quiet>{tr('overview.needsYou.empty')}</Quiet>
+        <Quiet>
+          <span data-slot="all-clear">{tr('overview.needsYou.empty')}</span>
+        </Quiet>
       ) : (
         <Rows>
           {decisions.map((d) => (

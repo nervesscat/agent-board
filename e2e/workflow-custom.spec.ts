@@ -74,7 +74,7 @@ test('a workflow made from a preset sits after the five cards, with its steps an
     'Hand-off',
   ])
   const mine = (await overview(human, project.id)).presets.find((p) => p.id === id)!
-  expect(mine.custom).toEqual({ base: 'light' })
+  expect(mine.custom).toEqual({ base: 'light', mergeCheck: false })
   expect(mine.tweaked).toBe(false)
   // The preset was not changed by the copy, and the link names the new workflow.
   await expect(cards(page).locator('[data-preset="light"]')).not.toContainText('Tweaked')

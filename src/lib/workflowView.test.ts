@@ -88,7 +88,6 @@ describe('groupSubSteps', () => {
       'review.env',
       ['review.verify', 'review.hunt-a', 'review.hunt-b'],
       'review.refute',
-      'review.merge',
     ])
   })
 

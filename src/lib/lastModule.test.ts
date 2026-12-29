@@ -21,6 +21,10 @@ describe('moduleOf', () => {
     expect(moduleOf('/projects/3/prs')).toEqual({ project: '3', page: 'nav.prs' })
     expect(moduleOf('/projects/12/features/58')).toEqual({ project: '12', page: 'nav.features' })
     expect(moduleOf('/projects/1/folders')).toEqual({ project: '1', page: 'nav.folders' })
+    expect(moduleOf('/projects/3,7/prs')).toEqual({ project: '3,7', page: 'nav.prs' })
+    expect(moduleOf('/projects/3%2C7')).toEqual({ project: '3,7', page: 'nav.overview' })
+    expect(moduleOf('/projects/all/roadmap')).toEqual({ project: 'all', page: 'nav.roadmap' })
+    expect(moduleOf('/projects/1/workflow')).toEqual({ project: '1', page: 'nav.workflow' })
   })
 
   it('knows no page for the board-wide pages, the old settings address or a page it does not list', () => {
@@ -59,6 +63,12 @@ describe('backTarget', () => {
     expect(backTarget('3', saved('/projects/3/prs'))?.label).toBe('PR queue')
     expect(backTarget('3', saved('/projects/3/folders'))?.label).toBe('Folders')
     expect(backTarget('3', saved('/projects/3/roadmap'))?.label).toBe('Roadmap')
+    expect(backTarget('3', saved('/projects/3/workflow'))).toEqual({
+      to: '/projects/3/workflow',
+      search: {},
+      hash: undefined,
+      label: 'Workflow',
+    })
   })
 
   it("goes to the new project's Overview when the project was changed since", () => {
@@ -89,5 +99,26 @@ describe('backTarget', () => {
   it('goes to Home, the board start page, with no project selected', () => {
     expect(backTarget(undefined, saved('/projects/3/prs'))).toEqual({ to: '/', label: 'Home' })
     expect(backTarget(undefined, null)).toEqual({ to: '/', label: 'Home' })
+  })
+
+  it('goes back to the page of the several projects picked, or to a ticket opened from them', () => {
+    expect(backTarget('3,7', saved('/projects/3,7/prs', { filter: 'all' }))).toMatchObject({
+      to: '/projects/3,7/prs',
+      search: { filter: 'all' },
+      label: 'PR queue',
+    })
+    expect(backTarget('all', saved('/projects/7/features/55'))).toMatchObject({
+      to: '/projects/7/features/55',
+    })
+    expect(backTarget('3,7', saved('/projects/7/features/55'))).toMatchObject({
+      to: '/projects/7/features/55',
+    })
+  })
+
+  it('goes to Home, which has them too, when the page kept is of other projects', () => {
+    const home = { to: '/', label: 'Home' }
+    expect(backTarget('3,7', saved('/projects/9/features/55'))).toEqual(home)
+    expect(backTarget('3,7', saved('/projects/3/prs'))).toEqual(home)
+    expect(backTarget('all', null)).toEqual(home)
   })
 })

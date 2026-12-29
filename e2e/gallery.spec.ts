@@ -135,9 +135,9 @@ test('the Gallery module lists the files with their size, uploader, time and tic
   await expectTooltip(shot.getByText(longName, { exact: true }), `${longName} · ${fileSize(image.size)}`)
   await expectTooltip(shot.locator('time'), new RegExp(`^${AGENT} · .*\\d`))
 
-  // An image is the file itself, loaded lazily; a video only its first frame, never playing.
+  // An image is its small copy, loaded lazily; a video only its first frame, never playing.
   await expect(thumb(shot).locator('img')).toHaveAttribute('loading', 'lazy')
-  await expect(thumb(shot).locator('img')).toHaveAttribute('src', image.url)
+  await expect(thumb(shot).locator('img')).toHaveAttribute('src', `${image.url}?size=small`)
   const clip = thumb(tile(page, 'clip.webm')).locator('video')
   await expect(clip).toHaveAttribute('preload', 'metadata')
   expect(await clip.evaluate((v: HTMLVideoElement) => v.autoplay || v.hasAttribute('autoplay'))).toBe(false)
@@ -155,7 +155,7 @@ test('the Gallery module lists the files with their size, uploader, time and tic
   // Opened in place: the lightbox, stepping through the gallery's tiles; the URL stays on the gallery.
   const dialog = page.getByRole('dialog')
   await thumb(shot).click()
-  await expect(dialog.locator(`img[src="${image.url}"]`)).toBeVisible()
+  await expect(dialog.locator(`img[src="${image.url}?size=screen"]`)).toBeVisible()
   await expect(dialog).toContainText('/ 5')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
@@ -213,7 +213,7 @@ test('an annotated picture lists its notes in the gallery lightbox', async ({
   await gallery(page, project.id)
   await thumb(tile(page, 'shot.png')).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.locator(`img[src="${image.url}"]`)).toBeVisible()
+  await expect(dialog.locator(`img[src="${image.url}?size=screen"]`)).toBeVisible()
   // The notes ride with the picture into the lightbox, numbered as the picture numbers them.
   const notes = dialog.locator('[aria-label="Notes on the picture"]')
   await expect(notes).toContainText('1. the header is missing')
@@ -271,7 +271,7 @@ test('an image tile copies the image to the clipboard from its own button, and n
   // Copying never opened the lightbox; a click on the tile still does.
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await thumb(shot).click()
-  await expect(page.getByRole('dialog').locator(`img[src="${image.url}"]`)).toBeVisible()
+  await expect(page.getByRole('dialog').locator(`img[src="${image.url}?size=screen"]`)).toBeVisible()
 })
 
 test('a file on a post says its size as the Gallery does, a tiny one and a large one too', async ({
@@ -348,7 +348,7 @@ test('an image attachment on a ticket, and the lightbox it opens, copy it from t
   await page.mouse.move(0, 0)
   await picture.click({ position: { x: 4, y: 4 } })
   const dialog = page.getByRole('dialog')
-  await expect(dialog.locator(`img[src="${shot.url}"]`)).toBeVisible()
+  await expect(dialog.locator(`img[src="${shot.url}?size=screen"]`)).toBeVisible()
   // The same button in the viewer's top-right corner, always shown there.
   const opened = dialog.getByRole('button', { name: 'Copy image' })
   await expect(opened).toHaveCount(1)

@@ -38,7 +38,6 @@ describe('roundRows', () => {
       'review.env',
       ['review.verify', 'review.hunt-a', 'review.hunt-b'],
       'review.refute',
-      'review.merge',
     ])
   })
 
@@ -48,7 +47,6 @@ describe('roundRows', () => {
       'review.env',
       ['review.verify', 'review.hunt-a', 'review.hunt-b', 'review.hunt-security'],
       'review.refute',
-      'review.merge',
       'review.intent',
     ])
   })
@@ -71,7 +69,6 @@ describe('roundRows', () => {
       'review.first.env',
       ['review.first.verify', 'review.first.hunt-a', 'review.first.hunt-b', 'review.first.hunt-security'],
       'review.first.refute',
-      'review.first.merge',
     ])
   })
 
@@ -96,18 +93,17 @@ describe('graphNodes and findNode', () => {
   it('lists the steps in order, with the review followed by its phases, then the fix pass and the gate', () => {
     const ids = graphNodes(resolved('standard')).map((n) => n.id)
     expect(ids.slice(0, 5)).toEqual(['claim', 'spec', 'build', 'gate', 'review'])
-    expect(ids.slice(5, 14)).toEqual([
+    expect(ids.slice(5, 13)).toEqual([
       'review.spec',
       'review.env',
       'review.verify',
       'review.hunt-a',
       'review.hunt-b',
       'review.refute',
-      'review.merge',
       'review.fix',
       'review.gate',
     ])
-    expect(ids.slice(14)).toEqual(['preview', 'intent', 'push', 'pr', 'ci', 'summary', 'handoff'])
+    expect(ids.slice(13)).toEqual(['preview', 'intent', 'push', 'pr', 'ci', 'summary', 'handoff'])
   })
 
   it('has every id once, whatever the preset', () => {
@@ -121,7 +117,7 @@ describe('graphNodes and findNode', () => {
     const ids = graphNodes(resolved('maximum')).map((n) => n.id)
     expect(ids).not.toContain('review.first')
     expect(ids).toContain('review.first.hunt-security')
-    expect(ids).toContain('review.second.merge')
+    expect(ids).toContain('review.second.refute')
     expect(ids).toContain('review.reconcile')
   })
 

@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, ChevronRight, MinusCircle, MousePointerClick, X } f
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AgentAvatar } from '#/components/AgentAvatar'
 import { Clamp } from '#/components/Clamp'
 import { InfoTip } from '#/components/InfoTip'
 import { Markdown } from '#/components/Markdown'
@@ -12,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
 import type { Complexity } from '#/lib/constants'
+import { useProjectAgents } from '#/lib/project'
 import {
   WORKFLOW_EFFORTS,
   type ResolvedReview,
@@ -241,6 +243,16 @@ function TeamPicker({
 }) {
   const { t } = useTranslation()
   const ref = view.team!
+  const faces = useProjectAgents()
+  const named = (key: string, text: string) => {
+    const face = key === DEFAULT_PICK ? undefined : faces.find((a) => a.name === key)
+    return (
+      <span className="flex min-w-0 items-center gap-1.5">
+        {face && <AgentAvatar agent={face} />}
+        <span className="truncate">{text}</span>
+      </span>
+    )
+  }
   // A Team agent that holds the node's role under another name runs the node with no pick: the picker names it.
   const holder = ref.picked === null && ref.holder === true
   const value = ref.picked ?? (holder ? ref.name : DEFAULT_PICK)
@@ -268,12 +280,12 @@ function TeamPicker({
         onValueChange={(v) => v && v !== value && onPick(v === DEFAULT_PICK ? null : v)}
       >
         <SelectTrigger aria-label={t('workflowPanel.team.title')} className="w-full">
-          <SelectValue />
+          <SelectValue>{(v: string) => named(v, items[v] ?? v)}</SelectValue>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>
           {Object.entries(items).map(([key, text]) => (
             <SelectItem key={key} value={key}>
-              {text}
+              {named(key, text)}
             </SelectItem>
           ))}
         </SelectContent>

@@ -11,6 +11,7 @@ import { DatePicker } from '#/components/DatePicker'
 import { DelayedLoading } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { Empty } from '#/components/Empty'
+import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Input } from '#/components/ui/input'
@@ -20,7 +21,10 @@ import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type RoadmapTicket } from '#/lib/api'
 import { composing } from '#/lib/composing'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
-import { useProject } from '#/lib/project'
+import { type Listing, headOf, itemsOf } from '#/lib/combined'
+import { RowProject } from '#/lib/project'
+import { columnOf } from '#/lib/scopeStages'
+import { useScopeView } from '#/lib/scopeView'
 import { forget, recall, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
 import { ROADMAP_KINDS, type Step, type StepGroup, type StepState, stepCounts, timeline } from '#/lib/roadmap'
 import {
@@ -119,6 +123,8 @@ function keepChoice(projectId: string, c: Choice) {
 type Lane = RoadmapTicket['lanes'][number]
 /** A ticket or a lane as the view draws it: its stage and its timeline worked out. */
 type RoadmapItem = { row: RoadmapTicket | Lane; stage: StageLike; groups: StepGroup[] }
+/** A row as the filter reads it: `status` is the column's key, `own` the stage's in the row's project. */
+type Filtered<T> = T & { own: string }
 
 /**
  * A remove or reset control's click, ignored when it is the second click of a double click (its detail is 2 or
@@ -152,13 +158,15 @@ function Roadmap() {
   // The server drew this page without the project (its stages, its repos): what the page draws from them is read
   // once it has hydrated, or a chip's name would differ from the server's text (React error #418).
   const hydrated = useHydrated()
-  const { data: loaded } = useProject(id)
-  const project = hydrated ? loaded : undefined
-  const stages = project?.stages ?? []
+  const view = useScopeView(id)
+  const known = hydrated && view.ready
+  // The stages to filter by: the project's, or those of several merged by name and kind.
+  const stages = known ? view.columns : []
   // The stages and repos the address or the stored choice names that the project no longer has are not applied.
-  const choice = project
-    ? knownChoice(parsed, { stages: stages.map((s) => s.key), repos: project.repos.map((r) => r.id) })
-    : parsed
+  const choice =
+    known && stages.length
+      ? knownChoice(parsed, { stages: stages.map((s) => s.key), repos: view.repos.map((r) => r.id) })
+      : parsed
   const q = params.q ?? ''
   const now = new Date()
   // Every change of the fields or the preset: the URL holds it, and this browser remembers it (not the search).
@@ -188,23 +196,44 @@ function Roadmap() {
     const saved = storedChoice(id)
     if (saved) navigate({ search: (s) => ({ ...s, ...paramsOf(saved, s.q) }), replace: true })
   })
-  const { data, isLoading, error } = useQuery({
+  const {
+    data: answer,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['roadmap', id],
-    queryFn: () => get<RoadmapTicket[]>(`/api/projects/${id}/roadmap`),
+    queryFn: () => get<Listing<RoadmapTicket>>(`/api/projects/${id}/roadmap`),
     refetchInterval: 10_000,
   })
+  const head = headOf(answer)
+  // A row is filtered by the column its stage is in, and shows its own project's stage.
+  const inColumn = <T extends { status: string }>(row: T, projectId: number): Filtered<T> => ({
+    ...row,
+    own: row.status,
+    status: columnOf(stages, { projectId, status: row.status })?.key ?? row.status,
+  })
+  const data = answer
+    ? itemsOf(answer).map((t) => ({
+        ...inColumn(t, t.projectId),
+        lanes: t.lanes.map((l) => inColumn(l, t.projectId)),
+      }))
+    : undefined
   // The kind comes with the row (the server reads it from the project's stages), so Blocked, Needs review and the
   // counts do not wait for the project request; the project gives the stage's name and colour.
-  const item = (row: RoadmapTicket | Lane): RoadmapItem => ({
+  const item = (row: Filtered<RoadmapTicket | Lane>, projectId: number): RoadmapItem => ({
     row,
-    stage: { ...stageOf(stages, row.status), kind: row.stageKind },
+    stage: { ...stageOf(known ? view.stagesOf(projectId) : [], row.own), kind: row.stageKind },
     groups: timeline(row.tasks),
   })
   const all = data ?? []
   const rows: FilterRow[] = all.flatMap((t) => [t, ...t.lanes])
   // The tickets the fields and the search leave, each with the lanes it shows; the preset picks among them.
   const kept = filterTree(all, choice, q, now)
-  const tickets = kept.map(({ ticket, lanes }) => ({ ...item(ticket), lanes: lanes.map(item) }))
+  const tickets = kept.map(({ ticket, lanes }) => ({
+    ...item(ticket, ticket.projectId),
+    projectId: ticket.projectId,
+    lanes: lanes.map((l) => item(l, ticket.projectId)),
+  }))
   const blocked = tickets.filter((t) => isBlocked(t) || t.lanes.some(isBlocked))
   const review = tickets.filter((t) => t.stage.kind === 'review')
   const shown = choice.show === 'blocked' ? blocked : choice.show === 'review' ? review : tickets
@@ -212,7 +241,7 @@ function Roadmap() {
   // An en dash, not a 0, until the tickets are known: while they load, and while their request fails.
   const n = (count: number) => (data && !error ? count : '–')
   const stageOptions = stages.filter((s) => ROADMAP_KINDS.includes(s.kind))
-  const repos = project?.repos ?? []
+  const repos = known ? view.repos : []
   // A stage or repo the project does not know (it is still loading, or its request failed) has no name yet: a stage
   // shows a dash, never its key, and a repo its id, so the chip still says what it filters by and can be removed.
   const valueOf = (field: Field): string => {
@@ -261,7 +290,10 @@ function Roadmap() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">{tr('roadmap.title')}</h1>
+        <div className="flex items-center gap-1.5">
+          <h1 className="text-xl font-semibold tracking-tight">{tr('roadmap.title')}</h1>
+          <LeftOut head={head} />
+        </div>
         <ChipTabs
           chips={[
             { key: 'all', label: tr('roadmap.filter.all'), count: n(tickets.length) },
@@ -330,6 +362,7 @@ function Roadmap() {
           </Button>
         </div>
       )}
+      <ScopeErrors head={head} />
       {/* A refetch that fails keeps the rows it had: the error is a line above them, and the rows stay. */}
       {error && data && (
         <p role="alert" className="text-sm break-words text-destructive">
@@ -385,7 +418,15 @@ function Roadmap() {
           }}
         >
           {shown.map((t) => (
-            <TicketRows key={t.row.id} projectId={id} ticket={t} lanes={t.lanes} />
+            <RowProject key={t.row.id} value={t.projectId}>
+              <TicketRows
+                scopeId={id}
+                projectId={String(t.projectId)}
+                project={view.nameOf(t.projectId)}
+                ticket={t}
+                lanes={t.lanes}
+              />
+            </RowProject>
           ))}
         </div>
       )}
@@ -456,6 +497,13 @@ function FilterPanel({
   const tally = <K,>(m: Map<K, number>, key: K): number | string => (counted ? (m.get(key) ?? 0) : '–')
   const toggle = <T,>(list: T[], value: T, on: boolean) =>
     on ? [...list, value] : list.filter((x) => x !== value)
+  const stageOptions = stages.map((s) => ({
+    key: s.key,
+    label: s.name,
+    checked: choice.stage.includes(s.key),
+    count: tally(stageCount, s.key),
+    onChange: (on: boolean) => onChange({ stage: toggle(choice.stage, s.key, on) }),
+  }))
   const repoOptions = repos.map((r) => ({
     key: String(r.id),
     label: r.name,
@@ -486,15 +534,16 @@ function FilterPanel({
       >
         <div className="min-h-0 space-y-4 overflow-y-auto p-3">
           <FieldBlock label={tr('roadmap.filters.stage')}>
-            {stages.map((s) => (
-              <Option
-                key={s.key}
-                label={s.name}
-                checked={choice.stage.includes(s.key)}
-                count={tally(stageCount, s.key)}
-                onChange={(on) => onChange({ stage: toggle(choice.stage, s.key, on) })}
+            {/* The stages of several projects can be many: past 7 options a search narrows the list. */}
+            {stages.length > 7 ? (
+              <ListSearch
+                label={tr('roadmap.filters.stage')}
+                noMatch={tr('roadmap.filters.noOptions')}
+                options={stageOptions}
               />
-            ))}
+            ) : (
+              stageOptions.map(({ key, ...o }) => <Option key={key} {...o} />)
+            )}
           </FieldBlock>
           <FieldBlock label={tr('roadmap.filters.tag')}>
             {/* The picked values come after the listed ones: a ticked box keeps its place under the pointer. */}
@@ -797,8 +846,8 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
  * Whether a ticket's lanes are shown on the Roadmap. They are shown until one is folded, and the folds
  * are kept per project for this tab (sessionStorage): Back and a reload keep them, a new visit opens them.
  */
-function useLanesOpen(projectId: string, ticketId: number): [boolean, (open: boolean) => void] {
-  const key = `roadmap.folded.${projectId}`
+function useLanesOpen(scopeId: string, ticketId: number): [boolean, (open: boolean) => void] {
+  const key = `roadmap.folded.${scopeId}`
   // Read after mount, as the server has no storage: until then every ticket's lanes show.
   const [folded, setFolded] = useState<number[]>([])
   useEffect(() => {
@@ -828,19 +877,26 @@ function useLanesOpen(projectId: string, ticketId: number): [boolean, (open: boo
 
 /** One ticket's row and, under it, a thinner row per lane; the lanes fold away. */
 function TicketRows({
+  scopeId,
   projectId,
+  project,
   ticket,
   lanes,
 }: {
+  /** The projects of the page, as its address names them. */
+  scopeId: string
   projectId: string
+  /** The project's name, on a page of several. */
+  project: string | undefined
   ticket: RoadmapItem
   lanes: RoadmapItem[]
 }) {
   const { t: tr } = useTranslation()
-  const [open, setOpen] = useLanesOpen(projectId, ticket.row.id)
+  const [open, setOpen] = useLanesOpen(scopeId, ticket.row.id)
   return (
     <section className="border-b last:border-b-0" aria-label={`#${ticket.row.id} ${ticket.row.title}`}>
       <Row projectId={projectId} item={ticket}>
+        <RowProjectName name={project} />
         {lanes.length > 0 && (
           <button
             type="button"

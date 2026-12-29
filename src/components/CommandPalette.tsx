@@ -28,10 +28,12 @@ import { shared } from '#/i18n'
 import { LANGUAGE_NAME, type Language } from '#/i18n/languages'
 import { composing } from '#/lib/composing'
 import { copyText } from '#/lib/copyText'
-import { hasGitSide } from '#/lib/kinds'
-import { boardLabel, leadKindOf } from '#/lib/kindWords'
+import { hasGitSide, type Kind } from '#/lib/kinds'
+import { boardLabel } from '#/lib/kindWords'
 import { inDesktopApp, onMac } from '#/lib/machine'
-import { useProjects } from '#/lib/project'
+import { ALL_PROJECTS, textOfChoice, useProjectChoice, useProjects } from '#/lib/project'
+import { onlyProject, parseScope } from '#/lib/scope'
+import { type ScopeView, useScopeView } from '#/lib/scopeView'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
 import { stageBadge, stageOf } from '#/lib/stages'
 import { keepSearchRows, ticketsQuery } from '#/lib/tickets'
@@ -103,6 +105,7 @@ type SettingText =
   | 'updates'
   | 'agentRoles'
   | 'tailnet'
+  | 'reports'
   | 'devices'
   | 'instructions'
   | 'instructionsHistory'
@@ -303,6 +306,12 @@ const BOARD_SETTINGS: Section[] = [
     humanOnly: true,
   },
   {
+    key: 'reports',
+    id: 'reports',
+    hash: 'reports',
+    humanOnly: true,
+  },
+  {
     key: 'devices',
     id: 'devices',
     hash: 'devices',
@@ -400,11 +409,12 @@ const CONNECT_SECTIONS: Section[] = [
  * pages, and the Settings page on its project tab.
  */
 function where(pathname: string, search: Record<string, unknown>) {
-  const project = /^\/projects\/(\d+)(?:\/(.*))?$/.exec(pathname)
+  const project = /^\/projects\/([^/]+)(?:\/(.*))?$/.exec(pathname)
   const ticket = project ? /^features\/(\d+)/.exec(project[2] ?? '') : null
+  const own = onlyProject(parseScope(project?.[1])) ?? null
   const settings = pathname === '/settings' ? validateSettingsSearch(search) : {}
   return {
-    projectId: project ? Number(project[1]) : settings.tab === 'project' ? (settings.project ?? null) : null,
+    projectId: project ? own : settings.tab === 'project' ? (settings.project ?? null) : null,
     ticketId: ticket ? Number(ticket[1]) : null,
   }
 }
@@ -429,6 +439,16 @@ export function CommandPalette() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const search = useRouterState({ select: (s) => s.location.search }) as Record<string, unknown>
   const { projectId, ticketId } = where(pathname, search)
+  // What it searches and whose pages it offers: the project the page is on, or the several picked, on their
+  // pages, on Home and on a ticket opened from them. As an address writes them; null for none.
+  const choice = useProjectChoice()
+  const scopeId =
+    choice.kind === 'several' || choice.kind === 'all'
+      ? textOfChoice(choice)!
+      : projectId !== null
+        ? String(projectId)
+        : null
+  const view = useScopeView(scopeId ?? '')
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -449,7 +469,6 @@ export function CommandPalette() {
     enabled: projectId !== null,
   })
   const project = projectQuery.data
-  const stages = project?.stages ?? []
   const { data: projects } = useProjects()
   const { data: me } = useQuery({
     queryKey: ['me'],
@@ -460,8 +479,8 @@ export function CommandPalette() {
   // Every ticket not archived, lanes included, for the recents an empty box shows: a lane opened here is
   // remembered, so it has to resolve from the same list the search reads.
   const allTickets = useQuery({
-    ...ticketsQuery(projectId ?? 0, 'all'),
-    enabled: open && projectId !== null,
+    ...ticketsQuery(scopeId ?? 0, 'all'),
+    enabled: open && scopeId !== null,
   })
   // `#12` searches the board for 12 (the server finds a ticket by its number); the rest of a query
   // such as `#12 deploy` is kept for the ranking, which then needs the title to match it too.
@@ -469,18 +488,16 @@ export function CommandPalette() {
   const number = /^#?(\d+)(?:\s+(.+))?$/.exec(debounced)
   const ticketSearch = number ? number[1]! : debounced
   const found = useQuery({
-    ...ticketsQuery(projectId ?? 0, 'all', ticketSearch),
-    enabled: open && projectId !== null && ticketSearch !== '',
-    placeholderData: keepSearchRows(projectId ?? 0, 'all'),
+    ...ticketsQuery(scopeId ?? 0, 'all', ticketSearch),
+    enabled: open && scopeId !== null && ticketSearch !== '',
+    placeholderData: keepSearchRows(scopeId ?? 0, 'all'),
   })
   // With no search (the box is empty, or the debounce has not passed yet) `found` is the unsearched list,
   // which shares its cache key with the Recent list: its rows are no search results, so they are not ranked.
   const ticketItems = (ticketSearch === '' ? [] : (found.data ?? [])).map((row) =>
-    ticketEntry(row, projectId!, stages, navigate, t),
+    ticketEntry(row, view, navigate, t),
   )
-  const allTicketItems = (allTickets.data ?? []).map((row) =>
-    ticketEntry(row, projectId!, stages, navigate, t),
-  )
+  const allTicketItems = (allTickets.data ?? []).map((row) => ticketEntry(row, view, navigate, t))
 
   const startStop = useMutation({
     mutationFn: (what: 'start' | 'stop') =>
@@ -590,36 +607,52 @@ export function CommandPalette() {
 
   // The pages, settings and actions of where the box was opened.
   const staticItems: Entry[] = []
-  if (projectId !== null) {
-    const side: Side = hasGitSide(project?.kinds) ? 'git' : 'folders'
+  const sideOf = (kinds: readonly Kind[] | undefined): Side => (hasGitSide(kinds) ? 'git' : 'folders')
+  const side = sideOf(project?.kinds)
+  if (scopeId !== null) {
+    // Of several projects, the pages any of them has.
+    const sides = new Set(view.projects.length ? view.projects.map((p) => sideOf(p.kinds)) : [side])
     for (const page of PROJECT_PAGES) {
-      if (page.side && page.side !== side) continue
+      if (page.side && !sides.has(page.side)) continue
       // The board has the name the menu gives it, for the project's lead kind; "Board" finds it too.
       const board = page.id === 'board'
       staticItems.push({
-        key: `page:${projectId}:${page.key}`,
+        key: `page:${scopeId}:${page.key}`,
         kind: 'page',
-        title: board
-          ? boardLabel(leadKindOf(project?.kinds, project?.principalKind), t)
-          : t(`palette.page.${page.id}.title`),
+        title: board ? boardLabel(view.lead, t) : t(`palette.page.${page.id}.title`),
         subtitle: t(board ? 'palette.page.board.title' : `palette.page.${page.id}.subtitle`),
         keywords: words(t(`palette.page.${page.id}.keywords`)),
-        run: () => navigate({ to: page.to, params: { id: String(projectId) } }),
+        run: () => navigate({ to: page.to, params: { id: scopeId } }),
       })
     }
     // A view of the board's page with no page of its own, which nothing else says is there.
     staticItems.push({
-      key: `page:${projectId}:archived`,
+      key: `page:${scopeId}:archived`,
       kind: 'page',
       title: t('ticketList.archived'),
-      subtitle: boardLabel(leadKindOf(project?.kinds, project?.principalKind), t),
+      subtitle: boardLabel(view.lead, t),
       run: () =>
         navigate({
           to: '/projects/$id/features',
-          params: { id: String(projectId) },
+          params: { id: scopeId },
           search: { view: 'archived' },
         }),
     })
+    staticItems.push({
+      key: `action:new-ticket:${scopeId}`,
+      kind: 'action',
+      title: t('newTicket.newTicket'),
+      subtitle: view.combined
+        ? undefined
+        : project
+          ? t('palette.createIn', { name: project.name })
+          : t('palette.createInThis'),
+      keywords: words(t('palette.keywords.newTicket')),
+      run: () => setNewTicketOpen(true),
+    })
+  }
+  if (projectId !== null) {
+    // A project's settings are one project's: of the several picked, only a ticket's page names one.
     for (const section of PROJECT_SETTINGS) {
       if (section.side && section.side !== side) continue
       staticItems.push({
@@ -632,14 +665,6 @@ export function CommandPalette() {
             : navigate({ to: '/settings', search: projectTabSearch(projectId), hash: section.hash }),
       })
     }
-    staticItems.push({
-      key: `action:new-ticket:${projectId}`,
-      kind: 'action',
-      title: t('newTicket.newTicket'),
-      subtitle: project ? t('palette.createIn', { name: project.name }) : t('palette.createInThis'),
-      keywords: words(t('palette.keywords.newTicket')),
-      run: () => setNewTicketOpen(true),
-    })
     if (ticketId !== null) {
       staticItems.push({
         key: `action:copy-ticket-link:${projectId}:${ticketId}`,
@@ -705,12 +730,23 @@ export function CommandPalette() {
       run: () => navigate({ to: '/agents', hash: section.hash }),
     })
   }
+  if (projects && projects.length > 1) {
+    const name = t('projectSwitcher.all')
+    staticItems.push({
+      key: 'action:switch-project:all',
+      kind: 'action',
+      title: t('palette.switchTo', { name }),
+      subtitle: choice.kind === 'all' ? t('palette.currentProject') : undefined,
+      keywords: [...words(t('palette.keywords.switchProject')), name],
+      run: () => navigate({ to: '/projects/$id', params: { id: ALL_PROJECTS } }),
+    })
+  }
   for (const p of projects ?? []) {
     staticItems.push({
       key: `action:switch-project:${p.id}`,
       kind: 'action',
       title: t('palette.switchTo', { name: p.name }),
-      subtitle: p.id === projectId ? t('palette.currentProject') : t('palette.openOverview'),
+      subtitle: String(p.id) === scopeId ? t('palette.currentProject') : t('palette.openOverview'),
       keywords: [...words(t('palette.keywords.switchProject')), p.name],
       run: () => navigate({ to: '/projects/$id', params: { id: String(p.id) } }),
     })
@@ -778,7 +814,8 @@ export function CommandPalette() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (composing(e)) return
+                // The keys of an IME composition are the input method's: its Enter confirms a word, it does not open a result.
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return
                 if (e.key === 'ArrowDown') {
                   e.preventDefault()
                   move(1)
@@ -916,13 +953,8 @@ export function CommandPalette() {
           )}
         </DialogContent>
       </Dialog>
-      {projectId !== null && (
-        <NewTicket
-          projectId={String(projectId)}
-          open={newTicketOpen}
-          onOpenChange={setNewTicketOpen}
-          trigger={false}
-        />
+      {scopeId !== null && (
+        <NewTicket projectId={scopeId} open={newTicketOpen} onOpenChange={setNewTicketOpen} trigger={false} />
       )}
     </>
   )
@@ -931,12 +963,12 @@ export function CommandPalette() {
 /** A ticket as the palette draws and runs it. */
 function ticketEntry(
   ticket: TicketRow,
-  projectId: number,
-  stages: Project['stages'],
+  view: ScopeView,
   navigate: ReturnType<typeof useNavigate>,
   t: TFunction,
 ): Entry {
-  const stage = stageOf(stages, ticket.status)
+  const { projectId } = ticket
+  const stage = stageOf(view.stagesOf(projectId), ticket.status)
   // A lane names its parent on a line of its own, so a row found under its parent's name reads as that
   // lane; the assignee and the tags stay on the line below, which wraps rather than being cut off.
   return {
@@ -946,7 +978,9 @@ function ticketEntry(
     parent: ticket.parent
       ? `${t('overview.laneOf', { id: ticket.parent.id })} ${ticket.parent.title}`
       : undefined,
-    subtitle: [ticket.assignee, ...(ticket.tags ?? [])].filter(Boolean).join(' · ') || undefined,
+    subtitle:
+      [view.nameOf(projectId), ticket.assignee, ...(ticket.tags ?? [])].filter(Boolean).join(' · ') ||
+      undefined,
     ticketId: ticket.id,
     keywords: [String(ticket.id), `#${ticket.id}`, ticket.assignee ?? '', ...(ticket.tags ?? [])],
     stage: { name: stage.name, color: stage.color, kind: stage.kind },

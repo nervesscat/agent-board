@@ -19,6 +19,7 @@ import {
   verifyPreviewValue,
 } from './previewLink'
 import { PREVIEW_PATH, isPreviewPath, previewCookieName, previewPathOf } from './previewPaths'
+import { bodyOfNodeRequest } from './requestBody'
 import { type RunState, runState, runStatus } from './runs'
 
 /**
@@ -348,8 +349,17 @@ export function withoutBoardCookies(cookie: string): string {
     .join('; ')
 }
 
-/** The headers the preview gets: the caller's, minus the board's and forwarding, with its own host. */
-export function upstreamHeaders(from: Headers, port: number): Record<string, string> {
+/**
+ * The headers the preview gets: the caller's, minus the board's and forwarding, with its own host. An Origin or
+ * Referer that names the board's own origin (`own`) names the preview's own instead, as its Host now does: a
+ * framework that checks the one against the other (Django's CSRF check) would refuse a form submitted through
+ * the board. Any other origin is passed on as it came, so the preview refuses what it refuses.
+ */
+export function upstreamHeaders(
+  from: Headers,
+  port: number,
+  own: string | null = null,
+): Record<string, string> {
   const out: Record<string, string> = {}
   from.forEach((value, name) => {
     if (HOP_BY_HOP.has(name) || BOARD_HEADERS.has(name) || isForwardingHeader(name)) return
@@ -362,6 +372,19 @@ export function upstreamHeaders(from: Headers, port: number): Record<string, str
   })
   // Identity encoding, so an HTML page can be read and given its script.
   out.host = `127.0.0.1:${port}`
+  if (own !== null) {
+    const preview = `http://127.0.0.1:${port}`
+    if (out.origin === own) out.origin = preview
+    if (out.referer !== undefined) {
+      const referer = out.referer
+      try {
+        const url = new URL(referer)
+        if (url.origin === own) out.referer = `${preview}${url.pathname}${url.search}${url.hash}`
+      } catch {
+        // Not a URL: passed on as it came.
+      }
+    }
+  }
   // No X-Forwarded-* to the preview: its own guard (sign-in off) refuses any request that carries them from
   // loopback as one that came through a proxy, so every proxied request would be refused there.
   return out
@@ -529,12 +552,78 @@ export function runtimeScript(prefix: string): string {
 })(${JSON.stringify(prefix)});`
 }
 
-/** The HTML with the runtime script in its head (or at the start of it, when it has none). */
+/** Between the tags of a head: white space, a comment, and what a browser reads as one (`<?xml …?>`, `<!…>`). */
+const HEAD_GAP = /[\t\n\f\r ]+|<!--(?:-?>|[\s\S]*?--!?>)|<\?[^>]*>|<!(?!--|doctype)[^>]*>/iy
+const DOCTYPE = /<!doctype[^>]*>/iy
+/** The start tags a head goes on after: its own and the page's, and the elements of a head that never run. */
+const HEAD_TAG =
+  /<(html|head|base|basefont|bgsound|link|meta|title|style|noscript|noframes)(?=[\t\n\f\r />])/iy
+/** One attribute, its value read as a browser does (a `>` in quotes is part of it), or the tag's end. */
+const ATTRIBUTE =
+  /[\t\n\f\r /]*(?:(>)|[^\t\n\f\r />][^\t\n\f\r />=]*(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r "'>][^\t\n\f\r >]*)?)?)/y
+const HEAD_STOP = /<script(?=[\t\n\f\r />])|<\/head(?=[\t\n\f\r />])/iy
+/** The end of an element whose content is text to a browser that runs scripts. */
+const TEXT_END: Record<string, RegExp> = {
+  title: /<\/title(?=[\t\n\f\r />])/gi,
+  style: /<\/style(?=[\t\n\f\r />])/gi,
+  noscript: /<\/noscript(?=[\t\n\f\r />])/gi,
+  noframes: /<\/noframes(?=[\t\n\f\r />])/gi,
+}
+
+/** The match of a sticky or global `pattern` from `at` on, with the index after it; null when there is none. */
+function matchAt(pattern: RegExp, html: string, at: number) {
+  pattern.lastIndex = at
+  const found = pattern.exec(html)
+  return found && { found, end: pattern.lastIndex }
+}
+
+/** The index after the tag whose name ends at `at`, or -1 when it never ends. */
+function tagEnd(html: string, at: number): number {
+  for (let next = matchAt(ATTRIBUTE, html, at); next; next = matchAt(ATTRIBUTE, html, next.end))
+    if (next.found[1]) return next.end
+  return -1
+}
+
+/**
+ * Where the runtime script goes: in the head, ahead of the page's first script there, else at the head's end. A
+ * page that leaves the head's end out gets it where the head starts: after its doctype (which stays first, or the
+ * page is drawn in quirks mode) and its html and head tags. The head is read tag by tag as a browser reads it, and
+ * only the head: what the body holds (a `<script` in a value or a template) is never taken for a place.
+ */
+function runtimePlace(html: string): number {
+  let start = 0
+  let at = 0
+  for (;;) {
+    const gap = matchAt(HEAD_GAP, html, at)
+    if (gap) {
+      at = gap.end
+      continue
+    }
+    const doctype = matchAt(DOCTYPE, html, at)
+    if (doctype) {
+      start = at = doctype.end
+      continue
+    }
+    if (matchAt(HEAD_STOP, html, at)) return at
+    const tag = matchAt(HEAD_TAG, html, at)
+    if (!tag) return start
+    const name = tag.found[1]!.toLowerCase()
+    let end = tagEnd(html, tag.end)
+    const text = TEXT_END[name]
+    if (text && end >= 0) {
+      const close = matchAt(text, html, end)
+      end = close ? tagEnd(html, close.end) : -1
+    }
+    if (end < 0) return start
+    at = end
+    if (name === 'html' || name === 'head') start = at
+  }
+}
+
+/** The HTML with the runtime script, ahead of every script of the page (runtimePlace says where). */
 export function injectRuntime(html: string, prefix: string): string {
-  const script = `<script>${runtimeScript(prefix)}</script>`
-  const head = html.search(/<\/head\s*>/i)
-  if (head >= 0) return html.slice(0, head) + script + html.slice(head)
-  return script + html
+  const at = runtimePlace(html)
+  return `${html.slice(0, at)}<script>${runtimeScript(prefix)}</script>${html.slice(at)}`
 }
 
 /** The upstream request, to the loopback address of the preview: its headers at once, then its body. */
@@ -551,12 +640,15 @@ function upstream(
     const req = http.request({ host: '127.0.0.1', port, method, path, headers })
     // The no-answer clock starts once the request is sent whole: a slow upload is not a silent preview.
     let timer: NodeJS.Timeout | undefined
+    // The preview may answer before the upload ends: its answer then needs no timer, and none is armed.
+    let answered = false
     const abort = () => req.destroy()
     signal.addEventListener('abort', abort, { once: true })
     req.once('finish', () => {
-      timer = setTimeout(() => req.destroy(new Error('no answer')), timeoutMs)
+      if (!answered) timer = setTimeout(() => req.destroy(new Error('no answer')), timeoutMs)
     })
     req.on('response', (res) => {
+      answered = true
       clearTimeout(timer)
       resolve(res)
     })
@@ -565,7 +657,8 @@ function upstream(
       reject(err)
     })
     req.on('close', () => signal.removeEventListener('abort', abort))
-    if (body && method !== 'GET' && method !== 'HEAD') Readable.fromWeb(body as never).pipe(req)
+    // The caller's body goes on whatever the method: its Content-Length is forwarded, so the preview waits for it.
+    if (body) Readable.fromWeb(body as never).pipe(req)
     else req.end()
   })
 }
@@ -652,7 +745,8 @@ async function answerOf(
     }
   }
   headers.set('referrer-policy', 'same-origin')
-  if (opts.method === 'HEAD' || status === 204 || status === 304) {
+  // A status that has no body (205 too, which a Response may not carry one with).
+  if (opts.method === 'HEAD' || status === 204 || status === 205 || status === 304) {
     res.resume()
     return new Response(null, { status, headers })
   }
@@ -764,7 +858,10 @@ export async function servePreview(
   // A preview built for this path (a checkout of the board) gets the whole path, base included, because it
   // serves it; a plain preview is served at `/` and gets the path under the prefix as it always did.
   const path = `${state.previewBase ? prefix + rest.slice(1) : rest}${url.search}`
-  const headers = upstreamHeaders(request.headers, state.port)
+  const headers = upstreamHeaders(request.headers, state.port, ownOriginOf(request, url, secure))
+  // The caller's chunked coding was for its own connection and is not passed on, so a body sent that way needs one
+  // here: Node adds none for a GET, HEAD or DELETE, and the preview would read the bytes as the next request.
+  if (request.headers.has('transfer-encoding')) headers['transfer-encoding'] = 'chunked'
   let res: IncomingMessage
   try {
     res = await upstream(
@@ -772,7 +869,7 @@ export async function servePreview(
       request.method,
       path,
       headers,
-      request.body,
+      request.body ?? bodyOfNodeRequest(request),
       request.signal,
       deps.upstreamMs,
     )
@@ -1063,7 +1160,7 @@ export async function handlePreviewUpgrade(
   // A base-built preview sees the prefix the browser asked under (its own base); a plain one sees the path
   // under the prefix, as HTTP above.
   const path = `${state.previewBase ? prefix + rest.slice(1) : rest}${query ? `?${query}` : ''}`
-  const headers = upstreamHeaders(request.headers, state.port)
+  const headers = upstreamHeaders(request.headers, state.port, ownOriginOf(request, url, secure))
   headers.connection = 'Upgrade'
   headers.upgrade = 'websocket'
   // The preview sees itself at its own origin, never the board's entrance.

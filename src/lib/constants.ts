@@ -104,7 +104,6 @@ export const DEFAULT_AGENT_NAMES = [
   'verify',
   'hunt',
   'refute',
-  'merge',
   'intent',
 ] as const
 

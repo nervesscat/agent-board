@@ -531,6 +531,31 @@ describe('removing and keeping needs', () => {
     expect(lines(b.id).filter((l) => l.includes('no longer needs'))).toEqual([])
   })
 
+  it('leaves the needs the board added as they are when an agent adds or takes off one unrelated need', async () => {
+    const p = project()
+    branch('t4/a', 'main')
+    branch('t4/b', 't4/a')
+    const a = p.ticket('a', 't4/a')
+    const b = p.ticket('b', 't4/b')
+    const other = p.ticket('other', 'main')
+    await p.sweep()
+    expect(rows(b.id)).toMatchObject([{ needsId: a.id, auto: true }])
+    // The agent names one need of its own: the board's row for a is not declared by it.
+    await needs.changeTicket(b.id, { needsAdd: [other.id] }, 'claude', agent)
+    expect(rows(b.id).find((r) => r.needsId === other.id)).toMatchObject({ auto: false })
+    expect(rows(b.id).find((r) => r.needsId === a.id)).toMatchObject({ auto: true })
+    // Rebased away from a: the board's row goes, the agent's need stays.
+    git('checkout', '-q', 't4/b')
+    git('rebase', '-q', '--onto', 'main', 't4/a')
+    await p.sweep()
+    expect(needIds(b.id)).toEqual([other.id])
+    // Taking off an unrelated need leaves the board's rows too.
+    const third = p.ticket('third', 'main')
+    await needs.changeTicket(b.id, { needsAdd: [third.id] }, 'claude', agent)
+    await needs.changeTicket(b.id, { needsRemove: [third.id] }, 'claude', agent)
+    expect(needIds(b.id)).toEqual([other.id])
+  })
+
   it('drops an automatic need when the other ticket was cancelled or archived without landing, and keeps it once landed', async () => {
     const p = project()
     branch('c8/a', 'main')

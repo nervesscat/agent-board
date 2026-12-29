@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, expectTooltip, ok, test, tooltip } from './fixtures'
 import { png } from './files'
-import { delayApi, warm, watchLoading } from './loading'
+import { delayApi, warm, watchLoading, hold } from './loading'
 
 const status = (page: Page, name: string) => page.getByRole('status', { name, exact: true })
 
@@ -43,9 +43,11 @@ test('the assignee, branch and needs controls keep their shape and say nothing f
 }) => {
   const t = await api.ticket({ title: 'Details under load' })
   await api.ticket({ title: 'Some other ticket' })
-  await delayApi(page, /^\/api\/actors/)
-  await delayApi(page, new RegExp(`^/api/projects/${project.id}/tickets$`))
-  await delayApi(page, /^\/api\/repos\/\d+\/branches/)
+  // Held until the controls were looked at: some of the lists are asked for before the controls are drawn.
+  const lists = await hold(
+    page,
+    new RegExp(`^/api/(actors|projects/${project.id}/tickets$|repos/\\d+/branches)`),
+  )
   await page.goto(`/projects/${project.id}/features/${t.id}`)
 
   const assignee = page.locator('#assignee')
@@ -63,6 +65,7 @@ test('the assignee, branch and needs controls keep their shape and say nothing f
   await expect(status(page, 'Loading branches…')).toBeVisible()
   const role = await branch.evaluate((el) => `${el.tagName} ${el.getAttribute('role')}`)
 
+  await lists.release()
   await expect(assignee).toBeEnabled()
   await expect(assignee).toContainText('Unassigned')
   await expect(needs).toBeEnabled()
@@ -94,10 +97,12 @@ test('an attachment thumbnail shows a skeleton in a box of its own until the pic
   const height = async (name: string) => (await box(name).boundingBox())!.height
   await expect(box('shot.png')).toBeVisible()
   await expect(box('shot.png').locator('[data-slot=skeleton]')).toBeVisible()
-  // Until the bytes arrive the box already has a size, so the placeholder is not a thin line.
-  expect(await height('shot.png')).toBeGreaterThan(100)
+  // Until the bytes arrive the box already has the picture's own size (64 px), so nothing moves when it lands.
+  const waiting = await height('shot.png')
+  expect(waiting).toBe(64)
 
   await expect(box('shot.png').locator('[data-slot=skeleton]')).toHaveCount(0)
+  expect(await height('shot.png')).toBe(waiting)
   await expect(box('broken.png').locator('[data-slot=skeleton]')).toHaveCount(0)
 })
 

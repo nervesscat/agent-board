@@ -5,6 +5,10 @@ export default {
   retryNow: 'Tentar agora',
   startAtLogin: 'Iniciar com o sistema',
   quit: 'Sair',
+  unsavedQuit: 'Há texto não salvo. Sair mesmo assim?',
+  unsavedQuitDetail:
+    'Sair interrompe o quadro. Cancelar mantém o app e o quadro funcionando, e o texto continua na janela.',
+  cancel: 'Cancelar',
   openSettings: 'Abrir o arquivo de configurações',
   openLogs: 'Abrir a pasta de logs',
   chooseFolder: 'Escolher uma pasta',

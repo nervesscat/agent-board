@@ -16,6 +16,7 @@ import {
   levelDef,
   moveStep,
   normalizeTweaks,
+  orderProblem,
   readCustomWorkflows,
   removableStep,
   removeStep,
@@ -30,11 +31,118 @@ import {
 /** A custom workflow made as the board makes one: a copy of a preset's order, nothing else changed. */
 const copyOf = (base: WorkflowPresetId, tweak: PresetTweak = {}) => {
   const id = 'custom-abcdef0123'
+  const mergeCheck = false as const
   const order = tweak.order ?? [...WORKFLOW_PRESET_DEFS[base].steps]
-  const source = customSource({ id, name: 'Mine', base })
+  const source = customSource({ id, name: 'Mine', base, mergeCheck })
   const kept = normalizeTweaks(source, { ...tweak, order })!
-  return { source: customSource({ id, name: 'Mine', base, seed: kept }), tweak: kept }
+  return { source: customSource({ id, name: 'Mine', base, seed: kept, mergeCheck }), tweak: kept }
 }
+
+describe('a custom workflow stored while the presets had a merge check', () => {
+  const order = (base: WorkflowPresetId) => [...WORKFLOW_PRESET_DEFS[base].steps]
+  const stored = (base: string, more: object = {}) => {
+    const steps = { order: order(base in WORKFLOW_PRESET_DEFS ? (base as WorkflowPresetId) : 'standard') }
+    return { id: 'custom-abcdef0123', name: 'Old', base, tweak: steps, seed: steps, ...more }
+  }
+  const resolved = (entry: object, team: string[] = []) => {
+    const [custom] = readCustomWorkflows([entry])
+    return resolveWorkflow(customSource(custom!), custom!.tweak, 'high', team)
+  }
+  const review = (w: ReturnType<typeof resolveWorkflow>) => w.steps.find((s) => s.id === 'review')?.review
+  const phases = (w: ReturnType<typeof resolveWorkflow>) =>
+    (review(w)?.phases ?? []).flatMap((p) => [p, ...p.children])
+
+  it.each([
+    ['standard', ['review.merge'], 1],
+    ['thorough', ['review.merge'], 1],
+    ['maximum', ['review.first.merge', 'review.second.merge'], 2],
+    ['a retired id', ['review.merge'], 1],
+  ])(
+    'keeps it on a copy of %s: the phases, the tokens, the survival rule and the counts',
+    (base, nodes, n) => {
+      const w = resolved(stored(base))
+      const merge = phases(w).filter((p) => p.phase === 'merge')
+      expect(merge.map((p) => p.id)).toEqual(nodes)
+      for (const p of merge) {
+        expect([p.label, p.agent, p.effort, p.model]).toEqual(['Merge check', 'merge', 'low', 'haiku'])
+        expect(p.teamAgent).toMatchObject({ name: 'merge', source: 'default' })
+      }
+      expect(w.flow.mergeCheck).toBe(true)
+      expect(review(w)!.survival).toContain('the base check is NO')
+      for (const run of review(w)!.runs)
+        for (const args of [run, run.later, run.delta!]) {
+          expect(args.phasesArg.split(',').at(-1)).toBe('merge')
+          expect(args.agentsArg.split(',')).toHaveLength(args.phasesArg.split(',').length)
+        }
+      for (const shape of ['first', 'later'] as const)
+        expect(reviewPhaseRuns(w, shape)).toContainEqual({ phase: 'merge', expected: n })
+      // The check runs after refute, and before the round-end intent check of Thorough.
+      if (base === 'thorough')
+        expect(
+          phases(w)
+            .map((p) => p.id)
+            .slice(-3),
+        ).toEqual(['review.refute', 'review.merge', 'review.intent'])
+    },
+  )
+
+  it('runs the Team agent of the role, or the one picked, and keeps the pick', () => {
+    const agents = { 'review.merge': 'Base keeper' }
+    const order_ = { order: order('standard'), agents }
+    const entry = stored('standard', { tweak: order_, seed: order_ })
+    expect(readCustomWorkflows([entry])[0]).toMatchObject({ tweak: { agents }, seed: { agents } })
+    const of = (w: ReturnType<typeof resolveWorkflow>) =>
+      phases(w).find((p) => p.phase === 'merge')!.teamAgent
+    expect(of(resolved(entry, ['Base keeper']))).toMatchObject({ name: 'Base keeper', source: 'picked' })
+    expect(of(resolved(stored('standard'), ['Merge']))).toMatchObject({ name: 'Merge', source: 'role' })
+  })
+
+  it('has none where the level never had one, or where the workflow is marked without it', () => {
+    for (const entry of [
+      stored('light'),
+      stored('content'),
+      stored('standard', { mergeCheck: false }),
+      stored('thorough', { mergeCheck: false }),
+      stored('maximum', { mergeCheck: false }),
+    ]) {
+      const w = resolved(entry)
+      expect(phases(w).some((p) => p.phase === 'merge')).toBe(false)
+      expect(w.flow.mergeCheck).toBe(false)
+      expect(JSON.stringify(w)).not.toMatch(/base check|review\S*\.merge/)
+    }
+  })
+
+  it('keeps the mark, or its absence, as it is read', () => {
+    const [old, made] = readCustomWorkflows([
+      stored('standard'),
+      stored('standard', { id: 'custom-abcdef0124', mergeCheck: false }),
+    ])
+    expect(old).not.toHaveProperty('mergeCheck')
+    expect(made!.mergeCheck).toBe(false)
+  })
+
+  it('shows it again when the review step is added back', () => {
+    const without = { order: order('standard').filter((id) => id !== 'review') }
+    const entry = stored('standard', { tweak: without })
+    expect(review(resolved(entry))).toBeUndefined()
+    const back = resolved({ ...entry, tweak: { order: order('standard') } })
+    expect(phases(back).map((p) => p.id)).toContain('review.merge')
+  })
+
+  it('leaves the presets without one, at every complexity, a stored pick for it ignored', () => {
+    for (const preset of WORKFLOW_PRESETS)
+      for (const complexity of [null, ...COMPLEXITIES]) {
+        const w = resolveWorkflow(preset, { agents: { 'review.merge': 'Base keeper' } }, complexity, [
+          'Base keeper',
+        ])
+        expect(phases(w).some((p) => p.phase === 'merge')).toBe(false)
+        expect(JSON.stringify(w)).not.toMatch(/base check|merge check|review\S*\.merge/i)
+        for (const run of review(w)?.runs ?? [])
+          for (const args of [run, run.later, run.delta])
+            expect(args?.phasesArg.split(',') ?? []).not.toContain('merge')
+      }
+  })
+})
 
 describe('a custom workflow resolves like the preset it was copied from', () => {
   for (const base of WORKFLOW_PRESETS)
@@ -179,6 +287,25 @@ describe('the steps of a custom workflow', () => {
       const r = addStep(light, id)
       expect(r.ok && customOrderProblem(r.order)).toBe(null)
     }
+  })
+
+  it('adds each kind offered for a copy of any level, judged by the steps the copy was made with', () => {
+    // A copy as the page makes it: seeded with the default order, in a project led by software or by another kind.
+    for (const kind of ['software', 'art'] as const)
+      for (const base of WORKFLOW_PRESETS) {
+        const source = customSource(
+          { id: 'custom-abcdef0123', name: 'Mine', base, seed: { order: [...levelDef(kind, base).steps] } },
+          kind,
+          true,
+        )
+        const order = resolveWorkflow(source, undefined, null).order
+        const offered = addableSteps(order, levelDef(kind, base).steps, true)
+        for (const id of offered) {
+          const added = addStep(order, id, source)
+          expect(added, `${kind} ${base}: ${id}`).toMatchObject({ ok: true })
+          expect(orderProblem(source, added.ok ? added.order : []), `${kind} ${base}: ${id}`).toBeNull()
+        }
+      }
   })
 
   it('says what stands in the way when a step has no place in the order', () => {

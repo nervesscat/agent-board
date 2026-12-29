@@ -1,5 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
-import { createRouter } from '@tanstack/react-router'
+import { createRouter, defaultStringifySearch } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 
 import { PageError } from './components/PageError'
@@ -7,7 +6,8 @@ import { initialLanguage } from './i18n/initial'
 import { createI18n, shared, showLanguage } from './i18n'
 import { ApiError, NoAnswerError } from './lib/api'
 import { ASK_AGAIN_MS } from './lib/connection'
-import { followHistory } from './lib/reveal'
+import { followHistory, scrollPlaceKey } from './lib/reveal'
+import { ScopedQueryClient } from './lib/scopedQueryClient'
 import { parseSearch } from './lib/searchParams'
 import { routeTree } from './routeTree.gen'
 
@@ -17,7 +17,7 @@ export function getRouter() {
   const language = initialLanguage()
   const i18n = typeof window === 'undefined' ? createI18n(language) : shared
   if (typeof window !== 'undefined' && i18n.language !== language) void showLanguage(i18n, language)
-  const queryClient = new QueryClient({
+  const queryClient = new ScopedQueryClient({
     defaultOptions: {
       queries: {
         staleTime: 5_000,
@@ -44,8 +44,15 @@ export function getRouter() {
     // An error in a page is caught where the page is: without this it takes the top bar, the menu and the style
     // sheet with it, and leaves the router's own words on a white page.
     defaultErrorComponent: PageError,
+    getScrollRestorationKey: scrollPlaceKey,
     // A text value that looks like a number (?tag=1.0) keeps its spelling: see parseSearch.
     parseSearch,
+    // Several projects in an address read as they are written: /projects/3,7 and ?project=3,7.
+    pathParamsAllowedCharacters: [','],
+    stringifySearch: (search) =>
+      defaultStringifySearch(search).replace(/([?&]project=)([^&]*)/, (_, name: string, value: string) =>
+        name.concat(value.replace(/%2C/gi, ',')),
+      ),
     // A page brings its own #anchor into view once its data has drawn it (src/lib/reveal.ts). The
     // router's own jump, as soon as the route renders, could land on the previous page's element of
     // the same id while the next one loads.

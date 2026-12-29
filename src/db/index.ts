@@ -4,6 +4,7 @@ import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 
 import { cacheDir, config, logsDir, uploadsDir } from '#/server/config'
+import { decideDefaultLook } from './defaultLook'
 import { applyMigrations, upgradeLegacyMarker } from './migrate'
 import * as schema from './schema'
 
@@ -23,5 +24,7 @@ export const db = drizzle(sqlite, { schema })
 // The alert marker is upgraded first, so the migrations this boot applies are not in its announced list.
 upgradeLegacyMarker(sqlite)
 applyMigrations(sqlite, path.resolve(process.cwd(), 'drizzle'))
+// Before the first write of anybody: a board that has no data now is a new one.
+decideDefaultLook(sqlite)
 
 export { schema }

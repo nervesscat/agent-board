@@ -39,18 +39,25 @@
     "roadmap": "রোডম্যাপ লোড হচ্ছে…",
     "earlierVersions": "আগের সংস্করণ লোড হচ্ছে…",
     "workspaces": "Workspace লোড হচ্ছে…",
-    "sendBackStats": "ফেরত পাঠানো লোড হচ্ছে…"
+    "sendBackStats": "ফেরত পাঠানো লোড হচ্ছে…",
+    "picture": "ছবি লোড হচ্ছে…",
+    "pictureFailed": "ছবিটি লোড করা যায়নি",
+    "sharperFailed": "আরও স্পষ্ট ছবিটি লোড করা যায়নি",
+    "slow": "সংযোগ ধীর, এখনও লোড হচ্ছে",
+    "retry": "আবার চেষ্টা করুন",
+    "ticketFailed": "এই ticket লোড করা যায়নি",
+    "projects": "প্রকল্প লোড হচ্ছে…"
   },
   "shell": {
     "home": "হোম",
-    "skip": "মূল অংশে যান",
     "pages": "পাতা",
     "connect": "সংযোগ",
     "settings": "সেটিংস",
     "testMode": "টেস্ট মোড",
     "authOff": "auth বন্ধ",
     "authOffTip": "BOARD_ENV={{env}}, সাইন-ইন বন্ধ: {{actor}} হিসেবে সাইন ইন করা। এটি লাইভ বোর্ড নয়।",
-    "connectAgent": "এজেন্ট সংযুক্ত করুন"
+    "connectAgent": "এজেন্ট সংযুক্ত করুন",
+    "skip": "মূল অংশে যান"
   },
   "time": {
     "never": "—",
@@ -94,6 +101,8 @@
       "look": {
         "title": "চেহারা",
         "default": "ডিফল্ট",
+        "plain": "সাদামাটা",
+        "plainText": "কালো, সাদা ও ধূসর।",
         "colour": "প্রধান রং",
         "colourReset": "চেহারার রং ব্যবহার করুন",
         "sample": "কার্ডের শিরোনাম"
@@ -104,6 +113,32 @@
         "search": "ভাষা খুঁজুন",
         "none": "কোনো ভাষা মেলেনি",
         "failed": "ওই ভাষাটি লোড করা যায়নি। পেজ রিলোড করে আবার চেষ্টা করুন।"
+      },
+      "reports": {
+        "title": "বাগ ও ক্র্যাশ প্রতিবেদন",
+        "text": "চালু থাকলে এই বোর্ডের ক্র্যাশ এর জন্য সেট করা প্রতিবেদন সংগ্রহ সেবায় পাঠানো হয়। বন্ধ থাকলে কিছুই পাঠানো হয় না।",
+        "remoteDesktop": "এই অ্যাপের ক্র্যাশ রিপোর্ট অ্যাপের নিজস্ব লোকাল সুইচ মেনে চলে, এই বোর্ডের সুইচ নয়।",
+        "switch": "ক্র্যাশ প্রতিবেদন পাঠান",
+        "aboutTitle": "প্রতিবেদন সম্পর্কে",
+        "about": "একটি প্রতিবেদনে থাকে সংস্করণ, অপারেটিং সিস্টেম ও glibc, মোড, স্ট্যাক বা লেখা বার্তা, এবং লগের শেষ 100 লাইন। টোকেন, ইমেল ঠিকানা, ব্যবহারকারীর নাম সহ ফোল্ডারের নাম এবং টিকিটের লেখা পাঠানোর আগে সরিয়ে দেওয়া হয়। অনুরোধের মূল অংশ কখনো যুক্ত হয় না। প্রতিবেদন 30 দিন রাখা হয়, এক ইনস্টল থেকে ঘণ্টায় সর্বোচ্চ 20টি।",
+        "notConfigured": "সেট করা নেই: এই বোর্ডে REPORTS_URL নেই, তাই কিছুই পাঠানো যাবে না।",
+        "preview": "যা পাঠানো হবে তার পূর্বরূপ",
+        "report": "বাগ জানান",
+        "previewTitle": "যা পাঠানো হতো",
+        "previewText": "একটি প্রতিবেদনের হুবহু লেখা, পরিষ্কার করা। এখান থেকে কিছু পাঠানো হয় না।",
+        "bugTitle": "বাগ জানান",
+        "bugText": "কী ঘটেছিল তা লিখুন। এই প্রতিবেদন পাঠালে ক্র্যাশ প্রতিবেদন চালু হয় না।",
+        "bugMessage": "কী ঘটেছিল",
+        "bugTitleField": "শিরোনাম (ঐচ্ছিক)",
+        "bugPreview": "যা পাঠানো হয়",
+        "bugEmpty": "আগে লিখুন কী ঘটেছিল।",
+        "retry": "আবার চেষ্টা করুন",
+        "bugTooLong": "প্রতিবেদনটি {{max}} অক্ষরের সীমা ছাড়িয়েছে। পাঠাতে এটি ছোট করুন।",
+        "bugSend": "প্রতিবেদন পাঠান",
+        "bugSending": "পাঠানো হচ্ছে",
+        "bugFailed": "প্রতিবেদন পাঠানো যায়নি: {{error}}",
+        "sent": "প্রতিবেদন পাঠানো হয়েছে। ধন্যবাদ।",
+        "queued": "কালেক্টর রিপোর্টটি গ্রহণ করেনি। রিপোর্টটি এখানে অপেক্ষা করে, এবং রিপোর্ট চালু থাকলে ও কালেক্টর সেট আপ হলে পাঠানো হয়।"
       }
     }
   },
@@ -233,7 +268,6 @@
     "signOut": "সাইন আউট",
     "text": "একটি passkey যে ঠিকানায় বানানো হয়েছে সেখানেই কাজ করে: এই মেশিন (localhost), অথবা আপনার অন্য ডিভাইসের জন্য বোর্ডের tailnet নাম।",
     "link": "নতুন ডিভাইসে এই লিংক খুলে সেখানে একটি passkey বানান। এটি একবারই কাজ করে, {{until}} পর্যন্ত।",
-    "linkHere": "এই লিংক শুধু এই কম্পিউটারে, অন্য ব্রাউজারে খোলে। এটি একবারই কাজ করে, {{until}} পর্যন্ত। ফোন বা অন্য কম্পিউটারের জন্য আগে <goto>{{section}}</goto> চালু করুন।",
     "copyLinkAria": "{{where}} লিংক কপি করুন",
     "passkeys": "Passkey",
     "passkeyMeta": "{{where}} · যোগ {{added}} · শেষ ব্যবহার {{used}}",
@@ -247,7 +281,8 @@
     "sessions": "সেশন",
     "thisBrowser": "এই ব্রাউজার",
     "sessionMeta": "{{where}} · সাইন ইন {{signedIn}} · দেখা {{seen}} · মেয়াদ {{until}} পর্যন্ত",
-    "signOutAria": "{{name}} সাইন আউট করুন, সাইন ইন {{when}}"
+    "signOutAria": "{{name}} সাইন আউট করুন, সাইন ইন {{when}}",
+    "linkHere": "এই লিংক শুধু এই কম্পিউটারে, অন্য ব্রাউজারে খোলে। এটি একবারই কাজ করে, {{until}} পর্যন্ত। ফোন বা অন্য কম্পিউটারের জন্য আগে <goto>{{section}}</goto> চালু করুন।"
   },
   "tailnet": {
     "title": "অন্য ডিভাইস (tailnet)",
@@ -443,6 +478,32 @@
       }
     }
   },
+  "leftovers": {
+    "title": "রয়ে যাওয়া প্রসেস",
+    "about": "রয়ে যাওয়া প্রসেস সম্পর্কে",
+    "aboutText": "এগুলো এমন একটি এজেন্ট চালু করেছিল যেটি আর নেই। এগুলোর ticket বন্ধ বা ফোল্ডার মুছে ফেলা হয়েছে।",
+    "folderDeleted": "ফোল্ডার মুছে ফেলা হয়েছে",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "চালু হওয়ার পর থেকে গড়, একটি কোরের",
+    "processes_one": "{{count}}টি প্রসেস",
+    "processes_other": "{{count}}টি প্রসেস",
+    "stop": "{{command}} বন্ধ করুন",
+    "stopAll": "সব বন্ধ করুন",
+    "stopAllTitle_one": "রয়ে যাওয়া {{count}}টি প্রসেস বন্ধ করবেন?",
+    "stopAllTitle_other": "রয়ে যাওয়া {{count}}টি প্রসেস বন্ধ করবেন?",
+    "stopAllText": "এগুলো স্থায়ীভাবে শেষ হবে: যা সংরক্ষণ করা হয়নি তা হারিয়ে যাবে।",
+    "stopAllConfirm_one": "{{count}}টি প্রসেস বন্ধ করুন",
+    "stopAllConfirm_other": "{{count}}টি প্রসেস বন্ধ করুন",
+    "stopped_one": "{{count}}টি প্রসেস বন্ধ হয়েছে",
+    "stopped_other": "{{count}}টি প্রসেস বন্ধ হয়েছে",
+    "stopOff": "থামানো বন্ধ আছে: এই বোর্ডটি ডেটার একটি কপিতে চলা preview।",
+    "ended": "এটি আগেই শেষ হয়ে গিয়েছিল",
+    "notLeftover": "বন্ধ করা হয়নি: এটি আবার ব্যবহার হচ্ছে",
+    "notAllowed": "বন্ধ করা হয়নি: এটি এই মেশিনের অন্য ব্যবহারকারীর",
+    "stillRunning": "বন্ধ করা হয়নি: জোর করার পরেও এটি শেষ হয়নি",
+    "failed": "বন্ধ করা হয়নি: {{error}}",
+    "dismiss": "সরিয়ে দিন"
+  },
   "previewLimit": {
     "label": "Preview-এর সীমা",
     "saving": "সংরক্ষণ হচ্ছে…"
@@ -489,7 +550,6 @@
       "title": "ফোল্ডার",
       "description": "এই মেশিনের সাধারণ ফোল্ডার, যেখানে এই প্রজেক্টের কাজ থাকে, git ছাড়া। এজেন্ট তার ticket-এ বলা ফোল্ডারে কাজ করে, না থাকলে প্রথমটিতে।",
       "empty": "এখনও কোনো ফোল্ডার নেই। আপনি একটি যোগ না করা পর্যন্ত এজেন্টরা এই প্রজেক্টের ফাইল এখানে রাখে:",
-      "copyPath": "পথ কপি করুন",
       "add": "ফোল্ডার যোগ করুন",
       "name": "নাম",
       "namePlaceholder": "মাস্টার্স",
@@ -502,7 +562,8 @@
       "deleteTitle": "ফোল্ডার {{name}} সরাবেন?",
       "deleteDescription": "এটি তালিকা থেকে সরবে। যে ticket-গুলো এটি নির্দিষ্ট করেছিল, তারা আর তা করবে না। এর ভেতরের ফাইলগুলো যেখানে আছে সেখানেই থাকবে।",
       "cancel": "বাতিল",
-      "removed": "সরানো হয়েছে"
+      "removed": "সরানো হয়েছে",
+      "copyPath": "পথ কপি করুন"
     }
   },
   "kindWords": {
@@ -524,7 +585,6 @@
   "kinds": {
     "legend": "প্রজেক্টটি কীসের জন্য",
     "hint": "সফটওয়্যার যোগ করে রিপোজিটরি, branch, PR, CI, preview ও Cleanup। অন্য ধরনগুলো তাদের কাজ git-এর বাইরে রাখে: বোর্ড দেখায় তারা যা ব্যবহার করে।",
-    "pickOne": "অন্তত একটি বেছে নিন।",
     "label": {
       "software": "সফটওয়্যার",
       "music": "সংগীত",
@@ -540,7 +600,8 @@
     "principal": {
       "legend": "প্রধান ধরন",
       "hint": "প্রধান ধরন: এটি যে ওয়ার্কফ্লো দেয় সেগুলো প্রজেক্টের ডিফল্ট। সফটওয়্যার নয় এমন প্রধান ধরনের ডিফল্টে এর অন্যান্য ধরনের ধাপ যুক্ত হয়; সফটওয়্যার প্রধান হলে ডিফল্ট Standard-ই থাকে।"
-    }
+    },
+    "pickOne": "অন্তত একটি বেছে নিন।"
   },
   "lists": {
     "tasks": "কাজ",
@@ -604,7 +665,6 @@
     },
     "colour": "রং",
     "stageName": "ধাপের নাম",
-    "kindName": "ধরন",
     "firstActive": "প্রথম সক্রিয় ধাপ ({{name}})",
     "firstActiveNone": "প্রথম সক্রিয় ধাপ (নেই)",
     "workStarts": "কাজ শুরু হয়",
@@ -617,6 +677,7 @@
     "moveTo": "এগুলো সরান…",
     "cancel": "বাতিল",
     "deleteConfirm": "মুছুন",
+    "kindName": "ধরন",
     "keyTip": "এজেন্টরা একে {{key}} বলে"
   },
   "runsSettings": {
@@ -764,7 +825,6 @@
     "moves": "এর PR, ticket ও রিভিউ ফলাফল সাথে সরে যায়।",
     "path": "রিপোজিটরির পাথ",
     "pathPlaceholder": "/home/you/code/… বা C:\\code\\…",
-    "pickCheckout": "প্রজেক্টের মূল ফোল্ডারটি বাছুন: যার ভেতরে একটি .git ফোল্ডার আছে।",
     "name": "নাম",
     "namePlaceholder": "GitHub বা ফোল্ডার থেকে",
     "baseBranch": "বেস branch",
@@ -775,7 +835,8 @@
     "remove": "সরান",
     "saving": "সংরক্ষণ হচ্ছে…",
     "save": "সংরক্ষণ",
-    "add": "রিপোজিটরি যোগ"
+    "add": "রিপোজিটরি যোগ",
+    "pickCheckout": "প্রজেক্টের মূল ফোল্ডারটি বাছুন: যার ভেতরে একটি .git ফোল্ডার আছে।"
   },
   "folderPicker": {
     "title": "checkout বাছুন",
@@ -831,7 +892,6 @@
     "reviewedBy": "{{name}} রিভিউ করেছে {{when}}",
     "hideChange": "বদল লুকান",
     "showChange": "বদল দেখান",
-    "changedMeanwhile": "আপনি সম্পাদনা করার সময় এই লেখাটি বদলে গেছে। সংরক্ষণ করলে আপনার লেখা নতুনটির জায়গা নেবে।",
     "reviewed": "রিভিউ হয়েছে",
     "revertTip": "নির্দেশনা এই বদলের আগের অবস্থায় ফিরিয়ে দিন",
     "revertBlocked": "এরপর নির্দেশনা আবার বদলেছে: আগে পরের বদলটি ফেরান",
@@ -851,6 +911,7 @@
     "discardDescription": "প্রজেক্টের নির্দেশনায় অসংরক্ষিত পরিবর্তন আছে। এজেন্টরা সংরক্ষিতগুলোই পড়তে থাকে।",
     "keepEditing": "সম্পাদনা চালান",
     "discard": "বাদ দিন",
+    "changedMeanwhile": "আপনি সম্পাদনা করার সময় এই লেখাটি বদলে গেছে। সংরক্ষণ করলে আপনার লেখা নতুনটির জায়গা নেবে।",
     "saveHint": "Ctrl/⌘+Enter সংরক্ষণ করে।"
   },
   "repositories": {
@@ -895,10 +956,10 @@
   },
   "daily": {
     "title": "দৈনিক",
-    "loadError": "এই দিনটি লোড করা যায়নি: {{error}}",
     "previousDay": "আগের দিন",
     "nextDay": "পরের দিন",
-    "opening": "দৈনিক খোলা হচ্ছে…"
+    "opening": "দৈনিক খোলা হচ্ছে…",
+    "loadError": "এই দিনটি লোড করা যায়নি: {{error}}"
   },
   "reportDue": {
     "region": "বাকি রিপোর্ট",
@@ -1253,7 +1314,9 @@
       "title": "শেষ মোছা",
       "retry": "রাখা আইটেম আবার চেষ্টা করুন",
       "dismiss": "সরিয়ে দিন"
-    }
+    },
+    "unchecked": "এখনও যাচাই হয়নি",
+    "checking": "কী মার্জ হয়েছে তা বের করা হচ্ছে। প্রথমবার কয়েক মিনিট লাগতে পারে।"
   },
   "gallery": {
     "kind": {
@@ -1393,16 +1456,16 @@
     },
     "rebased": {
       "label": "rebase হয়েছে",
-      "title": "commit-গুলো rebase বা cherry-pick হয়েছে; একই patch বেসে আছে। মুছতে নিরাপদ।"
+      "title": "commit-গুলো rebase বা cherry-pick হয়েছে; একই patch বেসে আছে। Cleanup মোছার আগে বিষয়বস্তুও মিলিয়ে দেখে।"
     },
     "edited": {
       "label": "বদলে ঢুকেছে",
       "title": "patch আলাদা, কিন্তু branch merge করলে বেসে কিছুই বদলাবে না। মুছতে নিরাপদ।"
     },
     "unique": {
+      "title": "branch-এ এখনও এমন বদল আছে যা বেসে নেই। রাখুন।",
       "label_one": "{{count}}টি commit <branch>{{into}}</branch>-এ নেই",
-      "label_other": "{{count}}টি commit <branch>{{into}}</branch>-এ নেই",
-      "title": "branch-এ এখনও এমন বদল আছে যা বেসে নেই। রাখুন।"
+      "label_other": "{{count}}টি commit <branch>{{into}}</branch>-এ নেই"
     }
   },
   "runsCard": {
@@ -1430,8 +1493,6 @@
     "workspaceTip": "{{path}}-এ workspace {{name}}",
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "এখনও কোনো রান নেই: <settings>প্রজেক্টের সেটিংসে</settings> যোগ করুন।",
-    "noWorktree": "এখনও চালু করার কিছু নেই",
-    "badWorktree": "worktree ব্যবহার করা যাচ্ছে না: {{reason}}।",
     "orphaned": "আর এই ticket-এ নেই",
     "orphanedHint": "এটি বন্ধ করা যায়, এখান থেকে আবার চালু করা যায় না",
     "alsoRunning": "আরও চলছে",
@@ -1454,6 +1515,8 @@
     "buildLog": "বিল্ড লগ",
     "runLog": "রান লগ",
     "logAria": "{{name}} লগ",
+    "noWorktree": "এখনও চালু করার কিছু নেই",
+    "badWorktree": "worktree ব্যবহার করা যাচ্ছে না: {{reason}}।",
     "noWorktreeTip": "কোনো এজেন্ট এই ticket-এ worktree (কোডের নিজের কপি) যোগ করেনি।"
   },
   "previews": {
@@ -1592,7 +1655,6 @@
     },
     "steps": "ধাপ",
     "dialogTitle": "রান রিপোর্ট: {{label}}",
-    "dialogTitleEmpty": "রান রিপোর্ট",
     "round": "রাউন্ড {{round}}",
     "cycle": "চক্র {{cycle}}",
     "unverified": "যাচাই করা হয়নি"
@@ -1632,10 +1694,16 @@
     "nothingYet": "এখনও কিছু নেই।",
     "picture": "ছবি",
     "choosePicture": "একটি ছবি বাছুন",
-    "removePicture": "ছবি সরান",
+    "changeFace": "{{name}}-এর মুখ বদলান",
+    "chooseFace": "একটি মুখ বেছে নিন",
+    "characters": "চরিত্র",
+    "charactersMove": "কোনো চরিত্রের ওপর নির্দেশ করলে সেটি নড়বে।",
+    "charactersHelp": "বিন্দু মানে এই প্রকল্পের অন্য একটি এজেন্ট সেটি ব্যবহার করছে। আপনার নিজের ছবি চরিত্রের জায়গা নেয়।",
+    "characterUsed": "{{character}} ({{names}} ব্যবহার করছে)",
+    "ownPicture": "আপনার ছবি",
+    "pictureOff": "{{name}} এখন আপনার ছবির বদলে নিজের চরিত্র দেখায়",
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "a–z অক্ষর, সংখ্যা, - ও _, যাতে থ্রেডে @name কাজ করে",
-    "called": "নাম হবে {{name}}",
     "instructionsText": "এজেন্ট যা দেখে কাজ করে: সে কে, কীভাবে কাজ করে, কখনও কী করে না। অর্কেস্ট্রেটর এটি দিয়ে সাব-এজেন্টকে ব্রিফ করে।",
     "instructionsPlaceholder": "তুমি Tester। তুমি চলমান preview-এর বিপরীতে প্রতিটি গ্রহণযোগ্যতার শর্ত যাচাই করো…",
     "delegateText": "অর্কেস্ট্রেটর যা দেখে সিদ্ধান্ত নেয়: কখন এই এজেন্টকে কাজ দেবে, কী দেবে, সে কী ফেরত দেবে, এবং এরপর কী।",
@@ -1643,7 +1711,30 @@
     "templateLabel": "রান রিপোর্টের টেমপ্লেট",
     "templateText": "এই এজেন্টের একটি রান ফেরত দেওয়ার আগে যা পূরণ করে, প্রতি রানে একটি রিপোর্ট।",
     "templatePlaceholder": "## নিয়ম …",
-    "add": "এজেন্ট যোগ"
+    "add": "এজেন্ট যোগ",
+    "called": "নাম হবে {{name}}"
+  },
+  "characters": {
+    "die": "ছক্কা",
+    "ball": "বল",
+    "pawn": "বোড়ে",
+    "star": "তারা",
+    "tree": "গাছ",
+    "rocket": "রকেট",
+    "ring": "আংটা",
+    "cat": "বিড়াল",
+    "cloud": "মেঘ",
+    "cone": "শঙ্কু",
+    "puzzle": "ধাঁধার টুকরো",
+    "heart": "হৃদয়",
+    "house": "বাড়ি",
+    "mushroom": "মাশরুম",
+    "car": "গাড়ি",
+    "mug": "মগ",
+    "fish": "মাছ",
+    "flower": "ফুল",
+    "top": "লাটিম",
+    "rook": "নৌকা (দাবা)"
   },
   "gettingStarted": {
     "agentEmpty": "এখনও কোনো প্রজেক্ট নেই। মানুষ হোমের শুরু করুন অংশ থেকে প্রথমটি বানায়।",
@@ -1682,9 +1773,9 @@
     },
     "ticket": {
       "hint": "তারপর আপনার repo-তে <code>claude</code> চালিয়ে <code>/board pick up the next ticket</code> বলুন।",
-      "hintNoCode": "তারপর প্রজেক্টের ফোল্ডারে <code>claude</code> চালিয়ে <code>/board pick up the next ticket</code> বলুন।",
       "write": "ticket লিখুন",
-      "createFirst": "আগে একটি প্রজেক্ট বানান (ধাপ 2)।"
+      "createFirst": "আগে একটি প্রজেক্ট বানান (ধাপ 2)।",
+      "hintNoCode": "তারপর প্রজেক্টের ফোল্ডারে <code>claude</code> চালিয়ে <code>/board pick up the next ticket</code> বলুন।"
     },
     "checkAgain": "আবার দেখুন"
   },
@@ -1711,12 +1802,14 @@
     "deleteTitle": "{{name}} মুছবেন?",
     "deleteText": "সাথে যায়: {{repos}}, {{tickets}}, {{openPrs}}, এবং এর রিভিউ ও দৈনিক লগ। ডিস্কের checkout অক্ষত থাকে। কোনো repo রাখতে চাইলে আগে তা অন্য প্রজেক্টে সরান।",
     "keep": "রাখুন",
-    "delete": "মুছুন"
+    "delete": "মুছুন",
+    "search": "প্রকল্প খুঁজুন",
+    "include": "{{name}} অন্তর্ভুক্ত করুন",
+    "noMatch": "কোনো প্রকল্প মেলেনি"
   },
   "newTicket": {
     "newTicket": "নতুন ticket",
     "newLane": "নতুন lane",
-    "needsRepo": "আগে একটি রিপোজিটরি যোগ করুন: যে ফোল্ডারে এই প্রজেক্টের কোড আছে। এখানে কোড নেই? <kinds>প্রজেক্টটি কীসের জন্য তা বদলান</kinds>।",
     "title": "শিরোনাম",
     "instructions": "নির্দেশনা",
     "instructionsPlaceholder": "কী করতে হবে, শেষ হলো কীভাবে বুঝবেন, কখনও কী করবেন না।",
@@ -1731,8 +1824,9 @@
     "branchesOff": "একই repo-তে হলে <branch>{{branch}}</branch> থেকে branch হয়।",
     "uploading": "আপলোড হচ্ছে…",
     "create": "তৈরি করুন",
-    "startOver": "নতুন করে শুরু করুন",
     "workflow": "ওয়ার্কফ্লো",
+    "needsRepo": "আগে একটি রিপোজিটরি যোগ করুন: যে ফোল্ডারে এই প্রজেক্টের কোড আছে। এখানে কোড নেই? <kinds>প্রজেক্টটি কীসের জন্য তা বদলান</kinds>।",
+    "startOver": "নতুন করে শুরু করুন",
     "partOf": "<parent>{{title}}</parent>-এর একটি অংশ।"
   },
   "notes": {
@@ -1885,12 +1979,12 @@
     "codeBlock": "কোড ব্লক",
     "link": "লিংক",
     "linkTo": "লিংক করুন",
-    "linkSave": "লিংক সংরক্ষণ করুন",
-    "linkRemove": "লিংক সরান",
-    "linkWrong": "একটি ঠিকানা লিখুন, যেমন example.org",
     "attaching": "ফাইল সংযুক্ত হচ্ছে…",
     "attach": "ফাইল সংযুক্ত করুন",
-    "formatting": "ফরম্যাটিং"
+    "formatting": "ফরম্যাটিং",
+    "linkSave": "লিংক সংরক্ষণ করুন",
+    "linkRemove": "লিংক সরান",
+    "linkWrong": "একটি ঠিকানা লিখুন, যেমন example.org"
   },
   "projectNav": {
     "page": "প্রজেক্ট পাতা",
@@ -2024,6 +2118,11 @@
         "subtitle": "অন্য ডিভাইস থেকে বোর্ডে পৌঁছান",
         "keywords": "tailscale, নেটওয়ার্ক, রিমোট, পাবলিক, tailnet"
       },
+      "reports": {
+        "title": "বাগ ও ক্র্যাশ প্রতিবেদন",
+        "subtitle": "ক্র্যাশ প্রতিবেদন পাঠান",
+        "keywords": "বাগ জানান, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "ডিভাইস ও passkey",
         "subtitle": "যে ডিভাইস সাইন ইন করে",
@@ -2117,7 +2216,6 @@
     "currentProject": "বর্তমান প্রজেক্ট",
     "openOverview": "এর Overview খুলুন",
     "searchTip": "বোর্ডে খুঁজুন ({{keys}})",
-    "ctrl": "Ctrl",
     "search": "বোর্ডে খুঁজুন",
     "description": "ticket, পাতা, সেটিংস ও কাজ খুঁজুন। সরাতে ওপর-নিচ কী, চালাতে Enter, বন্ধ করতে Escape ব্যবহার করুন।",
     "placeholder": "ticket, পাতা, সেটিংস ও কাজ খুঁজুন…",
@@ -2126,6 +2224,7 @@
     "searching": "খোঁজা হচ্ছে…",
     "noMatches": "“{{query}}”-এর কোনো মিল নেই।",
     "type": "বোর্ডে খুঁজতে লিখুন।",
+    "ctrl": "Ctrl",
     "findHere": "আবার: এই পৃষ্ঠায় খুঁজুন"
   },
   "signIn": {
@@ -2134,7 +2233,6 @@
     "setupTitle": "সেটআপ",
     "setupHeading": "CrossBoard সেটআপ করুন",
     "setupIntro": "এই মেশিনে বোর্ডের অ্যাকাউন্ট ও তার প্রথম passkey বানান।",
-    "passkeyHelp": "passkey দিয়ে এই ডিভাইসের আঙুলের ছাপ, মুখ বা PIN ব্যবহার করে সাইন ইন করা যায়। কোনো পাসওয়ার্ড নেই।",
     "nameLabel": "বোর্ডে আপনার নাম",
     "deviceLabel": "এই ডিভাইস",
     "deviceDefault": "এই কম্পিউটার",
@@ -2150,6 +2248,7 @@
     "enrollIntro": "এই ডিভাইসে {{name}}-এর জন্য একটি passkey বানান।",
     "noPasskeys": "এই ব্রাউজার এখানে passkey ব্যবহার করতে পারে না।",
     "promptClosed": "passkey প্রম্পট বন্ধ হয়েছে বা সময় শেষ হয়েছে। আবার চেষ্টা করুন।",
+    "passkeyHelp": "passkey দিয়ে এই ডিভাইসের আঙুলের ছাপ, মুখ বা PIN ব্যবহার করে সাইন ইন করা যায়। কোনো পাসওয়ার্ড নেই।",
     "loginWelcome": "স্বাগতম, {{name}}।"
   },
   "ticketBoard": {
@@ -2160,7 +2259,7 @@
     "archiveAll": "সব আর্কাইভ",
     "archiveTitle_one": "{{count}}টি ticket আর্কাইভ করবেন?",
     "archiveTitle_other": "{{count}}টি ticket আর্কাইভ করবেন?",
-    "archiveDescription": "{{stage}}-এর প্রতিটি ticket, তার lane-সহ। প্রতিটি আর্কাইভ থেকে ফিরিয়ে আনা যায়।",
+    "archiveDescription": "{{stage}}-এ দেখানো প্রতিটি ticket, তার lane-সহ। প্রতিটি আর্কাইভ থেকে ফিরিয়ে আনা যায়।",
     "cancel": "বাতিল",
     "archive": "আর্কাইভ",
     "decisions_one": "সিদ্ধান্ত দরকার",
@@ -2175,21 +2274,20 @@
     "hitInstructions": "নির্দেশনা",
     "hitPost": "পোস্ট",
     "hitReply": "উত্তর",
-    "noneMatch": "ফিল্টারের সঙ্গে কোনো ticket মেলে না।",
-    "empty": "এখনও কোনো ticket নেই। কী করতে হবে তা “{{button}}” দিয়ে লিখুন, তারপর একজন এজেন্ট তা তুলে নিতে পারবে।",
     "nothingArchived": "কিছু আর্কাইভ হয়নি।",
-    "restore": "ফিরিয়ে আনুন"
+    "restore": "ফিরিয়ে আনুন",
+    "noStage": "এর প্রকল্পে এই ধাপ নেই",
+    "noneMatch": "ফিল্টারের সঙ্গে কোনো ticket মেলে না।",
+    "empty": "এখনও কোনো ticket নেই। কী করতে হবে তা “{{button}}” দিয়ে লিখুন, তারপর একজন এজেন্ট তা তুলে নিতে পারবে।"
   },
   "ticketList": {
     "archivedToast_one": "{{count}}টি ticket আর্কাইভ হয়েছে",
     "archivedToast_other": "{{count}}টি ticket আর্কাইভ হয়েছে",
     "restoredToast": "#{{id}} বোর্ডে ফিরিয়ে আনা হয়েছে",
-    "title": "চলমান ফিচার",
     "board": "বোর্ড",
     "list": "তালিকা",
     "archived": "আর্কাইভ",
     "noMatch": "“{{query}}”-এর সাথে কোনো ticket মেলেনি।",
-    "loadError": "ticket লোড করা যায়নি: {{error}}",
     "clearSearch": "খোঁজা সাফ করুন",
     "state": "অবস্থা",
     "clearState": "অবস্থার ফিল্টার সাফ করুন",
@@ -2210,7 +2308,8 @@
     "searchTickets": "ticket খুঁজুন",
     "searchPlaceholder": "নাম বা থ্রেড দিয়ে খুঁজুন",
     "laneTagHint": "শুধু লেন-এ “{{tag}}” আছে। লেন তালিকায় দেখানো হয়।",
-    "clearSearchAria": "খোঁজা সাফ করুন"
+    "clearSearchAria": "খোঁজা সাফ করুন",
+    "loadError": "ticket লোড করা যায়নি: {{error}}"
   },
   "needs": {
     "titleIn": "#{{id}} {{title}}: {{branch}} {{into}}-এ আছে",
@@ -2233,8 +2332,8 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}}টি পুনরুৎপাদিত · {{traced}}টি অনুসৃত · {{unverified}}টি অযাচাই",
-    "clean": "কোনো সমস্যা পাওয়া যায়নি",
     "title": "রিভিউয়ের ফলাফল",
+    "clean": "কোনো সমস্যা পাওয়া যায়নি",
     "check": {
       "reliable": "নির্ভরযোগ্য",
       "works": "কাজ করে ও চলে",
@@ -2257,7 +2356,6 @@
   },
   "prQueue": {
     "title": "PR সারি",
-    "loadError": "PR লোড করা যায়নি: {{error}}",
     "filters": {
       "me": {
         "label": "রিভিউর জন্য",
@@ -2311,7 +2409,8 @@
     "holdText": "আপনার ও এজেন্টদের জন্য একটি নোট। GitHub ছোঁয়া হয় না।",
     "holdPlaceholder": "কেন অপেক্ষায়…",
     "holdConfirm": "স্থগিত",
-    "notInvolvingYou": "আপনি জড়িত নন"
+    "notInvolvingYou": "আপনি জড়িত নন",
+    "loadError": "PR লোড করা যায়নি: {{error}}"
   },
   "workStatus": {
     "state": {
@@ -2432,7 +2531,6 @@
       "noAgentWork": "এজেন্টের কোনো কাজ রেকর্ড হয়নি।",
       "worked": "{{duration}} কাজ করেছে",
       "waited": "{{target}}-এর জন্য {{duration}} অপেক্ষা করেছে",
-      "waitedYou": "আপনার জন্য {{duration}} অপেক্ষা করেছে",
       "delegated": "{{on}}, দেওয়া হয়েছে",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "{{count}} জন এজেন্টের কাজ {{over}} জুড়ে: {{clauses}}।{{live}}{{scale}}",
@@ -2440,7 +2538,8 @@
       "activityBy_one": "{{count}} জন এজেন্টের কার্যকলাপ {{over}} জুড়ে: {{clauses}}।{{live}}{{scale}}",
       "activityBy_other": "{{count}} জন এজেন্টের কার্যকলাপ {{over}} জুড়ে: {{clauses}}।{{live}}{{scale}}",
       "stillGoing": " এখনও চলছে।",
-      "notToScale": " মাপমতো নয়: {{skipped}}।"
+      "notToScale": " মাপমতো নয়: {{skipped}}।",
+      "waitedYou": "আপনার জন্য {{duration}} অপেক্ষা করেছে"
     },
     "card": {
       "title": "টাইমলাইন",
@@ -2450,9 +2549,7 @@
     },
     "story": {
       "waitingFor": "{{who}}-এর অপেক্ষায় · {{duration}}",
-      "waitingForYou": "আপনার অপেক্ষায় · {{duration}}",
       "waitedFor": "{{who}}-এর অপেক্ষা করেছে · {{duration}}{{note}}",
-      "waitedForYou": "আপনার অপেক্ষা করেছে · {{duration}}{{note}}",
       "started": "{{phase}} শুরু করেছে{{note}}",
       "ended": "{{phase}} শেষ করেছে{{note}}",
       "handoff": "কাজ{{from}} {{to}}-কে দিয়েছে{{note}}",
@@ -2475,7 +2572,9 @@
       "minutes": "{{count}} মিনিট",
       "minutesSeconds": "{{m}} মিনিট {{s}} সে",
       "hours": "{{count}} ঘণ্টা",
-      "hoursMinutes": "{{h}} ঘণ্টা {{m}} মিনিট"
+      "hoursMinutes": "{{h}} ঘণ্টা {{m}} মিনিট",
+      "waitingForYou": "আপনার অপেক্ষায় · {{duration}}",
+      "waitedForYou": "আপনার অপেক্ষা করেছে · {{duration}}{{note}}"
     },
     "stretch": {
       "start": "শুরুর অপেক্ষায়",
@@ -2563,7 +2662,6 @@
     "projectAgent": "{{name}} (প্রজেক্টের এজেন্টদের একজন)",
     "sinceDate": "{{date}} থেকে",
     "laneOf": "#{{id}}-এর lane",
-    "itsLane": "এর lane <lane>{{title}}</lane>",
     "draft": "খসড়া",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
@@ -2610,7 +2708,8 @@
       "title": "চলমান থেকে যাওয়া",
       "startedTip": "এর কাজ শুরু হয়েছিল {{when}}",
       "emptyShown": "আজকের আগের কোনো আটকে থাকা বা রিভিউয়ে থাকা কিছু নেই।"
-    }
+    },
+    "itsLane": "এর lane <lane>{{title}}</lane>"
   },
   "notifications": {
     "title": "বিজ্ঞপ্তি",
@@ -2630,7 +2729,6 @@
     "succeeded": "সফল",
     "cannotWait": "অপেক্ষা করা যায় না: {{reason}}",
     "muted": "এই প্রজেক্টে \"{{name}}\" মিউট করা হয়েছে",
-    "mutedWhere": "এই প্রজেক্টের সেটিংসে {{section}} অংশে এটি আবার চালু করতে পারবেন।",
     "new": "নতুন",
     "snooze": "স্নুজ করুন",
     "snoozeFor": "স্নুজ করুন:",
@@ -2647,20 +2745,19 @@
       "info": "তথ্য",
       "warning": "সতর্কতা",
       "problem": "সমস্যা"
-    }
+    },
+    "mutedWhere": "এই প্রজেক্টের সেটিংসে {{section}} অংশে এটি আবার চালু করতে পারবেন।"
   },
   "ticketPage": {
     "archivedToast": "আর্কাইভ হয়েছে: বোর্ড থেকে সরে আর্কাইভে",
     "restoredToast": "বোর্ডে ফিরিয়ে আনা হয়েছে",
     "summary": "সারাংশ",
-    "updated": "আপডেট {{when}}",
     "archivedBy": "{{name}} আর্কাইভ করেছে {{when}}",
     "archivedByLane": "{{name}} আর্কাইভ করেছে {{when}}, যে ticket-এর এটি lane তার সাথে",
     "someone": "কেউ একজন",
     "archivedBadge": "আর্কাইভ",
     "archiveTip": "lane-সহ এটি বোর্ড থেকে সরান; ফিচার পাতার আর্কাইভ তা ফিরিয়ে আনে",
     "deleteTitle": "এই ticket মুছবেন?",
-    "deleteTicket": "Ticket মুছুন",
     "deleteBody": "কাজ, আপডেট, সংযুক্তি ও থ্রেড সাথে যায়। এটি ফেরানো যায় না।",
     "deleteLanes_one": "এর {{count}}টি lane আছে: সেটিও মুছুন, অথবা রেখে এক স্তর ওপরে তুলুন।",
     "deleteLanes_other": "এর {{count}}টি lane আছে: সেগুলোও মুছুন, অথবা রেখে এক স্তর ওপরে তুলুন।",
@@ -2792,7 +2889,6 @@
     "decidedBy": "<actor/> ঠিক করেছে {{when}} ·",
     "change": "বদলান",
     "decisionNeededHere": "আপনার সিদ্ধান্ত দরকার",
-    "stillWaiting": "পাঠানো হয়েছে। এজেন্ট এখনও আপনার সিদ্ধান্তের অপেক্ষায়: একটি বিকল্প বেছে নিন।",
     "recommended": "প্রস্তাবিত",
     "saidInChat": "আপনি চ্যাটে যা বলেছেন:",
     "agentNotePlaceholder": "এজেন্টের জন্য একটি নোট (ঐচ্ছিক)",
@@ -2814,6 +2910,8 @@
     "lanesProgress": "{{done}}/{{total}} সম্পন্ন",
     "workflowDeleted": "এই ticket-এ সেট করা ওয়ার্কফ্লো মুছে ফেলা হয়েছে, তাই এটি প্রজেক্টের ওয়ার্কফ্লো ({{workflow}}) অনুসরণ করছে।",
     "workflowNotOffered": "এই ticket-এ সেট করা ওয়ার্কফ্লোটি আর প্রজেক্টকে দেওয়া হয় না, তাই এটি প্রজেক্টের ওয়ার্কফ্লো ({{workflow}}) অনুসরণ করে।",
+    "deleteTicket": "Ticket মুছুন",
+    "stillWaiting": "পাঠানো হয়েছে। এজেন্ট এখনও আপনার সিদ্ধান্তের অপেক্ষায়: একটি বিকল্প বেছে নিন।",
     "lanesAbout": "এর অংশগুলো সমান্তরালে চললে ticket-টি lane-এ ভাগ করুন: প্রতিটি lane পায় নিজস্ব দায়িত্বপ্রাপ্ত, কাজ ও আপডেট।",
     "summaryBy": "{{name}}, {{when}}"
   },
@@ -2837,14 +2935,14 @@
     "blocked": "আটকে আছে",
     "quiet": "নীরব",
     "lastHeard": "শেষ খবর {{time}}",
-    "notHeard": "এখনও কোনো খবর নেই",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — এজেন্ট {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
       "working": "কাজ করছে",
       "waiting": "অপেক্ষায়",
       "asleep": "ঘুমিয়ে"
-    }
+    },
+    "notHeard": "এখনও কোনো খবর নেই"
   },
   "notificationSettings": {
     "title": "বিজ্ঞপ্তি",
@@ -3104,7 +3202,6 @@
     "resume": "পুনরায় চালু",
     "retry": "আবার চেষ্টা",
     "started": "বোর্ড কাজ আবার শুরু করেছে",
-    "off": "এই প্রজেক্টে তা বন্ধ: <settings>চালু করুন</settings>।",
     "failed": "বোর্ড পুনরায় চালু করতে পারেনি: {{reason}}",
     "log": "লগ",
     "state": {
@@ -3125,6 +3222,7 @@
     "pendingWaiting": "লাইভ অপেক্ষা করছে {{time}} পর্যন্ত",
     "pendingStopped": "থেমেছে, সেশন সংরক্ষিত: {{id}}",
     "template": "টেমপ্লেট: {{name}}",
+    "off": "এই প্রজেক্টে তা বন্ধ: <settings>চালু করুন</settings>।",
     "about": "আপনি উত্তর দিলে বোর্ড এজেন্টকে আবার চালু করতে পারে।"
   },
   "runReportsWindow": {
@@ -3134,7 +3232,6 @@
     "description": "এই ticket-এর রান রিপোর্ট, ফিল্টার ও সাজানোসহ। একটি খুললে পুরোটা দেখা যায়।",
     "back": "রিপোর্টে ফিরুন",
     "none": "এখনও কোনো রান রিপোর্ট নেই।",
-    "noneText": "ticket-এর কোনো অংশে কাজ করা প্রতিটি এজেন্ট শেষ হলে একটি লেখে।",
     "noMatch": "এই ফিল্টারে কোনো রিপোর্ট মেলেনি।",
     "count_one": "{{count}}টি রিপোর্টের {{shown}}টি",
     "count_other": "{{count}}টি রিপোর্টের {{shown}}টি",
@@ -3173,7 +3270,8 @@
       "oldest": "পুরনো আগে",
       "longest": "দীর্ঘতম আগে",
       "difficulty": "সর্বোচ্চ কাঠিন্য"
-    }
+    },
+    "noneText": "ticket-এর কোনো অংশে কাজ করা প্রতিটি এজেন্ট শেষ হলে একটি লেখে।"
   },
   "stageHistory": {
     "title": "ধাপের ইতিহাস",
@@ -3240,8 +3338,15 @@
     "flaggedShare": "{{recorded}}-এর মধ্যে {{flagged}}",
     "rounds": "রাউন্ড/ticket",
     "hours": "ঘণ্টা/ticket",
-    "error": "ফেরতের গণনা পড়া যায়নি।",
     "retry": "আবার চেষ্টা"
+  },
+  "scope": {
+    "leftOutTitle": "বাদ পড়া প্রকল্প",
+    "leftOut": "এই পাতাটি এদের মেনুতে লুকানো: {{names}}",
+    "failed": "{{project}} পড়া যায়নি: {{error}}",
+    "changed": "{{when}} বদলেছে",
+    "written": "লেখা আছে",
+    "reports": "প্রতিবেদন"
   },
   "notFound": {
     "page": "এই পাতাটি নেই",
@@ -3270,7 +3375,8 @@
     "riso": "রিসোগ্রাফ জিন: খবরের কাগজ ও কালির দুটি ড্রাম।",
     "synthwave": "নিয়ন সূর্যাস্ত, পরিপ্রেক্ষিত গ্রিড ও জ্বলজ্বলে কিনারা।",
     "terminal": "কালোর উপর সবুজ ফসফর, VT323 ও Iosevka অক্ষর, চৌকো কোণ ও ধাপে ধাপে নড়াচড়া।",
-    "zen": "শান্ত কাগজ ও কালি, অনেকটা ফাঁকা জায়গা এবং ধীর, কোমল নড়াচড়া।"
+    "zen": "শান্ত কাগজ ও কালি, অনেকটা ফাঁকা জায়গা এবং ধীর, কোমল নড়াচড়া।",
+    "toy": "কাঠের খেলনা: মোটা শিরোনাম, ছোট চরিত্র।"
   },
   "sectionIndex": {
     "title": "এই পাতায়"

@@ -2,8 +2,11 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { z } from 'zod'
 
+import { CombinedDailyView } from '#/components/CombinedDailyView'
 import { DailyView } from '#/components/DailyView'
+import { isCombined } from '#/lib/combined'
 import { localDate } from '#/lib/format'
+import { useNow } from '#/lib/useNow'
 
 // ?date=YYYY-MM-DD is the day shown; absent (or not a day), today. Today is left out of the URL.
 // ?focus=report puts keyboard focus on the report's on/off switch once, then leaves the URL.
@@ -28,19 +31,22 @@ function ProjectDaily() {
   const { id } = Route.useParams()
   const { date, focus } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const today = localDate()
+  // Read again each minute: a page left open past midnight moves on to the new day, as its address has no date.
+  const today = localDate(new Date(useNow(60_000)))
   // Dropped once used, so Back and a reload do not move focus again.
   const dropFocus = useCallback(
     () => void navigate({ search: (s) => ({ ...s, focus: undefined }), replace: true }),
     [navigate],
   )
+  const onDate = (next: string) =>
+    void navigate({ search: (s) => ({ ...s, date: next === today ? undefined : next }), replace: true })
+  if (isCombined(id))
+    return <CombinedDailyView scope={id} date={date ?? today} search={{ date }} onDate={onDate} />
   return (
     <DailyView
       projectId={Number(id)}
       date={date ?? today}
-      onDate={(next) =>
-        navigate({ search: (s) => ({ ...s, date: next === today ? undefined : next }), replace: true })
-      }
+      onDate={onDate}
       focusSwitch={focus === 'report'}
       onSwitchFocused={dropFocus}
     />

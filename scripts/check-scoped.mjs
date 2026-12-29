@@ -75,7 +75,7 @@ function matches(file, pattern) {
 /** The changed files vitest can relate to tests: source and tests, not docs, data or config at the root. */
 export function unitTestInputs(files) {
   return files.filter(
-    (f) => (f.startsWith('src/') || f.startsWith('scripts/') || f.startsWith('desktop/')) && CODE.test(f),
+    (f) => ['src/', 'scripts/', 'desktop/', 'services/'].some((dir) => f.startsWith(dir)) && CODE.test(f),
   )
 }
 

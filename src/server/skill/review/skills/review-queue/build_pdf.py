@@ -189,12 +189,18 @@ def render_blocks(blocks, img_src):
 
 def build_html(summaries, title, img_src):
     parsed = [(p, parse_blocks(p)) for p in summaries]
+    answers = [extract_checks(blocks) for _p, blocks in parsed]
+    # The base check is answered only by a review whose plan has a merge check.
+    columns = [c for c in CHECKS if c[0] != "base" or any("base" in a for a in answers)]
+    heads = {"reliable": "Reliable?", "works": "Works and running?", "base": "Issue with latest base?"}
     cover_rows = []
-    for path, blocks in parsed:
+    for (path, blocks), checks in zip(parsed, answers):
         h1 = next((b[1] for b in blocks if b[0] == "h1"), pathlib.Path(path).parent.name)
-        checks = extract_checks(blocks)
         cells = [f"<td>{inline(h1)}</td>"]
-        for key, _label, good in CHECKS:
+        for key, _label, good in columns:
+            if key == "base" and key not in checks:
+                cells.append("<td>-</td>")
+                continue
             ans, _why = checks.get(key, ("?", ""))
             cls = "good" if ans == good else "bad"
             cells.append(f'<td class="{cls}">{html.escape(ans)}</td>')
@@ -202,8 +208,8 @@ def build_html(summaries, title, img_src):
     cover = (
         f'<section class="cover"><h1>{html.escape(title)}</h1>'
         f'<p class="date">{dt.date.today().isoformat()} &middot; {len(parsed)} pull request(s)</p>'
-        "<table><tr><th>Pull request</th><th>Reliable?</th><th>Works and running?</th>"
-        "<th>Issue with latest base?</th></tr>" + "".join(cover_rows) + "</table></section>"
+        "<table><tr><th>Pull request</th>" + "".join(f"<th>{heads[c[0]]}</th>" for c in columns)
+        + "</tr>" + "".join(cover_rows) + "</table></section>"
     )
     sections = "".join(f'<section class="pr">{render_blocks(b, img_src)}</section>' for _p, b in parsed)
     return (f"<!doctype html><html><head><meta charset='utf-8'><title>{html.escape(title)}</title>"

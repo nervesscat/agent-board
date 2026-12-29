@@ -257,6 +257,36 @@ describe('report settings over MCP', () => {
     expect(s).toMatchObject({ template: '## A\n', shiftEnd: '18:30', updatedBy: 'claude' })
   })
 
+  it('refuse a field the board does not take, naming it, and change nothing, as the REST route does', async () => {
+    const { handleMcp } = await import('./mcp')
+    const p = newProject('mcp-unknown-field')
+    const before = (await call('GET', `/api/projects/${p}/report-settings`)).body
+    for (const field of [{ dueTime: '18:30' }, { shift_end: '18:30' }]) {
+      const res = await handleMcp(
+        new Request('http://localhost/api/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: ++rpcId,
+            method: 'tools/call',
+            params: { name: 'set_report_settings', arguments: { projectId: p, ...field } },
+          }),
+        }),
+        'claude',
+      )
+      const reply = (await res.json()) as { result?: { isError?: boolean }; error?: { message: string } }
+      const [name] = Object.keys(field)
+      // Refused either as a tool error or as a protocol error, and the message names the field.
+      expect(reply.result?.isError === true || reply.error !== undefined, name).toBe(true)
+      expect(JSON.stringify(reply), name).toContain(name)
+    }
+    expect((await call('GET', `/api/projects/${p}/report-settings`)).body).toEqual(before)
+    // The schema the agent sees says the same: no field beyond the ones it names.
+    const set = (await toolList()).find((t) => t.name === 'set_report_settings')!
+    expect(set.inputSchema.additionalProperties).toBe(false)
+  })
+
   it('turn the report off and on through set_report_settings, cadence off included', async () => {
     const p = newProject('mcp-on-off')
     await tool('set_report_settings', { projectId: p, cadence: 'weekly', weekday: 4 })

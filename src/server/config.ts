@@ -43,6 +43,12 @@ export function readClaudeTimeout(raw: string | undefined): number {
   return ms
 }
 
+/** LEFTOVER_HOURS: how old a process nobody has must be to be listed as left over, in hours (a day by default). */
+export function readLeftoverHours(raw: string | undefined): number {
+  const hours = Number(raw?.trim() || NaN)
+  return Number.isFinite(hours) && hours > 0 ? hours : 24
+}
+
 type Env = Record<string, string | undefined>
 
 /** PORT: where the board listens (47100 by default). Its loopback origins are on this port. */
@@ -62,6 +68,7 @@ export const config = {
   codexArgs: readCliArgs('CODEX_ARGS', process.env.CODEX_ARGS),
   opencodeBin: env('OPENCODE_BIN', 'opencode'),
   opencodeArgs: readCliArgs('OPENCODE_ARGS', process.env.OPENCODE_ARGS),
+  leftoverHours: readLeftoverHours(process.env.LEFTOVER_HOURS),
   // The user-wide .claude folder on this machine the review skills are checked in, and installed into by
   // its line and the Connect an agent page's button.
   claudeHome: expandPath(env('CLAUDE_HOME', '~/.claude')),

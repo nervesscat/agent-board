@@ -9,6 +9,10 @@ import { ticketForPr } from './prTickets'
 import { getProject } from './projects'
 import { resolveRepo } from './repos'
 
+/** Whether a review's SHA is the commit `head`: a short SHA names the same commit as its full one. */
+export const isSameCommit = (sha: string, head: string) =>
+  !!sha && !!head && (head.startsWith(sha) || sha.startsWith(head))
+
 export function listResults(
   projectId: number,
   limit = 100,

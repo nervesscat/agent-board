@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module'
+
 import { defineConfig, type Plugin } from 'vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
@@ -15,7 +17,10 @@ import { endConnectionGone } from './src/server/connectionGone.ts'
 import { adoptCheckedEnv } from './src/server/devEnv.ts'
 import { entranceGuard } from './src/server/devEntrance.ts'
 import { keepAliveLonger } from './src/server/keepAlive.ts'
-import { useAppBase } from './src/server/previewPaths.ts'
+import { codecFiles } from './src/server/pictureCodecs.ts'
+import { devFetchDest, useAppBase } from './src/server/previewPaths.ts'
+import { previewBodiesReachTheBoard } from './src/server/requestBody.ts'
+import { endRunsWhenViteEnds, runsStateFile } from './src/server/runsLeftBehind.ts'
 
 /**
  * The HTTP server `vite dev` listens on keeps idle connections as the built board does (keepAlive.ts): Node's
@@ -32,14 +37,17 @@ const keepAliveIsLonger = (): Plugin => ({
 /**
  * In dev, Nitro hands a request the browser marks as an image, video or embed (`Sec-Fetch-Dest`) to
  * Vite's static files unless one of its own routes matches, and the API is a single catch-all, so
- * `/api/uploads/:id` 404ed in `<img>` and `<video>`. Nothing under /api is a Vite file.
+ * `/api/uploads/:id` 404ed in `<img>` and `<video>`. Nothing under /api is a Vite file, and neither is a
+ * running preview's path (its scripts and images, `/p/<w>/<r>/…`): devFetchDest gives those the dest that
+ * keeps them with the board.
  */
 const apiIsNeverAnAsset = (): Plugin => ({
   name: 'agent-board:api-is-never-an-asset',
   apply: 'serve',
   configureServer(server) {
     server.middlewares.use((req, _res, next) => {
-      if (req.url?.startsWith('/api/')) req.headers['sec-fetch-dest'] = 'empty'
+      const dest = devFetchDest(req.url ?? '', req.headers['sec-fetch-dest'] as string | undefined)
+      if (dest !== undefined) req.headers['sec-fetch-dest'] = dest
       next()
     })
   },
@@ -92,6 +100,19 @@ const connectionGoneIsNotAnError = (): Plugin => ({
 })
 
 /**
+ * The board under `vite dev` runs in Nitro's worker, whose exit hooks never run when this process goes down: a job
+ * or a build step of a run would keep going, and the next board would find it stopped. This process ends the runs
+ * the board left as it exits or is sent SIGINT or SIGTERM (runsLeftBehind.ts says how).
+ */
+const endsTheRunsItLeft = (): Plugin => ({
+  name: 'agent-board:ends-the-runs-it-left',
+  apply: 'serve',
+  configureServer() {
+    endRunsWhenViteEnds(runsStateFile)
+  },
+})
+
+/**
  * The host `vite dev` answers besides loopback: the tailnet entrance's public host, once PUBLIC_ORIGIN
  * is valid and sign-in is on; otherwise none. Never `true`, never a wildcard.
  */
@@ -121,27 +142,39 @@ export default defineConfig(({ mode }) => {
     base: process.env.BOARD_PREVIEW_BASE || '/',
     plugins: [
       refuseUnsafeAuth(),
+      endsTheRunsItLeft(),
       // Ahead of Nitro's and Vite's own middlewares: Vite's files and its WebSocket are behind it too.
       entranceGuard(),
       apiIsNeverAnAsset(),
+      previewBodiesReachTheBoard(),
       nitro({
         plugins: [
           // First, so that even a refusal to start (startup.ts) leaves its exit line.
           './src/server/plugins/processLog.ts',
           './src/server/startup.ts',
           './src/server/plugins/keepAlive.ts',
+          './src/server/plugins/badPaths.ts',
+          './src/server/plugins/staticFiles.ts',
           './src/server/plugins/previewUpgrade.ts',
           './src/server/plugins/uploadSweep.ts',
+          './src/server/plugins/pictures.ts',
           './src/server/plugins/hostTools.ts',
           './src/server/plugins/seedRuns.ts',
           './src/server/plugins/resume.ts',
           './src/server/plugins/desktopBridge.ts',
           './src/server/plugins/releaseCheck.ts',
           './src/server/plugins/alerts.ts',
+          './src/server/plugins/bugFound.ts',
         ],
         // Loaded from node_modules, not bundled: its certificate code (@peculiar/x509, tsyringe) needs
         // reflect-metadata to run first, an order bundling breaks.
         traceDeps: ['@simplewebauthn/server'],
+        // The picture codecs are found by name at run time (src/server/pictureCodecs.ts): their files are handed over.
+        traceOpts: {
+          hooks: {
+            traceStart: (files) => void files.push(...codecFiles(createRequire(import.meta.url).resolve)),
+          },
+        },
         // The look stylesheet is one file of about 460 KB, every look in it: pre-compressed here, the static
         // handler sends the gzip or brotli copy to a browser that takes it (about 82 KB gzip instead of 459 KB).
         compressPublicAssets: { gzip: true, brotli: true },

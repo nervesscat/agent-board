@@ -4,7 +4,7 @@ with them as the subtasks of its Implementation phase (`parentTaskId` = its id),
 cover them (a ticket with no tasks gets the default phases first). The builder's brief then uses the
 ticket's instructions as its spec. The build asks, before it writes any code, its decisive questions (at most three: a point where the human's
 words allow two readings with visibly different results, or an undecided product choice) on one `ask_decision`
-card, each with its two readings and the recommendation, and exactly two options (**Take every recommended reading**, the first and recommended; **Answer each question in the reply**); the ticket blocks only if there is one. The details are taken as defaults. A point that is neither takes the reading closest to the
+card, each with its two readings and the recommendation, and exactly two options (**Take every recommended reading**, the first and recommended; **Answer each question in the reply**); the ticket blocks only if there is one. Never ask again what the ticket's **The human's answers** (the human's own words) or **Choices the agent made** (readings already taken) settle. The details are taken as defaults. A point that is neither takes the reading closest to the
 human's words and is recorded under **Readings I chose** in the summary. A product choice uncovered later, while
 building, goes on its own card stated as "uncovered while building". {{if review}}On a fix pass after a review round or an intent
 return it never asks: it takes the reading and records it under Readings I chose.{{else}}A fix pass never asks: it takes the reading and
@@ -16,12 +16,12 @@ Start a subagent briefed as this step's Agent line says (the Team agent it names
 decisions and their answers, the attachments), {{if spec}}`WORKDIR/01-spec.md`, {{end}}and a brief in the
 same four parts. Focus: {{if spec}}the spec's Surfaces and their tests{{else}}the acceptance criteria and the files they touch{{end}}. Known: the worktree and branch, the
 project's check commands scoped as the gate runs them, with the **Local test flags**, never the full unit
-or end-to-end suite (GitHub CI runs those on the PR), `PORTS`, the repo's rule on what it may mention,
+or end-to-end suite (the CI step has them), `PORTS`, the repo's rule on what it may mention,
 and the test slots' rule as written in **Shared with the other tickets of this repo** (the `SLOTS`
 folder, the holder line `#<TICKET> builder <ISO time>`, the first free slot before each heavy run,
 released right after it). Done when: every criterion has its check, the scoped checks pass, and the work
-is committed on the branch, never pushed. Return: the commits, what changed per criterion or finding, the
-checks run with their results.
+is committed on the branch, never pushed. Return: the commits, what changed per criterion or finding, and its
+**test results**: each command it ran, its pass and fail counts, and the commit, which is the head it returns.
 
 **A change a person sees or uses** (a page, a component, a form, a flow, a message): the brief's Known
 also names the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle, or `GET <board>/api/agent-setup/golden-rules-skill`). The builder reads them
@@ -35,7 +35,7 @@ the round's end time (`Round ended` in that `review.md`), and the reviewed commi
 their tests: the builder does not re-read or rework the rest of the change. {{if review}}{{if preview}}A reply under the early look's "Direction OK?" post that changes the
 ask goes in it first, as the human's words. {{end}}It names the review's kept probe scripts (`WORKDIR/probes/` of the review's own folder, not this ticket's), which the builder reruns on its fix. {{end}}A fix pass reruns only what its findings touch: the failed end-to-end spec file(s) and the
 unit files related to the changed files (`vitest related <changed files>`, or the project's equivalent),
-not the whole gate; the full unit and end-to-end suites stay in CI, where CI runs them. When it returns,
+not the whole gate, and returns its test results at its new head. When it returns,
 release any slot it left behind if `holder.txt` still names your ticket. Post its summary `as` the agent this step names (the Agent line){{if review}}, except a fix pass (after a review round or after an intent return): that summary goes `as` the agent the review's `Between rounds` line names for the fix pass, with no `as` when that line names a built-in agent (it is no Team agent), the same as the Agent line says for a built-in role{{end}}.
 
 {{if review}}**Applying the patches (a fix pass).** Each finding that has a patch starts from that patch, not from a

@@ -1,10 +1,10 @@
 /**
- * The default look's own custom properties, as src/styles.css sets them on `:where(:root)` (light) and
- * `:where(.dark)` (dark). The Default card's miniature is drawn in a shadow root under the page's <html>,
- * so it would take the chosen look's colours from the page; these values put the default back on it.
+ * The plain look's own custom properties, as src/styles.css sets them on `:where(:root)` (light) and
+ * `:where(.dark)` (dark). The Plain card's miniature is drawn in a shadow root under the page's <html>,
+ * so it would take the chosen look's colours from the page; these values put the plain look back on it.
  * Keep them in step with src/styles.css (src/themes/looks.test.ts checks that each one is written there).
  */
-export const DEFAULT_LOOK_LIGHT: Record<string, string> = {
+export const PLAIN_LOOK_LIGHT: Record<string, string> = {
   '--background': 'oklch(1 0 0)',
   '--foreground': 'oklch(0.145 0 0)',
   '--card': 'oklch(1 0 0)',
@@ -31,7 +31,7 @@ export const DEFAULT_LOOK_LIGHT: Record<string, string> = {
   '--radius-xl': 'calc(var(--radius) * 1.4)',
 }
 
-export const DEFAULT_LOOK_DARK: Record<string, string> = {
+export const PLAIN_LOOK_DARK: Record<string, string> = {
   '--background': 'oklch(0.145 0 0)',
   '--foreground': 'oklch(0.985 0 0)',
   '--card': 'oklch(0.205 0 0)',

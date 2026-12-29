@@ -6,8 +6,8 @@ This template is `run-reports/env.md`: fill it in, with `write_run_report`, befo
 
 ## The rule
 
-Every run of a default agent — `spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`,
-`merge` and `intent` — and of a project's own agent ends with one run report: one report per subagent run, written before it hands back. The
+Every run of a default agent — `spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`
+and `intent` — and of a project's own agent ends with one run report: one report per subagent run, written before it hands back. The
 report is part of finishing: a run that hands back without one has not finished. The orchestrator
 writes none (nor does a ticket agent that only drives rounds); a ticket with three review rounds has
 three reports of an agent, one per round.
@@ -75,7 +75,7 @@ or counted has its own field; only what needs a sentence goes in a section.
 2. Establish the dependency environment and the import proof.
 3. Build once for this commit (or reuse the gate's build record at the same head).
 4. Allocate ports, start the supporting services, then the app.
-5. Determine the exact test command, run from the worktree.
+5. Determine the exact command for one test file, run from the worktree.
 6. Seed, when the app is up and the project has a seed script or fixture loader.
 7. Frontend, only when one was given.
 8. Write `00-env.md` and stop, leaving the servers running.

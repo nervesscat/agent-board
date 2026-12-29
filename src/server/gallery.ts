@@ -18,6 +18,7 @@ import { isDay } from '#/lib/reports'
 import { dayBounds } from './activity'
 import { HttpError } from './http'
 import { getProject } from './projects'
+import { idsIn, type Picked, type ProjectError } from './scope'
 import { attachmentView } from './uploads'
 
 /**
@@ -81,7 +82,7 @@ const mimeStarts = (prefixes: string[]) => prefixes.map((p) => sql`${a.mime} GLO
 const nameEnds = (extensions: string[]) => extensions.map((e) => sql`lower(${a.name}) GLOB ${`*.${e}`}`)
 export const kindSql: SQL<FileKind> = sql<FileKind>`CASE
   WHEN ${a.mime} GLOB 'image/*' THEN 'image'
-  WHEN ${a.mime} GLOB 'video/*' THEN 'video'
+  WHEN ${a.mime} GLOB 'video/*' AND NOT (${a.mime} = 'video/mp2t' AND ${or(...nameEnds(TEXT_EXTENSIONS))}) THEN 'video'
   WHEN ${a.mime} = 'application/pdf' THEN 'pdf'
   WHEN ${or(
     ...mimeStarts(TEXT_MIMES),
@@ -151,10 +152,28 @@ const storedYear = (bound: string) => /^\d{4}-/.test(bound)
 
 export function listGallery(projectId: number, q: GalleryQuery = {}) {
   getProject(projectId)
+  return galleryOf([projectId], q)
+}
+
+/**
+ * The gallery of several projects as one: one order over all their files, and a cursor that goes on from the
+ * last file handed out, whichever project's it was.
+ */
+export const combinedGallery = ({ projects, leftOut }: Picked, q: GalleryQuery = {}) => ({
+  ...galleryOf(
+    projects.map((p) => p.id),
+    q,
+  ),
+  projects,
+  leftOut,
+  errors: [] as ProjectError[],
+})
+
+function galleryOf(projectIds: readonly number[], q: GalleryQuery) {
   const limit = q.limit ?? GALLERY_PAGE
   const sort = q.sort ?? 'newest'
   const { keys, descending } = ORDERS[sort]
-  const where = [eq(t.projectId, projectId), isNull(t.prId)]
+  const where = [idsIn(t.projectId, projectIds), isNull(t.prId)]
   if (q.archived !== 'include') where.push(isNull(t.archivedAt))
   const from = q.from && dayBounds(q.from).from
   const to = q.to && dayBounds(q.to).to
@@ -179,7 +198,7 @@ export function listGallery(projectId: number, q: GalleryQuery = {}) {
       // The sort keys as SQL computed them, for the cursor: lower() is SQLite's, not JavaScript's.
       sortKeys: sql<string>`json_array(${sql.join(keys, sql`, `)})`,
       postId: sql<number | null>`coalesce(${a.updateId}, ${reply.parentId})`,
-      owner: { id: t.id, title: t.title, parentId: t.parentId },
+      owner: { id: t.id, projectId: t.projectId, title: t.title, parentId: t.parentId },
     })
     .from(a)
     .leftJoin(post, eq(post.id, a.updateId))
@@ -193,10 +212,9 @@ export function listGallery(projectId: number, q: GalleryQuery = {}) {
     .all()
   const page = rows.slice(0, limit)
   const last = page.at(-1)
-  const topOf = topLevelTickets(
-    projectId,
-    page.some((r) => r.owner.parentId !== null),
-  )
+  const topOf = topLevelTickets([
+    ...new Set(page.flatMap((r) => (r.owner.parentId === null ? [] : [r.owner.projectId]))),
+  ])
   return {
     items: page.map(({ file, kind, postId, owner }) => {
       const source = file.commentId
@@ -206,6 +224,7 @@ export function listGallery(projectId: number, q: GalleryQuery = {}) {
           : { kind: 'instructions' as const }
       return {
         ...attachmentView(file),
+        projectId: owner.projectId,
         kind,
         // A lane's file is under its top-level ticket; the lane is where on it the file is.
         ticket: owner.parentId === null ? { id: owner.id, title: owner.title } : topOf(owner),
@@ -228,17 +247,17 @@ export function listGallery(projectId: number, q: GalleryQuery = {}) {
 }
 
 /**
- * The top-level ticket over a lane, however deep it is nested. Read only when the page has a lane's
- * file. The archived filter reads the lane's own mark, which is its top-level ticket's: a lane is
+ * The top-level ticket over a lane, however deep it is nested. Read only for the projects the page has a
+ * lane's file of. The archived filter reads the lane's own mark, which is its top-level ticket's: a lane is
  * archived and restored along with it.
  */
-function topLevelTickets(projectId: number, needed: boolean) {
+function topLevelTickets(projectIds: number[]) {
   const byId = new Map(
-    needed
+    projectIds.length
       ? db
           .select({ id: t.id, title: t.title, parentId: t.parentId })
           .from(t)
-          .where(eq(t.projectId, projectId))
+          .where(idsIn(t.projectId, projectIds))
           .all()
           .map((row) => [row.id, row])
       : [],

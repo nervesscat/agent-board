@@ -11,6 +11,7 @@ import { Empty } from '#/components/Empty'
 import { PrState } from '#/components/PrState'
 import { RefreshButton } from '#/components/RefreshButton'
 import { ReviewResultDialog, VERDICT_OUTDATED, verdictTone } from '#/components/ReviewResult'
+import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import { Badge, CountBadge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import {
@@ -25,7 +26,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, get, patch, type PrRow } from '#/lib/api'
+import { errorMessage, get, patch, type CombinedPrs, type PrRow } from '#/lib/api'
 import { ago, shortSha, stamp } from '#/lib/format'
 import {
   inQueue,
@@ -36,7 +37,9 @@ import {
   type PrFilter,
   type PrReviewer,
 } from '#/lib/prQueue'
-import { repoLabel, useProject } from '#/lib/project'
+import { headOf, isCombined, itemsOf } from '#/lib/combined'
+import { useProject } from '#/lib/project'
+import { useScopeView } from '#/lib/scopeView'
 import { recall, remember, useRestoreRemembered, whenArrived } from '#/lib/remembered'
 import { anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
 
@@ -90,6 +93,14 @@ const FILTER_KEY = 'prs.filter'
 // The last To review switch picked, the same way. It is kept while Waiting on others is shown, so
 // going back to To review finds it again.
 const REVIEWER_KEY = 'prs.reviewer'
+// Every project's queue has one choice between them; the queue of several projects has its own.
+const keyFor = (key: string, id: string) => (isCombined(id) ? `${key}.${id}` : key)
+/** How soon a queue of several projects is read again while GitHub is still being read for some of them, in ms. */
+const REFRESHING_EVERY = 3_000
+
+/** Whether some of the projects are being read from GitHub: a later read has what that brings. */
+const reading = (answer: PrRow[] | CombinedPrs | undefined) =>
+  answer !== undefined && !Array.isArray(answer) && answer.refreshing.length > 0
 
 function PrQueue() {
   const { t: tr } = useTranslation()
@@ -98,7 +109,12 @@ function PrQueue() {
   const navigate = Route.useNavigate()
   const qc = useQueryClient()
   const key = ['prs', id]
+  const view = useScopeView(id)
   const { data: project } = useProject(id)
+  const repos = project?.repos ?? view.projects.flatMap((p) => p.repos)
+  const baseOf = (pr: PrRow) => repos.find((r) => r.id === pr.repoId)?.baseBranch
+  const filterKey = keyFor(FILTER_KEY, id)
+  const reviewerKey = keyFor(REVIEWER_KEY, id)
   // The tab and the list both follow the URL, so the server's render and the browser's agree.
   const filter = picked ?? 'me'
   // The switch is To review's alone (the other choices have no narrowing): Involving me elsewhere.
@@ -113,29 +129,37 @@ function PrQueue() {
   // anchor stays. A filter the reader picks ends what the link had to show.
   const showFilter = (f: PrFilter) =>
     navigate({ search: (s) => ({ ...s, filter: f }), hash: true, replace: true })
-  useRestoreRemembered(FILTER_KEY, picked ?? unnamed, PR_FILTERS, showFilter)
+  useRestoreRemembered(filterKey, picked ?? unnamed, PR_FILTERS, showFilter)
   // The switch's choice is kept the same way: in the URL (so a reload and a link keep it) and in this
   // browser for a visit without one.
   const showReviewer = (r: PrReviewer) =>
     navigate({ search: (s) => ({ ...s, reviewer: r }), hash: true, replace: true })
-  useRestoreRemembered(REVIEWER_KEY, pickedReviewer, PR_REVIEWERS, showReviewer)
+  useRestoreRemembered(reviewerKey, pickedReviewer, PR_REVIEWERS, showReviewer)
   const pickFilter = (f: PrFilter) => {
     picks.current = true
     navigate({ search: (s) => ({ ...s, filter: f }), replace: true })
-    remember(FILTER_KEY, f)
+    remember(filterKey, f)
   }
   const pickReviewer = (r: PrReviewer) => {
     // The switch is To review's, so its side goes in the URL with the choice: the link says both.
     navigate({ search: (s) => ({ ...s, filter: 'me', reviewer: r }), replace: true })
-    remember(REVIEWER_KEY, r)
+    remember(reviewerKey, r)
   }
-  const { data, isFetching, error } = useQuery({
+  const {
+    data: answer,
+    isFetching,
+    error,
+  } = useQuery({
     queryKey: key,
-    queryFn: () => get<PrRow[]>(`/api/projects/${id}/prs`),
-    refetchInterval: 60_000,
+    queryFn: () => get<PrRow[] | CombinedPrs>(`/api/projects/${id}/prs`),
+    refetchInterval: (q) => (reading(q.state.data) ? REFRESHING_EVERY : 60_000),
   })
+  const data = answer && itemsOf(answer)
+  const head = headOf(answer)
+  // Several projects answer with what the board has, and GitHub is read behind it.
+  const behind = reading(answer)
   const refresh = useMutation({
-    mutationFn: () => get<PrRow[]>(`/api/projects/${id}/prs?refresh=1`),
+    mutationFn: () => get<PrRow[] | CombinedPrs>(`/api/projects/${id}/prs?refresh=1`),
     onSuccess: (rows) => qc.setQueryData(key, rows),
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -153,8 +177,8 @@ function PrQueue() {
   const [remembered, setRemembered] = useState<PrFilter | undefined | null>(null)
   const [rememberedReviewer, setRememberedReviewer] = useState<PrReviewer | undefined | null>(null)
   useEffect(() => {
-    setRemembered(recall(FILTER_KEY, PR_FILTERS))
-    setRememberedReviewer(recall(REVIEWER_KEY, PR_REVIEWERS))
+    setRemembered(recall(filterKey, PR_FILTERS))
+    setRememberedReviewer(recall(reviewerKey, PR_REVIEWERS))
   }, [])
   // What the list stays on: the filter and the switch in the URL, else To review and Involving me once
   // nothing remembered is to be put there; null while that is not known yet.
@@ -227,7 +251,10 @@ function PrQueue() {
     <div className="space-y-4">
       {/* On a phone Refresh sits beside the name, over the filters: after them it took a row of its own. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">{tr('prQueue.title')}</h1>
+        <div className="flex items-center gap-1.5">
+          <h1 className="text-xl font-semibold tracking-tight">{tr('prQueue.title')}</h1>
+          <LeftOut head={head} />
+        </div>
         {/* The filter choices and Refresh sit top right on every filter, and wrap among themselves and,
             when they cannot sit beside the title, onto a line of their own: a phone shows no sideways scroll. */}
         <div className="contents sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:gap-2">
@@ -252,13 +279,14 @@ function PrQueue() {
             </TabsList>
           </Tabs>
           <RefreshButton
-            busy={refresh.isPending || isFetching}
-            spinning={refresh.isPending}
+            busy={refresh.isPending || (isFetching && !behind)}
+            spinning={refresh.isPending || behind}
             onClick={() => refresh.mutate()}
           />
         </div>
       </div>
       {error && data && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      <ScopeErrors head={head} />
       {!data ? (
         error ? (
           <Empty>{tr('prQueue.loadError', { error: errorMessage(error) })}</Empty>
@@ -301,9 +329,10 @@ function PrQueue() {
                     <PrCard
                       key={pr.id}
                       pr={pr}
-                      projectId={id}
-                      repo={repoLabel(project, pr.repoId)}
-                      base={project?.repos.find((r) => r.id === pr.repoId)?.baseBranch}
+                      pageId={id}
+                      project={view.nameOf(pr.projectId)}
+                      repo={view.repoOf(pr.projectId, pr.repoId)}
+                      base={baseOf(pr)}
                       sided={filter !== 'all'}
                     />
                   ))
@@ -372,13 +401,17 @@ function MergeAfter({ pr }: { pr: PrRow }) {
 
 function PrCard({
   pr,
-  projectId,
+  pageId,
+  project,
   repo,
   base,
   sided,
 }: {
   pr: PrRow
-  projectId: string
+  /** The queue it is shown in, as its address names it: a review result opens over that one. */
+  pageId: string
+  /** Its project's name, in a queue of several. */
+  project: string | undefined
   /** Its repo's name, in a project of several. */
   repo: string | null
   /** The branch its repo merges into: a PR into another one says so. */
@@ -386,6 +419,7 @@ function PrCard({
   /** Whether the filter already says whose turn it is: the card then does not. */
   sided: boolean
 }) {
+  const projectId = String(pr.projectId)
   const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const [holdOpen, setHoldOpen] = useState(false)
@@ -417,6 +451,7 @@ function PrCard({
       </div>
       <div className="flex items-end justify-between gap-3">
         <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <RowProjectName name={project} />
           <span>{pr.author}</span>
           {pr.mergedAt ? (
             <Tip content={stamp(pr.mergedAt)}>
@@ -446,7 +481,7 @@ function PrCard({
           )}
           {pr.latestReview && (
             <Tip content={pr.latestReview.fresh ? tr('prQueue.reviewFresh') : tr('prQueue.reviewStale')}>
-              <Link to="/projects/$id/prs" params={{ id: projectId }} search={{ result: pr.latestReview.id }}>
+              <Link to="/projects/$id/prs" params={{ id: pageId }} search={{ result: pr.latestReview.id }}>
                 <Badge
                   variant={pr.latestReview.fresh ? verdictTone(pr.latestReview.verdict) : 'outline'}
                   className={pr.latestReview.fresh ? '' : VERDICT_OUTDATED}

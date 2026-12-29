@@ -169,3 +169,49 @@ test('a new ticket opens on the repository of the last one made', async ({ page,
   await open.click()
   await expect(repo).toContainText('shop-web')
 })
+
+test('adding a repo on the ticket page keeps the branch and PR an agent set meanwhile', async ({
+  page,
+  human,
+  agent,
+}) => {
+  test.setTimeout(120_000)
+  const api = scratchRepo('shop-api', 'feat/api')
+  const web = scratchRepo('shop-web', 'feat/web')
+  const created = await ok<{ id: number }>(
+    human.post('/api/projects', { data: { name: `Stale repo save ${Date.now()}` } }),
+  )
+  const apiRepo = await ok<Repo>(
+    human.post('/api/repos', { data: { projectId: created.id, repoPath: api.repoPath, name: 'shop-api' } }),
+  )
+  await ok<Repo>(
+    human.post('/api/repos', { data: { projectId: created.id, repoPath: web.repoPath, name: 'shop-web' } }),
+  )
+  const t = await ok<TicketFull>(
+    human.post(`/api/projects/${created.id}/tickets`, {
+      data: { title: 'Picked while an agent works', status: 'in_progress', repoId: apiRepo.id },
+    }),
+  )
+  await page.goto(`/projects/${created.id}/features/${t.id}`)
+  const details = page.getByRole('region', { name: 'Details' })
+  await details.getByRole('combobox', { name: 'Add a repository' }).click()
+  // While the list is open, an agent claims the ticket and opens its PR.
+  await ok(agent.post(`/api/tickets/${t.id}/claim`, { data: { branch: 'feat/api' } }))
+  await ok(agent.patch(`/api/tickets/${t.id}`, { data: { prNumber: 12 } }))
+  await page.getByRole('option', { name: 'shop-web' }).click()
+  await expect
+    .poll(async () => {
+      const now = await ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
+      return {
+        repos: now.repos.map((r) => [r.name, r.branch, r.prNumber]),
+        prNumber: now.prNumber,
+      }
+    })
+    .toEqual({
+      repos: [
+        ['shop-api', 'feat/api', 12],
+        ['shop-web', '', null],
+      ],
+      prNumber: 12,
+    })
+})

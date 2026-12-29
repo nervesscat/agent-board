@@ -1,13 +1,14 @@
 import crypto from 'node:crypto'
 
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { SendBackReason } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
-import { isClosed } from '#/lib/stages'
+import { type Beside, isClosed } from '#/lib/stages'
 import { activityOf } from '#/lib/workTimeline'
 import { logActivity } from './activity'
+import { limit } from './bounded'
 import type { Changer } from './instructionsHistory'
 import {
   baseChain,
@@ -18,12 +19,21 @@ import {
   type GitCache,
   type RepoGit,
   memo,
+  workReachAt,
   reachOf,
   refSha,
   refsKey,
 } from './cleanup'
 import * as features from './features'
-import { holdsOwnWork, holdsWorkOf, isAncestor, refsMergedInto, type Reach, type Refs } from './git'
+import {
+  holdsOwnWork,
+  holdsWorkOf,
+  isAncestor,
+  mergedInto,
+  refsMergedInto,
+  type Reach,
+  type Refs,
+} from './git'
 import { type OpenTask, openTasks } from './openTasks'
 import { HttpError } from './http'
 import { getProject } from './projects'
@@ -32,6 +42,7 @@ import { reviewBadgeRound } from './reviewStop'
 import { listRepos, ticketRepo } from './repos'
 import * as reviews from './reviews'
 import { missingReports, missingReviewPhases, ticketReports } from './runReports'
+import { byProject, type Combined, forEachProject, idsIn, type Picked, stillThere } from './scope'
 import { historyOf } from './stageHistory'
 import {
   deleteStage,
@@ -41,8 +52,9 @@ import {
   projectWorkStage,
   resolveStage,
   stageOf,
+  stagesOfProjects,
 } from './stages'
-import { timelinesFor, workOf } from './workTimeline'
+import { timelinesFor, timelinesInSlices, workOf } from './workTimeline'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -92,6 +104,20 @@ export function needIds(ticketId: number): number[] {
     .from(schema.ticketNeeds)
     .where(eq(schema.ticketNeeds.ticketId, ticketId))
     .orderBy(asc(schema.ticketNeeds.needsId))
+    .all()
+    .map((r) => r.id)
+}
+
+/**
+ * The needs of a ticket that are tickets of another project now (a repo moved to another project takes its
+ * tickets along): no list shows them, and they count again if they come back.
+ */
+function needsElsewhere(t: Pick<Ticket, 'id' | 'projectId'>): number[] {
+  return db
+    .select({ id: schema.ticketNeeds.needsId })
+    .from(schema.ticketNeeds)
+    .innerJoin(schema.tickets, eq(schema.tickets.id, schema.ticketNeeds.needsId))
+    .where(and(eq(schema.ticketNeeds.ticketId, t.id), ne(schema.tickets.projectId, t.projectId)))
     .all()
     .map((r) => r.id)
 }
@@ -149,19 +175,35 @@ export function checkNeeds(subject: Pick<Subject, 'id' | 'projectId'>, ids: numb
 
 /**
  * Replace what a ticket needs (checked as `checkNeeds` does); `[]` clears it. The needs the board added
- * (`auto`) are its own: a human's list that keeps one leaves its row as it is (the UI sends every id on
- * each edit), an agent's list never removes one, and the human removing any need is remembered
+ * (`auto`) are its own: a human's list that keeps one leaves its row as it is, an agent's list never removes one, and the human removing any need is remembered
  * (`ticket_need_dismissals`), so the board does not add it again for the same commits. An agent that
  * names a need the board added has declared it: the row stays and is the agent's from then on (not
  * `auto`), so a rebase never drops it. `ids` is what the caller itself named, not merged with the
  * automatic needs. Needs not in the list before are the caller's own (not `auto`).
  */
-export function setNeeds(ticketId: number, ids: number[], actor: string, opts: { agent?: boolean } = {}) {
+export function setNeeds(
+  ticketId: number,
+  ids: number[],
+  actor: string,
+  opts: {
+    agent?: boolean
+    /** The needs the agent named itself, when `ids` is the list as it stands with a change made to it (default: all of `ids`). */
+    declared?: number[]
+    /** Needs that are not in `ids` and are left as they are: neither checked nor removed. */
+    leave?: number[]
+  } = {},
+) {
   const t = features.getTicket(ticketId)
-  const rows = db.select().from(schema.ticketNeeds).where(eq(schema.ticketNeeds.ticketId, ticketId)).all()
+  const rows = db
+    .select()
+    .from(schema.ticketNeeds)
+    .where(eq(schema.ticketNeeds.ticketId, ticketId))
+    .all()
+    .filter((r) => !opts.leave?.includes(r.needsId))
   const named = checkNeeds(t, ids)
   const kept = opts.agent ? rows.filter((r) => r.auto).map((r) => r.needsId) : []
-  const declared = opts.agent ? rows.filter((r) => r.auto && named.includes(r.needsId)) : []
+  const namedByAgent = opts.declared ?? named
+  const declared = opts.agent ? rows.filter((r) => r.auto && namedByAgent.includes(r.needsId)) : []
   const next = [...new Set([...named, ...kept])]
   const before = rows.map((r) => r.needsId).sort((a, b) => a - b)
   const same = next.length === before.length && next.every((id) => before.includes(id))
@@ -220,9 +262,26 @@ export function setNeeds(ticketId: number, ids: number[], actor: string, opts: {
 
 /** What the checks of one request share: the project's tickets and stages, one ref listing per repo. */
 function context(projectId: number, git: GitCache = gitCache()) {
-  const stages = listStages(projectId)
-  const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
-  const repos = listRepos(projectId)
+  return contextOf(
+    listStages(projectId),
+    db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all(),
+    listRepos(projectId),
+    git,
+  )
+}
+
+/** `context` of several projects, each read once for all of them, with the branches they share listed once. */
+function contexts(projectIds: readonly number[]): (projectId: number) => Context {
+  const git = gitCache()
+  const stages = stagesOfProjects(projectIds)
+  const tickets = byProject(
+    db.select().from(schema.tickets).where(idsIn(schema.tickets.projectId, projectIds)).all(),
+  )
+  const repos = byProject(listRepos())
+  return (id) => contextOf(stages.get(id)!, tickets(id), repos(id), git)
+}
+
+function contextOf(stages: schema.Stage[], all: Ticket[], repos: schema.Repo[], git: GitCache) {
   return {
     stages,
     all,
@@ -233,28 +292,64 @@ function context(projectId: number, git: GitCache = gitCache()) {
     git,
   }
 }
-type Context = ReturnType<typeof context>
+type Context = ReturnType<typeof contextOf>
 
 const landed = (r: Reach | null) => Boolean(r && r.state !== 'unique')
+
+const mergeMemo = new Map<string, Promise<boolean>>()
+
+/**
+ * `mergedInto` for a base by its name, kept for both commits: the lists that show needs are read every few
+ * seconds, and the answer stays until one of the branches moves.
+ */
+function mergeInto(repoPath: string, tip: string, into: string, refs: Refs): Promise<boolean> {
+  const base = refSha(into, refs) ?? into
+  return memo(mergeMemo, MEMO_MAX, [repoPath, base, tip].join('\0'), () => mergedInto(repoPath, tip, base))
+}
 
 /**
  * Whether `need`'s work is where `subject` needs it: its branch is in the subject's base (merged,
  * rebased or edited in), or it is done (or archived) and its branch reached its own base chain, or was
  * deleted (branches go once they land). A ticket built on the needed branch itself needs that branch
- * to have landed where it was going. A need without a branch is met once it is done.
+ * to have landed where it was going. A need without a branch is met once it is done. `auto`: the board added the
+ * need, having seen its branch hold unmerged commits, so a branch now in its base with no merge into it was
+ * fast-forwarded in.
  */
-async function isMet(subject: Subject, need: Ticket, ctx: Context): Promise<boolean> {
+async function isMet(subject: Subject, need: Ticket, ctx: Context, auto = false): Promise<boolean> {
   const done = Boolean(need.archivedAt) || kindOf(ctx.stages, need.status) === 'done'
   const repo = ctx.repoOf(need)
   if (!need.branch || !repo) return done
-  const { refs } = await ctx.git(repo.repoPath)
+  const { refs, error } = await ctx.git(repo.repoPath)
+  // A repo git cannot read says nothing: the need is not met until git can answer.
+  if (error) return false
   const sameRepo = ctx.repoOf(subject)?.id === repo.id
   const stacked = sameRepo && subject.baseBranch === need.branch
-  if (sameRepo && !stacked && landed(await reachOf(repo.repoPath, need.branch, [subject.baseBranch], refs)))
-    return true
+  const tip = refs.local.get(need.branch) ?? refs.remote.get(need.branch) ?? ''
+  // Still in progress, a branch that is in its base without a merge into it (cut from the base and never
+  // committed to, or fast-forwarded in) is not merged yet: the push state reads it the same way. Only a need the
+  // board added is known to have had commits of its own.
+  const landedNow = async (reach: Reach | null) =>
+    landed(reach) &&
+    (done || auto || reach?.state !== 'merged' || (await mergeInto(repo.repoPath, tip, reach.into, refs)))
+  // origin's copy may hold commits the local branch lacks (pushed from another clone since): it has landed too.
+  const copyLanded = async (chain: string[]) => {
+    const own = refs.remote.get(need.branch)
+    if (!own || own === refs.local.get(need.branch)) return true
+    const bases = baseRefs(chain, refs).filter(
+      (b) => b !== localRef(need.branch) && b !== `origin/${need.branch}`,
+    )
+    return landed(await workReachAt(repo.repoPath, own, bases, refs))
+  }
+  if (sameRepo && !stacked) {
+    const reach = await reachOf(repo.repoPath, need.branch, [subject.baseBranch], refs)
+    if (reach && (await landedNow(reach)) && (await copyLanded([subject.baseBranch]))) return true
+  }
   if (!done && !stacked) return false
   if (!branchRef(need.branch, refs)) return done
-  return landed(await reachOf(repo.repoPath, need.branch, baseChain(need, ctx.byId, repo), refs))
+  const chain = baseChain(need, ctx.byId, repo)
+  return (
+    (await landedNow(await reachOf(repo.repoPath, need.branch, chain, refs))) && (await copyLanded(chain))
+  )
 }
 
 async function needsOf(
@@ -275,19 +370,29 @@ async function needsOf(
         prNumber: n.prNumber,
         status: n.status,
         // git failing to answer leaves it not merged: the human can still mark the ticket done.
-        merged: await isMet(subject, n, ctx).catch(() => false),
+        merged: await isMet(subject, n, ctx, autos.has(n.id)).catch(() => false),
         into: sameRepo(n) && subject.baseBranch !== n.branch ? subject.baseBranch : n.baseBranch,
         auto: autos.has(n.id),
       })),
   )
 }
 
-/** Every need of these tickets, with whether it is met, in one pass over the project. */
-async function needsFor(rows: Ticket[], ctx: Context) {
-  const ids = rows.map((t) => t.id)
-  const edges = ids.length
-    ? db.select().from(schema.ticketNeeds).where(inArray(schema.ticketNeeds.ticketId, ids)).all()
+const needEdges = (rows: Ticket[]) =>
+  rows.length
+    ? db
+        .select()
+        .from(schema.ticketNeeds)
+        .where(
+          idsIn(
+            schema.ticketNeeds.ticketId,
+            rows.map((t) => t.id),
+          ),
+        )
+        .all()
     : []
+
+/** Every need of these tickets, with whether it is met, in one pass over the project. */
+async function needsFor(rows: Ticket[], ctx: Context, edges = needEdges(rows)) {
   const out = new Map<number, Need[]>()
   await Promise.all(
     rows.map(async (t) => {
@@ -362,10 +467,51 @@ export async function ticketView(id: number, opts: { laneUpdates?: boolean } = {
  * heard from.
  */
 export async function ticketRows(projectId: number, filter: features.TicketFilter = {}) {
-  const rows = features.listTickets(projectId, filter)
+  getProject(projectId)
+  const rows = await features.listTicketsInTurns([projectId], filter)
+  // Deleted while a search read its threads.
+  getProject(projectId)
   followBranches(projectId)
-  const needs = await needsFor(rows, context(projectId))
-  const timelines = timelinesFor(rows)
+  return withWork(rows, await needsFor(rows, context(projectId)))
+}
+
+/** Git work of the reads of several projects: this many projects at once. */
+const gitWork = limit(4)
+
+/** `ticketRows` over several projects, as one list; a project whose needs cannot be read is named instead. */
+export async function combinedTicketRows(
+  { projects: picked, leftOut }: Picked,
+  filter: features.TicketFilter = {},
+): Promise<Combined<TicketListRow>> {
+  const found = await features.listTicketsInTurns(
+    picked.map((p) => p.id),
+    filter,
+  )
+  // A search takes a while: a project deleted meanwhile is dropped.
+  const projects = stillThere(picked)
+  const ids = projects.map((p) => p.id)
+  const rows = found.filter((t) => ids.includes(t.projectId))
+  followBranchesOf(ids)
+  const contextFor = contexts(ids)
+  const edges = needEdges(rows)
+  const needing = new Set(edges.map((e) => e.ticketId))
+  const own = byProject(rows.filter((t) => needing.has(t.id)))
+  const { done, errors } = await forEachProject(
+    projects.filter((p) => own(p.id).length),
+    gitWork,
+    (p) => needsFor(own(p.id), contextFor(p.id), edges),
+  )
+  const failed = new Set(errors.map((e) => e.projectId))
+  const items = await withWork(
+    rows.filter((t) => !failed.has(t.projectId)),
+    new Map(done.flatMap((d) => [...d.value])),
+  )
+  return { items, projects, leftOut, errors }
+}
+
+/** The rows as the lists hand them out: with their needs, their work timeline and their lane's parent. */
+async function withWork<T extends Ticket>(rows: T[], needs: Map<number, Need[]>) {
+  const timelines = await timelinesInSlices(rows)
   // The run reports' rounds, by ticket: the card's review round is the highest of its spans' and reports'.
   const reportRounds = new Map<number, (number | null)[]>()
   const ids = rows.map((t) => t.id)
@@ -373,7 +519,7 @@ export async function ticketRows(projectId: number, filter: features.TicketFilte
     ? db
         .select({ ticketId: schema.runReports.ticketId, round: schema.runReports.round })
         .from(schema.runReports)
-        .where(inArray(schema.runReports.ticketId, ids))
+        .where(idsIn(schema.runReports.ticketId, ids))
         .all()
     : []) {
     reportRounds.set(r.ticketId, [...(reportRounds.get(r.ticketId) ?? []), r.round])
@@ -385,7 +531,7 @@ export async function ticketRows(projectId: number, filter: features.TicketFilte
       ? db
           .select({ id: schema.tickets.id, title: schema.tickets.title })
           .from(schema.tickets)
-          .where(inArray(schema.tickets.id, parentIds))
+          .where(idsIn(schema.tickets.id, parentIds))
           .all()
           .map((p) => [p.id, p])
       : [],
@@ -646,6 +792,24 @@ function followBranches(projectId: number, listed?: Listed) {
   void syncAutoNeeds(projectId, listed)
 }
 
+const toFollow = new Set<number>()
+let following = 0
+
+/** `followBranches` of several projects: a few at once, and one already waiting for its turn waits once. */
+function followBranchesOf(projectIds: readonly number[]) {
+  for (const id of projectIds) toFollow.add(id)
+  const next = async () => {
+    for (const id of toFollow) {
+      toFollow.delete(id)
+      await syncAutoNeeds(id)
+    }
+  }
+  for (let free = Math.min(4 - following, toFollow.size); free > 0; free--) {
+    following++
+    void next().finally(() => following--)
+  }
+}
+
 // A fresh listing of a repo is a look at its branches: the projects with the repo follow them.
 onRefsListed((repoPath, refs) => {
   const ids = new Set(
@@ -675,6 +839,26 @@ async function projectState(ctx: Context): Promise<string> {
     hash.update(
       [t.id, t.branch, t.status, t.archivedAt, t.baseBranch, t.parentId, t.repoId].join('\0') + '\n',
     )
+  // The needs and the removals are what a look writes: a change of either (an agent's list, the human's
+  // removal) is a state the next look has to see, or a need the board would add again stays away.
+  const ids = ctx.all.map((t) => t.id)
+  const links = ids.length
+    ? [
+        ...db
+          .select()
+          .from(schema.ticketNeeds)
+          .where(inArray(schema.ticketNeeds.ticketId, ids))
+          .all()
+          .map((e) => `need ${e.ticketId} ${e.needsId} ${e.auto}`),
+        ...db
+          .select()
+          .from(schema.ticketNeedDismissals)
+          .where(inArray(schema.ticketNeedDismissals.ticketId, ids))
+          .all()
+          .map((d) => `dismissed ${d.ticketId} ${d.needsId} ${d.held}`),
+      ].sort()
+    : []
+  for (const link of links) hash.update(`${link}\n`)
   return hash.digest('hex')
 }
 
@@ -713,8 +897,9 @@ async function sweep(projectId: number, listed?: Listed) {
       console.error(`reading what the branch of #${t.id} holds failed:`, err)
     }
   }
-  // A listing that failed is tried again by the next look.
-  if (complete) sweptState.set(projectId, state)
+  // A listing that failed is tried again by the next look. A look that wrote the needs or the removals
+  // leaves a state it has not looked at: the next look does, and a state it had before is not kept.
+  if (complete && (await projectState(context(projectId, git))) === state) sweptState.set(projectId, state)
 }
 
 async function sweepTicket(t: Ticket, ctx: Context) {
@@ -753,7 +938,7 @@ async function sweepTicket(t: Ticket, ctx: Context) {
     const other = ctx.byId.get(r.needsId)
     if (!other) continue
     const cancelled = kindOf(ctx.stages, other.status) === 'cancelled'
-    if ((cancelled || other.archivedAt) && !(await isMet(t, other, ctx).catch(() => true)))
+    if ((cancelled || other.archivedAt) && !(await isMet(t, other, ctx, true).catch(() => true)))
       drops.set(
         r.needsId,
         `${text(t.id)} no longer needs ${text(other.id)}: ${text(other.id)} was ${cancelled ? 'cancelled' : 'archived'} without landing`,
@@ -905,29 +1090,49 @@ type Patch = Parameters<typeof features.updateTicket>[1]
  * is refused while one is not merged, unless the human sends `force` (logged). A move to a review stage
  * answers with `open` too: what its tasks still have open (openTasks). Never refused for them.
  * `position` places it in its column (`placeTicket`) once the rest is written: with `status`, in the
- * new stage's column. A bad one is refused before anything is written.
+ * new stage's column. A bad one is refused before anything is written. `beside` goes with it: the card
+ * the ticket was dropped next to.
  */
 export async function changeTicket(
   id: number,
   input: Patch & {
+    /** The whole list of needs: replaces it. */
     needs?: number[]
+    /** One need taken on, and one taken off, the list as it stands when the write lands (the ticket page's way). */
+    needsAdd?: number[]
+    needsRemove?: number[]
     force?: boolean
     position?: number
+    beside?: Beside
     /** The human's reason when the move sends the ticket back from review (`updateTicket`). */
     sendBackReason?: SendBackReason
   },
   actor: string,
   opts: { agent: boolean; who?: Changer },
 ) {
-  const { needs, force, position, sendBackReason, ...patch } = input
+  const { needs: wholeList, needsAdd, needsRemove, force, position, beside, sendBackReason, ...patch } = input
+  if (wholeList !== undefined && (needsAdd || needsRemove))
+    throw new HttpError(400, 'needs: a whole list, or a change to the list (needsAdd, needsRemove), not both')
   const before = features.getTicket(id)
   if (position !== undefined) features.checkPlacement(before, position)
+  else if (beside) throw new HttpError(400, 'beside goes with a position')
   // An agent never puts a ticket in Approved: the orchestrator reads that stage as the human's go-ahead.
   if (opts.agent && kindOf(listStages(before.projectId), before.status) !== 'approved')
     refuseAgentApproved(before.projectId, patch.status, before.status)
   // From Approved an agent may still not close the work of a project with no software kind.
   if (opts.agent) refuseAgentDone(before.projectId, patch.status, before.status)
+  // A change leaves alone the needs that are in another project now, unless it names them: the page does not
+  // show them, and the check of the list would refuse every change for them.
+  const leftAlone = (): number[] =>
+    needsAdd || needsRemove ? needsElsewhere(before).filter((x) => !needsRemove?.includes(x)) : []
+  // The list the write sets: the whole list given, or the list as it stands now with the change made to it.
+  const listNow = (): number[] | undefined => {
+    if (wholeList || !(needsAdd || needsRemove)) return wholeList
+    const without = new Set([...leftAlone(), ...(needsRemove ?? [])])
+    return [...needIds(id).filter((x) => !without.has(x)), ...(needsAdd ?? [])]
+  }
   // An agent's list leaves the needs the board added as they are: they count for the move too.
+  const needs = listNow()
   const named = needs !== undefined ? checkNeeds(before, needs) : undefined
   const ids = named !== undefined ? [...new Set([...named, ...(opts.agent ? autoIds(id) : [])])] : needIds(id)
   // Judged against the primary the write produces: a swap or a reordered list brings that repo's base.
@@ -948,7 +1153,15 @@ export async function changeTicket(
   // as they were.
   const row = db.transaction(
     () => {
-      if (needs !== undefined) setNeeds(id, named ?? ids, actor, { agent: opts.agent })
+      // A change is made to the list read here, as the write lands: a need another writer set meanwhile stays.
+      const now = listNow()
+      if (now !== undefined)
+        setNeeds(id, checkNeeds(before, now), actor, {
+          agent: opts.agent,
+          // A change names only the need it takes on: the board's other rows in the list stay the board's.
+          declared: wholeList === undefined ? (needsAdd ?? []) : undefined,
+          leave: leftAlone(),
+        })
       if (sendBackReason && patch.status === undefined)
         throw new HttpError(
           400,
@@ -957,7 +1170,7 @@ export async function changeTicket(
       const changed = Object.keys(patch).length
         ? features.updateTicket(id, patch, actor, { ...opts, sendBackReason })
         : features.shownTicket(features.getTicket(id))
-      return position !== undefined ? features.placeTicket(id, position, actor) : changed
+      return position !== undefined ? features.placeTicket(id, position, actor, beside) : changed
     },
     { behavior: 'immediate' },
   )
@@ -1104,7 +1317,22 @@ export async function removeStage(
     if (refusals.length)
       throw new HttpError(409, `${target.name} is a done stage: ${refusals.join('; ')}`, 'needs')
   }
+  // The tickets as the stage's move finds them: a move by hand stops their previews and settles a parent's lanes.
+  const moved =
+    stage && target
+      ? db
+          .select()
+          .from(schema.tickets)
+          .where(and(eq(schema.tickets.projectId, projectId), eq(schema.tickets.status, stage.key)))
+          .all()
+      : []
   deleteStage(projectId, stageId, { moveTo: opts.moveTo }, actor)
+  if (stage && target) {
+    const after = listStages(projectId)
+    for (const t of moved) features.stopIfClosed({ ...t, status: target.key }, after, actor)
+    if (stage.kind !== 'approved' && target.kind === 'approved')
+      for (const t of moved) if (t.parentId === null && t.prId === null) features.settleLanes(t, actor, after)
+  }
   for (const [t, unmet] of overrides) logOverride(t, unmet, actor)
 }
 

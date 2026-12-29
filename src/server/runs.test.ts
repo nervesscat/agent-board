@@ -1,9 +1,10 @@
+import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
 import { eq } from 'drizzle-orm'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { RunConfigInput } from '#/lib/runs'
 import type { MyGhPr } from './git'
@@ -185,9 +186,12 @@ const run = (repo: RepoOnDisk, over: Partial<RunConfigInput> & { name: string })
   )
 
 /** A ticket in progress in `repo` with a workspace on a fresh worktree of it. */
-function ticketIn(repo: RepoOnDisk, over: { branch?: string; files?: Record<string, string> } = {}) {
+function ticketIn(
+  repo: RepoOnDisk,
+  over: { branch?: string; files?: Record<string, string>; project?: number } = {},
+) {
   const t = features.createTicket(
-    projectId,
+    over.project ?? projectId,
     { title: 'run me', status: 'in_progress', repoId: repo.id, branch: over.branch ?? '' },
     'claude',
   )
@@ -234,6 +238,128 @@ async function tool(name: string, args: Record<string, unknown>) {
   const { result } = (await res.json()) as { result: { isError?: boolean; content: { text: string }[] } }
   return { error: !!result.isError, text: result.content[0]!.text }
 }
+
+describe('a log that has grown past what a string holds', () => {
+  it('its tail is its last lines, and its full log is served whatever its size', async () => {
+    useFake()
+    const repo = addRepo('long-log')
+    const job = run(repo, { name: 'Job', type: 'job' })
+    const a = ticketIn(repo)
+    runs.startRun(a.ws.id, job.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, job.id)).toBe('running'), { timeout: 30000 })
+    const file = state(a.ws.id, job.id)!.logs.server
+    // 600 MB: the file is sparse (its middle is never written), and the last lines are written at its end.
+    const size = 600 * 1024 * 1024
+    fs.truncateSync(file, size)
+    const written = `${'a line\n'.repeat(40)}the line before\nthe newest line\n`
+    fs.appendFileSync(file, written)
+    try {
+      expect(state(a.ws.id, job.id)!.tail.slice(-2)).toEqual(['the line before', 'the newest line'])
+      expect(state(a.ws.id, job.id)!.tail).toHaveLength(30)
+      const stream = runs.runLog(a.ws.id, job.id, 'server').getReader()
+      let bytes = 0
+      for (let chunk = await stream.read(); !chunk.done; chunk = await stream.read())
+        bytes += chunk.value.byteLength
+      expect(bytes).toBe(size + written.length)
+    } finally {
+      fs.rmSync(file)
+    }
+  }, 120000)
+
+  it('a log the run has not written yet is "no log yet"', async () => {
+    useFake()
+    const repo = addRepo('no-log-yet')
+    const web = run(repo, { name: 'Web' })
+    const a = ticketIn(repo)
+    runs.startRun(a.ws.id, web.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, web.id)).toBe('running'), { timeout: 30000 })
+    // No install or build step: the build log is never written.
+    expect(() => runs.runLog(a.ws.id, web.id, 'build')).toThrow('no build log yet')
+  })
+})
+
+describe('the logs of two runs that copy the live data into one worktree', () => {
+  it("each run's log is its own after the other copies the live data from the same worktree", async () => {
+    useFake()
+    const repo = addRepo('copy-logs')
+    const alpha = run(repo, {
+      name: 'Alpha',
+      type: 'job',
+      copyData: true,
+      build: 'alpha-build',
+      start: 'alpha-server',
+    })
+    const beta = run(repo, {
+      name: 'Beta',
+      type: 'job',
+      copyData: true,
+      build: 'beta-build',
+      start: 'beta-server',
+    })
+    const a = ticketIn(repo)
+    runs.startRun(a.ws.id, alpha.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, alpha.id)).toBe('running'), { timeout: 30000 })
+    await runs.stopRun(a.ws.id, alpha.id, 'make room', 'enrique')
+    runs.startRun(a.ws.id, beta.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, beta.id)).toBe('running'), { timeout: 30000 })
+    expect(status(a.ws.id, alpha.id)).toBe('stopped')
+    const text = async (name: 'build' | 'server') => new Response(runs.runLog(a.ws.id, alpha.id, name)).text()
+    expect(await text('build')).toContain('alpha-build line 1')
+    expect(await text('build')).not.toContain('beta-build')
+    expect(await text('server')).toContain('alpha-server line 1')
+    expect(await text('server')).not.toContain('beta-server')
+  }, 120000)
+})
+
+describe('a restart while the live data is being copied', () => {
+  it('the next start waits for the copy the stopped one is still making, before it clears the folder', async () => {
+    useFake()
+    const repo = addRepo('copy-restart')
+    const web = run(repo, { name: 'Web', type: 'job', copyData: true, start: 'web-server' })
+    const a = ticketIn(repo)
+    // A copy that takes a while: it is still writing into the folder when the run is restarted.
+    const copies: string[] = []
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    fake.copyData = async (dest: string) => {
+      copies.push(dest)
+      await gate
+      fs.mkdirSync(dest, { recursive: true })
+      fs.writeFileSync(path.join(dest, 'board.db'), 'a copy')
+    }
+    runs.startRun(a.ws.id, web.id, 'claude')
+    await vi.waitFor(() => expect(copies).toHaveLength(1), { timeout: 30000 })
+    await runs.restartRun(a.ws.id, web.id, 'enrique')
+    await new Promise((r) => setTimeout(r, 200))
+    // The second start has not begun its copy: the first one still writes into the folder it would clear.
+    expect(copies).toHaveLength(1)
+    release()
+    await vi.waitFor(() => expect(['running', 'failed']).toContain(status(a.ws.id, web.id)), {
+      timeout: 30000,
+    })
+    expect(state(a.ws.id, web.id)!.reason ?? null).toBeNull()
+    expect(status(a.ws.id, web.id)).toBe('running')
+  }, 120000)
+})
+
+describe('two previews of one workspace', () => {
+  it('stopping one keeps the link of the other, which still runs; the last one stopped clears it', async () => {
+    useFake()
+    const repo = addRepo('two-previews')
+    const site = run(repo, { name: 'Site' })
+    const docs = run(repo, { name: 'Docs' })
+    const a = ticketIn(repo)
+    const up = await running(a.ws.id, site.id)
+    const second = await running(a.ws.id, docs.id)
+    // The workspace's link is the one that came up last.
+    expect(wsRow(a.ws.id).previewUrl).toBe(second.url)
+    await runs.stopRun(a.ws.id, docs.id, 'stop docs', 'enrique')
+    expect(status(a.ws.id, site.id)).toBe('running')
+    expect(wsRow(a.ws.id).previewUrl).toBe(up.url)
+    await runs.stopRun(a.ws.id, site.id, 'stop site', 'enrique')
+    expect(wsRow(a.ws.id).previewUrl).toBe('')
+  })
+})
 
 describe('a configured run', () => {
   it('runs exactly its commands through the shell in the worktree, with its env and its port', async () => {
@@ -313,6 +439,29 @@ describe('a configured run', () => {
     ])
   })
 
+  it("does not pass the desktop app's Electron-as-Node setting on, so an Electron run starts Electron", async () => {
+    useFake()
+    const repo = addRepo('electron')
+    const app = run(repo, {
+      name: 'Electron app',
+      type: 'job',
+      start: 'electron --no-sandbox .',
+      healthPath: '',
+    })
+    const { ws } = ticketIn(repo)
+    // The desktop app starts the board with this set, and the board's children would inherit it.
+    const saved = process.env.ELECTRON_RUN_AS_NODE
+    process.env.ELECTRON_RUN_AS_NODE = '1'
+    try {
+      await running(ws.id, app.id)
+      expect(fake.calls.at(-1)!.command).toBe('electron --no-sandbox .')
+      expect(fake.calls.at(-1)!.env).not.toHaveProperty('ELECTRON_RUN_AS_NODE')
+    } finally {
+      if (saved === undefined) delete process.env.ELECTRON_RUN_AS_NODE
+      else process.env.ELECTRON_RUN_AS_NODE = saved
+    }
+  })
+
   it('a job gets no port nor link, and fails with its log when it exits by itself', async () => {
     useFake()
     const repo = addRepo('jobs')
@@ -360,7 +509,7 @@ describe('a configured run', () => {
       port: null,
     })
     expect(state(ws.id, web.id)!.tail).toEqual(['> make', 'make line 1', 'make line 2'])
-    expect(runs.runLog(ws.id, web.id, 'build')).toContain('make line 2')
+    expect(await new Response(runs.runLog(ws.id, web.id, 'build')).text()).toContain('make line 2')
   })
 })
 
@@ -408,6 +557,131 @@ describe('ports', () => {
     runs.startRun(ws.id, web.id, 'claude')
     await vi.waitFor(() => expect(status(ws.id, web.id)).toBe('failed'))
     expect(state(ws.id, web.id)!.reason).toBe('no free port between 47101 and 47199')
+  })
+})
+
+describe('a restart of a fixed port with real processes', () => {
+  // A fixed port must be in the preview range: it is widened to the ports these servers listen on, and put back after them.
+  let range: { from: number; to: number }
+  beforeAll(async () => {
+    const { RUN_PORTS } = await import('#/lib/runs')
+    range = { ...RUN_PORTS }
+    Object.assign(RUN_PORTS, { from: 49020, to: 49039 })
+  })
+  afterAll(async () => {
+    const { RUN_PORTS } = await import('#/lib/runs')
+    Object.assign(RUN_PORTS, range)
+  })
+
+  it('brings the preview back on its port each time: the server it stopped is gone before the next one takes the port', async () => {
+    // The real runner: a server that holds memory takes a while to die after SIGKILL, and its port with it.
+    runs.setPreviewRunner(null)
+    const server = path.join(tmp, 'holder.mjs')
+    fs.writeFileSync(
+      server,
+      `import http from 'node:http'
+const hold = Buffer.alloc(Number(process.env.HOLD_MB) * 1048576, 1)
+http.createServer((q, s) => s.end('ok ' + hold.length)).listen(+process.env.PORT, '127.0.0.1')\n`,
+    )
+    const repo = addRepo('restart-port')
+    const web = run(repo, { name: 'Web', port: 49021, start: `node ${server}`, env: { HOLD_MB: '200' } })
+    const a = ticketIn(repo)
+    runs.startRun(a.ws.id, web.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, web.id)).toBe('running'), { timeout: 30000 })
+    for (let i = 0; i < 6; i++) {
+      await runs.restartRun(a.ws.id, web.id, 'enrique')
+      await vi.waitFor(() => expect(['running', 'failed']).toContain(status(a.ws.id, web.id)), {
+        timeout: 30000,
+      })
+      expect(state(a.ws.id, web.id)!.reason ?? null).toBeNull()
+      expect(status(a.ws.id, web.id)).toBe('running')
+      expect(state(a.ws.id, web.id)!.port).toBe(49021)
+    }
+  }, 180000)
+
+  it('a start right after a failed one finds the port its failed server still holds free, once that server is gone', async () => {
+    runs.setPreviewRunner(null)
+    // The first start binds beyond loopback (a failure the board stops by killing it), the next ones stay on loopback.
+    const flag = path.join(tmp, 'bind-wide-once')
+    const server = path.join(tmp, 'wide-once.mjs')
+    fs.writeFileSync(flag, '')
+    fs.writeFileSync(
+      server,
+      `import http from 'node:http'
+import fs from 'node:fs'
+const hold = Buffer.alloc(Number(process.env.HOLD_MB) * 1048576, 1)
+const wide = fs.existsSync(${JSON.stringify(flag)})
+if (wide) fs.rmSync(${JSON.stringify(flag)})
+http.createServer((q, s) => s.end('ok ' + hold.length)).listen(+process.env.PORT, wide ? '0.0.0.0' : '127.0.0.1')\n`,
+    )
+    const repo = addRepo('dying-port')
+    const web = run(repo, { name: 'Web', port: 49023, start: `node ${server}`, env: { HOLD_MB: '200' } })
+    const a = ticketIn(repo)
+    runs.startRun(a.ws.id, web.id, 'claude')
+    await vi.waitFor(() => expect(status(a.ws.id, web.id)).toBe('failed'), { timeout: 30000 })
+    expect(state(a.ws.id, web.id)!.reason).toMatch(/listens beyond this machine/)
+    runs.startRun(a.ws.id, web.id, 'claude')
+    await vi.waitFor(() => expect(['running', 'failed']).toContain(status(a.ws.id, web.id)), {
+      timeout: 30000,
+    })
+    expect(state(a.ws.id, web.id)!.reason ?? null).toBeNull()
+    expect(status(a.ws.id, web.id)).toBe('running')
+  }, 120000)
+})
+
+describe('the port of a server that is being killed', () => {
+  it('a preview whose server never answers fails with that reason, not as exited, while the kill runs', async () => {
+    const f = useFake()
+    f.answers = async () => false
+    const repo = addRepo('never-answers')
+    const web = run(repo, { name: 'Web', port: 47161 })
+    const { ws } = ticketIn(repo)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    try {
+      runs.startRun(ws.id, web.id, 'claude')
+      await vi.waitFor(() => expect(status(ws.id, web.id)).toBe('starting'), { timeout: 30000 })
+      await vi.advanceTimersByTimeAsync(100_000)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(status(ws.id, web.id)).toBe('failed')
+    expect(state(ws.id, web.id)!.reason).toBe('the server did not answer within 90s')
+    expect(f.killed).toContain(f.calls.at(-1)!.pid)
+  })
+
+  it('a start while a stop is still killing the server waits until its port is free', async () => {
+    const f = useFake()
+    const repo = addRepo('stop-then-start')
+    const web = run(repo, { name: 'Web', port: 47162 })
+    const { ws } = ticketIn(repo)
+    await running(ws.id, web.id)
+    const pid = f.calls.at(-1)!.pid
+    // The server holds its port until the test lets it go, as one still dying does.
+    const killNow = f.killTree.bind(f)
+    let gone = () => {}
+    f.killTree = (p) => {
+      if (p !== pid) return killNow(p)
+      return new Promise<void>((resolve) => {
+        f.busy.add(47162)
+        gone = () => {
+          f.busy.delete(47162)
+          f.killTreeSync(p)
+          resolve()
+        }
+      })
+    }
+    const stopping = runs.stopRun(ws.id, web.id, 'stopped by the test', 'enrique')
+    expect(status(ws.id, web.id)).toBe('stopped')
+    runs.startRun(ws.id, web.id, 'enrique')
+    await vi.waitFor(() => expect(['starting', 'failed']).toContain(status(ws.id, web.id)), {
+      timeout: 30000,
+    })
+    expect(status(ws.id, web.id)).toBe('starting')
+    gone()
+    await stopping
+    await vi.waitFor(() => expect(status(ws.id, web.id)).toBe('running'), { timeout: 30000 })
+    expect(state(ws.id, web.id)!.port).toBe(47162)
+    expect(f.killed).toContain(pid)
   })
 })
 
@@ -639,10 +913,38 @@ describe('stops by itself', () => {
     const c = ticketIn(repo)
     const server = (await running(c.ws.id, web.id)) && fake.calls.at(-1)!
     const repos = await import('./repos')
-    repos.deleteRepo(repo.id, 'enrique')
+    await repos.deleteRepo(repo.id, 'enrique')
     await vi.waitFor(() => expect(fake.killed).toContain(server.pid))
     expect(runs.activeRuns().some((r) => r.repoId === repo.id)).toBe(false)
   })
+
+  it('when its project is deleted, also one started while the files of the project are removed', async () => {
+    useFake()
+    const uploads = await import('./uploads')
+    const { fileStore } = await import('./storage')
+    const project = dbm.db.insert(dbm.schema.projects).values({ name: 'going' }).returning().get().id
+    const repo = addRepo('going', project)
+    const worker = run(repo, { name: 'Worker', type: 'job', start: 'python w.py', healthPath: '' })
+    const before = ticketIn(repo, { project })
+    const during = ticketIn(repo, { project })
+    await running(before.ws.id, worker.id)
+    const file = await uploads.saveBase64('slow.txt', Buffer.from('slow').toString('base64'), 'enrique')
+    features.attachToTicket(during.t.id, [file.id], 'enrique')
+    // A store that takes time to remove a file: an agent starts the run of the other ticket meanwhile.
+    const removeFile = fileStore.delete.bind(fileStore)
+    const slow = vi.spyOn(fileStore, 'delete').mockImplementation(async (key) => {
+      await running(during.ws.id, worker.id)
+      await removeFile(key)
+    })
+    try {
+      expect((await call('DELETE', `/api/projects/${project}`)).status).toBe(200)
+    } finally {
+      slow.mockRestore()
+    }
+    expect(fake.calls.filter((c) => path.basename(c.log) === 'server.log')).toHaveLength(2)
+    expect(runs.activeRuns().filter((r) => r.repoId === repo.id)).toEqual([])
+    for (const c of fake.calls.slice(-2)) await vi.waitFor(() => expect(fake.killed).toContain(c.pid))
+  }, 30000)
 
   it('when the ticket moves to done, with its link cleared', async () => {
     useFake()
@@ -1536,6 +1838,156 @@ describe('after a restart', () => {
     expect(mp.managedPreview(ws.id)).toMatchObject({ status: 'stopped', reason: mp.RESTARTED })
     expect(wsRow(ws.id).previewUrl).toBe('')
     expect(after.calls).toEqual([])
+  })
+
+  it('a job and a build left running when the board went down are ended by the next board', async () => {
+    runs.setPreviewRunner(null)
+    const repo = addRepo('agent-board-orphans')
+    const job = run(repo, { name: 'Worker', type: 'job', start: 'sleep 1000', healthPath: '' })
+    const slow = run(repo, {
+      name: 'Slow',
+      type: 'job',
+      build: 'sleep 1001',
+      start: 'sleep 1002',
+      healthPath: '',
+    })
+    const { ws } = ticketIn(repo)
+    runs.startRun(ws.id, job.id, 'claude')
+    runs.startRun(ws.id, slow.id, 'claude')
+    await vi.waitFor(() => expect(status(ws.id, job.id)).toBe('running'), { timeout: 60_000 })
+    await vi.waitFor(() => expect(status(ws.id, slow.id)).toBe('building'), { timeout: 60_000 })
+    await vi.waitFor(() => expect(state(ws.id, slow.id)?.pid).toEqual(expect.any(Number)), {
+      timeout: 60_000,
+    })
+    const pids = [state(ws.id, job.id)!.pid!, state(ws.id, slow.id)!.pid!]
+    const alive = (pid: number) => {
+      try {
+        process.kill(pid, 0)
+        return true
+      } catch {
+        return false
+      }
+    }
+    expect(pids.map(alive)).toEqual([true, true])
+
+    // The board goes down without its exit hooks (under `vite dev` they never run), the runs keep going.
+    delete (globalThis as Record<symbol, unknown>)[runs.KEPT]
+    vi.resetModules()
+    const fresh = await import('./runs')
+    expect(fresh.runState(ws.id, job.id)).toMatchObject({ status: 'stopped', reason: runs.RESTARTED })
+    expect(fresh.runState(ws.id, slow.id)).toMatchObject({ status: 'stopped', reason: runs.RESTARTED })
+    // Killed, then reaped by this process: a zombie still answers to a signal 0 until it is.
+    await vi.waitFor(() => expect(pids.map(alive)).toEqual([false, false]), { timeout: 10_000 })
+  })
+
+  it('runs the vite process ends as the board goes down are stopped, not failed, while the worker sees them exit', async () => {
+    /** Real processes, so their exits come from the system; ports and answers stay the fake's. */
+    class RealProcesses extends FakeRunner {
+      spawn(command: string, _args: string[], opts: { cwd: string; env: NodeJS.ProcessEnv; log: string }) {
+        const child = spawn(command, { cwd: opts.cwd, shell: true, detached: true, stdio: 'ignore' })
+        const exited = new Promise<number | null>((resolve) => child.once('exit', resolve))
+        return { pid: child.pid, exited }
+      }
+      killTreeSync(pid: number) {
+        killProcessTreeSync(pid)
+      }
+    }
+    const { endRunsLeftBehind, killProcessTreeSync } = await import('./runsLeftBehind')
+    const real = new RealProcesses()
+    runs.setPreviewRunner(real)
+    const repo = addRepo('agent-board-going-down')
+    const web = run(repo, { name: 'Web', start: 'sleep 1000' })
+    const job = run(repo, { name: 'Worker', type: 'job', start: 'sleep 1000', healthPath: '' })
+    const slow = run(repo, { name: 'Slow', type: 'job', build: 'sleep 1001', start: 'true', healthPath: '' })
+    const crash = run(repo, { name: 'Crash', type: 'job', start: 'sleep 1000', healthPath: '' })
+    const { t, ws } = ticketIn(repo)
+    setLimit(10)
+    for (const r of [web, job, slow, crash]) runs.startRun(ws.id, r.id, 'claude')
+    await vi.waitFor(() => expect(state(ws.id, web.id)?.port).toEqual(expect.any(Number)), {
+      timeout: 60_000,
+    })
+    real.up.add(`http://127.0.0.1:${state(ws.id, web.id)!.port}`)
+    await vi.waitFor(
+      () => {
+        for (const r of [web, job, crash]) expect(status(ws.id, r.id)).toBe('running')
+        expect(state(ws.id, slow.id)).toMatchObject({ status: 'building', pid: expect.any(Number) })
+      },
+      { timeout: 60_000 },
+    )
+
+    // A run that ends by itself, by the same signal, is still a failure.
+    killProcessTreeSync(state(ws.id, crash.id)!.pid!)
+    await vi.waitFor(() => expect(status(ws.id, crash.id)).toBe('failed'), { timeout: 10_000 })
+
+    // What the vite process does on SIGTERM and again on its exit, this worker still alive.
+    const file = path.join(process.env.DATA_DIR!, 'previews.json')
+    endRunsLeftBehind(file)
+    endRunsLeftBehind(file)
+    await vi.waitFor(() => expect(runs.activeRuns()).toEqual([]), { timeout: 10_000 })
+
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as { runId: number }[]
+    for (const r of [web, job, slow])
+      expect(saved.find((e) => e.runId === r.id)).toMatchObject({
+        status: 'stopped',
+        reason: runs.RESTARTED,
+        pid: null,
+        url: null,
+      })
+    expect(wsRow(ws.id).previewUrl).toBe('')
+    const notes = dbm.db
+      .select()
+      .from(dbm.schema.ticketEvents)
+      .where(eq(dbm.schema.ticketEvents.ticketId, t.id))
+      .all()
+      .map((e) => e.note)
+    expect(notes.filter((note) => note.includes('failed'))).toEqual([])
+  }, 90_000)
+
+  it('does not end a remembered process id that may belong to another program by now', async () => {
+    const other = spawn('sleep', ['1000'], { detached: true, stdio: 'ignore' })
+    other.unref()
+    try {
+      const repo = addRepo('agent-board-reused')
+      const job = run(repo, { name: 'Worker', type: 'job', start: 'sleep 1000', healthPath: '' })
+      const { ws, dir } = ticketIn(repo)
+      // An entry as the board wrote it before it kept the process's start time: its pid is not its run's.
+      const file = path.join(process.env.DATA_DIR!, 'previews.json')
+      const stale = {
+        workspaceId: ws.id,
+        ticketId: ws.ticketId,
+        runId: job.id,
+        runName: job.name,
+        runType: 'job',
+        repoId: repo.id,
+        previewBase: null,
+        status: 'running',
+        step: null,
+        port: null,
+        pid: other.pid,
+        url: null,
+        startedAt: '2026-10-20T10:00:00.000Z',
+        runningAt: '2026-10-20T10:01:00.000Z',
+        stoppedAt: null,
+        reason: null,
+        tail: [],
+        tailLog: null,
+        path: dir,
+        logs: {
+          build: path.join(dir, 'data', 'preview', 'logs', 'build.log'),
+          server: path.join(dir, 'data', 'preview', 'logs', 'server.log'),
+        },
+        dataDir: path.join(dir, 'data', 'preview'),
+      }
+      fs.writeFileSync(file, JSON.stringify([stale]))
+
+      delete (globalThis as Record<symbol, unknown>)[runs.KEPT]
+      vi.resetModules()
+      const fresh = await import('./runs')
+      expect(fresh.runState(ws.id, job.id)).toMatchObject({ status: 'stopped', reason: runs.RESTARTED })
+      expect(() => process.kill(other.pid!, 0)).not.toThrow()
+    } finally {
+      other.kill('SIGKILL')
+    }
   })
 })
 

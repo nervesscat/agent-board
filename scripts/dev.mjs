@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A hot-reload copy of the board for a branch, run in its worktree: its own port and its own data,
 // so it never answers on the board's address or writes into its database. The first run copies the
-// board's database and uploads from the main checkout into data/dev; --fresh copies them again. In
+// board's database and uploads (its DATA_DIR) into data/dev; --fresh copies them again. In
 // the main checkout it refuses: that checkout is the board itself (`pnpm start`, hot reload too), and
 // a second copy there is a second board people end up using by mistake.
 //
@@ -11,10 +11,13 @@
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import net from 'node:net'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { isMainCheckout, mainCheckout } from './checkout.mjs'
+import { readDotenv } from './dotenv.mjs'
+import { endWith } from './endWith.mjs'
 import { nodeNativeProblem } from './nodeNative.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -63,28 +66,50 @@ if (nativeProblem) {
 const { default: Database } = await import('better-sqlite3')
 
 const port = await pickPort()
-const live = path.join(mainCheckout(root), 'data')
+// The board's data: its DATA_DIR (the shell's, else the main checkout's .env), relative to that checkout as the board reads it.
+const liveRoot = mainCheckout(root)
+const dataDir = process.env.DATA_DIR || readDotenv(path.join(liveRoot, '.env')).DATA_DIR || './data'
+const live = path.resolve(liveRoot, dataDir.startsWith('~') ? os.homedir() + dataDir.slice(1) : dataDir)
 const dev = path.join('data', 'dev')
+// Written into a copy when it is made. vite creates a database too when it starts with no data, so the database
+// alone does not say the data was copied; nor does a missing mark say it was not (older copies have none).
+const COPY_MARK = 'copied-from.txt'
 
 if (process.argv.includes('--fresh')) fs.rmSync(dev, { recursive: true, force: true })
 if (!fs.existsSync(path.join(dev, 'board.db')) && fs.existsSync(path.join(live, 'board.db'))) {
   console.log(`Copying the live data from ${live} into ${dev}...`)
-  fs.mkdirSync(dev, { recursive: true })
+  // The copy is made beside data/dev and moved into place once whole: a run stopped partway leaves no half
+  // copy there, so the next run copies again.
+  const staging = `${dev}.copying`
+  fs.rmSync(staging, { recursive: true, force: true })
+  fs.mkdirSync(staging, { recursive: true })
   // A backup, not a file copy: the live database is in WAL mode and may be open.
   const db = new Database(path.join(live, 'board.db'), { readonly: true })
-  await db.backup(path.join(dev, 'board.db'))
+  await db.backup(path.join(staging, 'board.db'))
   db.close()
   if (fs.existsSync(path.join(live, 'uploads')))
-    fs.cpSync(path.join(live, 'uploads'), path.join(dev, 'uploads'), { recursive: true })
+    fs.cpSync(path.join(live, 'uploads'), path.join(staging, 'uploads'), { recursive: true })
+  fs.writeFileSync(path.join(staging, COPY_MARK), `${live}\n`)
+  fs.rmSync(dev, { recursive: true, force: true })
+  fs.renameSync(staging, dev)
 }
 
-console.log(`Preview: http://localhost:${port} (a copy of the board's data, in ${path.join(root, dev)})`)
+const copied = fs.existsSync(path.join(dev, COPY_MARK))
+const there = fs.existsSync(path.join(dev, 'board.db'))
+const data = copied
+  ? `a copy of the board's data, in ${path.join(root, dev)}`
+  : there
+    ? `the data already in ${path.join(root, dev)}, nothing copied now`
+    : `no board data in ${live} to copy: it starts empty, in ${path.join(root, dev)}`
+console.log(`Preview: http://localhost:${port} (${data})`)
 // PORT has to be set here: the PORT in .env would otherwise win over --port. BOARD_ENV is always
 // development, whatever the shell says; AUTH (off turns sign-in off) comes through as it is.
 // BOARD_DATA_COPY keeps the copy from deleting files in an S3 bucket it shares with the live board.
 // The tailnet entrance is the board's alone: set empty here, a copy of the board's .env cannot turn it
 // on (the environment wins over .env), so the copy answers on loopback only.
-const child = spawn(`pnpm exec vite dev --port ${port} --strictPort`, {
+// `exec`, so a stop of the child reaches pnpm, which passes it on to vite, and not a shell around it.
+const command = `pnpm exec vite dev --port ${port} --strictPort`
+const child = spawn(process.platform === 'win32' ? command : `exec ${command}`, {
   stdio: 'inherit',
   shell: true,
   env: {
@@ -97,4 +122,4 @@ const child = spawn(`pnpm exec vite dev --port ${port} --strictPort`, {
     PUBLIC_ORIGIN: '',
   },
 })
-child.on('exit', (code) => process.exit(code ?? 0))
+endWith(child, 'dev')

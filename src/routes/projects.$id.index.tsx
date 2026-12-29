@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { isCombined } from '#/lib/combined'
 import { layoutLabel } from '#/lib/layout'
 
 import { Summary } from '#/components/Summary'
@@ -13,7 +14,7 @@ function Overview() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold tracking-tight">{layoutLabel('nav.overview', t)}</h1>
-      <Summary projectId={Number(id)} />
+      {isCombined(id) ? <Summary scope={id} /> : <Summary projectId={Number(id)} />}
     </div>
   )
 }

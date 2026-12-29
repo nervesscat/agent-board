@@ -257,6 +257,48 @@ describe('the sign-in pages speak the language of the request', () => {
   })
 })
 
+describe('the look of the sign-in pages', () => {
+  const setup = async () => (await send('GET', '/setup', { html: true })).text()
+  const startIn = (look: string) =>
+    dbm.db.$client
+      .prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('defaultLook', ?)")
+      .run(JSON.stringify(look))
+
+  it('is the toy one on a new board, from the HTML itself', async () => {
+    expect(await setup()).toContain('<body data-toy>')
+  })
+
+  it('is the plain one on a board that was in use before, and for a browser that picked it', async () => {
+    startIn('plain')
+    try {
+      expect(await setup()).toMatch(/<body>\s*<script>/)
+    } finally {
+      startIn('toy')
+    }
+    expect(await setup()).toContain('(look === "plain") delete document.body.dataset.toy')
+  })
+})
+
+describe('a broken value for the look a board starts in', () => {
+  it('reads as the plain look, and the page is still drawn', async () => {
+    const { boardLook } = await import('./boardLook')
+    const store = (value: string) =>
+      dbm.db.$client
+        .prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('defaultLook', ?)")
+        .run(value)
+    try {
+      for (const value of ['toy', '', '"x"', 'null']) {
+        store(value)
+        expect(boardLook(), value).toBe('plain')
+      }
+      expect((await send('GET', '/setup', { html: true })).status).toBe(200)
+    } finally {
+      store('"toy"')
+    }
+    expect(boardLook()).toBe('toy')
+  })
+})
+
 describe('setup on the host', () => {
   it('creates the account and its first passkey on localhost, once, and signs this browser in', async () => {
     // Two setups at once, both past their options: one creates the account, the other stores nothing.
@@ -410,7 +452,15 @@ describe('signing in on this machine', () => {
     const out = await send('POST', '/api/auth/logout', { cookie: session, body: {} })
     expect(out.status).toBe(200)
     expect(out.headers.get('set-cookie')).toMatch(new RegExp(`^${COOKIE}=; Path=/; Max-Age=0`))
+    // What the browser kept of the board goes with the session.
+    expect(out.headers.get('clear-site-data')).toBe('"cache"')
     expect((await send('GET', '/api/me', { cookie: session })).status).toBe(401)
+    // A browser whose session ended elsewhere comes to the login page with its cookie: the same there, once.
+    const later = await send('GET', '/login', { cookie: session, html: true })
+    expect(later.status).toBe(200)
+    expect(later.headers.get('clear-site-data')).toBe('"cache"')
+    expect(later.headers.get('set-cookie')).toMatch(new RegExp(`^${COOKIE}=; Path=/; Max-Age=0`))
+    expect((await send('GET', '/login', { html: true })).headers.get('clear-site-data')).toBeNull()
     expect(
       dbm.db.$client.prepare('select 1 from sessions where token_hash = ?').get(hashSecret(session)),
     ).toBeUndefined()

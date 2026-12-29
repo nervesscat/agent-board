@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
@@ -37,7 +37,7 @@ import { onServerClock } from '#/lib/workStatus'
  * Heartbeats are not part of the story: they only keep a ticket's lease, and the state and the chart already say
  * whether it is being worked.
  */
-export function WorkTimelineCard({ t }: { t: TicketFull }) {
+export const WorkTimelineCard = memo(function WorkTimelineCard({ t }: { t: TicketFull }) {
   const { t: tr } = useTranslation()
   const stages = useStages(t.projectId)
   const [more, setMore] = useState(false)
@@ -46,10 +46,7 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
     queryFn: () => get<TicketEvents>(`/api/tickets/${t.id}/events`),
     refetchInterval: 10_000,
   })
-  const now = onServerClock(useNow(1000), useServerOffset(data?.timeline.now))
-  const stageName = (key: string) => stages.find((s) => s.key === key)?.name ?? key
   const events = data ? oldestFirst(data.events) : []
-  const rows = data ? storyRows(events, data.timeline, now, stageName, tr) : []
   // Only made so far: the story would be that one line, which is at the ticket's title.
   const begun = events.some((e) => e.kind !== 'stage' || e.fromStage)
   const totals = data?.timeline.totals
@@ -100,43 +97,11 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
               {more && (
                 <div id="timeline-story" className="space-y-4">
                   {!!totals && totals.workingMs + totals.waitingMs > 0 && <WorkSummary totals={totals} />}
-                  <ul aria-label={tr('workTimeline.card.story')} className="space-y-3 text-xs">
-                    {groupRuns(rows).map((run) => (
-                      <li key={run.rows[0]!.id}>
-                        {run.day && (
-                          <h3 className="mb-2 flex items-center gap-2 pt-1 font-medium">
-                            {run.day}
-                            <span className="h-px flex-1 bg-border" aria-hidden />
-                          </h3>
-                        )}
-                        <div className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          {/* The name an event claims may be free text: who recorded it follows when that is someone else. */}
-                          <ClaimedActor
-                            name={run.agent}
-                            by={run.by}
-                            className="min-w-0 flex-wrap break-all"
-                          />
-                        </div>
-                        <ul className="space-y-1 border-l pl-3">
-                          {run.rows.map((r) => (
-                            <li key={r.id} className="flex min-w-0 items-baseline gap-x-2">
-                              <Tip content={stamp(r.at)}>
-                                <time
-                                  dateTime={r.at}
-                                  className="shrink-0 font-mono text-muted-foreground tabular-nums"
-                                >
-                                  {clock(r.at)}
-                                </time>
-                              </Tip>
-                              <span className="min-w-0 break-words">
-                                <Markdown inline>{r.text}</Markdown>
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </li>
-                    ))}
-                  </ul>
+                  <Story
+                    events={events}
+                    timeline={data.timeline}
+                    stageName={(key) => stages.find((s) => s.key === key)?.name ?? key}
+                  />
                 </div>
               )}
             </div>
@@ -144,6 +109,55 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
         </div>
       )}
     </section>
+  )
+})
+
+/**
+ * The story, once it is unfolded: a wait still open counts its seconds in it. A part of its own, so that the clock
+ * draws the story again and not the chart above it, and a folded story, which can be hundreds of rows, costs nothing.
+ */
+function Story({
+  events,
+  timeline,
+  stageName,
+}: {
+  events: TicketEvent[]
+  timeline: WorkTimeline
+  stageName: (key: string) => string
+}) {
+  const { t: tr } = useTranslation()
+  const now = onServerClock(useNow(1000), useServerOffset(timeline.now))
+  return (
+    <ul aria-label={tr('workTimeline.card.story')} className="space-y-3 text-xs">
+      {groupRuns(storyRows(events, timeline, now, stageName, tr)).map((run) => (
+        <li key={run.rows[0]!.id}>
+          {run.day && (
+            <h3 className="mb-2 flex items-center gap-2 pt-1 font-medium">
+              {run.day}
+              <span className="h-px flex-1 bg-border" aria-hidden />
+            </h3>
+          )}
+          <div className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            {/* The name an event claims may be free text: who recorded it follows when that is someone else. */}
+            <ClaimedActor name={run.agent} by={run.by} className="min-w-0 flex-wrap break-all" />
+          </div>
+          <ul className="space-y-1 border-l pl-3">
+            {run.rows.map((r) => (
+              <li key={r.id} className="flex min-w-0 items-baseline gap-x-2">
+                <Tip content={stamp(r.at)}>
+                  <time dateTime={r.at} className="shrink-0 font-mono text-muted-foreground tabular-nums">
+                    {clock(r.at)}
+                  </time>
+                </Tip>
+                <span className="min-w-0 break-words">
+                  <Markdown inline>{r.text}</Markdown>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
   )
 }
 

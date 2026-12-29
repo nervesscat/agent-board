@@ -52,8 +52,8 @@
 5. **An early-look ticket** is one that touches UI or starts from the human's own words. It touches UI
    when the spec's Classification has `ui`, or, with no spec, when the diff changes what a browser
    renders (components, pages, routes, styles). It starts from the human's own words when the human
-   wrote it, or posted or replied on it before this claim (a `RETRY` after their comment too), not when
-   an agent created it from its own finding. Tell the second from what item 2 read, the first once the
+   wrote it, or posted or replied on it before this claim (a `RETRY` after their comment too), or an agent
+   wrote it from their request (it has **The human's words**), not when an agent created it from its own finding. Tell the second from what item 2 read, the first once the
    spec or the diff shows it; the later steps say what such a ticket gets.
 6. **A symptom on the human's machine** (slow, a device, a screen size): when the ticket reports one,
    reproduce or measure it on that machine first, or ask the human for the measurement, before you split

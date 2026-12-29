@@ -4,6 +4,7 @@ import type { TicketFull, WorkflowEffective, WorkflowOverview } from '#/lib/api'
 import { plainText } from '#/lib/markdownPlain'
 import { resolveWorkflow } from '#/lib/workflow'
 import { graphNodes } from '#/lib/workflowGraph'
+import { inDatabase } from './db'
 import { expect, expectTooltip, ok, test } from './fixtures'
 
 /**
@@ -204,7 +205,7 @@ test('Standard at Mid is twelve nodes in the order agents run them, joined top t
   }
   // Every arrow is hidden from assistive technology, and none is a control.
   const edges = page.locator('[data-edge]')
-  expect(await edges.count()).toBeGreaterThan(20)
+  expect(await edges.count()).toBe(20)
   expect(await edges.evaluateAll((els) => els.every((el) => el.getAttribute('aria-hidden') === 'true'))).toBe(
     true,
   )
@@ -285,7 +286,6 @@ test('Review opens into its round: the phases in order, verify and the hunts sid
     'review.hunt-a',
     'review.hunt-b',
     'review.refute',
-    'review.merge',
   ]
   const found = await round
     .locator('[data-step]')
@@ -295,20 +295,12 @@ test('Review opens into its round: the phases in order, verify and the hunts sid
     await Promise.all(
       phases.map(async (id) => (await node(page, id).getAttribute('aria-label'))!.split(',')[0]),
     ),
-  ).toEqual([
-    '5.1 Spec',
-    '5.2 Environment',
-    '5.3 Verify',
-    '5.4 Hunt A',
-    '5.5 Hunt B',
-    '5.6 Refute',
-    '5.7 Merge check',
-  ])
+  ).toEqual(['5.1 Spec', '5.2 Environment', '5.3 Verify', '5.4 Hunt A', '5.5 Hunt B', '5.6 Refute'])
 
   const b = Object.fromEntries(
     await Promise.all(found.map(async (id) => [id!, await box(node(page, id!))] as const)),
   )
-  // One column down: spec, environment, then the row, then refute and merge below it.
+  // One column down: spec, environment, then the row, then refute below it.
   expect(b['review.env']!.y).toBeGreaterThan(b['review.spec']!.y + b['review.spec']!.height - 2)
   const row = ['review.verify', 'review.hunt-a', 'review.hunt-b'].map((id) => b[id]!)
   for (const r of row) {
@@ -320,7 +312,6 @@ test('Review opens into its round: the phases in order, verify and the hunts sid
   expect(row[1]!.x + row[1]!.width).toBeLessThanOrEqual(row[2]!.x)
   const bottom = Math.max(...row.map((r) => r.y + r.height))
   expect(b['review.refute']!.y).toBeGreaterThanOrEqual(bottom)
-  expect(b['review.merge']!.y).toBeGreaterThan(b['review.refute']!.y)
   // The fork leaves the environment and reaches the three; the join takes them into refute.
   await expect(page.locator('[data-parallel]')).toHaveCount(1)
   await expect(page.locator('[data-parallel]')).toContainText('In parallel')
@@ -338,6 +329,47 @@ test('Review opens into its round: the phases in order, verify and the hunts sid
   expect(await scrollsSideways(page)).toBe(false)
 })
 
+test('a custom workflow stored while the presets had a merge check still draws it, with its agent picker, and a copy of Standard has none', async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(human.post(`/api/projects/${project.id}/agents`, { data: { name: 'keeper' } }))
+  const standard = await presetOf(human, project.id, 'standard')
+  const tweak = { order: standard.order }
+  const old = { id: 'custom-0123456789', name: 'Old', base: 'standard', tweak, seed: tweak }
+  inDatabase((db) =>
+    db.prepare('update projects set workflow_custom = ? where id = ?').run(JSON.stringify([old]), project.id),
+  )
+  await open(page, project.id, `?preset=${old.id}`)
+  await expect(node(page, 'review.merge')).toHaveAccessibleName(/^5\.7 Merge check/)
+  await expect(page.locator('[data-edge="review.refute>review.merge"]')).toBeAttached()
+  await expect(page.locator('[data-edge="review.merge>review.fix"]')).toBeAttached()
+  await expect(await select(page, 'review')).toContainText('the base check is NO')
+
+  // A Team agent picked for it is saved and kept.
+  const settings = await select(page, 'review.merge')
+  await settings.getByRole('combobox', { name: 'Team agent' }).click()
+  await page.getByRole('option', { name: /keeper/ }).click()
+  await saved(page)
+  await page.reload()
+  await expect(node(page, 'review.merge')).toContainText('keeper')
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await scrollsSideways(page)).toBe(false)
+  await page.setViewportSize({ width: 1280, height: 720 })
+
+  const made = await ok<WorkflowOverview & { created: string }>(
+    human.post(`/api/projects/${project.id}/workflow/custom`, { data: { name: 'New', from: 'standard' } }),
+  )
+  for (const id of ['standard', made.created]) {
+    await open(page, project.id, `?preset=${id}`)
+    await expect(node(page, 'review.refute')).toBeVisible()
+    await expect(node(page, 'review.merge')).toHaveCount(0)
+    await expect(page.locator('[data-edge="review.refute>review.fix"]')).toBeAttached()
+    await expect(await select(page, 'review')).not.toContainText('base check')
+  }
+})
+
 test('the round loops back: the fix pass and the gate lead up to its start, labelled with the rounds the complexity gets (C3)', async ({
   page,
   project,
@@ -351,12 +383,12 @@ test('the round loops back: the fix pass and the gate lead up to its start, labe
   const fix = await box(node(page, 'review.fix'))
   const gate = await box(node(page, 'review.gate'))
   // After the round's last phase come the fix pass and the gate, in order; the arrow goes back up past all of it.
-  expect(fix.y).toBeGreaterThan((await box(node(page, 'review.merge'))).y)
+  expect(fix.y).toBeGreaterThan((await box(node(page, 'review.refute'))).y)
   expect(gate.y).toBeGreaterThan(fix.y + fix.height - 2)
   expect(loop.y).toBeLessThanOrEqual(first.y)
   expect(loop.y + loop.height).toBeGreaterThanOrEqual(gate.y + gate.height)
   expect(loop.x).toBeGreaterThanOrEqual(centreX(gate) - 4)
-  await expect(page.locator('[data-edge="review.merge>review.fix"]')).toBeAttached()
+  await expect(page.locator('[data-edge="review.refute>review.fix"]')).toBeAttached()
   await expect(page.locator('[data-edge="review.fix>review.gate"]')).toBeAttached()
 
   // The picker changes the label without a reload.
@@ -436,9 +468,7 @@ test('each preset has its own graph: Light, Thorough and Maximum (F7)', async ({
   const refute = await box(node(page, 'review.refute'))
   expect(refute.y).toBeGreaterThan(tops4[0]!)
   await expect(node(page, 'review.intent')).toContainText('Intent check')
-  expect((await box(node(page, 'review.intent'))).y).toBeGreaterThan(
-    (await box(node(page, 'review.merge'))).y,
-  )
+  expect((await box(node(page, 'review.intent'))).y).toBeGreaterThan(refute.y)
   await expect(page.locator('[data-loop-label]')).toHaveText('2 rounds')
   expect(await scrollsSideways(page)).toBe(false)
 

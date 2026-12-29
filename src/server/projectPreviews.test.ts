@@ -363,7 +363,7 @@ describe('the project previews', () => {
     await new Promise((resolve) => setTimeout(resolve, 300))
     features.deleteWorkspace(removed.id, 'claude')
     features.deleteWorkspace(removedManaged.id, 'claude')
-    features.deleteTicket(gone.id, 'enrique')
+    await features.deleteTicket(gone.id, 'enrique')
     const list = await listing
 
     const ids = list.map((p) => p.workspace.id)

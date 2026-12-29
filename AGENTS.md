@@ -65,7 +65,8 @@ http_headers = { Authorization = "Bearer <token>" }
 ```
 
 To open a session, install the session skill beside the board skill and type `/session` alone: it
-briefs you on the board, delegates every ticket you name to the project's protocol, and keeps one
+briefs you on the board, checks the code and asks what is open before it writes a ticket you ask for,
+delegates every ticket you name to the project's protocol, and keeps one
 short message shape with the numbered list of what needs the human. Its line is
 `mkdir -p ~/.claude/skills/session && curl -fsS -H "Authorization: Bearer <token>" "http://localhost:47100/api/agent-setup/session-skill" -o ~/.claude/skills/session/SKILL.md`
 (the Connect an agent page shows it for each CLI and shell).
@@ -124,7 +125,7 @@ while the Daily page is hidden or reports are off. A person may still open the h
    `claim_ticket` with the `branch` you will work on: it assigns you and moves it to
    `in_progress`. Tickets are shared: claiming one another agent holds takes it over (the board
    logs it), so prefer unassigned ones. A ticket with `reserved: true` belongs to one of the
-   project's agents (below): claim it only with `as`.
+   project's agents (below): claim it only with `as`, unless your token has that agent's name.
    **Start of a session:** before anything else on a ticket you pick up or come back to, read its
    `summary` (`summary` on `get_ticket`, the one state post at the top of Main): where the last
    session left off, what is done, the next steps, the PR and the preview. Read the latest posts and
@@ -391,9 +392,8 @@ while the Daily page is hidden or reports are off. A person may still open the h
       end-to-end spec files covering the changed pages or server routes (e.g.
       `playwright test <spec files>`), none when the diff touches neither. The project's
       instructions say which commands. The full suite runs in CI: its checks green on the head are
-      still required, and a failure CI finds after the push is fixed like a local one. A repo with
-      no CI that runs the full suite on pull requests keeps the full local run: all its checks, and
-      its end-to-end tests when it has them (here `pnpm test:e2e`).
+      still required, and a failure CI finds after the push is fixed like a local one. Without CI on
+      pull requests, the CI step of `get_workflow` says what to run.
    3. Branch pushed: `get_ticket` → `push.state` is `pushed` (green on the board), not `ahead` or
       `local-only` (red; `ahead` counts the commits only you have). `get_ticket_git` gives the same
       `push` for every workspace's branch. (`merged`: gone from origin because its PR was merged
@@ -427,10 +427,8 @@ while the Daily page is hidden or reports are off. A person may still open the h
       when you push with their account; GitHub never lets a PR's author be its requested reviewer,
       and the PR queue lists their own PRs under Waiting on others), and `update_ticket` with its
       `prNumber`: the PR queue then shows this ticket on the PR's card, with the PR and its latest
-      review. A PR ticket the board made for that PR is cancelled, with a post saying so. While
-      GitHub's checks do not run, comment on the PR `CI run locally: green on <sha>` with the head
-      commit the checks of item 2 passed on (`gh pr comment`): that ticks CI. Comment again after
-      each push.
+      review. A PR ticket the board made for that PR is cancelled, with a post saying so. Without
+      CI on pull requests, comment as the CI step says: that ticks CI.
    6. **Preview running**: `start_preview` on the workspace and wait for `running` (for a repo the
       board cannot build, start one the project's way and `set_preview`; see Previews above).
       Required whenever the change can be tried; when it cannot (docs only, a script), say why in
@@ -552,9 +550,11 @@ baseBranch?}`; REST `PATCH /api/projects/:id/repos/:repoId`) changes the fields 
 
 8. **Clean up**: a lane can go once its work is on its parent's branch, a ticket once its branch is
    in its base (dev, main). `get_ticket_git` says so per branch with `reach` (`merged`, `rebased`,
-   `edited`: safe to delete; `unique`: still has work, ask first). Before moving a lane to `done`,
-   delete its local branch once no worktree holds it, and `post_update` the deleted branches as
-   `branch @ sha` (`lane/47 @ 9ec12e8b`) so any can be restored with `git branch`. Do not remove its
+   `edited`: safe to delete, a `rebased` one unless it differs from its base in white space, which
+   patches do not show; `unique`: still has work, a change made in a merge commit too, ask first).
+   Before moving a lane to `done`, delete its local branch once no worktree holds it, and
+   `post_update` the deleted branches as `branch @ sha` (`lane/47 @ 9ec12e8b`) so any can be
+   restored with `git branch`. Do not remove its
    worktrees: leave them, and the workspaces registered at them, to the human, who removes them from
    the board's Cleanup page (the board removes each link in one first, the link alone). Never delete
    origin branches: list them for the human, who deletes them from the board's Cleanup page. Never
@@ -594,10 +594,10 @@ baseBranch?}`; REST `PATCH /api/projects/:id/repos/:repoId`) changes the fields 
     drives rounds). The subagents are the roles `spec` and `builder` (each run by the Team agent the workflow
     names for it), `runner` (a `/feature-review` run started by a queue or an orchestrator, not a
     workflow step's Team agent),
-    and the review's `env`, `verify`, `hunt`, `refute`, `merge` and the intent check; a ticket with three review rounds
+    and the review's `env`, `verify`, `hunt`, `refute` and the intent check; a ticket with three review rounds
     has three `hunt` reports, one per round. Each template ships with the review bundle as
     `run-reports/<agent>.md` (`spec`, `builder`, `runner`, `env`, `verify`, `hunt`, `refute`,
-    `merge`, `intent`), carries the common part (identity, time, brief, what it read and ran, steps against
+    `intent`), carries the common part (identity, time, brief, what it read and ran, steps against
     its instructions, ratings, problems, gaps, suggestions) and adds what that agent does; a
     project agent's own template is on the Team page (`get_project` → `agents[].reportTemplate`).
     The run writes it with `write_run_report` (structured fields: times, duration, ratings, steps,
@@ -647,7 +647,8 @@ personas the human sets up on the board's Team page (the project's agents). A ti
   answers, the attachments; except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself), and post that work with `post_update` / `comment` using `as: <its name>`. It shows
   under the agent's name, via your token name, in the ticket's Agents tab; what the human must
   read goes in the summary (`set_ticket_summary`, `as` too) or a reply under their post.
-- Never take a reserved ticket as yourself or reassign it; only the human does.
+- Never take a reserved ticket as yourself or reassign it; only the human does. A session whose token has
+  the agent's name is that agent: it claims with no `as`.
 - A persona never answers a decision (step 6): the human answers the card, or the orchestrator relays
   their answer from the chat. Nor does a sub-identity: a call with `agentName` or `X-Agent-Name` is
   refused.
@@ -664,7 +665,7 @@ the hand-off checklist (step 7), and with the `agentName` it passes on every boa
 (`<your whoami name>/<its name>`, Identity and auth above); its result is posted on the ticket as
 that agent; the notes pick the next agent. Before moving the ticket to
 `review`, check every item of that checklist yourself. The Team page adds a default set (spec, builder, runner, and
-the review phases env, verify, hunt, refute, merge, and the intent check). **Which of them run, in what order, how many review rounds a ticket gets and at what effort is the
+the review phases env, verify, hunt, refute, and the intent check). **Which of them run, in what order, how many review rounds a ticket gets and at what effort is the
 project's workflow** (`get_workflow` with the ticket's id: its steps in order, each with its agent, its
 effort, what it does and what it hands on), not this text. Run exactly the steps it lists. Each step that
 runs an agent names the **Team agent** that runs it (the human's pick on the Workflow page, else the Team

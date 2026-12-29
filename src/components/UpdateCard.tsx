@@ -45,8 +45,12 @@ function subscribeToDark(onChange: () => void) {
 const darkNow = () => document.documentElement.classList.contains('dark')
 const useDark = () => useSyncExternalStore(subscribeToDark, darkNow, () => false)
 
-/** Moves focus to the page's main, the card's hand-off. */
-function handFocusToPage() {
+/**
+ * Moves focus to the page's main, the card's hand-off. main is not focusable otherwise (a click on the page's blank
+ * content must leave focus on the body), so it takes a tabindex for as long as it holds this focus, and the tabindex
+ * goes when main blurs.
+ */
+export function handFocusToPage() {
   const main = document.querySelector('main')
   if (main) focusOnce(main, { preventScroll: true })
 }

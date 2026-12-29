@@ -39,18 +39,25 @@
     "roadmap": "正在加载路线图…",
     "earlierVersions": "正在加载更早的版本…",
     "workspaces": "正在加载Workspace…",
-    "sendBackStats": "正在加载退回记录…"
+    "sendBackStats": "正在加载退回记录…",
+    "picture": "正在加载图片…",
+    "pictureFailed": "无法加载图片",
+    "sharperFailed": "无法加载更清晰的图片",
+    "slow": "连接较慢，仍在加载",
+    "retry": "重试",
+    "ticketFailed": "无法加载此工单",
+    "projects": "正在加载项目…"
   },
   "shell": {
     "home": "首页",
-    "skip": "跳到正文",
     "pages": "页面",
     "connect": "连接",
     "settings": "设置",
     "testMode": "测试模式",
     "authOff": "登录已关闭",
     "authOffTip": "BOARD_ENV={{env}}，登录已关闭：以{{actor}}身份登录。这不是正式看板。",
-    "connectAgent": "连接智能体"
+    "connectAgent": "连接智能体",
+    "skip": "跳到正文"
   },
   "time": {
     "never": "—",
@@ -90,6 +97,8 @@
       "look": {
         "title": "外观",
         "default": "默认",
+        "plain": "素净",
+        "plainText": "黑、白、灰。",
         "colour": "主色",
         "colourReset": "使用外观的颜色",
         "sample": "卡片标题"
@@ -100,6 +109,32 @@
         "search": "搜索语言",
         "none": "没有匹配的语言",
         "failed": "无法加载该语言。请重新加载页面后重试。"
+      },
+      "reports": {
+        "title": "错误与崩溃报告",
+        "text": "开启后，本看板的崩溃会发送到为它配置的报告收集服务。关闭时不发送任何内容。",
+        "remoteDesktop": "本应用的崩溃报告跟随它自己的本地开关，而不是看板的开关。",
+        "switch": "发送崩溃报告",
+        "aboutTitle": "关于报告",
+        "about": "一份报告包含版本、操作系统和 glibc、模式、堆栈或你写下的文字，以及最近 100 行日志。令牌、邮箱地址、含用户名的文件夹名和工单内容会在发送前被删除。请求正文从不包含。报告保留 30 天，每个安装每小时最多 20 份。",
+        "notConfigured": "未配置：本看板未设置 REPORTS_URL，因此无法发送任何内容。",
+        "preview": "预览将发送的内容",
+        "report": "报告错误",
+        "previewTitle": "将会发送的内容",
+        "previewText": "一份报告的完整内容，已脱敏。在此不会发送任何内容。",
+        "bugTitle": "报告错误",
+        "bugText": "请描述发生了什么。发送此报告不会开启崩溃报告。",
+        "bugMessage": "发生了什么",
+        "bugTitleField": "标题（可选）",
+        "bugPreview": "将发送的内容",
+        "bugEmpty": "请先描述发生了什么。",
+        "retry": "重试",
+        "bugTooLong": "报告超过 {{max}} 个字符的上限。请缩短后再发送。",
+        "bugSend": "发送报告",
+        "bugSending": "正在发送",
+        "bugFailed": "报告未发送：{{error}}",
+        "sent": "报告已发送，谢谢。",
+        "queued": "收集器没有接收这份报告。报告会留在这里，等报告功能开启且收集器设置好后再发送。"
       }
     }
   },
@@ -228,7 +263,6 @@
     "signOut": "退出登录",
     "text": "passkey 只在创建它的地址上有效：本机（localhost），或你其他设备使用的看板 tailnet 名称。",
     "link": "在新设备上打开此链接并创建 passkey。链接仅可使用一次，有效期至{{until}}。",
-    "linkHere": "此链接只能在本机的另一个浏览器中打开。仅可使用一次，有效期至{{until}}。手机或其他电脑请先开启<goto>{{section}}</goto>。",
     "copyLinkAria": "复制{{where}}链接",
     "passkeys": "Passkey",
     "passkeyMeta": "{{where}} · 添加于{{added}} · 上次使用：{{used}}",
@@ -241,7 +275,8 @@
     "sessions": "会话",
     "thisBrowser": "此浏览器",
     "sessionMeta": "{{where}} · 登录于{{signedIn}} · 最近活动：{{seen}} · 有效期至{{until}}",
-    "signOutAria": "退出 {{name}}，登录于{{when}}"
+    "signOutAria": "退出 {{name}}，登录于{{when}}",
+    "linkHere": "此链接只能在本机的另一个浏览器中打开。仅可使用一次，有效期至{{until}}。手机或其他电脑请先开启<goto>{{section}}</goto>。"
   },
   "tailnet": {
     "title": "其他设备（tailnet）",
@@ -435,6 +470,28 @@
       }
     }
   },
+  "leftovers": {
+    "title": "遗留进程",
+    "about": "关于遗留进程",
+    "aboutText": "启动它们的智能体已不在。它们的 ticket 已关闭，或文件夹已删除。",
+    "folderDeleted": "文件夹已删除",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "启动以来的平均值，按单个核心计算",
+    "processes_other": "{{count}} 个进程",
+    "stop": "停止 {{command}}",
+    "stopAll": "全部停止",
+    "stopAllTitle_other": "停止 {{count}} 个遗留进程？",
+    "stopAllText": "它们将彻底结束：未保存的内容会丢失。",
+    "stopAllConfirm_other": "停止 {{count}} 个进程",
+    "stopped_other": "已停止 {{count}} 个进程",
+    "stopOff": "停止功能已关闭：此看板是基于数据副本的 preview。",
+    "ended": "它已经结束",
+    "notLeftover": "未停止：它又在使用中",
+    "notAllowed": "未停止：它属于本机的其他用户",
+    "stillRunning": "未停止：强制结束后它仍在运行",
+    "failed": "未停止：{{error}}",
+    "dismiss": "忽略"
+  },
   "previewLimit": {
     "label": "Preview 上限",
     "saving": "保存中…"
@@ -481,7 +538,6 @@
       "title": "文件夹",
       "description": "本机上存放该项目工作的普通文件夹，不使用 git。智能体在其 ticket 指定的文件夹中工作，没有指定则用第一个。",
       "empty": "还没有文件夹。在你添加之前，智能体把此项目的文件放在这里：",
-      "copyPath": "复制路径",
       "add": "添加文件夹",
       "name": "名称",
       "namePlaceholder": "Masters",
@@ -494,7 +550,8 @@
       "deleteTitle": "要移除文件夹 {{name}} 吗？",
       "deleteDescription": "它将从列表中移除。指定过它的 ticket 不再指定它。其中的文件保持原位。",
       "cancel": "取消",
-      "removed": "已移除"
+      "removed": "已移除",
+      "copyPath": "复制路径"
     }
   },
   "kindWords": {
@@ -516,7 +573,6 @@
   "kinds": {
     "legend": "项目的用途",
     "hint": "软件会加入仓库、分支、PR、CI、preview 和清理。其他类型的工作不放进 git：看板只显示它们用到的内容。",
-    "pickOne": "请至少选择一种。",
     "label": {
       "software": "软件",
       "music": "音乐",
@@ -532,7 +588,8 @@
     "principal": {
       "legend": "主要类型",
       "hint": "主要类型：它提供的工作流是项目的默认流程。非软件的主要类型，其默认流程会加入其他类型的步骤；软件主要类型的默认流程保持为 Standard。"
-    }
+    },
+    "pickOne": "请至少选择一种。"
   },
   "lists": {
     "tasks": "任务",
@@ -596,7 +653,6 @@
     },
     "colour": "颜色",
     "stageName": "阶段名称",
-    "kindName": "类型",
     "firstActive": "第一个进行中阶段（{{name}}）",
     "firstActiveNone": "第一个进行中阶段（无）",
     "workStarts": "开始工作的阶段",
@@ -608,6 +664,7 @@
     "moveTo": "移到…",
     "cancel": "取消",
     "deleteConfirm": "删除",
+    "kindName": "类型",
     "keyTip": "智能体称它为 {{key}}"
   },
   "runsSettings": {
@@ -754,7 +811,6 @@
     "moves": "它的 PR、ticket 和评审结果会随之移动。",
     "path": "仓库路径",
     "pathPlaceholder": "/home/you/code/… 或 C:\\code\\…",
-    "pickCheckout": "请选择项目的主文件夹：里面有 .git 文件夹的那个。",
     "name": "名称",
     "namePlaceholder": "来自 GitHub 或文件夹",
     "baseBranch": "基础分支",
@@ -765,7 +821,8 @@
     "remove": "移除",
     "saving": "保存中…",
     "save": "保存",
-    "add": "添加仓库"
+    "add": "添加仓库",
+    "pickCheckout": "请选择项目的主文件夹：里面有 .git 文件夹的那个。"
   },
   "folderPicker": {
     "title": "选择 checkout",
@@ -821,7 +878,6 @@
     "reviewedBy": "{{when}}由 {{name}} 评审",
     "hideChange": "隐藏更改",
     "showChange": "显示更改",
-    "changedMeanwhile": "你编辑期间，这段文字已被更改。保存后，你的文字会取代新的文字。",
     "reviewed": "已评审",
     "revertTip": "把说明恢复成此次更改之前的样子",
     "revertBlocked": "说明此后又被更改：请先还原之后的更改",
@@ -841,6 +897,7 @@
     "discardDescription": "项目说明有未保存的更改。智能体仍会读取已保存的版本。",
     "keepEditing": "继续编辑",
     "discard": "放弃",
+    "changedMeanwhile": "你编辑期间，这段文字已被更改。保存后，你的文字会取代新的文字。",
     "saveHint": "Ctrl/⌘+Enter 保存。"
   },
   "repositories": {
@@ -885,10 +942,10 @@
   },
   "daily": {
     "title": "日报",
-    "loadError": "无法加载这一天：{{error}}",
     "previousDay": "前一天",
     "nextDay": "后一天",
-    "opening": "正在打开日报…"
+    "opening": "正在打开日报…",
+    "loadError": "无法加载这一天：{{error}}"
   },
   "reportDue": {
     "region": "待交报告",
@@ -1215,7 +1272,9 @@
       "title": "上次删除",
       "retry": "重试已保留的项",
       "dismiss": "忽略"
-    }
+    },
+    "unchecked": "尚未检查",
+    "checking": "正在确认哪些已合并。首次可能需要几分钟。"
   },
   "gallery": {
     "kind": {
@@ -1355,15 +1414,15 @@
     },
     "rebased": {
       "label": "已变基",
-      "title": "这些 commit 经过 rebase 或 cherry-pick；相同的补丁已在基础分支中。可安全删除。"
+      "title": "这些 commit 经过 rebase 或 cherry-pick；相同的补丁已在基础分支中。清理会在删除前一并核对内容。"
     },
     "edited": {
       "label": "编辑后合入",
       "title": "补丁不同，但合并该分支不会改变基础分支中的任何内容。可安全删除。"
     },
     "unique": {
-      "label_other": "{{count}}个 commit 不在 <branch>{{into}}</branch>",
-      "title": "该分支仍有基础分支所没有的改动。请保留。"
+      "title": "该分支仍有基础分支所没有的改动。请保留。",
+      "label_other": "{{count}}个 commit 不在 <branch>{{into}}</branch>"
     }
   },
   "runsCard": {
@@ -1390,8 +1449,6 @@
     "workspaceTip": "{{path}} 中的 workspace {{name}}",
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "还没有运行项：在<settings>项目设置</settings>中添加。",
-    "noWorktree": "暂时没有可启动的内容",
-    "badWorktree": "worktree 无法使用：{{reason}}。",
     "orphaned": "已不在此 ticket 上",
     "orphanedHint": "可以停止，不能再从这里启动",
     "alsoRunning": "同时运行中",
@@ -1414,6 +1471,8 @@
     "buildLog": "构建日志",
     "runLog": "运行日志",
     "logAria": "{{name}} 日志",
+    "noWorktree": "暂时没有可启动的内容",
+    "badWorktree": "worktree 无法使用：{{reason}}。",
     "noWorktreeTip": "还没有智能体为此 ticket 添加 worktree（它自己的代码副本）。"
   },
   "previews": {
@@ -1550,7 +1609,6 @@
     },
     "steps": "步骤",
     "dialogTitle": "运行报告：{{label}}",
-    "dialogTitleEmpty": "运行报告",
     "round": "第{{round}}轮",
     "cycle": "周期 {{cycle}}",
     "unverified": "未验证"
@@ -1589,10 +1647,16 @@
     "nothingYet": "暂无。",
     "picture": "图片",
     "choosePicture": "选择图片",
-    "removePicture": "移除图片",
+    "changeFace": "更换 {{name}} 的形象",
+    "chooseFace": "选择形象",
+    "characters": "角色",
+    "charactersMove": "指向一个角色即可看它动起来。",
+    "charactersHelp": "圆点表示本项目的另一个代理正在使用它。你自己的图片会取代角色。",
+    "characterUsed": "{{character}}（{{names}} 正在使用）",
+    "ownPicture": "你的图片",
+    "pictureOff": "{{name}} 现在显示角色，而不是你的图片",
     "namePlaceholder": "reviewer、frontend、qa…",
     "nameRule": "字母 a–z、数字、- 和 _，这样 @name 才能在讨论串中使用",
-    "called": "将命名为 {{name}}",
     "instructionsText": "智能体的工作依据：它是谁、怎么工作、绝不做什么。编排者用它来向子智能体交代任务。",
     "instructionsPlaceholder": "你是测试员。你对照运行中的 preview 检查每条验收标准…",
     "delegateText": "编排者的决策依据：何时把工作交给这个智能体、给它什么、它返回什么，以及下一步是什么。",
@@ -1600,7 +1664,30 @@
     "templateLabel": "运行报告模板",
     "templateText": "该智能体每次运行在交回前填写的内容，每次运行一份报告。",
     "templatePlaceholder": "## 规则 …",
-    "add": "添加智能体"
+    "add": "添加智能体",
+    "called": "将命名为 {{name}}"
+  },
+  "characters": {
+    "die": "骰子",
+    "ball": "球",
+    "pawn": "兵",
+    "star": "星星",
+    "tree": "树",
+    "rocket": "火箭",
+    "ring": "圆环",
+    "cat": "猫",
+    "cloud": "云",
+    "cone": "锥桶",
+    "puzzle": "拼图块",
+    "heart": "爱心",
+    "house": "房子",
+    "mushroom": "蘑菇",
+    "car": "汽车",
+    "mug": "杯子",
+    "fish": "鱼",
+    "flower": "花",
+    "top": "陀螺",
+    "rook": "城堡棋子"
   },
   "gettingStarted": {
     "agentEmpty": "还没有项目。人可以在“首页”的“开始使用”中创建第一个。",
@@ -1639,9 +1726,9 @@
     },
     "ticket": {
       "hint": "然后在你的仓库里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",
-      "hintNoCode": "然后在项目的文件夹里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",
       "write": "写 ticket",
-      "createFirst": "请先创建项目（第 2 步）。"
+      "createFirst": "请先创建项目（第 2 步）。",
+      "hintNoCode": "然后在项目的文件夹里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。"
     },
     "checkAgain": "再次检查"
   },
@@ -1665,12 +1752,14 @@
     "deleteTitle": "删除 {{name}}？",
     "deleteText": "会一并删除：{{repos}}、{{tickets}}、{{openPrs}}，以及它的评审和日报记录。磁盘上的 checkout 不受影响。若要保留某个仓库，请先把它移到另一个项目。",
     "keep": "保留",
-    "delete": "删除"
+    "delete": "删除",
+    "search": "搜索项目",
+    "include": "包含 {{name}}",
+    "noMatch": "没有匹配的项目"
   },
   "newTicket": {
     "newTicket": "新建 ticket",
     "newLane": "新建 lane",
-    "needsRepo": "请先添加仓库：存放此项目代码的文件夹。这里没有代码？<kinds>更改项目的用途</kinds>。",
     "title": "标题",
     "instructions": "说明",
     "instructionsPlaceholder": "要做什么、怎样算完成、绝对不能做什么。",
@@ -1685,8 +1774,9 @@
     "branchesOff": "在同一仓库时，从 <branch>{{branch}}</branch> 分出分支。",
     "uploading": "上传中…",
     "create": "创建",
-    "startOver": "重新开始",
     "workflow": "工作流",
+    "needsRepo": "请先添加仓库：存放此项目代码的文件夹。这里没有代码？<kinds>更改项目的用途</kinds>。",
+    "startOver": "重新开始",
     "partOf": "<parent>{{title}}</parent> 的一部分。"
   },
   "notes": {
@@ -1834,12 +1924,12 @@
     "codeBlock": "代码块",
     "link": "链接",
     "linkTo": "链接到",
-    "linkSave": "保存链接",
-    "linkRemove": "移除链接",
-    "linkWrong": "请输入一个地址，例如 example.org",
     "attaching": "正在附加文件…",
     "attach": "附加文件",
-    "formatting": "格式"
+    "formatting": "格式",
+    "linkSave": "保存链接",
+    "linkRemove": "移除链接",
+    "linkWrong": "请输入一个地址，例如 example.org"
   },
   "projectNav": {
     "page": "项目页面",
@@ -1973,6 +2063,11 @@
         "subtitle": "从其他设备访问看板",
         "keywords": "tailscale, 网络, 远程, 公开, remote"
       },
+      "reports": {
+        "title": "错误与崩溃报告",
+        "subtitle": "发送崩溃报告",
+        "keywords": "报告错误, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "设备和 passkey",
         "subtitle": "登录的设备",
@@ -2064,7 +2159,6 @@
     "currentProject": "当前项目",
     "openOverview": "打开它的概览",
     "searchTip": "搜索看板（{{keys}}）",
-    "ctrl": "Ctrl",
     "search": "搜索看板",
     "description": "搜索 ticket、页面、设置和操作。用上下键移动，Enter 执行，Esc 关闭。",
     "placeholder": "搜索 ticket、页面、设置和操作…",
@@ -2073,6 +2167,7 @@
     "searching": "搜索中…",
     "noMatches": "没有匹配“{{query}}”的结果。",
     "type": "输入内容以搜索看板。",
+    "ctrl": "Ctrl",
     "findHere": "再按一次：在此页中查找"
   },
   "signIn": {
@@ -2081,7 +2176,6 @@
     "setupTitle": "设置",
     "setupHeading": "设置 CrossBoard",
     "setupIntro": "在此设备上创建看板的账户和第一个 passkey。",
-    "passkeyHelp": "使用 passkey，可以通过此设备的指纹、面容或 PIN 码登录，没有密码。",
     "nameLabel": "你在看板上的名字",
     "deviceLabel": "此设备",
     "deviceDefault": "这台电脑",
@@ -2097,6 +2191,7 @@
     "enrollIntro": "在此设备上为 {{name}} 创建 passkey。",
     "noPasskeys": "此浏览器在这里无法使用 passkey。",
     "promptClosed": "passkey 提示已关闭或超时。请重试。",
+    "passkeyHelp": "使用 passkey，可以通过此设备的指纹、面容或 PIN 码登录，没有密码。",
     "loginWelcome": "欢迎回来，{{name}}。"
   },
   "ticketBoard": {
@@ -2105,7 +2200,7 @@
     "archiveTip_other": "归档 {{stage}} 中的{{count}}个 ticket",
     "archiveAll": "全部归档",
     "archiveTitle_other": "归档{{count}}个 ticket？",
-    "archiveDescription": "{{stage}} 中的所有 ticket 及其 lane。每个都可从“已归档”中恢复。",
+    "archiveDescription": "{{stage}} 中显示的所有 ticket 及其 lane。每个都可从“已归档”中恢复。",
     "cancel": "取消",
     "archive": "归档",
     "decisions_other": "需要{{count}}项决定",
@@ -2117,20 +2212,19 @@
     "hitInstructions": "说明",
     "hitPost": "动态",
     "hitReply": "回复",
-    "noneMatch": "没有符合筛选条件的 ticket。",
-    "empty": "还没有 ticket。用“{{button}}”写下要做的事，智能体就可以接手。",
     "nothingArchived": "没有已归档的内容。",
-    "restore": "恢复"
+    "restore": "恢复",
+    "noStage": "它的项目没有这个阶段",
+    "noneMatch": "没有符合筛选条件的 ticket。",
+    "empty": "还没有 ticket。用“{{button}}”写下要做的事，智能体就可以接手。"
   },
   "ticketList": {
     "archivedToast_other": "已归档{{count}}个 ticket",
     "restoredToast": "已把 #{{id}} 恢复到看板",
-    "title": "进行中的功能",
     "board": "看板",
     "list": "列表",
     "archived": "已归档",
     "noMatch": "没有符合“{{query}}”的 ticket。",
-    "loadError": "无法加载 ticket：{{error}}",
     "clearSearch": "清除搜索",
     "state": "状态",
     "clearState": "清除状态筛选",
@@ -2150,7 +2244,8 @@
     "searchTickets": "搜索 ticket",
     "searchPlaceholder": "按名称或讨论串搜索",
     "laneTagHint": "只有泳道带有“{{tag}}”标签。泳道显示在列表中。",
-    "clearSearchAria": "清除搜索"
+    "clearSearchAria": "清除搜索",
+    "loadError": "无法加载 ticket：{{error}}"
   },
   "needs": {
     "titleIn": "#{{id}} {{title}}：{{branch}} 已在 {{into}} 中",
@@ -2173,8 +2268,8 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "已复现 {{reproduced}} · 已追踪 {{traced}} · 未验证 {{unverified}}",
-    "clean": "未发现问题",
     "title": "评审结果",
+    "clean": "未发现问题",
     "check": {
       "reliable": "可靠",
       "works": "能用且能运行",
@@ -2197,7 +2292,6 @@
   },
   "prQueue": {
     "title": "PR 队列",
-    "loadError": "无法加载 PR：{{error}}",
     "filters": {
       "me": {
         "label": "待评审",
@@ -2251,7 +2345,8 @@
     "holdText": "给你和智能体的备注。不会动 GitHub。",
     "holdPlaceholder": "为什么要等…",
     "holdConfirm": "暂停",
-    "notInvolvingYou": "与你无关"
+    "notInvolvingYou": "与你无关",
+    "loadError": "无法加载 PR：{{error}}"
   },
   "workStatus": {
     "state": {
@@ -2372,13 +2467,13 @@
       "noAgentWork": "没有智能体工作记录。",
       "worked": "工作了{{duration}}",
       "waited": "在{{target}}上等待了{{duration}}",
-      "waitedYou": "等待你 {{duration}}",
       "delegated": "委派给 {{on}}",
       "clause": "{{agent}} {{parts}}",
       "workBy_other": "{{count}}个智能体在{{over}}内的工作：{{clauses}}。{{live}}{{scale}}",
       "activityBy_other": "{{count}}个智能体在{{over}}内的活动：{{clauses}}。{{live}}{{scale}}",
       "stillGoing": "仍在进行。",
-      "notToScale": " 未按比例：{{skipped}}。"
+      "notToScale": " 未按比例：{{skipped}}。",
+      "waitedYou": "等待你 {{duration}}"
     },
     "card": {
       "title": "时间线",
@@ -2388,9 +2483,7 @@
     },
     "story": {
       "waitingFor": "等待 {{who}} · {{duration}}",
-      "waitingForYou": "等待你 · {{duration}}",
       "waitedFor": "等待了 {{who}} · {{duration}}{{note}}",
-      "waitedForYou": "等待了你 · {{duration}}{{note}}",
       "started": "开始{{phase}}{{note}}",
       "ended": "结束{{phase}}{{note}}",
       "handoff": "把工作{{from}}交给 {{to}}{{note}}",
@@ -2413,7 +2506,9 @@
       "minutes": "{{count}}分钟",
       "minutesSeconds": "{{m}}分{{s}}秒",
       "hours": "{{count}}小时",
-      "hoursMinutes": "{{h}}小时{{m}}分钟"
+      "hoursMinutes": "{{h}}小时{{m}}分钟",
+      "waitingForYou": "等待你 · {{duration}}",
+      "waitedForYou": "等待了你 · {{duration}}{{note}}"
     },
     "stretch": {
       "start": "等待开始",
@@ -2499,7 +2594,6 @@
     "projectAgent": "{{name}}（项目的智能体之一）",
     "sinceDate": "自{{date}}起",
     "laneOf": "#{{id}} 的 lane",
-    "itsLane": "其 lane <lane>{{title}}</lane>",
     "draft": "草稿",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
@@ -2545,7 +2639,8 @@
       "title": "遗留",
       "startedTip": "于{{when}}开始处理",
       "emptyShown": "今天之前没有遗留的已阻塞或评审中的内容。"
-    }
+    },
+    "itsLane": "其 lane <lane>{{title}}</lane>"
   },
   "notifications": {
     "title": "通知",
@@ -2565,7 +2660,6 @@
     "succeeded": "成功",
     "cannotWait": "无法等待：{{reason}}",
     "muted": "已在这个项目中静音“{{name}}”",
-    "mutedWhere": "可以在这个项目的设置中的“{{section}}”里重新开启。",
     "new": "新",
     "snooze": "稍后提醒",
     "snoozeFor": "稍后提醒：",
@@ -2582,20 +2676,19 @@
       "info": "信息",
       "warning": "警告",
       "problem": "问题"
-    }
+    },
+    "mutedWhere": "可以在这个项目的设置中的“{{section}}”里重新开启。"
   },
   "ticketPage": {
     "archivedToast": "已归档：已移出看板，在“已归档”下",
     "restoredToast": "已恢复到看板",
     "summary": "摘要",
-    "updated": "更新于{{when}}",
     "archivedBy": "{{when}}由 {{name}} 归档",
     "archivedByLane": "{{when}}由 {{name}} 归档，随它所属 lane 的 ticket 一起",
     "someone": "某人",
     "archivedBadge": "已归档",
     "archiveTip": "把它连同其 lane 移出看板；功能页的“已归档”可将其找回",
     "deleteTitle": "删除此 ticket？",
-    "deleteTicket": "删除 ticket",
     "deleteBody": "任务、更新、附件和讨论串也会一并删除。此操作无法撤销。",
     "deleteLanes_other": "它有{{count}}个 lane：一并删除，或保留并上移一级。",
     "deleteKeepLanes": "删除，保留 lane",
@@ -2723,7 +2816,6 @@
     "decidedBy": "{{when}}由 <actor/> 决定 ·",
     "change": "更改",
     "decisionNeededHere": "需要你做决定",
-    "stillWaiting": "已发送。智能体仍在等你决定：请选择一个选项。",
     "recommended": "推荐",
     "saidInChat": "你在聊天中说的：",
     "agentNotePlaceholder": "给智能体的备注（可选）",
@@ -2745,6 +2837,8 @@
     "lanesProgress": "已完成 {{done}}/{{total}}",
     "workflowDeleted": "此 ticket 上设置的工作流已被删除，因此跟随项目的工作流（{{workflow}}）。",
     "workflowNotOffered": "此 ticket 设置的工作流已不再提供给本项目，因此它跟随本项目的工作流（{{workflow}}）。",
+    "deleteTicket": "删除 ticket",
+    "stillWaiting": "已发送。智能体仍在等你决定：请选择一个选项。",
     "lanesAbout": "当 ticket 的各部分并行进行时，把它拆成 lane：每个 lane 有自己的负责人、任务和更新。",
     "summaryBy": "{{name}}，{{when}}"
   },
@@ -2767,14 +2861,14 @@
     "blocked": "已阻塞",
     "quiet": "安静",
     "lastHeard": "最近消息 {{time}}",
-    "notHeard": "还没有消息",
     "label": "#{{id}} {{title}} — {{phase}}，{{since}}，{{state}}",
     "labelAgent": "#{{id}} {{title}} — 智能体 {{agent}}，{{phase}}，{{since}}，{{state}}",
     "state": {
       "working": "工作中",
       "waiting": "等待中",
       "asleep": "休眠"
-    }
+    },
+    "notHeard": "还没有消息"
   },
   "notificationSettings": {
     "title": "通知",
@@ -3027,7 +3121,6 @@
     "resume": "恢复",
     "retry": "重试",
     "started": "看板已重新开始工作",
-    "off": "此项目中该功能已关闭：<settings>开启</settings>。",
     "failed": "看板无法恢复：{{reason}}",
     "log": "日志",
     "state": {
@@ -3048,6 +3141,7 @@
     "pendingWaiting": "实时等待至 {{time}}",
     "pendingStopped": "已停止，会话已保存：{{id}}",
     "template": "模板：{{name}}",
+    "off": "此项目中该功能已关闭：<settings>开启</settings>。",
     "about": "你回答后，看板可以重新启动智能体。"
   },
   "runReportsWindow": {
@@ -3057,7 +3151,6 @@
     "description": "此 ticket 的运行报告，可筛选和排序。打开一份可查看全文。",
     "back": "返回报告",
     "none": "还没有运行报告。",
-    "noneText": "每个处理 ticket 一部分的智能体完成后都会写一份。",
     "noMatch": "没有符合这些筛选条件的报告。",
     "count_other": "{{count}}份报告中的{{shown}}份",
     "clearFilters": "清除筛选",
@@ -3095,7 +3188,8 @@
       "oldest": "最早",
       "longest": "最长",
       "difficulty": "难度最高"
-    }
+    },
+    "noneText": "每个处理 ticket 一部分的智能体完成后都会写一份。"
   },
   "stageHistory": {
     "title": "阶段历史",
@@ -3162,8 +3256,15 @@
     "flaggedShare": "{{recorded}} 条中 {{flagged}} 条",
     "rounds": "轮次/ticket",
     "hours": "小时/ticket",
-    "error": "无法读取退回统计。",
     "retry": "重试"
+  },
+  "scope": {
+    "leftOutTitle": "未包含的项目",
+    "leftOut": "以下项目的菜单中隐藏了此页面：{{names}}",
+    "failed": "无法读取 {{project}}：{{error}}",
+    "changed": "{{when}}更改",
+    "written": "已填写",
+    "reports": "报告"
   },
   "notFound": {
     "page": "此页面不存在",
@@ -3192,7 +3293,8 @@
     "riso": "孔版印刷小册子：新闻纸和两筒油墨。",
     "synthwave": "霓虹落日、透视网格和发光的边缘。",
     "terminal": "黑底绿色荧光、VT323 和 Iosevka 字体、直角和逐帧动作。",
-    "zen": "安静的纸与墨、宽裕的留白和缓慢柔和的动作。"
+    "zen": "安静的纸与墨、宽裕的留白和缓慢柔和的动作。",
+    "toy": "木制玩具：粗壮的标题和小角色。"
   },
   "sectionIndex": {
     "title": "本页内容"

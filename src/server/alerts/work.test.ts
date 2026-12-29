@@ -168,6 +168,28 @@ describe('the shared summary', () => {
       work.summarySource.build = real
     }
   })
+
+  it('is shared while it is still being built, and one that failed is built again', async () => {
+    const pid = newProject()
+    const real = work.summarySource.build
+    let builds = 0
+    work.summarySource.build = async (...args) => {
+      if (++builds === 1) throw new Error('busy')
+      await new Promise((resolve) => setImmediate(resolve))
+      return real(...args)
+    }
+    try {
+      const ctx = { ...ctxOf(pid), now: () => 1_790_000_000_000 }
+      const types = ['decision-waiting', 'ticket-stalled', 'task-waits-on-you']
+      const failed = await Promise.allSettled(types.map(async (type) => typeOf(type).check(ctx)))
+      expect(failed.map((r) => r.status)).toEqual(['rejected', 'rejected', 'rejected'])
+      expect(builds).toBe(1)
+      await Promise.all(types.map((type) => typeOf(type).check(ctx)))
+      expect(builds).toBe(2)
+    } finally {
+      work.summarySource.build = real
+    }
+  })
 })
 
 describe('6: a decision waiting', () => {
@@ -818,6 +840,27 @@ describe('28: a PR waiting on you in the PR queue', () => {
     expect(found[0]!.buttons!.some((b) => b.kind === 'action')).toBe(false)
   })
 
+  it('is not raised for a PR that only shows under All PRs: no other reader counts it, however quiet', async () => {
+    const pid = newProject()
+    const repo = repoOf(pid)
+    const mine = prRow(pid, repo.id, { updatedAt: ago(10 * HOUR) })
+    // A stranger's PR the queue found by its plain open list: stored as waiting on me, but not involving me.
+    prRow(pid, repo.id, { updatedAt: ago(10 * HOUR), author: 'ana', waitingOn: 'me', involvesMe: false })
+    const found = await check('pr-waiting-on-you', pid)
+    expect(ids(found)).toEqual([String(mine.id)])
+  })
+
+  it('is not raised for a PR I asked for changes on: the author has not pushed, so it is their turn', async () => {
+    const pid = newProject()
+    const repo = repoOf(pid)
+    const mine = prRow(pid, repo.id, { updatedAt: ago(10 * HOUR), reviewStage: 'reviewed' })
+    // My own standing request for changes puts it on hold in the queue, though no hold is set on the board.
+    prRow(pid, repo.id, { updatedAt: ago(10 * HOUR), reviewStage: 'on_hold', myReview: 'changes_requested' })
+    const found = await check('pr-waiting-on-you', pid)
+    expect(ids(found)).toEqual([])
+    expect(mine.id).toBeGreaterThan(0)
+  })
+
   it('offers Release the hold on a held PR, and the button releases it', async () => {
     const pid = newProject()
     const repo = repoOf(pid)
@@ -955,6 +998,42 @@ describe('33: work only on this machine', () => {
     git(repoPath, 'push', '-q', 'origin', 'feat/local')
     push.dropListings(repoPath)
     expect(await check('work-only-here', pid, 6 * HOUR)).toEqual([])
+  })
+
+  it('judges a merged ticket against its own base when another ticket on another base shares its branch', async () => {
+    const repoPath = checkout()
+    branchWithCommit(repoPath, 'feat/shared')
+    git(repoPath, 'push', '-q', 'origin', 'feat/shared')
+    git(repoPath, 'merge', '-q', '--no-ff', '-m', 'merge feat/shared', 'feat/shared')
+    git(repoPath, 'push', '-q', 'origin', 'main')
+    git(repoPath, 'push', '-q', 'origin', '--delete', 'feat/shared')
+    const pid = newProject()
+    const repo = repoOf(pid, repoPath)
+    // Merged into main and gone from origin; a lane on the same branch, on a base that is not there (the
+    // later ticket, so its base was the one the map kept).
+    const merged = ticket(pid, {
+      status: 'review',
+      repoId: repo.id,
+      branch: 'feat/shared',
+      baseBranch: 'main',
+    })
+    ticket(pid, { status: 'review', repoId: repo.id, branch: 'feat/shared', baseBranch: 'release' })
+
+    expect(await check('work-only-here', pid)).toEqual([])
+    push.dropListings(repoPath)
+    const found = await check('work-only-here', pid, work.UNPUSHED_HOURS * HOUR + 5 * MIN)
+    expect(found.map((a) => a.subject)).not.toContain(String(merged.id))
+  })
+
+  it('is not raised for a branch with no commit of its own yet: nothing is only here', async () => {
+    const repoPath = checkout()
+    git(repoPath, 'branch', 'feat/fresh', 'main')
+    const pid = newProject()
+    const repo = repoOf(pid, repoPath)
+    ticket(pid, { status: 'blocked', repoId: repo.id, branch: 'feat/fresh', baseBranch: 'main' })
+    expect(await check('work-only-here', pid)).toEqual([])
+    push.dropListings(repoPath)
+    expect(await check('work-only-here', pid, work.UNPUSHED_HOURS * HOUR + 5 * MIN)).toEqual([])
   })
 
   it('keeps the original start through a read git could not answer', async () => {

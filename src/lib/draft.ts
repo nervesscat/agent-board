@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { leftAfterSending } from '#/lib/sentDraft'
 import { forget, recallJson, recallText, remember, rememberJson } from '#/lib/remembered'
 
 /**
@@ -21,13 +22,12 @@ export function useDraft(place: string): [string, (text: string) => void, (sent:
   // As it is when the answer comes, not when the text was sent.
   const latest = useRef({ text: shown.text, write })
   latest.current = { text: shown.text, write }
-  const sent = useCallback((text: string) => latest.current.write(afterSent(latest.current.text, text)), [])
+  const sent = useCallback(
+    (text: string) => latest.current.write(leftAfterSending(latest.current.text, text)),
+    [],
+  )
   return [shown.text, write, sent]
 }
-
-/** What stays in a field once `sent` has gone: what was typed after it. A text changed elsewhere stays whole. */
-export const afterSent = (now: string, sent: string) =>
-  now.startsWith(sent) ? now.slice(sent.length).trimStart() : now
 
 /** Whether a text for this place is kept, to open its form on it. */
 export const hasDraft = (place: string) => recallText(`draft.${place}`) !== ''

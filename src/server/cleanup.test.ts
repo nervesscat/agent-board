@@ -649,6 +649,237 @@ describe('cleanupReport never calls a branch safe that is not', () => {
     expect(b.can.worktrees.ok).toBe(false)
   })
 
+  it('protects a branch and a base a ticket in work uses in its second repo, not only in its first', async () => {
+    const { db, schema } = await import('#/db')
+    const features = await import('./features')
+    const { projectId, repoId, git } = await pushedRepo('second-repo', [])
+    // The ticket in work's first repo is front; back is its second, where it works on feat/x from integ.
+    const frontDir = at('second-front')
+    fs.mkdirSync(frontDir)
+    gitIn(frontDir)('init', '-q', '-b', 'main')
+    commitsIn(frontDir)([{ ref: 'refs/heads/main', file: 'front.txt', text: 'front\n', msg: 'front' }])
+    const front = db
+      .insert(schema.repos)
+      .values({ projectId, name: 'front', repoPath: frontDir, baseBranch: 'main' })
+      .returning()
+      .get()
+    git('branch', 'feat/x', 'main')
+    git('branch', 'integ', 'main')
+    git('worktree', 'add', '-q', at('second-wt'), 'feat/x')
+    const done = await ticket(projectId, {
+      title: 'done',
+      status: 'done',
+      repos: [{ repoId, branch: 'feat/x' }],
+    })
+    const integ = await ticket(projectId, {
+      title: 'integ',
+      status: 'done',
+      repos: [{ repoId, branch: 'integ' }],
+    })
+    const open = await ticket(projectId, {
+      title: 'open',
+      status: 'in_progress',
+      repos: [
+        { repoId: front.id, branch: 'front-x' },
+        { repoId, branch: 'feat/x', baseBranch: 'integ' },
+      ],
+    })
+    features.addWorkspace(
+      open.id,
+      { name: 'back', branch: 'feat/x', path: at('second-wt'), repoId },
+      'claude',
+    )
+    const r = await report(projectId)
+    expect(safe(r, done.id)).toBe(false)
+    const b = branchOf(r, done.id, 'feat/x')!
+    expect(b.protected).toContain(`#${open.id}`)
+    expect(b.can.local.ok).toBe(false)
+    expect(b.can.worktrees.ok).toBe(false)
+    expect(branchOf(r, integ.id, 'integ')!.protected).toContain(`#${open.id}`)
+    expect(branchOf(r, integ.id, 'integ')!.can.local.ok).toBe(false)
+  }, 60_000)
+
+  /** A project over two pushed repos, front and back, with the back one's `commits`; feat/y in both. */
+  const twoRepos = async (name: string, commits: Commit[] = []) => {
+    const { db, schema } = await import('#/db')
+    const y = (file: string): Commit => ({
+      ref: 'refs/heads/feat/y',
+      from: 'refs/heads/main',
+      file,
+      text: `${file}\n`,
+      msg: `${file} work`,
+    })
+    const front = await pushedRepo(`${name}-front`, [y('front.txt')])
+    const back = await pushedRepo(`${name}-back`, [y('back.txt'), ...commits])
+    db.update(schema.repos).set({ projectId: front.projectId }).where(eq(schema.repos.id, back.repoId)).run()
+    const merge = (r: typeof front, branch: string) => {
+      r.git('merge', '-q', '--no-ff', '-m', `merge ${branch}`, branch)
+      r.git('push', '-q', 'origin', 'main')
+    }
+    return { front, back, projectId: front.projectId, merge }
+  }
+
+  it('lists a second repo’s branch and worktree with their own reach, and is safe once each repo has it', async () => {
+    const features = await import('./features')
+    const { front, back, projectId, merge } = await twoRepos('both')
+    merge(front, 'feat/y')
+    back.git('worktree', 'add', '-q', at('both-back-y'), 'feat/y')
+    const t = await ticket(projectId, {
+      title: 'both',
+      status: 'done',
+      repos: [
+        { repoId: front.repoId, branch: 'feat/y' },
+        { repoId: back.repoId, branch: 'feat/y' },
+      ],
+    })
+    features.addWorkspace(
+      t.id,
+      { name: 'back', branch: 'feat/y', path: at('both-back-y'), repoId: back.repoId },
+      'claude',
+    )
+    const read = async () => {
+      const r = await report(projectId)
+      const row = r.tickets.find((x) => x.id === t.id)!
+      return { r, row, in: (id: number) => row.branches.filter((b) => b.repo?.id === id) }
+    }
+    const before = await read()
+    expect(before.row.safe).toBe(false)
+    expect(before.row.branches).toHaveLength(2)
+    expect(before.in(front.repoId)).toMatchObject([
+      { name: 'feat/y', local: front.shas[1], reach: { state: 'merged' }, worktrees: [] },
+    ])
+    expect(before.in(back.repoId)).toMatchObject([
+      {
+        name: 'feat/y',
+        local: back.shas[1],
+        reach: { state: 'unique', unique: [{ sha: back.shas[1], subject: 'back.txt work' }] },
+        worktrees: [{ branch: 'feat/y', main: false }],
+        can: { local: { ok: false }, remote: { ok: false }, worktrees: { ok: false } },
+      },
+    ])
+    expect(before.r.counts).toMatchObject({ tickets: 1, worktrees: 1, branches: 2, remote: 2 })
+    expect(before.r.untracked).toEqual([])
+    merge(back, 'feat/y')
+    const after = await read()
+    expect(after.in(back.repoId)).toMatchObject([
+      { reach: { state: 'merged' }, can: { worktrees: { ok: true } } },
+    ])
+    expect(after.row.safe).toBe(true)
+  }, 60_000)
+
+  it('judges a second repo’s branch against its base there, and lists a detached worktree at its commit', async () => {
+    const { front, back, projectId, merge } = await twoRepos('own-base')
+    merge(front, 'feat/y')
+    // Back's work goes to integ, not to main; a review of it is checked out detached.
+    back.git('branch', 'integ', 'feat/y')
+    back.git('push', '-q', 'origin', 'integ')
+    back.git('branch', 'other', 'main')
+    back.git('worktree', 'add', '-q', '--detach', at('own-base-review'), 'feat/y')
+    const on = (baseBranch: string) =>
+      ticket(projectId, {
+        title: baseBranch,
+        status: 'done',
+        repos: [
+          { repoId: front.repoId, branch: 'feat/y' },
+          { repoId: back.repoId, branch: 'feat/y', baseBranch },
+        ],
+      })
+    const [landed, not] = [await on('integ'), await on('other')]
+    const r = await report(projectId)
+    const inBack = (id: number) =>
+      r.tickets.find((x) => x.id === id)!.branches.find((b) => b.repo?.id === back.repoId)
+    expect(inBack(landed.id)).toMatchObject({ reach: { state: 'merged', into: 'integ' } })
+    expect(safe(r, landed.id)).toBe(true)
+    expect(inBack(not.id)).toMatchObject({ reach: { state: 'unique', into: 'other' } })
+    expect(inBack(not.id)!.worktrees.map((w) => path.basename(w.path))).toEqual(['own-base-review'])
+    expect(safe(r, not.id)).toBe(false)
+    expect(r.untracked).toEqual([])
+  }, 60_000)
+
+  it('leaves untracked a worktree on a branch that only another repo’s ticket has by that name', async () => {
+    const { front, back, projectId } = await twoRepos('same-name')
+    back.git('worktree', 'add', '-q', at('same-name-tree'), 'feat/y')
+    await ticket(projectId, {
+      title: 'front alone',
+      status: 'done',
+      repos: [{ repoId: front.repoId, branch: 'feat/y' }],
+    })
+    const r = await report(projectId)
+    expect(r.tickets.flatMap((t) => t.branches.flatMap((b) => b.worktrees))).toEqual([])
+    expect(r.untracked).toMatchObject([{ repo: 'same-name-back', branch: 'feat/y' }])
+  }, 60_000)
+
+  it('keeps a workspace’s branch in a repo its ticket no longer spans: listed when closed, protected in work', async () => {
+    const features = await import('./features')
+    const { front, back, projectId } = await twoRepos('dropped')
+    back.git('worktree', 'add', '-q', at('dropped-tree'), 'feat/y')
+    const make = async (title: string) => {
+      const t = await ticket(projectId, {
+        title,
+        status: 'in_progress',
+        repos: [{ repoId: front.repoId, branch: 'main-x' }, { repoId: back.repoId }],
+      })
+      features.addWorkspace(
+        t.id,
+        { name: 'back', branch: 'feat/y', path: at('dropped-tree'), repoId: back.repoId },
+        'claude',
+      )
+      features.updateTicket(t.id, { repos: [{ repoId: front.repoId }] }, 'claude')
+      return t
+    }
+    const closed = await make('closed')
+    features.updateTicket(closed.id, { status: 'done' }, 'claude')
+    const read = async () => {
+      const r = await report(projectId)
+      return r.tickets.find((x) => x.id === closed.id)!
+    }
+    const alone = await read()
+    expect(alone.safe).toBe(false)
+    expect(alone.branches).toMatchObject([
+      { name: 'feat/y', repo: { id: back.repoId }, protected: null, reach: { state: 'unique' } },
+    ])
+    expect(alone.branches[0]!.worktrees).toHaveLength(1)
+    const working = await make('in work')
+    expect((await read()).branches[0]!.protected).toContain(`#${working.id}`)
+  }, 60_000)
+
+  it('removes a worktree whose branch is gone everywhere once its commit is in the base', async () => {
+    const { projectId, repoId, git } = await pushedRepo('gone-preview', [
+      { ref: 'refs/heads/cloud/x', from: 'refs/heads/main', file: 'x.txt', text: 'x\n', msg: 'cloud work' },
+      { ref: 'refs/heads/stray', from: 'refs/heads/main', file: 's.txt', text: 's\n', msg: 'stray work' },
+    ])
+    git('merge', '-q', '--no-ff', '-m', 'merge cloud/x', 'cloud/x')
+    const cloud = git('rev-parse', 'cloud/x')
+    const stray = git('rev-parse', 'stray')
+    git('worktree', 'add', '-q', '--detach', at('gone-wt'), cloud)
+    git('worktree', 'add', '-q', '--detach', at('stray-wt'), stray)
+    // The PR was merged and its branch deleted on origin, then pruned here: only the worktrees remain.
+    git('branch', '-D', 'cloud/x')
+    git('branch', '-D', 'stray')
+    git('push', '-q', 'origin', ':cloud/x', ':stray')
+    git('update-ref', '-d', 'refs/remotes/origin/cloud/x')
+    git('update-ref', '-d', 'refs/remotes/origin/stray')
+    const gone = await ticket(projectId, { title: 'preview', branch: 'cloud/x', status: 'done' })
+    const strayTicket = await ticket(projectId, { title: 'stray', branch: 'stray', status: 'done' })
+    const { addWorkspace } = await import('./features')
+    addWorkspace(gone.id, { name: 'preview', branch: 'cloud/x', path: at('gone-wt'), repoId }, 'claude')
+    addWorkspace(strayTicket.id, { name: 'stray', branch: 'stray', path: at('stray-wt'), repoId }, 'claude')
+
+    const r = await report(projectId)
+    const b = branchOf(r, gone.id, 'cloud/x')!
+    expect(b.local).toBeNull()
+    expect(b.remote).toBeNull()
+    expect(b.worktrees).toHaveLength(1)
+    expect(b.worktrees[0]!.protected).toBeNull()
+    expect(b.can.worktrees.ok).toBe(true)
+    expect(safe(r, gone.id)).toBe(true)
+    // A commit no base holds stays kept, whatever is gone.
+    const s = branchOf(r, strayTicket.id, 'stray')!
+    expect(s.worktrees[0]!.protected).toContain('does not hold')
+    expect(s.can.worktrees.ok).toBe(false)
+    expect(safe(r, strayTicket.id)).toBe(false)
+  }, 300_000)
+
   it('is not safe while a branch’s reach is unknown', async () => {
     const { db, schema } = await import('#/db')
     const { projectId, repoId, git } = await pushedRepo('no-base', [])

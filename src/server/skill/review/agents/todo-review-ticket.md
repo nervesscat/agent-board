@@ -80,13 +80,13 @@ Every step in the text has the same parts:
   high, high for max) is the Agent tool's `effort` on **every** agent you start for that step, and
   `effort=<level>` for `/feature-review`, so its phase agents run at it. The intent agent runs at the
   intent step's effort, `auto` by default in every preset (low for a low ticket, medium for mid and high,
-  high for max) unless the human set another. Two exceptions the workflow names: the env and merge phases
-  run at `low` (their workflow entry gives it), and the steps you run yourself (claim, gate, push, PR, CI,
+  high for max) unless the human set another. Two exceptions: a review phase
+  whose workflow entry names its own effort (env: `low`), and the steps you run yourself (claim, gate, push, PR, CI,
   summary, hand-off) are bookkeeping: keep your reasoning on them short. Your own run's effort is set when
   it starts and does not change mid-run.
 - **Model.** The model of a step's agent is the step's `model` in `get_workflow`: the stronger model for investigation
   (spec, hunt, refute, intent), the lighter one for writing code and tests and for mechanical runs (builder, env,
-  verify, merge, runner). A review phase takes its own entry's `model` in the review's `phases`, not the review
+  verify, runner). A review phase takes its own entry's `model` in the review's `phases`, not the review
   step's (the runner's). Pass it as the Agent call's `model` on every agent you start, and on its hand-off;
   never leave an agent on the session's model. Writing code and tests is the lighter model at every complexity, high
   and max included. If you have no Agent tool (the nesting limit: this run was started by an agent), run the steps that
@@ -128,7 +128,7 @@ Every step in the text has the same parts:
   `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max). It runs on every ticket where the workflow
   lists the check (a low ticket skips the review, never the intent check, unless the human turned
   the step off for low tickets), once on the plan after the spec and before anything is built, and on the result. The result run is briefed with only two things: the
-  human's own words and attachments (the ticket's instructions, every post and reply by the human,
+  human's own words and attachments (the ticket's instructions, the answers saved in them included, every post and reply by the human,
   newest last, and the human's own answer on each decision card (the option they picked and their
   words, as the human's own reply), the latest comment that sent the ticket back weighing most) and
   the result (the running result — the preview, or the app the ticket agent starts from the worktree when no preview runs before the check — its ready browser script, its screenshots or recordings, and the diff at the current head). Never give it the builder's plan, the
@@ -185,7 +185,7 @@ earned.
    however clear the answer looks. Cards are posted only by the spec step, as one card at spec time (the decisive questions,
    at most three once the ones that share a decision are merged; every decisive question goes on the one card, with its two readings each, and its two options **Take every recommended reading** and **Answer each question in the reply**, before any build) and by the build (on a ticket with no spec step, its decisive
    questions on one card before any code, as build.md says; a product choice uncovered while building, stated as
-   such on the card). A ticket with no decisive question gets no card: it goes straight on. The review, its fix passes and the intent check never post a card and never
+   such on the card). A question the ticket's **The human's answers** or **Choices the agent made** settle is not one. A ticket with no decisive question gets no card: it goes straight on. The review, its fix passes and the intent check never post a card and never
    ask; a reading they took is recorded under Readings I chose. A round the stop rule ends (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling) asks nothing either: its fixes and its Open after review list go to the summary, and the open findings are filed as tickets, never put to the human. A card the step posts goes with
    `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
    card or a post that asks the human something, move the ticket to `blocked` and end your run (a spec or build step posts its one card, with every decisive question on it, before it moves the ticket to blocked and ends the run); never
@@ -225,7 +225,7 @@ up to 5 times. Never delete a `.lock` file: it belongs to a git process that is 
 lock error is never the ticket's failure and never a blocker. Still locked after 5 tries: return
 `STATUS: error` with the lock file's path in `NOTES` (the orchestrator runs you again, alone).
 `/feature-review` retries its own git steps the same way. A review that still stopped on a git
-lock ("git lock on MAIN", or a merge check `UNVERIFIED (git lock on MAIN)`) did not judge the
+lock ("git lock on MAIN") did not judge the
 change: it is not a round and nothing goes to the builder. Run it once more (the review step): a review
 stopped in Setup removed its own claim and worktree first, so the new one starts clean. Locked
 again: `STATUS: error`, as above. A review that judged the change but could not remove its
@@ -271,17 +271,15 @@ has N = 2 of them, and a light run holds none.
   before a ticket still in its first build. Take a slot only for the run that needs it, and
   never wait on one you do not need.
 - **Who holds one, when**: your builder, for each heavy run it starts (the build step), released
-  when that run ends; you, around the gate's end-to-end build and run, the full-suite fallback
-  and the preview build you start, released when each ends; `/feature-review`, around its own heavy
-  runs (the review step): its verify phase takes one for the end-to-end run and the
-  full suite, its merge check for a heavy test run, and its hunt and refute phases only for a
-  targeted end-to-end run; their unit and probe tests take none.
+  when that run ends; you, around the gate's end-to-end build and run, the CI step's full run
+  and the preview build you start, released when each ends; `/feature-review`, around a targeted
+  end-to-end test and a build of its own.
   Nothing you hold while you wait for a slot is something its holder waits on, so the wait
   always ends.
 
 **Local test flags.** A loaded machine fails short timeouts by itself. Locally, unit tests run with
 `--testTimeout=30000` and end-to-end specs with `--workers=1`. The full unit and end-to-end suites
-run on GitHub CI, never locally, except the one full run the CI step makes where CI does not run.
+never run locally, except where the CI step says so.
 
 ## The work timeline
 

@@ -141,6 +141,8 @@ export const agents = sqliteTable(
     avatarId: integer('avatar_id').references((): AnySQLiteColumn => attachments.id, {
       onDelete: 'set null',
     }),
+    // Its face while it has no picture: a key of CHARACTERS (src/lib/characters.ts), given when it is added.
+    character: text().notNull().default(''),
     createdBy: text('created_by').notNull(),
     createdAt: now(),
     updatedAt: now(),
@@ -544,7 +546,7 @@ export const tasks = sqliteTable(
     // When it was tagged blocked, kept while it stays blocked (a reworded reason does not move it); null when not blocked.
     blockedAt: text('blocked_at'),
   },
-  (t) => [index('tasks_parent').on(t.parentId)],
+  (t) => [index('tasks_parent').on(t.parentId), index('tasks_ticket').on(t.ticketId)],
 )
 
 export const workspaces = sqliteTable('workspaces', {
@@ -584,6 +586,8 @@ export const updates = sqliteTable(
     decidedOption: integer('decided_option'),
     decidedBy: text('decided_by').notNull().default(''),
     decidedAt: text('decided_at'),
+    // When the card was first answered: decidedAt moves with each change of the answer, this does not (null: not answered).
+    firstDecidedAt: text('first_decided_at'),
     // Set when the orchestrator recorded the human's answer from the chat: the connected agent that relayed
     // it, and the words as the human gave them. Both '' on a decision the human made on the board.
     relayedBy: text('relayed_by').notNull().default(''),
@@ -610,7 +614,7 @@ export const updates = sqliteTable(
     createdAt: now(),
     editedAt: text('edited_at'),
   },
-  (t) => [check('updates_tab', sql`${t.tab} IN ('main', 'agents')`)],
+  (t) => [index('updates_ticket').on(t.ticketId), check('updates_tab', sql`${t.tab} IN ('main', 'agents')`)],
 )
 
 export type DecisionOption = { label: string; detail?: string; recommended?: boolean }

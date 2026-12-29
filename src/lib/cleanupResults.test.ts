@@ -74,6 +74,8 @@ describe('a cleanup delete’s job result', () => {
           restore: ['git worktree add /tmp/wt-a kept/tree'],
         }),
         item({ ticketId: 15, branch: 'gone', outcome: 'gone' }),
+        // In another repo of its ticket: asked again without it, it would be the first repo's branch.
+        item({ ticketId: 16, branch: 'kept/two', repoId: 7, outcome: 'refused', ok: false }),
       ]),
     ).toEqual([
       { ticketId: 13, branch: 'kept/one', kind: 'local', sha: 'a'.repeat(40) },
@@ -84,6 +86,7 @@ describe('a cleanup delete’s job result', () => {
         sha,
         worktrees: ['/tmp/wt-a', '/tmp/wt-b'],
       },
+      { ticketId: 16, branch: 'kept/two', kind: 'local', sha: 'a'.repeat(40), repoId: 7 },
     ])
   })
 })

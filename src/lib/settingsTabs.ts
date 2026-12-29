@@ -23,6 +23,7 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, readonly string[]> = {
     'updates',
     'agent-roles',
     'tailnet',
+    'reports',
     'devices',
   ],
   project: [

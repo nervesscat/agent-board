@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 
 import {
   CreateBucketCommand,
@@ -161,10 +163,16 @@ export function s3Store(s3: typeof config.s3 = config.s3, cache = cacheDir): Fil
         return p
       }
       const body = await get(key)
-      const part = `${p}.part`
-      await new Promise<void>((resolve, reject) =>
-        body.pipe(fs.createWriteStream(part)).on('finish', resolve).on('error', reject),
-      )
+      // Each download has its own temporary file: two at once for one key must not rename each other's.
+      const part = `${p}.${randomUUID()}.part`
+      try {
+        // pipeline ends both streams on either side's error, so a store that drops the connection
+        // half way fails this call instead of leaving it pending.
+        await pipeline(body, fs.createWriteStream(part))
+      } catch (err) {
+        fs.rmSync(part, { force: true })
+        throw unreachable(err)
+      }
       fs.renameSync(part, p)
       return p
     },

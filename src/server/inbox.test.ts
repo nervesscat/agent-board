@@ -186,6 +186,20 @@ describe('watching for new comments', () => {
     expect(JSON.stringify(features.checkInbox(pid, 'claude'))).not.toContain('menu jumps')
   })
 
+  it('does not hand a finished request back once the agent has answered under the human reply', () => {
+    const pid = newProject('finished')
+    const t = features.createTicket(pid, { title: 'tabs', assignee: 'claude' }, 'enrique')
+    features.postUpdate(t.id, 'Please use tabs, not spaces', [], 'enrique', { progress: false })
+    const done = features.postUpdate(t.id, 'Done: tabs everywhere', [], 'claude', { progress: false })
+    expect(features.checkInbox(pid, 'claude').count).toBe(0)
+    features.addComment({ parentType: 'update', parentId: done.id, body: 'great, is it tested?' }, 'enrique')
+    expect(features.checkInbox(pid, 'claude').threads).toMatchObject([
+      { parentType: 'update', parentId: done.id },
+    ])
+    features.addComment({ parentType: 'update', parentId: done.id, body: 'yes, tested' }, 'claude')
+    expect(features.checkInbox(pid, 'claude')).toMatchObject({ count: 0, threads: [] })
+  })
+
   it('answers the same over REST and MCP', async () => {
     const { api } = await import('./api')
     const { handleMcp } = await import('./mcp')

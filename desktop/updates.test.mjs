@@ -29,7 +29,6 @@ import {
   NOTICE_FILE,
   readNotifiedVersion,
   readUpdateSettings,
-  RELAUNCH_READY_MS,
   releasePage,
   RETRY_FIRST_MS,
   RETRY_MAX_MS,
@@ -42,12 +41,13 @@ import {
   writeNotifiedVersion,
   writeUpdateSettings,
 } from './app/updates.mjs'
+import { startImageAfterExit } from './app/relaunch.mjs'
 
 // The updater runs for real here: electron-updater's own updaters (NSIS, AppImage, deb, rpm, pacman)
 // against a feed served from 127.0.0.1 in the test (never github.com), its downloads checked against the
 // feed's sha512 by electron-updater. What stands in: the app (electron-updater's AppAdapter), its HTTP
 // (Node's http in place of Electron's net), pkexec (the spawnSync handed in), the app's own server
-// stop/start and quit, the start of the installed binary, and the new board's health answer.
+// stop/start and quit, and the start of the installed binary (relaunch.test.mjs has that one).
 
 /**
  * Electron's executor (electron-updater's electronHttpExecutor.js) over Node's http: its download is
@@ -178,9 +178,10 @@ function realUpdater(kind, version = '0.2.0') {
 
 const quiet = { info: () => {}, warn: () => {}, error: () => {} }
 
-/** The binary of the installed package, as main.mjs hands it in (process.execPath), and its board. */
+/** The binary of the installed package, as main.mjs hands it in (process.execPath). */
 const installedBinary = '/opt/CrossBoard/agent-board'
-const healthUrl = 'http://127.0.0.1:47100/api/health'
+/** No process: above Linux's highest pid. The copy that installed an AppImage has ended. */
+const ENDED = 4_194_305
 
 /** A log that keeps its lines by level: the app's log file keeps the error ones (main.mjs). */
 function recordingLog() {
@@ -197,13 +198,12 @@ function recordingLog() {
 
 /**
  * The updates over `updater` with the app's edges as spies: `commands` are the ones on PATH (name to
- * path), `pkexec` answers each run of pkexec, and `probe` answers the relaunch check (the new board's
- * /api/health). `clock` is the check's time: each wait moves it on, so a poll that never gets an
- * answer ends at the timeout without the test waiting.
+ * path), `pkexec` answers each run of pkexec, and `launch` the start of the installed binary. `clock` is
+ * the checks' wall clock.
  * @param {{ updater: any, type: import('./app/updates.mjs').PackageType | null, installed?: string,
  *   settings?: import('./app/updates.mjs').UpdateSettings, commands?: Record<string, string>,
  *   pkexec?: (args: string[]) => { status: number | null, error?: Error, stderr?: string },
- *   probe?: () => Promise<boolean>, log?: import('./app/updates.mjs').Logger, checkOnly?: boolean,
+ *   launch?: () => Promise<void>, log?: import('./app/updates.mjs').Logger, checkOnly?: boolean,
  *   onOffer?: (offer: any) => void, packaged?: boolean, canInstall?: boolean }} o
  */
 function setup({
@@ -213,7 +213,7 @@ function setup({
   settings = DEFAULT_UPDATE_SETTINGS,
   commands = {},
   pkexec,
-  probe,
+  launch,
   log = quiet,
   checkOnly,
   onOffer,
@@ -233,9 +233,14 @@ function setup({
     startServer: vi.fn(async () => void order.push('startServer')),
     releaseLock: vi.fn(() => void order.push('releaseLock')),
     takeLock: vi.fn(() => void order.push('takeLock')),
-    launch: vi.fn((/** @type {string} */ binary) => void order.push(`launch ${binary}`)),
-    probe: vi.fn(async () => (probe ? probe() : true)),
-    wait: vi.fn(async (/** @type {number} */ ms) => void (clock += ms)),
+    launch: vi.fn(async (/** @type {string} */ binary) => {
+      order.push(`launch ${binary}`)
+      await launch?.()
+    }),
+    launchImage: vi.fn(
+      (/** @type {string} */ image, /** @type {string[]} */ args, /** @type {NodeJS.ProcessEnv} */ env) =>
+        startImageAfterExit({ image, args, env, logFile: path.join(tmp, 'launch.log'), pid: ENDED }),
+    ),
     quit: vi.fn(() => void order.push('quit')),
   }
   const timers = { setInterval: vi.fn(() => 'timer'), clearInterval: vi.fn() }
@@ -248,7 +253,6 @@ function setup({
     settings,
     has: (cmd) => commands[cmd] ?? null,
     binary: installedBinary,
-    health: healthUrl,
     now: () => new Date(clock),
     timers,
     log,
@@ -1322,53 +1326,77 @@ describe('Download and install', () => {
       expect.objectContaining({ encoding: 'utf8' }),
     )
     // The board is stopped and gone before the package manager runs, so nothing of the old one can
-    // keep its port; then the lock goes, the installed binary starts, and the app ends only after the
-    // new board answered.
+    // keep its port. Then this copy quits, its lock kept, and the installed binary is started only as it
+    // closes for good: two copies at once would share the window's profile folder.
     expect(order).toEqual([
       'stopServer',
       `spawn /usr/bin/pkexec --disable-internal-agent /usr/bin/dpkg -i ${file}`,
-      'releaseLock',
-      `launch ${installedBinary}`,
       'quit',
     ])
-    expect(edges.launch).toHaveBeenCalledTimes(1)
-    expect(edges.probe).toHaveBeenCalledTimes(1)
+    expect(edges.launch).not.toHaveBeenCalled()
+    expect(updates.waiting()).toBe(true)
+    // Asked twice (a second Quit while the board stops), it starts once.
+    await Promise.all([updates.startInstalled(), updates.startInstalled()])
+    expect(edges.launch.mock.calls).toEqual([[installedBinary]])
+    expect(updates.waiting()).toBe(false)
+    expect(edges.releaseLock).not.toHaveBeenCalled()
     expect(edges.takeLock).not.toHaveBeenCalled()
     expect(edges.startServer).not.toHaveBeenCalled()
     expect(lines.error).toEqual([])
     expect(updates.state().status).toBe('installing')
   })
 
-  it('deb: a new version that never answers is named in the log, and the app ends with the lock released', async () => {
+  it('deb: a new version that nothing can start is named in the log, with the binary to run', async () => {
     release({ version: '0.3.0', files: linuxFiles('0.3.0') })
-    const { updater, dir } = realUpdater('DebUpdater')
     const { lines, log } = recordingLog()
-    const { updates, edges, order, clock } = await offered(updater, {
+    const { updates } = await offered(realUpdater('DebUpdater').updater, {
       type: 'deb',
       commands: { pkexec: '/usr/bin/pkexec', dpkg: '/usr/bin/dpkg' },
-      probe: async () => false,
+      launch: async () => {
+        throw new Error('spawn ENOENT')
+      },
       log,
     })
     await updates.install()
-    const file = pending(dir, 'agent-board_0.3.0_amd64.deb')
-    // The check is bounded by the minute the app gives its own start, then the old instance ends.
-    expect(clock()).toBe(RELAUNCH_READY_MS)
-    expect(edges.probe.mock.calls.length).toBeGreaterThan(1)
-    expect(order).toEqual([
-      'stopServer',
-      `spawn /usr/bin/pkexec --disable-internal-agent /usr/bin/dpkg -i ${file}`,
-      'releaseLock',
-      `launch ${installedBinary}`,
-      'quit',
+    await updates.startInstalled()
+    expect(lines.error).toEqual([
+      `updates: the new version could not be started: spawn ENOENT; start ${installedBinary} by hand to use it.`,
     ])
-    // Not silent: the log file's error line says what to run, and no lock is held against it.
-    expect(lines.error).toEqual([expect.stringContaining(`${installedBinary}`)])
-    expect(lines.error[0]).toMatch(
-      new RegExp(`did not answer on ${healthUrl} within ${RELAUNCH_READY_MS / 1000} s`),
-    )
-    expect(edges.takeLock).not.toHaveBeenCalled()
+  })
+
+  it('deb: a cancelled quit has the board answer again; the new version waits, and is not installed twice', async () => {
+    release({ version: '0.3.0', files: linuxFiles('0.3.0') })
+    const { updates, edges, order } = await offered(realUpdater('DebUpdater').updater, {
+      type: 'deb',
+      commands: { pkexec: '/usr/bin/pkexec', dpkg: '/usr/bin/dpkg' },
+    })
+    // A quit cancelled with nothing installed changes nothing.
+    await updates.quitCancelled()
+    expect(updates.state()).toMatchObject({ status: 'available', error: null })
     expect(edges.startServer).not.toHaveBeenCalled()
+
+    await updates.install()
+    order.length = 0
+    await updates.quitCancelled()
+    expect(order).toEqual(['startServer'])
+    const waits = { status: 'error', error: expect.stringMatching(/^0\.3\.0 is installed, and starts when/) }
+    expect(updates.state()).toMatchObject(waits)
+    // A check does not take the word away.
+    const asked = requested.length
+    await updates.check()
+    expect(updates.state()).toMatchObject(waits)
+    expect(requested).toHaveLength(asked)
+    // Pressed again: only the quit. Cancelled again, the board already answers.
+    await updates.install()
     expect(updates.state().status).toBe('installing')
+    await updates.quitCancelled()
+    expect(updates.state()).toMatchObject(waits)
+    expect(order).toEqual(['startServer', 'quit'])
+    expect(edges.spawnSync).toHaveBeenCalledTimes(1)
+    expect(edges.launch).not.toHaveBeenCalled()
+    // Closed at last.
+    await updates.startInstalled()
+    expect(edges.launch).toHaveBeenCalledTimes(1)
   })
 
   it('deb: without pkexec the board keeps running and the section has the command', async () => {
@@ -1435,8 +1463,6 @@ describe('Download and install', () => {
     expect(a.order).toEqual([
       'stopServer',
       `spawn /usr/bin/pkexec --disable-internal-agent /usr/bin/dnf install --nogpgcheck -y ${file}`,
-      'releaseLock',
-      `launch ${installedBinary}`,
       'quit',
     ])
     const no = realUpdater('RpmUpdater')
@@ -1477,10 +1503,9 @@ describe('Download and install', () => {
     expect(a.order).toEqual([
       'stopServer',
       `spawn /usr/bin/pkexec --disable-internal-agent /usr/bin/pacman -U --noconfirm ${file}`,
-      'releaseLock',
-      `launch ${installedBinary}`,
       'quit',
     ])
+    await a.updates.startInstalled()
     expect(a.edges.launch).toHaveBeenCalledWith(installedBinary)
     const no = realUpdater('PacmanUpdater')
     const b = await offered(no.updater, { type: 'pacman', commands, pkexec: () => ({ status: 126 }) })
@@ -1605,6 +1630,16 @@ describe('Download and install', () => {
     expect(spawned).toHaveBeenCalledWith(file, ['--updated', '/S', '--force-run'])
   })
 
+  it('NSIS: an install that fails takes the lock back and starts the board again', async () => {
+    release({ version: '0.3.0', files: { 'agent-board-setup-0.3.0.exe': Buffer.from('MZ installer 0.3.0') } })
+    const { updater } = realUpdater('NsisUpdater')
+    vi.spyOn(updater, 'install').mockReturnValue(false)
+    const { updates, order } = await offered(updater, { type: 'nsis' })
+    await updates.install()
+    expect(order).toEqual(['stopServer', 'releaseLock', 'takeLock', 'startServer'])
+    expect(updates.state()).toMatchObject({ status: 'error' })
+  })
+
   describe('AppImage', () => {
     const before = process.env.APPIMAGE
     afterEach(() => {
@@ -1613,7 +1648,7 @@ describe('Download and install', () => {
     })
 
     it.runIf(process.platform === 'linux')(
-      'replaces the AppImage in its folder and starts the new one, the board stopped first',
+      'replaces the AppImage in its folder, and starts the new one only as the old one closes',
       async () => {
         const apps = fs.mkdtempSync(path.join(tmp, 'apps-'))
         const old = path.join(apps, 'agent-board-0.2.0-x86_64.AppImage')
@@ -1625,23 +1660,26 @@ describe('Download and install', () => {
           files: { ...linuxFiles('0.3.0'), 'agent-board-0.3.0-x86_64.AppImage': program(marker) },
         })
         const { updater } = realUpdater('AppImageUpdater')
-        const { updates, order } = await offered(updater, { type: 'appimage' })
+        const { updates, edges, order } = await offered(updater, { type: 'appimage' })
         await updates.install()
-        expect(order).toEqual(['stopServer', 'releaseLock', 'quit'])
+        expect(order).toEqual(['quit'])
         expect(fs.readdirSync(apps)).toEqual(['agent-board-0.3.0-x86_64.AppImage'])
+        expect(edges.launchImage).not.toHaveBeenCalled()
+        await updates.startInstalled()
         await vi.waitFor(() => expect(fs.existsSync(marker)).toBe(true))
         await vi.waitFor(() => expect(fs.readFileSync(marker, 'utf8')).toMatch(/silent=true/))
       },
     )
 
-    it('an install that fails starts the board again and says so', async () => {
+    it('an install that fails leaves the board running and says so', async () => {
       // electron-updater refuses an APPIMAGE that is not an absolute path, at install.
       process.env.APPIMAGE = 'relative.AppImage'
       release({ version: '0.3.0', files: linuxFiles('0.3.0') })
       const { updater } = realUpdater('AppImageUpdater')
       const { updates, order } = await offered(updater, { type: 'appimage' })
       await updates.install()
-      expect(order).toEqual(['stopServer', 'releaseLock', 'takeLock', 'startServer'])
+      expect(order).toEqual([])
+      expect(updates.waiting()).toBe(false)
       expect(updates.state()).toMatchObject({ status: 'error' })
       expect(updates.state().error).toMatch(/0\.3\.0 update could not be installed/)
     })
@@ -1658,7 +1696,7 @@ describe('Download and install', () => {
         })
         const { updater } = realUpdater('AppImageUpdater')
         const install = vi.spyOn(updater, 'install')
-        const { updates, order } = await offered(updater, { type: 'appimage' })
+        const { updates, edges, order } = await offered(updater, { type: 'appimage' })
         await updates.install()
         expect(updates.state().status).toBe('error')
         expect(install).toHaveLastReturnedWith(false)
@@ -1670,8 +1708,10 @@ describe('Download and install', () => {
         order.length = 0
         await updates.install()
         expect(install).toHaveLastReturnedWith(true)
-        expect(order).toEqual(['stopServer', 'releaseLock', 'quit'])
+        expect(order).toEqual(['quit'])
         expect(fs.readdirSync(apps)).toEqual(['agent-board-0.3.0-x86_64.AppImage'])
+        expect(edges.launchImage).not.toHaveBeenCalled()
+        await updates.startInstalled()
         await vi.waitFor(() => expect(fs.readFileSync(marker, 'utf8')).toMatch(/silent=true/))
       },
     )
@@ -1698,8 +1738,9 @@ describe('Download and install', () => {
           const { updater } = realUpdater('AppImageUpdater')
           const { updates, order } = await offered(updater, { type: 'appimage' })
           await updates.install()
-          expect(order).toEqual(['stopServer', 'releaseLock', 'quit'])
+          expect(order).toEqual(['quit'])
           expect(process.env.APPIMAGE_EXTRACT_AND_RUN).toBe('kept')
+          await updates.startInstalled()
           await vi.waitFor(() => expect(fs.readFileSync(marker, 'utf8')).toBe('extract=1\n'))
         } finally {
           if (before === undefined) delete process.env.APPIMAGE_EXTRACT_AND_RUN
@@ -1779,5 +1820,21 @@ describe('updateError', () => {
     expect(updateError(mismatch)).toBe(
       "The download did not match the sha512 checksum in the release's metadata, so nothing was installed. sha512 checksum mismatch, expected a, got b",
     )
+  })
+})
+
+describe('a release that is withdrawn', () => {
+  it('is told to the app as no offer, so the menus drop its entry', async () => {
+    release({ version: '0.3.0', files: linuxFiles('0.3.0') })
+    const { updater } = realUpdater('AppImageUpdater')
+    const offers = /** @type {any[]} */ ([])
+    const { updates } = setup({ updater, type: null, onOffer: (offer) => offers.push(offer) })
+    await updates.check()
+    expect(offers.at(-1)).toMatchObject({ version: '0.3.0' })
+    // Withdrawn: the feed's newest is the installed one again.
+    release({ version: '0.2.0', files: linuxFiles('0.2.0') })
+    await updates.check()
+    expect(updates.state()).toMatchObject({ status: 'none', newest: null })
+    expect(offers.at(-1)).toBeNull()
   })
 })

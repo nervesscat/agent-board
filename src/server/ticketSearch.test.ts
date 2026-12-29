@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { plainText } from '#/lib/markdownPlain'
+import { snippetOf } from './searchSnippet'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-search-'))
@@ -69,7 +70,7 @@ describe('searching tickets', () => {
     ])
   })
 
-  it('finds a word in a post or a reply, by its current text only', () => {
+  it('finds a word in a post or a reply, by its current text only', async () => {
     const pid = newProject('thread')
     const t = ticket(pid, 'plain', { body: 'nothing here' })
     ticket(pid, 'other')
@@ -95,14 +96,14 @@ describe('searching tickets', () => {
     // A discussion post counts as much as a progress one; deleting it takes it out.
     const talk = features.addComment({ parentType: 'ticket', parentId: t.id, body: 'zebra?' }, 'enrique')
     expect(ids(pid, { q: 'zebra' })).toEqual([t.id])
-    features.deletePost(talk.id, 'enrique')
+    await features.deletePost(talk.id, 'enrique')
     expect(ids(pid, { q: 'zebra' })).toEqual([])
 
     // A deleted post takes its replies with it.
     const again = features.postUpdate(t.id, 'next step', [], 'claude')
     features.addComment({ parentType: 'update', parentId: again.id, body: 'zebra again' }, 'enrique')
     expect(ids(pid, { q: 'zebra' })).toEqual([t.id])
-    features.deletePost(again.id, 'claude')
+    await features.deletePost(again.id, 'claude')
     expect(ids(pid, { q: 'zebra' })).toEqual([])
   })
 
@@ -166,28 +167,28 @@ describe('searching tickets', () => {
 
   it('cuts the words around a hit in a long text', () => {
     const long = `${'lorem ipsum '.repeat(30)}needle${' dolor sit'.repeat(30)}`
-    const s = features.snippetOf(long, 'needle')!
+    const s = snippetOf(long, 'needle')!
     expect(s).toContain('needle')
     expect(s.startsWith('…')).toBe(true)
     expect(s.endsWith('…')).toBe(true)
     expect(s.length).toBeLessThanOrEqual(122)
     // A character lowercasing to two does not shift the window off the hit.
-    expect(features.snippetOf(`${'İ'.repeat(200)} needle`, 'needle')).toMatch(/needle$/)
-    expect(features.snippetOf('short', 'zzz')).toBeNull()
+    expect(snippetOf(`${'İ'.repeat(200)} needle`, 'needle')).toMatch(/needle$/)
+    expect(snippetOf('short', 'zzz')).toBeNull()
   })
 
   it('keeps a link whole in the snippet and never cuts its target in half', () => {
     const body = `${'x '.repeat(30)}[the docs](https://example.com/${'p'.repeat(100)}) needle ${'y '.repeat(60)}`
-    const s = features.snippetOf(body, 'needle')!
+    const s = snippetOf(body, 'needle')!
     expect(plainText(s)).toContain('the docs needle')
     expect(s).toMatch(/\[the docs\]\(https:\/\/example\.com\/p+\)/)
     // A needle that only sits in a link target is still found, in the raw text.
-    expect(features.snippetOf('[label](https://x.example/needle)', 'needle')).not.toBeNull()
+    expect(snippetOf('[label](https://x.example/needle)', 'needle')).not.toBeNull()
   })
 
   it('keeps a bold window whole, so its marker is paired', () => {
     const body = `**open** ${'a '.repeat(30)}**urgent item here** ${'z '.repeat(50)}`
-    const s = features.snippetOf(body, 'urgent')!
+    const s = snippetOf(body, 'urgent')!
     expect(plainText(s)).toContain('urgent item here')
     expect(s).toContain('**urgent item here**')
     expect((s.match(/(?<!\\)\*\*/g) ?? []).length % 2).toBe(0)
@@ -195,7 +196,7 @@ describe('searching tickets', () => {
 
   it('keeps a code span around the hit, its fence paired', () => {
     const body = `${'a '.repeat(30)}\`code ${'b '.repeat(20)}needle\` ${'z '.repeat(40)}`
-    const s = features.snippetOf(body, 'needle')!
+    const s = snippetOf(body, 'needle')!
     expect(plainText(s)).toContain('needle')
     expect(s).toContain('`')
     expect((s.match(/(?<!\\)`/g) ?? []).length % 2).toBe(0)
@@ -203,24 +204,22 @@ describe('searching tickets', () => {
 
   it('keeps a link around the hit without cutting its target syntax', () => {
     const body = `${'a '.repeat(30)}[the docs](https://example.com/${'p'.repeat(20)}) needle ${'z '.repeat(40)}`
-    const s = features.snippetOf(body, 'needle')!
+    const s = snippetOf(body, 'needle')!
     expect(plainText(s)).toContain('the docs needle')
     expect(s).toMatch(/\[the docs\]\(https:\/\/example.com\/p+\)/)
   })
 
   it('finds a needle only in a link target and shows the target as words, with no marks', () => {
-    const s = features.snippetOf('**bold** [label](https://x.example/needle) and more', 'needle')!
+    const s = snippetOf('**bold** [label](https://x.example/needle) and more', 'needle')!
     expect(s).toContain('needle')
     expect(s).not.toContain('**')
     expect(s).not.toContain('](')
   })
 
   it('keeps the hit as inline markdown: emphasis, code and links render; headings and lists flatten', () => {
-    expect(features.snippetOf('the **urgent** item', 'urgent item')).toBe('the **urgent** item')
-    expect(features.snippetOf('run `needle` now', 'needle')).toBe('run `needle` now')
-    expect(features.snippetOf('# needle heading\n- a list item', 'needle')).toBe(
-      '**needle heading** a list item',
-    )
+    expect(snippetOf('the **urgent** item', 'urgent item')).toBe('the **urgent** item')
+    expect(snippetOf('run `needle` now', 'needle')).toBe('run `needle` now')
+    expect(snippetOf('# needle heading\n- a list item', 'needle')).toBe('**needle heading** a list item')
   })
 
   it('answers the same over REST and MCP, thread matches included, without the thread', async () => {
@@ -276,7 +275,7 @@ describe('searching tickets', () => {
 
 describe('snippetOf', () => {
   const snip = (body: string, needle: string) => {
-    const got = features.snippetOf(body, needle)
+    const got = snippetOf(body, needle)
     return got
   }
 
@@ -388,14 +387,14 @@ describe('snippetOf', () => {
       const from = rand(plain.length)
       const needle = plain.slice(from, from + 1 + rand(6)).toLowerCase()
       if (!needle.trim()) continue
-      expect(features.snippetOf(body, needle), JSON.stringify({ body, needle })).not.toBeNull()
+      expect(snippetOf(body, needle), JSON.stringify({ body, needle })).not.toBeNull()
     }
   })
 
   it('rules out an absent needle in long bodies with a hyphen without parsing them', () => {
     const body = 'lorem ipsum-dolor sit amet '.repeat(80)
     const t0 = performance.now()
-    for (let i = 0; i < 300; i++) expect(features.snippetOf(body, 'zzzabsent')).toBeNull()
+    for (let i = 0; i < 300; i++) expect(snippetOf(body, 'zzzabsent')).toBeNull()
     // Parsing these took seconds; the check on the words takes milliseconds. The bound is loose for a loaded machine.
     expect(performance.now() - t0).toBeLessThan(1000)
   })

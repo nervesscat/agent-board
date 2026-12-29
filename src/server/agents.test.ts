@@ -4,10 +4,20 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { AGENT_CLIENTS } from '#/lib/constants'
 import type { ReviewSkillsStatus, SkillFileDiff } from './agents'
+
+// OpenCode's folders follow XDG_CONFIG_HOME: these tests pin the home's folders, whatever the shell sets.
+let shellXdg: string | undefined
+beforeAll(() => {
+  shellXdg = process.env.XDG_CONFIG_HOME
+  delete process.env.XDG_CONFIG_HOME
+})
+afterAll(() => {
+  if (shellXdg !== undefined) process.env.XDG_CONFIG_HOME = shellXdg
+})
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-test-'))
@@ -289,10 +299,10 @@ describe('the golden rules skill', () => {
     expect(text.slice(at)).toContain('Words stay where they are the content, not a button')
   })
 
-  it('numbers its rules 1 to 26 with no gap, in its four sections; rules 21 to 26 sit in Experience after 14', () => {
+  it('numbers its rules 1 to 27 with no gap, in its four sections; rules 21 to 27 sit in Experience after 14', () => {
     const skill = agents.goldenRulesSkill()
     const numbers = [...skill.matchAll(/^### (\d+)\. /gm)].map((m) => Number(m[1]))
-    // The numbers are IDs (GR-n names in tickets and reviews), so rules 21 to 26 are added at the end of their section.
+    // The numbers are IDs (GR-n names in tickets and reviews), so rules 21 to 27 are added at the end of their section.
     expect(numbers).toEqual([
       ...Array.from({ length: 14 }, (_, i) => i + 1),
       21,
@@ -301,6 +311,7 @@ describe('the golden rules skill', () => {
       24,
       25,
       26,
+      27,
       15,
       16,
       17,
@@ -308,7 +319,7 @@ describe('the golden rules skill', () => {
       19,
       20,
     ])
-    expect([...numbers].sort((a, b) => a - b)).toEqual(Array.from({ length: 26 }, (_, i) => i + 1))
+    expect([...numbers].sort((a, b) => a - b)).toEqual(Array.from({ length: 27 }, (_, i) => i + 1))
     const sections = [...skill.matchAll(/^## (.+)$/gm)].map((m) => m[1])
     expect(sections).toEqual([
       'The four that come first',
@@ -330,19 +341,20 @@ describe('the golden rules skill', () => {
     expect(within(24)).toBe('Experience')
     expect(within(25)).toBe('Experience')
     expect(within(26)).toBe('Experience')
+    expect(within(27)).toBe('Experience')
     for (let n = 15; n <= 19; n++) expect(within(n), String(n)).toBe('Engineering that keeps it reliable')
     expect(within(20)).toBe('Done')
     // Every rule is a list of statements to check, not prose alone.
-    for (let n = 1; n <= 26; n++) expect(rule(n), String(n)).toMatch(/^- /m)
+    for (let n = 1; n <= 27; n++) expect(rule(n), String(n)).toMatch(/^- /m)
   })
 
   it('states its rule count in words, matching the highest rule and the check table, so a new rule changes all three', () => {
     const skill = agents.goldenRulesSkill()
     const highest = Math.max(...[...skill.matchAll(/^### (\d+)\. /gm)].map((m) => Number(m[1])))
-    expect(highest).toBe(26)
-    expect(skill).toContain('Twenty-six rules')
+    expect(highest).toBe(27)
+    expect(skill).toContain('Twenty-seven rules')
     const rows = [...skill.slice(section('The check')).matchAll(/^\| (\d+) +\| .+? +\| [\d, ]+? +\|$/gm)]
-    expect(rows).toHaveLength(22)
+    expect(rows).toHaveLength(23)
   })
 
   it('covers each area a complete set needs with a rule of its own', () => {
@@ -380,18 +392,18 @@ describe('the golden rules skill', () => {
       'Lines 4 and 15 are also answered from the diff: one home for the state (rule 16), a check per behaviour (rule 19).',
     )
     const rows = [...check.matchAll(/^\| (\d+) +\| (.+?) +\| ([\d, ]+?) +\|$/gm)]
-    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 22 }, (_, i) => i + 1))
+    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 23 }, (_, i) => i + 1))
     const named = new Set<number>()
     for (const [, n, question, rules] of rows) {
       expect(question, n).toMatch(/\?$/)
       for (const r of rules!.split(',').map((x) => Number(x.trim()))) {
         expect(r, `row ${n}`).toBeGreaterThanOrEqual(1)
-        expect(r, `row ${n}`).toBeLessThanOrEqual(26)
+        expect(r, `row ${n}`).toBeLessThanOrEqual(27)
         named.add(r)
       }
     }
     // Every rule has a line: rule 16 on line 4 and rule 19 on line 15, the two also answered from the diff.
-    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 26 }, (_, i) => i + 1))
+    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 27 }, (_, i) => i + 1))
     const rulesOf = (line: number) => rows.find((r) => Number(r[1]) === line)![3]
     expect(rulesOf(4)).toBe('4, 16')
     expect(rulesOf(15)).toBe('19')
@@ -402,6 +414,7 @@ describe('the golden rules skill', () => {
     expect(rulesOf(20)).toBe('24')
     expect(rulesOf(21)).toBe('25')
     expect(rulesOf(22)).toBe('26')
+    expect(rulesOf(23)).toBe('27')
     expect(skill).toContain(
       'A broken rule is a finding:\n  `GR-<number>`, the page, the steps, what the person sees.',
     )
@@ -763,6 +776,61 @@ describe('the general rules in the served skill texts', () => {
     expect(ticketAgent()).toContain('Every question blocks:')
     expect(ticketAgent()).toContain('a plain asking post needs `update_ticket` with `status: blocked`')
     expect(ticketAgent()).toContain('never go on past an open question on your own guess')
+  })
+
+  it('has the session skill check the code and ask in one round before it writes a new ticket', () => {
+    const skill = agents.sessionSkill()
+    const start = skill.indexOf('## A new ticket: check, ask, then write')
+    const section = flat(skill.slice(start, skill.indexOf('\n## ', start + 1)))
+    expect(start).toBeGreaterThan(0)
+    const steps = [
+      '**Check.**',
+      '**Find what is open**',
+      '**Ask in one round**',
+      '**Create it**',
+      '**Show it**',
+    ]
+    const at = steps.map((s) => section.indexOf(s))
+    expect(at.every((i) => i > 0)).toBe(true)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
+    for (const text of [
+      'write nothing on the board before step 4',
+      'in a project without code, its files',
+      'go to step 4 and ask nothing',
+      'at most four questions',
+      'without one, they are numbered items',
+      'takes the recommended choice',
+      'Never ask about libraries, frameworks, services',
+    ])
+      expect(section, text).toContain(text)
+    // The board skill and the tool point at it, so a chat that never opened a session finds it too.
+    expect(board()).toContain('**A new ticket: check, ask, then write**')
+    expect(board()).toContain('/api/agent-setup/session-skill`), then `create_ticket`')
+  })
+
+  it('names the saved answers the same way where they are written and where they are read, and never asks them again', () => {
+    const step = (name: string) =>
+      flat(fs.readFileSync(path.join(import.meta.dirname, 'skill', 'workflow', name), 'utf8'))
+    for (const text of [
+      session(),
+      step('spec.md'),
+      step('spec2.md'),
+      step('build.md'),
+      step('brief.md'),
+      flat(review('agents/feature-review-spec.md')),
+      ticketAgent(),
+      todoReview(),
+    ]) {
+      expect(text).toContain("The human's answers")
+      expect(text).toContain('Choices the agent made')
+    }
+    for (const name of ['spec.md', 'spec2.md'])
+      expect(step(name)).toContain('already answers is never asked again')
+    for (const name of ['spec2.md', 'build.md', 'brief.md'])
+      expect(step(name)).toContain("Never ask again what the ticket's **The human's answers**")
+    expect(flat(review('agents/feature-review-intent.md'))).toContain(
+      "**The human's words** and **The human's answers** are theirs",
+    )
   })
 
   it('has the session skill confirm a short UI comment before delegating', () => {
@@ -1533,6 +1601,30 @@ describe('installing the skills on this machine', () => {
       }
     } finally {
       homedir.mockRestore()
+    }
+  })
+
+  it('keeps OpenCode skills under XDG_CONFIG_HOME when it is set, beside its opencode.json', () => {
+    const home = '/home/me'
+    const xdg = process.env.XDG_CONFIG_HOME
+    const dirOf = (file: string) => path.dirname(file)
+    try {
+      process.env.XDG_CONFIG_HOME = path.resolve('/srv/cfg/xdg')
+      const base = path.resolve('/srv/cfg/xdg', 'opencode', 'skills')
+      expect(agents.skillDir('opencode', home)).toBe(path.join(base, 'board'))
+      expect(dirOf(agents.sessionSkillFile('opencode', home))).toBe(path.join(base, 'session'))
+      expect(dirOf(agents.goldenRulesSkillFile('opencode', home))).toBe(path.join(base, 'golden-rules'))
+      // The other CLIs keep their folders under the home folder.
+      expect(agents.skillDir('claude', home)).toBe(path.join(home, '.claude', 'skills', 'board'))
+      expect(agents.skillDir('codex', home)).toBe(path.join(home, '.agents', 'skills', 'board'))
+      // Blank is not set.
+      process.env.XDG_CONFIG_HOME = '  '
+      expect(agents.skillDir('opencode', home)).toBe(
+        path.join(home, '.config', 'opencode', 'skills', 'board'),
+      )
+    } finally {
+      if (xdg === undefined) delete process.env.XDG_CONFIG_HOME
+      else process.env.XDG_CONFIG_HOME = xdg
     }
   })
 

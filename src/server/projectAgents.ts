@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, like, sql } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { logActivity } from './activity'
@@ -9,6 +9,7 @@ import commonReportTemplate from './skill/review/run-reports/common.md?raw'
 import { attachmentUrl, getAttachment } from './uploads'
 import { carryAgentDelete, carryAgentRename } from './workflowAgents'
 import { AGENT_NAME } from '#/lib/agents'
+import { type Character, characterOf, nextCharacter } from '#/lib/characters'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -28,6 +29,7 @@ export const commonRunReportTemplate = commonReportTemplate.replace(/\r\n/g, '\n
 const view = (a: schema.Agent) => ({
   ...a,
   avatarUrl: a.avatarId ? attachmentUrl({ id: a.avatarId }) : null,
+  character: characterOf(a),
   // An agent added before templates were stored reads back as the common part.
   reportTemplate: a.reportTemplate || commonRunReportTemplate,
 })
@@ -94,6 +96,7 @@ export function createAgent(
     delegation?: string
     reportTemplate?: string
     avatarId?: number | null
+    character?: Character
   },
   actor: string,
 ) {
@@ -110,6 +113,8 @@ export function createAgent(
       delegation: input.delegation ?? '',
       reportTemplate: input.reportTemplate ?? commonRunReportTemplate,
       avatarId: input.avatarId ?? null,
+      // One with a picture gets one too: it is there the day the picture goes.
+      character: input.character ?? nextCharacter(listAgents(projectId).map((a) => a.character)),
       createdBy: actor,
     })
     .returning()
@@ -125,6 +130,9 @@ export function createAgent(
   return view(row)
 }
 
+/** The tickets held under an agent's name, in any casing: a session named like it claims in its own spelling. */
+const heldBy = (name: string) => sql`lower(${schema.tickets.assignee}) = lower(${name})`
+
 /** A rename carries the tickets reserved for the agent along; past updates keep the name they were posted under. */
 export function updateAgent(
   id: number,
@@ -134,6 +142,7 @@ export function updateAgent(
     delegation?: string
     reportTemplate?: string
     avatarId?: number | null
+    character?: Character
   },
   actor: string,
 ) {
@@ -150,7 +159,7 @@ export function updateAgent(
   if (name && name !== before.name)
     db.update(schema.tickets)
       .set({ assignee: name })
-      .where(and(eq(schema.tickets.projectId, before.projectId), eq(schema.tickets.assignee, before.name)))
+      .where(and(eq(schema.tickets.projectId, before.projectId), heldBy(before.name)))
       .run()
   if (name && name !== before.name) carryAgentRename(before.projectId, before.name, name)
   logActivity({
@@ -167,12 +176,40 @@ export function updateAgent(
   return view(row)
 }
 
+/**
+ * What an agent's name, as it was written at a time, is called now. A rename leaves past posts under the old name;
+ * its line in the activity (written by `updateAgent`) says when the old name became the new one, so a name written
+ * before it follows it, through every later rename. One written after it is not the renamed agent's: the old name may
+ * be another agent's by then.
+ */
+export function currentNames(projectId: number) {
+  const renames = db
+    .select({ text: schema.activity.text, at: schema.activity.createdAt })
+    .from(schema.activity)
+    .where(
+      and(
+        eq(schema.activity.projectId, projectId),
+        eq(schema.activity.kind, 'agent'),
+        like(schema.activity.text, 'renamed agent %'),
+      ),
+    )
+    .orderBy(asc(schema.activity.id))
+    .all()
+    .flatMap(({ text, at }) => {
+      // A name has no spaces, and its line escapes at most a _ in it.
+      const names = /^renamed agent (\S+) to (\S+)$/.exec(text.replaceAll('\\', ''))
+      return names ? [{ from: names[1]!.toLowerCase(), to: names[2]!, at }] : []
+    })
+  return (name: string, writtenAt: string) =>
+    renames.reduce((now, r) => (r.at >= writtenAt && now.toLowerCase() === r.from ? r.to : now), name)
+}
+
 /** Its reserved tickets go back to being shared and unassigned. */
 export function deleteAgent(id: number, actor: string) {
   const a = getAgent(id)
   db.update(schema.tickets)
     .set({ assignee: '' })
-    .where(and(eq(schema.tickets.projectId, a.projectId), eq(schema.tickets.assignee, a.name)))
+    .where(and(eq(schema.tickets.projectId, a.projectId), heldBy(a.name)))
     .run()
   db.delete(schema.agents).where(eq(schema.agents.id, id)).run()
   carryAgentDelete(a.projectId, a.name)

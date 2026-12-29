@@ -559,6 +559,8 @@ function stuckUpdateType(edges: SetupEdges): AlertType {
     async check() {
       const state = await edges.updates.state()
       if (state.mode !== 'desktop') return []
+      // A check running (or retrying) has not answered: the alert stays as it is, rather than resolving.
+      if (state.status === 'checking') throw new StateUnknown('the update check is running')
       if (state.status === 'manual' && state.manual) {
         const version = state.newest?.version
         return [
@@ -708,8 +710,12 @@ function hostToolType(edges: SetupEdges): AlertType {
     label: 'A tool the board needs is missing',
     description: 'git, node or pnpm is missing, does not run or is older than the board needs',
     scope: 'board',
-    check: () =>
-      (gitSideInUse() ? faults(edges.tools.last()) : []).map(({ tool, problem, fix }) => ({
+    check: () => {
+      if (!gitSideInUse()) return []
+      // Not checked since a restart: nothing can be told yet, so the alert stays as it is.
+      const last = edges.tools.last()
+      if (!last) throw new StateUnknown('the tools have not been checked yet')
+      return faults(last).map(({ tool, problem, fix }) => ({
         subject: tool.name,
         // Optional tools only limit a feature; the others break previews or branch status.
         severity: tool.optional ? 'info' : 'problem',
@@ -717,7 +723,8 @@ function hostToolType(edges: SetupEdges): AlertType {
         body: `This breaks ${tool.breaks}.`,
         details: [`Fix: ${escapeMarkdown(fix)}`],
         buttons: [{ id: 'check-again', label: 'Check again', kind: 'action', primary: true }],
-      })),
+      }))
+    },
     actions: {
       async 'check-again'(ctx) {
         const result = await edges.tools.check()

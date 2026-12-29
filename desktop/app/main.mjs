@@ -49,21 +49,27 @@ import {
   configTemplate,
   ensureWritableDir,
   exitReason,
-  isPortFree,
+  followAutostart,
   nearestFolder,
+  portBlock,
   portBusyMessage,
+  portDeniedMessage,
   readConfigFile,
+  repairAutostart,
   resolveSettings,
   restartPlan,
   runLater,
+  runningImage,
   setAutostart,
   SettingsError,
   tail,
   trayHostPresent,
   withLoginPath,
 } from './settings.mjs'
-import { watchLiveness } from './liveness.mjs'
+import { boardAnswers as answersAsBoard, isGatewayAnswer, watchLiveness } from './liveness.mjs'
+import { startAfterExit, startImageAfterExit } from './relaunch.mjs'
 import { exitLine, logServer, missingGlibc, spawnFailedLine, startLine } from './serverLog.mjs'
+import { reportDesktopCrash, sendQueuedReports } from './crashReport.mjs'
 import { languageOfTag, resolveLanguage, t as translate } from './strings.mjs'
 import {
   BRIDGE,
@@ -193,6 +199,44 @@ let liveness = null
 /** @type {import('./updates.mjs').Updates | null} */
 let updates = null
 
+/**
+ * A crash of the app or of its server, made into a report and sent when the person turned reports on
+ * (crashReport.mjs). Nothing is written or sent while they have not; it never throws.
+ * @param {string} message
+ * @param {string} stack
+ * @returns {Promise<unknown>}
+ */
+function reportCrash(message, stack) {
+  if (!settings) return Promise.resolve()
+  return reportDesktopCrash({
+    dataDir: settings.dataDir,
+    env: settings.serverEnv,
+    version: app.getVersion(),
+    mode: settings.mode === 'remote' ? 'desktop-remote' : 'desktop-local',
+    message,
+    stack,
+  })
+}
+
+// An error the app did not expect is a crash too. A monitor changes nothing: the process still ends as it would.
+process.on('uncaughtExceptionMonitor', (err) => {
+  // A value that cannot be read as text must not make the monitor throw: the process ends as it would.
+  // A value with no text form is still a crash: it is reported as an unknown error.
+  let message = 'unknown error'
+  let stack = ''
+  try {
+    message = errorText(err)
+    stack = err instanceof Error ? (err.stack ?? err.message) : String(err)
+  } catch {
+    // no text form: the report says so
+  }
+  try {
+    void reportCrash(message, stack)
+  } catch {
+    // the crash still ends the process as it would
+  }
+})
+
 if (homeError) {
   void app
     .whenReady()
@@ -211,16 +255,24 @@ if (homeError) {
   app.on('second-instance', () => showWindow())
   // The window closes to the tray (closeWindow); only Quit ends the app.
   app.on('window-all-closed', () => {})
-  app.on('before-quit', (event) => {
+  app.on('before-quit', () => {
     quitting = true
+  })
+  // Only once every window has let go: a page with unsaved text can still cancel the quit (its window asks
+  // first, createWindow), and then the board must still be running.
+  app.on('will-quit', (event) => {
     updates?.stop()
     if (restartTimer) clearTimeout(restartTimer)
     restartTimer = null
     clearRetry()
     stopLiveness()
-    if (!server) return
+    if (!server && !updates?.waiting()) return
     event.preventDefault()
-    void stopServer().then(() => app.quit())
+    // A version an update installed starts once this copy has ended (updates.mjs). The quit after it goes in a
+    // turn of its own: with no board to stop it can be reached inside this event, where Electron drops it.
+    void stopServer()
+      .then(() => updates?.startInstalled())
+      .then(() => setImmediate(() => app.quit()))
   })
   // Whatever start() did not see coming still ends in a dialog, never in a process with no window
   // that holds the single-instance lock.
@@ -235,6 +287,12 @@ if (homeError) {
 async function start() {
   await Promise.race([refreshLanguage(), new Promise((r) => setTimeout(r, 500))])
   watchLanguage()
+  // An update renamed this AppImage and the entry still names the old file, as earlier versions left it.
+  try {
+    repairAutostart(autostart().file, runningImage(process.env, process.execPath))
+  } catch (err) {
+    console.error(`agent-board desktop: ${errorText(err)}`)
+  }
   // Back from sleep: a check when one is due or the last one failed (updates.mjs).
   powerMonitor.on('resume', () => updates?.resume())
   try {
@@ -257,13 +315,21 @@ async function start() {
   }
   if (settings.mode === 'remote') return startConnect()
   // Linux: the login shell's PATH for the server, looked up while the port is checked.
-  const [free, serverEnv] = await Promise.all([
-    isPortFree(settings.port),
+  const [blocked, serverEnv] = await Promise.all([
+    portBlock(settings.port),
     withLoginPath(settings.serverEnv, { configPath: settings.configPath }),
   ])
   settings.serverEnv = serverEnv
-  if (!free)
-    return fatal('cannotStart', () => portBusyMessage(settings.port, configFile), configFile, OPEN_SETTINGS)
+  if (blocked)
+    return fatal(
+      'cannotStart',
+      () =>
+        blocked === 'denied'
+          ? portDeniedMessage(settings.port, configFile)
+          : portBusyMessage(settings.port, configFile),
+      configFile,
+      OPEN_SETTINGS,
+    )
   try {
     fs.mkdirSync(path.join(settings.dataDir, 'logs'), { recursive: true })
   } catch (err) {
@@ -278,6 +344,8 @@ async function start() {
   startServer()
   if (!(await waitUntilUp(server))) return
   ready = true
+  // A crash queued while the collector did not answer goes out now, not only with the next crash.
+  void sendQueuedReports({ dataDir: settings.dataDir, env: settings.serverEnv })
   restarts.healthySince = Date.now()
   console.log(`agent-board desktop: the board answers on ${settings.url}`)
   greetServer()
@@ -299,6 +367,8 @@ async function start() {
 async function startConnect() {
   console.log(`agent-board desktop: the board runs elsewhere; the window opens ${settings.url}`)
   updates = startUpdates({ checkOnly: true })
+  // Reports queued by a local run of this data folder go out now, as at a local start, if reports are on.
+  void sendQueuedReports({ dataDir: settings.dataDir, env: settings.serverEnv })
   if (LINUX) trayShown = await trayHostPresent()
   createTray()
   if (LINUX) Menu.setApplicationMenu(linuxMenu())
@@ -323,9 +393,8 @@ function startUpdates({ checkOnly = false } = {}) {
     )
   const feed = process.env.AGENT_BOARD_UPDATE_FEED
   if (feed) updater.setFeedURL({ provider: 'generic', url: feed })
-  // The installed version's board, as waitUntilUp asks this instance's: an update's start is checked
-  // the same way, on the same port (updates.mjs).
-  const health = `http://127.0.0.1:${settings.port}/api/health`
+  // Where a version that does not come up after an update is reported (relaunch.mjs).
+  const logFile = path.join(settings.dataDir, 'logs', 'board.err.log')
   /** @param {unknown} m */
   const line = (m) => `agent-board desktop: ${m instanceof Error ? m.message : String(m)}`
   const notice = createReleaseNotice({
@@ -345,8 +414,19 @@ function startUpdates({ checkOnly = false } = {}) {
     updater,
     checkOnly,
     onOffer: (offer) => {
-      notice.offer(offer.version)
+      if (offer) notice.offer(offer.version)
       refreshMenus()
+    },
+    onAppImageRenamed: (to) => {
+      const from = runningImage(process.env, process.execPath)
+      if (!from) return
+      // This copy may run on (a quit can be cancelled): what it writes from here on names the file there is.
+      process.env.APPIMAGE = to
+      try {
+        followAutostart(autostart().file, from, to)
+      } catch (err) {
+        console.error(line(err))
+      }
     },
     installed: app.getVersion(),
     type,
@@ -355,26 +435,12 @@ function startUpdates({ checkOnly = false } = {}) {
     settings: readUpdateSettings(home),
     saveSettings: (s) => writeUpdateSettings(home, s),
     spawnSync,
-    // The installed binary of a deb, rpm or pacman package: the app starts it itself once the package
-    // is in, so it can see the new version answer before it ends (updates.mjs). Detached, so that
-    // start outlives this instance.
+    // The installed binary of a deb, rpm or pacman package. The new version's board is asked as waitUntilUp
+    // asks this copy's, on the same port.
     binary: process.execPath,
-    health,
-    launch: (binary) => {
-      const child = spawn(binary, [], { detached: true, stdio: 'ignore' })
-      child.on('error', (err) =>
-        console.error(`agent-board desktop: ${binary} could not be started: ${err.message}`),
-      )
-      child.unref()
-    },
-    probe: async () => {
-      try {
-        const res = await fetch(health, { signal: AbortSignal.timeout(2000) })
-        return res.ok
-      } catch {
-        return false
-      }
-    },
+    launch: (binary) =>
+      startAfterExit({ binary, health: `http://127.0.0.1:${settings.port}/api/health`, logFile }),
+    launchImage: (image, args, env) => startImageAfterExit({ image, args, env, logFile }),
     // As Quit does: an exit asked for, so it is not restarted (onServerExit) and its line says so.
     stopServer: async () => {
       quitting = true
@@ -382,7 +448,7 @@ function startUpdates({ checkOnly = false } = {}) {
       restartTimer = null
       await stopServer()
     },
-    // An install that did not go through: the board again, as it was.
+    // An install that did not go through, or a quit after it that was cancelled: the board again.
     startServer: async () => {
       quitting = false
       startServer()
@@ -740,11 +806,17 @@ async function fatal(message, detail, target, open) {
   failed = true
   quitting = true
   console.error(`agent-board desktop: ${translate('en', message)} ${detail()}`)
+  // The report goes out while the server stops, and the dialog waits for it three seconds at most.
+  const reported = Promise.race([
+    reportCrash(translate('en', message), detail()),
+    new Promise((r) => setTimeout(r, 3000)),
+  ])
   try {
     await stopServer()
     // The language the window's session says now, but never a reason for the dialog not to show: a session that
     // does not answer in half a second leaves the language as it was.
     await Promise.race([refreshLanguage(), new Promise((r) => setTimeout(r, 500))])
+    await reported
     const { response } = await dialog.showMessageBox({
       type: 'error',
       title: app.getName(),
@@ -762,6 +834,8 @@ async function fatal(message, detail, target, open) {
 }
 
 const icon = () => nativeImage.createFromPath(path.join(here, 'icon.png'))
+/** The logo drawn for small sizes, 32 px: the large one shrunk to a tray's size is a blur. */
+const trayIcon = () => nativeImage.createFromPath(path.join(here, 'tray.png'))
 
 /**
  * Whether the window navigates to a URL itself: the board's own pages, its sign-in (`/setup`, `/login`)
@@ -823,13 +897,14 @@ function createWindow() {
     autoHideMenuBar: true,
     // webviewTag: the board's embedded preview window (PreviewWindow.tsx) shows a running preview in a
     // real browser view of that tag in the desktop app, where the web build frames it instead.
-    // preload: the native folder dialog's bridge, offered only in local mode (--agent-board-local); sandbox stays on.
+    // preload: the native folder dialog's bridge in local mode (--agent-board-local), and the remote mode's marker
+    // (--agent-board-remote); sandbox stays on.
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
       webviewTag: true,
       preload: path.join(here, 'preload.cjs'),
-      additionalArguments: settings.mode === 'local' ? ['--agent-board-local'] : [],
+      additionalArguments: [settings.mode === 'local' ? '--agent-board-local' : '--agent-board-remote'],
     },
   })
   // A preview is embedded only from the board's own origin (its proxy path) or from a loopback server
@@ -852,6 +927,26 @@ function createWindow() {
     if (process.platform === 'win32') win?.hide()
     else void closeWindow()
   })
+  // A page with unsaved text (the Instructions editor) cancels the window's unload. On a quit that is
+  // asked here: Quit goes on, Cancel keeps the app and the board running, as the page promises. Electron
+  // then abandons the quit before will-quit stops anything.
+  win.webContents.on('will-prevent-unload', (event) => {
+    const owner = win
+    if (!quitting || !owner) return
+    const response = dialog.showMessageBoxSync(owner, {
+      type: 'question',
+      title: app.getName(),
+      message: t('unsavedQuit'),
+      detail: t('unsavedQuitDetail'),
+      buttons: [t('quit'), t('cancel')],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    })
+    if (response === 0) event.preventDefault()
+    else quitting = false
+    if (response !== 0) void updates?.quitCancelled()
+  })
   // A page that could not load (the board down for a restart) is loaded again by restartServer; a remote
   // board's absence shows the page that says so (showUnreachable). An aborted load (a navigation that
   // replaced it) is no failure.
@@ -859,6 +954,14 @@ function createWindow() {
     if (!mainFrame || code === -3) return
     pageFailed = true
     if (settings.mode === 'remote') showUnreachable()
+  })
+  // A proxy in front of a stopped remote board answers its page with 502, 503 or 504, and that is a page that
+  // loads, so did-fail-load does not see it. Its answer is the board not being there, as for the checks.
+  win.webContents.on('did-navigate', (_event, url, httpResponseCode) => {
+    if (settings.mode !== 'remote' || quitting || !ownOrigin(url) || !isGatewayAnswer(httpResponseCode))
+      return
+    pageFailed = true
+    showUnreachable()
   })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
@@ -882,22 +985,9 @@ function createWindow() {
   else void win.loadURL(`${settings.url}/`)
 }
 
-/**
- * Whether the board at the address answers at all. Any HTTP answer counts: a board on a tailnet asks
- * for sign-in at /api/health (401) and one with no account yet answers 409, where only a connection
- * that cannot be made (or no answer in time) says the address is not there.
- */
-async function boardAnswers() {
-  try {
-    const res = await fetch(`${settings.url}/api/health`, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
-    })
-    await res.body?.cancel()
-    return true
-  } catch {
-    return false
-  }
+/** Whether the board at the address answers at all (liveness.mjs). */
+function boardAnswers() {
+  return answersAsBoard(settings.url, HEALTH_TIMEOUT_MS)
 }
 
 /** Remote mode's first load: the board's page when it answers, else the page that says it does not. */
@@ -922,8 +1012,9 @@ function loadBoard() {
 }
 
 /**
- * Remote mode: has the board the window shows checked every so often, and takes the first check that
- * fails as the board going away (showUnreachable), which retries until it answers again (loadBoard).
+ * Remote mode: has the board the window shows checked every so often, and takes several checks failing in
+ * a row as the board going away (showUnreachable), which retries until it answers again (loadBoard). One
+ * late answer leaves the page, and what is open in it, alone.
  */
 function startLiveness() {
   if (settings.mode !== 'remote' || quitting) return
@@ -1044,7 +1135,9 @@ async function closeWindow() {
   const action = closeAction(trayShown && (await trayHostPresent()))
   if (quitting) return
   if (action === 'hide') win?.hide()
-  else app.quit()
+  // After the window's close event, which is cancelled: Electron drops a quit that starts inside it, and the
+  // board would run on with no window.
+  else setImmediate(() => app.quit())
 }
 
 function showWindow() {
@@ -1058,7 +1151,7 @@ const openInBrowser = () => void shell.openExternal(`${settings.url}/`)
 
 function createTray() {
   // A tray host scales the icon itself on Linux; Windows' notification area wants 16 px.
-  tray = new Tray(LINUX ? icon().resize({ width: 32, height: 32 }) : icon().resize({ width: 16, height: 16 }))
+  tray = new Tray(LINUX ? trayIcon() : trayIcon().resize({ width: 16, height: 16 }))
   tray.setToolTip(`${app.getName()}: ${settings.url}`)
   tray.setContextMenu(trayMenu())
   tray.on('click', showWindow)

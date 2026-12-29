@@ -1,40 +1,81 @@
 import { useRouter } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import { type ComponentPropsWithoutRef, useMemo } from 'react'
+import { type ComponentPropsWithoutRef, memo, useMemo } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import remarkGfm from 'remark-gfm'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
 
 import { AgentAvatar } from '#/components/AgentAvatar'
 import { CodeBlock } from '#/components/CodeBlock'
 import { galleryItem } from '#/components/Gallery'
 import { Tip } from '#/components/ui/tooltip'
-import type { ProjectAgent } from '#/lib/api'
-import { useProjectAgents } from '#/lib/project'
+import { cellBreaks } from '#/lib/markdownPlain'
+import { dropDownload, pictureUrl } from '#/lib/pictures'
+import { type AgentFace, useProjectAgents } from '#/lib/project'
 
 const MENTION = '#agent:'
-const PLUGINS = [remarkGfm]
-const NO_AGENTS: ProjectAgent[] = []
+
+const parser = unified().use(remarkParse).use(remarkGfm)
+
+interface Node {
+  type: string
+  children?: Node[]
+  position?: { start: { offset?: number }; end: { offset?: number } }
+}
+
+/** The node types that are code, a link, a picture or a link's definition: their text is left as written. */
+const SKIPPED = new Set([
+  'code',
+  'inlineCode',
+  'link',
+  'linkReference',
+  'definition',
+  'image',
+  'imageReference',
+  'html',
+])
+
+/**
+ * The places in the markdown that are code or a link (their text, their address, their label), by offset: as
+ * the parser reads them, so a fence of any length or tilde, an indented block, a code span, an autolinked
+ * address, a reference link with its definition, a picture and a link's label are all found, not guessed at.
+ */
+function codeAndLinkSpans(md: string): [number, number][] {
+  const spans: [number, number][] = []
+  const walk = (node: Node) => {
+    if (SKIPPED.has(node.type)) {
+      const start = node.position?.start.offset
+      const end = node.position?.end.offset
+      if (start !== undefined && end !== undefined) spans.push([start, end])
+      return
+    }
+    node.children?.forEach(walk)
+  }
+  walk(parser.parse(md) as Node)
+  return spans
+}
 
 /**
  * `@name` of one of the project's agents becomes a link the renderer turns into a chip. Code (fenced or
- * inline) is left alone, and so is anything that is not one of the project's agents.
+ * inline) and links are left alone, and so is anything that is not one of the project's agents.
  */
-function linkMentions(md: string, agents: ProjectAgent[]): string {
+function linkMentions(md: string, agents: AgentFace[]): string {
   if (!agents.length) return md
   const byName = new Map(agents.map((a) => [a.name.toLowerCase(), a.name]))
-  return md
-    .split(/(```[\s\S]*?```|`[^`\n]*`)/)
-    .map((part, i) =>
-      i % 2
-        ? part
-        : part.replace(/(?<![\w@[])@([A-Za-z0-9][A-Za-z0-9_-]*)/g, (whole, name: string) => {
-            const agent = byName.get(name.toLowerCase())
-            return agent ? `[@${agent}](${MENTION}${agent})` : whole
-          }),
-    )
-    .join('')
+  const skip = codeAndLinkSpans(md)
+  return md.replace(/(?<![\w@[])@([A-Za-z0-9][A-Za-z0-9_-]*)/g, (whole, name: string, offset: number) => {
+    if (skip.some(([start, end]) => offset >= start && offset < end)) return whole
+    const agent = byName.get(name.toLowerCase())
+    return agent ? `[@${agent}](${MENTION}${agent})` : whole
+  })
 }
+
+/** HTML is shown as written, but for the line break of a table cell. */
+const remarkCellBreaks = () => (tree: Parameters<typeof cellBreaks>[0]) => void cellBreaks(tree)
+
+const remarkPlugins = [remarkGfm, remarkCellBreaks]
 
 type MarkdownProps = {
   children: string
@@ -66,25 +107,46 @@ function HashAnchor({ hash, ...props }: ComponentPropsWithoutRef<'a'> & { hash: 
  * on one line, headings and lists stay compact, and nothing uses the prose scale. `links="text"` keeps
  * a link's words as plain text, for markdown inside something that is itself a link or a button (a row,
  * an option), so the words stay in the accessible name and no link sits inside a link.
+ *
+ * Reading the text is the dearest thing a page of posts does, so a text is read once: drawn again with the
+ * same words it is left as it is, its links and pictures with it.
  */
-export function Markdown(props: MarkdownProps) {
+export const Markdown = memo(function Markdown(props: MarkdownProps) {
   // Mentions need the project's agents: only a text that can name one reads them, so plain previews stay cheap.
   return /@[A-Za-z0-9]/.test(props.children) ? (
     <MarkdownWithAgents {...props} />
   ) : (
     <MarkdownContent {...props} agents={NO_AGENTS} />
   )
-}
+})
+
+const NO_AGENTS: AgentFace[] = []
 
 function MarkdownWithAgents(props: MarkdownProps) {
   const agents = useProjectAgents()
   return <MarkdownContent {...props} agents={agents} />
 }
 
-type Drawn = { inline: boolean; links: 'anchors' | 'text'; agents: ProjectAgent[]; t: TFunction }
+/** A short, stable key for a text: the same text gives the same key on every mount and reload (FNV-1a, base 36). */
+function contentKey(text: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return (hash >>> 0).toString(36)
+}
 
-/** What each element of a text is drawn with. */
-function componentsOf({ inline, links, agents, t }: Drawn): Components {
+/** Off the page, a picture still on its way stops coming (dropDownload). */
+const dropWhenGone = (img: HTMLImageElement | null) => (img ? () => dropDownload(img) : undefined)
+
+/** How each part of a text is drawn: `inline` as one compact flow, else as prose. */
+function componentsFor(
+  t: TFunction,
+  inline: boolean,
+  links: 'anchors' | 'text',
+  agents: AgentFace[],
+): Components {
   const anchor: Components['a'] = ({ node: _n, children: label, ...props }) => {
     const agent =
       props.href?.startsWith(MENTION) && agents.find((a) => a.name === props.href!.slice(MENTION.length))
@@ -121,6 +183,8 @@ function componentsOf({ inline, links, agents, t }: Drawn): Components {
       {...props}
       {...(typeof props.src === 'string' &&
         galleryItem({ src: props.src, name: props.alt || props.src, mime: 'image/*' }))}
+      src={typeof props.src === 'string' ? pictureUrl(props.src, 'screen') : props.src}
+      ref={dropWhenGone}
       className={
         inline
           ? 'my-0.5 inline-block max-h-24 max-w-full cursor-zoom-in rounded border align-middle'
@@ -215,20 +279,21 @@ function MarkdownContent({
   inline = false,
   links = 'anchors',
   agents,
-}: MarkdownProps & { agents: ProjectAgent[] }) {
+}: MarkdownProps & { agents: AgentFace[] }) {
   const { t } = useTranslation()
-  // The same set for as long as what it draws with is the same. Made anew at each render it would be other
-  // elements to React, and the text would be built again whenever the page refreshes (the timeline does every
-  // second): what the reader selected, and the focus on a link in it, would go.
-  const components = useMemo(() => componentsOf({ inline, links, agents, t }), [inline, links, agents, t])
-  const text = useMemo(
-    () => (
-      <ReactMarkdown remarkPlugins={PLUGINS} components={components}>
-        {linkMentions(children, agents)}
-      </ReactMarkdown>
-    ),
-    [children, agents, components],
+  // Each block numbers its footnotes from 1: its own prefix keeps a footnote's id unique on the page, so a
+  // link to a note lands on the note of its own block. The prefix comes from the block's text, not from its
+  // place in the tree: an address to a note (kept in the history, bookmarked, reloaded) names the same id
+  // whenever the block is drawn. Two blocks with the same text share their ids, as they show the same notes.
+  const footnotes = useMemo(
+    () => contentKey(`${inline ? 'inline' : 'block'}\n${children}`),
+    [inline, children],
   )
+  // The same components as long as what they read is: new ones would make React take every link and picture
+  // down and put it up again.
+  const components = useMemo(() => componentsFor(t, inline, links, agents), [t, inline, links, agents])
+  const text = useMemo(() => linkMentions(children, agents), [children, agents])
+
   const Wrapper = inline ? 'span' : 'div'
   return (
     <Wrapper
@@ -239,7 +304,13 @@ function MarkdownContent({
           : `prose prose-sm dark:prose-invert max-w-none break-words ${className}`
       }
     >
-      {text}
+      <ReactMarkdown
+        remarkPlugins={remarkPlugins}
+        remarkRehypeOptions={{ clobberPrefix: `md${footnotes}-` }}
+        components={components}
+      >
+        {text}
+      </ReactMarkdown>
     </Wrapper>
   )
 }

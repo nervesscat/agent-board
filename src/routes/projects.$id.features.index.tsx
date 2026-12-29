@@ -25,6 +25,7 @@ import { FilterCount } from '#/components/FilterCount'
 import { DelayedLoading } from '#/components/Loading'
 import { NewTicket } from '#/components/NewTicket'
 import { toastRefusal } from '#/components/Needs'
+import { ScopeErrors } from '#/components/Scope'
 import { tagTextClass } from '#/components/Tag'
 import { WORK_STATE_ICON } from '#/components/WorkStatus'
 import { ArchivedList, type Placement, StageScroll, TicketBoard, TicketList } from '#/components/TicketBoard'
@@ -47,14 +48,17 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, get, patch, post, type TicketRow } from '#/lib/api'
+import { errorMessage, get, patch, post, type ProjectError, type TicketRow } from '#/lib/api'
 import { composing } from '#/lib/composing'
 import type { SendBackReason } from '#/lib/constants'
 import { rowWorkLine } from '#/lib/activityTimeline'
+import { type Listing, headOf, isCombined, itemsOf, withItems } from '#/lib/combined'
 import { usePageArrive } from '#/lib/motion'
-import { useProject, useStages } from '#/lib/project'
+import { useProject } from '#/lib/project'
 import { useProjectFrame } from '#/lib/projectFrame'
 import { boardLabel } from '#/lib/kindWords'
+import { type MergedColumn, columnOf, placeInMerged, withMergedPlacement } from '#/lib/scopeStages'
+import { type ScopeView, useScopeView } from '#/lib/scopeView'
 import {
   forget,
   recallJson,
@@ -63,7 +67,7 @@ import {
   useRestoreOnArrival,
   useRestoreRemembered,
 } from '#/lib/remembered'
-import { isSendBackMove, positionBy, stageColumn, withPlacement } from '#/lib/stages'
+import { type Beside, isSendBackMove, positionBy, stageColumn } from '#/lib/stages'
 import { MAX_TAG_LENGTH, matchTags, tagChoices } from '#/lib/tags'
 import { type TicketsScope, keepSearchRows, ticketsKey, ticketsQuery } from '#/lib/tickets'
 import { useHydrated } from '#/lib/useHydrated'
@@ -125,6 +129,8 @@ export const Route = createFileRoute('/projects/$id/features/')({
 // (the archive is a visit, not a view to come back to).
 const VIEW_KEY = 'features.view'
 const REMEMBERED_VIEWS = ['board', 'list'] as const
+/** Every project's page has one view between them; the page of several projects has its own. */
+const viewKey = (id: string) => (isCombined(id) ? `${VIEW_KEY}.${id}` : VIEW_KEY)
 
 function Features() {
   const { t } = useTranslation()
@@ -135,15 +141,27 @@ function Features() {
   // The tabs and the page both follow the URL, so the server's render and the browser's agree.
   const view = picked ?? 'board'
   const showView = (v: View) => navigate({ search: (s) => ({ ...s, view: v }), replace: true })
-  useRestoreRemembered(VIEW_KEY, picked, REMEMBERED_VIEWS, showView)
+  useRestoreRemembered(viewKey(id), picked, REMEMBERED_VIEWS, showView)
   const pickView = (v: View) => {
     showView(v)
-    if (v !== 'archived') remember(VIEW_KEY, v)
+    if (v !== 'archived') remember(viewKey(id), v)
   }
   // The board's list. Both lists sit under `ticketsKey(id)`, so whatever refreshes the board
   // refreshes the archive and its count too.
   const key = ticketsKey(id, 'root')
-  const { data, isLoading, error } = useQuery({ ...ticketsQuery(id, 'root'), refetchInterval: 10_000 })
+  const scoped = useScopeView(id)
+  // A page of several projects reads the one list it shows; one project's has its archive at hand too.
+  const {
+    data,
+    isLoading: listLoading,
+    error,
+  } = useQuery({
+    ...ticketsQuery(id, 'root'),
+    enabled: !scoped.combined || view !== 'archived',
+    refetchInterval: 10_000,
+  })
+  // The columns of several projects come with the project list.
+  const isLoading = listLoading || (scoped.combined && !scoped.ready)
   // The board's columns scroller: the header's stage buttons step it.
   const boardScroller = useRef<HTMLDivElement>(null)
   const {
@@ -152,12 +170,26 @@ function Features() {
     error: archiveError,
   } = useQuery({
     ...ticketsQuery(id, 'archived'),
+    enabled: !scoped.combined || (view === 'archived' && !q.trim()),
     refetchInterval: 30_000,
   })
   const archiveAll = useMutation({
-    mutationFn: (status: string) =>
-      post<{ ids: number[] }>(`/api/projects/${id}/tickets/archive`, { status }),
-    onSuccess: (res) => toast.success(t('ticketList.archivedToast', { count: res.ids.length })),
+    // The tickets the board shows under its filters: the ones the dialog counted, and only those.
+    mutationFn: ({ column, tickets }: { column: MergedColumn; tickets: TicketRow[] }) => {
+      const parts = column.stages.flatMap(({ projectId, key: status }) => {
+        const ids = tickets.filter((t) => t.projectId === projectId).map((t) => t.id)
+        return ids.length ? [{ projectId, status, ids }] : []
+      })
+      const [only] = parts
+      return post<{ ids: number[]; errors?: ProjectError[] }>(
+        `/api/projects/${id}/tickets/archive`,
+        scoped.combined ? { parts } : { status: only!.status, ids: only!.ids },
+      )
+    },
+    onSuccess: (res) => {
+      if (res.ids.length) toast.success(t('ticketList.archivedToast', { count: res.ids.length }))
+      for (const e of res.errors ?? []) toast.error(t('scope.failed', { project: e.project, error: e.error }))
+    },
     onError: (err) => toast.error(errorMessage(err)),
     onSettled: () => qc.invalidateQueries({ queryKey: ticketsKey(id) }),
   })
@@ -173,20 +205,22 @@ function Features() {
   // Moves and placements on the board are saved one at a time, in the order they were made: each
   // placement's position is worked out on the order the ones before it left.
   const boardScope = { id: `board-${id}` }
+  // Shown at once, before the server has it: the cached list with this change in it.
+  const draw = async (change: (rows: TicketRow[]) => TicketRow[]) => {
+    await qc.cancelQueries({ queryKey: key })
+    const before = qc.getQueryData<Listing<TicketRow>>(key)
+    qc.setQueryData<Listing<TicketRow>>(key, (list) => withItems(list, change))
+    return { before }
+  }
+  const moved = (v: { ticketId: number; status: string }) => (rows: TicketRow[]) =>
+    rows.map((t) => (t.id === v.ticketId ? { ...t, status: v.status, rank: null } : t))
   // The card moves at once, unplaced in its new column; a failed save puts it back. A move to done
   // refused for a need not merged yet offers to make it anyway.
   const move = useMutation({
     scope: boardScope,
     mutationFn: (v: { ticketId: number; status: string; force?: boolean }) =>
       patch(`/api/tickets/${v.ticketId}`, { status: v.status, force: v.force }),
-    onMutate: async (v) => {
-      await qc.cancelQueries({ queryKey: key })
-      const before = qc.getQueryData<TicketRow[]>(key)
-      qc.setQueryData<TicketRow[]>(key, (rows) =>
-        rows?.map((t) => (t.id === v.ticketId ? { ...t, status: v.status, rank: null } : t)),
-      )
-      return { before }
-    },
+    onMutate: (v) => draw(moved(v)),
     onError: (err, v, ctx) => {
       qc.setQueryData(key, ctx?.before)
       toastRefusal(err, () => move.mutate({ ...v, force: true }))
@@ -204,14 +238,7 @@ function Features() {
     scope: boardScope,
     mutationFn: (v: { ticketId: number; status: string; sendBackReason: SendBackReason }) =>
       patch(`/api/tickets/${v.ticketId}`, { status: v.status, sendBackReason: v.sendBackReason }),
-    onMutate: async (v) => {
-      await qc.cancelQueries({ queryKey: key })
-      const before = qc.getQueryData<TicketRow[]>(key)
-      qc.setQueryData<TicketRow[]>(key, (rows) =>
-        rows?.map((t) => (t.id === v.ticketId ? { ...t, status: v.status, rank: null } : t)),
-      )
-      return { before }
-    },
+    onMutate: (v) => draw(moved(v)),
     onSuccess: () => {
       setSendBack(null)
       setSendBackError(null)
@@ -233,14 +260,9 @@ function Features() {
   const place = useMutation({
     mutationKey: placing,
     scope: boardScope,
-    mutationFn: (v: { ticketId: number; position: number }) =>
-      patch(`/api/tickets/${v.ticketId}`, { position: v.position }),
-    onMutate: async (v) => {
-      await qc.cancelQueries({ queryKey: key })
-      const before = qc.getQueryData<TicketRow[]>(key)
-      qc.setQueryData<TicketRow[]>(key, (rows) => rows && withPlacement(rows, v.ticketId, v.position))
-      return { before }
-    },
+    mutationFn: (v: { ticketId: number; position: number; beside?: Beside }) =>
+      patch(`/api/tickets/${v.ticketId}`, { position: v.position, beside: v.beside }),
+    onMutate: (v) => draw((rows) => withMergedPlacement(rows, v.ticketId, v.position)),
     onError: (err, _v, ctx) => {
       qc.setQueryData(key, ctx?.before)
       toast.error(errorMessage(err))
@@ -253,11 +275,21 @@ function Features() {
     },
   })
   // Right above or below a card of its column, counted in the whole column: a filter may hide some of it.
+  // The card goes with the position: this copy of the column is up to 10 s old, and the board puts the
+  // ticket beside that card in the column as it is now.
   const placeBy = (ticketId: number, to: Placement) => {
-    const rows = qc.getQueryData<TicketRow[]>(key) ?? []
+    const list = qc.getQueryData<Listing<TicketRow>>(key)
+    const rows = list ? itemsOf(list) : []
     const self = rows.find((t) => t.id === ticketId)
+    if (scoped.combined) {
+      // Among several projects' cards, the place is one among its own project's.
+      const column = self && columnOf(scoped.columns, self)
+      const own = column && placeInMerged(rows, column, ticketId, to.anchor, to.side)
+      if (own) place.mutate({ ticketId, position: own.position, beside: own.beside ?? undefined })
+      return
+    }
     const position = self && positionBy(stageColumn(rows, self.status), ticketId, to.anchor, to.side)
-    if (position) place.mutate({ ticketId, position })
+    if (position) place.mutate({ ticketId, position, beside: { ticketId: to.anchor, side: to.side } })
   }
   // The search of the List or the Archived tickets: the server finds them, those found by name first. Both
   // cover the lanes (each row says whose lane it is): lanes are archived with their ticket.
@@ -293,10 +325,14 @@ function Features() {
   // A tag no live ticket carries, and the project does not offer, is dropped quietly once the list has
   // loaded: it would show an empty list. A tag the project offers stays, so a suggestion picked before
   // any ticket carries it still filters.
-  const { data: known } = useProject(id)
-  // Read after mount: the project may answer before React has hydrated this page, whose server had none.
-  const project = useHydrated() ? known : undefined
-  const { lead } = useProjectFrame(project)
+  // Read after mount: the project may answer before React has hydrated this page (the layout around it asks
+  // first), and a heading drawn from it would not match the server's, which had no project yet.
+  const hydrated = useHydrated()
+  // A project that could not be read says nothing about its tags: a tag is judged only once its stages are here.
+  const known = hydrated && scoped.columns.length > 0
+  // Until then the heading is in the words of the project the page opened with.
+  const { lead: openingLead } = useProjectFrame(undefined)
+  const lead = known ? scoped.lead : openingLead
   // The Tags and State filters of the List reach the lanes too, unsearched: every ticket not archived, lanes
   // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
   const filtering = Boolean(tag || parseWorkStates(state).length)
@@ -319,7 +355,7 @@ function Features() {
   const checkedTag = useRef<string | null>(null)
   useEffect(() => {
     if (!tag) checkedTag.current = null
-    if (isLoading || !data || !project || !tag || view === 'archived') return
+    if (isLoading || !data || !known || !tag || view === 'archived') return
     if (lanesCount) {
       if (everyTicket.isFetching || !everyTicket.data) return
       if (checkedTag.current !== tag) {
@@ -331,7 +367,7 @@ function Features() {
     const lower = tag.toLowerCase()
     const live = [...data, ...(lanesCount ? (everyTicket.data ?? []) : [])]
     if (live.some((t) => t.tags.some((x) => x.toLowerCase() === lower))) return
-    if (project.tagSuggestions.some((x) => x.toLowerCase() === lower)) return
+    if (scoped.tagSuggestions.some((x) => x.toLowerCase() === lower)) return
     navigate({ search: (s) => ({ ...s, tag: undefined }), replace: true })
     keepFilters(id, '', state)
   }, [
@@ -339,7 +375,7 @@ function Features() {
     everyTicket.isFetching,
     everyTicket.data,
     data,
-    project,
+    known,
     tag,
     id,
     state,
@@ -355,9 +391,8 @@ function Features() {
     navigate({ search: (s) => ({ ...s, tag: undefined, state: undefined, q: undefined }), replace: true })
   }
   // The State filter keeps the rows whose work-state line is one of the chosen states, with the Tags filter.
-  const stages = useStages(id)
   const chosen = parseWorkStates(state)
-  const stateOf = (t: TicketRow) => rowWorkLine(t, stages)?.state ?? null
+  const stateOf = (t: TicketRow) => rowWorkLine(t, scoped.stagesOf(t.projectId))?.state ?? null
   const stated = (t: TicketRow) => view === 'archived' || stateMatches(stateOf(t), chosen)
   const filterStates = (next: WorkLineState[]) => {
     const joined = next.join(',')
@@ -438,6 +473,17 @@ function Features() {
           <NewTicket projectId={id} />
         </div>
       </div>
+      <ListErrors
+        id={id}
+        scope={searching ? scope : view === 'archived' ? 'archived' : 'root'}
+        q={searching}
+      />
+      {/* A list that could not be read again says so over the rows it had. */}
+      {scoped.combined && !unread && (error ?? scoped.error) != null && !searching && (
+        <p role="alert" className="text-sm break-words text-destructive">
+          {errorMessage(error ?? scoped.error)}
+        </p>
+      )}
       {/* The search of the List and the Archived tickets keeps its own row under the header. */}
       {view !== 'board' && <TicketSearch q={q} onSearch={search} />}
       <div ref={content} data-view={view}>
@@ -461,13 +507,13 @@ function Features() {
             <div className={found.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
               {view === 'archived' ? (
                 <ArchivedList
-                  projectId={id}
+                  view={scoped}
                   items={listed}
                   onRestore={(ticketId) => restore.mutate(ticketId)}
                   restoring={restore.isPending ? restore.variables : undefined}
                 />
               ) : (
-                <TicketList projectId={id} items={listed} empty={empty} />
+                <TicketList scopeId={id} view={scoped} items={listed} empty={empty} />
               )}
             </div>
           )
@@ -478,7 +524,7 @@ function Features() {
             <RowsLoading />
           ) : (
             <ArchivedList
-              projectId={id}
+              view={scoped}
               items={archived ?? []}
               onRestore={(ticketId) => restore.mutate(ticketId)}
               restoring={restore.isPending ? restore.variables : undefined}
@@ -488,10 +534,10 @@ function Features() {
           view === 'list' ? (
             <RowsLoading />
           ) : (
-            <BoardLoading projectId={id} />
+            <BoardLoading view={scoped} />
           )
         ) : view === 'list' ? (
-          <TicketList projectId={id} items={shown} empty={empty} />
+          <TicketList scopeId={id} view={scoped} items={shown} empty={empty} />
         ) : (
           <>
             {laneTagName && (
@@ -500,11 +546,13 @@ function Features() {
               </p>
             )}
             <TicketBoard
-              projectId={id}
+              scopeId={id}
+              view={scoped}
               items={shown}
+              every={data}
               onMove={(ticketId, status) => {
                 const ticket = shown.find((t) => t.id === ticketId)
-                if (ticket && isSendBackMove(stages, ticket.status, status)) {
+                if (ticket && isSendBackMove(scoped.stagesOf(ticket.projectId), ticket.status, status)) {
                   setSendBackError(null)
                   setSendBack({ ticketId, status })
                   return
@@ -512,7 +560,7 @@ function Features() {
                 move.mutate({ ticketId, status })
               }}
               onPlace={placeBy}
-              onArchiveAll={(status) => archiveAll.mutate(status)}
+              onArchiveAll={(column, tickets) => archiveAll.mutate({ column, tickets })}
               scroller={boardScroller}
               empty={empty}
             />
@@ -538,6 +586,12 @@ function Features() {
   )
 }
 
+/** The projects whose part of the list shown could not be read. Reads the answer the page has, asking nothing more. */
+function ListErrors({ id, scope, q }: { id: string; scope: TicketsScope; q: string }) {
+  const { data } = useQuery({ ...ticketsQuery(id, scope, q), select: headOf, enabled: false })
+  return <ScopeErrors head={data} />
+}
+
 /** The board's stage buttons, disabled, while the tickets load: the header keeps its place. */
 function StageScrollPlaceholder() {
   const { t } = useTranslation()
@@ -554,9 +608,9 @@ function StageScrollPlaceholder() {
 }
 
 /** The board while its tickets load: a column per stage, each with a few cards, as wide as the real ones. */
-function BoardLoading({ projectId }: { projectId: string }) {
+function BoardLoading({ view }: { view: ScopeView }) {
   const { t } = useTranslation()
-  const stages = useStages(projectId)
+  const stages = view.columns
   const columns = stages.length > 0 ? stages.map((s) => s.name) : [null, null, null, null, null]
   return (
     <DelayedLoading label={t('loading.tickets')}>
@@ -697,9 +751,13 @@ function TagFilter({
 }) {
   const { t: tr } = useTranslation()
   const qc = useQueryClient()
-  const { data: project } = useProject(projectId)
+  const { data: loaded } = useProject(projectId)
+  const { tagSuggestions } = useScopeView(projectId)
+  // Read after mount, as the page's heading is: the server drew the tag as the address spells it.
+  const hydrated = useHydrated()
+  const project = hydrated ? loaded : undefined
   // The tag picked, in the casing the project uses for it: what the trigger shows and the list holds.
-  const tags = tagChoices(project?.tagSuggestions ?? [], project?.usedTags ?? [], [], project?.tagWeek)
+  const tags = tagChoices(hydrated ? tagSuggestions : [], project?.usedTags ?? [], [], project?.tagWeek)
   const current = tags.find((t) => t.toLowerCase() === value.toLowerCase()) ?? value
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')

@@ -1,28 +1,18 @@
+import { MARK_VIEW_BOX, PAGE_MARK } from '#/lib/brandMark'
+
 /**
- * CrossBoard's mark: two rows of three sockets with a patch cable from the top-left one to the
- * bottom-right one. The sockets take the current text colour, the cable and its plugs `--brand`.
- * Size it through `className`.
+ * CrossBoard's mark: a toy board with a cable that joins two of its six pegs. Its board, its cable and its pegs
+ * take the colours of the look on the page (`--mark-board`, `--mark-cable`, `--mark-peg` and the rest, which each
+ * look sets for light and dark), so it changes with the look at once. Size it through `className`.
  */
 export function CrossBoardMark({ className = 'size-5' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth={3.5}>
-        <circle cx="13" cy="13" r="6" />
-        <circle cx="32" cy="13" r="6" />
-        <circle cx="51" cy="13" r="6" />
-        <circle cx="13" cy="51" r="6" />
-        <circle cx="32" cy="51" r="6" />
-        <circle cx="51" cy="51" r="6" />
-      </g>
-      <path
-        d="M13 13 C 13 42, 51 22, 51 51"
-        fill="none"
-        stroke="var(--brand)"
-        strokeWidth={5}
-        strokeLinecap="round"
-      />
-      <circle cx="13" cy="13" r="3.5" fill="var(--brand)" />
-      <circle cx="51" cy="51" r="3.5" fill="var(--brand)" />
-    </svg>
+    <svg
+      viewBox={MARK_VIEW_BOX}
+      className={className}
+      aria-hidden="true"
+      // The one drawing of src/lib/brandMark.ts: a constant, nothing a person wrote.
+      dangerouslySetInnerHTML={{ __html: PAGE_MARK }}
+    />
   )
 }

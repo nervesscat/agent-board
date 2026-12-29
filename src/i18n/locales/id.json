@@ -39,18 +39,25 @@
     "roadmap": "Memuat roadmap…",
     "earlierVersions": "Memuat versi sebelumnya…",
     "workspaces": "Memuat workspace…",
-    "sendBackStats": "Memuat pengembalian…"
+    "sendBackStats": "Memuat pengembalian…",
+    "picture": "Memuat gambar…",
+    "pictureFailed": "Gambar tidak dapat dimuat",
+    "sharperFailed": "Gambar yang lebih tajam tidak dapat dimuat",
+    "slow": "Koneksi lambat, masih memuat",
+    "retry": "Coba lagi",
+    "ticketFailed": "Tiket ini tidak dapat dimuat",
+    "projects": "Memuat proyek…"
   },
   "shell": {
     "home": "Beranda",
-    "skip": "Langsung ke konten",
     "pages": "Halaman",
     "connect": "Hubungkan",
     "settings": "Pengaturan",
     "testMode": "mode uji",
     "authOff": "auth mati",
     "authOffTip": "BOARD_ENV={{env}}, login nonaktif: masuk sebagai {{actor}}. Bukan papan utama.",
-    "connectAgent": "Hubungkan agen"
+    "connectAgent": "Hubungkan agen",
+    "skip": "Langsung ke konten"
   },
   "time": {
     "never": "—",
@@ -90,6 +97,8 @@
       "look": {
         "title": "Tampilan",
         "default": "Bawaan",
+        "plain": "Polos",
+        "plainText": "Hitam, putih, dan abu-abu.",
         "colour": "Warna utama",
         "colourReset": "Pakai warna tampilan",
         "sample": "Judul kartu"
@@ -100,6 +109,32 @@
         "search": "Cari bahasa",
         "none": "Tidak ada bahasa yang cocok",
         "failed": "Tidak dapat memuat bahasa itu. Muat ulang halaman, lalu coba lagi."
+      },
+      "reports": {
+        "title": "Laporan bug dan crash",
+        "text": "Saat aktif, crash papan ini dikirim ke layanan pengumpul laporan yang disiapkan untuknya. Saat nonaktif, tidak ada yang dikirim.",
+        "remoteDesktop": "Laporan crash aplikasi ini mengikuti sakelar lokalnya sendiri, bukan sakelar papan ini.",
+        "switch": "Kirim laporan crash",
+        "aboutTitle": "Tentang laporan",
+        "about": "Laporan berisi versi, sistem operasi dan glibc, mode, stack atau teks yang ditulis, serta 100 baris log terakhir. Token, alamat email, folder dengan nama pengguna, dan teks tiket dihapus sebelum dikirim. Isi permintaan tidak pernah disertakan. Laporan disimpan 30 hari, paling banyak 20 per jam dari satu instalasi.",
+        "notConfigured": "Belum disiapkan: REPORTS_URL tidak diatur di papan ini, jadi tidak ada yang bisa dikirim.",
+        "preview": "Pratinjau yang akan dikirim",
+        "report": "Laporkan bug",
+        "previewTitle": "Yang akan dikirim",
+        "previewText": "Isi laporan yang persis, sudah dibersihkan. Tidak ada yang dikirim dari sini.",
+        "bugTitle": "Laporkan bug",
+        "bugText": "Ceritakan apa yang terjadi. Mengirim laporan ini tidak menyalakan laporan crash.",
+        "bugMessage": "Apa yang terjadi",
+        "bugTitleField": "Judul (opsional)",
+        "bugPreview": "Yang dikirim",
+        "bugEmpty": "Tulis dulu apa yang terjadi.",
+        "retry": "Coba lagi",
+        "bugTooLong": "Laporan melebihi batas {{max}} karakter. Persingkat untuk mengirim.",
+        "bugSend": "Kirim laporan",
+        "bugSending": "Mengirim",
+        "bugFailed": "Laporan tidak terkirim: {{error}}",
+        "sent": "Laporan terkirim. Terima kasih.",
+        "queued": "Kolektor tidak menerima laporan. Laporan menunggu di sini dan dikirim setelah laporan diaktifkan dan kolektor sudah diatur."
       }
     }
   },
@@ -228,7 +263,6 @@
     "signOut": "Keluar",
     "text": "Passkey berfungsi di alamat tempat ia dibuat: mesin ini (localhost), atau nama tailnet papan untuk perangkat Anda yang lain.",
     "link": "Buka tautan ini di perangkat baru dan buat passkey di sana. Hanya berlaku sekali, sampai {{until}}.",
-    "linkHere": "Tautan ini hanya terbuka di komputer ini, di browser lain. Hanya berlaku sekali, sampai {{until}}. Untuk ponsel atau komputer lain, aktifkan dulu <goto>{{section}}</goto>.",
     "copyLinkAria": "Salin tautan {{where}}",
     "passkeys": "Passkey",
     "passkeyMeta": "{{where}} · ditambahkan {{added}} · terakhir dipakai {{used}}",
@@ -241,7 +275,8 @@
     "sessions": "Sesi",
     "thisBrowser": "browser ini",
     "sessionMeta": "{{where}} · masuk {{signedIn}} · terlihat {{seen}} · sampai {{until}}",
-    "signOutAria": "Keluarkan {{name}}, masuk {{when}}"
+    "signOutAria": "Keluarkan {{name}}, masuk {{when}}",
+    "linkHere": "Tautan ini hanya terbuka di komputer ini, di browser lain. Hanya berlaku sekali, sampai {{until}}. Untuk ponsel atau komputer lain, aktifkan dulu <goto>{{section}}</goto>."
   },
   "tailnet": {
     "title": "Perangkat lain (tailnet)",
@@ -435,6 +470,28 @@
       }
     }
   },
+  "leftovers": {
+    "title": "Proses yang tertinggal",
+    "about": "Tentang proses yang tertinggal",
+    "aboutText": "Agen yang sudah tidak ada memulainya. Ticket-nya sudah ditutup atau foldernya sudah dihapus.",
+    "folderDeleted": "Folder dihapus",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Rata-rata sejak dimulai, dari satu core",
+    "processes_other": "{{count}} proses",
+    "stop": "Hentikan {{command}}",
+    "stopAll": "Hentikan semua",
+    "stopAllTitle_other": "Hentikan {{count}} proses yang tertinggal?",
+    "stopAllText": "Proses berakhir untuk seterusnya: yang belum disimpan akan hilang.",
+    "stopAllConfirm_other": "Hentikan {{count}} proses",
+    "stopped_other": "{{count}} proses dihentikan",
+    "stopOff": "Penghentian mati: papan ini adalah preview dengan salinan data.",
+    "ended": "Sudah berakhir sebelumnya",
+    "notLeftover": "Tidak dihentikan: sedang dipakai lagi",
+    "notAllowed": "Tidak dihentikan: milik pengguna lain di mesin ini",
+    "stillRunning": "Tidak dihentikan: tidak berakhir meski dipaksa",
+    "failed": "Tidak dihentikan: {{error}}",
+    "dismiss": "Tutup"
+  },
   "previewLimit": {
     "label": "Batas preview",
     "saving": "Menyimpan…"
@@ -481,7 +538,6 @@
       "title": "Folder",
       "description": "Folder biasa di mesin ini tempat pekerjaan proyek ini disimpan, tanpa git. Agen bekerja di folder yang disebut tiketnya, jika tidak, di yang pertama.",
       "empty": "Belum ada folder. Sampai Anda menambahkan satu, agen menyimpan file proyek ini di sini:",
-      "copyPath": "Salin path",
       "add": "Tambah folder",
       "name": "Nama",
       "namePlaceholder": "Masters",
@@ -494,7 +550,8 @@
       "deleteTitle": "Hapus folder {{name}}?",
       "deleteDescription": "Folder keluar dari daftar. Tiket yang menyebutnya berhenti menyebutnya. Berkas di dalamnya tetap di tempatnya.",
       "cancel": "Batal",
-      "removed": "Dihapus"
+      "removed": "Dihapus",
+      "copyPath": "Salin path"
     }
   },
   "kindWords": {
@@ -516,7 +573,6 @@
   "kinds": {
     "legend": "Untuk apa proyek ini",
     "hint": "Software menambahkan repositori, branch, PR, CI, preview, dan Pembersihan. Jenis lain menjaga pekerjaannya di luar git: papan menampilkan yang mereka pakai.",
-    "pickOne": "Pilih setidaknya satu.",
     "label": {
       "software": "Software",
       "music": "Musik",
@@ -532,7 +588,8 @@
     "principal": {
       "legend": "Jenis utama",
       "hint": "Jenis utama: alur kerja yang ditawarkannya menjadi default proyek. Jenis utama yang bukan perangkat lunak menambahkan langkah dari jenis lainnya ke default-nya; default jenis perangkat lunak tetap Standard."
-    }
+    },
+    "pickOne": "Pilih setidaknya satu."
   },
   "lists": {
     "tasks": "Tugas",
@@ -596,7 +653,6 @@
     },
     "colour": "Warna",
     "stageName": "Nama tahap",
-    "kindName": "Jenis",
     "firstActive": "Tahap aktif pertama ({{name}})",
     "firstActiveNone": "Tahap aktif pertama (tidak ada)",
     "workStarts": "Pekerjaan dimulai di",
@@ -608,6 +664,7 @@
     "moveTo": "Pindahkan ke…",
     "cancel": "Batal",
     "deleteConfirm": "Hapus",
+    "kindName": "Jenis",
     "keyTip": "Agen menyebutnya {{key}}"
   },
   "runsSettings": {
@@ -754,7 +811,6 @@
     "moves": "PR, tiket, dan hasil tinjauannya ikut pindah.",
     "path": "Path repositori",
     "pathPlaceholder": "/home/you/code/… atau C:\\code\\…",
-    "pickCheckout": "Pilih folder utama proyek: yang berisi folder .git.",
     "name": "Nama",
     "namePlaceholder": "dari GitHub atau folder",
     "baseBranch": "Branch dasar",
@@ -765,7 +821,8 @@
     "remove": "Hapus",
     "saving": "Menyimpan…",
     "save": "Simpan",
-    "add": "Tambah repositori"
+    "add": "Tambah repositori",
+    "pickCheckout": "Pilih folder utama proyek: yang berisi folder .git."
   },
   "folderPicker": {
     "title": "Pilih checkout",
@@ -821,7 +878,6 @@
     "reviewedBy": "ditinjau oleh {{name}} {{when}}",
     "hideChange": "Sembunyikan perubahan",
     "showChange": "Tampilkan perubahan",
-    "changedMeanwhile": "Teks ini berubah saat Anda mengeditnya. Jika disimpan, teks Anda menggantikan yang baru.",
     "reviewed": "Ditinjau",
     "revertTip": "Kembalikan instruksi seperti sebelum perubahan ini",
     "revertBlocked": "Instruksi berubah lagi sejak itu: batalkan perubahan yang lebih baru dulu",
@@ -841,6 +897,7 @@
     "discardDescription": "Instruksi proyek punya perubahan belum disimpan. Agen tetap membaca yang tersimpan.",
     "keepEditing": "Lanjut mengubah",
     "discard": "Buang",
+    "changedMeanwhile": "Teks ini berubah saat Anda mengeditnya. Jika disimpan, teks Anda menggantikan yang baru.",
     "saveHint": "Ctrl/⌘+Enter menyimpan."
   },
   "repositories": {
@@ -885,10 +942,10 @@
   },
   "daily": {
     "title": "Harian",
-    "loadError": "Tidak bisa memuat hari tersebut: {{error}}",
     "previousDay": "Hari sebelumnya",
     "nextDay": "Hari berikutnya",
-    "opening": "Membuka Harian…"
+    "opening": "Membuka Harian…",
+    "loadError": "Tidak bisa memuat hari tersebut: {{error}}"
   },
   "reportDue": {
     "region": "Laporan jatuh tempo",
@@ -1215,7 +1272,9 @@
       "title": "Penghapusan terakhir",
       "retry": "Coba lagi yang dipertahankan",
       "dismiss": "Tutup"
-    }
+    },
+    "unchecked": "Belum diperiksa",
+    "checking": "Mencari tahu apa yang sudah digabung. Pertama kali bisa memakan beberapa menit."
   },
   "gallery": {
     "kind": {
@@ -1355,15 +1414,15 @@
     },
     "rebased": {
       "label": "di-rebase",
-      "title": "Commit di-rebase atau di-cherry-pick; patch yang sama ada di dasar. Aman dihapus."
+      "title": "Commit di-rebase atau di-cherry-pick; patch yang sama ada di dasar. Pembersihan juga memeriksa isinya sebelum menghapus."
     },
     "edited": {
       "label": "diubah masuk",
       "title": "Patch berbeda, tetapi merge branch tidak akan mengubah apa pun di dasar. Aman dihapus."
     },
     "unique": {
-      "label_other": "{{count}} commit belum ada di <branch>{{into}}</branch>",
-      "title": "Branch masih punya perubahan yang tidak ada di dasar. Pertahankan."
+      "title": "Branch masih punya perubahan yang tidak ada di dasar. Pertahankan.",
+      "label_other": "{{count}} commit belum ada di <branch>{{into}}</branch>"
     }
   },
   "runsCard": {
@@ -1390,8 +1449,6 @@
     "workspaceTip": "workspace {{name}} di {{path}}",
     "workspaceTipNoPath": "workspace {{name}}",
     "noRuns": "Belum ada eksekusi: tambahkan di <settings>pengaturan proyek</settings>.",
-    "noWorktree": "Belum ada yang bisa dimulai",
-    "badWorktree": "Worktree tidak bisa dipakai: {{reason}}.",
     "orphaned": "Tidak lagi di tiket ini",
     "orphanedHint": "bisa dihentikan, tidak bisa dimulai lagi dari sini",
     "alsoRunning": "Juga berjalan",
@@ -1414,6 +1471,8 @@
     "buildLog": "log build",
     "runLog": "log eksekusi",
     "logAria": "Log {{name}}",
+    "noWorktree": "Belum ada yang bisa dimulai",
+    "badWorktree": "Worktree tidak bisa dipakai: {{reason}}.",
     "noWorktreeTip": "Belum ada agen yang menambahkan worktree, salinan kodenya, untuk tiket ini."
   },
   "previews": {
@@ -1550,7 +1609,6 @@
     },
     "steps": "Langkah",
     "dialogTitle": "Laporan eksekusi: {{label}}",
-    "dialogTitleEmpty": "Laporan eksekusi",
     "round": "putaran {{round}}",
     "cycle": "siklus {{cycle}}",
     "unverified": "Belum diverifikasi"
@@ -1589,10 +1647,16 @@
     "nothingYet": "Belum ada.",
     "picture": "Gambar",
     "choosePicture": "Pilih gambar",
-    "removePicture": "Hapus gambar",
+    "changeFace": "Ubah wajah {{name}}",
+    "chooseFace": "Pilih wajah",
+    "characters": "Karakter",
+    "charactersMove": "Arahkan ke salah satu untuk melihatnya bergerak.",
+    "charactersHelp": "Titik berarti agen lain di proyek ini memakainya. Gambar Anda sendiri menggantikan karakter.",
+    "characterUsed": "{{character}} (dipakai {{names}})",
+    "ownPicture": "Gambar Anda",
+    "pictureOff": "{{name}} menampilkan karakternya sebagai ganti gambar Anda",
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "Huruf a–z, angka, - dan _, agar @nama berfungsi di utas",
-    "called": "Akan bernama {{name}}",
     "instructionsText": "Pedoman kerja agen: siapa ia, cara kerjanya, yang tidak pernah dilakukannya. Orkestrator memberi brief ke subagen dengan ini.",
     "instructionsPlaceholder": "Anda adalah Tester. Anda memeriksa setiap kriteria penerimaan terhadap preview yang berjalan…",
     "delegateText": "Dasar keputusan orkestrator: kapan menyerahkan pekerjaan ke agen ini, apa yang diberikan, apa yang dikembalikan, dan apa yang berikutnya.",
@@ -1600,7 +1664,30 @@
     "templateLabel": "Templat laporan eksekusi",
     "templateText": "Yang diisi satu eksekusi agen ini sebelum menyerahkan kembali, satu laporan per eksekusi.",
     "templatePlaceholder": "## Aturannya …",
-    "add": "Tambah agen"
+    "add": "Tambah agen",
+    "called": "Akan bernama {{name}}"
+  },
+  "characters": {
+    "die": "Dadu",
+    "ball": "Bola",
+    "pawn": "Pion",
+    "star": "Bintang",
+    "tree": "Pohon",
+    "rocket": "Roket",
+    "ring": "Cincin",
+    "cat": "Kucing",
+    "cloud": "Awan",
+    "cone": "Kerucut",
+    "puzzle": "Keping puzzle",
+    "heart": "Hati",
+    "house": "Rumah",
+    "mushroom": "Jamur",
+    "car": "Mobil",
+    "mug": "Cangkir",
+    "fish": "Ikan",
+    "flower": "Bunga",
+    "top": "Gasing",
+    "rook": "Benteng"
   },
   "gettingStarted": {
     "agentEmpty": "Belum ada proyek. Manusia membuat yang pertama dari Memulai di Beranda.",
@@ -1639,9 +1726,9 @@
     },
     "ticket": {
       "hint": "Lalu, di repo Anda, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
-      "hintNoCode": "Lalu, di folder proyek, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
       "write": "Tulis tiket",
-      "createFirst": "Buat proyek dulu (langkah 2)."
+      "createFirst": "Buat proyek dulu (langkah 2).",
+      "hintNoCode": "Lalu, di folder proyek, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>."
     },
     "checkAgain": "Periksa lagi"
   },
@@ -1665,12 +1752,14 @@
     "deleteTitle": "Hapus {{name}}?",
     "deleteText": "Ikut terhapus: {{repos}}, {{tickets}}, {{openPrs}}, serta tinjauan dan log hariannya. Checkout di disk tidak disentuh. Untuk mempertahankan repo, pindahkan dulu ke proyek lain.",
     "keep": "Pertahankan",
-    "delete": "Hapus"
+    "delete": "Hapus",
+    "search": "Cari proyek",
+    "include": "Sertakan {{name}}",
+    "noMatch": "Tidak ada proyek yang cocok"
   },
   "newTicket": {
     "newTicket": "Tiket baru",
     "newLane": "Lane baru",
-    "needsRepo": "Tambahkan repositori dulu: folder berisi kode proyek ini. Tidak ada kode di sini? <kinds>Ubah kegunaan proyek ini</kinds>.",
     "title": "Judul",
     "instructions": "Instruksi",
     "instructionsPlaceholder": "Apa yang dikerjakan, bagaimana tahu sudah selesai, apa yang tidak boleh dilakukan.",
@@ -1685,8 +1774,9 @@
     "branchesOff": "Bercabang dari <branch>{{branch}}</branch> bila di repo yang sama.",
     "uploading": "Mengunggah…",
     "create": "Buat",
-    "startOver": "Mulai dari awal",
     "workflow": "Alur kerja",
+    "needsRepo": "Tambahkan repositori dulu: folder berisi kode proyek ini. Tidak ada kode di sini? <kinds>Ubah kegunaan proyek ini</kinds>.",
+    "startOver": "Mulai dari awal",
     "partOf": "Bagian dari <parent>{{title}}</parent>."
   },
   "notes": {
@@ -1834,12 +1924,12 @@
     "codeBlock": "Blok kode",
     "link": "Tautan",
     "linkTo": "Tautkan ke",
-    "linkSave": "Simpan tautan",
-    "linkRemove": "Hapus tautan",
-    "linkWrong": "Tulis sebuah alamat, misalnya example.org",
     "attaching": "Melampirkan file…",
     "attach": "Lampirkan file",
-    "formatting": "Pemformatan"
+    "formatting": "Pemformatan",
+    "linkSave": "Simpan tautan",
+    "linkRemove": "Hapus tautan",
+    "linkWrong": "Tulis sebuah alamat, misalnya example.org"
   },
   "projectNav": {
     "page": "Halaman proyek",
@@ -1973,6 +2063,11 @@
         "subtitle": "Jangkau papan dari perangkat lain",
         "keywords": "tailscale, jaringan, jarak jauh, publik, network, remote, public, tailnet"
       },
+      "reports": {
+        "title": "Laporan bug dan crash",
+        "subtitle": "Kirim laporan crash",
+        "keywords": "Laporkan bug, report a bug, crash, error, feedback, reports"
+      },
       "devices": {
         "title": "Perangkat dan passkey",
         "subtitle": "Perangkat yang masuk",
@@ -2064,7 +2159,6 @@
     "currentProject": "Proyek saat ini",
     "openOverview": "Buka Ikhtisarnya",
     "searchTip": "Cari di papan ({{keys}})",
-    "ctrl": "Ctrl",
     "search": "Cari di papan",
     "description": "Cari tiket, halaman, pengaturan, dan aksi. Gunakan tombol atas dan bawah untuk bergerak, Enter untuk menjalankan, dan Escape untuk menutup.",
     "placeholder": "Cari tiket, halaman, pengaturan, dan aksi…",
@@ -2073,6 +2167,7 @@
     "searching": "Mencari…",
     "noMatches": "Tidak ada yang cocok untuk “{{query}}”.",
     "type": "Ketik untuk mencari di papan.",
+    "ctrl": "Ctrl",
     "findHere": "lagi: cari di halaman ini"
   },
   "signIn": {
@@ -2081,7 +2176,6 @@
     "setupTitle": "Penyiapan",
     "setupHeading": "Siapkan CrossBoard",
     "setupIntro": "Buat akun papan dan passkey pertamanya, di mesin ini.",
-    "passkeyHelp": "Dengan passkey, Anda masuk memakai sidik jari, wajah, atau PIN perangkat ini. Tidak ada kata sandi.",
     "nameLabel": "Nama Anda di papan",
     "deviceLabel": "Perangkat ini",
     "deviceDefault": "Komputer ini",
@@ -2097,6 +2191,7 @@
     "enrollIntro": "Buat passkey untuk {{name}} di perangkat ini.",
     "noPasskeys": "Browser ini tidak bisa memakai passkey di sini.",
     "promptClosed": "Dialog passkey ditutup atau kedaluwarsa. Coba lagi.",
+    "passkeyHelp": "Dengan passkey, Anda masuk memakai sidik jari, wajah, atau PIN perangkat ini. Tidak ada kata sandi.",
     "loginWelcome": "Selamat datang kembali, {{name}}."
   },
   "ticketBoard": {
@@ -2105,7 +2200,7 @@
     "archiveTip_other": "Arsipkan {{count}} tiket di {{stage}}",
     "archiveAll": "Arsipkan semua",
     "archiveTitle_other": "Arsipkan {{count}} tiket?",
-    "archiveDescription": "Setiap tiket di {{stage}}, beserta lane-nya. Masing-masing bisa dipulihkan dari tab Diarsipkan.",
+    "archiveDescription": "Setiap tiket yang tampil di {{stage}}, beserta lane-nya. Masing-masing bisa dipulihkan dari tab Diarsipkan.",
     "cancel": "Batal",
     "archive": "Arsipkan",
     "decisions_other": "{{count}} keputusan diperlukan",
@@ -2117,20 +2212,19 @@
     "hitInstructions": "Instruksi",
     "hitPost": "Kiriman",
     "hitReply": "Balasan",
-    "noneMatch": "Tidak ada tiket yang cocok dengan filter.",
-    "empty": "Belum ada tiket. Tulis yang ingin dikerjakan dengan “{{button}}”, lalu agen bisa mengambilnya.",
     "nothingArchived": "Tidak ada yang diarsipkan.",
-    "restore": "Pulihkan"
+    "restore": "Pulihkan",
+    "noStage": "Proyeknya tidak punya tahap ini",
+    "noneMatch": "Tidak ada tiket yang cocok dengan filter.",
+    "empty": "Belum ada tiket. Tulis yang ingin dikerjakan dengan “{{button}}”, lalu agen bisa mengambilnya."
   },
   "ticketList": {
     "archivedToast_other": "{{count}} tiket diarsipkan",
     "restoredToast": "#{{id}} dipulihkan ke papan",
-    "title": "Fitur berjalan",
     "board": "Papan",
     "list": "Daftar",
     "archived": "Diarsipkan",
     "noMatch": "Tidak ada tiket yang cocok dengan “{{query}}”.",
-    "loadError": "Tidak bisa memuat tiket: {{error}}",
     "clearSearch": "Hapus pencarian",
     "state": "Status",
     "clearState": "Hapus filter status",
@@ -2150,7 +2244,8 @@
     "searchTickets": "Cari tiket",
     "searchPlaceholder": "Cari menurut nama atau utas",
     "laneTagHint": "Hanya lane yang memiliki “{{tag}}”. Lane ditampilkan di daftar.",
-    "clearSearchAria": "Hapus pencarian"
+    "clearSearchAria": "Hapus pencarian",
+    "loadError": "Tidak bisa memuat tiket: {{error}}"
   },
   "needs": {
     "titleIn": "#{{id}} {{title}}: {{branch}} ada di {{into}}",
@@ -2173,8 +2268,8 @@
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{reproduced}} direproduksi · {{traced}} dilacak · {{unverified}} belum diverifikasi",
-    "clean": "Tidak ada masalah",
     "title": "Hasil tinjauan",
+    "clean": "Tidak ada masalah",
     "check": {
       "reliable": "Andal",
       "works": "Berfungsi dan berjalan",
@@ -2197,7 +2292,6 @@
   },
   "prQueue": {
     "title": "Antrean PR",
-    "loadError": "Tidak bisa memuat PR: {{error}}",
     "filters": {
       "me": {
         "label": "Untuk ditinjau",
@@ -2251,7 +2345,8 @@
     "holdText": "Catatan untuk Anda dan agen. GitHub tidak disentuh.",
     "holdPlaceholder": "Mengapa menunggu…",
     "holdConfirm": "Tahan",
-    "notInvolvingYou": "tidak melibatkan Anda"
+    "notInvolvingYou": "tidak melibatkan Anda",
+    "loadError": "Tidak bisa memuat PR: {{error}}"
   },
   "workStatus": {
     "state": {
@@ -2372,13 +2467,13 @@
       "noAgentWork": "Tidak ada pekerjaan agen tercatat.",
       "worked": "bekerja {{duration}}",
       "waited": "menunggu {{duration}} untuk {{target}}",
-      "waitedYou": "menunggu Anda selama {{duration}}",
       "delegated": "{{on}}, didelegasikan",
       "clause": "{{agent}} {{parts}}",
       "workBy_other": "Pekerjaan oleh {{count}} agen selama {{over}}: {{clauses}}.{{live}}{{scale}}",
       "activityBy_other": "Aktivitas oleh {{count}} agen selama {{over}}: {{clauses}}.{{live}}{{scale}}",
       "stillGoing": " Masih berlangsung.",
-      "notToScale": " Tidak sesuai skala: {{skipped}}."
+      "notToScale": " Tidak sesuai skala: {{skipped}}.",
+      "waitedYou": "menunggu Anda selama {{duration}}"
     },
     "card": {
       "title": "Linimasa",
@@ -2388,9 +2483,7 @@
     },
     "story": {
       "waitingFor": "menunggu {{who}} · {{duration}}",
-      "waitingForYou": "menunggu Anda · {{duration}}",
       "waitedFor": "menunggu {{who}} · {{duration}}{{note}}",
-      "waitedForYou": "menunggu Anda · {{duration}}{{note}}",
       "started": "memulai {{phase}}{{note}}",
       "ended": "mengakhiri {{phase}}{{note}}",
       "handoff": "menyerahkan pekerjaan{{from}} ke {{to}}{{note}}",
@@ -2413,7 +2506,9 @@
       "minutes": "{{count}} mnt",
       "minutesSeconds": "{{m}} mnt {{s}} dtk",
       "hours": "{{count}} j",
-      "hoursMinutes": "{{h}} j {{m}} mnt"
+      "hoursMinutes": "{{h}} j {{m}} mnt",
+      "waitingForYou": "menunggu Anda · {{duration}}",
+      "waitedForYou": "menunggu Anda · {{duration}}{{note}}"
     },
     "stretch": {
       "start": "Menunggu dimulai",
@@ -2499,7 +2594,6 @@
     "projectAgent": "{{name}} (salah satu agen proyek)",
     "sinceDate": "sejak {{date}}",
     "laneOf": "lane dari #{{id}}",
-    "itsLane": "lane-nya <lane>{{title}}</lane>",
     "draft": "draf",
     "pr": "PR #{{number}}",
     "prTitle": "PR #{{number}} {{title}}",
@@ -2545,7 +2639,8 @@
       "title": "Terbawa",
       "startedTip": "Pekerjaannya dimulai {{when}}",
       "emptyShown": "Tidak ada yang terblokir atau dalam tinjauan sejak sebelum hari ini."
-    }
+    },
+    "itsLane": "lane-nya <lane>{{title}}</lane>"
   },
   "notifications": {
     "title": "Notifikasi",
@@ -2565,7 +2660,6 @@
     "succeeded": "Berhasil",
     "cannotWait": "Tidak bisa menunggu: {{reason}}",
     "muted": "\"{{name}}\" dibisukan di proyek ini",
-    "mutedWhere": "Anda dapat menyalakannya lagi di pengaturan proyek ini, di bagian {{section}}.",
     "new": "Baru",
     "snooze": "Tunda",
     "snoozeFor": "Tunda selama",
@@ -2582,20 +2676,19 @@
       "info": "Info",
       "warning": "Peringatan",
       "problem": "Masalah"
-    }
+    },
+    "mutedWhere": "Anda dapat menyalakannya lagi di pengaturan proyek ini, di bagian {{section}}."
   },
   "ticketPage": {
     "archivedToast": "Diarsipkan: keluar dari papan, ada di Diarsipkan",
     "restoredToast": "Dipulihkan ke papan",
     "summary": "Ringkasan",
-    "updated": "diperbarui {{when}}",
     "archivedBy": "Diarsipkan oleh {{name}} {{when}}",
     "archivedByLane": "Diarsipkan oleh {{name}} {{when}}, bersama tiket induk lane ini",
     "someone": "seseorang",
     "archivedBadge": "Diarsipkan",
     "archiveTip": "Keluarkan dari papan, beserta lane-nya; Diarsipkan di halaman fitur mengembalikannya",
     "deleteTitle": "Hapus tiket ini?",
-    "deleteTicket": "Hapus tiket",
     "deleteBody": "Tugas, pembaruan, lampiran, dan utas ikut terhapus. Ini tidak bisa dibatalkan.",
     "deleteLanes_other": "Tiket ini punya {{count}} lane: hapus juga, atau pertahankan dan naikkan satu tingkat.",
     "deleteKeepLanes": "Hapus, pertahankan lane",
@@ -2723,7 +2816,6 @@
     "decidedBy": "diputuskan oleh <actor/> {{when}} ·",
     "change": "ubah",
     "decisionNeededHere": "Keputusan Anda diperlukan",
-    "stillWaiting": "Terkirim. Agen masih menunggu keputusan Anda: pilih salah satu opsi.",
     "recommended": "disarankan",
     "saidInChat": "Yang Anda katakan di chat:",
     "agentNotePlaceholder": "Pesan untuk agen (opsional)",
@@ -2745,6 +2837,8 @@
     "lanesProgress": "{{done}}/{{total}} selesai",
     "workflowDeleted": "Alur kerja yang diatur di tiket ini telah dihapus, jadi tiket mengikuti alur kerja proyek ({{workflow}}).",
     "workflowNotOffered": "Alur kerja yang diatur pada tiket ini tidak lagi ditawarkan untuk proyek, jadi tiket mengikuti alur kerja proyek ({{workflow}}).",
+    "deleteTicket": "Hapus tiket",
+    "stillWaiting": "Terkirim. Agen masih menunggu keputusan Anda: pilih salah satu opsi.",
     "lanesAbout": "Pecah tiket ini menjadi lane saat bagiannya berjalan paralel: setiap lane punya penerima tugas, tugas, dan pembaruan sendiri.",
     "summaryBy": "Oleh {{name}}, {{when}}"
   },
@@ -2767,14 +2861,14 @@
     "blocked": "Terblokir",
     "quiet": "senyap",
     "lastHeard": "kabar terakhir {{time}}",
-    "notHeard": "belum ada kabar",
     "label": "#{{id}} {{title}} — {{phase}}, {{since}}, {{state}}",
     "labelAgent": "#{{id}} {{title}} — agen {{agent}}, {{phase}}, {{since}}, {{state}}",
     "state": {
       "working": "bekerja",
       "waiting": "menunggu",
       "asleep": "tidur"
-    }
+    },
+    "notHeard": "belum ada kabar"
   },
   "notificationSettings": {
     "title": "Notifikasi",
@@ -3027,7 +3121,6 @@
     "resume": "Lanjutkan",
     "retry": "Coba lagi",
     "started": "Papan memulai pekerjaan lagi",
-    "off": "Di proyek ini fitur itu mati: <settings>nyalakan</settings>.",
     "failed": "Papan tidak bisa melanjutkan: {{reason}}",
     "log": "Log",
     "state": {
@@ -3048,6 +3141,7 @@
     "pendingWaiting": "menunggu langsung sampai {{time}}",
     "pendingStopped": "berhenti, sesi disimpan: {{id}}",
     "template": "Templat: {{name}}",
+    "off": "Di proyek ini fitur itu mati: <settings>nyalakan</settings>.",
     "about": "Papan bisa menjalankan agen lagi setelah Anda menjawab."
   },
   "runReportsWindow": {
@@ -3057,7 +3151,6 @@
     "description": "Laporan eksekusi tiket ini, dengan filter dan urutan. Membukanya menampilkan laporan lengkap.",
     "back": "Kembali ke laporan",
     "none": "Belum ada laporan eksekusi.",
-    "noneText": "Setiap agen yang mengerjakan satu bagian tiket menulis satu saat selesai.",
     "noMatch": "Tidak ada laporan yang cocok dengan filter ini.",
     "count_other": "{{shown}} dari {{count}} laporan",
     "clearFilters": "Hapus filter",
@@ -3095,7 +3188,8 @@
       "oldest": "Terlama",
       "longest": "Terpanjang",
       "difficulty": "Kesulitan tertinggi"
-    }
+    },
+    "noneText": "Setiap agen yang mengerjakan satu bagian tiket menulis satu saat selesai."
   },
   "stageHistory": {
     "title": "Riwayat tahap",
@@ -3162,8 +3256,15 @@
     "flaggedShare": "{{flagged}} dari {{recorded}}",
     "rounds": "Putaran/tiket",
     "hours": "Jam/tiket",
-    "error": "Tidak dapat membaca hitungan pengembalian.",
     "retry": "Coba lagi"
+  },
+  "scope": {
+    "leftOutTitle": "Proyek yang tidak disertakan",
+    "leftOut": "Halaman ini disembunyikan di menu: {{names}}",
+    "failed": "Tidak dapat membaca {{project}}: {{error}}",
+    "changed": "Diubah {{when}}",
+    "written": "Sudah ditulis",
+    "reports": "Laporan"
   },
   "notFound": {
     "page": "Halaman ini tidak ada",
@@ -3192,7 +3293,8 @@
     "riso": "Zine risografi: kertas koran dan dua tabung tinta.",
     "synthwave": "Matahari terbenam neon, kisi perspektif, dan tepi yang menyala.",
     "terminal": "Fosfor hijau di atas hitam, huruf VT323 dan Iosevka, sudut siku, dan gerak patah-patah.",
-    "zen": "Kertas dan tinta yang tenang, ruang yang lega, dan gerak yang pelan dan lembut."
+    "zen": "Kertas dan tinta yang tenang, ruang yang lega, dan gerak yang pelan dan lembut.",
+    "toy": "Mainan kayu: judul tebal dan tokoh kecil."
   },
   "sectionIndex": {
     "title": "Di halaman ini"
