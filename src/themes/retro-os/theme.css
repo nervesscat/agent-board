@@ -1228,11 +1228,11 @@
   --mark-cable: #fadf27;
   --mark-peg: #ffffff;
   --brand-tracking: -0.035em;
-  --mark-line: transparent;
+  --mark-line: #ffffff;
 }
 [data-theme='retro-os'].dark {
   --mark-board: #68a1ff;
   --mark-cable: #000000;
   --mark-peg: #000000;
-  --mark-line: transparent;
+  --mark-line: #000000;
 }
