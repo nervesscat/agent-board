@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { and, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { linkStopReasons } from './linkPreview'
@@ -12,6 +12,7 @@ import {
 } from './managedPreview'
 import { isLocalUrl, previewState, type PreviewState } from './preview'
 import { getProject } from './projects'
+import { type CombinedHead, idsIn, type Picked } from './scope'
 
 /**
  * Every preview of a project on one page: each workspace of its tickets (lanes, done and cancelled
@@ -21,6 +22,7 @@ import { getProject } from './projects'
  */
 
 export interface ProjectPreview {
+  projectId: number
   workspace: schema.Workspace
   ticket: Pick<schema.Ticket, 'id' | 'title' | 'status' | 'parentId'>
   /** Where it answers: the workspace's previewUrl ('' once a preview the board ran stopped). */
@@ -55,23 +57,29 @@ const lastAt = (p: ProjectPreview) =>
 /** The project's previews: the running ones first, then the rest, each the most recent first. */
 export async function projectPreviews(projectId: number): Promise<ProjectPreview[]> {
   getProject(projectId)
+  return previewsOf([projectId])
+}
+
+/** `projectPreviews` over several projects as one list, in the same order. */
+async function previewsOf(projectIds: readonly number[]): Promise<ProjectPreview[]> {
   const tickets = db
     .select({
       id: schema.tickets.id,
+      projectId: schema.tickets.projectId,
       title: schema.tickets.title,
       status: schema.tickets.status,
       parentId: schema.tickets.parentId,
     })
     .from(schema.tickets)
-    .where(and(eq(schema.tickets.projectId, projectId), isNull(schema.tickets.archivedAt)))
+    .where(and(idsIn(schema.tickets.projectId, projectIds), isNull(schema.tickets.archivedAt)))
     .all()
   if (!tickets.length) return []
-  const byId = new Map(tickets.map((t) => [t.id, t]))
+  const byId = new Map(tickets.map(({ projectId, ...ticket }) => [ticket.id, { projectId, ticket }]))
   const found = db
     .select()
     .from(schema.workspaces)
     .where(
-      inArray(
+      idsIn(
         schema.workspaces.ticketId,
         tickets.map((t) => t.id),
       ),
@@ -97,7 +105,7 @@ export async function projectPreviews(projectId: number): Promise<ProjectPreview
       .select({ id: schema.workspaces.id })
       .from(schema.workspaces)
       .where(
-        inArray(
+        idsIn(
           schema.workspaces.id,
           found.map(({ workspace }) => workspace.id),
         ),
@@ -110,8 +118,8 @@ export async function projectPreviews(projectId: number): Promise<ProjectPreview
     .filter(({ workspace }) => remaining.has(workspace.id))
     .map(
       ({ workspace, managed, cannotStart, check }): ProjectPreview => ({
+        ...byId.get(workspace.ticketId)!,
         workspace,
-        ticket: byId.get(workspace.ticketId)!,
         url: workspace.previewUrl,
         check,
         managed,
@@ -135,4 +143,13 @@ export interface ProjectPreviews {
 export async function projectPreviewsPage(projectId: number): Promise<ProjectPreviews> {
   const previews = await projectPreviews(projectId)
   return { previews, inUse: previewsInUse(), limit: previewLimit() }
+}
+
+/** The Previews page of several projects: their previews in one order. */
+export async function combinedPreviews({
+  projects,
+  leftOut,
+}: Picked): Promise<ProjectPreviews & CombinedHead> {
+  const previews = await previewsOf(projects.map((p) => p.id))
+  return { previews, inUse: previewsInUse(), limit: previewLimit(), projects, leftOut, errors: [] }
 }

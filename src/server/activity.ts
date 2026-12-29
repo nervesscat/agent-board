@@ -4,6 +4,7 @@ import { db, schema } from '#/db'
 import { isDay } from '#/lib/reports'
 
 import { HttpError } from './http'
+import { idsIn } from './scope'
 
 export interface ActivityInput {
   projectId: number | null
@@ -43,10 +44,11 @@ export function dayBounds(date: string): { from: string; to: string } {
   }
 }
 
-export function listActivity(date: string, projectId?: number) {
+export function listActivity(date: string, projectId?: number | readonly number[]) {
   const { from, to } = dayBounds(date)
   const where = [gte(schema.activity.createdAt, from), lt(schema.activity.createdAt, to)]
-  if (projectId) where.push(eq(schema.activity.projectId, projectId))
+  if (typeof projectId === 'object') where.push(idsIn(schema.activity.projectId, projectId))
+  else if (projectId) where.push(eq(schema.activity.projectId, projectId))
   return db
     .select()
     .from(schema.activity)

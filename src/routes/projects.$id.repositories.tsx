@@ -9,11 +9,18 @@ import { RepoDialog } from '#/components/RepoDialog'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
+import { ProjectsPage } from '#/components/ProjectsPage'
+import { isCombined } from '#/lib/combined'
 import type { Repo } from '#/lib/api'
 import { useProject } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
 
-export const Route = createFileRoute('/projects/$id/repositories')({ component: Repositories })
+export const Route = createFileRoute('/projects/$id/repositories')({ component: RepositoriesRoute })
+
+function RepositoriesRoute() {
+  const { id } = Route.useParams()
+  return isCombined(id) ? <ProjectsPage scope={id} page="nav.repositories" /> : <Repositories />
+}
 
 function Repositories() {
   const { t } = useTranslation()

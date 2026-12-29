@@ -39,7 +39,8 @@
     "roadmap": "Завантаження: дорожня карта…",
     "earlierVersions": "Завантаження: попередні версії…",
     "workspaces": "Завантаження: робочі області…",
-    "sendBackStats": "Завантаження повернень…"
+    "sendBackStats": "Завантаження повернень…",
+    "projects": "Завантаження проєктів…"
   },
   "shell": {
     "home": "Головна",
@@ -1434,7 +1435,9 @@
       "dismiss": "Закрити"
     },
     "workspacesRegistered_few": "Зареєстровано {{count}} робочі області",
-    "workspacesRegistered_many": "Зареєстровано {{count}} робочих областей"
+    "workspacesRegistered_many": "Зареєстровано {{count}} робочих областей",
+    "unchecked": "Ще не перевірено",
+    "checking": "З’ясовуємо, що злито. Першого разу це може тривати хвилини."
   },
   "gallery": {
     "kind": {
@@ -1937,7 +1940,10 @@
     "tickets_few": "{{count}} тікети",
     "tickets_many": "{{count}} тікетів",
     "openPrs_few": "{{count}} відкриті PR",
-    "openPrs_many": "{{count}} відкритих PR"
+    "openPrs_many": "{{count}} відкритих PR",
+    "search": "Пошук проєктів",
+    "include": "Включити {{name}}",
+    "noMatch": "Немає відповідних проєктів"
   },
   "newTicket": {
     "newTicket": "Новий тікет",
@@ -2437,7 +2443,8 @@
     "tasksBlocked_few": "{{count}} завдання заблоковано",
     "tasksBlocked_many": "{{count}} завдань заблоковано",
     "lanes_few": "{{count}} доріжки",
-    "lanes_many": "{{count}} доріжок"
+    "lanes_many": "{{count}} доріжок",
+    "noStage": "У його проєкті немає такого етапу"
   },
   "ticketList": {
     "archivedToast_one": "Архівовано {{count}} тікет",
@@ -3608,5 +3615,13 @@
     "empty": "Передач на рев’ю та повернень поки немає.",
     "error": "Не вдалося прочитати дані про повернення.",
     "retry": "Повторити"
+  },
+  "scope": {
+    "leftOutTitle": "Не включені проєкти",
+    "leftOut": "Цю сторінку приховано в меню: {{names}}",
+    "failed": "Не вдалося прочитати {{project}}: {{error}}",
+    "changed": "Змінено {{when}}",
+    "written": "Написано",
+    "reports": "Звіти"
   }
 }

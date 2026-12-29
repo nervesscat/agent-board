@@ -39,7 +39,8 @@
     "roadmap": "Загрузка: дорожная карта…",
     "earlierVersions": "Загрузка: предыдущие версии…",
     "workspaces": "Загрузка: workspace…",
-    "sendBackStats": "Загрузка возвратов…"
+    "sendBackStats": "Загрузка возвратов…",
+    "projects": "Загрузка проектов…"
   },
   "shell": {
     "home": "Главная",
@@ -1434,7 +1435,9 @@
       "dismiss": "Закрыть"
     },
     "workspacesRegistered_few": "Зарегистрировано {{count}} workspace",
-    "workspacesRegistered_many": "Зарегистрировано {{count}} workspace"
+    "workspacesRegistered_many": "Зарегистрировано {{count}} workspace",
+    "unchecked": "Ещё не проверено",
+    "checking": "Выясняем, что слито. В первый раз это может занять минуты."
   },
   "gallery": {
     "kind": {
@@ -1937,7 +1940,10 @@
     "tickets_few": "{{count}} тикета",
     "tickets_many": "{{count}} тикетов",
     "openPrs_few": "{{count}} открытых PR",
-    "openPrs_many": "{{count}} открытых PR"
+    "openPrs_many": "{{count}} открытых PR",
+    "search": "Поиск проектов",
+    "include": "Включить {{name}}",
+    "noMatch": "Нет подходящих проектов"
   },
   "newTicket": {
     "newTicket": "Новый тикет",
@@ -2437,7 +2443,8 @@
     "tasksBlocked_few": "{{count}} задачи заблокированы",
     "tasksBlocked_many": "{{count}} задач заблокировано",
     "lanes_few": "{{count}} лейна",
-    "lanes_many": "{{count}} лейнов"
+    "lanes_many": "{{count}} лейнов",
+    "noStage": "В его проекте нет такого этапа"
   },
   "ticketList": {
     "archivedToast_one": "В архив отправлен {{count}} тикет",
@@ -3608,5 +3615,13 @@
     "empty": "Передач на ревью и возвратов пока нет.",
     "error": "Не удалось прочитать данные о возвратах.",
     "retry": "Повторить"
+  },
+  "scope": {
+    "leftOutTitle": "Не вошедшие проекты",
+    "leftOut": "Эта страница скрыта в меню: {{names}}",
+    "failed": "Не удалось прочитать {{project}}: {{error}}",
+    "changed": "Изменено {{when}}",
+    "written": "Написано",
+    "reports": "Отчёты"
   }
 }

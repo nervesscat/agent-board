@@ -39,7 +39,8 @@
     "roadmap": "로드맵 불러오는 중…",
     "earlierVersions": "이전 버전 불러오는 중…",
     "workspaces": "워크스페이스 불러오는 중…",
-    "sendBackStats": "되돌림 불러오는 중…"
+    "sendBackStats": "되돌림 불러오는 중…",
+    "projects": "프로젝트를 불러오는 중…"
   },
   "shell": {
     "home": "홈",
@@ -1299,7 +1300,9 @@
       "title": "마지막 삭제",
       "retry": "유지된 항목 다시 시도",
       "dismiss": "닫기"
-    }
+    },
+    "unchecked": "아직 확인 안 됨",
+    "checking": "병합된 항목을 확인하는 중입니다. 처음에는 몇 분이 걸릴 수 있습니다."
   },
   "gallery": {
     "kind": {
@@ -1778,7 +1781,10 @@
     "keep": "유지",
     "delete": "삭제",
     "noRepos": "저장소 없음",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "프로젝트 검색",
+    "include": "{{name}} 포함",
+    "noMatch": "일치하는 프로젝트가 없습니다"
   },
   "newTicket": {
     "newTicket": "새 티켓",
@@ -2242,7 +2248,8 @@
     "nothingArchived": "보관된 것이 없어요.",
     "archived": "{{when}} 보관됨",
     "archivedBy": "{{when}} <actor/>이(가) 보관함",
-    "restore": "복원"
+    "restore": "복원",
+    "noStage": "이 프로젝트에는 그 단계가 없습니다"
   },
   "ticketList": {
     "archivedToast_other": "티켓 {{count}}개를 보관했어요",
@@ -3332,5 +3339,13 @@
     "empty": "아직 인계나 되돌림이 없습니다.",
     "error": "되돌림 집계를 읽지 못했습니다.",
     "retry": "다시 시도"
+  },
+  "scope": {
+    "leftOutTitle": "제외된 프로젝트",
+    "leftOut": "다음 프로젝트의 메뉴에서 이 페이지가 숨겨져 있습니다: {{names}}",
+    "failed": "{{project}}을(를) 읽지 못했습니다: {{error}}",
+    "changed": "{{when}} 변경됨",
+    "written": "작성됨",
+    "reports": "보고서"
   }
 }

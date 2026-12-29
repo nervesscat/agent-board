@@ -13,6 +13,7 @@ import { PendingFiles, useFileDrop, useUploads } from '#/components/PendingFiles
 import { RichEditor } from '#/components/RichEditor'
 import { StatusSelect } from '#/components/StatusSelect'
 import { TagsInput, useTagChoices } from '#/components/TagsInput'
+import { ProjectField } from '#/components/ProjectField'
 import { ListInput } from '#/components/ListInput'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Button } from '#/components/ui/button'
@@ -32,12 +33,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#
 import { errorMessage, post, type Ticket, type TicketFull } from '#/lib/api'
 import { DEFAULT_COMPLEXITY, type Complexity } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
-import { useProject } from '#/lib/project'
+import { isCombined } from '#/lib/combined'
+import { useProject, useProjects } from '#/lib/project'
+import { remember, useRemembered } from '#/lib/remembered'
+import { parseScope, projectsIn } from '#/lib/scope'
 import { newTicketStage } from '#/lib/stages'
 import { addTags, overTagLimits } from '#/lib/tags'
 import { addTasks } from '#/lib/tasks'
 import { ticketsKey } from '#/lib/tickets'
 import { cn } from '#/lib/utils'
+
+/** The project the last new ticket of this browser was for. */
+const LAST_PROJECT = 'new-ticket.project'
 
 /**
  * A new top-level ticket, or with `parent` a new lane of that ticket. Files for the instructions
@@ -45,9 +52,12 @@ import { cn } from '#/lib/utils'
  * when it is created. A ticket starts in the stage picked here, the first open one (Backlog) unless
  * another is picked, at the review level picked here (Mid unless changed); a lane has neither to pick,
  * so it starts where the server puts it (To do) at its parent's level.
+ *
+ * `projectId` may be several projects (as an address writes them): the first field then says which one the
+ * ticket is for, and the fields that are a project's own follow it.
  */
 export function NewTicket({
-  projectId,
+  projectId: picks,
   parent,
   open: externalOpen,
   onOpenChange,
@@ -63,8 +73,24 @@ export function NewTicket({
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
+  // Of several projects: the one chosen here, else the last one a ticket was made for, else the first.
+  const several = isCombined(picks)
+  const { data: allProjects } = useProjects()
+  const projects = several ? projectsIn(parseScope(picks), allProjects ?? []) : []
+  const [chosen, setChosen] = useState<string | null>(null)
+  const last = useRemembered(LAST_PROJECT)
+  const offered = (id: string | null) => projects.some((p) => String(p.id) === id)
+  const projectId = !several
+    ? picks
+    : offered(chosen)
+      ? chosen!
+      : offered(last)
+        ? last!
+        : String(projects[0]?.id ?? '')
   const [internalOpen, setInternalOpen] = useState(false)
   const open = externalOpen ?? internalOpen
+  // Among several, the project is read once the dialog is open: a closed one asks for nothing.
+  const read = several && !open ? '' : projectId
   const setOpen = (next: boolean) => {
     setInternalOpen(next)
     onOpenChange?.(next)
@@ -76,7 +102,7 @@ export function NewTicket({
   const [assignee, setAssignee] = useState('')
   const [tags, setTags] = useState<string[]>([])
   const [tagText, setTagText] = useState('')
-  const { data: project, isPending: projectPending } = useProject(projectId)
+  const { data: project, isPending: projectPending } = useProject(read)
   const [picked, setPicked] = useState('')
   const repos = project?.repos ?? []
   // Every kind has workflows of its own (the presets its kinds offer), so the picker is shown for every project.
@@ -103,13 +129,13 @@ export function NewTicket({
   // Sent as the stage's key: the kind `open` would resolve to To do. None until the stages have loaded.
   const status = parent ? undefined : stage || newTicketStage(project?.stages ?? [])?.key
   // A ticket waits for its stage, so that leaving it alone always means Backlog.
-  const ready = Boolean(parent || status)
+  const ready = Boolean(projectId && (parent || status))
   // A top-level ticket starts with the project's default phases, the tasks typed here under the first.
   const phases = parent ? [] : (project?.defaultPhases ?? [])
   // Tags the server would refuse: the field says why, and Create waits until they are fixed.
   const over = overTagLimits(tags, tagText)
   const tagsOver = over.tooMany || over.tooLong
-  const tagChoices = useTagChoices(projectId, tags)
+  const tagChoices = useTagChoices(read, tags)
   const files = useUploads()
   // A picture opens the canvas before it joins the list; the rest go straight in.
   const annotate = useAnnotations(files.add)
@@ -145,6 +171,8 @@ export function NewTicket({
         attachmentIds: files.ids,
       }),
     onSuccess: () => {
+      if (!parent) remember(LAST_PROJECT, projectId)
+      setChosen(null)
       qc.invalidateQueries({ queryKey: ticketsKey(projectId) })
       // Its tags are the project's used ones now, offered under the next ticket's field.
       qc.invalidateQueries({ queryKey: ['project', projectId] })
@@ -218,6 +246,18 @@ export function NewTicket({
               )}
             </DialogDescription>
           </DialogHeader>
+          {several && (
+            <div className="space-y-2">
+              <Label htmlFor="ticket-project">{t('projectSwitcher.project')}</Label>
+              <ProjectField
+                id="ticket-project"
+                projects={projects}
+                value={projectId}
+                // Kept until the ticket is made: the draft goes on in the project chosen for it.
+                onChange={setChosen}
+              />
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="t">{t('newTicket.title')}</Label>
             <Input id="t" value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />

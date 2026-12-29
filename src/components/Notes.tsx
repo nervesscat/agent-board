@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Pencil, Pin, PinOff, Plus, StickyNote, X } from 'lucide-react'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -14,6 +14,8 @@ import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
+import { type Listing, itemsOf } from '#/lib/combined'
+import { BlocksOf } from '#/lib/project'
 
 /**
  * The project's notes: the short facts the human and every agent must not rediscover (a command, a
@@ -36,12 +38,14 @@ export function Notes({ p }: { p: ProjectSummary }) {
   const { t } = useTranslation()
   const projectId = p.project.id
   const key = notesKey(projectId)
+  const scope = useContext(BlocksOf)
   const qc = useQueryClient()
   const [adding, setAdding] = useState(false)
   const [managing, setManaging] = useState(false)
   const { data, error, isLoading } = useQuery({
-    queryKey: key,
-    queryFn: () => get<ProjectNote[]>(`/api/projects/${projectId}/notes`),
+    queryKey: scope ? notesKey(scope) : key,
+    queryFn: () => get<Listing<ProjectNote>>(`/api/projects/${scope ?? projectId}/notes`),
+    select: (list) => itemsOf(list).filter((note) => note.projectId === projectId),
     refetchInterval: 30_000,
   })
   const notes = data ?? []

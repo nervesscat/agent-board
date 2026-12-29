@@ -39,7 +39,8 @@
     "roadmap": "Đang tải lộ trình…",
     "earlierVersions": "Đang tải phiên bản cũ hơn…",
     "workspaces": "Đang tải workspace…",
-    "sendBackStats": "Đang tải dữ liệu gửi trả…"
+    "sendBackStats": "Đang tải dữ liệu gửi trả…",
+    "projects": "Đang tải dự án…"
   },
   "shell": {
     "home": "Trang chủ",
@@ -1299,7 +1300,9 @@
       "title": "Lần xóa gần nhất",
       "retry": "Thử lại các mục được giữ",
       "dismiss": "Đóng"
-    }
+    },
+    "unchecked": "Chưa kiểm tra",
+    "checking": "Đang xác định những gì đã được gộp. Lần đầu có thể mất vài phút."
   },
   "gallery": {
     "kind": {
@@ -1778,7 +1781,10 @@
     "keep": "Giữ",
     "delete": "Xóa",
     "noRepos": "không có repo",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Tìm dự án",
+    "include": "Gồm {{name}}",
+    "noMatch": "Không có dự án phù hợp"
   },
   "newTicket": {
     "newTicket": "Ticket mới",
@@ -2242,7 +2248,8 @@
     "nothingArchived": "Chưa lưu trữ gì.",
     "archived": "đã lưu trữ {{when}}",
     "archivedBy": "đã lưu trữ {{when}} bởi <actor/>",
-    "restore": "Khôi phục"
+    "restore": "Khôi phục",
+    "noStage": "Dự án của nó không có giai đoạn này"
   },
   "ticketList": {
     "archivedToast_other": "Đã lưu trữ {{count}} ticket",
@@ -3332,5 +3339,13 @@
     "empty": "Chưa có bàn giao hay gửi trả nào.",
     "error": "Không thể đọc số liệu gửi trả.",
     "retry": "Thử lại"
+  },
+  "scope": {
+    "leftOutTitle": "Dự án không được đưa vào",
+    "leftOut": "Trang này bị ẩn trong menu của: {{names}}",
+    "failed": "Không đọc được {{project}}: {{error}}",
+    "changed": "Đã đổi {{when}}",
+    "written": "Đã viết",
+    "reports": "Báo cáo"
   }
 }

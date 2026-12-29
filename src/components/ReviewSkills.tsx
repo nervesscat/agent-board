@@ -340,7 +340,9 @@ function RepoSkills({
                 name={
                   <>
                     <span className="font-medium">{r.repoName}</span>
-                    {!projectId && <span className="text-muted-foreground"> · {r.projectName}</span>}
+                    {!projectId && (
+                      <span className="wrap-anywhere text-muted-foreground"> · {r.projectName}</span>
+                    )}
                   </>
                 }
                 path={r.repoPath}

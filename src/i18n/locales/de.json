@@ -39,7 +39,8 @@
     "roadmap": "Lade Roadmap…",
     "earlierVersions": "Lade frühere Versionen…",
     "workspaces": "Lade Workspaces…",
-    "sendBackStats": "Lade Rücksendungen…"
+    "sendBackStats": "Lade Rücksendungen…",
+    "projects": "Projekte werden geladen…"
   },
   "shell": {
     "home": "Start",
@@ -1344,7 +1345,9 @@
       "title": "Letztes Löschen",
       "retry": "Behaltene wiederholen",
       "dismiss": "Schließen"
-    }
+    },
+    "unchecked": "Noch nicht geprüft",
+    "checking": "Es wird ermittelt, was gemergt ist. Beim ersten Mal kann das Minuten dauern."
   },
   "gallery": {
     "kind": {
@@ -1831,7 +1834,10 @@
     "keep": "Behalten",
     "delete": "Löschen",
     "noRepos": "keine Repos",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Projekte suchen",
+    "include": "{{name}} einbeziehen",
+    "noMatch": "Keine passenden Projekte"
   },
   "newTicket": {
     "newTicket": "Neues Ticket",
@@ -2307,7 +2313,8 @@
     "nothingArchived": "Nichts archiviert.",
     "archived": "archiviert {{when}}",
     "archivedBy": "archiviert {{when}} von <actor/>",
-    "restore": "Wiederherstellen"
+    "restore": "Wiederherstellen",
+    "noStage": "Sein Projekt hat diese Phase nicht"
   },
   "ticketList": {
     "archivedToast_one": "{{count}} Ticket archiviert",
@@ -3423,5 +3430,13 @@
     "empty": "Noch keine Übergaben oder Rücksendungen.",
     "error": "Die Rücksendungszahlen konnten nicht gelesen werden.",
     "retry": "Wiederholen"
+  },
+  "scope": {
+    "leftOutTitle": "Ausgelassene Projekte",
+    "leftOut": "Diese Seite ist ausgeblendet im Menü von: {{names}}",
+    "failed": "{{project}} konnte nicht gelesen werden: {{error}}",
+    "changed": "Geändert {{when}}",
+    "written": "Geschrieben",
+    "reports": "Berichte"
   }
 }
