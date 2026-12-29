@@ -163,7 +163,7 @@ import { addTags, overTagLimits } from '#/lib/tags'
 import { Shown } from '#/lib/shown'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
-import { ticketQuery } from '#/lib/ticketQuery'
+import { ticketQuery, useKnownTicket } from '#/lib/ticketQuery'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 import { useNow } from '#/lib/useNow'
 
@@ -262,7 +262,14 @@ function TicketPage() {
   return (
     <>
       {/* One gone back to before it was taken down is still here. */}
-      {!pages.includes(asked) && <TicketArriving projectId={id} ticketId={ticketId} laneFeed={laneFeed} />}
+      {!pages.includes(asked) && (
+        <TicketArriving
+          projectId={id}
+          ticketId={ticketId}
+          laneFeed={laneFeed}
+          steps={<ArrivingSteps projectId={id} ticketId={ticketId} search={now.search} />}
+        />
+      )}
       {/* The one drawn first: an #id both have is the one of the ticket shown. */}
       {pages.map((page) => {
         const [of = '', ticket = ''] = page.split('/')
@@ -520,6 +527,7 @@ const TicketView = memo(function TicketView({
           layout={layout}
           laneFeed={laneFeed}
           error={error}
+          steps={<ArrivingSteps projectId={id} ticketId={ticketId} search={search} />}
         />
       </>
     )
@@ -2270,6 +2278,36 @@ declare module '@tanstack/react-router' {
 }
 
 /**
+ * The same steps while the ticket is on its way, from the lists this browser has: a reader going through a column
+ * presses on without waiting for each one.
+ */
+function ArrivingSteps({
+  projectId,
+  ticketId,
+  search,
+}: {
+  projectId: string
+  ticketId: string
+  search: LaneSearch
+}) {
+  const known = useKnownTicket(projectId, ticketId)
+  const { data: board } = useQuery({ ...ticketsQuery(projectId, 'root'), enabled: false })
+  const { data: parent } = useQuery({ ...ticketQuery(known?.parentId ?? 0), enabled: false })
+  if (!known || known.prId) return null
+  if (known.parentId)
+    return (
+      parent && (
+        <LaneNav projectId={projectId} lanes={parent.lanes} id={known.id} filter={laneFilter(search)} />
+      )
+    )
+  const row = board?.find((t) => t.id === known.id)
+  return (
+    board &&
+    row && <StageNav key={row.id} projectId={projectId} tickets={board} t={row} pageIsNewer={false} />
+  )
+}
+
+/**
  * "‹ 3 of 7 in In progress ›" among the top-level tickets in a board column, in its order: the list the
  * reader stepped here through, else this ticket's column. The list holds on through stage changes, like
  * the lanes do: a ticket moved out of its stage, this one too, keeps its place in it until the reader
@@ -2286,7 +2324,7 @@ function StageNav({
 }: {
   projectId: string
   tickets: TicketRow[]
-  t: TicketFull
+  t: TicketFull | TicketRow
   pageIsNewer: boolean
 }) {
   const { t: tr } = useTranslation()

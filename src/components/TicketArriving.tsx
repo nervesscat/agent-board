@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Scale } from 'lucide-react'
-import { memo, useState } from 'react'
+import { type ReactNode, memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ComplexitySelect } from '#/components/Complexity'
@@ -32,6 +32,7 @@ export const TicketArriving = memo(function TicketArriving({
   laneFeed = false,
   error,
   codeless = false,
+  steps,
 }: {
   projectId: string
   ticketId: string
@@ -42,6 +43,8 @@ export const TicketArriving = memo(function TicketArriving({
   error?: unknown
   /** The page's own code is not here yet either. */
   codeless?: boolean
+  /** The way to the tickets before and after it, where the page has it. */
+  steps?: ReactNode
 }) {
   const { t: tr } = useTranslation()
   const client = useQueryClient()
@@ -127,7 +130,9 @@ export const TicketArriving = memo(function TicketArriving({
             {!known.prId && <div className="size-7" />}
           </div>
         )}
-        <div className="-mt-1 min-h-7 w-full" />
+        <div className="-mt-1 flex min-h-7 w-full items-center text-xs">
+          <div className="ml-auto flex min-w-0 items-center gap-2">{steps}</div>
+        </div>
       </header>
       {error !== undefined && error !== null && (
         <div className="text-destructive">

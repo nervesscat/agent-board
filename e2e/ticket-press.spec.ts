@@ -247,12 +247,12 @@ test('the step keys belong to the ticket on the screen, not to a long one put aw
   const clock = await stopClock(page)
   await page.keyboard.press(']')
   await clock.until(titled(page, 'end'))
-  // The next one is on its way, with no steps of its own yet: those of the one left are not taken.
-  await page.keyboard.press('[')
-  await late.release()
-  await clock.until(page.locator(`main a[aria-label^="Previous"][href*="/features/${long.id}"]`))
+  // The next one is on its way, and already has steps of its own: back to the long one. The steps of the one put
+  // away would go past it, to the other end.
   await page.keyboard.press('[')
   await expect(page).toHaveURL(address)
+  expect(late.asked.length).toBeGreaterThan(0)
+  await late.release()
   await expect(titled(page, 'Long in the middle')).toBeVisible()
 })
 

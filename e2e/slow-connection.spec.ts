@@ -233,6 +233,47 @@ test('a ticket already here shows the places of its cards while it is drawn', as
   })
 })
 
+test('the step keys go on through tickets that are still on their way, lanes too', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  const make = (title: string, more: object = {}) =>
+    ok<{ id: number }>(
+      human.post(`/api/projects/${project.id}/tickets`, { data: { title, status: 'in_progress', ...more } }),
+    )
+  const parent = await api.ticket({ title: 'Holds the lanes', status: 'todo' })
+  const column = [await make('Column one'), await make('Column two'), await make('Column three')]
+  const lanes = []
+  for (const n of ['one', 'two', 'three']) lanes.push(await make(`Lane ${n}`, { parentId: parent.id }))
+  const heading = page.getByRole('heading', { level: 1 }).filter({ visible: true })
+  const steps = (dir: string) =>
+    page.getByRole('link', { name: new RegExp(`^${dir} `) }).filter({ visible: true })
+  for (const list of [column, lanes]) {
+    await page.unrouteAll()
+    await page.goto(`/projects/${project.id}/features/${list[1]!.id}`)
+    await expect(steps('Next')).toBeVisible()
+    await expect(steps('Previous')).toBeVisible()
+    const ids = list.map((t) => t.id)
+    await hold(page, new RegExp(`^/api/tickets/(${ids[0]}|${ids[2]})($|\\?)`))
+    const start = await heading.textContent()
+    // To an end of the list, back over the middle, and on to the other end: neither end ever comes.
+    await page.keyboard.press(']')
+    await expect(heading).not.toHaveText(start!)
+    await expect(steps('Next')).toHaveCount(0)
+    const end = await heading.textContent()
+    await page.keyboard.press('[')
+    await expect(heading).toHaveText(start!)
+    await page.keyboard.press('[')
+    await expect(heading).not.toHaveText(start!)
+    await expect(heading).not.toHaveText(end!)
+    await expect(steps('Previous')).toHaveCount(0)
+    await steps('Next').click()
+    await expect(heading).toHaveText(start!)
+  }
+})
+
 test('a ticket that does not load says so and loads on Retry', async ({ page, api, project }) => {
   const first = await api.ticket({ title: 'Alpha failing ticket' })
   const second = await api.ticket({ title: 'Bravo failing ticket', body: 'Bravo body.' })
@@ -319,7 +360,8 @@ test('the instructions of a project deleted since this browser kept them are not
   const gone = await seedProject(human, `Kept ${project.id}`)
   await ok(human.put(`/api/projects/${gone.id}/instructions`, { data: { instructions: 'Rules of old.' } }))
   await page.goto(`/projects/${gone.id}/instructions`)
-  await expect(page.getByText('Rules of old.')).toBeVisible()
+  // The text itself: the page's history says the same words.
+  await expect(page.getByRole('button', { name: 'Rules of old.' })).toBeVisible()
   await page.waitForLoadState('networkidle')
   await ok(human.delete(`/api/projects/${gone.id}`))
   await page.goto(`/projects/${gone.id}/instructions`)
