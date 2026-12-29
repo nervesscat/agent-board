@@ -69,7 +69,8 @@ export function FacePicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Tip content={label}>
+      {/* Under it: above, it would cover a jump. */}
+      <Tip content={label} side="bottom">
         <PopoverTrigger
           render={
             <button
@@ -184,7 +185,7 @@ function Tile({
     ? t('projectAgents.characterUsed', { character: name, names: usedBy.join(', ') })
     : name
   return (
-    <Tip content={label}>
+    <Tip content={label} side="bottom">
       <button
         ref={ref}
         type="button"

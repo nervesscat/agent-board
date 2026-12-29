@@ -101,7 +101,7 @@ export async function play(
   let frame = 0
 
   const draw = (now: number) => {
-    const step = Math.min((now - last) / 1000, 0.05)
+    const step = Math.min((now - last) / 1000, 0.1)
     last = now
     time += step
     const round = time % (length + REST)

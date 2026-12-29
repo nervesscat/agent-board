@@ -27,14 +27,17 @@ test('every agent has its own character; another is one press away, by keyboard 
   const [painter, tester] = [await add('painter'), await add('tester')]
   expect([painter.character, tester.character]).toEqual(['die', 'ball'])
   const ticket = await ok<{ id: number }>(
-    human.post('/api/tickets', { data: { projectId: project.id, title: 'Paint it', assignee: 'painter' } }),
+    human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Paint it', assignee: 'painter' } }),
   )
 
   await page.goto(`/projects/${project.id}/agents`)
   await expect(shown(page, 'painter')).toHaveAttribute('data-character', 'die')
   await expect(shown(page, 'tester')).toHaveAttribute('data-character', 'ball')
-  // No 3D came with the page.
-  expect(scripts.filter((s) => /stage/.test(s))).toEqual([])
+  // The 3D does not come with the page: only once one is pointed at.
+  const stage = () => scripts.filter((s) => /\/stage-[^/]*\.js$/.test(s)).length
+  expect(stage()).toBe(0)
+  await face(page, 'tester').hover()
+  await expect.poll(stage).toBe(1)
 
   await face(page, 'painter').click()
   const list = page.getByRole('listbox', { name: 'Characters' })

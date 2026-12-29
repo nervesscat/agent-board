@@ -11,12 +11,9 @@ export const CHARACTER_EDGE =
 /** A project agent's face: its uploaded picture, or its character when it has none. */
 export function AgentAvatar({
   agent,
-  large = false,
   className = 'size-4',
 }: {
   agent: Pick<AgentFace, 'id' | 'avatarUrl' | 'character'>
-  /** Shown larger than beside a name. */
-  large?: boolean
   className?: string
 }) {
   if (agent.avatarUrl)
@@ -30,7 +27,7 @@ export function AgentAvatar({
   const character = characterOf(agent)
   return (
     <img
-      src={characterPicture(character, large ? 'large' : 'small')}
+      src={characterPicture(character, 'small')}
       alt=""
       draggable={false}
       data-character={character}
