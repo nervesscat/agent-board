@@ -124,19 +124,44 @@ const markColours = (page: Page) =>
     }
   })
 
-test('the logo takes the colours of the look, at once, and reads in every look, light and dark', async ({
+test('switching the look, or light and dark, changes the logo at once', async ({ page }) => {
+  await page.goto('/settings')
+  // The page stays open: nothing but the press changes the logo.
+  const logos: string[] = []
+  for (const press of [
+    page.locator('button[data-look="plain"]'),
+    page.locator('button[data-look="chalk"]'),
+    page.locator('#theme').getByRole('tab', { name: 'Dark' }),
+    page.locator('button[data-look="toy"]'),
+    page.locator('button[data-look="plain"]'),
+  ]) {
+    await press.click()
+    const { board, edge, cable, peg } = await markColours(page)
+    logos.push(JSON.stringify([board, edge, cable, peg]))
+  }
+  expect(new Set(logos).size).toBe(logos.length)
+})
+
+test('the logo has colours of its own in every look, light and dark, and reads on its bar', async ({
   page,
 }) => {
-  await page.goto('/settings')
-  const painted = new Map<string, string>()
-  for (const scheme of ['Light', 'Dark']) {
-    await page.locator('#theme').getByRole('tab', { name: scheme }).click()
+  await page.goto('/')
+  await expect(homeLink(page)).toBeVisible()
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await page.reload()
+    if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    const logos = new Set<string>()
     for (const look of ['plain', ...LOOKS.map((one) => one.slug)]) {
-      // The page stays open: nothing but the press changes the logo.
-      await page.locator(`button[data-look="${look}"]`).click()
-      const at = `${look} ${scheme}`
+      await page.evaluate((slug) => {
+        const root = document.documentElement
+        root.toggleAttribute('data-toy', slug === 'toy')
+        if (slug === 'toy' || slug === 'plain') root.removeAttribute('data-theme')
+        else root.setAttribute('data-theme', slug)
+      }, look)
+      const at = `${look} ${colorScheme}`
       const c = await markColours(page)
-      painted.set(at, JSON.stringify([c.board, c.edge, c.cable, c.peg]))
+      logos.add(JSON.stringify([c.board, c.edge, c.cable, c.peg]))
       expect(contrast(c.cable, c.board), `${at}: the cable on the board`).toBeGreaterThanOrEqual(3)
       expect(contrast(c.peg, c.board), `${at}: a peg on the board`).toBeGreaterThanOrEqual(3)
       if (c.bar) {
@@ -145,14 +170,8 @@ test('the logo takes the colours of the look, at once, and reads in every look, 
         expect(stands, `${at}: the board on the bar`).toBeGreaterThanOrEqual(3)
       }
     }
+    expect(logos.size, colorScheme).toBe(LOOKS.length + 1)
   }
-  // No two looks share a logo in one scheme, whatever they share between light and dark.
-  for (const scheme of ['Light', 'Dark']) {
-    const logos = [...painted].filter(([at]) => at.endsWith(scheme)).map(([, colours]) => colours)
-    expect(new Set(logos).size, scheme).toBe(LOOKS.length + 1)
-  }
-  expect(painted.get('plain Light')).not.toBe(painted.get('plain Dark'))
-  expect(painted.get('toy Light')).not.toBe(painted.get('toy Dark'))
 })
 
 test('a picked button colour leaves the logo readable', async ({ page }) => {
