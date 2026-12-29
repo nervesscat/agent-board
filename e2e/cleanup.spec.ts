@@ -452,8 +452,6 @@ test('the bulk delete is a job: determinate progress, and the report refreshed b
       }),
     )
 
-  // Enough branches that the run outlasts the page's 500 ms poll of its job, so the bar is seen on the
-  // way with its item: 8 finished inside one poll on a warm git listing, and the item never rendered.
   const BULK = 24
   const names = Array.from({ length: BULK }, (_, i) => `bulk-${i}`)
   for (const name of names) {
@@ -467,6 +465,11 @@ test('the bulk delete is a job: determinate progress, and the report refreshed b
   const tree = path.join(e2eEnv().root, `wt-bulk-${id}`)
   repo.git('worktree', 'add', '-q', tree, treeName)
   await done('Kept in a worktree', treeName)
+  // Each deletion takes git a moment, so the run outlasts the page's 500 ms poll of its job and the bar is seen on
+  // the way with its item: on a fast machine all of them finished inside one poll, and the item never rendered.
+  const hooks = path.join(dir, '.git', 'hooks')
+  fs.mkdirSync(hooks, { recursive: true })
+  fs.writeFileSync(path.join(hooks, 'reference-transaction'), '#!/bin/sh\nsleep 0.05\n', { mode: 0o755 })
 
   await page.goto(`/projects/${id}/cleanup`)
   const row = (branch: string) => page.locator(`tr[data-branch="${branch}"]`)
