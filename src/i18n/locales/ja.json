@@ -481,6 +481,28 @@
       }
     }
   },
+  "leftovers": {
+    "title": "残されたプロセス",
+    "about": "残されたプロセスについて",
+    "aboutText": "すでに終了したエージェントが起動したものです。チケットがクローズ済みか、フォルダーが削除されています。",
+    "folderDeleted": "フォルダー削除済み",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "起動してからの平均(1コアあたり)",
+    "processes_other": "{{count}}個のプロセス",
+    "stop": "{{command}} を停止",
+    "stopAll": "すべて停止",
+    "stopAllTitle_other": "残された{{count}}個のプロセスを停止しますか?",
+    "stopAllText": "完全に終了します。保存していない内容は失われます。",
+    "stopAllConfirm_other": "{{count}}個のプロセスを停止",
+    "stopped_other": "{{count}}個のプロセスを停止しました",
+    "stopOff": "停止はオフです: このボードはデータのコピーを使うプレビューです。",
+    "ended": "すでに終了していました",
+    "notLeftover": "停止していません: 再び使用中です",
+    "notAllowed": "停止していません: このマシンの別のユーザーのものです",
+    "stillRunning": "停止していません: 強制しても終了しませんでした",
+    "failed": "停止していません: {{error}}",
+    "dismiss": "閉じる"
+  },
   "previewLimit": {
     "label": "プレビューの上限",
     "saving": "保存中…"

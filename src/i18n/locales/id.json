@@ -481,6 +481,28 @@
       }
     }
   },
+  "leftovers": {
+    "title": "Proses yang tertinggal",
+    "about": "Tentang proses yang tertinggal",
+    "aboutText": "Agen yang sudah tidak ada memulainya. Ticket-nya sudah ditutup atau foldernya sudah dihapus.",
+    "folderDeleted": "Folder dihapus",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Rata-rata sejak dimulai, dari satu core",
+    "processes_other": "{{count}} proses",
+    "stop": "Hentikan {{command}}",
+    "stopAll": "Hentikan semua",
+    "stopAllTitle_other": "Hentikan {{count}} proses yang tertinggal?",
+    "stopAllText": "Proses berakhir untuk seterusnya: yang belum disimpan akan hilang.",
+    "stopAllConfirm_other": "Hentikan {{count}} proses",
+    "stopped_other": "{{count}} proses dihentikan",
+    "stopOff": "Penghentian mati: papan ini adalah preview dengan salinan data.",
+    "ended": "Sudah berakhir sebelumnya",
+    "notLeftover": "Tidak dihentikan: sedang dipakai lagi",
+    "notAllowed": "Tidak dihentikan: milik pengguna lain di mesin ini",
+    "stillRunning": "Tidak dihentikan: tidak berakhir meski dipaksa",
+    "failed": "Tidak dihentikan: {{error}}",
+    "dismiss": "Tutup"
+  },
   "previewLimit": {
     "label": "Batas preview",
     "saving": "Menyimpan…"

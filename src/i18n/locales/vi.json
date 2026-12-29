@@ -481,6 +481,28 @@
       }
     }
   },
+  "leftovers": {
+    "title": "Tiến trình còn sót lại",
+    "about": "Về các tiến trình còn sót lại",
+    "aboutText": "Một agent không còn nữa đã khởi động chúng. Ticket của chúng đã đóng hoặc thư mục của chúng đã bị xóa.",
+    "folderDeleted": "Thư mục đã bị xóa",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Trung bình từ lúc khởi động, của một nhân",
+    "processes_other": "{{count}} tiến trình",
+    "stop": "Dừng {{command}}",
+    "stopAll": "Dừng tất cả",
+    "stopAllTitle_other": "Dừng {{count}} tiến trình còn sót lại?",
+    "stopAllText": "Chúng kết thúc hẳn: những gì chưa lưu sẽ mất.",
+    "stopAllConfirm_other": "Dừng {{count}} tiến trình",
+    "stopped_other": "Đã dừng {{count}} tiến trình",
+    "stopOff": "Đang tắt chức năng dừng: board này là preview trên một bản sao dữ liệu.",
+    "ended": "Nó đã kết thúc từ trước",
+    "notLeftover": "Chưa dừng: nó đang được dùng lại",
+    "notAllowed": "Chưa dừng: nó thuộc về người dùng khác trên máy này",
+    "stillRunning": "Chưa dừng: nó không kết thúc dù đã bị buộc dừng",
+    "failed": "Chưa dừng: {{error}}",
+    "dismiss": "Đóng"
+  },
   "previewLimit": {
     "label": "Giới hạn preview",
     "saving": "Đang lưu…"

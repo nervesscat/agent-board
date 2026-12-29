@@ -481,6 +481,28 @@
       }
     }
   },
+  "leftovers": {
+    "title": "遗留进程",
+    "about": "关于遗留进程",
+    "aboutText": "启动它们的智能体已不在。它们的 ticket 已关闭，或文件夹已删除。",
+    "folderDeleted": "文件夹已删除",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "启动以来的平均值，按单个核心计算",
+    "processes_other": "{{count}} 个进程",
+    "stop": "停止 {{command}}",
+    "stopAll": "全部停止",
+    "stopAllTitle_other": "停止 {{count}} 个遗留进程？",
+    "stopAllText": "它们将彻底结束：未保存的内容会丢失。",
+    "stopAllConfirm_other": "停止 {{count}} 个进程",
+    "stopped_other": "已停止 {{count}} 个进程",
+    "stopOff": "停止功能已关闭：此看板是基于数据副本的 preview。",
+    "ended": "它已经结束",
+    "notLeftover": "未停止：它又在使用中",
+    "notAllowed": "未停止：它属于本机的其他用户",
+    "stillRunning": "未停止：强制结束后它仍在运行",
+    "failed": "未停止：{{error}}",
+    "dismiss": "忽略"
+  },
   "previewLimit": {
     "label": "Preview 上限",
     "saving": "保存中…"

@@ -12,6 +12,7 @@ import { config, servedEntrance, type PublicEntrance } from '../config'
 import { LOCAL_RP_ID } from '../entrance'
 import { checkHostTools, hostTools, type HostTool } from '../hostTools'
 import { HttpError } from '../http'
+import { leftovers } from '../leftovers'
 import { listPasskeys, revokeSession } from '../passkeys'
 import { moduleOn } from '../modules'
 import { prRefreshFailures, refreshPrs } from '../prs'
@@ -115,6 +116,8 @@ export interface MachineEdges {
   store: () => FileStore
   /** The migrations the database applied, oldest first: when each was made and its name. */
   migrations: () => { at: number; name: string }[]
+  /** How many processes agents left behind on this machine. */
+  leftovers: () => Promise<number>
 }
 
 export const edges: MachineEdges = {
@@ -134,6 +137,7 @@ export const edges: MachineEdges = {
   memory: () => ({ free: os.freemem(), total: os.totalmem() }),
   store: () => fileStore,
   migrations: appliedMigrations,
+  leftovers: async () => (await leftovers()).items.length,
 }
 
 // --- helpers ---
@@ -498,7 +502,7 @@ const leftover: AlertType = {
 
 // --- 11: resources ---
 
-function resourceAlerts(ctx: AlertContext): AlertCandidate[] {
+async function resourceAlerts(ctx: AlertContext): Promise<AlertCandidate[]> {
   const now = ctx.now()
   const out: AlertCandidate[] = []
   const disk = edges.disk()
@@ -538,6 +542,10 @@ function resourceAlerts(ctx: AlertContext): AlertCandidate[] {
       body:
         `The load has been over ${LOAD_PER_CORE} per core for the last ${SUSTAINED_CHECKS} checks. ` +
         'Something may be spinning: look for previews or test boards left running.',
+      // The card is there only while something is left over.
+      buttons: (await within(edges.leftovers(), SLOW_WAIT_MS))
+        ? [{ id: 'leftovers', label: 'See leftover processes', kind: 'link', href: '/#leftovers' }]
+        : undefined,
     })
   if (latest && sustained((s) => s.memory < MEMORY_FREE_FRACTION))
     out.push({

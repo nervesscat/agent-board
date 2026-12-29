@@ -28,6 +28,7 @@ import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { GettingStarted } from '#/components/GettingStarted'
 import { useSettleInstructions } from '#/components/InstructionsHistory'
+import { Leftovers } from '#/components/Leftovers'
 import { Markdown } from '#/components/Markdown'
 import { Notes } from '#/components/Notes'
 import { BlockedTasksBadge, DecisionBadge, Progress } from '#/components/TicketBoard'
@@ -98,6 +99,7 @@ export function Summary({ projectId }: { projectId?: number }) {
       <>
         {refreshError}
         <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
+        <Leftovers projectId={projectId} />
       </>
     )
   return (
@@ -119,6 +121,7 @@ export function Summary({ projectId }: { projectId?: number }) {
           <ProjectBlock p={p} now={now} dismiss={dismiss} />
         </section>
       ))}
+      <Leftovers />
     </div>
   )
 }
