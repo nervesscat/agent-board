@@ -42,7 +42,9 @@ test('the top bar links home with the CrossBoard lockup', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
 })
 
-test('the lockup: a 22px mark, 8px from an 18px Gasoek One wordmark, centred in the bar', async ({ page }) => {
+test('the lockup: a 22px mark, 8px from an 18px Gasoek One wordmark, centred in the bar', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`/projects/${seededProject().id}/prs`)
   await expect(page.getByRole('heading', { name: 'PR queue' })).toBeVisible()
