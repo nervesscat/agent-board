@@ -43,5 +43,5 @@ test('an agent adds a repo to its project at once and moves its ticket onto it',
   // It changes the repo of its own project, then moves its ticket onto it.
   await ok(agent.patch(`/api/projects/${project.id}/repos/${shop.id}`, { data: { baseBranch: 'develop' } }))
   await ok(agent.put(`/api/tickets/${t.id}/repo`, { data: { repoId: shop.id } }))
-  expect(await api.getTicket(t.id)).toMatchObject({ repoId: shop.id, baseBranch: 'broken-on-purpose' })
+  expect(await api.getTicket(t.id)).toMatchObject({ repoId: shop.id, baseBranch: 'develop' })
 })
