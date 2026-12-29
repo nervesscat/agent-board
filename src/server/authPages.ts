@@ -2,7 +2,7 @@ import i18next, { type TFunction } from 'i18next'
 
 import { DEFAULT_LANGUAGE, LANGUAGES, languageOfRequest, type Language } from '#/i18n/languages'
 import { translationOf } from '#/i18n/locales'
-import { MARK_LARGE, MARK_VIEW_BOX } from '#/lib/brandMark'
+import { MARK_VIEW_BOX, PAGE_MARK_LARGE } from '#/lib/brandMark'
 import { LOOK_KEY, PLAIN, TOY } from '#/lib/look'
 // In the page itself: before sign-in no file of the app is served.
 import titleFont from '#/themes/toy/fonts/gasoek-one-latin-400-normal.woff2?inline'
@@ -111,10 +111,13 @@ const TOY_STYLE = `
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F; }
 [data-toy] { --bg: #f6a6b8; --fg: #0b2b22; --muted: #4f635c; --card: #fff; --border: #c6d1cc;
   --primary: #0b2b22; --on-primary: #fff7f0; --side: #03110d; --error: #c4260d; --ring: #2b4bdb;
-  --ply: #ecc995; --ply-dark: #c08d52; }
+  --ply: #ecc995; --ply-dark: #c08d52;
+  --mark-board: #0c6f50; --mark-cable: #ffcb3d; --mark-peg: #fff7f0; --mark-shade: #06402e;
+  --mark-side: var(--ply); --mark-side-dark: var(--ply-dark); --mark-eye: #fff7f0; --mark-pupil: #0b2b22; }
 @media (prefers-color-scheme: dark) { [data-toy] { --bg: #5a2433; --fg: #f1f4f1; --muted: #a3b5ad;
   --card: #17221e; --border: #4a5c54; --primary: #f6a6b8; --on-primary: #0b2b22; --side: #a4596b;
-  --error: #ff8b75; --ring: #93a6ff; --ply: #b98f58; --ply-dark: #7d5a33; } }
+  --error: #ff8b75; --ring: #93a6ff; --ply: #b98f58; --ply-dark: #7d5a33;
+  --mark-board: #12805d; } }
 [data-toy] main { border: 0; border-radius: 20px; padding: 28px;
   box-shadow: 0 5px 0 var(--ply), 0 10px 0 var(--ply-dark); }
 [data-toy] .mark { display: block; width: 64px; height: 64px; margin: 0 0 16px; }
@@ -238,7 +241,7 @@ function page(language: Language, title: string, body: string, status = 200): Re
 <body${boardLook() === TOY ? ' data-toy' : ''}>
 <script>${LOOK_SCRIPT}</script>
 <main>
-<svg class="mark" viewBox="${MARK_VIEW_BOX}" aria-hidden="true">${MARK_LARGE}</svg>
+<svg class="mark" viewBox="${MARK_VIEW_BOX}" aria-hidden="true">${PAGE_MARK_LARGE}</svg>
 ${body}
 </main>
 <script type="application/json" id="texts">${jsonForScript(texts)}</script>

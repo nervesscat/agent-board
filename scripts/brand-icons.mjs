@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Writes every icon of the board and of the desktop app from the one drawing in src/lib/brandMark.ts.
-// Run it after a change there, and commit what it writes:
+// A file cannot follow the look on the page, so these keep the toy board's colours. Run it after a change there,
+// and commit what it writes:
 //
 //   node scripts/brand-icons.mjs
 //
@@ -20,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 
 import { chromium } from '@playwright/test'
 
-import { LARGE_PIECES, MARK, MARK_GROUND, MARK_LARGE, markSvg } from '../src/lib/brandMark.ts'
+import { FILE_GROUND, FILE_MARK, FILE_MARK_LARGE, FILE_PIECES, markSvg } from '../src/lib/brandMark.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const write = (file, data) => {
@@ -40,7 +41,7 @@ async function png(drawing, size) {
   )
   return page.screenshot({ omitBackground: true })
 }
-const mark = (size) => png(size < 48 ? MARK : MARK_LARGE, size)
+const mark = (size) => png(size < 48 ? FILE_MARK : FILE_MARK_LARGE, size)
 
 /** An image of an .ico below 256 px: a 32 bit bitmap, bottom row first, then its 1 bit mask (all zero: alpha says it). */
 async function bitmap(size) {
@@ -92,12 +93,12 @@ function ico(images) {
   return Buffer.concat([head, ...images.map((image) => image.data)])
 }
 
-write('public/favicon.svg', markSvg(MARK))
+write('public/favicon.svg', markSvg(FILE_MARK))
 write('public/favicon-32.png', await mark(32))
 write(
   'public/apple-touch-icon.png',
   await png(
-    `<rect width="64" height="64" fill="${MARK_GROUND}"/><g transform="translate(7.7 9.5) scale(.76)">${LARGE_PIECES}</g>`,
+    `<rect width="64" height="64" fill="${FILE_GROUND}"/><g transform="translate(7.7 9.5) scale(.76)">${FILE_PIECES}</g>`,
     180,
   ),
 )

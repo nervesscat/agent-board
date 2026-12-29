@@ -4,7 +4,7 @@
  * the plain look's font and quiet surfaces; the toy shows in the top bar, the titles, the buttons, an empty page,
  * a load and a finished moment.
  *
- * Two colours decorate: pink and ink. Yellow, green, red and blue belong to the pieces (src/lib/brandMark.ts and
+ * Two colours decorate: pink and ink. Yellow, green, red and blue belong to the pieces (the logo and
  * pieces/), so none of them is ever taken for a stage, a warning or an error, which keep the app's own colours.
  *
  * Every rule is scoped under [data-toy] on the root, not under a `data-theme` as the other looks' are: with that
@@ -68,6 +68,9 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
   --brand: #ab2f60;
+  --mark-board: #0c6f50;
+  --mark-cable: #ffcb3d;
+  --mark-peg: var(--toy-chalk);
   --revealed: rgb(246 166 184 / 45%);
 }
 [data-toy].dark {
@@ -101,6 +104,8 @@
   --chart-4: #ff8b75;
   --chart-5: #f6a6b8;
   --brand: #f6a6b8;
+  /* The green board is close to the plum bar: its edge is the birch of its side. */
+  --mark-line: #ecc995;
   --revealed: rgb(246 166 184 / 28%);
 }
 

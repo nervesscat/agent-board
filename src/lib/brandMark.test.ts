@@ -2,15 +2,24 @@ import fs from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { MARK, MARK_VIEW_BOX, markSvg } from './brandMark'
+import { FILE_MARK, FILE_MARK_LARGE, MARK_VIEW_BOX, markSvg, PAGE_MARK, PAGE_MARK_LARGE } from './brandMark'
 
 /** The width and height a PNG says it has. */
 const pngSize = (data: Buffer) => [data.readUInt32BE(16), data.readUInt32BE(20)]
 
 describe('the logo and its copies', () => {
+  it('takes every colour from the look on a page, and none in a file', () => {
+    const colours = (drawing: string) =>
+      [...drawing.matchAll(/(?:fill|stroke)="([^"]+)"/g)].map((m) => m[1]).filter((c) => c !== 'none')
+    for (const drawing of [PAGE_MARK, PAGE_MARK_LARGE])
+      for (const colour of colours(drawing)) expect(colour).toMatch(/^var\(--mark-[a-z-]+\)$/)
+    for (const drawing of [FILE_MARK, FILE_MARK_LARGE])
+      for (const colour of colours(drawing)) expect(colour).toMatch(/^#[0-9a-f]{6}$/)
+  })
+
   it('is the tab icon as scripts/brand-icons.mjs writes it', () => {
-    expect(fs.readFileSync('public/favicon.svg', 'utf8')).toBe(markSvg(MARK))
-    expect(markSvg(MARK)).toContain(`viewBox="${MARK_VIEW_BOX}"`)
+    expect(fs.readFileSync('public/favicon.svg', 'utf8')).toBe(markSvg(FILE_MARK))
+    expect(markSvg(FILE_MARK)).toContain(`viewBox="${MARK_VIEW_BOX}"`)
   })
 
   it('has every size the phone, the tray and the applications menu ask for', () => {

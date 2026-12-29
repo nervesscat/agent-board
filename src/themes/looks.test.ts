@@ -47,6 +47,12 @@ describe('the looks as the stylesheet ships them', () => {
     for (const [family, slugs] of owners) expect(slugs.size, family).toBe(1)
   })
 
+  it('gives the logo colours of its own, in light and in dark', () => {
+    for (const look of LOOKS.filter((one) => one.slug !== 'toy'))
+      for (const name of ['--mark-board', '--mark-cable', '--mark-peg', '--mark-line'])
+        expect(cssOf(look.slug).split(`${name}:`).length - 1, `${look.slug} ${name}`).toBe(2)
+  })
+
   it('takes the user colour only from --user-primary', () => {
     for (const look of LOOKS) expect(cssOf(look.slug), look.slug).not.toContain('--theme-primary')
     expect(cssOf('retro-os')).toContain('--user-primary')

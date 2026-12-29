@@ -61,11 +61,6 @@
 [data-theme='aero'] :is(code, kbd, samp, pre, .font-mono) {
   font-family: var(--aero-font-mono);
 }
-/* The mark in the top bar keeps its own cable colour. */
-[data-theme='aero'] svg:has(> [stroke='var(--brand)']) {
-  --brand: var(--aero-mark);
-}
-
 /* The top bar: frosted, with a light rim under it. */
 [data-theme='aero'] body > header {
   background: var(--aero-bar);

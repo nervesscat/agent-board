@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 
 import { expect, expectTooltip, seededProject, test } from './fixtures'
+import { LOOKS } from '#/themes'
 
 /** The top bar's home link: the CrossBoard mark and wordmark. */
 const homeLink = (page: Page) =>
@@ -42,9 +43,7 @@ test('the top bar links home with the CrossBoard lockup', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
 })
 
-test('the lockup: a 22px mark, 8px from an 18px Gasoek One wordmark, centred in the bar', async ({
-  page,
-}) => {
+test('the lockup: a 22px mark, 8px from a 17px wordmark, centred in the bar', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`/projects/${seededProject().id}/prs`)
   await expect(page.getByRole('heading', { name: 'PR queue' })).toBeVisible()
@@ -72,15 +71,15 @@ test('the lockup: a 22px mark, 8px from an 18px Gasoek One wordmark, centred in 
       family: s.fontFamily,
       weight: s.fontWeight,
       size: parseFloat(s.fontSize),
-      loaded: document.fonts.check(`700 ${s.fontSize} "Gasoek One"`),
+      loaded: document.fonts.check(`700 ${s.fontSize} "CrossBoard Name"`),
     }
   })
-  expect(font.family).toMatch(/^"Gasoek One"/)
+  expect(font.family).toMatch(/^"CrossBoard Name"/)
   expect(font.weight).toBe('700')
-  expect(font.size).toBe(18)
+  expect(font.size).toBe(17)
   expect(font.loaded).toBe(true)
 
-  // The page's title is in the wordmark's font, the page itself in Geist.
+  // The page's title is in the font of the name, the page itself in Geist.
   const family = (el: Locator) => el.evaluate((e) => getComputedStyle(e).fontFamily)
   expect(await family(page.getByRole('heading', { name: 'PR queue' }))).toMatch(/^"Gasoek One"/)
   expect(await family(page.locator('body'))).toMatch(/^"Geist Variable"/)
@@ -89,22 +88,83 @@ test('the lockup: a 22px mark, 8px from an 18px Gasoek One wordmark, centred in 
   await page.evaluate(() => localStorage.setItem('look', 'plain'))
   await page.reload()
   await expect(page.getByRole('heading', { name: 'PR queue' })).toBeVisible()
-  expect(await family(word)).toMatch(/^"Gasoek One"/)
+  expect(await family(word)).toMatch(/^"CrossBoard Name"/)
   expect(await family(page.getByRole('heading', { name: 'PR queue' }))).toMatch(/^"Geist Variable"/)
 })
 
-test('the mark has its own colours, the same in every look, light and dark', async ({ page }) => {
-  for (const look of ['toy', 'plain', 'terminal'])
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme })
-      await page.goto('/')
-      await page.evaluate((slug) => localStorage.setItem('look', slug), look)
-      await page.reload()
-      const mark = homeLink(page).locator('svg')
-      const at = `${look} ${colorScheme}`
-      await expect(mark.locator('rect').first(), at).toHaveCSS('fill', 'rgb(12, 111, 80)')
-      await expect(mark.locator('rect'), at).toHaveCount(5)
-      await expect(mark.locator('path'), at).toHaveCSS('stroke', 'rgb(255, 203, 61)')
+/** WCAG contrast of two sRGB colours. */
+function contrast(a: number[], b: number[]) {
+  const luminance = ([r, g, b]: number[]) => {
+    const f = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+  }
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
+  return (x + 0.05) / (y + 0.05)
+}
+
+/** The colours the mark of the top bar is painted with now, and the bar's (null for a bar that is a picture). */
+const markColours = (page: Page) =>
+  homeLink(page).evaluate((link) => {
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    const rgba = (colour: string) => {
+      ctx.clearRect(0, 0, 1, 1)
+      ctx.fillStyle = colour
+      ctx.fillRect(0, 0, 1, 1)
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data)
+    }
+    const [board, edge, peg] = [...link.querySelectorAll('svg rect')].map((el) => getComputedStyle(el))
+    const bar = getComputedStyle(link.closest('header')!)
+    const ground = rgba(bar.backgroundColor)
+    return {
+      board: rgba(board.fill).slice(0, 3),
+      edge: rgba(edge.stroke),
+      peg: rgba(peg.fill).slice(0, 3),
+      cable: rgba(getComputedStyle(link.querySelector('svg path')!).stroke).slice(0, 3),
+      bar: bar.backgroundImage === 'none' && ground[3] === 255 ? ground.slice(0, 3) : null,
+    }
+  })
+
+test('the logo takes the colours of the look, at once, and reads in every look, light and dark', async ({
+  page,
+}) => {
+  await page.goto('/settings')
+  const painted = new Map<string, string>()
+  for (const scheme of ['Light', 'Dark']) {
+    await page.locator('#theme').getByRole('tab', { name: scheme }).click()
+    for (const look of ['plain', ...LOOKS.map((one) => one.slug)]) {
+      // The page stays open: nothing but the press changes the logo.
+      await page.locator(`button[data-look="${look}"]`).click()
+      const at = `${look} ${scheme}`
+      const c = await markColours(page)
+      painted.set(at, JSON.stringify([c.board, c.edge, c.cable, c.peg]))
+      expect(contrast(c.cable, c.board), `${at}: the cable on the board`).toBeGreaterThanOrEqual(3)
+      expect(contrast(c.peg, c.board), `${at}: a peg on the board`).toBeGreaterThanOrEqual(3)
+      if (c.bar) {
+        const edge = c.edge[3] === 255 ? contrast(c.edge.slice(0, 3), c.bar) : 1
+        const stands = Math.max(contrast(c.board, c.bar), edge)
+        expect(stands, `${at}: the board on the bar`).toBeGreaterThanOrEqual(3)
+      }
+    }
+  }
+  // No two looks share a logo in one scheme, whatever they share between light and dark.
+  for (const scheme of ['Light', 'Dark']) {
+    const logos = [...painted].filter(([at]) => at.endsWith(scheme)).map(([, colours]) => colours)
+    expect(new Set(logos).size, scheme).toBe(LOOKS.length + 1)
+  }
+  expect(painted.get('plain Light')).not.toBe(painted.get('plain Dark'))
+  expect(painted.get('toy Light')).not.toBe(painted.get('toy Dark'))
+})
+
+test('a picked button colour leaves the logo readable', async ({ page }) => {
+  await page.goto('/settings')
+  // The looks whose logo is made of their primary colour, which the picked one changes.
+  for (const look of ['terminal', 'zen'])
+    for (const colour of ['#ffff00', '#000000', '#ffffff']) {
+      await page.locator(`button[data-look="${look}"]`).click()
+      await page.locator('#look-colour').fill(colour)
+      const c = await markColours(page)
+      expect(contrast(c.cable, c.board), `${look} ${colour}`).toBeGreaterThanOrEqual(3)
+      if (c.bar) expect(contrast(c.board, c.bar), `${look} ${colour}`).toBeGreaterThanOrEqual(3)
     }
 })
 
@@ -138,14 +198,6 @@ test('at 16px the tab icon reads on a light and on a dark tab bar', async ({ pag
   // Drawn at 16 px from the start, as a tab does: a picture with no size of its own is scaled from a larger one.
   const sized = fs.readFileSync('public/favicon.svg', 'utf8').replace('<svg ', '<svg width="16" height="16" ')
   const icon = Buffer.from(sized).toString('base64')
-  const luminance = ([r, g, b]: number[]) => {
-    const f = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)
-    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
-  }
-  const contrast = (a: number[], b: number[]) => {
-    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
-    return (x + 0.05) / (y + 0.05)
-  }
   for (const bar of [
     [222, 225, 230],
     [32, 33, 36],

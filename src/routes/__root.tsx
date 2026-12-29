@@ -159,7 +159,7 @@ const Board = memo(function Board() {
                   Pages menu, the row would otherwise push the page wider than the screen at 360 and
                   375 px. With a badge in the row it does so on every phone: the room is the project's
                   name's, which would be cut to nothing. */}
-              <span className="font-brand text-[18px] leading-none font-bold whitespace-nowrap max-[389px]:sr-only max-sm:group-has-[[data-bar-badge]]/bar:sr-only">
+              <span className="font-brand text-[17px] leading-none font-bold tracking-(--brand-tracking) whitespace-nowrap max-[389px]:sr-only max-sm:group-has-[[data-bar-badge]]/bar:sr-only">
                 CrossBoard
               </span>
             </Link>

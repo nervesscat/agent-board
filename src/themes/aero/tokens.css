@@ -111,7 +111,6 @@
   --aero-code-ink: var(--aero-ink);
 
   /* The mark keeps its own cable colour; everywhere else "brand" is the theme's hue. */
-  --aero-mark: oklch(0.55 0.2 320);
   --brand: var(--aero-gel);
 
   /* The inks of the app's coloured chips and status words, one step deeper: they sit on tinted glass here,
@@ -259,7 +258,6 @@
   --aero-ok: oklch(0.8 0.14 163);
   --aero-warn: oklch(0.84 0.14 85);
   --aero-code-bg: oklch(from var(--aero-tint) 0.13 min(c * 0.25, 0.035) h / 0.6);
-  --aero-mark: oklch(0.72 0.17 320);
   --brand: var(--aero-glow);
   --color-red-400: oklch(0.808 0.114 19.6);
   --color-orange-400: oklch(0.837 0.128 66.3);
@@ -306,4 +304,19 @@
   --aero-font-fallback:
     'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', ui-sans-serif, system-ui,
     sans-serif;
+}
+
+/* The logo (src/components/CrossBoardMark.tsx) in this look's own colours: they read on its top bar and on each
+   other, whatever colour the person picked. */
+[data-theme='aero'] {
+  --mark-board: #005d9c;
+  --mark-cable: #8acef7;
+  --mark-peg: #ffffff;
+  --mark-line: transparent;
+}
+[data-theme='aero'].dark {
+  --mark-board: #53cbff;
+  --mark-cable: #001929;
+  --mark-peg: #005d9c;
+  --mark-line: transparent;
 }
