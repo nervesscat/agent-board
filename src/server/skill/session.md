@@ -88,8 +88,8 @@ findings, which agents file themselves, skip this.
 
 1. **Check.** Read what the request touches as it works now on the base branch (in a project without
    code, its files), and the tickets about the same thing (`list_tickets` with `q`). When one that
-   is not done or cancelled already covers it, the only question is whether to add their words to that
-   one (recommended) or write a new one.
+   is not done or cancelled already covers it, ask whether to add their words to that one
+   (recommended) or write a new one.
 2. **Find what is open**: a choice that changes the result and that the human's words, what you read
    and their earlier answers all leave unsettled. Nothing open, as with a clear bug or a small
    change: go to step 4 and ask nothing.
