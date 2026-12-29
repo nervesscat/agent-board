@@ -3,7 +3,7 @@ import { type KeyboardEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
-import { LivelyCharacter, usePointedAt } from '#/components/LivelyCharacter'
+import { LivelyCharacter, movesHere, usePointedAt } from '#/components/LivelyCharacter'
 import { Button } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
@@ -58,17 +58,27 @@ export function FacePicker({
   const current = useRef<HTMLButtonElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   const start = CHARACTERS.indexOf(character)
+  /** The one tile Tab stops at: the last one the arrows came to. */
+  const [stop, setStop] = useState(start)
+  const [picked, setPicked] = useState(false)
 
   const move = (e: KeyboardEvent) => {
     const tiles = [...grid.current!.querySelectorAll('button')]
     const to = gridStep(e.key, tiles.indexOf(e.target as HTMLButtonElement))
     if (to === undefined) return
     e.preventDefault()
+    setStop(to)
     tiles[to]!.focus()
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o)
+        if (o) setStop(start)
+      }}
+    >
       {/* Under it: above, it would cover a jump. */}
       <Tip content={label} side="bottom">
         <PopoverTrigger
@@ -89,7 +99,12 @@ export function FacePicker({
           {picture ? (
             <img src={pictureUrl(picture, 'small')} alt="" className="size-full rounded-full object-cover" />
           ) : (
-            <LivelyCharacter character={character} playing={pointed && !open} className="size-full" />
+            <LivelyCharacter
+              character={character}
+              playing={pointed && !open}
+              arrives={picked}
+              className="size-full"
+            />
           )}
         </PopoverTrigger>
       </Tip>
@@ -108,10 +123,11 @@ export function FacePicker({
               character={c}
               selected={!picture && i === start}
               // One stop for Tab, the arrows for the rest.
-              tabIndex={i === start ? 0 : -1}
+              tabIndex={i === stop ? 0 : -1}
               usedBy={others.filter((a) => a.character === c).map((a) => a.name)}
               onPick={() => {
                 setOpen(false)
+                setPicked(true)
                 onCharacter(c)
               }}
             />
@@ -141,7 +157,12 @@ export function FacePicker({
           <InfoTip
             className="ml-auto"
             label={t('infoTip.about', { name: t('projectAgents.characters') })}
-            text={t('projectAgents.charactersHelp')}
+            text={[
+              open && movesHere() && t('projectAgents.charactersMove'),
+              t('projectAgents.charactersHelp'),
+            ]
+              .filter(Boolean)
+              .join(' ')}
           />
         </div>
       </PopoverContent>

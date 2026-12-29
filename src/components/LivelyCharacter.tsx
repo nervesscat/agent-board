@@ -25,6 +25,10 @@ function drawsFast(): boolean {
   return able
 }
 
+/** Whether a character moves here when it is pointed at. For the browser only, not while the page is drawn on the server. */
+export const movesHere = () =>
+  window.matchMedia('(hover: hover)').matches && !prefersReducedMotion() && drawsFast()
+
 /** Whether something is pointed at with a mouse, or focused with the keyboard, and the handlers that tell. */
 export function usePointedAt() {
   const [pointed, setPointed] = useState(false)
@@ -46,14 +50,17 @@ export function usePointedAt() {
 export function LivelyCharacter({
   character,
   playing,
+  arrives = false,
   className,
 }: {
   character: Character
   playing: boolean
+  /** It takes the place of a picture, just picked: it moves once as it comes. */
+  arrives?: boolean
   className?: string
 }) {
   const host = useRef<HTMLSpanElement>(null)
-  const last = useRef(character)
+  const last = useRef(arrives ? undefined : character)
   useEffect(() => {
     const once = character !== last.current
     last.current = character

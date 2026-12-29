@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Lock, Pencil, Plus, Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -193,56 +193,89 @@ function DefaultAgents({
   )
 }
 
-type Face = { character: Character; avatarId?: null } | { avatarId: number }
+/** An agent's face: its character, and the uploaded picture it shows instead, if it has one. */
+type Face = Pick<ProjectAgent, 'character' | 'avatarId' | 'avatarUrl'>
 
-/** Gives an agent another face at once, and the one it had back when the board refuses it. */
+const faceOf = ({ character, avatarId, avatarUrl }: Face): Face => ({ character, avatarId, avatarUrl })
+
+/**
+ * Gives an agent another face at once. The changes of one agent are saved one after the other, in the order they were
+ * made, and only the last one reads the project again: what is shown never steps back to a face chosen before it. One
+ * the board did not take goes back to the last face it has.
+ */
 function useFace(projectId: string, agent: ProjectAgent) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const key = ['project', projectId]
+  const mutationKey = ['agent-face', agent.id]
+  /** The face the board has. */
+  const saved = useRef<Face>(faceOf(agent))
+  /** Counts the faces chosen: a picture still on its way gives way to one chosen after it. */
+  const chosen = useRef(0)
+  const alone = () => qc.isMutating({ mutationKey }) === 1
+  const show = (face: Face) =>
+    qc.setQueryData<Project>(
+      key,
+      (p) => p && { ...p, agents: p.agents.map((a) => (a.id === agent.id ? { ...a, ...face } : a)) },
+    )
   const change = useMutation({
-    mutationFn: (face: Face) => patch(`/api/agents/${agent.id}`, face),
+    mutationKey,
+    scope: { id: mutationKey.join(':') },
+    mutationFn: ({ character, avatarId }: Face) =>
+      patch<ProjectAgent>(`/api/agents/${agent.id}`, { character, avatarId }),
     onMutate: async (face) => {
-      if (!('character' in face)) return
+      if (alone()) saved.current = faceOf(agent)
+      show(face)
+      // A read already on its way would bring the old face back.
       await qc.cancelQueries({ queryKey: key, exact: true })
-      qc.setQueryData<Project>(
-        key,
-        (p) =>
-          p && {
-            ...p,
-            agents: p.agents.map((a) =>
-              a.id === agent.id ? { ...a, ...face, avatarId: null, avatarUrl: null } : a,
-            ),
-          },
-      )
+      show(face)
     },
-    onError: (err) => toast.error(errorMessage(err)),
-    // Its face is on the project, and on the list the pages of several projects draw from.
+    onSuccess: (a) => {
+      saved.current = faceOf(a)
+    },
+    onError: (err) => {
+      if (alone()) show(saved.current)
+      toast.error(errorMessage(err))
+    },
     onSettled: () => {
+      if (!alone()) return
+      // Its face is on the project, and on the list the pages of several projects draw from.
       qc.invalidateQueries({ queryKey: key })
       qc.invalidateQueries({ queryKey: ['projects'] })
     },
   })
   const send = useMutation({
-    mutationFn: async (f: File) => change.mutateAsync({ avatarId: (await upload(f)).id }),
+    mutationFn: (f: File) => upload(f),
+    onMutate: () => ++chosen.current,
+    onSuccess: (a, _f, mine) => {
+      if (mine === chosen.current)
+        change.mutate({ character: agent.character, avatarId: a.id, avatarUrl: a.url })
+    },
     onError: (err) => toast.error(errorMessage(err)),
   })
   return {
     busy: send.isPending,
     onPicture: (f: File) => send.mutate(f),
     onCharacter: (character: Character) => {
-      const { avatarId } = agent
-      if (!avatarId) return change.mutate({ character })
-      // The picture gives way, and comes back with one press.
-      change.mutate(
-        { character, avatarId: null },
-        {
-          onSuccess: () =>
-            toast.success(t('projectAgents.pictureOff', { name: agent.name }), {
-              duration: 8000,
-              action: { label: t('updates.undo'), onClick: () => change.mutate({ avatarId }) },
-            }),
+      chosen.current++
+      const before = faceOf(agent)
+      // Its own promise: `mutate`'s callbacks are dropped when another pick follows before the answer.
+      change.mutateAsync({ character, avatarId: null, avatarUrl: null }).then(
+        () => {
+          if (before.avatarId === null) return
+          // The picture gives way, and comes back with one press.
+          toast.success(t('projectAgents.pictureOff', { name: agent.name }), {
+            duration: 8000,
+            action: {
+              label: t('updates.undo'),
+              onClick: () => {
+                chosen.current++
+                change.mutate(before)
+              },
+            },
+          })
         },
+        () => {},
       )
     },
   }
@@ -437,14 +470,16 @@ function AgentForm({
   useEffect(() => {
     if (!agent && defaultTemplate) setReportTemplate((current) => current || defaultTemplate)
   }, [agent, defaultTemplate])
-  const [avatar, setAvatar] = useState<{ id: number; url: string } | null>(
-    agent?.avatarId ? { id: agent.avatarId, url: agent.avatarUrl! } : null,
-  )
+  // Undefined until it is changed here: a picture that came or went elsewhere meanwhile is then left as it is.
+  const [avatar, setAvatar] = useState<{ id: number; url: string } | null>()
+  /** Counts the faces chosen, as `useFace` does. */
+  const chosen = useRef(0)
   // Unset until one is picked: the board then gives a new agent the one shown here, or the next one free.
   const [character, setCharacter] = useState<Character>()
   const pick = useMutation({
     mutationFn: (f: File) => upload(f),
-    onSuccess: (a) => setAvatar({ id: a.id, url: a.url }),
+    onMutate: () => ++chosen.current,
+    onSuccess: (a, _f, mine) => mine === chosen.current && setAvatar({ id: a.id, url: a.url }),
     onError: (err) => toast.error(errorMessage(err)),
   })
   const save = useMutation({
@@ -454,7 +489,7 @@ function AgentForm({
         instructions,
         delegation,
         reportTemplate,
-        avatarId: avatar?.id ?? null,
+        avatarId: avatar && avatar.id,
         character,
       }
       return agent ? patch(`/api/agents/${agent.id}`, body) : post(`/api/projects/${projectId}/agents`, body)
@@ -482,11 +517,12 @@ function AgentForm({
               agent ? t('projectAgents.changeFace', { name: agent.name }) : t('projectAgents.chooseFace')
             }
             character={character ?? agent?.character ?? nextCharacter(team.map((a) => a.character))}
-            picture={avatar?.url ?? null}
+            picture={avatar === undefined ? (agent?.avatarUrl ?? null) : (avatar?.url ?? null)}
             others={team.filter((a) => a.id !== agent?.id)}
             busy={pick.isPending}
             onPicture={(f) => pick.mutate(f)}
             onCharacter={(c) => {
+              chosen.current++
               setCharacter(c)
               setAvatar(null)
             }}

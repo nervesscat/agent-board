@@ -126,3 +126,75 @@ test('the 3D comes when a character is pointed at, never with the page, nor with
   expect(await fetched(NO_CARD, 'no-preference')).toEqual([0, false])
   expect(await fetched(CARD, 'reduce')).toEqual([0, false])
 })
+
+test('faces chosen in a hurry on a slow connection: the last one stays, Undo is still offered, and a failed one goes back', async ({
+  page,
+  project,
+  human,
+}) => {
+  const file = await ok<{ id: number }>(
+    human.post('/api/uploads', {
+      data: { name: 'me.png', base64: png(8, [40, 40, 220]).toString('base64') },
+    }),
+  )
+  const agent = await ok<Agent>(
+    human.post(`/api/projects/${project.id}/agents`, { data: { name: 'painter', avatarId: file.id } }),
+  )
+  const stored = async () =>
+    (await ok<Agent[]>(human.get(`/api/projects/${project.id}/agents`))).find((a) => a.id === agent.id)!
+  const pick = async (name: string) => {
+    await face(page, 'painter').click()
+    await page.getByRole('option', { name }).click()
+  }
+  let saves: 'slow' | 'lost' = 'slow'
+  await page.route(`**/api/agents/${agent.id}`, async (route) => {
+    if (saves === 'lost') return route.abort()
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    return route.continue()
+  })
+  await page.goto(`/projects/${project.id}/agents`)
+
+  // Two picks over the picture, the second before the first is saved.
+  await pick('Cat')
+  await expect(shown(page, 'painter')).toHaveAttribute('data-character', 'cat')
+  await pick('Star')
+  await expect(shown(page, 'painter')).toHaveAttribute('data-character', 'star')
+  const undo = page.getByRole('button', { name: 'Undo' })
+  await expect(undo).toBeVisible()
+  await expect.poll(async () => (await stored()).character).toBe('star')
+  await expect(shown(page, 'painter')).toHaveAttribute('data-character', 'star')
+
+  // Undone while the agent is being edited: saving the form leaves the picture that came back.
+  await page.getByRole('button', { name: 'Edit' }).click()
+  await undo.click()
+  await expect.poll(async () => (await stored()).avatarUrl).toBe(`/api/uploads/${file.id}`)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(shown(page, 'painter')).toHaveAttribute('src', /\/api\/uploads\/\d+/)
+  expect((await stored()).avatarUrl).toBe(`/api/uploads/${file.id}`)
+
+  // A character picked while a picture is on its way: the picture gives way.
+  let arrive = () => {}
+  const held = new Promise<void>((resolve) => (arrive = resolve))
+  await page.route(/\/api\/uploads(\?|$)/, async (route) => {
+    await held
+    return route.continue()
+  })
+  await face(page, 'painter').click()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose a picture' }).click()
+  await (await chooser).setFiles({ name: 'late.png', mimeType: 'image/png', buffer: png(8, [220, 40, 40]) })
+  await pick('Heart')
+  await expect.poll(async () => (await stored()).character).toBe('heart')
+  const uploaded = page.waitForResponse((r) => /\/api\/uploads(\?|$)/.test(r.url()))
+  arrive()
+  await uploaded
+  await expect(face(page, 'painter')).toHaveAttribute('aria-busy', 'false')
+  await expect(shown(page, 'painter')).toHaveAttribute('data-character', 'heart')
+  expect((await stored()).avatarUrl).toBeNull()
+
+  // A change the board never gets: the face goes back, and says so.
+  saves = 'lost'
+  await page.route(`**/api/projects/${project.id}`, (route) => route.abort())
+  await pick('Car')
+  await expect(shown(page, 'painter')).toHaveAttribute('data-character', 'heart')
+})

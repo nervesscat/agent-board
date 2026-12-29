@@ -45,8 +45,8 @@ function rest() {
 }
 
 function close() {
-  clearTimeout(idle)
   clear?.()
+  clearTimeout(idle)
   const s = studio
   studio = null
   if (!s) return
@@ -86,6 +86,8 @@ export async function play(
     return () => {}
   }
   clear?.()
+  // Taking the last one off its picture started the wait to close; this one is moving.
+  clearTimeout(idle)
 
   const { renderer } = s
   const { at, look, scene, model } = posed
