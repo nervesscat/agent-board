@@ -14,6 +14,7 @@ import {
   readAuthMode,
   readClaudeArgs,
   readClaudeTimeout,
+  readLeftoverHours,
   readPort,
   readPublicEntrance,
   readServedEntrance,
@@ -21,6 +22,15 @@ import {
 } from './config'
 
 const safe = { host: '127.0.0.1', port: 47131 }
+
+describe('readLeftoverHours', () => {
+  it('is a day unless a positive number says otherwise', () => {
+    expect(readLeftoverHours('6')).toBe(6)
+    expect(readLeftoverHours(' 0.5 ')).toBe(0.5)
+    for (const bad of [undefined, '', ' ', '0', '-3', 'soon', 'Infinity', 'NaN'])
+      expect(readLeftoverHours(bad), String(bad)).toBe(24)
+  })
+})
 
 describe('readAuthMode', () => {
   it('is production, with sign-in, when BOARD_ENV is unset or empty', () => {

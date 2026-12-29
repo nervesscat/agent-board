@@ -490,6 +490,32 @@
       }
     }
   },
+  "leftovers": {
+    "title": "Procesos abandonados",
+    "about": "Acerca de los procesos abandonados",
+    "aboutText": "Los inició un agente que ya no está. Su ticket está cerrado o su carpeta se eliminó.",
+    "folderDeleted": "Carpeta eliminada",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Promedio desde que se inició, de un núcleo",
+    "processes_one": "{{count}} proceso",
+    "processes_other": "{{count}} procesos",
+    "stop": "Detener {{command}}",
+    "stopAll": "Detener todos",
+    "stopAllTitle_one": "¿Detener {{count}} proceso abandonado?",
+    "stopAllTitle_other": "¿Detener {{count}} procesos abandonados?",
+    "stopAllText": "Terminan definitivamente: lo que no hayan guardado se pierde.",
+    "stopAllConfirm_one": "Detener {{count}} proceso",
+    "stopAllConfirm_other": "Detener {{count}} procesos",
+    "stopped_one": "Se detuvo {{count}} proceso",
+    "stopped_other": "Se detuvieron {{count}} procesos",
+    "stopOff": "Detener está desactivado: este tablero es un preview con una copia de los datos.",
+    "ended": "Ya había terminado",
+    "notLeftover": "No se detuvo: vuelve a estar en uso",
+    "notAllowed": "No se detuvo: es de otro usuario de este equipo",
+    "stillRunning": "No se detuvo: no terminó ni al forzarlo",
+    "failed": "No se detuvo: {{error}}",
+    "dismiss": "Descartar"
+  },
   "previewLimit": {
     "label": "Límite de previews",
     "saving": "Guardando…"

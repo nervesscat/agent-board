@@ -28,6 +28,7 @@ import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { GettingStarted } from '#/components/GettingStarted'
 import { useSettleInstructions } from '#/components/InstructionsHistory'
+import { Leftovers } from '#/components/Leftovers'
 import { Markdown } from '#/components/Markdown'
 import { Notes } from '#/components/Notes'
 import { ScopeErrors } from '#/components/Scope'
@@ -110,6 +111,7 @@ export function Summary({
       <>
         {refreshError}
         <ProjectBlock p={projects[0]!} now={now} dismiss={dismiss} />
+        <Leftovers projectId={projectId} />
       </>
     )
   return (
@@ -134,6 +136,7 @@ export function Summary({
           </BlocksOf>
         </section>
       ))}
+      <Leftovers />
     </div>
   )
 }

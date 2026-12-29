@@ -490,6 +490,32 @@
       }
     }
   },
+  "leftovers": {
+    "title": "Processos abandonados",
+    "about": "Sobre os processos abandonados",
+    "aboutText": "Um agente que não está mais aqui os iniciou. O ticket deles está fechado ou a pasta foi excluída.",
+    "folderDeleted": "Pasta excluída",
+    "cpu": "CPU {{percent}}",
+    "cpuTip": "Média desde o início, de um núcleo",
+    "processes_one": "{{count}} processo",
+    "processes_other": "{{count}} processos",
+    "stop": "Parar {{command}}",
+    "stopAll": "Parar todos",
+    "stopAllTitle_one": "Parar {{count}} processo abandonado?",
+    "stopAllTitle_other": "Parar {{count}} processos abandonados?",
+    "stopAllText": "Eles terminam de vez: o que não salvaram se perde.",
+    "stopAllConfirm_one": "Parar {{count}} processo",
+    "stopAllConfirm_other": "Parar {{count}} processos",
+    "stopped_one": "{{count}} processo parado",
+    "stopped_other": "{{count}} processos parados",
+    "stopOff": "Parar está desativado: este quadro é um preview com uma cópia dos dados.",
+    "ended": "Já tinha terminado",
+    "notLeftover": "Não parado: está em uso de novo",
+    "notAllowed": "Não parado: pertence a outro usuário desta máquina",
+    "stillRunning": "Não parado: não terminou nem quando forçado",
+    "failed": "Não parado: {{error}}",
+    "dismiss": "Dispensar"
+  },
   "previewLimit": {
     "label": "Limite de previews",
     "saving": "Salvando…"

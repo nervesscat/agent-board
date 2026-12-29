@@ -67,6 +67,7 @@ import { checkHostTools, readyHostTools } from './hostTools'
 import { presetTools, retryResume, templateTools, ticketResume } from './resume'
 import { HttpError, intParam, notFound, readJson } from './http'
 import * as jobs from './jobs'
+import * as leftovers from './leftovers'
 import * as instructions from './instructionsHistory'
 import {
   isActive,
@@ -249,6 +250,16 @@ api.patch('/api/me', async ({ request, actor }) => {
 // one the server started with when it has not ended yet; POST checks them again.
 api.get('/api/host-tools', async () => json(await readyHostTools()))
 api.post('/api/host-tools/check', async () => json(await checkHostTools()))
+// What agents left running on this machine and nobody has any more (leftovers.ts), and stopping some of it.
+api.get('/api/leftovers', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human reads the leftover processes')
+  return json(await leftovers.leftovers())
+})
+api.post('/api/leftovers/stop', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human stops leftover processes')
+  const { items } = await readJson(request, leftovers.StopItems)
+  return json(await leftovers.stopLeftovers(items))
+})
 // Every name the board has seen sign in: whether it is an agent or a human, its role as last seen
 // (human, orchestrator, worker) and, for a sub-identity, the name it works under.
 api.get('/api/actors', () => json(listActors()))
