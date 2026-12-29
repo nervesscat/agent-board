@@ -315,42 +315,56 @@ test("a project's whole Daily page and the reports-due banner fit 390px and answ
   }
 })
 
-test('the top bar and the page paint the theme background, so the phone status bar is not white', async ({
-  page,
-}) => {
-  // The phone paints the strip behind its status icons (and the overscroll area) from the page when
-  // viewport-fit=cover is set, so every one of these has to be the theme's background: an opaque bar,
-  // a matching root canvas and body, and a theme-colour per scheme for the browsers that use it.
-  await page.goto('/')
-  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/)
-  // One theme-colour tag, owned by the look (src/lib/look.ts): it follows the scheme on the page, not the system.
-  await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1)
-
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
+// The phone paints the strip behind its status icons (and the overscroll area) from the page when
+// viewport-fit=cover is set, so every one of these has to be the look's own: an opaque bar in the theme-colour
+// of the scheme, for the browsers that use it, and a root canvas that matches the body. The plain look has one
+// colour for the bar and the page; the toy one has a bar of its own.
+const BARS = {
+  toy: { light: '#f6a6b8', dark: '#5a2433' },
+  plain: { light: '#ffffff', dark: '#0a0a0a' },
+} as const
+for (const look of ['toy', 'plain'] as const)
+  test(`the top bar and the page paint the ${look} look's own colours, so the phone status bar is not white`, async ({
+    page,
+  }) => {
+    await page.addInitScript((slug) => localStorage.setItem('look', slug), look)
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
-    if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-    else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
-    const colors = await page.evaluate(() => {
-      const header = document.querySelector('header')!
-      return {
-        root: getComputedStyle(document.documentElement).backgroundColor,
-        body: getComputedStyle(document.body).backgroundColor,
-        bar: getComputedStyle(header).backgroundColor,
-      }
-    })
-    expect(colors.root, colorScheme).toBe(colors.body)
-    expect(colors.bar, colorScheme).toBe(colors.body)
-    // Opaque: a translucent bar leaves the canvas behind it to show through.
-    expect(colors.bar, colorScheme).not.toMatch(/\//)
-    // The status-bar colour is the default look's page colour for the scheme on the page.
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
-      'content',
-      colorScheme === 'dark' ? '#0a0a0a' : '#ffffff',
-    )
-  }
-})
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/)
+    // One theme-colour tag, owned by the look (src/lib/look.ts): it follows the scheme on the page, not the system.
+    await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1)
+
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/')
+      await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
+      if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+      else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
+      const colors = await page.evaluate(() => {
+        const header = document.querySelector('header')!
+        return {
+          root: getComputedStyle(document.documentElement).backgroundColor,
+          body: getComputedStyle(document.body).backgroundColor,
+          bar: getComputedStyle(header).backgroundColor,
+          pixel: (() => {
+            const ctx = document.createElement('canvas').getContext('2d')!
+            ctx.fillStyle = getComputedStyle(header).backgroundColor
+            ctx.fillRect(0, 0, 1, 1)
+            return `#${[...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, '0')).join('')}`
+          })(),
+        }
+      })
+      expect(colors.root, colorScheme).toBe(colors.body)
+      if (look === 'plain') expect(colors.bar, colorScheme).toBe(colors.body)
+      expect(colors.pixel, colorScheme).toBe(BARS[look][colorScheme])
+      // Opaque: a translucent bar leaves the canvas behind it to show through.
+      expect(colors.bar, colorScheme).not.toMatch(/\//)
+      // The status-bar colour is the bar's, for the scheme on the page.
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+        'content',
+        BARS[look][colorScheme],
+      )
+    }
+  })
 
 test('the top bar folds its pages into a menu that opens, and Daily is not one of them', async ({ page }) => {
   await page.goto(`/projects/${seededProject().id}/prs`)

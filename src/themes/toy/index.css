@@ -8,7 +8,7 @@
  * pieces/), so none of them is ever taken for a stage, a warning or an error, which keep the app's own colours.
  *
  * Every rule is scoped under [data-theme='toy'] on the root; every name it adds starts with toy. The shared motion
- * (src/styles/motion.css: the tab marker, the tick, the shimmer) is the plain look's, but for the loading bar.
+ * (src/styles/motion.css: the tab marker, the tick, the shimmer) is the plain look's.
  */
 @import './fonts.css';
 
@@ -33,7 +33,7 @@
   --toy-display: 'Gasoek One', var(--toy-text);
 
   --radius: 0.75rem;
-  --background: #fefbfb;
+  --background: #fffdfd;
   --foreground: var(--toy-ink);
   --card: #ffffff;
   --card-foreground: var(--toy-ink);
@@ -64,7 +64,7 @@
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-  --brand: #c2527a;
+  --brand: #ab2f60;
   --revealed: rgb(246 166 184 / 45%);
 }
 [data-theme='toy'].dark {
@@ -123,6 +123,7 @@
 [data-theme='toy'] h1:not(.prose *, :has([role='button'])) {
   font-family: var(--toy-display);
   font-weight: 800;
+  letter-spacing: -0.015em;
 }
 [data-theme='toy'] :is(.group\/button, [role='tab'], header nav, aside nav, [data-slot='tooltip-content']) {
   font-family: var(--toy-text);
@@ -276,25 +277,20 @@ div[data-theme='toy'] {
   background: url(./pieces/happy.svg) center / contain no-repeat;
 }
 
-/* A load: the ball rolls along the track, over the room above it. */
-[data-theme='toy'] :has(> .motion-loading-bar) {
-  overflow: visible;
+/* A load: a marble rolls along the wooden rim of the bar for as long as a part of the page is on its way. */
+[data-theme='toy'] header.sticky.top-0:has(~ main [role='status'][aria-busy='true']) {
+  /* Past the end of the rim it is cut, and the page is no wider for it. */
   overflow-x: clip;
 }
-[data-theme='toy'] .motion-loading-bar {
-  position: relative;
-  width: 100%;
-  border-radius: 0;
-  background-color: transparent;
-}
-[data-theme='toy'] .motion-loading-bar::after {
+[data-theme='toy'] header.sticky.top-0:has(~ main [role='status'][aria-busy='true'])::after {
   content: '';
   position: absolute;
-  bottom: 0;
+  top: calc(100% + 3px);
   left: 0;
-  width: 16px;
-  height: 16px;
-  background: url(./pieces/ball.svg) center / contain no-repeat;
+  width: 100%;
+  height: 14px;
+  background: url(./pieces/ball.svg) left / 14px no-repeat;
+  pointer-events: none;
 }
 
 /* Done: the message comes with a glad green piece. */
@@ -318,17 +314,12 @@ div[data-theme='toy'] {
     transform: translateY(100%);
   }
 }
-@keyframes toy-travel {
+@keyframes toy-roll {
   from {
-    transform: translateX(-16px);
+    transform: translateX(-14px);
   }
   to {
     transform: translateX(100%);
-  }
-}
-@keyframes toy-roll {
-  to {
-    transform: rotate(1440deg);
   }
 }
 @keyframes toy-hop {
@@ -340,13 +331,16 @@ div[data-theme='toy'] {
   [data-theme='toy'] [data-slot='empty']::after {
     animation: toy-peep var(--motion-slow) var(--motion-ease-spring) backwards;
   }
-  [data-theme='toy'] .motion-loading-bar {
-    animation: toy-travel calc(var(--motion-loop) * 2) linear infinite;
-  }
-  [data-theme='toy'] .motion-loading-bar::after {
+  [data-theme='toy'] header.sticky.top-0:has(~ main [role='status'][aria-busy='true'])::after {
     animation: toy-roll calc(var(--motion-loop) * 2) linear infinite;
   }
   [data-theme='toy'] [data-sonner-toast][data-type='success'] [data-icon] {
     animation: toy-hop var(--motion-slow) var(--motion-ease-move) var(--motion-base);
+  }
+}
+/* Without motion the marble has nothing to say: the placeholders do. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='toy'] header.sticky.top-0::after {
+    display: none;
   }
 }

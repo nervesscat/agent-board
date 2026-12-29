@@ -346,6 +346,8 @@ function transitionOf(el: Element): Record<string, [string, string]> {
 
 test.describe('the tokens', () => {
   test('are on the page, feed the default transition and exist as utilities', async ({ page, project }) => {
+    // The shared tokens as they are written: in the plain look, which changes none.
+    await page.addInitScript(() => localStorage.setItem('look', 'plain'))
     await page.goto(`/projects/${project.id}/features`)
     const t = await tokens(page)
     expect(t).toMatchObject({
@@ -1294,6 +1296,8 @@ test.describe('feedback', () => {
     page,
     project,
   }) => {
+    // The shared tokens as they are written: in the plain look, which changes none.
+    await page.addInitScript(() => localStorage.setItem('look', 'plain'))
     await watchAnimations(page)
     await page.goto(`/projects/${project.id}/features`)
     const t = await tokens(page)
@@ -1363,6 +1367,8 @@ test.describe('feedback', () => {
     page,
     project,
   }) => {
+    // The shared tokens as they are written: in the plain look, which changes none.
+    await page.addInitScript(() => localStorage.setItem('look', 'plain'))
     await page.goto(`/projects/${project.id}/features`)
     const button = page.locator('button', { hasText: 'New ticket' })
     await expect(button).toBeVisible()

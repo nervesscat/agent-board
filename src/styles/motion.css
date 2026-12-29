@@ -472,9 +472,8 @@
     );
   }
 
-  /* The loading bar: a third of the track, running along it for as long as the load lasts. A look keeps its own
-     (the toy one rolls a ball). */
-  :root:not([data-theme]) .motion-loading-bar {
+  /* The loading bar: a third of the track, running along it for as long as the load lasts. A look keeps its own. */
+  :root:is(:not([data-theme]), [data-theme='toy']) .motion-loading-bar {
     animation: motion-loading-bar var(--motion-loop) var(--motion-ease-move) infinite;
   }
 }

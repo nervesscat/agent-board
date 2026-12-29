@@ -40,7 +40,7 @@ function start(sqlite: Database.Database) {
 
 const now = '2026-12-29T00:00:00.000Z'
 const project = (sqlite: Database.Database) =>
-  sqlite.prepare('INSERT INTO projects (name, created_at) VALUES (?, ?)').run('Bakery', now)
+  sqlite.prepare('INSERT INTO projects (name, createdAt) VALUES (?, ?)').run('Bakery', now)
 const person = (sqlite: Database.Database) =>
   sqlite.prepare("INSERT INTO actors (name, kind, last_seen_at) VALUES ('Ana', 'human', ?)").run(now)
 

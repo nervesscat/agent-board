@@ -23,7 +23,7 @@ const SMALL_PIECES =
     [12, 44],
     [28, 44],
   ]
-    .map(([x, y]) => `<rect x="${x}" y="${y}" width="8" height="8" rx="2.5" fill="${CHALK}"/>`)
+    .map(([x, y]) => `<rect x="${x}" y="${y}" width="8" height="8" rx="2" fill="${CHALK}"/>`)
     .join('') +
   `<path fill="none" stroke="${YELLOW}" stroke-width="12" stroke-linecap="round" d="M16 16C16 38 48 26 48 48"/>`
 
