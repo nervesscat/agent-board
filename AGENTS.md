@@ -65,7 +65,8 @@ http_headers = { Authorization = "Bearer <token>" }
 ```
 
 To open a session, install the session skill beside the board skill and type `/session` alone: it
-briefs you on the board, delegates every ticket you name to the project's protocol, and keeps one
+briefs you on the board, checks the code and asks what is open before it writes a ticket you ask for,
+delegates every ticket you name to the project's protocol, and keeps one
 short message shape with the numbered list of what needs the human. Its line is
 `mkdir -p ~/.claude/skills/session && curl -fsS -H "Authorization: Bearer <token>" "http://localhost:47100/api/agent-setup/session-skill" -o ~/.claude/skills/session/SKILL.md`
 (the Connect an agent page shows it for each CLI and shell).

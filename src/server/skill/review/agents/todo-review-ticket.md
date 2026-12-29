@@ -128,7 +128,7 @@ Every step in the text has the same parts:
   `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max). It runs on every ticket where the workflow
   lists the check (a low ticket skips the review, never the intent check, unless the human turned
   the step off for low tickets), once on the plan after the spec and before anything is built, and on the result. The result run is briefed with only two things: the
-  human's own words and attachments (the ticket's instructions, every post and reply by the human,
+  human's own words and attachments (the ticket's instructions, the answers saved in them included, every post and reply by the human,
   newest last, and the human's own answer on each decision card (the option they picked and their
   words, as the human's own reply), the latest comment that sent the ticket back weighing most) and
   the result (the running result — the preview, or the app the ticket agent starts from the worktree when no preview runs before the check — its ready browser script, its screenshots or recordings, and the diff at the current head). Never give it the builder's plan, the
@@ -185,7 +185,7 @@ earned.
    however clear the answer looks. Cards are posted only by the spec step, as one card at spec time (the decisive questions,
    at most three once the ones that share a decision are merged; every decisive question goes on the one card, with its two readings each, and its two options **Take every recommended reading** and **Answer each question in the reply**, before any build) and by the build (on a ticket with no spec step, its decisive
    questions on one card before any code, as build.md says; a product choice uncovered while building, stated as
-   such on the card). A ticket with no decisive question gets no card: it goes straight on. The review, its fix passes and the intent check never post a card and never
+   such on the card). A question the ticket's **The human's answers** or **Choices the agent made** settle is not one. A ticket with no decisive question gets no card: it goes straight on. The review, its fix passes and the intent check never post a card and never
    ask; a reading they took is recorded under Readings I chose. A round the stop rule ends (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling) asks nothing either: its fixes and its Open after review list go to the summary, and the open findings are filed as tickets, never put to the human. A card the step posts goes with
    `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
    card or a post that asks the human something, move the ticket to `blocked` and end your run (a spec or build step posts its one card, with every decisive question on it, before it moves the ticket to blocked and ends the run); never
