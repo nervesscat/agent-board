@@ -40,6 +40,7 @@ const REAL = [
   'v0.2.13',
   'v0.2.14',
   'v0.2.15',
+  'v0.2.17',
 ]
 const MATRIX = ['v0.1.0', 'v0.2.0', 'v0.3.0', 'v1.1.0', 'v1.2.0', 'v1.3.0']
 const STAND_INS = ['v0.1.0', 'v0.3.0', 'v1.1.0', 'v1.2.0', 'v1.3.0']
@@ -172,6 +173,7 @@ describe('release artwork: tear', () => {
       'gather',
       'run',
       'run',
+      'gather',
       'gather',
     ])
     for (const release of manifest.releases) {
