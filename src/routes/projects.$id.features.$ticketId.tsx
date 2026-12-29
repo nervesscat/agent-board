@@ -574,8 +574,8 @@ const TicketView = memo(function TicketView({
   const runs = useTicketRuns(t, git)
   const resume = useTicketResume(t)
 
-  if (error && deleted !== ticketId && isMissing(error) && isOtherTicket(t, ticketId))
-    return <NotFound what="ticket" />
+  // Gone, not only unread: what was being written on it is kept as its draft.
+  if (deleted !== ticketId && isMissing(error)) return <NotFound what="ticket" />
   // The ticket asked for is not here yet: what is known of it is shown, never the previous one's data under its
   // number. A refetch that fails keeps the ticket on screen, with the error above it: the open fields keep
   // their text.

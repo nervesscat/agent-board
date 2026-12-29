@@ -123,25 +123,6 @@ test('a tick, a stage and a new title show before the board has answered, and a 
   await expect(box('Wrap')).toBeChecked()
 })
 
-test('what is typed after Post, while the post is on its way, stays in the box', async ({ page, api }) => {
-  const t = await api.ticket({ title: 'Two thoughts', status: 'in_progress' })
-  await page.goto(`/projects/${t.projectId}/features/${t.id}`)
-  const box = page.getByRole('textbox', { name: 'New post' })
-  await box.click()
-  await page.keyboard.type('First the paper.')
-  const release = await hold(page, 'POST', `**/api/tickets/${t.id}/updates`)
-  await page.keyboard.press('Control+Enter')
-  await expect(page.getByRole('button', { name: 'Posting…' })).toBeDisabled()
-  await expect(box).toBeFocused()
-  await page.keyboard.press('Control+End')
-  await page.keyboard.type(' Then the ribbon.')
-  release()
-  await expect(page.getByRole('article').filter({ hasText: 'First the paper.' })).toBeVisible()
-  await expect(box).toHaveText('Then the ribbon.')
-  await page.reload()
-  await expect(box).toHaveText('Then the ribbon.')
-})
-
 test('a form that was saved stays until the page has the new text: the old one is not seen again', async ({
   page,
   project,

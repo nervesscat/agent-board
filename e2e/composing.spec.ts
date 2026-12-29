@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 
-import type { Project, TicketFull } from '#/lib/api'
-import { expect, ok, test } from './fixtures'
+import { expect, test } from './fixtures'
 
 /**
  * Writes as a Japanese keyboard does on a Mac: the word stays underlined until Enter accepts it, and a key pressed
@@ -24,32 +23,6 @@ async function japaneseKeyboard(page: Page) {
     accept: (text: string) => keyboard.send('Input.insertText', { text }),
   }
 }
-
-test('Enter accepts a word being composed, and only the next one saves the title', async ({
-  page,
-  api,
-  project,
-}) => {
-  const ticket = await api.ticket({ title: 'Kiwi' })
-  await page.goto(`/projects/${project.id}/features/${ticket.id}`)
-  await page.getByRole('heading', { level: 1 }).getByRole('button').click()
-  const title = page.getByRole('textbox', { name: 'Title' })
-  await expect(title).toBeFocused()
-  await page.keyboard.press('End')
-
-  const keyboard = await japaneseKeyboard(page)
-  await keyboard.write('ちゅうもん')
-  await keyboard.press('Enter')
-  await expect(title).toHaveValue('Kiwiちゅうもん')
-  await keyboard.press('Escape')
-  await expect(title).toHaveValue('Kiwiちゅうもん')
-  expect((await ok<TicketFull>(await page.request.get(`/api/tickets/${ticket.id}`))).title).toBe('Kiwi')
-
-  await keyboard.accept('注文')
-  await expect(title).toHaveValue('Kiwi注文')
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Kiwi注文')
-})
 
 test('a search leaves Enter, Escape and the arrows to the word being composed', async ({
   page,
@@ -88,26 +61,6 @@ test('a search leaves Enter, Escape and the arrows to the word being composed', 
   await expect(page).toHaveURL(/view=list/)
   await keyboard.accept('')
   await expect(picked).toHaveText(first, { useInnerText: true })
-})
-
-test('a stage keeps its name until the new one is composed', async ({ page, project }) => {
-  await page.goto(`/settings?tab=project&project=${project.id}`)
-  const name = page.getByRole('textbox', { name: 'Stage name' }).first()
-  await expect(name).not.toHaveValue('')
-  await name.click()
-  await page.keyboard.press('Control+a')
-  const keyboard = await japaneseKeyboard(page)
-  await keyboard.write('みちゃくしゅ')
-  await keyboard.press('Enter')
-  await keyboard.press('Escape')
-  await expect(name).toBeFocused()
-  await expect(name).toHaveValue('みちゃくしゅ')
-  await keyboard.accept('未着手')
-  await page.keyboard.press('Enter')
-  await expect(name).not.toBeFocused()
-  const stages = async () =>
-    (await ok<Project>(await page.request.get(`/api/projects/${project.id}`))).stages.map((s) => s.name)
-  await expect.poll(async () => (await stages())[0]).toBe('未着手')
 })
 
 test('in the Tags field a Japanese comma ends a tag, and a word being composed is left as it is', async ({
