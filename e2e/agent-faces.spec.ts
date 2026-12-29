@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, expectTooltip, ok, test } from './fixtures'
 import { png } from './files'
+import { record } from './workTimeline'
 
 /** An agent's face on the Team page: the 20 characters to pick from, or a picture of one's own. */
 
@@ -28,6 +29,8 @@ test('every agent has its own character; another is one press away, by keyboard 
     human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Paint it', assignee: 'painter' } }),
   )
 
+  await record(human, project, ticket.id, { kind: 'span_start', phase: 'build', agent: 'painter' })
+
   await page.goto(`/projects/${project.id}/agents`)
   await expect(shown(page, 'painter')).toHaveAttribute('data-character', 'die')
   await expect(shown(page, 'tester')).toHaveAttribute('data-character', 'ball')
@@ -52,6 +55,7 @@ test('every agent has its own character; another is one press away, by keyboard 
 
   await page.goto(`/projects/${project.id}/features/${ticket.id}`)
   await expect(page.locator('#assignee img')).toHaveAttribute('data-character', 'house')
+  await expect(page.getByTestId('agent-label').locator('img')).toHaveAttribute('data-character', 'house')
 })
 
 test('a picture of your own takes the place of the character, and Undo brings it back', async ({

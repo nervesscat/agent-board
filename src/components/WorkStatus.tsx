@@ -14,6 +14,7 @@ import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FaceOf } from '#/components/AgentAvatar'
 import { Markdown } from '#/components/Markdown'
 import { spokenDuration } from '#/components/WorkTimeline'
 import { Tip } from '#/components/ui/tooltip'
@@ -199,7 +200,9 @@ export function LastHeard({ timeline, className = '' }: { timeline: WorkTimeline
       {t('workStatus.lastHeard', { time: clock(h.at) })}
       {h.agent && (
         <>
-          {` · ${h.agent}`}
+          {' · '}
+          <FaceOf name={h.agent} className="mr-1 inline-block size-3.5 align-text-bottom" />
+          {h.agent}
           {h.summary && (
             <>
               {': '}

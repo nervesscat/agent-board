@@ -231,7 +231,14 @@ function useFace(projectId: string, agent: ProjectAgent) {
       show(face)
     },
     onSuccess: (a) => {
+      const before = saved.current
       saved.current = faceOf(a)
+      if (before.avatarId === null || a.avatarId !== null) return
+      // The picture gave way, and comes back with one press.
+      toast.success(t('projectAgents.pictureOff', { name: agent.name }), {
+        duration: 8000,
+        action: { label: t('updates.undo'), onClick: () => choose(before) },
+      })
     },
     onError: (err) => {
       if (alone()) show(saved.current)
@@ -244,6 +251,10 @@ function useFace(projectId: string, agent: ProjectAgent) {
       qc.invalidateQueries({ queryKey: ['projects'] })
     },
   })
+  const choose = (face: Face) => {
+    chosen.current++
+    change.mutate(face)
+  }
   const send = useMutation({
     mutationFn: (f: File) => upload(f),
     onMutate: () => ++chosen.current,
@@ -256,28 +267,7 @@ function useFace(projectId: string, agent: ProjectAgent) {
   return {
     busy: send.isPending,
     onPicture: (f: File) => send.mutate(f),
-    onCharacter: (character: Character) => {
-      chosen.current++
-      const before = faceOf(agent)
-      // Its own promise: `mutate`'s callbacks are dropped when another pick follows before the answer.
-      change.mutateAsync({ character, avatarId: null, avatarUrl: null }).then(
-        () => {
-          if (before.avatarId === null) return
-          // The picture gives way, and comes back with one press.
-          toast.success(t('projectAgents.pictureOff', { name: agent.name }), {
-            duration: 8000,
-            action: {
-              label: t('updates.undo'),
-              onClick: () => {
-                chosen.current++
-                change.mutate(before)
-              },
-            },
-          })
-        },
-        () => {},
-      )
-    },
+    onCharacter: (character: Character) => choose({ character, avatarId: null, avatarUrl: null }),
   }
 }
 

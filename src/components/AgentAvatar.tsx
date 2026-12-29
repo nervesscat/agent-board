@@ -1,6 +1,6 @@
 import { characterPicture } from '#/lib/characterPictures'
 import { characterOf } from '#/lib/characters'
-import type { AgentFace } from '#/lib/project'
+import { type AgentFace, useProjectAgent } from '#/lib/project'
 import { pictureUrl } from '#/lib/pictures'
 import { cn } from '#/lib/utils'
 
@@ -34,4 +34,10 @@ export function AgentAvatar({
       className={cn('shrink-0 object-contain', CHARACTER_EDGE, className)}
     />
   )
+}
+
+/** The face before a name, where the name is one of the project's agents; nothing for any other name. */
+export function FaceOf({ name, className }: { name: string; className?: string }) {
+  const agent = useProjectAgent(name)
+  return agent ? <AgentAvatar agent={agent} className={className} /> : null
 }
