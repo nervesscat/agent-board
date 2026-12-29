@@ -49,7 +49,8 @@ export function AssigneeSelect({
     ...Object.fromEntries(agents.map((a) => [a.name, t('pickers.reserved', { name: a.name })])),
     ...Object.fromEntries(connected.map((n) => [n, n])),
   }
-  const current = agents.find((a) => a.name.toLowerCase() === value.toLowerCase())?.name ?? value
+  const reserved = agents.find((a) => a.name.toLowerCase() === value.toLowerCase())
+  const current = reserved?.name ?? value
   const who = useWho()
   const isConnected = (v: string) => v !== NONE && !isAgent(v)
   return (
@@ -73,6 +74,11 @@ export function AssigneeSelect({
               <span className="flex min-w-0 items-center gap-1.5">
                 <span className="truncate">{v}</span>
                 <RoleBadge role={who(v).role} />
+              </span>
+            ) : v === reserved?.name ? (
+              <span className="flex min-w-0 items-center gap-1.5">
+                <AgentAvatar agent={reserved} />
+                <span className="truncate">{items[v]}</span>
               </span>
             ) : (
               items[v]

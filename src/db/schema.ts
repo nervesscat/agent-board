@@ -141,6 +141,8 @@ export const agents = sqliteTable(
     avatarId: integer('avatar_id').references((): AnySQLiteColumn => attachments.id, {
       onDelete: 'set null',
     }),
+    // Its face while it has no picture: a key of CHARACTERS (src/lib/characters.ts), given when it is added.
+    character: text().notNull().default(''),
     createdBy: text('created_by').notNull(),
     createdAt: now(),
     updatedAt: now(),

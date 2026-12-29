@@ -9,6 +9,12 @@ import type { Liveness, Stalled, WorkTotals } from '#/lib/workTimeline'
 
 import { LastHeard, WorkLine, WorkSummary } from './WorkStatus'
 
+// The page around it says who the project's agents are: one here, painter.
+vi.mock('#/lib/project', () => ({
+  useProjectAgent: (name: string) =>
+    name === 'painter' ? { id: 1, name, avatarUrl: null, character: 'cat' } : undefined,
+}))
+
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const NOW = Date.parse(at('12:30'))
 const ZERO: WorkTotals = { workingMs: 0, waitingMs: 0, blockedOnHumanMs: 0 }
@@ -218,6 +224,27 @@ describe('LastHeard', () => {
     expect(text(html(createElement(LastHeard, { timeline: t })))).toBe(
       `Last heard ${clock(at('12:23'))} · claude/builder-1: builder adding paged tags endpoint`,
     )
+  })
+
+  it("shows a project agent's face before its name, and none before another name", () => {
+    const heard = (agent: string) =>
+      html(
+        createElement(LastHeard, {
+          timeline: timeline({
+            lastHeard: {
+              at: at('12:23'),
+              agent,
+              by: agent,
+              kind: 'heartbeat',
+              phase: '',
+              reason: '',
+              note: '',
+            },
+          }),
+        }),
+      )
+    expect(heard('painter')).toMatch(/data-character="cat"[^>]*>painter/)
+    expect(heard('claude')).not.toContain('<img')
   })
 
   it('renders what the agent said as markdown', () => {

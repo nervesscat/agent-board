@@ -23,6 +23,7 @@ import {
   presetPhases,
   principalOf,
 } from '#/lib/kinds'
+import { type Character, characterOf } from '#/lib/characters'
 import { defaultTagSuggestionsFor } from '#/lib/kindWords'
 import { DEFAULT_TAG_SUGGESTIONS } from '#/lib/tags'
 import { levelSource, offeredPresets } from '#/lib/workflowKinds'
@@ -142,14 +143,15 @@ export interface AgentFace {
   id: number
   name: string
   avatarUrl: string | null
+  character: Character
 }
 
 /** The agents of these projects by name, each project's its own: a name is a name inside one project. */
 function agentFaces(projectIds: readonly number[]): (projectId: number) => AgentFace[] {
-  const { id, projectId, name, avatarId } = schema.agents
+  const { id, projectId, name, avatarId, character } = schema.agents
   const of = byProject(
     db
-      .select({ id, projectId, name, avatarId })
+      .select({ id, projectId, name, avatarId, character })
       .from(schema.agents)
       .where(idsIn(projectId, projectIds))
       .orderBy(asc(name))
@@ -160,6 +162,7 @@ function agentFaces(projectIds: readonly number[]): (projectId: number) => Agent
       id: a.id,
       name: a.name,
       avatarUrl: a.avatarId ? attachmentUrl({ id: a.avatarId }) : null,
+      character: characterOf(a),
     }))
 }
 

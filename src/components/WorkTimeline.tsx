@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FaceOf } from '#/components/AgentAvatar'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RunReportView, runReportLabel } from '#/components/RunReport'
@@ -233,6 +234,7 @@ function RowLabel({ name, depth, parent }: { name: string; depth: number; parent
             {prefix}/
           </span>
         )}
+        <FaceOf name={name} className="size-3.5 self-center" />
         <span className="min-w-0 max-w-full truncate font-medium">{shortName(name, 16)}</span>
       </span>
     </Tip>
