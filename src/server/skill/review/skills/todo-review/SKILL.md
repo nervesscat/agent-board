@@ -252,7 +252,7 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
      results, an undecided product choice, or a product choice uncovered while building). A card or a block
      from review (its rounds, a fix pass, the intent check or the gate's returns) is not a decision: those
      never ask, so the ticket goes back to the builder. Neither is a question the ticket's **The human's
-     answers** or **Choices the agent made** already settle: send it back with that answer. The human answers that card: an unattended
+     answers** or **Choices the agent made** already settle: send it back with that answer, to delete that card first (`delete_post`). The human answers any other card: an unattended
      run never answers it (`answer_decision`), and it stays blocked for them;
    - `credential`: a secret or account the work cannot be written without, that the project has
      no test mode, emulator, seed or fake for;
