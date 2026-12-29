@@ -102,7 +102,8 @@ code { font-size: 13px; }
 
 /**
  * The same pages in the toy look (src/themes/toy): the pink table, a card with its wooden side, the logo and a
- * title in Gasoek One, which draws Latin alone (any other script takes the system's font at the same weight).
+ * title in Gasoek One, which draws Latin alone (any other script takes the system's font at the same weight, and so
+ * do the languages with letters it lacks).
  */
 const TOY_STYLE = `
 @font-face { font-family: 'Gasoek One'; font-weight: 400 900; src: url(${titleFont}) format('woff2');
@@ -118,7 +119,7 @@ const TOY_STYLE = `
 [data-theme='toy'] .mark { display: block; width: 64px; height: 64px; margin: 0 0 16px; }
 [data-theme='toy'] h1 { margin-bottom: 8px; font-family: 'Gasoek One', system-ui, sans-serif; font-weight: 800;
   font-size: 24px; line-height: 1.2; letter-spacing: 0; }
-[data-theme='toy']:lang(vi) h1 { font-family: system-ui, sans-serif; }
+[data-theme='toy']:is(:lang(vi), :lang(pl), :lang(tr)) h1 { font-family: system-ui, sans-serif; }
 [data-theme='toy'] input, [data-theme='toy'] button { border-radius: 10px; }
 [data-theme='toy'] button { box-shadow: 0 4px 0 var(--side); }
 [data-theme='toy'] button:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 var(--side); }
