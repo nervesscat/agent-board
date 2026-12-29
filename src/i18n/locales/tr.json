@@ -100,9 +100,11 @@
       },
       "look": {
         "title": "Görünüm",
-        "text": "Pano görünümlerinden biriyle gösterilir. Varsayılan, panonun her zamanki hali; bir görünüm bu tarayıcıdaki tüm panonun renklerini, yazı tipini ve hareketini değiştirir. Seçim bu tarayıcıda tutulur, panoda değil.",
+        "text": "Tüm panonun görünümü: renkler, yazı tipi ve hareket. Seçim bu tarayıcıda tutulur, panoda değil.",
         "default": "Varsayılan",
-        "defaultText": "Varsayılan haliyle pano.",
+        "defaultText": "Ahşap bir oyuncak: kalın başlıklar, küçük karakterler.",
+        "plain": "Sade",
+        "plainText": "Siyah, beyaz ve gri.",
         "current": "Geçerli",
         "colour": "Ana renk",
         "colourDefault": "Görünümün kendi rengi",

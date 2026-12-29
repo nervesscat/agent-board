@@ -58,6 +58,27 @@ const returned = (action: string | undefined) => action === 'BACK' || action ===
  */
 export const cameBack = () => returned(moved)
 
+/** What the router keeps an entry's place under: the key it gave the entry, or its address. */
+const placeKey = (location: { href: string; state: { __TSR_key?: string } }) =>
+  location.state.__TSR_key || location.href
+
+/** The entry whose kept place must stand: the reader has just left the page shown after it, still loading. */
+let standing: string | undefined
+
+/**
+ * The router's getScrollRestorationKey. As a move starts, the router writes down where the window is for the entry
+ * it last finished loading. When the reader leaves a page that has not finished (Back pressed at once, on a slow
+ * machine), the window is that page's, often pulled up because it is still short, and the entry is the one before:
+ * its true place, written when the reader left it, would be overwritten. That one reading goes under a key nobody
+ * reads.
+ */
+export function scrollPlaceKey(location: { href: string; state: { __TSR_key?: string } }): string {
+  const key = placeKey(location)
+  if (key !== standing) return key
+  standing = undefined
+  return 'left-while-loading'
+}
+
 /** What followHistory reads of the router. */
 type Followed = Pick<AnyRouter, 'latestLocation' | 'stores'> & { history: RouterHistory }
 
@@ -75,7 +96,8 @@ type Followed = Pick<AnyRouter, 'latestLocation' | 'stores'> & { history: Router
  * place for: not on a replace (the entry it leaves is gone from the history), and not while the last
  * move is still loading (the reader moving on before the page shown has loaded). The router keeps the
  * place for the entry it last finished loading, which is then the page the reader left: it would keep
- * the window of the page now shown for it, and Back to it would land there.
+ * the window of the page now shown for it, and Back to it would land there. The browser may tell the router of a
+ * scroll by itself then (a short page pulls the window up), so that reading is put aside: scrollPlaceKey.
  */
 export function followHistory(router: Followed) {
   if (typeof window === 'undefined') return
@@ -94,7 +116,12 @@ export function followHistory(router: Followed) {
       moved = 'PUSH'
       Object.getPrototypeOf(window.history).replaceState.call(window.history, location.state, '')
     }
-    if (action.type !== 'REPLACE' && settled(router)) document.dispatchEvent(new Event('scroll'))
+    standing = undefined
+    if (action.type !== 'REPLACE') {
+      const loaded = router.stores.resolvedLocation.get()
+      if (settled(router)) document.dispatchEvent(new Event('scroll'))
+      else if (loaded) standing = placeKey(loaded)
+    }
     // Back where the reader was, nothing is marked: not even what the step left marked.
     if (returned(moved)) unmark()
   })

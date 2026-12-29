@@ -507,7 +507,9 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
       className="lg:order-1 lg:col-span-full"
     >
       {!total ? (
-        <Quiet>{tr('overview.needsYou.empty')}</Quiet>
+        <Quiet>
+          <span data-slot="all-clear">{tr('overview.needsYou.empty')}</span>
+        </Quiet>
       ) : (
         <Rows>
           {decisions.map((d) => (

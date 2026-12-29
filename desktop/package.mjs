@@ -160,7 +160,8 @@ for (const name of appDeps) {
   fs.mkdirSync(path.dirname(link), { recursive: true })
   fs.symlinkSync(installed, link, 'junction')
 }
-const icon = path.join(appCopy, 'icon.png')
+// Every size Windows asks for, each drawn for itself (scripts/brand-icons.mjs).
+const windowsIcon = path.join(appCopy, 'icon.ico')
 /** @type {import('electron-builder').Configuration} */
 const common = {
   appId: 'dev.agent-board.desktop',
@@ -186,7 +187,7 @@ const windows = {
   config: {
     ...common,
     win: {
-      icon,
+      icon: windowsIcon,
       artifactName: 'agent-board-setup-${version}.${ext}',
     },
     nsis: {
@@ -209,8 +210,8 @@ const linux = {
   config: {
     ...common,
     linux: {
-      // One per hicolor size, 16 to 256 px: desktop/app/icon.png (256) and smaller copies of it, made
-      // once with a Lanczos resize (from one file electron-builder installs only its own size).
+      // One per hicolor size, 16 to 256 px, each drawn for itself by scripts/brand-icons.mjs (from one
+      // file electron-builder installs only its own size).
       icon: path.join(root, 'desktop', 'linux', 'icons'),
       category: 'Development',
       synopsis: 'The job board shared by one developer and their AI agents',

@@ -108,9 +108,11 @@
       },
       "look": {
         "title": "Wygląd",
-        "text": "Tablica w jednym ze swoich wyglądów. Domyślny jest taki, jak zawsze; wygląd zmienia kolory, czcionki i animacje całej tablicy w tej przeglądarce. Wybór zapisuje się w tej przeglądarce, a nie na tablicy.",
+        "text": "Wygląd całej tablicy: kolory, czcionki i animacje. Wybór zapisuje się w tej przeglądarce, a nie na tablicy.",
         "default": "Domyślny",
-        "defaultText": "Tablica w domyślnym wyglądzie.",
+        "defaultText": "Drewniana zabawka: grube tytuły i małe postacie.",
+        "plain": "Prosty",
+        "plainText": "Czerń, biel i szarość.",
         "current": "Bieżący",
         "colour": "Kolor główny",
         "colourDefault": "Własny kolor wyglądu",

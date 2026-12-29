@@ -33,7 +33,8 @@ import { Tip, TooltipProvider } from '#/components/ui/tooltip'
 import { useLanguageOf } from '#/i18n/react'
 import { LanguageSync } from '#/i18n/LanguageSync'
 import { get, type Me } from '#/lib/api'
-import { LOOK_BOOT } from '#/lib/look'
+import { initialBoardLook } from '#/lib/boardLook'
+import { LOOK_BOOT, lookAttributes } from '#/lib/look'
 import { usePageArrive } from '#/lib/motion'
 import { KEY_ENTRIES } from '#/lib/reveal'
 import { followTheme } from '#/lib/theme'
@@ -57,8 +58,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { title: 'CrossBoard' },
     ],
-    // The stylesheet is not here but in RootDocument, after KEY_ENTRIES. The SVG favicon switches its own
-    // colours with the system theme. The PNG is for browsers without SVG icons; its `sizes` lets the
+    // The stylesheet is not here but in RootDocument, after KEY_ENTRIES. The SVG favicon carries its own
+    // ground, so it reads on a light and on a dark tab bar. The PNG is for browsers without SVG icons; its `sizes` lets the
     // others prefer the SVG.
     links: [
       { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
@@ -73,8 +74,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 function RootDocument({ children }: { children: React.ReactNode }) {
   // The page's own language, which follows the choice at once (the shell is above the provider).
   const language = useLanguageOf(Route.useRouteContext().i18n)
+  // The look this board starts in is in the HTML itself: right from the first paint, before any script. What this
+  // browser picked replaces it in LOOK_BOOT, so it is read once: a later render must not put the board's back.
+  const [look] = useState(initialBoardLook)
   return (
-    <html lang={language} suppressHydrationWarning>
+    <html lang={language} data-board-look={look} {...lookAttributes(look)} suppressHydrationWarning>
       <head>
         {/* KEY_ENTRIES before the stylesheet: a script in the head does not run until a stylesheet before
             it has loaded, and it must run as the page opens. A stylesheet from HeadContent would come
@@ -83,7 +87,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             would come first too: vite.config.ts turns it off. */}
         <ScriptOnce>{KEY_ENTRIES}</ScriptOnce>
         {/* The stored scheme, look and primary colour go on <html> here, before the stylesheet paints: no flash of
-            the default look or of the light scheme. src/lib/look.ts. */}
+            another look or of the light scheme. src/lib/look.ts. */}
         <ScriptOnce>{LOOK_BOOT}</ScriptOnce>
         <link rel="stylesheet" href={appCss} />
         <HeadContent />
@@ -155,7 +159,7 @@ const Board = memo(function Board() {
                   Pages menu, the row would otherwise push the page wider than the screen at 360 and
                   375 px. With a badge in the row it does so on every phone: the room is the project's
                   name's, which would be cut to nothing. */}
-              <span className="font-brand text-[17px] leading-none font-bold tracking-[-0.035em] whitespace-nowrap max-[389px]:sr-only max-sm:group-has-[[data-bar-badge]]/bar:sr-only">
+              <span className="font-brand text-[17px] leading-none font-bold tracking-(--brand-tracking) whitespace-nowrap max-[389px]:sr-only max-sm:group-has-[[data-bar-badge]]/bar:sr-only">
                 CrossBoard
               </span>
             </Link>

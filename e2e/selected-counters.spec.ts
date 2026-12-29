@@ -14,8 +14,8 @@ import { expect, ok, test } from './fixtures'
  */
 
 const SCHEMES = ['light', 'dark'] as const
-/** '' is the default look, which has no look key. */
-const LOOK_SLUGS = ['', ...LOOKS.map((look) => look.slug)]
+/** Every look: the plain one, and each one with a `data-theme`. */
+const LOOK_SLUGS = ['plain', ...LOOKS.map((look) => look.slug)]
 /** WCAG AA for text: a count is small text. */
 const MIN_TEXT_CONTRAST = 4.5
 
@@ -189,11 +189,7 @@ const PAGES = [
 for (const look of LOOK_SLUGS) {
   for (const scheme of SCHEMES) {
     for (const { path, name } of PAGES) {
-      test(`the counts on ${name} read in ${look || 'the default look'}, ${scheme}`, async ({
-        page,
-        project,
-        human,
-      }) => {
+      test(`the counts on ${name} read in ${look}, ${scheme}`, async ({ page, project, human }) => {
         seedPr(project, 8101, 'me', 'pending')
         seedPr(project, 8102, 'me', 'pending')
         seedPr(project, 8103, 'others', 'pending')
@@ -202,8 +198,7 @@ for (const look of LOOK_SLUGS) {
         await page.addInitScript(
           ([savedLook, savedScheme]) => {
             localStorage.setItem('theme', savedScheme)
-            if (savedLook) localStorage.setItem('look', savedLook)
-            else localStorage.removeItem('look')
+            localStorage.setItem('look', savedLook)
           },
           [look, scheme] as const,
         )

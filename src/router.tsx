@@ -3,7 +3,7 @@ import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query
 
 import { initialLanguage } from './i18n/initial'
 import { createI18n, shared, showLanguage } from './i18n'
-import { followHistory } from './lib/reveal'
+import { followHistory, scrollPlaceKey } from './lib/reveal'
 import { ScopedQueryClient } from './lib/scopedQueryClient'
 import { parseSearch } from './lib/searchParams'
 import { routeTree } from './routeTree.gen'
@@ -21,6 +21,7 @@ export function getRouter() {
     basepath: import.meta.env.BASE_URL,
     context: { queryClient, i18n },
     scrollRestoration: true,
+    getScrollRestorationKey: scrollPlaceKey,
     // A text value that looks like a number (?tag=1.0) keeps its spelling: see parseSearch.
     parseSearch,
     // Several projects in an address read as they are written: /projects/3,7 and ?project=3,7.
