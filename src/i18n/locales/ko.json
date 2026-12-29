@@ -39,7 +39,14 @@
     "roadmap": "로드맵 불러오는 중…",
     "earlierVersions": "이전 버전 불러오는 중…",
     "workspaces": "워크스페이스 불러오는 중…",
-    "sendBackStats": "되돌림 불러오는 중…"
+    "sendBackStats": "되돌림 불러오는 중…",
+    "picture": "이미지 불러오는 중…",
+    "pictureFailed": "이미지를 불러오지 못했습니다",
+    "sharperFailed": "더 선명한 이미지를 불러오지 못했습니다",
+    "slow": "연결이 느려 아직 불러오는 중입니다",
+    "retry": "다시 시도",
+    "ticketFailed": "이 티켓을 불러오지 못했습니다",
+    "projects": "프로젝트를 불러오는 중…"
   },
   "shell": {
     "home": "홈",
@@ -89,9 +96,11 @@
       },
       "look": {
         "title": "모양",
-        "text": "보드를 모양 중 하나로 표시합니다. 기본은 늘 보던 보드이며, 모양을 고르면 이 브라우저의 보드 전체 색, 글꼴, 움직임이 바뀝니다. 선택은 보드가 아니라 이 브라우저에 저장됩니다.",
+        "text": "보드 전체의 모양: 색, 글꼴, 움직임. 선택은 보드가 아니라 이 브라우저에 저장됩니다.",
         "default": "기본",
-        "defaultText": "기본 모양의 보드입니다.",
+        "defaultText": "나무 장난감: 굵은 제목과 작은 캐릭터.",
+        "plain": "단순",
+        "plainText": "검정, 흰색, 회색.",
         "current": "현재",
         "colour": "기본 색상",
         "colourDefault": "모양 고유의 색",
@@ -1299,7 +1308,9 @@
       "title": "마지막 삭제",
       "retry": "유지된 항목 다시 시도",
       "dismiss": "닫기"
-    }
+    },
+    "unchecked": "아직 확인 안 됨",
+    "checking": "병합된 항목을 확인하는 중입니다. 처음에는 몇 분이 걸릴 수 있습니다."
   },
   "gallery": {
     "kind": {
@@ -1698,7 +1709,14 @@
     "lines_other": "{{count}}줄",
     "picture": "사진",
     "choosePicture": "사진 선택",
-    "removePicture": "사진 제거",
+    "changeFace": "{{name}}의 얼굴 바꾸기",
+    "chooseFace": "얼굴 고르기",
+    "characters": "캐릭터",
+    "charactersMove": "캐릭터를 가리키면 움직입니다.",
+    "charactersHelp": "점은 이 프로젝트의 다른 에이전트가 쓰고 있다는 뜻입니다. 내 사진을 올리면 캐릭터 대신 표시됩니다.",
+    "characterUsed": "{{character}} ({{names}} 사용 중)",
+    "ownPicture": "내 사진",
+    "pictureOff": "{{name}}이(가) 내 사진 대신 캐릭터를 표시합니다",
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "문자, 숫자, - 및 _ 사용. 스레드에서 @name이 작동하도록 해요",
     "instructionsText": "에이전트가 따르는 것으로, 누구인지, 어떻게 일하는지, 절대 하지 않는 것을 적어요. 오케스트레이터가 이것으로 서브에이전트를 브리핑해요.",
@@ -1709,6 +1727,28 @@
     "templateText": "이 에이전트의 각 실행이 돌려주기 전에 채우는 것으로, 실행마다 보고서 하나예요. 모든 보고서에 공통인 부분(신원, 시간, 브리핑, 단계, 평가, 문제, 공백)으로 시작하며, 이 에이전트가 하는 일을 덧붙이세요. 보드가 에이전트와 함께 보관해요.",
     "templatePlaceholder": "## 규칙 …",
     "add": "에이전트 추가"
+  },
+  "characters": {
+    "die": "주사위",
+    "ball": "공",
+    "pawn": "폰",
+    "star": "별",
+    "tree": "나무",
+    "rocket": "로켓",
+    "ring": "고리",
+    "cat": "고양이",
+    "cloud": "구름",
+    "cone": "콘",
+    "puzzle": "퍼즐 조각",
+    "heart": "하트",
+    "house": "집",
+    "mushroom": "버섯",
+    "car": "자동차",
+    "mug": "머그잔",
+    "fish": "물고기",
+    "flower": "꽃",
+    "top": "팽이",
+    "rook": "룩"
   },
   "gettingStarted": {
     "agentEmpty": "아직 프로젝트가 없어요. 사람이 홈의 시작하기에서 첫 프로젝트를 만들어요.",
@@ -1778,7 +1818,10 @@
     "keep": "유지",
     "delete": "삭제",
     "noRepos": "저장소 없음",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "프로젝트 검색",
+    "include": "{{name}} 포함",
+    "noMatch": "일치하는 프로젝트가 없습니다"
   },
   "newTicket": {
     "newTicket": "새 티켓",
@@ -2242,7 +2285,8 @@
     "nothingArchived": "보관된 것이 없어요.",
     "archived": "{{when}} 보관됨",
     "archivedBy": "{{when}} <actor/>이(가) 보관함",
-    "restore": "복원"
+    "restore": "복원",
+    "noStage": "이 프로젝트에는 그 단계가 없습니다"
   },
   "ticketList": {
     "archivedToast_other": "티켓 {{count}}개를 보관했어요",
@@ -3332,5 +3376,13 @@
     "empty": "아직 인계나 되돌림이 없습니다.",
     "error": "되돌림 집계를 읽지 못했습니다.",
     "retry": "다시 시도"
+  },
+  "scope": {
+    "leftOutTitle": "제외된 프로젝트",
+    "leftOut": "다음 프로젝트의 메뉴에서 이 페이지가 숨겨져 있습니다: {{names}}",
+    "failed": "{{project}}을(를) 읽지 못했습니다: {{error}}",
+    "changed": "{{when}} 변경됨",
+    "written": "작성됨",
+    "reports": "보고서"
   }
 }

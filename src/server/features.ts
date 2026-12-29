@@ -15,9 +15,9 @@ import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
 import { type Beside, columnOrder, isClosed, placeInColumn, positionBy, stageColumn } from '#/lib/stages'
 import { nextTask, treeTasks } from '#/lib/tasks'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
-import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { BOARD_NAME } from '#/lib/roles'
-import { excerptMarkdown, markdownWindow } from '#/lib/markdownExcerpt'
+import { excerptMarkdown } from '#/lib/markdownExcerpt'
 import { logActivity } from './activity'
 import { reconcileTicket } from './autoPhases'
 import { isHumanName, lastHuman, listActors } from './actors'
@@ -59,6 +59,8 @@ import {
 } from './repos'
 import { reportDueFor } from './reportDue'
 import { stopRunsFor } from './runs'
+import { idsIn, type Picked, projectError, type ProjectError } from './scope'
+import { snippetOf } from './searchSnippet'
 import {
   resolveTicketRepos,
   syncPrimaryRow,
@@ -73,6 +75,7 @@ import {
   kindOf,
   listStages,
   matchStages,
+  stagesOfProjects,
   approvalPatch,
   movePatch,
   projectWorkStage,
@@ -81,6 +84,7 @@ import {
   startedPatch,
   stageOf,
 } from './stages'
+import { slices } from './turns'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
 import { removeFilesOf, repliesUnder } from './unattached'
 import { answerLanded, cardRemoved } from './answerWait'
@@ -101,25 +105,29 @@ export type LaneCounts = {
 }
 
 /**
- * Every ticket of a project with its own task progress, the progress rolled up over its lanes (and
+ * Every ticket of these projects with its own task progress, the progress rolled up over its lanes (and
  * theirs), how many of those tasks are blocked on the human and whether one of them is the step the
  * ticket (or a lane of it) works next, and how many lanes it has in each stage. One pass over the
- * project keeps this cheap. A PR's own ticket is left out unless `prTickets` (a ticket's own page
+ * projects keeps this cheap. A PR's own ticket is left out unless `prTickets` (a ticket's own page
  * reads it that way): it lives in the PR queue, not on the features board.
  */
-function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
-  const stages = listStages(projectId)
+function projectTickets(projectIds: readonly number[], opts: { prTickets?: boolean } = {}) {
+  const stagesOf = stagesOfProjects(projectIds)
+  const stageKind = (t: schema.Ticket) => kindOf(stagesOf.get(t.projectId)!, t.status)
   const rows = db
     .select()
     .from(schema.tickets)
     .where(
-      and(eq(schema.tickets.projectId, projectId), opts.prTickets ? undefined : isNull(schema.tickets.prId)),
+      and(
+        idsIn(schema.tickets.projectId, projectIds),
+        opts.prTickets ? undefined : isNull(schema.tickets.prId),
+      ),
     )
     .orderBy(desc(schema.tickets.updatedAt))
     .all()
   const ids = rows.map((t) => t.id)
   const allTasks = ids.length
-    ? db.select().from(schema.tasks).where(inArray(schema.tasks.ticketId, ids)).all()
+    ? db.select().from(schema.tasks).where(idsIn(schema.tasks.ticketId, ids)).all()
     : []
   const own = new Map<number, Progress>(rows.map((t) => [t.id, { done: 0, total: 0 }]))
   const ownTasks = new Map<number, schema.Task[]>()
@@ -131,7 +139,7 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
     if (task.done) p.done++
     else if (task.blocked) ownBlocked.set(task.ticketId, (ownBlocked.get(task.ticketId) ?? 0) + 1)
   }
-  const agentNames = new Set(listAgents(projectId).map((a) => a.name.toLowerCase()))
+  const isAgent = agentsOf(projectIds)
   // Decisions still waiting on the human, per ticket.
   const openDecisions = new Map<number, number>()
   if (ids.length)
@@ -140,7 +148,7 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
       .from(schema.updates)
       .where(
         and(
-          inArray(schema.updates.ticketId, ids),
+          idsIn(schema.updates.ticketId, ids),
           isNotNull(schema.updates.decision),
           isNull(schema.updates.decidedAt),
         ),
@@ -152,8 +160,7 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
   // A lane that finished or was dropped is no longer part of the work: the same scope the liveness
   // roll-up (a closed lane's blocked step is not the step it works next) and the summary's blocked
   // tasks use, so a card's badge, its count and its progress cannot say what the one line does not.
-  const workingLanes = (id: number) =>
-    (children.get(id) ?? []).filter((lane) => !isClosed(kindOf(stages, lane.status)))
+  const workingLanes = (id: number) => (children.get(id) ?? []).filter((lane) => !isClosed(stageKind(lane)))
   const rollup = (id: number): Progress =>
     workingLanes(id).reduce(
       (acc, lane) => {
@@ -170,7 +177,14 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
   const nextBlocked = new Map(rows.map((t) => [t.id, nextTask(ownTasks.get(t.id) ?? [])?.blocked === true]))
   const blockedNext = (id: number): boolean =>
     workingLanes(id).some((lane) => blockedNext(lane.id)) || nextBlocked.get(id) === true
-  const folderShown = folderShownIn(projectId)
+  const showFolder = new Set(
+    db
+      .select({ id: schema.projects.id, kinds: schema.projects.kinds })
+      .from(schema.projects)
+      .where(idsIn(schema.projects.id, projectIds))
+      .all()
+      .flatMap((p) => (hasGitSide(p.kinds) ? [] : [p.id])),
+  )
   return rows.map((t) => {
     const lanes: LaneCounts = { total: 0, byStage: {} }
     for (const lane of children.get(t.id) ?? []) {
@@ -178,11 +192,11 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
       lanes.byStage[lane.status] = (lanes.byStage[lane.status] ?? 0) + 1
     }
     // Assigned to one of the project's agents: only that agent works it.
-    const reserved = agentNames.has(t.assignee.toLowerCase())
+    const reserved = isAgent(t.projectId, t.assignee)
     const decisions = openDecisions.get(t.id) ?? 0
     return {
       ...t,
-      folderId: folderShown ? t.folderId : null,
+      folderId: showFolder.has(t.projectId) ? t.folderId : null,
       reserved,
       decisions,
       blockedTasks: blockedTasks(t.id),
@@ -192,6 +206,20 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
       lanes,
     }
   })
+}
+
+/** Whether a name is one of a project's agents, in any casing, for the projects given. */
+function agentsOf(projectIds: readonly number[]) {
+  const key = (projectId: number, name: string) => `${projectId}:${name.toLowerCase()}`
+  const names = new Set(
+    db
+      .select({ projectId: schema.agents.projectId, name: schema.agents.name })
+      .from(schema.agents)
+      .where(idsIn(schema.agents.projectId, projectIds))
+      .all()
+      .map((a) => key(a.projectId, a.name)),
+  )
+  return (projectId: number, name: string) => names.has(key(projectId, name))
 }
 
 /** The project agent a ticket is reserved for, or null when it is shared. */
@@ -262,30 +290,68 @@ export function shownTicket<T extends schema.Ticket>(t: T) {
  */
 export function listTickets(projectId: number, filter: TicketFilter = {}): ListedTicket[] {
   getProject(projectId)
-  const tag = filter.tag?.trim().toLowerCase()
-  const q = filter.q?.trim()
-  const stages = filter.status?.length ? matchStages(listStages(projectId), filter.status) : null
-  // A project agent's name is one name in any casing, as `reservedFor` reads it.
-  const agent = filter.assignee ? findAgent(projectId, filter.assignee)?.name.toLowerCase() : undefined
-  const rows = inColumnOrder(projectTickets(projectId)).filter(
-    (t) =>
-      (filter.parentId === undefined || t.parentId === filter.parentId) &&
-      (!tag || t.tags.some((x) => x.toLowerCase() === tag)) &&
-      (!stages || stages.has(t.status)) &&
-      (filter.assignee === undefined ||
-        t.assignee === filter.assignee ||
-        (agent !== undefined && t.assignee.toLowerCase() === agent)) &&
-      (filter.archived === 'include' || (filter.archived === 'only') === Boolean(t.archivedAt)),
-  )
-  return q ? searchTickets(rows, q) : rows
+  return listTicketsOf([projectId], filter)
 }
 
 /**
- * `rows` with each column's tickets (same parent, same stage) put in the column's order, in the places
+ * `listTickets` over several projects as one list: a search finds in all of them by name first, and a status
+ * or an assignee is read against each ticket's own project.
+ */
+export function listTicketsOf(projectIds: readonly number[], filter: TicketFilter = {}): ListedTicket[] {
+  const steps = ticketsFound(projectIds, filter)
+  for (;;) {
+    const step = steps.next()
+    if (step.done) return step.value
+  }
+}
+
+/**
+ * `listTicketsOf`, giving the event loop its turn while a search reads the threads: over the posts and replies
+ * of every project that takes seconds, in which nothing else would be answered.
+ */
+export async function listTicketsInTurns(
+  projectIds: readonly number[],
+  filter: TicketFilter = {},
+): Promise<ListedTicket[]> {
+  const steps = ticketsFound(projectIds, filter)
+  const pause = slices()
+  for (;;) {
+    const step = steps.next()
+    if (step.done) return step.value
+    await pause()
+  }
+}
+
+/** The tickets a filter leaves, in steps: a search yields after each text it read. */
+function* ticketsFound(projectIds: readonly number[], filter: TicketFilter): Generator<void, ListedTicket[]> {
+  const tag = filter.tag?.trim().toLowerCase()
+  const q = filter.q?.trim()
+  const { status, assignee } = filter
+  const stages = status?.length
+    ? new Map([...stagesOfProjects(projectIds)].map(([id, list]) => [id, matchStages(list, status)]))
+    : null
+  // A project agent's name is one name in any casing, as `reservedFor` reads it.
+  const agent = assignee?.trim().toLowerCase()
+  const isAgent = agent ? agentsOf(projectIds) : () => false
+  const rows = inColumnOrder(projectTickets(projectIds)).filter(
+    (t) =>
+      (filter.parentId === undefined || t.parentId === filter.parentId) &&
+      (!tag || t.tags.some((x) => x.toLowerCase() === tag)) &&
+      (!stages || stages.get(t.projectId)!.has(t.status)) &&
+      (assignee === undefined ||
+        t.assignee === assignee ||
+        (t.assignee.toLowerCase() === agent && isAgent(t.projectId, t.assignee))) &&
+      (filter.archived === 'include' || (filter.archived === 'only') === Boolean(t.archivedAt)),
+  )
+  return q ? yield* searchTickets(rows, q) : rows
+}
+
+/**
+ * `rows` with each column's tickets (same project, same parent, same stage) put in the column's order, in the places
  * that column's tickets held: a list where nothing was placed comes back as it was.
  */
 function inColumnOrder<T extends schema.Ticket>(rows: T[]): T[] {
-  const column = (t: T) => `${t.parentId ?? ''}:${t.status}`
+  const column = (t: T) => `${t.projectId}:${t.parentId ?? ''}:${t.status}`
   const columns = new Map<string, T[]>()
   for (const t of rows) columns.set(column(t), [...(columns.get(column(t)) ?? []), t])
   for (const list of columns.values()) list.sort(columnOrder)
@@ -298,7 +364,7 @@ function inColumnOrder<T extends schema.Ticket>(rows: T[]): T[] {
  * of one of its own posts or of a reply under one), each group in the order `rows` had. A lane's
  * thread is its own: it does not bring up its parent. Only the words around a hit leave the server.
  */
-function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & TicketHit)[] {
+function* searchTickets<T extends schema.Ticket>(rows: T[], q: string): Generator<void, (T & TicketHit)[]> {
   const needle = q.toLowerCase()
   const number = /^#?(\d+)$/.exec(q)?.[1]
   const hits = new Map<number, TicketHit>()
@@ -308,6 +374,7 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
     else {
       const snippet = snippetOf(t.body, needle)
       if (snippet !== null) hits.set(t.id, { match: 'body', snippet })
+      yield
     }
   }
   // The thread, newest first, read only for the tickets not found yet.
@@ -317,12 +384,13 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
     for (const p of db
       .select({ ticketId: schema.updates.ticketId, body: schema.updates.body })
       .from(schema.updates)
-      .where(inArray(schema.updates.ticketId, ids))
+      .where(idsIn(schema.updates.ticketId, ids))
       .orderBy(desc(schema.updates.createdAt), desc(schema.updates.id))
       .all()) {
       if (hits.has(p.ticketId)) continue
       const snippet = snippetOf(p.body, needle)
       if (snippet !== null) hits.set(p.ticketId, { match: 'post', snippet })
+      yield
     }
   ids = unfound()
   if (ids.length)
@@ -333,12 +401,13 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
         schema.updates,
         and(eq(schema.comments.parentType, 'update'), eq(schema.comments.parentId, schema.updates.id)),
       )
-      .where(inArray(schema.updates.ticketId, ids))
+      .where(idsIn(schema.updates.ticketId, ids))
       .orderBy(desc(schema.comments.createdAt), desc(schema.comments.id))
       .all()) {
       if (hits.has(r.ticketId)) continue
       const snippet = snippetOf(r.body, needle)
       if (snippet !== null) hits.set(r.ticketId, { match: 'reply', snippet })
+      yield
     }
   const found = rows.flatMap((t) => {
     const hit = hits.get(t.id)
@@ -346,86 +415,6 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
   })
   const byName = (t: TicketHit) => t.match === 'id' || t.match === 'title'
   return [...found.filter(byName), ...found.filter((t) => !byName(t))]
-}
-
-const SNIPPET = 120
-
-/**
- * What takes words out of, or puts words into, the plain text: a link or a definition (its target is not text, but
- * it sits in the raw body), an entity, a code fence or span, a list number. A body with none of these keeps its
- * words in order, so the check on the words below decides it without the parser.
- */
-const WORD_CHANGER = /[[&`~]|\d[.)]/
-
-/** The ASCII letters and digits of `s`, lower case: the words `plainText` keeps, whatever the markup around them. */
-const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
-
-/**
- * Whether `needle` can be in the plain text of `body` at all. A needle with a character outside ASCII, or a body
- * that WORD_CHANGER finds in, goes to the parser. Any other body is ruled out when its words lack the needle's:
- * the parser keeps the letters and digits in order and only removes markup, so a needle it finds is in the body's
- * words too.
- */
-function mayMatch(body: string, needle: string): boolean {
-  if (WORD_CHANGER.test(body) || /[^\p{ASCII}]/u.test(needle)) return true
-  return words(body).includes(words(needle))
-}
-
-/** Markdown characters that can change the words or their formatting: such a body goes through the parser. */
-const MARKUP = /[[\]`*_~#\\&>|]|^[ \t]*(?:[-+]|\d+[.)])[ \t]/m
-
-/** A window of plain text around `needle` (lowercased), with ellipses where it was cut. */
-function plainWindow(text: string, needle: string): string | null {
-  const lower = text.toLowerCase()
-  const at = lower.indexOf(needle)
-  if (at < 0) return null
-  let start = at
-  let end = at + needle.length
-  // Lowercasing makes a few characters longer (İ): find where the hit sits in the text itself.
-  if (lower.length !== text.length) {
-    let pos = 0
-    let i = 0
-    for (const ch of text) {
-      if (pos <= at) start = i
-      pos += ch.toLowerCase().length
-      i += ch.length
-      if (pos >= at + needle.length) {
-        end = i
-        break
-      }
-    }
-  }
-  let from = Math.max(0, Math.min(start - 40, text.length - SNIPPET))
-  if (end - start >= SNIPPET) from = start
-  else if (end > from + SNIPPET) from = end - SNIPPET
-  let to = Math.min(text.length, from + SNIPPET)
-  // Never half of a character written as two.
-  if (from > 0 && /[\uDC00-\uDFFF]/.test(text[from]!)) from++
-  if (to < text.length && /[\uD800-\uDBFF]/.test(text[to - 1]!)) to--
-  const words = text.slice(from, to).replace(/\s+/g, ' ').trim()
-  return `${from > 0 ? '…' : ''}${words}${to < text.length ? '…' : ''}`
-}
-
-/**
- * The words around the first place `needle` (lowercased) is in `body`, in any casing: one line of at
- * most 120 visible characters, `…` where it was cut, as inline markdown so the hit renders as the body
- * does. The window is cut on the parsed text, so it never starts or ends inside a marker; a needle only
- * in a link target still counts, and is read with the target as literal words.
- */
-export function snippetOf(body: string, query: string): string | null {
-  // A run of spaces between two words reads as one, in the body (a code block too) and in the needle, as it is
-  // drawn. Indentation and the spaces before a line break stay: they are markdown's.
-  const text = body.replace(/(?<=\S)[ \t]{2,}(?=\S)/g, ' ')
-  const needle = query.replace(/[ \t]+/g, ' ')
-  if (!mayMatch(text, needle)) return null
-  if (!MARKUP.test(text)) return plainWindow(text.replace(/\s+/g, ' ').trim(), needle)
-  const md = markdownWindow(text, needle, SNIPPET)
-  if (md !== null) return md
-  const plain = plainText(
-    text.replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2').replace(/^(\s*)\[[^\]\n]+\]:\s*(\S+)/gm, '$1$2'),
-  )
-  const window = plainWindow(plain, needle)
-  return window === null ? null : escapeMarkdown(window)
 }
 
 export function getTicket(id: number) {
@@ -441,7 +430,7 @@ export function getTicket(id: number) {
  */
 export function getTicketFull(id: number, opts: { laneUpdates?: boolean } = {}) {
   const ticket = getTicket(id)
-  const all = projectTickets(ticket.projectId, { prTickets: true })
+  const all = projectTickets([ticket.projectId], { prTickets: true })
   const byId = new Map(all.map((t) => [t.id, t]))
   const self = byId.get(id)!
   const ancestors: { id: number; title: string }[] = []
@@ -1763,7 +1752,7 @@ export function archiveStage(projectId: number, status: string, actor: string, o
         eq(schema.tickets.status, stage.key),
         isNull(schema.tickets.parentId),
         isNull(schema.tickets.archivedAt),
-        ...(only ? [inArray(schema.tickets.id, only)] : []),
+        ...(only ? [idsIn(schema.tickets.id, only)] : []),
       ),
     )
     .all()
@@ -1780,6 +1769,34 @@ export function archiveStage(projectId: number, status: string, actor: string, o
     refId: projectId,
   })
   return { stage: stage.key, ids }
+}
+
+/** One project's part of an Archive all over several: its stage of the column, and its tickets that were counted. */
+export interface ArchivePart {
+  projectId: number
+  status: string
+  ids: number[]
+}
+
+/**
+ * Archive the tickets counted in a column of several projects' board, each in its own project and only while
+ * it is still in the stage it was counted in. A project that refuses is named, and the others' are archived.
+ * Callers make sure the actor is the human.
+ */
+export function archiveStages({ projects, leftOut }: Picked, parts: ArchivePart[], actor: string) {
+  const byId = new Map(projects.map((p) => [p.id, p]))
+  const other = parts.find((part) => !byId.has(part.projectId))
+  if (other)
+    throw new HttpError(400, `parts: project ${other.projectId} is not one of the projects asked for`)
+  const ids: number[] = []
+  const errors: ProjectError[] = []
+  for (const part of parts)
+    try {
+      ids.push(...archiveStage(part.projectId, part.status, actor, part.ids).ids)
+    } catch (err) {
+      errors.push(projectError(byId.get(part.projectId)!, err))
+    }
+  return { ids, projects, leftOut, errors }
 }
 
 /** Put an archived ticket back on the board, its lanes with it. Callers make sure the actor is the human. */

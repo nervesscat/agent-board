@@ -12,6 +12,9 @@ function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Prop
   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />
 }
 
+/** How far the page may settle under an open tooltip without closing it, in px. */
+const SETTLED_PX = 8
+
 /**
  * A tooltip that closes as soon as anything scrolls while it is open (a board column, a list, the
  * page), the way a native title does: its trigger has moved from under it, and the bubble would float
@@ -33,7 +36,12 @@ function Tooltip({
   scrollClose.current = onScrollClose
   React.useEffect(() => {
     if (!open) return
-    const close = () => {
+    // The page as it is once the tooltip is open, a focus's own scroll done. A page that settles by a few pixels
+    // after it (a card or a bar above that has loaded) leaves the trigger under its bubble.
+    const at = { x: window.scrollX, y: window.scrollY }
+    const close = (event: Event) => {
+      const moved = Math.max(Math.abs(window.scrollX - at.x), Math.abs(window.scrollY - at.y))
+      if (event.target === document && moved < SETTLED_PX) return
       actions.current?.close()
       scrollClose.current?.()
     }
@@ -162,6 +170,7 @@ function Tip({
   keepOnClick = false,
   hoverOnly = false,
   interactive = false,
+  side,
 }: {
   content: React.ReactNode
   children: React.ReactElement
@@ -177,6 +186,8 @@ function Tip({
   hoverOnly?: boolean
   /** Content that can be hovered and used (links): the bubble stays open while the pointer is over it. */
   interactive?: boolean
+  /** Which side of its element the bubble opens on, for one whose top must stay in view. Above it when left out. */
+  side?: Side
 }) {
   const off = content === undefined || content === null || content === false || content === ''
   // The trigger takes the element's own id if it has one: base-ui tells its triggers apart by it.
@@ -406,6 +417,7 @@ function Tip({
           anchor={anchor}
           popupRef={popupRef}
           passThrough={!interactive && point !== null}
+          side={side}
           {...(point !== null && { ...POINTER_PLACEMENT, side: held })}
         >
           {content}

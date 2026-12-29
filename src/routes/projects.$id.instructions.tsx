@@ -22,12 +22,20 @@ import {
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
+import { ProjectsPage } from '#/components/ProjectsPage'
+import { isCombined } from '#/lib/combined'
 import { errorMessage, patch } from '#/lib/api'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
+import { useEdited } from '#/lib/useEdited'
 import { useHydrated } from '#/lib/useHydrated'
 
-export const Route = createFileRoute('/projects/$id/instructions')({ component: InstructionsPage })
+export const Route = createFileRoute('/projects/$id/instructions')({ component: InstructionsPageRoute })
+
+function InstructionsPageRoute() {
+  const { id } = Route.useParams()
+  return isCombined(id) ? <ProjectsPage scope={id} page="nav.instructions" /> : <InstructionsPage />
+}
 
 function InstructionsPage() {
   const { t } = useTranslation()
@@ -99,7 +107,8 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
-  const [body, setBody] = useState(saved)
+  // An editor opened and not typed in takes the text of a read that comes in after it.
+  const [body, setBody] = useEdited(saved)
   const [asking, setAsking] = useState(false)
   const dirty = editing && body !== saved
   const blocker = useBlocker({

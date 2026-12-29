@@ -140,3 +140,19 @@
     --px-p-ink: oklch(from var(--px-user) max(l, 0.8) min(c, 0.16) h);
   }
 }
+
+/* The logo (src/components/CrossBoardMark.tsx) in this look's own colours: they read on its top bar and on each
+   other, whatever colour the person picked. */
+[data-theme='pixel'] {
+  --mark-board: #f2c02a;
+  --mark-cable: #5937af;
+  --mark-peg: #171b3d;
+  --brand-tracking: -0.035em;
+  --mark-line: #0f1231;
+}
+[data-theme='pixel'].dark {
+  --mark-board: #f2c02a;
+  --mark-cable: #5937af;
+  --mark-peg: #171b3d;
+  --mark-line: #0f1231;
+}

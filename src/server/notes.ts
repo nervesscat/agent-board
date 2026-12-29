@@ -3,6 +3,7 @@ import { and, asc, eq, max, min } from 'drizzle-orm'
 import { db, schema } from '#/db'
 import type { Caller } from './auth'
 import { HttpError, notFound } from './http'
+import { type Combined, idsIn, type Picked } from './scope'
 
 /**
  * A project's notes: the short facts the human and every agent must not rediscover (a command, a path,
@@ -65,6 +66,18 @@ export function listNotes(projectId: number): ProjectNote[] {
     .where(eq(schema.projectNotes.projectId, projectId))
     .orderBy(asc(schema.projectNotes.position), asc(schema.projectNotes.id))
     .all()
+}
+
+/** The notes of several projects in one list, each project's in its own order. */
+export function combinedNotes({ projects, leftOut }: Picked): Combined<ProjectNote> {
+  const ids = projects.map((p) => p.id)
+  const items = db
+    .select()
+    .from(schema.projectNotes)
+    .where(idsIn(schema.projectNotes.projectId, ids))
+    .orderBy(asc(schema.projectNotes.position), asc(schema.projectNotes.id))
+    .all()
+  return { items, projects, leftOut, errors: [] }
 }
 
 /** Where a new note goes: after the last one, or 0 when the project has none. */

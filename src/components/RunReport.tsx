@@ -3,11 +3,13 @@ import { Check, ClipboardList, X } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor } from '#/components/Actor'
+import { AgentAvatar } from '#/components/AgentAvatar'
 import { RunFactsLine } from '#/components/RunFacts'
 import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Tip } from '#/components/ui/tooltip'
 import { ago, shortSha, stamp } from '#/lib/format'
+import { useProjectAgent } from '#/lib/project'
 import {
   RUN_REPORT_SECTIONS,
   RUN_REPORT_TIME_KEYS,
@@ -171,6 +173,7 @@ export function RunReportView({ r }: { r: RunReport }) {
 /** One report as a row: what ran, its round, its numbers; opening it shows the whole report. */
 export function RunReportRowButton({ r, onOpen }: { r: RunReport; onOpen: () => void }) {
   const { t } = useTranslation()
+  const agent = useProjectAgent(r.agent)
   return (
     <button
       type="button"
@@ -178,7 +181,11 @@ export function RunReportRowButton({ r, onOpen }: { r: RunReport; onOpen: () => 
       className="w-full cursor-pointer rounded-md border px-3 py-2 text-left text-sm hover:bg-muted/50"
     >
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <ClipboardList className="size-3.5 shrink-0 text-muted-foreground" />
+        {agent ? (
+          <AgentAvatar agent={agent} />
+        ) : (
+          <ClipboardList className="size-3.5 shrink-0 text-muted-foreground" />
+        )}
         <span className="font-medium">{r.agent}</span>
         {r.round !== null && <Badge variant="outline">{t('runReport.round', { round: r.round })}</Badge>}
         <span className="text-xs text-muted-foreground">{runReportDuration(r, t)}</span>

@@ -5,7 +5,9 @@ import {
   useElementScrollRestoration,
   useLocation,
 } from '@tanstack/react-router'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+
+import { isShown } from '#/lib/shown'
 
 /**
  * Links that land on one thing in a page: the URL's #anchor names an element by its id, and once the
@@ -45,6 +47,8 @@ export function anchorId(id: string | null | undefined, kind: string): number | 
 
 /** How the history last moved: by a link (PUSH, REPLACE) or back through it (BACK, FORWARD, GO). */
 let moved: string | undefined
+/** How many moves it has made; an entry replaced on the way is the same visit. */
+let moves = 0
 
 const returned = (action: string | undefined) => action === 'BACK' || action === 'FORWARD' || action === 'GO'
 
@@ -53,6 +57,27 @@ const returned = (action: string | undefined) => action === 'BACK' || action ===
  * rendering the entry it moved to.
  */
 export const cameBack = () => returned(moved)
+
+/** What the router keeps an entry's place under: the key it gave the entry, or its address. */
+const placeKey = (location: { href: string; state: { __TSR_key?: string } }) =>
+  location.state.__TSR_key || location.href
+
+/** The entry whose kept place must stand: the reader has just left the page shown after it, still loading. */
+let standing: string | undefined
+
+/**
+ * The router's getScrollRestorationKey. As a move starts, the router writes down where the window is for the entry
+ * it last finished loading. When the reader leaves a page that has not finished (Back pressed at once, on a slow
+ * machine), the window is that page's, often pulled up because it is still short, and the entry is the one before:
+ * its true place, written when the reader left it, would be overwritten. That one reading goes under a key nobody
+ * reads.
+ */
+export function scrollPlaceKey(location: { href: string; state: { __TSR_key?: string } }): string {
+  const key = placeKey(location)
+  if (key !== standing) return key
+  standing = undefined
+  return 'left-while-loading'
+}
 
 /** What followHistory reads of the router. */
 type Followed = Pick<AnyRouter, 'latestLocation' | 'stores'> & { history: RouterHistory }
@@ -71,7 +96,8 @@ type Followed = Pick<AnyRouter, 'latestLocation' | 'stores'> & { history: Router
  * place for: not on a replace (the entry it leaves is gone from the history), and not while the last
  * move is still loading (the reader moving on before the page shown has loaded). The router keeps the
  * place for the entry it last finished loading, which is then the page the reader left: it would keep
- * the window of the page now shown for it, and Back to it would land there.
+ * the window of the page now shown for it, and Back to it would land there. The browser may tell the router of a
+ * scroll by itself then (a short page pulls the window up), so that reading is put aside: scrollPlaceKey.
  */
 export function followHistory(router: Followed) {
   if (typeof window === 'undefined') return
@@ -80,6 +106,7 @@ export function followHistory(router: Followed) {
   keying.stopKeyingEntries?.()
   router.history.subscribe(({ action, location }) => {
     moved = action.type
+    if (action.type !== 'REPLACE') moves++
     if (madeByBrowser(action.type)) {
       // A #link typed or pasted into the address bar (or followed past the router): the browser adds an
       // entry of its own, with none of the router's state, and the router takes it for a step through
@@ -89,7 +116,12 @@ export function followHistory(router: Followed) {
       moved = 'PUSH'
       Object.getPrototypeOf(window.history).replaceState.call(window.history, location.state, '')
     }
-    if (action.type !== 'REPLACE' && settled(router)) document.dispatchEvent(new Event('scroll'))
+    standing = undefined
+    if (action.type !== 'REPLACE') {
+      const loaded = router.stores.resolvedLocation.get()
+      if (settled(router)) document.dispatchEvent(new Event('scroll'))
+      else if (loaded) standing = placeKey(loaded)
+    }
     // Back where the reader was, nothing is marked: not even what the step left marked.
     if (returned(moved)) unmark()
   })
@@ -154,8 +186,28 @@ function settled(router: Followed) {
  */
 function useReturn() {
   const left = useElementScrollRestoration({ getElement: () => window })
-  return returned(moved) ? { left } : null
+  return returned(moved) ? { left: noted?.move === moves ? noted.left : left } : null
 }
+
+type Place = { scrollX: number; scrollY: number } | undefined
+
+/** Where the entry of the history a move came to was left, noted as it first showed (useNoteReturn). */
+let noted: { move: number; left: Place } | null = null
+
+/**
+ * For a page that draws what it holds in a second step: notes, in its first, where the reader left it. By the
+ * second the router has written down where the short page of the first one stands instead.
+ */
+export function useNoteReturn() {
+  const left = useElementScrollRestoration({ getElement: () => window })
+  useLayoutEffect(() => {
+    if (noted?.move !== moves) noted = { move: moves, left: returned(moved) ? left : undefined }
+  })
+}
+
+/** Where the reader left the page they came back to, as useNoteReturn noted it; nothing on an arrival. */
+export const leftBefore = (): Place =>
+  noted && returned(moved) && noted.move === moves ? noted.left : undefined
 
 /**
  * Brings the anchor's target into view once it is drawn, once per anchor on a page: the page's
@@ -254,7 +306,7 @@ function scrollers(el: HTMLElement) {
 /** The element, when it is there and shown (not in a hidden tab). */
 function drawn(id: string) {
   const el = document.getElementById(id)
-  return el && el.getClientRects().length > 0 ? el : null
+  return el && isShown(el) ? el : null
 }
 
 /**

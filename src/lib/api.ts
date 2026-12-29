@@ -24,7 +24,7 @@ import type { ReportStatus } from '#/lib/reports'
 import type { PushedToday } from '#/server/pushedToday'
 import type { ReportDue } from '#/server/reportDue'
 import type { ReportList, ReportPeriod, ReportSettingsView, ReportView } from '#/server/reports'
-import type { ReportsOverview } from '#/server/reportsOverview'
+import type { ReportRow, ReportsOverview } from '#/server/reportsOverview'
 import type { Need, NeededBy, TicketListRow as TicketRow, TicketView as TicketFull } from '#/server/needs'
 import type { WorkspacePreview, summaryHistory } from '#/server/features'
 import type { RoadmapTicket } from '#/server/roadmap'
@@ -56,8 +56,10 @@ import type {
 import type { PreviewState } from '#/server/preview'
 import type { LinkStopped, StopAll } from '#/server/linkPreview'
 import type { ProjectPreview, ProjectPreviews } from '#/server/projectPreviews'
-import type { ProjectFull, listProjects } from '#/server/projects'
-import type { PrRow } from '#/server/prs'
+import type { ProjectFull, ProjectHoldings, listProjectsWithStages } from '#/server/projects'
+import type { CombinedPrs, PrRow } from '#/server/prs'
+import type { Combined, CombinedHead, ProjectError, ProjectName } from '#/server/scope'
+import type { CombinedDaily } from '#/server/daily'
 import type { ProjectPush, Push } from '#/server/push'
 import type { ProjectAgent } from '#/server/projectAgents'
 import type { ProjectNote } from '#/server/notes'
@@ -83,11 +85,15 @@ export type Project = ProjectFull
  * `/api/summary`: the summary, and the name of the actor who asked for it. This browser remembers
  * which Needs you entries that actor has opened (`needsYou.ts`), per actor.
  */
-export type SummaryPayload = Summary & { actor: string }
+export type SummaryPayload = Summary & {
+  actor: string
+  /** With several projects or all: the ones whose block could not be made. */
+  errors?: ProjectError[]
+}
 /** `/api/projects/:id/live-work`: who is on which ticket right now, and how long since each was heard. */
 export type LiveWorkPayload = LiveWork
 /** A row of `/api/projects`: the project, its repos, and how many tickets and open PRs it holds. */
-export type ProjectRow = ReturnType<typeof listProjects>[number]
+export type ProjectRow = ReturnType<typeof listProjectsWithStages>[number]
 
 export type {
   RoadmapTicket,
@@ -124,6 +130,17 @@ export type {
   StopAll,
   Summary,
   WorkspacePreview,
+}
+// Reads of several projects (`#/lib/scope`): one project's bare list is `Combined`, its object also `CombinedHead`.
+export type {
+  Combined,
+  CombinedDaily,
+  CombinedHead,
+  CombinedPrs,
+  ProjectError,
+  ProjectHoldings,
+  ProjectName,
+  ReportRow,
 }
 export type { ActorRole, ActorRow, AgentTokenRow, ProjectInstructionChange }
 export type { RunReport } from './runReports'
@@ -185,6 +202,10 @@ export class ApiError extends Error {
   }
 }
 
+let saved = false
+/** Whether anything was saved from this page since it was loaded: what the browser kept from before may show it undone. */
+export const savedHere = () => saved
+
 async function request<T>(url: string, init: RequestInit): Promise<T> {
   const res = await fetch(url, { credentials: 'same-origin', ...init })
   const text = await res.text()
@@ -208,6 +229,7 @@ async function request<T>(url: string, init: RequestInit): Promise<T> {
     if (res.status === 409 && code === 'setup') window.location.reload()
     throw new ApiError(message, res.status, code)
   }
+  if (init.method !== 'GET') saved = true
   return data as T
 }
 
@@ -220,7 +242,8 @@ const jsonInit = (method: string, body?: unknown): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 })
 
-export const get = <T>(url: string) => request<T>(url, jsonInit('GET'))
+export const get = <T>(url: string, signal?: AbortSignal, cache?: RequestCache) =>
+  request<T>(url, { ...jsonInit('GET'), signal, cache })
 export const post = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('POST', body))
 export const patch = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('PATCH', body))
 export const put = <T>(url: string, body?: unknown) => request<T>(url, jsonInit('PUT', body))

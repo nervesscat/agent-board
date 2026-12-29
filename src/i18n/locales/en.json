@@ -39,7 +39,14 @@
     "roadmap": "Loading roadmap…",
     "earlierVersions": "Loading earlier versions…",
     "workspaces": "Loading workspaces…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "Loading send-backs…",
+    "picture": "Loading picture…",
+    "pictureFailed": "Could not load the picture",
+    "sharperFailed": "Could not load the sharper picture",
+    "slow": "Slow connection, still loading",
+    "retry": "Retry",
+    "ticketFailed": "Could not load this ticket",
+    "projects": "Loading projects…"
   },
   "shell": {
     "home": "Home",
@@ -93,9 +100,11 @@
       },
       "look": {
         "title": "Look",
-        "text": "The board in one of its looks. The default is the board as it always was; a look changes its colours, type and motion everywhere on this browser. The choice is kept in this browser, not on the board.",
+        "text": "The look of the whole board: its colours, type and motion. The choice is kept in this browser, not on the board.",
         "default": "Default",
-        "defaultText": "The board as it is by default.",
+        "defaultText": "A wooden toy: chunky titles, small characters.",
+        "plain": "Plain",
+        "plainText": "Black, white and grey.",
         "current": "Current",
         "colour": "Primary colour",
         "colourDefault": "The look’s own colour",
@@ -1344,7 +1353,9 @@
       "title": "Last deletion",
       "retry": "Retry kept items",
       "dismiss": "Dismiss"
-    }
+    },
+    "unchecked": "Not checked yet",
+    "checking": "Working out what is merged. The first time can take minutes."
   },
   "gallery": {
     "kind": {
@@ -1748,7 +1759,14 @@
     "lines_other": "{{count}} lines",
     "picture": "Picture",
     "choosePicture": "Choose a picture",
-    "removePicture": "Remove the picture",
+    "changeFace": "Change the face of {{name}}",
+    "chooseFace": "Choose a face",
+    "characters": "Characters",
+    "charactersMove": "Point at one to see it move.",
+    "charactersHelp": "A dot means another agent of this project has it. A picture of yours takes the place of the character.",
+    "characterUsed": "{{character}} (used by {{names}})",
+    "ownPicture": "Your picture",
+    "pictureOff": "{{name}} shows its character instead of your picture",
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "Letters, digits, - and _, so @name works in threads",
     "instructionsText": "What the agent works by: who it is, how it works, what it never does. The orchestrator briefs a subagent with this.",
@@ -1759,6 +1777,28 @@
     "templateText": "What a run of this agent fills in before it hands back, one report per run. It starts with the common part every report carries (identity, time, brief, steps, ratings, problems, gaps); add what this agent does. The board keeps it with the agent.",
     "templatePlaceholder": "## The rule …",
     "add": "Add agent"
+  },
+  "characters": {
+    "die": "Die",
+    "ball": "Ball",
+    "pawn": "Pawn",
+    "star": "Star",
+    "tree": "Tree",
+    "rocket": "Rocket",
+    "ring": "Ring",
+    "cat": "Cat",
+    "cloud": "Cloud",
+    "cone": "Cone",
+    "puzzle": "Puzzle piece",
+    "heart": "Heart",
+    "house": "House",
+    "mushroom": "Mushroom",
+    "car": "Car",
+    "mug": "Mug",
+    "fish": "Fish",
+    "flower": "Flower",
+    "top": "Spinning top",
+    "rook": "Rook"
   },
   "gettingStarted": {
     "agentEmpty": "No projects yet. The human creates the first one from Getting started on Home.",
@@ -1831,7 +1871,10 @@
     "keep": "Keep",
     "delete": "Delete",
     "noRepos": "no repos",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Search projects",
+    "include": "Include {{name}}",
+    "noMatch": "No projects match"
   },
   "newTicket": {
     "newTicket": "New ticket",
@@ -2307,7 +2350,8 @@
     "nothingArchived": "Nothing archived.",
     "archived": "archived {{when}}",
     "archivedBy": "archived {{when}} by <actor/>",
-    "restore": "Restore"
+    "restore": "Restore",
+    "noStage": "Its project has no such stage"
   },
   "ticketList": {
     "archivedToast_one": "Archived {{count}} ticket",
@@ -3423,5 +3467,13 @@
     "empty": "No hand-offs or send-backs yet.",
     "error": "The send-back counts could not be read.",
     "retry": "Try again"
+  },
+  "scope": {
+    "leftOutTitle": "Projects left out",
+    "leftOut": "This page is hidden in the menu of: {{names}}",
+    "failed": "Could not read {{project}}: {{error}}",
+    "changed": "Changed {{when}}",
+    "written": "Written",
+    "reports": "Reports"
   }
 }

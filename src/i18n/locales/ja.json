@@ -39,7 +39,14 @@
     "roadmap": "ロードマップを読み込み中…",
     "earlierVersions": "以前のバージョンを読み込み中…",
     "workspaces": "ワークスペースを読み込み中…",
-    "sendBackStats": "差し戻しを読み込み中…"
+    "sendBackStats": "差し戻しを読み込み中…",
+    "picture": "画像を読み込み中…",
+    "pictureFailed": "画像を読み込めませんでした",
+    "sharperFailed": "鮮明な画像を読み込めませんでした",
+    "slow": "接続が遅いため、まだ読み込み中です",
+    "retry": "再試行",
+    "ticketFailed": "このチケットを読み込めませんでした",
+    "projects": "プロジェクトを読み込み中…"
   },
   "shell": {
     "home": "ホーム",
@@ -89,9 +96,11 @@
       },
       "look": {
         "title": "見た目",
-        "text": "ボードを見た目の一つで表示します。既定はこれまでのボードです。見た目を選ぶと、このブラウザのボード全体の色、書体、動きが変わります。選択はこのブラウザに保存され、ボードには保存されません。",
+        "text": "ボード全体の色、書体、動きです。選択はこのブラウザに保存され、ボードには保存されません。",
         "default": "既定",
-        "defaultText": "既定の見た目のボードです。",
+        "defaultText": "木のおもちゃ。太い見出しと小さなキャラクター。",
+        "plain": "シンプル",
+        "plainText": "黒、白、グレー。",
         "current": "現在",
         "colour": "メインカラー",
         "colourDefault": "見た目自身の色",
@@ -1299,7 +1308,9 @@
       "title": "前回の削除",
       "retry": "保持した項目を再試行",
       "dismiss": "閉じる"
-    }
+    },
+    "unchecked": "未確認",
+    "checking": "マージ済みのものを調べています。初回は数分かかることがあります。"
   },
   "gallery": {
     "kind": {
@@ -1698,7 +1709,14 @@
     "lines_other": "{{count}}行",
     "picture": "画像",
     "choosePicture": "画像を選択",
-    "removePicture": "画像を削除",
+    "changeFace": "{{name}} の顔を変更",
+    "chooseFace": "顔を選ぶ",
+    "characters": "キャラクター",
+    "charactersMove": "ポインターを合わせると動きます。",
+    "charactersHelp": "点は、このプロジェクトの別のエージェントが使っている印です。自分の画像を選ぶと、キャラクターの代わりに表示されます。",
+    "characterUsed": "{{character}}（{{names}} が使用中）",
+    "ownPicture": "あなたの画像",
+    "pictureOff": "{{name}} は画像の代わりにキャラクターを表示しています",
     "namePlaceholder": "reviewer、frontend、qa…",
     "nameRule": "英字、数字、- と _ が使えます。スレッドで @name が使えるようにするためです",
     "instructionsText": "エージェントが従う内容です。何者か、どう働くか、してはいけないこと。オーケストレーターは、これを使ってサブエージェントに指示します。",
@@ -1709,6 +1727,28 @@
     "templateText": "このエージェントの実行が、引き渡す前に埋める内容で、実行ごとに1件です。すべてのレポートに共通する部分(ID、時間、ブリーフ、ステップ、評価、問題、ギャップ)から始まります。このエージェント固有の内容を追加してください。ボードはこれをエージェントと一緒に保持します。",
     "templatePlaceholder": "## ルール …",
     "add": "エージェントを追加"
+  },
+  "characters": {
+    "die": "サイコロ",
+    "ball": "ボール",
+    "pawn": "ポーン",
+    "star": "星",
+    "tree": "木",
+    "rocket": "ロケット",
+    "ring": "リング",
+    "cat": "ネコ",
+    "cloud": "雲",
+    "cone": "コーン",
+    "puzzle": "パズルのピース",
+    "heart": "ハート",
+    "house": "家",
+    "mushroom": "キノコ",
+    "car": "車",
+    "mug": "マグカップ",
+    "fish": "魚",
+    "flower": "花",
+    "top": "コマ",
+    "rook": "ルーク"
   },
   "gettingStarted": {
     "agentEmpty": "プロジェクトはまだありません。人間がホームの「はじめに」で最初のプロジェクトを作成します。",
@@ -1778,7 +1818,10 @@
     "keep": "残す",
     "delete": "削除",
     "noRepos": "リポジトリなし",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "プロジェクトを検索",
+    "include": "{{name}} を含める",
+    "noMatch": "一致するプロジェクトはありません"
   },
   "newTicket": {
     "newTicket": "新しいチケット",
@@ -2242,7 +2285,8 @@
     "nothingArchived": "アーカイブはありません。",
     "archived": "{{when}}にアーカイブ",
     "archivedBy": "<actor/> が{{when}}にアーカイブ",
-    "restore": "復元"
+    "restore": "復元",
+    "noStage": "このプロジェクトにそのステージはありません"
   },
   "ticketList": {
     "archivedToast_other": "{{count}}件のチケットをアーカイブしました",
@@ -3332,5 +3376,13 @@
     "empty": "まだ引き渡しも差し戻しもありません。",
     "error": "差し戻しの集計を読み込めませんでした。",
     "retry": "再試行"
+  },
+  "scope": {
+    "leftOutTitle": "含まれないプロジェクト",
+    "leftOut": "このページは次のプロジェクトのメニューで非表示です: {{names}}",
+    "failed": "{{project}} を読み込めませんでした: {{error}}",
+    "changed": "{{when}}に変更",
+    "written": "記入済み",
+    "reports": "レポート"
   }
 }

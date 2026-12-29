@@ -6,10 +6,11 @@ import { expect, ok, test } from './fixtures'
  * A text field that sits inside a box the app draws around it (the tag filter's search row, the Tags box,
  * the rich editor's frame, the command palette's search row) draws no outline of its own, and the box shows
  * its focus instead. A look's global focus outline would otherwise draw a second rectangle inside the box.
- * Every look is checked; '' is the default.
+ * Every look is checked.
  */
 const LOOKS = [
-  '',
+  'plain',
+  'toy',
   'aero',
   'blueprint',
   'botanic',
@@ -54,7 +55,7 @@ async function expectFocusOnBox(field: Locator, box: Locator, what: string) {
 }
 
 for (const look of LOOKS) {
-  test(`fields inside their own frame draw no outline of their own in the ${look || 'default'} look`, async ({
+  test(`fields inside their own frame draw no outline of their own in the ${look} look`, async ({
     page,
     project,
     human,

@@ -10,6 +10,7 @@ import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading } from '#/components/Loading'
 import { ReachBadge } from '#/components/ReachBadge'
+import { LeftOut, RowProjectName, ScopeErrors } from '#/components/Scope'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -43,7 +44,8 @@ import {
 import { shared } from '#/i18n'
 import { countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
 import { fileSize, shortSha } from '#/lib/format'
-import { useStages } from '#/lib/project'
+import { headOf, isCombined } from '#/lib/combined'
+import { useScopeView } from '#/lib/scopeView'
 import { stageOf } from '#/lib/stages'
 
 export const Route = createFileRoute('/projects/$id/cleanup')({ component: Cleanup })
@@ -62,6 +64,9 @@ const GROUPS = [
   { key: 'kept' },
   { key: 'other' },
 ] as const
+
+/** Every row, while what is merged is being worked out. */
+const UNCHECKED = [{ key: 'unchecked' }] as const
 
 const groupOf = (r: Row): (typeof GROUPS)[number]['key'] => {
   if (r.branch?.protected) return 'kept'
@@ -138,11 +143,28 @@ function Cleanup() {
   const { t: tr } = useTranslation()
   const ACTIONS = actionsOf(tr)
   const { id } = Route.useParams()
-  const stages = useStages(id)
-  const { data, isLoading, isFetching, refetch, error } = useQuery({
+  const view = useScopeView(id)
+  const stageName = (t: Leftover) => {
+    const stages = view.stagesOf(t.projectId)
+    return stages.length ? stageOf(stages, t.status).name : t.status
+  }
+  const full = useQuery({
     queryKey: ['cleanup', id],
     queryFn: () => get<CleanupReport>(`/api/projects/${id}/cleanup`),
   })
+  const { isFetching, refetch, error } = full
+  // Working out what is merged takes git work for each branch: over several projects, minutes the first time.
+  // Their rows come at once from a read without it, and nothing can be deleted until the answer is there.
+  const combined = isCombined(id)
+  const quick = useQuery({
+    queryKey: ['cleanup', id, 'quick'],
+    queryFn: () => get<CleanupReport>(`/api/projects/${id}/cleanup?reach=0`),
+    enabled: combined && !full.data,
+  })
+  const unchecked = !full.data && !!quick.data
+  const data = full.data ?? quick.data
+  const isLoading = !data && (full.isLoading || quick.isLoading)
+  const head = headOf(data)
   // A refresh that is quick, or one that keeps the rows, shows no spinner.
   const spinning = useDelayedFlag(isFetching)
   const rows = (data?.tickets ?? []).flatMap<Row>((ticket) =>
@@ -172,26 +194,28 @@ function Cleanup() {
   }
   // The deletion the page is following: the job its request answered, with the items it asked for
   // (the job itself does not carry them), and the poll's latest word on it.
-  const [run, setRun] = useState<{ job: JobState; items: DeleteItem[] } | null>(null)
+  const [run, setRun] = useState<{ projectId: number; job: JobState; items: DeleteItem[] } | null>(null)
   /** The poll that has seen the job at all: a read from before the request is not a job that vanished. */
   const seenJob = useRef(false)
   /** The job whose end was already told, so a poll of a finished job does not say it twice. */
   const handled = useRef<number | null>(null)
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: (items: DeleteItem[]) => post<JobState>(`/api/projects/${id}/cleanup/delete`, { items }),
-    onSuccess: (job, items) => {
+    mutationFn: ({ projectId, items }: { projectId: number; items: DeleteItem[] }) =>
+      post<JobState>(`/api/projects/${projectId}/cleanup/delete`, { items }),
+    onSuccess: (job, { projectId, items }) => {
       seenJob.current = false
-      setRun({ job, items })
-      void queryClient.invalidateQueries({ queryKey: ['jobs', id] })
+      setRun({ projectId, job, items })
+      void queryClient.invalidateQueries({ queryKey: ['jobs', String(projectId)] })
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
   // The job's progress: read from the same list the top bar polls, twice a second while it runs, so a
   // short deletion is followed as it lands instead of being read a whole second late.
+  const jobsOf = run ? String(run.projectId) : id
   const jobs = useQuery({
-    queryKey: ['jobs', id],
-    queryFn: () => get<JobState[]>(`/api/projects/${id}/jobs`),
+    queryKey: ['jobs', jobsOf],
+    queryFn: () => get<JobState[]>(`/api/projects/${jobsOf}/jobs`),
     enabled: !!run,
     refetchInterval: (query) =>
       query.state.data?.some((job) => job.id === run?.job.id && job.state === 'running') ? 500 : false,
@@ -233,17 +257,25 @@ function Cleanup() {
   }, [run, polled, jobs.data, refetch])
   const actionsOff = data?.deleteOff ?? null
   /** The items of the deletion being followed: their controls stay off until it ends. */
-  const inRun = (branch: string, kind: DeleteKind) =>
-    !!running && !!run?.items.some((item) => item.branch === branch && item.kind === kind)
-  const busy = (branch: string, kind: DeleteKind) => remove.isPending || inRun(branch, kind)
-  const busyAll = (kind: DeleteKind) => eligible(kind).some((t) => busy(t.branch.name, kind))
+  const inRun = ({ ticket, branch }: Target, kind: DeleteKind) =>
+    !!running &&
+    run?.projectId === ticket.projectId &&
+    run.items.some((item) => item.branch === branch.name && item.kind === kind)
+  const busy = (target: Target, kind: DeleteKind) => remove.isPending || inRun(target, kind)
+  const busyAll = (kind: DeleteKind) => eligible(kind).some((t) => busy(t, kind))
+  // What cannot be undone is not done to several projects at once, nor before what is merged is known.
+  const bulk = !actionsOff && !combined
+  const rowActions = !actionsOff && !unchecked
   const retry = results ? keptItems(results) : []
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{tr('cleanup.title')}</h1>
+          <div className="flex items-center gap-1.5">
+            <h1 className="text-xl font-semibold tracking-tight">{tr('cleanup.title')}</h1>
+            <LeftOut head={head} />
+          </div>
           <p className="text-sm text-muted-foreground">{tr('cleanup.intro')}</p>
         </div>
         <Button
@@ -261,6 +293,13 @@ function Cleanup() {
         <Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />
       </p>
       {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+      <ScopeErrors head={head} />
+      {combined && full.isLoading && (
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <RefreshCw aria-hidden className="size-4 shrink-0 animate-spin" />
+          {tr('cleanup.checking')}
+        </p>
+      )}
       {actionsOff && (
         <p className="rounded-lg border bg-muted/40 p-3 text-sm">
           {tr('cleanup.deleteOff', { reason: actionsOff })}
@@ -320,7 +359,9 @@ function Cleanup() {
             setResults(null)
             setRun(null)
           }}
-          onRetry={retry.length ? () => remove.mutate(retry) : null}
+          onRetry={
+            retry.length && run ? () => remove.mutate({ projectId: run.projectId, items: retry }) : null
+          }
         />
       )}
       {isLoading ? (
@@ -345,7 +386,7 @@ function Cleanup() {
         <Empty>{tr('cleanup.empty')}</Empty>
       ) : (
         <>
-          {!actionsOff && (eligible('local').length > 0 || eligible('worktrees').length > 0) && (
+          {bulk && (eligible('local').length > 0 || eligible('worktrees').length > 0) && (
             <div className="flex flex-wrap gap-2">
               {(['worktrees', 'local'] as const).map(
                 (kind) =>
@@ -363,16 +404,18 @@ function Cleanup() {
               )}
             </div>
           )}
-          {GROUPS.map((g) => {
-            const title = tr(`cleanup.group.${g.key}.title`)
-            const items = rows.filter((r) => groupOf(r) === g.key)
+          {(unchecked ? UNCHECKED : GROUPS).map((g) => {
+            const title = g.key === 'unchecked' ? tr('cleanup.unchecked') : tr(`cleanup.group.${g.key}.title`)
+            const items = g.key === 'unchecked' ? rows : rows.filter((r) => groupOf(r) === g.key)
             if (!items.length) return null
             return (
               <section key={g.key} className="space-y-1.5">
                 <h2 className="text-sm font-medium">
                   {title} <span className="text-muted-foreground">· {items.length}</span>
                 </h2>
-                <p className="text-xs text-muted-foreground">{tr(`cleanup.group.${g.key}.hint`)}</p>
+                {g.key !== 'unchecked' && (
+                  <p className="text-xs text-muted-foreground">{tr(`cleanup.group.${g.key}.hint`)}</p>
+                )}
                 <div className="space-y-2 md:hidden">
                   {items.map(({ ticket: t, branch: b }) => (
                     <Card key={rowKey(t, b)} size="sm">
@@ -381,19 +424,20 @@ function Cleanup() {
                           {t.parentId && <Layers className="mt-0.5 size-3 shrink-0 text-muted-foreground" />}
                           <Link
                             to="/projects/$id/features/$ticketId"
-                            params={{ id, ticketId: String(t.id) }}
+                            params={{ id: String(t.projectId), ticketId: String(t.id) }}
                             className="min-w-0 hover:underline"
                           >
                             {t.title}
                           </Link>
                         </CardTitle>
                         <CardDescription>
-                          #{t.id} · {stages.length ? stageOf(stages, t.status).name : t.status}
+                          #{t.id} · {stageName(t)}
                           {t.workspaces.length > 0 &&
                             ` · ${tr('cleanup.workspacesRegistered', { count: t.workspaces.length })}`}
                         </CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-2 text-xs">
+                        <RowProjectName name={view.nameOf(t.projectId)} />
                         {t.previews.map((p) => (
                           <div key={p.workspaceId} className="text-amber-700 dark:text-amber-400">
                             {tr('cleanup.previewStop', { state: previewState(p, tr) })}
@@ -452,10 +496,10 @@ function Cleanup() {
                                 </Button>
                               </Tip>
                             )}
-                            {b && !actionsOff && (
+                            {b && rowActions && (
                               <RowActions
                                 branch={b}
-                                busy={(kind) => busy(b.name, kind)}
+                                busy={(kind) => busy({ ticket: t, branch: b }, kind)}
                                 onAsk={(kind) => ask(kind, [{ ticket: t, branch: b }])}
                               />
                             )}
@@ -484,17 +528,18 @@ function Cleanup() {
                           <TableCell className="max-w-72">
                             <Link
                               to="/projects/$id/features/$ticketId"
-                              params={{ id, ticketId: String(t.id) }}
+                              params={{ id: String(t.projectId), ticketId: String(t.id) }}
                               className="flex items-center gap-1 truncate font-medium hover:underline"
                             >
                               {t.parentId && <Layers className="size-3 shrink-0 text-muted-foreground" />}
                               <span className="truncate">{t.title}</span>
                             </Link>
                             <div className="text-xs text-muted-foreground">
-                              #{t.id} · {stages.length ? stageOf(stages, t.status).name : t.status}
+                              #{t.id} · {stageName(t)}
                               {t.workspaces.length > 0 &&
                                 ` · ${tr('cleanup.workspacesRegistered', { count: t.workspaces.length })}`}
                             </div>
+                            <RowProjectName name={view.nameOf(t.projectId)} />
                             {t.previews.map((p) => (
                               <div key={p.workspaceId} className="text-xs text-amber-700 dark:text-amber-400">
                                 {tr('cleanup.previewStop', { state: previewState(p, tr) })}
@@ -562,10 +607,10 @@ function Cleanup() {
                             )}
                           </TableCell>
                           <TableCell className="max-w-64">
-                            {b && !actionsOff && (
+                            {b && rowActions && (
                               <RowActions
                                 branch={b}
-                                busy={(kind) => busy(b.name, kind)}
+                                busy={(kind) => busy({ ticket: t, branch: b }, kind)}
                                 onAsk={(kind) => ask(kind, [{ ticket: t, branch: b }])}
                               />
                             )}
@@ -585,7 +630,7 @@ function Cleanup() {
                   {tr('cleanup.remote.title')}{' '}
                   <span className="text-muted-foreground">· {remote.length}</span>
                 </h2>
-                {!actionsOff && eligible('remote').length > 0 && (
+                {bulk && eligible('remote').length > 0 && (
                   <Button
                     variant="outline"
                     size="sm"
@@ -610,6 +655,7 @@ function Cleanup() {
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-2 text-xs">
+                      <RowProjectName name={view.nameOf(t.projectId)} />
                       <div>
                         {b.mergedPr ? (
                           <span>{tr('cleanup.prMerged', { number: b.mergedPr.number })}</span>
@@ -635,12 +681,12 @@ function Cleanup() {
                         ) : (
                           <span />
                         )}
-                        {!actionsOff &&
+                        {rowActions &&
                           (b.can.remote.ok ? (
                             <Button
                               variant="outline"
                               size="sm"
-                              disabled={busy(b.name, 'remote')}
+                              disabled={busy({ ticket: t, branch: b }, 'remote')}
                               onClick={() => ask('remote', [{ ticket: t, branch: b }])}
                             >
                               {ACTIONS.remote.row}
@@ -669,6 +715,7 @@ function Cleanup() {
                       <TableRow key={rowKey(t, b)} data-origin-branch={b.name}>
                         <TableCell className="max-w-72 truncate text-xs">
                           #{t.id} {t.title}
+                          <RowProjectName name={view.nameOf(t.projectId)} className="flex" />
                         </TableCell>
                         <TableCell>
                           <div className="font-mono text-xs">{b.name}</div>
@@ -703,12 +750,12 @@ function Cleanup() {
                           )}
                         </TableCell>
                         <TableCell className="max-w-64">
-                          {!actionsOff &&
+                          {rowActions &&
                             (b.can.remote.ok ? (
                               <Button
                                 variant="outline"
                                 size="xs"
-                                disabled={busy(b.name, 'remote')}
+                                disabled={busy({ ticket: t, branch: b }, 'remote')}
                                 onClick={() => ask('remote', [{ ticket: t, branch: b }])}
                               >
                                 {ACTIONS.remote.row}
@@ -739,6 +786,7 @@ function Cleanup() {
               <ul className="space-y-1 rounded-lg border p-3">
                 {data.untracked.map((w) => (
                   <li key={w.path} className="flex flex-wrap items-center gap-2 font-mono text-xs">
+                    <RowProjectName name={view.nameOf(w.projectId)} className="font-sans" />
                     <span className="text-muted-foreground">{w.repo}</span>
                     <Tip content={w.path}>
                       <span className="truncate">{w.path}</span>
@@ -758,7 +806,11 @@ function Cleanup() {
         onClose={() => setPending(null)}
         onConfirm={(p) => {
           setPending(null)
-          remove.mutate(p.targets.map((t) => itemOf(p.kind, t)))
+          // One project's: the bulk actions, the only ones over many rows, are on a project's own page.
+          remove.mutate({
+            projectId: p.targets[0]!.ticket.projectId,
+            items: p.targets.map((t) => itemOf(p.kind, t)),
+          })
         }}
       />
       {!!uploads?.count && (

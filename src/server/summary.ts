@@ -22,6 +22,7 @@ import { refreshPrsInBackground } from './prs'
 import { listAgents } from './projectAgents'
 import { listRepos } from './repos'
 import { reportDueFor } from './reportDue'
+import { idsIn, type Picked, projectError, type ProjectError } from './scope'
 import { listStages, startStage, type Stage } from './stages'
 import { slices } from './turns'
 import { timelinesFor } from './workTimeline'
@@ -85,13 +86,15 @@ export interface SummaryOptions {
 export type Post = { ticketId: number; author: string; text: string; createdAt: string }
 
 /** What a summary is of: its moment, the human's names and the projects. */
-function summaryScope(projectId: number | undefined, opts: SummaryOptions) {
+function summaryScope(asked: number | readonly number[] | undefined, opts: SummaryOptions) {
   const now = opts.now ?? new Date()
   const date = today(now)
   const humans = opts.humans ?? listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : []))
-  const projects = projectId
-    ? [getProject(projectId)]
-    : db.select().from(schema.projects).orderBy(asc(schema.projects.name)).all()
+  const several = typeof asked === 'object' ? idsIn(schema.projects.id, asked) : undefined
+  const projects =
+    typeof asked === 'number' && asked
+      ? [getProject(asked)]
+      : db.select().from(schema.projects).where(several).orderBy(asc(schema.projects.name)).all()
   if (opts.refreshPrs) for (const p of projects) if (moduleOn(p.id, 'nav.prs')) refreshPrsInBackground(p.id)
   return { ctx: { now, date, humans }, projects, head: { date, generatedAt: now.toISOString() } }
 }
@@ -121,21 +124,50 @@ export async function getSummaryInTurns(
   projectId: number | undefined,
   opts: SummaryOptions = {},
 ): Promise<Summary> {
-  const { ctx, projects, head } = summaryScope(projectId, opts)
+  const summary = await summaryInTurns(projectId, opts, (_project, err) => {
+    throw err
+  })
+  if (projectId && !summary.projects.length) getProject(projectId)
+  return summary
+}
+
+/** `getSummaryInTurns` of several projects, a block each, by name. One that fails is named, without its block. */
+export async function combinedSummary(
+  { projects }: Picked,
+  opts: SummaryOptions = {},
+): Promise<Summary & { errors: ProjectError[] }> {
+  const errors: ProjectError[] = []
+  const summary = await summaryInTurns(
+    projects.map((p) => p.id),
+    opts,
+    (project, err) => errors.push(projectError(project, err)),
+  )
+  return { ...summary, errors }
+}
+
+async function summaryInTurns(
+  asked: number | readonly number[] | undefined,
+  opts: SummaryOptions,
+  onError: (project: schema.Project, err: unknown) => void,
+) {
+  const { ctx, projects, head } = summaryScope(asked, opts)
   const pause = slices()
   const summaries: ProjectSummary[] = []
   const there = (id: number) =>
     !!db.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.id, id)).get()
   for (const p of projects) {
     const steps = projectSummary(p, ctx)
-    while (there(p.id)) {
-      const step = steps.next()
-      if (step.done) summaries.push(step.value)
-      await pause()
-      if (step.done) break
+    try {
+      while (there(p.id)) {
+        const step = steps.next()
+        if (step.done) summaries.push(step.value)
+        await pause()
+        if (step.done) break
+      }
+    } catch (err) {
+      onError(p, err)
     }
   }
-  if (projectId && !summaries.length) getProject(projectId)
   return { ...head, projects: summaries }
 }
 
@@ -734,7 +766,12 @@ function* projectSummary(project: schema.Project, ctx: { now: Date; date: string
       overview: shownIn(mergeLayout(project.layout), 'overview'),
     },
     stages: stages.map(({ key, name, kind, color }) => ({ key, name, kind, color })),
-    agents: listAgents(project.id).map((a) => ({ name: a.name, avatarUrl: a.avatarUrl })),
+    agents: listAgents(project.id).map(({ id, name, avatarUrl, character }) => ({
+      id,
+      name,
+      avatarUrl,
+      character,
+    })),
     needsYou: {
       decisions: shownDecisions,
       humanWaits,

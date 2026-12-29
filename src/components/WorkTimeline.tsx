@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FaceOf } from '#/components/AgentAvatar'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RunReportView, runReportLabel } from '#/components/RunReport'
@@ -233,6 +234,7 @@ function RowLabel({ name, depth, parent }: { name: string; depth: number; parent
             {prefix}/
           </span>
         )}
+        <FaceOf name={name} className="size-3.5 self-center" />
         <span className="min-w-0 max-w-full truncate font-medium">{shortName(name, 16)}</span>
       </span>
     </Tip>
@@ -560,7 +562,11 @@ export function WorkTimelineBar({
   const [width, setWidth] = useState(FIRST_WIDTH)
   useEffect(() => {
     if (!track) return
-    const read = () => setWidth(Math.max(1, Math.round(track.getBoundingClientRect().width)))
+    const read = () => {
+      const { width } = track.getBoundingClientRect()
+      // Put away with its page it has no width: it is as wide as it was when it is shown again.
+      if (width) setWidth(Math.max(1, Math.round(width)))
+    }
     read()
     const watch = new ResizeObserver(read)
     watch.observe(track)

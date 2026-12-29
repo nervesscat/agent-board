@@ -18,6 +18,7 @@ import {
   type MyGhPr,
 } from './git'
 import { reconcileProject } from './autoPhases'
+import { limit } from './bounded'
 import { toolProblem } from './hostTools'
 import { HttpError, notFound } from './http'
 import { forgetPreview, hasPreviews, stopPreviewsFor } from './managedPreview'
@@ -36,10 +37,11 @@ import {
 } from './prTickets'
 import { getRepo, githubNameOf, listRepos, ticketRepo } from './repos'
 import { isSameCommit, roundsOf } from './reviews'
+import { byProject, type Combined, forEachProject, idsIn, type Picked, stillThere } from './scope'
 import { deleteThreadsOf } from './threadRemoval'
 import { ticketRepoList, ticketRepoRows } from './ticketRepos'
 import { prTicketFilesOf, removeFilesOf } from './unattached'
-import { kindOf, listStages } from './stages'
+import { kindOf, listStages, stagesOfProjects } from './stages'
 import { noteBoardEvent } from './workTimeline'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
@@ -345,6 +347,8 @@ export function prRefreshFailures() {
     return [{ projectId, message: f.message, at: f.at }]
   })
 }
+/** Per project: why its last refresh failed, whatever failed in it, until a later one succeeds. */
+const refreshErrors = new Map<number, string>()
 /** The repos whose PRs a refresh read from GitHub since the board started. */
 const refreshedRepos = new Set<number>()
 /** Per project: the last refresh queued, which never rejects, so the next one can wait on it. */
@@ -378,7 +382,13 @@ export function refreshPrs(projectId: number, opts: { explicit?: boolean } = {})
     return runRefresh(projectId, opts.explicit === true)
   })
   queued.set(projectId, run)
-  const settled = run.catch(() => undefined)
+  const settled = run.catch((err: unknown) => {
+    const told = err instanceof HttpError || refreshFailures.has(projectId)
+    refreshErrors.set(
+      projectId,
+      told && err instanceof Error ? err.message : 'internal error, see the server log',
+    )
+  })
   refreshing.set(projectId, settled)
   return run
 }
@@ -445,6 +455,7 @@ async function runRefresh(projectId: number, explicit: boolean) {
   if (!explicit && !moduleOn(projectId, 'nav.prs')) return
   lastRefresh.set(projectId, Date.now())
   refreshFailures.delete(projectId)
+  refreshErrors.delete(projectId)
   followUnknowns(projectId)
   // A PR opened, merged or closed, CI turning green or red: the tickets' automatic phases follow.
   await reconcileProject(projectId).catch((err: unknown) =>
@@ -584,8 +595,26 @@ async function syncPrTickets(projectId: number, changes: RowChange[], explicit: 
   })
 }
 
-const backgroundRefresh = (projectId: number) =>
-  refreshPrs(projectId).catch((err) => console.error(`PR refresh failed for project ${projectId}:`, err))
+/** Refreshes no request of one project waits on, or that several projects ask for together: this many at once. */
+const github = limit(3)
+/** Per project: how many of those refreshes are running or waiting for their turn. */
+const inTurn = new Map<number, number>()
+
+/** `refreshPrs` in its turn among the other projects'. A failure is logged and kept (`refreshErrors`), never thrown. */
+async function refreshInTurn(projectId: number, opts: { explicit?: boolean } = {}) {
+  inTurn.set(projectId, (inTurn.get(projectId) ?? 0) + 1)
+  try {
+    await github(() => refreshPrs(projectId, opts))
+  } catch (err) {
+    console.error(`PR refresh failed for project ${projectId}:`, err)
+  } finally {
+    const left = (inTurn.get(projectId) ?? 1) - 1
+    if (left > 0) inTurn.set(projectId, left)
+    else inTurn.delete(projectId)
+  }
+}
+
+const backgroundRefresh = (projectId: number) => refreshInTurn(projectId)
 
 /** A move of origin's branches has a project's PRs refreshed at most this often. */
 const MOVE_EVERY = 60_000
@@ -689,6 +718,7 @@ export function resetPrRefreshes() {
   moveRefresh.clear()
   followUps.clear()
   lastRefresh.clear()
+  refreshErrors.clear()
   refreshedRepos.clear()
   refreshing.clear()
   queued.clear()
@@ -708,11 +738,16 @@ export function refreshPrsInBackground(projectId: number) {
     stopFollowUps(projectId)
     return
   }
+  if (dueForTry(projectId)) void backgroundRefresh(projectId)
+}
+
+/** Whether the project's queue is stale with no attempt within the interval; a yes counts as the attempt. */
+function dueForTry(projectId: number): boolean {
   const now = Date.now()
   const since = Math.max(lastRefresh.get(projectId) ?? 0, lastTry.get(projectId) ?? 0)
-  if (now - since <= REFRESH_MS) return
+  if (now - since <= REFRESH_MS) return false
   lastTry.set(projectId, now)
-  void backgroundRefresh(projectId)
+  return true
 }
 
 /** How long a merged PR stays in the queue, under Done. */
@@ -1102,15 +1137,77 @@ export async function listPrs(projectId: number, opts: { refresh?: boolean; invo
   const stale = Date.now() - (lastRefresh.get(projectId) ?? 0) > REFRESH_MS
   // Opening the queue (by its URL too, when the page is hidden) may refresh it: a person's explicit action.
   if (opts.refresh || stale) await refreshPrs(projectId, { explicit: true })
+  const [queue] = queuesOf([projectId], opts.involvingMe)
+  return queueRows(queue!)
+}
+
+/** Local merges of the queues of several projects: this many projects' at once. */
+const mergeChecks = limit(4)
+
+/** The PR queues of several projects as one. */
+export interface CombinedPrs extends Combined<PrRow> {
+  /** The projects being read from GitHub now: a later read has what it brings. */
+  refreshing: number[]
+}
+
+/**
+ * The queues of several projects as one, last updated first. A read answers from the stored rows at once and
+ * has the stale queues refreshed behind it, a few projects at a time, each at most once per interval;
+ * `refresh` waits for all of them. A project whose last refresh failed keeps its stored rows, and is named
+ * with why.
+ */
+export async function combinedPrs(
+  { projects: picked, leftOut }: Picked,
+  opts: { refresh?: boolean } = {},
+): Promise<CombinedPrs> {
+  const asked = picked.map((p) => p.id)
+  // Opening the page is a person's explicit action, as for one project (`listPrs`).
+  if (opts.refresh) {
+    for (const id of asked) lastTry.set(id, Date.now())
+    await Promise.all(asked.map((id) => refreshInTurn(id, { explicit: true })))
+  } else for (const id of asked) if (dueForTry(id)) void refreshInTurn(id, { explicit: true })
+  const projects = opts.refresh ? stillThere(picked) : picked
+  const ids = projects.map((p) => p.id)
+  const queues = new Map(queuesOf(ids).map((q) => [q.projectId, q]))
+  const { done, errors } = await forEachProject(projects, mergeChecks, (p) => queueRows(queues.get(p.id)!))
+  const unread = new Set(errors.map((e) => e.projectId))
+  return {
+    items: done.flatMap((d) => d.value).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    projects,
+    leftOut,
+    errors: [
+      ...errors,
+      ...projects.flatMap((p) => {
+        const error = unread.has(p.id) ? undefined : refreshErrors.get(p.id)
+        return error === undefined ? [] : [{ projectId: p.id, project: p.name, error }]
+      }),
+    ],
+    refreshing: ids.filter((id) => inTurn.has(id)),
+  }
+}
+
+/** What the queue's rows of a project are made from. */
+interface Queue {
+  projectId: number
+  rows: schema.Pr[]
+  results: schema.ReviewResult[]
+  repos: schema.Repo[]
+  tickets: schema.Ticket[]
+  repoRows: ReturnType<typeof repoRowsOf>
+  mergeAfter: ReturnType<typeof mergeOrder>
+}
+
+/** The queues of these projects as stored, each table read once for all of them. */
+function queuesOf(projectIds: number[], involvingMe = false): Queue[] {
   // Open PRs, and the ones merged within the window; a PR closed without merging is in no stage.
   const rows = db
     .select()
     .from(schema.prs)
     .where(
       and(
-        eq(schema.prs.projectId, projectId),
+        idsIn(schema.prs.projectId, projectIds),
         or(eq(schema.prs.open, true), gte(schema.prs.mergedAt, mergedSince())),
-        ...(opts.involvingMe ? [eq(schema.prs.involvesMe, true)] : []),
+        ...(involvingMe ? [eq(schema.prs.involvesMe, true)] : []),
       ),
     )
     .orderBy(desc(schema.prs.updatedAt))
@@ -1118,13 +1215,36 @@ export async function listPrs(projectId: number, opts: { refresh?: boolean; invo
   const results = db
     .select()
     .from(schema.reviewResults)
-    .where(eq(schema.reviewResults.projectId, projectId))
+    .where(idsIn(schema.reviewResults.projectId, projectIds))
     .orderBy(desc(schema.reviewResults.createdAt))
     .all()
-  const repos = listRepos(projectId)
-  const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
-  const mergeAfter = mergeOrder(projectId, tickets, repos)
-  const repoRows = repoRowsOf(tickets)
+  const tickets = db.select().from(schema.tickets).where(idsIn(schema.tickets.projectId, projectIds)).all()
+  // The projects hold their own lists of these: a PR's number and a ticket's branch mean something in one only.
+  const rowsOf = byProject(rows)
+  const resultsOf = byProject(results)
+  const ticketsOf = byProject(tickets)
+  const reposOf = byProject(listRepos())
+  const spanned = new Map<number, ReturnType<typeof repoRowsOf>>()
+  const projectOf = new Map(tickets.map((t) => [t.id, t.projectId]))
+  for (const row of repoRowsOf(tickets)) {
+    const id = projectOf.get(row.ticketId)!
+    const own = spanned.get(id)
+    if (own) own.push(row)
+    else spanned.set(id, [row])
+  }
+  const orders = mergeOrders(projectIds, tickets)
+  return projectIds.map((projectId) => ({
+    projectId,
+    rows: rowsOf(projectId),
+    results: resultsOf(projectId),
+    repos: reposOf(projectId),
+    tickets: ticketsOf(projectId),
+    repoRows: spanned.get(projectId) ?? [],
+    mergeAfter: orders(projectId, ticketsOf(projectId), reposOf(projectId)),
+  }))
+}
+
+async function queueRows({ rows, results, repos, tickets, repoRows, mergeAfter }: Queue) {
   const merges = await Promise.all(
     rows.map((pr) =>
       prMerge(
@@ -1187,20 +1307,40 @@ export interface MergeAfter {
   url: string | null
 }
 
+/** `mergeOrder` of several projects, what it reads read once for all of them. */
+function mergeOrders(projectIds: number[], tickets: schema.Ticket[]) {
+  const edges = tickets.length
+    ? db
+        .select()
+        .from(schema.ticketNeeds)
+        .where(
+          idsIn(
+            schema.ticketNeeds.ticketId,
+            tickets.map((t) => t.id),
+          ),
+        )
+        .all()
+    : []
+  const stages = stagesOfProjects(projectIds)
+  const prsOf = byProject(
+    edges.length ? db.select().from(schema.prs).where(idsIn(schema.prs.projectId, projectIds)).all() : [],
+  )
+  return (projectId: number, own: schema.Ticket[], repos: schema.Repo[]) =>
+    mergeOrder(own, repos, edges, stages.get(projectId)!, prsOf(projectId))
+}
+
 /**
  * For each ticket, the open PRs of the tickets it needs merged first. A PR the queue holds counts while
  * it is open there; one outside the queue (named by `prNumber`) while its ticket is not finished.
  */
-function mergeOrder(projectId: number, tickets: schema.Ticket[], repos: schema.Repo[]) {
-  const ids = tickets.map((t) => t.id)
-  const edges = ids.length
-    ? db.select().from(schema.ticketNeeds).where(inArray(schema.ticketNeeds.ticketId, ids)).all()
-    : []
+function mergeOrder(
+  tickets: schema.Ticket[],
+  repos: schema.Repo[],
+  edges: (typeof schema.ticketNeeds.$inferSelect)[],
+  stages: schema.Stage[],
+  rows: schema.Pr[],
+) {
   const byId = new Map(tickets.map((t) => [t.id, t]))
-  const stages = listStages(projectId)
-  const rows = edges.length
-    ? db.select().from(schema.prs).where(eq(schema.prs.projectId, projectId)).all()
-    : []
   const openPr = (n: schema.Ticket): MergeAfter | null => {
     const repo = repos.find((r) => r.id === n.repoId) ?? repos[0]
     if (!repo) return null
@@ -1306,7 +1446,7 @@ export async function withMergeCheck(pr: TicketPr): Promise<TicketPr> {
   return { ...pr, queue: { ...pr.queue, ...(await prMerge(row, repo)) } }
 }
 
-export type PrRow = Awaited<ReturnType<typeof listPrs>>[number]
+export type PrRow = Awaited<ReturnType<typeof queueRows>>[number]
 
 export function getPr(id: number) {
   const pr = db.select().from(schema.prs).where(eq(schema.prs.id, id)).get()

@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { isAgent, onThisMachine, siteOf } from './auth'
 import { authMode, config, servedEntrance } from './config'
-import { readCookie, sessionCookieName } from './credentials'
+import { FORGET, readCookie, sessionCookieName } from './credentials'
 import { localSite, type SignInSite } from './entrance'
 import { HttpError, intParam, readJson } from './http'
 import * as passkeys from './passkeys'
@@ -94,7 +94,7 @@ export function authRoutes(api: ApiRouter) {
     passkeys.endSession(sessionToken(request))
     return Response.json(
       { ok: true },
-      { headers: { 'set-cookie': passkeys.clearedCookie(site, config.port) } },
+      { headers: { ...FORGET, 'set-cookie': passkeys.clearedCookie(site, config.port) } },
     )
   })
 

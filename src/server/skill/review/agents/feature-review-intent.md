@@ -31,7 +31,9 @@ Only these, and nothing else: for a **result run**, the list below.
    agents' posts.
 1. **The human's own words and attachments**: the ticket's instructions, and every post and reply
    by the human, newest last, and the human's own answer on each decision card (the option they
-   picked and their words, as the human's own reply). The latest comment that sent the ticket back weighs most: where it
+   picked and their words, as the human's own reply). In a ticket an agent wrote for them, **The human's
+   words** and **The human's answers** are theirs; the rest is the agent's reading, and where the two
+   differ theirs stand. The latest comment that sent the ticket back weighs most: where it
    and an earlier word differ, the later one stands. Their attachments (screenshots, drawings with
    their notes, files) are part of what they asked.
 2. **The result**: the running result and the ready browser script that drives it (`WORKDIR/intent-drive.mjs`),

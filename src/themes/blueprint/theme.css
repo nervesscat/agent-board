@@ -1164,3 +1164,19 @@
     background-color: var(--card);
   }
 }
+
+/* The logo (src/components/CrossBoardMark.tsx) in this look's own colours: they read on its top bar and on each
+   other, whatever colour the person picked. */
+[data-theme='blueprint'] {
+  --mark-board: #1545a2;
+  --mark-cable: #77e8f5;
+  --mark-peg: #f2f6fa;
+  --brand-tracking: -0.035em;
+  --mark-line: transparent;
+}
+[data-theme='blueprint'].dark {
+  --mark-board: #77e8f5;
+  --mark-cable: #052652;
+  --mark-peg: #285e9f;
+  --mark-line: transparent;
+}

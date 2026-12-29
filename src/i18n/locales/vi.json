@@ -39,7 +39,14 @@
     "roadmap": "Đang tải lộ trình…",
     "earlierVersions": "Đang tải phiên bản cũ hơn…",
     "workspaces": "Đang tải workspace…",
-    "sendBackStats": "Đang tải dữ liệu gửi trả…"
+    "sendBackStats": "Đang tải dữ liệu gửi trả…",
+    "picture": "Đang tải hình ảnh…",
+    "pictureFailed": "Không tải được hình ảnh",
+    "sharperFailed": "Không tải được hình ảnh rõ nét hơn",
+    "slow": "Kết nối chậm, vẫn đang tải",
+    "retry": "Thử lại",
+    "ticketFailed": "Không tải được ticket này",
+    "projects": "Đang tải dự án…"
   },
   "shell": {
     "home": "Trang chủ",
@@ -89,9 +96,11 @@
       },
       "look": {
         "title": "Giao diện",
-        "text": "Bảng công việc hiển thị theo một trong các giao diện của nó. Mặc định là bảng như vẫn có; một giao diện đổi màu, phông chữ và chuyển động của toàn bảng trong trình duyệt này. Lựa chọn được lưu trong trình duyệt này, không lưu trên bảng.",
+        "text": "Giao diện của toàn bảng: màu, phông chữ và chuyển động. Lựa chọn được lưu trong trình duyệt này, không lưu trên bảng.",
         "default": "Mặc định",
-        "defaultText": "Bảng như hiện có theo mặc định.",
+        "defaultText": "Đồ chơi gỗ: tiêu đề đậm và nhân vật nhỏ.",
+        "plain": "Đơn giản",
+        "plainText": "Đen, trắng và xám.",
         "current": "Hiện tại",
         "colour": "Màu chính",
         "colourDefault": "Màu riêng của giao diện",
@@ -1299,7 +1308,9 @@
       "title": "Lần xóa gần nhất",
       "retry": "Thử lại các mục được giữ",
       "dismiss": "Đóng"
-    }
+    },
+    "unchecked": "Chưa kiểm tra",
+    "checking": "Đang xác định những gì đã được gộp. Lần đầu có thể mất vài phút."
   },
   "gallery": {
     "kind": {
@@ -1698,7 +1709,14 @@
     "lines_other": "{{count}} dòng",
     "picture": "Ảnh",
     "choosePicture": "Chọn ảnh",
-    "removePicture": "Gỡ ảnh",
+    "changeFace": "Đổi khuôn mặt của {{name}}",
+    "chooseFace": "Chọn khuôn mặt",
+    "characters": "Nhân vật",
+    "charactersMove": "Trỏ vào một nhân vật để xem nó chuyển động.",
+    "charactersHelp": "Dấu chấm nghĩa là tác nhân khác của dự án này đang dùng nó. Ảnh của bạn sẽ thay chỗ nhân vật.",
+    "characterUsed": "{{character}} ({{names}} đang dùng)",
+    "ownPicture": "Ảnh của bạn",
+    "pictureOff": "{{name}} hiển thị nhân vật thay cho ảnh của bạn",
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "Chữ cái, chữ số, - và _, để @name dùng được trong các luồng",
     "instructionsText": "Điều agent làm theo: nó là ai, làm việc thế nào, không bao giờ làm gì. Orchestrator giao việc cho subagent bằng nội dung này.",
@@ -1709,6 +1727,28 @@
     "templateText": "Điều một lượt chạy của agent này điền trước khi bàn giao lại, mỗi lượt chạy một báo cáo. Nó bắt đầu bằng phần chung mà mọi báo cáo đều có (danh tính, thời gian, bản giao việc, các bước, đánh giá, vấn đề, khoảng trống); hãy thêm điều agent này làm. Board lưu nó cùng agent.",
     "templatePlaceholder": "## Quy tắc …",
     "add": "Thêm agent"
+  },
+  "characters": {
+    "die": "Xúc xắc",
+    "ball": "Quả bóng",
+    "pawn": "Quân tốt",
+    "star": "Ngôi sao",
+    "tree": "Cái cây",
+    "rocket": "Tên lửa",
+    "ring": "Chiếc vòng",
+    "cat": "Con mèo",
+    "cloud": "Đám mây",
+    "cone": "Hình nón",
+    "puzzle": "Mảnh ghép",
+    "heart": "Trái tim",
+    "house": "Ngôi nhà",
+    "mushroom": "Cây nấm",
+    "car": "Ô tô",
+    "mug": "Cái cốc",
+    "fish": "Con cá",
+    "flower": "Bông hoa",
+    "top": "Con quay",
+    "rook": "Quân xe"
   },
   "gettingStarted": {
     "agentEmpty": "Chưa có dự án. Con người tạo dự án đầu tiên từ Bắt đầu trên Trang chủ.",
@@ -1778,7 +1818,10 @@
     "keep": "Giữ",
     "delete": "Xóa",
     "noRepos": "không có repo",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Tìm dự án",
+    "include": "Gồm {{name}}",
+    "noMatch": "Không có dự án phù hợp"
   },
   "newTicket": {
     "newTicket": "Ticket mới",
@@ -2242,7 +2285,8 @@
     "nothingArchived": "Chưa lưu trữ gì.",
     "archived": "đã lưu trữ {{when}}",
     "archivedBy": "đã lưu trữ {{when}} bởi <actor/>",
-    "restore": "Khôi phục"
+    "restore": "Khôi phục",
+    "noStage": "Dự án của nó không có giai đoạn này"
   },
   "ticketList": {
     "archivedToast_other": "Đã lưu trữ {{count}} ticket",
@@ -3332,5 +3376,13 @@
     "empty": "Chưa có bàn giao hay gửi trả nào.",
     "error": "Không thể đọc số liệu gửi trả.",
     "retry": "Thử lại"
+  },
+  "scope": {
+    "leftOutTitle": "Dự án không được đưa vào",
+    "leftOut": "Trang này bị ẩn trong menu của: {{names}}",
+    "failed": "Không đọc được {{project}}: {{error}}",
+    "changed": "Đã đổi {{when}}",
+    "written": "Đã viết",
+    "reports": "Báo cáo"
   }
 }

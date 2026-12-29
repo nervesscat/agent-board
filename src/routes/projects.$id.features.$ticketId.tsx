@@ -34,22 +34,25 @@ import {
   X,
 } from 'lucide-react'
 import {
+  type CSSProperties,
   Fragment,
   type ReactNode,
   type Ref,
   type RefObject,
   createContext,
+  memo,
+  startTransition,
   useCallback,
   useContext,
+  useDeferredValue,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
 import type { TFunction } from 'i18next'
 import { toast } from 'sonner'
 import { Trans, useTranslation } from 'react-i18next'
-
-import { currentLocale } from '#/i18n'
 
 import { Actor, useActorKinds } from '#/components/Actor'
 import { AnnotateImage, useAnnotations } from '#/components/AnnotateImage'
@@ -71,9 +74,9 @@ import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
 import { ResumeCard, useTicketResume } from '#/components/ResumeCard'
 import { RunsCard, useTicketRuns } from '#/components/RunsCard'
 import { DelayedLoading, SkeletonCard, SkeletonText } from '#/components/Loading'
-import { TicketSkeleton } from '#/components/TicketSkeleton'
+import { Leaving, isLongList, keepHeight, rowHeight, useGrowing, useParts } from '#/components/GrowingList'
+import { TicketArriving } from '#/components/TicketArriving'
 import { isOtherTicket } from '#/lib/delayedFlag'
-import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { PrState } from '#/components/PrState'
 import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
 import { carryEntryChoices, historyKey, useEntryChoice, useEntryFlag } from '#/lib/remembered'
@@ -124,7 +127,7 @@ import {
   type TicketRow,
   type UpdateRow,
 } from '#/lib/api'
-import { ago, agoLong, clock, shortSha, stamp } from '#/lib/format'
+import { ago, agoLong, clock, dateText, shortSha, stamp } from '#/lib/format'
 import {
   laneStageOrder,
   type LaneFilter,
@@ -143,16 +146,48 @@ import {
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
 import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
-import { useProject, useStages } from '#/lib/project'
-import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
+import { RowProjectName } from '#/components/Scope'
+import { projectQuery, textOfChoice, useProject, useProjectChoice, useStages } from '#/lib/project'
+import { isCombined } from '#/lib/combined'
+import { useScopeView } from '#/lib/scopeView'
+import {
+  type Anchor,
+  anchorId,
+  cameBack,
+  leftBefore,
+  parseAnchor,
+  useNoteReturn,
+  useReveal,
+} from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
+import { Shown } from '#/lib/shown'
 import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
+import { ticketQuery, useKnownTicket } from '#/lib/ticketQuery'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
+import { useNow } from '#/lib/useNow'
 
 export const Route = createFileRoute('/projects/$id/features/$ticketId')({
   component: TicketPage,
   validateSearch: validateLaneSearch,
+  // The ticket is asked for as its link is pressed (or rested on), not once the page's code is here. In the
+  // browser only, and not waited for: the page shows what is known of it meanwhile.
+  loader: ({ context: { queryClient }, params }) => {
+    if (typeof window === 'undefined') return
+    void queryClient.prefetchQuery(ticketQuery(params.ticketId))
+    // Opened from a page of several projects, its own is not here yet: the ticket is laid out by it.
+    const project = projectQuery(params.id)
+    if (!isCombined(params.id) && !queryClient.getQueryData(project.queryKey))
+      void queryClient.prefetchQuery(project)
+  },
+  pendingComponent: function Arriving() {
+    const { id, ticketId } = Route.useParams()
+    return <TicketArriving projectId={id} ticketId={ticketId} codeless />
+  },
+  // Only while the page's code is on its way: moving between tickets does not wait for anything, and showing
+  // this first would take the whole page down twice.
+  pendingMs: 50,
+  pendingMinMs: 0,
 })
 
 /**
@@ -161,9 +196,137 @@ export const Route = createFileRoute('/projects/$id/features/$ticketId')({
  */
 const leftAt = new Map<string, number>()
 
+/** How long after the next ticket is drawn a long one before it is taken down. */
+const TAKE_DOWN_MS = 100
+
+/** What the address says: the ticket it names (`project/ticket`, '' for none), its #anchor and its filter. */
+interface Place {
+  page: string
+  hash: string
+  search: LaneSearch
+}
+const placeOf = (l: { pathname: string; hash: string; search: unknown }): Place => {
+  const named = /\/projects\/([^/]+)\/features\/([^/]+)$/.exec(l.pathname)
+  return {
+    page: named ? `${named[1]}/${named[2]}` : '',
+    hash: l.hash,
+    search: validateLaneSearch(l.search as Record<string, unknown>),
+  }
+}
+
+/**
+ * The page answers the press that opens a ticket before it draws it: what is known of the ticket shows at once,
+ * the ticket before it is put away, and its own page follows in a second step that a press can interrupt. A
+ * ticket of hundreds of posts takes a moment to put up and as long to take down, so a long one put away is
+ * taken down in steps of its own, once the next one is there.
+ *
+ * The address is read here, for the whole page, and as it changes at the press: whatever reads it is drawn
+ * again before anything else is, and a ticket of many cards that did would keep its own answer waiting.
+ */
 function TicketPage() {
-  const { id, ticketId } = Route.useParams()
-  const search = Route.useSearch()
+  const params = Route.useParams()
+  const now = useLocation({ select: placeOf, structuralSharing: true })
+  // On the way to another page the ticket stays until that one is there.
+  const asked = now.page || `${params.id}/${params.ticketId}`
+  const [id = '', ticketId = ''] = asked.split('/')
+  // The list a ticket goes back to: that of the projects picked, which it keeps. Handed on as a ref: the choice
+  // reads the whole address, and a ticket drawn again for it would keep the press waiting.
+  const listId = useRef(id)
+  const list = textOfChoice(useProjectChoice()) ?? id
+  useEffect(() => {
+    listId.current = list
+  }, [list])
+  const drawn = useDeferredValue(asked, '')
+  const [left, setLeft] = useState(drawn)
+  const leaving = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (left === drawn) return
+    let timer: ReturnType<typeof setTimeout>
+    const takeDown = () => {
+      // Its feed goes first, a few posts at a time (useGrowing).
+      if (leaving.current?.querySelector('[data-row]')) timer = setTimeout(takeDown, 50)
+      else startTransition(() => setLeft(drawn))
+    }
+    timer = setTimeout(takeDown, TAKE_DOWN_MS)
+    return () => clearTimeout(timer)
+  }, [left, drawn])
+  // Whether the lanes' posts are in the feed stays as it was set while stepping from ticket to ticket.
+  const [laneFeed, setLaneFeed] = useState(false)
+  const client = useQueryClient()
+  const long = isLongList(
+    client.getQueryData<TicketFull>(ticketQuery(left.split('/')[1] ?? '', laneFeed).queryKey)?.updates
+      .length ?? 0,
+  )
+  const pages = [...new Set(long ? [drawn, left] : [drawn])].filter(Boolean)
+  useNoteReturn()
+  return (
+    <>
+      {/* One gone back to before it was taken down is still here. */}
+      {!pages.includes(asked) && (
+        <TicketArriving
+          projectId={id}
+          ticketId={ticketId}
+          laneFeed={laneFeed}
+          steps={<ArrivingSteps projectId={id} ticketId={ticketId} search={now.search} />}
+        />
+      )}
+      {/* The one drawn first: an #id both have is the one of the ticket shown. */}
+      {pages.map((page) => {
+        const [of = '', ticket = ''] = page.split('/')
+        return (
+          <div
+            key={page}
+            ref={page === drawn ? undefined : leaving}
+            // Kept laid out, so that going back to it shows it at once (styles.css).
+            data-put-away={page === asked ? undefined : ''}
+            style={{ '--ticket-header': headerReach } as CSSProperties}
+            className="flex flex-col gap-6"
+          >
+            <Shown value={page === asked}>
+              <Leaving value={page !== drawn}>
+                <TicketAt
+                  id={of}
+                  ticketId={ticket}
+                  now={now.page === page ? now : undefined}
+                  laneFeed={laneFeed}
+                  setLaneFeed={setLaneFeed}
+                  listId={listId}
+                />
+              </Leaving>
+            </Shown>
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+interface ViewProps {
+  id: string
+  ticketId: string
+  laneFeed: boolean
+  setLaneFeed: (v: boolean) => void
+  listId: RefObject<string>
+}
+
+/** A ticket with what the address says of it (`now`); one the address has left keeps what it last said. */
+function TicketAt({ now, ...view }: ViewProps & { now: Place | undefined }) {
+  const [place, setPlace] = useState(now)
+  if (now && now !== place) setPlace(now)
+  const { hash = '', search } = now ?? place ?? {}
+  return <TicketView {...view} hash={hash} search={search ?? NO_SEARCH} />
+}
+const NO_SEARCH: LaneSearch = {}
+
+const TicketView = memo(function TicketView({
+  id,
+  ticketId,
+  laneFeed,
+  setLaneFeed,
+  listId,
+  hash,
+  search,
+}: ViewProps & { hash: string; search: LaneSearch }) {
   const filter = laneFilter(search)
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -195,16 +358,13 @@ function TicketPage() {
     // The same page on a new entry: the activity tab and the open sections it keeps come along.
     carryEntryChoices(before)
   }
-  const key = ['ticket', ticketId]
-  // Fold the lanes' updates into this ticket's feed.
-  const [laneFeed, setLaneFeed] = useState(false)
+  // laneFeed: the lanes' updates folded into this ticket's feed.
   const {
     data: t,
     error,
     dataUpdatedAt: readAt,
   } = useQuery({
-    queryKey: [...key, laneFeed],
-    queryFn: () => get<TicketFull>(`/api/tickets/${ticketId}${laneFeed ? '?lanes=1' : ''}`),
+    ...ticketQuery(ticketId, laneFeed),
     placeholderData: keepPreviousData,
     refetchInterval: 10_000,
   })
@@ -213,6 +373,8 @@ function TicketPage() {
   // ticket loads, t may still be the one before (keepPreviousData): only the ticket in the address counts, and the
   // address keeps its search and its #anchor.
   useEffect(() => {
+    // Only while it is the page in the address: this one may be on its way out (TicketPage).
+    if (!window.location.pathname.endsWith(`/projects/${id}/features/${ticketId}`)) return
     if (t && t.id === Number(ticketId) && String(t.projectId) !== id)
       navigate({
         to: '/projects/$id/features/$ticketId',
@@ -227,8 +389,9 @@ function TicketPage() {
     queryFn: () => get<TicketGit>(`/api/tickets/${ticketId}/git`),
     refetchInterval: 30_000,
   })
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: key })
+  // The same function while the page is: the feed's posts are drawn again only when they change.
+  const invalidate = useCallback(() => {
+    qc.invalidateQueries({ queryKey: ['ticket', ticketId] })
     qc.invalidateQueries({ queryKey: ticketsKey(id) })
     qc.invalidateQueries({ queryKey: ['ticket-git', ticketId] })
     // Its repos, and with them its runs, may have changed.
@@ -237,7 +400,7 @@ function TicketPage() {
     qc.invalidateQueries({ queryKey: ['ticket-resume'] })
     // The tags the project's tickets carry, offered under every tags field.
     qc.invalidateQueries({ queryKey: ['project', id] })
-  }
+  }, [qc, id, ticketId])
   const onError = (err: unknown) => toast.error(errorMessage(err))
   // The ticket a save is for travels in its variables: a save made later (the refusal's "Mark done
   // anyway", a field's delayed save) must not follow the address to the next ticket.
@@ -274,7 +437,7 @@ function TicketPage() {
       const parent = t?.ancestors.at(-1)
       if (parent)
         navigate({ to: '/projects/$id/features/$ticketId', params: { id, ticketId: String(parent.id) } })
-      else navigate({ to: '/projects/$id/features', params: { id } })
+      else navigate({ to: '/projects/$id/features', params: { id: listId.current } })
     },
     onError,
   })
@@ -290,8 +453,7 @@ function TicketPage() {
   // On a lane: the parent's lanes, for previous / next under the same filter. Same query as the
   // parent's own page, so it is usually cached already.
   const { data: parent } = useQuery({
-    queryKey: ['ticket', String(t?.parentId), false],
-    queryFn: () => get<TicketFull>(`/api/tickets/${t!.parentId}`),
+    ...ticketQuery(t?.parentId ?? 0),
     enabled: Boolean(t?.parentId),
     refetchInterval: 10_000,
   })
@@ -302,15 +464,24 @@ function TicketPage() {
     enabled: Boolean(t) && !t?.parentId,
     refetchInterval: 10_000,
   })
-  // A link's #anchor (a post, a reply, the hand-off) is brought into view once this
-  // ticket is drawn: not while the previous ticket stays on screen until it loads. Stepping to another
-  // ticket, the location (and its anchor) is the next one's before this route's params are.
-  const anchor = useAnchor()
-  const linkedTo = useLocation({ select: (l) => l.pathname.split('/').at(-1) })
-  const drawn = t !== undefined && String(t.id) === ticketId && ticketId === linkedTo
-  // The page is the ticket in its project: a redirect to the ticket's own project is another page, and the anchor
-  // is brought into view again on it (the layout of the first one is drawn over the reveal).
-  useReveal(anchor, { page: `${id}/${ticketId}`, ready: drawn && layout !== undefined })
+  // The address's #anchor (a post, a reply, the hand-off).
+  const anchor = useMemo(() => parseAnchor(hash), [hash])
+  // Read just now, it is drawn in a step a press can interrupt, as one already here is (TicketPage).
+  const here = useDeferredValue(isOtherTicket(t, ticketId) ? '' : ticketId, '')
+  const drawn = here === ticketId && t !== undefined && String(t.id) === ticketId
+  // Its cards go up from the top down, the two columns side by side: the first ones at once, the rest in steps.
+  const parts = useMemo(() => (layout ? downThePage(layout) : []), [layout])
+  const up = useParts(drawn ? parts.length : 0, FIRST_CARDS)
+  const isUp = (part: AreaId<'ticket.main'> | AreaId<'ticket.side'>) => parts.indexOf(part) < up
+  // First on the page in each of its states, so that how the reader got here is noted before it is drawn.
+  const landing = (
+    <Landing
+      id={id}
+      ticketId={ticketId}
+      anchor={anchor}
+      whole={drawn && layout !== undefined && up === parts.length}
+    />
+  )
   // Before a move, the window still shows the ticket being left: its scroll is kept for it.
   const router = useRouter()
   useEffect(
@@ -321,29 +492,6 @@ function TicketPage() {
       }),
     [router],
   )
-  // Arriving at a ticket left before (a step, a link; Back and an anchor are the router's and reveal's):
-  // the page goes back to where it was, once it is drawn and tall enough. The reader turning the wheel,
-  // touching or typing takes the page back.
-  useEffect(() => {
-    const at = leftAt.get(ticketId)
-    if (!drawn || at === undefined || window.location.hash || cameBack()) return
-    let frame = 0
-    let tries = 0
-    const step = () => {
-      if (Math.abs(window.scrollY - at) < 1 || tries++ > 90) return
-      window.scrollTo(0, at)
-      frame = requestAnimationFrame(step)
-    }
-    const stop = () => {
-      cancelAnimationFrame(frame)
-      for (const e of ['wheel', 'touchstart', 'keydown', 'mousedown'] as const)
-        window.removeEventListener(e, stop)
-    }
-    for (const e of ['wheel', 'touchstart', 'keydown', 'mousedown'] as const)
-      window.addEventListener(e, stop, { passive: true })
-    frame = requestAnimationFrame(step)
-    return stop
-  }, [drawn, ticketId])
   // A lane's post linked to on this ticket is in the feed with the lanes' posts folded in: folded in
   // once per anchor, so turning it off again stays off.
   const anchoredPost = anchorId(anchor?.holder ?? anchor?.target, 'post')
@@ -351,7 +499,6 @@ function TicketPage() {
   // The page's own breadcrumbs: the floating header shows them while these are scrolled out of view.
   // A state, not a ref: after the skeleton the page draws a new nav, and the observer must watch that one.
   const [crumbs, setCrumbs] = useState<HTMLElement | null>(null)
-  const crumbsAway = useCrumbsAway(crumbs, t !== undefined, ticketId)
   useEffect(() => {
     if (!drawn || !anchor || anchoredPost === null || laneFeed || foldedFor.current === anchor.hash) return
     if (t.lanes.length && !t.updates.some((u) => u.id === anchoredPost)) {
@@ -367,15 +514,23 @@ function TicketPage() {
   const runs = useTicketRuns(t, git)
   const resume = useTicketResume(t)
 
-  // The ticket asked for is not on screen yet: after a short wait, placeholders take the place of the
-  // previous ticket (or of nothing), never its data under the next one's number.
-  const slow = useDelayedFlag(isOtherTicket(t, ticketId) && !error)
-
-  // A refetch that fails keeps the ticket on screen, with the error above it: the open fields keep their text.
-  if (error && isOtherTicket(t, ticketId))
-    return <p className="text-sm text-destructive">{errorMessage(error)}</p>
-  if (slow) return <TicketSkeleton layout={layout ?? defaultLayout()} />
-  if (!t) return null
+  // The ticket asked for is not here yet: what is known of it is shown, never the previous one's data under its
+  // number. A refetch that fails keeps the ticket on screen, with the error above it: the open fields keep
+  // their text.
+  if (!t || isOtherTicket(t, ticketId) || here !== ticketId)
+    return (
+      <>
+        {landing}
+        <TicketArriving
+          projectId={id}
+          ticketId={ticketId}
+          layout={layout}
+          laneFeed={laneFeed}
+          error={error}
+          steps={<ArrivingSteps projectId={id} ticketId={ticketId} search={search} />}
+        />
+      </>
+    )
 
   // The fields on screen are this ticket's: a save names it (the page can show a previous ticket while the next loads).
   // `opts` is told of the answer to this save, also when another was made meanwhile: mutate's own callbacks run for
@@ -446,7 +601,8 @@ function TicketPage() {
   ]
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      {landing}
       <Breadcrumbs ref={setCrumbs} projectId={id} t={t} filter={filter} />
       {error && (
         <p role="alert" className="text-sm break-words text-destructive">
@@ -480,11 +636,7 @@ function TicketPage() {
               header's top padding is the page's gap above it (the margin takes it back at rest), so this
               line takes no room of its own: the header's height does not change when it comes and goes. It
               sticks exactly when the page's own go under the top bar. */}
-        {crumbsAway && (
-          <div className="absolute inset-x-0 top-1 flex min-w-0 items-center">
-            <Breadcrumbs projectId={id} t={t} filter={filter} compact />
-          </div>
-        )}
+        <FloatingBreadcrumbs page={crumbs} projectId={id} t={t} filter={filter} />
         {/* At least 12rem wide: a toolbar too wide to sit beside it wraps under it, not squeezes the title. */}
         <div className="min-w-48 flex-1">
           <InlineTitle key={t.id} t={t} onSave={(title) => save({ title })} />
@@ -560,7 +712,7 @@ function TicketPage() {
           {!t.prId && (
             // Keyed by the ticket: this page is reused when a delete returns to the parent, and the dialog
             // must not carry the lane's open state over to it.
-            <AlertDialog key={t.id}>
+            <TicketQuestion key={t.id}>
               <AlertDialogTrigger render={<Button variant="ghost" size="icon-sm" />}>
                 <TrashIcon />
               </AlertDialogTrigger>
@@ -584,7 +736,7 @@ function TicketPage() {
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
-            </AlertDialog>
+            </TicketQuestion>
           )}
         </div>
         {/* The section selector and the step controls share this row, riding in the sticky header: the
@@ -630,21 +782,100 @@ function TicketPage() {
                 </ShownAnchor>
               </div>
             )}
-            {main.map((s) => (
+            {main.filter(isUp).map((s) => (
               <Fragment key={s}>{sections[s]}</Fragment>
             ))}
+            {/* The cards still to come may have files of their own, as posts not drawn yet do (Gallery). */}
+            {!main.every(isUp) && <span hidden data-waiting="" />}
           </div>
         )}
         {side.length > 0 && (
           <SideColumn>
-            {side.map((s) => (
+            {side.filter(isUp).map((s) => (
               <Fragment key={s}>{sections[s]}</Fragment>
             ))}
           </SideColumn>
         )}
       </div>
-    </div>
+    </>
   )
+})
+
+/**
+ * A question about the ticket around it: it closes when that ticket is put away, so it is never answered over the
+ * next one. A part of its own, as Landing is, so that being put away concerns it alone.
+ */
+function TicketQuestion({ children }: { children: ReactNode }) {
+  const shown = useContext(Shown)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!shown) setOpen(false)
+  }, [shown])
+  return (
+    <AlertDialog open={open && shown} onOpenChange={setOpen}>
+      {children}
+    </AlertDialog>
+  )
+}
+
+/** The cards drawn with the ticket's header: the first of each column. */
+const FIRST_CARDS = 2
+
+/** The cards of both columns in the order they are met down the page. */
+function downThePage(layout: Layout) {
+  const main = shownIn(layout, 'ticket.main')
+  const side = shownIn(layout, 'ticket.side')
+  return Array.from({ length: Math.max(main.length, side.length) }, (_, i) => [main[i], side[i]])
+    .flat()
+    .filter((part) => part !== undefined)
+}
+
+/**
+ * Where the reader lands on the ticket: its anchor brought into view, or the place it was left at. A part of its
+ * own, drawing nothing, so that being put away or shown again concerns it alone and not the cards around it.
+ */
+function Landing({
+  id,
+  ticketId,
+  anchor,
+  whole,
+}: {
+  id: string
+  ticketId: string
+  anchor: Anchor | null
+  /** The ticket is drawn, to its last card: what is above and under the place is there. */
+  whole: boolean
+}) {
+  const shown = useContext(Shown)
+  // Once this ticket is drawn, and shown: another may still be on the page while this one loads. The page is the
+  // ticket in its project: a redirect to the ticket's own project is another page, and the anchor is brought into
+  // view again on it (the layout of the first one is drawn over the reveal).
+  useReveal(anchor, { page: `${id}/${ticketId}`, ready: whole && shown })
+  // Arriving at a ticket left before (a step, a link; an anchor is reveal's): the page goes back to where it
+  // was, once it is drawn and tall enough. So it does on Back, to the place that entry of the history was left
+  // at: the router's own restoring comes before the page is drawn. The reader turning the wheel, touching or
+  // typing takes the page back.
+  useEffect(() => {
+    const at = cameBack() ? leftBefore()?.scrollY : leftAt.get(ticketId)
+    if (!shown || !whole || at === undefined || window.location.hash) return
+    let frame = 0
+    let tries = 0
+    const step = () => {
+      if (Math.abs(window.scrollY - at) < 1 || tries++ > 90) return
+      window.scrollTo(0, at)
+      frame = requestAnimationFrame(step)
+    }
+    const stop = () => {
+      cancelAnimationFrame(frame)
+      for (const e of ['wheel', 'touchstart', 'keydown', 'mousedown'] as const)
+        window.removeEventListener(e, stop)
+    }
+    for (const e of ['wheel', 'touchstart', 'keydown', 'mousedown'] as const)
+      window.addEventListener(e, stop, { passive: true })
+    frame = requestAnimationFrame(step)
+    return stop
+  }, [shown, whole, ticketId])
+  return null
 }
 
 type CrumbsProps = { projectId: string; t: TicketFull; filter: LaneFilter }
@@ -661,8 +892,9 @@ function Breadcrumbs({
   ref,
 }: CrumbsProps & { compact?: boolean; ref?: Ref<HTMLElement> }) {
   const { t: tr } = useTranslation()
-  const { data: project } = useProject(projectId)
-  const lead = leadKindOf(project?.kinds, project?.principalKind)
+  // Back to the list it was opened from: that of the projects picked, which a ticket keeps.
+  const list = textOfChoice(useProjectChoice()) ?? projectId
+  const { lead, nameOf } = useScopeView(list)
   return (
     <nav
       ref={ref}
@@ -675,11 +907,13 @@ function Breadcrumbs({
     >
       <Link
         to="/projects/$id/features"
-        params={{ id: projectId }}
+        params={{ id: list }}
         className={cn('hover:text-foreground', compact && 'shrink-0')}
       >
         {boardLabel(lead, tr)}
       </Link>
+      {/* With several projects picked, whose ticket it is. */}
+      <RowProjectName name={nameOf(Number(projectId))} className="shrink-0" />
       {t.ancestors.map((a) => (
         <span key={a.id} className="inline-flex min-w-0 items-center gap-1">
           <ChevronRight className="size-3.5 shrink-0" />
@@ -701,6 +935,19 @@ function Breadcrumbs({
 }
 
 /**
+ * The breadcrumbs of the floating header, there while the page's own (`page`) are scrolled away. It watches that by
+ * itself: the scroll that takes them out of view, or the page being put away, draws this line and not the ticket.
+ */
+function FloatingBreadcrumbs({ page, ...crumbs }: CrumbsProps & { page: HTMLElement | null }) {
+  if (!useCrumbsAway(page, true, String(crumbs.t.id))) return null
+  return (
+    <div className="absolute inset-x-0 top-1 flex min-w-0 items-center">
+      <Breadcrumbs {...crumbs} compact />
+    </div>
+  )
+}
+
+/**
  * Whether the page's own breadcrumbs (`page`) are scrolled out of view, up under the top bar: the floating
  * header then shows them, and only then, so they are never on screen twice. The header's stuck offset is the
  * top bar's height, which is where the page's breadcrumbs go out of sight. `drawn`: the page has its
@@ -716,7 +963,8 @@ function useCrumbsAway(crumbs: HTMLElement | null, drawn: boolean, ticketId: str
   useEffect(() => {
     // The header is read here, not when the hook renders: a detached nav has no header beside it.
     const header = crumbs?.parentElement?.querySelector('header')
-    if (!drawn || !crumbs || !header) return
+    // Not the header of a page just taken down: it has no place to be scrolled away from.
+    if (!drawn || !crumbs || !header?.isConnected) return
     let seen: IntersectionObserver | undefined
     const watch = () => {
       seen?.disconnect()
@@ -882,6 +1130,9 @@ const ShownAnchor = createContext<Anchor | null>(null)
  * scroll padding,
  * which would count the header's own fields as hidden behind it and scroll away when they take focus.
  */
+/** The last one measured, which the next page starts with: setting another restyles everything on the page. */
+let headerReach: string | undefined
+
 function measureHeader(header: HTMLElement | null) {
   const page = header?.parentElement
   if (!header || !page) return
@@ -889,15 +1140,14 @@ function measureHeader(header: HTMLElement | null) {
     const top = parseFloat(getComputedStyle(header).top)
     // The rectangle's height, not offsetHeight: a row with a fractional height must count in full, or
     // a heading scrolled to just below the header peeks under its last pixel.
-    page.style.setProperty('--ticket-header', `${top + header.getBoundingClientRect().height}px`)
+    headerReach = `${top + header.getBoundingClientRect().height}px`
+    if (page.style.getPropertyValue('--ticket-header') !== headerReach)
+      page.style.setProperty('--ticket-header', headerReach)
   }
   measure()
   const resized = new ResizeObserver(measure)
   resized.observe(header)
-  return () => {
-    resized.disconnect()
-    page.style.removeProperty('--ticket-header')
-  }
+  return () => resized.disconnect()
 }
 
 /** The title, renamed where it is: click it, Enter or leaving the field saves, Esc cancels. */
@@ -1092,6 +1342,11 @@ function Instructions({
   const [body, setBody] = useState(t.body)
   // The text the editor was opened with: a text an agent changed meanwhile is not an edit of this editor.
   const [opened, setOpened] = useState(t.body)
+  // An editor nothing was typed in yet goes on with that text: an edit does not start from the old one.
+  if (editing && body === opened && opened !== t.body) {
+    setOpened(t.body)
+    setBody(t.body)
+  }
   // The batches on their way, queued or in flight: the attach button reads "attaching…" until the
   // last one has landed.
   const [attaching, setAttaching] = useState(0)
@@ -1641,7 +1896,7 @@ function Details({
  * the concrete steps go under Implementation, as the empty state and the add field say. Any task can
  * be tagged blocked on the human, with what they must do; a task shows how many of its subtasks are.
  */
-function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
+const Tasks = memo(function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
   const { t: tr } = useTranslation()
   // A project with no software kind has no git phases to name: its hints list only its own.
   const { data: project } = useProject(t.projectId)
@@ -1933,7 +2188,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
       </form>
     </section>
   )
-}
+})
 
 const BLOCKED_CHIP =
   'shrink-0 rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] leading-none font-medium text-amber-700 dark:text-amber-400'
@@ -2023,6 +2278,36 @@ declare module '@tanstack/react-router' {
 }
 
 /**
+ * The same steps while the ticket is on its way, from the lists this browser has: a reader going through a column
+ * presses on without waiting for each one.
+ */
+function ArrivingSteps({
+  projectId,
+  ticketId,
+  search,
+}: {
+  projectId: string
+  ticketId: string
+  search: LaneSearch
+}) {
+  const known = useKnownTicket(projectId, ticketId)
+  const { data: board } = useQuery({ ...ticketsQuery(projectId, 'root'), enabled: false })
+  const { data: parent } = useQuery({ ...ticketQuery(known?.parentId ?? 0), enabled: false })
+  if (!known || known.prId) return null
+  if (known.parentId)
+    return (
+      parent && (
+        <LaneNav projectId={projectId} lanes={parent.lanes} id={known.id} filter={laneFilter(search)} />
+      )
+    )
+  const row = board?.find((t) => t.id === known.id)
+  return (
+    board &&
+    row && <StageNav key={row.id} projectId={projectId} tickets={board} t={row} pageIsNewer={false} />
+  )
+}
+
+/**
  * "‹ 3 of 7 in In progress ›" among the top-level tickets in a board column, in its order: the list the
  * reader stepped here through, else this ticket's column. The list holds on through stage changes, like
  * the lanes do: a ticket moved out of its stage, this one too, keeps its place in it until the reader
@@ -2039,7 +2324,7 @@ function StageNav({
 }: {
   projectId: string
   tickets: TicketRow[]
-  t: TicketFull
+  t: TicketFull | TicketRow
   pageIsNewer: boolean
 }) {
   const { t: tr } = useTranslation()
@@ -2107,7 +2392,10 @@ function StepNav({
 }) {
   const navigate = useNavigate()
   const { t: tr } = useTranslation()
+  // One put away has other neighbours than the ticket on the screen.
+  const shown = useContext(Shown)
   useEffect(() => {
+    if (!shown) return
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || keepsKeys(e.target)) return
       const to = e.key === '[' ? prev : e.key === ']' ? next : null
@@ -2122,7 +2410,7 @@ function StepNav({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [navigate, projectId, prev, next, search, state])
+  }, [shown, navigate, projectId, prev, next, search, state])
   const step = (to: Step, dir: 'prev' | 'next') => {
     const icon = dir === 'prev' ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />
     return to ? (
@@ -2385,7 +2673,7 @@ function useNewAgentPosts(t: TicketFull, posts: UpdateRow[], open: boolean) {
  * in the tab that is open. A post marked progress is a step of the work; one written here is not,
  * until its mark progress action makes it one. Any post can have replies, which stay under it.
  */
-function Activity({
+const Activity = memo(function Activity({
   t,
   onChange,
   laneFeed,
@@ -2447,6 +2735,11 @@ function Activity({
   const list = tab === 'main' ? main : agents
   const feed = [...list.filter(open), ...list.filter((u) => !open(u))]
   const fresh = useNewAgentPosts(t, agents, tab === 'agents')
+  const drawn = useGrowing(
+    tab,
+    feed.map((u) => u.id),
+    anchored,
+  )
 
   return (
     <section>
@@ -2538,21 +2831,47 @@ function Activity({
         </Empty>
       ) : (
         <Timeline order={feed.map((u) => u.id).join(',')}>
-          {feed.map((u) => (
-            <TimelineRow
-              key={u.id}
-              flip={u.id}
-              at={u.createdAt}
-              dot={u.progress ? undefined : 'bg-sky-500/70'}
-            >
-              <PostCard u={u} projectId={String(t.projectId)} onChange={onChange} />
-            </TimelineRow>
-          ))}
+          {feed.map((u) =>
+            drawn(u.id) ? (
+              <FeedRow key={u.id} u={u} projectId={String(t.projectId)} onChange={onChange} />
+            ) : (
+              <li key={u.id} data-flip={u.id} data-waiting={u.id} style={{ height: waitingHeight(u) }} />
+            ),
+          )}
         </Timeline>
       )}
     </section>
   )
-}
+})
+
+/** The place of a post not drawn yet: as tall as it was here before, else by its text and its files. */
+const waitingHeight = (u: UpdateRow) =>
+  rowHeight(
+    `post-${u.id}`,
+    100 + Math.ceil(u.body.length / 90) * 22 + Math.ceil(u.attachments.length / 2) * 300,
+  )
+
+/** A post in the feed. Drawn again when it changes, not when anything else on the page does. */
+const FeedRow = memo(function FeedRow({
+  u,
+  projectId,
+  onChange,
+}: {
+  u: UpdateRow
+  projectId: string
+  onChange: () => void
+}) {
+  return (
+    <TimelineRow
+      flip={u.id}
+      at={u.createdAt}
+      dot={u.progress ? undefined : 'bg-sky-500/70'}
+      row={`post-${u.id}`}
+    >
+      <PostCard u={u} projectId={projectId} onChange={onChange} />
+    </TimelineRow>
+  )
+})
 
 /** The main column's sections that get a tab, with the anchor id the tab jumps to (its area without
  *  the "ticket." prefix). The order is the page's own (`main`), so the strip cannot disagree with it. */
@@ -2702,13 +3021,19 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
   )
 }
 
+/** A text with "7 min ago" in it: it counts each minute by itself, while the card around it is not drawn again. */
+function Counting({ children }: { children: () => ReactNode }) {
+  useNow(60_000)
+  return children()
+}
+
 /**
  * The ticket's summary, on top of Main: what the change does and where it stands, written by the agents
  * and rewritten as the work moves on: "updated <when>: <what changed>" (the exact time on hover), its
  * earlier versions behind history, each as it was written. Until one is written, the newest agent
  * progress post stands in for it.
  */
-function SummaryCard({ t }: { t: TicketFull }) {
+const SummaryCard = memo(function SummaryCard({ t }: { t: TicketFull }) {
   const { t: tr } = useTranslation()
   const s = t.summary!
   const [history, setHistory] = useEntryFlag(`summary.history.${t.id}`)
@@ -2728,14 +3053,11 @@ function SummaryCard({ t }: { t: TicketFull }) {
     enabled: history,
   })
   const earlier = data?.versions.filter((v) => v.postId !== s.postId) ?? []
-  const when = tr(
-    s.fallback
-      ? 'ticketPage.summaryPosted'
-      : s.versions > 1
-        ? 'ticketPage.summaryUpdated'
-        : 'ticketPage.summaryWritten',
-    { when: ago(s.at) },
-  )
+  const when = s.fallback
+    ? 'ticketPage.summaryPosted'
+    : s.versions > 1
+      ? 'ticketPage.summaryUpdated'
+      : 'ticketPage.summaryWritten'
   return (
     // A link to the summary's post (#post-<id>) lands here, below the stuck header. Not the stand-in's:
     // that post is in the feed too (in Agents, with its replies), and a link to it opens that tab, which
@@ -2753,7 +3075,7 @@ function SummaryCard({ t }: { t: TicketFull }) {
         <Actor name={s.by} via={s.via} className="text-foreground" />
         <Tip content={stamp(s.at)}>
           <span className="min-w-0 break-words">
-            {when}
+            <Counting>{() => tr(when, { when: ago(s.at) })}</Counting>
             {s.change && `: ${s.change}`}
           </span>
         </Tip>
@@ -2799,7 +3121,7 @@ function SummaryCard({ t }: { t: TicketFull }) {
                 <Actor name={v.by} via={v.via} className="text-foreground" />
                 <Tip content={stamp(v.at)}>
                   <span className="min-w-0 break-words">
-                    {ago(v.at)}: {v.change || tr('ticketPage.firstVersion')}
+                    <Counting>{() => ago(v.at)}</Counting>: {v.change || tr('ticketPage.firstVersion')}
                   </span>
                 </Tip>
               </div>
@@ -2812,7 +3134,7 @@ function SummaryCard({ t }: { t: TicketFull }) {
       )}
     </article>
   )
-}
+})
 
 /**
  * The replies under a version of the summary, as under any post: the toggle with their count, then
@@ -2904,18 +3226,23 @@ function TimelineRow({
   flip,
   at,
   dot = 'bg-muted-foreground/60',
+  row,
   children,
 }: {
   /** The row's id, for its Timeline to move it when the order changes. */
   flip: number | string
   at: string
   dot?: string
+  /** The name its height is remembered under (GrowingList). */
+  row?: string
   children: ReactNode
 }) {
   useContext(TimelineMinute)
   const today = new Date(at).toDateString() === new Date().toDateString()
   return (
     <li
+      ref={row ? keepHeight : undefined}
+      data-row={row}
       data-flip={flip}
       className="group grid grid-cols-[minmax(2.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(2.25rem,max-content)_1.5rem_minmax(0,1fr)]"
     >
@@ -2929,7 +3256,7 @@ function TimelineRow({
           <span className="block text-[11px] opacity-70" suppressHydrationWarning>
             {today
               ? clock(at)
-              : new Date(at).toLocaleString(currentLocale(), {
+              : dateText(at, {
                   month: 'short',
                   day: 'numeric',
                   hour: '2-digit',
@@ -3128,19 +3455,27 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
                     {tr('ticketPage.relayed')}
                   </span>
                 </Tip>{' '}
-                <Trans
-                  i18nKey="ticketPage.relayedBy"
-                  values={{ when: ago(u.decidedAt!) }}
-                  components={{ actor: <Actor name={u.relayedBy} /> }}
-                />{' '}
+                <Counting>
+                  {() => (
+                    <Trans
+                      i18nKey="ticketPage.relayedBy"
+                      values={{ when: ago(u.decidedAt!) }}
+                      components={{ actor: <Actor name={u.relayedBy} /> }}
+                    />
+                  )}
+                </Counting>{' '}
               </>
             ) : (
               <>
-                <Trans
-                  i18nKey="ticketPage.decidedBy"
-                  values={{ when: ago(u.decidedAt!) }}
-                  components={{ actor: <Actor name={u.decidedBy} /> }}
-                />{' '}
+                <Counting>
+                  {() => (
+                    <Trans
+                      i18nKey="ticketPage.decidedBy"
+                      values={{ when: ago(u.decidedAt!) }}
+                      components={{ actor: <Actor name={u.decidedBy} /> }}
+                    />
+                  )}
+                </Counting>{' '}
               </>
             )}
             <button

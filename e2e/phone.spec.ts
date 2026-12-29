@@ -315,42 +315,56 @@ test("a project's whole Daily page and the reports-due banner fit 390px and answ
   }
 })
 
-test('the top bar and the page paint the theme background, so the phone status bar is not white', async ({
-  page,
-}) => {
-  // The phone paints the strip behind its status icons (and the overscroll area) from the page when
-  // viewport-fit=cover is set, so every one of these has to be the theme's background: an opaque bar,
-  // a matching root canvas and body, and a theme-colour per scheme for the browsers that use it.
-  await page.goto('/')
-  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/)
-  // One theme-colour tag, owned by the look (src/lib/look.ts): it follows the scheme on the page, not the system.
-  await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1)
-
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
+// The phone paints the strip behind its status icons (and the overscroll area) from the page when
+// viewport-fit=cover is set, so every one of these has to be the look's own: an opaque bar in the theme-colour
+// of the scheme, for the browsers that use it, and a root canvas that matches the body. The plain look has one
+// colour for the bar and the page; the toy one has a bar of its own.
+const BARS = {
+  toy: { light: '#f6a6b8', dark: '#5a2433' },
+  plain: { light: '#ffffff', dark: '#0a0a0a' },
+} as const
+for (const look of ['toy', 'plain'] as const)
+  test(`the top bar and the page paint the ${look} look's own colours, so the phone status bar is not white`, async ({
+    page,
+  }) => {
+    await page.addInitScript((slug) => localStorage.setItem('look', slug), look)
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
-    if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-    else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
-    const colors = await page.evaluate(() => {
-      const header = document.querySelector('header')!
-      return {
-        root: getComputedStyle(document.documentElement).backgroundColor,
-        body: getComputedStyle(document.body).backgroundColor,
-        bar: getComputedStyle(header).backgroundColor,
-      }
-    })
-    expect(colors.root, colorScheme).toBe(colors.body)
-    expect(colors.bar, colorScheme).toBe(colors.body)
-    // Opaque: a translucent bar leaves the canvas behind it to show through.
-    expect(colors.bar, colorScheme).not.toMatch(/\//)
-    // The status-bar colour is the default look's page colour for the scheme on the page.
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
-      'content',
-      colorScheme === 'dark' ? '#0a0a0a' : '#ffffff',
-    )
-  }
-})
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/)
+    // One theme-colour tag, owned by the look (src/lib/look.ts): it follows the scheme on the page, not the system.
+    await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1)
+
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/')
+      await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
+      if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+      else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
+      const colors = await page.evaluate(() => {
+        const header = document.querySelector('header')!
+        return {
+          root: getComputedStyle(document.documentElement).backgroundColor,
+          body: getComputedStyle(document.body).backgroundColor,
+          bar: getComputedStyle(header).backgroundColor,
+          pixel: (() => {
+            const ctx = document.createElement('canvas').getContext('2d')!
+            ctx.fillStyle = getComputedStyle(header).backgroundColor
+            ctx.fillRect(0, 0, 1, 1)
+            return `#${[...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, '0')).join('')}`
+          })(),
+        }
+      })
+      expect(colors.root, colorScheme).toBe(colors.body)
+      if (look === 'plain') expect(colors.bar, colorScheme).toBe(colors.body)
+      expect(colors.pixel, colorScheme).toBe(BARS[look][colorScheme])
+      // Opaque: a translucent bar leaves the canvas behind it to show through.
+      expect(colors.bar, colorScheme).not.toMatch(/\//)
+      // The status-bar colour is the bar's, for the scheme on the page.
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+        'content',
+        BARS[look][colorScheme],
+      )
+    }
+  })
 
 test('the top bar folds its pages into a menu that opens, and Daily is not one of them', async ({ page }) => {
   await page.goto(`/projects/${seededProject().id}/prs`)
@@ -366,24 +380,50 @@ test('the top bar folds its pages into a menu that opens, and Daily is not one o
   await expect(menu).toBeHidden()
 })
 
-test('the CrossBoard lockup stays on one row beside the test mode badge, and the menu stays on screen', async ({
+test('a project name that is one long word breaks on Connect an agent, at 390px', async ({
   page,
+  project,
+  human,
 }) => {
+  const name = `Long ${project.id} ${'long'.repeat(20)}`
+  await ok(human.patch(`/api/projects/${project.id}`, { data: { name } }))
+  // The list that names each repo's project shows while skills are tracked by repo: a setting of the whole board,
+  // so it is read as such here and not changed for the other tests.
+  const settings = await ok<Record<string, unknown>>(human.get('/api/settings'))
+  await page.route('**/api/settings', (route) =>
+    route.fulfill({ json: { ...settings, skillsTracking: 'repo' } }),
+  )
+  await page.goto('/agents')
+  await page.getByRole('switch', { name: 'Setup mode: automatic or command' }).click()
+  await expect(page.getByRole('main').getByText(name).first()).toBeVisible()
+  expect(await scrollsSideways(page)).toBe(false)
+})
+
+/** The Pages menu, the last thing in the top bar, is whole on the screen, and the page does not scroll sideways. */
+async function menuOnScreen(page: Page, width: number) {
+  const menu = page.getByRole('button', { name: 'Pages' })
+  await expect(menu).toBeInViewport({ ratio: 1 })
+  const m = await menu.boundingBox()
+  expect(m!.x + m!.width, `${width}px`).toBeLessThanOrEqual(width)
+  expect(await scrollsSideways(page), `${width}px`).toBe(false)
+}
+
+test('the CrossBoard lockup stays on one row, and the menu stays on screen', async ({ page }) => {
+  // As on a board that asks people to sign in: no badge.
+  const me = await ok<Record<string, unknown>>(page.request.get('/api/me'))
+  await page.route('**/api/me', (route) => route.fulfill({ json: { ...me, authOff: false } }))
   for (const width of [390, 400]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto(`/projects/${seededProject().id}/prs`)
     await expect(page.getByRole('heading', { name: 'PR queue' })).toBeVisible()
     const bar = page.getByRole('banner')
-    const badge = bar.getByText('test mode')
-    await expect(badge).toBeVisible()
     const home = bar.getByRole('link', { name: 'CrossBoard', exact: true })
-    const [mark, word, link, tag] = await Promise.all(
-      [home.locator('svg'), home.getByText('CrossBoard', { exact: true }), home, badge].map((l) =>
-        l.boundingBox(),
-      ),
+    const [mark, word] = await Promise.all(
+      [home.locator('svg'), home.getByText('CrossBoard', { exact: true })].map((l) => l.boundingBox()),
     )
     // One line of 17px type, to the right of the 22px mark and level with it, with nothing cut off.
     expect(mark!.width, `${width}px`).toBeCloseTo(22, 0)
+    expect(word!.width, `${width}px`).toBeGreaterThan(60)
     expect(word!.height, `${width}px`).toBeLessThanOrEqual(17 * 1.4)
     expect(word!.x, `${width}px`).toBeGreaterThanOrEqual(mark!.x + mark!.width)
     expect(
@@ -391,12 +431,32 @@ test('the CrossBoard lockup stays on one row beside the test mode badge, and the
       `${width}px`,
     ).toBeLessThanOrEqual(1.5)
     expect(await home.evaluate((e) => e.scrollWidth <= e.clientWidth), `${width}px`).toBe(true)
-    expect(tag!.x, `${width}px`).toBeGreaterThanOrEqual(link!.x + link!.width)
-    const menu = page.getByRole('button', { name: 'Pages' })
-    await expect(menu).toBeInViewport({ ratio: 1 })
-    const m = await menu.boundingBox()
-    expect(m!.x + m!.width, `${width}px`).toBeLessThanOrEqual(width)
-    expect(await scrollsSideways(page), `${width}px`).toBe(false)
+    await menuOnScreen(page, width)
+  }
+})
+
+test('beside the test mode badge the mark stands alone, and the project keeps the room for its name', async ({
+  page,
+  project,
+}) => {
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(`/projects/${project.id}/prs`)
+    await expect(page.getByRole('heading', { name: 'PR queue' })).toBeVisible()
+    const bar = page.getByRole('banner')
+    const badge = bar.getByText('test mode', { exact: true })
+    await expect(badge).toBeVisible()
+    const home = bar.getByRole('link', { name: 'CrossBoard', exact: true })
+    const switcher = bar.getByRole('button', { name: 'Project', exact: true })
+    await expect(switcher).toContainText(project.name)
+    const [mark, tag, name] = await Promise.all(
+      [home.locator('svg'), badge, switcher].map((l) => l.boundingBox()),
+    )
+    expect(mark!.width, `${width}px`).toBeCloseTo(22, 0)
+    expect(tag!.x, `${width}px`).toBeGreaterThanOrEqual(mark!.x + mark!.width)
+    expect(name!.x, `${width}px`).toBeGreaterThanOrEqual(tag!.x + tag!.width)
+    expect(name!.width, `${width}px`).toBeGreaterThan(75)
+    await menuOnScreen(page, width)
   }
 })
 

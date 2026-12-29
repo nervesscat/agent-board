@@ -3614,3 +3614,26 @@ describe('20261224010000_replies_of_deleted_threads', () => {
     sqlite.close()
   })
 })
+
+describe('20261229124753_striped_vivisector (agent characters)', () => {
+  it('gives every agent there already a character of its own in its project, and keeps its picture', () => {
+    const journal = JSON.parse(fs.readFileSync(path.join(folder, 'meta', '_journal.json'), 'utf8')) as {
+      entries: { tag: string }[]
+    }
+    const at = journal.entries.findIndex((e) => e.tag.startsWith('20261229124753_'))
+    const sqlite = databaseAt(journal.entries[at - 1]!.tag)
+    sqlite.exec(`
+      INSERT INTO projects (id, name) VALUES (1, 'one'), (2, 'two');
+      INSERT INTO attachments (id, name, mime, size, stored_as, uploaded_by) VALUES (7, 'f.png', 'image/png', 1, 'f', 'e');
+      INSERT INTO agents (id, project_id, name, avatar_id, created_by) VALUES
+        (1, 1, 'spec', NULL, 'e'), (2, 2, 'spec', NULL, 'e'), (3, 1, 'builder', 7, 'e'), (9, 1, 'env', NULL, 'e');
+    `)
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    expect(sqlite.prepare('SELECT id, avatar_id, character FROM agents ORDER BY id').all()).toEqual([
+      { id: 1, avatar_id: null, character: 'die' },
+      { id: 2, avatar_id: null, character: 'die' },
+      { id: 3, avatar_id: 7, character: 'ball' },
+      { id: 9, avatar_id: null, character: 'pawn' },
+    ])
+  })
+})

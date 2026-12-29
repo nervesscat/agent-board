@@ -8,6 +8,7 @@ import { getProject } from './projects'
 import commonReportTemplate from './skill/review/run-reports/common.md?raw'
 import { attachmentUrl, getAttachment } from './uploads'
 import { carryAgentDelete, carryAgentRename } from './workflowAgents'
+import { type Character, characterOf, nextCharacter } from '#/lib/characters'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -30,6 +31,7 @@ export const commonRunReportTemplate = commonReportTemplate.replace(/\r\n/g, '\n
 const view = (a: schema.Agent) => ({
   ...a,
   avatarUrl: a.avatarId ? attachmentUrl({ id: a.avatarId }) : null,
+  character: characterOf(a),
   // An agent added before templates were stored reads back as the common part.
   reportTemplate: a.reportTemplate || commonRunReportTemplate,
 })
@@ -96,6 +98,7 @@ export function createAgent(
     delegation?: string
     reportTemplate?: string
     avatarId?: number | null
+    character?: Character
   },
   actor: string,
 ) {
@@ -112,6 +115,8 @@ export function createAgent(
       delegation: input.delegation ?? '',
       reportTemplate: input.reportTemplate ?? commonRunReportTemplate,
       avatarId: input.avatarId ?? null,
+      // One with a picture gets one too: it is there the day the picture goes.
+      character: input.character ?? nextCharacter(listAgents(projectId).map((a) => a.character)),
       createdBy: actor,
     })
     .returning()
@@ -139,6 +144,7 @@ export function updateAgent(
     delegation?: string
     reportTemplate?: string
     avatarId?: number | null
+    character?: Character
   },
   actor: string,
 ) {

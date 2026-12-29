@@ -1,7 +1,9 @@
-import { get, type TicketRow } from '#/lib/api'
+import type { TicketRow } from '#/lib/api'
+import { type Listing, itemsOf } from '#/lib/combined'
+import { readThrough } from '#/lib/kept'
 
 /**
- * A project's ticket lists. Each fetches different tickets, so each has its own query key: under a
+ * A project's ticket lists, or those of several (the id is then their scope: `3,7`, `all`). Each fetches different tickets, so each has its own query key: under a
  * shared key, whichever page loaded first would fill the cache with its list for the others.
  */
 const SCOPES = {
@@ -47,11 +49,13 @@ export function ticketsUrl(projectId: string | number, scope: TicketsScope, q = 
 
 /**
  * Key and fetch of one ticket list together, so they cannot drift apart. Spread it into `useQuery`.
- * A non-empty `q` searches the list (`searchTickets` on the server).
+ * A non-empty `q` searches the list (`searchTickets` on the server). The cache holds the answer as it came,
+ * with several projects their names beside the rows (`headOf`); the page reads the rows.
  */
 export const ticketsQuery = (projectId: string | number, scope: TicketsScope, q = '') => ({
   queryKey: q ? ticketsKey(projectId, scope, q) : ticketsKey(projectId, scope),
-  queryFn: () => get<TicketRow[]>(ticketsUrl(projectId, scope, q)),
+  queryFn: readThrough<Listing<TicketRow>>(ticketsUrl(projectId, scope, q)),
+  select: itemsOf<TicketRow>,
 })
 
 /**
@@ -63,10 +67,10 @@ export const ticketsQuery = (projectId: string | number, scope: TicketsScope, q 
  */
 export const keepSearchRows =
   (projectId: string | number, scope: TicketsScope) =>
-  (rows: TicketRow[] | undefined, last: { queryKey: readonly unknown[] } | undefined) => {
+  (rows: Listing<TicketRow> | undefined, last: { queryKey: readonly unknown[] } | undefined) => {
     const [kind, project, list, q] = last?.queryKey ?? []
     const sameList = kind === 'tickets' && project === String(projectId) && list === scope
-    return sameList && q !== undefined && rows?.length ? rows : undefined
+    return sameList && q !== undefined && rows && itemsOf(rows).length ? rows : undefined
   }
 
 /** A search's rows in the order to show them: found by name, then found in the content. */

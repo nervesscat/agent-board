@@ -8,6 +8,8 @@ import { gist, listTickets } from './features'
 import { listRepos } from './repos'
 import { moduleOn } from './modules'
 import { getProject } from './projects'
+import { limit } from './bounded'
+import { type Combined, forEachProject, type Picked } from './scope'
 import { listStages, type Stage } from './stages'
 import { lastProgressPosts, previewsOf } from './summary'
 import { timelinesFor } from './workTimeline'
@@ -567,4 +569,15 @@ function stateLines(ids: number[]): Map<number, string> {
   // Only the tickets with no summary line: a progress post's line would be parsed for nothing.
   for (const [id, post] of lastProgressPosts(ids.filter((id) => !out.has(id)))) out.set(id, post.text)
   return out
+}
+
+const liveReads = limit(4)
+
+/** `getLiveWork` of several projects, one entry each: one that cannot be read is named, and the others are there. */
+export async function combinedLiveWork(
+  { projects, leftOut }: Picked,
+  opts: LiveWorkOptions = {},
+): Promise<Combined<LiveWork & { projectId: number }>> {
+  const { done, errors } = await forEachProject(projects, liveReads, async (p) => getLiveWork(p.id, opts))
+  return { items: done.map((d) => ({ ...d.value, projectId: d.project.id })), projects, leftOut, errors }
 }

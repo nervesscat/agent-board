@@ -105,4 +105,49 @@ describe('projectChoice', () => {
   it('other pages are none', () => {
     expect(projectChoice(page({ path: '/daily', remembered: '7' }))).toEqual({ kind: 'none' })
   })
+
+  it('several projects in the address are several, less the ones that are gone', () => {
+    const at = (id: string, over: Partial<ChoiceInput> = {}) =>
+      projectChoice(page({ path: `/projects/${id}/prs`, params: { id }, ...over }))
+    expect(at('all')).toEqual({ kind: 'all' })
+    expect(at('3,7')).toEqual({ kind: 'several', ids: [3, 7] })
+    expect(at('3,99', { projects })).toEqual({ kind: 'project', id: '3' })
+    expect(at('98,99')).toEqual({ kind: 'none' })
+    // The list has not loaded: the address is taken at its word.
+    expect(at('3,99', { projects: undefined })).toEqual({ kind: 'several', ids: [3, 99] })
+  })
+
+  it('Home and Connect an agent read several projects from the address and from what is remembered', () => {
+    expect(projectChoice(page({ search: { project: '3,7' } }))).toEqual({ kind: 'several', ids: [3, 7] })
+    expect(projectChoice(page({ search: { project: '3,99' } }))).toEqual({ kind: 'project', id: '3' })
+    expect(projectChoice(page({ path: '/agents', remembered: '3,7' }))).toEqual({
+      kind: 'several',
+      ids: [3, 7],
+    })
+  })
+
+  describe('a ticket, at its own project', () => {
+    const ticket = (over: Partial<ChoiceInput> = {}) =>
+      projectChoice(page({ path: '/projects/7/features/55', params: { id: '7', ticketId: '55' }, ...over }))
+
+    it('keeps the several projects it was opened from', () => {
+      expect(ticket({ remembered: ALL_PROJECTS })).toEqual({ kind: 'all' })
+      expect(ticket({ remembered: '3,7' })).toEqual({ kind: 'several', ids: [3, 7] })
+    })
+
+    it('is its own project with one picked, with none, and with several it is not among', () => {
+      const own = { kind: 'project', id: '7' }
+      expect(ticket({ remembered: '3' })).toEqual(own)
+      expect(ticket()).toEqual(own)
+      expect(ticket({ remembered: '3,9', projects: [...projects, { id: 9 }] })).toEqual(own)
+      // The server knows no choice: what it draws is the address's.
+      expect(ticket({ remembered: ALL_PROJECTS, hydrated: false })).toEqual(own)
+    })
+
+    it('leaves another page of one project to that project', () => {
+      expect(
+        projectChoice(page({ path: '/projects/7/prs', params: { id: '7' }, remembered: ALL_PROJECTS })),
+      ).toEqual({ kind: 'project', id: '7' })
+    })
+  })
 })

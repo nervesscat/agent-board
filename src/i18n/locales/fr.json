@@ -39,7 +39,14 @@
     "roadmap": "Chargement de la roadmap…",
     "earlierVersions": "Chargement des versions antérieures…",
     "workspaces": "Chargement des workspaces…",
-    "sendBackStats": "Chargement des renvois…"
+    "sendBackStats": "Chargement des renvois…",
+    "picture": "Chargement de l’image…",
+    "pictureFailed": "Impossible de charger l’image",
+    "sharperFailed": "Impossible de charger l’image plus nette",
+    "slow": "Connexion lente, chargement en cours",
+    "retry": "Réessayer",
+    "ticketFailed": "Impossible de charger ce ticket",
+    "projects": "Chargement des projets…"
   },
   "shell": {
     "home": "Accueil",
@@ -93,9 +100,11 @@
       },
       "look": {
         "title": "Apparence",
-        "text": "Le tableau dans l’une de ses apparences. La valeur par défaut est le tableau tel qu’il a toujours été ; une apparence change ses couleurs, sa typographie et ses animations partout dans ce navigateur. Le choix est gardé dans ce navigateur, pas sur le tableau.",
+        "text": "L’apparence de tout le tableau : couleurs, typographie et animations. Le choix est gardé dans ce navigateur, pas sur le tableau.",
         "default": "Par défaut",
-        "defaultText": "Le tableau tel qu’il est par défaut.",
+        "defaultText": "Un jouet en bois : gros titres et petits personnages.",
+        "plain": "Sobre",
+        "plainText": "Noir, blanc et gris.",
         "current": "Actuelle",
         "colour": "Couleur principale",
         "colourDefault": "La couleur propre à l’apparence",
@@ -1344,7 +1353,9 @@
       "title": "Dernière suppression",
       "retry": "Réessayer les éléments conservés",
       "dismiss": "Fermer"
-    }
+    },
+    "unchecked": "Pas encore vérifié",
+    "checking": "Recherche de ce qui est fusionné. La première fois peut prendre des minutes."
   },
   "gallery": {
     "kind": {
@@ -1748,7 +1759,14 @@
     "lines_other": "{{count}} lignes",
     "picture": "Image",
     "choosePicture": "Choisir une image",
-    "removePicture": "Retirer l’image",
+    "changeFace": "Changer le visage de {{name}}",
+    "chooseFace": "Choisir un visage",
+    "characters": "Personnages",
+    "charactersMove": "Pointez un personnage pour le voir bouger.",
+    "charactersHelp": "Un point indique qu'un autre agent de ce projet l'a déjà. Votre propre image prend la place du personnage.",
+    "characterUsed": "{{character}} (utilisé par {{names}})",
+    "ownPicture": "Votre image",
+    "pictureOff": "{{name}} montre son personnage à la place de votre image",
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "Lettres, chiffres, - et _, pour que @name fonctionne dans les fils",
     "instructionsText": "Ce qui guide l’agent : qui il est, comment il travaille, ce qu’il ne fait jamais. L’orchestrateur briefe un sous-agent avec ce texte.",
@@ -1759,6 +1777,28 @@
     "templateText": "Ce que remplit une exécution de cet agent avant de rendre la main, un rapport par exécution. Il commence par la partie commune à tous les rapports (identité, durée, brief, étapes, notes, problèmes, lacunes) ; ajoutez ce que fait cet agent. Le tableau le garde avec l’agent.",
     "templatePlaceholder": "## La règle …",
     "add": "Ajouter l’agent"
+  },
+  "characters": {
+    "die": "Dé",
+    "ball": "Balle",
+    "pawn": "Pion",
+    "star": "Étoile",
+    "tree": "Arbre",
+    "rocket": "Fusée",
+    "ring": "Anneau",
+    "cat": "Chat",
+    "cloud": "Nuage",
+    "cone": "Cône",
+    "puzzle": "Pièce de puzzle",
+    "heart": "Cœur",
+    "house": "Maison",
+    "mushroom": "Champignon",
+    "car": "Voiture",
+    "mug": "Tasse",
+    "fish": "Poisson",
+    "flower": "Fleur",
+    "top": "Toupie",
+    "rook": "Tour"
   },
   "gettingStarted": {
     "agentEmpty": "Aucun projet pour l’instant. L’humain crée le premier depuis Premiers pas sur l’Accueil.",
@@ -1831,7 +1871,10 @@
     "keep": "Conserver",
     "delete": "Supprimer",
     "noRepos": "aucun dépôt",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Rechercher des projets",
+    "include": "Inclure {{name}}",
+    "noMatch": "Aucun projet ne correspond"
   },
   "newTicket": {
     "newTicket": "Nouveau ticket",
@@ -2307,7 +2350,8 @@
     "nothingArchived": "Rien d’archivé.",
     "archived": "archivé {{when}}",
     "archivedBy": "archivé {{when}} par <actor/>",
-    "restore": "Restaurer"
+    "restore": "Restaurer",
+    "noStage": "Son projet n’a pas cette étape"
   },
   "ticketList": {
     "archivedToast_one": "{{count}} ticket archivé",
@@ -3425,5 +3469,13 @@
     "empty": "Aucun envoi en revue ni renvoi pour l’instant.",
     "error": "Les comptes de renvois n’ont pas pu être lus.",
     "retry": "Réessayer"
+  },
+  "scope": {
+    "leftOutTitle": "Projets non inclus",
+    "leftOut": "Cette page est masquée dans le menu de : {{names}}",
+    "failed": "Impossible de lire {{project}} : {{error}}",
+    "changed": "Modifié {{when}}",
+    "written": "Rédigé",
+    "reports": "Rapports"
   }
 }

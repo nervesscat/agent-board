@@ -3,17 +3,19 @@
 // each CI run, and the quarantine list (e2e/quarantine.json, docs/flaky-tests.md) that holds the tests
 // which flake too often.
 //
-//   node scripts/flake-ledger.mjs extract <results.json> <out-dir>
+//   node scripts/flake-ledger.mjs extract <results.json>... <out-dir>
 //   node scripts/flake-ledger.mjs ledger [--runs M] [--repo owner/name] [--from <dir>]
 //   node scripts/flake-ledger.mjs quarantine [--runs M] [--flakes N] [--write] [--repo owner/name] [--from <dir>]
 //
-// - extract reads one run's Playwright JSON report and writes <out-dir>/flakes.json:
+// - extract reads one run's Playwright JSON report, or the report of each part of a run that was split over
+//   machines, and writes <out-dir>/flakes.json:
 //   { complete, flaky: [{ file, title }], failed: [{ file, title }], ran: [{ file, title }] }. ran lists
 //   every test that has a result in the run (all but the skipped ones), so a test in none of the three
 //   lists did not run. A report that is missing, cut short (the run ended before the report was written)
 //   or records errors (Playwright's errors: global setup or config failures, a run that ended before any
 //   test ran) gives complete: false and empty lists, with a warning; the command exits 0 either way.
-//   A report with no errors is complete even when it holds no test results (a run with no tests).
+//   A report with no errors is complete even when it holds no test results (a run with no tests). A split
+//   run is complete only when every one of its reports is.
 // - ledger and quarantine read the last M completed `ci.yml` runs (default 20): each run's e2e-flakes
 //   artifact (the check job) and e2e-quarantine-flakes artifact (the quarantine job), through `gh`, which
 //   is only read here: `gh repo view`, `gh run list` and `gh run download`. --from <dir> reads a folder of
@@ -45,7 +47,7 @@ const QUARANTINE_FOLDER = 'quarantine'
 const RUN_FIELDS = 'databaseId,headBranch,headSha,conclusion,createdAt'
 const QUARANTINE_FIELDS = ['file', 'title', 'added', 'flakes', 'runs', 'note']
 const USAGE = `usage:
-  flake-ledger.mjs extract <results.json> <out-dir>
+  flake-ledger.mjs extract <results.json>... <out-dir>
   flake-ledger.mjs ledger [--runs M] [--repo owner/name] [--from <dir>]
   flake-ledger.mjs quarantine [--runs M] [--flakes N] [--write] [--repo owner/name] [--from <dir>]`
 
@@ -171,27 +173,43 @@ export function realListTests(repoRoot) {
   return JSON.parse(stdout)
 }
 
-/** Writes <out-dir>/flakes.json for one results file. Returns the result and a problem, if the file was unusable. */
-export function extract(resultsPath, outDir) {
-  let result
-  let problem = null
-  if (!fs.existsSync(resultsPath)) {
-    problem = `no test report at ${resultsPath}: the run ended before it was written, so its flakes are unknown`
-  } else {
-    try {
-      const report = JSON.parse(fs.readFileSync(resultsPath, 'utf8'))
-      if (!Array.isArray(report?.suites)) throw new Error('it has no suites list')
-      if (Array.isArray(report.errors) && report.errors.length > 0) {
-        const first = report.errors[0]?.message ?? 'no message'
-        problem = `the test report at ${resultsPath} records ${report.errors.length} error(s) (first: ${String(first).split('\n')[0]}): the run did not finish, so its flakes are unknown`
-      } else {
-        result = { complete: true, ...flakesFromReport(report) }
+/** One report's flakes, or the problem that makes them unknown. */
+function readReport(resultsPath) {
+  if (!fs.existsSync(resultsPath))
+    return {
+      problem: `no test report at ${resultsPath}: the run ended before it was written, so its flakes are unknown`,
+    }
+  try {
+    const report = JSON.parse(fs.readFileSync(resultsPath, 'utf8'))
+    if (!Array.isArray(report?.suites)) throw new Error('it has no suites list')
+    if (Array.isArray(report.errors) && report.errors.length > 0) {
+      const first = report.errors[0]?.message ?? 'no message'
+      return {
+        problem: `the test report at ${resultsPath} records ${report.errors.length} error(s) (first: ${String(first).split('\n')[0]}): the run did not finish, so its flakes are unknown`,
       }
-    } catch (err) {
-      problem = `the test report at ${resultsPath} cannot be read (${err instanceof Error ? err.message : err}): its flakes are unknown`
+    }
+    return { suites: report.suites, problem: null }
+  } catch (err) {
+    return {
+      problem: `the test report at ${resultsPath} cannot be read (${err instanceof Error ? err.message : err}): its flakes are unknown`,
     }
   }
-  if (!result) result = { complete: false, flaky: [], failed: [], ran: [] }
+}
+
+/**
+ * Writes <out-dir>/flakes.json for a run's results file, or for the files of all its parts. Returns the result
+ * and a problem, if a file was unusable: one part without a report leaves the whole run incomplete.
+ */
+export function extract(resultsPaths, outDir) {
+  const reports = [resultsPaths].flat().map(readReport)
+  const problem =
+    reports
+      .map((report) => report.problem)
+      .filter(Boolean)
+      .join('; ') || null
+  const result = problem
+    ? { complete: false, flaky: [], failed: [], ran: [] }
+    : { complete: true, ...flakesFromReport({ suites: reports.flatMap((report) => report.suites) }) }
   fs.mkdirSync(outDir, { recursive: true })
   fs.writeFileSync(path.join(outDir, FLAKES_FILE), `${JSON.stringify(result, null, 2)}\n`)
   return { ...result, problem }
@@ -420,9 +438,10 @@ function loadRuns(values, M, io) {
 const withData = (run) => Boolean(run.check?.complete || run.quarantine?.complete)
 
 function cmdExtract(args, io) {
-  const [resultsPath, outDir] = args
-  if (!resultsPath || !outDir) return io.usage()
-  const result = extract(resultsPath, outDir)
+  const outDir = args.at(-1)
+  const resultsPaths = args.slice(0, -1)
+  if (resultsPaths.length === 0) return io.usage()
+  const result = extract(resultsPaths, outDir)
   if (result.problem) io.err(`::warning::flake-ledger: ${result.problem}`)
   io.out(
     `flake-ledger: ${result.flaky.length} flaky, ${result.failed.length} failed (complete: ${result.complete})`,

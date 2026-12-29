@@ -63,7 +63,13 @@ export function Devices() {
   })
   const signOut = useMutation({
     mutationFn: () => post('/api/auth/logout'),
-    onSuccess: () => window.location.assign('/login'),
+    onSuccess: () => {
+      // The answer emptied the browser's cache (FORGET). What is left is this page, which a browser may keep whole
+      // for its Back button: blank from here on, and read afresh if it is ever shown again.
+      document.documentElement.hidden = true
+      window.addEventListener('pageshow', (e) => e.persisted && window.location.reload())
+      window.location.assign('/login')
+    },
     onError: (err) => toast.error(errorMessage(err)),
   })
   const localKeys = passkeys.data?.filter((p) => p.rpId === 'localhost').length ?? 0

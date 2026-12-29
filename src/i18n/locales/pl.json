@@ -39,7 +39,14 @@
     "roadmap": "Wczytywanie: roadmapa…",
     "earlierVersions": "Wczytywanie: wcześniejsze wersje…",
     "workspaces": "Wczytywanie: workspace'y…",
-    "sendBackStats": "Ładowanie odsyłek…"
+    "sendBackStats": "Ładowanie odsyłek…",
+    "picture": "Wczytywanie obrazu…",
+    "pictureFailed": "Nie udało się wczytać obrazu",
+    "sharperFailed": "Nie udało się wczytać ostrzejszego obrazu",
+    "slow": "Wolne połączenie, nadal wczytuje",
+    "retry": "Spróbuj ponownie",
+    "ticketFailed": "Nie udało się wczytać tego zgłoszenia",
+    "projects": "Ładowanie projektów…"
   },
   "shell": {
     "home": "Start",
@@ -101,9 +108,11 @@
       },
       "look": {
         "title": "Wygląd",
-        "text": "Tablica w jednym ze swoich wyglądów. Domyślny jest taki, jak zawsze; wygląd zmienia kolory, czcionki i animacje całej tablicy w tej przeglądarce. Wybór zapisuje się w tej przeglądarce, a nie na tablicy.",
+        "text": "Wygląd całej tablicy: kolory, czcionki i animacje. Wybór zapisuje się w tej przeglądarce, a nie na tablicy.",
         "default": "Domyślny",
-        "defaultText": "Tablica w domyślnym wyglądzie.",
+        "defaultText": "Drewniana zabawka: grube tytuły i małe postacie.",
+        "plain": "Prosty",
+        "plainText": "Czerń, biel i szarość.",
         "current": "Bieżący",
         "colour": "Kolor główny",
         "colourDefault": "Własny kolor wyglądu",
@@ -1434,7 +1443,9 @@
       "dismiss": "Zamknij"
     },
     "workspacesRegistered_few": "{{count}} zarejestrowane obszary robocze",
-    "workspacesRegistered_many": "{{count}} zarejestrowanych obszarów roboczych"
+    "workspacesRegistered_many": "{{count}} zarejestrowanych obszarów roboczych",
+    "unchecked": "Jeszcze nie sprawdzono",
+    "checking": "Sprawdzanie, co jest scalone. Za pierwszym razem może to potrwać kilka minut."
   },
   "gallery": {
     "kind": {
@@ -1844,7 +1855,14 @@
     "lines_other": "{{count}} linii",
     "picture": "Obraz",
     "choosePicture": "Wybierz obraz",
-    "removePicture": "Usuń obraz",
+    "changeFace": "Zmień twarz {{name}}",
+    "chooseFace": "Wybierz twarz",
+    "characters": "Postacie",
+    "charactersMove": "Wskaż postać, aby zobaczyć ją w ruchu.",
+    "charactersHelp": "Kropka oznacza, że ma ją inny agent tego projektu. Twój obraz zajmuje miejsce postaci.",
+    "characterUsed": "{{character}} (używa: {{names}})",
+    "ownPicture": "Twój obraz",
+    "pictureOff": "{{name}} pokazuje swoją postać zamiast twojego obrazu",
     "namePlaceholder": "recenzent, frontend, qa…",
     "nameRule": "Litery, cyfry, - i _, aby @nazwa działało w wątkach",
     "instructionsText": "Według czego pracuje agent: kim jest, jak pracuje, czego nigdy nie robi. Orkiestrator wprowadza w zadanie subagenta na tej podstawie.",
@@ -1859,6 +1877,28 @@
     "removeReserved_many": "Jego {{count}} zarezerwowanych zgłoszeń staje się wspólnych i nieprzypisanych.",
     "lines_few": "{{count}} linie",
     "lines_many": "{{count}} linii"
+  },
+  "characters": {
+    "die": "Kostka",
+    "ball": "Piłka",
+    "pawn": "Pionek",
+    "star": "Gwiazda",
+    "tree": "Drzewo",
+    "rocket": "Rakieta",
+    "ring": "Pierścień",
+    "cat": "Kot",
+    "cloud": "Chmura",
+    "cone": "Pachołek",
+    "puzzle": "Element układanki",
+    "heart": "Serce",
+    "house": "Dom",
+    "mushroom": "Grzyb",
+    "car": "Samochód",
+    "mug": "Kubek",
+    "fish": "Ryba",
+    "flower": "Kwiat",
+    "top": "Bączek",
+    "rook": "Wieża"
   },
   "gettingStarted": {
     "agentEmpty": "Brak projektów. Pierwszy tworzy człowiek w Pierwszych krokach na Starcie.",
@@ -1937,7 +1977,10 @@
     "tickets_few": "{{count}} zgłoszenia",
     "tickets_many": "{{count}} zgłoszeń",
     "openPrs_few": "{{count}} otwarte PR-y",
-    "openPrs_many": "{{count}} otwartych PR-ów"
+    "openPrs_many": "{{count}} otwartych PR-ów",
+    "search": "Szukaj projektów",
+    "include": "Uwzględnij {{name}}",
+    "noMatch": "Brak pasujących projektów"
   },
   "newTicket": {
     "newTicket": "Nowe zgłoszenie",
@@ -2437,7 +2480,8 @@
     "tasksBlocked_few": "{{count}} zadania zablokowane",
     "tasksBlocked_many": "{{count}} zadań zablokowanych",
     "lanes_few": "{{count}} ścieżki",
-    "lanes_many": "{{count}} ścieżek"
+    "lanes_many": "{{count}} ścieżek",
+    "noStage": "Jego projekt nie ma takiego etapu"
   },
   "ticketList": {
     "archivedToast_one": "Zarchiwizowano {{count}} zgłoszenie",
@@ -3608,5 +3652,13 @@
     "empty": "Brak przekazań i odsyłek.",
     "error": "Nie udało się odczytać statystyk odsyłek.",
     "retry": "Ponów"
+  },
+  "scope": {
+    "leftOutTitle": "Pominięte projekty",
+    "leftOut": "Ta strona jest ukryta w menu: {{names}}",
+    "failed": "Nie udało się odczytać {{project}}: {{error}}",
+    "changed": "Zmieniono {{when}}",
+    "written": "Napisane",
+    "reports": "Raporty"
   }
 }

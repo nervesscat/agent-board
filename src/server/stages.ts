@@ -5,6 +5,7 @@ import { DEFAULT_STAGES, STAGE_KINDS, type StageColor, type StageKind } from '#/
 import { logActivity } from './activity'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { HttpError, notFound } from './http'
+import { byProject, idsIn } from './scope'
 import { noteStageMove } from './workTimeline'
 
 export type Stage = schema.Stage
@@ -28,6 +29,20 @@ export function listStages(projectId: number): Stage[] {
     .onConflictDoNothing()
     .run()
   return read()
+}
+
+/** `listStages` of several projects, in one read. */
+export function stagesOfProjects(projectIds: readonly number[]): Map<number, Stage[]> {
+  const of = byProject(
+    db
+      .select()
+      .from(schema.stages)
+      .where(idsIn(schema.stages.projectId, projectIds))
+      .orderBy(asc(schema.stages.position), asc(schema.stages.id))
+      .all(),
+  )
+  // One read for the first time has none yet: it gets the defaults.
+  return new Map(projectIds.map((id) => [id, of(id).length ? of(id) : listStages(id)]))
 }
 
 export const firstOfKind = (stages: Stage[], kind: StageKind) => stages.find((s) => s.kind === kind)

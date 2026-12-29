@@ -39,7 +39,14 @@
     "roadmap": "Carregando roadmap…",
     "earlierVersions": "Carregando versões anteriores…",
     "workspaces": "Carregando workspaces…",
-    "sendBackStats": "Carregando devoluções…"
+    "sendBackStats": "Carregando devoluções…",
+    "picture": "Carregando imagem…",
+    "pictureFailed": "Não foi possível carregar a imagem",
+    "sharperFailed": "Não foi possível carregar a imagem mais nítida",
+    "slow": "Conexão lenta, ainda carregando",
+    "retry": "Tentar novamente",
+    "ticketFailed": "Não foi possível carregar este ticket",
+    "projects": "Carregando projetos…"
   },
   "shell": {
     "home": "Início",
@@ -93,9 +100,11 @@
       },
       "look": {
         "title": "Aparência",
-        "text": "O quadro em uma das suas aparências. A padrão é o quadro como sempre foi; uma aparência muda as cores, a tipografia e as animações em todo o quadro neste navegador. A escolha fica neste navegador, não no quadro.",
+        "text": "A aparência de todo o quadro: cores, tipografia e animações. A escolha fica neste navegador, não no quadro.",
         "default": "Padrão",
-        "defaultText": "O quadro como ele é por padrão.",
+        "defaultText": "Um brinquedo de madeira: títulos robustos e pequenos personagens.",
+        "plain": "Simples",
+        "plainText": "Preto, branco e cinza.",
         "current": "Atual",
         "colour": "Cor principal",
         "colourDefault": "A cor própria da aparência",
@@ -1344,7 +1353,9 @@
       "title": "Última exclusão",
       "retry": "Tentar de novo os mantidos",
       "dismiss": "Dispensar"
-    }
+    },
+    "unchecked": "Ainda não verificado",
+    "checking": "Verificando o que foi mesclado. A primeira vez pode levar minutos."
   },
   "gallery": {
     "kind": {
@@ -1748,7 +1759,14 @@
     "lines_other": "{{count}} linhas",
     "picture": "Imagem",
     "choosePicture": "Escolher uma imagem",
-    "removePicture": "Remover a imagem",
+    "changeFace": "Mudar o rosto de {{name}}",
+    "chooseFace": "Escolher um rosto",
+    "characters": "Personagens",
+    "charactersMove": "Aponte para um para vê-lo se mover.",
+    "charactersHelp": "Um ponto indica que outro agente deste projeto o usa. Uma imagem sua ocupa o lugar do personagem.",
+    "characterUsed": "{{character}} (usado por {{names}})",
+    "ownPicture": "Sua imagem",
+    "pictureOff": "{{name}} mostra seu personagem no lugar da sua imagem",
     "namePlaceholder": "reviewer, frontend, qa…",
     "nameRule": "Letras, dígitos, - e _, para que @nome funcione nas conversas",
     "instructionsText": "Pelo que o agente se guia: quem ele é, como trabalha, o que nunca faz. O orquestrador faz o briefing de um subagente com isto.",
@@ -1759,6 +1777,28 @@
     "templateText": "O que uma execução deste agente preenche antes de devolver, um relatório por execução. Começa pela parte comum que todo relatório traz (identidade, tempo, briefing, passos, notas, problemas, lacunas); acrescente o que este agente faz. O quadro o guarda com o agente.",
     "templatePlaceholder": "## A regra …",
     "add": "Adicionar agente"
+  },
+  "characters": {
+    "die": "Dado",
+    "ball": "Bola",
+    "pawn": "Peão",
+    "star": "Estrela",
+    "tree": "Árvore",
+    "rocket": "Foguete",
+    "ring": "Argola",
+    "cat": "Gato",
+    "cloud": "Nuvem",
+    "cone": "Cone",
+    "puzzle": "Peça de quebra-cabeça",
+    "heart": "Coração",
+    "house": "Casa",
+    "mushroom": "Cogumelo",
+    "car": "Carro",
+    "mug": "Caneca",
+    "fish": "Peixe",
+    "flower": "Flor",
+    "top": "Pião",
+    "rook": "Torre"
   },
   "gettingStarted": {
     "agentEmpty": "Nenhum projeto ainda. A pessoa cria o primeiro em Primeiros passos, no Início.",
@@ -1831,7 +1871,10 @@
     "keep": "Manter",
     "delete": "Excluir",
     "noRepos": "sem repositórios",
-    "counts": "{{tickets}} · {{openPrs}}"
+    "counts": "{{tickets}} · {{openPrs}}",
+    "search": "Buscar projetos",
+    "include": "Incluir {{name}}",
+    "noMatch": "Nenhum projeto corresponde"
   },
   "newTicket": {
     "newTicket": "Novo ticket",
@@ -2307,7 +2350,8 @@
     "nothingArchived": "Nada arquivado.",
     "archived": "arquivado {{when}}",
     "archivedBy": "arquivado {{when}} por <actor/>",
-    "restore": "Restaurar"
+    "restore": "Restaurar",
+    "noStage": "O projeto dele não tem essa etapa"
   },
   "ticketList": {
     "archivedToast_one": "{{count}} ticket arquivado",
@@ -3423,5 +3467,13 @@
     "empty": "Ainda não há entregas nem devoluções.",
     "error": "Não foi possível ler as contagens de devoluções.",
     "retry": "Tentar de novo"
+  },
+  "scope": {
+    "leftOutTitle": "Projetos de fora",
+    "leftOut": "Esta página está oculta no menu de: {{names}}",
+    "failed": "Não foi possível ler {{project}}: {{error}}",
+    "changed": "Alterado {{when}}",
+    "written": "Escrito",
+    "reports": "Relatórios"
   }
 }

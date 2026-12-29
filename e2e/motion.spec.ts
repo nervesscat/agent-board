@@ -93,6 +93,15 @@ async function animationOf(page: Page, on: string, name: string): Promise<Seen> 
   return found!
 }
 
+/** The page is in this look: the toy one has an attribute of its own, the plain one has none. */
+async function wears(page: Page, look: string) {
+  const html = page.locator('html')
+  if (look === 'toy') await expect(html).toHaveAttribute('data-toy', '')
+  else await expect(html).not.toHaveAttribute('data-toy', /.*/)
+  if (look === 'toy' || look === 'plain') await expect(html).not.toHaveAttribute('data-theme', /.*/)
+  else await expect(html).toHaveAttribute('data-theme', look)
+}
+
 /** The motion tokens as the page has them now: durations in milliseconds, the rest as written. */
 const tokens = (page: Page) =>
   page.evaluate(() => {
@@ -346,6 +355,8 @@ function transitionOf(el: Element): Record<string, [string, string]> {
 
 test.describe('the tokens', () => {
   test('are on the page, feed the default transition and exist as utilities', async ({ page, project }) => {
+    // The shared tokens as they are written: in the plain look, which changes none.
+    await page.addInitScript(() => localStorage.setItem('look', 'plain'))
     await page.goto(`/projects/${project.id}/features`)
     const t = await tokens(page)
     expect(t).toMatchObject({
@@ -1294,6 +1305,8 @@ test.describe('feedback', () => {
     page,
     project,
   }) => {
+    // The shared tokens as they are written: in the plain look, which changes none.
+    await page.addInitScript(() => localStorage.setItem('look', 'plain'))
     await watchAnimations(page)
     await page.goto(`/projects/${project.id}/features`)
     const t = await tokens(page)
@@ -1331,16 +1344,16 @@ test.describe('feedback', () => {
     await expect(page.getByRole('dialog')).toBeVisible()
   })
 
-  // The default look and aero shrink a pressed button, deco inherits that, pixel and brutalist push theirs
+  // The plain look and aero shrink a pressed button, deco inherits that; toy, pixel and brutalist push theirs
   // into its shadow instead.
-  for (const look of [null, 'aero', 'deco', 'pixel', 'brutalist'])
-    test(`a press held at the very edge of a button still clicks it (${look ?? 'the default'} look)`, async ({
+  for (const look of ['plain', 'toy', 'aero', 'deco', 'pixel', 'brutalist'])
+    test(`a press held at the very edge of a button still clicks it (${look} look)`, async ({
       page,
       project,
     }) => {
-      if (look) await page.addInitScript((slug) => localStorage.setItem('look', slug), look)
+      await page.addInitScript((slug) => localStorage.setItem('look', slug), look)
       await page.goto(`/projects/${project.id}/features`)
-      if (look) await expect(page.locator('html')).toHaveAttribute('data-theme', look)
+      await wears(page, look)
       const button = page.locator('button', { hasText: 'New ticket' })
       await expect(button).toBeVisible()
       const box = (await button.boundingBox())!
@@ -1362,6 +1375,8 @@ test.describe('feedback', () => {
     page,
     project,
   }) => {
+    // The shared tokens as they are written: in the plain look, which changes none.
+    await page.addInitScript(() => localStorage.setItem('look', 'plain'))
     await page.goto(`/projects/${project.id}/features`)
     const button = page.locator('button', { hasText: 'New ticket' })
     await expect(button).toBeVisible()
@@ -1516,21 +1531,15 @@ test.describe('reduced motion', () => {
    * and the page still fade (opacity, for more than no time), and nothing that ran changed a transform,
    * a translate or a scale. The card is simply in its new column.
    */
-  async function reducedHolds(
-    page: Page,
-    look: string | null,
-    projectId: number,
-    patch: () => Promise<unknown>,
-  ) {
+  async function reducedHolds(page: Page, look: string, projectId: number, patch: () => Promise<unknown>) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    if (look) await page.addInitScript((slug) => localStorage.setItem('look', slug), look)
+    await page.addInitScript((slug) => localStorage.setItem('look', slug), look)
     await watchAnimations(page)
     await page.goto(`/projects/${projectId}/features`)
-    if (look) await expect(page.locator('html')).toHaveAttribute('data-theme', look)
-    else await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/)
+    await wears(page, look)
     // The same tokens, changed: no shift, no scale, no press, no stagger, a short fade.
     const t = await tokens(page)
-    expect(t, look ?? 'default').toMatchObject({
+    expect(t, look).toMatchObject({
       base: 120,
       slow: 120,
       stagger: 0,
@@ -1543,15 +1552,15 @@ test.describe('reduced motion', () => {
     // A dialog still says it appeared: an opacity fade that takes time, and nothing else.
     await page.getByRole('button', { name: 'New ticket' }).click()
     const fade = await animationOf(page, 'dialog-content', 'motion-fade-in')
-    expect(fade.props, look ?? 'default').toEqual(['opacity'])
-    expect(fade.duration, look ?? 'default').toBe(120)
+    expect(fade.props, look).toEqual(['opacity'])
+    expect(fade.duration, look).toBe(120)
     const veil = await animationOf(page, 'dialog-overlay', 'motion-fade-in')
-    expect(veil.props, look ?? 'default').toEqual(['opacity'])
+    expect(veil.props, look).toEqual(['opacity'])
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
     const out = await animationOf(page, 'dialog-content', 'motion-fade-out')
-    expect(out.props, look ?? 'default').toEqual(['opacity'])
-    expect(out.duration, look ?? 'default').toBeGreaterThan(0)
+    expect(out.props, look).toEqual(['opacity'])
+    expect(out.duration, look).toBeGreaterThan(0)
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
     // A card moved from outside is simply in its new column: no travel.
@@ -1565,21 +1574,21 @@ test.describe('reduced motion', () => {
     await page.locator(`[data-card="${moved}"] a`).click()
     await expect(page).toHaveURL(new RegExp(`/features/${moved}$`))
     const arrive = await animationOf(page, 'section', 'script')
-    expect(arrive.props, look ?? 'default').toEqual(['opacity'])
+    expect(arrive.props, look).toEqual(['opacity'])
     // Over the fast time, and no longer than anything else takes to appear here.
-    expect(arrive.duration, look ?? 'default').toBe(Math.min(t.fast, 120))
+    expect(arrive.duration, look).toBe(Math.min(t.fast, 120))
 
     // Nothing that ran, anywhere on the page, moved, grew or shrank (a spinner may keep turning).
     const all = await seenAll(page)
-    expect(all.length, look ?? 'default').toBeGreaterThan(3)
+    expect(all.length, look).toBeGreaterThan(3)
     const moving = all.filter((a) => moves(a) && !spinner(a))
-    expect(moving, look ?? 'default').toEqual([])
+    expect(moving, look).toEqual([])
     expect(all.filter((a) => a.on.startsWith('card'))).toEqual([])
   }
 
-  test('the default look fades and nothing travels', async ({ page, api, human, project }) => {
+  test('the plain look fades and nothing travels', async ({ page, api, human, project }) => {
     const ticket = await api.ticket({ title: 'Moves without travelling', status: 'todo' })
-    await reducedHolds(page, null, project.id, () =>
+    await reducedHolds(page, 'plain', project.id, () =>
       ok(human.patch(`/api/tickets/${ticket.id}`, { data: { status: 'in_progress' } })),
     )
   })
@@ -1687,17 +1696,23 @@ test.describe('every look sets the tokens to its own feel', () => {
     page,
     project,
   }) => {
+    await page.addInitScript(() => localStorage.setItem('look', 'plain'))
     await page.goto(`/projects/${project.id}/features`)
     const standard = await tokens(page)
     for (const look of LOOK_SLUGS) {
-      await page.evaluate((slug) => document.documentElement.setAttribute('data-theme', slug), look)
+      await page.evaluate((slug) => {
+        const root = document.documentElement
+        root.toggleAttribute('data-toy', slug === 'toy')
+        if (slug === 'toy') root.removeAttribute('data-theme')
+        else root.setAttribute('data-theme', slug)
+      }, look)
       const own = await tokens(page)
       // Every token still resolves to a time or a curve in the look.
       for (const time of [own.instant, own.fast, own.base, own.slow, own.stagger])
         expect(Number.isFinite(time), look).toBe(true)
       for (const curve of [own.enter, own.exit, own.move, own.spring])
         expect(curve, look).toMatch(/^(cubic-bezier|linear|steps|ease)/)
-      // And it is the look's own: something differs from the default look's tokens.
+      // And it is the look's own: something differs from the plain look's tokens.
       expect(own, look).not.toEqual(standard)
     }
   })
