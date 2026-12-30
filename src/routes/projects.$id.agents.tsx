@@ -51,6 +51,7 @@ import {
 } from '#/lib/api'
 import { type Character, nextCharacter } from '#/lib/characters'
 import { DEFAULT_AGENT_NAMES, FILES_AGENT_NAMES } from '#/lib/constants'
+import { useInlineForm } from '#/lib/inlineForm'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { cn } from '#/lib/utils'
@@ -366,7 +367,7 @@ function AgentRow({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={t('runsSettings.edit')}
+            aria-label={t('runsSettings.editRun', { name: agent.name })}
             onClick={() => setEditing(true)}
           >
             <Pencil />
@@ -516,8 +517,10 @@ function AgentForm({
   const { cancel, question } = useDiscardChanges(changed && !save.isPending, onDone, {
     why: t('discardChanges.form'),
   })
+  const onKeyDown = useInlineForm(cancel)
   return (
     <form
+      onKeyDown={onKeyDown}
       // An agent's own row is its frame; a new one has none yet.
       className={cn('space-y-4 p-4', !agent && 'rounded-lg border')}
       onSubmit={(e) => {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { useDiscardChanges } from '#/components/DiscardChanges'
 import { BrowseButton } from '#/components/FolderPicker'
 import { CopyPath, PathText } from '#/components/PathText'
 import { TrashIcon } from '#/components/TrashIcon'
@@ -24,6 +25,7 @@ import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, patch, post, type Project } from '#/lib/api'
 import { folderName } from '#/lib/folderPick'
+import { useInlineForm } from '#/lib/inlineForm'
 
 export type Folder = Project['folders'][number]
 
@@ -202,8 +204,14 @@ function FolderForm({
     },
     onError: (err) => setRefused(errorMessage(err)),
   })
+  const changed = name !== (folder?.name ?? '') || folderPath !== (folder?.path ?? '')
+  const { cancel, question } = useDiscardChanges(changed && !save.isPending, onDone, {
+    why: t('discardChanges.form'),
+  })
+  const onKeyDown = useInlineForm(cancel)
   return (
     <form
+      onKeyDown={onKeyDown}
       className="space-y-3 rounded-lg border p-3"
       onSubmit={(e) => {
         e.preventDefault()
@@ -253,7 +261,7 @@ function FolderForm({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={onDone}>
+        <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={cancel}>
           {t('common.cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={save.isPending || !name.trim() || !folderPath.trim()}>
@@ -264,6 +272,7 @@ function FolderForm({
               : t('projectSettings.folders.add')}
         </Button>
       </div>
+      {question}
     </form>
   )
 }

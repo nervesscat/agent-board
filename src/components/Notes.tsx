@@ -18,6 +18,7 @@ import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
 import { type Listing, itemsOf } from '#/lib/combined'
+import { useInlineForm } from '#/lib/inlineForm'
 import { hasGitSide } from '#/lib/kinds'
 import { usePending } from '#/lib/pending'
 import { BlocksOf, useProjects } from '#/lib/project'
@@ -330,8 +331,10 @@ function NoteForm({
     onChange({ label: saved.label, body: saved.body })
   }, [now, from, mine, saved.label, saved.body, onChange])
   const { cancel, question } = useDiscardChanges(changed && !busy, onCancel)
+  const onKeyDown = useInlineForm(cancel)
   return (
     <form
+      onKeyDown={onKeyDown}
       className="space-y-2 rounded-md border p-2"
       onSubmit={(e) => {
         e.preventDefault()

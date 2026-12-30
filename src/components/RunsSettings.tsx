@@ -27,6 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, get, patch, post, put, type Repo, type RunConfig } from '#/lib/api'
+import { useInlineForm } from '#/lib/inlineForm'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { RUN_PORTS, type RunConfigInput, type RunType, runConfigProblem } from '#/lib/runs'
@@ -284,6 +285,7 @@ function RunForm({
     onDone,
     { why: t('discardChanges.form') },
   )
+  const onKeyDown = useInlineForm(cancel)
   const id = (field: string) => `run-${run?.id ?? 'new'}-${repoId}-${field}`
   // `slug` names the field's input (its id); `label` is what is shown.
   const field = (
@@ -301,6 +303,7 @@ function RunForm({
       </span>
       <Input
         id={id(slug)}
+        autoFocus={slug === 'Name'}
         value={value}
         onChange={(e) => set(e.target.value)}
         placeholder={placeholder}
@@ -311,6 +314,7 @@ function RunForm({
   return (
     <form
       noValidate
+      onKeyDown={onKeyDown}
       className="space-y-3 rounded-md border bg-muted/30 p-3"
       aria-label={run ? t('runsSettings.editRun', { name: run.name }) : t('runsSettings.newRun')}
       onSubmit={(e) => {
