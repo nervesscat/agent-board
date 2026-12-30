@@ -453,7 +453,7 @@ name>"` (e.g. `orch/builder-1`) on every board tool call, so what it posts is fi
   report written for that run (same ticket, agent and round), and `list_run_reports` reads one kind
   across tickets. Put this in every brief. `update_ticket` → `review` answers with `missingRunReports`
   for each run the work timeline records with no report — a span, a hand-off, or a second run of one
-  agent and round that only one report covers, or the ticket's own work when it has no report at all: flagged, not refused; get them written before the
+  agent and round that only one report covers, or a build the agent did itself with no builder's report: flagged, not refused; get them written before the
   hand-off.
   It also answers with `missingReviewPhases` (the phases of the ticket's workflow its last review
   round lacks; run them before the hand-off stands, except a round the build skipped because its head

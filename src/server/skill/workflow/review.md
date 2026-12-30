@@ -1,4 +1,6 @@
-A review that is done is not run again. Read the branch's head SHA (`git -C <worktree> rev-parse HEAD`)
+A review that is done is not run again. When the stop rule below already ended this ticket's cycle and the last
+fixes had their fix check, a `RETRY` or re-queued run starts no further round, unless a person sent the ticket back since: go on with the
+next step. Otherwise read the branch's head SHA (`git -C <worktree> rev-parse HEAD`)
 and `git -C REPO fetch origin BASE`. Skip the review, on a `RETRY` or re-queued run too, only when all of
 these hold: the newest review of that SHA (or of the commit it only merged the base into), in `QUEUE/ledger.jsonl` (its review folder
 has the criteria) and on the board (`list_review_results` with `sha`, or the review's posts on the
@@ -45,7 +47,7 @@ surviving round ends the cycle: go on to the next step. A **clean round** also e
 - Whatever is still open goes in the summary under **Open after review**, one plain line each with why it was left. Nobody is asked about it.
 {{if moreRounds}}
 
-**Regression, measured.** When two rounds in a row each have half or more of their reproduced findings from the previous fix pass, the next fix pass is a **class-level fix** (as "The same class twice" below says), and the summary gives the numbers: for each of the two rounds, its reproduced findings and how many came from the previous fix pass.
+**Regression, measured.** When two rounds in a row each have half or more of their reproduced findings from the previous fix pass and another round is left, the next fix pass is a **class-level fix** (as "The same class twice" below says), and the summary gives the numbers: for each of the two rounds, its reproduced findings and how many came from the previous fix pass.
 {{end}}
 
 **The patches.** Every hunt the plan lists writes one patch per candidate, in the review folder, and never

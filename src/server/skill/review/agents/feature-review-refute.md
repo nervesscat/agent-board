@@ -79,7 +79,7 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 
 Exactly three levels, from the highest. Pick the highest level whose definition the reproduced or
 traced outcome meets; when two seem to fit, the scenario's outcome decides, not how much code a fix
-would take. The orchestrator decides the next round from these levels: a round whose reproduced
+would take. The orchestrator decides the next round from these levels, while the workflow has a round left: a round whose reproduced
 findings are all `minor` is followed by a delta round, and any `medium` or `major` one by a full round.
 
 | Level | Definition | Example |

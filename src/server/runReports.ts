@@ -422,7 +422,17 @@ function runOf(
   const reported = runKindOf(agent, known) ?? runNameSegment(agent)
   // An agent that builds the change itself, with no builder subagent, has its build span under its own name: that run is
   // the builder's (the maker's, in a project with no software), and its report says so.
-  const alone = !handEv && runKindOf(named, known) === null && ['builder', 'maker'].includes(reported)
+  // Where a builder ran, only a `build` span is one: another span named by a builder's report is a mistake.
+  const ran = events.some(
+    (e) =>
+      (e.kind === 'span_start' || e.kind === 'handoff') &&
+      runKindOf(e.kind === 'handoff' ? e.toAgent : e.agent, known) === reported,
+  )
+  const alone =
+    !handEv &&
+    runKindOf(named, known) === null &&
+    ['builder', 'maker'].includes(reported) &&
+    (ev.phase === 'build' || !ran)
   const subject = alone ? agent : named
   const kind = runKindOf(subject, known) ?? runNameSegment(subject)
   if (kind !== reported) throw new HttpError(400, `run ${runId} is a run of ${subject}, not of ${agent}`)
@@ -665,6 +675,13 @@ const handBacks = (handoffs: { id: number; from: string; to: string }[]) => {
   return back
 }
 
+const hasLanes = (ticketId: number) =>
+  db
+    .select({ id: schema.tickets.id })
+    .from(schema.tickets)
+    .where(eq(schema.tickets.parentId, ticketId))
+    .get() !== undefined
+
 /**
  * The subagent runs of a ticket's work timeline that no report covers, by agent and round: spans whose agent
  * is one of the default subagents or the project's own (a numbered worker counts as its agent), and the
@@ -674,9 +691,9 @@ const handBacks = (handoffs: { id: number; from: string; to: string }[]) => {
  * one report each: a report from before it never does. A report covers the run its runId names; a report
  * with no runId covers a span's run of its agent and round, or a hand-off's run of its agent written after
  * it, one apiece. A group is flagged when it has fewer reports than runs. The orchestrator's own spans name
- * no such agent: a ticket with work on its timeline, none of it a subagent's, and no report at all is flagged as one
- * run of the agent that builds (`builder`, or `maker` in a project with no software), since no ticket ends without a
- * report. Any report on the ticket clears that, whoever wrote it. The records of a round's
+ * no such agent. No ticket ends without a report, so an agent that did the work itself owes the one of the agent that
+ * builds (`builder`, or `maker` in a project with no software): for its `build` span while no builder has a run or a
+ * report on the ticket, and for any work on a ticket with no run, no report and no lanes. The records of a round's
  * shape (`REVIEW_ROUND_RECORDS`, matched by phase and trimmed note as `missingReviewPhases` matches them) are
  * no run, whatever the name they are written under: a review's orchestrator named like a run kind (a
  * `runner`) owes no report for them. The one such span that stays a run is a phase agent's own, a
@@ -739,12 +756,23 @@ export function missingReports(ticketId: number): MissingRunReport[] {
     .from(schema.runReports)
     .where(eq(schema.runReports.ticketId, ticketId))
     .all()
-  if (!runs.size) {
-    const first = timeline.spans.map((s) => s.start).sort()[0]
-    if (first === undefined || rows.length) return []
-    const agent = hasGitSide(getProject(t.projectId).kinds) ? 'builder' : 'maker'
-    return [{ agent, round: null, runs: 1, spans: 1, reports: 0, since: first }]
-  }
+  // The ticket's own work is a run too: a build under a name that is no subagent's, or any work on a ticket with no
+  // run, no report and no lanes (a parent whose lanes did the work was only driven).
+  const makers = ['builder', 'maker']
+  const kinds = [...runs.values()].map((r) => r.kind).concat(rows.map((r) => runKindOf(r.agent, known) ?? ''))
+  const own =
+    timeline.spans.find((s) => s.phase === 'build' && !runKindOf(s.agent, known)) ??
+    (kinds.length || hasLanes(ticketId) ? undefined : timeline.spans[0])
+  if (own && !kinds.some((k) => makers.includes(k)))
+    runs.set(own.id, {
+      kind: hasGitSide(getProject(t.projectId).kinds) ? 'builder' : 'maker',
+      span: own,
+      start: own.start,
+      cycle: cycleOf(own.start),
+      round: own.round ?? null,
+      covered: false,
+    })
+  if (!runs.size) return []
   // A report that names a run covers it; one that names none is kept for the runs left uncovered.
   const unnamed: { kind: string; round: number | null; cycle: number; at: string }[] = []
   for (const r of countedReports(rows, keyOf)) {

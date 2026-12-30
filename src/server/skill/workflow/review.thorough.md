@@ -30,8 +30,8 @@
   result`), up to three likely push-backs with their evidence (a screenshot on a UI result run, a
   file:line or excerpt on a non-UI result run), and a verdict (`matches`, `does not match` or `not
   checked`). A `does not match` makes the
-  round not survive: its lines go to the builder as the round's findings, and the next round, when one is left, is an
+  round not survive: its lines go to the builder as the round's findings, and {{if moreRounds}}the next round, when one is left, is an
   ordinary round of the budget, and always a full round, never a delta round (the review step's "Rounds
-  after the first"). After the last round they go to the last fix pass, and the intent step's own check
+  after the first"). After the last round {{end}}they go to the last fix pass, and the intent step's own check
   before the hand-off reads the result. The round survives only when the
   review's survival rule holds and the intent check matches.{{end}}

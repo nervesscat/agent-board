@@ -141,7 +141,8 @@ verify and every hunt at once, then refute, then `merge`), not by the order of t
 **Rounds after the first.** The round's shape is decided by a written rule, never by an agent: the
 spec is written once, in round 1, so no round after the first has a `spec` phase (the workflow's
 `phases=` for a later round has no `spec` token). A full round after the first runs every other
-phase. After round 1, a round whose reproduced findings refute rated all `minor` (the Severity column
+phase. A next round runs only while the workflow has a round left; after its last one the fixes are
+checked by one agent (its stop rule). After round 1, a round whose reproduced findings refute rated all `minor` (the Severity column
 of that round's `04-verdicts.md`) is followed by a **delta round** (`delta`), and only such a round:
 it had at least one reproduced finding and no intent `does not match` sent it back. In a delta round
 verify runs only the acceptance criteria of the findings the fix pass fixed (the ones the orchestrator

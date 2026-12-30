@@ -606,7 +606,7 @@ baseBranch?}`; REST `PATCH /api/projects/:id/repos/:repoId`) changes the fields 
     `get_run_report`. The ticket's Agents side and `list_run_reports` (one kind of agent across
     tickets) show them, and a work bar on the timeline (the ticket's and the Roadmap's) opens the report
     written for that run: same ticket, agent and round. `update_ticket` → `review` answers with `missingRunReports` for each
-    subagent run the work timeline records with no report, and for the ticket's own work when it has no report at all: that is a flag, not a refusal — get them
+    subagent run the work timeline records with no report, and for a build the agent did itself with no builder's report: that is a flag, not a refusal — get them
     written before the hand-off. It also answers with `missingReviewPhases`: for a ticket whose workflow lists a review,
     each phase of that workflow its last review round lacks (`{round, phase, expected, found}`), another flag to clear before
     the hand-off stands, except a round the build skipped because its head SHA's review had already

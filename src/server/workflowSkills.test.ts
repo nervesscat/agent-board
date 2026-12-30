@@ -2868,6 +2868,27 @@ describe('the review stop rule is written once, in the review step', () => {
       expect(stopRuleTexts['review.md'], phrase).toContain(phrase)
   })
 
+  it('a ticket with one round is pointed at no rule of a later round, and a re-run after the last fix check starts no round', async () => {
+    const res = await asAgent(`/api/projects/${projectId}/workflow/effective?preset=thorough&complexity=max`)
+    expect(((await res.json()) as { text: string }).text).toContain('Rounds\n  after the first')
+    const { applyFlow } = await import('./workflow')
+    const { resolveWorkflow } = await import('#/lib/workflow')
+    const one = resolveWorkflow('thorough', { rounds: { mid: 1 } }, 'mid').flow
+    for (const file of ['review.md', 'review.light.md', 'review.thorough.md', 'review.maximum.md'])
+      expect(flat(applyFlow(read(skillDir, 'workflow', file), one)), file).not.toContain(
+        'Rounds after the first',
+      )
+    expect(stopRuleTexts['review.md']).toContain(
+      'starts no further round, unless a person sent the ticket back since',
+    )
+    expect(stopRuleTexts['review.md']).toContain('from the previous fix pass and another round is left')
+  })
+
+  it('the review skill and the refute agent give a next round only while the workflow has one left', () => {
+    for (const file of ['agents/feature-review-refute.md', 'skills/feature-review/SKILL.md'])
+      expect(flat(review(file)), file).toContain('while the workflow has a round left')
+  })
+
   it.each(Object.keys(stopRuleTexts).filter((n) => n !== 'review.md'))(
     '%s does not state it again',
     (name) => {
