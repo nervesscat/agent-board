@@ -16,8 +16,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#/components/ui/dialog'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
+import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post } from '#/lib/api'
 import { isRemoteDesktop } from '#/lib/desktopMode'
@@ -278,12 +281,11 @@ function ReportBugDialog({
             <DialogDescription>{t('settings.board.reports.bugText')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <label htmlFor="report-bug-message" className="text-sm font-medium">
-              {t('settings.board.reports.bugMessage')}
-            </label>
-            <textarea
+            <Label htmlFor="report-bug-message">{t('settings.board.reports.bugMessage')}</Label>
+            <Textarea
               id="report-bug-message"
               rows={5}
+              className="min-h-28"
               required
               aria-invalid={(empty && message.trim() === '') || tooLong ? true : undefined}
               aria-describedby={
@@ -294,7 +296,6 @@ function ReportBugDialog({
                 setMessage(e.target.value)
                 if (e.target.value.trim() !== '') setEmpty(false)
               }}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
             />
             {empty && message.trim() === '' && (
               <p id="report-bug-empty" role="alert" className="text-sm text-destructive">
@@ -313,15 +314,12 @@ function ReportBugDialog({
             )}
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="report-bug-title" className="text-sm font-medium">
-              {t('settings.board.reports.bugTitleField')}
-            </label>
-            <input
+            <Label htmlFor="report-bug-title">{t('settings.board.reports.bugTitleField')}</Label>
+            <Input
               id="report-bug-title"
               value={title}
               maxLength={200}
               onChange={(e) => setTitle(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
             />
           </div>
           <details
