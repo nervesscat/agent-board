@@ -45,13 +45,13 @@ const PAGE = 50
 
 /** One card: its name with what it holds behind the i, what acts on all of it, and its rows. */
 export function CleanupCard<T>({
-  title,
+  heading,
   about,
   action,
   items,
   children,
 }: {
-  title: string
+  heading: string
   about: string
   action?: ReactNode
   items: T[]
@@ -60,10 +60,10 @@ export function CleanupCard<T>({
   const { t: tr } = useTranslation()
   const [shown, setShown] = useState(PAGE)
   return (
-    <section aria-label={title}>
+    <section aria-label={heading}>
       <Card size="sm">
         <CardHeader>
-          <TitleTip heading={title} count={items.length} about={about} className="text-sm font-medium" />
+          <TitleTip heading={heading} count={items.length} about={about} className="text-sm font-medium" />
           {action && <CardAction>{action}</CardAction>}
         </CardHeader>
         <CardContent>

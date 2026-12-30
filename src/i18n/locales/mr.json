@@ -1187,14 +1187,14 @@
       "of": "{{total}} पैकी {{done}}",
       "starting": "सुरू होत आहे…"
     },
-    "empty": "हटवायला काही नाही. बंद झालेली सर्व तिकिटे स्वच्छ आहेत.",
+    "empty": "हटवायला काही नाही. बंद झालेली सर्व ticket स्वच्छ आहेत.",
     "pending": {
       "title": "हटवायचे बाकी",
-      "about": "पूर्ण आणि रद्द तिकिटांनी या मशीनवर जे सोडले. जी branch GitHub वरही आहे ती तिथूनही हटते आणि तिचा उघडा pull request बंद होतो."
+      "about": "पूर्ण आणि रद्द ticket नी या मशीनवर जे सोडले. जी branch GitHub वरही आहे ती तिथूनही हटते आणि तिचा उघडा pull request बंद होतो."
     },
     "github": {
       "title": "{{host}} वर राहिलेले",
-      "about": "पूर्ण आणि रद्द तिकिटांच्या branch ज्या आता फक्त {{host}} वर आहेत. त्यांचा उघडा pull request ही बंद होतो."
+      "about": "पूर्ण आणि रद्द ticket च्या branch ज्या आता फक्त {{host}} वर आहेत. त्यांचा उघडा pull request ही बंद होतो."
     },
     "kept": {
       "title": "हटवले नाही",
@@ -1224,8 +1224,8 @@
     },
     "confirm": {
       "one": "#{{id}} ने सोडलेले हटवायचे?",
-      "many_one": "{{count}} तिकिटाने सोडलेले हटवायचे?",
-      "many_other": "{{count}} तिकिटांनी सोडलेले हटवायचे?",
+      "many_one": "{{count}} ticket ने सोडलेले हटवायचे?",
+      "many_other": "{{count}} ticket नी सोडलेले हटवायचे?",
       "github_one": "{{host}} वरील {{count}} branch हटवायच्या?",
       "github_other": "{{host}} वरील {{count}} branch हटवायच्या?",
       "everyone": "{{host}} वर ती सर्वांसाठी जाते.",
@@ -1269,7 +1269,7 @@
       "clone": "दुसऱ्या clone मध्ये वापरात",
       "protected": "GitHub वर संरक्षित",
       "alias": "{{branch}} चे दुसरे नाव",
-      "unsure": "तिकिटात repo नाही",
+      "unsure": "ticket मध्ये repo नाही",
       "unread": "git ला {{what}} वाचता येत नाही",
       "boardHere": "बोर्ड येथूनच चालतो",
       "locked": "त्याचा worktree लॉक आहे",
@@ -1278,8 +1278,8 @@
       "otherBranch": "त्यात {{branch}} उघडी आहे",
       "plainFolder": "त्याचा फोल्डर या repo चा worktree नाही",
       "owner": "{{path}} दुसऱ्या वापरकर्त्याचे आहे, म्हणून git त्यावर विश्वास ठेवत नाही",
-      "untracked": "कोणत्याही तिकिटात त्याचे नाव नाही",
-      "reopened": "तिकीट आता बंद नाही",
+      "untracked": "कोणत्याही ticket मध्ये त्याचे नाव नाही",
+      "reopened": "ticket आता बंद नाही",
       "moved": "{{name}} मध्ये नवे commit आहेत",
       "appeared": "तुम्ही पाहिल्यानंतर {{name}} आले",
       "prAppeared": "त्यावर PR #{{number}} उघडा आहे",

@@ -30,6 +30,14 @@ export type Unlinked = { path: string; target: string }
 /** Why a worktree did not go, before git was asked (`preview`, `links`), at a link, or by git. */
 export type TreeStop = { at: 'preview' | 'links' | 'link' | 'git'; said: string }
 
+/** What taking a worktree down did, a line for the ticket's activity each. */
+export const treeLines = (w: LeftoverWorktree, took: { stop: TreeStop | null; unlinked: Unlinked[] }) => [
+  ...took.unlinked.map(
+    (l) => `removed the link ${l.path} to ${l.target} (the link alone; ${l.target} stays)`,
+  ),
+  ...(took.stop ? [] : [`removed the worktree ${w.path} (${w.branch ?? `detached at ${w.head}`})`]),
+]
+
 export async function takeDownTree(
   w: LeftoverWorktree,
   ctx: {
@@ -38,12 +46,11 @@ export async function takeDownTree(
     /** `git`, or `git -C <repo>` for the restore command (`gitCommand`). */
     gitHere: string
     actor: string
-    log: (text: string) => void
     /** Its changes go with it: whether they still are what the human was shown, asked last; why not. */
     withChanges?: () => Promise<string | null>
   },
 ): Promise<{ stop: TreeStop | null; unlinked: Unlinked[]; restore: string | null }> {
-  const { projectId, repoPath, gitHere, actor, log } = ctx
+  const { projectId, repoPath, gitHere, actor } = ctx
   const unlinked: Unlinked[] = []
   const stopped = (at: TreeStop['at'], said: string) => ({ stop: { at, said }, unlinked, restore: null })
   const late = await stopPreviews(w.path, actor)
@@ -64,7 +71,6 @@ export async function takeDownTree(
     // The ones within go with the worktree anyway.
     if (!l.outward) return
     unlinked.push({ path: l.path, target: l.target })
-    log(`removed the link ${l.path} to ${l.target} (the link alone; ${l.target} stays)`)
   })
   if (stuck.length) return stopped('link', `${stuck.slice(0, 3).join(', ')}${stuck.length > 3 ? ', …' : ''}`)
   try {
@@ -74,7 +80,6 @@ export async function takeDownTree(
   } catch (err) {
     return stopped('git', `${w.path}: ${gitSaid(err)}`)
   }
-  log(`removed the worktree ${w.path} (${w.branch ?? `detached at ${w.head}`})`)
   forgetWorkspaces(projectId, w.path, actor)
   const restore = w.branch
     ? `${gitHere} worktree add ${shellArg(w.path)} ${shellArg(w.branch)}`

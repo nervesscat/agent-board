@@ -1153,14 +1153,14 @@
       "of": "{{done}}/{{total}}",
       "starting": "启动中…"
     },
-    "empty": "没有要删除的内容。所有已关闭的工单都已清理。",
+    "empty": "没有要删除的内容。所有已关闭的 ticket 都已清理。",
     "pending": {
       "title": "待删除",
-      "about": "已完成和已取消的工单留在这台机器上的内容。分支若也在 GitHub 上，会一并在那里删除，并关闭其打开的 pull request。"
+      "about": "已完成和已取消的 ticket 留在这台机器上的内容。分支若也在 GitHub 上，会一并在那里删除，并关闭其打开的 pull request。"
     },
     "github": {
       "title": "仍在 {{host}} 上",
-      "about": "已完成和已取消工单的分支，现在只在 {{host}} 上。其打开的 pull request 也会关闭。"
+      "about": "已完成和已取消 ticket 的分支，现在只在 {{host}} 上。其打开的 pull request 也会关闭。"
     },
     "kept": {
       "title": "未删除",
@@ -1187,7 +1187,7 @@
     },
     "confirm": {
       "one": "删除 #{{id}} 留下的内容？",
-      "many_other": "删除 {{count}} 个工单留下的内容？",
+      "many_other": "删除 {{count}} 个 ticket 留下的内容？",
       "github_other": "删除 {{host}} 上的 {{count}} 个分支？",
       "everyone": "在 {{host}} 上删除后，所有人都看不到它。",
       "folders": "worktree 文件夹会连同其中的一切一起删除，包括被忽略的文件。",
@@ -1227,7 +1227,7 @@
       "clone": "另一个克隆正在使用",
       "protected": "在 GitHub 上受保护",
       "alias": "{{branch}} 的别名",
-      "unsure": "工单没有指明仓库",
+      "unsure": "ticket 没有指明仓库",
       "unread": "git 无法读取 {{what}}",
       "boardHere": "看板正从这里运行",
       "locked": "其 worktree 已锁定",
@@ -1236,8 +1236,8 @@
       "otherBranch": "其中检出了 {{branch}}",
       "plainFolder": "其文件夹不是此仓库的 worktree",
       "owner": "{{path}} 属于其他用户，git 不信任它",
-      "untracked": "没有工单提到它",
-      "reopened": "工单已不再是关闭状态",
+      "untracked": "没有 ticket 提到它",
+      "reopened": "ticket 已不再是关闭状态",
       "moved": "{{name}} 有新的提交",
       "appeared": "{{name}} 是你查看之后新出现的",
       "prAppeared": "其上有打开的 PR #{{number}}",

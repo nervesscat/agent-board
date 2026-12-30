@@ -17,7 +17,7 @@ import {
   sameFolder,
 } from './cleanup'
 import { closedReport, deleteGithub, deleteTicket } from './cleanupTicket'
-import { linksOut, takeDownTree, type Unlinked } from './cleanupWorktree'
+import { linksOut, takeDownTree, treeLines, type Unlinked } from './cleanupWorktree'
 import {
   deleteLocalBranch,
   deleteOriginBranch,
@@ -504,7 +504,8 @@ async function deleteOne(
     // A worktree on the branch can only be added back once the branch is.
     const restore: string[] = []
     for (const w of trees) {
-      const took = await takeDownTree(w, { projectId, repoPath, gitHere, actor, log })
+      const took = await takeDownTree(w, { projectId, repoPath, gitHere, actor })
+      for (const line of treeLines(w, took)) log(line)
       unlinked.push(...took.unlinked)
       if (took.stop) {
         const { at, said } = took.stop

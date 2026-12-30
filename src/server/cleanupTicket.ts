@@ -24,7 +24,7 @@ import {
 } from './cleanup'
 import { type DeleteItem, type DeleteResult, ORIGIN_TIMEOUT, result } from './cleanupActions'
 import { noteAnswer } from './cleanupStops'
-import { linksOut, takeDownTree, type Unlinked } from './cleanupWorktree'
+import { linksOut, takeDownTree, treeLines, type Unlinked } from './cleanupWorktree'
 import { deleteWorkspace } from './features'
 import {
   type BranchPr,
@@ -128,15 +128,20 @@ async function placeOf(report: CleanupReport, b: LeftoverBranch) {
 }
 type Place = Awaited<ReturnType<typeof placeOf>>
 
-const logOf = (ctx: Ctx, t: LeftoverTicket, b: LeftoverBranch | null) => (text: string) =>
-  logActivity({
-    projectId: ctx.projectId,
-    actor: ctx.actor,
-    kind: 'git',
-    text: `${escapeMarkdown(`${text}${b?.repo && b.repo.id !== t.repo?.id ? ` in ${b.repo.name}` : ''}`)} of #${t.id}`,
-    refType: 'ticket',
-    refId: t.id,
-  })
+/** Writes on the ticket's activity, the whole text escaped, with the repo when it is not the ticket's first. */
+function logOf(ctx: Ctx, t: LeftoverTicket, b: LeftoverBranch) {
+  const where = b.repo && b.repo.id !== t.repo?.id ? ` in ${b.repo.name}` : ''
+  const log = (text: string) =>
+    logActivity({
+      projectId: ctx.projectId,
+      actor: ctx.actor,
+      kind: 'git',
+      text: `${escapeMarkdown(`${text}${where}`)} of #${t.id}`,
+      refType: 'ticket',
+      refId: t.id,
+    })
+  return log
+}
 
 /** Checks a branch's copy on origin as origin has it now; answers the open PRs that close with it. */
 async function checkRemote(
@@ -280,9 +285,9 @@ export function deleteTicket(
           repoPath,
           gitHere: gitCommand(b.repo, t.repo),
           actor: ctx.actor,
-          log: logOf(ctx, t, b),
           ...(w.changes ? { withChanges: unchanged } : {}),
         })
+        for (const line of treeLines(w, took)) logOf(ctx, t, b)(line)
         done.unlinked.push(...took.unlinked)
         if (took.stop)
           refuse(

@@ -798,21 +798,35 @@ describe('work of several tickets, repos and clones', () => {
     expect(fs.existsSync(idea.at)).toBe(true)
   })
 
-  /** The board as another user than the one whose folders these are: git trusts only the ones named. */
+  /**
+   * The board as another user than the one whose folders these are: a `git` first on PATH that refuses, as git
+   * does, to find a repository by itself in a folder that is not among the trusted ones. One named by GIT_DIR
+   * is taken as asked for, as git takes it. (Git's own switch for its tests is not in every version.)
+   */
   async function asAnotherUser<T>(trusted: string[], work: () => Promise<T>): Promise<T> {
-    const before = { ...process.env }
-    for (const key of Object.keys(process.env)) if (key.startsWith('GIT_CONFIG_')) delete process.env[key]
-    process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER = '1'
-    process.env.GIT_CONFIG_COUNT = String(trusted.length)
-    trusted.forEach((at, i) => {
-      process.env[`GIT_CONFIG_KEY_${i}`] = 'safe.directory'
-      process.env[`GIT_CONFIG_VALUE_${i}`] = at
-    })
+    const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim()
+    const dir = fs.mkdtempSync(path.join(root, 'git-'))
+    fs.writeFileSync(path.join(dir, 'trusted'), trusted.map((at) => `${at}\n`).join(''))
+    fs.writeFileSync(
+      path.join(dir, 'git'),
+      `#!/bin/sh
+if [ -z "$GIT_DIR" ]; then
+  top=$('${real}' rev-parse --show-toplevel 2>/dev/null)
+  if [ -n "$top" ] && ! grep -qxF "$top" '${dir}/trusted'; then
+    echo "fatal: detected dubious ownership in repository at '$top'" >&2
+    exit 128
+  fi
+fi
+exec '${real}' "$@"
+`,
+      { mode: 0o755 },
+    )
+    const before = process.env.PATH
+    process.env.PATH = `${dir}${path.delimiter}${before}`
     try {
       return await work()
     } finally {
-      for (const key of Object.keys(process.env)) if (!(key in before)) delete process.env[key]
-      Object.assign(process.env, before)
+      process.env.PATH = before
     }
   }
 
@@ -823,7 +837,7 @@ describe('work of several tickets, repos and clones', () => {
       const t = ticket('cancelled', 'feat/theirs')
       const at = worktree(t.id, 'feat/theirs')
       if (dirty) fs.writeFileSync(path.join(at, 'notes.txt'), 'x')
-      await asAnotherUser([repo, origin], async () => {
+      await asAnotherUser([repo], async () => {
         // Git itself refuses that folder here.
         expect(() => gitIn(at)('status')).toThrow(/dubious ownership/)
         const row = await rowOf(t.id)
@@ -838,12 +852,12 @@ describe('work of several tickets, repos and clones', () => {
   it('leaves a clone git does not trust, and says so, until the human lets git read it', async () => {
     const t = ticket('cancelled', '')
     const idea = cloneWithTree('idea', t.id)
-    await asAnotherUser([repo, origin], async () => {
+    await asAnotherUser([repo], async () => {
       const { pending, kept: stays } = await cards()
       expect(pending).toEqual([])
       expect(stays.map((r) => r.why)).toEqual([{ key: 'owner', with: { path: idea.main } }])
     })
-    await asAnotherUser([repo, origin, idea.main], async () => {
+    await asAnotherUser([repo, idea.main], async () => {
       expect(await press(t.id)).toMatchObject({ outcome: 'deleted', removed: [idea.at] })
     })
     expect(fs.existsSync(idea.at)).toBe(false)

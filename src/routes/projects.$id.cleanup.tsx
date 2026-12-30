@@ -318,7 +318,7 @@ function Cleanup() {
     )
   }
   /** One of the first two cards. Its Delete all takes the rows with no warning, and the ones ticked. */
-  const offerCard = (title: string, about: string, items: Offer[]) => {
+  const offerCard = (heading: string, about: string, items: Offer[]) => {
     if (!items.length) return null
     // What cannot be undone is not done to several projects at once, nor before what is merged is known.
     const bulk = acts && !combined
@@ -326,7 +326,7 @@ function Cleanup() {
     const warned = bulk && items.some((o) => o.row.warnings.length)
     return (
       <CleanupCard
-        title={title}
+        heading={heading}
         about={about}
         items={items}
         action={
@@ -429,7 +429,7 @@ function Cleanup() {
           {offerCard(tr('cleanup.pending.title'), tr('cleanup.pending.about'), pending)}
           {offerCard(tr('cleanup.github.title', { host }), tr('cleanup.github.about', { host }), github)}
           {stayed.length > 0 && (
-            <CleanupCard title={tr('cleanup.kept.title')} about={tr('cleanup.kept.about')} items={stayed}>
+            <CleanupCard heading={tr('cleanup.kept.title')} about={tr('cleanup.kept.about')} items={stayed}>
               {(s) =>
                 'kept' in s ? (
                   <Row

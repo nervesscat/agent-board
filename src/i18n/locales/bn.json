@@ -1187,14 +1187,14 @@
       "of": "{{total}}-এর {{done}}",
       "starting": "শুরু হচ্ছে…"
     },
-    "empty": "মোছার কিছু নেই। সব বন্ধ টিকিট পরিষ্কার।",
+    "empty": "মোছার কিছু নেই। সব বন্ধ ticket পরিষ্কার।",
     "pending": {
       "title": "মোছা বাকি",
-      "about": "সম্পন্ন ও বাতিল টিকিট এই মেশিনে যা রেখে গেছে। যে branch GitHub-এও আছে তা সেখানেও মোছে, আর তার খোলা pull request বন্ধ হয়।"
+      "about": "সম্পন্ন ও বাতিল ticket এই মেশিনে যা রেখে গেছে। যে branch GitHub-এও আছে তা সেখানেও মোছে, আর তার খোলা pull request বন্ধ হয়।"
     },
     "github": {
       "title": "{{host}}-এ রয়ে গেছে",
-      "about": "সম্পন্ন ও বাতিল টিকিটের branch, যা এখন শুধু {{host}}-এ আছে। তার খোলা pull request-ও বন্ধ হয়।"
+      "about": "সম্পন্ন ও বাতিল ticket-এর branch, যা এখন শুধু {{host}}-এ আছে। তার খোলা pull request-ও বন্ধ হয়।"
     },
     "kept": {
       "title": "মোছা হয়নি",
@@ -1224,8 +1224,8 @@
     },
     "confirm": {
       "one": "#{{id}} যা রেখে গেছে তা মুছবেন?",
-      "many_one": "{{count}}টি টিকিট যা রেখে গেছে তা মুছবেন?",
-      "many_other": "{{count}}টি টিকিট যা রেখে গেছে তা মুছবেন?",
+      "many_one": "{{count}}টি ticket যা রেখে গেছে তা মুছবেন?",
+      "many_other": "{{count}}টি ticket যা রেখে গেছে তা মুছবেন?",
       "github_one": "{{host}}-এর {{count}}টি branch মুছবেন?",
       "github_other": "{{host}}-এর {{count}}টি branch মুছবেন?",
       "everyone": "{{host}}-এ এটি সবার জন্য মুছে যায়।",
@@ -1269,7 +1269,7 @@
       "clone": "অন্য clone-এ ব্যবহারে আছে",
       "protected": "GitHub-এ সুরক্ষিত",
       "alias": "{{branch}}-এর আরেক নাম",
-      "unsure": "টিকিটে কোনো repo নেই",
+      "unsure": "ticket-এ কোনো repo নেই",
       "unread": "git {{what}} পড়তে পারছে না",
       "boardHere": "বোর্ড এখান থেকেই চলে",
       "locked": "এর worktree লক করা",
@@ -1278,8 +1278,8 @@
       "otherBranch": "এতে {{branch}} খোলা আছে",
       "plainFolder": "এর ফোল্ডার এই repo-র worktree নয়",
       "owner": "{{path}} অন্য ব্যবহারকারীর, তাই git একে বিশ্বাস করে না",
-      "untracked": "কোনো টিকিটে এর নাম নেই",
-      "reopened": "টিকিটটি আর বন্ধ নেই",
+      "untracked": "কোনো ticket-এ এর নাম নেই",
+      "reopened": "ticketটি আর বন্ধ নেই",
       "moved": "{{name}}-এ নতুন commit আছে",
       "appeared": "আপনি দেখার পর {{name}} এসেছে",
       "prAppeared": "এতে PR #{{number}} খোলা আছে",
