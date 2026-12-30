@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Pencil, Pin, PinOff, Plus, StickyNote, X } from 'lucide-react'
+import { Pencil, Pin, PinOff, Plus, StickyNote } from 'lucide-react'
 import { useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -365,12 +365,12 @@ function NoteForm({
         <Room used={body.length} of={BODY_MAX} />
       </div>
       <ChangedMeanwhile from={from} saved={now} mine={mine} />
-      <div className="flex items-center gap-1">
-        <Button type="submit" size="sm" disabled={!valid || busy}>
-          <Check /> {t('notes.save')}
-        </Button>
+      <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={cancel}>
-          <X /> {t('notes.cancel')}
+          {t('common.cancel')}
+        </Button>
+        <Button type="submit" size="sm" disabled={!valid || busy}>
+          {busy ? t('postTools.saving') : t('postTools.save')}
         </Button>
       </div>
       {question}

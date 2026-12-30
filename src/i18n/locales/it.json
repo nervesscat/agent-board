@@ -1812,9 +1812,7 @@
     "deleteTip": "Elimina questa nota",
     "delete": "Elimina {{label}}",
     "labelAria": "Etichetta della nota",
-    "bodyAria": "Testo della nota",
-    "save": "Salva nota",
-    "cancel": "Annulla"
+    "bodyAria": "Testo della nota"
   },
   "actor": {
     "howBoard": "la bacheca, registrato automaticamente",

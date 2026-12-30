@@ -1812,9 +1812,7 @@
     "deleteTip": "Bu notu sil",
     "delete": "Sil: {{label}}",
     "labelAria": "Not etiketi",
-    "bodyAria": "Not metni",
-    "save": "Notu kaydet",
-    "cancel": "İptal"
+    "bodyAria": "Not metni"
   },
   "actor": {
     "howBoard": "pano, otomatik kaydedilir",

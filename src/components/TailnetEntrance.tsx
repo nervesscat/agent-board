@@ -194,7 +194,7 @@ export function TailnetEntrance() {
             onClick={() => save.mutate(value.trim())}
             disabled={locked || save.isPending || value.trim() === (s.saved ?? '')}
           >
-            {t('connect.save')}
+            {save.isPending ? t('postTools.saving') : t('postTools.save')}
           </Button>
           {s.saved && (
             <AlertDialog>

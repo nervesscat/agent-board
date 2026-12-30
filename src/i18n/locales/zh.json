@@ -1762,9 +1762,7 @@
     "deleteTip": "删除此笔记",
     "delete": "删除 {{label}}",
     "labelAria": "笔记标签",
-    "bodyAria": "笔记正文",
-    "save": "保存笔记",
-    "cancel": "取消"
+    "bodyAria": "笔记正文"
   },
   "actor": {
     "howBoard": "看板，自动记录",

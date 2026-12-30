@@ -1762,9 +1762,7 @@
     "deleteTip": "このノートを削除",
     "delete": "{{label}} を削除",
     "labelAria": "ノートのラベル",
-    "bodyAria": "ノートの本文",
-    "save": "ノートを保存",
-    "cancel": "キャンセル"
+    "bodyAria": "ノートの本文"
   },
   "actor": {
     "howBoard": "ボード(自動記録)",

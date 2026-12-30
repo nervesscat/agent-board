@@ -411,7 +411,7 @@ export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: num
         onChange={(e) => setValue(e.target.value)}
         className="w-20"
       />
-      <Button type="submit" variant="outline" size="sm" disabled={save.isPending || value === String(limit)}>
+      <Button type="submit" size="sm" disabled={save.isPending || value === String(limit)}>
         {save.isPending ? t('previewLimit.saving') : t('connect.save')}
       </Button>
     </form>

@@ -50,7 +50,7 @@ test('the human adds, edits and deletes a note on the Overview, and the empty st
   await expect(card).toContainText('450/500')
   await card.getByLabel('Note label').fill('Release command')
   await card.getByLabel('Note body').fill('pnpm release 0.2.5')
-  await card.getByRole('button', { name: 'Save note' }).click()
+  await card.getByRole('button', { name: 'Save' }).click()
   await expect(card.getByRole('listitem').filter({ hasText: 'Release command' })).toContainText(
     'pnpm release 0.2.5',
   )
@@ -64,7 +64,7 @@ test('the human adds, edits and deletes a note on the Overview, and the empty st
   // Edit.
   await notes(page).getByRole('button', { name: 'Edit Release command' }).click()
   await notes(page).getByLabel('Note body').fill('pnpm release 0.2.6')
-  await notes(page).getByRole('button', { name: 'Save note' }).click()
+  await notes(page).getByRole('button', { name: 'Save' }).click()
   await expect(notes(page).getByRole('listitem').filter({ hasText: 'Release command' })).toContainText(
     'pnpm release 0.2.6',
   )
@@ -103,7 +103,7 @@ test('the manage dialog lists every note and edits and deletes there; a pinned n
   // Edit the last one there: the list and the API follow.
   await dialog.getByRole('button', { name: 'Edit N6' }).click()
   await dialog.getByLabel('Note body').fill('fact six, corrected')
-  await dialog.getByRole('button', { name: 'Save note' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByRole('listitem').filter({ hasText: 'N6' })).toContainText('fact six, corrected')
   expect((await list(human, project.id)).find((n) => n.label === 'N6')!.body).toBe('fact six, corrected')
 

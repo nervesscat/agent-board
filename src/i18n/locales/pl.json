@@ -1912,9 +1912,7 @@
     "deleteTip": "Usuń tę notatkę",
     "delete": "Usuń {{label}}",
     "labelAria": "Etykieta notatki",
-    "bodyAria": "Treść notatki",
-    "save": "Zapisz notatkę",
-    "cancel": "Anuluj"
+    "bodyAria": "Treść notatki"
   },
   "actor": {
     "howBoard": "tablica, zapisywane automatycznie",

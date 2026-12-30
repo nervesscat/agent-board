@@ -1812,9 +1812,7 @@
     "deleteTip": "ही नोट हटवा",
     "delete": "{{label}} हटवा",
     "labelAria": "नोटचे लेबल",
-    "bodyAria": "नोटचा मजकूर",
-    "save": "नोट जतन करा",
-    "cancel": "रद्द करा"
+    "bodyAria": "नोटचा मजकूर"
   },
   "actor": {
     "howBoard": "बोर्ड, आपोआप नोंदवलेले",

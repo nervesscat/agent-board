@@ -1812,9 +1812,7 @@
     "deleteTip": "Delete this note",
     "delete": "Delete {{label}}",
     "labelAria": "Note label",
-    "bodyAria": "Note body",
-    "save": "Save note",
-    "cancel": "Cancel"
+    "bodyAria": "Note body"
   },
   "actor": {
     "howBoard": "the board, recorded automatically",

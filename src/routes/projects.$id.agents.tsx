@@ -630,11 +630,11 @@ function AgentForm({
         )}
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={cancel}>
-          {t('runsSettings.cancel')}
+        <Button type="button" variant="ghost" size="sm" onClick={cancel}>
+          {t('common.cancel')}
         </Button>
-        <Button type="submit" disabled={save.isPending || pick.isPending || !name.trim()}>
-          {agent ? t('connect.save') : t('projectAgents.add')}
+        <Button type="submit" size="sm" disabled={save.isPending || pick.isPending || !name.trim()}>
+          {save.isPending ? t('postTools.saving') : agent ? t('postTools.save') : t('projectAgents.add')}
         </Button>
       </div>
       {question}

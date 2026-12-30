@@ -48,12 +48,12 @@ test('when saving a note fails, its form stays open with the text, so Save can b
   await page.route(`**/api/projects/${project.id}/notes/*`, (route) =>
     down && route.request().method() === 'PATCH' ? route.abort() : route.continue(),
   )
-  await card.getByRole('button', { name: 'Save note' }).click()
+  await card.getByRole('button', { name: 'Save' }).click()
   await expect(page.locator('[data-sonner-toast]').getByText('CrossBoard does not answer')).toBeVisible()
   await expect(card.getByLabel('Note body')).toHaveValue('A long new brief I wrote for ten minutes.')
 
   down = false
-  await card.getByRole('button', { name: 'Save note' }).click()
+  await card.getByRole('button', { name: 'Save' }).click()
   await expect(card.getByLabel('Note body')).toHaveCount(0)
   await expect(card.getByRole('listitem').filter({ hasText: 'Brief' })).toContainText(
     'A long new brief I wrote for ten minutes.',
@@ -115,8 +115,8 @@ test('while a note save is on its way its form is locked, so text typed meanwhil
     if (route.request().method() === 'PATCH') await held
     await route.continue()
   })
-  await card.getByRole('button', { name: 'Save note' }).click()
-  await expect(card.getByRole('button', { name: 'Save note' })).toBeDisabled()
+  await card.getByRole('button', { name: 'Save' }).click()
+  await expect(card.getByRole('button', { name: 'Saving…' })).toBeDisabled()
 
   // The form does not take text while the save is on its way; it closes once the save is answered.
   await body.pressSequentially(' and more')
@@ -147,8 +147,8 @@ test('while a new note is being saved its form is locked, so text typed meanwhil
     if (route.request().method() === 'POST') await held
     await route.continue()
   })
-  await card.getByRole('button', { name: 'Save note' }).click()
-  await expect(card.getByRole('button', { name: 'Save note' })).toBeDisabled()
+  await card.getByRole('button', { name: 'Save' }).click()
+  await expect(card.getByRole('button', { name: 'Saving…' })).toBeDisabled()
 
   // The form does not take text while the note is on its way; it closes once the note is saved.
   await body.pressSequentially(' and more')

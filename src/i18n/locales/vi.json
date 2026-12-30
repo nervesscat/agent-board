@@ -1762,9 +1762,7 @@
     "deleteTip": "Xóa ghi chú này",
     "delete": "Xóa {{label}}",
     "labelAria": "Nhãn ghi chú",
-    "bodyAria": "Nội dung ghi chú",
-    "save": "Lưu ghi chú",
-    "cancel": "Hủy"
+    "bodyAria": "Nội dung ghi chú"
   },
   "actor": {
     "howBoard": "board, được ghi tự động",

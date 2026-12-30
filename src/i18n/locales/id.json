@@ -1762,9 +1762,7 @@
     "deleteTip": "Hapus catatan ini",
     "delete": "Hapus {{label}}",
     "labelAria": "Label catatan",
-    "bodyAria": "Isi catatan",
-    "save": "Simpan catatan",
-    "cancel": "Batal"
+    "bodyAria": "Isi catatan"
   },
   "actor": {
     "howBoard": "papan, dicatat otomatis",

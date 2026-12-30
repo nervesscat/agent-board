@@ -1812,9 +1812,7 @@
     "deleteTip": "Diese Notiz löschen",
     "delete": "{{label}} löschen",
     "labelAria": "Titel der Notiz",
-    "bodyAria": "Text der Notiz",
-    "save": "Notiz speichern",
-    "cancel": "Abbrechen"
+    "bodyAria": "Text der Notiz"
   },
   "actor": {
     "howBoard": "das Board, automatisch erfasst",

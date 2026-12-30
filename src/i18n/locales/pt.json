@@ -1812,9 +1812,7 @@
     "deleteTip": "Exclua esta nota",
     "delete": "Excluir {{label}}",
     "labelAria": "Título da nota",
-    "bodyAria": "Corpo da nota",
-    "save": "Salvar nota",
-    "cancel": "Cancelar"
+    "bodyAria": "Corpo da nota"
   },
   "actor": {
     "howBoard": "o quadro, registrado automaticamente",

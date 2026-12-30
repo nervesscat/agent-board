@@ -1762,9 +1762,7 @@
     "deleteTip": "이 메모 삭제",
     "delete": "{{label}} 삭제",
     "labelAria": "메모 레이블",
-    "bodyAria": "메모 본문",
-    "save": "메모 저장",
-    "cancel": "취소"
+    "bodyAria": "메모 본문"
   },
   "actor": {
     "howBoard": "보드, 자동으로 기록됨",

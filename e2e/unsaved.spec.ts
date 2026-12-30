@@ -183,7 +183,7 @@ test('a note being written outlives its window and a save the board refuses, and
       ? route.fulfill({ status: 500, json: { error: 'the disk is full' } })
       : route.fallback(),
   )
-  await card.getByRole('button', { name: 'Save note' }).click()
+  await card.getByRole('button', { name: 'Save' }).click()
   await expect(page.locator('[data-sonner-toast]')).toHaveText('the disk is full')
   await expect(body).toHaveValue('Ring the depot first')
 
@@ -193,7 +193,7 @@ test('a note being written outlives its window and a save the board refuses, and
   await expect(question(page)).toBeVisible()
   await keepEditing(page)
   await page.unroute('**/notes/*')
-  await card.getByRole('button', { name: 'Save note' }).click()
+  await card.getByRole('button', { name: 'Save' }).click()
   await expect(body).toHaveCount(0)
   const saved = await ok<ProjectNote[]>(human.get(`/api/projects/${project.id}/notes`))
   expect(saved.map((n) => n.body)).toContain('Ring the depot first')

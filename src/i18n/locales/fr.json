@@ -1812,9 +1812,7 @@
     "deleteTip": "Supprimer cette note",
     "delete": "Supprimer {{label}}",
     "labelAria": "Libellé de la note",
-    "bodyAria": "Contenu de la note",
-    "save": "Enregistrer la note",
-    "cancel": "Annuler"
+    "bodyAria": "Contenu de la note"
   },
   "actor": {
     "howBoard": "le tableau, enregistré automatiquement",
