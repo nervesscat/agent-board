@@ -188,7 +188,7 @@ test('the summary takes replies like a post: shown on its card, opened by a link
 
   // Answered from the card: the reply stays under this version.
   await card.getByRole('textbox', { name: 'Reply' }).fill('Because of the review.')
-  await card.getByRole('button', { name: 'Reply', exact: true }).click()
+  await card.getByRole('button', { name: 'Reply', exact: true }).last().click()
   await expect(card.getByText('Because of the review.')).toBeVisible()
   const thread = await ok<{ body: string }[]>(
     human.get(`/api/comments?parentType=update&parentId=${now.postId}`),
@@ -238,7 +238,7 @@ test('a rewrite of the summary drops a reply begun under the old version: nothin
   await card.getByRole('group', { name: 'Summary actions' }).getByRole('button', { name: 'Reply' }).click()
   await expect(card.getByRole('textbox', { name: 'Reply' })).toHaveText('')
   await card.getByRole('textbox', { name: 'Reply' }).fill('Under version two.')
-  await card.getByRole('button', { name: 'Reply', exact: true }).click()
+  await card.getByRole('button', { name: 'Reply', exact: true }).last().click()
   await expect(card.getByText('Under version two.')).toBeVisible()
   const under2 = await ok<{ body: string; replyTo: number | null }[]>(
     human.get(`/api/comments?parentType=update&parentId=${v2.postId}`),

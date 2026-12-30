@@ -519,7 +519,7 @@ test('an author in the header of a post or a reply stays centred on it, on a pho
     // The post itself: the newest one also stands in for the summary, in a card of its own.
     const article = (body: string) => page.locator('article[id^="post-"]').filter({ hasText: body })
     // The thread stays open as the reader left it, through a reload: open it only when it is closed.
-    const reply = article('From the agent itself.').getByRole('button', { name: /^(1 reply|hide replies)$/ })
+    const reply = article('From the agent itself.').getByRole('button', { name: /^(1 reply|Hide replies)$/ })
     if ((await reply.getAttribute('aria-expanded')) !== 'true') await reply.click()
     await expect(page.getByText('A reply from a project agent.')).toBeVisible()
 
