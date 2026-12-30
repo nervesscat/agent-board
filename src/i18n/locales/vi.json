@@ -2166,7 +2166,7 @@
     "hitReply": "Phản hồi",
     "nothingArchived": "Chưa lưu trữ gì.",
     "restore": "Khôi phục",
-    "noStage": "Dự án của nó không có giai đoạn này",
+    "noStage": "Dự án của nó không có cột này",
     "noneMatch": "Không có ticket nào khớp với bộ lọc.",
     "empty": "Chưa có ticket nào. Hãy viết việc bạn muốn làm bằng “{{button}}”, rồi một agent có thể nhận."
   },
@@ -3132,8 +3132,8 @@
     "noneText": "Mỗi agent làm một phần của ticket viết một báo cáo khi xong."
   },
   "stageHistory": {
-    "title": "Lịch sử giai đoạn",
-    "moves": "Chuyển giữa các giai đoạn",
+    "title": "Lịch sử cột",
+    "moves": "Chuyển giữa các cột",
     "sendBacks": "Lần trả lại: {{count}}",
     "merged": "Đã hợp nhất {{at}}",
     "moved": "{{from}} → {{to}}",

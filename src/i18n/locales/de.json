@@ -2228,7 +2228,7 @@
     "hitReply": "Antwort",
     "nothingArchived": "Nichts archiviert.",
     "restore": "Wiederherstellen",
-    "noStage": "Sein Projekt hat diese Phase nicht",
+    "noStage": "Sein Projekt hat diese Stufe nicht",
     "noneMatch": "Keine Tickets passen zu den Filtern.",
     "empty": "Noch keine Tickets. Schreibe mit „{{button}}“, was getan werden soll, dann kann ein Agent es übernehmen."
   },
@@ -3214,8 +3214,8 @@
     "noneText": "Jeder Agent, der an einem Teil des Tickets arbeitet, schreibt am Ende einen."
   },
   "stageHistory": {
-    "title": "Phasenverlauf",
-    "moves": "Wechsel zwischen Phasen",
+    "title": "Stufenverlauf",
+    "moves": "Wechsel zwischen Stufen",
     "sendBacks": "Zurückgeschickt: {{count}}",
     "merged": "Gemergt {{at}}",
     "moved": "{{from}} → {{to}}",

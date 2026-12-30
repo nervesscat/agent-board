@@ -2228,7 +2228,7 @@
     "hitReply": "Risposta",
     "nothingArchived": "Nulla di archiviato.",
     "restore": "Ripristina",
-    "noStage": "Il suo progetto non ha questa fase",
+    "noStage": "Il suo progetto non ha questa colonna",
     "noneMatch": "Nessun ticket corrisponde ai filtri.",
     "empty": "Ancora nessun ticket. Scrivi cosa vuoi che si faccia con “{{button}}” e un agente potrà prenderlo."
   },
@@ -3214,8 +3214,8 @@
     "noneText": "Ogni agente che lavora su una parte del ticket ne scrive uno quando ha finito."
   },
   "stageHistory": {
-    "title": "Cronologia delle fasi",
-    "moves": "Passaggi tra fasi",
+    "title": "Cronologia delle colonne",
+    "moves": "Passaggi tra colonne",
     "sendBacks": "Rimandi: {{count}}",
     "merged": "Unito {{at}}",
     "moved": "{{from}} → {{to}}",
