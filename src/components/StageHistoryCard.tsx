@@ -72,7 +72,7 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
     </Select>
   )
   return (
-    <section className="mt-4 rounded-lg border p-4" aria-label={tr('stageHistory.title')}>
+    <section className="mt-6 rounded-lg border p-4" aria-label={tr('stageHistory.title')}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <h2 className="shrink-0 text-sm font-medium">{tr('stageHistory.title')}</h2>
         {t.mergedAt && (
@@ -93,7 +93,7 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto shrink-0"
+            className="-mr-2.5 ml-auto shrink-0"
             aria-expanded={more}
             aria-controls="stage-history-moves"
             onClick={() => setMore(!more)}

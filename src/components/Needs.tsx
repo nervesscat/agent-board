@@ -164,7 +164,7 @@ export function NeedsField({
         items={items}
         disabled={isPending || !options.length}
       >
-        <SelectTrigger id="needs" size="sm" className="w-full">
+        <SelectTrigger id="needs" className="w-full">
           <SelectValue
             placeholder={
               isPending ? (

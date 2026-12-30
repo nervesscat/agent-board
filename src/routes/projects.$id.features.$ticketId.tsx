@@ -1951,6 +1951,7 @@ function Details({
             projectId={t.projectId}
             value={t.workflowPreset}
             onChange={(preset) => onSave({ workflowPreset: preset })}
+            size="default"
             className="w-full"
           />
           {/* The picker names the workflow. Only one the ticket can no longer follow needs a sentence. */}
