@@ -1728,6 +1728,9 @@ export function richExtensions(placeholder = '') {
   ]
 }
 
+/** The editor's text as markdown, as a page keeps it. */
+const writtenBy = (editor: Editor) => (editor.isEmpty ? '' : tidy(editor.getMarkdown()))
+
 /**
  * Rich text in, markdown out: what agents write and read stays markdown, people get formatting
  * buttons instead of syntax. Tables, task lists, code and images round-trip. Files pasted or dropped
@@ -1779,6 +1782,9 @@ export function RichEditor({
   const handlers = useRef({ onChange, onFiles, onSubmit, onCancel })
   handlers.current = { onChange, onFiles, onSubmit, onCancel }
   const lastEmitted = useRef(value)
+  // The text the editor was given, and how it writes that text itself: until something is changed the two are the same
+  // text, so a page never hears of a change nobody made ("* one" written as "- one").
+  const given = useRef<{ text: string; written: string | null }>({ text: value, written: null })
 
   const editor = useEditor({
     extensions: richExtensions(placeholder),
@@ -1829,8 +1835,15 @@ export function RichEditor({
       transformPastedHTML: withWordLists,
       handleDrop: (_view, event) => takeFiles(event, (event as DragEvent).dataTransfer?.files),
     },
+    onCreate: ({ editor }) => {
+      given.current.written = writtenBy(editor)
+    },
     onUpdate: ({ editor }) => {
-      const md = editor.isEmpty ? '' : tidy(editor.getMarkdown())
+      const written = writtenBy(editor)
+      // The editor's own first pass over the text it was given.
+      if (given.current.written === null) return
+      const md = written === given.current.written ? given.current.text : written
+      if (md === lastEmitted.current) return
       lastEmitted.current = md
       handlers.current.onChange(md)
     },
@@ -1907,6 +1920,7 @@ export function RichEditor({
     if (!editor || value === lastEmitted.current) return
     lastEmitted.current = value
     editor.commands.setContent(value, { contentType: 'markdown', emitUpdate: false })
+    given.current = { text: value, written: writtenBy(editor) }
   }, [editor, value])
 
   // The text comes before the toolbar in the page, so Tab reaches the text first and the buttons after
