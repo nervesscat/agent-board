@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
-  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock,
@@ -16,6 +15,7 @@ import {
   MessageSquare,
   Play,
   Scale,
+  Unplug,
   Workflow,
 } from 'lucide-react'
 import { createContext, useContext, type ReactNode } from 'react'
@@ -1011,7 +1011,7 @@ function LostContact({ p, now }: CardProps) {
   return (
     <Section
       id={`${p.project.id}.lost`}
-      icon={AlertTriangle}
+      icon={Unplug}
       title={tr('overview.lost.title')}
       count={rows.length}
       scroll
@@ -1026,7 +1026,7 @@ function LostContact({ p, now }: CardProps) {
             return (
               <Row
                 key={l.ticketId}
-                icon={<AlertTriangle className="text-rose-600 dark:text-rose-400" />}
+                icon={<Unplug className="text-rose-700 dark:text-rose-400" />}
                 title={<TicketLink p={p} id={l.ticketId} title={l.title} />}
                 meta={
                   <>
