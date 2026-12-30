@@ -3000,7 +3000,7 @@
       "high": "yüksek",
       "max": "maks"
     },
-    "roundSurvives": "tur geçer",
+    "roundSurvives": "geçer ya da düzeltmeler kontrol edilir",
     "roundFails": "tur geçmez",
     "inParallel": "Paralel",
     "reviewRound": "İnceleme turu",

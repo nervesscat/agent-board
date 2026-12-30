@@ -3000,7 +3000,7 @@
       "high": "alta",
       "max": "máxima"
     },
-    "roundSurvives": "rodada sobrevive",
+    "roundSurvives": "sobrevive, ou correções verificadas",
     "roundFails": "rodada falha",
     "inParallel": "Em paralelo",
     "reviewRound": "Rodada de revisão",

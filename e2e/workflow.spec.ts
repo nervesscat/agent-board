@@ -205,7 +205,8 @@ test('Standard at Mid is twelve nodes in the order agents run them, joined top t
   }
   // Every arrow is hidden from assistive technology, and none is a control.
   const edges = page.locator('[data-edge]')
-  expect(await edges.count()).toBe(20)
+  // One round at Mid: no arrow goes back.
+  expect(await edges.count()).toBe(19)
   expect(await edges.evaluateAll((els) => els.every((el) => el.getAttribute('aria-hidden') === 'true'))).toBe(
     true,
   )
@@ -372,9 +373,9 @@ test('the round loops back: the fix pass and the gate lead up to its start, labe
   project,
   human,
 }) => {
-  await open(page, project.id)
+  await open(page, project.id, '?complexity=max')
   const label = page.locator('[data-loop-label]')
-  await expect(label).toHaveText('1 round')
+  await expect(label).toHaveText('10 rounds')
   const loop = await box(page.locator('[data-edge="loop"]'))
   const first = await box(node(page, 'review.spec'))
   const fix = await box(node(page, 'review.fix'))
@@ -391,6 +392,9 @@ test('the round loops back: the fix pass and the gate lead up to its start, labe
   // The picker changes the label without a reload.
   await complexityTab(page, 'High').click()
   await expect(label).toHaveText('1 round')
+  // One round: nothing goes back, the way on says its fixes are checked.
+  await expect(page.locator('[data-edge="loop"]')).toHaveCount(0)
+  await expect(page.getByText('survives, or fixes checked')).toBeVisible()
   await complexityTab(page, 'Max').click()
   await expect(label).toHaveText('10 rounds')
   await complexityTab(page, 'Low').click()

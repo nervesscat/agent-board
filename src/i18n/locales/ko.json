@@ -2923,7 +2923,7 @@
       "high": "높음",
       "max": "최대"
     },
-    "roundSurvives": "라운드 통과",
+    "roundSurvives": "통과, 또는 수정 확인",
     "roundFails": "라운드 실패",
     "inParallel": "병렬",
     "reviewRound": "리뷰 라운드",

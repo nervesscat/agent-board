@@ -1269,7 +1269,7 @@ answers 400.
   one for every step, joined by arrows from top to bottom. The review step opens into its round: its
   phases in order, those that run side by side (verify and the hunts) forking from the phase before and
   joining again, and the fix pass and the gate drawn as the arrow back to the start of the round,
-  labelled with the rounds the complexity picked gets. The layout is automatic: nothing is dragged,
+  labelled with the rounds the complexity picked gets (with one round nothing goes back, so there is no arrow). The layout is automatic: nothing is dragged,
   zoomed or stored. A node shows its number, its name and a lock where the step cannot be turned off, then
   only what sets it apart: a Team agent picked for it, an effort other than Auto, a mark where the human
   changed it. It is dimmed where it is skipped on low or switched off. Selecting a node opens its settings beside the graph, and as a bottom

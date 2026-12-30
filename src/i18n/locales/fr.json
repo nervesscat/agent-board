@@ -3001,7 +3001,7 @@
       "high": "élevée",
       "max": "max"
     },
-    "roundSurvives": "tour validé",
+    "roundSurvives": "validé, ou corrections vérifiées",
     "roundFails": "tour en échec",
     "inParallel": "En parallèle",
     "reviewRound": "Tour de revue",

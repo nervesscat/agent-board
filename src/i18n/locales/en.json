@@ -3000,7 +3000,7 @@
       "high": "high",
       "max": "max"
     },
-    "roundSurvives": "round survives",
+    "roundSurvives": "survives, or fixes checked",
     "roundFails": "round fails",
     "inParallel": "In parallel",
     "reviewRound": "Review round",

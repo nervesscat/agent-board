@@ -2923,7 +2923,7 @@
       "high": "高",
       "max": "极高"
     },
-    "roundSurvives": "该轮通过",
+    "roundSurvives": "通过，或修正已检查",
     "roundFails": "该轮未通过",
     "inParallel": "并行",
     "reviewRound": "评审轮",

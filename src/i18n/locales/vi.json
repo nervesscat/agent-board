@@ -2923,7 +2923,7 @@
       "high": "cao",
       "max": "tối đa"
     },
-    "roundSurvives": "vòng đạt",
+    "roundSurvives": "đạt, hoặc chỗ sửa đã kiểm tra",
     "roundFails": "vòng không đạt",
     "inParallel": "Song song",
     "reviewRound": "Vòng review",
