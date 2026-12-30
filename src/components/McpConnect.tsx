@@ -203,7 +203,7 @@ export function McpConnectButton({
             <p className="text-xs">{t('connect.mcp.failedHint')}</p>
             <Button variant="outline" size="sm" disabled={!valid} onClick={press}>
               <RefreshCw data-icon="inline-start" className={connect.isPending ? 'animate-spin' : ''} />{' '}
-              {t('connect.mcp.retry')}
+              {t('loading.retry')}
             </Button>
           </div>
         </div>

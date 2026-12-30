@@ -148,7 +148,7 @@ function Instructions({ projectId, saved }: { projectId: string; saved: string }
           <div className="flex items-center justify-end gap-2">
             <SaveState dirty={dirty} className="mr-auto" />
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-              {t('instructions.cancel')}
+              {t('common.cancel')}
             </Button>
             <Tip content={t('instructions.saveHint')}>
               <Button type="button" size="sm" onClick={submit} disabled={!dirty || save.isPending}>

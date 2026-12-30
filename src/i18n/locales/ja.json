@@ -129,7 +129,6 @@
         "bugTitleField": "タイトル（任意）",
         "bugPreview": "送られる内容",
         "bugEmpty": "まず何が起きたかを書いてください。",
-        "retry": "もう一度試す",
         "bugTooLong": "報告が{{max}}文字の上限を超えています。短くしてから送信してください。",
         "bugSend": "レポートを送る",
         "bugSending": "送信中",
@@ -210,7 +209,6 @@
       "failed": "MCP サーバーに接続できませんでした",
       "failedAria": "MCP サーバーに接続できませんでした",
       "failedHint": "上の理由を直してから、再試行を押してください。",
-      "retry": "再試行",
       "restart": "読み込むには、{{agent}} の新しいセッションを開始してください。"
     },
     "install": {
@@ -382,7 +380,6 @@
     "failedBoardAria": "ボードのスキルをインストールできませんでした",
     "failedReviewAria": "レビュー用スキルをインストールできませんでした",
     "failedHint": "フォルダーがボードの実行ユーザーのもので、書き込み可能か確認してください。",
-    "retry": "再試行",
     "action": {
       "created": "作成",
       "updated": "更新",
@@ -549,7 +546,6 @@
       "deleteFolder": "{{name}} を削除",
       "deleteTitle": "フォルダ {{name}} を削除しますか？",
       "deleteDescription": "一覧から外れます。これを指定していたチケットは指定しなくなります。中のファイルはそのままの場所に残ります。",
-      "cancel": "キャンセル",
       "removed": "削除しました",
       "copyPath": "パスをコピー"
     }
@@ -685,7 +681,6 @@
     "deleteRun": "{{name}} を削除",
     "deleteTitle": "実行「{{name}}」を削除しますか?",
     "deleteDescription": "現在動いている場所では停止し、{{repo}} のチケットからは選べなくなります。",
-    "cancel": "キャンセル",
     "newRun": "新しい実行",
     "portProblem": "ポート: 自動、または{{from}}〜{{to}}のポート",
     "name": "名前",
@@ -886,7 +881,6 @@
     "sectionLabel": "プロジェクトの指示",
     "edit": "編集",
     "placeholder": "リポジトリの動かし方、守る規約、してはいけないこと。",
-    "cancel": "キャンセル",
     "save": "保存",
     "saving": "保存中…",
     "clickToEdit": "クリックして編集",
@@ -1030,7 +1024,6 @@
     "placeholderFile": "レポートのファイルを添付してください。ひとこと添えるのは任意です。",
     "placeholderText": "プロンプトの指示どおりにレポートを書いてください。ファイルを貼り付けるかドロップすると添付できます。",
     "attach": "添付",
-    "cancel": "キャンセル",
     "attachFirst": "先にレポートのファイルを添付してください",
     "posting": "投稿中…",
     "replaceButton": "差し替え",
@@ -1042,7 +1035,6 @@
     "off": "オフ",
     "failedOn": "レポートをオンにできませんでした。",
     "failedOff": "レポートをオフにできませんでした。",
-    "retry": "再試行",
     "turnedOff": "レポートをオフにしました",
     "undo": "元に戻す",
     "turnOn": "オンにする",
@@ -1064,7 +1056,6 @@
     "promptLabel": "レポートのプロンプト",
     "promptPlaceholder": "レポートに書く内容と書き方。",
     "as": "形式",
-    "cancel": "キャンセル",
     "save": "保存",
     "saving": "保存中…",
     "noHeadings": "見出しなし: 生成されたレポートは検証されません。",
@@ -1168,7 +1159,6 @@
     "deleteBranch": "{{name}} を削除",
     "deleteAll": "すべて削除({{n}})",
     "include": "{{name}} を「すべて削除」に含める",
-    "retry": "再試行",
     "trust": "gitが読めるようにするコマンドをコピー(ボードのユーザーで実行してください)",
     "at": {
       "here": "ここ {{sha}}",
@@ -1779,7 +1769,6 @@
   },
   "postTools": {
     "editText": "テキストを編集",
-    "cancel": "キャンセル",
     "saving": "保存中…",
     "save": "保存",
     "edited": "編集済み",
@@ -2166,7 +2155,6 @@
     "archiveAll": "すべてアーカイブ",
     "archiveTitle_other": "{{count}}件のチケットをアーカイブしますか?",
     "archiveDescription": "{{stage}}で表示中のすべてのチケットを、レーンごとアーカイブします。それぞれ「アーカイブ済み」から復元できます。",
-    "cancel": "キャンセル",
     "archive": "アーカイブ",
     "decisions_other": "要判断 {{count}}件",
     "tasksBlocked_other": "ブロック中のタスク {{count}}件",
@@ -2205,7 +2193,6 @@
     "resetFiltersTip": "タグ、状態、検索を外し、このプロジェクトでは覚えないようにします",
     "loadingTags": "タグを読み込み中…",
     "couldNotLoadTags": "タグを読み込めませんでした。",
-    "retry": "再試行",
     "searchTickets": "チケットを検索",
     "searchPlaceholder": "名前またはスレッドで検索",
     "laneTagHint": "「{{tag}}」はレーンだけに付いています。レーンはリストに表示されます。",
@@ -3072,7 +3059,6 @@
     "save": "保存",
     "saving": "保存中…",
     "timeoutProblem": "{{min}}から{{max}}までの整数。",
-    "unsaved": "未保存の変更があります。",
     "off": "再開はオフです。",
     "templateTitle": "テンプレート",
     "templateIntro": "テンプレートは、ボードが提供する固定のコマンドラインです。上のコマンドがテンプレートより優先されます。",
@@ -3083,7 +3069,6 @@
   "resumeCard": {
     "title": "再開",
     "resume": "再開",
-    "retry": "再試行",
     "started": "ボードが作業を再び開始しました",
     "failed": "ボードは再開できませんでした: {{reason}}",
     "log": "ログ",
@@ -3203,8 +3188,7 @@
     "newAsk": "新しい依頼",
     "defectHint": "ひと目でわかる",
     "misreadHint": "依頼を狭く読みすぎた",
-    "newAskHint": "結果を見てから依頼された",
-    "cancel": "キャンセル"
+    "newAskHint": "結果を見てから依頼された"
   },
   "sendBackStats": {
     "title": "週別の差し戻し",
@@ -3219,8 +3203,7 @@
     "flagged": "指摘済み",
     "flaggedShare": "{{recorded}} 件中 {{flagged}} 件",
     "rounds": "ラウンド/チケット",
-    "hours": "時間/チケット",
-    "retry": "再試行"
+    "hours": "時間/チケット"
   },
   "scope": {
     "leftOutTitle": "含まれないプロジェクト",

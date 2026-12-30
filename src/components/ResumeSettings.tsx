@@ -153,7 +153,7 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
                 (!timeoutOk
                   ? t('resumeSettings.timeoutProblem', { min: RESUME_TIMEOUT.min, max: RESUME_TIMEOUT.max })
                   : dirty
-                    ? t('resumeSettings.unsaved')
+                    ? t('projectSettings.unsaved')
                     : !command.trim() && !p.resumeTemplate && t('resumeSettings.off'))}
             </span>
           </div>

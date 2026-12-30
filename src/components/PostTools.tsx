@@ -49,7 +49,7 @@ export function EditBox({
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-          {t('postTools.cancel')}
+          {t('common.cancel')}
         </Button>
         <Button type="button" size="sm" onClick={save} disabled={!body.trim() || pending}>
           {pending ? t('postTools.saving') : t('postTools.save')}

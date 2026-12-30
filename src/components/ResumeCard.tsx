@@ -112,7 +112,7 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
             onClick={() => retry.mutate()}
           >
             {row?.state === 'failed' ? <RotateCw /> : <Play />}
-            {row?.state === 'failed' ? tr('resumeCard.retry') : tr('resumeCard.resume')}
+            {row?.state === 'failed' ? tr('loading.retry') : tr('resumeCard.resume')}
           </Button>
         )}
       </div>

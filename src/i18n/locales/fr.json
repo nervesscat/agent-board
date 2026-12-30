@@ -133,7 +133,6 @@
         "bugTitleField": "Titre (facultatif)",
         "bugPreview": "Ce qui est envoyé",
         "bugEmpty": "Écrivez d'abord ce qui s'est passé.",
-        "retry": "Réessayer",
         "bugTooLong": "Le rapport dépasse la limite de {{max}} caractères. Raccourcissez-le pour l'envoyer.",
         "bugSend": "Envoyer le rapport",
         "bugSending": "Envoi en cours",
@@ -214,7 +213,6 @@
       "failed": "Impossible de connecter le serveur MCP",
       "failedAria": "Impossible de connecter le serveur MCP",
       "failedHint": "Corrigez la raison ci-dessus, puis cliquez sur Réessayer.",
-      "retry": "Réessayer",
       "restart": "Ouvrez une nouvelle session de {{agent}} pour le charger."
     },
     "install": {
@@ -388,7 +386,6 @@
     "failedBoardAria": "Impossible d’installer le skill du tableau",
     "failedReviewAria": "Impossible d’installer les skills de revue",
     "failedHint": "Vérifiez que le dossier appartient à l’utilisateur qui exécute le tableau et qu’il est accessible en écriture.",
-    "retry": "Réessayer",
     "action": {
       "created": "créé",
       "updated": "mis à jour",
@@ -561,7 +558,6 @@
       "deleteFolder": "Retirer {{name}}",
       "deleteTitle": "Retirer le dossier {{name}} ?",
       "deleteDescription": "Il quitte la liste. Les tickets qui le nommaient ne le nomment plus. Les fichiers qu'il contient restent à leur place.",
-      "cancel": "Annuler",
       "removed": "Retiré",
       "copyPath": "Copier le chemin"
     }
@@ -698,7 +694,6 @@
     "deleteRun": "Supprimer {{name}}",
     "deleteTitle": "Supprimer l’exécution {{name}} ?",
     "deleteDescription": "Là où elle tourne actuellement, elle est arrêtée, et les tickets de {{repo}} ne la proposent plus.",
-    "cancel": "Annuler",
     "newRun": "Nouvelle exécution",
     "portProblem": "port : auto, ou un port de {{from}} à {{to}}",
     "name": "Nom",
@@ -900,7 +895,6 @@
     "sectionLabel": "Instructions du projet",
     "edit": "Modifier",
     "placeholder": "Comment exécuter les dépôts, les conventions à suivre, ce qu’il ne faut jamais faire.",
-    "cancel": "Annuler",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
     "clickToEdit": "Cliquez pour modifier",
@@ -1059,7 +1053,6 @@
     "placeholderFile": "Joignez le fichier du rapport ; une ligne à son sujet est facultative.",
     "placeholderText": "Le rapport, comme le demande le prompt. Collez ou déposez des fichiers pour les joindre.",
     "attach": "Joindre",
-    "cancel": "Annuler",
     "attachFirst": "Joignez d’abord le fichier du rapport",
     "posting": "Publication…",
     "replaceButton": "Remplacer",
@@ -1071,7 +1064,6 @@
     "off": "Désactivé",
     "failedOn": "Impossible d’activer le rapport.",
     "failedOff": "Impossible de désactiver le rapport.",
-    "retry": "Réessayer",
     "turnedOff": "Rapport désactivé",
     "undo": "Annuler",
     "turnOn": "Activer",
@@ -1093,7 +1085,6 @@
     "promptLabel": "Prompt du rapport",
     "promptPlaceholder": "Ce que le rapport doit dire et comment.",
     "as": "Format",
-    "cancel": "Annuler",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
     "noHeadings": "Aucun titre : un rapport généré n’est pas vérifié par rapport à lui.",
@@ -1202,7 +1193,6 @@
     "deleteBranch": "Supprimer {{name}}",
     "deleteAll": "Tout supprimer ({{n}})",
     "include": "Inclure {{name}} dans Tout supprimer",
-    "retry": "Réessayer",
     "trust": "Copier la commande qui permet à git de le lire (à lancer avec l’utilisateur du tableau)",
     "at": {
       "here": "ici {{sha}}",
@@ -1829,7 +1819,6 @@
   },
   "postTools": {
     "editText": "Modifier le texte",
-    "cancel": "Annuler",
     "saving": "Enregistrement…",
     "save": "Enregistrer",
     "edited": "modifié",
@@ -2225,7 +2214,6 @@
     "archiveTitle_one": "Archiver {{count}} ticket ?",
     "archiveTitle_other": "Archiver {{count}} tickets ?",
     "archiveDescription": "Tous les tickets affichés dans {{stage}}, avec leurs lanes. Chacun peut être restauré dans Archivés.",
-    "cancel": "Annuler",
     "archive": "Archiver",
     "decisions_one": "décision attendue",
     "decisions_other": "{{count}} décisions attendues",
@@ -2269,7 +2257,6 @@
     "resetFiltersTip": "Efface le tag, l’état et la recherche, et les oublie pour ce projet",
     "loadingTags": "Chargement des tags…",
     "couldNotLoadTags": "Impossible de charger les tags.",
-    "retry": "Réessayer",
     "searchTickets": "Rechercher des tickets",
     "searchPlaceholder": "Rechercher par nom ou fil",
     "laneTagHint": "Seules des lanes portent « {{tag}} ». Les lanes sont dans la liste.",
@@ -3154,7 +3141,6 @@
     "save": "Enregistrer",
     "saving": "Enregistrement…",
     "timeoutProblem": "Un nombre entier de {{min}} à {{max}}.",
-    "unsaved": "Modifications non enregistrées.",
     "off": "La reprise est désactivée.",
     "templateTitle": "Gabarit",
     "templateIntro": "Un gabarit est une ligne de commande fixe fournie par le tableau. Une commande ci-dessus l’emporte sur le gabarit.",
@@ -3165,7 +3151,6 @@
   "resumeCard": {
     "title": "Reprise",
     "resume": "Reprendre",
-    "retry": "Réessayer",
     "started": "Le tableau a relancé le travail",
     "failed": "Le tableau n’a pas pu reprendre : {{reason}}",
     "log": "Journal",
@@ -3286,8 +3271,7 @@
     "newAsk": "Nouvelle demande",
     "defectHint": "Visible au premier coup d’œil",
     "misreadHint": "La demande a été comprise trop étroitement",
-    "newAskHint": "Demandé après avoir vu le résultat",
-    "cancel": "Annuler"
+    "newAskHint": "Demandé après avoir vu le résultat"
   },
   "sendBackStats": {
     "title": "Renvoyés par semaine",
@@ -3302,8 +3286,7 @@
     "flagged": "Signalé",
     "flaggedShare": "{{flagged}} sur {{recorded}}",
     "rounds": "Tours/ticket",
-    "hours": "Heures/ticket",
-    "retry": "Réessayer"
+    "hours": "Heures/ticket"
   },
   "scope": {
     "leftOutTitle": "Projets non inclus",

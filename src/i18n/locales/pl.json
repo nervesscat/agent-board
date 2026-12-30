@@ -141,7 +141,6 @@
         "bugTitleField": "Tytuł (opcjonalnie)",
         "bugPreview": "Co zostanie wysłane",
         "bugEmpty": "Najpierw opisz, co się stało.",
-        "retry": "Spróbuj ponownie",
         "bugTooLong": "Raport przekracza limit {{max}} znaków. Skróć go, aby wysłać.",
         "bugSend": "Wyślij raport",
         "bugSending": "Wysyłanie",
@@ -222,7 +221,6 @@
       "failed": "Nie udało się połączyć serwera MCP",
       "failedAria": "Nie udało się połączyć serwera MCP",
       "failedHint": "Popraw przyczynę powyżej, potem naciśnij Ponów.",
-      "retry": "Ponów",
       "restart": "Aby go wczytać, uruchom nową sesję: {{agent}}."
     },
     "install": {
@@ -400,7 +398,6 @@
     "failedBoardAria": "Nie udało się zainstalować skilla tablicy",
     "failedReviewAria": "Nie udało się zainstalować skilli recenzji",
     "failedHint": "Sprawdź, czy folder należy do użytkownika, jako którego działa tablica, i czy można do niego pisać.",
-    "retry": "Ponów",
     "action": {
       "created": "utworzono",
       "updated": "zaktualizowano",
@@ -585,7 +582,6 @@
       "deleteFolder": "Usuń {{name}}",
       "deleteTitle": "Usunąć folder {{name}}?",
       "deleteDescription": "Folder znika z listy. Zgłoszenia, które go wskazywały, przestają go wskazywać. Pliki w nim zostają tam, gdzie są.",
-      "cancel": "Anuluj",
       "removed": "Usunięto",
       "copyPath": "Kopiuj ścieżkę"
     }
@@ -724,7 +720,6 @@
     "deleteRun": "Usuń {{name}}",
     "deleteTitle": "Usunąć uruchomienie {{name}}?",
     "deleteDescription": "Gdziekolwiek działa teraz, zostanie zatrzymane, a zgłoszenia z {{repo}} nie będą go już oferować.",
-    "cancel": "Anuluj",
     "newRun": "Nowe uruchomienie",
     "portProblem": "port: auto lub port od {{from}} do {{to}}",
     "name": "Nazwa",
@@ -928,7 +923,6 @@
     "sectionLabel": "Instrukcje projektu",
     "edit": "Edytuj",
     "placeholder": "Jak uruchamiać repozytoria, jakich konwencji przestrzegać, czego nigdy nie robić.",
-    "cancel": "Anuluj",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
     "clickToEdit": "Kliknij, aby edytować",
@@ -1117,7 +1111,6 @@
     "placeholderFile": "Dołącz plik raportu; linijka o nim jest opcjonalna.",
     "placeholderText": "Raport, tak jak prosi prompt. Wklej lub upuść pliki, aby je dołączyć.",
     "attach": "Dołącz",
-    "cancel": "Anuluj",
     "attachFirst": "Najpierw dołącz plik raportu",
     "posting": "Publikowanie…",
     "replaceButton": "Zastąp",
@@ -1129,7 +1122,6 @@
     "off": "Wyłączone",
     "failedOn": "Nie udało się włączyć raportu.",
     "failedOff": "Nie udało się wyłączyć raportu.",
-    "retry": "Spróbuj ponownie",
     "turnedOff": "Raport wyłączony",
     "undo": "Cofnij",
     "turnOn": "Włącz",
@@ -1151,7 +1143,6 @@
     "promptLabel": "Prompt raportu",
     "promptPlaceholder": "Co raport ma mówić i jak.",
     "as": "Jako",
-    "cancel": "Anuluj",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
     "noHeadings": "Bez nagłówków: wygenerowany raport nie jest z nimi porównywany.",
@@ -1270,7 +1261,6 @@
     "deleteBranch": "Usuń {{name}}",
     "deleteAll": "Usuń wszystko ({{n}})",
     "include": "Uwzględnij {{name}} w Usuń wszystko",
-    "retry": "Ponów",
     "trust": "Kopiuj polecenie, które pozwala gitowi to czytać (uruchom jako użytkownik tablicy)",
     "at": {
       "here": "tutaj {{sha}}",
@@ -1929,7 +1919,6 @@
   },
   "postTools": {
     "editText": "Edytuj tekst",
-    "cancel": "Anuluj",
     "saving": "Zapisywanie…",
     "save": "Zapisz",
     "edited": "edytowano",
@@ -2339,7 +2328,6 @@
     "archiveTitle_one": "Zarchiwizować {{count}} zgłoszenie?",
     "archiveTitle_other": "Zarchiwizować {{count}} zgłoszenia?",
     "archiveDescription": "Każde wyświetlane zgłoszenie w {{stage}}, razem ze ścieżkami. Każde można przywrócić na karcie Zarchiwizowane.",
-    "cancel": "Anuluj",
     "archive": "Zarchiwizuj",
     "decisions_one": "wymagana decyzja",
     "decisions_other": "{{count}} decyzji do podjęcia",
@@ -2393,7 +2381,6 @@
     "resetFiltersTip": "Usuwa tag, stan i wyszukiwanie i zapomina je dla tego projektu",
     "loadingTags": "Wczytywanie tagów…",
     "couldNotLoadTags": "Nie udało się wczytać tagów.",
-    "retry": "Ponów",
     "searchTickets": "Szukaj zgłoszeń",
     "searchPlaceholder": "Szukaj po nazwie lub wątku",
     "laneTagHint": "Tag „{{tag}}” ma tylko ścieżki. Ścieżki są na liście.",
@@ -3315,7 +3302,6 @@
     "save": "Zapisz",
     "saving": "Zapisywanie…",
     "timeoutProblem": "Liczba całkowita od {{min}} do {{max}}.",
-    "unsaved": "Niezapisane zmiany.",
     "off": "Wznawianie jest wyłączone.",
     "templateTitle": "Szablon",
     "templateIntro": "Szablon to stała linia poleceń dostarczana przez tablicę. Polecenie powyżej ma pierwszeństwo przed szablonem.",
@@ -3326,7 +3312,6 @@
   "resumeCard": {
     "title": "Wznawianie",
     "resume": "Wznów",
-    "retry": "Ponów",
     "started": "Tablica ponownie uruchomiła pracę",
     "failed": "Tablica nie mogła wznowić pracy: {{reason}}",
     "log": "Log",
@@ -3449,8 +3434,7 @@
     "newAsk": "Nowa prośba",
     "defectHint": "Widoczne na pierwszy rzut oka",
     "misreadHint": "Prośbę odczytano zbyt wąsko",
-    "newAskHint": "Poproszono po zobaczeniu wyniku",
-    "cancel": "Anuluj"
+    "newAskHint": "Poproszono po zobaczeniu wyniku"
   },
   "sendBackStats": {
     "title": "Odsyłki według tygodni",
@@ -3465,8 +3449,7 @@
     "flagged": "Oznaczone",
     "flaggedShare": "{{flagged}} z {{recorded}}",
     "rounds": "Rundy/zgłoszenie",
-    "hours": "Godziny/zgłoszenie",
-    "retry": "Ponów"
+    "hours": "Godziny/zgłoszenie"
   },
   "scope": {
     "leftOutTitle": "Pominięte projekty",

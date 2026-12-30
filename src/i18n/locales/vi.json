@@ -129,7 +129,6 @@
         "bugTitleField": "Tiêu đề (không bắt buộc)",
         "bugPreview": "Những gì được gửi",
         "bugEmpty": "Hãy viết chuyện gì đã xảy ra trước.",
-        "retry": "Thử lại",
         "bugTooLong": "Báo cáo vượt quá giới hạn {{max}} ký tự. Hãy rút ngắn để gửi.",
         "bugSend": "Gửi báo cáo",
         "bugSending": "Đang gửi",
@@ -210,7 +209,6 @@
       "failed": "Không thể kết nối máy chủ MCP",
       "failedAria": "Không thể kết nối máy chủ MCP",
       "failedHint": "Sửa nguyên nhân ở trên, rồi bấm Thử lại.",
-      "retry": "Thử lại",
       "restart": "Hãy mở một phiên {{agent}} mới để nạp nó."
     },
     "install": {
@@ -382,7 +380,6 @@
     "failedBoardAria": "Không cài được skill của board",
     "failedReviewAria": "Không cài được các skill review",
     "failedHint": "Hãy kiểm tra thư mục thuộc về người dùng chạy board và có thể ghi vào.",
-    "retry": "Thử lại",
     "action": {
       "created": "đã tạo",
       "updated": "đã cập nhật",
@@ -549,7 +546,6 @@
       "deleteFolder": "Gỡ {{name}}",
       "deleteTitle": "Gỡ thư mục {{name}}?",
       "deleteDescription": "Thư mục rời khỏi danh sách. Các ticket từng nêu nó sẽ không nêu nữa. Các tệp bên trong vẫn ở nguyên chỗ.",
-      "cancel": "Hủy",
       "removed": "Đã gỡ",
       "copyPath": "Sao chép đường dẫn"
     }
@@ -685,7 +681,6 @@
     "deleteRun": "Xóa {{name}}",
     "deleteTitle": "Xóa lượt chạy {{name}}?",
     "deleteDescription": "Chỗ nào nó đang chạy sẽ bị dừng, và ticket của {{repo}} không còn cung cấp nó.",
-    "cancel": "Hủy",
     "newRun": "Lượt chạy mới",
     "portProblem": "cổng: tự động, hoặc một cổng từ {{from}} đến {{to}}",
     "name": "Tên",
@@ -886,7 +881,6 @@
     "sectionLabel": "Hướng dẫn của dự án",
     "edit": "Sửa",
     "placeholder": "Cách chạy các repo, quy ước cần theo, điều không bao giờ được làm.",
-    "cancel": "Hủy",
     "save": "Lưu",
     "saving": "Đang lưu…",
     "clickToEdit": "Bấm để sửa",
@@ -1030,7 +1024,6 @@
     "placeholderFile": "Đính kèm tệp báo cáo; thêm một dòng ghi chú là tùy chọn.",
     "placeholderText": "Báo cáo, theo yêu cầu của prompt. Dán hoặc thả tệp để đính kèm.",
     "attach": "Đính kèm",
-    "cancel": "Hủy",
     "attachFirst": "Hãy đính kèm tệp báo cáo trước",
     "posting": "Đang đăng…",
     "replaceButton": "Thay thế",
@@ -1042,7 +1035,6 @@
     "off": "Tắt",
     "failedOn": "Không bật được báo cáo.",
     "failedOff": "Không tắt được báo cáo.",
-    "retry": "Thử lại",
     "turnedOff": "Đã tắt báo cáo",
     "undo": "Hoàn tác",
     "turnOn": "Bật",
@@ -1064,7 +1056,6 @@
     "promptLabel": "Prompt báo cáo",
     "promptPlaceholder": "Báo cáo phải nói gì và thế nào.",
     "as": "Dạng",
-    "cancel": "Hủy",
     "save": "Lưu",
     "saving": "Đang lưu…",
     "noHeadings": "Không có tiêu đề: báo cáo được tạo không bị kiểm tra theo mẫu.",
@@ -1168,7 +1159,6 @@
     "deleteBranch": "Xóa {{name}}",
     "deleteAll": "Xóa tất cả ({{n}})",
     "include": "Đưa {{name}} vào Xóa tất cả",
-    "retry": "Thử lại",
     "trust": "Sao chép lệnh cho phép git đọc nó (chạy bằng người dùng của board)",
     "at": {
       "here": "tại đây {{sha}}",
@@ -1779,7 +1769,6 @@
   },
   "postTools": {
     "editText": "Sửa nội dung",
-    "cancel": "Hủy",
     "saving": "Đang lưu…",
     "save": "Lưu",
     "edited": "đã sửa",
@@ -2166,7 +2155,6 @@
     "archiveAll": "Lưu trữ tất cả",
     "archiveTitle_other": "Lưu trữ {{count}} ticket?",
     "archiveDescription": "Mọi ticket đang hiển thị trong {{stage}}, cùng các lane của nó. Mỗi ticket có thể khôi phục từ Đã lưu trữ.",
-    "cancel": "Hủy",
     "archive": "Lưu trữ",
     "decisions_other": "cần {{count}} quyết định",
     "tasksBlocked_other": "{{count}} tác vụ bị chặn",
@@ -2205,7 +2193,6 @@
     "resetFiltersTip": "Xóa tag, trạng thái và tìm kiếm, và không nhớ chúng cho dự án này",
     "loadingTags": "Đang tải tag…",
     "couldNotLoadTags": "Không tải được tag.",
-    "retry": "Thử lại",
     "searchTickets": "Tìm ticket",
     "searchPlaceholder": "Tìm theo tên hoặc luồng",
     "laneTagHint": "Chỉ các lane có “{{tag}}”. Các lane hiển thị trong danh sách.",
@@ -3072,7 +3059,6 @@
     "save": "Lưu",
     "saving": "Đang lưu…",
     "timeoutProblem": "Một số nguyên từ {{min}} đến {{max}}.",
-    "unsaved": "Có thay đổi chưa lưu.",
     "off": "Tiếp tục tự động đang tắt.",
     "templateTitle": "Mẫu",
     "templateIntro": "Mẫu là một dòng lệnh cố định do board cung cấp. Lệnh ở trên được ưu tiên hơn mẫu.",
@@ -3083,7 +3069,6 @@
   "resumeCard": {
     "title": "Tiếp tục",
     "resume": "Tiếp tục",
-    "retry": "Thử lại",
     "started": "Board đã bắt đầu lại công việc",
     "failed": "Board không tiếp tục được: {{reason}}",
     "log": "Nhật ký",
@@ -3203,8 +3188,7 @@
     "newAsk": "Yêu cầu mới",
     "defectHint": "Thấy ngay từ đầu",
     "misreadHint": "Yêu cầu bị hiểu quá hẹp",
-    "newAskHint": "Yêu cầu sau khi xem kết quả",
-    "cancel": "Hủy"
+    "newAskHint": "Yêu cầu sau khi xem kết quả"
   },
   "sendBackStats": {
     "title": "Gửi trả theo tuần",
@@ -3219,8 +3203,7 @@
     "flagged": "Đã đánh dấu",
     "flaggedShare": "{{flagged}} trên {{recorded}}",
     "rounds": "Vòng/ticket",
-    "hours": "Giờ/ticket",
-    "retry": "Thử lại"
+    "hours": "Giờ/ticket"
   },
   "scope": {
     "leftOutTitle": "Dự án không được đưa vào",

@@ -133,7 +133,6 @@
         "bugTitleField": "Titel (optional)",
         "bugPreview": "Was gesendet wird",
         "bugEmpty": "Schreibe zuerst, was passiert ist.",
-        "retry": "Erneut versuchen",
         "bugTooLong": "Der Bericht ist länger als {{max}} Zeichen. Kürzen Sie ihn, um ihn zu senden.",
         "bugSend": "Bericht senden",
         "bugSending": "Wird gesendet",
@@ -214,7 +213,6 @@
       "failed": "MCP-Server konnte nicht verbunden werden",
       "failedAria": "MCP-Server konnte nicht verbunden werden",
       "failedHint": "Behebe den Grund oben, dann drücke Erneut versuchen.",
-      "retry": "Erneut versuchen",
       "restart": "Starte eine neue {{agent}}-Sitzung, damit sie ihn lädt."
     },
     "install": {
@@ -388,7 +386,6 @@
     "failedBoardAria": "Board-Skill konnte nicht installiert werden",
     "failedReviewAria": "Review-Skills konnten nicht installiert werden",
     "failedHint": "Prüfe, ob der Ordner dem Benutzer gehört, unter dem das Board läuft, und beschreibbar ist.",
-    "retry": "Wiederholen",
     "action": {
       "created": "erstellt",
       "updated": "aktualisiert",
@@ -561,7 +558,6 @@
       "deleteFolder": "{{name}} entfernen",
       "deleteTitle": "Den Ordner {{name}} entfernen?",
       "deleteDescription": "Er verschwindet aus der Liste. Tickets, die ihn nannten, nennen ihn nicht mehr. Die Dateien darin bleiben, wo sie sind.",
-      "cancel": "Abbrechen",
       "removed": "Entfernt",
       "copyPath": "Pfad kopieren"
     }
@@ -698,7 +694,6 @@
     "deleteRun": "{{name}} löschen",
     "deleteTitle": "Run {{name}} löschen?",
     "deleteDescription": "Wo er gerade läuft, wird er gestoppt, und Tickets von {{repo}} bieten ihn nicht mehr an.",
-    "cancel": "Abbrechen",
     "newRun": "Neuer Run",
     "portProblem": "Port: auto oder ein Port von {{from}} bis {{to}}",
     "name": "Name",
@@ -900,7 +895,6 @@
     "sectionLabel": "Projektanweisungen",
     "edit": "Bearbeiten",
     "placeholder": "Wie die Repos laufen, welche Konventionen gelten, was nie getan werden darf.",
-    "cancel": "Abbrechen",
     "save": "Speichern",
     "saving": "Speichere…",
     "clickToEdit": "Zum Bearbeiten klicken",
@@ -1059,7 +1053,6 @@
     "placeholderFile": "Hänge die Berichtsdatei an; eine Zeile dazu ist optional.",
     "placeholderText": "Der Bericht, wie der Prompt ihn verlangt. Füge Dateien ein oder ziehe sie hierher, um sie anzuhängen.",
     "attach": "Anhängen",
-    "cancel": "Abbrechen",
     "attachFirst": "Hänge zuerst die Berichtsdatei an",
     "posting": "Poste…",
     "replaceButton": "Ersetzen",
@@ -1071,7 +1064,6 @@
     "off": "Aus",
     "failedOn": "Der Bericht konnte nicht eingeschaltet werden.",
     "failedOff": "Der Bericht konnte nicht ausgeschaltet werden.",
-    "retry": "Erneut versuchen",
     "turnedOff": "Bericht ausgeschaltet",
     "undo": "Rückgängig",
     "turnOn": "Einschalten",
@@ -1093,7 +1085,6 @@
     "promptLabel": "Berichts-Prompt",
     "promptPlaceholder": "Was der Bericht sagen muss und wie.",
     "as": "Als",
-    "cancel": "Abbrechen",
     "save": "Speichern",
     "saving": "Speichere…",
     "noHeadings": "Keine Überschriften: Ein erzeugter Bericht wird nicht dagegen geprüft.",
@@ -1202,7 +1193,6 @@
     "deleteBranch": "{{name}} löschen",
     "deleteAll": "Alle löschen ({{n}})",
     "include": "{{name}} in „Alle löschen“ aufnehmen",
-    "retry": "Erneut versuchen",
     "trust": "Befehl kopieren, mit dem git es lesen darf (als Benutzer des Boards ausführen)",
     "at": {
       "here": "hier {{sha}}",
@@ -1829,7 +1819,6 @@
   },
   "postTools": {
     "editText": "Text bearbeiten",
-    "cancel": "Abbrechen",
     "saving": "Speichere…",
     "save": "Speichern",
     "edited": "bearbeitet",
@@ -2225,7 +2214,6 @@
     "archiveTitle_one": "{{count}} Ticket archivieren?",
     "archiveTitle_other": "{{count}} Tickets archivieren?",
     "archiveDescription": "Jedes angezeigte Ticket in {{stage}}, mit seinen Lanes. Jedes lässt sich unter Archiviert wiederherstellen.",
-    "cancel": "Abbrechen",
     "archive": "Archivieren",
     "decisions_one": "Entscheidung nötig",
     "decisions_other": "{{count}} Entscheidungen nötig",
@@ -2269,7 +2257,6 @@
     "resetFiltersTip": "Leert Tag, Status und Suche und vergisst sie für dieses Projekt",
     "loadingTags": "Lade Tags…",
     "couldNotLoadTags": "Tags konnten nicht geladen werden.",
-    "retry": "Wiederholen",
     "searchTickets": "Tickets suchen",
     "searchPlaceholder": "Nach Name oder Thread suchen",
     "laneTagHint": "Nur Lanes tragen „{{tag}}“. Lanes stehen in der Liste.",
@@ -3153,7 +3140,6 @@
     "save": "Speichern",
     "saving": "Speichere…",
     "timeoutProblem": "Eine ganze Zahl von {{min}} bis {{max}}.",
-    "unsaved": "Ungespeicherte Änderungen.",
     "off": "Fortsetzen ist aus.",
     "templateTitle": "Vorlage",
     "templateIntro": "Eine Vorlage ist eine feste Befehlszeile, die das Board mitliefert. Ein Befehl oben hat Vorrang vor der Vorlage.",
@@ -3164,7 +3150,6 @@
   "resumeCard": {
     "title": "Fortsetzen",
     "resume": "Fortsetzen",
-    "retry": "Wiederholen",
     "started": "Das Board hat die Arbeit wieder gestartet",
     "failed": "Das Board konnte nicht fortsetzen: {{reason}}",
     "log": "Log",
@@ -3285,8 +3270,7 @@
     "newAsk": "Neuer Wunsch",
     "defectHint": "Auf den ersten Blick sichtbar",
     "misreadHint": "Die Anfrage wurde zu eng gelesen",
-    "newAskHint": "Erst nach dem Ergebnis gefragt",
-    "cancel": "Abbrechen"
+    "newAskHint": "Erst nach dem Ergebnis gefragt"
   },
   "sendBackStats": {
     "title": "Rücksendungen pro Woche",
@@ -3301,8 +3285,7 @@
     "flagged": "Markiert",
     "flaggedShare": "{{flagged}} von {{recorded}}",
     "rounds": "Runden/Ticket",
-    "hours": "Stunden/Ticket",
-    "retry": "Wiederholen"
+    "hours": "Stunden/Ticket"
   },
   "scope": {
     "leftOutTitle": "Ausgelassene Projekte",

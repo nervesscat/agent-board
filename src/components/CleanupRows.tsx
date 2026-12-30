@@ -295,12 +295,12 @@ export function KeptParts({ row, view }: { row: KeptRow; view: RowView }) {
 export function RetryButton({ pending, onClick }: { pending: boolean; onClick: () => void }) {
   const { t: tr } = useTranslation()
   return (
-    <Tip content={tr('cleanup.retry')}>
+    <Tip content={tr('loading.retry')}>
       <Button
         variant="ghost"
         size="icon-sm"
         className="shrink-0 max-sm:size-11"
-        aria-label={tr('cleanup.retry')}
+        aria-label={tr('loading.retry')}
         disabled={pending}
         onClick={onClick}
       >

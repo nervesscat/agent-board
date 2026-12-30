@@ -133,7 +133,6 @@
         "bugTitleField": "Başlık (isteğe bağlı)",
         "bugPreview": "Gönderilecek olan",
         "bugEmpty": "Önce ne olduğunu yaz.",
-        "retry": "Yeniden dene",
         "bugTooLong": "Rapor {{max}} karakter sınırını aşıyor. Göndermek için kısaltın.",
         "bugSend": "Raporu gönder",
         "bugSending": "Gönderiliyor",
@@ -214,7 +213,6 @@
       "failed": "MCP sunucusu bağlanamadı",
       "failedAria": "MCP sunucusu bağlanamadı",
       "failedHint": "Yukarıdaki nedeni düzeltin, sonra Yeniden dene'ye basın.",
-      "retry": "Yeniden dene",
       "restart": "Yüklemek için {{agent}} için yeni bir oturum başlatın."
     },
     "install": {
@@ -388,7 +386,6 @@
     "failedBoardAria": "Pano skill'i kurulamadı",
     "failedReviewAria": "İnceleme skill'leri kurulamadı",
     "failedHint": "Klasörün panonun çalıştığı kullanıcıya ait olduğunu ve yazılabildiğini kontrol et.",
-    "retry": "Yeniden dene",
     "action": {
       "created": "oluşturuldu",
       "updated": "güncellendi",
@@ -561,7 +558,6 @@
       "deleteFolder": "{{name}} klasörünü kaldır",
       "deleteTitle": "{{name}} klasörü kaldırılsın mı?",
       "deleteDescription": "Listeden çıkar. Adını veren ticket'lar artık onu anmaz. İçindeki dosyalar olduğu yerde kalır.",
-      "cancel": "İptal",
       "removed": "Kaldırıldı",
       "copyPath": "Yolu kopyala"
     }
@@ -698,7 +694,6 @@
     "deleteRun": "{{name}} çalıştırmasını sil",
     "deleteTitle": "{{name}} çalıştırması silinsin mi?",
     "deleteDescription": "Şu an nerede çalışıyorsa durdurulur ve {{repo}} reposunun ticket'ları onu artık sunmaz.",
-    "cancel": "İptal",
     "newRun": "Yeni çalıştırma",
     "portProblem": "port: otomatik ya da {{from}} ile {{to}} arası bir port",
     "name": "Ad",
@@ -900,7 +895,6 @@
     "sectionLabel": "Proje talimatları",
     "edit": "Düzenle",
     "placeholder": "Repoların nasıl çalıştırılacağı, uyulacak kurallar, asla yapılmaması gerekenler.",
-    "cancel": "İptal",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
     "clickToEdit": "Düzenlemek için tıkla",
@@ -1059,7 +1053,6 @@
     "placeholderFile": "Rapor dosyasını ekle; hakkında bir satır isteğe bağlı.",
     "placeholderText": "Rapor, prompt'un istediği gibi. Eklemek için dosyaları yapıştır ya da bırak.",
     "attach": "Ekle",
-    "cancel": "İptal",
     "attachFirst": "Önce rapor dosyasını ekle",
     "posting": "Gönderiliyor…",
     "replaceButton": "Değiştir",
@@ -1071,7 +1064,6 @@
     "off": "Kapalı",
     "failedOn": "Rapor açılamadı.",
     "failedOff": "Rapor kapatılamadı.",
-    "retry": "Yeniden dene",
     "turnedOff": "Rapor kapatıldı",
     "undo": "Geri al",
     "turnOn": "Aç",
@@ -1093,7 +1085,6 @@
     "promptLabel": "Rapor prompt'u",
     "promptPlaceholder": "Raporun ne söylemesi gerektiği ve nasıl.",
     "as": "Biçim",
-    "cancel": "İptal",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
     "noHeadings": "Başlık yok: üretilen rapor buna göre denetlenmez.",
@@ -1202,7 +1193,6 @@
     "deleteBranch": "{{name}} sil",
     "deleteAll": "Tümünü sil ({{n}})",
     "include": "{{name}} Tümünü sil'e dahil et",
-    "retry": "Yeniden dene",
     "trust": "Git'in okumasına izin veren komutu kopyala (panonun kullanıcısıyla çalıştır)",
     "at": {
       "here": "burada {{sha}}",
@@ -1829,7 +1819,6 @@
   },
   "postTools": {
     "editText": "Metni düzenle",
-    "cancel": "İptal",
     "saving": "Kaydediliyor…",
     "save": "Kaydet",
     "edited": "düzenlendi",
@@ -2225,7 +2214,6 @@
     "archiveTitle_one": "{{count}} ticket arşivlensin mi?",
     "archiveTitle_other": "{{count}} ticket arşivlensin mi?",
     "archiveDescription": "{{stage}} içinde görünen her ticket, lane'leriyle birlikte. Her biri Arşivlenen sekmesinden geri alınabilir.",
-    "cancel": "İptal",
     "archive": "Arşivle",
     "decisions_one": "karar gerekli",
     "decisions_other": "{{count}} karar gerekli",
@@ -2269,7 +2257,6 @@
     "resetFiltersTip": "Etiketi, durumu ve aramayı temizler ve bu proje için unutur",
     "loadingTags": "Etiketler yükleniyor…",
     "couldNotLoadTags": "Etiketler yüklenemedi.",
-    "retry": "Yeniden dene",
     "searchTickets": "Ticket ara",
     "searchPlaceholder": "Ada ya da konuşmaya göre ara",
     "laneTagHint": "Yalnızca lane’ler “{{tag}}” etiketini taşıyor. Lane’ler listede görünür.",
@@ -3153,7 +3140,6 @@
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
     "timeoutProblem": "{{min}} ile {{max}} arasında bir tam sayı.",
-    "unsaved": "Kaydedilmemiş değişiklikler var.",
     "off": "Devam ettirme kapalı.",
     "templateTitle": "Şablon",
     "templateIntro": "Şablon, panonun sunduğu sabit bir komut satırıdır. Yukarıdaki bir komut şablondan önce gelir.",
@@ -3164,7 +3150,6 @@
   "resumeCard": {
     "title": "Devam ettir",
     "resume": "Devam ettir",
-    "retry": "Yeniden dene",
     "started": "Pano işi yeniden başlattı",
     "failed": "Pano devam ettiremedi: {{reason}}",
     "log": "Günlük",
@@ -3285,8 +3270,7 @@
     "newAsk": "Yeni istek",
     "defectHint": "İlk bakışta görülür",
     "misreadHint": "İstek çok dar yorumlandı",
-    "newAskHint": "Sonucu gördükten sonra istendi",
-    "cancel": "İptal"
+    "newAskHint": "Sonucu gördükten sonra istendi"
   },
   "sendBackStats": {
     "title": "Haftalık geri gönderimler",
@@ -3301,8 +3285,7 @@
     "flagged": "İşaretlendi",
     "flaggedShare": "{{recorded}} kayıttan {{flagged}}",
     "rounds": "Tur/ticket",
-    "hours": "Saat/ticket",
-    "retry": "Yeniden dene"
+    "hours": "Saat/ticket"
   },
   "scope": {
     "leftOutTitle": "Dışarıda kalan projeler",

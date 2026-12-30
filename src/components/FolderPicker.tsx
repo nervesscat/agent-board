@@ -494,7 +494,7 @@ export function FolderPicker({
                   setCreateError('')
                 }}
               >
-                {t('projectSettings.folders.cancel')}
+                {t('common.cancel')}
               </Button>
             </form>
           ) : (

@@ -129,7 +129,6 @@
         "bugTitleField": "标题（可选）",
         "bugPreview": "将发送的内容",
         "bugEmpty": "请先描述发生了什么。",
-        "retry": "重试",
         "bugTooLong": "报告超过 {{max}} 个字符的上限。请缩短后再发送。",
         "bugSend": "发送报告",
         "bugSending": "正在发送",
@@ -210,7 +209,6 @@
       "failed": "无法连接 MCP 服务器",
       "failedAria": "无法连接 MCP 服务器",
       "failedHint": "请先解决上方的原因，然后点击重试。",
-      "retry": "重试",
       "restart": "请开启一个新的 {{agent}} 会话以加载它。"
     },
     "install": {
@@ -382,7 +380,6 @@
     "failedBoardAria": "无法安装看板 skill",
     "failedReviewAria": "无法安装评审 skill",
     "failedHint": "请确认该文件夹属于运行看板的用户，并且可写入。",
-    "retry": "重试",
     "action": {
       "created": "已创建",
       "updated": "已更新",
@@ -549,7 +546,6 @@
       "deleteFolder": "移除 {{name}}",
       "deleteTitle": "要移除文件夹 {{name}} 吗？",
       "deleteDescription": "它将从列表中移除。指定过它的 ticket 不再指定它。其中的文件保持原位。",
-      "cancel": "取消",
       "removed": "已移除",
       "copyPath": "复制路径"
     }
@@ -685,7 +681,6 @@
     "deleteRun": "删除 {{name}}",
     "deleteTitle": "删除运行项 {{name}}？",
     "deleteDescription": "它当前运行的地方都会被停止，{{repo}} 的 ticket 也不再提供它。",
-    "cancel": "取消",
     "newRun": "新运行项",
     "portProblem": "端口：自动，或 {{from}} 到 {{to}} 之间的端口",
     "name": "名称",
@@ -886,7 +881,6 @@
     "sectionLabel": "项目说明",
     "edit": "编辑",
     "placeholder": "如何运行这些仓库、要遵循的约定、绝对不能做的事。",
-    "cancel": "取消",
     "save": "保存",
     "saving": "保存中…",
     "clickToEdit": "点击编辑",
@@ -1030,7 +1024,6 @@
     "placeholderFile": "附上报告文件；可另加一行说明。",
     "placeholderText": "按 prompt 的要求写报告。粘贴或拖入文件即可附加。",
     "attach": "附上",
-    "cancel": "取消",
     "attachFirst": "请先附上报告文件",
     "posting": "发布中…",
     "replaceButton": "替换",
@@ -1042,7 +1035,6 @@
     "off": "关闭",
     "failedOn": "无法开启报告。",
     "failedOff": "无法关闭报告。",
-    "retry": "重试",
     "turnedOff": "报告已关闭",
     "undo": "撤销",
     "turnOn": "开启",
@@ -1064,7 +1056,6 @@
     "promptLabel": "报告 prompt",
     "promptPlaceholder": "报告必须说什么、怎么说。",
     "as": "格式",
-    "cancel": "取消",
     "save": "保存",
     "saving": "保存中…",
     "noHeadings": "没有标题：生成的报告不会据此检查。",
@@ -1168,7 +1159,6 @@
     "deleteBranch": "删除 {{name}}",
     "deleteAll": "全部删除（{{n}}）",
     "include": "将 {{name}} 加入全部删除",
-    "retry": "重试",
     "trust": "复制让 git 能读取它的命令（以看板的用户身份运行）",
     "at": {
       "here": "本地 {{sha}}",
@@ -1779,7 +1769,6 @@
   },
   "postTools": {
     "editText": "编辑文字",
-    "cancel": "取消",
     "saving": "保存中…",
     "save": "保存",
     "edited": "已编辑",
@@ -2166,7 +2155,6 @@
     "archiveAll": "全部归档",
     "archiveTitle_other": "归档{{count}}个 ticket？",
     "archiveDescription": "{{stage}} 中显示的所有 ticket 及其 lane。每个都可从“已归档”中恢复。",
-    "cancel": "取消",
     "archive": "归档",
     "decisions_other": "需要{{count}}项决定",
     "tasksBlocked_other": "{{count}}项任务被阻塞",
@@ -2205,7 +2193,6 @@
     "resetFiltersTip": "清除标签、状态和搜索，并且不再为此项目记住它们",
     "loadingTags": "正在加载标签…",
     "couldNotLoadTags": "无法加载标签。",
-    "retry": "重试",
     "searchTickets": "搜索 ticket",
     "searchPlaceholder": "按名称或讨论串搜索",
     "laneTagHint": "只有泳道带有“{{tag}}”标签。泳道显示在列表中。",
@@ -3072,7 +3059,6 @@
     "save": "保存",
     "saving": "保存中…",
     "timeoutProblem": "{{min}} 到 {{max}} 之间的整数。",
-    "unsaved": "有未保存的更改。",
     "off": "恢复已关闭。",
     "templateTitle": "模板",
     "templateIntro": "模板是看板提供的固定命令行。上方的命令优先于模板。",
@@ -3083,7 +3069,6 @@
   "resumeCard": {
     "title": "恢复",
     "resume": "恢复",
-    "retry": "重试",
     "started": "看板已重新开始工作",
     "failed": "看板无法恢复：{{reason}}",
     "log": "日志",
@@ -3203,8 +3188,7 @@
     "newAsk": "新需求",
     "defectHint": "一眼就能看出",
     "misreadHint": "把需求理解得过窄",
-    "newAskHint": "看到结果后提出的新要求",
-    "cancel": "取消"
+    "newAskHint": "看到结果后提出的新要求"
   },
   "sendBackStats": {
     "title": "每周退回情况",
@@ -3219,8 +3203,7 @@
     "flagged": "已标记",
     "flaggedShare": "{{recorded}} 条中 {{flagged}} 条",
     "rounds": "轮次/ticket",
-    "hours": "小时/ticket",
-    "retry": "重试"
+    "hours": "小时/ticket"
   },
   "scope": {
     "leftOutTitle": "未包含的项目",

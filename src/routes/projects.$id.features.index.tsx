@@ -962,7 +962,7 @@ function TagsError({ onRetry }: { onRetry: () => void }) {
     <p className="flex items-center gap-2 px-1.5 py-1 text-xs text-muted-foreground" role="status">
       {t('ticketList.couldNotLoadTags')}
       <button type="button" className="underline hover:text-foreground" onClick={onRetry}>
-        {t('ticketList.retry')}
+        {t('loading.retry')}
       </button>
     </p>
   )

@@ -214,7 +214,7 @@ test.describe('bug and crash reports: the Settings states', () => {
     const section = page.locator('#reports')
     await expect(section.getByRole('alert')).toContainText('the settings could not be read')
     failing = false
-    await section.getByRole('button', { name: 'Try again' }).click()
+    await section.getByRole('button', { name: 'Retry' }).click()
     await expect(page.getByRole('switch', { name: SWITCH })).toBeVisible()
   })
 

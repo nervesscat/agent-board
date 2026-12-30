@@ -430,7 +430,7 @@ function RunForm({
       )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-          {t('runsSettings.cancel')}
+          {t('common.cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={save.isPending}>
           {save.isPending ? t('runsSettings.saving') : t('runsSettings.save')}

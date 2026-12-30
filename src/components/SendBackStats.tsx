@@ -45,7 +45,7 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
             {errorMessage(error)}
           </p>
           <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {t('sendBackStats.retry')}
+            {t('loading.retry')}
           </Button>
         </div>
       ) : isPending ? (

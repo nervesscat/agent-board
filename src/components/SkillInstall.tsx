@@ -202,7 +202,7 @@ export function SkillInstallButton({
             <p className="text-xs">{t('skills.failedHint')}</p>
             <Button variant="outline" size="sm" disabled={install.isPending} onClick={press}>
               <RefreshCw data-icon="inline-start" className={install.isPending ? 'animate-spin' : ''} />{' '}
-              {t('skills.retry')}
+              {t('loading.retry')}
             </Button>
           </div>
         </div>

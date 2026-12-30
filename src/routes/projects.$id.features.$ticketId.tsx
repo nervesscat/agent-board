@@ -1586,7 +1586,7 @@ function Instructions({ t, onChange }: { t: TicketFull; onChange: () => Promise<
           <ChangedMeanwhile from={from} saved={t.body} mine={body} />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-              {tr('instructions.cancel')}
+              {tr('common.cancel')}
             </Button>
             <Button type="button" size="sm" onClick={save} disabled={saving.isPending}>
               {saving.isPending ? tr('instructions.saving') : tr('instructions.save')}
@@ -3818,7 +3818,7 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => Promise<v
               className="max-sm:flex-1"
               onClick={() => setChanging(false)}
             >
-              {tr('ticketBoard.cancel')}
+              {tr('common.cancel')}
             </Button>
           )}
           <Button

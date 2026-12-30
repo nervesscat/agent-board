@@ -332,7 +332,7 @@ function PostReport({
         <UnsentFiles files={send.isPending ? [] : files} drop={() => setFiles([])} />
         <div className="ml-auto flex gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-            {t('reportCard.cancel')}
+            {t('common.cancel')}
           </Button>
           {/* On a wrapper: without the file the button is disabled, and its tooltip says why. */}
           <Tip content={format === 'file' && !files.length ? t('reportCard.attachFirst') : undefined}>

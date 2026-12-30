@@ -68,7 +68,7 @@ export function ReportsSettings() {
           {errorMessage(query.error)}
         </p>
         <Button variant="outline" size="sm" onClick={() => query.refetch()}>
-          {t('settings.board.reports.retry')}
+          {t('loading.retry')}
         </Button>
       </section>
     )

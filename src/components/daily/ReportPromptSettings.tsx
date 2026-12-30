@@ -159,7 +159,7 @@ function PromptForm({
         </div>
         <div className="ml-auto flex gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-            {t('reportSettings.cancel')}
+            {t('common.cancel')}
           </Button>
           <Button type="button" size="sm" onClick={submit} disabled={save.isPending}>
             {save.isPending ? t('reportSettings.saving') : t('reportSettings.save')}
@@ -260,7 +260,7 @@ function TemplateSettings({ projectId, settings }: { projectId: number; settings
             )}
             <div className="ml-auto flex gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-                {t('reportSettings.cancel')}
+                {t('common.cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={save.isPending}>
                 {save.isPending ? t('reportSettings.saving') : t('reportSettings.save')}

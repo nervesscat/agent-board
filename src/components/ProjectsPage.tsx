@@ -68,7 +68,7 @@ export function ProjectsPage({ scope, page }: { scope: string; page: OwnPage }) 
         <p role="alert" className="flex flex-wrap items-center gap-2 text-sm break-words text-destructive">
           {errorMessage(error)}
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
-            {t('ticketList.retry')}
+            {t('loading.retry')}
           </Button>
         </p>
       )}

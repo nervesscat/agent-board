@@ -129,7 +129,6 @@
         "bugTitleField": "Judul (opsional)",
         "bugPreview": "Yang dikirim",
         "bugEmpty": "Tulis dulu apa yang terjadi.",
-        "retry": "Coba lagi",
         "bugTooLong": "Laporan melebihi batas {{max}} karakter. Persingkat untuk mengirim.",
         "bugSend": "Kirim laporan",
         "bugSending": "Mengirim",
@@ -210,7 +209,6 @@
       "failed": "Server MCP tidak dapat dihubungkan",
       "failedAria": "Server MCP tidak dapat dihubungkan",
       "failedHint": "Perbaiki penyebab di atas, lalu tekan Coba lagi.",
-      "retry": "Coba lagi",
       "restart": "Mulai sesi {{agent}} yang baru untuk memuatnya."
     },
     "install": {
@@ -382,7 +380,6 @@
     "failedBoardAria": "Tidak bisa memasang skill papan",
     "failedReviewAria": "Tidak bisa memasang skill tinjauan",
     "failedHint": "Pastikan folder itu milik pengguna yang menjalankan papan, dan bisa ditulisi.",
-    "retry": "Coba lagi",
     "action": {
       "created": "dibuat",
       "updated": "diperbarui",
@@ -543,13 +540,12 @@
       "namePlaceholder": "Masters",
       "path": "Path absolut",
       "pathPlaceholder": "/home/saya/Musik/album",
-      "edit": "Edit",
-      "editFolder": "Edit {{name}}",
+      "edit": "Ubah",
+      "editFolder": "Ubah {{name}}",
       "delete": "Hapus",
       "deleteFolder": "Hapus {{name}}",
       "deleteTitle": "Hapus folder {{name}}?",
       "deleteDescription": "Folder keluar dari daftar. Tiket yang menyebutnya berhenti menyebutnya. Berkas di dalamnya tetap di tempatnya.",
-      "cancel": "Batal",
       "removed": "Dihapus",
       "copyPath": "Salin path"
     }
@@ -685,7 +681,6 @@
     "deleteRun": "Hapus {{name}}",
     "deleteTitle": "Hapus eksekusi {{name}}?",
     "deleteDescription": "Di mana pun ia berjalan sekarang, ia dihentikan, dan tiket {{repo}} tidak menawarkannya lagi.",
-    "cancel": "Batal",
     "newRun": "Eksekusi baru",
     "portProblem": "port: otomatis, atau port dari {{from}} sampai {{to}}",
     "name": "Nama",
@@ -886,7 +881,6 @@
     "sectionLabel": "Instruksi proyek",
     "edit": "Ubah",
     "placeholder": "Cara menjalankan repo, konvensi yang diikuti, yang tidak boleh dilakukan.",
-    "cancel": "Batal",
     "save": "Simpan",
     "saving": "Menyimpan…",
     "clickToEdit": "Klik untuk mengubah",
@@ -1030,7 +1024,6 @@
     "placeholderFile": "Lampirkan file laporan; satu baris tentangnya bersifat opsional.",
     "placeholderText": "Laporan, sesuai permintaan prompt. Tempel atau lepas file untuk melampirkannya.",
     "attach": "Lampirkan",
-    "cancel": "Batal",
     "attachFirst": "Lampirkan file laporan dulu",
     "posting": "Mengirim…",
     "replaceButton": "Ganti",
@@ -1042,7 +1035,6 @@
     "off": "Mati",
     "failedOn": "Laporan tidak dapat dinyalakan.",
     "failedOff": "Laporan tidak dapat dimatikan.",
-    "retry": "Coba lagi",
     "turnedOff": "Laporan dimatikan",
     "undo": "Urungkan",
     "turnOn": "Nyalakan",
@@ -1064,7 +1056,6 @@
     "promptLabel": "Prompt laporan",
     "promptPlaceholder": "Isi laporan dan caranya.",
     "as": "Sebagai",
-    "cancel": "Batal",
     "save": "Simpan",
     "saving": "Menyimpan…",
     "noHeadings": "Tanpa judul: laporan yang dibuat tidak diperiksa terhadapnya.",
@@ -1168,7 +1159,6 @@
     "deleteBranch": "Hapus {{name}}",
     "deleteAll": "Hapus semua ({{n}})",
     "include": "Sertakan {{name}} di Hapus semua",
-    "retry": "Coba lagi",
     "trust": "Salin perintah agar git bisa membacanya (jalankan sebagai pengguna papan)",
     "at": {
       "here": "di sini {{sha}}",
@@ -1779,7 +1769,6 @@
   },
   "postTools": {
     "editText": "Ubah teks",
-    "cancel": "Batal",
     "saving": "Menyimpan…",
     "save": "Simpan",
     "edited": "diubah",
@@ -2166,7 +2155,6 @@
     "archiveAll": "Arsipkan semua",
     "archiveTitle_other": "Arsipkan {{count}} tiket?",
     "archiveDescription": "Setiap tiket yang tampil di {{stage}}, beserta lane-nya. Masing-masing bisa dipulihkan dari tab Diarsipkan.",
-    "cancel": "Batal",
     "archive": "Arsipkan",
     "decisions_other": "{{count}} keputusan diperlukan",
     "tasksBlocked_other": "{{count}} tugas terblokir",
@@ -2205,7 +2193,6 @@
     "resetFiltersTip": "Menghapus tag, status, dan pencarian, dan tidak mengingatnya untuk proyek ini",
     "loadingTags": "Memuat tag…",
     "couldNotLoadTags": "Tidak bisa memuat tag.",
-    "retry": "Coba lagi",
     "searchTickets": "Cari tiket",
     "searchPlaceholder": "Cari menurut nama atau utas",
     "laneTagHint": "Hanya lane yang memiliki “{{tag}}”. Lane ditampilkan di daftar.",
@@ -2629,7 +2616,7 @@
     "snooze": "Tunda",
     "snoozeFor": "Tunda selama",
     "mute": "Bisukan jenis ini di proyek ini",
-    "copied": "Disalin",
+    "copied": "Tersalin",
     "copyFailed": "Tidak bisa menyalin: pilih teksnya saja",
     "unit": {
       "s": "{{value}} dtk",
@@ -3072,7 +3059,6 @@
     "save": "Simpan",
     "saving": "Menyimpan…",
     "timeoutProblem": "Bilangan bulat dari {{min}} sampai {{max}}.",
-    "unsaved": "Ada perubahan belum disimpan.",
     "off": "Melanjutkan mati.",
     "templateTitle": "Templat",
     "templateIntro": "Templat adalah baris perintah tetap yang disediakan papan. Perintah di atas didahulukan daripada templat.",
@@ -3083,7 +3069,6 @@
   "resumeCard": {
     "title": "Lanjutkan",
     "resume": "Lanjutkan",
-    "retry": "Coba lagi",
     "started": "Papan memulai pekerjaan lagi",
     "failed": "Papan tidak bisa melanjutkan: {{reason}}",
     "log": "Log",
@@ -3203,8 +3188,7 @@
     "newAsk": "Permintaan baru",
     "defectHint": "Terlihat pada pandangan pertama",
     "misreadHint": "Permintaan dibaca terlalu sempit",
-    "newAskHint": "Diminta setelah melihat hasilnya",
-    "cancel": "Batal"
+    "newAskHint": "Diminta setelah melihat hasilnya"
   },
   "sendBackStats": {
     "title": "Pengembalian per minggu",
@@ -3219,8 +3203,7 @@
     "flagged": "Ditandai",
     "flaggedShare": "{{flagged}} dari {{recorded}}",
     "rounds": "Putaran/tiket",
-    "hours": "Jam/tiket",
-    "retry": "Coba lagi"
+    "hours": "Jam/tiket"
   },
   "scope": {
     "leftOutTitle": "Proyek yang tidak disertakan",

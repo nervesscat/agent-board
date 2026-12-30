@@ -133,7 +133,6 @@
         "bugTitleField": "Título (opcional)",
         "bugPreview": "Lo que se envía",
         "bugEmpty": "Primero escribe qué ha pasado.",
-        "retry": "Intentar de nuevo",
         "bugTooLong": "El informe supera el límite de {{max}} caracteres. Acórtelo para enviarlo.",
         "bugSend": "Enviar informe",
         "bugSending": "Enviando",
@@ -214,7 +213,6 @@
       "failed": "No se pudo conectar el servidor MCP",
       "failedAria": "No se pudo conectar el servidor MCP",
       "failedHint": "Corrige el motivo de arriba y después pulsa Reintentar.",
-      "retry": "Reintentar",
       "restart": "Abre una sesión nueva de {{agent}} para que lo cargue."
     },
     "install": {
@@ -388,7 +386,6 @@
     "failedBoardAria": "No se pudo instalar la skill del tablero",
     "failedReviewAria": "No se pudieron instalar las skills de revisión",
     "failedHint": "Comprueba que la carpeta pertenece al usuario con el que se ejecuta el tablero y que se puede escribir en ella.",
-    "retry": "Reintentar",
     "action": {
       "created": "creado",
       "updated": "actualizado",
@@ -561,7 +558,6 @@
       "deleteFolder": "Quitar {{name}}",
       "deleteTitle": "¿Quitar la carpeta {{name}}?",
       "deleteDescription": "Sale de la lista. Los tickets que la nombraban dejan de nombrarla. Los archivos que contiene se quedan donde están.",
-      "cancel": "Cancelar",
       "removed": "Quitada",
       "copyPath": "Copiar la ruta"
     }
@@ -698,7 +694,6 @@
     "deleteRun": "Eliminar {{name}}",
     "deleteTitle": "¿Eliminar la ejecución {{name}}?",
     "deleteDescription": "Allí donde se ejecute ahora se detiene, y los tickets de {{repo}} ya no la ofrecen.",
-    "cancel": "Cancelar",
     "newRun": "Nueva ejecución",
     "portProblem": "puerto: auto, o un puerto de {{from}} a {{to}}",
     "name": "Nombre",
@@ -900,7 +895,6 @@
     "sectionLabel": "Instrucciones del proyecto",
     "edit": "Editar",
     "placeholder": "Cómo ejecutar los repositorios, las convenciones a seguir, lo que nunca se debe hacer.",
-    "cancel": "Cancelar",
     "save": "Guardar",
     "saving": "Guardando…",
     "clickToEdit": "Haz clic para editar",
@@ -1059,7 +1053,6 @@
     "placeholderFile": "Adjunta el archivo del informe; una línea sobre él es opcional.",
     "placeholderText": "El informe, como lo pide el prompt. Pega o suelta archivos para adjuntarlos.",
     "attach": "Adjuntar",
-    "cancel": "Cancelar",
     "attachFirst": "Primero adjunta el archivo del informe",
     "posting": "Publicando…",
     "replaceButton": "Reemplazar",
@@ -1071,7 +1064,6 @@
     "off": "Desactivado",
     "failedOn": "No se pudo activar el informe.",
     "failedOff": "No se pudo desactivar el informe.",
-    "retry": "Reintentar",
     "turnedOff": "Informe desactivado",
     "undo": "Deshacer",
     "turnOn": "Activar",
@@ -1093,7 +1085,6 @@
     "promptLabel": "Prompt del informe",
     "promptPlaceholder": "Qué debe decir el informe y cómo.",
     "as": "Como",
-    "cancel": "Cancelar",
     "save": "Guardar",
     "saving": "Guardando…",
     "noHeadings": "Sin encabezados: un informe generado no se comprueba contra ella.",
@@ -1202,7 +1193,6 @@
     "deleteBranch": "Eliminar {{name}}",
     "deleteAll": "Eliminar todo ({{n}})",
     "include": "Incluir {{name}} en Eliminar todo",
-    "retry": "Reintentar",
     "trust": "Copiar el comando que permite a git leerlo (ejecútalo como el usuario del tablero)",
     "at": {
       "here": "aquí {{sha}}",
@@ -1829,7 +1819,6 @@
   },
   "postTools": {
     "editText": "Editar texto",
-    "cancel": "Cancelar",
     "saving": "Guardando…",
     "save": "Guardar",
     "edited": "editado",
@@ -2225,7 +2214,6 @@
     "archiveTitle_one": "¿Archivar {{count}} ticket?",
     "archiveTitle_other": "¿Archivar {{count}} tickets?",
     "archiveDescription": "Todos los tickets mostrados de {{stage}}, con sus lanes. Cada uno se puede restaurar en Archivados.",
-    "cancel": "Cancelar",
     "archive": "Archivar",
     "decisions_one": "decisión pendiente",
     "decisions_other": "{{count}} decisiones pendientes",
@@ -2269,7 +2257,6 @@
     "resetFiltersTip": "Quita la etiqueta, el estado y la búsqueda, y los olvida en este proyecto",
     "loadingTags": "Cargando etiquetas…",
     "couldNotLoadTags": "No se pudieron cargar las etiquetas.",
-    "retry": "Reintentar",
     "searchTickets": "Buscar tickets",
     "searchPlaceholder": "Buscar por nombre o hilo",
     "laneTagHint": "Solo las lanes tienen «{{tag}}». Las lanes aparecen en la lista.",
@@ -3153,7 +3140,6 @@
     "save": "Guardar",
     "saving": "Guardando…",
     "timeoutProblem": "Un número entero de {{min}} a {{max}}.",
-    "unsaved": "Cambios sin guardar.",
     "off": "La reanudación está desactivada.",
     "templateTitle": "Plantilla",
     "templateIntro": "Una plantilla es una línea de comando fija que trae el tablero. Un comando de arriba tiene prioridad sobre la plantilla.",
@@ -3164,7 +3150,6 @@
   "resumeCard": {
     "title": "Reanudar",
     "resume": "Reanudar",
-    "retry": "Reintentar",
     "started": "El tablero retomó el trabajo",
     "failed": "El tablero no pudo reanudar: {{reason}}",
     "log": "Registro",
@@ -3285,8 +3270,7 @@
     "newAsk": "Nueva petición",
     "defectHint": "Visible a primera vista",
     "misreadHint": "La petición se interpretó demasiado estrecha",
-    "newAskHint": "Pedido después de ver el resultado",
-    "cancel": "Cancelar"
+    "newAskHint": "Pedido después de ver el resultado"
   },
   "sendBackStats": {
     "title": "Devoluciones por semana",
@@ -3301,8 +3285,7 @@
     "flagged": "Señalado",
     "flaggedShare": "{{flagged}} de {{recorded}}",
     "rounds": "Rondas/ticket",
-    "hours": "Horas/ticket",
-    "retry": "Reintentar"
+    "hours": "Horas/ticket"
   },
   "scope": {
     "leftOutTitle": "Proyectos no incluidos",

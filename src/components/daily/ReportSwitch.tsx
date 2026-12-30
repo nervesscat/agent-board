@@ -222,7 +222,7 @@ export function ReportSwitch({
               ref.current?.focus()
             }}
           >
-            {t('reportSwitch.retry')}
+            {t('loading.retry')}
           </Button>
         </p>
       )}

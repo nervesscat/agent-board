@@ -133,7 +133,6 @@
         "bugTitleField": "Titolo (facoltativo)",
         "bugPreview": "Cosa viene inviato",
         "bugEmpty": "Scrivi prima cosa è successo.",
-        "retry": "Riprova",
         "bugTooLong": "Il rapporto supera il limite di {{max}} caratteri. Accorcialo per inviarlo.",
         "bugSend": "Invia segnalazione",
         "bugSending": "Invio in corso",
@@ -214,7 +213,6 @@
       "failed": "Impossibile connettere il server MCP",
       "failedAria": "Impossibile connettere il server MCP",
       "failedHint": "Risolvi la causa qui sopra, poi premi Riprova.",
-      "retry": "Riprova",
       "restart": "Apri una nuova sessione di {{agent}} per caricarlo."
     },
     "install": {
@@ -347,7 +345,7 @@
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Ultima release",
     "unsupported": "Questa copia gira dal codice sorgente. Installa una release da GitHub per ricevere gli aggiornamenti qui.",
-    "checking": "Controllo in corso…",
+    "checking": "Controllo…",
     "checkNow": "Controlla ora",
     "checkFailed": "L'ultimo controllo non è riuscito a raggiungere il feed delle versioni. Se continua a non funzionare, verifica la connessione a internet o scarica qui la versione più recente:",
     "install": "Scarica e installa",
@@ -388,7 +386,6 @@
     "failedBoardAria": "Impossibile installare la skill della bacheca",
     "failedReviewAria": "Impossibile installare le skill di revisione",
     "failedHint": "Controlla che la cartella appartenga all'utente con cui gira la bacheca e che sia scrivibile.",
-    "retry": "Riprova",
     "action": {
       "created": "creato",
       "updated": "aggiornato",
@@ -561,7 +558,6 @@
       "deleteFolder": "Rimuovi {{name}}",
       "deleteTitle": "Rimuovere la cartella {{name}}?",
       "deleteDescription": "Esce dall'elenco. I ticket che la indicavano smettono di indicarla. I file al suo interno restano dove sono.",
-      "cancel": "Annulla",
       "removed": "Rimossa",
       "copyPath": "Copia il percorso"
     }
@@ -698,7 +694,6 @@
     "deleteRun": "Elimina {{name}}",
     "deleteTitle": "Eliminare l'esecuzione {{name}}?",
     "deleteDescription": "Dove è in corso ora viene fermata e i ticket di {{repo}} non la offrono più.",
-    "cancel": "Annulla",
     "newRun": "Nuova esecuzione",
     "portProblem": "porta: auto, oppure una porta da {{from}} a {{to}}",
     "name": "Nome",
@@ -900,7 +895,6 @@
     "sectionLabel": "Istruzioni del progetto",
     "edit": "Modifica",
     "placeholder": "Come eseguire i repository, le convenzioni da seguire, cosa non fare mai.",
-    "cancel": "Annulla",
     "save": "Salva",
     "saving": "Salvataggio…",
     "clickToEdit": "Clicca per modificare",
@@ -1059,7 +1053,6 @@
     "placeholderFile": "Allega il file del report; una riga di commento è facoltativa.",
     "placeholderText": "Il report, come richiede il prompt. Incolla o trascina file per allegarli.",
     "attach": "Allega",
-    "cancel": "Annulla",
     "attachFirst": "Allega prima il file del report",
     "posting": "Pubblicazione…",
     "replaceButton": "Sostituisci",
@@ -1071,7 +1064,6 @@
     "off": "No",
     "failedOn": "Impossibile attivare il report.",
     "failedOff": "Impossibile disattivare il report.",
-    "retry": "Riprova",
     "turnedOff": "Report disattivato",
     "undo": "Annulla",
     "turnOn": "Attiva",
@@ -1093,7 +1085,6 @@
     "promptLabel": "Prompt del report",
     "promptPlaceholder": "Cosa deve dire il report e come.",
     "as": "Come",
-    "cancel": "Annulla",
     "save": "Salva",
     "saving": "Salvataggio…",
     "noHeadings": "Nessun titolo: un report generato non viene verificato rispetto ad esso.",
@@ -1202,7 +1193,6 @@
     "deleteBranch": "Elimina {{name}}",
     "deleteAll": "Elimina tutto ({{n}})",
     "include": "Includi {{name}} in Elimina tutto",
-    "retry": "Riprova",
     "trust": "Copia il comando che permette a git di leggerlo (eseguilo come utente della bacheca)",
     "at": {
       "here": "qui {{sha}}",
@@ -1829,7 +1819,6 @@
   },
   "postTools": {
     "editText": "Modifica testo",
-    "cancel": "Annulla",
     "saving": "Salvataggio…",
     "save": "Salva",
     "edited": "modificato",
@@ -2225,7 +2214,6 @@
     "archiveTitle_one": "Archiviare {{count}} ticket?",
     "archiveTitle_other": "Archiviare {{count}} ticket?",
     "archiveDescription": "Ogni ticket mostrato in {{stage}}, con le sue lane. Ognuno può essere ripristinato da Archiviati.",
-    "cancel": "Annulla",
     "archive": "Archivia",
     "decisions_one": "decisione richiesta",
     "decisions_other": "{{count}} decisioni richieste",
@@ -2269,7 +2257,6 @@
     "resetFiltersTip": "Toglie tag, stato e ricerca, e li dimentica per questo progetto",
     "loadingTags": "Caricamento tag…",
     "couldNotLoadTags": "Impossibile caricare i tag.",
-    "retry": "Riprova",
     "searchTickets": "Cerca ticket",
     "searchPlaceholder": "Cerca per nome o discussione",
     "laneTagHint": "Solo le lane hanno «{{tag}}». Le lane sono nell’elenco.",
@@ -3153,7 +3140,6 @@
     "save": "Salva",
     "saving": "Salvataggio…",
     "timeoutProblem": "Un numero intero da {{min}} a {{max}}.",
-    "unsaved": "Modifiche non salvate.",
     "off": "La ripresa è disattivata.",
     "templateTitle": "Modello",
     "templateIntro": "Un modello è una riga di comando fissa fornita dalla bacheca. Un comando sopra ha la precedenza sul modello.",
@@ -3164,7 +3150,6 @@
   "resumeCard": {
     "title": "Ripresa",
     "resume": "Riprendi",
-    "retry": "Riprova",
     "started": "La bacheca ha ripreso il lavoro",
     "failed": "La bacheca non è riuscita a riprendere: {{reason}}",
     "log": "Log",
@@ -3285,8 +3270,7 @@
     "newAsk": "Nuova richiesta",
     "defectHint": "Visibile al primo sguardo",
     "misreadHint": "La richiesta è stata letta in modo troppo ristretto",
-    "newAskHint": "Richiesto dopo aver visto il risultato",
-    "cancel": "Annulla"
+    "newAskHint": "Richiesto dopo aver visto il risultato"
   },
   "sendBackStats": {
     "title": "Rimandi per settimana",
@@ -3301,8 +3285,7 @@
     "flagged": "Segnalato",
     "flaggedShare": "{{flagged}} su {{recorded}}",
     "rounds": "Giri/ticket",
-    "hours": "Ore/ticket",
-    "retry": "Riprova"
+    "hours": "Ore/ticket"
   },
   "scope": {
     "leftOutTitle": "Progetti esclusi",

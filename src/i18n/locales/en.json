@@ -133,7 +133,6 @@
         "bugTitleField": "Title (optional)",
         "bugPreview": "What is sent",
         "bugEmpty": "Write what happened first.",
-        "retry": "Try again",
         "bugTooLong": "The report is over the limit of {{max}} characters. Shorten it to send.",
         "bugSend": "Send report",
         "bugSending": "Sending",
@@ -214,7 +213,6 @@
       "failed": "Could not connect the MCP server",
       "failedAria": "Could not connect the MCP server",
       "failedHint": "Fix the reason above, then press Retry.",
-      "retry": "Retry",
       "restart": "Start a new {{agent}} session to load it."
     },
     "install": {
@@ -388,7 +386,6 @@
     "failedBoardAria": "Could not install the board skill",
     "failedReviewAria": "Could not install the review skills",
     "failedHint": "Check that the folder belongs to the user the board runs as, and that it can be written to.",
-    "retry": "Retry",
     "action": {
       "created": "created",
       "updated": "updated",
@@ -561,7 +558,6 @@
       "deleteFolder": "Remove {{name}}",
       "deleteTitle": "Remove the folder {{name}}?",
       "deleteDescription": "It leaves the list. Tickets that named it stop naming it. The files in it stay where they are.",
-      "cancel": "Cancel",
       "removed": "Removed",
       "copyPath": "Copy the path"
     }
@@ -698,7 +694,6 @@
     "deleteRun": "Delete {{name}}",
     "deleteTitle": "Delete the run {{name}}?",
     "deleteDescription": "Wherever it runs now it is stopped, and tickets of {{repo}} no longer offer it.",
-    "cancel": "Cancel",
     "newRun": "New run",
     "portProblem": "port: auto, or a port from {{from}} to {{to}}",
     "name": "Name",
@@ -900,7 +895,6 @@
     "sectionLabel": "Project instructions",
     "edit": "Edit",
     "placeholder": "How to run the repos, the conventions to follow, what never to do.",
-    "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving…",
     "clickToEdit": "Click to edit",
@@ -1059,7 +1053,6 @@
     "placeholderFile": "Attach the report file; a line about it is optional.",
     "placeholderText": "The report, as the prompt asks. Paste or drop files to attach them.",
     "attach": "Attach",
-    "cancel": "Cancel",
     "attachFirst": "Attach the report file first",
     "posting": "Posting…",
     "replaceButton": "Replace",
@@ -1071,7 +1064,6 @@
     "off": "Off",
     "failedOn": "Could not turn the report on.",
     "failedOff": "Could not turn the report off.",
-    "retry": "Retry",
     "turnedOff": "Report turned off",
     "undo": "Undo",
     "turnOn": "Turn on",
@@ -1093,7 +1085,6 @@
     "promptLabel": "Report prompt",
     "promptPlaceholder": "What the report must say and how.",
     "as": "As",
-    "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving…",
     "noHeadings": "No headings: a generated report is not checked against it.",
@@ -1202,7 +1193,6 @@
     "deleteBranch": "Delete {{name}}",
     "deleteAll": "Delete all ({{n}})",
     "include": "Include {{name}} in Delete all",
-    "retry": "Retry",
     "trust": "Copy the command that lets git read it (run it as the board's user)",
     "at": {
       "here": "here {{sha}}",
@@ -1829,7 +1819,6 @@
   },
   "postTools": {
     "editText": "Edit text",
-    "cancel": "Cancel",
     "saving": "Saving…",
     "save": "Save",
     "edited": "edited",
@@ -2225,7 +2214,6 @@
     "archiveTitle_one": "Archive {{count}} ticket?",
     "archiveTitle_other": "Archive {{count}} tickets?",
     "archiveDescription": "Every ticket shown in {{stage}}, with its lanes. Each can be restored under Archived.",
-    "cancel": "Cancel",
     "archive": "Archive",
     "decisions_one": "decision needed",
     "decisions_other": "{{count}} decisions needed",
@@ -2269,7 +2257,6 @@
     "resetFiltersTip": "Clears the tag, state and search, and forgets them for this project",
     "loadingTags": "Loading tags…",
     "couldNotLoadTags": "Couldn't load tags.",
-    "retry": "Retry",
     "searchTickets": "Search tickets",
     "searchPlaceholder": "Search by name or thread",
     "laneTagHint": "Only lanes carry “{{tag}}”. Lanes are listed on the List.",
@@ -3153,7 +3140,6 @@
     "save": "Save",
     "saving": "Saving…",
     "timeoutProblem": "A whole number from {{min}} to {{max}}.",
-    "unsaved": "Unsaved changes.",
     "off": "Resuming is off.",
     "templateTitle": "Template",
     "templateIntro": "A template is a fixed command line the board ships. A command above wins over a template.",
@@ -3164,7 +3150,6 @@
   "resumeCard": {
     "title": "Resume",
     "resume": "Resume",
-    "retry": "Retry",
     "started": "The board started the work again",
     "failed": "The board could not resume: {{reason}}",
     "log": "Log",
@@ -3285,8 +3270,7 @@
     "newAsk": "New ask",
     "defectHint": "Visible at first look",
     "misreadHint": "The ask was read too narrowly",
-    "newAskHint": "Asked for after seeing the result",
-    "cancel": "Cancel"
+    "newAskHint": "Asked for after seeing the result"
   },
   "sendBackStats": {
     "title": "Send-backs by week",
@@ -3301,8 +3285,7 @@
     "flagged": "Flagged",
     "flaggedShare": "{{flagged}} of {{recorded}}",
     "rounds": "Rounds/ticket",
-    "hours": "Hours/ticket",
-    "retry": "Try again"
+    "hours": "Hours/ticket"
   },
   "scope": {
     "leftOutTitle": "Projects left out",

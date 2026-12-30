@@ -129,7 +129,6 @@
         "bugTitleField": "제목(선택)",
         "bugPreview": "보내질 내용",
         "bugEmpty": "먼저 무슨 일이 있었는지 적어 주세요.",
-        "retry": "다시 시도",
         "bugTooLong": "보고서가 {{max}}자 제한을 넘었습니다. 줄여야 보낼 수 있습니다.",
         "bugSend": "보고서 보내기",
         "bugSending": "보내는 중",
@@ -210,7 +209,6 @@
       "failed": "MCP 서버를 연결할 수 없습니다",
       "failedAria": "MCP 서버를 연결할 수 없습니다",
       "failedHint": "위의 이유를 고친 뒤 다시 시도를 누르세요.",
-      "retry": "다시 시도",
       "restart": "불러오려면 {{agent}}의 새 세션을 시작하세요."
     },
     "install": {
@@ -382,7 +380,6 @@
     "failedBoardAria": "보드 스킬 설치 실패",
     "failedReviewAria": "리뷰 스킬 설치 실패",
     "failedHint": "폴더가 보드를 실행하는 사용자의 소유인지, 쓰기가 가능한지 확인하세요.",
-    "retry": "다시 시도",
     "action": {
       "created": "생성됨",
       "updated": "업데이트됨",
@@ -549,7 +546,6 @@
       "deleteFolder": "{{name}} 제거",
       "deleteTitle": "폴더 {{name}}을(를) 제거할까요?",
       "deleteDescription": "목록에서 빠집니다. 이 폴더를 지정했던 티켓은 더 이상 지정하지 않습니다. 안의 파일은 그대로 남습니다.",
-      "cancel": "취소",
       "removed": "제거됨",
       "copyPath": "경로 복사"
     }
@@ -685,7 +681,6 @@
     "deleteRun": "{{name}} 삭제",
     "deleteTitle": "{{name}} 실행을 삭제할까요?",
     "deleteDescription": "현재 어디서든 실행 중이면 중지되고, {{repo}} 저장소의 티켓에서 더 이상 제공되지 않아요.",
-    "cancel": "취소",
     "newRun": "새 실행",
     "portProblem": "포트: 자동 또는 {{from}}~{{to}} 사이의 포트",
     "name": "이름",
@@ -886,7 +881,6 @@
     "sectionLabel": "프로젝트 지침",
     "edit": "편집",
     "placeholder": "저장소 실행 방법, 따를 규칙, 절대 하지 말아야 할 것.",
-    "cancel": "취소",
     "save": "저장",
     "saving": "저장 중…",
     "clickToEdit": "클릭하여 편집",
@@ -1030,7 +1024,6 @@
     "placeholderFile": "보고서 파일을 첨부하세요. 이에 대한 한 줄 설명은 선택이에요.",
     "placeholderText": "프롬프트가 요구하는 보고서를 쓰세요. 파일은 붙여넣거나 끌어 놓아 첨부해요.",
     "attach": "첨부",
-    "cancel": "취소",
     "attachFirst": "먼저 보고서 파일을 첨부하세요",
     "posting": "게시 중…",
     "replaceButton": "교체",
@@ -1042,7 +1035,6 @@
     "off": "끔",
     "failedOn": "보고서를 켜지 못했어요.",
     "failedOff": "보고서를 끄지 못했어요.",
-    "retry": "다시 시도",
     "turnedOff": "보고서를 껐어요",
     "undo": "실행 취소",
     "turnOn": "켜기",
@@ -1064,7 +1056,6 @@
     "promptLabel": "보고서 프롬프트",
     "promptPlaceholder": "보고서가 무엇을 어떻게 전해야 하는지 적으세요.",
     "as": "형식",
-    "cancel": "취소",
     "save": "저장",
     "saving": "저장 중…",
     "noHeadings": "제목 없음: 생성된 보고서를 이에 맞춰 검사하지 않아요.",
@@ -1168,7 +1159,6 @@
     "deleteBranch": "{{name}} 삭제",
     "deleteAll": "모두 삭제({{n}})",
     "include": "{{name}}도 모두 삭제에 포함",
-    "retry": "다시 시도",
     "trust": "git이 읽을 수 있게 하는 명령 복사(보드 사용자로 실행하세요)",
     "at": {
       "here": "여기 {{sha}}",
@@ -1779,7 +1769,6 @@
   },
   "postTools": {
     "editText": "텍스트 편집",
-    "cancel": "취소",
     "saving": "저장 중…",
     "save": "저장",
     "edited": "수정됨",
@@ -2166,7 +2155,6 @@
     "archiveAll": "모두 보관",
     "archiveTitle_other": "티켓 {{count}}개를 보관할까요?",
     "archiveDescription": "{{stage}}에 보이는 모든 티켓을 레인과 함께 보관해요. 각각 보관됨에서 복원할 수 있어요.",
-    "cancel": "취소",
     "archive": "보관",
     "decisions_other": "결정 {{count}}건 필요",
     "tasksBlocked_other": "작업 {{count}}개 차단됨",
@@ -2205,7 +2193,6 @@
     "resetFiltersTip": "태그, 상태, 검색을 지우고 이 프로젝트에서는 기억하지 않습니다",
     "loadingTags": "태그 불러오는 중…",
     "couldNotLoadTags": "태그를 불러오지 못했어요.",
-    "retry": "다시 시도",
     "searchTickets": "티켓 검색",
     "searchPlaceholder": "이름이나 스레드로 검색",
     "laneTagHint": "“{{tag}}”은(는) 레인에만 있습니다. 레인은 목록에 표시됩니다.",
@@ -3072,7 +3059,6 @@
     "save": "저장",
     "saving": "저장 중…",
     "timeoutProblem": "{{min}}부터 {{max}}까지의 정수예요.",
-    "unsaved": "저장하지 않은 변경 사항이 있어요.",
     "off": "재개가 꺼져 있어요.",
     "templateTitle": "템플릿",
     "templateIntro": "템플릿은 보드가 제공하는 고정된 명령줄입니다. 위의 명령이 템플릿보다 우선합니다.",
@@ -3083,7 +3069,6 @@
   "resumeCard": {
     "title": "재개",
     "resume": "재개",
-    "retry": "다시 시도",
     "started": "보드가 작업을 다시 시작했어요",
     "failed": "보드가 재개하지 못했어요: {{reason}}",
     "log": "로그",
@@ -3203,8 +3188,7 @@
     "newAsk": "새 요청",
     "defectHint": "첫눈에 보임",
     "misreadHint": "요청을 너무 좁게 읽음",
-    "newAskHint": "결과를 본 뒤 요청함",
-    "cancel": "취소"
+    "newAskHint": "결과를 본 뒤 요청함"
   },
   "sendBackStats": {
     "title": "주별 되돌림",
@@ -3219,8 +3203,7 @@
     "flagged": "지적됨",
     "flaggedShare": "{{recorded}}건 중 {{flagged}}건",
     "rounds": "라운드/티켓",
-    "hours": "시간/티켓",
-    "retry": "다시 시도"
+    "hours": "시간/티켓"
   },
   "scope": {
     "leftOutTitle": "제외된 프로젝트",
