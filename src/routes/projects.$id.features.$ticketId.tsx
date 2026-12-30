@@ -2669,9 +2669,7 @@ function Lanes({
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <div className="flex items-center gap-2">
-        <h2 className="inline-flex items-center gap-1.5 text-sm font-medium">
-          <Layers className="size-4 text-muted-foreground" /> {tr('layoutEditor.element.ticket.lanes')}
-        </h2>
+        <h2 className="text-sm font-medium">{tr('layoutEditor.element.ticket.lanes')}</h2>
         <InfoTip
           label={tr('infoTip.about', { name: tr('layoutEditor.element.ticket.lanes') })}
           text={tr('ticketPage.lanesAbout')}
