@@ -79,10 +79,10 @@ export function ProjectFolders({
           {workFolder && <CopyPath path={workFolder} />}
         </div>
       )}
-      <ul className="space-y-2">
+      <ul className={folders.length ? 'divide-y rounded-lg border' : 'hidden'}>
         {folders.map((f) =>
           editing === f.id ? (
-            <li key={f.id}>
+            <li key={f.id} className="p-2">
               <FolderForm
                 projectId={projectId}
                 folder={f}
@@ -93,7 +93,7 @@ export function ProjectFolders({
               />
             </li>
           ) : (
-            <li key={f.id} className="flex items-start gap-2 text-sm" aria-label={f.name}>
+            <li key={f.id} className="flex items-start gap-2 px-4 py-3 text-sm" aria-label={f.name}>
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="break-words font-medium">{f.name}</div>
                 <PathText path={f.path} className="font-mono text-xs text-muted-foreground" />
