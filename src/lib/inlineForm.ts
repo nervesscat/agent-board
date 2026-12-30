@@ -30,6 +30,8 @@ export function useInlineForm(cancel: () => void) {
     if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return
     // A list the form has open is outside it in the page: Escape closes that one alone.
     if (!event.currentTarget.contains(event.target as Node)) return
+    // In a window Escape is the window's.
+    if (event.currentTarget.closest('[role=dialog]')) return
     event.stopPropagation()
     cancel()
   }
