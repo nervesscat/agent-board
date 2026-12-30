@@ -45,8 +45,8 @@ export function compareTags(a: string, b: string) {
 }
 
 /** A tag's chip. `children` go after its name, inside the chip (a remove button). */
-/** Between a title and the tags after it: a space that a line's end swallows, so tags that wrap start where the title does. */
-export const ROOM = '\u2002'
+/** Between a title and the tags after it: a wide space, which a line's end swallows, so tags that wrap start where the title does. */
+export const ROOM = <span className="[word-spacing:0.25rem]"> </span>
 
 export function Tag({ tag, className, children, ...props }: { tag: string } & ComponentProps<'span'>) {
   return (
