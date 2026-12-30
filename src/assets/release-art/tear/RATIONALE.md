@@ -178,6 +178,11 @@ Loose, minor 2: the reference shade and no turn, so these are the approved piece
   side, one of them a long band across the upper left, another leaning up into it, the saffron scrap
   right of centre where they meet, the tear rough. Many hands again, on a fuller table than 0.2.15's.
   0.2.16 has no piece.
+- **v0.2.18** (far less text on every page, drafts that are kept, Undo, Back that closes what is open
+  first, clear words when the board does not answer, and fixes for the phone, the keyboard, contrast,
+  drawing and pasting; 11 lines of notes): _gather_. Six sheets piled from every side, a wedge and a
+  tall sheet left of centre, a broad one coming in from the right, open table in the corners, the
+  saffron scrap in the gap between them, the tear rough. Many hands again, closer together than 0.2.17's.
 
 ## What it handles worst
 
